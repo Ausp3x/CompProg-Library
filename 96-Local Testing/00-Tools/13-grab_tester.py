@@ -2002,7 +2002,7 @@ class Repo(Base):
             self.eq((len(got.split()), bad[:5]), (len(nums), []), cxx=cxx)
 
     def test_repo_monoids_whole(self):  # user decision 2026-11-22: a monoid type comes whole however it is reached
-        h = '02-Data Structures/00-monoids.hpp'
+        h = '02-Data Structures/000-monoids.hpp'
         lines = (ROOT / h).read_text().split('\n')
         blocks = []  # every struct of the header, nested ones included, as its text from the struct line to its `};`
         for k, l in enumerate(lines):

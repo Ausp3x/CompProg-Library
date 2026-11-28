@@ -1,6 +1,6 @@
 # 012-lazysegmenttree.hpp — Evidence
 
-Package P027 (batch DS05). The header replaces the unchanged extraction `SegTree` (`OLD/algorithms.cpp:2042–2213`); the acted monoids it runs on are row 00 ([00-monoids.md](00-monoids.md)). Indices are zero-based, ranges half-open, preconditions are `assert`s checked once per operation, and a moved-from tree may only be assigned to or destroyed.
+Package P027 (batch DS05). The header replaces the unchanged extraction `SegTree` (`OLD/algorithms.cpp:2042–2213`); the acted monoids it runs on are row 00 ([000-monoids.md](000-monoids.md)). Indices are zero-based, ranges half-open, preconditions are `assert`s checked once per operation, and a moved-from tree may only be assigned to or destroyed.
 
 ## Contracts
 

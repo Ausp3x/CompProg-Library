@@ -6,7 +6,7 @@ Package P033 (batch DS13). New header; no legacy source. Static range products f
 
 ### Monoid Contract
 
-`M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`. Only empty ranges and `staticRangeProducts` need `e`: the table and `prod` on nonempty ranges work for a semigroup, since unused cells are copies of the array. `M` follows the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract): kept as `m`, passed last (`DisjointSparseTable(a = {}, mon = {})`, `staticRangeProducts(a, qs, mon = {})`), with static or `const` member functions. Products are taken left to right, `op(a[l], ..., a[r - 1])`. `S` is copyable, and the table copies values.
+`M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`. Only empty ranges and `staticRangeProducts` need `e`: the table and `prod` on nonempty ranges work for a semigroup, since unused cells are copies of the array. `M` follows the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract): kept as `m`, passed last (`DisjointSparseTable(a = {}, mon = {})`, `staticRangeProducts(a, qs, mon = {})`), with static or `const` member functions. Products are taken left to right, `op(a[l], ..., a[r - 1])`. `S` is copyable, and the table copies values.
 
 ### DisjointSparseTable<M>
 

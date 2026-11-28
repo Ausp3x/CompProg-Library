@@ -1,6 +1,6 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../02-Data Structures/00-monoids.hpp"
+#include "../02-Data Structures/000-monoids.hpp"
 #include "../02-Data Structures/004-sparsetable.hpp"
 #include "007-suffixarray.hpp"
 #include "014-lyndon.hpp"

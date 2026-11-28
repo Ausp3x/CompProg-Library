@@ -6,7 +6,7 @@ Package P028 (batch DS26). New header; no legacy source. No indices are exposed;
 
 ### Monoid Contract
 
-`M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`, under the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract): each structure keeps it as `m` and takes it in its only constructor `X(M mon = {})`. `allProd()` of an empty structure returns `e()`, so by design an empty structure and an identity product look the same; both Library Checker composite problems print `x` for an empty queue.
+`M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`, under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract): each structure keeps it as `m` and takes it in its only constructor `X(M mon = {})`. `allProd()` of an empty structure returns `e()`, so by design an empty structure and an identity product look the same; both Library Checker composite problems print `x` for an empty queue.
 
 ### SWAGQueue<M>
 

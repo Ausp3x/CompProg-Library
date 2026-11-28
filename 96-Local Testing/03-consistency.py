@@ -92,7 +92,7 @@ def brace_violations(path):
     return out
 
 def comment_violations(path):
-    """03-cpp.md comment cap for verified headers: at most two consecutive comment-only lines and at most 8% comment-only lines beyond the required complexity lines (`// T:` or `// S:`, user decision 2026-11-14), but always one; the 8% share exempts 02-Data Structures/00-monoids.hpp."""
+    """03-cpp.md comment cap for verified headers: at most two consecutive comment-only lines and at most 8% comment-only lines beyond the required complexity lines (`// T:` or `// S:`, user decision 2026-11-14), but always one; the 8% share exempts 02-Data Structures/000-monoids.hpp."""
     rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
     lines = path.read_text().splitlines()
     out, run, start = [], 0, 0
@@ -106,7 +106,7 @@ def comment_violations(path):
             run = 0
     comment = sum(bool(re.match(r'\s*//', l)) and not re.match(r'\s*//\s*[TS]:', l) for l in lines)
     nonblank = sum(bool(l.strip()) for l in lines)
-    if nonblank and comment > max(1, 0.08 * nonblank) and rel != '02-Data Structures/00-monoids.hpp':
+    if nonblank and comment > max(1, 0.08 * nonblank) and rel != '02-Data Structures/000-monoids.hpp':
         out.append(f'Comment cap: {rel}: {comment} comment-only lines beyond the complexity lines, of {nonblank} ({100 * comment // nonblank}%, max 8%)')
     return out
 
@@ -229,7 +229,7 @@ for folder in sorted(ROOT.iterdir()):
         require(target not in inventories, 'Repeated inventory target: ' + target)
         inventories[target] = parts
         width = len(re.search(r'\d+', name)[0])  # Core keeps two digits, every other folder three (02-structure.md, Names)
-        require(width == (2 if folder.name == '01-Core' else 3) or re.fullmatch(r'_?00[-_].*', name),
+        require(width == (2 if folder.name == '01-Core' else 3),
                 f'Row prefix needs {2 if folder.name == "01-Core" else 3} digits (02-structure.md, Names): {target}')
         rows.append((int(re.search(r'\d+', name)[0]), tier))
     # Prefixes are stable IDs: unique within a folder; new rows take the next free number.

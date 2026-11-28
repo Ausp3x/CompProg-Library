@@ -1,6 +1,6 @@
 # 032-static_range_queries.hpp — Evidence
 
-Package P032 (batch DS28). New header of free functions and query structs over a fixed array: distinct counts, value frequency, mex, strict majority and threshold frequency. The Contest profile requires no benchmark here (no ISA code, reduction or tuned threshold); the scratch timings under [Benchmarks](#benchmarks) record the constant. Dependencies: `00-monoids.hpp` (`Min`, `MajorityVote`), `002-fenwick.hpp`, `003-segmenttree.hpp`, `017-waveletmatrix.hpp`, `018-persistentsegmenttree.hpp`. Every algorithm is deterministic and exact.
+Package P032 (batch DS28). New header of free functions and query structs over a fixed array: distinct counts, value frequency, mex, strict majority and threshold frequency. The Contest profile requires no benchmark here (no ISA code, reduction or tuned threshold); the scratch timings under [Benchmarks](#benchmarks) record the constant. Dependencies: `000-monoids.hpp` (`Min`, `MajorityVote`), `002-fenwick.hpp`, `003-segmenttree.hpp`, `017-waveletmatrix.hpp`, `018-persistentsegmenttree.hpp`. Every algorithm is deterministic and exact.
 
 ## Contracts
 
@@ -39,7 +39,7 @@ Ranges are zero-based and half-open, `0 <= l <= r <= n`, asserted once per query
 
 `RangeMajority<T>(a)`, `majority(l, r, res)`: returns true and stores in `res` the value occurring more than `(r - l) / 2` times (`2 * count > r - l`), or returns false and leaves `res` untouched. An empty range gives false. `T` is default-constructible (`MajorityVote::e()`), ordered by `<` and comparable by `==`, where `==` agrees with the equivalence of `<` (`x == y` iff neither is less); `n <= 2^29`.
 
-- Candidate: the `SegmentTree<MajorityVote<T>>` product over the range. `MajorityVote::op` is not associative, but every bracketing keeps the invariant of [00-monoids.md](00-monoids.md) (`s_y >= count_y - (len - count_y)` for every value `y`), so a strict majority ends as the candidate. `SegmentTree::prod` combines the range's leaves in order under some bracketing (its left and right accumulators), which is all the invariant needs; row 03's associativity requirement is relaxed here on that implementation property, and the majority tests exercise the tree's real bracketings. `StaticRangeFrequency::count` verifies the candidate. Exact and deterministic: O(n * log(n)) build (the sort), O(log(n)) query, O(n) memory.
+- Candidate: the `SegmentTree<MajorityVote<T>>` product over the range. `MajorityVote::op` is not associative, but every bracketing keeps the invariant of [000-monoids.md](000-monoids.md) (`s_y >= count_y - (len - count_y)` for every value `y`), so a strict majority ends as the candidate. `SegmentTree::prod` combines the range's leaves in order under some bracketing (its left and right accumulators), which is all the invariant needs; row 03's associativity requirement is relaxed here on that implementation property, and the majority tests exercise the tree's real bracketings. `StaticRangeFrequency::count` verifies the candidate. Exact and deterministic: O(n * log(n)) build (the sort), O(log(n)) query, O(n) memory.
 - `RangeThresholdFrequency::frequent` with `t = (r - l) / 2 + 1` gives the same answer by another algorithm; both are kept (user decision 2026-11-02).
 
 ### RangeThresholdFrequency
@@ -106,7 +106,7 @@ Latest per-header runs, in the optimized, checked and ASan/UBSan builds. The mai
 | Command | Result |
 |---|---|
 | 2026-11-03 maintainer gate `merge_pr.py gates 1`: quick, full on g++ and g++-14, `02-integration.py --sanitizers` | PASS (counts not recorded) |
-| 2026-11-03: `03-consistency.py`, `plan.py check` (same gate) | No errors; `plan.py doctor --fix` declared the DS05 prerequisite for the `00-monoids.hpp` include |
+| 2026-11-03: `03-consistency.py`, `plan.py check` (same gate) | No errors; `plan.py doctor --fix` declared the DS05 prerequisite for the `000-monoids.hpp` include |
 | 2026-11-02: `032-static_range_queries_tester.py --mode quick` | PASS, 2 configurations, 478,667 checks (optimized), 478,424 (checked), 24 assertion probes; MEMORY peak 805 MB |
 | 2026-11-02: `032-static_range_queries_tester.py --mode full --seed 20261102` (`g++` 16.0.1) | PASS, 3 configurations; 8,584,909 checks (optimized and ASan), 4,240,709 (checked); MEMORY peak 955 MB |
 | 2026-11-02: `CXX=g++-14 032-static_range_queries_tester.py --mode full --seed 20261102` (g++-14 14.3.0, floor) | PASS, the same check counts; MEMORY peak 860 MB (pre-flight) |

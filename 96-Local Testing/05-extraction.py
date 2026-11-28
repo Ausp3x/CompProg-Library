@@ -50,7 +50,7 @@ cells, operations, split = grab.SEARCH.cells, grab.SEARCH.operations, grab.SEARC
 GREEN, RED, RESET = '\033[1;32m', '\033[1;31m', '\033[0m'
 COMPILE_MB = 2048
 PRELUDE = '#include "{root}/01-Core/01-template.hpp"\n#include "{root}/01-Core/02-debug.hpp"\n'
-MONOIDS = '02-Data Structures/00-monoids.hpp'  # its presets are candidate arguments of monoid templates
+MONOIDS = '02-Data Structures/000-monoids.hpp'  # its presets are candidate arguments of monoid templates
 PRESETS = ('Sum', 'RangeAddRangeSum')
 INTS = {'int', 'unsigned', 'uint', 'lng', 'ulng', 'size_t', 'char', 'unsigned char', 'long long', 'auto'}
 

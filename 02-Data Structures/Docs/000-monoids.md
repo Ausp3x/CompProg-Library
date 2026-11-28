@@ -1,4 +1,4 @@
-# 00-monoids.hpp — Evidence
+# 000-monoids.hpp — Evidence
 
 Package P027 (batch DS05). The header replaces the unchanged extractions `MonAlg`/`MonBin`/`MonGcd`/`MonSar`/`MonSet` (`OLD/algorithms.cpp:937–1316`) with presets, adapters and acted presets for the monoid rule of `03-cpp.md` (API Contracts).
 
@@ -111,7 +111,7 @@ Search aliases (P263, grab --find): 幺半群, 半群, 幺半群作用, 区间�
 
 ## Feature-to-Test Map
 
-Tester `96-Local Testing/02-Data Structures/00-monoids_tester.cpp`, entry `00-monoids_tester.py` (driver `_00_contest_runner.py`, three builds). It has no assertion probes, because the presets have no preconditions of their own. The consumers are the harness: `LazySegmentTree`, `SegmentTree` and the dual trees. The seed picks the runtime modulus of the stateful groups from `{1000000007, 998244353, 10007, 97}`.
+Tester `96-Local Testing/02-Data Structures/000-monoids_tester.cpp`, entry `000-monoids_tester.py` (driver `_00_contest_runner.py`, three builds). It has no assertion probes, because the presets have no preconditions of their own. The consumers are the harness: `LazySegmentTree`, `SegmentTree` and the dual trees. The seed picks the runtime modulus of the stateful groups from `{1000000007, 998244353, 10007, 97}`.
 
 | Operation | Group | Oracle |
 |---|---|---|
@@ -139,11 +139,11 @@ Package runs:
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-10-27 (P030) | `python3 '96-Local Testing/02-Data Structures/00-monoids_tester.py' --mode full --seed 20261027` (GCC 16.2.1) | passed (counts not recorded), MEMORY peak 1366 MB |
-| 2026-10-27 (P030) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/00-monoids_tester.py' --mode full --seed 20261027` (GCC 14.4.1, floor) | passed (counts not recorded), MEMORY peak 1384 MB |
-| 2026-10-23 (P035) | `python3 '96-Local Testing/02-Data Structures/00-monoids_tester.py' --mode full --seed 20261023` (GCC 16.2.1) | PASS, 3 configurations, 13,089,219 checks per configuration, MEMORY peak 1371 MB |
-| 2026-10-23 (P035) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/00-monoids_tester.py' --mode full --seed 20261023` (GCC 14.4.1, floor) | PASS, 13,089,219 checks per configuration, MEMORY peak 1387 MB |
-| 2026-10-23 (P035) | `python3 '96-Local Testing/02-Data Structures/00-monoids_tester.py' --mode stress --seed 7` | PASS, 31,378,524 checks per configuration, MEMORY peak 1370 MB |
+| 2026-10-27 (P030) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261027` (GCC 16.2.1) | passed (counts not recorded), MEMORY peak 1366 MB |
+| 2026-10-27 (P030) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261027` (GCC 14.4.1, floor) | passed (counts not recorded), MEMORY peak 1384 MB |
+| 2026-10-23 (P035) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261023` (GCC 16.2.1) | PASS, 3 configurations, 13,089,219 checks per configuration, MEMORY peak 1371 MB |
+| 2026-10-23 (P035) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261023` (GCC 14.4.1, floor) | PASS, 13,089,219 checks per configuration, MEMORY peak 1387 MB |
+| 2026-10-23 (P035) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode stress --seed 7` | PASS, 31,378,524 checks per configuration, MEMORY peak 1370 MB |
 | 2026-10-23 (P035) | `python3 '96-Local Testing/02-integration.py'` | PASS, 174 standalone and aggregate headers, multi-TU, workspace; MEMORY peak 714 MB |
 | 2026-10-23 (P035) | `python3 '96-Local Testing/03-consistency.py'`, `python3 '00-Guidelines/13-Plan/plan.py' check` | no errors |
 

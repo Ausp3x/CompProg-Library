@@ -5,7 +5,7 @@ Folder-wide contracts, cross-folder ownership, omissions and legacy accounting. 
 ## Ownership Boundaries
 
 - Mathematics `002-search_algorithms.hpp` owns integer and real binary, ternary and golden-section search. Mathematics `027-optimization.hpp` owns the Monge, Knuth, SMAWK and alien adapters; `52` calls them and never re-implements them.
-- Graphs `084-dynamictreedp.hpp` owns tree DP with updates. Chain dynamic DP is Data Structures `SegmentTree` over a `00-monoids.hpp` matrix monoid, with `fold` carrying the state vector.
+- Graphs `084-dynamictreedp.hpp` owns tree DP with updates. Chain dynamic DP is Data Structures `SegmentTree` over a `000-monoids.hpp` matrix monoid, with `fold` carrying the state vector.
 - Owned elsewhere: open-addressing hash maps and sets (Data Structures `061-hashmap.hpp`); two-heaps running or sliding median and top-k sums (Data Structures `025-heap_deque.hpp`); histogram and maximal rectangle (Data Structures `008-monotone_stack.hpp`); Mo and Hilbert-ordered range queries (Data Structures `23`, using `16`); bitset transitive closure (Graphs `40`); LCS and bitset LCS (Strings `19`); Josephus (Mathematics `19`); Sprague–Grundy and retrograde analysis (Mathematics `25`, whose Grundy values call row 08 `mex`); exact static range mode (Data Structures `53`).
 - Dinkelbach fractional programming is owned here (`55`), and Graphs `56`/`57` call it. A minimum-ratio spanning tree (POJ 2728, `dinkelbach` over a dense Prim oracle) belongs beside them in Graphs, planned in P152's note (user decision 2026-10-24).
 - Capacity-indexed tree (dependency) knapsack is owned here (`29`). Graphs `14` `subtreeMergeDp` is a different algorithm kept beside it (`duplicates.md`, Kept by the Sweep).

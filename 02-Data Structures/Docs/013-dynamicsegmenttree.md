@@ -6,7 +6,7 @@ Package P027 (batch DS06). The header replaces the legacy reference `DynSegTree`
 
 ### DynamicSegmentTree<M, PERSISTENT = false>
 
-`M` is a monoid (`S`, `op`, `e`) under the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract), kept as `m` and passed last (`DynamicSegmentTree(lo, hi, mon = {})`); the row 00 presets, stateful structs and `Monoid` lambdas qualify. The struct is a node pool shared by any number of trees: a tree is an `int` root handle, `0` is the empty tree, and every mutator returns the (possibly new) root. Unset keys hold `e()`, so the structure is sparse: a `prod` over untouched keys is `e()` and length-aware presets count only set keys.
+`M` is a monoid (`S`, `op`, `e`) under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract), kept as `m` and passed last (`DynamicSegmentTree(lo, hi, mon = {})`); the row 00 presets, stateful structs and `Monoid` lambdas qualify. The struct is a node pool shared by any number of trees: a tree is an `int` root handle, `0` is the empty tree, and every mutator returns the (possibly new) root. Unset keys hold `e()`, so the structure is sparse: a `prod` over untouched keys is `e()` and length-aware presets count only set keys.
 
 - `set(root, i, x)`, `apply(root, i, x)` (`a[i] = op(a[i], x)`), `get(root, i)`, `prod(root, l, r)` and `allProd(root)`. Values are returned by value: the pool may reallocate during the next mutation, so no method hands out references into it.
 - `enumerate(root, visit)` calls `visit(key, value)` for every key ever set, in increasing order.
@@ -94,7 +94,7 @@ Search aliases (P263, grab --find): segment tree merge and split (OI Wiki: çº¿æ®
 
 - 2026-10-08: P027 first verification; legacy `DynSegTree` reference deleted.
 - 2026-10-08: independent review (P027), 5 findings fixed.
-- 2026-10-08: P027 re-audit (second session), 1 finding fixed (in `00-monoids.hpp`, row 12) and the `M` comment corrected; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-08: P027 re-audit (second session), 1 finding fixed (in `000-monoids.hpp`, row 12) and the `M` comment corrected; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-10-17: P027 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 593/609/593 MB.
 - 2026-11-07: P263 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

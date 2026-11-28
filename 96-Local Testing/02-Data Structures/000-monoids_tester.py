@@ -5,4 +5,4 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _00_contest_runner import main
 
 if __name__ == "__main__":
-    raise SystemExit(main("00-monoids", [], memory=1400))
+    raise SystemExit(main("000-monoids", [], memory=1400))

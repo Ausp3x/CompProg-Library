@@ -505,13 +505,13 @@ class _Serial:
 # ---------------------------------------------------------------- selection
 
 # Members every standard container or string offers, and the monoid and action protocol of
-# 02-Data Structures/00-monoids.hpp: a parameter used only through these takes any sequence or a problem-chosen monoid.
+# 02-Data Structures/000-monoids.hpp: a parameter used only through these takes any sequence or a problem-chosen monoid.
 SEQUENCE = frozenset('size empty begin end rbegin rend cbegin cend data front back push_back pop_back emplace_back insert '
                      'erase clear reserve resize max_size find count at substr length assign swap first second operator[]'.split())
 MONOID = frozenset('op e id inv mapping composition'.split())
 # Headers whose types are always kept whole however they are reached: a monoid's members are called through the structure
 # it parameterizes, which grab may not see (`grab RangeAddRangeMax` keeps all of its base `Max`; user decision 2026-11-22).
-WHOLE_TYPES = frozenset({'02-Data Structures/00-monoids.hpp'})
+WHOLE_TYPES = frozenset({'02-Data Structures/000-monoids.hpp'})
 
 
 def split_top(text: str) -> list[str]:

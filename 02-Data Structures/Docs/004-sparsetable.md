@@ -6,7 +6,7 @@ Package P006 (DS01, then DS02). The contracts common to rows 01–08 (indices, p
 
 ### SparseTable
 
-An immutable sequence with `0 <= n <= INT_MAX`; empty construction is valid. `M` supplies `S` and an associative `op` under the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract) (kept as `m`, passed as `SparseTable(vector<S> a = {}, M mon = {})`). `e` is never called, so a semigroup works and `S` need not be default-constructible.
+An immutable sequence with `0 <= n <= INT_MAX`; empty construction is valid. `M` supplies `S` and an associative `op` under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract) (kept as `m`, passed as `SparseTable(vector<S> a = {}, M mon = {})`). `e` is never called, so a semigroup works and `S` need not be default-constructible.
 
 - `prod(l, r)` is O(1) on a nonempty `[l, r)` and also requires idempotence. Noncommutative idempotent operations (rectangular bands) are valid, because the two overlapping blocks are combined in order.
 - `associativeProd(l, r)` is O(log(n + 1)), needs only associativity, and combines disjoint blocks left to right.

@@ -1,6 +1,6 @@
 # 065-dsu_extensions.hpp — Evidence
 
-Package P035 (batch DS52). New header, depending only on row 01 `DSU`, row 61 `HashMap` and Miscellaneous `002-customhash.hpp` (the default hash). `LinkedDSU` and `ComponentSumDSU` extend `DSU` and inherit its `findSet`, `isSameSet`, `size`, `count` and `groups`; `SparseDSU` holds a `DSU`, and `MergeHistoryForest` builds with a local one. `DualDSU` keeps its own arrays, because its path compression must update tags. Groups and monoids follow row 00 ([00-monoids.md](00-monoids.md#group-contract)). Each call asserts its preconditions once; `DualDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
+Package P035 (batch DS52). New header, depending only on row 01 `DSU`, row 61 `HashMap` and Miscellaneous `002-customhash.hpp` (the default hash). `LinkedDSU` and `ComponentSumDSU` extend `DSU` and inherit its `findSet`, `isSameSet`, `size`, `count` and `groups`; `SparseDSU` holds a `DSU`, and `MergeHistoryForest` builds with a local one. `DualDSU` keeps its own arrays, because its path compression must update tags. Groups and monoids follow row 00 ([000-monoids.md](000-monoids.md#group-contract)). Each call asserts its preconditions once; `DualDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
 
 ## Contracts
 

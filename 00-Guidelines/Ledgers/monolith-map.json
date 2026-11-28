@@ -382,7 +382,7 @@
     },
     {
       "source": "OLD/algorithms.cpp",
-      "target": "02-Data Structures/00-monoids.hpp",
+      "target": "02-Data Structures/000-monoids.hpp",
       "symbols": [
         "MonAlg"
       ],
@@ -400,11 +400,11 @@
       "dependencies": [
         "01-Core/01-template.hpp"
       ],
-      "verification": "02-Data Structures/Docs/00-monoids.md"
+      "verification": "02-Data Structures/Docs/000-monoids.md"
     },
     {
       "source": "OLD/algorithms.cpp",
-      "target": "02-Data Structures/00-monoids.hpp",
+      "target": "02-Data Structures/000-monoids.hpp",
       "symbols": [
         "MonBin"
       ],
@@ -420,11 +420,11 @@
       "dependencies": [
         "01-Core/01-template.hpp"
       ],
-      "verification": "02-Data Structures/Docs/00-monoids.md"
+      "verification": "02-Data Structures/Docs/000-monoids.md"
     },
     {
       "source": "OLD/algorithms.cpp",
-      "target": "02-Data Structures/00-monoids.hpp",
+      "target": "02-Data Structures/000-monoids.hpp",
       "symbols": [
         "MonGcd"
       ],
@@ -442,11 +442,11 @@
       "dependencies": [
         "01-Core/01-template.hpp"
       ],
-      "verification": "02-Data Structures/Docs/00-monoids.md"
+      "verification": "02-Data Structures/Docs/000-monoids.md"
     },
     {
       "source": "OLD/algorithms.cpp",
-      "target": "02-Data Structures/00-monoids.hpp",
+      "target": "02-Data Structures/000-monoids.hpp",
       "symbols": [
         "MonSar"
       ],
@@ -462,11 +462,11 @@
       "dependencies": [
         "01-Core/01-template.hpp"
       ],
-      "verification": "02-Data Structures/Docs/00-monoids.md"
+      "verification": "02-Data Structures/Docs/000-monoids.md"
     },
     {
       "source": "OLD/algorithms.cpp",
-      "target": "02-Data Structures/00-monoids.hpp",
+      "target": "02-Data Structures/000-monoids.hpp",
       "symbols": [
         "MonSet"
       ],
@@ -484,7 +484,7 @@
       "dependencies": [
         "01-Core/01-template.hpp"
       ],
-      "verification": "02-Data Structures/Docs/00-monoids.md"
+      "verification": "02-Data Structures/Docs/000-monoids.md"
     },
     {
       "source": "OLD/algorithms.cpp",

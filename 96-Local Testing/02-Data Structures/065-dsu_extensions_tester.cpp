@@ -1,5 +1,5 @@
 #include "../../02-Data Structures/065-dsu_extensions.hpp"
-#include "../../02-Data Structures/00-monoids.hpp"
+#include "../../02-Data Structures/000-monoids.hpp"
 #include "../../02-Data Structures/010-persistentdsu.hpp"
 
 namespace {

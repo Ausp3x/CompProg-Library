@@ -1,7 +1,7 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 #include "001-graph.hpp"
-#include "../02-Data Structures/00-monoids.hpp"
+#include "../02-Data Structures/000-monoids.hpp"
 #include "../02-Data Structures/003-segmenttree.hpp"
 #include "../02-Data Structures/012-lazysegmenttree.hpp"
 

@@ -148,7 +148,7 @@
     {"source": "cp", "query": "Heavy-light decomposition", "targets": ["04-Graphs/015-hld.hpp"]},
     {"source": "cp", "query": "Centroid decomposition", "targets": ["04-Graphs/016-centroiddecomposition.hpp"]},
     {"source": "cp", "query": "RMQ task (Range Minimum Query - the smallest element in an interval)", "targets": ["02-Data Structures/004-sparsetable.hpp", "02-Data Structures/003-segmenttree.hpp", "02-Data Structures/054-linearrmq.hpp"]},
-    {"source": "cp", "query": "Search the subsegment with the maximum/minimum sum", "targets": ["06-Miscellaneous/008-sequence_algorithms.hpp", "02-Data Structures/00-monoids.hpp"]},
+    {"source": "cp", "query": "Search the subsegment with the maximum/minimum sum", "targets": ["06-Miscellaneous/008-sequence_algorithms.hpp", "02-Data Structures/000-monoids.hpp"]},
     {"source": "cp", "query": "K-th order statistic in O(N)", "targets": ["06-Miscellaneous/011-sorting_selection.hpp"]},
     {"source": "cp", "query": "MEX task (Minimal Excluded element in an array)", "targets": ["06-Miscellaneous/008-sequence_algorithms.hpp", "02-Data Structures/032-static_range_queries.hpp"]},
     {"source": "cp", "query": "Games on arbitrary graphs", "targets": ["05-Mathematics/025-game_theory.hpp"]},

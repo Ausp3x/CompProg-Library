@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../01-Core/01-template.hpp"
-#include "00-monoids.hpp"
+#include "000-monoids.hpp"
 
 // 0 <= n <= 2^29; A is an acted monoid (op, e, mapping, composition = new after old, id); search predicates hold on e and stay false as the range grows; fold and foldRight take a right (act(x, s)) or left (act(s, x)) action of A.
 // S: O(n + 1), U: O(log(n + 1)), Q: O(log(n + 1)), M: O(n + 1)

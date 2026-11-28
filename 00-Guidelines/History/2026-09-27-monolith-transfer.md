@@ -19,7 +19,7 @@ Fourteen distinct older, incomplete or integration-blocked excerpts are placed i
 
 ## Placement and Known Integration Limits
 
-- `SegTree` is lazy and goes to DS12; multidimensional `FenTree` goes to Advanced DS11. Basic Fenwick and iterative segment-tree implementations remain planned. Temporary `00-monoids.hpp` support is outside tier ordering; DS05 owns its future audit/refactoring. Any mixed-operation legacy API still needs its planned split.
+- `SegTree` is lazy and goes to DS12; multidimensional `FenTree` goes to Advanced DS11. Basic Fenwick and iterative segment-tree implementations remain planned. Temporary `000-monoids.hpp` support is outside tier ordering; DS05 owns its future audit/refactoring. Any mixed-operation legacy API still needs its planned split.
 - The monolith's `Tarjan` finds bridges/articulation, not SCC. It is grouped with `BridgeAlgo` in Graphs09; the SCC implementation remains planned.
 - Reference-only `SqrtDecomp` has invalid default arguments; `DynSegTree` has a `max(l, 0LL)` type mismatch with the current template's LP64 `lng` alias. No code was changed to repair these.
 - Free `floydWarshall` needs the removed `sze` macro. Free `isBipartite` has external linkage and fails multi-translation-unit inclusion unchanged. Their source is preserved for the future graph batches.

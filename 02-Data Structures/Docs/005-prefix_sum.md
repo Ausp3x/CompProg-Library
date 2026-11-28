@@ -18,7 +18,7 @@ Offline range or rectangle additions over the same domains; `add` on an empty ra
 
 ### PrefixProduct
 
-`PrefixProduct<G>(a = {}, mon = {})` works over a group `G` (`S`, `op`, `e`, `inv`; [00-monoids.md](00-monoids.md#group-contract)) stored as `[[no_unique_address]] G m`; `op` need not commute. It keeps `p[i] = a[0] * ... * a[i - 1]`, and `prod(l, r)` returns `inv(p[l]) * p[r] = a[l] * ... * a[r - 1]` in order, `e()` for an empty range, with `0 <= l <= r <= n` asserted. The input is copied. The build costs O(n + 1) operations and a query two. There is no size constructor (a product of identities has no use), and so no braced-list constructor either.
+`PrefixProduct<G>(a = {}, mon = {})` works over a group `G` (`S`, `op`, `e`, `inv`; [000-monoids.md](000-monoids.md#group-contract)) stored as `[[no_unique_address]] G m`; `op` need not commute. It keeps `p[i] = a[0] * ... * a[i - 1]`, and `prod(l, r)` returns `inv(p[l]) * p[r] = a[l] * ... * a[r - 1]` in order, `e()` for an empty range, with `0 <= l <= r <= n` asserted. The input is copied. The build costs O(n + 1) operations and a query two. There is no size constructor (a product of identities has no use), and so no braced-list constructor either.
 
 ### PrefixSum3D and DifferenceArray3D
 

@@ -6,7 +6,7 @@ Package P034 (batch DS30). New header; no legacy source. Range products with O(1
 
 ### Monoid Contract
 
-`M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`, under the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract): `SqrtTree(a = {}, mon = {})` keeps it as `m`, and the block-count field is `nb`. `e()` answers empty queries and fills unused storage but never enters a nonempty product; the folder convention that an empty range gives the identity needs it, as in row 28's `DisjointSparseTable::prod`. Products run left to right, `op(a[l], ..., a[r - 1])`, and `S` is copyable.
+`M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`, under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract): `SqrtTree(a = {}, mon = {})` keeps it as `m`, and the block-count field is `nb`. `e()` answers empty queries and fills unused storage but never enters a nonempty product; the folder convention that an empty range gives the identity needs it, as in row 28's `DisjointSparseTable::prod`. Products run left to right, `op(a[l], ..., a[r - 1])`, and `S` is copyable.
 
 ### SqrtTree<M>
 

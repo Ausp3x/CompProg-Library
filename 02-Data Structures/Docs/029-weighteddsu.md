@@ -1,12 +1,12 @@
 # 029-weighteddsu.hpp — Evidence
 
-Package P035 (batch DS25). New header. It closes the weighted and parity part of the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)) and reuses row 09's undo contract ([009-rollbackdsu.md](009-rollbackdsu.md)) by inheritance; row 09 does not depend on this header. Groups are row 00 monoids with `inv` ([00-monoids.md](00-monoids.md#group-contract)). Each call asserts its preconditions once; `WeightedDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
+Package P035 (batch DS25). New header. It closes the weighted and parity part of the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)) and reuses row 09's undo contract ([009-rollbackdsu.md](009-rollbackdsu.md)) by inheritance; row 09 does not depend on this header. Groups are row 00 monoids with `inv` ([000-monoids.md](000-monoids.md#group-contract)). Each call asserts its preconditions once; `WeightedDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
 
 ## Contracts
 
 ### Relations and Groups
 
-`G` provides `S` with `==`, an associative `op`, a two-sided identity `e` and a two-sided inverse `inv`, under the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract). `G mon = {}` is the constructor's last argument and is kept as `m`, so presets (`Sum<T>`, `Xor<T>`), stateful structs (a runtime modulus) and user groups all work. `G` need not be commutative.
+`G` provides `S` with `==`, an associative `op`, a two-sided identity `e` and a two-sided inverse `inv`, under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract). `G mon = {}` is the constructor's last argument and is kept as `m`, so presets (`Sum<T>`, `Xor<T>`), stateful structs (a runtime modulus) and user groups all work. `G` need not be commutative.
 
 Each vertex `u` carries an unknown value `x_u` in `S`. `uniteSets(u, v, w)` records the relation `x_u^-1 x_v = w`, that is `x_v = op(x_u, w)` (for `Sum`, `x_v - x_u = w`; for `Xor<bool>`, `x_u xor x_v = w`). `diff(u, v)` is `x_u^-1 x_v` as the accepted relations imply it, so `diff(v, u) = inv(diff(u, v))` and `diff(u, v) · diff(v, y) = diff(u, y)`. Relations compose along a chain in chain order, so orientation matters for non-commutative groups.
 

@@ -1,6 +1,6 @@
 #pragma once
 // Existing implementations only; planned coverage is listed in 00-index.md.
-#include "00-monoids.hpp"
+#include "000-monoids.hpp"
 #include "001-dsu.hpp"
 #include "002-fenwick.hpp"
 #include "003-segmenttree.hpp"

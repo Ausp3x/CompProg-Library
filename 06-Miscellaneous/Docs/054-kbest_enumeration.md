@@ -1,6 +1,6 @@
 # 054-kbest_enumeration.hpp — Evidence
 
-`054-kbest_enumeration.hpp` (batch MI34, package P072) enumerates the `k` best pair sums, subarray sums, subset sums, fixed-size subset sums and one-per-list sums with priority-queue frontiers, and the `k` best solutions of a 0/1 problem by Lawler partitioning over a caller oracle. Prerequisites: the C01 template (P002) and the verified Data Structures `00-monoids.hpp` `Monoid` and `004-sparsetable.hpp` `SparseTable`. Contest profile; independent implementation, no legacy source. The row's `missing:` operations are not implemented.
+`054-kbest_enumeration.hpp` (batch MI34, package P072) enumerates the `k` best pair sums, subarray sums, subset sums, fixed-size subset sums and one-per-list sums with priority-queue frontiers, and the `k` best solutions of a 0/1 problem by Lawler partitioning over a caller oracle. Prerequisites: the C01 template (P002) and the verified Data Structures `000-monoids.hpp` `Monoid` and `004-sparsetable.hpp` `SparseTable`. Contest profile; independent implementation, no legacy source. The row's `missing:` operations are not implemented.
 
 ## Contracts
 

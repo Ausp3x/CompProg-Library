@@ -30,7 +30,7 @@ Construction takes the point universe `vector<pair<lng, lng>>` (duplicates allow
 
 ### FenwickPrefixMonoid<M>
 
-`M` is a commutative monoid (`S`, `op`, `e`) under the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract), kept as `m` and passed last as `mon = {}` (`FenwickPrefixMonoid(N = 0, mon = {})`, `FenwickPrefixMonoid(vector<S>, mon = {})`). `apply(i, x)` sets `a[i] = op(a[i], x)` (point combine, never overwrite); `prefix(r)` folds `[0, r)`. It suits max, min, gcd, bitwise or, saturating sums and products of units: anything commutative. There is no range query and no inverse.
+`M` is a commutative monoid (`S`, `op`, `e`) under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract), kept as `m` and passed last as `mon = {}` (`FenwickPrefixMonoid(N = 0, mon = {})`, `FenwickPrefixMonoid(vector<S>, mon = {})`). `apply(i, x)` sets `a[i] = op(a[i], x)` (point combine, never overwrite); `prefix(r)` folds `[0, r)`. It suits max, min, gcd, bitwise or, saturating sums and products of units: anything commutative. There is no range query and no inverse.
 
 ### Fenwick01 (Alias FenwickSet)
 

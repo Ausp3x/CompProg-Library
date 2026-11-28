@@ -1,5 +1,5 @@
 #include "../../02-Data Structures/005-prefix_sum.hpp"
-#include "../../02-Data Structures/00-monoids.hpp"
+#include "../../02-Data Structures/000-monoids.hpp"
 
 ulng seed = 20260927;
 string mode = "full", context, history;

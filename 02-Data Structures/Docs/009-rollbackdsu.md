@@ -20,7 +20,7 @@ Vertices are `[0, n)` with `0 <= n <= INT_MAX`. Union by size; on equal sizes th
 
 ### RollbackDSUAggregate<M>
 
-`M` provides `S` and `op(a, b)`, commutative and associative, under the stored-object contract of [00-monoids.md](00-monoids.md#monoid-contract): `RollbackDSUAggregate(a, mon = {})` keeps it as `m`, so static presets, stateful structs and `Monoid` lambdas all work. `e()` is not used. Commutativity is needed because which root absorbs the other depends on sizes, not on argument order. The constructor takes the initial vertex values `a`; `n = a.size()`.
+`M` provides `S` and `op(a, b)`, commutative and associative, under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract): `RollbackDSUAggregate(a, mon = {})` keeps it as `m`, so static presets, stateful structs and `Monoid` lambdas all work. `e()` is not used. Commutativity is needed because which root absorbs the other depends on sizes, not on argument order. The constructor takes the initial vertex values `a`; `n = a.size()`.
 
 - It inherits `findSet`, `isSameSet`, `size`, `count`, `groups` and `snapshot`, and defines its own `uniteSets`, `undo` and `rollback`, which also maintain the aggregates. Never call `RollbackDSU::uniteSets`, `undo` or `rollback` on an aggregate (qualified, or through a base reference): they skip the aggregate state.
 - `componentValue(u)` is `op` over `a[w]` for every member `w` and over every live `addValue` on the component. It returns `vector<S>::const_reference`, valid until the next mutation.

@@ -2,7 +2,7 @@
 
 #include "../01-Core/01-template.hpp"
 #include "001-graph.hpp"
-#include "../02-Data Structures/00-monoids.hpp"
+#include "../02-Data Structures/000-monoids.hpp"
 #include "../02-Data Structures/002-fenwick.hpp"
 #include "../02-Data Structures/009-rollbackdsu.hpp"
 #include "../02-Data Structures/063-offline_deletion.hpp"

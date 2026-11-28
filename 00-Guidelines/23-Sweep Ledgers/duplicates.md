@@ -239,7 +239,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | P027 | `IntervalMap::fold` (`024-interval_set.hpp`) | Derived accumulation over `enumerate` (clarified rule) |
 | P027 | `IntervalSet::contains` (`024-interval_set.hpp`) | Named special case (ruling 1) |
 | P027 | `CommutativeDualSegmentTree` (`012-lazysegmenttree.hpp`) | Constant-factor variant (ruling 4) |
-| P027 | `IntervalSet::covers` (`024-interval_set.hpp`); `00-monoids.hpp` presets | Only form; named special cases |
+| P027 | `IntervalSet::covers` (`024-interval_set.hpp`); `000-monoids.hpp` presets | Only form; named special cases |
 | P227 | `HashTable::contains`, `HashMap::get(k, def)` (`061-hashmap.hpp`) | Named special case (ruling 1) |
 | P227 | `SortedList::contains` (`064-sortedlist.hpp`) | Needs the comparator test; `count` is O(√n) |
 | P052 | `CrtIncremental` (`010-crt.hpp`) | Online form of `crt` (clarified rule) |
