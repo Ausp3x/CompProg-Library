@@ -1,6 +1,6 @@
 # 009-rollbackdsu.hpp — Evidence
 
-Package P034 (batch DS03), a new header. It carries the row 01 legacy handoff ([001-dsu.md](001-dsu.md#limits-and-handoffs)): the old DSU's component edge counts `esz`/`getEsiz` (`OLD/algorithms.cpp:1402–1477`) are `RollbackDSUAggregate::edgeCount`. Preconditions are `assert`s checked once per call.
+Package P034 (batch DS03), a new header. It carries the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)): the old DSU's component edge counts `esz`/`getEsiz` (`OLD/algorithms.cpp:1402–1477`) are `RollbackDSUAggregate::edgeCount`. Preconditions are `assert`s checked once per call.
 
 ## Contracts
 

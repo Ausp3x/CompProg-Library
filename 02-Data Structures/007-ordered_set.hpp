@@ -162,3 +162,40 @@ struct OrderedMultiSetOffline {
         if (k < 0 || k >= n) { return false; }
         res = findByOrder(k); return true;}
 };
+
+// Distinct keys of a totally ordered T with subtraction, every difference of two keys fitting T; minGap and maxGap return false below two keys.
+// S: O(1), U: O(log(n + 1)), Q: O(1) (minGap, maxGap), M: O(n)
+template<typename T>
+struct ConsecutivePairs {
+    set<T> keys;
+    multiset<T> gaps;
+
+    bool insert(T x) {
+        auto [it, fresh] = keys.insert(x);
+        if (!fresh) { return false; }
+        auto nx = next(it);
+        bool left = it != keys.begin(), right = nx != keys.end();
+        if (left && right) { gaps.erase(gaps.find(*nx - *prev(it))); }
+        if (left) { gaps.insert(x - *prev(it)); }
+        if (right) { gaps.insert(*nx - x); }
+        return true;}
+    bool erase(T x) {
+        auto it = keys.find(x);
+        if (it == keys.end()) { return false; }
+        auto nx = next(it);
+        bool left = it != keys.begin(), right = nx != keys.end();
+        if (left) { gaps.erase(gaps.find(x - *prev(it))); }
+        if (right) { gaps.erase(gaps.find(*nx - x)); }
+        if (left && right) { gaps.insert(*nx - *prev(it)); }
+        keys.erase(it); return true;}
+    bool toggle(T x) {
+        if (insert(x)) { return true; }
+        erase(x); return false;}
+
+    bool minGap(T &res) const {
+        if (gaps.empty()) { return false; }
+        res = *gaps.begin(); return true;}
+    bool maxGap(T &res) const {
+        if (gaps.empty()) { return false; }
+        res = *gaps.rbegin(); return true;}
+};

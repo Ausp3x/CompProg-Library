@@ -38,6 +38,10 @@ Blocks store ordered folds; a query concatenates full blocks and at most two tai
 
 Every block loop of `SqrtDecomp`, `SqrtRangeSum`, `SortedBlocks` and `BlockDecomp` runs while `l < min(r, n)`, so an out-of-range `r` under `NDEBUG` ends the loop instead of spinning at `l = n` (`03-cpp.md`, Toolchain and Judges); the result is then meaningless.
 
+### Scope
+
+Mo (row 23) and the sqrt tree (row 34) are separate rows. `SqrtDecomp` `maxRight`/`minLeft` and monoid range actions are left out, since the segment trees of rows 03 and 12 give them a better bound ([00-notes.md](00-notes.md#p006-re-audit-omissions)); `SqrtRangeSum` and `BlockDecomp` carry the range actions. `BlockList` set, reverse, split and merge are left out: `at` returns a mutable reference, and sequence split, merge and reverse are rows 19 and 20 ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+
 ### Legacy Mapping
 
 | Legacy | Replacement |
@@ -46,6 +50,8 @@ Every block loop of `SqrtDecomp`, `SqrtRangeSum`, `SortedBlocks` and `BlockDecom
 | `SqrtDecomp::opeUpdate(i, x)`, `query(l, r)` (renamed 2026-10-17) | `apply(i, x)`, `prod(l, r)` |
 | `SqrtDecomp` `(id, f)` arguments, default `std::plus` (renamed 2026-10-17) | one monoid such as `Sum<lng>` |
 | `SqrtRangeSum::rebuild(a, B)` (removed by the 2026-10-13 prune) | `x = SqrtRangeSum<T>(a, B)`; its body is now the vector constructor, and the size constructor delegates to it |
+
+The legacy `SqrtDecomp` (`OLD/algorithms.cpp:1864–1966`) had invalid constructor defaults, silently clamped inclusive ranges, an unused generic lazy array with no public range mutator, and diagnostic stream output. The monoid API asserts half-open ranges and repairs construction; explicit `values` exposes the actual sequence; scalar affine blocks supply working range actions with a stated algebra. The unreachable lazy bookkeeping and the diagnostic printer stay archived, unported.
 
 ## Feature-to-Test Map
 
@@ -123,9 +129,7 @@ Stage seconds: quick 97, full on the optimized build 11, full on the checked and
 
 ## Limits and Handoffs
 
-The legacy `SqrtDecomp` (`OLD/algorithms.cpp:1864–1966`) had invalid constructor defaults, silently clamped inclusive ranges, an unused generic lazy array with no public range mutator, and diagnostic stream output. The monoid API asserts half-open ranges and repairs construction (renames under Legacy Mapping); explicit `values` exposes the actual sequence; scalar affine blocks supply working range actions with a stated algebra. The unreachable lazy bookkeeping and the diagnostic printer stay archived, unported.
-
-Mo (row 23) and the sqrt tree (row 34) are separate rows, not gaps of this row. `maxRight`/`minLeft` and `reset`/`build` stay out, with reasons in [00-notes.md](00-notes.md#p006-re-audit-omissions). `BlockList` set, reverse, split and merge stay out (rows 19 and 20; [00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+None.
 
 ## Aliases
 
@@ -141,3 +145,4 @@ Search aliases (P263, grab --find): sqrt decomposition, block decomposition, blo
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS02 added `SortedBlocks` (with `get`, `values`, `countLeq`, `maxLess`, and `countGeq`, `countGreater`, `countEqual` adopted by user decision after the review), `BlockDecomp` and `BlockList`; five defects found by the new tests fixed. The independent review's findings (`NDEBUG`-bounded block loops, `BlockList` without default construction, `reshape` overflow) were fixed. The first mutation campaign's full-block operation counts and the probes `lazy-get-past-end` and `sorted-get-past-end` closed five gaps; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: P006 DS02 `/finish`: `BlockList::at` returns `vector<T>::reference` (`BlockList<bool>` no longer compiled and its const form dangled), `locate` bounded under `NDEBUG`, the `SortedBlocks` domain comment states that `+` preserves `<`; block shapes recorded as unspecified (user decision); the `generic-max-size` probe and the largest-size build closed `COS 1120` and `COS 1121`, and a `BlockList<bool>` case covers the proxies; changed-line mutation campaign recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-27: P006 limits recheck: the scope boundaries and legacy notes moved from Limits and Handoffs to Contracts (Scope, Legacy Mapping); headers and tests unchanged.

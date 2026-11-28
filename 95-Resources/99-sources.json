@@ -2791,6 +2791,36 @@
       "provided_by": "user",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/030-gcc_15_2_0-pbds_bst_split_join.hpp",
+      "title": "GCC 15.2.0 libstdc++ PBDS bin_search_tree_/split_join_fn_imps.hpp",
+      "source_page": "https://github.com/gcc-mirror/gcc/blob/releases/gcc-15.2.0/libstdc++-v3/include/ext/pb_ds/detail/bin_search_tree_/split_join_fn_imps.hpp",
+      "download_url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/libstdc++-v3/include/ext/pb_ds/detail/bin_search_tree_/split_join_fn_imps.hpp",
+      "downloaded": "2026-11-27",
+      "bytes": 4040,
+      "sha256": "0a26b881153733ecb3df9ec01eb1d9ea816c6d266762d1b5316e7a7565b5921f",
+      "cited_in": [
+        "02-Data Structures/Docs/007-ordered_set.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/031-oi_wiki-prefix_sum.html",
+      "title": "OI Wiki: 前缀和 & 差分",
+      "source_page": "https://oi-wiki.org/basic/prefix-sum/",
+      "download_url": "https://oi-wiki.org/basic/prefix-sum/",
+      "downloaded": "2026-11-27",
+      "bytes": 430999,
+      "sha256": "ceb699b1834d6b40561fa3fc0a16f9fdcd61c642374f01eb7830a25ffb7b3de1",
+      "cited_in": [
+        "02-Data Structures/Docs/005-prefix_sum.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

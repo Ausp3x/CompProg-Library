@@ -5,6 +5,15 @@ ulng seed = 20260927;
 string mode = "full", context, history;
 lng checks = 0;
 
+// An lng that counts its subtractions, to observe how many corners PrefixSumND::sum reads.
+struct Counted {
+    lng v = 0;
+    static inline lng subs = 0;
+    Counted(lng x = 0) : v(x) {}
+    Counted &operator+=(const Counted &o) { v += o.v; return *this; }
+    friend Counted operator-(Counted a, const Counted &b) { ++subs; a.v -= b.v; return a; }
+};
+
 string show(lll x) {
     bool negative = x < 0; ulll u = negative ? ulll(-(x + 1)) + 1 : ulll(x);
     string s;
@@ -22,6 +31,10 @@ template<typename T, typename U> void checkEqual(const T &got, const U &want, co
     if (got != want) {
         throw std::runtime_error("case=" + context + " history=" + history + " operation=" + op
                                  + " expected=" + show(want) + " actual=" + show(got));}}
+// checkEqual with the operation's name built only on failure, for hot loops.
+template<typename T, typename U, typename F> void checkLazy(const T &got, const U &want, F op) {
+    if (got != want) { checkEqual(got, want, op()); }
+    ++checks;}
 template<typename T> T sum(const vector<T> &a, int l, int r) {
     T ans = T(0); for (int i = l; i < r; ++i) { ans += a[i]; } return ans;}
 template<typename T> T sum(const vector<vector<T>> &a, int x1, int y1, int x2, int y2) {
@@ -439,6 +452,313 @@ void boxBoundaries() {
     static_assert(!std::is_convertible_v<int, PrefixSum3D<lng>> && !std::is_convertible_v<int, DifferenceArray3D<lng>>);
     static_assert(!std::is_convertible_v<vector<lng>, PrefixProduct<Sum<lng>>>);
     cout << "PASS 3D int64 extremes, 128-bit, modular, empty dimensions, nested-vector shapes, alias/copy regressions\n";}
+// ND oracles work on explicit coordinates and a row-major index by Horner's rule, never on the header's strides.
+int flatND(const vector<int> &n, const vector<int> &c) {
+    lng id = 0;
+    for (int i = 0; i < int(n.size()); ++i) { id = id * n[i] + c[i]; }
+    return int(id);}
+bool emptyND(const vector<int> &lo, const vector<int> &hi) {
+    for (int i = 0; i < int(lo.size()); ++i) {
+        if (lo[i] == hi[i]) { return true; }}
+    return false;}
+// Calls f(c) for every c with lo_i <= c_i < hi_i, last axis fastest: once for k = 0, never for an empty box.
+template<typename F> void forBox(const vector<int> &lo, const vector<int> &hi, F f) {
+    if (emptyND(lo, hi)) { return; }
+    vector<int> c = lo;
+    while (true) {
+        f(c);
+        int i = int(c.size());
+        while (i-- > 0 && ++c[i] == hi[i]) { c[i] = lo[i]; }
+        if (i < 0) { return; }}}
+vector<int> plusOne(vector<int> n) { for (int &x : n) { ++x; } return n; }
+lng cellsND(const vector<int> &n) { lng c = 1; for (int x : n) { c *= x; } return c; }
+lng paddedND(const vector<int> &n) { lng c = 1; for (int x : n) { c *= x + 1; } return c; }
+// Calls f(lo, hi) for every box of shape n, empty boxes included.
+template<typename F> void forBoxesND(const vector<int> &n, F f) {
+    vector<int> zero(n.size()), end = plusOne(n);
+    forBox(zero, end, [&](const vector<int> &lo) { forBox(lo, end, [&](const vector<int> &hi) { f(lo, hi); }); });}
+template<typename T, typename A = T> A sumND(const vector<T> &a, const vector<int> &n, const vector<int> &lo, const vector<int> &hi) {
+    A ans = A(0);
+    forBox(lo, hi, [&](const vector<int> &c) { ans += A(a[flatND(n, c)]); });
+    return ans;}
+template<typename T> void addND(vector<T> &a, const vector<int> &n, const vector<int> &lo, const vector<int> &hi, T w) {
+    forBox(lo, hi, [&](const vector<int> &c) { a[flatND(n, c)] += w; });}
+template<typename T> vector<vector<T>> nest2(const vector<T> &a, int n, int m) {
+    vector<vector<T>> res(n, vector<T>(m));
+    for (int x = 0; x < n; ++x) { for (int y = 0; y < m; ++y) { res[x][y] = a[x * m + y]; }}
+    return res;}
+template<typename T> vector<T> flat2(const vector<vector<T>> &a) {
+    vector<T> res;
+    for (const auto &row : a) { res.insert(res.end(), row.begin(), row.end()); }
+    return res;}
+V3 nest3(const vector<lng> &a, int n, int m, int k) {
+    V3 res = zeros3(n, m, k);
+    for (int x = 0; x < n; ++x) { for (int y = 0; y < m; ++y) { for (int z = 0; z < k; ++z) { res[x][y][z] = a[(x * m + y) * k + z]; }}}
+    return res;}
+vector<lng> flat3(const V3 &a) {
+    vector<lng> res;
+    for (const auto &plane : a) { for (const auto &row : plane) { res.insert(res.end(), row.begin(), row.end()); }}
+    return res;}
+// Every prefix point and every step-th box (counting from offset) against the brute force; with updates each such box is also added to a copy.
+template<typename T> void checkND(const vector<T> &a, const vector<int> &n, lng step, lng offset, T w, bool updates) {
+    int k = int(n.size()); vector<int> zero(k);
+    PrefixSumND<T> p(a, n); DifferenceArrayND<T> d(a, n);
+    checkEqual(array<int, 2>{p.k, d.k}, array<int, 2>{k, k}, "ND axes"); checkEqual(p.n, n, "ND prefix shape"); checkEqual(d.n, n, "ND difference shape");
+    checkEqual(d.values(), a, "ND inverse"); checkEqual(d.values(), a, "ND repeat values");
+    forBox(zero, plusOne(n), [&](const vector<int> &c) { checkLazy(p.prefixSum(c), sumND(a, n, zero, c), [&] { return "ND prefix" + show(c); }); });
+    lng index = offset;
+    forBoxesND(n, [&](const vector<int> &lo, const vector<int> &hi) {
+        if (index++ % step) { return; }
+        auto box = [&] { return show(lo) + show(hi); };
+        checkLazy(p.sum(lo, hi), sumND(a, n, lo, hi), [&] { return "ND box sum" + box(); });
+        if (updates) {
+            w = -w; auto b = a; auto copy = d; copy.add(lo, hi, w); addND(b, n, lo, hi, w);
+            checkLazy(copy.values(), b, [&] { return "ND box add" + box() + " delta=" + show(w); });}});}
+// Agreement with PrefixSum/PrefixSum2D/PrefixSum3D and their difference arrays on k <= 3, beside the brute force.
+void agreeND(const vector<lng> &a, const vector<int> &n) {
+    int k = int(n.size());
+    if (!k || k > 3) { return; }
+    int x = n[0], y = k > 1 ? n[1] : 1, z = k > 2 ? n[2] : 1; bool vec = expressible(x, y, z);
+    PrefixSumND<lng> p(a, n); DifferenceArrayND<lng> d(a, n);
+    PrefixSum3D<lng> p3 = vec ? PrefixSum3D<lng>(nest3(a, x, y, z)) : PrefixSum3D<lng>(x, y, z);
+    DifferenceArray3D<lng> d3 = vec ? DifferenceArray3D<lng>(nest3(a, x, y, z)) : DifferenceArray3D<lng>(x, y, z);
+    bool rows = k == 2 && x;
+    PrefixSum2D<lng> p2 = rows ? PrefixSum2D<lng>(nest2(a, x, y)) : PrefixSum2D<lng>(x, y);
+    DifferenceArray2D<lng> d2 = rows ? DifferenceArray2D<lng>(nest2(a, x, y)) : DifferenceArray2D<lng>(x, y);
+    PrefixSum<lng> p1(a); DifferenceArray<lng> d1(a);
+    forBoxesND(n, [&](const vector<int> &lo, const vector<int> &hi) {
+        vector<int> l = lo, r = hi; l.resize(3, 0); r.resize(3, 1);
+        auto box = [&] { return show(lo) + show(hi); }; lng s = p.sum(lo, hi);
+        auto copy = d; copy.add(lo, hi, 3); auto c3 = d3; c3.add(l[0], l[1], l[2], r[0], r[1], r[2], 3);
+        checkLazy(s, p3.sum(l[0], l[1], l[2], r[0], r[1], r[2]), [&] { return "ND sum equals PrefixSum3D" + box(); });
+        checkLazy(copy.values(), flat3(c3.values()), [&] { return "ND add equals DifferenceArray3D" + box(); });
+        if (k == 2) {
+            auto c2 = d2; c2.add(l[0], l[1], r[0], r[1], 3);
+            checkLazy(s, p2.sum(l[0], l[1], r[0], r[1]), [&] { return "ND sum equals PrefixSum2D" + box(); });
+            if (rows) { checkLazy(copy.values(), flat2(c2.values()), [&] { return "ND add equals DifferenceArray2D" + box(); }); }}
+        if (k == 1) {
+            auto c1 = d1; c1.add(l[0], r[0], 3);
+            checkLazy(s, p1.sum(l[0], r[0]), [&] { return "ND sum equals PrefixSum" + box(); });
+            checkLazy(copy.values(), c1.values(), [&] { return "ND add equals DifferenceArray" + box(); });}});}
+void ndShapes() {
+    std::mt19937_64 rng(seed + 11); lng shapes = 0;
+    for (int k = 0; k <= 6; ++k) {
+        // Quick samples the boxes of 4 to 6 axes; full and stress check them all.
+        lng step = mode == "quick" && k >= 4 ? 53 : 1;
+        forBox(vector<int>(k), vector<int>(k, k <= 3 ? 4 : 3), [&](const vector<int> &n) {
+            int cells = int(cellsND(n)); vector<ulng> bits(cells); vector<lng> small(cells), order;
+            for (int i = 0; i < cells; ++i) { bits[i] = ulng(1) << i; small[i] = lng(rng() % 101) - 50; }
+            context = "ND oracle shape=" + show(n); history.clear();
+            forBox(vector<int>(k), n, [&](const vector<int> &c) { order.push_back(flatND(n, c)); });
+            vector<lng> want(cells); iota(want.begin(), want.end(), 0); checkEqual(order, want, "oracle visits each cell once in row-major order");
+            // Distinct bits name the summed subset of at most 64 cells exactly.
+            context = "ND shape=" + show(n) + " powers of two"; checkND(bits, n, step, shapes, ulng(1), false);
+            context = "ND shape=" + show(n) + " values=" + show(small); checkND(small, n, step, shapes, lng(3), true);
+            agreeND(small, n); ++shapes;});}
+    cout << "PASS ND exhaustive shapes k<=3 sizes<=3 and k=4..6 sizes<=2 (" << shapes << " shapes, every prefix, "
+         << (mode == "quick" ? "every 53rd box at k>=4" : "every box") << ", sums and updates, agreement with 1D/2D/3D on k<=3)\n";}
+void ndHistories() {
+    int depth = mode == "quick" ? 2 : mode == "full" ? 3 : 4; lng nodes = 0;
+    for (const vector<int> &n : vector<vector<int>>{{}, {3, 2}, {1, 2, 1, 2}}) {
+        int cells = int(cellsND(n)); vector<lng> a(cells);
+        for (int i = 0; i < cells; ++i) { a[i] = i % 3 - 1; }
+        auto dfs = [&](auto &&self, const DifferenceArrayND<lng> &d, const vector<lng> &b, int left) -> void {
+            ++nodes; checkEqual(d.values(), b, "ND history values");
+            if (!left) { return; }
+            string old = history; auto copy = d; copy.clear(); history = old + 'C';
+            self(self, copy, vector<lng>(cells), left - 1);
+            history = old + 'R'; self(self, DifferenceArrayND<lng>(d.values(), n), b, left - 1);
+            // Empty boxes are no-ops, checked exhaustively in checkND; histories branch on nonempty boxes only.
+            forBoxesND(n, [&](const vector<int> &lo, const vector<int> &hi) {
+                if (emptyND(lo, hi)) { return; }
+                for (lng w : {-1, 2}) {
+                    copy = d; copy.add(lo, hi, w); auto c = b; addND(c, n, lo, hi, w);
+                    history = old + show(lo) + show(hi) + show(w); self(self, copy, c, left - 1);}});
+            history = old;};
+        context = "ND exhaustive histories shape=" + show(n) + " initial=" + show(a); history.clear();
+        dfs(dfs, DifferenceArrayND<lng>(a, n), a, n.size() == 2 ? min(depth, 3) : depth);}
+    cout << "PASS ND add/clear/reconstruction histories on shapes {}, 3x2, 1x2x1x2 depth=" << depth << " (3x2 at most 3) nodes=" << nodes << '\n';}
+template<typename T> void randomND(std::mt19937_64 &rng, int trials, auto value, const string &type) {
+    for (int trial = 0; trial < trials; ++trial) {
+        vector<int> n;
+        do {
+            n.assign(rng() % 6, 0);
+            for (int &x : n) { x = int(rng() % 5); }
+            if (!n.empty() && trial % 3 == 0) { n[rng() % n.size()] = int(rng() % 30); }} while (paddedND(n) > 6000);
+        int k = int(n.size()), cells = int(cellsND(n)); vector<T> a(cells, T(0));
+        if (trial % 2) { for (T &x : a) { x = value(); }}
+        DifferenceArrayND<T> d = trial % 2 ? DifferenceArrayND<T>(a, n) : DifferenceArrayND<T>(n);
+        history.clear(); context = "random ND " + type + " shape=" + show(n) + " initial=" + show(a);
+        for (int op = 0; op < 60; ++op) {
+            int kind = int(rng() % 10);
+            if (kind == 0) { d.clear(); fill(a.begin(), a.end(), T(0)); history += 'C'; }
+            else if (kind == 1) { d = DifferenceArrayND<T>(d.values(), n); history += 'R'; }
+            else if (kind == 2) { auto copy = d; copy.add(vector<int>(k), n, value()); checkEqual(d.values(), a, "ND copy independence"); history += 'I'; }
+            else {
+                vector<int> lo(k), hi(k); bool inside = rng() % 2 == 1;
+                for (int i = 0; i < k; ++i) {
+                    lo[i] = int(rng() % ulng(n[i] + 1)); hi[i] = int(rng() % ulng(n[i] + 1));
+                    if (lo[i] > hi[i]) { swap(lo[i], hi[i]); }
+                    if (inside && n[i] && lo[i] == hi[i]) { lo[i] = int(rng() % ulng(n[i])); hi[i] = lo[i] + 1 + int(rng() % ulng(n[i] - lo[i])); }}
+                T w = value(); d.add(lo, hi, w); addND(a, n, lo, hi, w);
+                history += 'A' + show(lo) + show(hi) + show(w);
+                PrefixSumND<T> p(a, n);
+                checkEqual(p.sum(lo, hi), sumND(a, n, lo, hi), "random ND box"); checkEqual(p.prefixSum(hi), sumND(a, n, vector<int>(k), hi), "random ND prefix");}
+            checkEqual(d.values(), a, "random ND values");}}}
+void ndRandom() {
+    std::mt19937_64 rng(seed + 13); int trials = mode == "quick" ? 15 : mode == "full" ? 120 : 500;
+    randomND<lng>(rng, trials, [&] { return lng(rng() % 2000001) - 1000000; }, "int64");
+    randomND<lll>(rng, trials, [&] { return lll(lng(rng())) * 65536; }, "int128");
+    randomND<uint>(rng, trials, [&] { return uint(rng()); }, "uint32");
+    // Many axes: up to 2^f corners per add and 2^f terms per box sum.
+    int axes = mode == "quick" ? 9 : 12, ops = mode == "quick" ? 30 : 150;
+    vector<int> n(axes, 2), zero(axes); int cells = 1 << axes; vector<lng> a(cells);
+    for (lng &x : a) { x = lng(rng() % 2001) - 1000; }
+    PrefixSumND<lng> p(a, n); DifferenceArrayND<lng> d(a, n); history.clear(); context = "ND many axes shape=" + show(n);
+    for (int op = 0; op < ops; ++op) {
+        vector<int> lo(axes), hi(axes);
+        for (int i = 0; i < axes; ++i) {
+            int kind = op % 3 == 0 ? 1 : int(rng() % 3);
+            lo[i] = kind == 2 ? 1 : 0; hi[i] = kind == 1 ? 1 : 2;}
+        checkEqual(p.sum(lo, hi), sumND(a, n, lo, hi), "many-axes box sum" + show(lo) + show(hi));
+        checkEqual(p.prefixSum(hi), sumND(a, n, zero, hi), "many-axes prefix" + show(hi));
+        auto b = a; lng w = lng(rng() % 21) - 10; d.add(lo, hi, w); addND(b, n, lo, hi, w);
+        checkEqual(d.values(), b, "many-axes add" + show(lo) + show(hi)); d = DifferenceArrayND<lng>(a, n);}
+    // Long and wide shapes against the brute force and the fixed-dimension types.
+    int len = mode == "quick" ? 2000 : 100000; vector<lng> line(len);
+    for (lng &x : line) { x = lng(rng() % 2000000001) - 1000000000; }
+    PrefixSumND<lng> lp(line, {len}); PrefixSum<lng> ref(line); context = "ND long line n=" + show(len);
+    for (int q = 0; q < 100; ++q) {
+        int l = int(rng() % ulng(len + 1)), r = int(rng() % ulng(len + 1));
+        if (l > r) { swap(l, r); }
+        checkEqual(lp.sum({l}, {r}), sum(line, l, r), "long line sum"); checkEqual(lp.sum({l}, {r}), ref.sum(l, r), "long line equals PrefixSum");}
+    vector<int> wide{70, 1, 90}; vector<lng> plane(70 * 90, 0); DifferenceArrayND<lng> wd(wide); DifferenceArray3D<lng> w3(70, 1, 90);
+    context = "ND wide shape=" + show(wide);
+    for (int q = 0; q < 30; ++q) {
+        vector<int> lo(3), hi(3, 1);
+        for (int i : {0, 2}) { lo[i] = int(rng() % ulng(wide[i] + 1)); hi[i] = int(rng() % ulng(wide[i] + 1)); if (lo[i] > hi[i]) { swap(lo[i], hi[i]); }}
+        lng w = lng(rng() % 101) - 50; wd.add(lo, hi, w); w3.add(lo[0], 0, lo[2], hi[0], 1, hi[2], w); addND(plane, wide, lo, hi, w);
+        checkEqual(wd.values(), plane, "wide ND add"); checkEqual(wd.values(), flat3(w3.values()), "wide ND equals DifferenceArray3D");}
+    cout << "PASS ND seeded histories int64/int128/uint32 k<=5 padded<=6000 ops=60 trials=" << trials << ", " << axes << " axes of 2 ops=" << ops
+         << ", line n=" << len << ", 70x1x90 adds\n";}
+// True when every box sum of a fits int64; then every box and prefix sum must match the 128-bit brute force.
+bool checkExtremes(const vector<lng> &a, const vector<int> &n) {
+    bool fits = true;
+    forBoxesND(n, [&](const vector<int> &lo, const vector<int> &hi) {
+        lll s = sumND<lng, lll>(a, n, lo, hi); fits = fits && LLONG_MIN <= s && s <= LLONG_MAX;});
+    if (!fits) { return false; }
+    PrefixSumND<lng> p(a, n); vector<int> zero(n.size());
+    forBoxesND(n, [&](const vector<int> &lo, const vector<int> &hi) {
+        lll want = sumND<lng, lll>(a, n, lo, hi);
+        checkLazy(lll(p.sum(lo, hi)), want, [&] { return "ND extreme box" + show(lo) + show(hi); });
+        if (lo == zero) { checkLazy(lll(p.prefixSum(hi)), want, [&] { return "ND extreme prefix" + show(hi); }); }});
+    return true;}
+void ndBoundaries() {
+    context = "ND types/empty axes/bounds/aliasing"; history.clear();
+    PrefixSumND<lng> none; checkEqual(array<lng, 2>{none.k, lng(none.p.size())}, array<lng, 2>{0, 1}, "ND default is one zero cell");
+    checkEqual(none.sum({}, {}), lng(0), "ND default sum"); checkEqual(none.prefixSum({}), lng(0), "ND default prefix");
+    PrefixSumND<lng> point(vector<lng>{7}, {}); checkEqual(point.sum({}, {}), lng(7), "k=0 box is the cell"); checkEqual(point.prefixSum({}), lng(7), "k=0 prefix");
+    DifferenceArrayND<lng> dpoint; dpoint.add({}, {}, 5); checkEqual(dpoint.values(), vector<lng>({5}), "k=0 add");
+    dpoint = DifferenceArrayND<lng>(vector<lng>{-3}, {}); dpoint.add({}, {}, LLONG_MIN + 3); checkEqual(dpoint.values(), vector<lng>({LLONG_MIN}), "k=0 reconstruction and int64 min");
+    dpoint.clear(); checkEqual(dpoint.values(), vector<lng>({0}), "k=0 clear");
+    // Every box sum fits int64 while naive inclusion-exclusion would overflow, so each intermediate must be a box sum.
+    lng extremes = 0;
+    for (const auto &[a, n] : vector<pair<vector<lng>, vector<int>>>{
+             {{-1, 0, 0, LLONG_MAX}, {2, 2}}, {{1, 0, 0, LLONG_MIN}, {2, 2}}, {{LLONG_MAX, LLONG_MIN, LLONG_MIN, LLONG_MAX}, {2, 2}},
+             {{-1, 0, 0, 0, 0, 0, 0, LLONG_MAX}, {2, 2, 2}}, {{1, 0, 0, 0, 0, 0, 0, LLONG_MIN}, {2, 2, 2}}, {{LLONG_MIN, 0, LLONG_MAX}, {3}},
+             {{-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, LLONG_MAX}, {2, 2, 2, 2}}}) {
+        context = "ND extremes shape=" + show(n) + " values=" + show(a); checkEqual(checkExtremes(a, n), true, "hand-made extremes fit"); ++extremes;}
+    std::mt19937_64 rng(seed + 15); int tries = mode == "quick" ? 150 : mode == "full" ? 1500 : 6000, accepted = 0;
+    const vector<lng> pool = {LLONG_MAX, LLONG_MIN, LLONG_MAX - 1, LLONG_MIN + 1, -1, 1, -2, 2};
+    for (int t = 0; t < tries; ++t) {
+        vector<int> n(rng() % 4 + 1);
+        for (int &x : n) { x = int(rng() % 3) + 1; }
+        vector<lng> a(size_t(cellsND(n)));
+        for (int j = 0; j < 3; ++j) { a[rng() % a.size()] = pool[rng() % pool.size()]; }
+        context = "ND random extremes shape=" + show(n) + " values=" + show(a); accepted += checkExtremes(a, n);}
+    checkEqual(accepted * 10 >= tries, true, "enough in-range extreme arrays"); context = "ND types/empty axes/bounds/aliasing";
+    DifferenceArrayND<lng> dmin(vector<int>{2, 3}); dmin.add({0, 0}, {2, 3}, LLONG_MIN);
+    checkEqual(dmin.values(), vector<lng>(6, LLONG_MIN), "ND no unused negative border");
+    dmin.clear(); dmin.add({1, 1}, {2, 3}, LLONG_MAX); checkEqual(dmin.values(), vector<lng>({0, 0, 0, 0, LLONG_MAX, LLONG_MAX}), "ND suffix box touches one corner");
+    DifferenceArrayND<lng> full(vector<lng>{LLONG_MAX}, {1, 1, 1});
+    full.add({0, 0, 0}, {0, 1, 1}, 1); full.add({0, 1, 0}, {1, 1, 1}, 1); full.add({0, 0, 1}, {1, 1, 1}, 1);
+    checkEqual(full.values(), vector<lng>({LLONG_MAX}), "ND empty boxes leave a full cell untouched");
+    lll big = lll(1) << 100;
+    DifferenceArrayND<lll> hd(vector<int>{2, 1, 2}); hd.add({0, 0, 0}, {2, 1, 2}, big); PrefixSumND<lll> hp(hd.values(), {2, 1, 2});
+    checkEqual(hp.sum({0, 0, 0}, {2, 1, 2}), 4 * big, "ND 128-bit box"); checkEqual(hp.sum({1, 0, 1}, {2, 1, 2}), big, "ND 128-bit cell");
+    DifferenceArrayND<uint> ud(vector<uint>{UINT_MAX, 0, 1, UINT_MAX}, {2, 2}); ud.add({0, 0}, {2, 2}, 1);
+    checkEqual(ud.values(), vector<uint>({0, 1, 2, 0}), "ND modular differences"); ud.add({1, 0}, {2, 1}, UINT_MAX);
+    checkEqual(ud.values(), vector<uint>({0, 1, 1, 0}), "ND modular add");
+    PrefixSumND<uint> up(vector<uint>{UINT_MAX, 2, UINT_MAX, 5}, {2, 2});
+    checkEqual(up.sum({0, 0}, {2, 2}), uint(5), "ND modular box"); checkEqual(up.sum({1, 1}, {2, 2}), uint(5), "ND modular cell");
+    PrefixSumND<double> fp(vector<double>{0.5, 1.25, -0.25, 2}, {2, 2}); checkEqual(fp.sum({0, 0}, {2, 2}), 3.5, "ND exact dyadic"); checkEqual(fp.sum({1, 1}, {2, 2}), 2.0, "ND exact dyadic cell");
+    // Zero-length axes, also beside axes whose product alone exceeds INT_MAX for DifferenceArrayND's padded-free bound.
+    for (const vector<int> &n : vector<vector<int>>{{0}, {0, 0, 0}, {0, 5, 3}, {4, 0, 3}, {4, 5, 0}, {3, 0, 0, 2}, vector<int>(40, 0)}) {
+        vector<int> zero(n.size()); PrefixSumND<lng> z(n), zv(vector<lng>{}, n); DifferenceArrayND<lng> zd(n);
+        checkEqual(lng(z.p.size()), paddedND(n), "ND padded cells with a zero axis");
+        checkEqual(z.sum(zero, n), lng(0), "empty ND query"); checkEqual(zv.prefixSum(n), lng(0), "empty ND prefix");
+        zd.add(zero, n, 7); checkEqual(zd.values(), vector<lng>(), "empty ND output");
+        zd = DifferenceArrayND<lng>(zd.values(), n); zd.clear(); checkEqual(zd.values(), vector<lng>(), "empty ND reconstruction/clear");}
+    for (const vector<int> &n : vector<vector<int>>{{0, 2, 1073741823}, {0, INT_MAX}, {INT_MAX, 0}, {0, 46340, 46340}, {1, 0, INT_MAX}, {0, 50000, 50000}, {50000, 50000, 0}, {0, INT_MAX, INT_MAX}}) {
+        DifferenceArrayND<lng> zd(n); zd.add(vector<int>(n.size()), n, 1); zd.clear();
+        checkEqual(zd.values(), vector<lng>(), "ND difference zero axis at the bound " + show(n));
+        zd = DifferenceArrayND<lng>(vector<lng>{}, n); checkEqual(lng(zd.d.size()), lng(0), "ND difference zero axis reconstruction " + show(n));}
+    // Axes of length 1: one cell, any box with lo_i = 1 empty.
+    vector<int> ones(40, 1), lo(40); lo[17] = 1;
+    DifferenceArrayND<lng> od(ones); od.add(vector<int>(40), ones, 5); od.add(lo, ones, 9);
+    checkEqual(od.values(), vector<lng>({5}), "40 unit axes"); od = DifferenceArrayND<lng>(od.values(), ones); checkEqual(od.values(), vector<lng>({5}), "40 unit axes reconstruction");
+#ifdef NDEBUG
+    // Past a violated precondition (lo > hi, or hi < 0) the box counts as empty, so 64 zero-length axes cannot make 2^64 corner terms.
+    vector<int> zeros(64, 0), past(64, 1), below(64, -1); PrefixSumND<lng> zq(zeros); DifferenceArrayND<lng> zd(zeros);
+    checkEqual(zq.sum(past, zeros), lng(0), "NDEBUG reversed box on 64 empty axes"); zd.add(past, zeros, 1); checkEqual(lng(zd.d.size()), lng(0), "NDEBUG reversed add on 64 empty axes");
+    checkEqual(zq.sum(past, below), lng(0), "NDEBUG negative hi on 64 empty axes"); zd.add(zeros, below, 1); checkEqual(lng(zd.d.size()), lng(0), "NDEBUG negative-hi add on 64 empty axes");
+    // A box past the end of an axis (hi > n) counts as empty: on a zero-length axis beside 40 others it would reach 2^40 corners of a cell-less array.
+    vector<int> wide(41, 2), wideHi(41, 2); wide[0] = 0; wideHi[0] = 1;
+    DifferenceArrayND<lng> wd(wide); wd.add(vector<int>(41), wideHi, 1); checkEqual(lng(wd.d.size()), lng(0), "NDEBUG add past a zero-length axis");
+    DifferenceArrayND<lng> reused(vector<int>{4}); reused = DifferenceArrayND<lng>(wide); reused.add(vector<int>(41), wideHi, 1); checkEqual(lng(reused.d.size()), lng(0), "NDEBUG add past a zero-length axis into a kept buffer");
+    PrefixSumND<lng> pq(vector<lng>{1, 2, 3}, {3}); checkEqual(pq.sum({1}, {5}), lng(0), "NDEBUG box past the end"); checkEqual(PrefixSumND<lng>(vector<int>{0, 2}).sum({0, 0}, {1, 2}), lng(0), "NDEBUG box past a zero-length axis");
+    DifferenceArrayND<lng> pd(vector<int>{3}); pd.add({1}, {5}, 7); checkEqual(pd.values(), vector<lng>(3), "NDEBUG add past the end");
+#endif
+    int many = mode == "quick" ? 16 : 20; vector<int> unit(many, 1), c = unit; c[many / 2] = 0;
+    PrefixSumND<lng> op(vector<lng>{5}, unit); checkEqual(lng(op.p.size()), lng(1) << many, "unit axes padded cells");
+    checkEqual(op.prefixSum(unit), lng(5), "unit axes prefix"); checkEqual(op.prefixSum(c), lng(0), "unit axes prefix before the cell");
+    checkEqual(op.sum(vector<int>(many), unit), lng(5), "unit axes box"); checkEqual(op.sum(c, unit), lng(0), "unit axes box empty where lo = 1");
+    // sum takes corners only on the f axes with lo_i > 0: 2^f - 1 subtractions, none for a box at the origin.
+    vector<Counted> cells(256); for (int i = 0; i < 256; ++i) { cells[i] = Counted(i + 1); }
+    vector<int> cube(8, 2), corner(8, 0), top = cube; PrefixSumND<Counted> cq(cells, cube);
+    for (int f = 0; f <= 3; ++f) {
+        if (f) { corner[f - 1] = 1; }
+        Counted::subs = 0; lng want = 0;
+        forBox(corner, top, [&](const vector<int> &x) { want += flatND(cube, x) + 1; });
+        checkEqual(cq.sum(corner, top).v, want, "ND sum value with " + show(lng(f)) + " positive lower corners");
+        checkEqual(Counted::subs, (lng(1) << f) - 1, "ND sum subtractions with " + show(lng(f)) + " positive lower corners");}
+    // Copies and moves are independent; shapes may alias the object's own members.
+    PrefixSumND<lng> cp(vector<lng>{1, 2, 3, 4, 5, 6}, {2, 3}); auto pcopy = cp; auto pmoved = std::move(pcopy);
+    cp = PrefixSumND<lng>(vector<lng>{-1}, {1});
+    checkEqual(pmoved.sum({0, 0}, {2, 3}), lng(21), "ND prefix copy/move"); checkEqual(pmoved.sum({1, 1}, {2, 3}), lng(11), "ND prefix copy box");
+    checkEqual(cp.sum({0}, {1}), lng(-1), "ND prefix reconstruction");
+    DifferenceArrayND<lng> dc(vector<lng>{1, 2, 3, 4, 5, 6}, {2, 3}); auto dcopy = dc; dcopy.add({0, 0}, {1, 1}, 10);
+    checkEqual(dc.values(), vector<lng>({1, 2, 3, 4, 5, 6}), "ND difference copy independence");
+    auto dm = std::move(dcopy); checkEqual(dm.values(), vector<lng>({11, 2, 3, 4, 5, 6}), "ND difference move");
+    dc.add(vector<int>(2), dc.n, dc.d[0]); dc = DifferenceArrayND<lng>(dc.values(), dc.n);
+    checkEqual(dc.values(), vector<lng>({2, 3, 4, 5, 6, 7}), "ND add and reconstruction from own members");
+    if (mode != "quick") {
+        // INT_MAX is prime: one axis reaches N = INT_MAX; the others stop just below it. 256 MiB each as bool.
+        for (const vector<int> &n : vector<vector<int>>{{INT_MAX - 1}, {1, 1073741822}, {0, 46339, 46339}}) {
+            PrefixSumND<bool> edge(n); checkEqual(lng(edge.p.size()), paddedND(n), "ND largest admitted padded cells " + show(n));
+            checkEqual(edge.prefixSum(n), false, "ND largest admitted prefix");}
+        for (const vector<int> &n : vector<vector<int>>{{INT_MAX}, {2, 1073741823}}) {
+            DifferenceArrayND<bool> edge(n); checkEqual(lng(edge.d.size()), cellsND(n), "ND difference largest admitted cells " + show(n));}
+        // Value construction where the sum of strides, or the odometer's last carry, would pass INT_MAX in int arithmetic.
+        vector<int> wide(1000, 0); wide.push_back(4194304);
+        PrefixSumND<lng> zw(vector<lng>{}, wide); checkEqual(zw.sum(vector<int>(1001), wide), lng(0), "ND value constructor, 1000 empty axes before a long one");
+        vector<int> tall(10, 1), from(11, 0); tall.push_back(1399012); from.back() = 1000;
+        PrefixSumND<uint8_t> big(vector<uint8_t>(1399012, 1), tall);
+        checkEqual(big.prefixSum(tall), uint8_t(1399012 % 256), "ND value constructor near INT_MAX padded cells");
+        checkEqual(big.sum(from, tall), uint8_t((1399012 - 1000) % 256), "ND value constructor near INT_MAX box");}
+    static_assert(!std::is_convertible_v<vector<int>, PrefixSumND<lng>> && !std::is_convertible_v<vector<int>, DifferenceArrayND<lng>>);
+    cout << "PASS ND k=0, int64 extremes (" << extremes << " hand-made, " << accepted << '/' << tries << " random in range), 128-bit, modular, dyadic, zero axes, unit axes, "
+         << (mode == "quick" ? "" : "largest admitted shapes, ") << "copy/move/alias regressions\n";}
 template<typename T> T stepSum(const vector<T> &a, int step, int k, int l, int r) {
     T ans = T(0);
     for (int i = l; i < r; ++i) {
@@ -491,10 +811,94 @@ void stepSums() {
     auto copy = e; auto moved = std::move(copy); e = StepSum<lng>(vector<lng>{5}, 3);
     checkEqual(moved.sum(0, 0, 4), lng(-1), "step copy/move"); checkEqual(e.sum(0, 0, 1), lng(5), "step reconstruction"); checkEqual(e.sum(2, 0, 1), lng(0), "step class k >= n");
     cout << "PASS step sums: exhaustive n<=" << limit << " step<=n+3 every k/l/r (" << cases << " arrays), random n<=200 trials=" << trials << ", 128-bit/modular/empty/INT_MAX step\n";}
+// The 2D shape queries of RhombusSum, TrianglePrefixSum and DiagonalPrefixSum at one center against a cell-by-cell scan.
+template<typename T> struct Shapes {
+    vector<vector<T>> a;
+    RhombusSum<T> rs; TrianglePrefixSum<T> ts; DiagonalPrefixSum<T> ds; TrianglePrefixSumSimple<T> tss;
+    explicit Shapes(const vector<vector<T>> &g) : a(g), rs(g), ts(g), ds(g), tss(g) {}
+    // [0] rhombus, [1] border, [2] pyramid, [3] inverted, [4..7] triangles (dx, dy) = (+,+), (+,-), (-,+), (-,-), [8] diagonal, [9] anti-diagonal.
+    array<T, 10> brute(int x, int y, int r) const {
+        array<T, 10> want; want.fill(T(0));
+        for (int i = 0; i < int(a.size()); ++i) { for (int j = 0; j < int(a[i].size()); ++j) {
+            lng di = i - lng(x), dj = j - lng(y), dist = abs(di) + abs(dj); const T &w = a[i][j];
+            if (dist <= r) { want[0] += w; }
+            if (dist == r) { want[1] += w; }
+            if (abs(dj) <= di && di <= r) { want[2] += w; }
+            if (abs(dj) <= -di && -di <= r) { want[3] += w; }
+            for (int c = 0; c < 4; ++c) {
+                lng s = c < 2 ? di : -di, t = c % 2 ? -dj : dj;
+                if (s >= 0 && t >= 0 && s + t <= r) { want[4 + c] += w; }}
+            if (di == dj && 0 <= di && di < r) { want[8] += w; }
+            if (di == -dj && 0 <= di && di < r) { want[9] += w; }}}
+        return want;}
+    void check(int x, int y, int r) const {
+        array<T, 10> want = brute(x, y, r);
+        auto at = [&]() { return "(" + show(x) + "," + show(y) + "," + show(r) + ")"; };
+        checkLazy(rs.sum(x, y, r), want[0], [&] { return "rhombus" + at(); });
+        checkLazy(ts.rhombusSum(x, y, r), want[0], [&] { return "triangle rhombus" + at(); });
+        checkLazy(tss.rhombusSum(x, y, r), want[0], [&] { return "simple rhombus" + at(); });
+        checkLazy(tss.pyramidSum(x, y, r), want[2], [&] { return "simple pyramid" + at(); });
+        checkLazy(tss.invertedPyramidSum(x, y, r), want[3], [&] { return "simple inverted pyramid" + at(); });
+        checkLazy(ds.rhombusBorderSum(x, y, r), want[1], [&] { return "border" + at(); });
+        checkLazy(ts.pyramidSum(x, y, r), want[2], [&] { return "pyramid" + at(); });
+        checkLazy(ts.invertedPyramidSum(x, y, r), want[3], [&] { return "inverted pyramid" + at(); });
+        for (int c = 0; c < 4; ++c) {
+            int dx = c < 2 ? 1 : -1, dy = c % 2 ? -1 : 1;
+            checkLazy(ts.triangleSum(x, y, r, dx, dy), want[4 + c], [&] { return "triangle" + show(dx) + show(dy) + at(); });
+            checkLazy(tss.triangleSum(x, y, r, dx, dy), want[4 + c], [&] { return "simple triangle" + show(dx) + show(dy) + at(); });}
+        checkLazy(ds.diagonalSum(x, y, r), want[8], [&] { return "diagonal" + at(); });
+        checkLazy(ds.antiDiagonalSum(x, y, r), want[9], [&] { return "anti-diagonal" + at(); });}
+};
+template<typename T> vector<vector<T>> randomGrid(std::mt19937_64 &rng, int n, int m, auto value) {
+    vector<vector<T>> a(n, vector<T>(m));
+    for (auto &row : a) { for (auto &x : row) { x = value(rng); }}
+    return a;}
+void shapeGrids() {
+    history.clear(); std::mt19937_64 rng(seed + 17); int limit = mode == "quick" ? 4 : mode == "full" ? 6 : 7; lng queries = 0;
+    for (int n = 0; n <= limit; ++n) { for (int m = 0; m <= limit; ++m) {
+        auto g = randomGrid<lng>(rng, n, m, [](std::mt19937_64 &r) { return lng(r() % 2001) - 1000; });
+        if (!m) { g.assign(n, {}); }
+        context = "grid " + show(n) + "x" + show(m); Shapes<lng> s(g); int pad = n + m + 2;
+        // Every center from which a shape reaches the grid, and every radius up to past the grid's diameter.
+        for (int x = -pad; x < n + pad; ++x) { for (int y = -pad; y < m + pad; ++y) { for (int r = 0; r <= n + m + 1; ++r) { s.check(x, y, r); ++queries; }}}}}
+    cout << "PASS shape grids: " << queries << " centers and radii on every grid up to " << limit << "x" << limit << ", centers outside included\n";}
+void shapeExtremes() {
+    history.clear(); std::mt19937_64 rng(seed + 19);
+    vector<int> coords = {INT_MIN, INT_MIN + 1, -(1 << 30), -3, -1, 0, 1, 2, 4, 1 << 30, INT_MAX - 1, INT_MAX}, radii = {0, 1, 3, 1 << 30, INT_MAX - 1, INT_MAX};
+    for (auto [n, m] : vector<pair<int, int>>{{0, 0}, {3, 0}, {1, 1}, {3, 5}, {5, 3}, {1, 7}}) {
+        context = "extreme grid " + show(n) + "x" + show(m);
+        Shapes<lng> s(randomGrid<lng>(rng, n, m, [](std::mt19937_64 &r) { return lng(r() % 2001) - 1000; }));
+        for (int x : coords) { for (int y : coords) { for (int r : radii) { s.check(x, y, r); }}}}
+    // The scan itself: cell counts of each shape inside an all-ones grid.
+    context = "ones"; Shapes<lng> ones(vector<vector<lng>>(41, vector<lng>(41, 1)));
+    for (lng r = 0; r <= 20; ++r) {
+        lng tri = (r + 1) * (r + 2) / 2;
+        checkEqual(ones.brute(20, 20, int(r)), array<lng, 10>{2 * r * r + 2 * r + 1, r ? 4 * r : 1, (r + 1) * (r + 1), (r + 1) * (r + 1), tri, tri, tri, tri, r, r}, "scan counts r=" + show(r));}
+    // Every subset sum fits lng with cells of one sign at the per-cell bound, and with mixed signs; UBSan sees any intermediate overflow.
+    for (int sign : {1, -1, 0}) {
+        int n = 9, m = 11; lng big = LLONG_MAX / (n * m); vector<vector<lng>> g(n, vector<lng>(m));
+        for (int i = 0; i < n; ++i) { for (int j = 0; j < m; ++j) { g[i][j] = sign ? sign * big : (i + j) % 2 ? big : -big; }}
+        context = "overflow sign=" + show(sign); Shapes<lng> s(g);
+        for (int x = -3; x < n + 3; ++x) { for (int y = -3; y < m + 3; ++y) { for (int r = 0; r <= n + m; r += 2) { s.check(x, y, r); }}}}
+    // Wrapping unsigned values: a group in which nothing cancels by accident.
+    context = "ulng grid"; Shapes<ulng> u(randomGrid<ulng>(rng, 6, 8, [](std::mt19937_64 &r) { return ulng(r()); }));
+    for (int x = -15; x < 21; ++x) { for (int y = -15; y < 23; ++y) { for (int r = 0; r <= 15; ++r) { u.check(x, y, r); }}}
+    cout << "PASS shape extremes: coordinates and radii up to INT_MIN and INT_MAX, subset sums at the lng bound, ulng wrap\n";}
+void shapeRandom() {
+    history.clear(); std::mt19937_64 rng(seed + 23); int trials = mode == "quick" ? 6 : mode == "full" ? 40 : 160, queries = mode == "quick" ? 200 : 1000;
+    for (int t = 0; t < trials; ++t) {
+        int shape = t % 4, n = shape == 1 ? 1 : int(rng() % 40) + 1, m = shape == 2 ? 1 : int(rng() % 40) + 1;
+        if (shape == 3) { n = int(rng() % 300) + 1; m = int(rng() % 3) + 1; }
+        context = "random grid " + show(n) + "x" + show(m) + " trial=" + show(t);
+        Shapes<lng> s(randomGrid<lng>(rng, n, m, [](std::mt19937_64 &r) { return lng(r() % 2000000001) - 1000000000; }));
+        for (int q = 0; q < queries; ++q) {
+            int x = int(rng() % (2 * n + 20)) - n - 10, y = int(rng() % (2 * m + 20)) - m - 10, r = int(rng() % (n + m + 10));
+            s.check(x, y, r);}}
+    cout << "PASS shape random: " << trials << " grids up to 40x40, 1xm, nx1 and 300x3, " << queries << " queries each\n";}
 void invalid(const string &name) {
     PrefixSum<lng> p(3); PrefixSum2D<lng> q(2, 3); DifferenceArray<lng> d(3); DifferenceArray2D<lng> e(2, 3);
     PrefixProduct<Sum<lng>> pp(vector<lng>{1, 2, 3}); PrefixSum3D<lng> q3(2, 2, 2); DifferenceArray3D<lng> e3(2, 2, 2);
-    StepSum<lng> ss(vector<lng>{1, 2, 3, 4}, 2);
+    StepSum<lng> ss(vector<lng>{1, 2, 3, 4}, 2); PrefixSumND<lng> qn(vector<int>{2, 2, 2}); DifferenceArrayND<lng> en(vector<int>{2, 2, 2});
     if (name == "negative-size") { PrefixSum<lng> bad(-1); }
     else if (name == "oversize") { prefix_sum_detail::checkedSize(size_t(INT_MAX)); }
     else if (name == "negative-dimension") { DifferenceArray2D<lng> bad(0, -1); }
@@ -539,6 +943,51 @@ void invalid(const string &name) {
     else if (name == "difference-max-size") { DifferenceArray<bool> bad(INT_MAX); }
     else if (name == "2d-difference-max-rows") { DifferenceArray2D<bool> bad(INT_MAX, 0); }
     else if (name == "2d-difference-max-columns") { DifferenceArray2D<bool> bad(0, INT_MAX); }
+    else if (name == "nd-negative-dimension") { PrefixSumND<lng> bad(vector<int>{2, -1}); }
+    else if (name == "nd-difference-negative-dimension") { DifferenceArrayND<lng> bad(vector<int>{-1, 2}); }
+    else if (name == "nd-oversize") { PrefixSumND<lng> bad(vector<int>{1, 1073741823}); }
+    else if (name == "nd-oversize-ones") { PrefixSumND<lng> bad(vector<int>(31, 1)); }
+    else if (name == "nd-difference-oversize") { DifferenceArrayND<lng> bad(vector<int>{2, 1073741824}); }
+    else if (name == "nd-size-mismatch") { PrefixSumND<lng> bad(vector<lng>(5), vector<int>{2, 3}); }
+    else if (name == "nd-difference-size-mismatch") { DifferenceArrayND<lng> bad(vector<lng>{1}, vector<int>{0, 2}); }
+    else if (name == "nd-prefix-arity") { qn.prefixSum({0, 0}); }
+    else if (name == "nd-prefix-negative") { qn.prefixSum({0, -1, 0}); }
+    else if (name == "nd-prefix-end") { qn.prefixSum({0, 0, 3}); }
+    else if (name == "nd-range-arity") { qn.sum({0, 0, 0}, {1, 1}); }
+    else if (name == "nd-range-negative") { qn.sum({-1, 0, 0}, {1, 1, 1}); }
+    else if (name == "nd-range-reversed") { qn.sum({0, 1, 0}, {1, 0, 1}); }
+    else if (name == "nd-range-end") { qn.sum({0, 0, 0}, {1, 1, 3}); }
+    else if (name == "nd-range-after-empty") { qn.sum({0, 0, 0}, {0, 1, 3}); }
+    else if (name == "nd-add-arity") { en.add({0, 0}, {1, 1, 1}, 1); }
+    else if (name == "nd-add-negative") { en.add({0, -1, 0}, {1, 1, 1}, 1); }
+    else if (name == "nd-add-reversed") { en.add({0, 1, 0}, {1, 0, 1}, 1); }
+    else if (name == "nd-add-end") { en.add({0, 0, 0}, {3, 1, 1}, 1); }
+    else if (name == "nd-add-after-empty") { en.add({0, 1, 0}, {0, 0, 1}, 1); }
+    else if (name == "simple-ragged") { TrianglePrefixSumSimple<lng> bad(vector<vector<lng>>{{1}, {}}); }
+    else if (name == "simple-rhombus-radius") { TrianglePrefixSumSimple<lng>(vector<vector<lng>>{{1}}).rhombusSum(0, 0, -1); }
+    else if (name == "simple-triangle-radius") { TrianglePrefixSumSimple<lng>(vector<vector<lng>>{{1}}).triangleSum(0, 0, -1, 1, 1); }
+    else if (name == "simple-triangle-dx") { TrianglePrefixSumSimple<lng>(vector<vector<lng>>{{1}}).triangleSum(0, 0, 1, 2, 1); }
+    else if (name == "simple-triangle-dy") { TrianglePrefixSumSimple<lng>(vector<vector<lng>>{{1}}).triangleSum(0, 0, 1, 1, 0); }
+    else if (name == "simple-pyramid-radius") { TrianglePrefixSumSimple<lng>(vector<vector<lng>>{{1}}).pyramidSum(0, 0, -1); }
+    else if (name == "simple-inverted-radius") { TrianglePrefixSumSimple<lng>(vector<vector<lng>>{{1}}).invertedPyramidSum(0, 0, -1); }
+    else if (name == "triangle-rhombus-radius") { TrianglePrefixSum<lng>(vector<vector<lng>>{{1}}).rhombusSum(0, 0, -1); }
+    // One row of INT_MAX packed bools (256 MiB) reaches the column bound before any table is allocated.
+    else if (name == "rhombus-max-columns") { RhombusSum<bool> bad(vector<vector<bool>>(1, vector<bool>(INT_MAX))); }
+    else if (name == "rhombus-rotated-size") { RhombusSum<bool> bad(vector<vector<bool>>(2, vector<bool>(INT_MAX - 1))); }
+    else if (name == "diagonal-max-columns") { DiagonalPrefixSum<bool> bad(vector<vector<bool>>(1, vector<bool>(INT_MAX))); }
+    else if (name == "simple-max-columns") { TrianglePrefixSumSimple<bool> bad(vector<vector<bool>>(1, vector<bool>(INT_MAX))); }
+    else if (name == "rhombus-ragged") { RhombusSum<lng> bad(vector<vector<lng>>{{1, 2}, {3}}); }
+    else if (name == "rhombus-radius") { RhombusSum<lng>(vector<vector<lng>>{{1}}).sum(0, 0, -1); }
+    else if (name == "diagonal-ragged") { DiagonalPrefixSum<lng> bad(vector<vector<lng>>{{1}, {2, 3}}); }
+    else if (name == "diagonal-length") { DiagonalPrefixSum<lng>(vector<vector<lng>>{{1}}).diagonalSum(0, 0, -1); }
+    else if (name == "antidiagonal-length") { DiagonalPrefixSum<lng>(vector<vector<lng>>{{1}}).antiDiagonalSum(0, 0, -1); }
+    else if (name == "border-radius") { DiagonalPrefixSum<lng>(vector<vector<lng>>{{1}}).rhombusBorderSum(0, 0, -1); }
+    else if (name == "triangle-ragged") { TrianglePrefixSum<lng> bad(vector<vector<lng>>{{1, 2}, {}}); }
+    else if (name == "triangle-radius") { TrianglePrefixSum<lng>(vector<vector<lng>>{{1}}).triangleSum(0, 0, -1, 1, 1); }
+    else if (name == "triangle-dx") { TrianglePrefixSum<lng>(vector<vector<lng>>{{1}}).triangleSum(0, 0, 1, 0, 1); }
+    else if (name == "triangle-dy") { TrianglePrefixSum<lng>(vector<vector<lng>>{{1}}).triangleSum(0, 0, 1, -1, 2); }
+    else if (name == "pyramid-radius") { TrianglePrefixSum<lng>(vector<vector<lng>>{{1}}).pyramidSum(0, 0, -1); }
+    else if (name == "inverted-radius") { TrianglePrefixSum<lng>(vector<vector<lng>>{{1}}).invertedPyramidSum(0, 0, -1); }
     else { throw std::runtime_error("unknown invalid probe " + name); }
     throw std::runtime_error("invalid precondition survived");}
 int main(int argc, char **argv) {
@@ -554,6 +1003,7 @@ int main(int argc, char **argv) {
         if (mode != "quick" && mode != "full" && mode != "stress") { return 2; }
         cout << "prefix_sum seed=" << seed << " mode=" << mode << '\n';
         arrays(); matrices(); randomized(); boundaries();
-        arithmeticHistories(); arithmeticRandom(); arithmeticBoundaries(); products(); boxes(); randomBoxes(); boxBoundaries(); stepSums();
+        arithmeticHistories(); arithmeticRandom(); arithmeticBoundaries(); products(); boxes(); randomBoxes(); boxBoundaries();
+        ndShapes(); ndHistories(); ndRandom(); ndBoundaries(); stepSums(); shapeGrids(); shapeExtremes(); shapeRandom();
         cout << "PASS prefix_sum checks=" << checks << '\n';} catch (const std::exception &e) {
         cerr << "FAIL prefix_sum seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

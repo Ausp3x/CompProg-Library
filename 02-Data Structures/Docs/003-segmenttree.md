@@ -21,6 +21,10 @@ Ordered left and right accumulators preserve noncommutative products. `fold` app
 
 `setManySorted`: the touched leaves are all at depth `log(base)` and the list of touched nodes stays sorted level by level, so deduplicating adjacent parents gives each touched ancestor once; children are final before their parent is rebuilt because levels go bottom up. Level `j` above the leaves has at most `min(m, base / 2^j)` touched nodes for `m` distinct positions, which sums to O(m * log(2 * n / m)) `op` calls plus O(k) leaf writes, against `k * log(n)` for `k` calls to `set` (maspypy `set_many_sorted`).
 
+### Scope
+
+Lazy and dual segment trees are row 12, dynamic ones row 13 and persistent ones row 18. The presets and adapters (`Sum`, `Min`, `Monoid` and the rest) live in row 00, `00-monoids.hpp`, which `998-basic.hpp` includes and this header does not. `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#p006-re-audit-omissions)).
+
 ### Legacy Mapping
 
 | Renamed (P027 monoid pass, 2026-10-17) | Replacement |
@@ -106,7 +110,7 @@ Stage seconds: quick 170, full on the optimized build 15, full on the other buil
 
 ## Limits and Handoffs
 
-Lazy and dual segment trees are row 12, dynamic ones row 13 and persistent ones row 18. The presets and adapters (`Sum`, `Min`, `Monoid` and the rest) live in row 00, `00-monoids.hpp`, which `998-basic.hpp` includes and this header does not. `reset`/`build` stay out, with the reason in [00-notes.md](00-notes.md#p006-re-audit-omissions).
+None.
 
 ## Aliases
 
@@ -124,3 +128,4 @@ Search aliases (P263, grab --find): segtree, seg (OI Wiki: 线段树); Library C
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS01: `setManySorted` and `prodIds` added (sweep) with their test groups; the first mutation campaign closed 9 test gaps (probes `set-many-past` and `apply-end-full`, the `pred` call bound, the `MAX_SIZE` and `base` checks) and was recorded with 19 equivalent survivors; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-12: DS01 `/finish`: `set` bounded for a negative index under `NDEBUG` (it now ends after its out-of-bounds write instead of looping at -1), the `prodIds` bound corrected to `2 * bit_width(base)` and tested on every range, a stale omission clause removed; full on g++ and g++-14, stress, extraction and integration passed; changed-line mutation campaign recorded (1 untestable survivor).
+- 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); headers and tests unchanged.

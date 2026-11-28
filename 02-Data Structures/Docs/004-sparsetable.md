@@ -26,6 +26,10 @@ Dyadic blocks preserve input order. The overlap duplicates a contiguous aggregat
 
 SparseTable2D: level `(i, j)` folds the `2^i x 2^j` block at each corner. It is built from `(i, j - 1)` by joining two horizontally adjacent halves, or for `j = 0` from `(i - 1, 0)` by joining two vertical halves, so each entry costs one `op` call. For `2^i <= x2 - x1 < 2^(i + 1)` the row intervals `[x1, x1 + 2^i)` and `[x2 - 2^i, x2)` cover `[x1, x2)`, and the same holds for columns, so the four corner blocks cover the rectangle exactly, with overlaps that idempotence absorbs. Commutativity and associativity make the combination order irrelevant. Build and storage are `sum over (i, j) of (rows - 2^i + 1) * (cols - 2^j + 1)`, which is O(rows * cols * log(rows + 1) * log(cols + 1)); a query is O(1).
 
+### Scope
+
+Disjoint sparse tables (row 28), Cartesian trees (row 27) and linear-preprocessing RMQ (row 54) are separate rows. No claim is made that ordinary sparse-table preprocessing is the theoretical minimum for RMQ.
+
 ### Legacy Mapping
 
 | Legacy | Replacement |
@@ -104,7 +108,7 @@ Stage seconds: quick 846, full on the optimized build 91, full on the checked an
 
 ## Limits and Handoffs
 
-The printed diagnostic format remains available. Disjoint sparse tables (row 28), Cartesian trees (row 27) and linear-preprocessing RMQ (row 54) are separate rows, not gaps of this row. No claim is made that ordinary sparse-table preprocessing is the theoretical minimum for RMQ.
+None.
 
 ## Aliases
 
@@ -120,3 +124,4 @@ Search aliases (P263, grab --find): ST table (OI Wiki: ST 表), RMQ (range minim
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS01: `maxRight` and `minLeft` added (descent over the levels, no identity); mutation closed the test gaps (probes `grid-reversed-rows`, `grid-reversed-columns`, `oversize`, `grid-oversize`, the exact `op` count, the n = 0 level count, `n = 2^16 + 3`) and the descents became `for (int i = h; i-- > 0;)` (user decision); full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded (26 equivalent, 2 untestable survivors).
 - 2026-11-12: DS01 `/finish`: the capacity of `v` declared unspecified and `COS 528` classified untestable (user decisions), the maspypy source row added; header and tests unchanged.
+- 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope), the diagnostic-format sentence dropped as already stated there; headers and tests unchanged.

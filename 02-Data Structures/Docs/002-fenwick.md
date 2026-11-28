@@ -26,6 +26,10 @@ Searches: cell `v[i + d - 1]` covers `(i, i + d]` whenever `i` is a multiple of 
 
 FenwickTimestamp: cell `i` holds its Fenwick value when `stamp[i] == cur` and 0 otherwise. `add` zeroes a stale cell before adding to it and `prefixSum` skips stale cells, so every cell reads as the Fenwick cell of the values added since the last `clear`, which only increments `cur`. When `cur` wraps to 0 after 2^32 clears, `clear` zeroes `v` in O(n): every stale cell then reads 0 whatever its stamp, so a stamp left equal to a later `cur` still reads 0 until `add` writes it.
 
+### Scope
+
+Range-add and multidimensional Fenwick trees are row 11 (`011-fenwick_tree_advanced.hpp`). `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#p006-re-audit-omissions)).
+
 ### Legacy Mapping
 
 | Removed (prune, 2026-10-13) | Replacement |
@@ -129,7 +133,7 @@ References inspected on 2026-09-27.
 
 ## Limits and Handoffs
 
-Range-add and multidimensional Fenwick trees are row 11 (`011-fenwick_tree_advanced.hpp`), not gaps of this row. `reset`/`build` stay out, with the reason in [00-notes.md](00-notes.md#p006-re-audit-omissions).
+None.
 
 ## Aliases
 
@@ -144,3 +148,4 @@ Search aliases (P263, grab --find): BIT (binary indexed tree), Fenwick tree; Lib
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-11: P006 DS01: `FenwickTimestamp` (`add`, `prefixSum`, `sum`, O(1) `clear`) added with its test groups and 9 probes, probe `add-past`; full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded (22 equivalent, 3 untestable survivors).
 - 2026-11-12: DS01 `/finish`: both `add` loops bounded for a negative index under `NDEBUG` (`uint(i) < uint(n)`), `clear` got its own complexity line, OI Wiki's timestamp section read to its end; ten survivors classified untestable (user decision); full on g++ and g++-14, stress, extraction and integration passed; changed-line mutation campaign recorded (no survivors).
+- 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); headers and tests unchanged.

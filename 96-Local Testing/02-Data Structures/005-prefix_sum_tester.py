@@ -10,4 +10,11 @@ if __name__ == '__main__':
                                          '3d-negative-dimension', '3d-oversize', '3d-difference-negative', '3d-difference-oversize', '3d-difference-flat-oversize',
                                          '3d-ragged-plane', '3d-ragged-row', '3d-prefix', '3d-range-reversed', '3d-range-end',
                                          '3d-add-reversed', '3d-add-end',
-                                         'step-zero', 'step-class-end', 'step-class-past-end', 'difference-negative-size', 'step-class-negative', 'step-range-reversed', 'step-range-end', 'difference-max-size', '2d-difference-max-rows', '2d-difference-max-columns']))
+                                         'step-zero', 'step-class-end', 'step-class-past-end', 'difference-negative-size', 'step-class-negative', 'step-range-reversed', 'step-range-end', 'difference-max-size', '2d-difference-max-rows', '2d-difference-max-columns',
+                                         'nd-negative-dimension', 'nd-difference-negative-dimension', 'nd-oversize', 'nd-oversize-ones', 'nd-difference-oversize',
+                                         'nd-size-mismatch', 'nd-difference-size-mismatch', 'nd-prefix-arity', 'nd-prefix-negative', 'nd-prefix-end',
+                                         'nd-range-arity', 'nd-range-negative', 'nd-range-reversed', 'nd-range-end', 'nd-range-after-empty', 'nd-add-arity', 'nd-add-negative', 'nd-add-reversed', 'nd-add-end', 'nd-add-after-empty',
+                                         'rhombus-ragged', 'rhombus-radius', 'diagonal-ragged', 'diagonal-length', 'antidiagonal-length', 'border-radius',
+                                         'triangle-ragged', 'triangle-radius', 'triangle-dx', 'triangle-dy', 'pyramid-radius', 'inverted-radius',
+                                         'simple-ragged', 'simple-rhombus-radius', 'simple-triangle-radius', 'simple-triangle-dx', 'simple-triangle-dy', 'simple-pyramid-radius', 'simple-inverted-radius',
+                                         'triangle-rhombus-radius', 'rhombus-max-columns', 'rhombus-rotated-size', 'diagonal-max-columns', 'simple-max-columns'], memory=2200))

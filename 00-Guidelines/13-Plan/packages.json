@@ -122,11 +122,7 @@
         "02-Data Structures/Docs/007-ordered_set.md",
         "02-Data Structures/Docs/008-monotone_stack.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (P035); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to P288; the harness tester's load-only failure to P224.",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Omission sweep 2026-11-27: implement RhombusSum, DiagonalPrefixSum, TrianglePrefixSum in `005-prefix_sum.hpp`; implement ConsecutivePairs in `007-ordered_set.hpp`."
-      ]
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (P035); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to P288; the harness tester's load-only failure to P224. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety)."
     },
     {
       "id": "P007",

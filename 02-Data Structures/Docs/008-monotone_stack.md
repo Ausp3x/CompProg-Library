@@ -50,6 +50,10 @@ The same matrix contract. `countBinaryRectangles` returns an n x m table, `res[h
 
 The same binary matrix contract. A checkerboard region has every pair of side-adjacent cells different (Luogu P1169). Xoring cell `(i, j)` with `(i + j) & 1` maps checkerboards to constant regions, so the result is the better of `largestBinarySquare` or `largestBinaryRectangle` for values 0 and 1 on the transformed copy, ties taking the smallest `(top, left, bottom, right)`, and the empty record for an empty matrix. O(n * m + n) time and O(n * m) for the copy.
 
+### Scope
+
+General sliding-window aggregation is row 30 (`030-aggregation_queue.hpp`).
+
 ### Correctness and Cost
 
 Each index is pushed and popped at most once. Discarded neighbour and deque candidates are dominated by nearer or better candidates. The histogram stack emits a span for every popped positive bar with `below`, the larger of its two neighbouring heights; the final equal-height representative inherits the full left span, and exactly the spans with `height > below` are maximal (an earlier equal bar has `below = height`). For each threshold `t`, the maximal runs of columns with height `>= t` are exactly the spans with `below < t <= height`. The by-size table therefore adds one run of width `W = r - l` at every height in `(below, height]` (a difference over heights, then two suffix sums over widths turn runs into `W - w + 1` placements per width), and the total adds `W(W + 1) / 2 * (height - below)`. A rectangle emitted at its bottom row is maximal upward, left and right; it is maximal downward exactly when the next row holds a non-`value` cell inside `[l, r)`, checked with that row's prefix counts. The square side DP is the standard largest-square recurrence. Every positive matrix rectangle appears in the histogram at its bottom row. Sequence functions are O(n) time and space; matrix functions O(rows * cols + rows) time and O(cols) workspace.
@@ -137,7 +141,7 @@ Stage seconds: first run quick 848, full on the optimized build 116, full on the
 
 ## Limits and Handoffs
 
-Legacy `maxZeroSubmatrix` keeps its arbitrary-nonzero blocker semantics and widens the area from `int` to `lng`; the binary API also returns a witness. General sliding-window aggregation is row 30 (`030-aggregation_queue.hpp`), not a gap of this row.
+None.
 
 ## Aliases
 
@@ -153,3 +157,4 @@ Search aliases (P263, grab --find): 单调队列/单调栈优化, 单调栈, 单
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS02 added `largestBinarySquare`, `countBinarySquares`, `maximalHistogramRectangles`, `maximalBinaryRectangles`, `countBinaryRectangles`, `countBinaryRectanglesTotal` (the histogram helper now reports each span's neighbour floor) and, adopted by user decision after the review, `countBinaryRectanglesAreaAtMost`, `largestCheckerboardSquare`, `largestCheckerboardRectangle`, `maxMinTimesSum`, `maxMinTimesSum2D`, `nextGreaterDistanceSum`. The tests found `maxMinTimesSum2D`'s assert-only locals breaking the `-DNDEBUG -Werror` build (fixed). Mutation campaigns on the pre-adoption and final blobs; gaps closed by tests and a redundant last-row check removed; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: P006 DS02 `/finish`, header unchanged: the half-length window check and the `next-smaller-max-size` probe closed `AOS 399` and `CR 128`, the largest admitted windows with a throwing comparator `COS 796` and `AOS 398`; DS02 sources recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-27: P006 limits recheck: the scope boundary moved from Limits and Handoffs to Contracts (Scope), the legacy `maxZeroSubmatrix` sentence dropped as already stated there; headers and tests unchanged.

@@ -475,6 +475,13 @@ Pages the P275 re-review agents read to confirm the returns ([00-notes.md](00-no
 | OI Wiki 单调栈 (POJ 3250 Bad Hair Day) | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/ds/monotonic-stack.md | 2026-11-12 | Sum of next-greater distances: row 08 `nextGreaterDistanceSum`. |
 | AtCoder ABC420 F, ABC311 G; CSES 3227 (statements fetched in the DS02 `/finish`, 2026-11-12: ABC420 F counts all-`.` rectangles of area at most K, N * M <= 5 * 10^6; ABC311 G maximizes sum times minimum over subgrids, N, M, A <= 300; CSES 3227 asks the largest histogram rectangle of every k-window, n <= 2 * 10^5) | https://atcoder.jp/contests/abc420/tasks/abc420_f | 2026-11-12 | Rectangle count with area at most K: row 08 `countBinaryRectanglesAreaAtMost`; 2D min times sum (https://atcoder.jp/contests/abc311/tasks/abc311_g): row 08 `maxMinTimesSum2D`; sliding largest histogram rectangle (https://cses.fi/problemset/task/3227): planned row 73. |
 
+## Fetched 2026-11-27 (P006 Limits Recheck)
+
+| Source | URL | Fetched | Used for |
+|---|---|---|---|
+| OI Wiki 前缀和 & 差分 (footer commit `3753eecca`, 2026-11-26; filed as `95-Resources/14-Web Pages/031-oi_wiki-prefix_sum.html`) | https://oi-wiki.org/basic/prefix-sum/ | 2026-11-27 | Prefix sums one axis at a time over k dimensions in O(k * N), the 2^k-term inclusion-exclusion, the O(2^k) multidimensional difference update: row 05 `PrefixSumND`, `DifferenceArrayND`. |
+| GCC 15.2.0 libstdc++ PBDS `bin_search_tree_/split_join_fn_imps.hpp` (filed as `95-Resources/14-Web Pages/030-gcc_15_2_0-pbds_bst_split_join.hpp`) | https://github.com/gcc-mirror/gcc/blob/releases/gcc-15.2.0/libstdc++-v3/include/ext/pb_ds/detail/bin_search_tree_/split_join_fn_imps.hpp | 2026-11-27 | Byte-identical to the installed GCC 15.3.0 file; `std::distance` counts the moved part (line 136): row 07 `OrderedMultiSet::split` cost limit. |
+
 ## Fetched 2026-11-27 (Omission Sweep)
 
 Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep 2026-11-27) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).

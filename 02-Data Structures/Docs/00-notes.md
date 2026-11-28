@@ -233,6 +233,8 @@ The DS02 completeness sweep ([00-sources.md](00-sources.md#fetched-2026-11-12-ds
 Left out:
 
 - Prefix-sum constructors from `(n, f(i))` and clamped `sum<true>` (MAS), and `add` then `build` (EI, NYA): argument forms of the vector constructors and `sum`.
+- The k-dimensional build by inclusion-exclusion over 2^k terms per cell (OI, 基于容斥原理; P006 limits recheck, 2026-11-27): slower than `PrefixSumND`'s one pass per axis and neither lighter, wider nor more capable.
+- A per-row rhombus type of its own (P006 `/finish`, 2026-11-28): beside `RhombusSum`'s rotated grid it is faster only at r <= 1, within noise, and not half its lines; the per-row rhombus stays in `TrianglePrefixSumSimple`, the lighter form of `TrianglePrefixSum` ([005-prefix_sum.md](005-prefix_sum.md#benchmarks)).
 - `BlockList` set, range reverse, split and merge (OI): `at` returns a mutable reference; sequence split, merge and reverse are rows 19 and 20.
 
 ## Omission Sweep 2026-11-27

@@ -1,6 +1,6 @@
 # 029-weighteddsu.hpp — Evidence
 
-Package P035 (batch DS25). New header. It closes the weighted and parity part of the row 01 legacy handoff ([001-dsu.md](001-dsu.md#limits-and-handoffs)) and reuses row 09's undo contract ([009-rollbackdsu.md](009-rollbackdsu.md)) by inheritance; row 09 does not depend on this header. Groups are row 00 monoids with `inv` ([00-monoids.md](00-monoids.md#group-contract)). Each call asserts its preconditions once; `WeightedDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
+Package P035 (batch DS25). New header. It closes the weighted and parity part of the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)) and reuses row 09's undo contract ([009-rollbackdsu.md](009-rollbackdsu.md)) by inheritance; row 09 does not depend on this header. Groups are row 00 monoids with `inv` ([00-monoids.md](00-monoids.md#group-contract)). Each call asserts its preconditions once; `WeightedDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
 
 ## Contracts
 

@@ -32,7 +32,7 @@ A GNU PBDS tree over `(key, insertion ID)` pairs, so equivalent keys stay in ins
 
 `join(other)` asserts `&other != this` and that the keys of `other` all compare strictly greater, or all strictly less, than this set's keys (either side may be empty). The check is on keys, because PBDS compares `(key, id)` pairs and equal boundary keys would pass or throw `join_error` depending on the ids. All elements move here, `other` is left empty, `next_id` becomes the larger of the two, and live tokens of both sides stay valid. Stale (erased) tokens of either side must not be passed after a join, since the two histories may share ids. `join` is O(log(n + 1)) structure work. Both operations invalidate the iterators of both sets, and the comparators must be equivalent.
 
-Split cost is a recorded limit (user decision 2026-11-12, keep PBDS). PBDS `split` moves the subtrees above the split key one node at a time (`rb_tree_map_/split_join_fn_imps.hpp`); `bin_search_tree_/split_join_fn_imps.hpp` then counts the moved part with `std::distance` in GCC 14.4.1 (line 136) and reads the maintained subtree size in GCC 16.2.1 (line 138); GCC 15.2, which AtCoder and Library Checker run, was not checked. No worst case is proven, since the rotations of each `split_at_node` step can bring nodes from other subtrees onto the walk; the header's O(n * log(n + 1)) is the observed bound, not a guarantee. A caller who needs guaranteed fast splits uses row 19's treap.
+Split cost is a recorded limit (user decision 2026-11-12, keep PBDS). PBDS `split` moves the subtrees above the split key one node at a time (`rb_tree_map_/split_join_fn_imps.hpp`); `bin_search_tree_/split_join_fn_imps.hpp` then counts the moved part with `std::distance` in GCC 14.4.1 (line 136) and in GCC 15.3.0 (`g++-15`, line 136) and reads the maintained subtree size in GCC 16.2.1 (line 138). The GCC 15.2.0 file, the release AtCoder and Library Checker run, is byte-identical to 15.3.0's (checked 2026-11-27, see Sources), and the installed PBDS sources of 14.4.1 and 15.3.0 differ only in copyright lines and system-header pragmas, so the GCC 14.4.1 column below also stands for 15.x. No worst case is proven, since the rotations of each `split_at_node` step can bring nodes from other subtrees onto the walk; the header's O(n * log(n + 1)) is the observed bound, not a guarantee. A caller who needs guaranteed fast splits uses row 19's treap.
 
 Measurement: `96-Local Testing/02-Data Structures/007-ordered_set_benchmark.py` (2026-11-12, i9-11900H, Linux x86-64, `-O2 -DNDEBUG`, seed 20261112, run alone): `OrderedMultiSet<int>` of keys 0..n-1 inserted sorted or shuffled, a fresh tree per run, one `split(fraction * n)` then `join` back, results checked; median of 5 runs; raw log `007-ordered_set_benchmark.json` (git-ignored). n = 2^20:
 
@@ -59,6 +59,19 @@ An offline ordered multiset (user decision 2026-11-12: row 07 owns it; maspypy `
 
 Correctness: the Fenwick holds the count of each class, so `rank(x)` is the prefix count over the classes below x (`CoordinateCompression::rank`) and `upperRank` the prefix through x's class. Since counts are nonnegative and `0 <= k < size()`, `Fenwick::upperBound(k)` is the first class whose prefix count exceeds k, the class of the k-th element, and its representative is `decode` of it.
 
+### ConsecutivePairs
+
+A set of distinct keys with the multiset of differences between neighbours (catalog survey 2026-11-27): `keys` is a `std::set<T>` and `gaps` a `std::multiset<T>`, both public members. `T` is totally ordered by `<` with `-`, and every difference of two keys must fit `T` (signed: keys within a range of width at most its maximum; unsigned: any keys).
+
+- `insert(x)` returns false and changes nothing when x is present; otherwise it replaces the gap between x's neighbours, if both exist, by the gaps to each neighbour present. `erase(x)` returns false when x is absent and otherwise undoes that. `toggle(x)` inserts an absent x and erases a present one, and returns whether x is present afterwards. Each takes x by value, so x may be a key or gap of the structure itself (`insert(*gaps.begin())`), and is O(log(n + 1)).
+- `minGap(res)` and `maxGap(res)` write the least and greatest difference between consecutive keys and return true, or return false and leave `res` unchanged when fewer than two keys are present, in O(1).
+
+Correctness: by induction the gap multiset equals the multiset of differences of consecutive keys, since inserting x between neighbours a < x < b replaces the consecutive pair (a, b) by (a, x) and (x, b) and changes no other pair, at an end only adds (a, x) or (x, b), and erasure is the inverse.
+
+### Scope
+
+Dynamic balanced and persistent ordered trees are rows 19, 20 and 58. Distinct-by-position ranks and the counting builds are Miscellaneous row 04 (`stableRanks`, `compressCounting`, `stableRanksCounting`; [00-notes.md](00-notes.md#p006-re-audit-omissions)). `OrderedMultiSetOffline` needs its universe up front and has no tokens or iteration; `OrderedMultiSet` has both.
+
 ### Correctness and Cost
 
 Sorting and binary search preserve order classes; compression preserves order, not coordinate distances. `pointRange` takes the first allowed class (`rank` of a closed left end, `upperRank` of an open one) and the first excluded class (`upperRank` of a closed right end, `rank` of an open one); when both ends exclude the same class, raising the right rank to the left one gives a valid empty range. The static build is O(n log(n+1)), selection O(1), ranks O(log(n+1)). Strict (key, unique-ID) PBDS ordering gives O(log(n+1)) dynamic operations. IDs stay strictly between the rank sentinels and are never recycled after `clear` or `rebuild`, so old tokens cannot erase new occurrences. All storage is O(n).
@@ -77,6 +90,7 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 | Id limit, `pointRange` defaults | PBDS adapter group | `rebuild` ending exactly at `next_id = LLONG_MAX` and with `next_id = 2^62` succeeds; `pointRange(l, r)` without flags is `[rank(l), rank(r))` |
 | OrderedSet, OrderedMap | PBDS adapter group | `std::set`/`std::map` with a stateful comparator |
 | OrderedMultiSet `split`, `join` | split/join group | Per-set (key, id) token lists and `next_id`, checked after every step (contents, order, ranks, bounds, `prev`, `findByOrder`, erasing every token): exhaustive two-set histories over keys 0–2 with 22 actions (inserts and erases in both sets, splits both ways at -1..2, joins both ways when the keys are separated), depth 4; descending and width-2 comparators at depth 3; random trials of about 3000 elements (split into a non-empty set, round trips, inserts into both halves then join); a 1500-element sorted-insertion shape; last representable id, signed extremes, string and box keys |
+| ConsecutivePairs `insert`, `erase`, `toggle`, `minGap`, `maxGap` | consecutive pairs group | A sorted vector of the live keys, whose adjacent differences are recomputed after every step (keys, the whole gap multiset, both gaps, the `false` status with `res` unchanged below two keys), with each operation's returned status: every history of the three actions on keys -2, 0, 1, 3, 4 through depth 4 (quick 3, stress 5; 15 actions a step); 30 random trials of 2,000 steps (quick 5 and 300, stress 120) over narrow ranges that repeat gaps, mid ranges and keys up to `LLONG_MAX / 2` in magnitude; copy independence; signed extremes and the width bound reached exactly (keys {0, `LLONG_MAX`} and {`LLONG_MIN`, -1}, split and merged); arguments aliasing a gap or key node in `insert`, `erase` and `toggle` (the review's use-after-free before x was taken by value); `ulng` keys at `ULLONG_MAX` and `double` keys |
 | OrderedMultiSetOffline `ctor (universe)`, `insert`, `eraseOne`, `clear`, `count`, `rank`, `upperRank`, `findByOrder`, `lowerBound`, `upperBound`, `prev`, `size`, `empty` | offline group | The live values in a plain vector, scanned linearly and stably sorted, checked after every step (size, every rank, select against the sorted values and membership in the universe, all three bounds with the unchanged `res` on a miss, the aliased `lowerBound(x, x)`): every universe of up to 3 keys over 0–3 (duplicates included) with ascending and descending comparators, and a width-2 comparator on all of them but four in five 3-key universes; every history of inserts, `eraseOne` of universe keys and of -1 and 4 (outside), and `clear`, through depth 3 (quick 2, stress 4); 20 random trials of 300 steps with random comparators and universes; copy independence, move, empty universe, string, `bool` and signed-extreme keys; 4 probes |
 
 There are 18 assertion probes: `id-exhaustion`, `rebuild-id-exhaustion`, `decode-end`, `decode-past-end` (index size + 1, where only the library's own assert prints glibc's form), `decode-negative`, `range-order`, `split-self`, `join-self`, `join-self-empty`, `join-overlap`, `join-equal-above`, `join-equal-below`, `offline-unknown-insert`, `offline-kth-end`, `offline-kth-negative`, `offline-size-limit` (live count set to `INT_MAX`), and `sorted-max-size` and `multiset-rebuild-max-size`. The last two pass `INT_MAX + 1` packed bools (256 MiB) with a comparator that throws when called, so a build without the size assert fails at once instead of sorting or inserting them. Full and stress mode pass exactly `INT_MAX` packed bools to `SortedVector` and `OrderedMultiSet::rebuild` with that comparator and expect its exception, so the largest admitted size passes both asserts. Erasure is checked by id plus comparator-equivalent key, since with a width comparator a token whose key is only equivalent erases the element. A hand mutation check (2026-10-12, quick mode) failed on `pointRange` with its right closure swapped, without its empty-range normalization, and on `ranks` returning `upperRank`.
@@ -94,17 +108,19 @@ Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, b
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 37.2 + 0.0 | 21.9 + 0.2 | | 864 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 877 MB | 0.1 + 0.4 | 9.9 + 0.5 | 22.9 + 8.1 | 740 MB |
 
-Package runs of 2026-11-17 (P013 MI02 `/finish`, the neighbour queries; experiment none): GCC 16.2.1, GCC 14.4.1 (`CXX=g++-14`), CPython 3.14, Linux x86-64, i9-11900H, beside other suites and subagents, so times are indicative.
+Package runs of 2026-11-28 (P006 `/finish`, follow-up 2; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.8, Linux x86-64, i9-11900H, beside other suites and a mutation campaign, so times are indicative.
 
 | Command | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/007-ordered_set_tester.py' --mode full --seed 1` | PASS, 3 configurations, 38,521,070 checks per configuration, 18 probes; MEMORY peak 1446 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/007-ordered_set_tester.py' --mode full --seed 1` | PASS, same counts; MEMORY peak 1414 MB |
-| `python3 '96-Local Testing/02-Data Structures/007-ordered_set_tester.py' --mode stress --seed 2` | PASS, 178,105,129 checks; ASan-UBSan run 218 s of the 720 s limit; MEMORY peak 950 MB |
-| `python3 '96-Local Testing/05-extraction.py' ops --filter '02-Data Structures/007-ordered_set.hpp'` | PASS: 52 operations in 40 extractions on g++ and g++-14, 0 failures |
-| `python3 '96-Local Testing/05-extraction.py' testers --filter 007-ordered_set_tester` | PASS: 6 names, quick run on the extracted build |
-| `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers (the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp` included), scalar and available-AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; MEMORY peak 2703 MB |
-| `python3 '96-Local Testing/03-consistency.py' --braces '02-Data Structures/007-ordered_set.hpp' '96-Local Testing/02-Data Structures/007-ordered_set_tester.cpp'` | no violations |
+| `python3 '96-Local Testing/02-Data Structures/007-ordered_set_tester.py' --mode full --seed 20261128` | PASS, 3 configurations, 39,052,153 checks per configuration, 18 probes; MEMORY peak 1528 MB |
+| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/007-ordered_set_tester.py' --mode full --seed 20261128` | PASS, same counts; MEMORY peak 1568 MB |
+| `python3 '96-Local Testing/02-Data Structures/007-ordered_set_tester.py' --mode stress --seed 11` | PASS, 182,708,765 checks; ASan-UBSan run 224 s of the 720 s limit; MEMORY peak 1107 MB |
+| `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter '02-Data Structures/007-ordered_set.hpp'` | PASS: 57 operations in 44 extractions on g++ and g++-14, 0 failures |
+| `python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 007-ordered_set_tester` | PASS: 7 names, quick run on the extracted build |
+| `python3 '96-Local Testing/02-integration.py'` | PASS: 192 standalone and aggregate headers, scalar and available-AVX2 multi-TU builds, workspace; MEMORY peak 2627 MB |
+| `python3 '96-Local Testing/03-consistency.py'` | no errors |
+
+The 2026-11-17 runs (P013 MI02 `/finish`, the neighbour queries) passed the same commands with 38,521,070 checks per full configuration.
 
 ## Sources
 
@@ -114,6 +130,7 @@ Package runs of 2026-11-17 (P013 MI02 `/finish`, the neighbour queries; experime
 | [KACTL](https://github.com/kth-competitive-programming/kactl), saved repository PDF | OrderStatisticTree reference. |
 | Installed GCC16 PBDS `tree_policy.hpp` and `order_statistics_imp.hpp` | Strict comparator ordering, `order_of_key` and out-of-range `find_by_order` semantics. |
 | [libstdc++ PBDS `split_join_fn_imps.hpp`](https://raw.githubusercontent.com/gcc-mirror/gcc/master/libstdc++-v3/include/ext/pb_ds/detail/bin_search_tree_/split_join_fn_imps.hpp) and the installed GCC 16 `rb_tree_map_/split_join_fn_imps.hpp` | `split` clears `other` and moves the keys above the split key node by node; `join` needs separated ranges: `OrderedMultiSet::split`, `join` and the recorded split limit. |
+| [GCC 15.2.0 `bin_search_tree_/split_join_fn_imps.hpp`](https://github.com/gcc-mirror/gcc/blob/releases/gcc-15.2.0/libstdc++-v3/include/ext/pb_ds/detail/bin_search_tree_/split_join_fn_imps.hpp), filed as `95-Resources/14-Web Pages/030-gcc_15_2_0-pbds_bst_split_join.hpp`, SHA-256 `0a26b881153733ecb3df9ec01eb1d9ea816c6d266762d1b5316e7a7565b5921f`, whole file (153 lines) | Identical to the installed GCC 15.3.0 file; line 136 counts the moved part with `std::distance`: the recorded split limit. |
 | [maspypy ds/pbds.hpp](https://maspypy.github.io/library/ds/pbds.hpp) | Offline ordered multiset as a Fenwick over compressed ranks: `OrderedMultiSetOffline`. |
 | [suisen coordinate_compressor](https://suisen-cp.github.io/cp-library-cpp/library/util/coordinate_compressor.hpp) | `min_geq`/`max_leq`: the neighbour queries `minGeq`, `minGt`, `maxLeq`, `maxLt` (fetch record in `06-Miscellaneous/Docs/00-sources.md`). |
 
@@ -121,9 +138,9 @@ References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md]
 
 ## Mutation Testing
 
-Record: mewt 4.0.0 on blob `f1470d5273a97728386f54372caecbb1203d2694` (2026-11-17, seed 1, 5 lines changed since blob `97ad9780c58e`): 24 mutants, 24 caught (0 by timeout), 0 survived, 0 untested.
+Record: mewt 4.0.0 on blob `af06a12bec8890515b0d3ce6bde7f091e69ce275` (2026-11-28, seed 1, 37 lines changed since blob `f1470d5273a9`, sample of 141: 10 high, 25 medium, 15 low): 50 mutants, 50 caught (3 by timeout), 0 survived, 0 untested.
 
-Stage seconds: quick 63. Earlier campaigns: the first P013 MI02 `/finish` campaign of 2026-11-17 on the neighbour queries (46 mutants, 45 caught; its survivor `COS 343` was not equivalent, since the then-public helper read past the end, and closed by renaming the helper `pick` and testing it out of range); the DS02 `/finish` campaign of 2026-11-12 on `OrderedMultiSetOffline` (133 mutants, 122 caught, 11 survived, three closed by `offline-size-limit`); and the whole-file campaign of 2026-11-12 (323 mutants, 296 caught, 27 survived, several closed by probes and the largest-size checks). The survivors below come from the last two and sit on lines the later records did not cover; line numbers are the current header's.
+Stage seconds: quick 323, on `ConsecutivePairs`. Earlier campaigns: the P013 MI02 `/finish` record of 2026-11-17 on blob `f1470d5273a9` (24 mutants, all caught); the first P013 MI02 `/finish` campaign of 2026-11-17 on the neighbour queries (46 mutants, 45 caught; its survivor `COS 343` was not equivalent, since the then-public helper read past the end, and closed by renaming the helper `pick` and testing it out of range); the DS02 `/finish` campaign of 2026-11-12 on `OrderedMultiSetOffline` (133 mutants, 122 caught, 11 survived, three closed by `offline-size-limit`); and the whole-file campaign of 2026-11-12 (323 mutants, 296 caught, 27 survived, several closed by probes and the largest-size checks). The survivors below come from the last two and sit on lines the later records did not cover; line numbers are the current header's.
 
 | Mutant | Line | Why it survives |
 |---|---|---|
@@ -141,11 +158,11 @@ Stage seconds: quick 63. Earlier campaigns: the first P013 MI02 `/finish` campai
 
 ## Limits and Handoffs
 
-Dynamic balanced and persistent ordered trees are rows 19, 20 and 58, not gaps of this row. Distinct-by-position ranks and the counting builds are Miscellaneous row 04 (`stableRanks`, `compressCounting`, `stableRanksCounting`; [00-notes.md](00-notes.md#p006-re-audit-omissions)). `OrderedMultiSet::split` has no proven worst case (recorded limit, user decision 2026-11-12; see Contracts). `OrderedMultiSetOffline` needs its universe up front and offers no tokens or iteration; `OrderedMultiSet` covers both.
+- `OrderedMultiSet::split` has no proven worst case; the header's O(n * log(n + 1)) is the observed bound, and row 19's treap is the guaranteed alternative (recorded limit, user decision 2026-11-12; see Contracts).
 
 ## Aliases
 
-Search aliases (P263, grab --find): discretization (OI Wiki: 离散化), coordinate compression, order statistic tree, 坐标压缩, 平板电视, 名次树, 顺序统计树, 有序集合, 查询排名, min_geq, max_leq, successor, predecessor, 前驱, 后继; pbds split, pbds join, 分裂合并; offline ordered multiset, Fenwick order statistics, BIT kth element, 权值树状数组, 树状数组求第 k 小.
+Search aliases (P263, grab --find): discretization (OI Wiki: 离散化), coordinate compression, order statistic tree, 坐标压缩, 平板电视, 名次树, 顺序统计树, 有序集合, 查询排名, min_geq, max_leq, successor, predecessor, 前驱, 后继; pbds split, pbds join, 分裂合并; offline ordered multiset, Fenwick order statistics, consecutive pairs, adjacent differences, minimum gap, 相邻差值, 最小间距, BIT kth element, 权值树状数组, 树状数组求第 k 小.
 
 ## History
 
@@ -158,3 +175,5 @@ Search aliases (P263, grab --find): discretization (OI Wiki: 离散化), coordin
 - 2026-11-12: P006 DS02 added `OrderedMultiSet::split` and `join` (PBDS split cost measured on GCC 16 and 14); the independent review passed this header; the first mutation campaign's probes (`decode-past-end`, `join-self-empty`), the `pointRange` default check and the id-limit rebuilds closed seven gaps; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: P006 DS02 `/finish` added `OrderedMultiSetOffline` (row 07 owns it, user decision) and recorded the split cost as a limit with the committed benchmark driver and medians (user decision); two max-size probes, the largest-size checks and `offline-size-limit` closed seven earlier survivors and three new ones; changed-line mutation campaign recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-17: P013 MI02 `/finish` added SortedVector `minGeq`, `minGt`, `maxLeq` and `maxLt` (inherited by CoordinateCompression) in this P006 file, with the user's yes; the review's public-helper gap (`COS 343`) closed by renaming the helper `pick` and testing it out of range; full and stress passed on g++ and g++-14; two mutation campaigns on the changed lines.
+- 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the split cost limit stays (user decision 2026-11-12), with the GCC 15.2.0 and 15.3.0 PBDS split sources checked (the 15.2.0 file filed); headers and tests unchanged.
+- 2026-11-28: P006 `/finish` follow-up 2 (omission sweep 2026-11-27): `ConsecutivePairs` added with its oracle group; the review found a use-after-free when the argument aliases a gap node (`const T &` read after the node's erasure), fixed by taking keys by value, with aliasing and width-bound tests.

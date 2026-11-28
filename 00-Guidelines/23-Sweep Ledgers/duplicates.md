@@ -187,6 +187,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | P006 | `SegmentTree::apply` (`003-segmenttree.hpp`) | As the recorded keep `SqrtDecomp::apply` |
 | P006 | `DifferenceArray(2D)::clear` (`005-prefix_sum.hpp`) | Named special case, in place |
 | P006 | `PrefixSum` beside `PrefixProduct<Sum<T>>` (`005-prefix_sum.hpp`) | Named special case: the same results for an additive group, taken as a plain `T` with `+` and `-` instead of a group struct, with `prefixSum` and the braced-list constructor; `PrefixProduct` serves noncommutative groups (DS02 review, 2026-11-12) |
+| P006 | `PrefixSum`, `PrefixSum2D`, `PrefixSum3D`, `DifferenceArray`, `DifferenceArray2D`, `DifferenceArray3D` beside `PrefixSumND`, `DifferenceArrayND` (`005-prefix_sum.hpp`) | Named special cases: the same results at k = 1, 2, 3, with nested-vector input and output, fixed-arity O(1) queries and updates without vector arguments, the braced-list constructors and `addArithmetic` in 1D (P006 follow-up, 2026-11-27) |
 | P006 | Braced-list constructors (`002-fenwick.hpp`, `003-segmenttree.hpp`, `005-prefix_sum.hpp`, `006-sqrt_decomposition.hpp`) | Without them `Fenwick<lng> f{7}` picks the size constructor (`Docs/00-notes.md`, Common Foundation Contracts) |
 | P006 | `CoordinateCompression::decode` (`007-ordered_set.hpp`) | Named inverse of `encode`; replaces P013's `value` |
 | P006 | `previousGreater`, `nextGreater`, `slidingMaximum` (`008-monotone_stack.hpp`) | Named special cases |

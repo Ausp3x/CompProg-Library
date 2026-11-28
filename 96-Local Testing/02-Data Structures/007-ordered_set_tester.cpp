@@ -524,6 +524,80 @@ namespace {
         check(om.find_by_order(om.size()) == om.end() && om.erase(5) == bool(rm.erase(5)) && om.size() == rm.size(), "map erase/absent");
         std::cout << "PASS unique PBDS set/map adapters and non-default/string generic keys\n";}
 
+    // ConsecutivePairs against a sorted vector whose adjacent differences are recomputed each time; a false result leaves res unchanged.
+    template<typename T> void verifyPairs(const ConsecutivePairs<T> &p, const vector<T> &live, const string &op) {
+        vector<T> gaps;
+        for (int i = 1; i < int(live.size()); ++i) { gaps.push_back(T(live[i] - live[i - 1])); }
+        check(vector<T>(p.keys.begin(), p.keys.end()) == live, "pair keys " + op);
+        T lo = T(7), hi = T(7);
+        bool okLo = p.minGap(lo), okHi = p.maxGap(hi);
+        check(okLo == !gaps.empty() && okHi == !gaps.empty(), "pair gap status " + op);
+        if (gaps.empty()) { check(lo == T(7) && hi == T(7), "pair gap res untouched " + op); }
+        else { check(lo == *std::min_element(gaps.begin(), gaps.end()) && hi == *std::max_element(gaps.begin(), gaps.end()), "pair gaps " + op); }
+        sort(gaps.begin(), gaps.end());
+        check(vector<T>(p.gaps.begin(), p.gaps.end()) == gaps, "pair gap multiset " + op);}
+    // action 0 inserts, 1 erases, 2 toggles; returns the expected result and updates the sorted reference.
+    template<typename T> bool applyPair(ConsecutivePairs<T> &p, vector<T> &live, int action, T x) {
+        auto it = lower_bound(live.begin(), live.end(), x);
+        bool present = it != live.end() && *it == x, got;
+        if (action == 0) { got = p.insert(x); check(got == !present, "pair insert status"); }
+        else if (action == 1) { got = p.erase(x); check(got == present, "pair erase status"); }
+        else { got = p.toggle(x); check(got == !present, "pair toggle status"); }
+        if (present && action != 0) { live.erase(it); }
+        if (!present && action != 1) { live.insert(it, x); }
+        return got;}
+    void pairHistories(const ConsecutivePairs<int> &p, const vector<int> &live, int left, const string &history) {
+        verifyPairs(p, live, "history=" + history);
+        if (!left) { return; }
+        const vector<int> keys = {-2, 0, 1, 3, 4};
+        for (int action = 0; action < 3 * int(keys.size()); ++action) {
+            ConsecutivePairs<int> next = p; vector<int> a = live;
+            applyPair(next, a, action % 3, keys[action / 3]);
+            pairHistories(next, a, left - 1, history + char('a' + action));}}
+    void consecutivePairsTests(std::mt19937_64 &rng) {
+        context = "consecutive pairs histories";
+        pairHistories({}, {}, mode == "quick" ? 3 : mode == "full" ? 4 : 5, "");
+        int rounds = mode == "quick" ? 5 : mode == "full" ? 30 : 120, steps = mode == "quick" ? 300 : 2000;
+        for (int trial = 0; trial < rounds; ++trial) {
+            // Narrow ranges repeat gaps; wide ones reach differences near the lng bound, which every difference must fit.
+            lng span = trial % 3 == 0 ? 8 : trial % 3 == 1 ? 1000 : LLONG_MAX / 2;
+            ConsecutivePairs<lng> p; vector<lng> live;
+            for (int step = 0; step < steps; ++step) {
+                context = "consecutive pairs random trial=" + std::to_string(trial) + " step=" + std::to_string(step);
+                lng x = lng(rng() % ulng(span)) - span / 2;
+                if (!live.empty() && rng() % 2) { x = live[rng() % live.size()]; }
+                applyPair(p, live, int(rng() % 3), x);
+                if (step % 7 == 0 || live.size() < 3) { verifyPairs(p, live, "random"); }}
+            verifyPairs(p, live, "random end");
+            ConsecutivePairs<lng> copy = p; copy.toggle(LLONG_MAX / 2); verifyPairs(p, live, "copy independence");}
+        context = "consecutive pairs extrema and other key types";
+        ConsecutivePairs<lng> e; vector<lng> live;
+        for (lng x : vector<lng>{-(LLONG_MAX / 2), LLONG_MAX / 2, 0, 1, -1}) { applyPair(e, live, 0, x); verifyPairs(e, live, "extrema"); }
+        // Width bound reached exactly: differences equal to LLONG_MAX.
+        for (auto ends : {pair<lng, lng>{0, LLONG_MAX}, pair<lng, lng>{LLONG_MIN, -1}}) {
+            ConsecutivePairs<lng> w; vector<lng> wl;
+            applyPair(w, wl, 0, ends.first); applyPair(w, wl, 0, ends.second); verifyPairs(w, wl, "width bound");
+            applyPair(w, wl, 2, ends.first / 2 + ends.second / 2); verifyPairs(w, wl, "width bound split");
+            applyPair(w, wl, 1, ends.first / 2 + ends.second / 2); verifyPairs(w, wl, "width bound merge");}
+        // Arguments aliasing a gap node, which insert and erase remove before their last read of x.
+        context = "consecutive pairs aliasing";
+        // Each call passes a reference into the structure itself; the expected keys are written out.
+        ConsecutivePairs<lng> al; vector<lng> all;
+        for (lng x : {1, 4}) { applyPair(al, all, 0, x); }
+        check(al.insert(*al.gaps.begin()), "insert of a gap"); all = {1, 3, 4}; verifyPairs(al, all, "insert of a gap");
+        ConsecutivePairs<lng> ae; vector<lng> ael;
+        for (lng x : {0, 3, 6}) { applyPair(ae, ael, 0, x); }
+        check(ae.erase(*ae.gaps.begin()), "erase of a gap"); ael = {0, 6}; verifyPairs(ae, ael, "erase of a gap");
+        ConsecutivePairs<lng> at; vector<lng> atl;
+        for (lng x : {0, 4, 10}) { applyPair(at, atl, 0, x); }
+        check(at.toggle(*at.gaps.rbegin()), "toggle of a gap"); atl = {0, 4, 6, 10}; verifyPairs(at, atl, "toggle inserting a gap");
+        check(!at.toggle(*at.keys.begin()), "toggle of a key"); atl = {4, 6, 10}; verifyPairs(at, atl, "toggle erasing a key");
+        ConsecutivePairs<ulng> u; vector<ulng> ul;
+        for (ulng x : vector<ulng>{ULLONG_MAX, 0, 5, ULLONG_MAX - 1}) { applyPair(u, ul, 2, x); verifyPairs(u, ul, "unsigned"); }
+        ConsecutivePairs<double> d; vector<double> dl;
+        for (double x : {0.5, -1.25, 3.0, 0.5}) { applyPair(d, dl, 2, x); verifyPairs(d, dl, "double"); }
+        std::cout << "PASS consecutive pairs exhaustive histories, random insert/erase/toggle, width bound, gap aliasing, extrema, unsigned and double keys\n";}
+
     void invalid(const string &name) {
         OrderedMultiSet<int> s;
         if (name == "id-exhaustion") { s.next_id = LLONG_MAX; s.insert(1); }
@@ -562,6 +636,6 @@ int main(int argc, char **argv) {
         std::cout << "ordered_set seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         std::mt19937_64 rng(seed);
-        staticTests(rng); dynamicTests(rng); splitJoinTests(rng); offlineTests(rng); pbdsAndGeneric(); sizeLimits();
+        staticTests(rng); dynamicTests(rng); splitJoinTests(rng); offlineTests(rng); pbdsAndGeneric(); consecutivePairsTests(rng); sizeLimits();
         std::cout << "PASS ordered_set checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL ordered_set seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}
