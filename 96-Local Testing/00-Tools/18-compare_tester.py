@@ -2,8 +2,8 @@
 """Checks for 06-compare.py (A/B speed comparison of a header against its previous version) and 00-perf.hpp.
 
 quick: the tool's functions on fixtures: row parsing, the include closure, side parsing, the export of a git ref, the
-interleaved measurement on fake binaries (shell scripts whose output changes per pass) and the summary of a synthetic
-log. full: quick plus end-to-end runs of 06-compare.py on a small rig built with the real compiler (CXX or g++) against
+interleaved measurement on fake binaries (shell scripts whose output changes per pass), its progress file and suspend
+check, the summary and triage of synthetic logs, the symbol digests and references of hand-written assembly and the choice of rows from them. full: quick plus end-to-end runs of 06-compare.py on a small rig built with the real compiler (CXX or g++) against
 the real tree: base, work and a slowed side. stress: as full. Modes also come from CP_TEST_MODE.
 Oracle: the expected rows, minima, geometric means and row lists, computed by hand from the fixtures; in the
 end-to-end run the slowed side repeats its kernel eight times, so its row must be listed as losing in every build.
@@ -16,15 +16,38 @@ the 01-Core headers a rig includes, transitively, other includes ignored -> test
 fail -> test_parse_sides;
 the base side holds the headers of the git ref, not the working tree's -> test_export;
 a row's value is its minimum-cycle pass with that pass's counters; a checksum that differs between sides or between
-passes, a non-zero exit and differing row sets fail -> test_measure;
-per side and build the geometric mean and counts; per compiler a row over the loss line in every build is `losing`, in
-only some `layout`; the Comparison line (date, rig and header blobs, base, compiler versions, CPU, passes, rows, losing
-count); --against another side -> test_summary;
+passes, a non-zero exit and differing row sets fail; a later call continues the minima and checksums over part of the
+rows -> test_measure;
+the gate's third pass: the rows more than the bound slower than the other side in some build, as row filters within the
+argument limit, timed once more -> test_recheck;
+per side and build the geometric mean and counts; a row over the loss line in a judged build (every build but layout) is
+`losing`, with its ratio in every build; a row a compiler's scalar and layout builds disagree on is `layout`; the
+Comparison line (date, rig and header blobs, base, compiler versions, CPU, passes with the rechecked rows, what a run with
+--since or --filter timed, rows, losing count); --against another side -> test_summary;
 Rows::net subtracts the counters of a shared prefix and never prints a value below the least one -> test_net;
-the gate's native build is a group of its own, so a row slower only there is `losing` -> test_summary_native_group;
+the gate's native build is a judged build, so a row slower only there is `losing` -> test_summary_native;
 run builds every side in the three flag sets, writes the log, prints the summary; show prints it again; a slowed side
-loses; --only, --filter; --gate adds the native build; a missing compiler fails with the tool's name -> test_e2e, test_e2e_missing_tool;
-the passes alone hold the memory gate's exclusive reservation (need 0, `<rig> counters`), the builds none -> test_exclusive_passes.
+loses; --only, --filter; --gate adds the native build, takes two passes by default and records its rechecked rows; a
+missing compiler fails with the tool's name -> test_e2e, test_e2e_missing_tool;
+the passes alone hold the memory gate's exclusive reservation (need 0, `<rig> counters`), the builds none -> test_exclusive_passes;
+a symbol's digest ignores label numbers, alignment, section and unwind directives, the line marker of an inline assembly statement and the line an assertion passes, and
+changes with an instruction, a jump target, a referenced constant's content, an object's data or a common block's size;
+a symbol present on one side only differs -> test_symbols;
+changed lists the symbols whose code differs from the headers of --since (a directory or a git ref) in the scalar, ISA
+and native builds, with readable names, and none against the same headers -> test_e2e_changed;
+<log>.part: each row and each finished binary run as it happens; under the same conditions a finished binary run is taken
+from the file, an unfinished one made again with its recorded rows kept, a line cut off ignored; other conditions keep
+the file as .old; an unreadable file starts anew; a finished run removes it -> test_progress, test_e2e;
+a row whose line arrives after a suspend is left out and named for another turn; a binary past its limit fails -> test_suspend;
+the symbols a symbol names (call, jump, address, data, a locked instruction; no register, no local label, not itself); the
+rows a difference reaches: below a row's function, above it, a .cold part as its function, through an object both reach
+(typed @object or @tls_object, or a .comm block; a function both call is no relation), and every row for a symbol
+related to none; the function at each row's --where offset from the symbol table -> test_affected;
+triage: families of operation and class of type with their spans, the layout build left out, --top, the rows new, gone
+and grown against --previous, the Mixed rows means under --headline, the command line -> test_triage;
+run --gate --since times the rows that run differing code and no other, says so in its Comparison line, writes no log
+when nothing differs, and is refused with --filter, with --only without work and without --gate -> test_e2e_since;
+a gate builds scalar, ISA and native, no layout build -> test_e2e.
 """
 import argparse
 import contextlib
@@ -140,6 +163,7 @@ class Compare(unittest.TestCase):
         for k, text in enumerate(passes):
             (self.tmp / f'{name}.{k}').write_text(text)
         path.write_text(f'#!/bin/sh\nn=$(cat {shlex.quote(str(path))}.n 2>/dev/null || echo 0)\necho $((n + 1)) > {shlex.quote(str(path))}.n\n'
+                        f'printf "%s\\n" "$1" >> {shlex.quote(str(path))}.args\n'
                         f'cat {shlex.quote(str(path))}.$n\nexit {code}\n')
         path.chmod(0o755)
         return path
@@ -164,14 +188,41 @@ class Compare(unittest.TestCase):
             CMP.measure({('base', 'g scalar'): self.fake('p', ['T|x|1|1|0|5\n']), ('work', 'g scalar'): self.fake('q', ['T|x|1|1|0|6\n']),
                          ('base', 'g isa'): self.fake('r', ['T|x|1|1|0|5\n']), ('work', 'g isa'): self.fake('s', ['T|x|1|1|0|5\n'])}, 1, 0, '', 10)
 
+    def test_recheck(self):
+        a = self.fake('a', ['T|x|10|100|1|5\nT|y|10|70|0|6\nU|x y|10|70|0|7\n', 'T|x|10|100|1|5\nU|x y|9|60|0|7\n'])
+        b = self.fake('b', ['T|x|12|100|1|5\nT|y|10.1|70|0|6\nU|x y|10.3|70|0|7\n', 'T|x|10.1|90|2|5\nU|x y|10.4|70|0|7\n'])
+        binaries, sums = {('base', 'g scalar'): a, ('work', 'g scalar'): b}, {}
+        best = CMP.measure(binaries, 1, 0, '', 10, None, sums)
+        filters, count = CMP.slower(best, 'base', 0.02)
+        self.assertEqual((filters, count), (['T x,U x y'], 2), 'T|y is 1% slower: below the bound')
+        self.assertEqual(CMP.slower(best, 'work', 0.02), ([], 0), 'the other way no row is slower')
+        with unittest.mock.patch.object(CMP, 'RECHECK', 4):
+            self.assertEqual(CMP.slower(best, 'base', 0.02), (['T x', 'U x y'], 2), 'a filter past the limit starts another')
+        self.assertIs(CMP.measure(binaries, 1, 0, filters[0], 10, best, sums), best)
+        self.assertEqual(best, {('base', 'g scalar'): {'T|x': [10.0, 100.0, 1.0], 'T|y': [10.0, 70.0, 0.0], 'U|x y': [9.0, 60.0, 0.0]},
+                                ('work', 'g scalar'): {'T|x': [10.1, 90.0, 2.0], 'T|y': [10.1, 70.0, 0.0], 'U|x y': [10.3, 70.0, 0.0]}})
+        self.assertEqual((self.tmp / 'a.args').read_text(), '\nT x,U x y\n', 'the filter reaches the binary as its argument')
+        c = self.fake('c', ['T|x|10|100|1|5\n', 'T|x|10|100|1|8\n'])
+        sums = {}
+        best = CMP.measure({('base', 'g scalar'): c}, 1, 0, '', 10, None, sums)
+        with self.assertRaisesRegex(CMP.Failure, 'checksum of T\\|x differs'):
+            CMP.measure({('base', 'g scalar'): c}, 1, 0, 'T x', 10, best, sums)
+        d, e = self.fake('d', ['T|x|10|100|1|5\nT|y|1|1|0|6\n', 'T|x|10|100|1|5\n']), self.fake('e', ['T|x|10|100|1|5\nT|y|1|1|0|6\n', 'T|y|1|1|0|6\n'])
+        binaries, sums = {('base', 'g scalar'): d, ('work', 'g scalar'): e}, {}
+        best = CMP.measure(binaries, 1, 0, '', 10, None, sums)
+        with self.assertRaisesRegex(CMP.Failure, 'different row sets'):
+            CMP.measure(binaries, 1, 0, 'T x', 10, best, sums)
+
     def log(self):
         row = lambda *c: [[x, 100.0, 0.0] for x in c]
         builds = ['g++-15 scalar', 'g++-15 isa', 'g++-15 layout', 'g++-14 scalar']
-        names = ['T|a', 'T|b', 'T|c', 'T|d']
-        base = {'T|a': row(10, 10, 10, 10), 'T|b': row(10, 10, 10, 10), 'T|c': row(10, 10, 10, 10), 'T|d': row(10, 10, 10, 10)}
-        # a: slower everywhere (losing on both compilers); b: slower in one g++-15 build (layout); c: faster; d: slower only on g++-14
-        work = {'T|a': row(11, 12, 10.4, 10.5), 'T|b': row(10, 10.5, 10.2, 10), 'T|c': row(5, 5, 5, 10), 'T|d': row(10, 10, 10.2, 12)}
-        other = {'T|a': row(10, 10, 10, 10), 'T|b': row(10, 10, 10, 10), 'T|c': row(10, 10, 10, 10), 'T|d': row(10, 10, 10, 10)}
+        names = ['T|a', 'T|b', 'T|c', 'T|d', 'T|e', 'T|f']
+        base = {n: row(10, 10, 10, 10) for n in names}
+        # a: slower everywhere; b: slower in the ISA build only; c: faster; d: slower only on g++-14; e: slower in the scalar build but not
+        # in the layout build (placement?); f: slower only in the layout build, which is no judged build
+        work = {'T|a': row(11, 12, 10.4, 10.5), 'T|b': row(10, 10.5, 10.2, 10), 'T|c': row(5, 5, 5, 10), 'T|d': row(10, 10, 10.2, 12),
+                'T|e': row(11, 10, 10, 10), 'T|f': row(10, 10, 11, 10)}
+        other = {n: row(10, 10, 10, 10) for n in names}
         split = lambda side: {b: {n: side[n][k] for n in names} for k, b in enumerate(builds)}
         return {'conditions': {'date': '2026-11-17', 'rig': '96-Local Testing/01-Core/05-x_compare.cpp', 'rig_blob': 'a' * 40, 'base': 'b' * 40,
                                'headers': {'01-template.hpp': 'c' * 40, '05-x.hpp': 'd' * 40}, 'compilers': {'g++-15': '15.3.0', 'g++-14': '14.4.1'},
@@ -182,31 +233,40 @@ class Compare(unittest.TestCase):
         lines = CMP.summary(self.log(), 'base', 0.03, 40)
         gm = lambda *x: f'{math.exp(sum(map(math.log, x)) / len(x)):.3f}'
         self.assertEqual(lines[0], 'work against base')
-        self.assertEqual(lines[1], f'  g++-15 scalar: 4 rows, geometric mean {gm(1.1, 1.0, 0.5, 1.0)}, 1 over 3% slower, 1 over 3% faster')
-        self.assertEqual(lines[2], f'  g++-15 isa: 4 rows, geometric mean {gm(1.2, 1.05, 0.5, 1.0)}, 2 over 3% slower, 1 over 3% faster')
-        self.assertEqual(lines[4], f'  g++-14 scalar: 4 rows, geometric mean {gm(1.05, 1.0, 1.0, 1.2)}, 2 over 3% slower, 0 over 3% faster')
-        self.assertEqual(lines[5], '  g++-15 losing (1): T|a 1.10/1.20/1.04')
-        self.assertEqual(lines[6], '  g++-15 layout (1): T|b 1.00/1.05/1.02')
-        self.assertEqual(lines[7], '  g++-14 losing (2): T|d 1.20, T|a 1.05')
-        self.assertEqual(lines[8], 'other against base')
-        self.assertTrue(all('geometric mean 1.000, 0 over 3% slower, 0 over 3% faster' in x for x in lines[9:13]), lines[9:13])
-        self.assertEqual(lines[13], 'Comparison: 2026-11-17, rig 96-Local Testing/01-Core/05-x_compare.cpp aaaaaaaaaaaa, base bbbbbbbbbbbb, headers '
-                                    '01-template.hpp cccccccccccc 05-x.hpp dddddddddddd, g++-15 15.3.0, g++-14 14.4.1, CPU Test CPU, 3 passes, 4 rows, 3 losing over 3%.')
-        self.assertEqual(len(lines), 14)
+        self.assertEqual(lines[1], f'  g++-15 scalar: 6 rows, geometric mean {gm(1.1, 1.0, 0.5, 1.0, 1.1, 1.0)}, 2 over 3% slower, 1 over 3% faster')
+        self.assertEqual(lines[2], f'  g++-15 isa: 6 rows, geometric mean {gm(1.2, 1.05, 0.5, 1.0, 1.0, 1.0)}, 2 over 3% slower, 1 over 3% faster')
+        self.assertEqual(lines[4], f'  g++-14 scalar: 6 rows, geometric mean {gm(1.05, 1.0, 1.0, 1.2, 1.0, 1.0)}, 2 over 3% slower, 0 over 3% faster')
+        losing = '  losing (4): T|d 1.00/1.00/1.02/1.20, T|a 1.10/1.20/1.04/1.05, T|e 1.10/1.00/1.00/1.00, T|b 1.00/1.05/1.02/1.00'
+        self.assertEqual(lines[5], losing, 'over the line in one judged build; T|f, slower in the layout build alone, is not losing')
+        self.assertEqual(lines[6], '  layout (2): T|f 1.00/1.10, T|e 1.10/1.00', 'the scalar and layout builds of g++-15 disagree')
+        self.assertEqual(lines[7], 'other against base')
+        self.assertTrue(all('geometric mean 1.000, 0 over 3% slower, 0 over 3% faster' in x for x in lines[8:12]), lines[8:12])
+        self.assertEqual(lines[12], 'Comparison: 2026-11-17, rig 96-Local Testing/01-Core/05-x_compare.cpp aaaaaaaaaaaa, base bbbbbbbbbbbb, headers '
+                                    '01-template.hpp cccccccccccc 05-x.hpp dddddddddddd, g++-15 15.3.0, g++-14 14.4.1, CPU Test CPU, 3 passes, 6 rows, 4 losing over 3%.')
+        self.assertEqual(len(lines), 13)
+        for more, only in (({'filter': 'T|a'}, 'only the rows matching T|a, '), ({'since': 'b26/X'}, 'only the rows changed since b26/X, '), ({'since': 'b26/X', 'recheck': 2}, 'only the rows changed since b26/X, ')):
+            log = self.log()
+            log['conditions'] |= more
+            self.assertEqual(CMP.summary(log, 'base', 0.03, 40)[12], lines[12].replace(' passes, ', ' passes' + (' and one more over 2 rows' if 'recheck' in more else '') + ', ' + only),
+                             'a run that did not time every row says so: its line is not the gate of the verified header')
         top = CMP.summary(self.log(), 'base', 0.03, 1)
-        self.assertEqual(top[7], '  g++-14 losing (2): T|d 1.20 ...')
+        self.assertEqual(top[5:7], ['  losing (4): T|d 1.00/1.00/1.02/1.20 ...', '  layout (2): T|f 1.00/1.10 ...'])
         flipped = CMP.summary(self.log(), 'work', 0.03, 40)
         self.assertEqual(flipped[0], 'base against work')
-        self.assertIn('g++-15 losing (1): T|c 2.00/2.00/2.00', flipped[5])
-        self.assertEqual(CMP.summary(self.log(), 'base', 0.25, 40)[5], 'other against base', 'no row is 25% slower in every build')
+        self.assertEqual(flipped[5], '  losing (1): T|c 2.00/2.00/2.00/1.00')
+        self.assertEqual(CMP.summary(self.log(), 'base', 0.25, 40)[5], 'other against base', 'no row is 25% slower in a build')
+        log = self.log()
+        log['conditions'].update(passes=2, recheck=7)
+        self.assertIn(', CPU Test CPU, 2 passes and one more over 7 rows, 6 rows, 4 losing over 3%.', CMP.summary(log, 'base', 0.03, 40)[12])
 
-    def test_summary_native_group(self):
+    def test_summary_native(self):
         log = self.log()
         for side in log['rows'].values():
             side['g++-15 native'] = side.pop('g++-14 scalar')
         lines = CMP.summary(log, 'base', 0.03, 40)
-        self.assertEqual(lines[5], '  g++-15 losing (1): T|a 1.10/1.20/1.04', 'the native build is no build of the g++-15 group')
-        self.assertEqual(lines[7], '  g++-15 native losing (2): T|d 1.20, T|a 1.05')
+        self.assertEqual(lines[4].split(':')[0], '  g++-15 native')
+        self.assertEqual(lines[5], '  losing (4): T|d 1.00/1.00/1.02/1.20, T|a 1.10/1.20/1.04/1.05, T|e 1.10/1.00/1.00/1.00, T|b 1.00/1.05/1.02/1.00',
+                         'T|d is slower in the native build alone')
 
     def run_tool(self, *args):
         """The tool on a gate file of its own: its exclusive passes would otherwise wait for every other gated run of the
@@ -222,14 +282,14 @@ class Compare(unittest.TestCase):
         gate, seen = self.tmp / 'gate.json', []
         measure, build_all = CMP.measure, CMP.Builder.build_all
         load = lambda: [(e['pid'], e['need'], e['label'], e['state'], e.get('excl')) for e in CMP._00_memory_gate.load(gate)]
-        a = argparse.Namespace(rig=rig, compilers=cxx, gate=False, base='HEAD', side=[], only='base', filter='', passes=1, core=0, timeout=600,
-                               out=self.tmp / 'log.json', against='base', loss=0.03, top=40)
+        a = argparse.Namespace(rig=rig, compilers=cxx, gate=False, base='HEAD', side=[], only='base', filter='', passes=1, recheck=0.02, core=0, timeout=600,
+                               build_mb=300, out=self.tmp / 'log.json', against='base', loss=0.03, top=40, since=None)
         with unittest.mock.patch.dict(os.environ, CP_MEMORY_GATE=str(gate)), \
                 unittest.mock.patch.object(CMP, 'measure', lambda *x: seen.append(('measure', load())) or measure(*x)), \
                 unittest.mock.patch.object(CMP.Builder, 'build_all', lambda *x: seen.append(('build', load())) or build_all(*x)), \
                 contextlib.redirect_stdout(io.StringIO()):
             CMP.run(a)
-        self.assertEqual(seen, [('build', []), ('measure', [(os.getpid(), 0, 'small_compare.cpp counters', 'run', True)])])
+        self.assertEqual(seen, [('build', []), ('measure', [(os.getpid(), 0, 'small_compare.cpp counters', 'run', True)])], 'one filter, one pass: one call')
         self.assertEqual(load(), [], 'released')
 
     def rig(self):
@@ -249,8 +309,12 @@ class Compare(unittest.TestCase):
             self.skipTest('full mode')
         cxx, rig = self.rig()
         out = self.tmp / 'log.json'
-        r = self.run_tool('run', str(rig), '--compilers', cxx, '--side', f'slow={ROOT / "01-Core"},SLOW', '--passes', '2', '--core', '0', '--out', str(out))
+        part = out.with_name('log.json.part')
+        part.write_text('{"another": "run"}\n["pass 0", 0, "base", "g scalar", "T|xor", 1.0, 1.0, 0.0, "5"]\n')
+        r = self.run_tool('run', str(rig), '--compilers', cxx, '--side', f'slow={ROOT / "01-Core"},SLOW', '--passes', '2', '--core', '0', '--build-mb', '300', '--out', str(out))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('NOTE log.json.part holds a run under other conditions: kept as log.json.part.old', r.stdout)
+        self.assertEqual((part.exists(), part.with_name('log.json.part.old').read_text()[:19]), (False, '{"another": "run"}\n'), 'a finished run leaves no part file')
         log = json.loads(out.read_text())
         builds = [f'{cxx} {b}' for b in ('scalar', 'isa', 'layout')]
         self.assertEqual({s: list(b) for s, b in log['rows'].items()}, {s: builds for s in ('base', 'work', 'slow')})
@@ -263,18 +327,24 @@ class Compare(unittest.TestCase):
         report = lambda text: [x for x in text.splitlines() if not x.startswith('MEMORY ')]  # the tool's own cap report
         lines = report(r.stdout)
         slow = lines[lines.index('slow against base'):]
-        self.assertTrue(any(x.startswith(f'  {cxx} losing (') and 'T|xor' in x for x in slow), r.stdout)
+        self.assertTrue(any(x.startswith('  losing (') and 'T|xor' in x for x in slow), r.stdout)
         ratios = [log['rows']['slow'][b]['T|xor'][1] / log['rows']['base'][b]['T|xor'][1] for b in builds]
         self.assertTrue(all(6 < x < 10 for x in ratios), f'eight repetitions, instructions per unit: {ratios}')
         self.assertTrue(any(x.startswith('Comparison: ') and x.endswith('.') and '3 rows' in x for x in lines), r.stdout)
         self.assertEqual(lines[-1], f'log: {out}')
         shown = self.run_tool('show', str(out))
         self.assertEqual((shown.returncode, report(shown.stdout)), (0, lines[lines.index('work against base'):-1]))
-        r = self.run_tool('run', str(rig), '--compilers', cxx, '--only', 'base,work', '--filter', 'U sum,T xor', '--gate', '--passes', '1', '--core', '0', '--out', str(out))
+        r = self.run_tool('run', str(rig), '--compilers', cxx, '--only', 'base,slow', '--side', f'slow={ROOT / "01-Core"},SLOW', '--filter', 'U sum,T xor', '--gate',
+                          '--build-mb', '1500', '--core', '0', '--out', str(out))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         log = json.loads(out.read_text())
-        self.assertEqual((list(log['rows']), set(log['rows']['work'][builds[0]])), (['base', 'work'], {'T|xor', 'U|sum'}))
-        self.assertEqual(list(log['rows']['work']), builds + [f'{cxx} native'], '--gate adds the native build on the deciding compiler')
+        self.assertEqual((list(log['rows']), set(log['rows']['slow'][builds[0]])), (['base', 'slow'], {'T|xor', 'U|sum'}))
+        self.assertNotIn(' layout', r.stdout, 'a gate judges: no layout build')
+        self.assertEqual(list(log['rows']['slow']), [f'{cxx} {b}' for b in ('scalar', 'isa', 'native')], '--gate adds the native build on the deciding compiler and drops the layout build')
+        self.assertEqual(log['conditions']['passes'], 2, 'the gate takes two passes over every row')
+        self.assertIn(log['conditions']['recheck'], (1, 2), 'the slowed row, and U|sum when noise put it over the bound, got the third pass')
+        self.assertTrue(any(x.startswith('Comparison: ') and f', 2 passes and one more over {log["conditions"]["recheck"]} rows, only the rows matching U sum,T xor, 2 rows, ' in x
+                            for x in report(r.stdout)), r.stdout)
 
     def test_net(self):
         if MODE == 'quick':
@@ -290,6 +360,211 @@ class Compare(unittest.TestCase):
         self.assertGreater(rows['T|both'][1], 1.8 * rows['T|sum'][1], 'the unsubtracted row holds both kernels')
         self.assertLess(abs(rows['T|sum-net'][1] / rows['T|sum'][1] - 1), 0.1, 'instructions per unit of the kernel alone')
         self.assertEqual(rows['T|nothing'][:3], (0.001, 0.001, 0.0), 'a difference below zero is printed as the least value')
+
+    def test_symbols(self):
+        base = ('\t.file\t"a.cpp"\n\t.section\t.rodata.str1.1,"aMS",@progbits,1\n.LC0:\n\t.string\t"x != 7"\n.LC1:\n\t.string\t"a.hpp"\n'
+                '\t.text\n\t.p2align 4\n\t.globl\tf\n\t.type\tf, @function\nf:\n.LFB3:\n\t.cfi_startproc\n\tcmpl\t$7, %edi\n\tje\t.L5\n'
+                '\tleal\t1(%rdi,%rdi,2), %eax\n\tret\n.L5:\n\tleaq\t.LC0(%rip), %rcx\n\tmovl\t$12, %edx\n\tleaq\t.LC1(%rip), %rsi\n'
+                '\tcall\t__assert_fail@PLT\n\t.cfi_endproc\n.LFE3:\n\t.size\tf, .-f\n'
+                '\t.globl\ttab\n\t.section\t.rodata\n\t.align 16\ntab:\n\t.long\t1\n\t.long\t2\n\t.comm\tbuf,64,32\n')
+        def digests(text):
+            path = self.tmp / 'x.s'
+            path.write_text(text)
+            return CMP.symbols(path)
+        a = digests(base)
+        self.assertEqual(set(a), {'f', 'tab', 'buf'})
+        same = (base.replace('.L5', '.L9').replace('.LFB3', '.LFB8').replace('.LFE3', '.LFE8').replace('.LC0', '.LC7').replace('$12, %edx', '$99, %edx')
+                .replace('.p2align 4', '.p2align 5').replace('"a.cpp"', '"b.cpp"'))
+        self.assertEqual(digests(same), a, 'label numbers, the assertion line, alignment and the file directive')
+        def differ(text):
+            b = digests(text)
+            return {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
+        self.assertEqual(differ(base.replace('1(%rdi,%rdi,2)', '2(%rdi,%rdi,2)')), {'f'}, 'an instruction')
+        self.assertEqual(differ(base.replace('"x != 7"', '"x != 8"')), {'f'}, 'the content of a constant the function names')
+        self.assertEqual(differ(base.replace('\tmovl\t$12, %edx', '\tmovl\t$13, %esi')), {'f'}, 'another move near the call')
+        self.assertEqual(differ(base.replace('\tje\t.L5', '\tje\t.L6').replace('\tret\n', '\tret\n.L6:\n\tud2\n')), {'f'}, 'a jump to another block')
+        self.assertEqual(differ(base.replace('.long\t2', '.long\t3')), {'tab'}, 'data')
+        self.assertEqual(differ(base.replace('buf,64,32', 'buf,128,32')), {'buf'}, 'a common block')
+        self.assertEqual(differ(base + 'g:\n\tret\n'), {'g'}, 'a symbol on one side only')
+        barrier = 'k:\n#APP\n# 990 "a.hpp" 1\n\tlfence\n# 0 "" 2\n#NO_APP\n\tret\n'
+        a = digests(base + barrier)
+        self.assertEqual(digests(base + barrier.replace('# 990 "a.hpp"', '# 1043 "b.hpp"')), a, 'the line marker of an inline assembly statement')
+        self.assertEqual(differ(base + barrier.replace('lfence', 'pause')), {'k'}, 'the statement itself')
+        a = digests(base)
+        array = '\t.section\t.rodata\n\t.align 16\n\t.type\tC.12.3, @object\n\t.size\tC.12.3, 8\nC.12.3:\n\t.long\t5\n\t.long\t6\n\t.text\nh:\n\tmovq\tC.12.3(%rip), %rax\n\tret\n'
+        a, refs = digests(base + array), {}
+        self.assertEqual(digests(base + array.replace('C.12.3', 'C.40.9')), a, 'the number of an initializer list\'s array')
+        self.assertEqual({k for k in differ(base + array.replace('.long\t6', '.long\t7')) if not k.startswith('C')}, {'h'}, 'its content, which the function names')
+        CMP.symbols(self.tmp / 'x.s', refs)
+        self.assertEqual(refs['h'], refs[CMP.OBJECTS] - {'tab', 'buf'}, 'the array is an object the function reaches, under the name of its content')
+
+    def test_e2e_changed(self):
+        if MODE == 'quick':
+            self.skipTest('full mode')
+        cxx = os.environ.get('CXX', 'g++')
+        rig, since = self.tmp / 'changed_compare.cpp', self.tmp / 'since'
+        rig.write_text('#include "01-template.hpp"\n#ifndef SHIFT\n#define SHIFT 3\n#endif\n'
+                       '[[gnu::noinline]] ulng kernel(ulng x) { assert(x != 7); return x >> SHIFT; }\n[[gnu::noinline]] ulng same(ulng x) { return x * 5; }\n'
+                       'int main(int c, char **) { return int(kernel(ulng(c)) + same(ulng(c))); }\n')
+        since.mkdir()
+        (since / '01-template.hpp').write_text('// a line above: every line of the header moves\n' + (ROOT / '01-Core/01-template.hpp').read_text() + '#define SHIFT 4\n')
+        r = self.run_tool('changed', str(rig), '--since', str(since), '--compilers', cxx, '--build-mb', '1500')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        lines = [x for x in r.stdout.splitlines() if not x.startswith(('MEMORY ', 'TIMING '))]
+        self.assertEqual([x.split(':')[0] for x in lines[:3]], [f'{cxx} {b}' for b in ('scalar', 'isa', 'native')], r.stdout)
+        self.assertTrue(all(x.endswith(' symbols, 1 differ') for x in lines[:3]), r.stdout)
+        self.assertEqual(lines[3], '  kernel(unsigned long) [scalar isa native]')
+        self.assertTrue(lines[4].startswith(f'changed: 1 symbols since {since}, header blobs 01-template.hpp '), r.stdout)
+        r = self.run_tool('changed', str(rig), '--since', 'HEAD', '--compilers', cxx, '--build-mb', '1500')
+        clean = subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', '01-Core/01-template.hpp'], cwd=ROOT).returncode == 0
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('changed: 0 symbols since HEAD' if clean else 'changed: ', r.stdout)
+
+    def test_progress(self):
+        """Rows are recorded as they arrive; the same conditions continue, a finished binary run is not repeated."""
+        x, y = 'T|x|10|100|1|5\nT|y|7|70|0|6\n', 'T|x|9|90|2|5\nT|y|8|80|0.5|6\n'
+        want = {('base', 'g scalar'): {'T|x': [9.0, 90.0, 2.0], 'T|y': [7.0, 70.0, 0.0]}, ('work', 'g scalar'): {'T|x': [9.0, 90.0, 2.0], 'T|y': [7.0, 70.0, 0.0]}}
+        part, key, quiet = self.tmp / 'log.json.part', [{'rig': 'r'}, 2], contextlib.redirect_stdout(io.StringIO())
+        binaries = {('base', 'g scalar'): self.fake('a', [x, y]), ('work', 'g scalar'): self.fake('b', [x, y])}
+        progress = CMP.Progress(part, key)
+        self.assertEqual(CMP.measure(binaries, 2, 0, '', 10, None, None, progress, 'pass 0'), want)
+        lines = [json.loads(l) for l in part.read_text().splitlines()]
+        self.assertEqual((lines[0], lines[1], lines[3], len(lines)), (key, ['pass 0', 0, 'base', 'g scalar', 'T|x', 10.0, 100.0, 1.0, '5'], ['done', 'pass 0', 0, 'base', 'g scalar'], 13))
+        progress.close(False)
+        # stopped in the second pass: the base binary had finished it, the work binary had printed one row, then half a line
+        part.write_text(''.join(json.dumps(l) + '\n' for l in lines[:11]) + '["pass 0", 1, "work", "g sc')
+        binaries = {('base', 'g scalar'): self.fake('c', ['never run']), ('work', 'g scalar'): self.fake('d', [y])}
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            progress = CMP.Progress(part, key)
+        self.assertEqual(said.getvalue(), 'resumed: 3 binary runs and 7 rows from log.json.part\n')
+        self.assertEqual(CMP.measure(binaries, 2, 0, '', 10, None, None, progress, 'pass 0'), want)
+        self.assertEqual(((self.tmp / 'd.n').read_text(), (self.tmp / 'c.n').exists()), ('1\n', False), 'only the unfinished binary run is made')
+        self.assertEqual(len(part.read_text().splitlines()), 1 + 7 + 3 + 2 + 1, 'the kept lines, the two rows and the run now finished')
+        progress.close(False)
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            other = CMP.Progress(part, [{'rig': 'r'}, 3])
+        self.assertEqual((said.getvalue(), other.done, other.rows, part.read_text()), ('NOTE log.json.part holds a run under other conditions: kept as log.json.part.old\n', set(), {}, '[{"rig": "r"}, 3]\n'))
+        self.assertEqual(len(part.with_name('log.json.part.old').read_text().splitlines()), 14)
+        other.close(True)
+        self.assertFalse(part.exists())
+        part.write_text('not json\n')
+        with quiet:
+            self.assertEqual(CMP.Progress(part, key).done, set(), 'an unreadable file starts anew')
+
+    def test_suspend(self):
+        """A row whose line arrives after the machine was suspended is left out and named; a binary past its limit fails."""
+        x = 'T|x|10|100|1|5\nT|y|7|70|0|6\n'
+        binaries = {('base', 'g scalar'): self.fake('a', [x]), ('work', 'g scalar'): self.fake('b', [x])}
+        clock, again = iter([0.0, 0.0, 5.0, 5.0] + [5.0] * 20), set()  # the start of a, its first row, its second row after five seconds asleep
+        with unittest.mock.patch.object(CMP, 'gap', lambda: next(clock)):
+            best = CMP.measure(binaries, 1, 0, '', 10, None, None, None, 'pass 0', again)
+        self.assertEqual((again, best), ({'T|y'}, {('base', 'g scalar'): {'T|x': [10.0, 100.0, 1.0]}, ('work', 'g scalar'): {'T|x': [10.0, 100.0, 1.0], 'T|y': [7.0, 70.0, 0.0]}}))
+        self.assertAlmostEqual(CMP.gap(), CMP.gap(), delta=0.4)
+        slow = self.tmp / 'slow'
+        slow.write_text('#!/bin/sh\necho "T|x|10|100|1|5"\nexec sleep 30\n')
+        slow.chmod(0o755)
+        with self.assertRaisesRegex(CMP.Failure, 'base g scalar pass 1: no end within 0.5 s'):
+            CMP.measure({('base', 'g scalar'): slow}, 1, 0, '', 0.5)
+
+    def test_affected(self):
+        """The references of a symbol and the rows a difference reaches: below a row's function (f calls g, g reads tab, tab points to h),
+        above it (caller calls k), through an object both reach (set writes the state that a reads; a function both call is
+        no relation), or neither (init, which only writes what k reads): then every row counts."""
+        path, refs = self.tmp / 'r.s', {}
+        path.write_text('\t.text\nf:\n\tcall\tg@PLT\n\tjmp\t.L3\n\tmovq\t%rax, %rbx\nf.cold:\n\tcall\tabort@PLT\ng:\n\tleaq\ttab(%rip), %rax\n\tmovl\t$g, %ecx\n\tret\nh:\n\tret\n'
+                        'k:\n\tlock addq\t$1, cnt(%rip)\n\tret\ncaller:\n\tcall\tk\n\tret\ninit:\n\tmovl\t$1, cnt(%rip)\n\tret\n\t.section\t.rodata\ntab:\n\t.quad\th\n\t.comm\tcnt,8,8\n')
+        self.assertEqual(set(CMP.symbols(path, refs)), {'f', 'f.cold', 'g', 'h', 'k', 'caller', 'init', 'tab', 'cnt'})
+        self.assertEqual({k: v for k, v in refs.items() if v}, {'f': {'g'}, 'g': {'tab'}, 'k': {'cnt'}, 'caller': {'k'}, 'init': {'cnt'}, 'tab': {'h'}, CMP.OBJECTS: {'cnt'}})
+        root = {'T|a': 'f', 'T|b': 'h', 'T|c': 'k', 'T|d': 'f.cold'}
+        for differ, rows, stray in ((['tab'], {'T|a', 'T|b', 'T|d'}, []), (['h'], {'T|a', 'T|b', 'T|d'}, []), (['f.cold'], {'T|a', 'T|b', 'T|d'}, []), (['g'], {'T|a', 'T|b', 'T|d'}, []), (['k'], {'T|c'}, []), (['caller'], {'T|c'}, []),
+                                    (['cnt'], {'T|c'}, []), (['init'], set(root), ['init']), (['g', 'init'], set(root), ['init']), ([], set(), [])):
+            self.assertEqual(CMP.affected(root, refs, differ), (rows, stray), differ)
+        path.write_text('\t.text\n\t.type\ta, @function\na:\n\tmovl\tstate(%rip), %eax\n\tjmp\thelp\nb:\n\tcall\tset\n\tret\nc:\n\tcall\thelp\n\tret\nd:\n\tmovl\ttls@tpoff, %eax\n\tret\n'
+                        'set:\n\tmovl\t%edi, state(%rip)\n\tmovl\t%edi, %fs:tls@tpoff\n\tjmp\thelp\nhelp:\n\tret\n\t.data\n\t.type\tstate, @object\n\t.size\tstate, 4\nstate:\n\t.long\t0\n'
+                        '\t.section\t.tbss\n\t.type\ttls, @tls_object\ntls:\n\t.zero\t4\n')
+        refs = {}
+        CMP.symbols(path, refs)
+        self.assertEqual(refs[CMP.OBJECTS], {'state', 'tls'})
+        root = {'T|a': 'a', 'T|b': 'b', 'T|c': 'c', 'T|d': 'd'}
+        for differ, rows in ((['set'], {'T|a', 'T|b', 'T|d'}), (['a'], {'T|a', 'T|b'}), (['c'], {'T|c'}), (['help'], {'T|a', 'T|b', 'T|c'}), (['state'], {'T|a', 'T|b'})):
+            self.assertEqual(CMP.affected(root, refs, differ), (rows, []), differ)
+        fake = self.script('where', '[ "$1" = --where ] || exit 9\nprintf "T|a|4660\\nT|b c|8209\\nU|z|4096\\n"')
+        table = '0000000000001000 T first\n0000000000001234 t Rows::net\n0000000000002000 W last\n0000000000001800 D data\n0000000000000000 R __executable_start\n                 U printf\n'
+        real = subprocess.run
+        with unittest.mock.patch.object(CMP.subprocess, 'run', lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, table, '') if cmd[0] == 'nm' else real(cmd, **kw)):
+            self.assertEqual(CMP.roots(fake, 10), {'T|a': 'Rows::net', 'T|b c': 'last', 'U|z': 'first'}, 'the code symbol at or below each offset; data is none')
+            with self.assertRaisesRegex(CMP.Failure, 'exit9 --where: exit 9'):
+                CMP.roots(self.script('exit9', 'exit 9'), 10)
+
+    def script(self, name, body):
+        path = self.tmp / name
+        path.write_text('#!/bin/sh\n' + body + '\n')
+        path.chmod(0o755)
+        return path
+
+    def test_triage(self):
+        builds = ['g scalar', 'g isa', 'g layout']
+        side = lambda rows, k=None: {b: {r: [v[n], 100.0 if k is None or r != k else 110.0, 0.0] for r, v in rows.items()} for n, b in enumerate(builds)}
+        base = {r: (10, 10, 10) for r in ('S32|add', 'S32b|add', 'S64s|add', 'S32|mul', 'D32|mul')}
+        work = {'S32|add': (12, 10, 10), 'S32b|add': (11, 11, 10), 'S64s|add': (10, 10, 10), 'S32|mul': (10, 10.2, 30), 'D32|mul': (10.5, 10, 10)}
+        before = dict(work, **{'S32|add': (11, 10, 10), 'S32b|add': (10, 10, 10), 'S64s|add': (12, 10, 10)})
+        now, old = self.tmp / 'now.json', self.tmp / 'prev.json'
+        now.write_text(json.dumps({'rows': {'base': side(base), 'work': side(work, 'S32|add')}}))
+        old.write_text(json.dumps({'rows': {'base': side(base), 'work': side(before)}}))
+        a = argparse.Namespace(log=now, previous=old, side='work', against='base', loss=0.03, top=40, headline='^add$')
+        self.assertEqual(CMP.triage(a), [
+            'work against base: 3 rows lose over 3% in a judged build, in 2 families of operation and class of type',
+            '  add S32: 2 of 2 rows, cycles scalar 1.10-1.20 isa 1.00-1.10, instructions scalar 1.00-1.10 isa 1.00-1.10, types S32 S32b',
+            '  mul D32: 1 of 1 rows, cycles scalar 1.05-1.05 isa 1.00-1.00, instructions scalar 1.00-1.00 isa 1.00-1.00, types D32',
+            '  new against prev.json (1): S32b|add 1.10', '  gone against prev.json (1): S64s|add 1.20', '  grown against prev.json (1): S32|add 1.20',
+            '  changed rows (2: instructions differ by over 0.3% or cycles move over 3% the same way in every judged build), each operation once: '
+            'headline 1.098 over 1 operations, remaining 1.000 over 0'])
+        a = argparse.Namespace(log=now, previous=None, side='work', against='base', loss=0.03, top=1, headline=None)
+        self.assertEqual(CMP.triage(a)[1:], ['  add S32: 2 of 2 rows, cycles scalar 1.10-1.20 isa 1.00-1.10, instructions scalar 1.00-1.10 isa 1.00-1.10, types S32 S32b', '  ... 1 more families'])
+        r = self.run_tool('triage', str(now), '--previous', str(old))
+        self.assertEqual((r.returncode, r.stdout.splitlines()[3]), (0, '  new against prev.json (1): S32b|add 1.10'), r.stdout + r.stderr)
+
+    def test_e2e_since(self):
+        """run --gate --since times the rows whose code differs from the headers of --since and no other."""
+        if MODE == 'quick':
+            self.skipTest('full mode')
+        cxx, _ = self.rig()
+        rig, since, out = self.tmp / 'since_compare.cpp', self.tmp / 'since', self.tmp / 'since.json'
+        rig.write_text('#include "01-template.hpp"\n#include "00-perf.hpp"\n#ifndef SHIFT\n#define SHIFT 3\n#endif\n'
+                       '[[gnu::noinline]] ulng shifted(ulng x) { return x >> SHIFT; }\n[[gnu::noinline]] ulng plain(ulng x) { return x * 5; }\n'
+                       'std::vector<ulng> a(4096); ulng s;\nvoid gen(Rows &rows) { for (ulng &x : a) { x = rows.rng(); } }\n'
+                       '[[gnu::noinline]] void one(Rows &rows) { rows.run("T", "shift", 4096, [&] { gen(rows); }, [&] { s = 0; for (ulng x : a) { s += shifted(x); } }, [&] { return s; }); }\n'
+                       '[[gnu::noinline]] void two(Rows &rows) { rows.run("T", "plain", 4096, [&] { gen(rows); }, [&] { s = 0; for (ulng x : a) { s += plain(x); } }, [&] { return s; }); }\n'
+                       '[[gnu::noinline]] void three(Rows &rows) { rows.run("U", "both", 4096, [&] { gen(rows); }, [&] { s = 0; for (ulng x : a) { s += plain(x) ^ shifted(x); } }, [&] { return s; }); }\n'
+                       '[[gnu::noinline]] void four(Rows &rows) { if (rows.wanted("V gated")) { rows.run("V", "gated", 4096, [&] { gen(rows); }, [&] { s = 1; for (ulng x : a) { s += shifted(x); } }, [&] { return s; }); } }\n'
+                       '#ifndef BIAS\n#define BIAS 1\n#endif\nulng lone(ulng x) { return x + BIAS; }\n'
+                       'int main(int argc, char **argv) { Rows rows(argc, argv); one(rows); two(rows); three(rows); four(rows); }\n')
+        since.mkdir()
+        (since / '01-template.hpp').write_text('// a line above: every line of the header moves\n' + (ROOT / '01-Core/01-template.hpp').read_text() + '#define SHIFT 4\n')
+        r = self.run_tool('run', str(rig), '--compilers', cxx, '--gate', '--since', str(since), '--only', 'base,work', '--build-mb', '1500', '--core', '0', '--out', str(out))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f'since {since}: 1 symbols differ, 3 rows run their code\n', r.stdout)
+        log = json.loads(out.read_text())
+        self.assertEqual({frozenset(rows) for side in log['rows'].values() for rows in side.values()}, {frozenset({'T|shift', 'U|both', 'V|gated'})}, 'T|plain runs no code that differs; V|gated, which the rig asks wanted() for, is listed')
+        self.assertEqual((log['conditions']['since'], log['conditions']['filter']), (str(since), ''))
+        self.assertEqual(sum(x.startswith('Comparison: ') and f', only the rows changed since {since}, 3 rows, ' in x for x in r.stdout.splitlines()), 1, 'its Comparison line is not a full gate\'s')
+        out.unlink()
+        r = self.run_tool('run', str(rig), '--compilers', cxx, '--gate', '--since', str(ROOT / '01-Core'), '--build-mb', '1500', '--core', '0', '--out', str(out))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('0 symbols differ, 0 rows run their code\n', r.stdout)
+        self.assertFalse(out.exists(), 'nothing to time: no log')
+        (since / '01-template.hpp').write_text((ROOT / '01-Core/01-template.hpp').read_text() + '#define BIAS 2\n')
+        r = self.run_tool('run', str(rig), '--compilers', cxx, '--gate', '--since', str(since), '--build-mb', '1500', '--core', '0', '--out', str(out))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f'since {since}: 1 symbols differ, 4 rows run their code; every row counts, since no row reaches or follows lone(unsigned long): the full gate runs\n', r.stdout)
+        log = json.loads(out.read_text())
+        self.assertEqual(({len(rows) for side in log['rows'].values() for rows in side.values()}, 'since' in log['conditions']), ({4}, False), 'a symbol tied to no row: the full gate')
+        self.assertEqual(sum(x.startswith('Comparison: ') and 'only the rows' not in x and ', 4 rows, ' in x for x in r.stdout.splitlines()), 1)
+        out.unlink()
+        for more in (['--gate', '--filter', 'T'], ['--gate', '--only', 'base'], []):  # the last: a decision run builds no native build to compare
+            r = self.run_tool('run', str(rig), '--compilers', cxx, '--since', str(since), *more, '--out', str(out))
+            self.assertEqual((r.returncode, out.exists()), (1, False), more)
+            self.assertIn('FAIL --since chooses the rows itself for a gate', r.stdout)
 
     def test_e2e_missing_tool(self):
         if MODE == 'quick':

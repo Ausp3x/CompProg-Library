@@ -36,7 +36,11 @@ struct Perf {
         return {b[1], b[2], b[3]};}
 };
 
+extern "C" const char __executable_start[];
+
 // Rows of one rig run. `filter` holds comma-separated alternatives; a row runs when "type name" contains one of them.
+// The filter `--where` times nothing: each row prints `type|row|offset`, the place in the binary of the code that would
+// time it, from which 06-compare.py --since finds the function a row runs in; wanted() then holds for every row.
 struct Rows {
     Perf perf;
     std::mt19937_64 rng;
@@ -44,8 +48,9 @@ struct Rows {
     int warm = 3, reps = 15;
 
     explicit Rows(int argc, char **argv) : filter(argc > 1 ? argv[1] : "") {}
+    [[gnu::noinline]] static long where() { return long(static_cast<const char *>(__builtin_return_address(0)) - __executable_start); }
     bool wanted(const std::string &full) const {
-        if (filter.empty()) { return true; }
+        if (filter.empty() || filter == "--where") { return true; }
         for (size_t i = 0; i <= filter.size();) {
             size_t c = std::min(filter.find(',', i), filter.size());
             if (full.find(filter.substr(i, c - i)) != std::string::npos) { return true; }
@@ -57,6 +62,7 @@ struct Rows {
     // As run, less the counters of base(), timed before f() in every repetition: the cost of f beyond a prefix both share,
     // such as touching 64 KB so that a lookup table has left the first-level cache.
     template<class G, class F, class B, class H> void net(const std::string &type, const std::string &name, double per, G gen, F f, B base, H chk) {
+        if (filter == "--where") { std::printf("%s|%s|%ld\n", type.c_str(), name.c_str(), where()); return; }
         if (!wanted(type + " " + name)) { return; }
         rng.seed(std::hash<std::string>{}(name) ^ 0x9e3779b97f4a7c15ULL);
         std::array<uint64_t, 3> best{~uint64_t(0), 0, 0}, low{}; uint64_t sum = 0;
