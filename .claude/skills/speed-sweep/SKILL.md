@@ -1,6 +1,6 @@
 ---
 name: speed-sweep
-description: Optimality research for Core full types against the fastest judge submissions of their problems (Library Checker first). `scout` (default) ranks the leaders, reproduces our solutions with the judge's flags, has @speedscout explain the gaps and writes an "Optimality Gap" section; `verify` refreshes the numbers once, at the end of the header's optimization sweep.
+description: Optimality research for Core full types against the fastest judge submissions of their problems (Library Checker first). `scout` (default) ranks the leaders, reproduces our solutions with the judge's flags, has @speedscout explain the gaps and writes an "Optimality Gap" section; `verify` refreshes the numbers once, after the package has landed.
 disable-model-invocation: true
 argument-hint: "Pxxx | <header path> [scout | verify]"
 model: claude-fable-5-2
@@ -46,7 +46,7 @@ effort: high
 
 ## Verify
 
-1. **Scope.** Steps 1–2 of Scout. It runs once, at the end of the header's optimization sweep (`05-testing.md`, Benchmarks, Schedule; user decision 2026-11-26). If a header's evidence document has no `### Optimality Gap`, stop and suggest `scout`.
+1. **Scope.** Steps 1–2 of Scout. It runs once, after the package has landed, and what it finds becomes a follow-up on the package (`05-testing.md`, Benchmarks, Rounds; user decision 2026-12-07, replacing the run at the end of the optimization sweep). If a header's evidence document has no `### Optimality Gap`, stop and suggest `scout`.
 2. **Refresh.** Per problem:
    - `J fastest <problem>`, then `J mine Ausp3x <problem>` for the maintainer's latest per-case table;
    - `J reproduce <problem> <our source> --label ours`, then `J compare <problem> --user Ausp3x`.

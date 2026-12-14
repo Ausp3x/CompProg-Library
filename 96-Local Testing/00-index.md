@@ -17,9 +17,11 @@ python3 '96-Local Testing/02-integration.py' --sanitizers         # header-alone
 python3 '96-Local Testing/01-run.py' --mode full -j 1             # one suite at a time, live output (same for 02-integration.py -j 1)
 python3 '96-Local Testing/03-consistency.py'                      # records, links, plan, brace and comment rules
 python3 '96-Local Testing/03-consistency.py' --braces <files>     # brace rule and comment cap for arbitrary files
-python3 '96-Local Testing/04-mutation.py' run <header>            # mutation campaign (05-testing.md, Mutation Testing); check <header>... compares records, install fetches mewt
+python3 '96-Local Testing/03-consistency.py' --comments <files>   # the same with the comment shapes of converted headers in place of the cap
+python3 '96-Local Testing/04-mutation.py' run <header>            # optional mutation campaign (05-testing.md, Mutation Testing); check <header>... compares records, install fetches mewt
 python3 '96-Local Testing/05-extraction.py' --mode full           # every operation extracted alone and every C++ tester on its extracted build (05-testing.md, Extraction)
 python3 '96-Local Testing/06-compare.py' run '96-Local Testing/01-Core/<NN-name>_compare.cpp' --gate   # a header against its previous version (Docs/00-compare.md)
+python3 '96-Local Testing/07-checks.py' <Pxxx or batch id>          # a package's final checks side by side, each stage with its wall, compile and run seconds (--list shows them)
 python3 '96-Local Testing/_00_memory_cap.py' [--mb N] [--need N] -- <cmd>    # run any other program memory-capped, once the memory gate admits it
 python3 '96-Local Testing/00-Tools/01-contest_tester.py' --mode full
 python3 '96-Local Testing/00-Tools/02-online_tester.py'
@@ -40,6 +42,8 @@ python3 '96-Local Testing/00-Tools/16-submit_tester.py' --mode full   # 97-Onlin
 python3 '96-Local Testing/00-Tools/17-reap_tester.py' --mode full     # /reap's reap.py on synthetic tables and fake sessions
 python3 '96-Local Testing/00-Tools/18-compare_tester.py' --mode full  # 06-compare.py and 00-perf.hpp
 python3 '96-Local Testing/00-Tools/19-sources_tester.py' --mode full  # 95-Resources/00-sources.py: filing, the Storage check, fetch and the private backup
+python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full  # 03-consistency.py's comment shapes for converted headers (03-cpp.md, Comments)
+python3 '96-Local Testing/00-Tools/21-checks_tester.py' --mode full  # 07-checks.py
 python3 '96-Local Testing/00-Tools/07-judge.py' --help             # Library Checker fetch, reproduce and compare (/speed-sweep)
 ```
 
@@ -65,6 +69,7 @@ python3 '96-Local Testing/00-Tools/07-judge.py' --help             # Library Che
 | `04-mutation.py` | Mutation campaigns with the pinned mewt in scratch shards, record checks for `/finish` and `/merge-pr`, mewt install ([00-mutation.md](Docs/00-mutation.md)) |
 | `05-extraction.py` | Extraction harness: every operation extracted alone and every C++ tester on its extracted build ([00-extraction.md](Docs/00-extraction.md)) |
 | `06-compare.py`, `00-perf.hpp` | A/B speed comparison of a Core full header against its previous version on the deciding and gate compilers, from a `<NN-name>_compare.cpp` rig with hardware counters ([00-compare.md](Docs/00-compare.md)) |
+| `07-checks.py` | The final checks of a package or batch, derived from its targets, the testers that include them and the files changed against HEAD, run side by side with one log and one line of seconds per stage ([00-parallel.md](Docs/00-parallel.md), Final checks) |
 | `Docs/` | Support-pass evidence ([00-memory-safety.md](Docs/00-memory-safety.md), P231; [00-parallel.md](Docs/00-parallel.md), P247; [00-judge.md](Docs/00-judge.md), the judge tool; [00-mutation.md](Docs/00-mutation.md), P251 and P252; [00-compare.md](Docs/00-compare.md), P005; [00-extraction.md](Docs/00-extraction.md), P253; [00-search.md](Docs/00-search.md), P263) |
 | `00-Tools/` | Regression fixtures for the contest tools, the online expander and workspace generator, the notebook, the header dependency graph, the parallel runner, the documentation site, the judge tool, the plan's roles and claims, the setup check, the hooks, `/merge-pr`, `04-mutation.py`, grab, the concept search, the model guard, `04-submit.py`, `/reap` and `06-compare.py` |
 | `00-Tools/07-judge.py` | Library Checker tool for `/speed-sweep`: fastest distinct submissions, sources and per-case times, test regeneration and judge-flag reproduction, per-case comparison; cache `.judge-cache/` (git-ignored) |

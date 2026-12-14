@@ -78,7 +78,8 @@
       ],
       "note": "Handed over by P005's sweep (2026-11-18, GCC 15): Montgomery32::mul8 (04-montgomery.hpp:81) carries no always_inline, so a caller's lane loop called a local clone of it once per lane group (dynamic 32-bit batchInv 2.0-4.5% slower at sizes 80-384, +3.65 instructions an element); with always_inline on mul8 alone 20 calls remained through red8 and red4. Candidate for P004's own sweep, to be measured on its rows: always_inline on mul8, red8, red4, load and store. 05-modint.hpp no longer depends on it (its lane product is inlined from its own side). User decision 2026-11-19: done in P004's sweep, not in P005's landing. Also handed over by P005 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; GCC 15, 2026-11-18 to 2026-11-21): Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains (a branch-free correction is the candidate; 05-modint.hpp carries its own branch-free product until then); Montgomery64 built from a known 2^128 mod m measured setmod-p30-given64 0.79-0.84. From 2026-11-16 (GCC 16): Barrett32::divMod's correction compiles to a branch that mispredicts on dividends near 2^63 and GCC stops inlining divMod into a larger caller; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents. From P005 (01-Core/Docs/05-modint.md cites this note): Barrett32::pow and Barrett64::pow reduce their base redundantly (equivalent mutants CR 61 and CR 92 at 03-barrett.hpp lines 26 and 111), a removal candidate; this sweep reruns the Barrett mutation campaign under the current sample rule (05-testing.md, Mutation Testing). A change to Barrett or Montgomery code here triggers the P005 re-measurements its note lists.",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "Speed findings P005 measured in 03-barrett.hpp and 04-montgomery.hpp and did not change (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): Barrett32::divMod's correction compiles to a mispredicted branch and stops being inlined into larger callers; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents; Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains; Montgomery64 built from a known 2^128 mod m measured 0.79-0.84 on setMod; Montgomery32::mul8, red8, red4, load and store lack always_inline; Barrett32::pow and Barrett64::pow reduce their base redundantly. Measure each and keep the faster correct form; when the hot code changes, P005 re-measures POW_MONT, POW_MONT63, BATCH_MONT, its own Montgomery product, the AVX2 batchInv lanes and the cost of setMod"
       ]
     },
     {
@@ -98,7 +99,8 @@
       ],
       "note": "C03 landed on 2026-11-22 (/finish C03) with row 05 `existing-unverified` (user decision 2026-11-22): 01-Core/05-modint.hpp rewritten under the Core full rule (canonical storage kept, MontModInt64 and DynMontModInt64 added, every candidate of every operation decided on GCC 15: 01-Core/Docs/05-modint.md, Benchmarks), with its tests and evidence; the verification chain passed on the final header (Commands and Results). Open before C03 is verified (the same list stands in the document's Limits and Handoffs): (1) the mutation campaign, 04-mutation.py run 01-Core/05-modint.hpp --whole with the sample 10/25/15 of 50 (user decision 2026-11-26), and any test it shows missing; (2) the comparison against HEAD over the whole rig, 06-compare.py run '96-Local Testing/01-Core/05-modint_compare.cpp' --gate, its Comparison: line, the benchmark driver rerun (05-modint_benchmark.py --seed 20261116 --repetitions 5 --milliseconds 2 --passes 5) and the matrix_det_arbitrary_mod driver; (3) the static inverse table of 16,384 words, adopted by user decision 2026-11-22 and not yet in the header (faster on its rows, no row slower; 8.4 s and 596 MB against 2.7 s and 369 MB to compile four static types); (4) candidates named and not measured: a dynamic inverse table of 8192 or 16,384 pairs, INV_TINY 32 or 64, a shorter miss path of the dynamic table, the unexplained 1.06 of MontModInt64 inv-tiny; (5) a last @reviewer pass (the stop rule of 05-testing.md, Benchmarks); (6) /speed-sweep P005 verify, which only the user starts. When P004's sweep changes Barrett or Montgomery code, POW_MONT, POW_MONT63, BATCH_MONT, the own Montgomery product (against a branch-free redc), the AVX2 batchInv lanes and the setMod cost are re-measured. Then C16 reopens (user decisions 2026-11-19 and 2026-11-21): 06-modintmini.hpp, in one shared modintmini_detail namespace, takes the scalar wins the user chose on 2026-11-19 (products below 2^32 and large 64-bit products without the 128-bit division, the 32-bit dynamic product form, constructors without the 128-bit division with the bias for negative sources, -= as a borrow mask, unary minus without a branch, the pow loop in one register, the changed-exponent base-4 loop, Montgomery pow only after its gap is measured, the inverse on unsigned one-word coefficients if it wins); the scalar wins found after that list are offered to the user then (the binary inverse with its division step, the Newton steps by exponent, the quotient form and the inverse tables, the inline front of tryInv). Resume: /finish C03 reads the ledger .claude/finish/C03.txt.",
       "followups": [
-        "Undefined behavior or a miscompile since `700e367` (2026-11-22): `96-Local Testing/05-Mathematics/014-polynomial_algorithms_tester.py --mode quick --seed 42` aborts in its optimized build (`-O2 -DNDEBUG`) with \"free(): double free detected in tcache 2\" in `divSuite` for the 64-bit context `Context<ulng, 4179340454199820289, 0, true>` on g++ 16.2 and g++-15, while g++-14, the checked build and an `-O2 -DNDEBUG` ASan-UBSan build pass. With `01-Core/05-modint.hpp` and `03-barrett.hpp` from `700e367^` and everything else at ec28207 it passes, and it fails the same with the uncommitted C03 modint work (found 2026-11-28). Find the cause in the modint change or in the polynomial code it exposes, fix it, and rerun the optimized builds of the 05-Mathematics testers on g++-15"
+        "06-modintmini.hpp: take the scalar wins 05-modint.hpp adopted from 2026-12-01 on, each measured there and kept where faster: the select on the sign of += and -=; the product folds of 2^k - 1 and 2^k + 1 with the borrow select; red through the class forms; two folds; exponent zero; 128-bit exponent tracking; the order reduction with its division-free forms; Carmichael's function with the largest-exponent offset and the in-line class; powMont on one word (01-Core/Docs/05-modint.md, Limits and Handoffs; user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
+        "05-modint.hpp, Budgets of 2026-12-13 (01-Core/Docs/05-modint.md, Budgets): eight cells run more than 10% over their expected cost and were named after the rounds had ended; measure each and keep the faster correct form: ctor-u128 under a static modulus in [2^61, 2^62) with a long reciprocal (S64m 1.16, 32 instructions where the neighbouring classes run 29); an exponent bit of pow against a step of the product chain under 2^31 - 1 (S64f 1.26, S32f 1.11), 2^61 - 1 (1.13), the dynamic 32-bit modulus 4294902751 (1.14) and the Goldilocks form type (1.12); ctor-ulng under the dynamic 64-bit modulus 10^12 + 39 (1.11 in the loop that runs at 1.05-1.06 under three other moduli); mul under the dynamic modulus 2^61 - 1 (D64f 1.17, a fold of 14 instructions) (user decision 2026-12-07; filed by /finish C03 on 2026-12-13)"
       ]
     },
     {
@@ -366,7 +368,8 @@
       ],
       "note": "Follow-ups outside P253: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, P255-P257).",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "grab drops a struct that is used only as the declared type of a variable template when it extracts part of a header: with `struct InvWide { uint v[N]; }; template<bool> inline constexpr InvWide INV_WIDE_STEP = [] { ... }();` in `01-Core/05-modint.hpp`, `10-grab.py ModInt::raw` and `05-extraction.py ops` and `testers` emitted the template without the struct (`InvWide does not name a type` on g++ and g++-14) while `10-grab.py mint` kept both; found by P005 on 2026-11-29, which avoided it by defining the struct inside the builder; reproduce by restoring that form in a scratch header (filed by P005, /finish C03)"
       ]
     },
     {
@@ -641,7 +644,10 @@
       "model": "fable",
       "status": "planned",
       "evidence": [],
-      "note": "P275 handoff 2026-11-10: `Matrix<ModInt<MOD>>` with MOD >= 2^31 under AVX2 recovers MOD through the checked `int(T(-1))` (`10-matrix.hpp:127,295,306,353,659`): `+=`, `-=` and scalar `*=` abort at `05-modint.hpp:106`, the matrix product fails constant evaluation; `is_mint32` admits any 32-bit ModInt. P276 handoff 2026-11-10 (Core renames need Fable): P275 found `rref<1>` beside `BitMatrix::ref`; give it a conforming name or fold it, and the Core `invReal`, `rankReal`, `solveReal` stay this package's remove (row only) items. Omission sweep 2026-11-27: measure recursive block inversion through Schur complements and `strassen` for `Matrix::inv` in `10-matrix.hpp` and keep the faster correct form."
+      "note": "P275 handoff 2026-11-10: `Matrix<ModInt<MOD>>` with MOD >= 2^31 under AVX2 recovers MOD through the checked `int(T(-1))` (`10-matrix.hpp:127,295,306,353,659`): `+=`, `-=` and scalar `*=` abort at `05-modint.hpp:106`, the matrix product fails constant evaluation; `is_mint32` admits any 32-bit ModInt. P276 handoff 2026-11-10 (Core renames need Fable): P275 found `rref<1>` beside `BitMatrix::ref`; give it a conforming name or fold it, and the Core `invReal`, `rankReal`, `solveReal` stay this package's remove (row only) items. Omission sweep 2026-11-27: measure recursive block inversion through Schur complements and `strassen` for `Matrix::inv` in `10-matrix.hpp` and keep the faster correct form.",
+      "followups": [
+        "Handoff from P005 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): review full-width and 64-bit modular matrices and dynamic field classification before advertising them (FastGaussian::getMod, Matrix::isField/is_field and the is_mint32 paths derive the modulus through an int cast and classify fields at compile time; reproducer: using D = DynModInt<>; static_assert(Matrix<D>::is_field)), rebuild matrices and cached factors after a dynamic modulus change, and let the hafnian construct T from its 128-bit sum instead of reducing with % mod first"
+      ]
     },
     {
       "id": "P022",
@@ -1330,7 +1336,8 @@
       ],
       "note": "build/serve need Zensical (preferred, pipx) or MkDocs Material with pymdown-extensions installed by the user; Material announces end of life on 2027-05-05; articles and practice lists follow in P240-P246.",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "06-site_tester.py fails three Renderer tests (test_emphasis_python_markdown, test_heading_pipeline_python_markdown, test_table_cell_links: the model of 98-Team Notebook/06-site.py against the installed renderer) since python-markdown went from 3.11.2 to 3.11.4 on 2026-12-01 19:58; the tester passed that morning, and neither the generator nor the tester changed since. Found by the final checks of P005 on 2026-12-05 (logs ~/.cache/cp-checks/C03/site.log and site_full.log); the model follows 3.11.4 or the cases are pinned to a version."
       ]
     },
     {
@@ -4900,7 +4907,7 @@
       "model": "opus",
       "status": "planned",
       "evidence": [],
-      "note": "Also: landscape page layout; a CJK fallback font so the template's Chinese motto renders (first build 2026-10-15 showed no glyphs). 2026-11-05: select operations rather than headers through the P253 extraction index, with minis by default; `07-notebook.md` (selection) follows."
+      "note": "Also: landscape page layout; a CJK fallback font so the template's Chinese motto renders (first build 2026-10-15 showed no glyphs). 2026-11-05: select operations rather than headers through the P253 extraction index, with minis by default; `07-notebook.md` (selection) follows. Also (user decision 2026-12-04, from /finish C03): the notebook's front page carries the legend of the comment letters once, T S U Q M of complexity lines and D R E N of contract lines (03-cpp.md, Comments and Complexity Comments); no header carries a legend line."
     },
     {
       "id": "P240",
@@ -4992,6 +4999,32 @@
       "status": "planned",
       "evidence": [],
       "note": ""
+    },
+    {
+      "id": "P343",
+      "label": "Comment rules and complexity notation: contest headers, minis, Python modules",
+      "batches": [
+        "SUP35"
+      ],
+      "phase": "Final Support Integration",
+      "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": "User decision 2026-12-05 (asked in /finish C03; 10-decisions.md, 2026-12-05 Comment Shapes Everywhere): every header and Python module takes the comment shapes of 2026-12-04 (03-cpp.md, Comments; 04-python.md), which settles the decision left open here and replaces the four kinds of 2026-12-01; 02-debug.hpp without complexity lines, 01-template.hpp with its motto line only, Python with `#` and no docstrings. This package converts every contest header, mini and Python module not converted by then, P344 the other Core full headers, each in its own commits with the mutation records refreshed. The 8% share ends for each file as it is converted. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md."
+    },
+    {
+      "id": "P344",
+      "label": "Comment rules and complexity notation: Core full headers",
+      "batches": [
+        "SUP36"
+      ],
+      "phase": "Final Support Integration",
+      "size": "L",
+      "model": "fable",
+      "status": "planned",
+      "evidence": [],
+      "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 05-modint.hpp, on Fable; shares the evidence document with P343. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md."
     }
   ]
 }

@@ -8957,6 +8957,26 @@
       "tiers": [
         "Esoteric"
       ]
+    },
+    {
+      "id": "SUP35",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "XL",
+      "focus": "Comment shapes of 2026-12-04 on every contest header, mini and Python module not yet converted (user decision 2026-12-05; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes and 2026-12-05 Comment Shapes Everywhere; `03-cpp.md`, Comments and Complexity Comments; `04-python.md`). `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) are the model; P344 (SUP36) converts the other Core full headers, and each package since 2026-12-05 has converted the files it changed. (1) Every header of `02`-`07` and every `*mini.hpp` of `01-Core` changes in comments only: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters (`python3 '96-Local Testing/03-consistency.py' --comments <header>` lists what breaks the shapes); a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the `## Contracts` of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`. (2) The `08-Python` modules take the same shapes with `#`, without the namespace closer and without docstrings, the module's included: what a docstring held goes to the contract line or to the module's Contracts, the differences from the C++ counterpart included; the validator's checks are extended to modules. (3) Proof of no code change: for each header the comment-stripped text (`g++ -fpreprocessed -dD -E`) is identical before and after, and for each module the syntax tree without docstrings; `02-integration.py`, `03-workspace.py --check` and the notebook and site testers pass. (4) Mutation records: a record names its header's blob, so each verified header that holds one gets `04-mutation.py run` on its changed lines (comment lines yield no mutants) and the new record line. (5) Validator: each converted file joins `CONVERTED` of `03-consistency.py` when its folder is done. Whichever of P343 and P344 lands last deletes the list, applies its checks to every header and module, deletes the rule of 2026-12-01 from `03-cpp.md` (Comments, Complexity Comments) and `04-python.md` with the 8% share and its exemption, and holds the tools tester's cases complete. (6) Evidence: `96-Local Testing/Docs/00-comments.md` with the counts per folder, the commands and the comments shortened or cut by hand.",
+      "prerequisites": [],
+      "tiers": []
+    },
+    {
+      "id": "SUP36",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "L",
+      "focus": "Comment shapes of 2026-12-04 (`03-cpp.md`, Comments; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes) on the Core full headers other than `05-modint.hpp`: every non-mini header of `01-Core`; `02-debug.hpp` takes the shapes without complexity lines, and `01-template.hpp` keeps its motto line as its only comment (user decision 2026-12-05; `10-decisions.md`, 2026-12-05 Comment Shapes Everywhere). Each header changes in comments only, proven by identical comment-stripped text: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters; a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the Contracts of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`, with `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) as the model. Each converted header joins `CONVERTED` of `03-consistency.py`, which then checks it (`96-Local Testing/00-Tools/20-consistency_tester.py`), and its mutation record is refreshed. The evidence document `96-Local Testing/Docs/00-comments.md` (one section per package) is shared with P343; `CONVERTED` stays until the later of P343 and P344 lands (P343, item 5).",
+      "prerequisites": [],
+      "tiers": []
     }
   ]
 }

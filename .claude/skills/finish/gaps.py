@@ -11,11 +11,16 @@ audit only without a record or after --wrong (user decision 2026-11-26).
 gaps.py --start <Pxxx | batch id>, run by /package's `!` line, records once per key the files uncommitted when the batch
 starts (.claude/finish/<key>.start.json, deleted with the ledger), which a batch without targets leaves out of its review
 while they keep that content: in the main checkout they are other work's (SUP34).
+gaps.py --not-done <Pxxx | batch id> prints the Not Done list of /finish's report (step 9) from the ledger's rows in the four
+Not Done states, each with its reason (01-principles.md, Scope Discipline; user decision 2026-12-11), and refuses with exit 1,
+printing them, while a row is open or asked: such a row is fixed or asked first.
 
 The facts go in full to .claude/finish/<key>.facts.txt; the printed copy, which /finish's SKILL.md inlines, holds the target,
 the ledger's open rows and then whole sections in order of need until the room the skill leaves in the 5,000 tokens Claude
 Code re-attaches after a compaction runs out (SUP33; plan.room_of). A ledger line that is not an `id | defect or decision | file:line |
-gap | source | state` row is reported as stray: experiments go one row per attempt to .claude/finish/<key>.lab.tsv.
+gap | source | state` row is reported as stray: experiments go one row per attempt to .claude/finish/<key>.lab.tsv. An open
+row over LONG characters is reported too: a row holds one line of state, and the hook that re-injects the open rows after
+a compaction cuts what does not fit (user decision 2026-12-02).
 """
 import importlib.util
 import json
@@ -40,7 +45,9 @@ CORE_FULL = re.compile(r'01-Core/\d+-(?!\w*mini\.hpp)[\w-]+\.hpp')  # 01-princip
 UNDECIDED = re.compile(r'\b(not tried|untried|unmeasured|not measured|never measured|not re-?measured|deferred|until a benchmark|to be measured)\b', re.I)
 MARKER = re.compile(r'(#|//|<!--|^\s*([-*]\s*)?)\s*(TODO|FIXME|XXX)\b')
 ROW_ID = re.compile(r'[A-Za-z0-9][\w.-]*')
-STATES = ('open', 'ask', 'fixed', 'answered')  # SKILL.md, Ledger; the first two are open
+STATES = ('open', 'ask', 'waiting', 'fixed', 'answered', 'declined', 'filed', 'blocked')  # SKILL.md, Ledger; the first three are shown
+NOT_DONE = {'declined': 'declined or postponed by the user', 'waiting': 'waits for a running job or a limit that resets',  # 01-principles.md, Scope Discipline
+            'filed': 'filed as a follow-up', 'blocked': 'stopped by a deliberate blocker'}
 LINES = 12  # printed lines per section; the facts file holds up to 400, and every recorded limit
 
 
@@ -59,8 +66,11 @@ def ledger_rows(text):
         if (state := row(line)) is None:
             stray += [i] * bool(line.strip())
         else:
-            (opened if state in STATES[:2] else closed).append(line.strip())
+            (opened if state in STATES[:3] else closed).append(line.strip())
     return opened, closed, stray
+
+
+LONG = 600  # characters of an open ledger row
 
 
 def ledger_lines(ledger, root):
@@ -73,8 +83,23 @@ def ledger_lines(ledger, root):
         shown = ', '.join(map(str, stray[:10])) + (' ...' if len(stray) > 10 else '')
         out.append(f'WARNING {len(stray)} stray line(s) in {ledger.relative_to(root)} (lines {shown}): keep only rows; move each '
                    f'experiment to {ledger.with_suffix(".lab.tsv").relative_to(root)} as one row per attempt (SKILL.md, Ledger)')
-    out.append(f'{len(closed)} fixed or answered rows not shown')
+    if long := [row.split(' | ')[0] for row in opened if len(row) > LONG]:
+        out.append(f'WARNING {len(long)} open row(s) over {LONG} characters ({", ".join(long[:10])}{" ..." if len(long) > 10 else ""}): keep one line '
+                   f'of state in each and move the rest to {ledger.with_suffix(".lab.tsv").relative_to(root)} (SKILL.md, Ledger)')
+    out.append(f'{len(closed)} closed rows not shown')
     return out + (opened or ['(no open rows)'])
+
+
+def not_done(ledger):
+    """/finish step 9: (exit status, lines) of the report's Not Done list, or of the refusal naming the rows still open or asked."""
+    if not ledger.is_file():
+        return 1, [f'REFUSED: no ledger {ledger.name}: step 2 writes it']
+    rows = [(state, line.strip()) for line in ledger.read_text(errors='replace').splitlines() if (state := row(line))]
+    if pending := [line for state, line in rows if state in STATES[:2]]:
+        return 1, [f'REFUSED: {len(pending)} row(s) still open or asked: fix or ask each (steps 3 to 5) before the report', *pending]
+    items = [f'- {f[3]} ({NOT_DONE[state]}; {f[4]}) [{f[0]}]' for state, line in rows if state in NOT_DONE
+             for f in [[x.strip() for x in line.split('|')]]]
+    return 0, ['Not Done', *(items or ['none'])]
 
 
 def git(*args, cwd, raw=False):
@@ -239,18 +264,19 @@ def blobs(root, paths, store=False):
     return dict(zip(paths, git('hash-object', *(['-w'] if store else []), '--', *paths, cwd=root).split())) if paths else {}
 
 
-COMPARISON = re.compile(r'Comparison: (\d{4}-\d\d-\d\d), rig (.+?) ([0-9a-f]{12}), base [0-9a-f]{12}, headers (.*?), ((?:\S+ [\d.]+, )+)CPU')
+COMPARISON = re.compile(r'Comparison: (\d{4}-\d\d-\d\d), rig (.+?) ([0-9a-f]{12}), base [0-9a-f]{12}, headers (.*?), ((?:\S+ [\d.]+, )+)CPU'
+                        r'(?:[^\n]*?, \d+ passes(?: and one more over \d+ rows)?, (only the rows [^\n]*?), \d+ rows, \d+ losing)?')
 
 
 def comparison(doc, root):
     """The newest `Comparison:` line of 06-compare.py in an evidence document against the current rig, Core headers and
     deciding compiler, the first it lists (05-testing.md, Stale evidence; user decision 2026-11-26): one line saying it is
-    current, or what changed."""
+    current, or what changed, and that it is not the full gate when its run timed only some rows (--since, --filter)."""
     name = doc.relative_to(root)
     found = COMPARISON.findall(doc.read_text(errors='replace')) if doc.is_file() else []
     if not found:
         return f'{name}: no Comparison line (96-Local Testing/06-compare.py)'
-    date, rig, rig_blob, headers, compilers = found[-1]
+    date, rig, rig_blob, headers, compilers, only = found[-1]
     blob = lambda path: git('hash-object', '--', str(path), cwd=root)[:12] if path.is_file() else 'missing'
     changed = [f'{label} changed' for label, path, old in [('the rig', root / rig, rig_blob), *((h, root / '01-Core' / h, b) for h, b in re.findall(r'(\S+) ([0-9a-f]{12})', headers))]
                if blob(path) != old]
@@ -258,7 +284,8 @@ def comparison(doc, root):
         now = subprocess.run([exe, '-dumpfullversion'], capture_output=True, text=True).stdout.strip() if shutil.which(exe) else 'not installed'
         if now != version:
             changed.append(f'{exe} {version} is now {now}')
-    return f'{name}: comparison of {date} ' + ('is current' if not changed else 'is STALE, rerun it: ' + ', '.join(changed))
+    return f'{name}: comparison of {date} ' + ('is current' if not changed else 'is STALE, rerun it: ' + ', '.join(changed)) + (
+        f'; NOT THE FULL GATE ({only}): run 06-compare.py run --gate without --since and --filter' if only else '')
 
 
 def since(root, path, old, new):
@@ -282,6 +309,10 @@ def main():
             start.parent.mkdir(parents=True, exist_ok=True)
             start.write_text(json.dumps({'files': blobs(root, sorted(p for _, p in uncommitted(root) if (root / p).is_file()))}, indent=1))
         return
+    if sys.argv[1:2] == ['--not-done']:
+        status, lines = not_done(root / '.claude/finish' / f'{target(root, sys.argv[2] if len(sys.argv) > 2 else "")[0]}.txt')
+        print(*lines, sep='\n')
+        raise SystemExit(status)
     if sys.argv[1:2] == ['--reviewed']:
         key, pkg, scope, _ = target(root, sys.argv[2] if len(sys.argv) > 2 else '')
         if not pkg:
@@ -359,7 +390,7 @@ def main():
         else:
             section("Review record (/package step 10)", ['none: step 2 runs the full audit'])
         full = sorted({root / evidence_doc(t) for t in targets if CORE_FULL.fullmatch(t)})
-        if full:  # 05-testing.md, Benchmarks: each is measured in this run or closed with its argument
+        if full:  # 05-testing.md, Benchmarks, Rounds: each is filed as a follow-up
             section('Undecided optimization candidates (Core full evidence)',
                     [hit for d in full for hit in grep(d, UNDECIDED, root)] + [f'{d.relative_to(root)}: no "### Optimization Candidates" table'
                      for d in full if d.is_file() and '\n### Optimization Candidates\n' not in d.read_text(errors='replace')])

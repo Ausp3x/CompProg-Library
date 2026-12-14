@@ -61,7 +61,8 @@ sweeps (verified Core full headers without a candidates table are pending; minis
 shape, verdict words, empty evidence and undecided wording are faults; the Operation column's names; the maintainer's
 waiting line) -> test_syn_sweeps;
 gaps.py Core full sections (undecided wording and a missing candidates table; the newest Comparison line of 06-compare.py
-against the current rig, header blobs and the deciding compiler's version, the first listed; neither section for a contest batch) -> test_gaps_core_full;
+against the current rig, header blobs and the deciding compiler's version, the first listed, and one of a run with --since or --filter
+reported as not the full gate; neither section for a contest batch) -> test_gaps_core_full;
 gaps.py review record (--reviewed stores the blobs of targets, tests and evidence in git's object database with the
 report, --wrong the full-audit flag; Facts: none, covers with the report, changed, added and removed files with their
 diff since the review in <key>.since-review.diff, a recorded wrong answer; no id fails) -> test_gaps_review_record; a batch without targets
@@ -92,10 +93,13 @@ gaps.py target with no argument (a claim branch, also a reused landed one, takes
 its batch) -> test_gaps_role_line;
 gaps.py row and ledger_rows (exactly six non-empty fields; 5, 7 and table-piped lines, an empty field or state, kind not
 exactly defect or decision (Defect, bug), an id not matching [A-Za-z0-9][\\w.-]*; state by its leading letters in any case: open,
-ask, `open:` and `ask,later` open, fixed, answered, `fixed.` and `answered 2026-11-22 (was: open ...)` closed, done,
-closed, dropped, opened, fixes and `: open` stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
-gaps.py ledger section (none: start at step 1; no open rows; the stray WARNING with the first 10 line numbers then
-' ...' and the <key>.lab.tsv path, 'N fixed or answered rows not shown', then open rows) and the head's brief lines (its
+ask, waiting, `open:` and `ask,later` shown, fixed, answered, declined, filed, blocked, `fixed.` and `answered 2026-11-22 (was: open ...)`
+closed, done, closed, dropped, opened, fixes and `: open` stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
+gaps.py not_done (no ledger refused; an open or asked row refused with every such row listed; otherwise 'Not Done' then each row in
+a Not Done state as '- gap (reason; source) [id]' in ledger order, fixed and answered rows and stray lines left out, 'none' without any)
+-> test_gaps_not_done;
+gaps.py ledger section (none: start at step 1; no open rows; the WARNING for open rows over 600 characters; the stray WARNING with the first 10 line numbers then
+' ...' and the <key>.lab.tsv path, 'N closed rows not shown', then shown rows) and the head's brief lines (its
 first line and every WARNING or STOP line, printed before the facts pointer; a contributor's STOP line on a
 maintainer-only package) -> test_gaps_facts, test_gaps_head_brief;
 section (empty -> (none), the 400-line cap and its own cap) -> test_gaps_section;
@@ -323,8 +327,9 @@ NO_SKILL = 10000  # o_room(''): 5,000 tokens x 2.0 characters of output
 ROW_POOLS = {'id': (['A1', 'x', '9z', 'D-3', 'a.b_c', 'P250-SUP17', 'AÄ'], ['', '-a', '_a', '.a', 'a b', 'a/b', 'Ä1', '#1']),
              'kind': (['defect', 'decision'], ['Defect', 'DECISION', 'bug', 'decisions', '']),
              'text': (['f.hpp:3', 'gap text', 'review', 'x', '01-Core/10-x.hpp:12'], ['', '  ']),
-             'open': ['open', 'OPEN', 'Open since step 3', 'ask', 'ASK the user', 'ask\tnow', 'open:', 'ask,later'],
-             'closed': ['fixed', 'Fixed in abc1234', 'answered', 'answered 2026-11-22 (was: open, asked)', 'FIXED', 'fixed.', 'answered:yes'],
+             'open': ['open', 'OPEN', 'Open since step 3', 'ask', 'ASK the user', 'ask\tnow', 'open:', 'ask,later', 'waiting', 'Waiting for gate17'],
+             'closed': ['fixed', 'Fixed in abc1234', 'answered', 'answered 2026-11-22 (was: open, asked)', 'FIXED', 'fixed.', 'answered:yes',
+                        'declined', 'Declined 2026-12-11', 'filed P005 #3', 'blocked: hook refusal', 'BLOCKED'],
              'bad': ['', ' ', 'done', 'closed', 'dropped', 'opened', 'asked', 'fixes', 'reopen', '(open)', ': open']}
 
 
@@ -1085,7 +1090,10 @@ class Facts(Base):
                            ('A1 | defect | f | g | s | done', None), ('A1 | defect | f | g | s | closed', None), ('A1 | defect | f | g | s | dropped', None),
                            ('A1 | defect | f | g | s | opened', None), ('A1 | defect | f | g | s | open: now', 'open'), ('A1 | defect | f | g | s | fixed.', 'fixed'),
                            ('A1 | defect | f | g | s | ask,later', 'ask'), ('A1 | defect | f | g | s | fixes', None), ('A1 | defect | f | g | s | : open', None), ('A1 | defect | f | g | s | reopen', None),
-                           ('A1 | defect | f | g | s | (open)', None), ('', None), ('   ', None), ('plain note', None), ('open', None)):
+                           ('A1 | defect | f | g | s | (open)', None), ('', None), ('   ', None), ('plain note', None), ('open', None),
+                           ('A1 | defect | f | g | s | waiting for gate17', 'waiting'), ('A1 | decision | f | g | s | declined 2026-12-11', 'declined'),
+                           ('A1 | defect | f | g | s | filed: P005 #3', 'filed'), ('A1 | defect | f | g | s | Blocked', 'blocked'),
+                           ('A1 | defect | f | g | s | follow-up', None), ('A1 | defect | f | g | s | waits', None)):
             self.assertEqual(GAPS.row(line), want, repr(line))
         text = ('A1 | defect | f:1 | g | s | open\n\nnote: tried X, 3% slower\n   \n'
                 '  A2 | decision | f:2 | g | s | answered 2026-11-22 (was: open)  \nA3 | defect | f:3 | g | s | done\n'
@@ -1095,6 +1103,24 @@ class Facts(Base):
                                                   [3, 6]), 'blank lines are neither rows nor stray; a done row is stray')
         self.assertEqual(GAPS.ledger_rows(''), ([], [], []))
         self.assertEqual(GAPS.ledger_rows('\n \n\t\n'), ([], [], []))
+
+    def test_gaps_not_done(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / 'K.txt'
+            self.assertEqual(GAPS.not_done(ledger), (1, ['REFUSED: no ledger K.txt: step 2 writes it']))
+            rows = ['A1 | defect | f:1 | gap one | review | fixed', 'A2 | decision | f:2 | gap two | user | declined 2026-12-11',
+                    'note: tried X', 'A3 | defect | f:3 | gap three | review | waiting for gate17', 'A4 | defect | f:4 | gap four | review | filed P005 #3',
+                    'A5 | decision | f:5 | gap five | user | answered', 'A6 | defect | f:6 | gap six | hook | blocked']
+            ledger.write_text('\n'.join(rows) + '\n')
+            self.assertEqual(GAPS.not_done(ledger), (0, ['Not Done', '- gap two (declined or postponed by the user; user) [A2]',
+                                                         '- gap three (waits for a running job or a limit that resets; review) [A3]',
+                                                         '- gap four (filed as a follow-up; review) [A4]',
+                                                         '- gap six (stopped by a deliberate blocker; hook) [A6]']), 'ledger order, reasons')
+            ledger.write_text(rows[0] + '\n' + rows[4] + '\nA7 | defect | f:7 | g | s | ask the user\n  A8 | defect | f:8 | g | s | open  \n')
+            self.assertEqual(GAPS.not_done(ledger), (1, ['REFUSED: 2 row(s) still open or asked: fix or ask each (steps 3 to 5) before the report',
+                                                         'A7 | defect | f:7 | g | s | ask the user', 'A8 | defect | f:8 | g | s | open']))
+            ledger.write_text(rows[0] + '\n\nnote\n' + rows[5] + '\n')
+            self.assertEqual(GAPS.not_done(ledger), (0, ['Not Done', 'none']), 'only fixed and answered rows')
 
     def test_gaps_ledger_random(self):
         rng = random.Random(SEED + 7)
@@ -1241,13 +1267,13 @@ class Facts(Base):
 
     def test_gaps_emit(self):
         led = 'Ledger .claude/finish/K.txt (open rows)'
-        out = self.emit([('Brief', ['b1', 'b2']), (led, ['r1', '0 fixed or answered rows not shown'])])
+        out = self.emit([('Brief', ['b1', 'b2']), (led, ['r1', '0 closed rows not shown'])])
         facts = self.tmp / 'root/.claude/finish/K.facts.txt'
-        full = f'### Target\nkey K\n\n### Brief\nb1\nb2\n\n### {led}\nr1\n0 fixed or answered rows not shown\n'
+        full = f'### Target\nkey K\n\n### Brief\nb1\nb2\n\n### {led}\nr1\n0 closed rows not shown\n'
         self.assertEqual(facts.read_text(), full, 'the facts file in the order the sections were added')
         self.assertFalse((self.tmp / 'root/.claude/finish/K.facts.md').exists())
         self.assertEqual(out, f'### Target\nkey K\nFull facts: .claude/finish/K.facts.txt ({len(full)} characters); read it at step 1 when '
-                              f'sections below are cut or not printed.\n\n### {led}\nr1\n0 fixed or answered rows not shown\n\n### Brief\nb1\nb2\n',
+                              f'sections below are cut or not printed.\n\n### {led}\nr1\n0 closed rows not shown\n\n### Brief\nb1\nb2\n',
                          'printed: the ledger first, the brief last')
         # LINES per section, the ledger whole while it fits
         lim = 'Recorded limits (evidence headings)'
@@ -1276,20 +1302,20 @@ class Facts(Base):
                   'Comparison record (05-testing.md, Stale evidence)', 'Packages filed by P123', 'Open sweep ledger rows',
                   'Branch and uncommitted changes', 'Mutation records (04-mutation.py check on changed headers; /package step 7)',
                   'TODO markers in changed files', 'Other worktrees touching the same files (committed work; worktree.py --finish adds their uncommitted edits)']
-        sections = [(led, rows + ['3 fixed or answered rows not shown'])] + [(t, ['t'] * 20 if t.startswith('TODO') else ['x' * 50]) for t in others]
+        sections = [(led, rows + ['3 closed rows not shown'])] + [(t, ['t'] * 20 if t.startswith('TODO') else ['x' * 50]) for t in others]
         facts = self.tmp / 'root/.claude/finish/K.facts.txt'
         for skill, room in ((None, NO_SKILL), (o_skill(4000), 4000), (o_skill(2000), 2000), (o_skill(FLOOR), FLOOR), ('s' * 20000, FLOOR)):
             out = self.emit(sections, skill)
             info = f'SKILL.md {len(skill or "")} characters, room {room}'
             self.assertLessEqual(sum(max(len(x) + 1, 8) for x in out.split('\n')), room, info + ' (a short line counts 8)')
             self.assertEqual([t for t, _ in sections_of(facts.read_text())], [led, *others], info)
-            self.assertEqual(dict(sections_of(facts.read_text()))[led], rows + ['3 fixed or answered rows not shown'], info)
+            self.assertEqual(dict(sections_of(facts.read_text()))[led], rows + ['3 closed rows not shown'], info)
             got = sections_of(out)
             self.assertEqual(got[0][0], led, info)
             shown = got[0][1]
             k = len(shown) - 1 if shown[-1].endswith(' more in the facts file') else len(shown)
             self.assertGreater(k, 0, info)
-            self.assertEqual(shown[:k], (rows + ['3 fixed or answered rows not shown'])[:k], info)
+            self.assertEqual(shown[:k], (rows + ['3 closed rows not shown'])[:k], info)
             if k < 101:
                 self.assertEqual(shown[k:], [f'... {101 - k} more in the facts file'], info)
             printed = [t for t, _ in got[1:] if t != 'Not printed (in the facts file)']
@@ -1839,7 +1865,7 @@ class Synthetic(Base):
                                           + row('04-b', 'B: h', 'verified') + row('05-c', 'C: k', 'verified') + row('06-cmini', 'CMini: k', 'verified')
                                           + row('07-d', 'D: m', 'partial') + row('08-e', 'E: q', 'verified') + row('01-template', 'aliases', 'verified'))
         head = '## Benchmarks\n\n### Optimization Candidates\n\nText.\n\n| Operation | Candidate | Verdict | Evidence |\n|---|---|---|---|\n'
-        (core / 'Docs/03-a.md').write_text(head + '| `f`, `g` | select | adopted | GCC 15: 0.91 |\n| `g` | simd | rejected | argument: outside the ISA set |\n| `f` | — | none found: one add | read the code |\n\n## Next\n\n| x | y |\n')
+        (core / 'Docs/03-a.md').write_text(head + '| `f`, `g` | select | adopted | GCC 15: 0.91 |\n| `g` | simd | rejected | argument: outside the ISA set |\n| `f` | — | none found: one add | read the code |\n| `g` | lazy table | follow-up | plan.py follow-up P001: a lazy table |\n\n## Next\n\n| x | y |\n')
         (core / 'Docs/04-b.md').write_text('## Benchmarks\n')
         (core / 'Docs/05-c.md').write_text(head + '| `k` | table | maybe | 1.0 |\n| `k` | chain | rejected | |\n| `k` | asm | rejected: Deferred | x |\n| `k` | fold | rejected | 1.2 |\n')
         (core / 'Docs/06-cmini.md').write_text('mini\n')
@@ -2058,6 +2084,12 @@ class Synthetic(Base):
         r, _ = self.gaps('C07', role='maintainer')
         self.assertEqual(part(r.stdout, undecided), ['(none)'])
         self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-17 is current'], 'the newest line counts')
+        whole = doc.read_text()
+        for only in ('only the rows changed since b26/X', 'only the rows matching T|a'):  # a gate after a round, a decision run: neither is the gate of the verified header
+            doc.write_text(whole + '\n' + line().replace('3 passes, ', f'2 passes and one more over 3 rows, {only}, ') + '\n')
+            r, _ = self.gaps('C07', role='maintainer')
+            self.assertEqual(part(r.stdout, record), [f'01-Core/Docs/10-matrix.md: comparison of 2026-11-17 is current; NOT THE FULL GATE ({only}): run 06-compare.py run --gate without --since and --filter'])
+        doc.write_text(whole)
         (core / '01-template.hpp').write_text('t2\n')
         rig.write_text('rig2\n')
         doc.write_text(doc.read_text().replace('fakecxx 15.3.0, ', 'fakecxx 15.2.0, no-such-cxx 9.1, '))
@@ -2112,13 +2144,20 @@ class Synthetic(Base):
         self.assertEqual(out[led], ['(none: start at step 1)'])
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text('A1 | decision | x:1 | y | user | fixed\n')
-        self.assertEqual(run()[0][led], ['1 fixed or answered rows not shown', '(no open rows)'])
+        self.assertEqual(run()[0][led], ['1 closed rows not shown', '(no open rows)'])
         o1, o2 = 'O1 | defect | 07-Strings/01-s.hpp:3 | gap | review | open', 'O2 | decision | x:2 | y | z | ask the user'
         ledger.write_text(f'{o1}\n\nA1 | decision | x:1 | y | user | answered 2026-11-22 (was: open)\ntried: 5% slower\n{o2}\n'
                           'C1 | defect | x | y | z | done\n')
         out, full = run()
-        self.assertEqual(out[led], [warn(2, '4, 6'), '1 fixed or answered rows not shown', o1, o2], 'a done row is stray; the warning first')
+        self.assertEqual(out[led], [warn(2, '4, 6'), '1 closed rows not shown', o1, o2], 'a done row is stray; the warning first')
         self.assertIn('Brief', out, 'a small ledger leaves room for the brief')
+        long = lambda k, n: f'L{k} | defect | x:1 | ' + 'g' * (n - len(f'L{k} | defect | x:1 |  | review | open')) + ' | review | open'
+        rows = [long(1, 600), long(2, 601), long(3, 900)]
+        ledger.write_text('\n'.join(rows) + '\nA1 | decision | x:1 | ' + 'y' * 700 + ' | user | fixed\n')
+        self.assertEqual([len(r) for r in rows], [600, 601, 900])
+        self.assertEqual(run()[1][led], ['WARNING 2 open row(s) over 600 characters (L2, L3): keep one line of state in each and move the rest to '
+                                         '.claude/finish/ST01.lab.tsv (SKILL.md, Ledger)', '1 closed rows not shown', *rows],
+                         'an open row holds one line of state (user decision 2026-12-02); a closed one is not shown anyway')
         lines, opened, stray = [], [], []
         for i in range(1, 101):
             if i % 7 == 0:
@@ -2134,7 +2173,7 @@ class Synthetic(Base):
         ledger.write_text('\n'.join(lines) + '\n')
         out, full = run()
         self.assertEqual(len(stray), 14)
-        whole = [warn(14, '7, 14, 21, 28, 35, 42, 49, 56, 63, 70 ...'), '3 fixed or answered rows not shown'] + opened
+        whole = [warn(14, '7, 14, 21, 28, 35, 42, 49, 56, 63, 70 ...'), '3 closed rows not shown'] + opened
         self.assertEqual(full[led], whole, 'the facts file holds the whole ledger section')
         k = len(out[led]) - 1
         self.assertTrue(2 < k < len(whole), k)
