@@ -40,11 +40,11 @@ Scope: the manifest [packages.json](../packages.json) and the CLI [plan.py](../p
 
 ## Commands and Results
 
-All rows ran on 2026-12-14, full mode, seed 1, each tester capping itself.
+All rows ran on 2026-12-14, full mode, seed 1, each tester capping itself, except the `08-plan_tester.py` full run, which ran on 2026-12-15.
 
 | Command | Result |
 |---|---|
-| `python3 '96-Local Testing/00-Tools/08-plan_tester.py' --mode full --seed 1` | PASS, 95 tests, 106 s, peak 301 MB |
+| `python3 '96-Local Testing/00-Tools/08-plan_tester.py' --mode full --seed 1` | PASS, 95 tests, 769 s, peak 1,098 MB (the real-manifest tests run `gaps.py` and the validator over all 511 entries) |
 | `... 08-plan_tester.py --mode stress --seed 1` | PASS, 95 tests, 130 s, peak 300 MB |
 | `... 10-merge_tester.py --mode full --seed 1`; `--mode stress --seed 1` | PASS, 83 tests, 63 s; PASS, 83 tests, 66 s |
 | `... 04-dependencies_tester.py --mode full --seed 1` | PASS, 33 tests, 37 s |
@@ -65,4 +65,4 @@ All rows ran on 2026-12-14, full mode, seed 1, each tester capping itself.
 ## History
 
 - 2026-12-14: restructure R2 (SUP37): `batches.json` merged into `packages.json` (520 batches became entries, 23 entries added for steps and the modint recheck), tracks, `add`, `move`, `impact` and the two `waiting` lists added, `rank` and phases removed, every tracked P-number rewritten once; the plan, merge, hooks, dependency and grab testers rewritten; four `impact` and claim defects the rewritten plan tester found fixed; `worktree.py --sync` no longer calls the removed `rank`.; the review's findings fixed (four follow-ups on their owners, unfinished rows refused by `check`, `retired` ids, 294 heading links remapped, re-audit owners, shared duplicates sections filtered, claim parsing) and `next` set to plan order (user decision 2026-12-14); every tool tester passed but the site tester's two Python-Markdown cases.
-- 2026-12-15: a Core entry whose label names a mini counts as that mini in `waiting` (`without_mini`), so a decided mini whose row its package adds later is not asked again (user decision 2026-12-15, a mini for every Core full type); the full run of `08-plan_tester.py` is recorded with its result in the commit after this one.
+- 2026-12-15: a Core entry whose label names a mini counts as that mini in `waiting` (`without_mini`), so a decided mini whose row its package adds later is not asked again (user decision 2026-12-15, a mini for every Core full type); `08-plan_tester.py` full passed (95 tests).
