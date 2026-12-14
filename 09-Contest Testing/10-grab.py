@@ -1200,7 +1200,7 @@ def suggest(ix: Index, name: str) -> list[str]:
 
 def concepts(root: Path, text: str) -> str:
     """The inventory rows closest to text, one indented line each after a heading line, or '' when none matches."""
-    rows = SEARCH.show(SEARCH.Search(root).find(text, CONCEPTS), EXCLUDED)
+    rows = SEARCH.show(SEARCH.Search(root).rank(text, CONCEPTS), EXCLUDED)  # library rows only: grab copies no backlog row
     return ''.join(f'\n  {l}' for l in ['closest rows (name, header, tier, status):'] + rows) if rows else ''
 
 

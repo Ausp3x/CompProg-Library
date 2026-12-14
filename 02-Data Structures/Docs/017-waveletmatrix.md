@@ -98,7 +98,7 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 17 is partial: `WaveletMatrix::rangeList`, `rangeMinK`, `rangeMaxK`, `topK`, `intersect`, `sumRange`, `kthMaxSum`, `maxRight` and `minLeft` are listed under `missing:` in the inventory row.
+- Row 17 is partial: `WaveletMatrix::topK`, `sumRange`, `kthMaxSum`, `maxRight` and `minLeft` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `WaveletMatrix::rangeList`, `WaveletMatrix::rangeMinK`, `WaveletMatrix::rangeMaxK` and `WaveletMatrix::intersect` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Left out, with reasons in [00-notes.md](00-notes.md#ds09ds10ds48-omissions): wavelet xor queries (row 26 answers them), tree-path wavelets and Fenwick nodes in `WaveletMatrixMonoid`.
 - `WaveletMatrixMonoid` keeps `prod` beside row 15's `SegmentTree2DSparse::prod` as a different algorithm, and `WaveletMatrix::rank` stays beside `countEqual` (both recorded keeps, decided 2026-10-13). It needs a commutative monoid; noncommutative rectangle folds have no order to follow. Its memory is `2n` values of `S` per level.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

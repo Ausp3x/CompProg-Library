@@ -1,6 +1,6 @@
 # 055-fractional_programming.hpp — Evidence
 
-`055-fractional_programming.hpp` (batch MI34, package MI34) provides Dinkelbach's method over a caller oracle with exact rational termination and two direct applications: exactly-k 0/1 selection (Eppstein–Hirschberg after a few Dinkelbach steps) and the ratio knapsack with a denominator floor. `linearFractionalProgramming` is in the row's `missing:` list and not implemented. Prerequisites: the C01 template (C01) and the MI01 `CustomHash` seed (MI01). Contest profile; independent implementation, no legacy source.
+`055-fractional_programming.hpp` (batch MI34, package MI34) provides Dinkelbach's method over a caller oracle with exact rational termination and two direct applications: exactly-k 0/1 selection (Eppstein–Hirschberg after a few Dinkelbach steps) and the ratio knapsack with a denominator floor. SUP38 (restructure R3, 2026-12-15) moved `linearFractionalProgramming` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. Prerequisites: the C01 template (C01) and the MI01 `CustomHash` seed (MI01). Contest profile; independent implementation, no legacy source.
 
 ## Contracts
 

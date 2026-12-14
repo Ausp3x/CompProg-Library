@@ -478,3 +478,22 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4A: Combinatorial Algorithms, Part 1 (2011) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/065-taocp_4a-knuth_2011.pdf` | 2 |
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4B: Combinatorial Algorithms, Part 2 (2022) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/066-taocp_4b-knuth_2022.pdf` | 2 |
 | YUKI | yukicoder tag statistics, saved page (logged in) | https://yukicoder.me/statistics/tags | `95-Resources/14-Web Pages/047-yukicoder-tags.pdf` | 5 |
+
+## Fetched 2026-12-15 (SUP38 Row 43 Research)
+
+`@researcher` sweep of `043-rationalreconstruction.hpp`, which named no source (restructure R3). Pages marked summary were read through a WebFetch summary only and are left to MA20 to read whole.
+
+| Key | Source | URL | Used for |
+|---|---|---|---|
+| CF | Blog 73629, rational reconstruction (summary through codeforces.me) | https://codeforces.com/blog/entry/73629 | rationalReconstruct (one modulus, m > 2C^2); the equal-bound case of rationalReconstructUnique |
+| CF, CAMPS | Gym 102354 I, From Modular to Rational | https://codeforces.me/gym/102354/problem/I | crtReconstructRational |
+| BOJ | 18617, the same problem (input and output sections blank in the read) | https://www.acmicpc.net/problem/18617 | crtReconstructRational |
+| QOJ | 8699 (index entry only) | https://qoj.ac/problem/8699 | crtReconstructRational, lead |
+| CF | Blog 101628, Padé approximants by extended Euclid (summary) | https://codeforces.com/blog/entry/101628 | padeApproximant |
+| NTNU | Approximation | https://web.ntnu.edu.tw/~algo/Approximation.html | padeApproximant |
+| MAS | `poly/sum_of_rationals.hpp`, `poly/partial_frac_decomposition_1.hpp` | https://maspypy.github.io/library/poly/sum_of_rationals.hpp | sumOfRationals, sumOfRationalsLinear, partialFractionSimple |
+| TKO | `FPS/sumofRationals.hpp` | https://tko919.github.io/library/FPS/sumofRationals.hpp | sumOfRationals |
+| NYA | `fps/partial-fraction-decomposition.hpp` | https://nyaannyaan.github.io/library/fps/partial-fraction-decomposition.hpp | partialFractionSimple |
+| CF | Blog 98386, partial fractions by residues (summary) | https://codeforces.com/blog/entry/98386 | partialFractionSimple |
+
+Backlog (references or special cases only): rationalReconstructUnique, rationalReconstructVector, errorTolerantReconstruct (arXiv 1303.2965, not fetched), rationalInterpolate (already Core `16-poly.hpp`).

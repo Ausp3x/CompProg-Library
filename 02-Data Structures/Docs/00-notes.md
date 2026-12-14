@@ -48,7 +48,7 @@ Candidates from the 2026-10-07 sweep ([00-sources.md](00-sources.md)) left out o
 - SqrtDecomp monoid range actions (NYA, CPA): the lazy segment tree (row 12) has the better bound.
 - SqrtDecomp `maxRight`/`minLeft` (CPA): the segment tree has the same predicate search with a better bound.
 - CoordinateCompression distinct-by-position encoding and counting-sort mode (MAS, NYA): an argsort rank, not compression; Miscellaneous row 04 owns them (`stableRanks`, `compressCounting`, `stableRanksCounting`, 2026-11-17).
-- DSU grid adapters (HIT): a grid vertex is `r * w + c`, an argument form (user decision 2026-11-12). DSU delete and move (OI) belong to row 65 `MovableDSU`; row 01 keeps neither (user decision 2026-11-13).
+- DSU grid adapters (HIT): a grid vertex is `r * w + c`, an argument form (user decision 2026-11-12). DSU delete and move (OI): row 01 keeps neither (user decision 2026-11-13), and `MovableDSU`, which offered them, waits in the backlog, since its sources ask them only together with set sums (SUP38).
 
 ## Foundations Rows 01–08 (DS01/DS02)
 
@@ -215,7 +215,7 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 
 SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`; [evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The operations it returned are in the inventory rows, including the new planned Esoteric rows 70–74, and the omission bullets that named them, like those for the operations adopted on 2026-11-08, were deleted (user decision 2026-11-22). Every omission still listed here stands.
 
-- Not returned: `setIntersectionOffline` (Miscellaneous row 22 owns it, from the same maspypy file) and `GridDSU` (a grid vertex is `r * w + c`, an argument form). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
+- Not returned: `setIntersectionOffline` (from the same maspypy file; it waits in the backlog since SUP38) and `GridDSU` (a grid vertex is `r * w + c`, an argument form). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
 - The review recorded hitonanode's monotone hull merge as verified in row 22, which never had it. It is now the missing operation `MonotoneCHT::merge` of row 22 (source hitonanode; user decision 2026-11-22).
 
 ## DS01 Sweep 2026-11-11
@@ -255,7 +255,7 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 - LSM-tree (WIKI): the logarithmic method over sorted runs, which row 69 `BinaryGrouping` provides; row 20 `BTree` is the in-memory index (One API per Operation).
 - Piece table (WIKI): a second editable sequence; row 19 `ImplicitTreap`, row 20 `ImplicitSplay` and `Rope`, and row 06 `BlockList` give its insert, erase and at at equal or better bounds (One API per Operation).
 
-Kept as leaner (`01-principles.md`, Priority; user decision 2026-11-27, first recorded as an exception in `omissions.md`): `RRRBitVector`, `HybridBitVector` and `EliasFano` in row 40, `DirectlyAddressableCodes`, `CodedVector`, `SuccinctPermutation` and `SortedIntStack` in row 60, and `K2Tree` in row 43. Each package keeps the structure's own query bounds as its contract and measures its space against the plain form it compresses.
+Kept as leaner (`01-principles.md`, Priority; user decision 2026-11-27, first recorded as an exception in `omissions.md`): `RRRBitVector`, `HybridBitVector` and `EliasFano` in row 40, `DirectlyAddressableCodes`, `CodedVector`, `SuccinctPermutation` and `SortedIntStack` in row 60, and `K2Tree` in row 43; `DirectlyAddressableCodes`, `CodedVector` and `SortedIntStack` wait in the backlog since SUP38. Each package keeps the structure's own query bounds as its contract and measures its space against the plain form it compresses.
 
 ## Omission Sweep 2026-11-28
 
@@ -269,6 +269,10 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Randomized finger search trees (MEHTASAHNI): Second implementations of FingerSearchTree with the same expected O(log d) bounds (One API per Operation).
 - Topology trees (MEHTASAHNI): A second implementation of row 39 TopTree link, cut and path or subtree aggregates with the same O(log n) bounds (One API per Operation).
 - Concurrent data structures (MEHTASAHNI): 01-principles.md (Profiles) fixes single-threaded execution as the baseline, and sequentially these are second implementations of rows 25, 30, 61 and 20 with the same bounds (One API per Operation).
-- Most-specific-range matching (MEHTASAHNI): For nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of IntervalTree::stabMax with priority minus length (03-cpp.md, One API per Operation).
+- Most-specific-range matching (MEHTASAHNI, a reference): for nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of `IntervalTree::stabMax` with priority minus length (03-cpp.md, One API per Operation), which waits in the backlog (SUP38).
 - LOUDS lowest common ancestor (NAVARRO): Slower (O(depth)) than row 41 BalancedParenthesesTree::lca and DFUDS lca in the same domain; Priority admits no slower second form here (01-principles.md, Priority).
 - Secondary-memory succinct structures (NAVARRO): Disk layouts of the in-memory rows 40, 60, 41, 43 and Strings 36 with the same operations and no better RAM-model bound (One API per Operation).
+
+## Backlog
+
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 02-Data Structures, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 144 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

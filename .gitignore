@@ -37,5 +37,6 @@
 96-Local Testing/.setup-lint-cache.json
 96-Local Testing/..setup-lint-cache.json.*
 96-Local Testing/.judge-cache/
+96-Local Testing/.catalog-index/
 mewt.sqlite
 09-Contest Testing/.grab-cache/

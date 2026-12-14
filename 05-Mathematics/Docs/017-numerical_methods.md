@@ -173,7 +173,7 @@ All three take a `vector<double>` and return its sum; an empty vector gives 0.
 - Endpoint distances are computed directly as `(r - l) e / (1 + e)` with `e = exp(-pi sinh t)`. So `f` is never evaluated exactly at an endpoint, and a node whose distance rounds away is skipped.
 - That allows integrable endpoint singularities such as `1 / sqrt(x)` or `log(x)`. The skipped tail contributes O(weight · f(near endpoint)), which is negligible for integrable singularities.
 - It stops after level `k >= 2` once two levels differ by at most `eps`, or at `levels` (asserted in `[1, 20]`, clamped). Level `k` adds about `6 * 2^k` evaluations, fewer once nodes collapse onto the endpoints.
-- `l = r` returns 0 without evaluating `f`. Infinite ranges are the missing operation `doubleExponentialIntegrateInfinite`.
+- `l = r` returns 0 without evaluating `f`. Infinite ranges, `doubleExponentialIntegrateInfinite`, are in the backlog (SUP38).
 - At a nonzero endpoint the abscissa `l + dist` is rounded to the ulp of `l`, so `f` sees the singularity at a slightly wrong distance. For `1 / sqrt(1 - x^2)` on `[-1, 1]` the error is about `2e-8` (the tests allow `1e-7`). Translate a singular endpoint to 0 for full accuracy, as in `x = 1 - u`.
 
 ### DualNumber
@@ -260,7 +260,7 @@ The sources read on 2026-11-22 are recorded in [00-sources.md](00-sources.md#fet
 
 ## Limits and Handoffs
 
-- The row is `partial`: `falsePositionRoot`, `doubleExponentialIntegrateInfinite`, `hornerDerivativeTable` and the `DualNumber` elementary functions `sqrt`, `exp`, `log`, `sin`, `cos` are missing.
+- The row is `partial`: `hornerDerivativeTable` and the `DualNumber` elementary functions `sqrt`, `exp`, `log`, `sin`, `cos` are missing. SUP38 (restructure R3, 2026-12-15) moved `falsePositionRoot` and `doubleExponentialIntegrateInfinite` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Polynomial real-root isolation and complex roots belong to row 29, contour integrals to row 45, and real searches by predicate to row 02.
 - Multidimensional integration nests `simpsonAdaptive` or `gaussLegendreIntegrate`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

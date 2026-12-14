@@ -1,7 +1,8 @@
 """Concept search over the library's inventory rows: `10-grab.py --find WORDS` and the rows grab lists for an unknown name.
 
-A document is one row of a folder's 00-index.md (01-08): its header or module stem split at `_`, the identifiers of its
-Operations cell (camelCase split), the cell's parenthesized qualifiers, its evidence document's aliases and its folder.
+A document is one row of a folder's 00-index.md (01-08) or of the backlog ledger (00-Guidelines/23-Sweep Ledgers/backlog.md):
+its header or module stem split at `_`, the identifiers of its Operations cell (camelCase split), the cell's parenthesized
+qualifiers, its evidence document's aliases (none for a backlog row) and its folder.
 Ranking: field-weighted BM25 over normalized tokens (lower case, light stemming, stop words dropped; Chinese as
 overlapping character pairs in Simplified, Traditional through OpenCC's conversion, a query also read in Taiwan and Hong
 Kong usage), per-token typo and prefix tolerance, adjacent query words joined, a phrase bonus, times
@@ -22,11 +23,13 @@ from collections import Counter, namedtuple
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+BACKLOG = '00-Guidelines/23-Sweep Ledgers/backlog.md'  # reference-only candidates (09-sources.md, Source Keys)
+BACKLOG_HITS = 3  # backlog rows find lists after the library rows
 T2S = Path(__file__).with_name('_11_search_t2s.tsv')  # OpenCC's Traditional-to-Simplified dictionaries
 HAN = '\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0003ffff'  # Chinese characters (a regex class)
 WORD = re.compile(f'([{HAN}]+)|[^\\W\\d_{HAN}]+|\\d+')  # a run of Chinese characters (group 1), letters or digits
 TIERS = ('Basic', 'Advanced', 'Esoteric')  # tie order; a 01-Core row outside Basic counts as Advanced
-STATUSES = ('verified', 'partial', 'existing-unverified', 'legacy-reference', 'planned')
+STATUSES = ('verified', 'partial', 'existing-unverified', 'legacy-reference', 'planned', 'backlog')
 FIELDS = ('stem', 'ident', 'ops', 'qual', 'aliases', 'folder')
 WEIGHTS = {'stem': 1.0, 'ident': 1.0, 'ops': 1.0, 'qual': 0.5, 'aliases': 1.5, 'folder': 4.5}  # chosen on the corpus (00-search.md)
 B, K1 = 0.5, 1.2
@@ -388,33 +391,50 @@ def bare(file):
     return re.sub(r'^(?:\d{2,3}-|_\d{2,3}_)', '', Path(file).stem)
 
 
+def backlog(root=ROOT):
+    """(folder, tier, header file, Operations cell) per row of the backlog ledger: a `## <folder>` section's table
+    `| Header | Tier | Operations | Sources |`, whose Header is `-` for a candidate no row owns yet."""
+    path, folder, out = root / BACKLOG, None, []
+    for line in path.read_text(encoding='utf-8').splitlines() if path.is_file() else ():
+        if line.startswith('## '):
+            folder = line[3:].strip()
+        c = cells(line) if line.startswith(('| `', '| - |')) and folder else []
+        m = re.fullmatch(r'`([^`]+\.(?:hpp|py))`|-', c[0]) if len(c) == 4 else None
+        if m:
+            out.append((folder, c[1], m[1] or '-', c[2]))
+    return out
+
+
 def rows(root=ROOT):
-    """Every inventory row of 01-08 with its names, tier, status and field tokens."""
-    out = []
+    """Every inventory row of 01-08, then every backlog row (status `backlog`), with its names, tier, status and field
+    tokens."""
+    out, lines = [], []
     for index in sorted(root.glob('0[1-8]-*/00-index.md')):
         folder, tier = index.parent.name, 'Basic'
         for line in index.read_text(encoding='utf-8').splitlines():
             if line.startswith('## '):
                 tier = line[3:].strip()
             c = cells(line) if line.startswith('| `') else []
-            m = re.match(r'`([^`]+\.(?:hpp|py))`', c[0]) if len(c) >= 3 else None
-            if not m:
-                continue
-            cell, status, header = c[-2], c[-1], f'{folder}/{m[1]}'
-            doc = index.parent / 'Docs' / (Path(m[1]).stem + '.md')
-            qual = ''.join(ch for ch, d in zip(cell, depths(cell)) if d) + ' '
-            base, offered = bare(m[1]), names(cell)
-            ident = [base.replace('_', '')] + [x for n in offered for x in n.split('::') if not x.startswith('operator')]
-            fields = {'stem': base, 'ident': ' '.join(ident), 'ops': unqualified(cell), 'qual': qual,
-                      'aliases': aliases(doc.read_text(encoding='utf-8')) if doc.is_file() else '',
-                      'folder': re.sub(r'^\d{2}-', '', folder)}
-            items = {tuple(tokens(m[1])) for m in ITEM.finditer(unbounded(fold(fields['aliases']))) if not m[2]} - {()}
-            # each alias's tokens; a piece before a colon labels the next (`OI Wiki: 线段树`), no alias
-            runs = {simplified(x) for t in fields.values() for x in re.findall(f'[{HAN}]+', fold(t))}  # its Chinese runs
-            out.append(Row(header, folder, ('Basic' if re.match(r'yes\b', c[1]) else 'Advanced') if len(c) == 4 else tier,  # Basic: `yes until mini exists`
-                           next((s for s in STATUSES if status.startswith(s)), status.split(';')[0]), offered, tokens(base),
-                           {f: [stem(w.lower()) for w in t.split()] if f == 'ident' else tokens(t) for f, t in fields.items()},
-                           notes(cell), items, runs))
+            if len(c) >= 3 and re.match(r'`([^`]+\.(?:hpp|py))`', c[0]):
+                lines.append((index.parent, folder, tier, c, None))
+    lines += [(root / folder, folder, tier, ['`' + file + '`', cell, 'backlog'], 'backlog') for folder, tier, file, cell in backlog(root)]
+    for parent, folder, tier, c, kind in lines:
+        m = re.match(r'`([^`]+\.(?:hpp|py)|-)`', c[0])
+        cell, status, header = c[-2], kind or c[-1], f'{folder}/{m[1]}'
+        doc = parent / 'Docs' / (Path(m[1]).stem + '.md') if not kind else None
+        qual = ''.join(ch for ch, d in zip(cell, depths(cell)) if d) + ' '
+        base, offered = bare(m[1]), names(cell)
+        ident = [base.replace('_', '')] + [x for n in offered for x in n.split('::') if not x.startswith('operator')]
+        fields = {'stem': base, 'ident': ' '.join(ident), 'ops': unqualified(cell), 'qual': qual,
+                  'aliases': aliases(doc.read_text(encoding='utf-8')) if doc and doc.is_file() else '',
+                  'folder': re.sub(r'^\d{2}-', '', folder)}
+        items = {tuple(tokens(m[1])) for m in ITEM.finditer(unbounded(fold(fields['aliases']))) if not m[2]} - {()}
+        # each alias's tokens; a piece before a colon labels the next (`OI Wiki: 线段树`), no alias
+        runs = {simplified(x) for t in fields.values() for x in re.findall(f'[{HAN}]+', fold(t))}  # its Chinese runs
+        out.append(Row(header, folder, ('Basic' if re.match(r'yes\b', c[1]) else 'Advanced') if len(c) == 4 else tier,  # Basic: `yes until mini exists`
+                       next((s for s in STATUSES if status.startswith(s)), status.split(';')[0]), offered, tokens(base),
+                       {f: [stem(w.lower()) for w in t.split()] if f == 'ident' else tokens(t) for f, t in fields.items()},
+                       notes(cell), items, runs))
     return out
 
 
@@ -423,8 +443,12 @@ class Search:
     """BM25F index of the rows; find(text, n) ranks them."""
 
     def __init__(self, root=ROOT, weights=None, b=B, k1=K1, typo=None, prefix=PREFIX, phrase=PHRASE, standing=None,
-                 level=None):
-        self.rows, self.w, self.b, self.k1 = rows(root), weights or WEIGHTS, b, k1
+                 level=None, docs=None):
+        every = rows(root) if docs is None else docs
+        lib = [r for r in every if r.status != 'backlog']
+        back = [r for r in every if r.status == 'backlog']  # an index of their own: library ranks stay as without them
+        self.backlog = Search(root, weights, b, k1, typo, prefix, phrase, standing, level, back) if back and lib else None
+        self.rows, self.w, self.b, self.k1 = lib or back, weights or WEIGHTS, b, k1
         self.typo, self.prefix, self.phrase = typo or TYPO, prefix, phrase
         self.standing, self.level = standing or STANDING, level or LEVEL
         known = {t for r in self.rows for f in ('ops', 'qual', 'aliases') for t in r.fields[f] if len(t) >= PART}
@@ -521,6 +545,11 @@ class Search:
         return out
 
     def find(self, text, n=10):
+        """The n best library rows for text (rank), then up to BACKLOG_HITS of the backlog rows ranked alike in their
+        own index, so a backlog row never displaces a library row."""
+        return self.rank(text, n) + (self.backlog.rank(text, min(n, BACKLOG_HITS)) if self.backlog else [])
+
+    def rank(self, text, n=10):
         """The n best rows for text, best first: rows whose header stem has the tokens of text, then rows with a name
         equal to text (case, fullwidth forms, Latin diacritics and complexity expressions ignored, also a name's last `::`
         part), then rows with an alias whose tokens equal those of text or of its regional reading (`線段樹` and `并查集`

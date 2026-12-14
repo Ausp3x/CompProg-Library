@@ -5,7 +5,9 @@
   03-consistency.py --lists            the same with the reported lists in full (mini_first_pending, name_collisions, ...)
   03-consistency.py --braces FILE...   the per-file rules on any files: braces, comment cap, preprocessor, free functions, access
                                        labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
-                                       alone (--comments: also the comment shapes of converted headers)"""
+                                       alone (--comments: also the comment shapes of converted headers)
+  03-consistency.py --sources SOURCES INVENTORY...   the source-key rules alone: each key's kind, and a contest key in every
+                                       planned row of the inventories (09-sources.md, Source Keys)"""
 import ast
 import collections
 import hashlib
@@ -25,6 +27,9 @@ deps_spec = importlib.util.spec_from_file_location('library_dependencies_check',
 deps = importlib.util.module_from_spec(deps_spec)
 deps_spec.loader.exec_module(deps)
 strip_cpp = deps.strip_cpp
+spec = importlib.util.spec_from_file_location('library_extraction_check', ROOT / '96-Local Testing/05-extraction.py')
+extraction = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(extraction)
 errors = []
 counts = {}
 
@@ -660,6 +665,34 @@ def python_violations(path):
     return []
 
 
+def source_kinds(text):
+    """The (key, kind) rows of the Source Keys table of 09-sources.md text, and an error per kind other than contest or reference."""
+    rows = re.findall(r'^\| ([A-Z][A-Z0-9]*) \| ([^|]*?) \|', text.split('## Source Keys', 1)[1].split('\n## ', 1)[0], re.M)
+    return rows, [f'Source key kind must be contest or reference (00-Guidelines/09-sources.md, Source Keys): {k}: {kind}'
+                  for k, kind in rows if kind not in ('contest', 'reference')]
+
+
+def planned_source_errors(target, status, contest_keys):
+    """A planned row's status cell names a contest key, a legacy path or a link; a row is the unit, so a partial row's missing
+    entries carry no keys of their own (00-Guidelines/09-sources.md, Source Keys)."""
+    items = extraction.split(status, ';')
+    if not items or items[0] != 'planned' or any(item.startswith(('legacy:', '[', 'see [')) for item in items[1:]):
+        return []
+    named = {m[1] for item in items[1:] for e in extraction.split(item, ',') if (m := re.match(r'([A-Z][A-Z0-9]*)\b', e))}
+    return [] if named & contest_keys else [f'Planned row names no contest source key; move it to the backlog ledger or cite a contest '
+                                            f'catalog (00-Guidelines/09-sources.md, Source Keys): {target}: {status}']
+
+
+if len(sys.argv) > 2 and sys.argv[1] == '--sources':  # the source-key rules alone, on a 09-sources.md and inventory files
+    keys, found = source_kinds(Path(sys.argv[2]).read_text())
+    contest = {k for k, kind in keys if kind == 'contest'}
+    for f in sys.argv[3:]:
+        for line in Path(f).read_text().splitlines():
+            if line.startswith('| `') and len(parts := cells(line)) >= 3:
+                found += planned_source_errors(f'{f}: {parts[0]}', parts[-1], contest)
+    print('\n'.join(found) if found else 'no source-key violations')
+    raise SystemExit(bool(found))
+
 if len(sys.argv) > 1 and sys.argv[1] in ('--braces', '--comments'):  # --comments: also the rules of converted headers, on any file
     found = []
     for f in (Path(arg).resolve() for arg in sys.argv[2:]):
@@ -700,6 +733,15 @@ for folder in sorted(ROOT.iterdir()):
         order = {'Basic': 0, 'Advanced': 1, 'Esoteric': 2}
         require([order[t] for _, t in rows] == sorted(order[t] for _, t in rows), 'Tier order: ' + folder.name)
     counts[folder.name] = len(rows)
+
+# A header the backlog ledger names keeps its prefix: no other row of its folder takes it (02-structure.md, Names).
+section = None
+for line in (ROOT / '00-Guidelines/23-Sweep Ledgers/backlog.md').read_text().splitlines():
+    section = line[3:].strip() if line.startswith('## ') else section
+    if section and (match := re.match(r'\| `(\d{3})-[^`]+\.hpp`', line)):
+        name = line[3:line.index('`', 3)]
+        taken = [t for t in inventories if t.startswith(f'{section}/{match[1]}-') and t != f'{section}/{name}']
+        require(not taken, f'Prefix of a backlog header reused (02-structure.md, Names): {section}/{name}: {", ".join(taken)}')
 
 errors.extend(plan.check(ROOT))
 package_map = plan.load(ROOT)
@@ -745,9 +787,6 @@ for p in [*tests_root.glob('0[1-7]-*/*_tester.py'), *tests_root.glob('0[1-7]-*/_
 
 # Mini first (03-cpp.md, Headers; 02-structure.md, Inventory Contract): findings on support targets of open 2026-11-05
 # batches and on rows or packages not yet verified are reported in mini_first_pending; the rest are errors.
-spec = importlib.util.spec_from_file_location('library_extraction_check', ROOT / '96-Local Testing/05-extraction.py')
-extraction = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(extraction)
 strict, core_full = extraction.final(ROOT), extraction.core_full(ROOT)
 mini_first_pending = []
 
@@ -773,14 +812,19 @@ for target, parts in inventories.items():
 
 # Status cells (02-structure.md, Inventory Contract) start with a status word; every other entry is a link, a `missing:`
 # operation, a `legacy:` path or one of the library's source keys (00-Guidelines/09-sources.md, Source Keys) with an
-# optional parenthesized detail. A row with neither a link nor a key or path is reported in unsourced_rows.
-sources_text = (ROOT / '00-Guidelines/09-sources.md').read_text()
-source_keys = set(re.findall(r'^\| ([A-Z][A-Z0-9]*) \|', sources_text.split('## Source Keys', 1)[1].split('\n## ', 1)[0], re.M))
+# optional parenthesized detail. A row with neither a link nor a key or path is reported in unsourced_rows. Each key is a
+# contest catalog or a reference; a planned row names a contest key or a legacy path, since a candidate only references
+# show waits in the backlog ledger (01-principles.md, Completeness).
+key_rows, kind_errors = source_kinds((ROOT / '00-Guidelines/09-sources.md').read_text())
+source_keys = {k for k, _ in key_rows}
+contest_keys = {k for k, kind in key_rows if kind == 'contest'}
+errors += kind_errors
 unsourced_rows = []
 for target, parts in inventories.items():
     items = extraction.split(parts[-1], ';')
     if all(item.startswith('missing:') for item in items[1:]):
         unsourced_rows.append(target)
+    errors += planned_source_errors(target, parts[-1], contest_keys)
     require(bool(items) and items[0] in ('planned', 'partial', 'existing-unverified', 'legacy-reference', 'verified'),
             f'Status cell must start with a status word: {target}: {parts[-1]}')
     for item in items[1:]:

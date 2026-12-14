@@ -90,7 +90,7 @@ Fetched 2026-10-28 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 22 is partial: `MonotoneCHT::merge`, the merge of two monotone hulls, is missing (source hitonanode; user decision 2026-11-22), and DS11 implements it.
+- Row 22 is verified: every operation it lists has a test. `MonotoneCHT::merge`, the merge of two monotone hulls (hitonanode; user decision 2026-11-22), is no longer planned: SUP38 (restructure R3, 2026-12-15) moved `MonotoneCHT::merge` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - Left out with reasons in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions): rollback CHT, `empty`/`size`/`clear`, `CHT_XY` and static envelope pieces (Geometry rows 20 and 41). Single-crossing functions in a monotone hull are planned Esoteric row 74 (`MonotoneCHTFunction`).
 - `LineContainer::query` returns the value only (user decision 2026-10-28).
 - Geometry row 41 `lowerEnvelope` against this row is an open question of GE14/GE19/GE20 (`duplicates.md`).

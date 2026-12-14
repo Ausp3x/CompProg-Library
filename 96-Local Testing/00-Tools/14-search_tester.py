@@ -396,6 +396,10 @@ ROWS_FX = {
     '08-Python/Docs/_03_mod.md': '# mod\n\nAliases: modular exponent\n',
     '09-Contest Testing/00-index.md': table([('`01-x.hpp`', 'foo', 'verified')]),
     '00-Guidelines/00-index.md': table([('`01-y.hpp`', 'foo', 'verified')]),
+    '00-Guidelines/23-Sweep Ledgers/backlog.md': f'# Backlog\n\n## {DS}\n\n| Header | Tier | Operations | Sources |\n|---|---|---|---|\n'
+                                                 '| `068-stab_tree.hpp` | Advanced | StabTree: insert, stab | CGAL; stab: ITMO (static) |\n'
+                                                 '| `069-short.hpp` | Esoteric | only three cells |\n'
+                                                 '| - | Esoteric | unownedCandidate | MAS (other/) |\n',
 }
 
 RANK_FX = {f'{DS}/00-index.md': '## Basic\n\n' + table([
@@ -510,7 +514,9 @@ CLI_FX = {f'{GR}/00-index.md': '## Basic\n\n' + table([
     ('`06-dial.hpp`', 'dialDijkstra', 'verified'),
     ('`07-astar.hpp`', 'aStar (dijkstra variant)', 'verified'),
     ('`08-kpaths.hpp`', 'kShortest (dijkstra based)', 'partial; missing: y'),
-    ('`09-dsu.hpp`', 'DSU: unite', 'verified')])}
+    ('`09-dsu.hpp`', 'DSU: unite', 'verified')]),
+    '00-Guidelines/23-Sweep Ledgers/backlog.md': f'# Backlog\n\n## {GR}\n\n| Header | Tier | Operations | Sources |\n|---|---|---|---|\n'
+                                                 '| - | Esoteric | dijkstarBacklog | X |\n'}  # never in grab's error: it copies no backlog row
 
 SHORT_FX = {f'{DS}/00-index.md': '## Basic\n\n' + table([
     ('`01-segment_tree.hpp`', 'SegmentTree: ctor, query', 'verified'),
@@ -624,9 +630,16 @@ class Units(Fixtures):
             (f'{DS}/40-odd_one.hpp', DS, 'Esoteric', 'planned', ['A', 'B', 'C', 'A::x'], ['odd', 'one']),
             (f'{DS}/41-skipped.hpp', DS, 'Esoteric', 'verified', ['foo'], ['skipped']),
             ('08-Python/_006_dsu.py', '08-Python', 'Basic', 'planned', ['DSU', 'DSU::find', 'DSU::unite'], ['dsu']),
-            ('08-Python/_03_mod.py', '08-Python', 'Basic', 'planned', ['modPow'], ['mod'])]
-        self.assertEqual(got, want)
+            ('08-Python/_03_mod.py', '08-Python', 'Basic', 'planned', ['modPow'], ['mod']),
+            (f'{DS}/068-stab_tree.hpp', DS, 'Advanced', 'backlog', ['StabTree', 'StabTree::insert', 'StabTree::stab'], ['stab', 'tree']),
+            (f'{DS}/-', DS, 'Esoteric', 'backlog', ['unownedCandidate'], [])]  # a candidate no row owns yet
+        self.assertEqual(got, want)  # a backlog row comes last, without aliases; a line of other than four cells is none
+        hits = M.Search(root).find('stab tree', 1)  # the best library row, then the backlog rows of their own index
+        self.assertEqual([(h.header, h.status) for h in hits[1:]], [(f'{DS}/068-stab_tree.hpp', 'backlog')])
+        self.assertEqual(len(hits), 2)
+        self.assertNotIn('backlog', {r.status for r in M.Search(root).rows})
         f = {r.header: r.fields for r in M.rows(root)}
+        self.assertEqual(f[f'{DS}/068-stab_tree.hpp']['aliases'], [])
         self.assertEqual(f[f'{DS}/001-dsu.hpp']['aliases'], ['union', 'find', 'disjoint', 'set'])  # the label is dropped
         self.assertEqual({r.header: r.items for r in M.rows(root) if r.items},
                          {f'{DS}/001-dsu.hpp': {('union', 'find'), ('disjoint', 'set')}, '08-Python/_03_mod.py': {('modular', 'exponent')}})
@@ -1306,10 +1319,13 @@ class Cli(Fixtures):
     def test_cli_find(self):
         root = self.tree(CLI_FX)
         want = M.show(M.Search(root).find('dijkstra', 10), G.EXCLUDED)
-        self.assertEqual(len(want), 4)
+        self.assertEqual(len(want), 5)  # four library rows, then the backlog row
         self.assertEqual(want[0].split()[:4], o_show('dijkstra', f'{GR}/005-shortest_path.hpp', 'Basic', 'verified').split())
+        self.assertEqual(want[4].split()[-2:], ['Esoteric', 'backlog'])
         self.assertEqual(self.run_main(['--find', 'dijkstra'], root), (0, '\n'.join(want) + '\n', ''))
-        self.assertEqual(self.run_main(['--find', 'dijkstra', '-n', '2'], root), (0, '\n'.join(want[:2]) + '\n', ''))
+        two = M.show(M.Search(root).find('dijkstra', 2), G.EXCLUDED)  # -n K counts library rows; the backlog row follows
+        self.assertEqual([l.split()[:2] for l in two], [l.split()[:2] for l in want[:2] + want[4:]])
+        self.assertEqual(self.run_main(['--find', 'dijkstra', '-n', '2'], root), (0, '\n'.join(two) + '\n', ''))
         self.assertEqual(self.run_main(['--find', 'zzzzqq'], root), (0, 'no match\n', ''))
         two = M.show(M.Search(root).find('shortest path', 10), G.EXCLUDED)
         self.assertTrue(two and two[0].split()[:4] == o_show('dijkstra', f'{GR}/005-shortest_path.hpp', 'Basic', 'verified').split(), two)
@@ -1333,7 +1349,8 @@ class Cli(Fixtures):
     def test_cli_unknown_name(self):
         root = self.tree(CLI_FX)
         stub = types.SimpleNamespace(ci=object(), resolve=lambda n: [], units=[], toplevel=lambda i: True, graph={})
-        rows = M.show(M.Search(root).find('dijkstar', 3), G.EXCLUDED)
+        rows = M.show(M.Search(root).rank('dijkstar', 3), G.EXCLUDED)
+        self.assertEqual(M.Search(root).find('dijkstar', 3)[3:][0].status, 'backlog')
         block = '\n  closest rows (name, header, tier, status):' + ''.join('\n  ' + l for l in rows)
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[0].split()[:4], o_show('dijkstra', f'{GR}/005-shortest_path.hpp', 'Basic', 'verified').split())
@@ -1344,7 +1361,7 @@ class Cli(Fixtures):
             self.assertTrue(msg.startswith(head) and msg.endswith(block), msg)
             self.assertEqual(msg.count('\n'), 4, msg)
             if ix.ci is None:  # the fallback searches all the names: only the second matches a row
-                two = M.show(M.Search(root).find('qqqzz dijkstar', 3), G.EXCLUDED)
+                two = M.show(M.Search(root).rank('qqqzz dijkstar', 3), G.EXCLUDED)
                 self.assertTrue(two and two[0].split()[:2] == rows[0].split()[:2], two)
                 with self.assertRaises(G.GrabError) as cm:
                     G.grab(['qqqzz', 'dijkstar'], root, ix)
@@ -1362,13 +1379,18 @@ class Cli(Fixtures):
 
 
 def o_index_rows():
-    """(folder/header) of every inventory table line of 01-08, read without the module."""
-    out = []
+    """(folder/header) of every inventory table line of 01-08 and every backlog table line, read without the module."""
+    out, folder = [], None
     for index in sorted(ROOT.glob('0[1-8]-*/00-index.md')):
         for line in index.read_text(encoding='utf-8').splitlines():
             m = re.match(r'\| `([^`|]+\.(?:hpp|py))`', line)
             if m and len(re.split(r'(?<!\\)\|', line.strip())) >= 5:
                 out.append(f'{index.parent.name}/{m[1]}')
+    for line in (ROOT / '00-Guidelines/23-Sweep Ledgers/backlog.md').read_text(encoding='utf-8').splitlines():
+        folder = line[3:] if line.startswith('## ') else folder
+        m = re.match(r'\| (?:`([^`|]+\.(?:hpp|py))`|-) \|', line)
+        if m and line.count(' | ') == 3:
+            out.append(f'{folder}/{m[1] or "-"}')
     return out
 
 
@@ -1419,7 +1441,7 @@ class Real(unittest.TestCase):
         cls.headers = {r.header for r in cls.s.rows}
 
     def test_repo_rows(self):
-        self.assertEqual(sorted(r.header for r in self.s.rows), sorted(o_index_rows()))
+        self.assertEqual(sorted(r.header for r in self.s.rows + self.s.backlog.rows), sorted(o_index_rows()))
         self.assertEqual({r.header: r.tier for r in self.s.rows if r.tier not in M.TIERS}, {})
         self.assertEqual({r.tier for r in self.s.rows if r.folder == '01-Core'}, {'Basic', 'Advanced'})
 
@@ -1443,7 +1465,7 @@ class Real(unittest.TestCase):
         first = lambda q, k=1: [(x.header, x.tier, x.status) for x in self.s.find(q, k)]
         self.assertEqual(first('bipartite')[0][0], '04-Graphs/002-traversal.hpp')
         self.assertEqual(first('binary search')[0][0], '05-Mathematics/002-search_algorithms.hpp')
-        top = first('hash', 3)  # the user's example: Basic rows, the most finished first (whatever their statuses now)
+        top = first('hash', 3)[:3]  # the user's example: Basic rows, the most finished first (whatever their statuses now); backlog hits follow
         self.assertEqual([(x[1], M.STATUSES.index(x[2])) for x in top],
                          sorted([('Basic', M.STATUSES.index(x[2])) for x in top], key=lambda y: y[1]), top)
         self.assertEqual(first('debug')[0][0], '01-Core/02-debug.hpp')

@@ -228,7 +228,7 @@ What the refutation agents changed:
   Their packages' step 3 completes the lists and confirms the semantics, for example `GreedySubtractSegmentTree` and the Geometry 70–72 types.
 - **Keeps that cite no source.** `Voronoi::adjacency`, `convexPolyhedronIntersection`, `BidirectionalFmIndex::count` and `RIndex::count` are existing keeps. Their owners cite a source or fold them in when they next run.
 - **Secondary owners.** MA53, MA54 and GR76/MI35/ST41 own minis or shared support targets of changed rows and carry no SUP26 note. The full row's owner implements first.
-- **Unrecorded candidates.** These were found but never recorded as omissions. They go to restructure R3's backlog with their leads (user decision 2026-12-12; no separate sweep):
+- **Unrecorded candidates.** These were found but never recorded as omissions. They go to restructure R3's backlog with their leads (user decision 2026-12-12; no separate sweep), where SUP38 put them (2026-12-15, [backlog.md](../backlog.md)):
   - NetworkX `is_aperiodic`, `dag_to_branching`, `colliders`, `v_structures`, `transitive_closure_dag`;
   - the maspypy `other/` files, `composition_f_x_plus_1x` and `schroder`;
   - the shortest and thinnest-strip transversals.

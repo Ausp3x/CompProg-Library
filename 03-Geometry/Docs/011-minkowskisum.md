@@ -1,6 +1,6 @@
 # 011-minkowskisum.hpp — Evidence
 
-Owned by package GE03, with [010-halfplaneintersection.md](010-halfplaneintersection.md). Every implemented operation has a test; the row is partial because `minkowskiSumReducedConvolution` (nonconvex polygons, holes), returned to it by the SUP26 re-review of 2026-11-10, is not yet implemented.
+Owned by package GE03, with [010-halfplaneintersection.md](010-halfplaneintersection.md). Every operation of the row has a test, and the row is verified. `minkowskiSumReducedConvolution` (nonconvex polygons, holes), which the SUP26 re-review of 2026-11-10 had returned to it, is no longer planned: SUP38 (restructure R3, 2026-12-15) moved `minkowskiSumReducedConvolution` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 
 ## Contracts
 
@@ -74,7 +74,7 @@ The implementation was written independently. Sources of the completeness sweep 
 
 ## Limits and Handoffs
 
-- `minkowskiSumReducedConvolution` is missing from this row; GE03 implements it. Exact nonconvex sums by decomposition plus union need rows 18 and 30; a disk-offset buffer is row 48.
+- `minkowskiSumReducedConvolution` is in the backlog (SUP38). Exact nonconvex sums by decomposition plus union need rows 18 and 30; a disk-offset buffer is row 48.
 - Point-in-sum queries are row 15 `contains` applied to the sum or difference.
 - No `04-mutation.py` record exists yet.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

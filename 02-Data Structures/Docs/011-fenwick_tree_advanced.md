@@ -104,7 +104,7 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 11 is partial: `DualCompressedFenwick2D`, `CompressedFenwick2DRangeAdd`, `DynamicFenwick`, `DynamicFenwick2D`, `PersistentFenwick`, `FenwickRangeMax` and `DualFenwick2D` are listed under `missing:` in the inventory row.
+- Row 11 is partial: `DualCompressedFenwick2D`, `DynamicFenwick`, `DynamicFenwick2D`, `PersistentFenwick`, `FenwickRangeMax` and `DualFenwick2D` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `CompressedFenwick2DRangeAdd` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - `FenwickRangeArithmeticAdd` with floating `T` is exact only up to rounding of the three coefficient sums.
 - Fenwick01 uses a single-word select only; a `pdep`-based select is an ISA kernel and stays out of the contest profile.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

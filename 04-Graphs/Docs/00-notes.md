@@ -164,7 +164,7 @@ The 2026-10-29 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-29-gr32))
 Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions): exact duplicates, second implementations and items another row owns. Handoff notes name where a candidate is implemented instead.
 
 - `PlusMinusOneRMQ` in row 07 (EI, CPA): Data Structures row 54 keeps it public (`duplicates.md`, Recorded Decisions); `EulerLCA` will call it once that row lands (DS40/DS41) instead of keeping a copy of its own.
-- `kShortestWalksAll` (k-pop Dijkstra, every target) (OI): the same k-pop Dijkstra as row 32 `kShortestWalksSimple`, which row 32 lists for every target.
+- `kShortestWalksAll` (k-pop Dijkstra, every target) (OI): the same k-pop Dijkstra as row 32 `kShortestWalksSimple`, which waits in the backlog since SUP38; `kShortestWalksAll`, its every-target form, waits with it.
 - `optimalTopologicalOrder` (tree precedence) (TKO, LC, MAS): another name for row 79 `rootedTreeMinimumInversionOrder` (an in-tree reduces to it by reversal); removed from row 79.
 - `Unicyclic: distance` (MAS): implement through row 41 `CactusDecomposition: distance` (a unicyclic component is a cactus); row 41 says so.
 - Random graph generators `randomTree` (Prüfer), `randomBinaryTree`, `randomGraph` and the other maspypy and OGDF generators (MAS, OGDF): test generators: `09-Contest Testing` plans seeded graph generators for when a task needs them (`09-Contest Testing/00-index.md`, Coverage and Extension Inventory), so no Graphs row lists them.
@@ -272,3 +272,7 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Repeated capacity scaling (AMO): Orlin's enhanced capacity scaling solves the same strongly polynomial domain with a better bound, so the repeated form is a slower second implementation that Priority does not admit (01-principles.md, Priority; 03-cpp.md, One API per Operation).
 - Tardos's strongly polynomial minimum-cost circulation (SCHRIJVER): Orlin's enhanced capacity scaling has a better strongly polynomial bound on the same domain, so Tardos's method is a slower second implementation (01-principles.md, Priority; 03-cpp.md, One API per Operation).
 - Eades's spring embedder (EOA): Eades's spring embedder is the force model that Fruchterman–Reingold refines on the same domain, and it is neither lighter by half, wider, measured faster nor more capable (01-principles.md, Priority; 03-cpp.md, One API per Operation).
+
+## Backlog
+
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 04-Graphs, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 415 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

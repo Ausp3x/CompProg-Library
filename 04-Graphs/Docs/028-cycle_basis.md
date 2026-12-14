@@ -108,7 +108,7 @@ None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-
 
 ## Limits and Handoffs
 
-- The row is `partial`: `CycleBasis::inCycleSpace`, `CycleBasis::cycleSpaceCoordinates` and `CycleBasis::enumerateCycleSpace` are missing.
+- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `CycleBasis::inCycleSpace`, `CycleBasis::cycleSpaceCoordinates` and `CycleBasis::enumerateCycleSpace` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Design calls confirmed by the user (user decision 2026-10-28): the BFS forest, cycles as chord-first edge walks, `XorWalk` over walks with `ulng(w)` patterns and `count` as `ulll`, and a one-sided Monte Carlo `CutSpaceHash`.
 - The dynamic fundamental cut is planned row 90 (GR74/GR75).
 - Explicit cycles and cuts cost their output size, up to O(n · m). For path XOR or parity queries use `XorWalk` or the forest fields.

@@ -110,7 +110,7 @@ Legacy: `OLD/algorithms.cpp:4797-4862` and `OLD/Team Notebook/src/algsbetter.cpp
 
 ## Limits and Handoffs
 
-- The row is `partial`: `bottleneckAssignment` (threshold search over `hopcroftKarp`) is missing.
+- The row is `partial`: `auctionAssignment` (added by SUP38) is missing. SUP38 (restructure R3, 2026-12-15) moved `bottleneckAssignment` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - Min-cost flow is row 20 and general weighted matching row 64.
 - Incremental row addition and dynamic cost updates stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). The auction algorithm joined the row as `auctionAssignment` in the 2026-11-27 omission sweep, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
 - There is no mutation record yet; the planted mutants are the only mutation evidence.

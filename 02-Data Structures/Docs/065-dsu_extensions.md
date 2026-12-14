@@ -114,13 +114,13 @@ python3 '00-Guidelines/13-Plan/plan.py' check
 
 | Source | Actual reading and use |
 |---|---|
-| Nyaan `union-find-enumerate.hpp`, `dynamic-union-find.hpp`; suisen `linked_union_find.hpp`, `union_find_component_sum.hpp`, `union_find_lazy.hpp`, `merge_history_forest.hpp`; noshi91 `union_enumerate.cpp`; maspypy `dual_unionfind.hpp`, `tree_of_unionfind.hpp`; hitonanode `grid_unionfind.hpp`; OI Wiki *并查集* | Cycle-swap member lists, component sums, hash-keyed vertices, component actions with point reads, the merge-history forest and its time queries; the lazy and deletable variants (the row's missing `LazyDSU` and `MovableDSU`) and the grid variant (left out). |
+| Nyaan `union-find-enumerate.hpp`, `dynamic-union-find.hpp`; suisen `linked_union_find.hpp`, `union_find_component_sum.hpp`, `union_find_lazy.hpp`, `merge_history_forest.hpp`; noshi91 `union_enumerate.cpp`; maspypy `dual_unionfind.hpp`, `tree_of_unionfind.hpp`; hitonanode `grid_unionfind.hpp`; OI Wiki *并查集* | Cycle-swap member lists, component sums, hash-keyed vertices, component actions with point reads, the merge-history forest and its time queries; the lazy and deletable variants (the row's missing `LazyDSU`, and `MovableDSU`, in the backlog since SUP38) and the grid variant (left out). |
 
 Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-ds25ds32ds52-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 65 is partial: `IntervalDSU`, `MergeHistoryForest::ctor` (union batches), `MovableDSU` and `LazyDSU` (component sums under component actions) are missing, returned by SUP26.
+- Row 65 is partial: `IntervalDSU`, `MergeHistoryForest::ctor` (union batches) and `LazyDSU` (component sums under component actions) are missing, returned by SUP26. SUP38 (restructure R3, 2026-12-15) moved `MovableDSU` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - Left out with reasons in [00-notes.md](00-notes.md#ds25ds32ds52-omissions): monoid-only component actions. `GridDSU` stays out as an argument form, a grid vertex being `r * w + c` ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
 - Kept beside other rows by the user's decisions of 2026-10-23 (`duplicates.md`, Keeps): `SparseDSU` beside `HashMap` plus `DSU::makeSet`; `MergeHistoryForest` beside Graphs `006-mst.hpp` `KruskalReconstruction` and row 10 `PartiallyPersistentDSU::uniteTime`.
 

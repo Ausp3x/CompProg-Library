@@ -91,7 +91,7 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 
 ## Limits and Handoffs
 
-- The row is `partial`: `dominatorTreeDag`, `DominatorTree::dominatedCount` and `postDominatorTree` are missing. Until `postDominatorTree` lands, run `dominatorTree` on `g.reverse()` from the exit.
+- The row is `partial`: `dominatorTreeDag` and `DominatorTree::dominatedCount` are missing. SUP38 (restructure R3, 2026-12-15) moved `postDominatorTree` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. For post-dominators, run `dominatorTree` on `g.reverse()` from the exit.
 - Multiple roots: add a super-source. Edge dominators: subdivide each edge.
 - Iterated dominance frontiers stay out ([00-notes.md](00-notes.md#gr07gr10gr11-omissions)).
 - There is no mutation record yet; the planted mutants are the only mutation evidence.

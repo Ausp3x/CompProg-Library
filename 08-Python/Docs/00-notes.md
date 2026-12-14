@@ -25,8 +25,7 @@ User decision 2026-11-22 (`/tidy`) applied `04-python.md` (Style) to every row: 
 - Post-3.10 APIs such as `math.cbrt`, `itertools.batched` and `Fraction.is_integer` are not used unconditionally. Modules rely on these 3.10 features: `int.bit_count`, `bisect` `key=`, `itertools.pairwise`, `math.isqrt`, `comb`, `perm`, `lcm`, multi-argument `gcd`, `pow(a, -1, m)` and `functools.cache`.
 - PyPy specifics beyond `04-python.md`: bytes I/O, no `locals()` or `sys._getframe()` in hot code, strings built with `join`, and the generator trampoline `_051_pypy_idioms.bootstrap`. Integers above 64 bits run in non-JIT support code on PyPy, so bounds count bit length separately from element count.
 - No module raises the recursion limit, reseeds the global RNG or performs I/O at import time.
-- `_051_pypy_idioms.modMul64` uses the float-reciprocal method and `__pypy__.intop` behind an `isPyPy` guard, with a plain-`int` fallback that returns identical results. It is the only module allowed to import a PyPy-specific name, and that import is guarded.
-- `_051_pypy_idioms.runWithStack` runs its function in a `threading` thread with a raised stack size.
+- `_051_pypy_idioms.modMul64` uses the float-reciprocal method and `__pypy__.intop` behind a guard that detects PyPy, with a plain-`int` fallback that returns identical results. It is the only module allowed to import a PyPy-specific name, and that import is guarded.
 
 ## Numeric Policy
 
@@ -72,3 +71,7 @@ User decision 2026-11-22 (`/tidy`) applied `04-python.md` (Style) to every row: 
 ## SUP26 Re-Review 2026-11-10
 
 SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`, where low PyPy value stays a reason); see [the re-review](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md). The remaining omissions stay: the PyRival, Library Checker and cp-algorithms items excluded for low PyPy value, and the one-problem items, which the subset leaves out by design (`04-python.md`).
+
+## Backlog
+
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 08-Python, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 9 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

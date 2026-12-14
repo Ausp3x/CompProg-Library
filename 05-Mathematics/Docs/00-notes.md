@@ -44,43 +44,40 @@ All originals stay in `OLD`; each evidence document maps its legacy names.
 
 Explanations moved out of the Operations cells of rows not yet verified, one bullet per row in inventory order; verified rows keep theirs in their evidence documents.
 
-- `022-interpolation.hpp`: lagrangeInterpolate: O(n^2); lagrangeEvaluate: value at x from points; lagrangeEquidistant: points 0..n, O(n); hermiteInterpolate: repeated points, derivative jets; productOfGeometricShifts: product of f(r^k x) (named apart from row 37's `productOfLinearShifts`).
+- `022-interpolation.hpp`: lagrangeInterpolate: O(n^2); lagrangeEvaluate: value at x from points; lagrangeEquidistant: points 0..n, O(n).
 - `023-matrixtree.hpp`: eulerianCircuitCountBest: BEST bridge.
 - `025-game_theory.hpp`: grundy: memoized game DAG; subtractionGame: period detection with proof bound; wythoff: cold positions; retrogradeAnalysis: win, lose, draw on a finite game graph.
 - `027-optimization.hpp`: divideConquerDp: monotone opt; knuthDp: quadrangle inequality; smawk: totally monotone row minima; larsch: online Monge; aliensTrick: Lagrangian relaxation, integer penalty, count tie rule; mongeCheck: quadrangle inequality on small instances; mongeShortestPath: unconstrained O(n log n) with predecessors and edge count, exactly d edges or a count in [L, R] by penalty binary search; convexHullTrickDp: bridge to Data Structures `022-convexhulltrick.hpp`; liChaoDp: bridge.
-- `029-polynomial_roots.hpp`: sturmCount: real roots in an interval; realRootIsolate: rational intervals, square-free; realRootsApprox, realRootsApproxSimple: tolerance; polyRootsApprox: residual.
+- `029-polynomial_roots.hpp`: realRootsApprox, realRootsApproxSimple: tolerance; polyRootsApprox: residual.
 - `031-summatory_functions.hpp`: FloorBlockTable: quotient-indexed memo; dujiaoSieve: prefix of f from a Dirichlet relation; mobiusSum: Mertens; min25Sieve: prime prefix sums then multiplicative prefix; lucyHedgehog: prime counting O(n^(3/4)); primeCount: Meissel–Lehmer, practical to about 1e13 (OI Wiki gives O~(n^(2/3)) only to LMO); primeCountTable: the whole pi(n / i) table, O(n^(2/3) log^(1/3) n); lmoPrimeCount: O(n^(2/3) log^(1/3) n) time, O~(n^(1/3)) space segmented; delegliseRivatPrimeCount: the LMO refinement with a smaller log factor; divisorSummatory: sum of d(i); countByFactorType: needs prime counting, so it sits here (MA03/MA04).
 - `032-dirichlet_series.hpp`: DirichletSeries: truncated prefix representation on quotient blocks; eulerProduct: from prime-power coefficients.
-- `035-lattice_reduction.hpp`: gramDeterminant: the Gram determinant (squared covolume) that Gram–Schmidt yields; row 49 owns `latticeDeterminant`; lllReduce: delta parameter; bkz: block size parameter; pslq: integer relation, precision parameter.
-- `036-integer_factor_advanced.hpp`: ecm: curve budget; bpsw: probable-prime screening; pocklington: certificate; ecpp: certificate or unknown status.
-- `037-fastfactorial.hpp`: factorialModPrime: O(sqrt(p) log p); factorialLarge: many queries, sorted block products; consecutiveProducts: product of (x + i), multipoint.
+- `035-lattice_reduction.hpp`: lllReduce: delta parameter; `latticeDeterminant` waits in the backlog (SUP38).
+- `036-integer_factor_advanced.hpp`: ecm: curve budget; bpsw: probable-prime screening.
+- `037-fastfactorial.hpp`: factorialModPrime: O(sqrt(p) log p); factorialLarge: many queries, sorted block products.
 - `038-bernoulli.hpp`: bernoulliTable: B1 sign convention option; faulhaber: sum of i^k as a polynomial; powerSum: sum of i^k for i < n mod p; sumOfExponentialTimesPolynomialLimit: infinite formal sum; mixedPolyExpSum: polynomial given by samples.
-- `040-generating_functions.hpp`: eulerTransform: multiset construction (MSET; `unlabelledMultiset` removed 2026-11-08 as its alias); logarithmicTransform: connected structures; burnsideCount: orbits from fixed-point counts; polyaEnumeration: cycle index evaluation; lagrangeInversion: coefficient of the compositional inverse; coefficientExtraction: nth coefficient of a rational function, wrapping row 15 `bostanMori` (user decision 2026-11-08); rookPolynomial: board; fpsLinearOde: first-order formal differential equation; fpsComposeExp: f(e^(cx)), while the e^x - 1 case stays row 12 `stirlingTransform`; simplePermutationTable: its own online-convolution algorithm (maspypy `simple_permutations`).
-- `041-padic_arithmetic.hpp`: lte: lifting the exponent; henselLiftRoot: polynomial root to precision.
-- `042-finite_fields.hpp`: findIrreducible: random, degree d; conwayPolynomial: table bridge; fieldIsomorphism: embedding between representations; basisConvert: polynomial to normal basis; GF2k::carrylessMultiply wraps row 65 `carrylessMultiply` (user decision 2026-11-08).
-- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; rationalReconstructVector: common denominator; crtReconstructRational: from modular images; errorTolerantReconstruct: k wrong residues.
-- `044-determinant_advanced.hpp`: berkowitz: division-free characteristic polynomial; hessenbergReduce: similarity; charPolyHessenberg: O(n^3); determinantAPlusXB: polynomial determinant; wiedemannDeterminant: black box, Monte Carlo; vandermondeDeterminant: product of differences; determinantPolynomialMatrix wraps row 51 `PolyMatrix::det`, which owns the evaluation-and-interpolation algorithm (user decision 2026-11-08).
-- `045-contourintegral.hpp`: contourIntegrate: exponential convergence; argumentPrincipleCount: roots inside a disc; poleExclusion: exclusion discs; cauchyCoefficient: nth Taylor coefficient by contour.
+- `040-generating_functions.hpp`: eulerTransform: multiset construction (MSET; `unlabelledMultiset` removed 2026-11-08 as its alias); logarithmicTransform: connected structures; burnsideCount: orbits from fixed-point counts; polyaEnumeration: cycle index evaluation; lagrangeInversion: coefficient of the compositional inverse; coefficientExtraction: nth coefficient of a rational function, wrapping row 15 `bostanMori` (user decision 2026-11-08); rookPolynomial: board; fpsComposeExp: f(e^(cx)), while the e^x - 1 case stays row 12 `stirlingTransform`; simplePermutationTable: its own online-convolution algorithm (maspypy `simple_permutations`).
+- `041-padic_arithmetic.hpp`: lte: lifting the exponent.
+- `042-finite_fields.hpp`: findIrreducible: random, degree d; fieldIsomorphism: embedding between representations; GF2k::carrylessMultiply wraps row 65 `carrylessMultiply` (user decision 2026-11-08).
+- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; rationalReconstructVector: common denominator; crtReconstructRational: from modular images; errorTolerantReconstruct: k wrong residues. `rationalInterpolate` (Cauchy) is not this row's: Core `16-poly.hpp` provides it (SUP38).
+- `044-determinant_advanced.hpp`: hessenbergReduce: similarity; charPolyHessenberg: O(n^3); determinantAPlusXB: polynomial determinant; wiedemannDeterminant: black box, Monte Carlo; vandermondeDeterminant: product of differences; determinantPolynomialMatrix wraps row 51 `PolyMatrix::det`, which owns the evaluation-and-interpolation algorithm (user decision 2026-11-08).
 - `046-polynomial_factorization.hpp`: equalDegreeFactor: randomized; rootsModPrime: all roots, randomized splitting.
 - `047-nimber.hpp`: nimMulTable: small width precomputed; nimSolveQuadratic: x^2 + a x + b = 0; nimToField: basis conversion to GF(2^(2^k)) polynomial basis.
-- `048-combinatorial_linear_algebra.hpp`: permanentRyser: Gray-code inclusion-exclusion; hafnian: O(2^n n^2); cauchyBinet: determinant-sum identity; perfectMatchingCount: Monte Carlo.
-- `049-integer_linear_algebra.hpp`: hermiteNormalForm: with unimodular transform; smithNormalForm: with left and right unimodular transforms; integerKernel: lattice basis of the Z-nullspace; integerSolve: one solution plus full solution lattice over Z; modularSolve: A x = b mod m, full solution set; solveDioEqMulti: its solution set is a rank `n - 1` lattice, and chained `extendedGcd` coefficients overflow 128 bits without HNF size reduction (MA01).
+- `048-combinatorial_linear_algebra.hpp`: permanentRyser: Gray-code inclusion-exclusion; hafnian: O(2^n n^2).
+- `049-integer_linear_algebra.hpp`: solveDioEqMulti: its solution set is a rank `n - 1` lattice, and chained `extendedGcd` coefficients overflow 128 bits without HNF size reduction (MA01).
 - `050-multivariate_polynomial.hpp`: mpolyDivision: division with remainder.
-- `051-polynomial_matrix.hpp`: approximantBasis: minimal approximant or order basis; pRecursiveNthTerm: product M(0)...M(n-1); findPRecursive: order r, degree d from samples; reedsSloane: recurrence synthesis modulo composite; matrixBerlekampMassey: vector sequence.
+- `051-polynomial_matrix.hpp`: pRecursiveNthTerm: product M(0)...M(n-1); findPRecursive: order r, degree d from samples; reedsSloane: recurrence synthesis modulo composite.
 - `052-relaxed_convolution.hpp`: SemiRelaxedConvolution: one operand known; dcDifferentialEquation: divide and conquer f' = g(f); powerProjection: weighted coefficients of f^k for all k; powerEnumerate: coefficients of f^k.
 - `053-semiring_convolution.hpp`: minPlusConvolutionConvexConvex: merge, O(n); minPlusConvolutionBoundedRange: small value range.
-- `054-discrete_log_advanced.hpp`: pollardRhoLog: randomized, expected sqrt; compositeGroupDecompose: unit group of Z/m as product of cyclic groups.
-- `055-floor_sum_polynomial.hpp`: floorSumPolynomial: sum of i^a floor((p i + q)/m)^b for all a, b up to a bound; floorProduct: Euclidean product sums; floorMonoidProduct: noncommutative monoid of U and R steps, generic Euclidean; latticePointGeneratingFunction: rational generating function of lattice points under a line; convexFloorSum: sum of floor of a convex function; convexLatticeHull: convex hull of lattice points under a curve; gaussCircleCountHull: O(r^(2/3)).
-- `056-coding_theory.hpp`: listDecodeGuruswamiSudan: radius and list-size parameters.
+- `054-discrete_log_advanced.hpp`: pollardRhoLog: randomized, expected sqrt.
+- `055-floor_sum_polynomial.hpp`: floorSumPolynomial: sum of i^a floor((p i + q)/m)^b for all a, b up to a bound; floorProduct: Euclidean product sums; floorMonoidProduct: noncommutative monoid of U and R steps, generic Euclidean; convexFloorSum: sum of floor of a convex function; gaussCircleCountHull: O(r^(2/3)).
 - `058-partizan_games.hpp`: zeroSumMatrixGame: mixed strategy by LP, value; misereOutcome: small game graph search.
 - `059-zero_sum.hpp`: egzWitness: n of 2n - 1 elements summing to 0 mod n, constructive; zeroSumSubsequence: from any n elements, prefix sums; SidonSequence: n terms below p(p - 1) by CRT, O(p) build; query maps a sum to its index pair in O(1).
-- `060-tableau_algorithms.hpp`: hookLengthCount: standard Young tableaux; hookContentCount: semistandard with bound; rsk: permutation to tableau pair; rskWord: two-line arrays; standardTableauEnumerate: bounded.
-- `061-algebraic_numbers.hpp`: AlgebraicNumber::approximate: to precision.
-- `062-ball_arithmetic.hpp`: Ball: midpoint plus radius; Ball::rationalInInterval: simplest rational inside the ball, wrapping row 20 `rationalInInterval`; intervalNewton: existence and uniqueness certificate; intervalBisect: root isolation; precisionEscalate: retry at higher precision via `063-multiprecision_float.hpp`.
-- `063-multiprecision_float.hpp`: fromDecimalString: correctly rounded; toDouble: correctly rounded; bigPi: stated ulp bound; XDouble: NTL `xdouble`, an extended-exponent double, not `DoubleDouble`.
-- `064-group_algorithms.hpp`: PermutationGroup::schreierSims: base and strong generating set; PermutationGroup::enumerateElements: bounded; orbitEnumerate: group action on objects; abelianDecompose: generators and relations; kthRootPermutation: p with p^k = q.
+- `060-tableau_algorithms.hpp`: hookLengthCount: standard Young tableaux; rsk: permutation to tableau pair.
+- `062-ball_arithmetic.hpp`: Ball: midpoint plus radius; Ball::rationalInInterval: simplest rational inside the ball, wrapping row 20 `rationalInInterval`.
+- `063-multiprecision_float.hpp`: fromDecimalString: correctly rounded; toDouble: correctly rounded; bigPi: stated ulp bound.
+- `064-group_algorithms.hpp`: PermutationGroup::schreierSims: base and strong generating set; PermutationGroup::enumerateElements: bounded; kthRootPermutation: p with p^k = q.
 - `065-convolution_specialized.hpp`: convolutionGf2_64: binary extension field, carryless; multiplicativeConvolutionModPrime: index product mod p via primitive root; multiplicativeConvolutionMod2k: index product mod 2^k; karyXorConvolution: digit-wise addition mod k, kth roots of unity or the cyclotomic ring Z[x]/Phi_k when the modulus lacks them; schonhageStrassen: large exact integer convolution, reference.
-- `066-set_power_series.hpp`: spsPolynomialComposite: f(S) for polynomial f, O(2^n n^2); spsComposition: composition with an FPS; spsMultivariate: several set variables; connectedComponentsBySubset: log of the subset generating function.
+- `066-set_power_series.hpp`: spsPolynomialComposite: f(S) for polynomial f, O(2^n n^2); spsComposition: composition with an FPS; connectedComponentsBySubset: log of the subset generating function.
 
 ## MA01/MA02 Research Decisions (2026-10-07)
 
@@ -109,7 +106,7 @@ User decisions of 2026-11-12, made after the batch was first finished:
 - Adopted into row 02: `brentSearchRealBracketDerivative` (NR `dbrent`), fewer evaluations when `f'` is cheap.
 - Adopted into row 03: `countNonRepresentable` (Selmer's gap count over the round-robin table) and the two-coin closed forms `frobeniusNumberSylvester`, `countNonRepresentableSylvester`.
 - Planned in row 18 (MA10): `countRepresentableSylvester(a, b, x)`, the number of representable `t` in `[0, x]` for two coins, in O(log). For coprime `a, b` and `x < a * b`, each `t` has at most one form `a * i + b * j` (arXiv 1910.03079, Corollary 12), so the count is `sum over i <= x / a of floor((x - a * i) / b) + 1`, one `floorSum`. For `x >= a * b - a - b` it is `x + 1 - (a - 1) * (b - 1) / 2`. A common `g = gcd(a, b)` divides out with `x / g`. Row 03 cannot include `018-floorsum.hpp`, because MA10 depends on MA01.
-- Planned in row 69: `bracketMinimum` (NR `mnbrak`, NR3 `Bracketmethod`: `GOLD = 1.618034`, `GLIMIT = 100`, `TINY = 1e-20`), downhill bracketing on an unbounded domain for the closed-bracket minimizers.
+- `bracketMinimum`, once planned in row 69 and in the backlog since SUP38 (NR `mnbrak`, NR3 `Bracketmethod`: `GOLD = 1.618034`, `GLIMIT = 100`, `TINY = 1e-20`), downhill bracketing on an unbounded domain for the closed-bracket minimizers.
 - Planned in row 49: `solveDioEqMulti` (OI Wiki, n-variable Bézout); its reason is in Row Notes.
 
 A supplementary `@researcher` sweep the same day read what the first had left unread (maspypy `mod/`, `nt/` and `other/` in full, Nyaan and ei1333 past their first 100k characters, Library Checker `number_theory`, NR3 `mins.h`) and found nothing missing for rows 01–03. Follow-ups for other rows' owners: row 54, a table of `pow(a, e)` through the discrete log (maspypy `ModFast`); row 20, confirm that `sternBrocotRange` gives maspypy `farey_lr`'s Farey neighbours; Miscellaneous row 44, Nyaan's branch-light `fast_lb` on a sorted array, if adopted at all.
@@ -161,7 +158,7 @@ Left out:
 - Least positive discrete log (KACTL `modLog`, PyRival): `discreteLogEx(a, b, m, k * a mod m) + 1` when that is not -1.
 - Precomputed-modulus order object (suisen `OrderMod`): one factorization of `lambda(m)` per query costs O(m^(1/4)); many discrete-log queries for one prime and base are row 54 `DiscreteLogTable`.
 - Lifting primitive roots to `p^e`, and random primitive roots (maspypy, suisen): internal choices of `primitiveRoot`.
-- An element of maximal order `lambda(m)` (OI Wiki): row 54 `compositeGroupDecompose`.
+- An element of maximal order `lambda(m)` (OI Wiki): row 54 `compositeGroupDecompose`. Its owner waits in the backlog since SUP38, so the held `05` omission sweep decides it again.
 - Square-root special cases (the p = 3 mod 4 power, Atkin, Legendre's algorithm): dominated by Cipolla and Core `trySqrt`, which already takes the p = 3 mod 4 power.
 - Nonresidue search and the order-of-a-power formula: internal loops and one-line formulas.
 
@@ -171,7 +168,7 @@ Adopted: `BinaryQuadraticForm::reducedForms` (class-group enumeration; `classNum
 
 Left out:
 
-- `unitRootMod` (an element of exact order k modulo a composite, OI Wiki): the unit group is not cyclic; row 54 `compositeGroupDecompose` owns generators and orders.
+- `unitRootMod` (an element of exact order k modulo a composite, OI Wiki): the unit group is not cyclic; row 54 `compositeGroupDecompose` owns generators and orders. Its owner waits in the backlog since SUP38, so the held `05` omission sweep decides it again.
 - Factorization-taking overloads (FLINT `n_sqrtmod_primepow`, `n_sqrtmodn`): the prime-power operations already take (p, e).
 - `pellFour` (x^2 - D y^2 = +-4, OI Wiki): `pellGeneralized(D, +-4)`.
 - Stern–Brocot Pell search (maspypy `pell_equation`): the same continued-fraction path, found by comparisons.
@@ -227,7 +224,7 @@ Left out:
 - `triangularSolve` (maspypy): `luSolve` on a factorization is the reusable form; a triangular A is solved by `solveLinear`, or by `luSolve` after `luDecompose`.
 - `maximumWeightBasis` (maspypy): a weighted linear matroid basis, a candidate for Data Structures row 46 `LinearMatroid`.
 - `diagonalizeTriangular` (maspypy): a special case of Core Matrix `jordanForm`.
-- `mcrt` (PyRival, a different modulus per row): integer linear algebra, a candidate for row 49 `modularSolve`.
+- `mcrt` (PyRival, a different modulus per row): integer linear algebra, in the backlog with `modularSolve (composite modulus)`. Its owner waits in the backlog since SUP38, so the held `05` omission sweep decides it again.
 
 ## MA09 Research Decisions (2026-11-03)
 
@@ -283,3 +280,7 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Gauss-sum and finite-field primality tests (CRANDALL): Under 03-cpp.md One API per Operation and 01-principles.md Priority they are slower forms of the cyclotomy proof that row 36 aprcl (Jacobi sums) and ecpp already give, with the same results and no wider domain.
 - The Goldwasser–Kilian primality test (CRANDALL): Under 01-principles.md Priority it is a slower elliptic-curve primality proof with the same certificate output as row 36 ecpp (Atkin–Morain), and it is not lighter once row 71 schoofPointCount is counted, nor wider, faster or more capable.
 - Willans's and Wormell's prime formulas (HACKERS): Under 01-principles.md Priority they are exponential-time forms of row 31 nthPrime with the same results, and they are not lighter, wider, faster or more capable.
+
+## Backlog
+
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 05-Mathematics, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 545 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

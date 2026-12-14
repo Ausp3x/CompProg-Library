@@ -37,7 +37,9 @@ and a differing type in another folder -> test_lite;
 Python 3.10: `match` allowed, `type` aliases and `except*` rejected in 08-Python and 09-Contest Testing, not checked elsewhere, no C++ rule on a .py
 file -> test_python;
 a whole run: errors and skill_reattach first, the reported lists as counts, `--lists` printing them in full, the Markdown files exactly those git
-tracks or would track, the exit code -> test_run.
+tracks or would track, the exit code -> test_run;
+source keys (`--sources`): a kind other than contest or reference, a planned row with only reference keys, an unknown key or none, and
+the passing forms (a contest key among references or with a detail, a legacy path, a link, another status) -> test_sources.
 """
 import argparse
 import json
@@ -424,6 +426,27 @@ class Headers(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def test_sources(self):
+        """--sources: a kind other than contest or reference; a planned row with only reference keys, an unknown key or none, and
+        the rows that pass (a contest key among references, a detail after the key, a legacy path, a link, a non-planned status)."""
+        src = ('# Sources\n\n## Source Keys\n\n| Key | Kind | Source |\n|---|---|---|\n| LC | contest | Library Checker |\n'
+               '| CLRS | reference | Cormen et al. |\n| BOOST | reference | Boost |\n| ODD | catalog | a wrong kind |\n\n## Other\n\n| ZZ | contest | after the table |\n')
+        rows = [('`001-a.hpp`', 'planned; CLRS, BOOST'), ('`002-b.hpp`', 'planned; CLRS, LC (problem x)'), ('`003-c.hpp`', 'planned; ZZ'),
+                ('`004-d.hpp`', 'planned'), ('`005-e.hpp`', 'planned; legacy: `OLD/x.cpp`'), ('`006-f.hpp`', 'planned; [evidence](Docs/f.md)'),
+                ('`007-g.hpp`', 'partial; [evidence](Docs/g.md); missing: y'), ('`008-h.hpp`', 'verified; CLRS'), ('`009-i.hpp`', 'planned; LC')]
+        inv = '## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n' + ''.join(f'| {h} | op | {s} |\n' for h, s in rows)
+        with tempfile.TemporaryDirectory(prefix='cp-consistency-sources-') as d:
+            (Path(d) / 'sources.md').write_text(src)
+            (Path(d) / 'index.md').write_text(inv)
+            run = subprocess.run([sys.executable, str(VALIDATOR), '--sources', str(Path(d) / 'sources.md'), str(Path(d) / 'index.md')],
+                                 capture_output=True, text=True)
+        out = run.stdout.strip().splitlines()
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertEqual(out[0], 'Source key kind must be contest or reference (00-Guidelines/09-sources.md, Source Keys): ODD: catalog')
+        self.assertEqual([l.rsplit(': ', 2)[-2:] for l in out[1:]],
+                         [['`001-a.hpp`', 'planned; CLRS, BOOST'], ['`003-c.hpp`', 'planned; ZZ'], ['`004-d.hpp`', 'planned']])
+        self.assertTrue(all(l.startswith('Planned row names no contest source key') for l in out[1:]), out)
+
     def test_run(self):
         """A whole run on this checkout (B3, B4): errors first, counts by default, lists with --lists, the Markdown of git's list."""
         root = VALIDATOR.parents[1]

@@ -62,6 +62,8 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('curl', None, ('curl',), None, 'curl', 'curl'),  # 09-sources.md, Judge Access: fetches and the fallback order
     Tool('pdftotext', None, ('pdftotext',), None, 'poppler-utils', 'poppler'),  # exact text of PDF statements
     Tool('iconv', None, ('iconv',), None, 'libc-bin', 'glibc'),  # pages in the charset they declare
+    Tool('qpdf', 'catalog index', ('qpdf',), None, 'qpdf', 'qpdf'),  # PDF outlines of books (96-Local Testing/00-Tools/22-catalogs.py)
+    Tool('PyYAML', 'catalog index', ('python3',), None, 'python3-yaml', 'python-yaml'),  # import yaml: the OI Wiki and USACO Guide builders
     Tool('Chromium', 'headless pages', ('chromium', 'chromium-browser'), None, 'chromium-browser', 'chromium'),  # pages only a browser renders
     Tool('Python', None, ('python3',), (3, 11), 'python3', 'python'),  # the scripts' floor: tomllib (07-judge.py)
     Tool('git', None, ('git',), None, 'git', 'git'),
@@ -184,6 +186,9 @@ def probe(tool, exe):
     if tool.name == 'libclang':  # the bindings must import and find libclang.so
         code, text = out([exe, '-c', 'import clang.cindex as c; c.Index.create()'])
         return [] if code == 0 else ['python3 cannot load clang.cindex: ' + ((text or '').splitlines() or ['failed'])[-1]]
+    if tool.name == 'PyYAML':
+        code, text = out([exe, '-c', 'import yaml'])
+        return [] if code == 0 else ['python3 cannot import yaml: ' + ((text or '').splitlines() or ['failed'])[-1]]
     if exe == 'systemd-run':  # the scope must apply MemoryMax: cgroup v2 with the memory controller delegated
         code, text = out(['systemd-run', '--user', '--scope', '--quiet', '--expand-environment=no', '-p', 'MemoryMax=64M', 'sh', '-c',
                           'cat "/sys/fs/cgroup$(sed -n "s/^0:://p" /proc/self/cgroup)/memory.max"'])

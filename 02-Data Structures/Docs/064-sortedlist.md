@@ -102,7 +102,7 @@ References inspected 2026-10-09 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 64 is partial: `SortedList::eraseRange`, `SortedList::insertAll` and `SortedList::operator==` are missing, returned by SUP26.
+- Row 64 is partial: `SortedList::operator==` is missing, returned by SUP26. SUP38 (restructure R3, 2026-12-15) moved `SortedList::eraseRange` and `SortedList::insertAll` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Left out with reasons in [00-notes.md](00-notes.md#ds49-omissions): `countRange`, slices, negative indices, bucket-size Fenwick.
 - For O(log(n)) worst-case updates use `OrderedMultiSet` (row 07); the benchmark shows SortedList 1.8–3.2 times faster on the mixed workload up to 1e6 elements.
 - The Python mirror is planned as `08-Python/_031_ordered_multiset.py` (row status `planned`).

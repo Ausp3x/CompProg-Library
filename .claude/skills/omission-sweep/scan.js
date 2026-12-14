@@ -52,15 +52,15 @@ const research = item => item.kind === 'rows'
       `"missing" belongs in the row, "misplaced" in another existing row (its path in "header"), "vague" names concrete operations for row wording that names none.`,
       { schema: CANDIDATES, agentType: 'researcher', effort: 'high', phase: 'Research', label: item.label })
   : agent(`${COMMON}\n\nFamily sweep for ${item.folder}; ${item.file} lists its rows. ` +
-      `Sweep the category indexes of every catalog in 00-Guidelines/09-sources.md, including the research, textbook and paper sources it lists, for families in this folder's scope that no */00-index.md row covers, whether or not any library implements them. ` +
+      `Sweep the category indexes of every contest catalog in 00-Guidelines/09-sources.md (Kind contest in Source Keys) for families in this folder's scope that no */00-index.md row covers, whether or not any library implements them; skip families the folder's section of 00-Guidelines/23-Sweep Ledgers/backlog.md holds unless a contest source now asks for exactly them. ` +
       `Report each as kind "new-row", header "new: ${item.folder}/NN-stem.hpp" (_NN_stem.py for 08-Python, 00-Guidelines/02-structure.md naming), its operations in row format in "operation", and Basic, Advanced or Esoteric first in "purpose".`,
       { schema: CANDIDATES, agentType: 'researcher', effort: 'high', phase: 'Research', label: item.label })
 
 const LENSES = [
-  ['library', `Library lens: omit what the row already provides in its context, what another row owns, what a recorded omission still excludes, and same-context forms or second implementations (00-Guidelines/03-cpp.md, One API per Operation); a wrapper in another context and a composition a source names are adopted; in 02–07 a slower algorithm that meets 00-Guidelines/01-principles.md, Priority, is neither provided by the faster one nor a second implementation. ` +
+  ['library', `Library lens: omit what the row already provides in its context, what another row owns, what a recorded omission still excludes, and same-context forms or second implementations (00-Guidelines/03-cpp.md, One API per Operation); a wrapper in another context and a composition a contest source names are adopted; in 02–07 a slower algorithm that meets 00-Guidelines/01-principles.md, Priority, is neither provided by the faster one nor a second implementation. ` +
     `when Docs/00-notes.md gives it to another row, owner is that row. Otherwise adopt, owner the row that should hold it or "new".`],
-  ['source', `Source lens: fetch the cited sources. Adopt what a Library Checker or CSES problem needs or two independent catalogs implement, a composition any source names and a one-problem algorithm one catalog names (00-Guidelines/01-principles.md, Completeness). ` +
-    `A research family known only from papers or textbooks is "ask", proposed as an Esoteric row with the paper cited. In 02–07, also adopt a standard slower algorithm the sources show that meets 00-Guidelines/01-principles.md, Priority. Omit only what the sources do not show.`],
+  ['source', `Source lens: fetch the cited sources. Adopt only what a contest catalog asks for exactly under 00-Guidelines/09-sources.md, Scope Matching: a Library Checker or CSES problem, a contest library or a contest wiki entry, a composition a contest source names and a one-problem algorithm one contest catalog names (00-Guidelines/01-principles.md, Completeness). ` +
+    `A candidate only reference sources show (papers, textbooks, software libraries, encyclopedias), or that a contest source asks only in part, is "omit" with a reason starting "backlog:" and its lead. In 02–07, also adopt a standard slower algorithm the sources show that meets 00-Guidelines/01-principles.md, Priority. Omit only what the sources do not show.`],
 ]
 
 const verify = (found, item) => {

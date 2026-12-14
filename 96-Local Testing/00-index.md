@@ -44,7 +44,9 @@ python3 '96-Local Testing/00-Tools/18-compare_tester.py' --mode full  # 06-compa
 python3 '96-Local Testing/00-Tools/19-sources_tester.py' --mode full  # 95-Resources/00-sources.py: filing, the Storage check, fetch and the private backup
 python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full  # 03-consistency.py's comment shapes for converted headers (03-cpp.md, Comments)
 python3 '96-Local Testing/00-Tools/21-checks_tester.py' --mode full  # 07-checks.py
+python3 '96-Local Testing/00-Tools/22-catalogs_tester.py' --mode full  # 22-catalogs.py and its builders, offline
 python3 '96-Local Testing/00-Tools/07-judge.py' --help             # Library Checker fetch, reproduce and compare (/speed-sweep)
+python3 '96-Local Testing/00-Tools/22-catalogs.py' check          # the local catalog index against its MANIFEST.tsv (list: keys and builders; build [KEY...]: fetch)
 ```
 
 | Mode | Coverage |
@@ -71,8 +73,9 @@ python3 '96-Local Testing/00-Tools/07-judge.py' --help             # Library Che
 | `06-compare.py`, `00-perf.hpp` | A/B speed comparison of a Core full header against its previous version on the deciding and gate compilers, from a `<NN-name>_compare.cpp` rig with hardware counters; `same`, the function-by-function machine-code comparison of every build of a header's tester and rig ([00-compare.md](Docs/00-compare.md)) |
 | `07-checks.py` | The final checks of a package, derived from its targets and support targets, the headers changed against the merge base with master, the testers that include them and the files changed against HEAD, run side by side with one log and one line of seconds per stage, the coverage run and the mutation sample, and a hash check of every file they read ([00-parallel.md](Docs/00-parallel.md), Final checks) |
 | `Docs/` | Support-pass evidence ([00-memory-safety.md](Docs/00-memory-safety.md), SUP06; [00-parallel.md](Docs/00-parallel.md), SUP16; [00-judge.md](Docs/00-judge.md), the judge tool; [00-mutation.md](Docs/00-mutation.md), SUP20 and SUP21; [00-compare.md](Docs/00-compare.md), C03/C16; [00-extraction.md](Docs/00-extraction.md), SUP22; [00-search.md](Docs/00-search.md), SUP24) |
-| `00-Tools/` | Regression fixtures for the contest tools, the online expander and workspace generator, the notebook, the header dependency graph, the parallel runner, the documentation site, the judge tool, the plan's roles and claims, the setup check, the hooks, `/merge-pr`, `04-mutation.py`, grab, the concept search, the model guard, `04-submit.py`, `/reap` and `06-compare.py` |
+| `00-Tools/` | Regression fixtures for the contest tools, the online expander and workspace generator, the notebook, the header dependency graph, the parallel runner, the documentation site, the judge tool, the plan's roles and claims, the setup check, the hooks, `/merge-pr`, `04-mutation.py`, grab, the concept search, the model guard, `04-submit.py`, `/reap`, `06-compare.py` and the catalog index |
 | `00-Tools/07-judge.py` | Library Checker tool for `/speed-sweep`: fastest distinct submissions, sources and per-case times, test regeneration and judge-flag reproduction, per-case comparison; cache `.judge-cache/` (git-ignored) |
+| `00-Tools/22-catalogs.py`, `00-Tools/_22_catalogs/` | Local catalog index for research (`09-sources.md`, Judge Access): problem lists of the judges, file trees of the contest libraries and tables of contents of the wikis and books of every contest key, one builder module per family, fetched politely into a cache; `list`, `build [KEY...]` (`--offline` from the cache), `check`; data `.catalog-index/` (git-ignored) of the main checkout |
 | `01-Core/` … `07-Strings/` | Per-header testers, helper `.cpp` files and benchmark drivers |
 
 Known limits: suite discovery scans one folder level; CI (`.github/workflows/checks.yml`) runs only the path rules, the template check and the validator, never the suites. The mode names describe actual coverage; a suite that does not exist is not claimed by any mode.

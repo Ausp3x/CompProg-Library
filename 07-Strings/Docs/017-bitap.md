@@ -27,7 +27,7 @@ Returns the starts `s` in `[0, n - m]` with at most `k` positions `i` where `pat
 
 ### bitapEdit(…, k)
 
-Wu–Manber: returns every end `e` in `[0, n]` such that some substring `text[s, e)` is within Levenshtein distance `k` of the pattern; a class mismatch costs one substitution. Initial rows have `d` low bits set (deleting the first `d` pattern symbols), so `e = 0` is reported exactly when `m <= k`. The update for ascending `d` is `R'_d = ((R_d << 1 | 1) & mask[c]) | R_{d-1} | (R_{d-1} << 1 | 1) | (R'_{d-1} << 1 | 1)` (match, insertion, substitution, deletion). Same bounds as `bitapHamming`. For large `k`, Myers' bit-vector search (O(n * ceil(m / w)), independent of `k`) is asymptotically better; it is this row's missing `myersSearch`, while `18` owns Myers' edit distance. This function is the named Wu–Manber algorithm.
+Wu–Manber: returns every end `e` in `[0, n]` such that some substring `text[s, e)` is within Levenshtein distance `k` of the pattern; a class mismatch costs one substitution. Initial rows have `d` low bits set (deleting the first `d` pattern symbols), so `e = 0` is reported exactly when `m <= k`. The update for ascending `d` is `R'_d = ((R_d << 1 | 1) & mask[c]) | R_{d-1} | (R_{d-1} << 1 | 1) | (R'_{d-1} << 1 | 1)` (match, insertion, substitution, deletion). Same bounds as `bitapHamming`. For large `k`, Myers' bit-vector search (O(n * ceil(m / w)), independent of `k`) is asymptotically better; `myersSearch`, in the backlog since SUP38, while `18` owns Myers' edit distance. This function is the named Wu–Manber algorithm.
 
 ### BitsetText
 

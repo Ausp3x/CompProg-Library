@@ -37,7 +37,7 @@ Common domain: paths use unit steps right (E, x + 1) and up (N, y + 1), plus dia
 
 ### bizleyPaths
 
-`bizleyPaths<M>(a, b, n)` returns, for i in [0, n], the paths (0, 0) -> (a i, b i) weakly below the line through them (by symmetry, also weakly above). With g = gcd(a, b), Bizley's formula gives sum_j phi_j t^j = exp(sum_(j >= 1) C(s j, a' j) / (s j) t^j) for a' = a / g and s = (a + b) / g, and phi at (a i, b i) is the coefficient at g i. O((a + b) n + g n log(g n)), prime modulus > (a + b) n. Paths that touch the line only at their endpoints are 1 - 1 / F of this series, the missing operation `bizleyPrimitivePaths`.
+`bizleyPaths<M>(a, b, n)` returns, for i in [0, n], the paths (0, 0) -> (a i, b i) weakly below the line through them (by symmetry, also weakly above). With g = gcd(a, b), Bizley's formula gives sum_j phi_j t^j = exp(sum_(j >= 1) C(s j, a' j) / (s j) t^j) for a' = a / g and s = (a + b) / g, and phi at (a i, b i) is the coefficient at g i. O((a + b) n + g n log(g n)), prime modulus > (a + b) n. Paths that touch the line only at their endpoints are 1 - 1 / F of this series, `bizleyPrimitivePaths`, in the backlog since SUP38.
 
 ### nonIntersectingPathsDeterminant
 
@@ -131,7 +131,7 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 ## Limits and Handoffs
 
 - Path families on general DAGs and LGV beyond grid paths are Graphs row 53; general step sets are bounded-height DP or row 15 recurrences.
-- The row is `partial`: `bizleyPrimitivePaths` (paths touching the line only at their endpoints) is missing.
+- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `bizleyPrimitivePaths` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - Sato's matrix formula and Schroeder paths between heights stay out ([00-notes.md](00-notes.md), MA52 Research Decisions).
 - No `97-Legacy` excerpt existed for this row.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

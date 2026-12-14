@@ -137,7 +137,7 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep)
 
 ## Limits and Handoffs
 
-- The row is `partial`: `PeriodicContinuedFraction::convergent`, `compareContinuedFractions`, `bestRationalApproximationReal`, `sternBrocotDepth`, `sternBrocotDistance`, `sternBrocotIsAncestor`, `sternBrocotMove`, `sternBrocotComparePreOrder`, `sternBrocotComparePostOrder`, `fareySequenceCount`, `calkinWilfParent`, `calkinWilfChildren` and `sternDiatomic` are missing.
+- The row is `partial`: `compareContinuedFractions`, `bestRationalApproximationReal`, `sternBrocotDepth`, `sternBrocotMove`, `fareySequenceCount`, `calkinWilfParent`, `calkinWilfChildren`, `sternDiatomic` and `egyptianFractionGreedy` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `PeriodicContinuedFraction::convergent`, `sternBrocotDistance`, `sternBrocotIsAncestor`, `sternBrocotComparePreOrder` and `sternBrocotComparePostOrder` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Memory for the Farey count is about 9 n^(2/3) bytes (the sieve's smallest-prime-factor and `mu` tables plus the Mertens prefix), so `n = 10^9` uses about 9 MB and `n = 10^13` about 4 GB.
 - `continued_fraction_detail::Mertens` is local. Row 31 `mobiusSum` (planned) would own Mertens values on quotient blocks; once it is verified, `fareyKth` and `countRationalsInRange` can call it.
 - `continued_fraction_detail::isqrt` (128-bit floor square root) duplicates row 21 `isqrt128`; migrating to it is this package's follow-up ([021-integer_roots.md](021-integer_roots.md#limits-and-handoffs)).

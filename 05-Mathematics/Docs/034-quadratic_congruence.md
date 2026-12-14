@@ -236,7 +236,7 @@ Everything was written independently. Research decisions are in [00-notes.md](00
 
 ## Limits and Handoffs
 
-- The row is `partial`: `BinaryQuadraticForm::pow`, `principal`, `inverse`, `primeForm` and `order`, `eisensteinNormCount` and `sumOfSquaresAll` are missing.
+- The row is `partial`: `sumOfSquaresAll` and `stormerPairs` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `BinaryQuadraticForm::pow`, `BinaryQuadraticForm::principal`, `BinaryQuadraticForm::inverse`, `BinaryQuadraticForm::primeForm`, `BinaryQuadraticForm::order` and `eisensteinNormCount` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Pell sizes: the fundamental unit has `O(sqrt(D) log(D))` digits. `pellFundamental` and `pellSolutions` with `lll` need the results below `2^127`, and `pellGeneralized` with `lll` needs `64 x1^2 max(|N|, 1) < 2^127`; `iint` has no limit. Modular images of generalized solutions are taken after an exact `iint` run.
 - `threeSquares` has a heuristic expected bound. The deterministic fallback is exponential in the worst case, and was reached only by 214, 526, 1414 and their `4^k` multiples.
 - `BinaryQuadraticForm` is positive definite only. Indefinite reduction cycles and NUCOMP are out of scope (00-notes).

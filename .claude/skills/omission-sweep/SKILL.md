@@ -1,6 +1,6 @@
 ---
 name: omission-sweep
-description: Library-wide completeness sweep. A read-only workflow checks every inventory row and folder against the reference catalogs and writes 00-Guidelines/23-Sweep Ledgers/omissions.md; `apply` moves the decided items into rows, packages and folder notes.
+description: Library-wide completeness sweep. A read-only workflow checks every inventory row and folder against the contest catalogs and writes 00-Guidelines/23-Sweep Ledgers/omissions.md; `apply` moves the decided items into rows, packages and folder notes.
 disable-model-invocation: true
 argument-hint: "[folder prefixes or inventory paths] (default: 01 to 08) | apply"
 model: claude-opus-5-5
@@ -25,7 +25,7 @@ List finished scopes under a temporary `## Sweep Progress` in the ledger as they
 1. **Settle** each `ask` with AskUserQuestion; record the answer in its row and, dated, under Recorded Decisions.
 2. **Adopt into a row:** add the operation to the row. An open owning package gets `Omission sweep YYYY-MM-DD: implement <operations> in <header>.` appended to its existing note (`plan.py set`); a `verified` one stays verified, its row goes `partial` with the operations after `missing:`, and it gets that text as a follow-up (`plan.py follow-up <id> "<text>"`; `01-principles.md`, Evidence; user decision 2026-11-26).
 3. **Adopt a new row:** next free prefix of its folder (`02-structure.md`, Names), status `planned; <source keys>`, owned by exactly one package: the named `planned` one (widen its `targets`, `focus` and `tiers` through a `python3` script on `packages.json`, then `plan.py render`), or a new one: `plan.py add <folder> '<label>' --size <S|M|L|XL> --model <model> --targets <header> --focus '<focus>'` (model per `CLAUDE.md`, Models and Delegation), which takes the next id of the folder, adds the prerequisites its includes imply and places it at the end of its track, or `--after <id>` beside the open package of its family.
-4. **Omit:** one bullet per item, `- <operation> (<source keys>): <reason>.`, under `## Omission Sweep YYYY-MM-DD` in the folder's `Docs/00-notes.md`.
+4. **Omit:** one bullet per item, `- <operation> (<source keys>): <reason>.`, under `## Omission Sweep YYYY-MM-DD` in the folder's `Docs/00-notes.md`; an item whose reason starts `backlog:` goes instead into the folder's section of `00-Guidelines/23-Sweep Ledgers/backlog.md` in its format (owning header or `-`, tier, operation, reference keys and lead).
 5. **Sources:** `## Fetched YYYY-MM-DD (Omission Sweep)` in each touched `Docs/00-sources.md`, listing the fetched URLs behind steps 2–4; rows of the swept scope that have no source keys get the keys of the catalogs that showed their family, added to the library list (`09-sources.md`, Source Keys) when missing.
 6. **Ledger:** delete applied rows and empty sections.
 7. **Validate and report:** `96-Local Testing/03-consistency.py` prints no errors; report the changes, `git add <every touched path> && git commit -m "Omission sweep: apply <scope>"`, and last the two lists `01-principles.md` (Scope Discipline) ends every report with.

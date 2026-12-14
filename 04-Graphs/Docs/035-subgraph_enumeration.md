@@ -110,7 +110,7 @@ These are NetworkX `clustering`, `transitivity`, `square_clustering` and `averag
 - `localClustering(g)[v] = 2 t(v) / (d(v)(d(v) − 1))`, and 0 when `t(v) = 0`.
 - `transitivity(g) = 3T / Σ_v C(d(v), 2)`, and 0 without triangles. It reuses the `countTriangles` dispatch.
 - `squareClustering(g)[v] = q(v) / ((d(v) − 1) P3(v) − 2 t(v) − q(v))`, and 0 when the denominator is ≤ 0. NetworkX computes `uw_degrees − uw_count − triangles − squares`; here `uw_degrees − uw_count = (d − 1) P3(v)`, `triangles = 2 t(v)` and `squares = q(v)`, the 4-cycles through `v`. The documented formula with `a_v(u, w)` differs from that code; the code is followed.
-- `averageClustering(g, count_zeros = true)` is the mean of `localClustering`, or of `directedClustering` when g is directed. With `count_zeros` false it averages only the nonzero values. It returns 0 when nothing is averaged, where NetworkX divides by zero. The weighted average is the row's `averageClusteringWeighted` (missing).
+- `averageClustering(g, count_zeros = true)` is the mean of `localClustering`, or of `directedClustering` when g is directed. With `count_zeros` false it averages only the nonzero values. It returns 0 when nothing is averaged, where NetworkX divides by zero. The weighted average, `averageClusteringWeighted`, is in the backlog (SUP38).
 
 Each is O(n + m · d) time and O(n + m) memory, averageClustering included.
 
@@ -295,7 +295,7 @@ On graphs where the sparse loop runs alone (`r0 = n`), `denseStart` costs 0.2–
 
 ## Limits and Handoffs
 
-- The row is `partial`: `averageClusteringWeighted` is missing.
+- The row is `partial`: `forEachSpanningTree` is missing. SUP38 (restructure R3, 2026-12-15) moved `averageClusteringWeighted` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - The per-edge operations use multigraph semantics; everything else counts the simple graph (user decision 2026-10-29).
 - Recorded keeps in `00-Guidelines/23-Sweep Ledgers/duplicates.md`: `countTriangles` beside `enumerateTriangles` and the sums of the per-vertex and per-edge counts, and `countC4` beside the sums of `countC4PerEdge` and `countC3C4PerVertex`.
 - `Ranked` contains its own Batagelj–Zaversnik core order. It migrates to planned row 42 (`degeneracyOrdering`, `coreNumbers`) once that row is verified, provided the shared order still yields sorted rank lists without an extra pass.

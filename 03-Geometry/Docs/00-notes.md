@@ -30,7 +30,7 @@ Rows 05–08 (`005-closestpair.hpp`, `006-circle.hpp`, `007-rotatingcalipers.hpp
 - Halfplane and halfspace APIs never disguise unbounded feasibility with an arbitrary bounding box; unbounded answers keep recession data. Clipping needs a justified finite initial polytope.
 - Polygon Boolean and arrangement APIs state their handling of multi-polygons, lower-dimensional contacts, touching or overlapping edges, ring orientation and fill rule, and they share one arrangement representation.
 - Reporting APIs state detection, counting and reporting costs separately.
-- Degeneracy policies are row contracts, not operations: coincident and vertical segments (`012-segmentintersection.hpp`, including `multiwayCrossing`), cocircular sites (`031-delaunay.hpp`), tangent sight lines (`039-visibilitygraph.hpp`), simultaneous kinetic events (`040-kinetic_geometry.hpp`) and cospherical sites (`047-delaunay3d.hpp`).
+- Degeneracy policies are row contracts, not operations: coincident and vertical segments (`012-segmentintersection.hpp`; `multiwayCrossing` waits in the backlog, SUP38), cocircular sites (`031-delaunay.hpp`), tangent sight lines (`039-visibilitygraph.hpp`) and simultaneous kinetic events (`040-kinetic_geometry.hpp`).
 
 ## Ownership Boundaries
 
@@ -114,7 +114,7 @@ Five `@researcher` passes, one per row; sources are in [00-sources.md](00-source
   - incremental insertion (`O(n)` worst case per point);
   - extreme-point seeding (Smolik–Skala; measured in round 3).
 - **Not adopted for `015-convex_polygon_query.hpp`:** circumscribing k-gons beyond row 59, largest inscribed homothets and axis rectangles (no contest catalog).
-- **Not adopted for `019-lattice_geometry.hpp`:** the generic convex-region lattice count and the lattice hull under a line. Mathematics row 55 owns the engines (`convexLatticeHull`, `convexFloorSum`, `floorSumPolynomial`).
+- **Not adopted for `019-lattice_geometry.hpp`:** the generic convex-region lattice count and the lattice hull under a line. Mathematics row 55 owns the engines (`convexFloorSum`, `floorSumPolynomial`; `convexLatticeHull` waits in the backlog since SUP38, and the lattice hull under a line, a form of it, waits with it).
 - **Not adopted for `054-fixed_radius_queries.hpp`:**
   - approximation schemes (papers only);
   - unit-disk components (row 22 `euclideanBottleneck`) and hop distances (Esoteric, not filed).
@@ -147,7 +147,7 @@ A user-requested audit compared every operation of rows 13, 14, 15, 19 and 54 (a
 The 2026-11-08 sweep left out exact duplicates, second implementations and items another row owns (user decisions, `00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions). Each item names where the candidate is implemented instead.
 
 - `minimumEnclosingParallelogram` (CGAL): row 07 `minimumAreaParallelogramApprox` already computes it by Rote's linear algorithm with exact selection, so row 57 dropped its planned copy too.
-- `yaoGraph` and `thetaGraph` in row 22 (CGAL): row 63 `geometric_spanners` owns them.
+- `yaoGraph` and `thetaGraph` in row 22 (CGAL, a reference): they wait in the backlog under row 63 `geometric_spanners` (SUP38).
 - `gaussCircleCountHull (convex hull)` in row 19: found in the library with no catalog source; Mathematics row 55 owns it, and row 19 keeps `latticeInDiskHull`.
 
 ## SUP26 Re-Review 2026-11-10
@@ -188,16 +188,20 @@ Four `@researcher` passes, one per GE02 row; sources are in [00-sources.md](00-s
 
 Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`; user decisions in `00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions): second implementations and slower algorithms that Priority does not admit.
 
-- M-tree (WIKI): a paged dynamic metric index with no bound beyond row 28 `CoverTree`, and neither lighter, wider nor more capable (`01-principles.md`, Priority).
+- M-tree (WIKI, a reference): a paged dynamic metric index, a candidate only a reference shows; row 28 `CoverTree`, which it would have matched, waits in the backlog since SUP38.
 
 ## Omission Sweep 2026-11-28
 
 Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
 
-- BAR trees (MEHTASAHNI): A second implementation of BbdTree approximate queries with the same bounds (One API per Operation).
+- BAR trees (MEHTASAHNI, a reference): a second implementation of `BbdTree` approximate queries with the same bounds (One API per Operation); `BbdTree` waits in the backlog since SUP38.
 - Lin–Canny closest features and the Voronoi-based marching algorithm (MEHTASAHNI): Second implementations of Geometry 42 polytopeDistance and Geometry 17 convexSeparated with no better bound (03-cpp.md, One API per Operation).
 - Virtual quadtrees and the translation-invariant data structure (MEHTASAHNI): Other encodings of the binary images RegionQuadtree handles, with the same operations (One API per Operation).
 - Separating chains and fractional cascading for point location (MEHTASAHNI): A second implementation of row 34's O(log n) point location (SlabLocator, TrapezoidalMap, KirkpatrickLocator) with no better bound (One API per Operation).
 - Triangulation by monotone mountains (OROURKE): One API per Operation: it has the same O(n log n) bound and result as row 18's monotonePartition plus triangulateMonotone, and no Priority criterion applies.
 - Preparata–Hong divide-and-conquer convex hull (OROURKE): One API per Operation and Priority: it has the same O(n log n) bound and output as convexHull, like Quickhull, Akl–Toussaint and Bykat, which 03-Geometry/Docs/00-notes.md (GE01) already rejects.
-- Local-search k-median and metric facility location (EOA): Priority (01-principles.md): a slower, worse-ratio algorithm for the same task as the kept facilityLocationGreedy, and not lighter once its kMedianLocalSearch dependency is counted. It needs a recorded line in 03-Geometry/Docs/00-notes.md.
+- Local-search k-median and metric facility location (EOA, a reference): in the backlog with `facilityLocationGreedy` and `kMedianLocalSearch` (SUP38), where a candidate only references show waits.
+
+## Backlog
+
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 03-Geometry, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 507 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

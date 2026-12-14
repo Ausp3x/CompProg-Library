@@ -4,7 +4,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package SUP38` in `claude --agent contest-session --effort high`: Restructure R3: scope over contest catalogs.
+**Next:** `/package SUP39` in `claude --agent contest-session --effort high`: Restructure R4: topics with tiers.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
@@ -23,35 +23,35 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-30 of 458 verified, 454 with work left; the first 8 in order (`plan.py status contest` lists all):
+30 of 421 verified, 417 with work left; the first 8 in order (`plan.py status contest` lists all):
 
 - [-] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 2 follow-up(s).
-- [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 2 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 2 follow-up(s).
 - [!] **MA01** (opus, M): 05-Mathematics — mod arithmetic, search algorithms, equation solvers; 2 follow-up(s).
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 2 follow-up(s).
 - [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
+- [!] **MI02** (opus, M): 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems; 3 follow-up(s).
 
 ### Support
 
-24 of 43 verified, 40 with work left; the first 8 in order (`plan.py status support` lists all):
+25 of 43 verified, 39 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [ ] **SUP38** (opus, XL): Restructure R3: scope over contest catalogs.
-- [ ] **SUP39** (opus, L): Restructure R4: topics with tiers; waits for SUP38.
+- [ ] **SUP39** (opus, L): Restructure R4: topics with tiers.
 - [ ] **SUP40** (opus, M): Restructure R5: grab output and Lite selection.
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 2 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
+- [!] **SUP23** (opus, L): Completeness re-review of verified rows under the 2026-11-05 priority; 1 follow-up(s).
 
 ### Research
 
 0 of 4 verified, 4 with work left:
 
-- [ ] **RE01** (opus, M): Omission sweep of kinetic heap, 3D geometry and the dynamic convex hull: `/omission-sweep "02-Data Structures/045-kineticheap.hpp" "03-Geometry/026-geometry3d.hpp" "03-Geometry/053-dynamicconvexhull.hpp"`; waits for SUP38.
+- [ ] **RE01** (opus, M): Omission sweep of kinetic heap, 3D geometry and the dynamic convex hull: `/omission-sweep "02-Data Structures/045-kineticheap.hpp" "03-Geometry/026-geometry3d.hpp" "03-Geometry/053-dynamicconvexhull.hpp"`.
 - [ ] **RE02** (opus, S): Apply the RE01 omission sweep: `/omission-sweep apply`; waits for RE01.
 - [ ] **RE03** (opus, L): Omission sweep of 05-Mathematics: `/omission-sweep 05`; waits for RE02.
 - [ ] **RE04** (opus, S): Apply the RE03 omission sweep: `/omission-sweep apply`; waits for RE03.

@@ -112,6 +112,10 @@ SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guideline
 Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
 
 - The exponential-level cache-oblivious priority queue (MEHTASAHNI): A second implementation of FunnelHeap with the same transfer bounds (One API per Operation).
-- Constraint graphs, twin binary trees and other floorplan encodings (MEHTASAHNI): Other encodings of the floorplans that sequencePairPacking and slicingFloorplan evaluate, with the same packing result (One API per Operation).
+- Constraint graphs, twin binary trees and other floorplan encodings (MEHTASAHNI): Other encodings of the floorplans that slicingFloorplan and sequencePairPacking (in the backlog, SUP38) evaluate, with the same packing result (One API per Operation).
 - Multiplication by constants (shift-and-add) (HACKERS): Under 03-cpp.md One API per Operation this is the compiler's instruction selection for a constant `*`, the same operation as `*`, and row 76 shortestAdditionChain owns optimal chains.
 - Node-weighted online problems (EOA): 'Node-weighted online problems' names a class of problems, not an algorithm or operation, and the survey Method excludes generic topics; a named problem from it would come in as its own candidate.
+
+## Backlog
+
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 06-Miscellaneous, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 300 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

@@ -101,7 +101,7 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 
 - Weights are `lng` through `Graph`; `DirectedMst(n, arcs)` accepts `lll` weights below `2^64` in magnitude for derived instances; negated `lng` weights fit.
 - An unreachable root gives no partial witness; `bfs` from the root finds the unreachable vertices.
-- The row is `partial`: `chuLiuEdmonds`, `directedMstDense`, `kBestArborescences`, `maximumArborescence` and `DirectedMst::arborescenceAnyRoot` are missing.
+- The row is `partial`: `chuLiuEdmonds`, `directedMstDense`, `DirectedMst::arborescenceAnyRoot` and `arcDisjointArborescences` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `kBestArborescences` and `maximumArborescence` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - The Gabow–Galil–Spencer–Tarjan bound stays out ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
