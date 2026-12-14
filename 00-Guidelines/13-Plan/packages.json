@@ -522,19 +522,6 @@
       "note": ""
     },
     {
-      "id": "P349",
-      "label": "Debug rework: printing protocol and format",
-      "batches": [
-        "SUP41"
-      ],
-      "phase": "Foundations Re-audit",
-      "size": "L",
-      "model": "opus",
-      "status": "planned",
-      "evidence": [],
-      "note": ""
-    },
-    {
       "id": "P346",
       "label": "Restructure R3: scope over contest catalogs",
       "batches": [
@@ -542,6 +529,19 @@
       ],
       "phase": "Foundations Re-audit",
       "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P349",
+      "label": "Debug rework: printing protocol and format",
+      "batches": [
+        "SUP41"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "L",
       "model": "opus",
       "status": "planned",
       "evidence": [],
@@ -578,6 +578,19 @@
       "label": "Debug Lite",
       "batches": [
         "SUP42"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P352",
+      "label": "Python template and fast I/O",
+      "batches": [
+        "PY49"
       ],
       "phase": "Foundations Re-audit",
       "size": "M",
@@ -2281,7 +2294,7 @@
     },
     {
       "id": "P090",
-      "label": "08-Python — io, search, number theory, combinatorics, sequences, pypy idioms",
+      "label": "08-Python — search, number theory, combinatorics, sequences, pypy idioms",
       "batches": [
         "PY01",
         "PY40"

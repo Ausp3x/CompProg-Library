@@ -2667,7 +2667,6 @@
       "id": "PY01",
       "folder": "08-Python",
       "targets": [
-        "08-Python/_001_io.py",
         "08-Python/_002_search.py",
         "08-Python/_003_number_theory.py",
         "08-Python/_004_combinatorics.py",
@@ -2675,7 +2674,7 @@
       ],
       "support_targets": [],
       "size": "M",
-      "focus": "Python I/O (with the low-allocation readers and interactive safeguards merged from `_28_io_advanced`), search, number theory, combinatorics and sequences. PY28 owns CRT/floor sums/Lucas; numerical roots use built-ins where appropriate.",
+      "focus": "Search, number theory, combinatorics and sequences (the I/O module moved to PY49, user decision 2026-12-14). PY28 owns CRT/floor sums/Lucas; numerical roots use built-ins where appropriate.",
       "prerequisites": [],
       "tiers": [
         "Basic"
@@ -6545,6 +6544,28 @@
       ]
     },
     {
+      "id": "PY49",
+      "folder": "08-Python",
+      "targets": [
+        "08-Python/_000_template.py",
+        "08-Python/_001_io.py"
+      ],
+      "support_targets": [
+        "97-Online Testing/03-workspace.py"
+      ],
+      "size": "M",
+      "focus": "Python template (user decision 2026-12-14; `00-Guidelines/10-decisions.md`, 2026-12-14 Python Template): `_000_template.py`, the counterpart of `01-Core/01-template.hpp` (`INF`, the `solve`/`main` test-case driver), and `_001_io.py` (with the low-allocation readers and interactive safeguards merged from `_28_io_advanced`), each reader and writer measured on PyPy and CPython so the template takes the fastest: whole-input token reading for token input, the PyRival-style `FastIO` for line and interactive input (the form of the user's `99-Workspace/CSES` solutions). `97-Online Testing/03-workspace.py` also generates `99-Workspace/template.py` from them, with `--check`, and the hooks protect it as they do `template.cpp` (`.claude/hooks/guard.py`, `shell.py`); `04-python.md` and `02-structure.md` describe it. Python debug stays P351's, which adds its helper to the template.",
+      "prerequisites": [
+        "SUP37",
+        "SUP38",
+        "SUP39",
+        "SUP40"
+      ],
+      "tiers": [
+        "Basic"
+      ]
+    },
+    {
       "id": "GE46",
       "folder": "03-Geometry",
       "targets": [
@@ -9040,9 +9061,10 @@
       "targets": [],
       "support_targets": [],
       "size": "M",
-      "focus": "Python printing (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `04-python.md`): a small debug helper in `08-Python` following the format of `01-Core/Docs/00-notes.md` (Template and Debug) without trees and Graphviz, enabled by a `LOCAL` environment variable the local runner sets, exporting `INF` as `INF64`'s value and printing `INF` at or above it; the rule that every class gets `__repr__` with the same contents and names, applied by the per-folder conversions.",
+      "focus": "Python printing (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `04-python.md`): a small debug helper in `08-Python` following the format of `01-Core/Docs/00-notes.md` (Template and Debug) without trees and Graphviz, enabled by a `LOCAL` environment variable the local runner sets, added as operations of the Python template's row (`08-Python/_000_template.py`, P352) and printing `INF` at or above the template's `INF` (`INF64`'s value); the rule that every class gets `__repr__` with the same contents and names, applied by the per-folder conversions.",
       "prerequisites": [
-        "SUP41"
+        "SUP41",
+        "PY49"
       ],
       "tiers": []
     }

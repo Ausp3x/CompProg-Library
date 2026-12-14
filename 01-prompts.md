@@ -66,11 +66,12 @@ Legend: `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with op
 - [!] **P287 — SUP28, SUP29, SUP30** (opus, XL): Harness audit: model guard, experiment ids, weekly scan. Follow-ups: (1) Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27.
 - [!] **P289 — SUP32, SUP33, SUP34** (opus, XL): Harness review: settings, hooks, scripts, measurements. Follow-ups: (1) Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27.
 - [ ] **P345 — SUP37** (opus, XL): Restructure R2: plan tooling. Status: planned.
-- [ ] **P349 — SUP41** (opus, L): Debug rework: printing protocol and format. Status: planned.
 - [ ] **P346 — SUP38** (opus, XL): Restructure R3: scope over contest catalogs. Status: planned.
+- [ ] **P349 — SUP41** (opus, L): Debug rework: printing protocol and format. Status: planned.
 - [ ] **P347 — SUP39** (opus, L): Restructure R4: topics with tiers. Status: planned.
 - [ ] **P348 — SUP40** (opus, M): Restructure R5: grab output and Lite selection. Status: planned.
 - [ ] **P350 — SUP42** (opus, M): Debug Lite. Status: planned.
+- [ ] **P352 — PY49** (opus, M): Python template and fast I/O. Status: planned.
 - [ ] **P351 — SUP43** (opus, M): Python debug and __repr__. Status: planned.
 
 ### Core Full Types
@@ -187,7 +188,7 @@ Legend: `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with op
 
 ### Python Contest Layer
 
-- [ ] **P090 — PY01, PY40** (opus, M+S): 08-Python — io, search, number theory, combinatorics, sequences, pypy idioms. Status: planned.
+- [ ] **P090 — PY01, PY40** (opus, M+S): 08-Python — search, number theory, combinatorics, sequences, pypy idioms. Status: planned.
 - [ ] **P091 — PY02, PY20, PY41** (opus, M+S+S): 08-Python — dsu, fenwick, segmenttree, sparsetable, heaps. Status: planned.
 - [ ] **P092 — PY03** (opus, L): 08-Python — graph. Status: planned.
 - [ ] **P093 — PY17** (opus, M): 08-Python — strings. Status: planned. Note: P275 re-review 2026-11-10: implement rabinKarp in `_010_strings.py`.

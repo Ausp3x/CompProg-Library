@@ -6,6 +6,7 @@ Scope: a deliberate PyPy-first subset of folders `01`–`07`, plus the PyPy perf
 
 | Module | Operations | Status |
 |---|---|---|
+| `_000_template.py` | INF; main (test-case driver calling solve) | planned; PYRIVAL, PYPY |
 | `_001_io.py` | readToken; readLine; readInt; read (n values or rows; ints or tokens); readNumbersAll (whole-input integer scan); writeLine; writeValue (sequences); flush; FastIO: read, readline, write, flush; Interactive: ask, writeLine, answer | planned; PYRIVAL, PYPY, STDLIB |
 | `_002_search.py` | firstTrue; lastTrue; binSearch; binSearchRealBracket; ternSearch; ternSearchRealBracket; goldenSearchRealBracket; fibSearch | planned; PYRIVAL, STDLIB |
 | `_003_number_theory.py` | extendedGcd; inverseXgcd; ceilDiv; SieveOfErath: is_prime, prms; LinearSieve: prms, spf; SegmentedSieve: is_prime, prms; ikthRoot; isPerfectSquare; isPrimeTrial; divisorsTrial; phiTrial; phiTable; mobiusTable; divisorCountTable; divisorSumTable; multiplicativeTable | planned; PYRIVAL, CPA, STDLIB; legacy: OLD/Team Notebook/src/math/old_crt.py (inv) |
