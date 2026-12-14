@@ -1178,6 +1178,36 @@
       "note": ""
     },
     {
+      "id": "C01",
+      "label": "01-Core — template, debug",
+      "folder": "01-Core",
+      "size": "M",
+      "model": "opus",
+      "status": "verified",
+      "prerequisites": [
+        "SUP41",
+        "SUP42"
+      ],
+      "tiers": [
+        "Core"
+      ],
+      "targets": [
+        "01-Core/01-template.hpp",
+        "01-Core/02-debug.hpp"
+      ],
+      "support_targets": [],
+      "focus": "Template and debug foundation; independent.",
+      "evidence": [
+        "01-Core/Docs/01-template.md",
+        "01-Core/Docs/02-debug.md"
+      ],
+      "note": "",
+      "followups": [
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "Final recheck of 01-template.hpp after the debug rework (SUP41) and Debug Lite (SUP42): correctness, ordinary efficiency and the Template and Debug list of 01-Core/Docs/00-notes.md against both headers as they then stand, under the Contest profile on Opus; then regenerate 99-Workspace/template.cpp (03-workspace.py, then --check). Filed at the user's request on 2026-12-15 (user decision 2026-12-15)."
+      ]
+    },
+    {
       "id": "PY49",
       "label": "Python template and fast I/O",
       "folder": "08-Python",
@@ -1535,32 +1565,6 @@
       "note": "Re-pass owed for `18-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named in `18-bitset.md`: AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
       "followups": [
         "Omission sweep 2026-11-28: measure the Harley–Seal carry-save population count for `Bitset` `count` in `18-bitset.hpp` and keep the faster correct form."
-      ]
-    },
-    {
-      "id": "C01",
-      "label": "01-Core — template, debug",
-      "folder": "01-Core",
-      "size": "M",
-      "model": "fable",
-      "status": "verified",
-      "prerequisites": [],
-      "tiers": [
-        "Core"
-      ],
-      "targets": [
-        "01-Core/01-template.hpp",
-        "01-Core/02-debug.hpp"
-      ],
-      "support_targets": [],
-      "focus": "Template and debug foundation; independent.",
-      "evidence": [
-        "01-Core/Docs/01-template.md",
-        "01-Core/Docs/02-debug.md"
-      ],
-      "note": "",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
       ]
     },
     {

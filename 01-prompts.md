@@ -16,10 +16,10 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **C03** (fable, L): 01-Core — modint; 3 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; waits for C17.
+- [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP41, SUP42.
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/07-infint.hpp 01-Core/19-fastio.hpp`.
 - [!] **C04** (fable, XL): 01-Core — infint; 4 follow-up(s).
 - [ ] **C18** (opus, XL): 01-Core — infintmini parity; waits for C20.
-- [ ] **C23** (fable, M): Barrett and Montgomery speed sweep: `/speed-sweep C02`.
 
 ### Contest
 
