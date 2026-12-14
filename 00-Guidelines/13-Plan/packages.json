@@ -52,6 +52,55 @@
       "note": "Ran 2026-12-14 (commit 62166d9); its findings are C03's follow-up 2."
     },
     {
+      "id": "SUP38",
+      "label": "Restructure R3: scope over contest catalogs",
+      "folder": "support",
+      "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "prerequisites": [
+        "SUP37"
+      ],
+      "tiers": [],
+      "targets": [],
+      "support_targets": [],
+      "focus": "Restructure R3 (`00-Guidelines/10-decisions.md`, 2026-12-11 Completeness over Contest Catalogs, Recheck of Reference-Only Rows; 2026-12-12 Blindspot Check: Capable forms stay, Sources of the scope research, Orphaned candidates). Act on the second research pass with the user's OK (maintainer's checkout: `.claude/pause/r3/pass2/SUMMARY.md`, `final.tsv`): sort its 416 special operations into capable forms (stay planned) and pure generalizations (backlog, the asked special case added where missing); write the matching rules of the research (`r3/pass2/BRIEF.md`, Verdicts and Rulings 1 to 6; `FIX.md`) into `09-sources.md` beside the sweeps once the user confirms them; mark each source key contest or reference in `09-sources.md` (lists in `r3/keys.txt`); the searchable backlog ledger under `23-Sweep Ledgers/` for reference-only candidates, with `grab --find` showing it and the validator rejecting a planned operation whose sources are all references; coverage reported per catalog; out-of-scope operations inside other rows; file the statement behind each kept or added operation (`95-Resources/00-index.md`, Filing); `05-Mathematics/043-rationalreconstruction.hpp` has no sources; the SUP26 one-problem candidates (NetworkX `is_aperiodic`, maspypy `other/`, composition with x+1, Schroeder numbers, transversals) into the backlog with their leads; mark the 2026-11-27 and 2026-11-28 catalog entries of `omissions.md` as replaced in part; the local index `.claude/pause/r3/index/` moves to a durable git-ignored path a tool rebuilds. The held omission sweeps (`/omission-sweep` on the kinetic heap, 3D geometry and dynamic convex hull, then `05`) run after it.",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "SUP39",
+      "label": "Restructure R4: topics with tiers",
+      "folder": "support",
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "prerequisites": [
+        "SUP38"
+      ],
+      "tiers": [],
+      "targets": [],
+      "support_targets": [],
+      "focus": "Restructure R4 (`00-Guidelines/10-decisions.md`, 2026-12-11 Topics). Every `00-index.md` of `01`-`08` groups its rows by topic, each row with a Tier column, so that the rows of one task sit together whatever their tier; the tier readers follow (`03-consistency.py`, `plan.py`, the aggregates, the site, the notebook, search, `researcher.md`, the omission and duplicate sweeps); a cross-folder topic index; the six names listed in two rows resolved (`03-cpp.md`, One API per Operation; one is `artGalleryGuards`, rows 018 and 077 of `03-Geometry`, a follow-up on GE68). `02-structure.md` takes the topic and Tier rules when this lands.",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "SUP40",
+      "label": "Restructure R5: grab output and Lite selection",
+      "folder": "support",
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "prerequisites": [],
+      "tiers": [],
+      "targets": [],
+      "support_targets": [],
+      "focus": "Restructure R5 (`00-Guidelines/10-decisions.md`, 2026-12-11 Library and Plan Restructure: the user's `grab dijkstra` printed 175 lines). `09-Contest Testing/10-grab.py`: no empty namespace shells, pruned default types, real `--find` names with Lite forms first, helpers under `protected:` kept, `debugView` hooks kept and left out of every line count; a test of the 88-line Lite cap (`03-cpp.md`, Lite Forms; `05-testing.md`, Coverage); then measure which operations of Basic rows and of the notebook selection print more than 88 lines, C++ and `08-Python`, and file their Lite forms on the owning folders' conversion packages.",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "C16",
       "label": "01-Core — modintmini",
       "folder": "01-Core",
@@ -1097,23 +1146,6 @@
       "note": ""
     },
     {
-      "id": "SUP38",
-      "label": "Restructure R3: scope over contest catalogs",
-      "folder": "support",
-      "size": "XL",
-      "model": "opus",
-      "status": "planned",
-      "prerequisites": [
-        "SUP37"
-      ],
-      "tiers": [],
-      "targets": [],
-      "support_targets": [],
-      "focus": "Restructure R3 (`00-Guidelines/10-decisions.md`, 2026-12-11 Completeness over Contest Catalogs, Recheck of Reference-Only Rows; 2026-12-12 Blindspot Check: Capable forms stay, Sources of the scope research, Orphaned candidates). Act on the second research pass with the user's OK (maintainer's checkout: `.claude/pause/r3/pass2/SUMMARY.md`, `final.tsv`): sort its 416 special operations into capable forms (stay planned) and pure generalizations (backlog, the asked special case added where missing); write the matching rules of the research (`r3/pass2/BRIEF.md`, Verdicts and Rulings 1 to 6; `FIX.md`) into `09-sources.md` beside the sweeps once the user confirms them; mark each source key contest or reference in `09-sources.md` (lists in `r3/keys.txt`); the searchable backlog ledger under `23-Sweep Ledgers/` for reference-only candidates, with `grab --find` showing it and the validator rejecting a planned operation whose sources are all references; coverage reported per catalog; out-of-scope operations inside other rows; file the statement behind each kept or added operation (`95-Resources/00-index.md`, Filing); `05-Mathematics/043-rationalreconstruction.hpp` has no sources; the SUP26 one-problem candidates (NetworkX `is_aperiodic`, maspypy `other/`, composition with x+1, Schroeder numbers, transversals) into the backlog with their leads; mark the 2026-11-27 and 2026-11-28 catalog entries of `omissions.md` as replaced in part; the local index `.claude/pause/r3/index/` moves to a durable git-ignored path a tool rebuilds. The held omission sweeps (`/omission-sweep` on the kinetic heap, 3D geometry and dynamic convex hull, then `05`) run after it.",
-      "evidence": [],
-      "note": ""
-    },
-    {
       "id": "SUP41",
       "label": "Debug rework: printing protocol and format",
       "folder": "support",
@@ -1125,38 +1157,6 @@
       "targets": [],
       "support_targets": [],
       "focus": "Printable library types (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; protocol `03-cpp.md`, Printing; format `01-Core/Docs/00-notes.md`, Template and Debug). Rework `01-Core/02-debug.hpp` on Opus (Contest profile rules, untimed; `01-principles.md`, Profiles): debug knows protocols only (`<<`, `debugView(x, out)` with `out(value)`, `out(\"name\", value)`, `out.node(depth, label, value)`), the format, limits, `Debug::tree`, `Debug::dot`, `Debug::slice` half-open, `Debug::bin`, `Debug::hex`, `Debug::indexed`, `Debug::all`, `debugv`, colour off when stderr is no terminal (`isatty`, `03-cpp.md`, Toolchain and Judges), `std::cout` flushed first; its tester checks literal expected text. The notebook prints the hooks marked optional behind a builder switch, on by default (`07-notebook.md`), with its test. The per-folder conversions add each type's printing afterwards.",
-      "evidence": [],
-      "note": ""
-    },
-    {
-      "id": "SUP39",
-      "label": "Restructure R4: topics with tiers",
-      "folder": "support",
-      "size": "L",
-      "model": "opus",
-      "status": "planned",
-      "prerequisites": [
-        "SUP38"
-      ],
-      "tiers": [],
-      "targets": [],
-      "support_targets": [],
-      "focus": "Restructure R4 (`00-Guidelines/10-decisions.md`, 2026-12-11 Topics). Every `00-index.md` of `01`-`08` groups its rows by topic, each row with a Tier column, so that the rows of one task sit together whatever their tier; the tier readers follow (`03-consistency.py`, `plan.py`, the aggregates, the site, the notebook, search, `researcher.md`, the omission and duplicate sweeps); a cross-folder topic index; the six names listed in two rows resolved (`03-cpp.md`, One API per Operation; one is `artGalleryGuards`, rows 018 and 077 of `03-Geometry`, a follow-up on GE68). `02-structure.md` takes the topic and Tier rules when this lands.",
-      "evidence": [],
-      "note": ""
-    },
-    {
-      "id": "SUP40",
-      "label": "Restructure R5: grab output and Lite selection",
-      "folder": "support",
-      "size": "M",
-      "model": "opus",
-      "status": "planned",
-      "prerequisites": [],
-      "tiers": [],
-      "targets": [],
-      "support_targets": [],
-      "focus": "Restructure R5 (`00-Guidelines/10-decisions.md`, 2026-12-11 Library and Plan Restructure: the user's `grab dijkstra` printed 175 lines). `09-Contest Testing/10-grab.py`: no empty namespace shells, pruned default types, real `--find` names with Lite forms first, helpers under `protected:` kept, `debugView` hooks kept and left out of every line count; a test of the 88-line Lite cap (`03-cpp.md`, Lite Forms; `05-testing.md`, Coverage); then measure which operations of Basic rows and of the notebook selection print more than 88 lines, C++ and `08-Python`, and file their Lite forms on the owning folders' conversion packages.",
       "evidence": [],
       "note": ""
     },

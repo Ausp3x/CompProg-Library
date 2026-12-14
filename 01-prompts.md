@@ -4,7 +4,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package C16` in `claude --agent contest-session --effort high`: 01-Core — modintmini.
+**Next:** `/package SUP38` in `claude --agent contest-session --effort high`: Restructure R3: scope over contest catalogs.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
@@ -38,14 +38,14 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 24 of 43 verified, 40 with work left; the first 8 in order (`plan.py status support` lists all):
 
+- [ ] **SUP38** (opus, XL): Restructure R3: scope over contest catalogs.
+- [ ] **SUP39** (opus, L): Restructure R4: topics with tiers; waits for SUP38.
+- [ ] **SUP40** (opus, M): Restructure R5: grab output and Lite selection.
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 2 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
-- [!] **SUP23** (opus, L): Completeness re-review of verified rows under the 2026-11-05 priority; 1 follow-up(s).
-- [!] **SUP25** (opus, L): Test speed: build cache, shared runner, quick bound; 1 follow-up(s).
-- [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
 
 ### Research
 
