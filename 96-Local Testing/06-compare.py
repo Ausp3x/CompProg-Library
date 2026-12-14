@@ -454,7 +454,7 @@ JOIN = re.compile(r'\.ascii(\s+)"((?:[^"\\\x00]|\\.)*)"\x00\s*\.(ascii|string)\s
 
 
 def normalized(text, sanitized):
-    """GCC's assembly of one unit without what moving declarations changes beyond symbols()'s normalization (P005, access
+    """GCC's assembly of one unit without what moving declarations changes beyond symbols()'s normalization (C03, access
     move of 2026-12-12): every numbered data label (.LC, .Lubsan_data, .Lubsan_type, .LASANLOC, .LASAN) stands for its
     content, the line and column words of UBSan's and ASan's location records count as 0, ASan's frame descriptions lose
     each variable's line (and the length written before it) after their literals are joined, the number of a closure type

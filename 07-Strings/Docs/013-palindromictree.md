@@ -1,6 +1,6 @@
 # 013-palindromictree.hpp — Evidence
 
-`013-palindromictree.hpp` (batch ST07, package P083) is the eertree (palindromic tree) of Rubinchik and Shur: append-only construction with suffix, series (difference) and parent links, a joint tree over several strings, per-position longest palindromic suffixes, substring palindromic-suffix queries, occurrence counts, and the series-link partition DPs (generic fold, minimum count with witness, even-palindrome partitions). Contest profile, GNU C++20, no ISA code.
+`013-palindromictree.hpp` (batch ST07, package ST07) is the eertree (palindromic tree) of Rubinchik and Shur: append-only construction with suffix, series (difference) and parent links, a joint tree over several strings, per-position longest palindromic suffixes, substring palindromic-suffix queries, occurrence counts, and the series-link partition DPs (generic fold, minimum count with witness, even-palindrome partitions). Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -68,7 +68,7 @@ Checked builds run ten precondition probes: `palindrome` on a root and past the 
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20. The checked build runs stress at full-mode sizes because the debug library is slow.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -111,16 +111,16 @@ Code is independently implemented from the invariants above.
 
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - Not adopted (reasons in [00-notes.md](00-notes.md)): a separate `seriesLink` method (the `series` field), a raw per-node count field (recomputed by `occurrenceCounts`), k-factorization, per-symbol DP callbacks, rich-string enumeration, persistence (`45`), listing the end positions of one palindrome.
-- Row `39` lists `palindromicLength (per prefix)`, which is this operation; the P209 duplicate sweep marks it for removal from row 39 (`duplicates.md`, pending `/prune`).
+- Row `39` lists `palindromicLength (per prefix)`, which is this operation; the ST13/ST37/ST16 duplicate sweep marks it for removal from row 39 (`duplicates.md`, pending `/prune`).
 - Double-ended and rollback eertrees are `45`; range palindrome queries and palindromic characteristics are `39`.
 
 ## Aliases
 
-Search aliases (P263, grab --find): PAM (palindromic automaton), eertree, palindrome tree (回文树); Library Checker `eertree`, 回文自动机, 本质不同回文子串, 最小回文划分, 回文分解, 最长回文后缀, 回文子串出现次数.
+Search aliases (SUP24, grab --find): PAM (palindromic automaton), eertree, palindrome tree (回文树); Library Checker `eertree`, 回文自动机, 本质不同回文子串, 最小回文划分, 回文分解, 最长回文后缀, 回文子串出现次数.
 
 ## History
 
-- 2026-10-10: implemented and verified (P083), independent review found no wrong answers and 3 robustness issues, fixed.
-- 2026-11-07: P263 added the search aliases above (`grab --find`); no code or test change.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-10: implemented and verified (ST07), independent review found no wrong answers and 3 robustness issues, fixed.
+- 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.

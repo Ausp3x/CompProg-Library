@@ -1,6 +1,6 @@
 # 001-graph.hpp — Evidence
 
-Owned by package P010 / GR01 (graph foundations, with `002-traversal.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#p010-common-contract).
+Owned by package GR01 (graph foundations, with `002-traversal.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
 
 ## Contracts
 
@@ -123,7 +123,7 @@ Probe design: the `*-past-end` probes (for `operator[]` of both graphs, `induced
 
 ## Commands and Results
 
-2026-11-27 (P010 limits recheck, experiment none) for the tester runs, extraction of the tester and integration; 2026-11-14 (P010 GR01) for the rows so marked, the header being unchanged since. Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+2026-11-27 (GR01 limits recheck, experiment none) for the tester runs, extraction of the tester and integration; 2026-11-14 (GR01) for the rows so marked, the header being unchanged since. Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
 | Run | Result |
 |---|---|
@@ -166,14 +166,14 @@ python3 '96-Local Testing/04-Graphs/00-foundations_benchmark.py'
 
 ## Sources
 
-Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-p010-gr01) (definitions only, no code copied).
+Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-gr01) (definitions only, no code copied).
 
 | Source | Inspected claims and use |
 |---|---|
 | [OI Wiki, 图的存储](https://oi-wiki.org/graph/save/) (page revision 2026-09-12) | Matrix, list and forward-star trade-offs and paired reverse arcs; used to assess storage coverage. |
 | [Boost 1.89, Compressed Sparse Row Graph](https://www.boost.org/doc/libs/1_89_0/libs/graph/doc/compressed_sparse_row.html) | Source-group offsets, O(n+m) storage and immutable CSR use. |
 
-The completeness sweep sources are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-p010-re-audit); omitted candidates are in [00-notes.md](00-notes.md#p010-re-audit-omissions).
+The completeness sweep sources are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-gr01gr02-re-audit); omitted candidates are in [00-notes.md](00-notes.md#gr01gr02-re-audit-omissions).
 
 ## Limits and Handoffs
 
@@ -181,18 +181,18 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 图的存储, 邻接表, 邻接矩阵, 前向星, 邻接串列, 线图, 导出子图, 诱导子图, 图的积, 笛卡尔积, 张量积, 强积, 字典积, 补图, 图的幂, 不交并, 图的并, 图的交, 边细分, 自我中心网络; graph product, Cartesian product, Kronecker product, complement graph, graph power, disjoint union, graph join, Mycielski graph, edge subdivision, compose (NetworkX).
+Search aliases (SUP24, grab --find): 图的存储, 邻接表, 邻接矩阵, 前向星, 邻接串列, 线图, 导出子图, 诱导子图, 图的积, 笛卡尔积, 张量积, 强积, 字典积, 补图, 图的幂, 不交并, 图的并, 图的交, 边细分, 自我中心网络; graph product, Cartesian product, Kronecker product, complement graph, graph power, disjoint union, graph join, Mycielski graph, edge subdivision, compose (NetworkX).
 
 ## History
 
-- 2026-09-27: original P010, full suite (seed 20260927) passed on g++ 16 with integration and 61 package probes; stress not run.
+- 2026-09-27: original GR01, full suite (seed 20260927) passed on g++ 16 with integration and 61 package probes; stress not run.
 - 2026-10-06: inventory rewrite reopened the row as partial (line graph, induced subgraph, contraction, simplification).
 - 2026-10-07: re-audit, implemented `lineGraph`, `inducedSubgraph`, `contract`, `simplify`; 5 findings fixed (missing operations, evidence claim, complexity lines, brace rule, T/M placement); full suite passed on g++ and g++-14, stress passed; independent review: findings 1–3, 5 and 7–14 confirmed fixed, no correctness defect, 22 own mutants (17 killed, 5 survivors equivalent or runtime-only).
 - 2026-10-12: prune, added `Graph::fromAdjacency` and `fromMatrix`, removed `GraphLabels` (cases moved to `CoordinateCompression`); full suite passed on g++ and g++-14, stress passed; hand-planted builder mutants all killed but one equivalent; independent review: no correctness defect.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
-- 2026-11-14: P010 GR01, added `Graph::addPath`, `addCycle`, `addStar`, `Subgraph::vertex`, `edgeSubgraph`, `restrictedView`, `subdivideEdges`, `complementGraph`, `disjointUnion`, `graphJoin`, the four edge-set operations, seven products, `mycielskian`, `graphPower`, `toUndirected`, `toDirected`, `inDegrees`, `edgeId`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign, 12 survivors closed by new probes and the rest recorded equivalent (lineGraph edge order specified, user decision 2026-11-14).
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
+- 2026-11-14: GR01, added `Graph::addPath`, `addCycle`, `addStar`, `Subgraph::vertex`, `edgeSubgraph`, `restrictedView`, `subdivideEdges`, `complementGraph`, `disjointUnion`, `graphJoin`, the four edge-set operations, seven products, `mycielskian`, `graphPower`, `toUndirected`, `toDirected`, `inDegrees`, `edgeId`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign, 12 survivors closed by new probes and the rest recorded equivalent (lineGraph edge order specified, user decision 2026-11-14).
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium: two bfs/dfs range-check mutants wrongly recorded equivalent; 11 low) fixed; GraphArc got its own complexity line; past-end probes for both `operator[]`, `inducedSubgraph` and `restrictedView`, a `corona-overflow-window` probe that requires the corona assertion (closing AOS 853 and COS 1634), and an exact `inducedSubgraph` edge-sequence oracle; full suite passed on g++ and g++-14, stress passed; mutation record on the changed lines (comments only, 0 mutants). Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
 - 2026-11-14: mutation record (mewt 4.0.0): the whole-file campaign (a sample of 500 of 1,723) killed 458 of 500, 38 equivalent survivors left after later tests; `/finish` GR01's record on 2 comment lines had 0 mutants; tests added: the `corona-overflow-window` probe and, on 2026-11-27, the accepted-bound checks at `INT_MAX` vertices and probes `union-overflow`, `mycielskian-overflow`, `subdivide-overflow`; full record: `git show 'bfa4ff3:04-Graphs/Docs/001-graph.md'`.
-- 2026-11-27: P010 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope); the review found the size-bound survivors reachable, so five accepted-bound checks at exactly `INT_MAX` vertices and the `union-overflow`, `mycielskian-overflow` and `subdivide-overflow` probes closed `COS 1635` and `AOS 939`; header unchanged; full suite passed on g++ and g++-14, stress passed, extraction of the tester and integration passed.
+- 2026-11-27: GR01 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope); the review found the size-bound survivors reachable, so five accepted-bound checks at exactly `INT_MAX` vertices and the `union-overflow`, `mycielskian-overflow` and `subdivide-overflow` probes closed `COS 1635` and `AOS 939`; header unchanged; full suite passed on g++ and g++-14, stress passed, extraction of the tester and integration passed.

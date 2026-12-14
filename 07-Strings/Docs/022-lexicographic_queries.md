@@ -1,6 +1,6 @@
 # 022-lexicographic_queries.hpp — Evidence
 
-`022-lexicographic_queries.hpp` (batch ST09, package P085) holds lexicographic queries over the substrings of one text or a string collection. Most are free functions on a caller-built `SuffixArray<T>` (`007-suffixarray.hpp`); four structs own extra precomputation:
+`022-lexicographic_queries.hpp` (batch ST09, package ST09) holds lexicographic queries over the substrings of one text or a string collection. Most are free functions on a caller-built `SuffixArray<T>` (`007-suffixarray.hpp`); four structs own extra precomputation:
 
 - `BidirectionalSuffixArray`: forward and reversed suffix arrays.
 - `StringCollection`: one joined index.
@@ -111,7 +111,7 @@ So `z c` beats every longer candidate exactly when `d(z) < c`, and the new maxim
 
 maspypy `lcp_range` is `occurrenceRange`; maspypy `sort_substrings` (dense IDs) is `sortSubstrings`; maspypy `Many_String_Compare` `ST_TS_comp3` is `comparePieces` on two orders; suisen `compare_substring` is `compareSubstrings`; suisen `SubstringSet::kth_element` is `SubstringOrder::kthDistinctSubstring`; maspypy `lex_min_suffix_for_all_prefix` and `lex_max_suffix_for_all_prefix` are the per-prefix functions (lengths there, starts here); the CSES 2110 output is `distinctSubstringsByLength` entries `1..n`.
 
-Search aliases (P263, grab --find): 子串比较, 子串字典序, 第k小子串, 本质不同子串, 子串排序, 最短唯一子串, 最小缺失词, 子串排名.
+Search aliases (SUP24, grab --find): 子串比较, 子串字典序, 第k小子串, 本质不同子串, 子串排序, 最短唯一子串, 最小缺失词, 子串排名.
 
 ## Feature-to-Test Map
 
@@ -141,7 +141,7 @@ Inputs: exhaustive binary texts through 7/9/12 and ternary through 4/6/7 symbols
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H (Linux x86-64) with GNU++20 and CPython 3.14.7.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -150,7 +150,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 37.4 + 0.9 s, checked 31.0 + 29.3 s. Peak 1067 MB. |
 | `python3 '96-Local Testing/07-Strings/022-lexicographic_queries_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 13.2 s, checked 16.2 + 10.2 s, ASan-UBSan 18.5 + 18.5 s. Peak 868 MB, pre-flight quick 59 MB. |
 
-Tester runs 2026-10-19 (P085, `distinctSubstringsByLength`), the latest with check counts:
+Tester runs 2026-10-19 (ST09, `distinctSubstringsByLength`), the latest with check counts:
 
 | Command | Result |
 |---|---|
@@ -176,12 +176,12 @@ No dispatch threshold and no Barrett/Montgomery: every operation is one algorith
 
 ## Sources
 
-Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#p085-sweeps-2026-10-16).
+Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#st21st09-sweeps-2026-10-16).
 
 - [cp-algorithms, Suffix array](https://cp-algorithms.com/string/suffix-array.html) and [OI Wiki, SA](https://oi-wiki.org/string/sa/) (fetched 2026-10-16): substring comparison, prefix doubling names, the sum of LCPs over all pairs.
 - maspypy `string/{all_pairs_lcp, many_string_compare, sort_substrings, lex_max_suffix_for_all_prefix, lex_min_suffix_for_all_prefix, suffix_lcp_change}.hpp` and suisen `compare_substring`, `substring_set` (fetched 2026-10-16 by the researcher): conventions (half-open ranges, -1/0/1, per-prefix arrays of `n + 1`, 0-based `k`).
 - [arXiv 1312.2738](https://arxiv.org/abs/1312.2738) and [Mieno et al., CPM 2017](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.CPM.2017.24) (fetched 2026-10-16): minimal unique substrings and point SUS queries. Barton et al. 2014 and Crochemore–Mignosi–Restivo 1998 on minimal absent words were seen in search results only. The node/left-extension formulation and its O(n + sigma + out) bound are argued above.
-- [CSES 2110, Substring Distribution](https://cses.fi/problemset/task/2110) (fetched 2026-10-19): `distinctSubstringsByLength`, the only catalog source with counts by length (re-sweep in [00-sources.md](00-sources.md#p085-re-sweep-2026-10-19)).
+- [CSES 2110, Substring Distribution](https://cses.fi/problemset/task/2110) (fetched 2026-10-19): `distinctSubstringsByLength`, the only catalog source with counts by length (re-sweep in [00-sources.md](00-sources.md#st21st09-re-sweep-2026-10-19)).
 - The online maximal-suffix-per-prefix scan is derived here; no fetched source gives an online version (maspypy's is offline over the suffix array).
 
 ## Limits and Handoffs
@@ -193,10 +193,10 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 
 ## History
 
-- 2026-10-16: implemented and verified (P085), independent review found 4 rule and test-gap findings, fixed; full suite passed on g++ and g++-14.
-- 2026-10-17: P027 monoid pass (`SparseTable<Min<int>>` with a direct `000-monoids.hpp` include; no API change); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 722/763/724 MB.
-- 2026-10-19: P085 omission-sweep follow-up: `distinctSubstringsByLength` added (re-sweep found nothing else), independent review found 1 overflow edge and 3 nits, fixed; quick, full (seed 20261019) on g++ and g++-14, stress (seed 7) and integration passed, MEMORY peak 734/740/734 MB.
-- 2026-10-19: P017 dependent rerun after `07` moved to SA-IS (no change here): full on g++ before the final code-range cutoff and quick on the final code passed (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06, fix here): inventory `DictionaryOfBasicFactors` `build` renamed `ctor` (its constructor), so the extraction harness (`96-Local Testing/05-extraction.py ops`) resolves it; no code changed.
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-16: implemented and verified (ST09), independent review found 4 rule and test-gap findings, fixed; full suite passed on g++ and g++-14.
+- 2026-10-17: DS05 monoid pass (`SparseTable<Min<int>>` with a direct `000-monoids.hpp` include; no API change); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 722/763/724 MB.
+- 2026-10-19: ST09 omission-sweep follow-up: `distinctSubstringsByLength` added (re-sweep found nothing else), independent review found 1 overflow edge and 3 nits, fixed; quick, full (seed 20261019) on g++ and g++-14, stress (seed 7) and integration passed, MEMORY peak 734/740/734 MB.
+- 2026-10-19: ST03 dependent rerun after `07` moved to SA-IS (no change here): full on g++ before the final code-range cutoff and quick on the final code passed (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, fix here): inventory `DictionaryOfBasicFactors` `build` renamed `ctor` (its constructor), so the extraction harness (`96-Local Testing/05-extraction.py ops`) resolves it; no code changed.
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

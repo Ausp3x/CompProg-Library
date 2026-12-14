@@ -1,6 +1,6 @@
 # 025-directedmst.hpp — Evidence
 
-Owned by package P047 / GR69; omissions are in [00-notes.md](00-notes.md#p047-omissions). Contest profile: Tarjan's contraction with the Data Structures 25 `LeftistHeap` (lazy add) and the Data Structures 01 `DSU`, followed by an O(n) expansion for any root. The row was planned; there is no legacy code.
+Owned by package GR69; omissions are in [00-notes.md](00-notes.md#gr69gr12gr28-omissions). Contest profile: Tarjan's contraction with the Data Structures 25 `LeftistHeap` (lazy add) and the Data Structures 01 `DSU`, followed by an O(n) expansion for any root. The row was planned; there is no legacy code.
 
 ## Contracts
 
@@ -32,7 +32,7 @@ No legacy code. The planned row name `directedMst(g, root)` became `DirectedMst(
 - KACTL `dmst` (−1 when unreachable), ei1333/maspypy edge-list or edge-ID outputs, Koosaga single-root contraction and hitonanode O(NM) Chu–Liu/Edmonds are `arborescence`; the O(nm) algorithm itself is the row's `chuLiuEdmonds` (missing).
 - NetworkX `maximum_branching` is `maximumBranching`; `minimum_branching` is it on negated weights; `minimum_spanning_arborescence` without a root is the row's `DirectedMst::arborescenceAnyRoot` (missing), until then the minimum over `arborescence(r)`.
 
-Search aliases (P263, grab --find): DMST (directed minimum spanning tree), arborescence, Chu-Liu/Edmonds (最小树形图), 朱刘算法, 有向图最小生成树, 不定根最小树形图, 最大分支.
+Search aliases (SUP24, grab --find): DMST (directed minimum spanning tree), arborescence, Chu-Liu/Edmonds (最小树形图), 朱刘算法, 有向图最小生成树, 不定根最小树形图, 最大分支.
 
 ## Feature-to-Test Map
 
@@ -54,11 +54,11 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 781 MB; optimized 0.2 s compile + 5.5 s run, checked 18.1 + 11.7 s, ASan-UBSan 19.6 + 31.5 s; MEMORY peak 937 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 811 MB; optimized 0.2 + 8.1 s, checked 24.4 + 13.4 s, ASan-UBSan 26.2 + 35.0 s; MEMORY peak 1000 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 23.9 + 0.1 s, checked 17.3 + 2.1 s; MEMORY peak 776 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 784 MB; optimized 0.1 + 13.2 s, checked 6.8 + 21.2 s, ASan-UBSan 7.3 + 45.8 s; MEMORY peak 1104 MB |
-| 2026-11-06 | P253: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 781 MB; optimized 0.2 s compile + 5.5 s run, checked 18.1 + 11.7 s, ASan-UBSan 19.6 + 31.5 s; MEMORY peak 937 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 811 MB; optimized 0.2 + 8.1 s, checked 24.4 + 13.4 s, ASan-UBSan 26.2 + 35.0 s; MEMORY peak 1000 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 23.9 + 0.1 s, checked 17.3 + 2.1 s; MEMORY peak 776 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 784 MB; optimized 0.1 + 13.2 s, checked 6.8 + 21.2 s, ASan-UBSan 7.3 + 45.8 s; MEMORY peak 1104 MB |
+| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-18 | `025-directedmst_tester.py --mode quick` | PASS 2 configurations, 970 cases, 57,688 checks per configuration, 7 probes |
 | 2026-10-18 | `025-directedmst_tester.py --mode full --seed 1` | PASS 3 configurations, 14,166 cases, 1,249,345 checks per configuration, 7 probes; MEMORY peak 601 MB |
 | 2026-10-18 | `CXX=g++-14 025-directedmst_tester.py --mode full --seed 2` | PASS 3 configurations, 14,166 cases, 1,814,630 checks per configuration, 7 probes; MEMORY peak 620 MB |
@@ -81,7 +81,7 @@ None required: Contest profile, no threshold. The 100,000/300,000-vertex shapes 
 
 ## Sources
 
-Fetched 2026-10-18; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-18-p047).
+Fetched 2026-10-18; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-18-gr69gr12gr28).
 
 | Source | Inspected claim and application |
 |---|---|
@@ -102,14 +102,14 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 - Weights are `lng` through `Graph`; `DirectedMst(n, arcs)` accepts `lll` weights below `2^64` in magnitude for derived instances; negated `lng` weights fit.
 - An unreachable root gives no partial witness; `bfs` from the root finds the unreachable vertices.
 - The row is `partial`: `chuLiuEdmonds`, `directedMstDense`, `kBestArborescences`, `maximumArborescence` and `DirectedMst::arborescenceAnyRoot` are missing.
-- The Gabow–Galil–Spencer–Tarjan bound stays out ([00-notes.md](00-notes.md#p047-omissions)).
+- The Gabow–Galil–Spencer–Tarjan bound stays out ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-18: verified (P047); new row; all-roots contraction tree from the completeness sweep; independent review: 1 correctness finding fixed (the builder now asserts `|w| < 2^64`, where the `INF` ring is sound; builder tests with `lll` extremes and custom IDs added) and the meld-count wording corrected; 4 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-18: verified (GR69); new row; all-roots contraction tree from the completeness sweep; independent review: 1 correctness finding fixed (the builder now asserts `|w| < 2^64`, where the `INF` ring is sound; builder tests with `lll` extremes and custom IDs added) and the meld-count wording corrected; 4 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

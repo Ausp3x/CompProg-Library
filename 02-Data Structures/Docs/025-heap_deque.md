@@ -1,6 +1,6 @@
 # 025-heap_deque.hpp — Evidence
 
-Package P029 (batch DS48). New header; no legacy source. Every heap is a min-heap for its comparator `C` (a strict weak order, default `std::less<T>`): `top()` is a C-minimum, and `std::greater<T>` gives a max-heap. Each operation asserts its preconditions once. Under `NDEBUG`, a pop on an empty structure and a `DAryHeap` `decreaseKey` or `erase` of an absent id are no-ops, and `top` on an empty `DAryHeap`, `ErasableHeap` or `DoubleEndedPriorityQueue` reads invalid memory, as `SWAGQueue` does.
+Package DS48. New header; no legacy source. Every heap is a min-heap for its comparator `C` (a strict weak order, default `std::less<T>`): `top()` is a C-minimum, and `std::greater<T>` gives a max-heap. Each operation asserts its preconditions once. Under `NDEBUG`, a pop on an empty structure and a `DAryHeap` `decreaseKey` or `erase` of an absent id are no-ops, and `top` on an empty `DAryHeap`, `ErasableHeap` or `DoubleEndedPriorityQueue` reads invalid memory, as `SWAGQueue` does.
 
 ## Contracts
 
@@ -65,7 +65,7 @@ A hand mutation check on 2026-10-13 (quick mode, temporary copies) detected 11 o
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -128,24 +128,24 @@ Readings:
 | ei1333 skew, leftist, Fibonacci and erasable heaps, priority-sum structure; Nyaan skew heap; maspypy meldable heap, removable queue, `slide_split_sum`; hitonanode Fibonacci heap; noshi91 pairing heap | Pool-based meldable interfaces, lazy add, handle erase, lazy-deletion heap, top-k sums in both directions. |
 | suisen interval heap, binary heap, double-ended priority queue, priority sum; Library Checker `double_ended_priority_queue` | Interval-heap layout and the initial-array build. |
 
-Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-p029-sweep)); the implementation was written from the contract.
+Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-ds09ds10ds48-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 25 is partial: `DAryHeap::chmin` and `LeftistHeap::applyAffine`, `SkewHeap::applyAffine` are missing (returned by P275).
-- Left out with reasons in [00-notes.md](00-notes.md#p029-omissions): `decreaseKey` on binomial and leftist heaps, handle `erase` on the other meldable heaps, pool `clear`, sorted dumps, Brodal and soft heaps.
+- Row 25 is partial: `DAryHeap::chmin` and `LeftistHeap::applyAffine`, `SkewHeap::applyAffine` are missing (returned by SUP26).
+- Left out with reasons in [00-notes.md](00-notes.md#ds09ds10ds48-omissions): `decreaseKey` on binomial and leftist heaps, handle `erase` on the other meldable heaps, pool `clear`, sorted dumps, Brodal and soft heaps.
 - The file keeps its planned stem although the deque structures left the row; a rename is a separately scoped task (`02-structure.md`, Names).
 - Row 31 owns radix heaps, row 45 kinetic heaps, row 48 persistent leftist heaps; Graphs Dijkstra and Miscellaneous optimal merge consume these heaps.
 
 ## Aliases
 
-Search aliases (P263, grab --find): binary heap, leftist tree (左偏树), leftist heap, skew heap, pairing heap, Fibonacci heap, mergeable heap; 二叉堆, 配对堆, 堆, 堆简介, 优先队列, 可并堆, 斜堆, 斐波那契堆, 可删除堆, 双端优先队列, 对顶堆, 堆积.
+Search aliases (SUP24, grab --find): binary heap, leftist tree (左偏树), leftist heap, skew heap, pairing heap, Fibonacci heap, mergeable heap; 二叉堆, 配对堆, 堆, 堆简介, 优先队列, 可并堆, 斜堆, 斐波那契堆, 可删除堆, 双端优先队列, 对顶堆, 堆积.
 
 ## History
 
-- 2026-10-13: P029 first verification. The review led to fixes, with regression tests, for argument aliasing in `PrioritySum` and `applyAdd` and for `NDEBUG` writes on absent `DAryHeap` ids; after the benchmark, `DAryHeap` moved to the `(key, id)` pair layout with a `key(i)` accessor.
+- 2026-10-13: DS48 first verification. The review led to fixes, with regression tests, for argument aliasing in `PrioritySum` and `applyAdd` and for `NDEBUG` writes on absent `DAryHeap` ids; after the benchmark, `DAryHeap` moved to the `(key, id)` pair layout with a `key(i)` accessor.
 - 2026-10-14: `02-integration.py --sanitizers` passed.
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` for `DAryHeap`, `ErasableHeap` and `DoubleEndedPriorityQueue`, so `96-Local Testing/05-extraction.py ops` resolves their constructors; no code changed.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` for `DAryHeap`, `ErasableHeap` and `DoubleEndedPriorityQueue`, so `96-Local Testing/05-extraction.py ops` resolves their constructors; no code changed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

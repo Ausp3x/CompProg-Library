@@ -34,7 +34,7 @@ Widths:
 - With `T = <u2, u1> < d / 2 < (d1 + 1) 2^63`, `u2 < d1`, so the estimate fits one word. It exceeds the true quotient by at most 1: `q − X / d <= T / d1 − T / (d1 + 1) = T / (d1 (d1 + 1)) < 2^63 / d1 <= 1` for the shifted numerator `X`. So the correction runs at most once; Knuth's general bound of 2 cannot occur here.
 - That makes `O(log(m))` rounds of `O(1)` word operations.
 
-Geometry row 19 uses it for rational polygons whose slopes need more than 64 bits (P037). It is kept beside `floorSum` for its larger domain (decision 2026-10-19).
+Geometry row 19 uses it for rational polygons whose slopes need more than 64 bits (GE05/GE27/GE44). It is kept beside `floorSum` for its larger domain (decision 2026-10-19).
 
 ### modSum, countModInRange
 
@@ -101,7 +101,7 @@ Entry: [`018-floorsum_tester.py`](<../../96-Local Testing/05-Mathematics/018-flo
 
 Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -110,7 +110,7 @@ Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 19.6 + 19.6 s | 16.4 + 31.7 s | — | 731 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 28.2 s | 5.3 + 46.2 s | 5.1 + 68.3 s | 868 MB | 62 MB |
 
-- 2026-10-19, P037 round 3, the latest run with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations; counts are per configuration. The header and tester compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
+- 2026-10-19, GE05/GE27/GE44 round 3, the latest run with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations; counts are per configuration. The header and tester compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
 
   | Command | Result |
   |---|---|
@@ -148,13 +148,13 @@ The word step makes `floorSumWide` 8.1× faster on wide moduli. Below `2^64` bot
 
 ## Sources
 
-Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), P060 sweep). The algorithms were implemented from the stated identities; no external code was copied.
+Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep). The algorithms were implemented from the stated identities; no external code was copied.
 
 - AC Library `floor_sum`: the unsigned Euclidean loop and its `n, m < 2^32`, modulo 2^64 contract.
 - OI Wiki 类欧几里得算法: the `f`, `g`, `h` recursion, used here only as the Python oracle. The header uses the division-free binomial form.
 - maspypy `mod/` and Library Checker `min_of_mod_of_linear`, `sum_of_floor_of_linear`, `enumerate_quotients`: contracts of the extrema, first hit and quotient enumeration.
 - OI Wiki 数论分块 and suisen `multiple_quotients_ranges`: joint quotient blocks.
-- Round 3 (2026-10-19, P037 bounds sweep): [GMP manual, Basecase Division](https://gmplib.org/manual/Basecase-Division) and the [Möller–Granlund division draft](https://www.lysator.liu.se/~nisse/archive/draft-division-paper.pdf) (normalized divisor, word estimate, at most two corrections). `divStep` implements Knuth's Algorithm D for one quotient word from those statements.
+- Round 3 (2026-10-19, GE05/GE27/GE44 bounds sweep): [GMP manual, Basecase Division](https://gmplib.org/manual/Basecase-Division) and the [Möller–Granlund division draft](https://www.lysator.liu.se/~nisse/archive/draft-division-paper.pdf) (normalized divisor, word estimate, at most two corrections). `divStep` implements Knuth's Algorithm D for one quotient word from those statements.
 
 ## Limits and Handoffs
 
@@ -168,14 +168,14 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), P060 sweep)
 
 Catalog aliases: ACL `floor_sum`; KACTL `divsum`, `modsum`; maspypy `floor_sum_of_linear`, `mod_sum_of_linear`, `range_freq_of_linear`, `min_of_linear`, `max_of_linear`, `first_mod_range_of_linear`, `floor_range`; Nyaan `sum_of_floor`, `mod_affine_range_counting`, `enumerate_quotient`; hitonanode `get_quotients`; suisen `enumerate_quotients`, `quotient_ranges`, `multiple_quotients_ranges`; ei1333 `sum_of_floor_of_linear`; Library Checker `sum_of_floor_of_linear`, `min_of_mod_of_linear`, `enumerate_quotients`.
 
-Search aliases (P263, grab --find): Euclidean-like algorithm (类欧几里得), floor sum, quotient blocks, number-theoretic sqrt decomposition (数论分块); 类欧几里得算法, 整除分块, 除法分块.
+Search aliases (SUP24, grab --find): Euclidean-like algorithm (类欧几里得), floor sum, quotient blocks, number-theoretic sqrt decomposition (数论分块); 类欧几里得算法, 整除分块, 除法分块.
 
 
 ## History
 
-- 2026-10-18: P060 implementation; `@reviewer` found 8 package issues, all fixed; full passed on g++ and g++-14, stress seed 7 and integration passed.
-- 2026-10-19: P037 added `floorSumWide` for geometry row 19, with review fixes (coefficient reduction modulo `2^128`, direct division when the numerator fits 128 bits) and a tester overflow the stress run caught; full passed on g++ and g++-14, stress seed 7 passed.
-- 2026-10-19: P037 round 3 made `divStep` one Knuth D word step with at most one correction (mutation checks on a private copy caught four planted faults); the review found a 128-bit shift reachable by a negative modulus under `NDEBUG` (split, UB-free) and pinned shift-62 moduli; full passed on g++ and g++-14, stress seed 7 and row 20 full passed.
-- 2026-11-07: P263 added the search aliases; no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-10-18: MA10 implementation; `@reviewer` found 8 package issues, all fixed; full passed on g++ and g++-14, stress seed 7 and integration passed.
+- 2026-10-19: GE05/GE27/GE44 added `floorSumWide` for geometry row 19, with review fixes (coefficient reduction modulo `2^128`, direct division when the numerator fits 128 bits) and a tester overflow the stress run caught; full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: GE05/GE27/GE44 round 3 made `divStep` one Knuth D word step with at most one correction (mutation checks on a private copy caught four planted faults); the review found a 128-bit shift reachable by a negative modulus under `NDEBUG` (split, UB-free) and pinned shift-62 moduli; full passed on g++ and g++-14, stress seed 7 and row 20 full passed.
+- 2026-11-07: SUP24 added the search aliases; no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

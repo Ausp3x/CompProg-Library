@@ -1,6 +1,6 @@
 # 004-trie.hpp — Evidence
 
-`004-trie.hpp` (batch ST02, package P016) provides a multiset string trie in two transition layouts from one template: `Trie` (ordered sparse map over all 256 bytes) and `TrieDense<S, BASE>` (fixed-alphabet array rows). Both support counts, prefix counts, all-or-nothing erase with node reclamation, lexicographic enumeration, a node cursor and stored-prefix queries. Contest profile, GNU C++20, no ISA code.
+`004-trie.hpp` (batch ST02, package ST02) provides a multiset string trie in two transition layouts from one template: `Trie` (ordered sparse map over all 256 bytes) and `TrieDense<S, BASE>` (fixed-alphabet array rows). Both support counts, prefix counts, all-or-nothing erase with node reclamation, lexicographic enumeration, a node cursor and stored-prefix queries. Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -45,7 +45,7 @@ Checked builds run eight assertion probes: nonpositive insert and erase counts, 
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -100,14 +100,14 @@ Code is independently implemented.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 字典树 (Trie), 前缀树, 单词查找树, 最长前缀匹配.
+Search aliases (SUP24, grab --find): 字典树 (Trie), 前缀树, 单词查找树, 最长前缀匹配.
 
 ## History
 
-- 2026-09-28: map `Trie` verified under the previous system (P016).
+- 2026-09-28: map `Trie` verified under the previous system (ST02).
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in 3 configurations before any change.
 - 2026-10-08: re-audit, one `BasicTrie` template now provides `Trie` and `TrieDense`, `step`, `forEachPrefixOf` and `longestPrefix` added, 3 findings fixed, contracts moved out of the header; quick, full and stress passed on g++, full on g++-14, integration with sanitizers passed.
-- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in P250): the tester silences, inside `special()` only, a `-Warray-bounds` false positive of aarch64 g++ 16 on the inlined `emplace_back` of a full one-node vector; x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
-- 2026-11-14: ST02 (P016) re-sweep: no operation added; recorded in `00-sources.md` and `00-notes.md`; no code or test change.
+- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the tester silences, inside `special()` only, a `-Warray-bounds` false positive of aarch64 g++ 16 on the inlined `emplace_back` of a full one-node vector; x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-14: ST02 re-sweep: no operation added; recorded in `00-sources.md` and `00-notes.md`; no code or test change.

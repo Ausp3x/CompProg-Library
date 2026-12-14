@@ -1,6 +1,6 @@
 # 026-dynamic_connectivity.hpp — Evidence
 
-Owned by package P047 / GR12; omissions are in [00-notes.md](00-notes.md#p047-omissions). Contest profile: offline time-segment connectivity over Data Structures 63 (`OfflineDeletion`) and 09 (`RollbackDSU`, `RollbackDSUAggregate`), online bridge maintenance after cp-algorithms, and an offline range edge component count. The pinned `OnlineBridges` excerpt (`OLD/algorithms.cpp:4906-5003`) was replaced; the monolith map records it as a P047 audited replacement.
+Owned by package GR12; omissions are in [00-notes.md](00-notes.md#gr69gr12gr28-omissions). Contest profile: offline time-segment connectivity over Data Structures 63 (`OfflineDeletion`) and 09 (`RollbackDSU`, `RollbackDSUAggregate`), online bridge maintenance after cp-algorithms, and an offline range edge component count. The pinned `OnlineBridges` excerpt (`OLD/algorithms.cpp:4906-5003`) was replaced; the monolith map records it as a GR12 audited replacement.
 
 ## Contracts
 
@@ -56,7 +56,7 @@ Let edge `i` join `a` and `b`, and let `b(i)` be the least `j > i` such that `a`
 - Nyaan `run(add, del, query)`, ei1333 component count and cp-algorithms "deleting in O(log n)" are `run` callbacks (`count()`, `isSameSet`); hitonanode's Begins/Ends schedule is Data Structures 63.
 - ei1333/hitonanode `find` and cp-algorithms `find_2ecc` are `find`; maspypy `range_edge_connected_component_query` is `rangeEdgeComponentCount` (link-cut forest there, bottleneck divide and conquer here).
 
-Search aliases (P263, grab --find): 动态图连通性, 线段树分治, 离线动态连通性, 动态二分图, 加边求桥, 区间连通块数.
+Search aliases (SUP24, grab --find): 动态图连通性, 线段树分治, 离线动态连通性, 动态二分图, 加边求桥, 区间连通块数.
 
 ## Feature-to-Test Map
 
@@ -78,12 +78,12 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 919 MB; optimized 0.2 s compile + 4.0 s run, checked 26.0 + 14.7 s, ASan-UBSan 32.1 + 47.0 s; MEMORY peak 1110 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 953 MB; optimized 0.3 + 4.3 s, checked 27.5 + 17.6 s, ASan-UBSan 34.2 + 51.5 s; MEMORY peak 1093 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 39.5 + 0.1 s, checked 29.7 + 3.6 s; MEMORY peak 910 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 919 MB; optimized 0.1 + 5.7 s, checked 10.3 + 21.1 s, ASan-UBSan 14.9 + 60.4 s; MEMORY peak 1609 MB |
-| 2026-11-10 | P276 rename: tester full, `CXX=g++-14` full, stress | PASS (counts not recorded) |
-| 2026-11-06 | P253: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 919 MB; optimized 0.2 s compile + 4.0 s run, checked 26.0 + 14.7 s, ASan-UBSan 32.1 + 47.0 s; MEMORY peak 1110 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 953 MB; optimized 0.3 + 4.3 s, checked 27.5 + 17.6 s, ASan-UBSan 34.2 + 51.5 s; MEMORY peak 1093 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 39.5 + 0.1 s, checked 29.7 + 3.6 s; MEMORY peak 910 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 919 MB; optimized 0.1 + 5.7 s, checked 10.3 + 21.1 s, ASan-UBSan 14.9 + 60.4 s; MEMORY peak 1609 MB |
+| 2026-11-10 | SUP27 rename: tester full, `CXX=g++-14` full, stress | PASS (counts not recorded) |
+| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-18 | `026-dynamic_connectivity_tester.py --mode quick` | PASS 2 configurations, 900 cases, 253,645 checks per configuration, 8 probes |
 | 2026-10-18 | `026-dynamic_connectivity_tester.py --mode full --seed 1` | PASS 3 configurations, 11,000 cases, 2,716,597 checks per configuration, 8 probes; MEMORY peak 979 MB |
 | 2026-10-18 | `CXX=g++-14 026-dynamic_connectivity_tester.py --mode full --seed 2` | PASS 3 configurations, 11,000 cases, 2,614,197 checks per configuration, 8 probes; MEMORY peak 970 MB |
@@ -114,7 +114,7 @@ The measurement was a one-off scratch driver run through `_00_memory_cap.py`, no
 
 ## Sources
 
-Fetched 2026-10-18; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-18-p047).
+Fetched 2026-10-18; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-18-gr69gr12gr28).
 
 | Source | Inspected claim and application |
 |---|---|
@@ -131,14 +131,14 @@ The bottleneck-forest compression is this package's derivation from Kruskal's in
 - The row is `partial`: `OfflineDynamicConnectivityLct` (DS 37 link-cut, deletion-time maximum spanning forest) is missing.
 - Online fully dynamic connectivity is row 63; incremental SCC is row 70; offline dynamic MST is row 71.
 - `OfflineDynamicConnectivity` needs a commutative monoid; non-commutative or potential-valued components (XOR paths, parity with values) go through a weighted rollback DSU (Data Structures 29) in a custom `OfflineDeletion` run.
-- Grid decremental connectivity and offline 2-edge-connectivity over time stay out ([00-notes.md](00-notes.md#p047-omissions)).
+- Grid decremental connectivity and offline 2-edge-connectivity over time stay out ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-18: verified (P047); pinned `OnlineBridges` excerpt replaced and removed from the row (recorded prune); `find` from the completeness sweep; LCT-free `rangeEdgeComponentCount` with a stamped union-find (measured 28% faster than a per-call `DSU`); independent review: monolith ledger entry completed, setup bound and `NDEBUG` vertex clamp corrected, CSR and empty-input tests added; 6 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename: the returned `RollbackDSUAggregate` offers `size` (formerly `getSize`); full, g++-14 full and stress passed.
+- 2026-10-18: verified (GR12); pinned `OnlineBridges` excerpt replaced and removed from the row (recorded prune); `find` from the completeness sweep; LCT-free `rangeEdgeComponentCount` with a stamped union-find (measured 28% faster than a per-call `DSU`); independent review: monolith ledger entry completed, setup bound and `NDEBUG` vertex clamp corrected, CSR and empty-input tests added; 6 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename: the returned `RollbackDSUAggregate` offers `size` (formerly `getSize`); full, g++-14 full and stress passed.

@@ -54,7 +54,7 @@ Common conventions:
 
 ### determinantInteger
 
-- **`determinantInteger<T>(a)`** is Bareiss's fraction-free elimination with row swaps for zero pivots: every intermediate entry is a minor of the input, so each division is exact. `T` is an integer type with exact `/` (`lng`, `lll`, a big integer); the product of any two minors must fit `T` (`lll`: every minor below 2^63 in magnitude). The row named "fraction-free Euclid" before P058; Euclidean reduction over Z has no polynomial bound on entry growth, so Bareiss replaced it.
+- **`determinantInteger<T>(a)`** is Bareiss's fraction-free elimination with row swaps for zero pivots: every intermediate entry is a minor of the input, so each division is exact. `T` is an integer type with exact `/` (`lng`, `lll`, a big integer); the product of any two minors must fit `T` (`lll`: every minor below 2^63 in magnitude). The row named "fraction-free Euclid" before MA08; Euclidean reduction over Z has no polynomial bound on entry growth, so Bareiss replaced it.
 
 ### luDecompose, luSolve
 
@@ -99,12 +99,12 @@ Common conventions:
 | `algs.cpp`, `algsbetter.cpp` `Matrix::det` (field branch; Euclid branch for non-field `T`) | `determinant`; `determinantMod`, `determinantInteger` |
 | `algs.cpp`, `algsbetter.cpp` `Matrix::solveLin` (empty `Matrix` when inconsistent) | `solveLinearMultiRhs` |
 | `algsbetter.cpp` `minPlusMatrixExp` | not adopted here: a semiring power, Core Matrix `mulSemiring` |
-| `00-matrix.hpp` `Matrix` arithmetic, `concat`, `FastMatMul` | Core `10-matrix.hpp` (P020); this row keeps `matrixProduct` only |
+| `00-matrix.hpp` `Matrix` arithmetic, `concat`, `FastMatMul` | Core `10-matrix.hpp` (C07); this row keeps `matrixProduct` only |
 | row 16 `gaussJordan` (planned name) | `rref` (user decision 2026-10-28) |
 | row 16 `rank`, `rankReal` (planned names) | `matrixRank`, `matrixRankApprox` (`std::rank` clash) |
-| `solveLinearReal` (P276 rename, 2026-11-10) | `solveLinearApprox` |
-| `matrixRankReal` (P276 rename, 2026-11-10) | `matrixRankApprox` |
-| `determinantReal` (P276 rename, 2026-11-10) | `determinantApprox` |
+| `solveLinearReal` (SUP27 rename, 2026-11-10) | `solveLinearApprox` |
+| `matrixRankReal` (SUP27 rename, 2026-11-10) | `matrixRankApprox` |
+| `determinantReal` (SUP27 rename, 2026-11-10) | `determinantApprox` |
 
 ## Feature-to-Test Map
 
@@ -140,8 +140,8 @@ Oracles:
 
 Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`). Every command passed; times are compile + run.
 
-- 2026-11-10, P276 rename: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP27 rename: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -150,7 +150,7 @@ Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 144.2 + 0.2 s | 79.5 + 3.8 s | — | 1597 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 1.4 s | 42.5 + 8.1 s | 44.9 + 16.4 s | 1598 MB | 1609 MB |
 
-- 2026-10-28, P058, the latest run with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan). The test programs took about 1 s optimized and 8.5 s checked in full mode; the reported peaks are the compiler.
+- 2026-10-28, MA08, the latest run with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan). The test programs took about 1 s optimized and 8.5 s checked in full mode; the reported peaks are the compiler.
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/016-linear_algebra_tester.py' --mode quick                                # PASS (pre-flight of each run below); MEMORY peak=966MB
@@ -183,7 +183,7 @@ Core `10-matrix.hpp` is the fast path for large products.
 
 ## Sources
 
-From [00-sources.md](00-sources.md), P058 sweep: Library Checker `linear_algebra` problems, KACTL numerical (`SolveLinear`, `Tridiagonal`, `IntDeterminant`, `MatrixInverse`), maspypy `linalg/solve_linear_lower`, `linalg/basis`, OI Wiki linear algebra (basis, matrix), cp-algorithms (Gauss, determinant, Crout LU). Bareiss: E. H. Bareiss, "Sylvester's identity and multistep integer-preserving Gaussian elimination", Math. Comp. 22 (1968). The code was written independently.
+From [00-sources.md](00-sources.md), MA08 sweep: Library Checker `linear_algebra` problems, KACTL numerical (`SolveLinear`, `Tridiagonal`, `IntDeterminant`, `MatrixInverse`), maspypy `linalg/solve_linear_lower`, `linalg/basis`, OI Wiki linear algebra (basis, matrix), cp-algorithms (Gauss, determinant, Crout LU). Bareiss: E. H. Bareiss, "Sylvester's identity and multistep integer-preserving Gaussian elimination", Math. Comp. 22 (1968). The code was written independently.
 
 ## Limits and Handoffs
 
@@ -192,18 +192,18 @@ From [00-sources.md](00-sources.md), P058 sweep: Library Checker `linear_algebra
 - `inverse` and `inverseMod` eliminate on the full `[A | I]` width, about 1.5 n^3 multiply-adds instead of the n^3 of an in-place inversion.
 - `tridiagonalSolve`, `cyclicTridiagonalSolve` and `bandedSolve` do not pivot; a nonsingular matrix with a zero leading minor returns `false`, and the caller uses `solveLinear` instead.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Rejected candidates are in [00-notes.md](00-notes.md), P058 Research Decisions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA08 Research Decisions.
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `solveLinearReal`, `matrixRankReal`, `determinantReal`.
+Renamed aliases (SUP27, 2026-11-10): `solveLinearReal`, `matrixRankReal`, `determinantReal`.
 
-Search aliases (P263, grab --find): Gaussian elimination, Gauss-Jordan, system of linear equations, determinant, matrix rank; 高斯消元, 矩阵, 行列式, 线性基, 线性代数简介, 初等变换, 矩阵快速幂, 矩阵求逆, 线性方程组, 矩阵的秩, 追赶法, 高斯消去法, 反矩阵.
+Search aliases (SUP24, grab --find): Gaussian elimination, Gauss-Jordan, system of linear equations, determinant, matrix rank; 高斯消元, 矩阵, 行列式, 线性基, 线性代数简介, 初等变换, 矩阵快速幂, 矩阵求逆, 线性方程组, 矩阵的秩, 追赶法, 高斯消去法, 反矩阵.
 
 ## History
 
-- 2026-10-28: P058 implementation and verification. The tester found 2 header defects (`-DNDEBUG` unused variables, `lowRankUpdateInverse` with n = 0 < k) and `@reviewer` 8 findings (unbounded `rollback`, unchecked ragged rows, output terms in complexity lines, the `FieldBasis` floating guard, aliasing, `determinantInteger` limit tests, 3 keeps recorded), all fixed; quick, full and stress passed on g++, full on g++-14, integration passed.
-- 2026-11-07: P263 added the search aliases; no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
-- 2026-11-10: P276 rename (`…Real` → `…Approx`); full on g++ and g++-14, stress and extraction passed.
+- 2026-10-28: MA08 implementation and verification. The tester found 2 header defects (`-DNDEBUG` unused variables, `lowRankUpdateInverse` with n = 0 < k) and `@reviewer` 8 findings (unbounded `rollback`, unchecked ragged rows, output terms in complexity lines, the `FieldBasis` floating guard, aliasing, `determinantInteger` limit tests, 3 keeps recorded), all fixed; quick, full and stress passed on g++, full on g++-14, integration passed.
+- 2026-11-07: SUP24 added the search aliases; no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-11-10: SUP27 rename (`…Real` → `…Approx`); full on g++ and g++-14, stress and extraction passed.

@@ -1,6 +1,6 @@
 # 029-weighteddsu.hpp — Evidence
 
-Package P035 (batch DS25). New header. It closes the weighted and parity part of the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)) and reuses row 09's undo contract ([009-rollbackdsu.md](009-rollbackdsu.md)) by inheritance; row 09 does not depend on this header. Groups are row 00 monoids with `inv` ([000-monoids.md](000-monoids.md#group-contract)). Each call asserts its preconditions once; `WeightedDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
+Package DS25. New header. It closes the weighted and parity part of the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)) and reuses row 09's undo contract ([009-rollbackdsu.md](009-rollbackdsu.md)) by inheritance; row 09 does not depend on this header. Groups are row 00 monoids with `inv` ([000-monoids.md](000-monoids.md#group-contract)). Each call asserts its preconditions once; `WeightedDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
 
 ## Contracts
 
@@ -50,7 +50,7 @@ Under `NDEBUG`, an out-of-range vertex reads outside the arrays, `diff` across c
 - `OLD/algorithms.cpp:1402–1477` and `OLD/Team Notebook/src/graph/dsu.cpp` `DSU`: `uniteSets(u, v, w)` recorded `x_u - x_v = w`, which is `WeightedDSU<Sum<lng>>::uniteSets(v, u, w)`; `dis` and `getDis` (narrowed to `int`) → `potential`; `is_bip` and `isBipartite` with the default `w = 1` → `ParityDSU::uniteSets(u, v, true)` and `isBipartite`, or `WeightedDSU<Xor<bool>>::contradictions(u) == 0`; `esz` and `getEsiz` → row 09 `RollbackDSUAggregate::edgeCount`.
 - Planned `NoncommutativeWeightedDSU` → `WeightedDSU<G>` with a non-commutative `G` (decision recorded in `duplicates.md`, Kept by the Sweep).
 - Catalog names: maspypy `get(v)` → `findSet` and `potential`; maspypy `get_path`, noshi91 `distance`, Nyaan and suisen `diff` → `diff`; ei1333 `weight` → `potential`; Nyaan and hitonanode `unite`/`merge` returning `false` on conflict → `isSameSet` and `diff` before `uniteSets`, or `contradictions`; ei1333 `BipartiteGraph` and cp-algorithms parity DSU → `ParityDSU`; OI Wiki extended-domain DSU (k copies, NOI2011 food chain) → `WeightedDSU` over Z/k (`Sum<ModInt>` or a runtime `ModAdd`); maspypy `time()`/`rollback(t)` → `snapshot`/`rollback`.
-- P276 rename, 2026-11-10: `getSize` → `size`.
+- SUP27 rename, 2026-11-10: `getSize` → `size`.
 
 ## Feature-to-Test Map
 
@@ -69,7 +69,7 @@ A hand mutation check on 2026-10-23 (quick mode, seed 3) caught each of eight se
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -78,11 +78,11 @@ Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed
 | `01-run.py --mode quick` | Optimized 51.0 + 1.5 s, checked 26.5 + 12.4 s; MEMORY peak 869 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 887 MB; optimized 0.1 + 18.2 s, checked 10.1 + 41.6 s, ASan-UBSan 13.3 + 166.7 s; MEMORY peak 1176 MB |
 
-Latest per-header runs on the same machine, in the optimized, checked and ASan/UBSan builds: P276 on 2026-11-10 did not record counts, so the counted rows are those of 2026-10-23 (CPython 3.14.7).
+Latest per-header runs on the same machine, in the optimized, checked and ASan/UBSan builds: SUP27 on 2026-11-10 did not record counts, so the counted rows are those of 2026-10-23 (CPython 3.14.7).
 
 | Command | Result |
 |---|---|
-| 2026-11-10 P276: `029-weighteddsu_tester.py --mode full` on g++ and g++-14, `--mode stress`, extraction | PASS (counts not recorded) |
+| 2026-11-10 SUP27: `029-weighteddsu_tester.py --mode full` on g++ and g++-14, `--mode stress`, extraction | PASS (counts not recorded) |
 | 2026-10-23: `029-weighteddsu_tester.py --mode full --seed 20261023` (GCC 16.2.1) | PASS, 3 configurations, 15,257,795 checks per configuration, 13 assertion probes, MEMORY peak 869 MB |
 | 2026-10-23: `CXX=g++-14 029-weighteddsu_tester.py --mode full --seed 20261023` (GCC 14.4.1, floor) | PASS, 15,257,795 checks per configuration, MEMORY peak 849 MB |
 | 2026-10-23: `029-weighteddsu_tester.py --mode stress --seed 7` | PASS, 59,186,521 checks per configuration, MEMORY peak 1205 MB |
@@ -105,22 +105,22 @@ python3 '00-Guidelines/13-Plan/plan.py' check
 | maspypy `potentialized_unionfind.hpp`, `rollback_potentialized_unionfind.hpp`; ei1333 `weighted-union-find.hpp`, `bipartite-graph.hpp`; Nyaan `union-find-with-potential.hpp`; suisen `weighted_union_find.hpp`; hitonanode `potentialized_unionfind.hpp`; tko919 `weightedunionfind.hpp`; noshi91 `potentialized_union_find.cpp` | Potentials over groups and their orientation, `size`/`count`/`groups`, rollback by time token, the 2n-node parity DSU. |
 | cp-algorithms *Disjoint Set Union*, OI Wiki *并查集* | Distance to the representative, online bipartiteness by parity, extended-domain DSU. |
 
-Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-p035-sweep)); the implementation was written from the contract. The Library Checker statements `unionfind_with_potential` and `unionfind_with_potential_non_commutative_group` were not read (the pages render client-side).
+Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-ds25ds32ds52-sweep)); the implementation was written from the contract. The Library Checker statements `unionfind_with_potential` and `unionfind_with_potential_non_commutative_group` were not read (the pages render client-side).
 
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#p035-omissions): a persistent weighted DSU.
+- Left out with reasons in [00-notes.md](00-notes.md#ds25ds32ds52-omissions): a persistent weighted DSU.
 - Row 09 owns the generic undo substrate, row 63 drives rollback structures for offline deletion, and Graphs `026-dynamic_connectivity.hpp` owns bipartiteness under deletions. Component-wide actions with point reads are row 65 `DualDSU`.
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `getSize`.
+Renamed aliases (SUP27, 2026-11-10): `getSize`.
 
-Search aliases (P263, grab --find): 并查集, 并查集应用, 带权并查集, 边带权并查集, 种类并查集, 扩展域并查集, 奇偶并查集, 可撤销带权并查集, 二分图判定.
+Search aliases (SUP24, grab --find): 并查集, 并查集应用, 带权并查集, 边带权并查集, 种类并查集, 扩展域并查集, 奇偶并查集, 可撤销带权并查集, 二分图判定.
 
 ## History
 
-- 2026-10-23: P035 first implementation (user decisions: `ParityDSU` as a 2n-node DSU, `inv` on row 00 `Sum`/`Xor`); the review's 7 findings were fixed across the package (here `findSet` split from the recursive `root` and a negative `ParityDSU` probe); full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.
+- 2026-10-23: DS25 first implementation (user decisions: `ParityDSU` as a 2n-node DSU, `inv` on row 00 `Sum`/`Xor`); the review's 7 findings were fixed across the package (here `findSet` split from the recursive `root` and a negative `ParityDSU` probe); full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.

@@ -1,6 +1,6 @@
 # 014-tree_algorithms.hpp — Evidence
 
-Owned by package P042 / GR05 (tree algorithms and HLD, with `015-hld.hpp`); see the [common graph contract](00-notes.md#p010-common-contract) and [tree ownership](00-notes.md#tree-ownership).
+Owned by package GR05 (tree algorithms and HLD, with `015-hld.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract) and [tree ownership](00-notes.md#tree-ownership).
 
 ## Contracts
 
@@ -18,7 +18,7 @@ Returns `TreeDiameter {length, vertices, arcs}`: the heaviest simple path, with 
 
 ### treeEccentricities
 
-Returns `TreeEccentricities {radius, ecc, center}`: `ecc[v]` is the maximum of dist(v, u) over all u including v, so it is never negative; `radius` is the minimum of `ecc`, and `center` lists every vertex attaining it, ascending. `treeRadius` and `treeCenter` are these fields (duplicates ledger keep). Algorithm: the two best downward values per vertex, then `up[v] = max(up[u], best downward value of u avoiding v) + w(u, v)`; signed weights are exact. A center inside an edge is not reported; that point center is row 75's `absoluteCenter` ([notes](00-notes.md#p042-gr05-omissions)). O(n).
+Returns `TreeEccentricities {radius, ecc, center}`: `ecc[v]` is the maximum of dist(v, u) over all u including v, so it is never negative; `radius` is the minimum of `ecc`, and `center` lists every vertex attaining it, ascending. `treeRadius` and `treeCenter` are these fields (duplicates ledger keep). Algorithm: the two best downward values per vertex, then `up[v] = max(up[u], best downward value of u avoiding v) + w(u, v)`; signed weights are exact. A center inside an edge is not reported; that point center is row 75's `absoluteCenter` ([notes](00-notes.md#gr05-omissions)). O(n).
 
 ### treeCentroid
 
@@ -107,11 +107,11 @@ Tester: [`014-tree_algorithms_tester.cpp`](../../96-Local%20Testing/04-Graphs/01
 
 ## Commands and Results
 
-Each run builds optimized (`-O2 -DNDEBUG`) and checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the assertion probes); full and stress add ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide rows (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) give this tester's stage times as compile + run. The 2026-11-05 to 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
+Each run builds optimized (`-O2 -DNDEBUG`) and checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the assertion probes); full and stress add ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide rows (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) give this tester's stage times as compile + run. The 2026-11-05 to 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | P276: full on `g++` and `g++-14`, stress, extraction | PASS (counts not recorded) |
+| 2026-11-10 | SUP27: full on `g++` and `g++-14`, stress, extraction | PASS (counts not recorded) |
 | 2026-11-10 | `01-run.py --mode full` (GCC 16.2.1) | PASS, counts not recorded: pre-flight quick peak 1000 MB; optimized 0.1 s + 39.7 s, checked 32.8 s + 48.6 s, ASan-UBSan 36.7 s + 145.1 s; peak 1538 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS, counts not recorded: pre-flight quick peak 1010 MB; 0.3 s + 49.7 s, 37.5 s + 87.9 s, 46.5 s + 216.2 s; peak 1497 MB |
 | 2026-11-10 | `01-run.py --mode quick` | PASS: optimized 38.4 s + 1.1 s, checked 27.4 s + 31.5 s; peak 989 MB |
@@ -137,21 +137,21 @@ python3 '96-Local Testing/02-integration.py'
 
 ## Sources
 
-See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr05): maspypy (rerooting, BFS numbering, compress tree, diameter, centroid), Nyaan and hitonanode (rerooting, auxiliary tree), ei1333 (weighted diameter), KACTL (CompressTree), OI Wiki (tree knapsack bound). No catalog code was copied.
+See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-gr05): maspypy (rerooting, BFS numbering, compress tree, diameter, centroid), Nyaan and hitonanode (rerooting, auxiliary tree), ei1333 (weighted diameter), KACTL (CompressTree), OI Wiki (tree knapsack bound). No catalog code was copied.
 
 ## Limits and Handoffs
 
 - `Rerooting` and `subtreeMergeDp` take trees only; for a forest, run them per component (`connectedComponents` and `inducedSubgraph`).
-- Invertible-merge rerooting is a recorded omission ([notes](00-notes.md#p042-gr05-omissions)).
+- Invertible-merge rerooting is a recorded omission ([notes](00-notes.md#gr05-omissions)).
 
 ## History
 
-- 2026-11-03: P042 GR05 first implementation (planned row); full suite passed on g++ and g++-14, stress seed 2; testing fixed two `INT_MAX` overflows (`levelRange`, `subtreeMergeDp`); review fixed loops bounded by the BFS order under `NDEBUG`, an exclusive `BfsNumbering::tout` and the `closeVertex` hook name; the row 07 `Forest` now skips revisits under `NDEBUG` (ratified by the maintainer at `/merge-pr 4`, 2026-11-08).
+- 2026-11-03: GR05 first implementation (planned row); full suite passed on g++ and g++-14, stress seed 2; testing fixed two `INT_MAX` overflows (`levelRange`, `subtreeMergeDp`); review fixed loops bounded by the BFS order under `NDEBUG`, an exclusive `BfsNumbering::tout` and the `closeVertex` hook name; the row 07 `Forest` now skips revisits under `NDEBUG` (ratified by the maintainer at `/merge-pr 4`, 2026-11-08).
 - 2026-11-04: `/finish GR05` audit: `subtreeMergeDp` empty hook output, `pruferEncode` pointer bound under `NDEBUG`, dead `diskRanges` branch, complexity lines and evidence wording fixed; full passed on g++ and g++-14.
 - 2026-11-05: `/finish GR70` mutation record (whole file, 500 of 1099 mutants): six range probes closed 7 survivors; 51 recorded with arguments.
-- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the P254 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
+- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `n = 0` guards in `treeDiameter` and `treeCentroid`, `rootTree` and `pathVertices` back as planned.
 - 2026-11-09: `/merge-pr 4` second review round: `n = 0` guard in `treeEccentricities` with the probe `eccentricity-empty`, probe `centroid-empty`, changed-line mutation campaigns; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
-- 2026-11-10: P276 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed; changed-line mutation campaign recorded.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-11-10: SUP27 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed; changed-line mutation campaign recorded.
 - 2026-11-10: mutation record (mewt 4.0.0, 2 changed lines): 23 killed of 25; earlier campaigns 2026-11-09 (35 of 48) and 2026-11-05 (whole file, 449 of 500), the survivors argued (user decisions 2026-11-09); tests added: six range probes, `centroid-empty`; full record: `git show 'bfa4ff3:04-Graphs/Docs/014-tree_algorithms.md'`.

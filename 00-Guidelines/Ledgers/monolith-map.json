@@ -69,8 +69,8 @@
       "canonical_start_line": 4428,
       "canonical_end_line": 4441,
       "body_sha256": "a803a00922b93b26a067e3067439912ff1490fe5e11ecf1a6ef4f13ae6ffa30a",
-      "note": "P014 maps legacy kadane to maximumSubarray(a).sum (exact lll accumulation; 0 for empty input); the kadane adapter with its lng result-fit assert was removed on 2026-10-13 (One API per operation). Witness, bounded/circular/rectangle and other sequence features are accounted in verification.",
-      "relationship": "P014 audited replacement; original source excerpt preserved",
+      "note": "MI03/MI14 maps legacy kadane to maximumSubarray(a).sum (exact lll accumulation; 0 for empty input); the kadane adapter with its lng result-fit assert was removed on 2026-10-13 (One API per operation). Witness, bounded/circular/rectangle and other sequence features are accounted in verification.",
+      "relationship": "MI03/MI14 audited replacement; original source excerpt preserved",
       "historical_target_sha256": "700af8843b769f610d1fcf624161f3a89312167aba3b79ef8b2dea3778f7f752",
       "verification": "06-Miscellaneous/Docs/008-sequence_algorithms.md",
       "disposition": "exact-duplicate-mapped"
@@ -89,7 +89,7 @@
       ],
       "status": "exact-duplicate",
       "issues": [
-        "P011 replaces recursive lowlink with edge-ID multigraph biconnectivity and strong orientation; the BridgeAlgo/Tarjan adapters were removed on 2026-10-12 (One API per operation) and map to lowlink on Graph::fromAdjacency input. Source features are accounted in verification."
+        "GR03/GR26 replaces recursive lowlink with edge-ID multigraph biconnectivity and strong orientation; the BridgeAlgo/Tarjan adapters were removed on 2026-10-12 (One API per operation) and map to lowlink on Graph::fromAdjacency input. Source features are accounted in verification."
       ],
       "source_context": null,
       "tier": null,
@@ -99,7 +99,7 @@
         "start_line": 4443
       },
       "disposition": "exact-duplicate-mapped",
-      "relationship": "P011 audited replacement; original source excerpt preserved",
+      "relationship": "GR03/GR26 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/009-bridges_articulation.md"
     },
     {
@@ -118,7 +118,7 @@
       ],
       "status": "exact-duplicate",
       "issues": [
-        "Original excerpt duplicates OLD/algorithms.cpp:4488-4526; current target is the P010 replacement; the legacy Dijkstra maps to dijkstra on Graph::fromAdjacency input (adapter removed 2026-10-12)."
+        "Original excerpt duplicates OLD/algorithms.cpp:4488-4526; current target is the GR01/GR02 replacement; the legacy Dijkstra maps to dijkstra on Graph::fromAdjacency input (adapter removed 2026-10-12)."
       ],
       "source_context": null,
       "tier": null,
@@ -128,7 +128,7 @@
         "start_line": 4488
       },
       "disposition": "exact-duplicate-mapped",
-      "relationship": "P010 audited replacement; original source excerpt preserved",
+      "relationship": "GR01/GR02 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/005-shortest_path.md"
     },
     {
@@ -144,14 +144,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P044 replaces the dense Edmonds-Karp with MaxFlow (Dinic, Edmonds-Karp, scaling, push-relabel); the EdmondsKarp legacy adapter was removed on 2026-10-12 (One API per operation) and maps to MaxFlow(Graph::fromMatrix(cap)) with flow or edmondsKarp, augmentPath, minCut and minCutEdges. Source features are accounted in verification."
+        "GR08 replaces the dense Edmonds-Karp with MaxFlow (Dinic, Edmonds-Karp, scaling, push-relabel); the EdmondsKarp legacy adapter was removed on 2026-10-12 (One API per operation) and maps to MaxFlow(Graph::fromMatrix(cap)) with flow or edmondsKarp, augmentPath, minCut and minCutEdges. Source features are accounted in verification."
       ],
       "source_context": null,
       "tier": "Advanced",
       "body_sha256": "1627c744ba56bc7c1593d450ff954226cb1ad5d4fb1de52235568793481ce198",
       "disposition": "extracted",
       "historical_target_sha256": "51c47e65e308243186a535325140440cd88ae0a3fb22bc222e7da5e190cb1d44",
-      "relationship": "P044 audited replacement; original source excerpt preserved",
+      "relationship": "GR08 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/019-max_flow.md"
     },
     {
@@ -172,7 +172,7 @@
         "Static Euler subtree flattening plus range-query adapter, not a dynamic Euler-tour tree.",
         "Refers to obsolete non-template SegTree and its incompatible constructor/method interface.",
         "Historical TESTED comment is preserved, not accepted as current verification.",
-        "P042 accounts the static Euler flattening as EulerTour::subtreeRange with a segment tree; see 04-Graphs/Docs/014-tree_algorithms.md, Legacy mapping. Excerpt deleted after verification."
+        "GR05 accounts the static Euler flattening as EulerTour::subtreeRange with a segment tree; see 04-Graphs/Docs/014-tree_algorithms.md, Legacy mapping. Excerpt deleted after verification."
       ],
       "source_context": null,
       "tier": "Advanced",
@@ -206,8 +206,8 @@
         "start_line": 4528
       },
       "disposition": "exact-duplicate-mapped",
-      "note": "P042 maps the legacy FloydWarshall struct to floydWarshall(g); see the OLD/algorithms.cpp:4528 record.",
-      "relationship": "P042 audited replacement; original source excerpt preserved",
+      "note": "GR04/GR05/GR70 maps the legacy FloydWarshall struct to floydWarshall(g); see the OLD/algorithms.cpp:4528 record.",
+      "relationship": "GR04/GR05/GR70 audited replacement; original source excerpt preserved",
       "historical_target_sha256": "c09f5fb8666f1c5ecc627ff8863a73651384cdb6041ee996c8ee5a6954e60f6f",
       "verification": "04-Graphs/Docs/012-all_pairs_shortest_path.md"
     },
@@ -226,7 +226,7 @@
       ],
       "status": "exact-duplicate",
       "issues": [
-        "P011 replaces recursive single-tree preprocessing with iterative forest binary lifting, linear Euler RMQ and offline Tarjan; the legacy LCA(n, root, adj) constructor was removed on 2026-10-12 (One API per operation) and maps to LCA(Graph::fromAdjacency(adj), root). Legacy queries are accounted in verification."
+        "GR03/GR26 replaces recursive single-tree preprocessing with iterative forest binary lifting, linear Euler RMQ and offline Tarjan; the legacy LCA(n, root, adj) constructor was removed on 2026-10-12 (One API per operation) and maps to LCA(Graph::fromAdjacency(adj), root). Legacy queries are accounted in verification."
       ],
       "source_context": null,
       "tier": null,
@@ -236,7 +236,7 @@
         "start_line": 4563
       },
       "disposition": "exact-duplicate-mapped",
-      "relationship": "P011 audited replacement; original source excerpt preserved",
+      "relationship": "GR03/GR26 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/007-lca.md"
     },
     {
@@ -248,11 +248,11 @@
       "status": "verified",
       "tier": "Advanced",
       "issues": [
-        "TODO draft of a complex-vector monotone hull without queries; P032 accounted for it as not adopted, MonotoneCHT (022-convexhulltrick.hpp) being the finished structure."
+        "TODO draft of a complex-vector monotone hull without queries; DS11 accounted for it as not adopted, MonotoneCHT (022-convexhulltrick.hpp) being the finished structure."
       ],
       "body_sha256": "0902112863e538076d570c9f674678e0fb966b6c5db1debb2450bfbb098b2705",
       "body_bytes": 578,
-      "relationship": "P032 audited replacement; original source excerpt preserved",
+      "relationship": "DS11/DS27/DS28/DS50 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 661,
       "end_line": 691,
@@ -274,7 +274,7 @@
       ],
       "body_sha256": "2640e27546a7358649f37c3116f172171a21a73f9967934c9c2c89251232266a",
       "body_bytes": 3300,
-      "relationship": "P028 audited replacement; original source excerpt preserved",
+      "relationship": "DS07/DS08/DS26 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 695,
       "end_line": 799,
@@ -393,7 +393,7 @@
       ],
       "body_sha256": "83b13c276babbb2afd66972c08f48f0fafcd5767bfd04f3f4b255c1f332bd9a5",
       "body_bytes": 2028,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 937,
       "end_line": 1031,
@@ -413,7 +413,7 @@
       "issues": [],
       "body_sha256": "6d8754ce7b466479bad4186c8b247a15b49d8018d288bf97240549050a404dd8",
       "body_bytes": 1585,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1033,
       "end_line": 1105,
@@ -435,7 +435,7 @@
       ],
       "body_sha256": "9b9f933502b9f511e76860c37b0711650e9ad6702c09e3d70685881b8ef56be4",
       "body_bytes": 1755,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1107,
       "end_line": 1191,
@@ -455,7 +455,7 @@
       "issues": [],
       "body_sha256": "32e60acc91903d7a796a5993783a53f1fe4a11a12d596234960a3e5dcfb71ae7",
       "body_bytes": 1788,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1193,
       "end_line": 1258,
@@ -477,7 +477,7 @@
       ],
       "body_sha256": "530a5cea733643974bf23da9ab39ff48236dada16337a283f5a71588e9bf6b5d",
       "body_bytes": 1052,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1260,
       "end_line": 1316,
@@ -495,11 +495,11 @@
       "status": "verified",
       "tier": "Basic",
       "issues": [
-        "Historical queryFast requires idempotence; P006 documents that contract with half-open queries. The inclusive adapters queryFast/querySlow were removed on 2026-10-13 (One API per operation): query(l, r + 1) and fold(l, r + 1)."
+        "Historical queryFast requires idempotence; DS01/DS02 documents that contract with half-open queries. The inclusive adapters queryFast/querySlow were removed on 2026-10-13 (One API per operation): query(l, r + 1) and fold(l, r + 1)."
       ],
       "body_sha256": "124a3d949f498e54fcd978ded728b01111f47faac69150a0a52fbbab7f8f76fb",
       "body_bytes": 1852,
-      "relationship": "P006 audited replacement; original source excerpt preserved",
+      "relationship": "DS01/DS02 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1328,
       "end_line": 1396,
@@ -517,11 +517,11 @@
       "status": "verified",
       "tier": "Basic",
       "issues": [
-        "Historical source mixes weighted distances/parity and edge counts; getDis narrows lng to int. P006 replaces Basic connectivity and hands weighted/parity/component metadata to their Advanced owners; see verification."
+        "Historical source mixes weighted distances/parity and edge counts; getDis narrows lng to int. DS01/DS02 replaces Basic connectivity and hands weighted/parity/component metadata to their Advanced owners; see verification."
       ],
       "body_sha256": "447aa73ef0321b6bfe7b7415a5db8b883baf0c3d9cbe804519cd89d4c1e6704b",
       "body_bytes": 1529,
-      "relationship": "P006 audited replacement; original source excerpt preserved",
+      "relationship": "DS01/DS02 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1402,
       "end_line": 1477,
@@ -541,7 +541,7 @@
       "issues": [],
       "body_sha256": "1b4fd2da40a6a0ecfa43fe1a254f8ab3d02f08c30f2727a0c3a29a9ba9d6b454",
       "body_bytes": 1945,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1481,
       "end_line": 1555,
@@ -563,7 +563,7 @@
       ],
       "body_sha256": "a797b0bb1b23b20107e00448bc8b421d7a23c9a2694356cc3f2a5fc2d6f6cf8d",
       "body_bytes": 9679,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 1557,
       "end_line": 1860,
@@ -631,7 +631,7 @@
       ],
       "body_sha256": "2485e77109aa850658b5ffb0f4ad3702d69921d4b875e4cb2a96b64ddd8431ef",
       "body_bytes": 4398,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 2042,
       "end_line": 2213,
@@ -653,7 +653,7 @@
       ],
       "body_sha256": "6145c343da4ffba0ea4bacf729a780198cedeb12c8a5ca1c3783cc899d59c181",
       "body_bytes": 5981,
-      "relationship": "P027 audited replacement; original source excerpt preserved",
+      "relationship": "DS04/DS05/DS06/DS47 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 2215,
       "end_line": 2443,
@@ -671,11 +671,11 @@
       "status": "verified",
       "tier": "Advanced",
       "issues": [
-        "Legacy fixed 10M-node reserve, silent copies on out-of-range ranges and lng positions with a position-dependent defR; P030 replaced it with PersistentSegmentTree (lng positions, uniform fill build, reserve, asserted ranges)."
+        "Legacy fixed 10M-node reserve, silent copies on out-of-range ranges and lng positions with a position-dependent defR; DS23 replaced it with PersistentSegmentTree (lng positions, uniform fill build, reserve, asserted ranges)."
       ],
       "body_sha256": "9b5b5aead6e6bed1454d7cd6d20edaf0253c10fa56f56dcb0cfcf2e9c65902e4",
       "body_bytes": 7825,
-      "relationship": "P030 audited replacement; original source excerpt preserved",
+      "relationship": "DS23 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 2445,
       "end_line": 2725,
@@ -695,7 +695,7 @@
       "issues": [],
       "body_sha256": "d6c9d75b1fc61a5edfc32cb5fefe214ba96dda15b6a5251c8758428519fb058f",
       "body_bytes": 4106,
-      "relationship": "P028 audited replacement; original source excerpt preserved",
+      "relationship": "DS07/DS08/DS26 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 2727,
       "end_line": 2856,
@@ -713,11 +713,11 @@
       "status": "verified",
       "tier": "Advanced",
       "issues": [
-        "Mechanical transfer had no amortized proof; P028 proved the bounds per update mix and tested adversarial patterns (see verification)."
+        "Mechanical transfer had no amortized proof; DS07/DS08/DS26 proved the bounds per update mix and tested adversarial patterns (see verification)."
       ],
       "body_sha256": "9c35cf085b597aa077fc9b950608598c61ff4f658b1430fde22f4fadc8e8bab6",
       "body_bytes": 9057,
-      "relationship": "P028 audited replacement; original source excerpt preserved",
+      "relationship": "DS07/DS08/DS26 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 2858,
       "end_line": 3183,
@@ -739,7 +739,7 @@
       ],
       "body_sha256": "705c40bff60086ca821c35485734a5976508f17175a0afd54302e629b2527769",
       "body_bytes": 6921,
-      "relationship": "P028 audited replacement; original source excerpt preserved",
+      "relationship": "DS07/DS08/DS26 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 3185,
       "end_line": 3459,
@@ -757,11 +757,11 @@
       "status": "verified",
       "tier": "Advanced",
       "issues": [
-        "Legacy optional storage and +-INF64 sentinels; P030 replaced it with PersistentValueTree (bool status with out-parameter) and PersistentDistinctCount."
+        "Legacy optional storage and +-INF64 sentinels; DS23 replaced it with PersistentValueTree (bool status with out-parameter) and PersistentDistinctCount."
       ],
       "body_sha256": "670495bb73a9fd005a0d12c7760338cf9b8806011e36146694c5d4062760a7b1",
       "body_bytes": 5175,
-      "relationship": "P030 audited replacement; original source excerpt preserved",
+      "relationship": "DS23 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 3461,
       "end_line": 3649,
@@ -784,7 +784,7 @@
       ],
       "body_sha256": "f0bf8a0289f91fe41769060fea0066690ebcab29da6433b5b41447d097ca177a",
       "body_bytes": 4321,
-      "relationship": "P029 audited replacement; original source excerpt preserved",
+      "relationship": "DS09/DS10/DS48 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 3651,
       "end_line": 3817,
@@ -817,11 +817,11 @@
       "status": "verified",
       "tier": "Advanced",
       "issues": [
-        "Legacy closed [mn_x, mx_x] domain, max and min envelopes in every node, +-INF64 sentinels, a 2.5M-node reserve and silently ignored invalid segments; P032 replaced it with LiChaoTree<MAX, UNDO, F> (half-open domain, one envelope, numeric-limit sentinels, merge, undo)."
+        "Legacy closed [mn_x, mx_x] domain, max and min envelopes in every node, +-INF64 sentinels, a 2.5M-node reserve and silently ignored invalid segments; DS11/DS27/DS28/DS50 replaced it with LiChaoTree<MAX, UNDO, F> (half-open domain, one envelope, numeric-limit sentinels, merge, undo)."
       ],
       "body_sha256": "9f71e2ffd7cbbc9dc3a6871ddcc95947c707abc1f15709843ef441d35bca6cc8",
       "body_bytes": 4563,
-      "relationship": "P032 audited replacement; original source excerpt preserved",
+      "relationship": "DS11/DS27/DS28/DS50 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 3935,
       "end_line": 4116,
@@ -843,14 +843,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P042 replaces the recursive single-tree HLD with an iterative forest build HLD(g, root) and TreeMonoid<A, COMMUTATIVE> (pathFold, pathApply, subtreeFold, subtreeApply, maxPath); processPath gives half-open ranges in path order with a direction flag. addEdge/build, getDis, kthAnc and processSubt became the constructor, distance, kthAncestor and subtreeRange (One API per operation). Source features are accounted in verification."
+        "GR04/GR05/GR70 replaces the recursive single-tree HLD with an iterative forest build HLD(g, root) and TreeMonoid<A, COMMUTATIVE> (pathFold, pathApply, subtreeFold, subtreeApply, maxPath); processPath gives half-open ranges in path order with a direction flag. addEdge/build, getDis, kthAnc and processSubt became the constructor, distance, kthAncestor and subtreeRange (One API per operation). Source features are accounted in verification."
       ],
       "source_context": null,
       "tier": "Advanced",
       "body_sha256": "203005c60e94dae176a3cc1e35d7ffb1443babbe46847eccbc01658b5a37778b",
       "disposition": "audited-replacement",
       "historical_target_sha256": "779ef5f14e078573ea3f800b9f9067d27c2f263d9b346498a152da81987de56f",
-      "relationship": "P042 audited replacement; original source excerpt preserved",
+      "relationship": "GR04/GR05/GR70 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/015-hld.md"
     },
     {
@@ -862,11 +862,11 @@
       "status": "verified",
       "tier": "Advanced",
       "issues": [
-        "Legacy 10M-node reserve, both envelopes per node and +-INF64 sentinels; P032 replaced it with PerLiChaoTree<MAX, F> (half-open domain, one envelope, numeric-limit sentinels)."
+        "Legacy 10M-node reserve, both envelopes per node and +-INF64 sentinels; DS11/DS27/DS28/DS50 replaced it with PerLiChaoTree<MAX, F> (half-open domain, one envelope, numeric-limit sentinels)."
       ],
       "body_sha256": "74812950564e549ad5fb8e82a799942f9ffd5e38f649c4a2ada56458137a66a4",
       "body_bytes": 4848,
-      "relationship": "P032 audited replacement; original source excerpt preserved",
+      "relationship": "DS11/DS27/DS28/DS50 audited replacement; original source excerpt preserved",
       "duplicate_of": null,
       "start_line": 4232,
       "end_line": 4423,
@@ -887,9 +887,9 @@
       "includes": [
         "../01-Core/01-template.hpp"
       ],
-      "note": "P014 maps legacy kadane to maximumSubarray(a).sum (exact lll accumulation; 0 for empty input); the kadane adapter with its lng result-fit assert was removed on 2026-10-13 (One API per operation). Witness, bounded/circular/rectangle and other sequence features are accounted in verification.",
+      "note": "MI03/MI14 maps legacy kadane to maximumSubarray(a).sum (exact lll accumulation; 0 for empty input); the kadane adapter with its lng result-fit assert was removed on 2026-10-13 (One API per operation). Witness, bounded/circular/rectangle and other sequence features are accounted in verification.",
       "body_sha256": "a803a00922b93b26a067e3067439912ff1490fe5e11ecf1a6ef4f13ae6ffa30a",
-      "relationship": "P014 audited replacement; original source excerpt preserved",
+      "relationship": "MI03/MI14 audited replacement; original source excerpt preserved",
       "historical_target_sha256": "700af8843b769f610d1fcf624161f3a89312167aba3b79ef8b2dea3778f7f752",
       "verification": "06-Miscellaneous/Docs/008-sequence_algorithms.md",
       "disposition": "audited-replacement"
@@ -908,14 +908,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P011 replaces recursive lowlink with edge-ID multigraph biconnectivity and strong orientation; the BridgeAlgo/Tarjan adapters were removed on 2026-10-12 (One API per operation) and map to lowlink on Graph::fromAdjacency input. Source features are accounted in verification."
+        "GR03/GR26 replaces recursive lowlink with edge-ID multigraph biconnectivity and strong orientation; the BridgeAlgo/Tarjan adapters were removed on 2026-10-12 (One API per operation) and map to lowlink on Graph::fromAdjacency input. Source features are accounted in verification."
       ],
       "source_context": "INFERIOR VERSIONS section",
       "tier": "Basic",
       "body_sha256": "9a44730468870767cd50bbb3ce6d59ecc4d537950dc1ebc86cebe22f659f8d8d",
       "disposition": "audited-replacement",
       "historical_target_sha256": "72b9178999cf60230881996b7fdc9c52589e41d3795fb046772bf976b95321cd",
-      "relationship": "P011 audited replacement; original source excerpt preserved",
+      "relationship": "GR03/GR26 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/009-bridges_articulation.md"
     },
     {
@@ -934,14 +934,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P010 replaces legacy INF64 arithmetic with zero-based exact signed-integer paths; the n+1 adapter was removed on 2026-10-12 (One API per operation) and its runs map to dijkstra on Graph::fromAdjacency input. See verification for source accounting and completed tests."
+        "GR01/GR02 replaces legacy INF64 arithmetic with zero-based exact signed-integer paths; the n+1 adapter was removed on 2026-10-12 (One API per operation) and its runs map to dijkstra on Graph::fromAdjacency input. See verification for source accounting and completed tests."
       ],
       "source_context": "INFERIOR VERSIONS section",
       "tier": "Basic",
       "body_sha256": "bd4211ed53d8f941b931f636dbd6301eb35e9029b9c64f9e79ee0cddc5d9cae6",
       "disposition": "audited-replacement",
       "historical_target_sha256": "4f3d2f0af2422309d3ecc7a5592a0e7bf1913be343eda93e7039957ab591058c",
-      "relationship": "P010 audited replacement; original source excerpt preserved",
+      "relationship": "GR01/GR02 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/005-shortest_path.md"
     },
     {
@@ -957,14 +957,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P042 replaces the 1-based FloydWarshall struct with floydWarshall(g) on zero-based Graph/CsrGraph input: a clamped update, -PATH_INF negative-cycle marks and AllPairsResult::path. The legacy runFloydWarshall adapter was removed (One API per operation). Source features are accounted in verification."
+        "GR04/GR05/GR70 replaces the 1-based FloydWarshall struct with floydWarshall(g) on zero-based Graph/CsrGraph input: a clamped update, -PATH_INF negative-cycle marks and AllPairsResult::path. The legacy runFloydWarshall adapter was removed (One API per operation). Source features are accounted in verification."
       ],
       "source_context": "INFERIOR VERSIONS section",
       "tier": "Advanced",
       "body_sha256": "a6011a72a37ea9c4a95c83e788ae2f7e130292f9f1adbbd67a302548aac58f77",
       "disposition": "audited-replacement",
       "historical_target_sha256": "c09f5fb8666f1c5ecc627ff8863a73651384cdb6041ee996c8ee5a6954e60f6f",
-      "relationship": "P042 audited replacement; original source excerpt preserved",
+      "relationship": "GR04/GR05/GR70 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/012-all_pairs_shortest_path.md"
     },
     {
@@ -982,14 +982,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P011 replaces recursive single-tree preprocessing with iterative forest binary lifting, linear Euler RMQ and offline Tarjan; the legacy LCA(n, root, adj) constructor was removed on 2026-10-12 (One API per operation) and maps to LCA(Graph::fromAdjacency(adj), root). Legacy queries are accounted in verification."
+        "GR03/GR26 replaces recursive single-tree preprocessing with iterative forest binary lifting, linear Euler RMQ and offline Tarjan; the legacy LCA(n, root, adj) constructor was removed on 2026-10-12 (One API per operation) and maps to LCA(Graph::fromAdjacency(adj), root). Legacy queries are accounted in verification."
       ],
       "source_context": "INFERIOR VERSIONS section",
       "tier": "Basic",
       "body_sha256": "e2a7cb7f4ad978efd7182e2af99c539c25e425d6a11c8b1070a1ee1c881ff61d",
       "disposition": "audited-replacement",
       "historical_target_sha256": "6343ab91298b9c7641c40e37e6118db7817ccad0c4694298aa8ebf2edcbe80c8",
-      "relationship": "P011 audited replacement; original source excerpt preserved",
+      "relationship": "GR03/GR26 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/007-lca.md"
     },
     {
@@ -1005,13 +1005,13 @@
       ],
       "status": "verified",
       "issues": [
-        "P043 replaces the recursive Kosaraju solver with an iterative Tarjan implication-graph solver, literal API, O(k) at-most-one, forced literals and an unsatisfiability witness. The legacy addClause(a, na, b, nb) and solve() were removed on 2026-10-13 (One API per operation): addClause(na ? ~a : a, nb ? ~b : b) and satisfiable()."
+        "GR07/GR10/GR11 replaces the recursive Kosaraju solver with an iterative Tarjan implication-graph solver, literal API, O(k) at-most-one, forced literals and an unsatisfiability witness. The legacy addClause(a, na, b, nb) and solve() were removed on 2026-10-13 (One API per operation): addClause(na ? ~a : a, nb ? ~b : b) and satisfiable()."
       ],
       "source_context": "AI GENERATED FAST section",
       "tier": "Advanced",
       "body_sha256": "9983a8807d6782987dcb52b1c09d567a1e0bb7f5f9043baea040b38cb050d8e0",
       "disposition": "extracted",
-      "relationship": "P043 audited replacement; original source excerpt preserved",
+      "relationship": "GR07/GR10/GR11 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/018-twosat.md"
     },
     {
@@ -1051,14 +1051,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P042 replaces the legacy SPFA struct with spfa(g, sources) returning ShortestPathResult, whose queue-count negative-cycle detection reruns bellmanFord so negative marks always match it. The SPFA::solve adapter was removed (One API per operation). Source features are accounted in verification."
+        "GR04/GR05/GR70 replaces the legacy SPFA struct with spfa(g, sources) returning ShortestPathResult, whose queue-count negative-cycle detection reruns bellmanFord so negative marks always match it. The SPFA::solve adapter was removed (One API per operation). Source features are accounted in verification."
       ],
       "source_context": "AI GENERATED FAST section",
       "tier": "Advanced",
       "body_sha256": "88ca539cdfed6b73e4b8c392e101882b9c7948115d33cb5e002826fa473ff722",
       "disposition": "audited-replacement",
       "historical_target_sha256": "c423d1c7927a3feb56838d3516d333a1fcb65012ee2fb11786ca49c24da4dcda",
-      "relationship": "P042 audited replacement; original source excerpt preserved",
+      "relationship": "GR04/GR05/GR70 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/013-shortest_path_advanced.md"
     },
     {
@@ -1098,13 +1098,13 @@
       ],
       "status": "verified",
       "issues": [
-        "P043 replaces the 1-based Hungarian excerpt with rectangular min/max Hungarian with forbidden pairs and potentials, k-best assignments and sparse successive shortest paths. The Hungarian legacy adapter was removed on 2026-10-13 (One API per operation) and maps to hungarian(a) on a zero-filled matrix: .cost and .row."
+        "GR07/GR10/GR11 replaces the 1-based Hungarian excerpt with rectangular min/max Hungarian with forbidden pairs and potentials, k-best assignments and sparse successive shortest paths. The Hungarian legacy adapter was removed on 2026-10-13 (One API per operation) and maps to hungarian(a) on a zero-filled matrix: .cost and .row."
       ],
       "source_context": "AI GENERATED FAST section",
       "tier": "Advanced",
       "body_sha256": "445c1b5abce9dd839a5e228b716d029a9f0077a8297344dacafbeed0065ded38",
       "disposition": "extracted",
-      "relationship": "P043 audited replacement; original source excerpt preserved",
+      "relationship": "GR07/GR10/GR11 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/023-assignment.md"
     },
     {
@@ -1121,14 +1121,14 @@
       ],
       "status": "verified",
       "issues": [
-        "P011 replaces recursive lowlink with edge-ID multigraph biconnectivity and strong orientation; the BridgeAlgo/Tarjan adapters were removed on 2026-10-12 (One API per operation) and map to lowlink on Graph::fromAdjacency input. Source features are accounted in verification."
+        "GR03/GR26 replaces recursive lowlink with edge-ID multigraph biconnectivity and strong orientation; the BridgeAlgo/Tarjan adapters were removed on 2026-10-12 (One API per operation) and map to lowlink on Graph::fromAdjacency input. Source features are accounted in verification."
       ],
       "source_context": "AI GENERATED FAST section",
       "tier": "Basic",
       "body_sha256": "03937627848fa1f67a0cc85e2251ea08b6a018df2951d04f907b801e793d1568",
       "disposition": "audited-replacement",
       "historical_target_sha256": "72b9178999cf60230881996b7fdc9c52589e41d3795fb046772bf976b95321cd",
-      "relationship": "P011 audited replacement; original source excerpt preserved",
+      "relationship": "GR03/GR26 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/009-bridges_articulation.md"
     },
     {
@@ -1144,13 +1144,13 @@
       ],
       "status": "verified",
       "issues": [
-        "P047 replaces the insertion-only excerpt with IncrementalBridgeConnectivity (iterative finds, reused path buffers) beside offline dynamic connectivity and range edge component counts. OnlineBridges left the row (One API per operation): addEdge, find2ec and findCC map to addEdge, find and root, and the bridges field to bridgeCount()."
+        "GR69/GR12/GR28 replaces the insertion-only excerpt with IncrementalBridgeConnectivity (iterative finds, reused path buffers) beside offline dynamic connectivity and range edge component counts. OnlineBridges left the row (One API per operation): addEdge, find2ec and findCC map to addEdge, find and root, and the bridges field to bridgeCount()."
       ],
       "source_context": "AI GENERATED FAST section",
       "tier": "Advanced",
       "body_sha256": "70b6bba90ea3b87af01fe3806a411bb5c0fb14592d4c2c4e2636f1ce565e0c78",
       "disposition": "audited-replacement",
-      "relationship": "P047 audited replacement; original source excerpt preserved",
+      "relationship": "GR69/GR12/GR28 audited replacement; original source excerpt preserved",
       "historical_target_sha256": "9a09460bb819cf716b332807cfc8d136b413b2f97e673e27e77d51b60824ead9",
       "verification": "04-Graphs/Docs/026-dynamic_connectivity.md"
     },
@@ -1167,13 +1167,13 @@
       ],
       "status": "verified",
       "issues": [
-        "P056 replaces the recursive vertex-0 build with an iterative forest build (parent, level, size, preorder blocks, ancestor distances) and adds nearest-marked, distance-sum, contour and path-count operations; the legacy constructor's par and sz map to parent and size (component size)."
+        "GR06 replaces the recursive vertex-0 build with an iterative forest build (parent, level, size, preorder blocks, ancestor distances) and adds nearest-marked, distance-sum, contour and path-count operations; the legacy constructor's par and sz map to parent and size (component size)."
       ],
       "source_context": "AI GENERATED FAST section",
       "tier": "Advanced",
       "body_sha256": "1f28da11166e7d750e4a6de31f5358836d26fc7f8030c456959333856bf67d14",
       "disposition": "extracted",
-      "relationship": "P056 audited replacement; original source excerpt preserved",
+      "relationship": "GR06 audited replacement; original source excerpt preserved",
       "verification": "04-Graphs/Docs/016-centroiddecomposition.md"
     },
     {

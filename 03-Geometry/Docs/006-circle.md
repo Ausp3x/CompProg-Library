@@ -1,12 +1,12 @@
 # 006-circle.hpp — Evidence
 
-Package P008 / GE02 owns this header together with `005-closestpair.hpp`, `007-rotatingcalipers.hpp` and `008-coordinate_transform.hpp`. Every operation in the row has a test with an independent oracle.
+Package GE02 owns this header together with `005-closestpair.hpp`, `007-rotatingcalipers.hpp` and `008-coordinate_transform.hpp`. Every operation in the row has a test with an independent oracle.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-p008) applies. `circleRelation` is the exact API; every other function is an `Approx` API.
+The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. `circleRelation` is the exact API; every other function is an `Approx` API.
 
 ### CircleApprox
 
@@ -40,7 +40,7 @@ These intersect two boundaries. Nested disjoint circles give zero points. Coinci
 - `CircleTangentApprox` holds the contact points `a` (on the first circle) and `b` (on the second) and the unit `direction` of the tangent line, which stays meaningful when the two contacts coincide.
 - `CircleTangentsApprox` holds at most two lines of the requested family; `count == -1` means infinitely many distinct lines.
 - `commonTangentsApprox(a, b, inner)` gives the outer family (`inner == false`, centers on the same side) or the inner family (centers on opposite sides). Tangent normals solve `dot(n, c2 - c1) = r1 - signed r2`. A radius-zero circle denotes a point, and every line through it is tangent, so the two families coincide when either radius is zero: two distinct points give one line, identical points give `-1`.
-- With two lines, `lines[0]` is the right-hand tangent and `lines[1]` the left-hand one, seen from `a.c` toward `b.c`: each line's unit normal `n = rotateCW(direction)` (the direction from `a.c` toward its contact on `a`) satisfies `cross(b.c - a.c, n) < 0` for `lines[0]` and `> 0` for `lines[1]` (user decision 2026-11-14, P008).
+- With two lines, `lines[0]` is the right-hand tangent and `lines[1]` the left-hand one, seen from `a.c` toward `b.c`: each line's unit normal `n = rotateCW(direction)` (the direction from `a.c` toward its contact on `a`) satisfies `cross(b.c - a.c, n) < 0` for `lines[0]` and `> 0` for `lines[1]` (user decision 2026-11-14, GE02).
 - `pointTangentsApprox(c, p)` is `commonTangentsApprox(c, CircleApprox(p, 0))`. The contact on `c` is in `.a`; `p` is in `.b`.
 
 ### circumcircleApprox, incircleApprox
@@ -83,17 +83,17 @@ Other rows own adaptive and exact floating predicates (row 36, GE11), algebraic 
 
 ## Commands and Results
 
-The header's logic is unchanged since 2026-10-07 (P274 added only `[[maybe_unused]]`). Package runs: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' mutation campaigns, experiment none.
+The header's logic is unchanged since 2026-10-07 (SUP25 added only `[[maybe_unused]]`). Package runs: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' mutation campaigns, experiment none.
 
 | Command | Result |
 |---|---|
-| 2026-11-15 `/finish P008`: full on g++ and g++-14, stress, extraction, `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-15 `/finish GE02`: full on g++ and g++-14, stress, extraction, `02-integration.py` | PASS (counts not recorded) |
 | `006-circle_tester.py --mode full --seed 20261114` (optimized, checked, ASan/UBSan; GCC 16.2.1), 2026-11-14 | PASS, 7,261,398 checks per configuration; 14 assertion probes; `MEMORY peak=828MB` |
 | `CXX=g++-14 006-circle_tester.py --mode full --seed 20261114` (GCC 14.4.1), 2026-11-14 | PASS, the same counts; `MEMORY peak=882MB` |
 | `006-circle_tester.py --mode stress --seed 42` (all three configurations), 2026-11-14 | PASS, 80,654,252 checks per configuration; `MEMORY peak=528MB` |
 | `05-extraction.py testers --filter 03-Geometry/0`, 2026-11-14 | PASS, 20 names for this tester, quick on the extracted build |
 | `02-integration.py --sanitizers`, 2026-11-14 | PASS |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (P274, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.2 s compile + 2.3 s run, checked 13.0 s + 2.7 s, ASan/UBSan 14.2 s + 35.6 s, peak 835 MB (pre-flight quick 703 MB); GCC 14.4.1: optimized 0.2 s + 2.9 s, checked 17.5 s + 3.6 s, ASan/UBSan 18.6 s + 24.9 s, peak 884 MB (pre-flight quick 759 MB) |
+| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.2 s compile + 2.3 s run, checked 13.0 s + 2.7 s, ASan/UBSan 14.2 s + 35.6 s, peak 835 MB (pre-flight quick 703 MB); GCC 14.4.1: optimized 0.2 s + 2.9 s, checked 17.5 s + 3.6 s, ASan/UBSan 18.6 s + 24.9 s, peak 884 MB (pre-flight quick 759 MB) |
 | `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 20.3 s compile + 0.1 s run, checked 15.6 s + 0.4 s; peak 700 MB |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 7.5 s run, checked 4.5 s + 10.1 s, ASan/UBSan 6.0 s + 134.1 s; peak 528 MB (pre-flight quick 718 MB) |
 | `04-mutation.py run 03-Geometry/006-circle.hpp --whole` | See History, 2026-11-15 |
@@ -115,8 +115,8 @@ The implementation is written from geometric identities (2026-09-27, extended 20
 - [KACTL `CircleTangents.h`](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/geometry/CircleTangents.h) (CC0): the signed second radius for inner and point tangents.
 - [Stanford ICPC notebook 2015–16](https://raw.githubusercontent.com/jaehyunp/stanfordacm/master/notebook.pdf), printed pages 6–7 (saved as `95-Resources/07-stanford_notebook.pdf`): circle intersection and circumcenter routines. Its perturbed square root and missing concentric guard were not adopted.
 - MathWorld [Circle-Circle Intersection](https://mathworld.wolfram.com/Circle-CircleIntersection.html) and [Incenter](https://mathworld.wolfram.com/Incenter.html): the cap decomposition and the side-length incenter formula.
-- The 2026-10-07 additions (segment, power, radical axis, relation) are cited in [00-sources.md](00-sources.md#p008-completeness-sweep-fetched-2026-10-07); the 2026-11-14 re-audit sources are in [00-sources.md](00-sources.md#p008-re-audit-fetched-2026-11-14) and its decisions in [00-notes.md](00-notes.md#p008-re-audit-decisions-2026-11-14).
-- `OLD/Team Notebook/src/geometry/intersection.cpp`: its circle-line and circle-circle functions are superseded here; its other functions belong to P007 (`002-line_segment.hpp`, [evidence](002-line_segment.md)). The bytes are unchanged.
+- The 2026-10-07 additions (segment, power, radical axis, relation) are cited in [00-sources.md](00-sources.md#ge02-completeness-sweep-fetched-2026-10-07); the 2026-11-14 re-audit sources are in [00-sources.md](00-sources.md#ge02-re-audit-fetched-2026-11-14) and its decisions in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
+- `OLD/Team Notebook/src/geometry/intersection.cpp`: its circle-line and circle-circle functions are superseded here; its other functions belong to GE01 (`002-line_segment.hpp`, [evidence](002-line_segment.md)). The bytes are unchanged.
 
 ## Limits and Handoffs
 
@@ -124,16 +124,16 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 圆的切线, 公切线, 两圆交点, 圆与直线交点, 外接圆, 内切圆, 两圆相交面积, 圆的位置关系.
+Search aliases (SUP24, grab --find): 圆的切线, 公切线, 两圆交点, 圆与直线交点, 外接圆, 内切圆, 两圆相交面积, 圆的位置关系.
 
 ## History
 
-- 2026-09-27: original P008, full suite (seed 20260927, 146,311 checks) passed on g++ 16; segment, power and radical axis missing.
+- 2026-09-27: original GE02, full suite (seed 20260927, 146,311 checks) passed on g++ 16; segment, power and radical axis missing.
 - 2026-10-07: re-audit, implemented `circleSegmentIntersectionApprox`, `powerApprox`, `radicalAxisApprox` and `circleRelation`; 7 findings fixed; full suite and stress passed on g++ 16; the independent review reproduced every full count and probe and confirmed one defect (the `circleRelation` domain assertion), fixed.
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in P274 (user decision 2026-11-10); library-wide full, quick and stress passed.
-- 2026-11-14: P008 re-audit (experiment none): the completeness sweep found no operation missing from the row; first mutation campaign; five tests closed its gaps (`onBoundary`, the right-hand-first order of `commonTangentsApprox`, now documented by user decision, the `nan-line` probe, the exact `segmentArea` switch at 0.5, exact nested-disk areas) and an endpoint-tangency segment regression was added; no header change; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed; the independent review found no defect in this header.
-- 2026-11-15: `/finish P008` (experiment none): the independent review showed four survivors recorded as equivalent were distinguishable (IF 221 and COS 1045 by disks disjoint by `6e-20`, COS 982 and 994 by near-tangent segments); each is now a regression, and the computed signs those segments depend on are pinned in Contracts (user decision 2026-11-14); second whole-file campaign caught 487 of 500, 13 equivalent survivors; no header change; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10); library-wide full, quick and stress passed.
+- 2026-11-14: GE02 re-audit (experiment none): the completeness sweep found no operation missing from the row; first mutation campaign; five tests closed its gaps (`onBoundary`, the right-hand-first order of `commonTangentsApprox`, now documented by user decision, the `nan-line` probe, the exact `segmentArea` switch at 0.5, exact nested-disk areas) and an endpoint-tangency segment regression was added; no header change; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed; the independent review found no defect in this header.
+- 2026-11-15: `/finish GE02` (experiment none): the independent review showed four survivors recorded as equivalent were distinguishable (IF 221 and COS 1045 by disks disjoint by `6e-20`, COS 982 and 994 by near-tangent segments); each is now a regression, and the computed signs those segments depend on are pinned in Contracts (user decision 2026-11-14); second whole-file campaign caught 487 of 500, 13 equivalent survivors; no header change; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-15: mutation record (mewt 4.0.0, whole file, uniform sample of 1,177): 487 killed of 500, 13 equivalent survivors; the first campaign (2026-11-14, same sample) and the review added the tests `onBoundary`, the right-hand-first order of `commonTangentsApprox`, the `nan-line` probe, the exact `segmentArea` switch at 0.5, exact nested-disk areas, the endpoint-tangency segment, and regressions for disks disjoint by `6e-20` and near-tangent segments; full record: `git show 'bfa4ff3:03-Geometry/Docs/006-circle.md'`.
-- 2026-11-27: `/package P008`, Limits recheck (experiment none): the items naming other rows' operations moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; independent review of the documents; no code or test change.
+- 2026-11-27: `/package GE02`, Limits recheck (experiment none): the items naming other rows' operations moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; independent review of the documents; no code or test change.

@@ -1,6 +1,6 @@
-# Memory-Safe Test Execution — Evidence (P231)
+# Memory-Safe Test Execution — Evidence (SUP06)
 
-Scope: memory-capped execution of every test entry point and its consistency check (P231, support batch SUP06; reason: [decision log](../../00-Guidelines/10-decisions.md), Memory cap). The Compact-twin check P231 also added retired on 2026-11-05 with the Compact rule (P253; the mini-first checks replacing it: [05-testing.md](../../00-Guidelines/05-testing.md), Extraction).
+Scope: memory-capped execution of every test entry point and its consistency check (SUP06, support batch SUP06; reason: [decision log](../../00-Guidelines/10-decisions.md), Memory cap). The Compact-twin check SUP06 also added retired on 2026-11-05 with the Compact rule (SUP22; the mini-first checks replacing it: [05-testing.md](../../00-Guidelines/05-testing.md), Extraction).
 
 ## Design
 
@@ -15,16 +15,16 @@ Scope: memory-capped execution of every test entry point and its consistency che
 
 Signals and supervisor death:
 
-- **Forwarding** (P252, user decision 2026-11-04). `supervise()` forwards SIGTERM and SIGHUP to the capped child through `forwarding()`, in the pre-flight and the main run, so a signal sent to a capped entry point's top-level pid does not kill the supervisor alone and orphan the capped run. A signal inherited as ignored stays ignored (`nohup`), and the previous handlers are restored when the child exits. SIGINT handling is unchanged: `supervise()` and the CLI reporter ignore SIGINT, so a capped child finishes its own cleanup (P247, user decision 2026-10-25). `systemd-run --scope` (systemd 262) execs the command, so the forwarded signal reaches the capped process itself. The CLI reporter runs its command through `forwarding()` too, so `_00_memory_cap.py -- <command>` does not orphan it either.
+- **Forwarding** (SUP21, user decision 2026-11-04). `supervise()` forwards SIGTERM and SIGHUP to the capped child through `forwarding()`, in the pre-flight and the main run, so a signal sent to a capped entry point's top-level pid does not kill the supervisor alone and orphan the capped run. A signal inherited as ignored stays ignored (`nohup`), and the previous handlers are restored when the child exits. SIGINT handling is unchanged: `supervise()` and the CLI reporter ignore SIGINT, so a capped child finishes its own cleanup (SUP16, user decision 2026-10-25). `systemd-run --scope` (systemd 262) execs the command, so the forwarded signal reaches the capped process itself. The CLI reporter runs its command through `forwarding()` too, so `_00_memory_cap.py -- <command>` does not orphan it either.
 - **Supervisor death** (user decision 2026-11-16; [decision log](../../00-Guidelines/10-decisions.md), Leftover processes). A SIGKILL cannot be forwarded: a scratch driver run through the CLI with `subprocess.run(..., timeout=60)` once burned a core for 35 hours after its session ended, its scope reparented to the user manager. `supervise()` therefore gives the scope's first process SIGUSR2 as its parent-death signal (`prctl(PR_SET_PDEATHSIG)`, kept across `systemd-run`'s exec) and sets `CP_MEMORY_SUPERVISOR`. `lead()`, called by `ensure()` inside the cap and by the CLI reporter, turns that signal, or a supervisor already gone, into `end_scope()`, which writes `cgroup.kill` of the `run-*.scope` (one process at a time through `cgroup.procs` on kernels before 5.14).
 - **`/reap`** ([`reap.py`](../../.claude/skills/reap/reap.py), tester [`17-reap_tester.py`](../00-Tools/17-reap_tester.py), feature map in its docstring) ends what still escapes, by the `CLAUDE_PID` every session's processes carry, and deletes the temporaries killed runs leave in `/tmp` (on 2026-11-16, 597 `cp-contest-*` directories, 164 gcc intermediates and 50 clangd preambles held 3.5 GB, 2.4 GB of it stale). `--scratchpads [HOURS]`, which `/package` and `/finish` pass, deletes ended sessions' scratchpads idle for 24 hours (user decision 2026-11-16; rules in `reap.py`'s docstring). The detached harness audit scan carries `CP_REAP_KEEP=1`, and project paths match on directory boundaries, so a sibling checkout such as `CompProg Library2` is not taken for this project.
-- **Core dumps.** Capped runs set `RLIMIT_CORE=1`, so a killed mutant or death probe skips the piped `core_pattern` (P274, [00-parallel.md](00-parallel.md)).
+- **Core dumps.** Capped runs set `RLIMIT_CORE=1`, so a killed mutant or death probe skips the piped `core_pattern` (SUP25, [00-parallel.md](00-parallel.md)).
 
 Wiring: `_00_contest_runner.py` and `01-Core/_05_modint_test_runner.py` call `ensure()` on import, which covers the testers that use them. Standalone testers, benchmark drivers and `02-integration.py` call it directly. `01-run.py` needs no change, because every suite it launches caps itself.
 
 ## Rules
 
-P231's rules are owned by [05-testing.md](../../00-Guidelines/05-testing.md) (Memory Safety), [03-cpp.md](../../00-Guidelines/03-cpp.md) (Toolchain and Judges: bounded precondition failures under `NDEBUG`) and [01-principles.md](../../00-Guidelines/01-principles.md) (Profiles).
+SUP06's rules are owned by [05-testing.md](../../00-Guidelines/05-testing.md) (Memory Safety), [03-cpp.md](../../00-Guidelines/03-cpp.md) (Toolchain and Judges: bounded precondition failures under `NDEBUG`) and [01-principles.md](../../00-Guidelines/01-principles.md) (Profiles).
 
 `03-consistency.py` enforces the cap: an entry point without `_00_memory_cap.ensure()` (directly or through a capped runner) is an error.
 
@@ -47,7 +47,7 @@ P231's rules are owned by [05-testing.md](../../00-Guidelines/05-testing.md) (Me
 ## Commands and Results
 
 ```bash
-python3 '96-Local Testing/00-Tools/05-runner_tester.py'                         # 2026-11-22: PASS, 64 tests, 86 s (05-modint.md, P005 /finish)
+python3 '96-Local Testing/00-Tools/05-runner_tester.py'                         # 2026-11-22: PASS, 64 tests, 86 s (05-modint.md, C03 /finish)
 python3 '96-Local Testing/00-Tools/05-runner_tester.py' --mode full --seed 1    # 2026-11-16: PASS, 63 tests, test_supervisor_death_ends_scope included
 python3 '96-Local Testing/00-Tools/17-reap_tester.py' --mode full              # 2026-11-16: PASS, 10 tests, quick too; caught each of 25 seeded defects
 python3 '96-Local Testing/01-run.py' --mode quick --no-integration              # 2026-10-09: PASS, 79 suites, each self-capped: 79 MEMORY lines, oom_kills=0; largest peaks 1267 MB (01-Core/16-poly), 1027 MB (05-dynmodint64), 968 MB (011-sorting_selection)
@@ -66,14 +66,14 @@ Seeded defects: `test_supervisor_death_ends_scope` fails on the file before 2026
 
 ## History
 
-- 2026-10-09: P231 introduced after the P052 incident (also guarding `01-Core/16-poly_tester.py` and `16-poly_benchmark.py`, then another package's uncommitted work); review fixed four findings; quick run of all suites, integration and consistency passed.
-- 2026-10-24: P072 `/finish` (user decision 2026-10-24): the six folder runners (`02`–`07`) accept `--configuration ASan-UBSan` in quick mode, so the pre-flight of a full or stress ASan retry no longer fails; checked with `055-fractional_programming_tester.py --mode full --configuration ASan-UBSan`.
-- 2026-10-24/25: P247 (user decision 2026-10-25: kept, [00-parallel.md](00-parallel.md)): `supervise()` and the CLI reporter ignore SIGINT; an interrupted pre-flight prints `INTERRUPTED` instead of a FAIL; a second `ensure()` in one process prints its `MEMORY` line once.
-- 2026-11-04: P252 `/finish` (user decision 2026-11-04): SIGTERM and SIGHUP forwarding in `supervise()` and the CLI reporter; six tests, seven seeded defects caught.
-- 2026-11-05: P253 retired the Compact-twin check with the Compact rule.
-- 2026-11-09: P274: the six folder runners merged into `_00_contest_runner.py`, one directory above its testers, so `honours_mode_env` also reads the runner beside the tester's folder; every suite runs up to three builds at once within its cap; `RLIMIT_CORE=1` in capped runs.
+- 2026-10-09: SUP06 introduced after the MA03/MA04 incident (also guarding `01-Core/16-poly_tester.py` and `16-poly_benchmark.py`, then another package's uncommitted work); review fixed four findings; quick run of all suites, integration and consistency passed.
+- 2026-10-24: MI18/MI34 `/finish` (user decision 2026-10-24): the six folder runners (`02`–`07`) accept `--configuration ASan-UBSan` in quick mode, so the pre-flight of a full or stress ASan retry no longer fails; checked with `055-fractional_programming_tester.py --mode full --configuration ASan-UBSan`.
+- 2026-10-24/25: SUP16 (user decision 2026-10-25: kept, [00-parallel.md](00-parallel.md)): `supervise()` and the CLI reporter ignore SIGINT; an interrupted pre-flight prints `INTERRUPTED` instead of a FAIL; a second `ensure()` in one process prints its `MEMORY` line once.
+- 2026-11-04: SUP21 `/finish` (user decision 2026-11-04): SIGTERM and SIGHUP forwarding in `supervise()` and the CLI reporter; six tests, seven seeded defects caught.
+- 2026-11-05: SUP22 retired the Compact-twin check with the Compact rule.
+- 2026-11-09: SUP25: the six folder runners merged into `_00_contest_runner.py`, one directory above its testers, so `honours_mode_env` also reads the runner beside the tester's folder; every suite runs up to three builds at once within its cap; `RLIMIT_CORE=1` in capped runs.
 - 2026-11-16 (user decisions 2026-11-16): parent-death signal and `end_scope()` after a 35-hour leftover driver; `/reap` with `--scratchpads`; `05-runner_tester.py` full passed (63 tests), `17-reap_tester.py` quick and full passed (10 tests, 6 then 25 seeded defects caught).
-- 2026-11-22: P005 `/finish` ran `05-runner_tester.py`: 64 tests pass.
+- 2026-11-22: C03/C16 `/finish` ran `05-runner_tester.py`: 64 tests pass.
 - 2026-11-23: SUP33: the memory admission gate in `supervise()` (`--need`, `ensure(need=...)`); `05-runner_tester.py` full passed (82 tests, after both reviews' gate fixes) on both compilers; `06-compare.py` became an entry point (user decision 2026-11-23).
 - 2026-11-24: SUP34 (user decision 2026-11-23): the three standalone testers honour `CP_TEST_MODE` (Limits); one reverted tester at a time fails its new test.
-- 2026-12-04: P005 `/finish C03` (user decisions 2026-12-02; `00-Guidelines/13-Plan/Docs/00-harness-review.md`, Small Runs and Heavy Compiles): a heavy compile runs in a scope of its own that the gate admits by its declared need (`--quiet --need`), and a run under 1,024 MB may pass older waiters that do not fit, up to 2,048 MB of such runs; a run that took results from the result cache records no peak (`capped_run` records only with the main scope's peak); the mini tester `01-Core/06-modintmini_tester.py`, whose caps had been raised to 6,144 and 4,096 MB on 2026-11-29 for its compiles, is back on the default caps with each compile declared at its measured peak (1,300, 1,650 and 2,100 MB, outside the cap: pre-flight peak 680 MB, main 988 MB without ccache); `05-runner_tester.py` full passed (106 tests).
+- 2026-12-04: C03 `/finish C03` (user decisions 2026-12-02; `00-Guidelines/13-Plan/Docs/00-harness-review.md`, Small Runs and Heavy Compiles): a heavy compile runs in a scope of its own that the gate admits by its declared need (`--quiet --need`), and a run under 1,024 MB may pass older waiters that do not fit, up to 2,048 MB of such runs; a run that took results from the result cache records no peak (`capped_run` records only with the main scope's peak); the mini tester `01-Core/06-modintmini_tester.py`, whose caps had been raised to 6,144 and 4,096 MB on 2026-11-29 for its compiles, is back on the default caps with each compile declared at its measured peak (1,300, 1,650 and 2,100 MB, outside the cap: pre-flight peak 680 MB, main 988 MB without ccache); `05-runner_tester.py` full passed (106 tests).

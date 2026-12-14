@@ -86,9 +86,9 @@ The launcher and a direct Python spawn timed the same binary within noise: `smal
 
 ## History
 
-- 2026-10-25: tool, tester and sandbox built from the P018 re-check prototypes; the launcher replaced Python-side `wait4` after the live run showed the inherited RSS; tester passed in quick, full, stress and on g++-14.
-- 2026-10-26: `fastest division_of_big_integers` raised `KeyError: 'submission_time'` during the P018 speed sweep (three 2023 entries carry no time stamp); `date()` now prints an empty day for them, the tester covers it, quick and full reran (user's yes).
+- 2026-10-25: tool, tester and sandbox built from the C04 re-check prototypes; the launcher replaced Python-side `wait4` after the live run showed the inherited RSS; tester passed in quick, full, stress and on g++-14.
+- 2026-10-26: `fastest division_of_big_integers` raised `KeyError: 'submission_time'` during the C04 speed sweep (three 2023 entries carry no time stamp); `date()` now prints an empty day for them, the tester covers it, quick and full reran (user's yes).
 - 2026-10-30: SUP18 portability: `-march=native` only for an x86-64 target, the RSS bound widened under qemu-user; quick, full, stress, g++-14 and arm64 quick passed.
 - 2026-11-15: the queued status `-` and `k/n` progress count as pending (`pending`), so neither is cached as a verdict; found by the maintainer's first live `04-submit.py` run (#417103 printed as `-`); quick, full, stress and g++-14 full passed.
-- 2026-11-15: a grader problem that ships `sol/correct.cpp` is no longer refused (stdin solutions are accepted there; found by P225 on `convolution_mod`, user's yes); the tester adds the case; quick, full, stress and g++-14 passed, and `convolution_mod` reproduced 53/53.
+- 2026-11-15: a grader problem that ships `sol/correct.cpp` is no longer refused (stdin solutions are accepted there; found by SUP03 on `convolution_mod`, user's yes); the tester adds the case; quick, full, stress and g++-14 passed, and `convolution_mod` reproduced 53/53.
 - 2026-11-26: shared cache and exclusive timing (final process change, user decisions 2026-11-26): every worktree uses the main checkout's cache through atomic writes and the cache lock, and `reproduce` times under the gate's exclusive reservation; `test_cache_files` added and `test_reproduce_ok` extended.

@@ -1,6 +1,6 @@
 # 006-sqrt_decomposition.hpp — Evidence
 
-Package P006 (DS01, then DS02). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-p006). C01/P002 supplies the verified template, integer aliases and PBDS imports.
+Package DS02 (rows 05–08; DS01 owns rows 01–04). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
 
 ## Contracts
 
@@ -40,7 +40,7 @@ Every block loop of `SqrtDecomp`, `SqrtRangeSum`, `SortedBlocks` and `BlockDecom
 
 ### Scope
 
-Mo (row 23) and the sqrt tree (row 34) are separate rows. `SqrtDecomp` `maxRight`/`minLeft` and monoid range actions are left out, since the segment trees of rows 03 and 12 give them a better bound ([00-notes.md](00-notes.md#p006-re-audit-omissions)); `SqrtRangeSum` and `BlockDecomp` carry the range actions. `BlockList` set, reverse, split and merge are left out: `at` returns a mutable reference, and sequence split, merge and reverse are rows 19 and 20 ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+Mo (row 23) and the sqrt tree (row 34) are separate rows. `SqrtDecomp` `maxRight`/`minLeft` and monoid range actions are left out, since the segment trees of rows 03 and 12 give them a better bound ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)); `SqrtRangeSum` and `BlockDecomp` carry the range actions. `BlockList` set, reverse, split and merge are left out: `at` returns a mutable reference, and sequence split, merge and reverse are rows 19 and 20 ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
 
 ### Legacy Mapping
 
@@ -55,7 +55,7 @@ The legacy `SqrtDecomp` (`OLD/algorithms.cpp:1864–1966`) had invalid construct
 
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-p006).
+The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
 | Operation | Test (`006-sqrt_decomposition_tester.cpp` group) | Oracle |
 |---|---|---|
@@ -73,7 +73,7 @@ Quick mode uses generic n <= 3, lazy n <= 2 at depth 1 and 20 trials; stress use
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -82,7 +82,7 @@ Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, b
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 27.9 + 0.5 | 22.6 + 1.7 | | 784 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 790 MB | 0.1 + 2.5 | 8.2 + 3.3 | 8.9 + 21.4 | 541 MB |
 
-Package runs of 2026-11-12 (P006 DS02; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.7, Linux x86-64, i9-11900H. Suites ran one at a time after the DS02 `/finish` mutation campaigns, beside other sessions, so times are indicative. Run times are optimized / checked / ASan-UBSan; quick runs take 0.3–0.6 s (optimized) and 5.1–9.7 s (checked) beside other sessions and campaigns, 4.3 s checked alone.
+Package runs of 2026-11-12 (DS02; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.7, Linux x86-64, i9-11900H. Suites ran one at a time after the DS02 `/finish` mutation campaigns, beside other sessions, so times are indicative. Run times are optimized / checked / ASan-UBSan; quick runs take 0.3–0.6 s (optimized) and 5.1–9.7 s (checked) beside other sessions and campaigns, 4.3 s checked alone.
 
 | Command | Result |
 |---|---|
@@ -114,17 +114,17 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): sqrt decomposition, block decomposition, block array (OI Wiki: 分块, 块状数组); 分块思想, 平方分割, 根号分块, 序列分块; sorted blocks, 块内排序, 数列分块入门, block linked list, 块状链表, sqrt block list.
+Search aliases (SUP24, grab --find): sqrt decomposition, block decomposition, block array (OI Wiki: 分块, 块状数组); 分块思想, 平方分割, 根号分块, 序列分块; sorted blocks, 块内排序, 数列分块入门, block linked list, 块状链表, sqrt block list.
 
 ## History
 
-- 2026-09-27: original P006 verification; full suites, quick discovery run, integration and consistency passed.
-- 2026-10-07: P006 re-audit: findings 2, 3, 4, 6, 7, 10–12, 14, 16–20, 23 and 24 (of 24 package findings) addressed in this header; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
+- 2026-09-27: original DS02 verification; full suites, quick discovery run, integration and consistency passed.
+- 2026-10-07: DS02 re-audit: findings 2, 3, 4, 6, 7, 10–12, 14, 16–20, 23 and 24 (of 24 package findings) addressed in this header; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
 - 2026-10-13: prune removed `SqrtDecomp::setUpdate` and `SqrtRangeSum::rebuild` (cases moved to `set` and the vector constructor); full passed on g++ and g++-14.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract, `opeUpdate`/`query` renamed `apply`/`prod`, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 509/520/509 MB.
-- 2026-11-07: P263 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-12: P006 DS02 added `SortedBlocks` (with `get`, `values`, `countLeq`, `maxLess`, and `countGeq`, `countGreater`, `countEqual` adopted by user decision after the review), `BlockDecomp` and `BlockList`; five defects found by the new tests fixed. The independent review's findings (`NDEBUG`-bounded block loops, `BlockList` without default construction, `reshape` overflow) were fixed. The first mutation campaign's full-block operation counts and the probes `lazy-get-past-end` and `sorted-get-past-end` closed five gaps; full on g++ and g++-14, stress, extraction, integration and consistency passed.
-- 2026-11-12: P006 DS02 `/finish`: `BlockList::at` returns `vector<T>::reference` (`BlockList<bool>` no longer compiled and its const form dangled), `locate` bounded under `NDEBUG`, the `SortedBlocks` domain comment states that `+` preserves `<`; block shapes recorded as unspecified (user decision); the `generic-max-size` probe and the largest-size build closed `COS 1120` and `COS 1121`, and a `BlockList<bool>` case covers the proxies; changed-line mutation campaign recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `opeUpdate`/`query` renamed `apply`/`prod`, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 509/520/509 MB.
+- 2026-11-07: SUP24 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-12: DS02 added `SortedBlocks` (with `get`, `values`, `countLeq`, `maxLess`, and `countGeq`, `countGreater`, `countEqual` adopted by user decision after the review), `BlockDecomp` and `BlockList`; five defects found by the new tests fixed. The independent review's findings (`NDEBUG`-bounded block loops, `BlockList` without default construction, `reshape` overflow) were fixed. The first mutation campaign's full-block operation counts and the probes `lazy-get-past-end` and `sorted-get-past-end` closed five gaps; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-12: DS02 `/finish`: `BlockList::at` returns `vector<T>::reference` (`BlockList<bool>` no longer compiled and its const form dangled), `locate` bounded under `NDEBUG`, the `SortedBlocks` domain comment states that `+` preserves `<`; block shapes recorded as unspecified (user decision); the `generic-max-size` probe and the largest-size build closed `COS 1120` and `COS 1121`, and a `BlockList<bool>` case covers the proxies; changed-line mutation campaign recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: mutation record (mewt 4.0.0, changed lines): 23 killed of 29; the whole-file campaign of the same day killed 464 of 500; the open survivors equivalent or untestable (user decisions 2026-11-12, 2026-11-13); tests added: the full-block operation counts (`costCounts`), probes `lazy-get-past-end`, `sorted-get-past-end`, `generic-max-size`, the largest-size build; full record: `git show 'bfa4ff3:02-Data Structures/Docs/006-sqrt_decomposition.md'`.
-- 2026-11-27: P006 limits recheck: the scope boundaries and legacy notes moved from Limits and Handoffs to Contracts (Scope, Legacy Mapping); headers and tests unchanged.
+- 2026-11-27: DS02 limits recheck: the scope boundaries and legacy notes moved from Limits and Handoffs to Contracts (Scope, Legacy Mapping); headers and tests unchanged.

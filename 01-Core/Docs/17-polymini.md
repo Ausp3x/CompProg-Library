@@ -1,6 +1,6 @@
 # 17-polymini.hpp — Evidence
 
-`17-polymini.hpp` provides `PolyMini<T>`, the independently copyable polynomial and formal-power-series mini of C12 (package P026). It is a documented reduction of [`16-poly.hpp`](16-poly.md): the operations it shares with `Poly<T>` return the same coefficients and the same sizes on the shared domain. It includes only `01-template.hpp` and depends on no sibling, full type or detail namespace; every helper is a member of the struct. It has 182 non-blank lines and 7 comment lines.
+`17-polymini.hpp` provides `PolyMini<T>`, the independently copyable polynomial and formal-power-series mini of C12 (package C12). It is a documented reduction of [`16-poly.hpp`](16-poly.md): the operations it shares with `Poly<T>` return the same coefficients and the same sizes on the shared domain. It includes only `01-template.hpp` and depends on no sibling, full type or detail namespace; every helper is a member of the struct. It has 182 non-blank lines and 7 comment lines.
 
 ## Contracts
 
@@ -82,7 +82,7 @@ Quick runs every operation with sizes up to 65 (series) and 1100 (large identiti
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run; compile limits in `96-Local Testing/Docs/00-parallel.md`), all PASS. Times are compile + run in seconds; peaks in MB.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run; compile limits in `96-Local Testing/Docs/00-parallel.md`), all PASS. Times are compile + run in seconds; peaks in MB.
 
 | Command | Optimized scalar | Checked scalar | Optimized AVX2 | Sanitized scalar | Pre-flight quick peak | Peak |
 |---|---|---|---|---|---|---|
@@ -155,16 +155,16 @@ Independently written from the algorithms in the cited references; no code copie
 ## Limits and Handoffs
 
 - The mini has no transform-limit fallback: products beyond `2^v` terms for `2^v || p - 1` assert, where the full type switches to its block product.
-- P257 (PolyMini parity) runs the mutation sample on the lines it changes (`05-testing.md`, Mutation Testing).
+- C19 (PolyMini parity) runs the mutation sample on the lines it changes (`05-testing.md`, Mutation Testing).
 
 ## Aliases
 
-Search aliases (P263, grab --find): Berlekamp–Massey 算法, 快速数论变换, 多项式牛顿迭代, 多项式多点求值/快速插值, 多项式初等函数, 常系数齐次线性递推, 多项式平移/连续点值平移, 多项式全家桶, 多项式乘法, 多项式求逆, 多项式对数函数, 多项式指数函数, 多项式快速幂, 多项式除法.
+Search aliases (SUP24, grab --find): Berlekamp–Massey 算法, 快速数论变换, 多项式牛顿迭代, 多项式多点求值/快速插值, 多项式初等函数, 常系数齐次线性递推, 多项式平移/连续点值平移, 多项式全家桶, 多项式乘法, 多项式求逆, 多项式对数函数, 多项式指数函数, 多项式快速幂, 多项式除法.
 
 ## History
 
-- 2026-10-10: P026 implementation and verification: quick (seed 1, 26,591 checks), full (seed 20261010, 133,760 checks, 4 configurations, 589.6 s on GCC 16.2.1 and 684.0 s on GCC 14.4.1), integration (126 headers), stress and benchmark passed.
-- 2026-10-13: prune (`/prune P026`): `convolution(a, b)` removed (Legacy Mapping), its body is now `operator*`; its two tester checks repeated `a * b` checks on the same inputs and were deleted; the review found no defect; quick, full, floor check, integration and consistency passed.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-10: C12 implementation and verification: quick (seed 1, 26,591 checks), full (seed 20261010, 133,760 checks, 4 configurations, 589.6 s on GCC 16.2.1 and 684.0 s on GCC 14.4.1), integration (126 headers), stress and benchmark passed.
+- 2026-10-13: prune (`/prune C12`): `convolution(a, b)` removed (Legacy Mapping), its body is now `operator*`; its two tester checks repeated `a * b` checks on the same inputs and were deleted; the review found no defect; quick, full, floor check, integration and consistency passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite as a consumer of the committed `05-modint.hpp`; passed.

@@ -1,6 +1,6 @@
 # 031-radixheap.hpp — Evidence
 
-Package P032 (batch DS27). New header, depending only on `01-template.hpp`. Both structures keep `digits + 1` buckets (33 for 32-bit keys, 65 for 64-bit keys) indexed by `std::bit_width(encode(key) ^ last)`. The Contest profile needs no ISA code or reduction here; the one threshold, the 4096-slot bucket release, is measured under [Benchmarks](#benchmarks). Each call asserts its preconditions once.
+Package DS27. New header, depending only on `01-template.hpp`. Both structures keep `digits + 1` buckets (33 for 32-bit keys, 65 for 64-bit keys) indexed by `std::bit_width(encode(key) ^ last)`. The Contest profile needs no ISA code or reduction here; the one threshold, the 4096-slot bucket release, is measured under [Benchmarks](#benchmarks). Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -127,7 +127,7 @@ On these Dijkstra runs the heap is 3–4% slower, the array from 14% faster to 4
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -166,24 +166,24 @@ python3 '00-Guidelines/13-Plan/plan.py' check
 | Nyaan `data-structure/radix-heap.hpp`, ei1333 `structure/heap/radix-heap.hpp`, noshi91 `data_structure/radix_heap.cpp`, hitonanode `data_structure/radix_heap.hpp`, iwiwi `radix_heap.h` | The `bit_width(key ^ last)` buckets, the pull from the lowest nonempty bucket, the key+payload form, signed keys by sign-bit flip (iwiwi), `top` moving `last` (hitonanode). |
 | hitonanode `data_structure/radix_heap_array.hpp` | Per-id bucket and position, with O(1) removal by swapping in the bucket's back. Plain `int` fields here remove its 25-bit position cap. |
 
-The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.md#fetched-2026-11-02-p032-ds27-sweep)); the implementation was written from the contract.
+The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.md#fetched-2026-11-02-ds27-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 31 is partial: `RadixHeap` with floating keys, `RadixMaxHeap` and `RadixHeapArray::chmin` are missing (returned by P275).
-- Left out with reasons in [00-notes.md](00-notes.md#p032-omissions) (user decision 2026-11-02): `clear`, `swap`, bounded-gap heaps, the Rust crate's extras. P032 benchmarks the two-level and Fibonacci-heap forms of Ahuja et al. (§3–4) against this row and adopts the faster or records the measured reason (user decision 2026-11-22).
+- Row 31 is partial: `RadixHeap` with floating keys, `RadixMaxHeap` and `RadixHeapArray::chmin` are missing (returned by SUP26).
+- Left out with reasons in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions) (user decision 2026-11-02): `clear`, `swap`, bounded-gap heaps, the Rust crate's extras. DS27 benchmarks the two-level and Fibonacci-heap forms of Ahuja et al. (§3–4) against this row and adopts the faster or records the measured reason (user decision 2026-11-22).
 - The `NDEBUG` boundedness claims (Violated Preconditions) have no tester group, because optimized builds receive only in-domain inputs (`05-testing.md`, Memory Safety). The `/finish` review checked them on 2026-11-02 with an `-DNDEBUG` ASan/UBSan fuzz of 12,000 violating histories on all four key types: all stayed bounded, and the element count always matched the bucket totals. `top()` on an empty heap under `NDEBUG` stays undefined, as for `std::priority_queue`.
 - suisen (its heap folder lists only binary and interval heaps), tko919 and ACL have no radix heap (index pages checked 2026-11-02). The bounded-gap omission cites Ahuja et al. §2, read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). The statements of AOJ GRL_1_A and yukicoder 1288 and 1320 were read the same day; no `97-Online Testing` solution uses these structs yet.
 - Graphs row 13 `radixHeapDijkstra` (planned) consumes `RadixHeap`.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 基数堆.
+Search aliases (SUP24, grab --find): 基数堆.
 
 ## History
 
-- 2026-11-02: P032 DS27 first implementation; the review's 6 findings and 2 nits were fixed (`push` guard for a present id under `NDEBUG`, amortized bounds charged to push, `pop` after an intervening `decreaseKey`, payload taken by value, any 32/64-bit integer key, row status); 10/10 mutants caught; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
+- 2026-11-02: DS27 first implementation; the review's 6 findings and 2 nits were fixed (`push` guard for a present id under `NDEBUG`, amortized bounds charged to push, `pop` after an intervening `decreaseKey`, payload taken by value, any 32/64-bit integer key, row status); 10/10 mutants caught; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
 - 2026-11-02: `/finish` audit, 3 findings and 4 limits; user decisions on the 4096-slot bucket release, the six integer key types, the omissions, `top` moving `last` and `decreaseKey` asserting a decrease; the diff review's 4 findings fixed; `memoryBound` and key-domain checks added; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
-- 2026-11-03: maintainer `/merge-pr 1`: `03-consistency.py` and `plan.py check` results recorded, the clone-specific limit dropped (P250's note keeps the follow-up); the gate passed quick, full on g++ and g++-14 and `02-integration.py --sanitizers`.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-03: maintainer `/merge-pr 1`: `03-consistency.py` and `plan.py check` results recorded, the clone-specific limit dropped (SUP17/SUP18/SUP19's note keeps the follow-up); the gate passed quick, full on g++ and g++-14 and `02-integration.py --sanitizers`.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

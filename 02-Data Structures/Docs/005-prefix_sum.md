@@ -1,6 +1,6 @@
 # 005-prefix_sum.hpp — Evidence
 
-Package P006 (DS01, then DS02). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-p006). C01/P002 supplies the verified template, integer aliases and PBDS imports.
+Package DS02 (rows 05–08; DS01 owns rows 01–04). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
 
 ## Contracts
 
@@ -56,7 +56,7 @@ Prefix accumulation and inclusion-exclusion cancel exactly the unwanted interval
 
 ### Scope
 
-Difference arrays reconstruct offline; online range-update and range-query structures are rows 11 and 12. Tree prefix sums and path differences need LCA and belong to Graphs ([00-notes.md](00-notes.md#p006-re-audit-omissions)). The `(n, f(i))` constructor, clamped `sum` and the `add`-then-`build` forms are argument forms of the vector constructors and `sum`, left out ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+Difference arrays reconstruct offline; online range-update and range-query structures are rows 11 and 12. Tree prefix sums and path differences need LCA and belong to Graphs ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)). The `(n, f(i))` constructor, clamped `sum` and the `add`-then-`build` forms are argument forms of the vector constructors and `sum`, left out ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
 
 ### Legacy Mapping
 
@@ -66,7 +66,7 @@ Difference arrays reconstruct offline; online range-update and range-query struc
 
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-p006).
+The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
 | Operation | Test (`005-prefix_sum_tester.cpp` group) | Oracle |
 |---|---|---|
@@ -92,7 +92,7 @@ Quick mode uses length 4, 2x2, depth 2 and 15 cases; arithmetic histories of len
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -101,7 +101,7 @@ Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, b
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 29.4 + 0.1 | 20.2 + 0.5 | | 783 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 790 MB | 0.1 + 0.9 | 7.8 + 1.1 | 8.0 + 9.7 | 664 MB |
 
-Package runs of 2026-11-28 (P006 `/finish`, follow-up 2; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.8, Linux x86-64, i9-11900H, beside other suites and a mutation campaign, so times are indicative. Run times are checked / ASan-UBSan.
+Package runs of 2026-11-28 (DS02 `/finish`, follow-up 2; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.8, Linux x86-64, i9-11900H, beside other suites and a mutation campaign, so times are indicative. Run times are checked / ASan-UBSan.
 
 | Command | Result |
 |---|---|
@@ -147,17 +147,17 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): rhombus sum, diamond sum, Manhattan ball sum, 菱形求和, 斜前缀和, 对角线前缀和, triangle sum, 三角形前缀和, pyramid sum; cumulative sum, difference array (OI Wiki: 前缀和 & 差分); Library Checker `static_range_sum`, 二维前缀和, 二维差分, 差分数组, 子矩阵和, 静态区间和; 3D prefix sum, 三维前缀和, 三维差分, 高维前缀和, k-dimensional prefix sum, N-dimensional difference array, 多维前缀和, 高维差分, arithmetic progression add, 等差数列加, 二阶差分, prefix product, 前缀积, step sum, residue class sum, 等间隔求和.
+Search aliases (SUP24, grab --find): rhombus sum, diamond sum, Manhattan ball sum, 菱形求和, 斜前缀和, 对角线前缀和, triangle sum, 三角形前缀和, pyramid sum; cumulative sum, difference array (OI Wiki: 前缀和 & 差分); Library Checker `static_range_sum`, 二维前缀和, 二维差分, 差分数组, 子矩阵和, 静态区间和; 3D prefix sum, 三维前缀和, 三维差分, 高维前缀和, k-dimensional prefix sum, N-dimensional difference array, 多维前缀和, 高维差分, arithmetic progression add, 等差数列加, 二阶差分, prefix product, 前缀积, step sum, residue class sum, 等间隔求和.
 
 ## History
 
-- 2026-09-27: original P006 verification; full suites, quick discovery run, integration and consistency passed.
-- 2026-10-07: P006 re-audit: findings 3, 4, 10–15, 17, 19, 20, 23 and 24 (of 24 package findings) addressed in this header; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
+- 2026-09-27: original DS02 verification; full suites, quick discovery run, integration and consistency passed.
+- 2026-10-07: DS02 re-audit: findings 3, 4, 10–15, 17, 19, 20, 23 and 24 (of 24 package findings) addressed in this header; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
 - 2026-10-13: prune removed the four `rebuild` methods (cases moved to reconstruction by assignment); full passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, including common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-12: P006 DS02 added `DifferenceArray::addArithmetic`, `PrefixProduct`, `PrefixSum3D`, `DifferenceArray3D` (sweep: hitonanode, maspypy, OI Wiki) and `StepSum` (suisen; adopted by user decision after the review), with 25 probes. The independent review's findings (product bound, `DifferenceArray3D` flat bound, the `PrefixSum` keep row) were fixed or recorded. The first mutation campaign closed three gaps by tests (probes `difference-negative-size` and `step-class-past-end`, boxes empty in one axis on a `LLONG_MAX` cell); full on g++ and g++-14, stress, extraction, integration and consistency passed.
-- 2026-11-12: P006 DS02 `/finish`: `integrate3D` returns before forming `m * k` on an empty axis (`DifferenceArray3D` with no planes and wide planes overflowed); `values()` no longer builds an m-row prototype when there are no planes (the review's `(0, 50000000, 1)` took 1.2 GB, and `(0, INT_MAX, 0)` would take 48 GiB); the dead empty-axis return of `differentiate3D` removed; the `DifferenceArray3D` complexity line gained its shape terms. Three max-size probes, the largest admitted `PrefixSum3D` and the wide-plane test closed three earlier survivors and two new ones; changed-line mutation campaigns recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
-- 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the open three-dimension cap became `PrefixSumND` and `DifferenceArrayND` (user decision 2026-11-27), with the 3D types moved onto the shared per-axis helpers; the tests found invalid axes after an empty one unchecked and a zero-axis domain narrower than 3D (both fixed), and mutation closed the `NDEBUG` corner blow-up (its test an optimized-build exception, user decision 2026-11-27); the independent review found signed `int` overflow in the `PrefixSumND(a, shape)` odometer on valid shapes near `INT_MAX` and `hi < 0` not counted as empty under `NDEBUG` (both fixed, with regression tests); 20 probes added; full on g++ and g++-14, stress, extraction and integration passed; two changed-line mutation campaigns recorded (one equivalent survivor each).
-- 2026-11-28: P006 `/finish` follow-up 2 (omission sweep 2026-11-27): `RhombusSum` (the rotated `PrefixSum2D` the row names), `DiagonalPrefixSum`, `TrianglePrefixSum` (slanted prefix tables in O(n * m), with `rhombusSum` for grids too skinny for the rotated one) and its lighter per-row form `TrianglePrefixSumSimple` added on the Benchmarks measurements; the extremes test found `int` overflow at `INT_MIN` in two `triangleSum` offsets (fixed); the reviews corrected the `rhombusBorderSum` side description and the Priority reasons, and added the size probes; 23 probes added. The `ndBoundaries` row now cites the adopted `NDEBUG` boundedness rule.
+- 2026-11-07: SUP24 added the search aliases, including common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-12: DS02 added `DifferenceArray::addArithmetic`, `PrefixProduct`, `PrefixSum3D`, `DifferenceArray3D` (sweep: hitonanode, maspypy, OI Wiki) and `StepSum` (suisen; adopted by user decision after the review), with 25 probes. The independent review's findings (product bound, `DifferenceArray3D` flat bound, the `PrefixSum` keep row) were fixed or recorded. The first mutation campaign closed three gaps by tests (probes `difference-negative-size` and `step-class-past-end`, boxes empty in one axis on a `LLONG_MAX` cell); full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-12: DS02 `/finish`: `integrate3D` returns before forming `m * k` on an empty axis (`DifferenceArray3D` with no planes and wide planes overflowed); `values()` no longer builds an m-row prototype when there are no planes (the review's `(0, 50000000, 1)` took 1.2 GB, and `(0, INT_MAX, 0)` would take 48 GiB); the dead empty-axis return of `differentiate3D` removed; the `DifferenceArray3D` complexity line gained its shape terms. Three max-size probes, the largest admitted `PrefixSum3D` and the wide-plane test closed three earlier survivors and two new ones; changed-line mutation campaigns recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-27: DS02 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the open three-dimension cap became `PrefixSumND` and `DifferenceArrayND` (user decision 2026-11-27), with the 3D types moved onto the shared per-axis helpers; the tests found invalid axes after an empty one unchecked and a zero-axis domain narrower than 3D (both fixed), and mutation closed the `NDEBUG` corner blow-up (its test an optimized-build exception, user decision 2026-11-27); the independent review found signed `int` overflow in the `PrefixSumND(a, shape)` odometer on valid shapes near `INT_MAX` and `hi < 0` not counted as empty under `NDEBUG` (both fixed, with regression tests); 20 probes added; full on g++ and g++-14, stress, extraction and integration passed; two changed-line mutation campaigns recorded (one equivalent survivor each).
+- 2026-11-28: DS02 `/finish` follow-up 2 (omission sweep 2026-11-27): `RhombusSum` (the rotated `PrefixSum2D` the row names), `DiagonalPrefixSum`, `TrianglePrefixSum` (slanted prefix tables in O(n * m), with `rhombusSum` for grids too skinny for the rotated one) and its lighter per-row form `TrianglePrefixSumSimple` added on the Benchmarks measurements; the extremes test found `int` overflow at `INT_MIN` in two `triangleSum` offsets (fixed); the reviews corrected the `rhombusBorderSum` side description and the Priority reasons, and added the size probes; 23 probes added. The `ndBoundaries` row now cites the adopted `NDEBUG` boundedness rule.
 - 2026-11-28: mutation record (mewt 4.0.0, 54 changed lines): 50 killed of 50; earlier campaigns 2026-11-28 (49 of 50), 2026-11-27 (two records, one equivalent survivor each), 2026-11-12 (DS02 `/finish` 9 of 9, a later record 4 of 4, whole file 479 of 500); the open survivors equivalent; tests added: probes `difference-negative-size`, `step-class-past-end`, the boxes empty in one axis on a `LLONG_MAX` cell, three max-size probes, the largest admitted `PrefixSum3D`, the wide-plane test, the `NDEBUG` test of 64 empty axes; full record: `git show 'bfa4ff3:02-Data Structures/Docs/005-prefix_sum.md'`.

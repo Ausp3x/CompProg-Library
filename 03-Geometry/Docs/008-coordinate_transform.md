@@ -1,12 +1,12 @@
 # 008-coordinate_transform.hpp — Evidence
 
-Owned by package P008 / GE02 (closest pair, circles, calipers and transforms, with `005-closestpair.hpp`, `006-circle.hpp` and `007-rotatingcalipers.hpp`). Every operation in the row has a test with an independent oracle.
+Owned by package GE02 (closest pair, circles, calipers and transforms, with `005-closestpair.hpp`, `006-circle.hpp` and `007-rotatingcalipers.hpp`). Every operation in the row has a test with an independent oracle.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-p008) applies. `Affine2Approx`, `rotateApprox` and `cartesianApprox` use ordinary `long double` arithmetic; `Affine2` is exact over its field `R`.
+The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. `Affine2Approx`, `rotateApprox` and `cartesianApprox` use ordinary `long double` arithmetic; `Affine2` is exact over its field `R`.
 
 ### Affine2Approx
 
@@ -96,7 +96,7 @@ Correctness: the same homogeneous 3x3 algebra as `Affine2Approx`, evaluated exac
 
 ## Commands and Results
 
-Package run, 2026-11-27 (P008 follow-ups, `/package`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs.
+Package run, 2026-11-27 (GE02 follow-ups, `/package`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs.
 
 | Command | Result |
 |---|---|
@@ -107,7 +107,7 @@ Package run, 2026-11-27 (P008 follow-ups, `/package`; experiment none): Linux x8
 | `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=3498MB` |
 | `04-mutation.py run 03-Geometry/008-coordinate_transform.hpp` | See History, 2026-11-27 |
 
-Library-wide runs, 2026-11-10 (P274; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
+Library-wide runs, 2026-11-10 (SUP25; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | `MEMORY` peak |
 |---|---|---|---|---|---|
@@ -128,7 +128,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 ## Sources
 
-The implementation is derived independently and was compared with KACTL `Point::rotate` and `linearTransformation.h` (printed pp. 17–18, 2024 edition) and Stanford's rotation and projection routines (section 2.2). The archived `point.cpp` and `intersection.cpp` contain no affine API. `Affine2`'s factories, the line and direction images, map equality and the `is` predicates follow CGAL `Aff_transformation_2` (Translation, Scaling, Reflection, Rotation from a rational sine and cosine; `transform` of points, vectors, directions and lines; `is_translation` and the others), added by user decisions 2026-11-27; CGAL's rational rotation approximation, not adopted, and these decisions are in [00-notes.md](00-notes.md#p008-completeness-decisions-2026-10-07) and [00-notes.md](00-notes.md#p008-re-audit-decisions-2026-11-14).
+The implementation is derived independently and was compared with KACTL `Point::rotate` and `linearTransformation.h` (printed pp. 17–18, 2024 edition) and Stanford's rotation and projection routines (section 2.2). The archived `point.cpp` and `intersection.cpp` contain no affine API. `Affine2`'s factories, the line and direction images, map equality and the `is` predicates follow CGAL `Aff_transformation_2` (Translation, Scaling, Reflection, Rotation from a rational sine and cosine; `transform` of points, vectors, directions and lines; `is_translation` and the others), added by user decisions 2026-11-27; CGAL's rational rotation approximation, not adopted, and these decisions are in [00-notes.md](00-notes.md#ge02-completeness-decisions-2026-10-07) and [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
 
 ## Limits and Handoffs
 
@@ -136,19 +136,19 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 坐标变换, 仿射变换, 点的旋转, 平移变换, 缩放变换, 反射变换, 齐次坐标, 变换矩阵.
+Search aliases (SUP24, grab --find): 坐标变换, 仿射变换, 点的旋转, 平移变换, 缩放变换, 反射变换, 齐次坐标, 变换矩阵.
 
-Search aliases (P008, grab --find): exact affine transformation, rational affine map, Aff_transformation_2, rotate point, 有理仿射变换, 精确坐标变换.
+Search aliases (GE02, grab --find): exact affine transformation, rational affine map, Aff_transformation_2, rotate point, 有理仿射变换, 精确坐标变换.
 
 ## History
 
-- 2026-09-27: original P008, full suite (seed 20260927, 265,418 checks) and stress passed on g++ 16.
+- 2026-09-27: original GE02, full suite (seed 20260927, 265,418 checks) and stress passed on g++ 16.
 - 2026-10-07: re-audit, 1 finding fixed, contract comments moved to this document; full suite and stress passed on g++ 16; independent review reproduced every full count and probe and confirmed one package defect (in `006-circle.hpp`).
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-07: P263 follow-up added Chinese search aliases (common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
-- 2026-11-14: P008 re-audit (GE02, experiment none): added `rotateApprox` and the exact `Affine2` on `Rational` (fields, builders, application, composition, determinant, inverse) after the completeness sweep; first mutation campaign, whose survivors added three assertion probes; independent review nits fixed (`inverse` before `operator*`, `len2`); changed-lines campaign; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed.
-- 2026-11-27: `/package P008`, Limits recheck (experiment none): 3D frames (row 26) moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; line and direction images and map equality are to be added (user decision 2026-11-27, filed as a P008 follow-up); independent review of the documents; no code or test change.
-- 2026-11-27: `/package P008` follow-ups (experiment none): added `applyDirection`, `applyLinear`, `applyLine` and `operator==` to `Affine2Approx`, and `applyLinear`, `applyLine`, `operator==` and the six exact factory-membership predicates to `Affine2` (user decisions 2026-11-27; no `Affine2Approx` predicates); tests with a constructive `Fraction` oracle; changed-lines mutation campaign, 1 equivalent survivor; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-11-14: GE02 re-audit (GE02, experiment none): added `rotateApprox` and the exact `Affine2` on `Rational` (fields, builders, application, composition, determinant, inverse) after the completeness sweep; first mutation campaign, whose survivors added three assertion probes; independent review nits fixed (`inverse` before `operator*`, `len2`); changed-lines campaign; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed.
+- 2026-11-27: `/package GE02`, Limits recheck (experiment none): 3D frames (row 26) moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; line and direction images and map equality are to be added (user decision 2026-11-27, filed as a GE02 follow-up); independent review of the documents; no code or test change.
+- 2026-11-27: `/package GE02` follow-ups (experiment none): added `applyDirection`, `applyLinear`, `applyLine` and `operator==` to `Affine2Approx`, and `applyLinear`, `applyLine`, `operator==` and the six exact factory-membership predicates to `Affine2` (user decisions 2026-11-27; no `Affine2Approx` predicates); tests with a constructive `Fraction` oracle; changed-lines mutation campaign, 1 equivalent survivor; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: mutation record (mewt 4.0.0, 23 changed lines): 49 killed of 50; earlier campaigns 2026-11-14 (whole file; changed lines); the open survivors equivalent; tests added: three assertion probes (2026-11-14); full record: `git show 'bfa4ff3:03-Geometry/Docs/008-coordinate_transform.md'`.
-- 2026-11-28: `/finish P008` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).
+- 2026-11-28: `/finish GE02` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).

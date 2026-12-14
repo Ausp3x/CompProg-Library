@@ -125,11 +125,11 @@ For a = (a_0..a_n), prime modulus > n:
 | `stirling1SmallPrimeLargeN`, `stirling2SmallPrimeLargeN`, `stirlingQueries (offline)` | `StirlingSmallPrime::stirling1`, `stirling2` (user decision 2026-10-19) |
 | `qBinomial`, `qFactorial` | `QCombinatorics::qBinomial`, `qFactorial` |
 | `increasingSequencesBetweenBounds` | moved to row 67 ([067-lattice_paths.md](067-lattice_paths.md)) |
-| `factorialPowerConvert` | row 22 `factorialBasisConvert` (user decision 2026-10-19, [00-notes.md](00-notes.md), P054 research decisions) |
+| `factorialPowerConvert` | row 22 `factorialBasisConvert` (user decision 2026-10-19, [00-notes.md](00-notes.md), MA26 research decisions) |
 
 Aliases: Library Checker `binomial_coefficient`, `binomial_coefficient_prime_mod`, `stirling_number_of_the_first_kind`, `..._fixed_k`, `..._small_p_large_n`, `stirling_number_of_the_second_kind` (same three forms), `bell_number`, `partition_function`, `q_binomial_coefficient_prime_mod`, `sharp_p_subset_sum`; maspypy `prefix_sum_of_binom`, `stirling_number_query`, `bell_number_large`, `q_analogue`, `surjection`; suisen `binomial_coefficient_enumeration`, `binomial_coefficient_sum`; Nyaan `stirling_matrix` (transforms), `pascal_matrix` (binomial transform); OEIS A000111 (zigzag), A003319 (indecomposable permutations).
 
-Search aliases (P263, grab --find): 阶乘取模, 卢卡斯定理, 排列组合, 容斥原理, 斐波那契数列, 斯特林数, 贝尔数, Entringer Number, Eulerian Number, 分拆数, 扩展卢卡斯, 第二类斯特林数, 第一类斯特林数, 二项式反演, 组合数取模, 斯特林反演.
+Search aliases (SUP24, grab --find): 阶乘取模, 卢卡斯定理, 排列组合, 容斥原理, 斐波那契数列, 斯特林数, 贝尔数, Entringer Number, Eulerian Number, 分拆数, 扩展卢卡斯, 第二类斯特林数, 第一类斯特林数, 二项式反演, 组合数取模, 斯特林反演.
 
 ## Feature-to-Test Map
 
@@ -164,16 +164,16 @@ Conditions: GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Lin
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-19 P054 | `012-combinatorics_advanced_tester.py --mode full --seed 1` | PASS, 2,838,479 C++ checks and 400 Python rows per configuration, 3 configurations, 21 assertion probes, `MEMORY peak=1131MB` |
-| 2026-10-19 P054 | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=1154MB` |
-| 2026-10-19 P054 | `012-combinatorics_advanced_tester.py --mode stress --seed 7` | PASS, 8,514,695 C++ checks (three randomized rounds) and 2000 Python rows per configuration, 21 assertion probes, `MEMORY peak=1172MB` |
-| 2026-10-19 P054 | `012-combinatorics_advanced_benchmark.py 5` | PASS; table below, `MEMORY peak=489MB` |
-| 2026-10-19 P054 | `02-integration.py` | PASS, 165 standalone and aggregate headers, two translation units, workspace |
-| 2026-10-19 P054 | `03-consistency.py` | PASS, no errors |
-| 2026-11-10 P274 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 1815 MB; optimized 0.3 s compile + 19.7 s run, checked 78.8 s + 21.1 s, ASan-UBSan 98.4 s + 64.4 s; MEMORY peak 2511 MB |
-| 2026-11-10 P274 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 1749 MB; optimized 0.2 s + 17.6 s, checked 85.9 s + 23.1 s, ASan-UBSan 97.6 s + 45.0 s; MEMORY peak 2513 MB |
-| 2026-11-10 P274 | `01-run.py --mode quick` | PASS; optimized 76.3 s + 7.0 s, checked 60.6 s + 34.9 s; MEMORY peak 1802 MB |
-| 2026-11-10 P274 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 997 MB; optimized 0.1 s + 26.9 s, checked 38.4 s + 35.4 s, ASan-UBSan 42.0 s + 78.2 s; MEMORY peak 1469 MB; check counts not recorded |
+| 2026-10-19 MA26 | `012-combinatorics_advanced_tester.py --mode full --seed 1` | PASS, 2,838,479 C++ checks and 400 Python rows per configuration, 3 configurations, 21 assertion probes, `MEMORY peak=1131MB` |
+| 2026-10-19 MA26 | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=1154MB` |
+| 2026-10-19 MA26 | `012-combinatorics_advanced_tester.py --mode stress --seed 7` | PASS, 8,514,695 C++ checks (three randomized rounds) and 2000 Python rows per configuration, 21 assertion probes, `MEMORY peak=1172MB` |
+| 2026-10-19 MA26 | `012-combinatorics_advanced_benchmark.py 5` | PASS; table below, `MEMORY peak=489MB` |
+| 2026-10-19 MA26 | `02-integration.py` | PASS, 165 standalone and aggregate headers, two translation units, workspace |
+| 2026-10-19 MA26 | `03-consistency.py` | PASS, no errors |
+| 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 1815 MB; optimized 0.3 s compile + 19.7 s run, checked 78.8 s + 21.1 s, ASan-UBSan 98.4 s + 64.4 s; MEMORY peak 2511 MB |
+| 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 1749 MB; optimized 0.2 s + 17.6 s, checked 85.9 s + 23.1 s, ASan-UBSan 97.6 s + 45.0 s; MEMORY peak 2513 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 76.3 s + 7.0 s, checked 60.6 s + 34.9 s; MEMORY peak 1802 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 997 MB; optimized 0.1 s + 26.9 s, checked 38.4 s + 35.4 s, ASan-UBSan 42.0 s + 78.2 s; MEMORY peak 1469 MB; check counts not recorded |
 
 ## Benchmarks
 
@@ -200,7 +200,7 @@ Left-to-right powering replaces the multiplication by x of each set bit with a s
 
 ## Sources
 
-Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-sources.md), P054 sweep). The algorithms were implemented from the stated identities, and no external code was copied.
+Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-sources.md), MA26 sweep). The algorithms were implemented from the stated identities, and no external code was copied.
 
 - Library Checker statements for the binomial, Stirling (signed first kind), Bell, partition, q-binomial and sharp-P subset-sum problems.
 - cp-algorithms Binomial coefficients (Granville's prime-power method) and OI Wiki partition, Stirling and bounded stars-and-bars pages.
@@ -210,14 +210,14 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 ## Limits and Handoffs
 
 - n! mod p and C(n, k) mod p for n beyond any table (sample-point shift) are row 37; the factorial-basis conversion is row 22.
-- Scope decisions (left-out catalog candidates, each with its reason) are in [00-notes.md](00-notes.md), P054 research decisions.
+- Scope decisions (left-out catalog candidates, each with its reason) are in [00-notes.md](00-notes.md), MA26 research decisions.
 - No `97-Legacy` excerpt existed for this row.
 - `BinomialMod2p64`, `factorialValuationComposite`, `stirling1Table`, `stirling2Table`, `bellTriangle`, `eulerianTable`, `partitionsExactPartsTable`, `distinctPartsExactPartsTable` and `standardTableauTotal` are in the row under `missing:`, so the row is `partial`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-19: P054 initial implementation; `@reviewer` found 1 bug in this header (`stirling2` start index wrapping near n = 2^64), unbounded `-DNDEBUG` loops for p <= 1 and Pisano beyond its domain, two cost statements and a memory figure, all fixed with regressions; full suite passed on g++ and g++-14, stress seed 7 passed.
-- 2026-10-19: P054 follow-up capped prime powers at 2^27, widened `BinomialCompositeMod`, `binomialRowCompositeMod` and `pisanoPeriod` to every 64-bit modulus, added r = -1 to Mo's queries, a weighted block table and a product-tree `stirling1Row` for other moduli, replaced the private remainder tree by Core Poly `evalMulti`, and took 64-bit moduli through row 13's generalized convolution; full and stress passed on g++, full on g++-14.
-- 2026-11-07: P263 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-10-19: MA26 initial implementation; `@reviewer` found 1 bug in this header (`stirling2` start index wrapping near n = 2^64), unbounded `-DNDEBUG` loops for p <= 1 and Pisano beyond its domain, two cost statements and a memory figure, all fixed with regressions; full suite passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: MA26 follow-up capped prime powers at 2^27, widened `BinomialCompositeMod`, `binomialRowCompositeMod` and `pisanoPeriod` to every 64-bit modulus, added r = -1 to Mo's queries, a weighted block table and a product-tree `stirling1Row` for other moduli, replaced the private remainder tree by Core Poly `evalMulti`, and took 64-bit moduli through row 13's generalized convolution; full and stress passed on g++, full on g++-14.
+- 2026-11-07: SUP24 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.

@@ -1,6 +1,6 @@
 # 017-treeisomorphism.hpp — Evidence
 
-Owned by package P056 / GR06; omissions are in [00-notes.md](00-notes.md#p056-omissions). Contest profile. The header holds a deterministic linear-time AHU classification with canonical ids, built on per-height tries, and on top of it a Monte Carlo rooted hash, automorphism orbits, rooted and center-based isomorphism mappings, canonical strings and automorphism counts. The row was planned; there is no legacy code.
+Owned by package GR06; omissions are in [00-notes.md](00-notes.md#gr06-omissions). Contest profile. The header holds a deterministic linear-time AHU classification with canonical ids, built on per-height tries, and on top of it a Monte Carlo rooted hash, automorphism orbits, rooted and center-based isomorphism mappings, canonical strings and automorphism counts. The row was planned; there is no legacy code.
 
 ## Contracts
 
@@ -98,7 +98,7 @@ The string is canonical but not the lexicographically smallest encoding.
 - Nyaan `rooted-tree-hash` is `rootedTreeHash`.
 - CSES Tree Isomorphism I and II are the rooted (at vertex 1) and unrooted mappings, or canonical strings.
 
-Search aliases (P263, grab --find): AHU 算法, 树哈希, 树同构, 有根树同构, 无根树同构, 树的最小表示, 树自同构.
+Search aliases (SUP24, grab --find): AHU 算法, 树哈希, 树同构, 有根树同构, 无根树同构, 树的最小表示, 树自同构.
 
 ## Feature-to-Test Map
 
@@ -131,11 +131,11 @@ Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`)
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 950 MB; optimized 0.1 s compile + 15.7 s run, checked 15.8 + 83.6 s, ASan-UBSan 18.2 + 123.4 s; MEMORY peak 1324 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 947 MB; optimized 0.3 + 36.2 s, checked 39.2 + 194.9 s, ASan-UBSan 40.9 + 288.1 s; MEMORY peak 1308 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 22.8 + 0.5 s, checked 22.1 + 27.0 s; MEMORY peak 944 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 56 MB; optimized 0.1 + 99.3 s, checked 11.0 + 50.4 s, ASan-UBSan 11.7 + 78.2 s; MEMORY peak 921 MB |
-| 2026-11-06 | P253: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 950 MB; optimized 0.1 s compile + 15.7 s run, checked 15.8 + 83.6 s, ASan-UBSan 18.2 + 123.4 s; MEMORY peak 1324 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 947 MB; optimized 0.3 + 36.2 s, checked 39.2 + 194.9 s, ASan-UBSan 40.9 + 288.1 s; MEMORY peak 1308 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 22.8 + 0.5 s, checked 22.1 + 27.0 s; MEMORY peak 944 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 56 MB; optimized 0.1 + 99.3 s, checked 11.0 + 50.4 s, ASan-UBSan 11.7 + 78.2 s; MEMORY peak 921 MB |
+| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-16 | `017-treeisomorphism_tester.py --mode quick` | PASS 2 configurations, 1,642 cases, 639,138 checks, 9 probes; MEMORY peak 528 MB |
 | 2026-10-16 | `017-treeisomorphism_tester.py --mode full --seed 1` | PASS 3 configurations, 20,249 cases, 4,664,734 checks (optimized; 3,366,430 in the capped checked build), 9 probes; 5 large non-isomorphic pairs; MEMORY peak 889 MB |
 | 2026-10-16 | `CXX=g++-14 017-treeisomorphism_tester.py --mode full --seed 2` | PASS 3 configurations, 20,249 cases, 4,805,639 checks, 9 probes; MEMORY peak 884 MB |
@@ -158,7 +158,7 @@ None required: contest profile, no dispatch threshold. The 1,000,000-vertex stre
 
 ## Sources
 
-Fetched 2026-10-16; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-16-p056).
+Fetched 2026-10-16; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-16-gr06).
 
 | Source | Inspected claim and application |
 |---|---|
@@ -175,14 +175,14 @@ The per-height trie with `mark` sharing is this library's formulation of the lin
 
 - Forests: join the roots (or the trees' centers) under a new vertex.
 - Vertex colours: no API.
-- Path rolling hashes on trees belong to Strings ([00-notes.md](00-notes.md#p056-omissions)).
+- Path rolling hashes on trees belong to Strings ([00-notes.md](00-notes.md#gr06-omissions)).
 - General graph isomorphism is row 54; centers and centroids as standalone operations are row 14.
 - There is no mutation record yet; the 2026-10-16 planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-16: verified (P056); new row; completeness sweep added `allRootsClassification` and `rootedTreeIsomorphism`; independent review: 1 finding fixed (`rootedTreeHash` read past the BFS order under `NDEBUG` on non-trees), BFS reused from row 02; 8 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph, class H = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-16: verified (GR06); new row; completeness sweep added `allRootsClassification` and `rootedTreeIsomorphism`; independent review: 1 finding fixed (`rootedTreeHash` read past the BFS order under `NDEBUG` on non-trees), BFS reused from row 02; 8 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph, class H = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

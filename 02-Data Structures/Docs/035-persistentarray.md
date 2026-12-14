@@ -1,6 +1,6 @@
 # 035-persistentarray.hpp — Evidence
 
-Package P034 (batch DS31). New header; no legacy source. A fully persistent array by 2^B-ary path copying; row 10's `PersistentDSU` is built on it. Each call asserts its preconditions once.
+Package DS31. New header; no legacy source. A fully persistent array by 2^B-ary path copying; row 10's `PersistentDSU` is built on it. Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -41,7 +41,7 @@ Tester `96-Local Testing/02-Data Structures/035-persistentarray_tester.cpp`, ent
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -101,20 +101,20 @@ Each cell is median seconds / pool MB.
 |---|---|
 | Nyaan `persistent-array.hpp`, ei1333 `persistent-array.hpp`, suisen `persistent_array.hpp`, hitonanode `persistent_array.hpp`, tko919 `persistentarray.hpp`, maspypy `dynamic_array.hpp` | 2^B-ary path copying and its arity defaults (3 or 4), fill construction with shared nodes, `dump`, in-place set (left out). |
 
-Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-p034-sweep)); the implementation was written from the contract.
+Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
 - k-ary path copying is kept beside row 18's binary `PersistentSegmentTree` get/set as a different time and memory tradeoff (decided 2026-10-17, `duplicates.md`, Keeps).
-- Left out with reasons in [00-notes.md](00-notes.md#p034-omissions): in-place set, `size`, node pools and garbage collection, the persistent block array.
+- Left out with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): in-place set, `size`, node pools and garbage collection, the persistent block array.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 可持久化块状数组, 可持久化数组, 持久化数组, 路径复制.
+Search aliases (SUP24, grab --find): 可持久化块状数组, 可持久化数组, 持久化数组, 路径复制.
 
 ## History
 
-- 2026-10-17: P034 first implementation and verification; the fill build shrank to one shared node after a mutation check; after the review an empty vector build holds one chunk and the default-arity wording matches the benchmark; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` (the vector and fill constructors), so `96-Local Testing/05-extraction.py ops` resolves them; no code changed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-17: DS31 first implementation and verification; the fill build shrank to one shared node after a mutation check; after the review an empty vector build holds one chunk and the default-arity wording matches the benchmark; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` (the vector and fill constructors), so `96-Local Testing/05-extraction.py ops` resolves them; no code changed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

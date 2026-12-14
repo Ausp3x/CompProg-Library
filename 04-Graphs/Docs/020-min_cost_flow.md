@@ -1,8 +1,8 @@
 # 020-min_cost_flow.hpp — Evidence
 
-Owned by package P045 / GR09. The header implements `MinCostFlow<Cap, Cost>`, successive shortest paths with Dijkstra on reduced costs. Potentials are kept across calls, so `flow` and `slope` resume from any residual state with any source and sink. Negative costs get an automatic DAG-order or Bellman–Ford initialization, convex piecewise-linear edges cost one arc pair each, and `potentials` returns the dual certificate. Contest profile: no SIMD and no Barrett or Montgomery reduction, so no `Compact` twins.
+Owned by package GR09. The header implements `MinCostFlow<Cap, Cost>`, successive shortest paths with Dijkstra on reduced costs. Potentials are kept across calls, so `flow` and `slope` resume from any residual state with any source and sink. Negative costs get an automatic DAG-order or Bellman–Ford initialization, convex piecewise-linear edges cost one arc pair each, and `potentials` returns the dual certificate. Contest profile: no SIMD and no Barrett or Montgomery reduction, so no `Compact` twins.
 
-Row 20 is `partial`: `maxCostFlow` joined it under `missing:` (user decision 2026-11-22; source CF 884F), and P045 implements it. Everything below covers the operations the header has.
+Row 20 is `partial`: `maxCostFlow` joined it under `missing:` (user decision 2026-11-22; source CF 884F), and GR09 implements it. Everything below covers the operations the header has.
 
 ## Contracts
 
@@ -53,12 +53,12 @@ Row 20 is `partial`: `maxCostFlow` joined it under `missing:` (user decision 202
   - The legacy versions kept O(n^2) capacity and cost matrices, so parallel edges overwrote each other and antiparallel edges shared one cell. Each listed edge now stays separate, which changes the result exactly when `E` had such pairs.
   - Plain SPFA without potentials → Dijkstra with potentials.
 - **Row names removed 2026-10-13:** `minCostMaxFlow` → `flow(s, t)`; `bellmanFordPotentials` → automatic inside `flow`, `slope` and `potentials` (`initPotentials` is the public helper); `pathReconstruction` → the `MaxFlow::pathDecomposition` recipe above.
-- P276 rename, 2026-11-10: `getEdge` → `edge`.
-- **Aliases elsewhere:** ACL `mcf_graph::add_edge`, `flow`, `slope`, `get_edge`, `edges`; KACTL `MCMF::maxflow` with `setpi`; maspypy `get_potentials` → `potentials`; suisen `min_cost_arbitrary_flow` → `flow(s, t, MAX, 0)`; ei1333 `min_cost_flow(s, t, f)` returning -1 → `flow(s, t, f).first < f`; max-gain flow → negated costs today, the row's `maxCostFlow` (missing) once P045 adds it.
+- SUP27 rename, 2026-11-10: `getEdge` → `edge`.
+- **Aliases elsewhere:** ACL `mcf_graph::add_edge`, `flow`, `slope`, `get_edge`, `edges`; KACTL `MCMF::maxflow` with `setpi`; maspypy `get_potentials` → `potentials`; suisen `min_cost_arbitrary_flow` → `flow(s, t, MAX, 0)`; ei1333 `min_cost_flow(s, t, f)` returning -1 → `flow(s, t, f).first < f`; max-gain flow → negated costs today, the row's `maxCostFlow` (missing) once GR09 adds it.
 
-Renamed aliases (P276, 2026-11-10): `getEdge`.
+Renamed aliases (SUP27, 2026-11-10): `getEdge`.
 
-Search aliases (P263, grab --find): 费用流, 网络流简介, 最小费用最大流, 最小费用流, 凸费用流, 原始对偶, 最小花费最大流, 最小成本流, zkw费用流.
+Search aliases (SUP24, grab --find): 费用流, 网络流简介, 最小费用最大流, 最小费用流, 凸费用流, 原始对偶, 最小花费最大流, 最小成本流, zkw费用流.
 
 ## Feature-to-Test Map
 
@@ -100,11 +100,11 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 1181 MB; optimized 0.1 s compile + 1.4 s run, checked 44.2 + 10.3 s, ASan-UBSan 57.5 + 25.9 s; MEMORY peak 1643 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 1215 MB; optimized 0.2 + 2.3 s, checked 66.1 + 11.9 s, ASan-UBSan 78.7 + 32.1 s; MEMORY peak 1617 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 60.5 + 0.2 s, checked 41.8 + 3.9 s; MEMORY peak 1158 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 1197 MB; optimized 0.1 + 1.9 s, checked 20.6 + 6.3 s, ASan-UBSan 25.3 + 25.5 s; MEMORY peak 905 MB |
-| 2026-11-10 | P276 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 1181 MB; optimized 0.1 s compile + 1.4 s run, checked 44.2 + 10.3 s, ASan-UBSan 57.5 + 25.9 s; MEMORY peak 1643 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1215 MB; optimized 0.2 + 2.3 s, checked 66.1 + 11.9 s, ASan-UBSan 78.7 + 32.1 s; MEMORY peak 1617 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 60.5 + 0.2 s, checked 41.8 + 3.9 s; MEMORY peak 1158 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1197 MB; optimized 0.1 + 1.9 s, checked 20.6 + 6.3 s, ASan-UBSan 25.3 + 25.5 s; MEMORY peak 905 MB |
+| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
 | 2026-10-14 | `020-min_cost_flow_tester.py --mode full --seed 20261013` | PASS 3 configurations, 41,380 cases; 5,514,597 checks optimized and ASan/UBSan, 2,653,157 checked; 24 probes; MEMORY peak 769 MB (pre-flight quick 707 MB) |
 | 2026-10-14 | `CXX=g++-14 020-min_cost_flow_tester.py --mode full --seed 20261013` | PASS, same counts; MEMORY peak 782 MB (pre-flight quick 720 MB) |
 | 2026-10-14 | `020-min_cost_flow_tester.py --mode stress --seed 7` | PASS 3 configurations, 68,345 cases; 13,906,568 checks optimized and ASan/UBSan, 4,115,298 checked; 24 probes; MEMORY peak 888 MB |
@@ -168,11 +168,11 @@ Medians in milliseconds:
 
 ## Sources
 
-The sweep is in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-13-p045-min-cost-flow) and the candidates left out, with reasons, in [00-notes.md](00-notes.md#p045-min-cost-flow-omissions). The algorithms follow ACL `mcf_graph` (API shape, Dijkstra stopping at `t` with duals moved for settled vertices, the zero reduced-cost stack, slope merging); KACTL `MCMF::setpi` (Bellman–Ford initial potentials); maspypy (`DAG=true`), hitonanode `mincostflow_nonegativeloop` and suisen's DAG initializer (linear-time initialization on a DAG); suisen (member potentials across calls, the any-amount flow); and maspypy `get_potentials` (the dual export). Convex edges follow the row's piecewise-linear wording, since no catalog has a convex-edge API. `maxCostFlow` comes from CF 884F (user decision 2026-11-22). The code was written independently; no implementation was copied.
+The sweep is in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-13-gr09-min-cost-flow) and the candidates left out, with reasons, in [00-notes.md](00-notes.md#gr09-min-cost-flow-omissions). The algorithms follow ACL `mcf_graph` (API shape, Dijkstra stopping at `t` with duals moved for settled vertices, the zero reduced-cost stack, slope merging); KACTL `MCMF::setpi` (Bellman–Ford initial potentials); maspypy (`DAG=true`), hitonanode `mincostflow_nonegativeloop` and suisen's DAG initializer (linear-time initialization on a DAG); suisen (member potentials across calls, the any-amount flow); and maspypy `get_potentials` (the dual export). Convex edges follow the row's piecewise-linear wording, since no catalog has a convex-edge API. `maxCostFlow` comes from CF 884F (user decision 2026-11-22). The code was written independently; no implementation was copied.
 
 ## Limits and Handoffs
 
-- The row is `partial`: `maxCostFlow` is missing (user decision 2026-11-22; source CF 884F) and P045 implements it.
+- The row is `partial`: `maxCostFlow` is missing (user decision 2026-11-22; source CF 884F) and GR09 implements it.
 - Elsewhere: supplies and demands, lower bounds and circulations, row 30; negative cycles and min-cost b-flow (cost scaling, network simplex), rows 65 and 66; assignment, row 23; min-cost-flow duals for difference constraints, row 44; Chinese postman, row 69.
 - Not provided, with reasons in the notes: changing an edge's capacity or cost after a flow, convex costs given by a callable over large capacities, and floating-point capacities or costs.
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
@@ -180,9 +180,9 @@ The sweep is in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-13-p045-m
 
 ## History
 
-- 2026-10-13: P045 implementation; independent review, 6 findings fixed; planted mutants (22 of 22 killed), benchmark and `NDEBUG` probe.
-- 2026-10-14: verified (P045) after the rebase onto master; full (seed 20261013) passed on g++ and g++-14, stress (seed 7), integration and consistency passed.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `zkw费用流` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (`getEdge` → `edge`); full on g++ and g++-14, stress and extraction passed.
-- 2026-11-22: row set to `partial`: `maxCostFlow` added under `missing:` (user decision 2026-11-22; source CF 884F); P045 reopens to implement it. No code or test change.
+- 2026-10-13: GR09 implementation; independent review, 6 findings fixed; planted mutants (22 of 22 killed), benchmark and `NDEBUG` probe.
+- 2026-10-14: verified (GR09) after the rebase onto master; full (seed 20261013) passed on g++ and g++-14, stress (seed 7), integration and consistency passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `zkw费用流` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (`getEdge` → `edge`); full on g++ and g++-14, stress and extraction passed.
+- 2026-11-22: row set to `partial`: `maxCostFlow` added under `missing:` (user decision 2026-11-22; source CF 884F); GR09 reopens to implement it. No code or test change.

@@ -45,29 +45,29 @@
 - `lineGraph`, `inducedSubgraph`, `contract` and `simplify` belong to `001-graph.hpp` because they are representation utilities; maximum-weight spanning forests are separate `006-mst.hpp` engines because negating full-range `lng` weights overflows.
 - Incremental SCC, dynamic connectivity and bridge maintenance, block-cut and bridge-tree queries, tree/HLD aggregates and postman augmentation belong to rows 70, 26, 27, 15 and 69; Euler-trail counting is Mathematics 23's. Functional successor updates are outside row 11's static contract.
 
-## P010 Common Contract
+## GR01/GR02 Common Contract
 
 Applies to `001-graph.hpp` through `006-mst.hpp`. Every algorithm accepts `Graph` or `CsrGraph` unless it names `DenseGraph`. Vertices are `[0, n)`, logical edges `[0, m)` and arcs `[0, arcs.size())`, and every count fits `int`. Weights span the full `lng` range; path and forest totals are exact `lll`. Results hold arc and edge indices into the input graph, so they stay meaningful only while that graph's arc numbering and content are unchanged; result arrays themselves own their storage. Public storage of graphs and results is inspectable but must not be edited behind an algorithm's invariants. Violated preconditions (out-of-range vertex, wrong directedness, negative weights for Dijkstra) are assertions; a valid input with no answer returns a status field or an empty witness. Complexity comments use `m` for the arc count where it differs from the edge count only by a factor of two. Unvisited result fields are `-1`.
 
-## P010 Re-Audit Omissions
+## GR01/GR02 Re-Audit Omissions
 
-The 2026-10-07 completeness sweep ([sources](00-sources.md#pages-fetched-on-2026-10-07-p010-re-audit)) added `TopologicalResult: unique` and `KruskalReconstruction: leafRange`. The 2026-11-08 omission sweep adopted the chordless cycle witness (maspypy `find_cycle` with minimality) and the directed odd cycle (maspypy `find_odd_cycle`) into row 68 as `findChordlessCycle` and `findOddCycle (directed)`, and congruence shortest path (OI Wiki 同余最短路) into Mathematics row 03 as `residueShortestPath` (round robin, no Dijkstra) with `frobeniusNumber` and `countRepresentable`. The other candidates stay out:
+The 2026-10-07 completeness sweep ([sources](00-sources.md#pages-fetched-on-2026-10-07-gr01gr02-re-audit)) added `TopologicalResult: unique` and `KruskalReconstruction: leafRange`. The 2026-11-08 omission sweep adopted the chordless cycle witness (maspypy `find_cycle` with minimality) and the directed odd cycle (maspypy `find_odd_cycle`) into row 68 as `findChordlessCycle` and `findOddCycle (directed)`, and congruence shortest path (OI Wiki 同余最短路) into Mathematics row 03 as `residueShortestPath` (round robin, no Dijkstra) with `frobeniusNumber` and `countRepresentable`. The other candidates stay out:
 
 - Vertex path to edge path (maspypy `vs_to_es`): every path witness here already returns arc IDs.
 - Fibonacci-heap or skew-heap Dijkstra and Prim (ei1333, Nyaan): no practical gain over the binary heap in contest sizes.
 
-## P011 Re-Audit Omissions
+## GR03/GR26 Re-Audit Omissions
 
-The 2026-10-07 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-07-p011-re-audit)) added `LCAFold: pathFold`, `pathIntersection`, the lexicographic `eulerianTrail` option, `LowlinkResult: cut_components`, `FunctionalGraph: jumpAll` and `FunctionalGraphFold: maxStep`. The 2026-11-08 sweep adopted ancestor and path binary search by predicate (hitonanode `max_length`, maspypy `max_path`) into row 15 as `maxPath`, and DFS-order LCA (OI Wiki) into row 07 as `SparseTableLCA`; GR03 measured its queries faster than `EulerLCA`'s, with a crossover below which `EulerLCA` wins on setup ([007-lca.md](007-lca.md#benchmarks)). The other candidates stay out:
+The 2026-10-07 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-07-gr03gr26-re-audit)) added `LCAFold: pathFold`, `pathIntersection`, the lexicographic `eulerianTrail` option, `LowlinkResult: cut_components`, `FunctionalGraph: jumpAll` and `FunctionalGraphFold: maxStep`. The 2026-11-08 sweep adopted ancestor and path binary search by predicate (hitonanode `max_length`, maspypy `max_path`) into row 15 as `maxPath`, and DFS-order LCA (OI Wiki) into row 07 as `SparseTableLCA`; GR03 measured its queries faster than `EulerLCA`'s, with a crossover below which `EulerLCA` wins on setup ([007-lca.md](007-lca.md#benchmarks)). The other candidates stay out:
 
 - Two-edge-connectivity augmentation and extended block-cut trees: row 27 (block-cut and bridge trees).
 - Exporting the functional graph's reverse forest as a tree: `successor`, `depth` and `tin`/`tout` already describe it.
 - `stepUntil` (smallest step where a monotone predicate becomes true): `maxStep` of the negated predicate plus one.
 - Counting functional graphs (CSES Functional Graph Distribution): combinatorics, not a graph operation.
 
-## P043 Omissions
+## GR07/GR10/GR11 Omissions
 
-The 2026-10-09 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-09-p043)) added `addVar`, `setValue`, `addEquivalent` and the O(k) form of `addAtMostOne` to row 18; dynamic `addEdge`/`eraseEdge`/`augment` to row 21; and `kBestAssignments` and the unrestricted-size option with cost curve to row 23. The 2026-11-08 sweep adopted the DAG dominator tree by LCA (OI Wiki) into row 24 as `dominatorTreeDag` (online vertex appends in topological order). The other candidates stay out:
+The 2026-10-09 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-09-gr07gr10gr11)) added `addVar`, `setValue`, `addEquivalent` and the O(k) form of `addAtMostOne` to row 18; dynamic `addEdge`/`eraseEdge`/`augment` to row 21; and `kBestAssignments` and the unrestricted-size option with cost curve to row 23. The 2026-11-08 sweep adopted the DAG dominator tree by LCA (OI Wiki) into row 24 as `dominatorTreeDag` (online vertex appends in topological order). The other candidates stay out:
 
 - Lexicographically smallest 2-SAT assignment: needs O(n·m) incremental propagation; no catalog provides it. Incremental 2-SAT, solution counting (#P-hard) and Horn-SAT (suisen) are different problems.
 - Rank-maximal matching (maspypy): row 80 (`080-rankedmatching.hpp`).
@@ -76,9 +76,9 @@ The 2026-10-09 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-09-p043)
 - Incremental row addition and dynamic Hungarian cost updates (hitonanode `augment`, OI Wiki): the internal single-row `search` exists, but a public stateful solver with update semantics is not part of any contest catalog interface fetched; rerun `hungarian` or use `kBestAssignments`.
 - Multiple roots and edge dominators: a super-source and edge subdivision. Exposed semidominators (internal in Koosaga) and iterated dominance frontiers (SSA construction) are outside contest use.
 
-## P044 Max Flow Omissions
+## GR08 Max Flow Omissions
 
-The 2026-10-10 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-10-p044-max-flow)) added the reverse capacity of `addEdge`, `MaxFlow(Graph)`, `changeCapacity` (increase and decrease with repair), `minCutEdges` and `pathDecomposition` to row 19. The other candidates stay out:
+The 2026-10-10 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-10-gr08-max-flow)) added the reverse capacity of `addEdge`, `MaxFlow(Graph)`, `changeCapacity` (increase and decrease with repair), `minCutEdges` and `pathDecomposition` to row 19. The other candidates stay out:
 
 - Residual-graph export: `g` is public and `edges()`/`edge` give every arc pair; a copied adjacency adds nothing.
 - Super source/sink and vertex capacities: modelling reductions (one extra vertex with arcs; split v into v_in -> v_out carrying the vertex capacity). Row 45 owns vertex-disjoint path extraction.
@@ -87,9 +87,9 @@ The 2026-10-10 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-10-p044-m
 - `limit` for push-relabel: use `flow(s, t, limit)`.
 - ei1333 bipartite flow with edge erasure and lexicographic matching: row 21; lower bounds: row 30; Gomory–Hu, global min cut, dynamic star min cut: rows 46, 47, 76.
 
-## P045 Min Cost Flow Omissions
+## GR09 Min Cost Flow Omissions
 
-The 2026-10-13 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-13-p045-min-cost-flow)) added `potentials`, the `below` bound of `flow`/`slope` (min-cost flow of any amount at `below = 0`) and the DAG-order initialisation to row 20. `minCostMaxFlow` (`flow(s, t)`), `bellmanFordPotentials` (automatic inside `flow`, `slope` and `potentials`) and `pathReconstruction` (`MaxFlow::pathDecomposition`) left the row ([020-min_cost_flow.md](020-min_cost_flow.md#legacy-mapping)). No catalog has a convex-cost edge API, so `addConvexEdge` follows the row's piecewise-linear wording. `maxCostFlow` joined row 20 under `missing:` (user decision 2026-11-22; source CF 884F). The other candidates stay out:
+The 2026-10-13 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-13-gr09-min-cost-flow)) added `potentials`, the `below` bound of `flow`/`slope` (min-cost flow of any amount at `below = 0`) and the DAG-order initialisation to row 20. `minCostMaxFlow` (`flow(s, t)`), `bellmanFordPotentials` (automatic inside `flow`, `slope` and `potentials`) and `pathReconstruction` (`MaxFlow::pathDecomposition`) left the row ([020-min_cost_flow.md](020-min_cost_flow.md#legacy-mapping)). No catalog has a convex-cost edge API, so `addConvexEdge` follows the row's piecewise-linear wording. `maxCostFlow` joined row 20 under `missing:` (user decision 2026-11-22; source CF 884F). The other candidates stay out:
 
 - Target flow with an infeasible status (ei1333, cp-algorithms): `flow(s, t, k).first < k`.
 - Dense O(n^2) Dijkstra (OI Wiki footnote): measured slower than the heap on every benchmarked workload, including a 300-vertex half-dense graph.
@@ -99,9 +99,9 @@ The 2026-10-13 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-13-p045-m
 - Floating-point capacities or costs (legacy `old_mcmf.cpp`): integers only; scale.
 - Multi-source/sink, supplies and negative cycles: rows 30 and 65.
 
-## P056 Omissions
+## GR06 Omissions
 
-The 2026-10-16 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-16-p056)) added `NearestMarked: unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin` to row 16, and `allRootsClassification` and `rootedTreeIsomorphism` to row 17. The legacy recursive `par`/`sz` build left row 16 ([016-centroiddecomposition.md](016-centroiddecomposition.md#legacy-mapping)). The other candidates stay out:
+The 2026-10-16 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-16-gr06)) added `NearestMarked: unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin` to row 16, and `allRootsClassification` and `rootedTreeIsomorphism` to row 17. The legacy recursive `par`/`sz` build left row 16 ([016-centroiddecomposition.md](016-centroiddecomposition.md#legacy-mapping)). The other candidates stay out:
 
 - Per-centroid callback (maspypy, hitonanode): `tin`, `order` and `size` expose every component and its child blocks; a callback adds nothing.
 - Static contour sum (suisen `contour_sum`): `ContourSum` without updates; prefix arrays change only the constant.
@@ -109,9 +109,9 @@ The 2026-10-16 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-16-p056)
 - Forest isomorphism and vertex-coloured trees: no catalog API; join each forest's roots to a new vertex, and encode colours as leaf gadgets or compare ids per colour.
 - Path rolling hash on trees (maspypy `Rolling_Hash_on_Tree`) and unlabeled-tree enumeration (maspypy): Strings and Mathematics work, not tree isomorphism.
 
-## P047 Omissions
+## GR69/GR12/GR28 Omissions
 
-The 2026-10-18 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-18-p047)) added the all-roots `DirectedMst`, `IncrementalBridgeConnectivity: find`, `componentSizeAfterRemovingVertex`/`Edge`, `mandatoryVertexCount`, `simplePathVertexCount` and `twoEdgeConnectivityAugmentation`. The other candidates stay out:
+The 2026-10-18 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-18-gr69gr12gr28)) added the all-roots `DirectedMst`, `IncrementalBridgeConnectivity: find`, `componentSizeAfterRemovingVertex`/`Edge`, `mandatoryVertexCount`, `simplePathVertexCount` and `twoEdgeConnectivityAugmentation`. The other candidates stay out:
 
 - Gabow–Galil–Spencer–Tarjan O(m + n log n): Fibonacci heaps, no catalog implementation, no contest gain over O(m log m).
 - Component counts per time and XOR-path presets of offline dynamic connectivity: `run` callbacks over `count()` or a weighted DSU (Data Structures 29).
@@ -121,9 +121,9 @@ The 2026-10-18 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-18-p047)
 - Flow-based chain cover without closure (maspypy `dag_path_cover`): the same result as `dagMinimumChainCover`; the closure-free antichain is `maximumWeightedAntichain` with unit weights.
 - Vertex-disjoint path cover of a digraph with cycles: NP-hard. Greene–Kleitman k-antichains of posets: in no catalog.
 
-## P048 GR13 Omissions
+## GR13 Omissions
 
-The 2026-10-28 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-28-p048-gr13)) added `XorWalk` and `CutSpaceHash` to row 28, and `fromDrawing`, `outer`, `commonFace`, per-arc capacities and the flow witness of `planarMinCutDual` to row 29; `primalDualTraversal` became `treeCotree` (decided 2026-10-28). Lipton–Tarjan planar separators (OGDF) and maspypy's dynamic fundamental cut became planned rows 89 and 90 (package P249, user decision 2026-10-28). The other candidates stay out (user decision 2026-10-28: every omission below and the agent's design calls recorded in [028-cycle_basis.md](028-cycle_basis.md) and [029-planar_graph.md](029-planar_graph.md) are confirmed):
+The 2026-10-28 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-28-gr13)) added `XorWalk` and `CutSpaceHash` to row 28, and `fromDrawing`, `outer`, `commonFace`, per-arc capacities and the flow witness of `planarMinCutDual` to row 29; `primalDualTraversal` became `treeCotree` (decided 2026-10-28). Lipton–Tarjan planar separators (OGDF) and maspypy's dynamic fundamental cut became planned rows 89 and 90 (package GR74/GR75, user decision 2026-10-28). The other candidates stay out (user decision 2026-10-28: every omission below and the agent's design calls recorded in [028-cycle_basis.md](028-cycle_basis.md) and [029-planar_graph.md](029-planar_graph.md) are confirmed):
 
 - Covering counts per forest edge: sizes of `fundamentalCuts`; tree differences over the chords give them in O(n + m) without a dedicated API.
 - Integer (gcd) cycle values of signed walks: no source.
@@ -133,18 +133,18 @@ The 2026-10-28 sweeps ([sources](00-sources.md#pages-fetched-on-2026-10-28-p048-
 - OGDF embedding edits (split/join faces, subdivide, contract): no contest use in any fetched catalog.
 - Itai–Shiloach planar flow: no better bound than the dual shortest path; planar global min cut: `dualGraph` with row 68 `weightedGirth`. All-pairs planar min cut joined row 46 as `gomoryHuTreePlanar` (user decision 2026-11-27).
 
-## P048 GR27 Omissions
+## GR27 Omissions
 
-The 2026-10-28 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-28-p048-gr27)) added the `value` and `cost` fields to `FlowWithDemandsResult` and the signed lower-bound domain (hitonanode `B_Flow`) to row 30. `feasibleFlow` (ei1333 `can_flow(s, t)`) and the `stCut` and `potentials` witnesses were added on user decision 2026-10-29. The other candidates stay out (user decision 2026-10-29):
+The 2026-10-28 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-28-gr27)) added the `value` and `cost` fields to `FlowWithDemandsResult` and the signed lower-bound domain (hitonanode `B_Flow`) to row 30. `feasibleFlow` (ei1333 `can_flow(s, t)`) and the `stCut` and `potentials` witnesses were added on user decision 2026-10-29. The other candidates stay out (user decision 2026-10-29):
 
 - Lower-bounded s–t flow of a fixed value k: an added edge `(t, s, k, k)`.
 - Minimum flow by binary search on the t→s capacity (cp-algorithms): O(log U) max flows, dominated by the second residual max flow.
 - Builder structs with `add_edge(from, to, lo, hi)` (every catalog): an argument shape; the free functions take the edge list.
 - Min-cost b-flow with a dual certificate (Library Checker `min_cost_b_flow`): row 65.
 
-## P048 GR32 Omissions
+## GR32 Omissions
 
-The 2026-10-29 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-29-p048-gr32)) and the `/finish` audit led to these additions to row 35, all by user decision 2026-10-29:
+The 2026-10-29 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-29-gr32)) and the `/finish` audit led to these additions to row 35, all by user decision 2026-10-29:
 
 - `countC4PerEdge` (Library Checker `counting_c4`), `countC3C4PerVertex` (maspypy pointwise counts), `countTrianglesPerEdge` (OI Wiki) and `triadicCensus` (NetworkX);
 - `countPathsP3P4P5` fixed as per-vertex counts;
@@ -152,7 +152,7 @@ The 2026-10-29 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-29-p048-g
 - `enumerateC4` and `enumerateK4` (no catalog source; enumeration counterparts of the counts);
 - `enumerateTriangleEdges` beside `enumerateTriangles`, with the edge IDs of every combination of parallel copies (tko919 `EnumTriangle` passes edge indices).
 
-`trussDecomposition` (NetworkX `k_truss`) became a planned operation of row 42 (package P051, same decision). The other candidates stay out (user decision 2026-10-29):
+`trussDecomposition` (NetworkX `k_truss`) became a planned operation of row 42 (package GR39/GR58/GR60/GR65, same decision). The other candidates stay out (user decision 2026-10-29):
 
 - Totals of the path counts (`sum / 2`) and other pointwise sums of the per-vertex and per-edge counts: projections. The C4 total is kept as `countC4`.
 - NetworkX `all_triangles`: the enumeration.
@@ -163,17 +163,17 @@ The 2026-10-29 sweep ([sources](00-sources.md#pages-fetched-on-2026-10-29-p048-g
 
 Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions): exact duplicates, second implementations and items another row owns. Handoff notes name where a candidate is implemented instead.
 
-- `PlusMinusOneRMQ` in row 07 (EI, CPA): Data Structures row 54 keeps it public (`duplicates.md`, Recorded Decisions); `EulerLCA` will call it once that row lands (P122) instead of keeping a copy of its own.
+- `PlusMinusOneRMQ` in row 07 (EI, CPA): Data Structures row 54 keeps it public (`duplicates.md`, Recorded Decisions); `EulerLCA` will call it once that row lands (DS40/DS41) instead of keeping a copy of its own.
 - `kShortestWalksAll` (k-pop Dijkstra, every target) (OI): the same k-pop Dijkstra as row 32 `kShortestWalksSimple`, which row 32 lists for every target.
 - `optimalTopologicalOrder` (tree precedence) (TKO, LC, MAS): another name for row 79 `rootedTreeMinimumInversionOrder` (an in-tree reduces to it by reversal); removed from row 79.
 - `Unicyclic: distance` (MAS): implement through row 41 `CactusDecomposition: distance` (a unicyclic component is a cactus); row 41 says so.
 - Random graph generators `randomTree` (Prüfer), `randomBinaryTree`, `randomGraph` and the other maspypy and OGDF generators (MAS, OGDF): test generators: `09-Contest Testing` plans seeded graph generators for when a task needs them (`09-Contest Testing/00-index.md`, Coverage and Extension Inventory), so no Graphs row lists them.
 
-## P042 GR04 Omissions
+## GR04 Omissions
 
-In the P042 records, a "contributor proposal" is mattblferrer's call, on which the maintainer has not ruled (`/merge-pr 4`, 2026-11-09): it does not bind.
+In the GR04 records, a "contributor proposal" is mattblferrer's call, on which the maintainer has not ruled (`/merge-pr 4`, 2026-11-09): it does not bind.
 
-The 2026-11-03 sweeps ([sources](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04)) added `top2Dijkstra` (maspypy) to row 13 and put suisen's O(n^3 / w) bitset closure behind `minimaxFloydWarshall`. `apspPath` became `AllPairsResult::path` (user decision 2026-11-09). The other candidates stay out:
+The 2026-11-03 sweeps ([sources](00-sources.md#pages-fetched-on-2026-11-03-gr04)) added `top2Dijkstra` (maspypy) to row 13 and put suisen's O(n^3 / w) bitset closure behind `minimaxFloydWarshall`. `apspPath` became `AllPairsResult::path` (user decision 2026-11-09). The other candidates stay out:
 
 - NetworkX `floyd_warshall_tree`: same O(n^3) worst case; only its expected bound on random complete digraphs is better.
 - Fixed-length walk counts (cp-algorithms): row 53 `countWalks`. The min-plus product moves to Core Matrix `mulSemiring` once that row is verified.
@@ -182,27 +182,27 @@ The 2026-11-03 sweeps ([sources](00-sources.md#pages-fetched-on-2026-11-03-p042-
 - Least or greatest arc count among shortest paths (CSES Investigation): a DP over `shortestPathDag`.
 - Minimum-weight cycle by Floyd and Floyd transitive closure (OI Wiki): rows 68 and 40.
 
-## P042 GR05 Omissions
+## GR05 Omissions
 
-The 2026-11-03 sweeps ([sources](00-sources.md#pages-fetched-on-2026-11-03-p042-gr05)) added `BfsNumbering: levelRange, diskRanges` and `Rerooting: get(v, p)` to row 14, and `maxPath`, `TreeMonoid: get, set` and `edgeVertex` to row 15. The other candidates stay out (contributor proposal 2026-11-04, `/finish GR05`):
+The 2026-11-03 sweeps ([sources](00-sources.md#pages-fetched-on-2026-11-03-gr05)) added `BfsNumbering: levelRange, diskRanges` and `Rerooting: get(v, p)` to row 14, and `maxPath`, `TreeMonoid: get, set` and `edgeVertex` to row 15. The other candidates stay out (contributor proposal 2026-11-04, `/finish GR05`):
 
 - Invertible-merge rerooting (suisen): the same O(n) bound and results; it only drops the prefix and suffix products.
 - HLD `jump` and median `meet(a, b, c)`: row 07's (`LCA::jump`, `meet`; user decision 2026-11-15).
 - A weighted tree center inside an edge (maspypy `tree_center`): `treeEccentricities` reports vertex centers; the point center is row 75 `absoluteCenter`.
 
-Tree-DP presets, swept 2026-11-08 ([sources](00-sources.md#pages-fetched-on-2026-11-08-p042-tree-dp-presets)): `subtreeDepthSum` (maspypy) is the only shipped preset row 14 owns. `subtreeHash` (maspypy) is row 17's, and the static `tree_path_composite_sum` is row 84's `pathCompositeSum`. Tour lengths appear only in catalog tests or documentation, as a single `Rerooting` instance.
+Tree-DP presets, swept 2026-11-08 ([sources](00-sources.md#pages-fetched-on-2026-11-08-gr04gr05gr70-tree-dp-presets)): `subtreeDepthSum` (maspypy) is the only shipped preset row 14 owns. `subtreeHash` (maspypy) is row 17's, and the static `tree_path_composite_sum` is row 84's `pathCompositeSum`. Tour lengths appear only in catalog tests or documentation, as a single `Rerooting` instance.
 
-## P042 GR70 Omissions
+## GR70 Omissions
 
-The 2026-11-04 sweep ([sources](00-sources.md#pages-fetched-on-2026-11-04-p042-gr70)) found no operation to add to row 85. The candidates stay out:
+The 2026-11-04 sweep ([sources](00-sources.md#pages-fetched-on-2026-11-04-gr70)) found no operation to add to row 85. The candidates stay out:
 
-- Macro-micro O(n) preprocessing (Bender–Farach-Colton): filed as row 94 `LinearLevelAncestor`, package P277, because the paper was not readable (user decision 2026-11-09); row 85 keeps jumps at long-path bottoms, O(n + l * log(n)).
+- Macro-micro O(n) preprocessing (Bender–Farach-Colton): filed as row 94 `LinearLevelAncestor`, package GR80, because the paper was not readable (user decision 2026-11-09); row 85 keeps jumps at long-path bottoms, O(n + l * log(n)).
 - Online leaf addition (Dietz): no swept catalog ships it, so it is not a standard alternative under `01-principles.md`, Priority.
 - `query(v, d)` by target depth: `query(v, dep[v] - d)`.
 
-## P275 Re-Review 2026-11-10
+## SUP26 Re-Review 2026-11-10
 
-P275 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The items below returned to rows, and the earlier bullets that named them are deleted; every other omission recorded here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)).
+SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The items below returned to rows, and the earlier bullets that named them are deleted; every other omission recorded here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)).
 
 - `001-graph.hpp`: inDegrees; edgeId (u, v).
 - `002-traversal.hpp`: classifyArcs (tree, back, forward, cross).
@@ -223,33 +223,33 @@ P275 re-read every omission recorded here before 2026-11-08 under `00-Guidelines
 - `031-path_cover.hpp`: minimumChainCover (digraph with cycles).
 - `035-subgraph_enumeration.hpp`: averageClusteringWeighted.
 - `062-planarity.hpp`: planarCanonicalOrdering; straightLineDrawing; isStraightLineDrawing; makeBiconnectedPlanar; makeMaximalPlanar.
-- New Esoteric rows `095-graph_problems.hpp` (MAS, OI, CF, NX), `096-flow_problems.hpp` (MAS) and `097-network_measures.hpp` (NX), with the operations their rows list except those added on 2026-11-14 ([P010 GR01 Omissions](#p010-gr01-omissions-2026-11-14)). Row 97 also takes the NetworkX families `Docs/00-sources.md` had left out as "not contest algorithms" (user decision 2026-11-10).
+- New Esoteric rows `095-graph_problems.hpp` (MAS, OI, CF, NX), `096-flow_problems.hpp` (MAS) and `097-network_measures.hpp` (NX), with the operations their rows list except those added on 2026-11-14 ([GR01 Omissions](#gr01-omissions-2026-11-14)). Row 97 also takes the NetworkX families `Docs/00-sources.md` had left out as "not contest algorithms" (user decision 2026-11-10).
 - The GR13, GR27 and GR32 confirmations of 2026-10-28/29 yield to the 2026-11-08 adoption (user decision 2026-11-10).
-- Not returned by P275: `TwoSat::answerLexicographic` waits for its source question (`omissions.md`, Open Questions, P043), and `effectiveResistanceApprox` takes Mathematics row 23's word. `maxCostFlow`, held back on the same kind of question, joined row 20 under `missing:` by user decision 2026-11-22 (source CF 884F).
+- Not returned by SUP26: `TwoSat::answerLexicographic` waits for its source question (`omissions.md`, Open Questions, GR07/GR10/GR11), and `effectiveResistanceApprox` takes Mathematics row 23's word. `maxCostFlow`, held back on the same kind of question, joined row 20 under `missing:` by user decision 2026-11-22 (source CF 884F).
 
-## P010 GR01 Omissions (2026-11-14)
+## GR01 Omissions (2026-11-14)
 
-The GR01 sweeps ([sources](00-sources.md#fetched-2026-11-14-p010-gr01)) left nothing out of rows 01–04 (user decision 2026-11-14: every candidate is adopted). Placed elsewhere: `egoGraphWeighted` and `criticalPath` in row 05 (a Dijkstra radius and the AOE longest-path passes); `attractingComponents` and `isSemiconnected` in row 08; the one-problem `inverseLineGraph`, `pathCycleDecomposition` and `bipartiteAfterEdgeRemoval` in row 95; `stochasticGraphApprox` (floating-point arc weights, which `Graph` cannot hold) in row 97. Aliases only: NetworkX `contracted_nodes`, `quotient_graph` (`contract`, `simplify`), `non_edges` (`complementGraph`), `union`/`disjoint_union` (`disjointUnion`), the `*_all` forms (repeated binary calls), `create_empty_copy` (the constructor), maspypy `rearrange` (`inducedSubgraph`).
+The GR01 sweeps ([sources](00-sources.md#fetched-2026-11-14-gr01)) left nothing out of rows 01–04 (user decision 2026-11-14: every candidate is adopted). Placed elsewhere: `egoGraphWeighted` and `criticalPath` in row 05 (a Dijkstra radius and the AOE longest-path passes); `attractingComponents` and `isSemiconnected` in row 08; the one-problem `inverseLineGraph`, `pathCycleDecomposition` and `bipartiteAfterEdgeRemoval` in row 95; `stochasticGraphApprox` (floating-point arc weights, which `Graph` cannot hold) in row 97. Aliases only: NetworkX `contracted_nodes`, `quotient_graph` (`contract`, `simplify`), `non_edges` (`complementGraph`), `union`/`disjoint_union` (`disjointUnion`), the `*_all` forms (repeated binary calls), `create_empty_copy` (the constructor), maspypy `rearrange` (`inducedSubgraph`).
 
 Copied code (`03-cpp.md`, One API per Operation): `egoGraph` runs its own radius-bounded BFS instead of calling `bfs`, so that it costs O(n + d) for the degree sum `d` of the ball rather than a scan of the whole component. `graphPower` keeps its own bounded BFS for the same reason.
 
-## P011 GR03 Omissions (2026-11-15)
+## GR03 Omissions (2026-11-15)
 
-The GR03 sweeps ([sources](00-sources.md#fetched-2026-11-15-p011-gr03)) added `lcaSet` to row 07, `maximumWeightWalk` and `reachabilityRealization` to row 08, and `BridgesStreaming`, `evenOutdegreeOrientation` and `localBridges` to row 09; `meet` stays in row 07 beside `rerootedLCA` (user decision 2026-11-15, `duplicates.md`, Recorded Decisions). The other candidates stay out:
+The GR03 sweeps ([sources](00-sources.md#fetched-2026-11-15-gr03)) added `lcaSet` to row 07, `maximumWeightWalk` and `reachabilityRealization` to row 08, and `BridgesStreaming`, `evenOutdegreeOrientation` and `localBridges` to row 09; `meet` stays in row 07 beside `rerootedLCA` (user decision 2026-11-15, `duplicates.md`, Recorded Decisions). The other candidates stay out:
 
 - DAG LCA (NetworkX `lowest_common_ancestor` on a DAG): another problem than forest LCA, named by no CP catalog or judge problem (user decision 2026-11-15).
 - Naive LCA by climbing, level-ancestor binary search (suisen), Euler tour with a segment tree or sqrt blocks (cp-algorithms), Gabow–Tarjan linear offline LCA: dominated; naive climbing needs the same `Forest`, so it is not half the lines of `LCA`.
 - Gabow's path-based SCC: Tarjan's bound and domain at the same length, no measured crossover.
 - Difference-array bridges and blocks (OI Wiki), chain-decomposition bridges (row 60 `chainDecomposition`), Fleury and adjacency-matrix Hierholzer: dominated.
 
-Copied code (`03-cpp.md`, One API per Operation): `localBridges` tests triangle membership itself (each edge scans its lower-degree endpoint) instead of calling row 35 `countTrianglesPerEdge`, whose package P048 is not verified and is scheduled after P011. `maximumWeightWalk` runs its longest-path pass over `condensationDag` in component-ID order instead of calling row 05 `dagLongestPath`: component IDs are already topological, and `Graph` arc weights (`lng`) cannot hold a component's summed vertex weight. `SparseTableLCA` uses the verified `SparseTable` with a one-line `lca_detail::MinInt` monoid instead of `Min<int>` from `000-monoids.hpp`, whose batch DS05 is open. `BridgesStreaming::bridges` runs a bridge-only lowlink on its kept edges instead of calling `lowlink`, whose `Graph` copy and full result lift the peak at the LOJ #2788 bounds from 9 MB to 33 MB, over its 16 MiB ([009-bridges_articulation.md](009-bridges_articulation.md#bridgesstreaming)). `localBridges` runs its own BFS and Dijkstra instead of row 02 `bfs` or row 05 `dijkstra`: each search skips every arc of the pair it measures, stops at the far endpoint and resets only the entries it touched, which neither offers per call.
+Copied code (`03-cpp.md`, One API per Operation): `localBridges` tests triangle membership itself (each edge scans its lower-degree endpoint) instead of calling row 35 `countTrianglesPerEdge`, whose package GR13/GR27/GR32 is not verified and is scheduled after GR03. `maximumWeightWalk` runs its longest-path pass over `condensationDag` in component-ID order instead of calling row 05 `dagLongestPath`: component IDs are already topological, and `Graph` arc weights (`lng`) cannot hold a component's summed vertex weight. `SparseTableLCA` uses the verified `SparseTable` with a one-line `lca_detail::MinInt` monoid instead of `Min<int>` from `000-monoids.hpp`, whose batch DS05 is open. `BridgesStreaming::bridges` runs a bridge-only lowlink on its kept edges instead of calling `lowlink`, whose `Graph` copy and full result lift the peak at the LOJ #2788 bounds from 9 MB to 33 MB, over its 16 MiB ([009-bridges_articulation.md](009-bridges_articulation.md#bridgesstreaming)). `localBridges` runs its own BFS and Dijkstra instead of row 02 `bfs` or row 05 `dijkstra`: each search skips every arc of the pair it measures, stops at the far endpoint and resets only the entries it touched, which neither offers per call.
 
-## P010 GR02 Omissions
+## GR02 Omissions
 
-The GR02 sweeps ([sources](00-sources.md#fetched-2026-11-14-p010-gr02)) added `shortestPaths` and `dagLongestPath` to row 05 (user decision 2026-11-14). `shortestPaths` dispatches to `bellmanFord`, `zeroOneBfs` or `dijkstra` only: Dial belongs to row 13, which includes row 05, and the recorded benchmark ([005-shortest_path.md](005-shortest_path.md#benchmarks)) found no density threshold for `dijkstraDense`. The other candidates stay out:
+The GR02 sweeps ([sources](00-sources.md#fetched-2026-11-14-gr02)) added `shortestPaths` and `dagLongestPath` to row 05 (user decision 2026-11-14). `shortestPaths` dispatches to `bellmanFord`, `zeroOneBfs` or `dijkstra` only: Dial belongs to row 13, which includes row 05, and the recorded benchmark ([005-shortest_path.md](005-shortest_path.md#benchmarks)) found no density threshold for `dijkstraDense`. The other candidates stay out:
 
-- Prim on a cost oracle (maspypy `mst_prim(N, cost)`, hitonanode `mst_edges`): an implicit-graph engine, a follow-up on P051 for row 43 beside `implicitBoruvka`.
-- XOR minimum spanning tree (CF888G, named by OI Wiki): a one-problem composition of row 43's `implicitBoruvka`, which stays in row 43 (`02-structure.md`, Tiers and Core Order); a follow-up on P051.
+- Prim on a cost oracle (maspypy `mst_prim(N, cost)`, hitonanode `mst_edges`): an implicit-graph engine, a follow-up on GR58 for row 43 beside `implicitBoruvka`.
+- XOR minimum spanning tree (CF888G, named by OI Wiki): a one-problem composition of row 43's `implicitBoruvka`, which stays in row 43 (`02-structure.md`, Tiers and Core Order); a follow-up on GR58.
 - Camerini's O(m) minimum bottleneck spanning tree, Filter-Kruskal, presorted Kruskal and reverse-delete: only Wikipedia names them, no swept catalog; any MST is a bottleneck tree, and `KruskalReconstruction` answers bottleneck queries.
 - Held–Karp 1-tree (hitonanode `minimum_one_tree`): a TSP bound, a follow-up for row 73.
 - Segment-tree and `std::set` Dijkstra, two-vector 0-1 BFS: the bounds of the binary heap and the deque with no wider domain; SPFA, D'Esopo–Pape, Dial and radix-heap Dijkstra stay in row 13.

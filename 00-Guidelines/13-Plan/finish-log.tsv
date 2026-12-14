@@ -1,51 +1,51 @@
 date	key	model	effort	review_findings	defects_fixed	decisions	result	experiment
-2026-10-24	P238	claude-opus-5-5	high	6	14	5	verified
-2026-10-25	P247	claude-opus-5-5	high	10	20	6	verified
-2026-10-25	P018	claude-fable-5-1	xhigh	4	8	8	verified
-2026-10-26	P239	claude-opus-5-5	high	10	21	8	verified
-2026-10-26	P018	claude-fable-5-1	xhigh	6	10	2	partial
-2026-10-27	P030	claude-opus-5-5	high	8	15	6	verified
-2026-10-28	P058	claude-opus-5-5	high	8	10	2	verified
+2026-10-24	SUP07	claude-opus-5-5	high	6	14	5	verified
+2026-10-25	SUP16	claude-opus-5-5	high	10	20	6	verified
+2026-10-25	C04	claude-fable-5-1	xhigh	4	8	8	verified
+2026-10-26	SUP08	claude-opus-5-5	high	10	21	8	verified
+2026-10-26	C04	claude-fable-5-1	xhigh	6	10	2	partial
+2026-10-27	DS23	claude-opus-5-5	high	8	15	6	verified
+2026-10-28	MA08	claude-opus-5-5	high	8	10	2	verified
 2026-10-28	DS11	claude-opus-5-5	high	9	21	5	partial
 2026-10-28	GR13	claude-opus-5-5	high	19	25	6	partial
 2026-10-29	GR27	claude-opus-5-5	high	5	12	5	partial
 2026-10-29	GR32	claude-opus-5-5	high	11	13	7	verified
 2026-10-29	SUP17	claude-opus-5-5	high	7	15	6	verified
 2026-10-30	SUP18	claude-opus-5-5	high	8	18	4	verified
-2026-10-31	P018	claude-fable-5-1	xhigh	14	18	5	partial
-2026-10-31	P018	claude-fable-5-1	xhigh	10	8	8	verified
+2026-10-31	C04	claude-fable-5-1	xhigh	14	18	5	partial
+2026-10-31	C04	claude-fable-5-1	xhigh	10	8	8	verified
 2026-11-01	SUP19	claude-opus-5-5	high	7	17	12	verified
-2026-11-02	P018	claude-opus-5-5	xhigh	14	15	12	verified
+2026-11-02	C04	claude-opus-5-5	xhigh	14	15	12	verified
 2026-11-02	DS27	claude-opus-5-5	high	3	7	6	verified
 2026-11-02	DS28	claude-opus-5-5	high	5	9	4	verified
-2026-11-03	P032	claude-opus-5-5	high	6	9	1	verified
+2026-11-03	DS11/DS27/DS28/DS50	claude-opus-5-5	high	6	9	1	verified
 2026-11-03	SUP20	claude-opus-5-5	high	6	7	6	verified
-2026-11-03	P059	claude-opus-5-5	high	8	16	6	verified
-2026-11-04	P252	claude-opus-5-5	high	22	28	10	verified
-2026-11-07	P253	claude-opus-5-5	high	8	21	8	verified
-2026-11-07	P263	claude-opus-5-5	high	13	13	5	verified
-2026-11-08	P254	claude-opus-5-5	xhigh	23	22	12	verified
+2026-11-03	MA09	claude-opus-5-5	high	8	16	6	verified
+2026-11-04	SUP21	claude-opus-5-5	high	22	28	10	verified
+2026-11-07	SUP22	claude-opus-5-5	high	8	21	8	verified
+2026-11-07	SUP24	claude-opus-5-5	high	13	13	5	verified
+2026-11-08	SUP23	claude-opus-5-5	xhigh	23	22	12	verified
 2026-11-03	GR04	claude-opus-5-5	high	10	21	4	verified
 2026-11-04	GR05	claude-opus-5-5	high	7	13	6	verified
 2026-11-05	GR70	claude-opus-5-5	high	4	5	8	verified
-2026-11-10	P274	claude-opus-5-5	high	16	27	2	verified
-2026-11-10	P275	claude-opus-5-5	high	13	9	6	verified
-2026-11-11	P276	claude-opus-5-5	high	10	21	5	verified
+2026-11-10	SUP25	claude-opus-5-5	high	16	27	2	verified
+2026-11-10	SUP26	claude-opus-5-5	high	13	9	6	verified
+2026-11-11	SUP27	claude-opus-5-5	high	10	21	5	verified
 2026-11-11	SUP28	claude-opus-5-5	xhigh	15	25	9	verified	none
 2026-11-11	SUP29	claude-opus-5-5	high	14	13	5	verified	none
 2026-11-12	SUP30	claude-opus-5-5	high	17	24	9	verified	none
-2026-11-12	P007	claude-opus-5-5	high	8	26	11	verified	none
+2026-11-12	GE01	claude-opus-5-5	high	8	26	11	verified	none
 2026-11-12	DS01	claude-opus-5-5	high	10	13	5	verified	none
 2026-11-13	DS02	claude-opus-5-5	high	16	20	6	verified	none
 2026-11-13	ST01	claude-opus-5-5	high	7	13	7	verified	none
 2026-11-14	MA01	claude-opus-5-5	high	11	18	5	verified	none
 2026-11-14	ST02	claude-opus-5-5	high	11	14	4	verified	none
-2026-11-14	P016	claude-opus-5-5	high	5	8	5	verified	none
+2026-11-14	ST01/ST02/ST19	claude-opus-5-5	high	5	8	5	verified	none
 2026-11-14	MA02	claude-opus-5-5	high	10	20	8	verified	none
 2026-11-14	GR01	claude-opus-5-5	high	12	19	2	verified	none
-2026-11-15	P008	claude-opus-5-5	high	10	19	5	verified	none
+2026-11-15	GE02	claude-opus-5-5	high	10	19	5	verified	none
 2026-11-15	GR02	claude-opus-5-5	high	14	19	5	verified	none
-2026-11-15	P009	claude-opus-5-5	high	10	13	4	verified	none
+2026-11-15	GE23	claude-opus-5-5	high	10	13	4	verified	none
 2026-11-16	GR03	claude-opus-5-5	high	12	16	3	verified	none
 2026-11-22	C03	claude-fable-5-2	high	7	25	70	partial	none
 2026-11-17	MI02	claude-opus-5-5	high	12	23	20	verified	none
@@ -54,10 +54,11 @@ date	key	model	effort	review_findings	defects_fixed	decisions	result	experiment
 2026-11-24	SUP34	claude-opus-5-5	high	16	22	14	verified	none
 2026-11-26	MI16	claude-opus-5-5	high	9	1	3	verified	none
 2026-11-27	MI15	claude-opus-5-5	high	13	18	5	verified	none
-2026-11-27	P001	claude-opus-5-5	high	8	9	4	verified	none
-2026-11-27	P009	claude-opus-5-5	high	10	10	2	verified	none
-2026-11-27	P010	claude-opus-5-5	high	8	0	0	verified	none
-2026-11-27	P011	claude-opus-5-5	high	9	8	2	verified	none
-2026-11-28	P006	claude-opus-5-5	high	3	21	0	verified	none
-2026-11-28	P008	claude-opus-5-5	high	8	25	0	verified	none
+2026-11-27	SUP01	claude-opus-5-5	high	8	9	4	verified	none
+2026-11-27	GE23	claude-opus-5-5	high	10	10	2	verified	none
+2026-11-27	GR01/GR02	claude-opus-5-5	high	8	0	0	verified	none
+2026-11-27	GR03/GR26	claude-opus-5-5	high	9	8	2	verified	none
+2026-11-28	DS01/DS02	claude-opus-5-5	high	3	21	0	verified	none
+2026-11-28	GE02	claude-opus-5-5	high	8	25	0	verified	none
 2026-12-14	C03	claude-fable-5-2	high	9	58	47	verified	none
+2026-12-14	SUP37	claude-opus-5-5	high	20	26	3	verified	none

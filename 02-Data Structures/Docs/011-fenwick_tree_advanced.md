@@ -1,6 +1,6 @@
 # 011-fenwick_tree_advanced.hpp — Evidence
 
-Package P027 (batch DS04). The header replaces the unchanged extractions `FenTreeRangeAdd1D` and `FenTree` (`OLD/algorithms.cpp:1481–1860`) with named structures; the Basic `Fenwick` (row 02) keeps point add and prefix sum. All indices are zero-based, every range is half-open, and every precondition is an `assert` checked once at the entry of an operation. A moved-from object may only be assigned to or destroyed.
+Package DS04. The header replaces the unchanged extractions `FenTreeRangeAdd1D` and `FenTree` (`OLD/algorithms.cpp:1481–1860`) with named structures; the Basic `Fenwick` (row 02) keeps point add and prefix sum. All indices are zero-based, every range is half-open, and every precondition is an `assert` checked once at the entry of an operation. A moved-from object may only be assigned to or destroyed.
 
 ## Contracts
 
@@ -42,7 +42,7 @@ A set of integers in `[0, n)`: one bit per element in 64-bit words plus a Fenwic
 |---|---|
 | `FenTreeRangeAdd1D` | `FenwickRangeAdd` |
 | `FenTree` 1D with `f`/`f_inv` | Basic `Fenwick<T>` with a group `T`, or `FenwickPrefixMonoid` when only a prefix monoid is needed |
-| `FenwickPrefixMonoid<T, F>` with `(id, f)` (P027 monoid pass, 2026-10-17) | `FenwickPrefixMonoid<M>` with one monoid |
+| `FenwickPrefixMonoid<T, F>` with `(id, f)` (DS04 monoid pass, 2026-10-17) | `FenwickPrefixMonoid<M>` with one monoid |
 | `FenTree` 2D/3D | `Fenwick2D`/`Fenwick3D`, including the linear builds |
 | `FenTree::lowerBound` | `Fenwick::lowerBound` |
 | `getIdx` | none: an internal flattening helper |
@@ -70,7 +70,7 @@ Quick mode runs 6 sizes and 150 steps without the sanitizer build; full runs 14 
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -79,7 +79,7 @@ Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build c
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 36.2 + 0.1 | 27.2 + 1.4 | | 872 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 894 MB | 0.1 + 1.5 | 9.8 + 43.4 | 10.4 + 18.2 | 574 MB |
 
-Package runs of 2026-10-17 (P027 monoid pass):
+Package runs of 2026-10-17 (DS04 monoid pass):
 
 | Command | Result |
 |---|---|
@@ -111,15 +111,15 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 
 ## Aliases
 
-Search aliases (P263, grab --find): 树状数组, 树状数组区间修改, 区间加区间求和, 二维树状数组, 三维树状数组, 权值树状数组, 树状数组求第k小, 区间加等差数列, 区间修改单点查询.
+Search aliases (SUP24, grab --find): 树状数组, 树状数组区间修改, 区间加区间求和, 二维树状数组, 三维树状数组, 权值树状数组, 树状数组求第k小, 区间加等差数列, 区间修改单点查询.
 
 ## History
 
-- 2026-10-08: P027 first verification; legacy `FenTreeRangeAdd1D`/`FenTree` replaced.
-- 2026-10-08: independent review (P027): fixed the overflowing 3D size check (finding 3, new `box-oversize` probe), restated the integral domains with their constant factors (finding 4) and added zero and negative inputs to the range-add suites (finding 6); the formulas, builds and compressed node lists were confirmed.
-- 2026-10-08: P027 re-audit (second session): formulas and builds reconfirmed; the `CompressedFenwick2D::add` registration assert moved out of the per-level loop and the `Fenwick01` `vector<bool>` constructor got its own `O(n)` comment (style findings only).
+- 2026-10-08: DS04 first verification; legacy `FenTreeRangeAdd1D`/`FenTree` replaced.
+- 2026-10-08: independent review (DS04): fixed the overflowing 3D size check (finding 3, new `box-oversize` probe), restated the integral domains with their constant factors (finding 4) and added zero and negative inputs to the range-add suites (finding 6); the formulas, builds and compressed node lists were confirmed.
+- 2026-10-08: DS04 re-audit (second session): formulas and builds reconfirmed; the `CompressedFenwick2D::add` registration assert moved out of the per-level loop and the `Fenwick01` `vector<bool>` constructor got its own `O(n)` comment (style findings only).
 - 2026-10-12: re-audit fix: `update` on `FenwickRangeAdd`, `DualFenwick` and `FenwickRangeArithmeticAdd` asserts `0 <= i <= n`, with direct oracle tests and 6 new probes; full passed on g++ and g++-14.
 - 2026-10-13: prune removed `Fenwick01::contains` (its checks were the `get` checks on the same inputs); full passed on g++ and g++-14.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract for `FenwickPrefixMonoid`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 551/551/551 MB.
-- 2026-11-07: P263 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-17: DS04 monoid pass (stored-object monoid contract for `FenwickPrefixMonoid`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 551/551/551 MB.
+- 2026-11-07: SUP24 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

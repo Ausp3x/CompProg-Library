@@ -212,13 +212,13 @@ Entry: [`017-numerical_methods_tester.py`](<../../96-Local Testing/05-Mathematic
 | `doubleExponentialIntegrate` | `1 / sqrt(x)`, `log(x)` and `1 / sqrt(1 - x^2)` endpoint singularities against closed forms (the last within `1e-7`, see Contracts); a reversed interval; `l = r`, including a singular `1 / sqrt(x)` at `l = r = 0`. |
 | Preconditions | 40 checked-build assertion probes: all-zero and non-finite coefficients, brackets without a sign change, negative iteration counts or tolerances, equal secant starts, `gaussLegendreNodes(0)`, `simpsonFixed` with `n = 0`, Romberg and DE level bounds, `finiteDifference` with `d < 0` or a step lost to rounding. |
 
-Modes: random counts are x1, x10 and x100 for quick, full and stress; Gauss–Legendre nodes are checked up to n = 15, 200 and 400; the Python oracle runs 400, 20,000 and 200,000 quadratics and 60, 600 and 4,000 sums. The runner has no `--rounds`; stress varies the seed and the counts. The 10 s quick bound (P274) moved the 20-level double-exponential cases to full and stress; quick keeps 12 levels.
+Modes: random counts are x1, x10 and x100 for quick, full and stress; Gauss–Legendre nodes are checked up to n = 15, 200 and 400; the Python oracle runs 400, 20,000 and 200,000 quadratics and 60, 600 and 4,000 sums. The runner has no `--rounds`; stress varies the seed and the counts. The 10 s quick bound (SUP25) moved the 20-level double-exponential cases to full and stress; quick keeps 12 levels.
 
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14.8. Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -227,7 +227,7 @@ Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 40.0 + 1.8 s | 26.5 + 3.2 s | — | 926 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 45.7 s | 11.2 + 46.1 s | 13.9 + 105.4 s | 764 MB | 932 MB |
 
-- 2026-11-03, the latest run with check counts: the maintainer's runs in P059's `/merge-pr 3` after its fixes, under `merge_pr.py run 3` and its gates (bwrap, memory cap). Counts are per configuration and equal on both compilers.
+- 2026-11-03, the latest run with check counts: the maintainer's runs in MA09's `/merge-pr 3` after its fixes, under `merge_pr.py run 3` and its gates (bwrap, memory cap). Counts are per configuration and equal on both compilers.
 
   | Command | Result |
   |---|---|
@@ -267,13 +267,13 @@ The sources read on 2026-11-22 are recorded in [00-sources.md](00-sources.md#fet
 
 ## Aliases
 
-Search aliases (P263, grab --find): 数值积分, 牛顿迭代法, Kahan 求和, 自适应辛普森, 辛普森积分, 牛顿法, 一元三次方程, 卡尔丹公式, 龙贝格积分, 弦截法, 高斯求积.
+Search aliases (SUP24, grab --find): 数值积分, 牛顿迭代法, Kahan 求和, 自适应辛普森, 辛普森积分, 牛顿法, 一元三次方程, 卡尔丹公式, 龙贝格积分, 弦截法, 高斯求积.
 
 ## History
 
-- 2026-11-03: P059 implementation; the tester found 2 defects (cubic double roots, iteration counts on an exact zero) and the review 8 (cubic and quadratic range, cubic slack, adaptive Simpson noise floor, bounded misuse, DE at `l = r`, a parameter name, handoffs), all fixed; full passed on g++ and g++-14.
+- 2026-11-03: MA09 implementation; the tester found 2 defects (cubic double roots, iteration counts on an exact zero) and the review 8 (cubic and quadratic range, cubic slack, adaptive Simpson noise floor, bounded misuse, DE at `l = r`, a parameter name, handoffs), all fixed; full passed on g++ and g++-14.
 - 2026-11-03: `/finish` audit fixed 8 defects (non-monic cubic range, spread-root deflation, Romberg rounding floor, two assertions, source labels, wrong figures, duplicate keeps) and 6 from its diff review (near-double vertex fallback, finite step, documented limits) and recorded 5 user decisions; full passed on g++ and g++-14.
 - 2026-11-03: the maintainer's review in `/merge-pr 3` found 4 defects, all fixed, three with regressions that fail on the old header: `simpsonFixed` overflowed `int` at `n = INT_MAX`, `brentRoot` overflowed `c - b` on brackets wider than `DBL_MAX`, `hornerDerivative` did not compile for nested `DualNumber` (now `T{}`), and `finiteDifference` was unbounded under `NDEBUG` for huge `d` (now clamped, checked by inspection since tests keep `NDEBUG` inputs in the domain). The user confirmed the decisions recorded as theirs; full passed on g++ and g++-14.
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06) wrote the inventory's `DualNumber` operations `add, sub, neg, mul, div` as the operators `+, - (binary, unary), *, /`, so `05-extraction.py ops` resolves them; no code change.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed. The header gained `[[maybe_unused]]` on names only an `assert` uses, no logic change; P274 ran no mutation campaign (user decision 2026-11-10), so the first one stays with this header's own package.
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06) wrote the inventory's `DualNumber` operations `add, sub, neg, mul, div` as the operators `+, - (binary, unary), *, /`, so `05-extraction.py ops` resolves them; no code change.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed. The header gained `[[maybe_unused]]` on names only an `assert` uses, no logic change; SUP25 ran no mutation campaign (user decision 2026-11-10), so the first one stays with this header's own package.

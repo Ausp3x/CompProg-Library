@@ -555,7 +555,6 @@
       "sha256": "a550723c6f7470322155b2769f8dec0d24b628569914a8ee7d7b78d291926601",
       "cited_in": [
         "00-Guidelines/13-Plan/packages.json",
-        "01-prompts.md",
         "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "user",
@@ -1042,7 +1041,6 @@
       "sha256": "13ab92dc660eb4567ac9155e0d2ff6aeeb615f8fbbdd03b4997a6614fb2f8765",
       "cited_in": [
         "00-Guidelines/13-Plan/packages.json",
-        "01-prompts.md",
         "02-Data Structures/Docs/00-sources.md"
       ],
       "provided_by": "user",
@@ -1343,7 +1341,6 @@
       "sha256": "35c78605f922bdc9d045884408c16a3e0eba4e130685d4428e4cd72cc95aaeac",
       "cited_in": [
         "00-Guidelines/13-Plan/packages.json",
-        "01-prompts.md",
         "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "user",

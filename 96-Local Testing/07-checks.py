@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The final checks of a package or batch, derived from its files and run side by side (05-testing.md, Package Checks).
+"""The final checks of a package, derived from its files and run side by side (05-testing.md, Package Checks).
 
-usage: 07-checks.py <Pxxx | batch id> | --headers PATH... [--jobs N] [--only REGEX] [--list] [--also NAME=COMMAND]... [--logs DIR]
+usage: 07-checks.py <id> | --headers PATH... [--jobs N] [--only REGEX] [--list] [--also NAME=COMMAND]... [--logs DIR]
        07-checks.py --coverage HEADER [--logs DIR]    (the coverage stage of one header, as a stage runs it)
 
-Targets: the plan's targets and support targets of the id (all batches of a package), or the --headers given, plus every
+Targets: the plan's targets and support targets of the package, or the --headers given, plus every
 library header (0[1-7]-*/*.hpp, aggregates apart) changed against the merge base with master, committed, uncommitted or
 untracked. Changed files: those that differ from that merge base or from HEAD, untracked ones included. Stages:
 - each target's Python testers in full mode on g++ and on g++-14 (CXX; quick mode on g++-14 for a Core full header, a
@@ -81,14 +81,12 @@ def core_full(target):
 
 
 def targets_of(root, key):
-    """The header targets and support targets of a package (all its batches) or of one batch."""
+    """The header targets and support targets of a package."""
     import plan
-    batches, packages = plan.load(root)
-    ids = next((p['batches'] for p in packages['packages'] if p['id'] == key), [key])
-    found = [t for b in batches['batches'] if b['id'] in ids for t in b['targets'] + b.get('support_targets', [])]
+    found = next((p['targets'] + p['support_targets'] for p in plan.load(root)['packages'] if p['id'] == key), [])
     if not found:
-        raise SystemExit(f'{key}: no package or batch of that id with targets')
-    return list(dict.fromkeys(found))
+        raise SystemExit(f'{key}: no package of that id with targets')
+    return found
 
 
 def git_paths(root, *args):
@@ -507,7 +505,7 @@ class Coverage:
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('key', nargs='?', help='a package (P005) or batch (C03) id of the plan')
+    p.add_argument('key', nargs='?', help='a package id of the plan (C03)')
     p.add_argument('--headers', nargs='+', metavar='PATH', help='these headers (paths from the root) instead of a plan id')
     p.add_argument('--coverage', metavar='HEADER', help='run the coverage stage of one header or module')
     p.add_argument('--jobs', type=int, default=3)

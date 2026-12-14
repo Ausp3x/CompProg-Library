@@ -1,16 +1,16 @@
 # 002-line_segment.hpp — Evidence
 
-Owned by package P007 / GE01 (geometry foundations, with `001-point.hpp`, `003-polygon.hpp` and `004-convexhull.hpp`). Every operation in the row has a test.
+Owned by package GE01 (geometry foundations, with `001-point.hpp`, `003-polygon.hpp` and `004-convexhull.hpp`). Every operation in the row has a test.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-p007) applies.
+The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-ge01) applies.
 
 ### RationalPoint2
 
-Normalized homogeneous coordinates `(x/d, y/d)` with `d > 0` and `gcd(|x|, |y|, d) = 1`; equality compares this canonical form. The constructor asserts `d != 0` and that no component equals the minimum `lll` value. Past a violated `d != 0` under `NDEBUG`, `(0, 0, 0)` normalizes by 1 instead of dividing by a zero gcd, so the result is meaningless but the call stays bounded (P009 /finish, user decision 2026-11-15). Code that assigns the public fields must preserve the invariant. It is a construction result, not a rational arithmetic package. `approx()` converts each component to long double independently. Normalization takes `O(log(C))` Euclidean steps.
+Normalized homogeneous coordinates `(x/d, y/d)` with `d > 0` and `gcd(|x|, |y|, d) = 1`; equality compares this canonical form. The constructor asserts `d != 0` and that no component equals the minimum `lll` value. Past a violated `d != 0` under `NDEBUG`, `(0, 0, 0)` normalizes by 1 instead of dividing by a zero gcd, so the result is meaningless but the call stays bounded (GE23 /finish, user decision 2026-11-15). Code that assigns the public fields must preserve the invariant. It is a construction result, not a rational arithmetic package. `approx()` converts each component to long double independently. Normalization takes `O(log(C))` Euclidean steps.
 
 ### LinearKind, Linear2, IntersectionKind, LinearIntersection2
 
@@ -72,7 +72,7 @@ Correctness: `|u| = |v| = 1` makes `u + v` orthogonal to `u - v`. `u + v` has le
 
 Singleton segments are allowed. An interior distance uses the perpendicular height, which avoids subtracting nearly equal projected coordinates. Rounding is pinned (user decision 2026-11-12): with `n = (p - a) · (b - a)` and `d = |b - a|^2`, the result is `|p - a|` for `n <= 0`, `|p - b|` for `n >= d` and `|cross(b - a, p - a)| / sqrt(d)` strictly between; at `n == d` the height could round differently from `|p - b|` (the tester's `distance at the far endpoint` regression). For integral inputs every quantity before the square root is exact, so swapping a segment's endpoints gives identical bits.
 
-`segmentDistanceApprox` takes integral endpoints and returns 0 on a proper crossing (exact `orient` signs), else the least of the four endpoint-to-segment distances. Every other contact puts an endpoint on the other segment, where that distance is exactly 0: with `|coordinate| <= 10^9` the differences, dot product, squared length and cross product are integers below `2^64` and exact in long double. P007 therefore removed the former explicit touching tests (mutation survivors, 2026-11-12).
+`segmentDistanceApprox` takes integral endpoints and returns 0 on a proper crossing (exact `orient` signs), else the least of the four endpoint-to-segment distances. Every other contact puts an endpoint on the other segment, where that distance is exactly 0: with `|coordinate| <= 10^9` the differences, dot product, squared length and cross product are integers below `2^64` and exact in long double. GE01 therefore removed the former explicit touching tests (mutation survivors, 2026-11-12).
 
 Correctness: a disjoint segment pair attains its minimum distance at an endpoint projected onto the other segment, and an intersecting pair has distance zero. Each call takes constant time and storage.
 
@@ -147,14 +147,14 @@ Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14, GNU+
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-15 (/finish P009, other worktree sessions running) | `002-line_segment_tester.py --mode full --seed 20261115` (GCC 16.2.1) | PASS, 2,427,921 checks per configuration, 39 assertion probes; pre-flight quick peak 703 MB; `MEMORY peak=882MB` |
+| 2026-11-15 (/finish GE23, other worktree sessions running) | `002-line_segment_tester.py --mode full --seed 20261115` (GCC 16.2.1) | PASS, 2,427,921 checks per configuration, 39 assertion probes; pre-flight quick peak 703 MB; `MEMORY peak=882MB` |
 | 2026-11-15 | same with `CXX=g++-14` | PASS, 2,427,921 checks per configuration, 39 assertion probes; pre-flight quick peak 788 MB; `MEMORY peak=949MB` |
 | 2026-11-15 | `05-extraction.py ops --filter 03-Geometry/002-line_segment.hpp` and `05-extraction.py testers --filter 002-line_segment` | PASS, 33 operations on g++ and g++-14; tester quick run on the extracted build |
 | 2026-11-15 | `02-integration.py` (190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace) | PASS; `MEMORY peak=3204MB` |
 | 2026-11-15 | `04-mutation.py run 03-Geometry/002-line_segment.hpp` (changed lines) | 2 of 5 killed, record in History; `check` PASS |
-| 2026-11-12 (/finish P007, seed 42, the 18 `03-Geometry` suites in sequence) | `01-run.py --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration` | PASS, 5,590,814 checks per configuration; `MEMORY peak=650MB` |
+| 2026-11-12 (/finish GE01, seed 42, the 18 `03-Geometry` suites in sequence) | `01-run.py --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration` | PASS, 5,590,814 checks per configuration; `MEMORY peak=650MB` |
 
-Build and run times of the P274 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
+Build and run times of the SUP25 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -179,7 +179,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 ## Sources
 
-The implementation was written independently from the geometric identities. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#p007-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#p007-completeness-decisions-2026-10-07). P007 re-audit sources: [00-sources.md](00-sources.md#p007-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#p007-re-audit-decisions-2026-11-11).
+The implementation was written independently from the geometric identities. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#ge01-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#ge01-completeness-decisions-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
 
 - [KACTL team notebook PDF](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/kactl.pdf), saved November 24, 2024 edition: printed pp. 16–18 (line and segment), read for operations, overflow warnings and degeneracy conventions.
 - [Stanford ICPC notebook, 2015–16 PDF](https://raw.githubusercontent.com/jaehyunp/stanfordacm/master/notebook.pdf), miscellaneous geometry section 2.2, pp. 6–7. Its approximate EPS predicates are not adopted for exact integer topology or sorting.
@@ -187,23 +187,23 @@ The implementation was written independently from the geometric identities. Note
 
 ## Limits and Handoffs
 
-Adaptive and exact floating predicates belong to P128 / GE11 and segment intersection sweeps to P129 / GE04. General rational-lattice counts are row 19 (`019-lattice_geometry.hpp`).
+Adaptive and exact floating predicates belong to GE11 and segment intersection sweeps to GE04. General rational-lattice counts are row 19 (`019-lattice_geometry.hpp`).
 
-`lineFromEquation` calls `extendedGcd`, `floorDiv` and `ceilDiv` of `05-Mathematics/001-mod_arithmetic.hpp` (batch MA01 of P012; on 2026-11-12 that row was `partial` with these three implemented). It is the header's first include outside Core and Geometry, recorded as the batch prerequisite GE01 -> MA01. This suite's own fixtures check the results against an independent big-integer oracle, so a change there that breaks them fails here.
+`lineFromEquation` calls `extendedGcd`, `floorDiv` and `ceilDiv` of `05-Mathematics/001-mod_arithmetic.hpp` (batch MA01 of MA01; on 2026-11-12 that row was `partial` with these three implemented). It is the header's first include outside Core and Geometry, recorded as the batch prerequisite GE01 -> MA01. This suite's own fixtures check the results against an independent big-integer oracle, so a change there that breaks them fails here.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 二维计算几何基础, 线段相交, 直线交点, 点到直线距离, 点到线段距离, 线段间距离, 点到直线投影, 中垂线, 线段上整点.
-Aliases (P007): ccw, counterclockwise test, exact segment distance, squared segment distance, line-line intersection, line from equation, line from coefficients, ax + by = c, 顺逆时针判断, 两直线交点, 直线一般式.
+Search aliases (SUP24, grab --find): 二维计算几何基础, 线段相交, 直线交点, 点到直线距离, 点到线段距离, 线段间距离, 点到直线投影, 中垂线, 线段上整点.
+Aliases (GE01): ccw, counterclockwise test, exact segment distance, squared segment distance, line-line intersection, line from equation, line from coefficients, ax + by = c, 顺逆时针判断, 两直线交点, 直线一般式.
 
 ## History
 
-- 2026-09-27: original P007, full suite (seed 20260927, 1,152,578 checks) passed on g++ 16.
+- 2026-09-27: original GE01, full suite (seed 20260927, 1,152,578 checks) passed on g++ 16.
 - 2026-10-07: re-audit, implemented the seven missing line operations plus `canonicalLine`; 5 findings fixed (complexity comments, explicit `approx` casts, `LinearIntersection2` comment, braces, comment cap); full suite and stress passed on g++ 16; two-translation-unit GE01 smoke, a `-Wall -Wextra -Wconversion` sweep over all eight `T` and `02-integration.py --sanitizers` passed; independent review confirmed three package defects, all fixed (none in this header).
 - 2026-10-12: prune, removed `onSegment` (cases moved to `contains` on `Linear2::segment`; call sites in `segmentDistanceApprox`, `017-polygon_distance.hpp` and the 10 and 16 testers migrated); full suite passed on g++ and g++-14, stress passed.
-- 2026-11-07: P263 follow-up added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed. Header edit for `-Werror`: `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in P274 (user decision 2026-11-10).
-- 2026-11-12: P007 re-audit (GE01, started 2026-11-11): added `ccw` (its first form checked coordinates only on the collinear path; it now checks all three points), `lineIntersectionApprox`, `linearDistance2` (Core `Rational<lll>` as `Q`, user decision 2026-11-11) and `linearDistanceApprox`; the header includes `01-Core/09-rational.hpp`; independent review: 4 findings fixed (`lineIntersectionApprox` finiteness assert with 3 probes, `linearDistanceApprox` forwarding `Q`, `segmentDistanceApprox` recorded as kept in `duplicates.md`, the probe count); first mutation campaign, whose survivors added 5 probes and 2 pinned-rounding regressions (user decision 2026-11-12) and removed the dead absolute values before `gcd` and the touching tests of `segmentDistanceApprox`; full, `CXX=g++-14` full, stress, extraction and `02-integration.py` passed.
-- 2026-11-12: /finish P007: added `lineFromEquation` by user decision (include of `05-Mathematics/001-mod_arithmetic.hpp`, batch prerequisite GE01 -> MA01); the `Q` contract names `toLongDouble`; `w` renamed; the `segmentDistanceApprox` keep measured (16.2 to 18.5 times faster); changed-lines mutation campaign; full suite passed on g++ and g++-14, stress passed.
-- 2026-11-15: /finish P009 (user decision 2026-11-15): the `RationalPoint2` constructor normalizes by `max(gcd, 1)`, so `(0, 0, 0)` past a violated assertion under `NDEBUG` no longer divides by zero; changed-lines mutation campaign; full suite passed on g++ and g++-14, extraction and `02-integration.py` passed.
-- 2026-11-15: mutation record (mewt 4.0.0, 1 changed line): 2 killed of 5, 3 equivalent survivors; earlier campaigns 2026-11-12 (whole file, a sample of 500 of 1,153; the simplified `gcd` and crossing test; `/finish P007`'s changed lines), their open survivors equivalent; tests added: 5 probes and 2 pinned-rounding regressions (2026-11-12); full record: `git show 'bfa4ff3:03-Geometry/Docs/002-line_segment.md'`.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed. Header edit for `-Werror`: `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10).
+- 2026-11-12: GE01 re-audit (GE01, started 2026-11-11): added `ccw` (its first form checked coordinates only on the collinear path; it now checks all three points), `lineIntersectionApprox`, `linearDistance2` (Core `Rational<lll>` as `Q`, user decision 2026-11-11) and `linearDistanceApprox`; the header includes `01-Core/09-rational.hpp`; independent review: 4 findings fixed (`lineIntersectionApprox` finiteness assert with 3 probes, `linearDistanceApprox` forwarding `Q`, `segmentDistanceApprox` recorded as kept in `duplicates.md`, the probe count); first mutation campaign, whose survivors added 5 probes and 2 pinned-rounding regressions (user decision 2026-11-12) and removed the dead absolute values before `gcd` and the touching tests of `segmentDistanceApprox`; full, `CXX=g++-14` full, stress, extraction and `02-integration.py` passed.
+- 2026-11-12: /finish GE01: added `lineFromEquation` by user decision (include of `05-Mathematics/001-mod_arithmetic.hpp`, batch prerequisite GE01 -> MA01); the `Q` contract names `toLongDouble`; `w` renamed; the `segmentDistanceApprox` keep measured (16.2 to 18.5 times faster); changed-lines mutation campaign; full suite passed on g++ and g++-14, stress passed.
+- 2026-11-15: /finish GE23 (user decision 2026-11-15): the `RationalPoint2` constructor normalizes by `max(gcd, 1)`, so `(0, 0, 0)` past a violated assertion under `NDEBUG` no longer divides by zero; changed-lines mutation campaign; full suite passed on g++ and g++-14, extraction and `02-integration.py` passed.
+- 2026-11-15: mutation record (mewt 4.0.0, 1 changed line): 2 killed of 5, 3 equivalent survivors; earlier campaigns 2026-11-12 (whole file, a sample of 500 of 1,153; the simplified `gcd` and crossing test; `/finish GE01`'s changed lines), their open survivors equivalent; tests added: 5 probes and 2 pinned-rounding regressions (2026-11-12); full record: `git show 'bfa4ff3:03-Geometry/Docs/002-line_segment.md'`.

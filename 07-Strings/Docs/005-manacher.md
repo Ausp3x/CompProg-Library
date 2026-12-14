@@ -1,6 +1,6 @@
 # 005-manacher.hpp — Evidence
 
-`005-manacher.hpp` (batch ST02, package P016) computes sentinel-free palindrome radii for every character center and every gap, reconstructs maximal and nested intervals, and gives the longest palindrome ending and starting at every position. Contest profile, GNU C++20, no ISA code.
+`005-manacher.hpp` (batch ST02, package ST02) computes sentinel-free palindrome radii for every character center and every gap, reconstructs maximal and nested intervals, and gives the longest palindrome ending and starting at every position. Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -42,7 +42,7 @@ Checked builds run twelve precondition probes: ten center and radius probes on t
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -51,7 +51,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 19.4 + 0.1 s, checked 14.9 + 0.6 s. Peak 706 MB. |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS. Optimized 0.0 + 0.6 s, checked 4.8 + 0.9 s, ASan-UBSan 5.1 + 20.1 s. Peak 606 MB, pre-flight quick 707 MB. |
 
-Tester runs 2026-10-13 (P016 prune, after the `n < 2^30` assertions; GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7), the latest with check counts:
+Tester runs 2026-10-13 (ST02 prune, after the `n < 2^30` assertions; GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7), the latest with check counts:
 
 ```bash
 python3 '96-Local Testing/07-Strings/005-manacher_tester.py' --mode full --seed 20261013
@@ -90,15 +90,15 @@ Code is independently implemented.
 
 ## Aliases
 
-Search aliases (P263, grab --find): palindromes, longest palindromic substring; Library Checker `enumerate_palindromes`; Manacher; 马拉车, 最长回文子串, 回文子串, 回文串, 回文半径, 最长回文子字符串.
+Search aliases (SUP24, grab --find): palindromes, longest palindromic substring; Library Checker `enumerate_palindromes`; Manacher; 马拉车, 最长回文子串, 回文子串, 回文串, 回文半径, 最长回文子字符串.
 
 ## History
 
-- 2026-09-28: verified under the previous system (P016).
+- 2026-09-28: verified under the previous system (ST02).
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in 3 configurations before any change.
 - 2026-10-08: re-audit, predicate constructor, `centerEnd`, `longestEnding` and `longestStarting` added, 2 findings and 1 review note fixed, contracts moved out of the header; quick, full and stress passed on g++, full on g++-14.
 - 2026-10-13: prune, removed `oddInclusive` and `evenInclusive` (cases covered by the half-open interval checks), review found 1 defect, fixed; full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases above (`grab --find`); no code or test change.
-- 2026-11-07: P263 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
-- 2026-11-14: ST02 (P016) re-sweep: no operation added; recorded in `00-sources.md` and `00-notes.md`; no code or test change.
+- 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-14: ST02 re-sweep: no operation added; recorded in `00-sources.md` and `00-notes.md`; no code or test change.

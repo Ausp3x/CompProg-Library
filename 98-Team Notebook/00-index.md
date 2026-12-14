@@ -44,7 +44,7 @@ python3 05-dependencies.py chart '07-Strings'                                   
 
 Contracts and evidence: [Docs/00-dependencies.md](Docs/00-dependencies.md). To type only what one name needs, extract it with [10-grab.py](<../09-Contest Testing/10-grab.py>).
 
-Some sources contain non-ASCII comment characters (`rg -l '[^\x00-\x7F]' -g '*.{hpp,cpp,py}' 0[1-8]-*/` from the repository root lists them). The first build (2026-10-15) rendered all of them except the template's Chinese motto, which has no glyphs in Inter or JetBrains Mono; P226 adds a CJK fallback font.
+Some sources contain non-ASCII comment characters (`rg -l '[^\x00-\x7F]' -g '*.{hpp,cpp,py}' 0[1-8]-*/` from the repository root lists them). The first build (2026-10-15) rendered all of them except the template's Chinese motto, which has no glyphs in Inter or JetBrains Mono; SUP04 adds a CJK fallback font.
 
 ## Documentation Site
 

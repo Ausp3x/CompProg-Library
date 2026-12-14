@@ -1,6 +1,6 @@
 # 007-ordered_set.hpp — Evidence
 
-Package P006 (DS01, then DS02). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-p006). C01/P002 supplies the verified template, integer aliases and PBDS imports.
+Package DS02 (rows 05–08; DS01 owns rows 01–04). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
 
 ## Contracts
 
@@ -9,7 +9,7 @@ Package P006 (DS01, then DS02). The contracts common to rows 01–08 (indices, p
 An immutable sorted sequence with `n <= INT_MAX`. The comparator is a stable strict weak order; custom and stateful comparators, strings, comparator-equivalent unequal objects and `vector<bool>` are supported. Costs: `size` and `empty` are O(1); every rank and neighbour query is O(log(n + 1)).
 
 - `SortedVector` keeps duplicates in unspecified order inside an equivalence class. `rank(x)` counts the elements before x, `upperRank(x)` those not after x, and `count` is their difference. `index(x)` is the first equivalent rank, or -1 if absent; no `operator==` is needed. `findByOrder(k)` returns an iterator, or `end()` for any out-of-range k. `begin`/`end` iterate the sorted values; iterators and ranks last until `rebuild`.
-- `minGeq(x, res)`, `minGt(x, res)`, `maxLeq(x, res)` and `maxLt(x, res)` find the least stored value not before x, the least after x, the greatest not after x and the greatest before x under the comparator. Each returns true and copies that value to `res`, or returns false and leaves `res` unchanged; `res` may alias `x` (suisen `coordinate_compressor` `min_geq`/`max_leq`; added in the P013 MI02 `/finish`, user decision 2026-11-17). They read through `pick(k, res)`, which copies the value of rank k when `0 <= k < size()` and otherwise returns false with `res` unchanged, like `OrderedMultiSetOffline::pick`. `CoordinateCompression` inherits them.
+- `minGeq(x, res)`, `minGt(x, res)`, `maxLeq(x, res)` and `maxLt(x, res)` find the least stored value not before x, the least after x, the greatest not after x and the greatest before x under the comparator. Each returns true and copies that value to `res`, or returns false and leaves `res` unchanged; `res` may alias `x` (suisen `coordinate_compressor` `min_geq`/`max_leq`; added in the MI02 `/finish`, user decision 2026-11-17). They read through `pick(k, res)`, which copies the value of rank k when `0 <= k < size()` and otherwise returns false with `res` unchanged, like `OrderedMultiSetOffline::pick`. `CoordinateCompression` inherits them.
 - `CoordinateCompression` deduplicates by comparator equivalence into ranks `[0, size())`. The representative of a class is unspecified, and distances are not preserved. `encode` maps each key to its rank, or -1 if unknown, in O(k * log(n + 1)). `decode(i)` returns the representative of rank i (through `vector<T>::const_reference`) and asserts the range. `ranks(a)` returns `rank(x)` for every query in order: the insertion rank in `[0, size()]`, so an absent value gets the rank of the first stored class after it (unlike `encode`, which returns -1), in O(k * log(n + 1)) with O(k) output.
 - `pointRange(l, r, left_closed = true, right_closed = false)` returns the half-open rank interval `[a, b)` of the stored classes inside the original-coordinate interval with the chosen closures. Bounds follow `C`, so descending comparators take descending endpoints; the precondition `!cmp(r, l)` is asserted, and endpoints need not be stored. For equivalent endpoints every closure choice is empty except closed/closed, which holds that class when present; an empty result has `a == b`, never an absent sentinel.
 
@@ -70,7 +70,7 @@ Correctness: by induction the gap multiset equals the multiset of differences of
 
 ### Scope
 
-Dynamic balanced and persistent ordered trees are rows 19, 20 and 58. Distinct-by-position ranks and the counting builds are Miscellaneous row 04 (`stableRanks`, `compressCounting`, `stableRanksCounting`; [00-notes.md](00-notes.md#p006-re-audit-omissions)). `OrderedMultiSetOffline` needs its universe up front and has no tokens or iteration; `OrderedMultiSet` has both.
+Dynamic balanced and persistent ordered trees are rows 19, 20 and 58. Distinct-by-position ranks and the counting builds are Miscellaneous row 04 (`stableRanks`, `compressCounting`, `stableRanksCounting`; [00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)). `OrderedMultiSetOffline` needs its universe up front and has no tokens or iteration; `OrderedMultiSet` has both.
 
 ### Correctness and Cost
 
@@ -78,7 +78,7 @@ Sorting and binary search preserve order classes; compression preserves order, n
 
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-p006).
+The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
 | Operation | Test (`007-ordered_set_tester.cpp` group) | Oracle |
 |---|---|---|
@@ -99,7 +99,7 @@ Checked builds of this suite use `_GLIBCXX_ASSERTIONS` instead of `_GLIBCXX_DEBU
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -108,7 +108,7 @@ Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, b
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 37.2 + 0.0 | 21.9 + 0.2 | | 864 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 877 MB | 0.1 + 0.4 | 9.9 + 0.5 | 22.9 + 8.1 | 740 MB |
 
-Package runs of 2026-11-28 (P006 `/finish`, follow-up 2; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.8, Linux x86-64, i9-11900H, beside other suites and a mutation campaign, so times are indicative.
+Package runs of 2026-11-28 (DS02 `/finish`, follow-up 2; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.8, Linux x86-64, i9-11900H, beside other suites and a mutation campaign, so times are indicative.
 
 | Command | Result |
 |---|---|
@@ -120,7 +120,7 @@ Package runs of 2026-11-28 (P006 `/finish`, follow-up 2; experiment none): GCC 1
 | `python3 '96-Local Testing/02-integration.py'` | PASS: 192 standalone and aggregate headers, scalar and available-AVX2 multi-TU builds, workspace; MEMORY peak 2627 MB |
 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
-The 2026-11-17 runs (P013 MI02 `/finish`, the neighbour queries) passed the same commands with 38,521,070 checks per full configuration.
+The 2026-11-17 runs (MI02 `/finish`, the neighbour queries) passed the same commands with 38,521,070 checks per full configuration.
 
 ## Sources
 
@@ -142,19 +142,19 @@ References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md]
 
 ## Aliases
 
-Search aliases (P263, grab --find): discretization (OI Wiki: 离散化), coordinate compression, order statistic tree, 坐标压缩, 平板电视, 名次树, 顺序统计树, 有序集合, 查询排名, min_geq, max_leq, successor, predecessor, 前驱, 后继; pbds split, pbds join, 分裂合并; offline ordered multiset, Fenwick order statistics, consecutive pairs, adjacent differences, minimum gap, 相邻差值, 最小间距, BIT kth element, 权值树状数组, 树状数组求第 k 小.
+Search aliases (SUP24, grab --find): discretization (OI Wiki: 离散化), coordinate compression, order statistic tree, 坐标压缩, 平板电视, 名次树, 顺序统计树, 有序集合, 查询排名, min_geq, max_leq, successor, predecessor, 前驱, 后继; pbds split, pbds join, 分裂合并; offline ordered multiset, Fenwick order statistics, consecutive pairs, adjacent differences, minimum gap, 相邻差值, 最小间距, BIT kth element, 权值树状数组, 树状数组求第 k 小.
 
 ## History
 
-- 2026-09-27: original P006 verification; full suites, quick discovery run, integration and consistency passed.
-- 2026-10-07: P006 re-audit, 11 findings fixed; CoordinateCompression `decode`, OrderedMultiSet `prev` and the `OrderedMap` alias added; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
-- 2026-10-12: P013 prune moved `ranks` and `pointRange` into CoordinateCompression with linear-count oracles, the moved `Compression` cases and the `range-order` probe; full passed on g++ and g++-14.
-- 2026-10-13: P006 prune rerun, header and tests unchanged; full (seed 20261013) passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, including common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-12: P006 DS02 added `OrderedMultiSet::split` and `join` (PBDS split cost measured on GCC 16 and 14); the independent review passed this header; the first mutation campaign's probes (`decode-past-end`, `join-self-empty`), the `pointRange` default check and the id-limit rebuilds closed seven gaps; full on g++ and g++-14, stress, extraction, integration and consistency passed.
-- 2026-11-12: P006 DS02 `/finish` added `OrderedMultiSetOffline` (row 07 owns it, user decision) and recorded the split cost as a limit with the committed benchmark driver and medians (user decision); two max-size probes, the largest-size checks and `offline-size-limit` closed seven earlier survivors and three new ones; changed-line mutation campaign recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
-- 2026-11-17: P013 MI02 `/finish` added SortedVector `minGeq`, `minGt`, `maxLeq` and `maxLt` (inherited by CoordinateCompression) in this P006 file, with the user's yes; the review's public-helper gap (`COS 343`) closed by renaming the helper `pick` and testing it out of range; full and stress passed on g++ and g++-14; two mutation campaigns on the changed lines.
-- 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the split cost limit stays (user decision 2026-11-12), with the GCC 15.2.0 and 15.3.0 PBDS split sources checked (the 15.2.0 file filed); headers and tests unchanged.
-- 2026-11-28: P006 `/finish` follow-up 2 (omission sweep 2026-11-27): `ConsecutivePairs` added with its oracle group; the review found a use-after-free when the argument aliases a gap node (`const T &` read after the node's erasure), fixed by taking keys by value, with aliasing and width-bound tests.
+- 2026-09-27: original DS02 verification; full suites, quick discovery run, integration and consistency passed.
+- 2026-10-07: DS02 re-audit, 11 findings fixed; CoordinateCompression `decode`, OrderedMultiSet `prev` and the `OrderedMap` alias added; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
+- 2026-10-12: MI01/MI02 prune moved `ranks` and `pointRange` into CoordinateCompression with linear-count oracles, the moved `Compression` cases and the `range-order` probe; full passed on g++ and g++-14.
+- 2026-10-13: DS02 prune rerun, header and tests unchanged; full (seed 20261013) passed on g++ and g++-14.
+- 2026-11-07: SUP24 added the search aliases, including common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-12: DS02 added `OrderedMultiSet::split` and `join` (PBDS split cost measured on GCC 16 and 14); the independent review passed this header; the first mutation campaign's probes (`decode-past-end`, `join-self-empty`), the `pointRange` default check and the id-limit rebuilds closed seven gaps; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-12: DS02 `/finish` added `OrderedMultiSetOffline` (row 07 owns it, user decision) and recorded the split cost as a limit with the committed benchmark driver and medians (user decision); two max-size probes, the largest-size checks and `offline-size-limit` closed seven earlier survivors and three new ones; changed-line mutation campaign recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-17: MI02 `/finish` added SortedVector `minGeq`, `minGt`, `maxLeq` and `maxLt` (inherited by CoordinateCompression) in this DS02 file, with the user's yes; the review's public-helper gap (`COS 343`) closed by renaming the helper `pick` and testing it out of range; full and stress passed on g++ and g++-14; two mutation campaigns on the changed lines.
+- 2026-11-27: DS02 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the split cost limit stays (user decision 2026-11-12), with the GCC 15.2.0 and 15.3.0 PBDS split sources checked (the 15.2.0 file filed); headers and tests unchanged.
+- 2026-11-28: DS02 `/finish` follow-up 2 (omission sweep 2026-11-27): `ConsecutivePairs` added with its oracle group; the review found a use-after-free when the argument aliases a gap node (`const T &` read after the node's erasure), fixed by taking keys by value, with aliasing and width-bound tests.
 - 2026-11-28: mutation record (mewt 4.0.0, 37 changed lines): 50 killed of 50; earlier campaigns 2026-11-17 (24 of 24; 45 of 46, its survivor a real gap closed by the `pick` test), 2026-11-12 (DS02 `/finish` 122 of 133, whole file 296 of 323); the open survivors equivalent or untestable (user decision 2026-11-12); tests added: probes `decode-past-end`, `join-self-empty`, `offline-size-limit`, `sorted-max-size`, `multiset-rebuild-max-size`, the `pointRange` default check, the id-limit rebuilds, the largest-size checks, `pick` out of range; full record: `git show 'bfa4ff3:02-Data Structures/Docs/007-ordered_set.md'`.

@@ -69,7 +69,7 @@ Runnable entry: [018-editdistance_tester.py](<../../96-Local Testing/07-Strings/
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -88,7 +88,7 @@ python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode full --c
 python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode stress --seed 20261010  # PASS, 3 configurations, 17,096 cases and 1,248,763 checks each, MEMORY peak=953MB
 python3 '96-Local Testing/02-integration.py' --sanitizers  # PASS, 114 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak=2737MB
 python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 20261009 --no-integration  # PASS, 12 suites
-python3 '96-Local Testing/03-consistency.py'  # only a pre-existing error outside this package ('Renamed/new verified suites missing from quick discovery', 16-poly_tester.py, from P231)
+python3 '96-Local Testing/03-consistency.py'  # only a pre-existing error outside this package ('Renamed/new verified suites missing from quick discovery', 16-poly_tester.py, from SUP06)
 ```
 
 ## Benchmarks
@@ -110,16 +110,16 @@ The code was written independently; no source code was copied. The Python subset
 ## Limits and Handoffs
 
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- The tester gives each command 1200 s, not the runner default of 720 s (P274, 2026-11-10; first raised to 360 s by user decision 2026-10-25): its ASan-UBSan full run took 586 s in a cold full run beside the other suites ([00-parallel.md](../../96-Local%20Testing/Docs/00-parallel.md)). Alone it takes 108 s with the reused DP table.
+- The tester gives each command 1200 s, not the runner default of 720 s (SUP25, 2026-11-10; first raised to 360 s by user decision 2026-10-25): its ASan-UBSan full run took 586 s in a cold full run beside the other suites ([00-parallel.md](../../96-Local%20Testing/Docs/00-parallel.md)). Alone it takes 108 s with the reused DP table.
 - LCS, indel distance and shortest edit scripts are row `19`; approximate occurrence search (bitap, Landau–Vishkin `O(n + d^2)` with LCE) is `17`/`38`; cyclic and semi-local edit distance is `48`.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 编辑距离, 莱文斯坦距离, 序列比对, 全局比对, 局部比对, 达梅劳-莱文斯坦距离, 仿射间隙, 史密斯-沃特曼算法.
+Search aliases (SUP24, grab --find): 编辑距离, 莱文斯坦距离, 序列比对, 全局比对, 局部比对, 达梅劳-莱文斯坦距离, 仿射间隙, 史密斯-沃特曼算法.
 
 ## History
 
-- 2026-10-09: implemented and verified (P081), independent review found 1 defect and 1 naming issue, fixed.
-- 2026-10-25: P247 `/finish` (user decision 2026-10-25): the tester passes `timeout=360` to `07-Strings/_00_runner.py`'s new `timeout` parameter (default 180 s), since its ASan-UBSan full run, which passes alone, exceeded 180 s beside 15 other suites in the parallel full run; `--mode full --configuration ASan-UBSan` passed alone in 195 s, including the pre-flight and the build.
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, the command limit raised to 1200 s; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-09: implemented and verified (ST33), independent review found 1 defect and 1 naming issue, fixed.
+- 2026-10-25: SUP16 `/finish` (user decision 2026-10-25): the tester passes `timeout=360` to `07-Strings/_00_runner.py`'s new `timeout` parameter (default 180 s), since its ASan-UBSan full run, which passes alone, exceeded 180 s beside 15 other suites in the parallel full run; `--mode full --configuration ASan-UBSan` passed alone in 195 s, including the pre-flight and the build.
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, the command limit raised to 1200 s; full and stress inputs and checks unchanged; every library-wide run above passed.

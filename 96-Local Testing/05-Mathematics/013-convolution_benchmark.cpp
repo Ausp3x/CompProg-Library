@@ -21,7 +21,7 @@ vector<mint> nttOnly(const vector<mint> &a, const vector<mint> &b) {
     x.resize(a.size() + b.size() - 1);
     return x;}
 
-// The arbitrary-modulus kernel before P054: three convolutionNtt products with operands copied apart, Garner in ModInt arithmetic.
+// The arbitrary-modulus kernel before MA26/MA41/MA52: three convolutionNtt products with operands copied apart, Garner in ModInt arithmetic.
 template<typename M>
 vector<M> previousKernel(const vector<M> &a, const vector<M> &b) {
     using namespace convolution_detail;

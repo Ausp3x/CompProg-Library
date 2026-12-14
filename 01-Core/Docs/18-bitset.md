@@ -1,6 +1,6 @@
 # 18-bitset.hpp — Evidence
 
-`18-bitset.hpp` provides `Bitset`, a runtime-length array of bits backed by contiguous 64-bit words (batch C15 of P002, after [C01](01-template.md)). It is independent of BitMatrix and has no runtime CPU dispatch. Arithmetic and indexing follow the GNU C++20 x86-64 contract of Linux and Windows/MinGW ([01-template.md](01-template.md#platform-and-includes)).
+`18-bitset.hpp` provides `Bitset`, a runtime-length array of bits backed by contiguous 64-bit words (batch C15 of C15, after [C01](01-template.md)). It is independent of BitMatrix and has no runtime CPU dispatch. Arithmetic and indexing follow the GNU C++20 x86-64 contract of Linux and Windows/MinGW ([01-template.md](01-template.md#platform-and-includes)).
 
 ## Contracts
 
@@ -63,7 +63,7 @@ Builds, in every mode: optimized scalar (`-O3 -DNDEBUG -march=x86-64 -mno-avx -m
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all PASS. Times are compile + run in seconds; peaks in MB.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all PASS. Times are compile + run in seconds; peaks in MB.
 
 | Command | Optimized scalar | Checked scalar | Optimized AVX2+POPCNT | Sanitized scalar | Sanitized AVX2+POPCNT | Pre-flight quick peak | Peak |
 |---|---|---|---|---|---|---|---|
@@ -123,22 +123,22 @@ No external source code was copied into this header. The 2026-10-06 catalog swee
 
 - `combineRange` has no dedicated AVX2 edge handling (two masked scalar edge words plus the shared kernel); a self-aliased `combineRange` allocates a copy of the source range.
 - BitMatrix (`12-bitmatrix.hpp`) may adopt `combineRange<Op::Xor>` for row elimination when its package runs.
-- P002's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
+- C15's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
 
 ## Aliases
 
-Search aliases (P263, grab --find): bitset; 压位, 压位优化, 位集, 比特集, 位集合, 动态位集.
+Search aliases (SUP24, grab --find): bitset; 压位, 压位优化, 位集, 比特集, 位集合, 动态位集.
 
 ## History
 
-- 2026-09-27: original P002 completion, stress (1,004,660,940 checks per configuration), focused count matrix, integration and workspace check passed; first benchmark record.
+- 2026-09-27: original C15 completion, stress (1,004,660,940 checks per configuration), focused count matrix, integration and workspace check passed; first benchmark record.
 - 2026-09-27: integer/style maintenance, full suite (282,326,372 checks per configuration) and integration passed.
 - 2026-09-27: post-migration namespace review (renumbered 20 to 18), quick suite, consistency and workspace check passed.
 - 2026-10-06: re-audit, 4 findings fixed (T/M line, `Reference` copy constructor, per-word assertion, closers), `slice` and `combineRange` added, `combineShift` moved onto `shiftWords`, full and stress passed on g++; benchmark rerun.
 - 2026-10-06: run: full (seed 20261006, 435,609,414 checks per configuration) and stress (seed 1, 1,412,889,926 checks) passed, `02-integration.py --sanitizers` passed, the independent `@reviewer` oracle found no defect.
 - 2026-10-08: restyle (`slice` comment reduced to its complexity line, no code change), full (seed 20261008, 435,459,684 checks per configuration) passed on g++ (210.93 s) and g++-14 (135.13 s), `02-integration.py` and `03-consistency.py` passed.
 - 2026-10-12: re-audit fix (`findFrom` contract and direct tests, header unchanged), quick and full (seed 1) on g++ and g++-14, stress (seed 3) and `02-integration.py --sanitizers` passed.
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06, fixed here): the inventory's `Reference: bool, =, flip, copy` moved to its own `Bitset::Reference` group with `copy` as `ctor (copy)`, which puts `set` … `==` back in the `Bitset` group so `96-Local Testing/05-extraction.py ops` resolves them; no code change.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-08: P263, at the user's request, added `比特集` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, fixed here): the inventory's `Reference: bool, =, flip, copy` moved to its own `Bitset::Reference` group with `copy` as `ctor (copy)`, which puts `set` … `==` back in the `Bitset` group so `96-Local Testing/05-extraction.py ops` resolves them; no code change.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-08: SUP24, at the user's request, added `比特集` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

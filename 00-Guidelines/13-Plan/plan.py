@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Work-plan manifest CLI: show, status, next, set, follow-up, render, rank, check, ready, doctor and waiting for packages
-and batches. show, next, status, ready and waiting also read the clone's role and the open pull requests."""
+"""Work-plan manifest CLI: show, status, next, set, follow-up, add, move, render, check, ready, doctor, waiting and impact.
+show, next, status, ready and waiting also read the clone's role and the open pull requests."""
 import argparse
 import collections
 import datetime
@@ -17,18 +17,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = '00-Guidelines/13-Plan'
 BEGIN, END = '<!-- plan:begin -->', '<!-- plan:end -->'
-PHASES = ['Foundations Re-audit', 'Core Full Types', 'Contest Core',
-          'Python Contest Layer', 'Specialist and Research Families', 'Final Support Integration']
-LEGEND = ('Legend: `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups; **package — batches in '
-          'order** (model, size): label. Open packages add their status and note, and any package its open follow-ups; '
-          '`plan.py show Pxxx` gives a verified package\'s evidence and note.')
+PREFIX = {'01-Core': 'C', '02-Data Structures': 'DS', '03-Geometry': 'GE', '04-Graphs': 'GR', '05-Mathematics': 'MA',
+          '06-Miscellaneous': 'MI', '07-Strings': 'ST', '08-Python': 'PY', 'support': 'SUP', 'research': 'RE'}  # folder: id prefix
+ID = re.compile(r'\b(?:' + '|'.join(sorted(PREFIX.values(), key=len, reverse=True)) + r')\d{2,}\b')  # a package id
+TRACKS = ('core', 'contest', 'support', 'research')
+QUEUE = 8  # entries with work left each track shows in 01-prompts.md; `plan.py status <track>` lists them all
+LEGEND = ('`[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): '
+          'label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.')
 TIER_RANK = {'Basic': 0, 'Core': 0, 'Advanced': 1, 'Esoteric': 2}
 REPO = 'Ausp3x/CompProg-Library'  # canonical repository; `git config compprog.repo` overrides it
-CLAIM = re.compile(r'(P\d{3})-([A-Za-z]+\d+)-(.+)')  # claim branch Pxxx-<batch>-<user>, or Pxxx-FU<yymmdd>-<user> for follow-ups
-FOLLOW = re.compile(r'FU\d+')  # the batch part of a follow-up claim (user decision 2026-11-26)
+CLAIM = re.compile(r'([A-Za-z]+\d+)-(?:((?i:FU)\d{6})-)?(?!(?i:FU)\d+(?:-|$))(.+)')  # claim branch <id>-<user>, or <id>-FU<yymmdd>-<user> for follow-ups; a user part starting FU<digits>, a malformed follow-up part, is no claim
 LIMITS = re.compile(r'(#{2,3}) .*\b(Limits|Handoffs?)\b')  # an evidence document's limits sections (02-structure.md, Names)
 DECIDED = re.compile(r'\buser decisions? \d{4}-\d\d-\d\d')  # a limit the user decided (02-structure.md, Names)
-HANDED = re.compile(r'\bfollow-up on (P\d{3})\b')  # work a rule handed to another package: decided while its follow-up is open
+HANDED = re.compile(r'\bfollow-up on ([A-Z]+\d+)\b')  # work a rule handed to another package: decided while its follow-up is open
+UNCONFIRMED = 'judge-unverified'  # an adopted allocation, alignment or page-size gain until a submission confirms it (05-testing.md)
+NO_MINI = re.compile(r'\bno mini\b.*\buser decision \d{4}-\d\d-\d\d', re.I)  # a Core full type left without a mini (03-cpp.md, Headers)
 PR_PAGE = 30  # open pull requests `waiting` lists: their commits must stay under GitHub's GraphQL node limit
 TARGET = re.compile(r'`((?:\d{2,3}-[^`]+\.hpp)|(?:_\d{2,3}_[^`]+\.py))`')
 # Re-attachment room (SUP33, SUP34; 00-harness-review.md): after a compaction Claude Code re-attaches each invoked skill's
@@ -42,14 +45,22 @@ FLOOR = 1500  # the least room a script fits its output to
 CUT = 160  # the least room in which fit() prints part of a first or kept line too long to print whole
 SHORT = 8  # the characters a printed line counts at least: a very short line still takes its tokens and its newline
 BANG = re.compile(r'^!`.*', re.M)
+# Areas of the impact table (01-principles.md, Scope Discipline, Impact): a tracked path belongs to the first that matches.
+AREAS = [('folders 01–07', r'0[1-7]-[^/]+/'), ('08-Python', r'08-Python/'), ('96-Local Testing', r'96-Local Testing/'),
+         ('09-Contest Testing', r'09-Contest Testing/'), ('97-Online Testing', r'97-Online Testing/'),
+         ('98-Team Notebook and the site', r'98-Team Notebook/'), ('99-Workspace', r'99-Workspace/'),
+         ('the plan', r'00-Guidelines/13-Plan/'), ('guides and sweep ledgers', r'00-Guidelines/'), ('.claude', r'\.claude/'),
+         ('.github', r'\.github/'), ('95-Resources', r'95-Resources/'),
+         ('root documents', r'(CLAUDE|README|AGENTS|CONTRIBUTING)\.md$|01-prompts\.md$'), ('every other tracked file', r'')]
+FLIGHT = ('.claude/finish', '.claude/pause')  # git-ignored work in flight: /finish ledgers and /pause handoffs
 
 
 def load(root=ROOT):
-    return [json.loads((root / PLAN / n).read_text()) for n in ('batches.json', 'packages.json')]
+    return json.loads((root / PLAN / 'packages.json').read_text())
 
 
-def save(root, data, name='packages.json'):
-    (root / PLAN / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+def save(root, data):
+    (root / PLAN / 'packages.json').write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
 
 
 def cells(line):
@@ -77,21 +88,22 @@ def dependencies(root):
     return deps
 
 
-def include_edges(root, batches, found=None):
-    """(batch, prerequisite batch, header, include) for every include between headers that different batches own;
+def include_edges(root, data, found=None):
+    """(package, prerequisite package, header, include) for every include between headers that different packages own;
     `found` is a `05-dependencies.py` scan to reuse."""
-    owner = {t: b['id'] for b in batches['batches'] for t in b['targets']}
+    owner = {t: p['id'] for p in data['packages'] for t in p['targets']}
     return [(owner[h], owner[d], h, d) for h, ds in dependencies(root).headers(root, found).items() if h in owner
             for d in ds if owner.get(d, owner[h]) != owner[h]]
 
 
-def prereqs(batches, packages):
-    """Package id -> earlier-owner package ids derived from batch prerequisites."""
-    owner = {b: p['id'] for p in packages['packages'] for b in p['batches']}
-    order = {p['id']: i for i, p in enumerate(packages['packages'])}
-    bmap = {b['id']: b for b in batches['batches']}
-    return {p['id']: sorted({owner[d] for b in p['batches'] if b in bmap for d in bmap[b]['prerequisites'] if d in owner} - {p['id']},
-                            key=order.get) for p in packages['packages']}
+def track(p):
+    """The track of an entry, from its folder: core (01-Core), support, research, else contest."""
+    return {'01-Core': 'core', 'support': 'support', 'research': 'research'}.get(p['folder'], 'contest')
+
+
+def command(p):
+    """What runs an entry: a step's `command`, else `/package <id>`."""
+    return p.get('command') or f'/package {p["id"]}'
 
 
 def link(path):
@@ -108,79 +120,51 @@ def marker(p):
     return {'planned': '[ ]', 'in-progress': '[-]'}.get(p['status'], '[!]' if followups(p) else '[x]')
 
 
-def render_text(packages):
-    out = [BEGIN, '', LEGEND]
-    for phase in PHASES:
-        out += ['', '### ' + phase, '']
-        for p in packages['packages']:
-            if p['phase'] == phase:
-                head = f'**{p["id"]} — {", ".join(p["batches"])}** ({p["model"]}, {p["size"]}): {p["label"]}.'
-                tail = ''.join([f' Note: {p["note"]}' if p['note'] else '', *(' ' + link(e) for e in p['evidence'])])
-                fu = ' Follow-ups: ' + '; '.join(f'({i}) {x}' for i, x in enumerate(followups(p), 1)) + '.' if followups(p) else ''
-                out.append(f'- {marker(p)} {head}{fu}' if p['status'] == 'verified' else f'- {marker(p)} {head} Status: {p["status"]}.{tail}{fu}')
-    return '\n'.join(out + ['', END])
-
-
-def rendered_file(root, packages):
-    text = (root / '01-prompts.md').read_text() if (root / '01-prompts.md').exists() else ''
-    if BEGIN in text and END in text:
-        return text[:text.index(BEGIN)] + render_text(packages) + text[text.index(END) + len(END):]
-    return text.rstrip('\n') + ('\n\n' if text.strip() else '') + render_text(packages) + '\n'
-
-
-def rank(batches, packages):
-    """Schedule order: phases in PHASES order; in each, started packages keep their order, then planned ones go by
-    support pass first, then most basic tier (Basic or Core, Advanced, Esoteric), then most transitive open
-    dependents, then current position, each after its prerequisites while both are open (`late`; an unsatisfiable
-    one is left to `check`)."""
-    bmap = {b['id']: b for b in batches['batches']}
-    pl, deps = packages['packages'], prereqs(batches, packages)
-    status, index = {p['id']: p['status'] for p in pl}, {p['id']: i for i, p in enumerate(pl)}
-    users = collections.defaultdict(set)
-    for p, ds in deps.items():
-        for d in ds:
-            users[d].add(p)
-
-    def below(x, acc):
-        for y in users[x] - acc:
-            acc.add(y)
-            below(y, acc)
-        return acc
-
-    def key(p):
-        if p['status'] != 'planned':
-            return (-2, 0, index[p['id']])
-        tiers = [TIER_RANK.get(t, 2) for b in p['batches'] for t in bmap[b]['tiers']]
-        return (min(tiers) if tiers else -1, -sum(status[y] != 'verified' for y in below(p['id'], set())), index[p['id']])
-
-    out = []
-    for phase in PHASES:
-        todo = [p for p in pl if p['phase'] == phase]
-        while todo:
-            placed = {q['id'] for q in out}
-            fit = [p for p in todo if all(d in placed or not late(status, d, p['id']) for d in deps[p['id']])] or todo[:1]
-            out.append(min(fit, key=key))
-            todo.remove(out[-1])
-    packages['packages'] = out + [p for p in pl if p['phase'] not in PHASES]
-
-
-def late(status, d, p):
-    """Whether prerequisite d must precede p in the schedule: only while both are open."""
-    return 'verified' not in (status[d], status[p])
-
-
 def pending(p):
     """Whether a package has work left: open, or verified with open follow-ups."""
     return p['status'] != 'verified' or bool(followups(p))
 
 
-def ready(batches, packages, skip=()):
-    """The first package with work left whose prerequisites are verified, leaving out `skip` (ids `gate` blocks): a
-    verified package with open follow-ups first, in schedule order, then the first open package."""
-    status = {p['id']: p['status'] for p in packages['packages']}
-    deps = prereqs(batches, packages)
-    fit = [p for p in packages['packages'] if pending(p) and p['id'] not in skip and all(status[d] == 'verified' for d in deps[p['id']])]
-    return next((p for p in fit if p['status'] == 'verified'), fit[0] if fit else None)
+def waits(p, status):
+    """The prerequisites of p that keep it from starting: those not verified."""
+    return [d for d in p['prerequisites'] if status.get(d) != 'verified']
+
+
+def entry_line(p, status):
+    """One queue line of an entry (LEGEND)."""
+    fu, left = followups(p), waits(p, status)
+    return (f'- {marker(p)} **{p["id"]}** ({p["model"]}, {p["size"]}): {p["label"]}' + (f': `{p["command"]}`' if p.get('command') else '')
+            + (f'; {len(fu)} follow-up(s)' if fu else '') + (f'; waits for {", ".join(left)}' if left else '') + '.')
+
+
+def ready(data, skip=()):
+    """The first entry with work left (open, or verified with open follow-ups) whose prerequisites are verified, in plan
+    order, leaving out `skip` (ids `gate` blocks; user decision 2026-12-14: follow-ups run where their package sits)."""
+    status = {p['id']: p['status'] for p in data['packages']}
+    fit = [p for p in data['packages'] if pending(p) and p['id'] not in skip and not waits(p, status)]
+    return fit[0] if fit else None
+
+
+def render_text(root, data):
+    """The plan block of 01-prompts.md: the one next command, then a short queue per track."""
+    pl, status = data['packages'], {p['id']: p['status'] for p in data['packages']}
+    p = ready(data)
+    out = [BEGIN, '', f'**Next:** `{command(p)}` in `{launch(root, data["models"][p["model"]])[0]}`: {p["label"]}.' if p
+           else '**Next:** nothing ready.', '', LEGEND]
+    for t in TRACKS:
+        mine = [p for p in pl if track(p) == t]
+        left = [p for p in mine if pending(p)]
+        out += ['', f'### {t.title()}', '', f'{sum(p["status"] == "verified" for p in mine)} of {len(mine)} verified, '
+                f'{len(left)} with work left' + (f'; the first {QUEUE} in order (`plan.py status {t}` lists all):' if len(left) > QUEUE else ':'), '']
+        out += [entry_line(p, status) for p in left[:QUEUE]] or ['- none']
+    return '\n'.join(out + ['', END])
+
+
+def rendered_file(root, data):
+    text = (root / '01-prompts.md').read_text() if (root / '01-prompts.md').exists() else ''
+    if BEGIN in text and END in text:
+        return text[:text.index(BEGIN)] + render_text(root, data) + text[text.index(END) + len(END):]
+    return render_text(root, data) + '\n' + ('\n' + text if text.strip() else '')
 
 
 def gh(root, *args):
@@ -214,10 +198,15 @@ def login(root, ask=True):
     return re.sub(r'[^A-Za-z0-9-]+', '-', out).strip('-') or 'user'
 
 
-def claims(root, packages):
+def claim_of(branch, ids):
+    """(package id, follow-up part or None) of a claim branch naming a package in `ids`, else None."""
+    m = CLAIM.fullmatch(branch or '')
+    return (m[1].upper(), m[2] and m[2].upper()) if m and m[1].upper() in ids else None
+
+
+def claims(root, data):
     """({package id: (author, branch, number, draft)}, SKIP reason): the open pull requests whose head branch is a claim
-    branch `Pxxx-<batch>-<user>` of a batch Pxxx owns, in the canonical repository (`REPO`); the reason is empty unless
-    gh could not list them."""
+    branch of a package (CLAIM) in the canonical repository (`REPO`); the reason is empty unless gh could not list them."""
     out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', '1000', '--json', 'number,headRefName,isDraft,author')
     try:
         prs = json.loads(out) if out is not None else None
@@ -225,26 +214,23 @@ def claims(root, packages):
         prs, why = None, 'gh pr list printed no JSON'
     if prs is None:
         return {}, why
-    owner = {b: p['id'] for p in packages['packages'] for b in p['batches']}
-    ids = {p['id'] for p in packages['packages']}
-    res = {}
+    ids, res = {p['id'] for p in data['packages']}, {}
     for pr in sorted(prs, key=lambda pr: pr['number']):
-        m = CLAIM.fullmatch(pr['headRefName'])
-        if m and (owner.get(m[2].upper()) == m[1] or (m[1] in ids and FOLLOW.fullmatch(m[2].upper()))):
-            res.setdefault(m[1], (pr['author']['login'], pr['headRefName'], pr['number'], pr['isDraft']))
+        if c := claim_of(pr['headRefName'], ids):
+            res.setdefault(c[0], (pr['author']['login'], pr['headRefName'], pr['number'], pr['isDraft']))
     return res, ''
 
 
-def gate(root, packages):
+def gate(root, data):
     """(role, login or '', claims, claims line, {package id: why this clone may not start it}): a package claimed by
-    someone else's open pull request, and for a contributor a Core full package (model fable), which is maintainer-only.
+    someone else's open pull request, and for a contributor a package on Fable, which is maintainer-only.
     After a failed claim lookup the login skips gh, so the lookups take at most two gh timeouts."""
-    r, (cl, why) = role(root), claims(root, packages)
+    r, (cl, why) = role(root), claims(root, data)
     me = login(root, not why) if cl or r == 'contributor' else ''
     block = {pid: f'claimed by @{a} in {"draft " if d else ""}pull request #{n} ({b})'
              for pid, (a, b, n, d) in cl.items() if a.lower() != me.lower()}
     if r == 'contributor':
-        block.update({p['id']: 'maintainer-only (Core full)' for p in packages['packages'] if p['model'] == 'fable' and p['id'] not in block})
+        block.update({p['id']: 'maintainer-only (Fable)' for p in data['packages'] if p['model'] == 'fable' and p['id'] not in block})
     line = f'Role: {r}; claims: ' + (f'SKIP ({why})' if why else f'{len(cl)} open' if cl else 'none open')
     return r, me, cl, line, block
 
@@ -253,83 +239,93 @@ def current(root):
     return subprocess.run(['git', 'branch', '--show-current'], cwd=root, capture_output=True, text=True).stdout.strip()
 
 
-def claim_branch(p, batch, branch, cl, me):
+def claim_branch(p, fu, branch, cl, me):
     """A contributor's claim branch for package p: their own open claim's branch, else the current `branch` when it is a
-    claim branch of a batch or of the follow-ups of p, else `<id>-<batch>-<login>`."""
+    claim branch of p, else `<id>-<login>`, or `<id>-<fu>-<login>` for a follow-up run (`fu`, FU<yymmdd>)."""
     if p['id'] in cl and cl[p['id']][0].lower() == me.lower():
         return cl[p['id']][1]
-    m = CLAIM.fullmatch(branch or '')
-    return branch if m and m[1] == p['id'] and (m[2].upper() in p['batches'] or FOLLOW.fullmatch(m[2].upper())) else f'{p["id"]}-{batch}-{me}'
+    return branch if claim_of(branch, {p['id']}) else '-'.join(filter(None, [p['id'], fu, me]))
 
 
 def check(root=ROOT):
     errors = []
     require = lambda cond, msg: cond or errors.append(msg)
-    batches, packages = load(root)
-    bl, pl = batches['batches'], packages['packages']
-    bmap = {b['id']: b for b in bl}
-    require(len(bmap) == len(bl), 'Duplicate batch ids')
-    for b in bl:
-        for d in b['prerequisites']:
-            require(d in bmap and d != b['id'], f'Unknown/self batch prerequisite: {b["id"]} -> {d}')
+    data = load(root)
+    pl = data['packages']
+    pmap = {p['id']: p for p in pl}
+    require(len(pmap) == len(pl), 'Duplicate package ids')
+    retired = data.get('retired', [])
+    require(isinstance(retired, list) and len(set(retired)) == len(retired) and not set(retired) & set(pmap)
+            and all(isinstance(r, str) and ID.fullmatch(r) for r in retired), 'Bad retired: distinct ids of deleted entries, none in use')
+    keys = {'id', 'label', 'folder', 'targets', 'support_targets', 'size', 'model', 'status', 'tiers', 'prerequisites', 'focus', 'evidence', 'note'}
+    for p in pl:
+        require(keys <= set(p) and set(p) <= keys | {'followups', 'command'}, f'Bad fields: {p.get("id")} (need {sorted(keys)}; optional followups, command)')
+        require(p.get('folder') in PREFIX and re.fullmatch(PREFIX.get(p.get('folder'), '') + r'\d{2,}', p.get('id', '')),
+                f'Bad id or folder: {p.get("id")} {p.get("folder")} (the folder\'s prefix and a number; plan.py add)')
+        require(not p.get('command') or not p.get('targets'), f'A step owns no targets: {p.get("id")}')
+    if errors:
+        return errors
+    for p in pl:
+        for d in p['prerequisites']:
+            require(d in pmap and d != p['id'], f'Unknown/self prerequisite: {p["id"]} -> {d}')
     state = {}
 
-    def cycle(b, path):
-        state[b] = 1
-        for d in bmap[b]['prerequisites']:
+    def cycle(x, path):
+        state[x] = 1
+        for d in pmap[x]['prerequisites']:
             if state.get(d) == 1:
-                require(False, 'Batch prerequisite cycle: ' + ' -> '.join(path[path.index(d):] + [d]))
-            elif d in bmap and d not in state:
+                require(False, 'Prerequisite cycle: ' + ' -> '.join(path[path.index(d):] + [d]))
+            elif d in pmap and d not in state:
                 cycle(d, path + [d])
-        state[b] = 2
-    for b in bmap:
-        if b not in state:
-            cycle(b, [b])
-    ids = [p['id'] for p in pl]
-    require(len(set(ids)) == len(ids) and all(re.fullmatch(r'P\d{3}', i) for i in ids), 'Package ids must be unique Pnnn; list order is the schedule')
-    scheduled = collections.Counter(b for p in pl for b in p['batches'])
-    require(scheduled == collections.Counter(list(bmap)), 'Batches not scheduled exactly once: '
-            + str(sorted(set(scheduled.items()) ^ {(b, 1) for b in bmap})))
-    order = {p: i for i, p in enumerate(ids)}
-    deps, status = prereqs(batches, packages), {p['id']: p['status'] for p in pl}
+        state[x] = 2
+    for x in pmap:
+        if x not in state:
+            cycle(x, [x])
+    order, status = {p['id']: i for i, p in enumerate(pl)}, {p['id']: p['status'] for p in pl}
     for p in pl:
-        for d in deps[p['id']]:
-            require(order[d] < order[p['id']] or not late(status, d, p['id']), f'Prerequisite scheduled late: {p["id"]} -> {d}')
-        local = {b: i for i, b in enumerate(p['batches'])}
-        for b in p['batches']:
-            require(b in bmap, f'Unknown batch in {p["id"]}: {b}')
-            for d in bmap.get(b, {}).get('prerequisites', []):
-                require(d not in local or local[d] < local[b], f'Within-package batch order: {p["id"]} {d} before {b}')
-        require(p['status'] in packages['statuses'], f'Bad status: {p["id"]} {p["status"]}')
-        require(p['model'] in packages['models'], f'Bad model: {p["id"]} {p["model"]}')
-        require(p['phase'] in PHASES, f'Bad phase: {p["id"]} {p["phase"]}')
+        for d in p['prerequisites']:
+            require(d not in order or order[d] < order[p['id']] or 'verified' in (status[d], p['status']),
+                    f'Prerequisite after its package: {p["id"]} -> {d} (plan.py move)')
+        require(p['status'] in data['statuses'], f'Bad status: {p["id"]} {p["status"]}')
+        require(p['model'] in data['models'], f'Bad model: {p["id"]} {p["model"]}')
         fu = p.get('followups', [])
         require(isinstance(fu, list) and fu and all(isinstance(x, str) and x.strip() and '\n' not in x for x in fu) and len(set(fu)) == len(fu)
                 if 'followups' in p else True, f'Bad followups: {p["id"]} (a non-empty list of distinct one-line texts, absent when none)')
         for e in p['evidence']:
             require((root / e).exists(), f'Missing evidence: {p["id"]} -> {e}')
-        if p['status'] == 'verified' and not fu and all(b in bmap for b in p['batches']):
-            left = open_limits(root, p, bmap, open_ids(pl))
+        if p['status'] == 'verified' and not fu:
+            left = open_limits(root, p, open_ids(pl))
             first = re.match(r'(.*?:\d+): (\[[^]]*\])?', left[0]) if left else None
             require(not left, f'Undecided limits in verified {p["id"]}: {len(left)}, the first at {" ".join(filter(None, first.groups())) if first else ""}; '
                               f'file a follow-up (plan.py follow-up {p["id"]} ...) or decide them (02-structure.md, Names)')
     found = dependencies(root).scan(root)
-    for b, d, h, inc in include_edges(root, batches, found):
-        require(d in bmap[b]['prerequisites'], f'Undeclared include edge: {h} -> {inc}; add {d} to the prerequisites of {b} (plan.py doctor --fix)')
+    for x, d, h, inc in include_edges(root, data, found):
+        require(d in pmap[x]['prerequisites'], f'Undeclared include edge: {h} -> {inc}; add {d} to the prerequisites of {x} (plan.py doctor --fix)')
     for h, incs in found.items():
         for inc, cond in incs:
             require(not cond, f'Conditional include (the dependency graph treats every include as active): {h} -> {inc}')
     inv = inventories(root)
-    owned = collections.Counter(t for b in bl for t in b['targets'])
+    owned = collections.Counter(t for p in pl for t in p['targets'])
     for t in inv:
         require(owned[t] == 1, f'Inventory target owned {owned[t]} times: {t}')
     for t in owned:
-        require(t in inv, f'Batch target not in any inventory: {t}')
-    for b in bl:
-        require(set(b['tiers']) == {inv[t][1] for t in b['targets'] if t in inv}, f'Batch tier mismatch: {b["id"]}')
-    require((root / '01-prompts.md').exists() and rendered_file(root, packages) == (root / '01-prompts.md').read_text(),
-            '01-prompts.md checklist out of sync; run plan.py render')
+        require(t in inv, f'Package target not in any inventory: {t}')
+    for p in pl:
+        require(set(p['tiers']) == {inv[t][1] for t in p['targets'] if t in inv}, f'Tier mismatch: {p["id"]}')
+        for row in unverified_rows(root, p, inv) if p['status'] == 'verified' and all(isinstance(x, str) for x in p.get('followups', [])) else []:
+            require(False, f'Verified {p["id"]} with an unfinished row: {row} (01-principles.md, Evidence)')
+    require((root / '01-prompts.md').exists() and rendered_file(root, data) == (root / '01-prompts.md').read_text(),
+            '01-prompts.md plan block out of sync; run plan.py render')
     return errors
+
+
+ROW_REF = re.compile(r'\brows?\s+(\d+(?:\s*(?:,|and|/|–|-)\s*\d+)*)')
+PREFIX_REF = re.compile(r'(?<![\w.])_(\d{2,3})(?!\d)|\b(\d{2,3})-[a-z]')  # `_003` modules, `021-lichao` stems
+
+
+def row_refs(line):
+    """The row numbers a ledger line names: `row 12`, `rows 3, 5 and 7`, a `_003` module or a `021-lichao` stem."""
+    return {int(n) for g in ROW_REF.findall(line) for n in re.findall(r'\d+', g)} | {int(a or b) for a, b in PREFIX_REF.findall(line)}
 
 
 def stem(name):
@@ -378,7 +374,7 @@ def row_status(parts):
 
 
 def open_ids(packages):
-    """The ids of the packages with open follow-ups: the ones a limit may hand work to (`follow-up on Pxxx`)."""
+    """The ids of the packages with open follow-ups: the ones a limit may hand work to (`follow-up on <id>`)."""
     return {p['id'] for p in packages if followups(p)}
 
 
@@ -389,7 +385,7 @@ def stale(text, handed):
 
 def undecided(doc, handed):
     """(line number, text) of each item under a limits heading (LIMITS) of an evidence document that names neither a
-    `user decision <date>` nor only hand-offs (`follow-up on Pxxx`) to packages in `handed`, the ids with open follow-ups
+    `user decision <date>` nor only hand-offs (`follow-up on <id>`) to packages in `handed`, the ids with open follow-ups
     (02-structure.md, Names; user decision 2026-11-27): a list item with its indented continuation lines, a table body
     row or a paragraph; `none` items are skipped."""
     return [(i, t) for i, t in limit_items(doc) if not DECIDED.search(t) and (not HANDED.search(t) or stale(t, handed))]
@@ -418,26 +414,26 @@ def limit_items(doc):
     return [(i, t) for i, t in out if not re.fullmatch(r'(([-*+]|\d+[.)]) )?none\.?', t, re.I)]
 
 
-def package_docs(root, p, bmap):
+def package_docs(root, p):
     """The evidence documents of package p: its targets' and support targets' documents and its evidence paths."""
-    return sorted({d for b in p['batches'] for t in bmap[b]['targets'] + bmap[b].get('support_targets', []) for d in docs_for(root, t)}
+    return sorted({d for t in p['targets'] + p['support_targets'] for d in docs_for(root, t)}
                   | set(p['evidence']))
 
 
 def limit_line(d, i, t, handed):
-    """`path:line: text` of a limit item, a hand-off without an open follow-up marked `[no open follow-up on Pxxx]`."""
+    """`path:line: text` of a limit item, a hand-off without an open follow-up marked `[no open follow-up on <id>]`."""
     return f'{d}:{i}: ' + ''.join(f'[no open follow-up on {q}] ' for q in stale(t, handed)) + t[:140]
 
 
-def open_limits(root, p, bmap, handed):
+def open_limits(root, p, handed):
     """limit_line() of each undecided limit (undecided()) in the evidence documents of package p."""
-    return [limit_line(d, i, t, handed) for d in package_docs(root, p, bmap) for i, t in undecided(root / d, handed)]
+    return [limit_line(d, i, t, handed) for d in package_docs(root, p) for i, t in undecided(root / d, handed)]
 
 
-def citing(root, pid, packages, bmap):
+def citing(root, pid, packages):
     """limit_line() of each limit item in any package's evidence documents that hands work to pid (`follow-up on pid`),
     with whether it also names a `user decision <date>`, which keeps it decided once pid's follow-ups close."""
-    docs = sorted({d for p in packages if all(b in bmap for b in p['batches']) for d in package_docs(root, p, bmap)})
+    docs = sorted({d for p in packages for d in package_docs(root, p)})
     return [(f'{d}:{i}: {t[:140]}', bool(DECIDED.search(t))) for d in docs for i, t in limit_items(root / d) if pid in HANDED.findall(t)]
 
 
@@ -451,12 +447,12 @@ def core_full(target):
     return bool(re.fullmatch(r'01-Core/\d{2,3}-[^/]+\.hpp', target)) and not re.search(r'(mini|_lite)\.hpp$', target) and target not in NO_SWEEP
 
 
-def unverified_rows(root, p, bmap):
+def unverified_rows(root, p, inv=None):
     """`target: why` for each target row of package p that keeps it from `verified` (01-principles.md, Evidence): a row
     not verified, unless it is partial and p, already verified, has an open follow-up naming each operation its `missing:`
     item lists: one that joined the row after p was verified."""
-    inv, fu, out = inventories(root), '\n'.join(followups(p) if p['status'] == 'verified' else []), []
-    for t in [t for b in p['batches'] for t in bmap[b]['targets']]:
+    inv, fu, out = inv or inventories(root), '\n'.join(followups(p) if p['status'] == 'verified' else []), []
+    for t in p['targets']:
         if t not in inv:
             out.append(f'{t}: no inventory row')
             continue
@@ -504,19 +500,6 @@ def sweeps(root=ROOT):
     return pending, faults, named
 
 
-def landed(root):
-    """Keys whose `/finish` line in finish-log.tsv has the result `verified` (a contributor's line counts once merged)."""
-    rows = [l.split('\t') for l in (root / PLAN / 'finish-log.tsv').read_text().splitlines()[1:]]
-    return {r[1] for r in rows if len(r) > 7 and r[7] == 'verified'}
-
-
-def batch_done(b, inv, done=frozenset()):
-    """A batch with targets is done once every target's inventory row is verified; a support batch, once `/finish`
-    has landed it (`done`, from `landed`)."""
-    if not b['targets']:
-        return b['id'] in done
-    return all(row_status(inv.get(t, ([''],))[0]) == 'verified' for t in b['targets'])
-
 
 def launch(root, model):
     """(launch command, session check) for a package model id: the `*-session` agent preset in `.claude/agents` with
@@ -535,22 +518,6 @@ def launch(root, model):
                                               + (' — MISMATCH' if differs else ''))
     return f'claude --agent {preset[0]} --effort {preset[1]}', check
 
-
-def batch_brief(root, b, inv):
-    out = [f'### {b["id"]} ({b["size"]})', '', 'Focus: ' + b['focus'],
-           'Batch prerequisites: ' + (', '.join(b['prerequisites']) or 'none')]
-    every = b['targets'] + b.get('support_targets', [])
-    for t in every:
-        out += [f'- `{t}` [{"exists" if (root / t).exists() else "missing"}{", support" if t not in b["targets"] else ""}]',
-                '  ' + ' — '.join(inv.get(t, (['(no inventory row)'],))[0])]
-    tests = [x for t in every for x in tests_for(root, t)]
-    docs = [x for t in every for x in docs_for(root, t)]
-    legacy = [x for t in every for x in legacy_for(root, t)]
-    out += ['Tests:' if tests else 'Tests: none'] + ['- `' + x + '`' for x in tests]
-    out += ['Docs:' if docs else 'Docs: none (create Docs/<NN-name>.md)'] + ['- `' + x + '`' for x in docs]
-    if legacy:
-        out += ['Legacy:'] + ['- ' + x for x in dict.fromkeys(legacy)]
-    return out + ['']
 
 
 def hook_warning(root):
@@ -647,33 +614,23 @@ def reattach(root):
     return out
 
 
+
 def show(root, ident):
-    batches, packages = load(root)
-    bmap = {b['id']: b for b in batches['batches']}
-    pmap = {p['id']: p for p in packages['packages']}
-    inv, fin = inventories(root), landed(root)
-    r, me, cl, line, block = gate(root, packages)
+    data = load(root)
+    pmap, inv = {p['id']: p for p in data['packages']}, inventories(root)
+    r, me, cl, line, block = gate(root, data)
     if ident == 'next':
-        p = ready(batches, packages, block)
+        p = ready(data, block)
         if not p:
             raise SystemExit('No package is ready')
         ident = p['id']
-    owner = {b: p for p in packages['packages'] for b in p['batches']}
-    if ident in bmap:
-        p, shown = owner[ident], [ident]
-    elif ident in pmap:
-        p = pmap[ident]
-        open_ = [b for b in p['batches'] if not batch_done(bmap[b], inv, fin)]
-        shown = [] if len(p['batches']) > 1 and open_ and p['status'] != 'verified' else p['batches']
-    else:
-        raise SystemExit(f'Unknown package or batch: {ident}')
-    command, check = launch(root, packages['models'][p['model']])
-    fu = followups(p)
-    out = [f'{p["id"]} — {p["label"]} | {p["phase"]} | {p["size"]} | {p["status"]}' + (f' with {len(fu)} open follow-up(s)' if fu else '')
-           + f' | model: {p["model"]} ({packages["models"][p["model"]]}) | launch: {command}' + (f' | {check}' if check else ''), line]
-    batch = shown[0] if len(shown) == 1 else next((b for b in p['batches'] if not batch_done(bmap[b], inv, fin)), p['batches'][0])
-    if p['status'] == 'verified' and fu:  # a follow-up claim (user decision 2026-11-26)
-        batch = f'FU{datetime.date.today():%y%m%d}'
+    if ident not in pmap:
+        raise SystemExit(f'Unknown package: {ident}')
+    p, fu = pmap[ident], followups(pmap[ident])
+    launch_line, check = launch(root, data['models'][p['model']])
+    out = [f'{p["id"]} — {p["label"]} | {track(p)} | {p["size"]} | {p["status"]}' + (f' with {len(fu)} open follow-up(s)' if fu else '')
+           + f' | model: {p["model"]} ({data["models"][p["model"]]}) | launch: {launch_line}' + (f' | {check}' if check else ''), line]
+    run = f'FU{datetime.date.today():%y%m%d}' if p['status'] == 'verified' and fu else None  # a follow-up claim (user decision 2026-11-26)
     if p['id'] in block:
         out.append(f'STOP: {p["id"]} is {block[p["id"]]}; pick another package (`plan.py ready`).')
     elif p['id'] in cl:
@@ -681,30 +638,34 @@ def show(root, ident):
         out.append(f'Claimed by you: pull request #{cl[p["id"]][2]} on {b}'
                    + ('.' if current(root) == b else f'; work on it after `git fetch origin {b} && git switch {b}`.'))
     elif r == 'contributor':
-        b, here = claim_branch(p, batch, current(root), cl, me), current(root)
+        b, here = claim_branch(p, run, current(root), cl, me), current(root)
         out.append(('Claims unknown: check the open pull requests, then claim' if 'SKIP' in line else 'Unclaimed: claim')
                    + (' it on this branch: `' if here == b else f" it in the checkout the session will work in, from an up-to-date master: `git switch -c {b} && ")
-                   + f"git commit "
-                   f"--allow-empty -m '{p['id']}: claim {batch}' && CP_USER=1 git push -u origin {b} && gh pr create --draft --fill "
+                   + f"git commit --allow-empty -m '{p['id']}: claim{' ' + run if run else ''}' && CP_USER=1 git push -u origin {b} && gh pr create --draft --fill "
                    f"--repo {config(root, 'compprog.repo') or REPO}`.")
     out.append('')
     if fu:
         out += [('Follow-ups: the package stays verified; /package runs only these and closes each one done with '
                  f'`plan.py follow-up {p["id"]} --done <n>`:' if p['status'] == 'verified' else 'Follow-ups (part of this package\'s work):'),
                 *(f'{i}. {x}' for i, x in enumerate(fu, 1)), '']
-    if len(p['batches']) > 1:
-        out += ['Batches: ' + ', '.join(f'{b} ({"done" if batch_done(bmap[b], inv, fin) else "this brief" if shown == [b] else "open"})'
-                                        for b in p['batches'])
-                + (f'. One batch per session, under its batch id: run `/package {batch}`, which lands it when nothing is open, else `/clear`, then `/finish {batch}`.' if not shown else ''), '']
-    deps = prereqs(batches, packages)[p['id']]
-    out.append('Prerequisite packages:' if deps else 'Prerequisite packages: none')
-    out += [f'- {d} ({pmap[d]["status"]}) — {pmap[d]["label"]}' for d in deps]
-    out += [f'WARNING: prerequisite {d} is {pmap[d]["status"]}; its APIs may be missing or unstable.'
-            for d in deps if pmap[d]['status'] in ('planned', 'in-progress')]
-    out.append('')
-    for b in shown:
-        out += batch_brief(root, bmap[b], inv)
-    out.append('Evidence: ' + (' '.join(link(e) for e in p['evidence']) or 'none'))
+    out.append('Prerequisites:' if p['prerequisites'] else 'Prerequisites: none')
+    out += [f'- {d} ({pmap[d]["status"]}) — {pmap[d]["label"]}' for d in p['prerequisites']]
+    out += [f'WARNING: prerequisite {d} is {pmap[d]["status"]}; its APIs may be missing or unstable.' for d in waits(p, {d: pmap[d]['status'] for d in p['prerequisites']})]
+    out += ['', 'Focus: ' + p['focus']]
+    if p.get('command'):
+        out.append(f'Step: run `{p["command"]}` in a fresh session of the launch preset, then `plan.py set {p["id"]} verified`.')
+    every = p['targets'] + p['support_targets']
+    for t in every:
+        out += [f'- `{t}` [{"exists" if (root / t).exists() else "missing"}{", support" if t not in p["targets"] else ""}]',
+                '  ' + ' — '.join(inv.get(t, (['(no inventory row)'],))[0])]
+    tests = [x for t in every for x in tests_for(root, t)]
+    docs = [x for t in every for x in docs_for(root, t)]
+    legacy = [x for t in every for x in legacy_for(root, t)]
+    out += ['Tests:' if tests else 'Tests: none'] + ['- `' + x + '`' for x in tests]
+    out += ['Docs:' if docs else 'Docs: none' + ('' if p.get('command') else ' (create Docs/<NN-name>.md)')] + ['- `' + x + '`' for x in docs]
+    if legacy:
+        out += ['Legacy:'] + ['- ' + x for x in dict.fromkeys(legacy)]
+    out += ['', 'Evidence: ' + (' '.join(link(e) for e in p['evidence']) or 'none')]
     if p['note']:
         out.append('Note: ' + p['note'])
     if warning := hook_warning(root):
@@ -712,83 +673,75 @@ def show(root, ident):
     return '\n'.join(out)
 
 
-def status_text(root):
-    batches, packages = load(root)
-    sts = packages['statuses']
-    count = collections.Counter((p['phase'], p['status']) for p in packages['packages'])
-    out = ['| Phase | ' + ' | '.join(sts) + ' | total |', '|---' * (len(sts) + 2) + '|']
-    for ph in PHASES + ['Total']:
-        row = [sum(n for (f, s), n in count.items() if s == st and ph in (f, 'Total')) for st in sts]
-        out.append(f'| {ph} | ' + ' | '.join(map(str, row)) + f' | {sum(row)} |')
-    _, _, _, line, block = gate(root, packages)
-    p = ready(batches, packages, block)
+def status_text(root, which=None):
+    """Counts per track and status, the claims line and the next ready package; with a track, its whole queue in order."""
+    data = load(root)
+    pl, sts = data['packages'], data['statuses']
+    if which:
+        status = {p['id']: p['status'] for p in pl}
+        return '\n'.join(entry_line(p, status) for p in pl if track(p) == which and pending(p)) or f'{which}: nothing left'
+    count = collections.Counter((track(p), p['status']) for p in pl)
+    out = ['| Track | ' + ' | '.join(sts) + ' | total |', '|---' * (len(sts) + 2) + '|']
+    for t in [*TRACKS, 'total']:
+        row = [sum(n for (k, s), n in count.items() if s == st and t in (k, 'total')) for st in sts]
+        out.append(f'| {t} | ' + ' | '.join(map(str, row)) + f' | {sum(row)} |')
+    _, _, _, line, block = gate(root, data)
+    p = ready(data, block)
     return '\n'.join(out + ['', line, f'Next: {p["id"]} — {p["label"]}' if p else 'Next: none ready (all verified, blocked or claimed).'])
 
 
-def live(root, batches, packages):
-    """Package ids being worked on in this clone: named by a linked worktree's branch or directory name (`P032`, `DS27`), or owning
-    a file with uncommitted changes in the main checkout (a batch target, its tests and docs, or package evidence)."""
+def live(root, data):
+    """Package ids being worked on in this clone: named by a linked worktree's branch or directory name (`DS27`), or owning
+    a file with uncommitted changes in the main checkout (a target, its tests and docs, or package evidence)."""
     git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True).stdout
-    bmap = {b['id']: b for b in batches['batches']}
-    owner = {b: p['id'] for p in packages['packages'] for b in p['batches']}
     names = [Path(v).name if k == 'worktree' else v.removeprefix('refs/heads/')
              for block in git('worktree', 'list', '--porcelain').split('\n\n')[1:]
              for k, _, v in (l.partition(' ') for l in block.splitlines()) if k in ('worktree', 'branch')]
-    names = ' '.join(f'{m[1]}-{m[2]}' if (m := CLAIM.fullmatch(n)) else n for n in names)  # a claim's user part names nothing
-    ids = {p['id'] for p in packages['packages']}
-    out = {owner.get(t, t) for t in map(str.upper, re.findall(r'(?<![A-Za-z0-9])[A-Za-z]+\d+(?![A-Za-z0-9])', names)) if t in owner or t in ids}
+    ids = {p['id'] for p in data['packages']}
+    names = ' '.join(c[0] if (c := claim_of(n, ids)) else n for n in names)  # a claim's user part names nothing
+    out = {t for t in map(str.upper, re.findall(r'(?<![A-Za-z0-9])[A-Za-z]+\d+(?![A-Za-z0-9])', names)) if t in ids}
     changed = set(filter(None, (git('diff', '--name-only', '-z', 'HEAD') + git('ls-files', '-oz', '--exclude-standard')).split('\0')))
-    for p in packages['packages']:
+    for p in data['packages']:
         if pending(p) and p['id'] not in out:
-            files = set(p['evidence']) | {f for b in p['batches'] for t in bmap[b]['targets'] + bmap[b].get('support_targets', [])
-                                          for f in [t, *docs_for(root, t), *tests_for(root, t)]}
+            files = set(p['evidence']) | {f for t in p['targets'] + p['support_targets'] for f in [t, *docs_for(root, t), *tests_for(root, t)]}
             if files & changed:
                 out.add(p['id'])
     return out
 
 
 def ready_list(root=ROOT):
-    """Packages with work left whose prerequisites are all verified, verified ones with open follow-ups first, then in
-    schedule order: (package, folders, live here, next open batch of a multi-batch package, its done batch count, claim or
+    """Entries with work left whose prerequisites are all verified, in plan order: (package, folders, live here, claim or
     block text), plus the `gate` claims line."""
-    batches, packages = load(root)
-    bmap = {b['id']: b for b in batches['batches']}
-    status = {p['id']: p['status'] for p in packages['packages']}
-    deps, busy, inv = prereqs(batches, packages), live(root, batches, packages), inventories(root)
-    fin, (_, _, cl, line, block) = landed(root), gate(root, packages)
+    data = load(root)
+    status = {p['id']: p['status'] for p in data['packages']}
+    busy, (_, _, cl, line, block) = live(root, data), gate(root, data)
     out = []
-    for p in sorted(packages['packages'], key=lambda p: p['status'] != 'verified'):  # stable: schedule order within each part
-        if not pending(p) or not all(status[d] == 'verified' for d in deps[p['id']]):
+    for p in data['packages']:
+        if not pending(p) or waits(p, status):
             continue
-        folders = sorted({bmap[b]['folder'] for b in p['batches']} | {t.split('/')[0] for b in p['batches'] for t in bmap[b]['targets']})
-        done = [b for b in p['batches'] if batch_done(bmap[b], inv, fin)]
-        nxt = next((b for b in p['batches'] if b not in done), None) if len(p['batches']) > 1 else None
         held = block.get(p['id'], '')
         if p['id'] in cl and not held.startswith('claimed'):
             held = '; '.join(filter(None, [held, f'claimed by you in pull request #{cl[p["id"]][2]}']))
-        out.append((p, [f for f in folders if f != 'support'] or ['support'], p['id'] in busy, nxt, len(done), held))
+        out.append((p, sorted({p['folder']} | {t.split('/')[0] for t in p['targets']}), p['id'] in busy, held))
     return out, line
 
 
 def ready_text(root, limit):
     """The ready list and a disjoint set: live and claimed packages reserve their folders, blocked ones are left out."""
     rows, line = ready_list(root)
-    out = [line, 'Ready packages (prerequisites satisfied), schedule order:']
+    out = [line, 'Ready packages (prerequisites satisfied), in order:']
     out += [f'- {p["id"]} [{p["status"]}{f", {len(followups(p))} follow-up(s)" if followups(p) else ""}, {p["model"]}, {p["size"]}] {", ".join(f)} — {p["label"]}'
-            + (' — live here' if busy else f' — next {nxt} ({done}/{len(p["batches"])} batches done)' if nxt and done else '')
-            + (f' — {held}' if held else '')
-            for p, f, busy, nxt, done, held in rows]
-    used = {x for _, f, busy, _, _, held in rows if busy or 'claimed' in held for x in f}
+            + (' — live here' if busy else '') + (f' — {held}' if held else '') for p, f, busy, held in rows]
+    used = {x for _, f, busy, held in rows if busy or 'claimed' in held for x in f}
     chosen = []
-    for p, f, busy, nxt, done, held in rows:
+    for p, f, busy, held in rows:
         if len(chosen) == limit:
             break
         if not busy and not held and not (set(f) & used):
-            chosen.append((p, nxt, done)); used |= set(f)
+            chosen.append(p); used |= set(f)
     out += ['', f'Disjoint set for {limit} parallel sessions (one folder each; use `claude -w <name>` worktrees and merge after):']
-    out += [f'- {p["id"]} — ' + (f'`/package {nxt}` ({done}/{len(p["batches"])} batches done) — ' if nxt else '') + p['label']
-            for p, nxt, done in chosen]
-    busy = [p['id'] for p, _, b, _, _, _ in rows if b]
+    out += [f'- `{command(p)}` — {p["label"]}' for p in chosen]
+    busy = [p['id'] for p, _, b, _ in rows if b]
     out += [f'Live here (worktree or uncommitted files), folders reserved: {", ".join(busy)}.'] if busy else []
     out += ['', 'Shared files every session touches (expect small merges): 01-prompts.md, 00-Guidelines/13-Plan/packages.json, '
             '96-Local Testing/00-index.md, 96-Local Testing/01-run.py. Same-folder packages also share 00-index.md and the 998/999 aggregates; run those sequentially.']
@@ -808,33 +761,53 @@ def reflect_time(root):
 
 
 def process_batch(root):
-    """(packages, date) when at least PROCESS_EVERY packages have a `Pxxx: ... — verified` commit on master since the last
+    """(packages, date) when at least PROCESS_EVERY packages have an `<id>: ... — verified` commit on master since the last
     /reflect run (reflect_time); else None, also without its record."""
     since = reflect_time(root)
     if since is None:
         return None
     log = subprocess.run(['git', 'log', 'master', f'--since=@{int(since)}', '--format=%s'], cwd=root, capture_output=True, text=True).stdout
-    done = {m[1] for s in log.splitlines() if (m := re.match(r'(P\d{3}): .* — verified$', s))}
+    done = {m[1] for s in log.splitlines() if (m := re.match(r'([A-Z]+\d+): .* — verified$', s))}
     return (len(done), datetime.date.fromtimestamp(since).isoformat()) if len(done) >= PROCESS_EVERY else None
+
+
+def without_mini(root):
+    """The Core full types without a mini whose evidence records no `no mini` user decision (03-cpp.md, Headers)."""
+    inv = inventories(root)
+    minis = {re.sub(r'^\d+-|mini\.hpp$', '', t.split('/')[1]) for t in inv if t.endswith('mini.hpp')}
+    return [t for t in sorted(inv) if core_full(t) and re.sub(r'^\d+-|\.hpp$', '', t.split('/')[1]) not in minis
+            and not any(NO_MINI.search((root / d).read_text(encoding='utf-8')) for d in docs_for(root, t))]
+
+
+def unconfirmed(root):
+    """`document: candidate` of each Optimization Candidates row whose evidence still says UNCONFIRMED: an allocation,
+    alignment or page-size gain awaiting the user's judge submission (05-testing.md, Benchmarks)."""
+    out = []
+    for t in sorted(inventories(root)):
+        for d in docs_for(root, t) if core_full(t) else []:
+            text = (root / d).read_text(encoding='utf-8')
+            table = text.split(CANDIDATES, 1)[1].split('\n#', 1)[0] if CANDIDATES in text else ''
+            out += [f'{d}: {c[1][:80]}' for line in table.splitlines() if line.startswith('|') and UNCONFIRMED in line
+                    for c in [cells(line)] if len(c) > 1]
+    return out
 
 
 def waiting(root):
     """What waits on this clone's user, then what waits on others, derived from git, gh and the skills' ledgers: the
-    current branch's unpushed commits; open pull requests (the maintainer's `/merge-pr`, a contributor's next batch,
-    `gh pr ready` once every batch has a `Pxxx: ... — verified` commit, requested changes); `ask` rows of /finish
-    ledgers and their `unseen` ones, decided while the user was away; verified Core full headers without a candidates table
-    and a due process batch (maintainer); /merge-pr checkouts."""
+    current branch's unpushed commits; open pull requests (the maintainer's `/merge-pr`, a contributor's `gh pr ready`
+    once the package has an `<id>: ... — verified` commit, requested changes); `ask` rows of /finish ledgers and their
+    `unseen` ones, decided while the user was away; for the maintainer, verified Core full headers without a candidates
+    table, Core full types without a mini, gains awaiting a judge submission and a due process batch; /merge-pr checkouts."""
     r, mine, others = role(root), [], []
     run = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True)
     branch, up = current(root), run('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}')
     ahead = run('rev-list', '--count', '@{upstream}..HEAD').stdout.strip() if up.returncode == 0 else ''
+    data = load(root)
+    ids = {p['id'] for p in data['packages']}
     if ahead not in ('', '0'):
         mine.append(f'push: {branch} is {ahead} commit(s) ahead of {up.stdout.strip()}')
-    elif up.returncode and CLAIM.fullmatch(branch or ''):
+    elif up.returncode and claim_of(branch, ids):
         mine.append(f'push: {branch} has no upstream yet')
-    _, packages = load(root)
-    pmap = {p['id']: p for p in packages['packages']}
-    owner = {b: p['id'] for p in packages['packages'] for b in p['batches']}
     out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', str(PR_PAGE),
                   '--json', 'number,title,headRefName,isDraft,author,reviewDecision,commits')
     try:
@@ -847,22 +820,14 @@ def waiting(root):
         others.append(f'only the newest {PR_PAGE} open pull requests are listed')
     me = login(root) if prs and r == 'contributor' else ''
     for pr in sorted(prs or [], key=lambda pr: pr['number']):
-        n, who, m = pr['number'], pr['author']['login'], CLAIM.fullmatch(pr['headRefName'])
-        fu = bool(m and FOLLOW.fullmatch(m[2].upper()))  # a follow-up claim is one unit, run as `/package Pxxx`
-        p = pmap.get(m[1]) if m and (fu or owner.get(m[2].upper()) == m[1]) else None
-        what, nxt, prog = f'{p["id"]} ({m[2].upper()})' if p else f'"{pr["title"]}"', None, ''
-        if p and 'commits' in pr:
-            heads = [c.get('messageHeadline', '') for c in pr['commits']]
-            units = [m[2].upper()] if fu else p['batches']
-            done = [b for b in units if any(h.startswith(p['id'] + ': ') and h.endswith(' — verified')
-                                            and (len(units) == 1 or re.match(rf'{p["id"]}: {b}\b', h, re.I)) for h in heads)]
-            nxt = next((p['id'] if fu else b for b in units if b not in done), None)
-            prog = f', {len(done)} of {len(units)} {"follow-up runs" if fu else "batches"} verified' + (f', next {nxt}' if nxt else '')
+        n, who, c = pr['number'], pr['author']['login'], claim_of(pr['headRefName'], ids)
+        what = f'{c[0]}' + (f' ({c[1]})' if c[1] else '') if c else f'"{pr["title"]}"'
+        done = c and any(h.startswith(c[0] + ': ') and h.endswith(' — verified') for h in (x.get('messageHeadline', '') for x in pr.get('commits', [])))
         changes = pr.get('reviewDecision') == 'CHANGES_REQUESTED'
         if r == 'maintainer':
             line = f'#{n} {what} by @{who}'
             if pr['isDraft'] or changes:
-                others.append(f'{line}: ' + ('draft' + prog if pr['isDraft'] else 'changes requested'))
+                others.append(f'{line}: ' + ('draft' if pr['isDraft'] else 'changes requested'))
             else:
                 mine.append(f'`/merge-pr {n}`: {line}')
         elif who.lower() == me.lower():
@@ -871,23 +836,27 @@ def waiting(root):
                 mine.append(f'{line}: changes requested; address the review')
             elif not pr['isDraft']:
                 others.append(f"{line}: waiting for the maintainer's /merge-pr")
-            elif prog and not nxt:
-                mine.append(f'`gh pr ready {n}`: {line}, every batch verified')
+            elif done:
+                mine.append(f'`gh pr ready {n}`: {line}, verified')
             else:
-                mine.append(f'`/package {nxt}`: {line}{prog}' if nxt else f'{line}: draft')
+                mine.append(f'`/package {c[0]}`: {line}' if c else f'{line}: draft')
     for f in sorted((root / '.claude/finish').glob('*.txt')):
         states = collections.Counter(re.match(r'[a-z]*', l.rsplit('|', 1)[-1].strip().lower())[0] for l in f.read_text().splitlines() if '|' in l)
         if states['ask']:
             mine.append(f'answer: `/finish {f.stem}` has {states["ask"]} open question(s)')
         if states['unseen']:
             mine.append(f'review: `/finish {f.stem}` has {states["unseen"]} decision(s) made while you were away (`gaps.py --decided {f.stem}`)')
-    pending = sweeps(root)[0]
-    if pending and r == 'maintainer':
-        mine.append('optimization sweep pending (05-testing.md, Benchmarks): ' + ', '.join(pending))
-    due = process_batch(root) if r == 'maintainer' else None
-    if due:
-        mine.append(f'process batch due: {due[0]} packages verified on master since /reflect last ran ({due[1]}): /reflect, then /tidy '
-                    '(01-principles.md, Rule freeze)')
+    if r == 'maintainer':
+        if pending := sweeps(root)[0]:
+            mine.append('optimization sweep pending (05-testing.md, Benchmarks): ' + ', '.join(pending))
+        if lone := without_mini(root):
+            mine.append('decide whether each gets a mini, recording `No mini (user decision <date>)` in its evidence otherwise '
+                        '(03-cpp.md, Headers): ' + ', '.join(lone))
+        if gains := unconfirmed(root):
+            mine.append(f'submit to a judge to confirm (05-testing.md, Benchmarks; {UNCONFIRMED}): ' + '; '.join(gains))
+        if due := process_batch(root):
+            mine.append(f'process batch due: {due[0]} packages verified on master since /reflect last ran ({due[1]}): /reflect, then /tidy '
+                        '(01-principles.md, Rule freeze)')
     for f in sorted((root / '.claude/merge-pr').glob('*.json'), key=lambda f: (len(f.stem), f.stem)):
         try:
             wt = json.loads(f.read_text()).get('worktree')
@@ -899,27 +868,58 @@ def waiting(root):
                      + (['Waiting on others:', *('- ' + x for x in others)] if others else []))
 
 
+def impact(root, terms):
+    """The search of the impact table (01-principles.md, Scope Discipline, Impact): per area, the files matching any of
+    the regular expressions `terms` (ripgrep syntax): tracked and untracked files git does not ignore, then the work in
+    flight: /finish ledgers, /pause handoffs, the changes of linked worktrees and of open pull requests."""
+    rg = lambda *a: subprocess.run(['rg', '-l', '--hidden', '--no-messages', *(x for t in terms for x in ('-e', t)), *a],
+                                   cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.splitlines()
+    if not shutil.which('rg'):
+        raise SystemExit('impact needs ripgrep (rg); /setup-check prints its install command')
+    areas = collections.defaultdict(list)
+    for f in sorted(rg('--glob', '!.git', '.')):
+        f = f.removeprefix('./')
+        areas[next(a for a, pat in AREAS if re.match(pat, f))].append(f)
+    dirs = [d for d in FLIGHT if (root / d).is_dir()]
+    flight = rg('--no-ignore', *dirs) if dirs else []
+    git = lambda *a, cwd=root: subprocess.run(['git', *a], cwd=cwd, capture_output=True, text=True).stdout
+    for wt in [l[9:] for l in git('worktree', 'list', '--porcelain').splitlines() if l.startswith('worktree ')][1:]:
+        changed = set(filter(None, git('diff', '--name-only', 'master', cwd=wt).splitlines()))
+        flight += [f'{wt}: {f}' for f in sorted(changed) if (Path(wt) / f).is_file()
+                   and any(re.search(t, (Path(wt) / f).read_text(errors='replace')) for t in terms)]
+    out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', str(PR_PAGE), '--json', 'number')
+    try:
+        prs = json.loads(out or '[]')
+    except ValueError:
+        prs, why = [], 'gh pr list printed no JSON'
+    for n in [x['number'] for x in prs]:
+        diff = gh(root, 'pr', 'diff', str(n), '--repo', config(root, 'compprog.repo') or REPO)[0] or ''
+        flight += [f'pull request #{n}'] if any(re.search(t, l) for l in diff.splitlines() if l[:1] in '+-' for t in terms) else []
+    lines = [f'| {a} | ' + (', '.join(f'`{f}`' for f in areas[a]) or 'none') + ' |' for a, _ in AREAS]
+    lines.insert(len(lines) - 1, '| work in flight | ' + (', '.join(f'`{f}`' for f in flight) or 'none')
+                 + (f' (pull requests: SKIP, {why})' if why else '') + ' |')
+    return '\n'.join([f'Impact search for {", ".join(terms)}: mark each area changed (its files, or the package that will change '
+                      'them) or unchanged.', '', '| Area | Files matching |', '|---|---|', *lines])
+
+
 def doctor(root=ROOT, fix=False):
-    """Cross-check plan, inventories, files and tests; --fix adds include-derived batch prerequisites and re-renders the
+    """Cross-check plan, inventories, files and tests; --fix adds include-derived prerequisites and re-renders the
     checklist. Returns (todo lines, fixed lines)."""
     import ast
-    batches, packages = load(root)
-    bmap = {b['id']: b for b in batches['batches']}
+    data = load(root)
+    pmap = {p['id']: p for p in data['packages']}
     inv = inventories(root)
-    owner = {t: p['id'] for p in packages['packages'] for b in p['batches'] for t in bmap[b]['targets']}
-    batch_of = {t: b for b in bmap for t in bmap[b]['targets']}
-    pstatus = {p['id']: p['status'] for p in packages['packages']}
-    pmap = {p['id']: p for p in packages['packages']}
+    owner = {t: p['id'] for p in data['packages'] for t in p['targets']}
     todo, fixed = collections.defaultdict(list), []
-    missing = {(b, d) for b, d, _, _ in include_edges(root, batches) if d not in bmap[b]['prerequisites']}
+    missing = {(x, d) for x, d, _, _ in include_edges(root, data) if d not in pmap[x]['prerequisites']}
     if fix and missing:
-        for b, d in sorted(missing):
-            bmap[b]['prerequisites'].append(d)
-        save(root, batches, 'batches.json')
-        fixed.append(f'Added {len(missing)} include-derived batch prerequisites: ' + ', '.join(f'{b} -> {d}' for b, d in sorted(missing)))
+        for x, d in sorted(missing):
+            pmap[x]['prerequisites'].append(d)
+        save(root, data)
+        fixed.append(f'Added {len(missing)} include-derived prerequisites: ' + ', '.join(f'{x} -> {d}' for x, d in sorted(missing)))
     for e in check(root):
         if 'out of sync' in e and fix:
-            (root / '01-prompts.md').write_text(rendered_file(root, packages)); fixed.append('Re-rendered 01-prompts.md')
+            (root / '01-prompts.md').write_text(rendered_file(root, data)); fixed.append('Re-rendered 01-prompts.md')
         else:
             todo['plan'].append(e)
     run = (root / '96-Local Testing/01-run.py').read_text()
@@ -930,14 +930,15 @@ def doctor(root=ROOT, fix=False):
         folder, name = t.split('/')
         rstatus = row_status(parts)
         exists = (root / t).exists()
-        pid = owner.get(t, '?'); ps = pstatus.get(pid)
+        pid = owner.get(t, '?')
+        ps = pmap[pid]['status'] if pid in pmap else None
         key = f'{pid} ({folder})'
         if rstatus == 'planned' and exists:
             todo[key].append(f'{name}: file exists but row is planned; set existing-unverified or partial')
         if rstatus in ('verified', 'partial', 'existing-unverified') and not exists:
             todo[key].append(f'{name}: row is {rstatus} but the file is missing')
-        if rstatus == 'verified' and ps in ('planned', 'in-progress') and not (ps == 'in-progress' and batch_done(bmap[batch_of[t]], inv)):
-            todo[key].append(f'{name}: row verified but package {pid} is {ps}; finish the package or downgrade the row')
+        if rstatus == 'verified' and ps == 'planned':
+            todo[key].append(f'{name}: row verified but package {pid} is planned; finish the package or downgrade the row')
         if ps == 'verified' and rstatus not in ('verified', 'partial'):
             todo[key].append(f'{name}: package verified but row is {rstatus}')
         if ps == 'verified' and rstatus == 'partial' and not followups(pmap[pid]):
@@ -955,7 +956,7 @@ def doctor(root=ROOT, fix=False):
             link = re.search(r'\]\(<?([^)>]+)>?\)', r[0])
             if link and (root / folder / '97-Legacy' / link[1]).is_file():
                 todo[key].append(f'{name}: row verified, so delete its excerpt {folder}/97-Legacy/{link[1]} (02-structure.md, Archive)')
-    for p in packages['packages']:
+    for p in data['packages']:
         for e in p['evidence']:
             if not (root / e).exists():
                 todo[p['id']].append(f'evidence path missing: {e}')
@@ -971,8 +972,58 @@ def doctor_text(root, fix):
         return '\n'.join(out + ['doctor: no inconsistencies'])
     for key in sorted(todo):
         out += ['', f'## {key}'] + ['- ' + x for x in todo[key]]
-    out += ['', 'Resolve with /package Pxxx or edit the row/plan; then rerun doctor.']
+    out += ['', 'Resolve with /package <id> or edit the row/plan; then rerun doctor.']
     return '\n'.join(out)
+
+
+def place(data, p, after=None):
+    """Insert the new entry p after `after`, else after the last entry of its track, and in any case after its prerequisites."""
+    pl = data['packages']
+    at = [i for i, q in enumerate(pl) if q['id'] == after or (after is None and track(q) == track(p)) or q['id'] in p['prerequisites']]
+    pl.insert(max(at, default=len(pl) - 1) + 1, p)
+
+
+def add(root, a):
+    """A new entry (a package, or a step with `--command`): the next id of its folder's prefix, tiers from the inventory,
+    prerequisites given plus those its targets' includes imply, placed by place(); returns its id."""
+    data, inv = load(root), inventories(root)
+    pmap = {p['id']: p for p in data['packages']}
+    if a.folder not in PREFIX or a.model not in data['models'] or a.size not in ('S', 'M', 'L', 'XL') or a.after and a.after not in pmap:
+        raise SystemExit(f'Folder one of {list(PREFIX)}, model one of {list(data["models"])}, size S, M, L or XL, --after a known id')
+    taken = [t for t in a.targets if any(t in q['targets'] for q in data['packages'])] + [t for t in a.targets if t not in inv]
+    if taken or (a.command and a.targets) or [d for d in a.prerequisites if d not in pmap]:
+        raise SystemExit(f'Targets must be inventory rows no package owns ({taken}), a step owns none, prerequisites must exist')
+    used = [q['id'] for q in data['packages']] + data.get('retired', [])  # an id is never reused (02-structure.md, Names)
+    number = max([int(i[len(PREFIX[a.folder]):]) for i in used if re.fullmatch(PREFIX[a.folder] + r'\d+', i)], default=0) + 1
+    p = {'id': f'{PREFIX[a.folder]}{number:02d}', 'label': a.label, 'folder': a.folder, 'targets': a.targets,
+         'support_targets': a.support_targets, 'size': a.size, 'model': a.model, 'status': 'planned',
+         'tiers': sorted({inv[t][1] for t in a.targets}, key=TIER_RANK.get), 'prerequisites': list(a.prerequisites),
+         'focus': a.focus or a.label, 'evidence': [], 'note': ''}
+    if a.command:
+        p['command'] = a.command
+    owner = {t: q['id'] for q in data['packages'] for t in q['targets']}
+    deps = dependencies(root).headers(root)
+    p['prerequisites'] += sorted({owner[d] for t in a.targets for d in deps.get(t, ()) if d in owner} - set(p['prerequisites']))
+    place(data, p, a.after)
+    save(root, data)
+    return p['id']
+
+
+def move(root, ident, before=None, after=None):
+    """Move an entry before or after another; refused when an open package would come before an open prerequisite."""
+    data = load(root)
+    pl, ids = data['packages'], [p['id'] for p in data['packages']]
+    anchor = before or after
+    if ident not in ids or anchor not in ids or ident == anchor or bool(before) == bool(after):
+        raise SystemExit('Give a known id and exactly one of --before or --after another known id')
+    p = pl.pop(ids.index(ident))
+    pl.insert([q['id'] for q in pl].index(anchor) + (1 if after else 0), p)
+    save(root, data)
+    if bad := [e for e in check(root) if e.startswith('Prerequisite after')]:
+        pl.remove(p)
+        pl.insert(ids.index(ident), p)
+        save(root, data)
+        raise SystemExit('Not moved:\n  ' + '\n  '.join(bad))
 
 
 def main():
@@ -981,10 +1032,12 @@ def main():
     sp = sub.add_parser('show')
     sp.add_argument('id')
     sp.add_argument('--skill', help="fit the brief to the room this skill's `!` line gets after a compaction")
-    for name in ('status', 'next', 'render', 'rank', 'check', 'waiting'):
+    sub.add_parser('status').add_argument('track', nargs='?', choices=TRACKS, help='list the whole queue of this track')
+    for name in ('next', 'render', 'check', 'waiting'):
         sub.add_parser(name)
     sub.add_parser('ready').add_argument('--max', type=int, default=3, help='size of the disjoint parallel set')
     sub.add_parser('doctor').add_argument('--fix', action='store_true', help='add include-derived prerequisites, re-render the checklist')
+    sub.add_parser('impact').add_argument('terms', nargs='+', help='regular expressions (ripgrep syntax) for every term the change touches')
     s = sub.add_parser('set')
     s.add_argument('id')
     s.add_argument('status')
@@ -994,6 +1047,21 @@ def main():
     f.add_argument('id')
     f.add_argument('text', nargs='?', help='one line: the work, its reason and who filed it')
     f.add_argument('--done', type=int, nargs='+', metavar='N', help='close the follow-ups with these numbers (as `show` lists them)')
+    n = sub.add_parser('add', help='add a package, or a step with --command, placed at the end of its track')
+    n.add_argument('folder', help=f'one of {", ".join(PREFIX)}')
+    n.add_argument('label')
+    n.add_argument('--size', required=True)
+    n.add_argument('--model', default='opus')
+    n.add_argument('--targets', nargs='+', default=[])
+    n.add_argument('--support-targets', nargs='+', default=[])
+    n.add_argument('--prerequisites', nargs='+', default=[])
+    n.add_argument('--focus')
+    n.add_argument('--command', help='a step: what runs instead of /package')
+    n.add_argument('--after', help='place it right after this id')
+    m = sub.add_parser('move', help='reorder: the order is stable otherwise')
+    m.add_argument('id')
+    m.add_argument('--before')
+    m.add_argument('--after')
     a = ap.parse_args()
     if a.cmd == 'show':
         lines, skill = show(ROOT, a.id).split('\n'), ROOT / '.claude/skills' / (a.skill or '') / 'SKILL.md'
@@ -1001,86 +1069,85 @@ def main():
             raise SystemExit(f'No skill {a.skill!r}')
         print('\n'.join(fit(lines, room_of(skill), f"run `python3 '{PLAN}/plan.py' show {a.id}` for the whole brief before acting on it",
                             lambda line: line.startswith(('WARNING', 'STOP', 'Focus: '))) if a.skill else lines))
-    elif a.cmd == 'status':
-        print(status_text(ROOT))
-    elif a.cmd == 'next':
-        batches, packages = load(ROOT)
-        p = ready(batches, packages, gate(ROOT, packages)[4])
-        if not p:
-            return 1
-        print(p['id'])
-    elif a.cmd == 'ready':
-        print(ready_text(ROOT, a.max))
-    elif a.cmd == 'waiting':
-        print(waiting(ROOT))
-    elif a.cmd == 'doctor':
-        print(doctor_text(ROOT, a.fix))
-        return bool(doctor(ROOT)[0])
-    elif a.cmd == 'check':
-        errors = check(ROOT)
-        print('\n'.join(errors) or 'plan check: ok')
-        return bool(errors)
-    else:
-        batches, packages = load(ROOT)
-        if a.cmd == 'rank':
-            rank(batches, packages)
-            save(ROOT, packages)
-        if a.cmd == 'follow-up':
-            p = next((p for p in packages['packages'] if p['id'] == a.id), None)
-            if p is None or (a.text is None) == (a.done is None):
-                raise SystemExit(f'Unknown package {a.id}' if p is None else 'Give the follow-up text or --done N..., not both')
-            fu, cites = followups(p), []
-            if a.text is not None:
-                text = ' '.join(a.text.split())
-                if not text or text in fu:
-                    raise SystemExit('Empty follow-up' if not text else f'{a.id} already has this follow-up')
-                fu = [*fu, text]
-            else:
-                if not set(a.done) <= set(range(1, len(fu) + 1)):
-                    raise SystemExit(f'{a.id} has follow-ups 1 to {len(fu)}' if fu else f'{a.id} has no open follow-up')
-                fu = [x for i, x in enumerate(fu, 1) if i not in a.done]
-                bmap, handed = {b['id']: b for b in batches['batches']}, open_ids(packages['packages']) - ({a.id} if not fu else set())
-                if not fu and p['status'] == 'verified' and (left := open_limits(ROOT, p, bmap, handed)):
-                    raise SystemExit(f'{a.id} keeps its last follow-up while {len(left)} limit(s) lack a `user decision <date>` '
-                                     '(02-structure.md, Names):\n  ' + '\n  '.join(left))
-                cites = citing(ROOT, a.id, packages['packages'], bmap)
-                if not fu and (left := [c for c, decided in cites if not decided]):
-                    raise SystemExit(f'{a.id} keeps its last follow-up while {len(left)} limit(s) hand work to it (`follow-up on {a.id}`) '
-                                     'without a `user decision <date>`: delete each item the closed follow-ups settled, decide the rest '
-                                     'or hand it on anew (02-structure.md, Names):\n  ' + '\n  '.join(left))
-            p.pop('followups', None)
-            if fu:
-                p['followups'] = fu
-            save(ROOT, packages)
-            print('\n'.join([f'{a.id}: {len(fu)} open follow-up(s)', *(f'{i}. {x}' for i, x in enumerate(fu, 1))]
-                            + ([f'Limits citing `follow-up on {a.id}`: delete or update each the closed follow-up(s) settled:',
-                                *(f'  {c}' for c, _ in cites)] if cites else [])))
-        if a.cmd == 'set':
-            p = next((p for p in packages['packages'] if p['id'] == a.id), None)
-            if p is None or a.status not in packages['statuses']:
-                raise SystemExit(f'Unknown package {a.id}' if p is None else f'Status must be one of {packages["statuses"]}')
-            missing = [e for e in a.evidence if not (ROOT / e).exists()]
-            if missing:
-                raise SystemExit(f'Missing evidence paths: {missing}')
-            bmap = {b['id']: b for b in batches['batches']}
-            covered = p['status'] == 'verified' and followups(p)  # open follow-ups cover its limits, as in check()
-            if a.status == 'verified' and not covered and (left := open_limits(ROOT, {**p, 'evidence': p['evidence'] + a.evidence}, bmap,
-                                                                                open_ids(packages['packages']))):
-                raise SystemExit(f'{a.id} not set verified: {len(left)} limit(s) without a `user decision <date>` (02-structure.md, Names). '
-                                 'Fix each that the package can do, move what the algorithm or contract implies to Contracts, and '
-                                 'ask the user about the rest:\n  ' + '\n  '.join(left))
-            if a.status == 'verified' and (left := unverified_rows(ROOT, p, bmap)):
-                raise SystemExit(f'{a.id} not set verified: {len(left)} target row(s) not verified (01-principles.md, Evidence). Finish each, '
-                                 'or mark it partial with `missing: <operations>` and file a follow-up naming them (plan.py follow-up):\n  '
-                                 + '\n  '.join(left))
-            p['status'] = a.status
-            p['evidence'] += [e for e in a.evidence if e not in p['evidence']]
-            if a.note is not None:
-                p['note'] = a.note
-            rank(batches, packages)  # a started package moves ahead of planned ones
-            save(ROOT, packages)
-        (ROOT / '01-prompts.md').write_text(rendered_file(ROOT, packages))
-        print(f'Rendered 01-prompts.md ({len(packages["packages"])} packages)')
+        return 0
+    if a.cmd in ('status', 'next', 'ready', 'waiting', 'doctor', 'check', 'impact'):
+        if a.cmd == 'next':
+            data = load(ROOT)
+            p = ready(data, gate(ROOT, data)[4])
+            print(p['id'] if p else '', end='\n' if p else '')
+            return 0 if p else 1
+        if a.cmd == 'doctor':
+            print(doctor_text(ROOT, a.fix))
+            return bool(doctor(ROOT)[0])
+        if a.cmd == 'check':
+            errors = check(ROOT)
+            print('\n'.join(errors) or 'plan check: ok')
+            return bool(errors)
+        print({'status': lambda: status_text(ROOT, a.track), 'ready': lambda: ready_text(ROOT, a.max),
+               'waiting': lambda: waiting(ROOT), 'impact': lambda: impact(ROOT, a.terms)}[a.cmd]())
+        return 0
+    if a.cmd == 'add':
+        print(f'Added {add(ROOT, a)}')
+    elif a.cmd == 'move':
+        move(ROOT, a.id, a.before, a.after)
+    data = load(ROOT)
+    pmap = {p['id']: p for p in data['packages']}
+    if a.cmd in ('follow-up', 'set') and a.id not in pmap:
+        raise SystemExit(f'Unknown package {a.id}')
+    if a.cmd == 'follow-up':
+        p = pmap[a.id]
+        if (a.text is None) == (a.done is None):
+            raise SystemExit('Give the follow-up text or --done N..., not both')
+        fu, cites = followups(p), []
+        if a.text is not None:
+            text = ' '.join(a.text.split())
+            if not text or text in fu:
+                raise SystemExit('Empty follow-up' if not text else f'{a.id} already has this follow-up')
+            fu = [*fu, text]
+        else:
+            if not set(a.done) <= set(range(1, len(fu) + 1)):
+                raise SystemExit(f'{a.id} has follow-ups 1 to {len(fu)}' if fu else f'{a.id} has no open follow-up')
+            fu = [x for i, x in enumerate(fu, 1) if i not in a.done]
+            handed = open_ids(data['packages']) - ({a.id} if not fu else set())
+            if not fu and p['status'] == 'verified' and (left := open_limits(ROOT, p, handed)):
+                raise SystemExit(f'{a.id} keeps its last follow-up while {len(left)} limit(s) lack a `user decision <date>` '
+                                 '(02-structure.md, Names):\n  ' + '\n  '.join(left))
+            cites = citing(ROOT, a.id, data['packages'])
+            if not fu and (left := [c for c, decided in cites if not decided]):
+                raise SystemExit(f'{a.id} keeps its last follow-up while {len(left)} limit(s) hand work to it (`follow-up on {a.id}`) '
+                                 'without a `user decision <date>`: delete each item the closed follow-ups settled, decide the rest '
+                                 'or hand it on anew (02-structure.md, Names):\n  ' + '\n  '.join(left))
+        p.pop('followups', None)
+        if fu:
+            p['followups'] = fu
+        save(ROOT, data)
+        print('\n'.join([f'{a.id}: {len(fu)} open follow-up(s)', *(f'{i}. {x}' for i, x in enumerate(fu, 1))]
+                        + ([f'Limits citing `follow-up on {a.id}`: delete or update each the closed follow-up(s) settled:',
+                            *(f'  {c}' for c, _ in cites)] if cites else [])))
+    if a.cmd == 'set':
+        p = pmap[a.id]
+        if a.status not in data['statuses']:
+            raise SystemExit(f'Status must be one of {data["statuses"]}')
+        missing = [e for e in a.evidence if not (ROOT / e).exists()]
+        if missing:
+            raise SystemExit(f'Missing evidence paths: {missing}')
+        covered = p['status'] == 'verified' and followups(p)  # open follow-ups cover its limits, as in check()
+        if a.status == 'verified' and not covered and (left := open_limits(ROOT, {**p, 'evidence': p['evidence'] + a.evidence},
+                                                                            open_ids(data['packages']))):
+            raise SystemExit(f'{a.id} not set verified: {len(left)} limit(s) without a `user decision <date>` (02-structure.md, Names). '
+                             'Fix each that the package can do, move what the algorithm or contract implies to Contracts, and '
+                             'ask the user about the rest:\n  ' + '\n  '.join(left))
+        if a.status == 'verified' and (left := unverified_rows(ROOT, p)):
+            raise SystemExit(f'{a.id} not set verified: {len(left)} target row(s) not verified (01-principles.md, Evidence). Finish each, '
+                             'or mark it partial with `missing: <operations>` and file a follow-up naming them (plan.py follow-up):\n  '
+                             + '\n  '.join(left))
+        p['status'] = a.status
+        p['evidence'] += [e for e in a.evidence if e not in p['evidence']]
+        if a.note is not None:
+            p['note'] = a.note
+        save(ROOT, data)
+    (ROOT / '01-prompts.md').write_text(rendered_file(ROOT, data))
+    print(f'Rendered 01-prompts.md ({len(data["packages"])} entries)')
     return 0
 
 

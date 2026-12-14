@@ -67,7 +67,7 @@ Coverage per mode (the runner has no `--rounds`; stress uses fixed larger sizes 
 
 Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), seed 42, beside the other suites, build cache emptied before each cold run.
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), seed 42, beside the other suites, build cache emptied before each cold run.
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Every command passed; times are compile + run.
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 12.8 + 15.8 s | 11.5 + 20.1 s | — | 732 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 33.0 s | 5.1 + 43.8 s | 4.8 + 134.5 s | 851 MB | 47 MB |
 
-- 2026-11-03, P059, the latest run with check counts: GCC 16.0.1 (`g++`) and GCC 14.3.0 (`CXX=g++-14`), GNU++20, CPython 3.14.4, Linux x86-64 (WSL2), AMD Ryzen AI 9 HX 370. The runner built optimized `-O2 -DNDEBUG` and checked `-O0 -g -D_GLIBCXX_DEBUG` configurations, plus ASan/UBSan outside quick mode; counts are per configuration and equal on both compilers.
+- 2026-11-03, MA09, the latest run with check counts: GCC 16.0.1 (`g++`) and GCC 14.3.0 (`CXX=g++-14`), GNU++20, CPython 3.14.4, Linux x86-64 (WSL2), AMD Ryzen AI 9 HX 370. The runner built optimized `-O2 -DNDEBUG` and checked `-O0 -g -D_GLIBCXX_DEBUG` configurations, plus ASan/UBSan outside quick mode; counts are per configuration and equal on both compilers.
 
   | Command | Result |
   |---|---|
@@ -87,7 +87,7 @@ Every command passed; times are compile + run.
   | `02-integration.py` (header alone, `999-all`, two translation units) | PASS, `MEMORY peak=1704MB cap=8192MB` |
   | `03-consistency.py --braces` on the header and tester | PASS |
 
-A mutation check on scratch copies in P059 caught three faults: rounding `<` changed to `<=`, the dropped negative correction in `icbrt`, and a rounding loop capped at 100 steps. Turning `while` into `if` in `isqrt128` and moving the `k >= 64` cutoff to 65 keep identical results, as the bounds in Contracts predict.
+A mutation check on scratch copies in MA09 caught three faults: rounding `<` changed to `<=`, the dropped negative correction in `icbrt`, and a rounding loop capped at 100 steps. Turning `while` into `if` in `isqrt128` and moving the `k >= 64` cutoff to 65 keep identical results, as the bounds in Contracts predict.
 
 ## Benchmarks
 
@@ -112,13 +112,13 @@ No timing benchmark: every operation is O(1), or bounded by a small constant tim
 
 ## Aliases
 
-Search aliases (P263, grab --find): integer sqrt, 开方, 整数平方根, 开平方, 开根号, 开立方, 完全平方数, 完全幂.
+Search aliases (SUP24, grab --find): integer sqrt, 开方, 整数平方根, 开平方, 开根号, 开立方, 完全平方数, 完全幂.
 
 ## History
 
-- 2026-11-03: P059 implementation; the review found no correctness defect (one handoff added); full passed on g++ and g++-14.
+- 2026-11-03: MA09 implementation; the review found no correctness defect (one handoff added); full passed on g++ and g++-14.
 - 2026-11-03: `/finish` audit, no code defect; the `NDEBUG` note corrected and 2 user decisions recorded; quick passed.
 - 2026-11-03: the maintainer's review in `/merge-pr 3` found no code defect; `isqrt` beside `isqrt128` was kept as a larger domain (user decision, `duplicates.md`), and the user confirmed the decisions recorded as theirs.
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-08: P263, at the user's request, added `integer sqrt` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-08: SUP24, at the user's request, added `integer sqrt` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

@@ -1,6 +1,6 @@
 # 017-waveletmatrix.hpp — Evidence
 
-Package P029 (batch DS09). The header replaces the unchanged extraction `WaveletMatrix` (`OLD/algorithms.cpp:3651–3817`). Indices are zero-based; index ranges `[l, r)` and value ranges `[lo, hi)` are half-open; `kth`, `kthMax` and `select` are 0-based. Preconditions are `assert`s checked once per operation.
+Package DS09. The header replaces the unchanged extraction `WaveletMatrix` (`OLD/algorithms.cpp:3651–3817`). Indices are zero-based; index ranges `[l, r)` and value ranges `[lo, hi)` are half-open; `kth`, `kthMax` and `select` are 0-based. Preconditions are `assert`s checked once per operation.
 
 ## Contracts
 
@@ -67,7 +67,7 @@ Value distributions: one value, `[-2, 1]`, `[0, 20]`, full signed range, `{INT64
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8; the runner's optimized, checked (`_GLIBCXX_ASSERTIONS`, see above) and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build c
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 39.4 + 1.6 | 20.2 + 3.2 | | 793 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 797 MB | 0.1 + 11.8 | 8.8 + 13.0 | 16.9 + 111.4 | 687 MB |
 
-Package runs; the 2026-11-03 rows are maintainer runs under `merge_pr.py run 1` (P032 `/merge-pr 1`; bwrap, memory cap, each suite in its own capped scope):
+Package runs; the 2026-11-03 rows are maintainer runs under `merge_pr.py run 1` (DS11/DS27/DS28/DS50 `/merge-pr 1`; bwrap, memory cap, each suite in its own capped scope):
 
 | Date | Command | Result |
 |---|---|---|
@@ -94,25 +94,25 @@ Package runs; the 2026-11-03 rows are maintainer runs under `merge_pr.py run 1` 
 | Nyaan `segment-tree-on-wavelet-matrix`, `fenwick-tree-on-wavelet-matrix`; maspypy `wavelet_matrix_2d_range` | Per-level trees for point updates with rectangle folds. |
 | Library Checker `range_kth_smallest`, `static_range_frequency`, `static_range_sum_with_upper_bound`, `rectangle_sum`, `point_add_rectangle_sum` | Query shapes. |
 
-Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-p029-sweep)); the implementation was written from the contract.
+Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-ds09ds10ds48-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
 - Row 17 is partial: `WaveletMatrix::rangeList`, `rangeMinK`, `rangeMaxK`, `topK`, `intersect`, `sumRange`, `kthMaxSum`, `maxRight` and `minLeft` are listed under `missing:` in the inventory row.
-- Left out, with reasons in [00-notes.md](00-notes.md#p029-omissions): wavelet xor queries (row 26 answers them), tree-path wavelets and Fenwick nodes in `WaveletMatrixMonoid`.
+- Left out, with reasons in [00-notes.md](00-notes.md#ds09ds10ds48-omissions): wavelet xor queries (row 26 answers them), tree-path wavelets and Fenwick nodes in `WaveletMatrixMonoid`.
 - `WaveletMatrixMonoid` keeps `prod` beside row 15's `SegmentTree2DSparse::prod` as a different algorithm, and `WaveletMatrix::rank` stays beside `countEqual` (both recorded keeps, decided 2026-10-13). It needs a commutative monoid; noncommutative rectangle folds have no order to follow. Its memory is `2n` values of `S` per level.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): partition tree (划分树), range k-th smallest; Library Checker `range_kth_smallest`, 小波矩阵, 区间第k小, 区间第k大, 区间排名, 区间前k小和, 二维数点, 矩形求和, 小波树.
+Search aliases (SUP24, grab --find): partition tree (划分树), range k-th smallest; Library Checker `range_kth_smallest`, 小波矩阵, 区间第k小, 区间第k大, 区间排名, 区间前k小和, 二维数点, 矩形求和, 小波树.
 
 ## History
 
-- 2026-10-13: P029 first verification; the unchanged extraction was rewritten (MergeSortTree names, half-open ranges, `bool` status), with weights, `select`, `RectangleWaveletMatrix` and `WaveletMatrixMonoid` added. The independent review found no wavelet defects. The user renamed `rectangleFold` to `prod` and recorded `rank` and `prod` as keeps.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract for `WaveletMatrixMonoid`, stateful-monoid test added); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 572/558/683 MB.
-- 2026-11-02: P032 DS28 `/finish` (user decision 2026-11-02): `descend` contract added for its use by row 32 `RangeThresholdFrequency::frequent`; code unchanged, covered through `countLess`, `countEqual`, `sumLess` (the weights path) and row 32's `frequent` tests.
-- 2026-11-03: P032 `/merge-pr 1` (review findings; user decision 2026-11-03 to fix every problem the pull request raised): `lowerRank` and `descend` listed in the row and tested directly in `wholeArray` and `window`; `descend` asserts its range and rank, with 3 new probes; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 added the search aliases above (`grab --find`); no code or test change; `partition tree` names a related structure answering the same range k-th queries, kept as a search synonym (user decision 2026-11-07).
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `小波树` names a related structure answering the same queries, kept as a search synonym (user decision 2026-11-07).
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-13: DS09 first verification; the unchanged extraction was rewritten (MergeSortTree names, half-open ranges, `bool` status), with weights, `select`, `RectangleWaveletMatrix` and `WaveletMatrixMonoid` added. The independent review found no wavelet defects. The user renamed `rectangleFold` to `prod` and recorded `rank` and `prod` as keeps.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract for `WaveletMatrixMonoid`, stateful-monoid test added); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 572/558/683 MB.
+- 2026-11-02: DS28 `/finish` (user decision 2026-11-02): `descend` contract added for its use by row 32 `RangeThresholdFrequency::frequent`; code unchanged, covered through `countLess`, `countEqual`, `sumLess` (the weights path) and row 32's `frequent` tests.
+- 2026-11-03: DS11/DS27/DS28/DS50 `/merge-pr 1` (review findings; user decision 2026-11-03 to fix every problem the pull request raised): `lowerRank` and `descend` listed in the row and tested directly in `wholeArray` and `window`; `descend` asserts its range and rank, with 3 new probes; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change; `partition tree` names a related structure answering the same range k-th queries, kept as a search synonym (user decision 2026-11-07).
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `小波树` names a related structure answering the same queries, kept as a search synonym (user decision 2026-11-07).
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

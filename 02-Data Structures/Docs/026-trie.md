@@ -1,6 +1,6 @@
 # 026-trie.hpp — Evidence
 
-Package P033 (batch DS13). New header; no legacy source. Binary integer tries over `B`-bit keys, most significant bit first. Each operation asserts its preconditions once and costs O(B) for key width B.
+Package DS13. New header; no legacy source. Binary integer tries over `B`-bit keys, most significant bit first. Each operation asserts its preconditions once and costs O(B) for key width B.
 
 ## Contracts
 
@@ -59,7 +59,7 @@ A hand mutation check on 2026-10-14 (quick mode, temporary copies) detected 8 of
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -95,20 +95,20 @@ python3 '96-Local Testing/03-consistency.py'
 | maspypy `ds/binary_trie.hpp`, ei1333 `structure/trie/binary-trie.hpp` and `persistent-binary-trie.hpp`, Nyaan `data-structure/binary-trie.hpp`, suisen `datastructure/binary_trie.hpp`, hitonanode `data_structure/binary_trie.hpp` | Operation names (`xor_min`, `kth`, `count_less`, `erase(val, num)` returning the number removed), the global xor, per-version operations of the persistent trie. |
 | OI Wiki 0-1 trie (`string/trie`) and persistent trie (`ds/persistent-trie`) | Range max xor through two prefix versions (count subtraction). |
 
-Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-p033-sweep)); the implementation was written from the contract.
+Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 26 is partial: `BinaryTrie::values` (ordered enumeration) is missing, returned by P275. The LSB-first trie with a global +1 (`LsbBinaryTrie`) and the k-th xor pair (`kthXorPair`) are planned Esoteric row 72, and range xored mex (`RangeXoredMex`) row 73.
-- Left out with reasons in [00-notes.md](00-notes.md#p033-omissions): trie meld, counting pairs with xor below t, index payloads.
+- Row 26 is partial: `BinaryTrie::values` (ordered enumeration) is missing, returned by SUP26. The LSB-first trie with a global +1 (`LsbBinaryTrie`) and the k-th xor pair (`kthXorPair`) are planned Esoteric row 72, and range xored mex (`RangeXoredMex`) row 73.
+- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): trie meld, counting pairs with xor below t, index payloads.
 - Literal-prefix and radix tries are Strings `004-trie.hpp` and `025-radixtrie.hpp`; xor bases are row 62; row 17 (`WaveletMatrix`) defers range xor queries to `PersistentBinaryTrie`.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 字典树 (Trie), 可持久化字典树, 01字典树, 01Trie, 可持久化01字典树, 最大异或对, 异或最大值, 异或最小值, 全局异或.
+Search aliases (SUP24, grab --find): 字典树 (Trie), 可持久化字典树, 01字典树, 01Trie, 可持久化01字典树, 最大异或对, 异或最大值, 异或最小值, 全局异或.
 
 ## History
 
-- 2026-10-14: P033 first implementation and verification; the review found no header defects and 11 missing assertion probes, which were added; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-14: DS13 first implementation and verification; the review found no header defects and 11 missing assertion probes, which were added; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

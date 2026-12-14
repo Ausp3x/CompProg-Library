@@ -1,6 +1,6 @@
 # 034-sqrttree.hpp — Evidence
 
-Package P034 (batch DS30). New header; no legacy source. Range products with O(1) queries and O(sqrt(n)) point updates for an associative operation. Each call asserts its preconditions once.
+Package DS30. New header; no legacy source. Range products with O(1) queries and O(sqrt(n)) point updates for an associative operation. Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -30,7 +30,7 @@ Under `NDEBUG` a reversed or out-of-range `prod`, or an out-of-range `set`, read
 
 ### Legacy Mapping
 
-No legacy code. `query` was renamed `prod` in the P027 monoid pass (2026-10-17). The row's planned `update (point)` is named `set`, as in rows 03 and 06. cp-algorithms `query`, maspypy `prod` and sotanishy `fold` are `prod`.
+No legacy code. `query` was renamed `prod` in the DS04/DS05/DS06/DS47 monoid pass (2026-10-17). The row's planned `update (point)` is named `set`, as in rows 03 and 06. cp-algorithms `query`, maspypy `prod` and sotanishy `fold` are `prod`.
 
 ## Feature-to-Test Map
 
@@ -49,7 +49,7 @@ Tester `96-Local Testing/02-Data Structures/034-sqrttree_tester.cpp`, entry `034
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -58,7 +58,7 @@ Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed
 | `01-run.py --mode quick` | Optimized 31.2 + 0.3 s, checked 30.2 + 0.9 s; MEMORY peak 879 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 858 MB; optimized 0.1 + 12.6 s, checked 10.1 + 19.9 s, ASan-UBSan 10.8 + 138.6 s; MEMORY peak 1446 MB |
 
-Latest per-header run 2026-10-17 (P027 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
+Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
 | Command (2026-10-17) | Result |
 |---|---|
@@ -106,21 +106,21 @@ For n = 2^18 the `lay > 3` and `lay > 4` builds have identical layers and code p
 | cp-algorithms *Sqrt Tree*, OI Wiki *Sqrt Tree* (translated from it) | Layer recursion, `between` tables, the index for O(sqrt(n)) updates, layer choice by the highest differing bit; range assignment (the row's missing `assign`). |
 | maspypy `ds/sqrt_tree.hpp`, sotanishy `data-structure/sqrt_tree.hpp`, AtCoder Info sqrt-tree lecture | Identity versus semigroup conventions; maspypy's three fixed layers with a short direct scan motivated the threshold. |
 
-Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-p034-sweep)); the implementation was written from the contract.
+Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 34 is partial: `SqrtTree::assign` (range assignment) is missing, returned by P275.
-- Left out with reasons in [00-notes.md](00-notes.md#p034-omissions): the O(sqrt(n))-update range assignment algorithm (another algorithm for `assign`), the generator build and the fixed three-layer layout.
+- Row 34 is partial: `SqrtTree::assign` (range assignment) is missing, returned by SUP26.
+- Left out with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): the O(sqrt(n))-update range assignment algorithm (another algorithm for `assign`), the generator build and the fixed three-layer layout.
 - Row 28 owns static O(1) products with n log(n) memory and the offline `staticRangeProducts`; row 12 owns range actions.
 
 ## Aliases
 
-Search aliases (P263, grab --find): Sqrt Tree; 根号树.
+Search aliases (SUP24, grab --find): Sqrt Tree; 根号树.
 
 ## History
 
-- 2026-10-17: P034 first implementation and verification; the review found no valid-input defect; the four-layer stress configuration and the threshold benchmark driver were added and test-size statements corrected.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract, `query` renamed `prod`, block-count field `nb`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-17: DS30 first implementation and verification; the review found no valid-input defect; the four-layer stress configuration and the threshold benchmark driver were added and test-size statements corrected.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `query` renamed `prod`, block-count field `nb`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

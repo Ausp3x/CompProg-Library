@@ -75,17 +75,17 @@ Evidence: [00-extraction.md](<../96-Local Testing/Docs/00-extraction.md>) and [0
 
 ## Coverage and Extension Inventory
 
-P001 evidence (contracts, feature-to-test map, latest commands and results, limits): [00-verification.md](Docs/00-verification.md). The examples are small demonstrations, not a generator and checker library for every algorithm family.
+SUP01 evidence (contracts, feature-to-test map, latest commands and results, limits): [00-verification.md](Docs/00-verification.md). The examples are small demonstrations, not a generator and checker library for every algorithm family.
 
 | Files | Owned features | Status and evidence |
 |---|---|---|
-| `01-stress.py`, `09-quick.py` | Sequential seeds, Python/C++/executables, token/byte/custom comparison, input validator, expected-answer replay, error classes, output and memory limits, unique bundles, replay, child cleanup, reduced quick CLI | **Verified**; [P001 evidence](Docs/00-verification.md) |
+| `01-stress.py`, `09-quick.py` | Sequential seeds, Python/C++/executables, token/byte/custom comparison, input validator, expected-answer replay, error classes, output and memory limits, unique bundles, replay, child cleanup, reduced quick CLI | **Verified**; [SUP01 evidence](Docs/00-verification.md) |
 | `01-stress.py`, `05-interactor.py` | Hidden input, bidirectional relay/transcript, EOF/backpressure, total/idle limits, bounded query example | **Verified**; same evidence |
 | `01-stress.py`, `06-validator.py`, `07-scorer.py` | Validity versus tool errors, finite Decimal scores, both objectives, optional reference, permutation example | **Verified**; same evidence |
 | `08-shrink.py` | Valid baseline, shorter valid proposals, exact signatures, skip/errors/timeouts, total timeout, bounded attempts, preserved progress | **Verified**; same evidence |
 | `02-gen.py`, `03-gen.cpp`, `04-checker.py` | Reproducible complete integer-array inputs; exact token checker without float conversion | **Verified**; same evidence |
-| `10-grab.py` | Index cached per closure hash in both ISA configurations, pruned extraction, `--into`, `#line` output, whole-header fallback | See [P253 evidence](<../96-Local Testing/Docs/00-extraction.md>) |
-| `_11_search.py`, `_11_search_t2s.tsv`, `10-grab.py --find` | Concept search over inventory rows and aliases: BM25F, typos, prefixes, joins, phrases, name classes, Chinese, Simplified and Traditional, through OpenCC's conversion; unknown-name rows | See [P263 evidence](<../96-Local Testing/Docs/00-search.md>) |
+| `10-grab.py` | Index cached per closure hash in both ISA configurations, pruned extraction, `--into`, `#line` output, whole-header fallback | See [SUP22 evidence](<../96-Local Testing/Docs/00-extraction.md>) |
+| `_11_search.py`, `_11_search_t2s.tsv`, `10-grab.py --find` | Concept search over inventory rows and aliases: BM25F, typos, prefixes, joins, phrases, name classes, Chinese, Simplified and Traditional, through OpenCC's conversion; unknown-name rows | See [SUP24 evidence](<../96-Local Testing/Docs/00-search.md>) |
 
 Both generators emit `1 <= n <= 20` and `n` integers in `[-100,100]`. The Python generator accepts signed integer seeds and the C++ one decimal seeds in `[0,2^64-1]`. Repeating a seed in the same generator reproduces its case; the two generators need not agree. The checker compares tokens exactly. The scored example reads the first input token as a nonnegative `n`, validates a permutation of `1..n` (empty is valid when `n=0`), then counts increasing adjacent pairs.
 

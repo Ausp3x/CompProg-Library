@@ -115,7 +115,7 @@ Oracles:
 
 Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`). Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -124,7 +124,7 @@ Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 76.0 + 3.3 s | 55.0 + 25.4 s | — | 1501 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 27.4 s | 33.9 + 11.5 s | 35.1 + 30.7 s | 1323 MB | 83 MB |
 
-- 2026-10-13, P057 prune, the latest run with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan `-O1`). This header was unchanged; the run covers the `polyMod` removal in row 14, which it includes.
+- 2026-10-13, MA07 prune, the latest run with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan `-O1`). This header was unchanged; the run covers the `polyMod` removal in row 14, which it includes.
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/015-linear_recurrence_tester.py' --mode full --seed 20261013             # PASS, 3 configurations, 13 probes: 137,440 / 135,712 / 135,712 checks; MEMORY peak=891MB
@@ -151,24 +151,24 @@ The shared driver `014-polynomial_algorithms_benchmark.py` covers both headers; 
 
 ## Sources
 
-From [00-sources.md](00-sources.md), P057 sweep: KACTL `BerlekampMassey.h`/`LinearRecurrence.h`, maspypy `seq/find_linear_rec.hpp` (half-GCD form), hitonanode `linear_recurrence.hpp` and `coeff_of_rational_function.hpp`, Nyaan `fps/nth-term.hpp`, OI Wiki linear recurrence (slice coefficients), Library Checker `find_linear_recurrence`, `kth_term_of_linearly_recurrent_sequence`, `consecutive_terms_of_linear_recurrent_sequence`. The P057 sweep adopted `findLinearRecurrenceHalfGcd`. The code was written independently.
+From [00-sources.md](00-sources.md), MA07 sweep: KACTL `BerlekampMassey.h`/`LinearRecurrence.h`, maspypy `seq/find_linear_rec.hpp` (half-GCD form), hitonanode `linear_recurrence.hpp` and `coeff_of_rational_function.hpp`, Nyaan `fps/nth-term.hpp`, OI Wiki linear recurrence (slice coefficients), Library Checker `find_linear_recurrence`, `kth_term_of_linearly_recurrent_sequence`, `consecutive_terms_of_linear_recurrent_sequence`. The MA07 sweep adopted `findLinearRecurrenceHalfGcd`. The code was written independently.
 
 ## Limits and Handoffs
 
 - Composite-modulus minimal recurrences (Reeds–Sloane) and P-recursive sequences are row 51; black-box minimal polynomials, Wiedemann and sparse or black-box matrices are row 44 (`matrixPowerVector` is cubic in `d`); polynomial-times-exponential prefix sums are row 38.
 - The state at a large index `l` (`sliceRationalFps`, `consecutiveTerms`) comes from `polyPowMod` with a precomputed reversed inverse, optimal at `O(M(d) log l)`. A Graeffe-based slice (Bostan–Mori on `1 / Q`, OI Wiki "slice coefficients") would have a smaller constant, roughly halving that time, and is the natural next optimization.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Rejected candidates are in [00-notes.md](00-notes.md), P057 Research Decisions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA07 Research Decisions.
 
 ## Aliases
 
-Search aliases (P263, grab --find): Berlekamp–Massey 算法, 常系数齐次线性递推, BM算法, 线性递推数列, 有理生成函数.
+Search aliases (SUP24, grab --find): Berlekamp–Massey 算法, 常系数齐次线性递推, BM算法, 线性递推数列, 有理生成函数.
 
 ## History
 
-- 2026-10-10: P057 implementation and verification; `@reviewer` found 2 defects in this header, fixed.
+- 2026-10-10: MA07 implementation and verification; `@reviewer` found 2 defects in this header, fixed.
 - 2026-10-11: verification run; quick, full and stress passed on g++, full on g++-14.
-- 2026-10-13: P057 prune rerun after row 14 removed `polyMod`, header and tests unchanged; full passed on g++ and g++-14.
-- 2026-10-19: P054 rerun after `013-convolution.hpp` changed, header unchanged; full passed.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-10-13: MA07 prune rerun after row 14 removed `polyMod`, header and tests unchanged; full passed on g++ and g++-14.
+- 2026-10-19: MA26/MA41/MA52 rerun after `013-convolution.hpp` changed, header unchanged; full passed.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

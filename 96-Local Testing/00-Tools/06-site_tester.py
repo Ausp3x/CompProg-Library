@@ -31,7 +31,7 @@ os.walk include scanner; an independent complexity-line parser; byte newline cou
 also come from CP_TEST_MODE/CP_TEST_SEED. Without Python-Markdown and yaml the oracle and YAML tests SKIP. No test
 writes into the repository: generation goes to temporary directories, CLI tests use a module copy whose ROOT is a
 fixture. Failing tests print the seed, mode and retained fixture directory. Tests whose docstrings start with
-"Regression (P239)" reproduce fixed defects of 06-site.py.
+"Regression (SUP08)" reproduce fixed defects of 06-site.py.
 
 Feature map: Emphasis/Heading -> test_emphasis_python_markdown, test_heading_pipeline_python_markdown; cells/table_rows
 -> test_table_cell_links, test_math_and_escaped_links;
@@ -922,7 +922,7 @@ class Units(Base):
                 self.assertEqual(("\n".join(text.split("\n")[a:b]), a if a < b else want[1]), want, "body_range oracle")
 
     def test_trimmed_title_after_blank_lines(self):
-        """Regression (P239): trimmed() drops a `# ` title preceded by blank lines, so a page gets no second h1."""
+        """Regression (SUP08): trimmed() drops a `# ` title preceded by blank lines, so a page gets no second h1."""
         text = "\n\n# T\n\nbody\n"
         a, b = body_range(text, True)
         self.assertEqual(("\n".join(text.split("\n")[a:b]), a), ("body", 4), "body_range oracle")
@@ -1025,7 +1025,7 @@ class Units(Base):
                 self.assertEqual(heading_ids(d), set(ids), "the heading_id oracle differs from Python-Markdown")
 
     def test_code_span_rule(self):
-        """Regression (P239): slug() follows Python-Markdown's code-span rule, which opens a span after an escaped-backslash
+        """Regression (SUP08): slug() follows Python-Markdown's code-span rule, which opens a span after an escaped-backslash
         pair and lets an unclosed longer run open a shorter span; ids below were rendered by Python-Markdown 3.11."""
         cases = [("a \\\\`_b_`", "a-_b_"), ("\\``_x_`", "_x_"), ("``_a_`", "_a_"), ("x ``` y `_a_` z", "x--ya-z"),
                  ("a\\\\\\\\`_c_`", "a_c_")]
@@ -1093,7 +1093,7 @@ class Renderer(Base):
             self.assertEqual(g, h.replace('href="../001-dsu.hpp"', 'href="001-dsu.md"'), d)
 
     def test_table_cell_links(self):
-        """Regression (P239): relink() finds code spans per table cell, as the tables extension splits rows, so a link
+        """Regression (SUP08): relink() finds code spans per table cell, as the tables extension splits rows, so a link
         Python-Markdown renders is rewritten and one inside a cell's code span stays literal (rendered tables are
         compared, dropped extra cells included; other blocks hit the per-line limit)."""
         src, page = "02-Data Structures/Docs/001-dsu.md", "02-data-structures/001-dsu.md"
@@ -1241,7 +1241,7 @@ class Fixture(Base):
         self.assertIn("[DS](../02-data-structures/index.md#advanced)", files["docs/01-core/notes.md"])
 
     def test_relink_code_span_rule(self):
-        """Regression (P239): a link in a code span that Python-Markdown opens after an escaped-backslash pair, an
+        """Regression (SUP08): a link in a code span that Python-Markdown opens after an escaped-backslash pair, an
         escaped backtick or one backtick into an unclosed longer run stays literal (see Units.test_code_span_rule)."""
         s, _ = self.site(files=False)
         src, page = "02-Data Structures/Docs/001-dsu.md", "02-data-structures/001-dsu.md"
@@ -1310,7 +1310,7 @@ class Fixture(Base):
             self.assertGreaterEqual(self.check_copied_links(pages, repo, self.root, list(PAGES), FOLDERS), 2)
 
     def test_inventory_anchor_beside_folder_article(self):
-        """Regression (P239): the inventory's tier headings carry their source line, so a link to `00-index.md#basic`
+        """Regression (SUP08): the inventory's tier headings carry their source line, so a link to `00-index.md#basic`
         lands on the tier heading (page id `basic_1`), not on a folder-article heading `## Basic` (page id `basic`)."""
         write(self.root, {f"{ARTICLES}/02-Data Structures/00-index.md": "# Guide\n\n## Basic\n\nStart here.\n"})
         notes = self.root / "02-Data Structures/Docs/00-notes.md"
@@ -1876,7 +1876,7 @@ class Repository(Base):
         self.assertGreater(n, 0)
 
     def test_repo_complexity_code_spans(self):
-        """Regression (P239): each Complexity bullet renders as two code spans holding exactly the declaration and the
+        """Regression (SUP08): each Complexity bullet renders as two code spans holding exactly the declaration and the
         comment, also when either contains a backtick (05-Mathematics/010-crt.hpp: "mod `mod`")."""
         for t in self.rows:
             if t.endswith(".hpp") and (ROOT / t).is_file():

@@ -1,6 +1,6 @@
 # 017-bitap.hpp — Evidence
 
-`017-bitap.hpp` (batch ST08, package P084) holds the bit-parallel matchers: pattern masks (plain patterns and character classes), Shift-And and Shift-Or for patterns of at most 64 symbols, multiword Shift-Or with active-word tracking, k-mismatch and k-edit (Wu–Manber) Bitap for any pattern length, and `BitsetText`, a text stored as per-symbol position bitsets that answers occurrence queries under point updates (the Codeforces 914F technique). Contest profile, GNU C++20, plain `ulng` words, no ISA code. Myers' bit-vector edit distance and bit-parallel LCS stay in `18` and `19`.
+`017-bitap.hpp` (batch ST08, package ST08) holds the bit-parallel matchers: pattern masks (plain patterns and character classes), Shift-And and Shift-Or for patterns of at most 64 symbols, multiword Shift-Or with active-word tracking, k-mismatch and k-edit (Wu–Manber) Bitap for any pattern length, and `BitsetText`, a text stored as per-symbol position bitsets that answers occurrence queries under point updates (the Codeforces 914F technique). Contest profile, GNU C++20, plain `ulng` words, no ISA code. Myers' bit-vector edit distance and bit-parallel LCS stay in `18` and `19`.
 
 ## Contracts
 
@@ -57,7 +57,7 @@ Exhaustive cases: binary patterns through length 3/4/5 against binary texts thro
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20. The checked build runs stress at full sizes.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -90,7 +90,7 @@ Code is independently implemented from the cited descriptions.
 - [Wikipedia, Bitap algorithm](https://en.wikipedia.org/wiki/Bitap_algorithm) (fetched 2026-10-10): exact, k-mismatch and Wu–Manber k-error recurrences; character classes credited to Baeza-Yates–Gonnet.
 - [G. Navarro, "Pattern Matching", J. Applied Statistics 2004](https://users.dcc.uchile.cl/~gnavarro/ps/jstat04.pdf) (pages 1–6 and 8–13 read 2026-10-10): classes, multiword simulation, error recurrences.
 - Codeforces 914F, statement read 2026-11-22 ([ledger](00-sources.md#fetched-2026-11-22-source-check)): point updates `1 i c` and queries `2 l r y` counting the occurrences of `y` inside `s[l, r]` (1-based), `|s|, q ≤ 10^5`, total `|y| ≤ 10^5`. That is `BitsetText::set` and `count(y, l - 1, r)`. The statement names no technique; the bitset AND comes from search results, and the cost rests on the contract's own argument.
-- Catalog sweep in [00-sources.md](00-sources.md#p084-sweeps-2026-10-10).
+- Catalog sweep in [00-sources.md](00-sources.md#st08st20st23-sweeps-2026-10-10).
 
 ## Limits and Handoffs
 
@@ -102,10 +102,10 @@ Code is independently implemented from the cited descriptions.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 位并行匹配, 近似匹配, 模糊匹配, 近似字符串匹配, 汉明距离匹配.
+Search aliases (SUP24, grab --find): 位并行匹配, 近似匹配, 模糊匹配, 近似字符串匹配, 汉明距离匹配.
 
 ## History
 
-- 2026-10-11: implemented and verified (P084), independent review found 1 defect, fixed.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-11: implemented and verified (ST08), independent review found 1 defect, fixed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.

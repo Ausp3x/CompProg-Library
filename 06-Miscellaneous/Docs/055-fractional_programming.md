@@ -1,6 +1,6 @@
 # 055-fractional_programming.hpp — Evidence
 
-`055-fractional_programming.hpp` (batch MI34, package P072) provides Dinkelbach's method over a caller oracle with exact rational termination and two direct applications: exactly-k 0/1 selection (Eppstein–Hirschberg after a few Dinkelbach steps) and the ratio knapsack with a denominator floor. `linearFractionalProgramming` is in the row's `missing:` list and not implemented. Prerequisites: the C01 template (P002) and the MI01 `CustomHash` seed (P013). Contest profile; independent implementation, no legacy source.
+`055-fractional_programming.hpp` (batch MI34, package MI34) provides Dinkelbach's method over a caller oracle with exact rational termination and two direct applications: exactly-k 0/1 selection (Eppstein–Hirschberg after a few Dinkelbach steps) and the ratio knapsack with a denominator floor. `linearFractionalProgramming` is in the row's `missing:` list and not implemented. Prerequisites: the C01 template (C01) and the MI01 `CustomHash` seed (MI01). Contest profile; independent implementation, no legacy source.
 
 ## Contracts
 
@@ -50,14 +50,14 @@ Hand mutation check of `zeroOneFractionalSelect`, 2026-10-24 (no mewt record yet
 
 ## Commands and Results
 
-Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14; builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`) and ASan-UBSan from [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>); memory peaks include the compiler. The 2026-11-10 library-wide runs (P274) used seed 42, beside the other suites, with the build cache emptied before each cold run; the times are this tester's.
+Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14; builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`) and ASan-UBSan from [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>); memory peaks include the compiler. The 2026-11-10 library-wide runs (SUP25) used seed 42, beside the other suites, with the build cache emptied before each cold run; the times are this tester's.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; preflight quick peak 790 MB; optimized 0.1 s compile + 5.2 s run, checked 16.6 s + 33.9 s, ASan-UBSan 18.8 s + 28.6 s; peak 996 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; preflight quick peak 848 MB; optimized 0.4 s + 7.2 s, checked 32.6 s + 82.0 s, ASan-UBSan 33.4 s + 50.7 s; peak 1019 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 27.3 s compile + 0.2 s run, checked 23.7 s + 3.9 s; peak 790 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; preflight quick peak 794 MB; optimized 0.1 s + 15.0 s, checked 7.7 s + 15.1 s, ASan-UBSan 7.7 s + 13.3 s; peak 779 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; preflight quick peak 790 MB; optimized 0.1 s compile + 5.2 s run, checked 16.6 s + 33.9 s, ASan-UBSan 18.8 s + 28.6 s; peak 996 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; preflight quick peak 848 MB; optimized 0.4 s + 7.2 s, checked 32.6 s + 82.0 s, ASan-UBSan 33.4 s + 50.7 s; peak 1019 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 27.3 s compile + 0.2 s run, checked 23.7 s + 3.9 s; peak 790 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; preflight quick peak 794 MB; optimized 0.1 s + 15.0 s, checked 7.7 s + 15.1 s, ASan-UBSan 7.7 s + 13.3 s; peak 779 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/055-fractional_programming_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 16 probes, peak 431 MB |
 | 2026-10-24 | `... --mode full --seed 1` | PASS, 3 configurations, 397,364 cases and 5.06 million checks per configuration, peak 786 MB |
 | 2026-10-24 | `CXX=g++-14 ... --mode full --seed 2` | PASS, 3 configurations, peak 792 MB |
@@ -87,7 +87,7 @@ Over all three sizes the time ratio is 0.54–1.79 on the four non-adversarial f
 
 ## Sources
 
-Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), P072 sweep); the implementation is written independently from the mathematics.
+Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), MI34 sweep); the implementation is written independently from the mathematics.
 
 - [OI Wiki 分数规划](https://oi-wiki.org/misc/frac-programming/): Dinkelbach iteration, the binary-search alternative, exactly-k selection and the 0/1 ratio knapsack.
 - [USACO 2018 Open Gold "Talent Show" solution](https://usaco.org/current/data/sol_talent_gold_open18.html): binary search over the ratio with the capped knapsack; this header runs Dinkelbach over the same oracle. The sample answer 1066 is checked as `floor(1000 * 32 / 30)`.
@@ -96,18 +96,18 @@ Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), P072 sweep)
 
 ## Limits and Handoffs
 
-- Graph ratio problems belong to Graphs and call `dinkelbach` with a graph oracle ([00-notes.md](00-notes.md), Ownership Boundaries): the optimum-ratio cycle is row `56`'s planned `minimumRatioCycle`, and the minimum-ratio spanning tree is planned in P152's note (user decision 2026-10-24).
+- Graph ratio problems belong to Graphs and call `dinkelbach` with a graph oracle ([00-notes.md](00-notes.md), Ownership Boundaries): the optimum-ratio cycle is row `56`'s planned `minimumRatioCycle`, and the minimum-ratio spanning tree is planned in GR14/GR16/GR23's note (user decision 2026-10-24).
 - Under `NDEBUG`, a violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
-- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), P072 Package Record (MI18, MI34).
+- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), MI34 Package Record (MI18, MI34).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 分数规划, 01分数规划, 最优比率, 最优比率背包.
+Search aliases (SUP24, grab --find): 分数规划, 01分数规划, 最优比率, 最优比率背包.
 
 ## History
 
-- 2026-10-23: P072 implemented, independent review (unbounded loop under `NDEBUG`, the iteration bound, complexity symbols, a probe; 3 findings fixed), verified.
+- 2026-10-23: MI34 implemented, independent review (unbounded loop under `NDEBUG`, the iteration bound, complexity symbols, a probe; 3 findings fixed), verified.
 - 2026-10-24: `/finish` audit over five review rounds: `zeroOneFractionalSelect` rebuilt on Eppstein–Hirschberg after 8 Dinkelbach tests (user decision 2026-10-24) with tangent families, a benchmark and a hand mutation check; `dinkelbach` 256-call cap, `ratioKnapsack` `lng` weights (user decision), the `NDEBUG` domain gate, 5 probes, brute force to `n = 14`, ASan stress run as full; full passed on g++ and g++-14.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.

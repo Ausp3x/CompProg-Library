@@ -6117,7 +6117,7 @@
         "01-Core/05-modint.hpp"
       ],
       "read_scope": "Complete pre-consolidation file preserved byte-for-byte.",
-      "reason": "Original P005 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
+      "reason": "Original C03/C16 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
       "owner_folder": "01-Core"
     },
     {
@@ -6131,7 +6131,7 @@
         "01-Core/05-modint.hpp"
       ],
       "read_scope": "Complete pre-consolidation file preserved byte-for-byte.",
-      "reason": "Original P005 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
+      "reason": "Original C03/C16 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
       "owner_folder": "01-Core"
     },
     {
@@ -6145,7 +6145,7 @@
         "01-Core/05-modint.hpp"
       ],
       "read_scope": "Complete pre-consolidation file preserved byte-for-byte.",
-      "reason": "Original P005 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
+      "reason": "Original C03/C16 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
       "owner_folder": "01-Core"
     },
     {
@@ -6159,7 +6159,7 @@
         "01-Core/05-modint.hpp"
       ],
       "read_scope": "Complete pre-consolidation file preserved byte-for-byte.",
-      "reason": "Original P005 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
+      "reason": "Original C03/C16 full engine or alias wrapper; all public types now coexist in the consolidated active header.",
       "owner_folder": "01-Core"
     }
   ]

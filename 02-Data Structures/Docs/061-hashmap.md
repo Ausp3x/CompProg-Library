@@ -1,6 +1,6 @@
 # 061-hashmap.hpp — Evidence
 
-Package P227 (batch DS49). New header; no legacy excerpt. The default hasher comes from `06-Miscellaneous/002-customhash.hpp`. Each operation asserts its preconditions once.
+Package DS49. New header; no legacy excerpt. The default hasher comes from `06-Miscellaneous/002-customhash.hpp`. Each operation asserts its preconditions once.
 
 ## Contracts
 
@@ -55,7 +55,7 @@ A hand mutation check on 2026-10-09 (quick mode, temporary copies of the pre-rev
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -115,15 +115,15 @@ References inspected 2026-10-09 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#p227-omissions): `count`, `forEach`, erase by iterator, `emplace`, shrinking.
+- Left out with reasons in [00-notes.md](00-notes.md#ds49-omissions): `count`, `forEach`, erase by iterator, `emplace`, shrinking.
 - Iteration is O(cap), so iterating a large table that was cleared or mostly erased pays for its peak capacity.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 哈希表, 无序关联式容器, 手写哈希表, 散列表, 开放寻址, 线性探测, 哈希集合.
+Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 手写哈希表, 散列表, 开放寻址, 线性探测, 哈希集合.
 
 ## History
 
-- 2026-10-09: P227 first verification; the review's 5 findings were fixed; the floor check fixed `06-Miscellaneous/002-customhash.hpp` on GCC 14 with the user's approval; full (seed 20261009) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-09: DS49 first verification; the review's 5 findings were fixed; the floor check fixed `06-Miscellaneous/002-customhash.hpp` on GCC 14 with the user's approval; full (seed 20261009) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

@@ -1,6 +1,6 @@
 # 028-disjointsparsetable.hpp — Evidence
 
-Package P033 (batch DS13). New header; no legacy source. Static range products for an associative operation without idempotence or commutativity. Each call asserts its preconditions once (`staticRangeProducts` once per query).
+Package DS13. New header; no legacy source. Static range products for an associative operation without idempotence or commutativity. Each call asserts its preconditions once (`staticRangeProducts` once per query).
 
 ## Contracts
 
@@ -24,7 +24,7 @@ Offline products of `a[l, r)` for every query `(l, r)`, `0 <= l <= r <= n < 2^30
 - A query inside one block goes to the dyadic routine on `a`. A query over blocks `bl < br` is `op(suf[l], mid, pre[r - 1])`, where `mid`, the product of the blocks strictly between when there are any, comes from the dyadic routine on `blocks`.
 - Dyadic routine: queries are counting-sorted by `l` and grouped by split level `k = bit_width(l xor r) - 1`, then by block `l >> (k + 1)`. For each group the suffix products from the midpoint down to the smallest `l` and the prefix products up to the largest `r` are computed once into a shared buffer, and each query takes one `op` call. A level costs at most one `op` per element, and only levels holding queries are visited.
 - Bound: in-block queries have level `< log2(s)`, so the routine on `a` costs at most `n * log2(s) = O(n log(log(n)))` calls; the routine on the `n / s` block products costs `O((n / s) * log(n)) = O(n)`; `pre` and `suf` cost `2n`; each query costs at most 3. The total is `O(n log(log(n)) + q)` `op` calls and O(n + q) other time.
-- Optimality, in the model where only `op` combines values: Alon and Schieber's two-step construction (§2.1: split at the largest power of two, products found by bit operations on the endpoints) is `DisjointSparseTable`, and their §2.2 proves Θ(n log n) preprocessing necessary for queries answered by one product of two stored values, so the table's `n * h` cells are optimal for one `op` per query. With linear preprocessing an online query needs Θ(α(n)) steps (§2.1, §2.2). Offline, Chazelle and Rosenberg prove that for any n and q some q queries need `Ω(n + q α(q, n))` semigroup operations, even over a commutative semigroup (abstract, §1, §2), so O(n + q) `op` calls are out of reach for a general associative operation. The inverse-Ackermann constructions are research-level and left out ([00-notes.md](00-notes.md#p033-omissions)).
+- Optimality, in the model where only `op` combines values: Alon and Schieber's two-step construction (§2.1: split at the largest power of two, products found by bit operations on the endpoints) is `DisjointSparseTable`, and their §2.2 proves Θ(n log n) preprocessing necessary for queries answered by one product of two stored values, so the table's `n * h` cells are optimal for one `op` per query. With linear preprocessing an online query needs Θ(α(n)) steps (§2.1, §2.2). Offline, Chazelle and Rosenberg prove that for any n and q some q queries need `Ω(n + q α(q, n))` semigroup operations, even over a commutative semigroup (abstract, §1, §2), so O(n + q) `op` calls are out of reach for a general associative operation. The inverse-Ackermann constructions are research-level and left out ([00-notes.md](00-notes.md#ds13ds29-omissions)).
 
 ### Violated Preconditions
 
@@ -32,7 +32,7 @@ Under `NDEBUG` an out-of-range `prod`, or an empty one on a semigroup, is undefi
 
 ### Legacy Mapping
 
-| Renamed (P027 monoid pass, 2026-10-17) | Replacement |
+| Renamed (DS04/DS05/DS06/DS47 monoid pass, 2026-10-17) | Replacement |
 |---|---|
 | `query(l, r)` (nonempty) | `prod(l, r)` on a semigroup |
 | `fold(l, r)` (empty allowed) | `prod(l, r)` with `e()` |
@@ -55,7 +55,7 @@ A hand mutation check on 2026-10-14 (quick mode, temporary copies) detected 6 of
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -64,7 +64,7 @@ Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed
 | `01-run.py --mode quick` | Optimized 26.8 + 0.5 s, checked 24.7 + 1.9 s; MEMORY peak 831 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 838 MB; optimized 0.1 + 8.8 s, checked 9.7 + 10.7 s, ASan-UBSan 9.4 + 82.5 s; MEMORY peak 1273 MB |
 
-Latest per-header run 2026-10-17 (P027 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
+Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
 | Command (2026-10-17) | Result |
 |---|---|
@@ -91,22 +91,22 @@ python3 '96-Local Testing/03-consistency.py'
 | OI Wiki cat tree (`ds/cat-tree`) | The same structure in heap layout. |
 | Alon and Schieber, *Optimal Preprocessing for Answering On-Line Product Queries* (TR 71/87, arXiv 2406.06321), pp. 1–7; Chazelle and Rosenberg, *The Complexity of Computing Partial Sums Off-Line* (IJCGA 1991), pp. 33–35; both read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)) | The Optimality bullet above: `Θ(n λ(k, n))` preprocessing for k-step queries, the two-step case being this table, Θ(α(n)) steps after linear preprocessing, and the offline lower bound. |
 
-Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-p033-sweep)); the implementation was written from the contract.
+Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 28 is partial: `DisjointSparseTable::maxRight`, `DisjointSparseTable::minLeft` (returned by P275) and `staticRangeMinArpa` are missing. The xor-indexed table is planned Esoteric row 72 (`XorDisjointSparseTable`).
-- Left out with reasons in [00-notes.md](00-notes.md#p033-omissions): the blocked variant with naive in-block queries, the 2D associative product on a segment tree, Alon–Schieber.
+- Row 28 is partial: `DisjointSparseTable::maxRight`, `DisjointSparseTable::minLeft` (returned by SUP26) and `staticRangeMinArpa` are missing. The xor-indexed table is planned Esoteric row 72 (`XorDisjointSparseTable`).
+- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): the blocked variant with naive in-block queries, the 2D associative product on a segment tree, Alon–Schieber.
 - Row 04 owns the idempotent sparse table, row 34 the sqrt tree, row 54 linear RMQ, row 30 sliding-window aggregation.
 
 ## Aliases
 
-Search aliases (P263, grab --find): cat tree (猫树); ST 表, 猫树分治, 不相交稀疏表, 静态区间查询.
+Search aliases (SUP24, grab --find): cat tree (猫树); ST 表, 猫树分治, 不相交稀疏表, 静态区间查询.
 
 ## History
 
-- 2026-10-14: P033 first implementation and verification; after the review the table no longer calls `e()`, so semigroups work, and the empty-query note was corrected.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract, `query` and `fold` merged into `prod`, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 added the search aliases (`grab --find`); `cat tree`, OI Wiki's name for this structure in heap layout, is kept as a synonym (user decision 2026-11-07); no code or test change.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-14: DS13 first implementation and verification; after the review the table no longer calls `e()`, so semigroups work, and the empty-query note was corrected.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `query` and `fold` merged into `prod`, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); `cat tree`, OI Wiki's name for this structure in heap layout, is kept as a synonym (user decision 2026-11-07); no code or test change.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

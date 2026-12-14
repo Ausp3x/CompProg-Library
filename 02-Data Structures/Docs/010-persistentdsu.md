@@ -1,6 +1,6 @@
 # 010-persistentdsu.hpp — Evidence
 
-Package P034 (batch DS03), a new header with no legacy source: a partially persistent DSU (queries at any past time) and a fully persistent DSU (unions on any version) built on row 35. Preconditions are `assert`s checked once per call.
+Package DS03, a new header with no legacy source: a partially persistent DSU (queries at any past time) and a fully persistent DSU (unions on any version) built on row 35. Preconditions are `assert`s checked once per call.
 
 ## Contracts
 
@@ -34,7 +34,7 @@ Under `NDEBUG`:
 
 There is no legacy code. Catalog forms: ei1333 `find(t, x)`, `size(t, x)`, `unite(t, ...)` (explicit nondecreasing times) are `findSet`, `size` and `uniteSets` with the implicit call counter; noshi91 `now()` is the public `now`; hitonanode's fully persistent `count(t, x)` is `size`; suisen `merge` returning a new structure and maspypy `merge(np, x, y)` returning a root are `uniteSets` returning a version id.
 
-- P276 rename, 2026-11-10: `getSize` → `size`.
+- SUP27 rename, 2026-11-10: `getSize` → `size`.
 
 ## Feature-to-Test Map
 
@@ -56,7 +56,7 @@ A hand mutation check (2026-10-17; temporary header copies, quick mode seed 7, `
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8; the runner's optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -69,12 +69,12 @@ Package runs:
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P276) | full on g++ and g++-14, stress, and `python3 '96-Local Testing/05-extraction.py'` on this header | passed (counts not recorded) |
-| 2026-10-17 (P034) | `python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 628,346 checks per configuration, 10 assertion probes, MEMORY peak 466 MB |
-| 2026-10-17 (P034) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode full --seed 20261017` (GCC 14.4.1) | PASS, 628,346 checks per configuration, 10 assertion probes, MEMORY peak 466 MB |
-| 2026-10-17 (P034) | `python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode stress --seed 7` (one round) | PASS, all three configurations, 4,205,789 checks per configuration, MEMORY peak 927 MB |
-| 2026-10-17 (P034) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 153 standalone and aggregate headers, `999-all.hpp` in two translation units, scalar and AVX2, workspace, sanitizer self-tests; peak 1820 MB |
-| 2026-10-17 (P034) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
+| 2026-11-10 (SUP27) | full on g++ and g++-14, stress, and `python3 '96-Local Testing/05-extraction.py'` on this header | passed (counts not recorded) |
+| 2026-10-17 (DS03) | `python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 628,346 checks per configuration, 10 assertion probes, MEMORY peak 466 MB |
+| 2026-10-17 (DS03) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode full --seed 20261017` (GCC 14.4.1) | PASS, 628,346 checks per configuration, 10 assertion probes, MEMORY peak 466 MB |
+| 2026-10-17 (DS03) | `python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode stress --seed 7` (one round) | PASS, all three configurations, 4,205,789 checks per configuration, MEMORY peak 927 MB |
+| 2026-10-17 (DS03) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 153 standalone and aggregate headers, `999-all.hpp` in two translation units, scalar and AVX2, workspace, sanitizer self-tests; peak 1820 MB |
+| 2026-10-17 (DS03) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
 ## Sources
 
@@ -84,24 +84,24 @@ Package runs:
 | ei1333 `partially-persistent-union-find.hpp`, `persistent-union-find.hpp`; noshi91 `partially_persistent_union_find.cpp`; hitonanode `partially_persistent_uf.hpp`, `fully_persistent_uf.hpp`; Nyaan `persistent-union-find.hpp`; suisen `persistent_union_find.hpp`; tko919 `persistentunionfind.hpp`; maspypy persistent_unionfind test | Per-root size histories, implicit versus explicit time, version handles, persistent-array arity (ei1333 uses k = 8). |
 | OI Wiki persistent segment tree | Persistent DSU by union by rank on a persistent segment tree, O(log^2(n)). |
 
-Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-p034-sweep)); the implementation was written from the contract.
+Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
 - Row 10 is partial: `PersistentDSU::groups` and `PersistentDSUOffline` are listed under `missing:` in the inventory row.
 - `uniteTime` is kept beside row 65 `MergeHistoryForest::earliestConnectTime` as a different algorithm (`duplicates.md`, Kept by the Sweep).
-- `dump` stays out, with the reason in [00-notes.md](00-notes.md#p034-omissions).
+- `dump` stays out, with the reason in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `getSize`.
+Renamed aliases (SUP27, 2026-11-10): `getSize`.
 
-Search aliases (P263, grab --find): 可持久化并查集, 部分可持久化并查集, 持久化并查集.
+Search aliases (SUP24, grab --find): 可持久化并查集, 部分可持久化并查集, 持久化并查集.
 
 ## History
 
-- 2026-10-17: P034 first implementation and verification; `PartiallyPersistentDSU::findSet` bounded at roots for any time under `NDEBUG`; the independent review's findings fixed: `PersistentDSU::findSet` asserts the vertex and caps its climb (a union through an out-of-range vertex could loop under `NDEBUG`), `getSize` evaluates `findSet` first, direct template include, depth-10 tree test; full (seed 20261017) on g++ and g++-14, stress (seed 7), integration and consistency passed.
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.
+- 2026-10-17: DS03 first implementation and verification; `PartiallyPersistentDSU::findSet` bounded at roots for any time under `NDEBUG`; the independent review's findings fixed: `PersistentDSU::findSet` asserts the vertex and caps its climb (a union through an out-of-range vertex could loop under `NDEBUG`), `getSize` evaluates `findSet` first, direct template include, depth-10 tree test; full (seed 20261017) on g++ and g++-14, stress (seed 7), integration and consistency passed.
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.

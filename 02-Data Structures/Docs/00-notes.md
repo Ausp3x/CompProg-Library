@@ -1,6 +1,6 @@
 # 02 Data Structures — Notes
 
-Folder-wide contracts, ownership boundaries, migration obligations and per-package omissions. Operation lists live only in [00-index.md](../00-index.md) and evidence in the per-header documents; rows 01–08 share the [Foundations](#foundations-rows-0108-p006) contracts.
+Folder-wide contracts, ownership boundaries, migration obligations and per-package omissions. Operation lists live only in [00-index.md](../00-index.md) and evidence in the per-header documents; rows 01–08 share the [Foundations](#foundations-rows-0108-ds01ds02) contracts.
 
 ## Common Contracts
 
@@ -39,7 +39,7 @@ Folder-wide contracts, ownership boundaries, migration obligations and per-packa
 
 - Row 23 (`023-range_query_offline.hpp`) is a pinned unchanged extraction: it keeps its original body and comments until its package rewrites it (`03-cpp.md`, One API per Operation), and compiling proves nothing about its semantics. Its audit strips hidden template globals and splits mixed-operation bodies.
 
-## P006 Re-Audit Omissions
+## DS01/DS02 Re-Audit Omissions
 
 Candidates from the 2026-10-07 sweep ([00-sources.md](00-sources.md)) left out of rows 01–08:
 
@@ -50,9 +50,9 @@ Candidates from the 2026-10-07 sweep ([00-sources.md](00-sources.md)) left out o
 - CoordinateCompression distinct-by-position encoding and counting-sort mode (MAS, NYA): an argsort rank, not compression; Miscellaneous row 04 owns them (`stableRanks`, `compressCounting`, `stableRanksCounting`, 2026-11-17).
 - DSU grid adapters (HIT): a grid vertex is `r * w + c`, an argument form (user decision 2026-11-12). DSU delete and move (OI) belong to row 65 `MovableDSU`; row 01 keeps neither (user decision 2026-11-13).
 
-## Foundations Rows 01–08 (P006)
+## Foundations Rows 01–08 (DS01/DS02)
 
-Folder-level record for the verified Basic rows `001-dsu.hpp` … `008-monotone_stack.hpp` (package P006, DS01 then DS02). Per-header evidence: [001-dsu.md](001-dsu.md), [002-fenwick.md](002-fenwick.md), [003-segmenttree.md](003-segmenttree.md), [004-sparsetable.md](004-sparsetable.md), [005-prefix_sum.md](005-prefix_sum.md), [006-sqrt_decomposition.md](006-sqrt_decomposition.md), [007-ordered_set.md](007-ordered_set.md), [008-monotone_stack.md](008-monotone_stack.md). C01/P002 supplies the verified template, integer aliases and PBDS imports. Rows 01–08 use no ISA kernels, no Barrett or Montgomery reduction and no empirically selected dispatch thresholds.
+Folder-level record for the verified Basic rows `001-dsu.hpp` … `008-monotone_stack.hpp` (package DS01/DS02, DS01 then DS02). Per-header evidence: [001-dsu.md](001-dsu.md), [002-fenwick.md](002-fenwick.md), [003-segmenttree.md](003-segmenttree.md), [004-sparsetable.md](004-sparsetable.md), [005-prefix_sum.md](005-prefix_sum.md), [006-sqrt_decomposition.md](006-sqrt_decomposition.md), [007-ordered_set.md](007-ordered_set.md), [008-monotone_stack.md](008-monotone_stack.md). C01 supplies the verified template, integer aliases and PBDS imports. Rows 01–08 use no ISA kernels, no Barrett or Montgomery reduction and no empirically selected dispatch thresholds.
 
 ### Common Foundation Contracts
 
@@ -70,7 +70,7 @@ Rows 01–08 run through `96-Local Testing/_00_contest_runner.py`, which sets th
 - Each suite's source records its concrete mode limits.
 - Declared algebra, monotonicity and representability conditions and impractically large allocations are justified contracts, not proved at run time by finite tests.
 
-## P027 Omissions
+## DS04/DS05/DS06/DS47 Omissions
 
 Candidates from the 2026-10-08 sweep and the 2026-10-17 monoid sweeps ([00-sources.md](00-sources.md)) left out of rows 00, 11, 12, 13 and 24:
 
@@ -86,7 +86,7 @@ Candidates from the 2026-10-08 sweep and the 2026-10-17 monoid sweeps ([00-sourc
 - Interval set `sameInterval`, `maxExcluded` and iterator `lowerBound` (SUI, NYA): `covers(min, max + 1)`; `contains(x) ? find(x).first - 1 : x` (none when that interval starts at the minimum of `T`); `find` and `next` cover the lookups.
 - `IntervalsFast` over a fastset (MAS): row 36 owns the fastset.
 
-## P227 Omissions
+## DS49 Omissions
 
 Candidates from the 2026-10-09 sweep ([00-sources.md](00-sources.md)) left out of rows 61 and 64:
 
@@ -99,9 +99,9 @@ Candidates from the 2026-10-09 sweep ([00-sources.md](00-sources.md)) left out o
 - SortedList negative `kth` indices (tatyam, PyRival): a Python convention; C++ uses `kth(n - 1 - k)`.
 - Fenwick over bucket sizes (PyRival) or a positional index tree (sortedcontainers): `rank`/`kth` would gain O(log(n)) bucket lookup, but `insert` stays O(sqrt(n)) and every split or merge rebuilds the index. The RATIO sweep in [064-sortedlist.md](064-sortedlist.md) favours smaller buckets (shorter shifts) over fewer buckets, so the linear bucket scan is not the bottleneck at n <= 1e6.
 
-## P028 Omissions
+## DS07/DS08/DS26 Omissions
 
-Candidates from the 2026-10-10 sweep ([00-sources.md](00-sources.md#fetched-2026-10-10-p028-sweep)) left out of rows 14, 15, 16 and 30:
+Candidates from the 2026-10-10 sweep ([00-sources.md](00-sources.md#fetched-2026-10-10-ds07ds08ds26-sweep)) left out of rows 14, 15, 16 and 30:
 
 - Historic values under chmax (UOJ 169) and the historic-max sum (OI, tjkendev): each needs four or more interacting tags; `LazySegmentTreeBeats` hosts the chmax variant as a user BeatsMonoid.
 - Chmin with a change callback (MAS) and historic sums of squares: rare.
@@ -113,9 +113,9 @@ Candidates from the 2026-10-10 sweep ([00-sources.md](00-sources.md#fetched-2026
 - Online `lng` x coordinates in `DynamicMergeSortTree` (legacy `insert2D`): compress x to slots; huge online universes belong to row 13.
 - SWAG `operator[]`, separate front and back folds, pop returning the value, iterator constructors and separate value and product types (SUI, MAS, HIT): rare conveniences; `front`, `back`, `top` and `allProd` cover the uses.
 
-## P029 Omissions
+## DS09/DS10/DS48 Omissions
 
-Candidates from the 2026-10-13 sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-p029-sweep)) left out of rows 17, 19 and 25:
+Candidates from the 2026-10-13 sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-ds09ds10ds48-sweep)) left out of rows 17, 19 and 25:
 
 - Wavelet xor queries (`kthXor`, `xorMin`/`xorMax`, xor-bounded counts; SUI, MAS): they need raw-bit levels instead of the compressed alphabet; row 26 `PersistentBinaryTrie` answers range xor queries through prefix versions.
 - Tree-path wavelets (MAS): rare; a Graphs path-kth owner would build on the multi-range descents.
@@ -126,9 +126,9 @@ Candidates from the 2026-10-13 sweep ([00-sources.md](00-sources.md#fetched-2026
 - Heap pool `clear` and sorted dumps (HIT, SUI, MAS, OI): a new object, and popping a copy.
 - Brodal and soft heaps: no catalog implementation.
 
-## P033 Omissions
+## DS13/DS29 Omissions
 
-Candidates from the 2026-10-14 sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-p033-sweep)) left out of rows 26, 27, 28 and 33:
+Candidates from the 2026-10-14 sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)) left out of rows 26, 27, 28 and 33:
 
 - Binary trie meld (OI, NYA): merging in amortized O(total nodes) needs tries sharing one node pool; small-to-large insertion gives O(n log(n) B).
 - The count of pairs with xor below t (HIT, yukicoder 2977): n `countLess` calls.
@@ -140,9 +140,9 @@ Candidates from the 2026-10-14 sweep ([00-sources.md](00-sources.md#fetched-2026
 - Alon–Schieber O(α(n)) semigroup queries after linear preprocessing: research-level, no contest implementation.
 - Block-decomposed Fenwick trees (OI): an online structure; row 11 would own it if a motivating problem appears.
 
-## P034 Omissions
+## DS30/DS31/DS03/DS51 Omissions
 
-Candidates from the 2026-10-17 sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-p034-sweep)) left out of rows 09, 10, 34, 35 and 63:
+Candidates from the 2026-10-17 sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)) left out of rows 09, 10, 34, 35 and 63:
 
 - SqrtTree range assignment with O(sqrt(n)) updates and O(log(log(n))) queries (CPA, OI `massUpdate`): the same operation as row 34 `SqrtTree::assign` by another algorithm.
 - SqrtTree generator build and fixed three-layer layout (MAS): construction from a vector; row 34 already stops layering at segments of at most 8 elements, which a direct fold answers.
@@ -151,46 +151,46 @@ Candidates from the 2026-10-17 sweep ([00-sources.md](00-sources.md#fetched-2026
 - PersistentDSU `dump` (SUI): debug output.
 - Deque undo (Codeforces blog 154645, read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): the blog sketches it and states that it has no proof (p. 2). Priority-queue undo (blog 111117) joined row 63 as `PriorityUndo` (user decision 2026-11-22): it undoes the highest-priority update online in O(T(n) log(n)) amortized time, with a proof (pp. 2–4), which neither `OfflineDeletion` nor `QueueUndo` provides.
 
-## P035 Omissions
+## DS25/DS32/DS52 Omissions
 
-Candidates from the 2026-10-23 sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-p035-sweep)) left out of rows 29, 36 and 65:
+Candidates from the 2026-10-23 sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-ds25ds32ds52-sweep)) left out of rows 29, 36 and 65:
 
 - Persistent weighted DSU: no catalog has one.
 - Monoid-only component actions such as chmax: `DualDSU` cancels the absorbing root's tag with `inv`, which a monoid lacks.
 - FastSet `clear`/`reset` (maspypy, hitonanode): constructing a new set does the same. `fillOne`: `build` with a true predicate. `toString`: debug output. Counting and k-th: Fenwick `lowerBound` (row 02).
 
-## P030 Omissions
+## DS23 Omissions
 
-Candidates from the 2026-10-27 sweep ([00-sources.md](00-sources.md#fetched-2026-10-27-p030-sweep)) left out of row 18 (user decision 2026-10-27; pool reset, copy with an action, `kthMax`, `countLess` and `sumLess` were added instead):
+Candidates from the 2026-10-27 sweep ([00-sources.md](00-sources.md#fetched-2026-10-27-ds23-sweep)) left out of row 18 (user decision 2026-10-27; pool reset, copy with an action, `kthMax`, `countLess` and `sumLess` were added instead):
 
-- k-th smallest on a tree path (SPOJ COT, versions per vertex combined through the LCA): Graphs owns tree adapters; filed as P248 (Graphs row 88).
+- k-th smallest on a tree path (SPOJ COT, versions per vertex combined through the LCA): Graphs owns tree adapters; filed as GR73 (Graphs row 88).
 - Position-dependent defaults for untouched ranges (legacy `defR(l, r)`, row 13's `fill` functor) in `PersistentSegmentTree`: untouched ranges would hold `fill` instead of `e()`, which breaks the null-node shortcuts of `merge`, `split` and retagging. The fill build `(n, x)` covers uniform defaults on any `lng` universe, and a vector build covers the rest up to memory.
 
-## P032 Omissions
+## DS11/DS27/DS28/DS50 Omissions
 
-Candidates from the 2026-10-28 DS11 sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-p032-ds11-sweep)) left out of rows 21 and 22 (user decision 2026-10-28; floating-point lines were added to row 22 instead):
+Candidates from the 2026-10-28 DS11 sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-ds11-sweep)) left out of rows 21 and 22 (user decision 2026-10-28; floating-point lines were added to row 22 instead):
 
 - Real x coordinates (cp-algorithms): `LiChaoTreeCompressed` takes any finite point set of `lng`; real points need a rank mapping inside `F::eval`, which a stored function cannot capture.
 - Line deletion: `undo` with row 63 `OfflineDeletion`. Node-pool reset (maspypy): a new object.
-- Rollback CHT with binary-search insertion (CF blog 51684 and its comments, CEOI 2009 Harbingers; both read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): `LiChaoTree` and `LiChaoTreeCompressed` with `UNDO` answer the same tree DP at O(log(C)) per operation; pending P032's measurement against `LiChaoTreeCompressed` with `UNDO` (`23-Sweep Ledgers/omissions.md`, Open Questions).
+- Rollback CHT with binary-search insertion (CF blog 51684 and its comments, CEOI 2009 Harbingers; both read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): `LiChaoTree` and `LiChaoTreeCompressed` with `UNDO` answer the same tree DP at O(log(C)) per operation; pending DS11/DS27/DS28/DS50's measurement against `LiChaoTreeCompressed` with `UNDO` (`23-Sweep Ledgers/omissions.md`, Open Questions).
 - `empty`, `size`, `clear` (ei1333, maspypy): the public deque, and a new object.
 - Max of `a x + b y` over points (maspypy `CHT_XY`, Nyaan `LineContainer2D`) and static envelope pieces (maspypy `line_min_function`): Geometry rows 20 and 41.
 
-Candidates from the 2026-11-02 DS27 sweep ([00-sources.md](00-sources.md#fetched-2026-11-02-p032-ds27-sweep)) left out of row 31 (user decision 2026-11-02):
+Candidates from the 2026-11-02 DS27 sweep ([00-sources.md](00-sources.md#fetched-2026-11-02-ds27-sweep)) left out of row 31 (user decision 2026-11-02):
 
 - `clear` (hitonanode, iwiwi): a new object, as in rows 22 and 36; `swap`: `std::swap`.
-- Bounded-gap radix heaps with O(log(C)) buckets (Ahuja et al. §2, read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check); scrapbox): the xor buckets already give O(b), and Graphs `dialDijkstra` covers small `C`. The paper's two-level form and its Fibonacci-heap variant (§3–4: Dijkstra in O(m + n log(C) / log(log(C))) and O(m + n sqrt(log(C)))) were not weighed in this decision; P032 benchmarks them and adopts the faster or records the measured reason (user decision 2026-11-22).
+- Bounded-gap radix heaps with O(log(C)) buckets (Ahuja et al. §2, read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check); scrapbox): the xor buckets already give O(b), and Graphs `dialDijkstra` covers small `C`. The paper's two-level form and its Fibonacci-heap variant (§3–4: Dijkstra in O(m + n log(C) / log(log(C))) and O(m + n sqrt(log(C)))) were not weighed in this decision; DS11/DS27/DS28/DS50 benchmarks them and adopts the faster or records the measured reason (user decision 2026-11-22).
 - Rust `radix-heap` extras (start bound, `constrain`, iterators, `shrink_to_fit`): no contest use.
 
-Candidates from the 2026-11-02 DS28 sweep ([00-sources.md](00-sources.md#fetched-2026-11-02-p032-ds28-sweep)) left out of row 32 (user decision 2026-11-02; `PersistentRangeMex` was added, the threshold query lists values with count at least `t`, and the majority candidate comes from a Boyer–Moore segment tree):
+Candidates from the 2026-11-02 DS28 sweep ([00-sources.md](00-sources.md#fetched-2026-11-02-ds28-sweep)) left out of row 32 (user decision 2026-11-02; `PersistentRangeMex` was added, the threshold query lists values with count at least `t`, and the majority candidate comes from a Boyer–Moore segment tree):
 
 - All-distinct test: `staticRangeCountDistinct` equals `r - l`. The k-th missing value: rare.
 - k-majority by Misra–Gries summaries: `RangeThresholdFrequency::frequent` with `t = (r - l) / k + 1`.
 
-Candidates from the 2026-11-02 DS50 sweep ([00-sources.md](00-sources.md#fetched-2026-11-02-p032-ds50-sweep)) left out of row 62 (user decision 2026-11-02; `represent` and `PrefixXorBasis::push` were added):
+Candidates from the 2026-11-02 DS50 sweep ([00-sources.md](00-sources.md#fetched-2026-11-02-ds50-sweep)) left out of row 62 (user decision 2026-11-02; `represent` and `PrefixXorBasis::push` were added):
 
 - `countRepresentable`, `reducedEchelon`, `min`: `1ull << size()`, the stored reduced basis `b`, and `reduce(x)` or `kth(1)` (duplicates ledger, Keeps).
-- Undo of `insert` for row 63 `OfflineDeletion`: a client keeps its own pivot-indexed basis with an undo history (row 63's test client `UndoXorBasis`) or snapshots the at most 64-word `b` and `masks`. Codeforces blog 149993 (read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)) gives the same offline deletion, divide and conquer over time with a rollback basis. It also points to an online deletion method at about O(B^2) per operation, which the copy does not include; P032 finds it and adopts it or records why it stays out (user decision 2026-11-22).
+- Undo of `insert` for row 63 `OfflineDeletion`: a client keeps its own pivot-indexed basis with an undo history (row 63's test client `UndoXorBasis`) or snapshots the at most 64-word `b` and `masks`. Codeforces blog 149993 (read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)) gives the same offline deletion, divide and conquer over time with a rollback basis. It also points to an online deletion method at about O(B^2) per operation, which the copy does not include; DS11/DS27/DS28/DS50 finds it and adopts it or records why it stays out (user decision 2026-11-22).
 - A segment tree of bases: a segment tree over `merge`. Range minimum or k-th: `rangeXorBasisQuery`'s echelon basis inserted into an `XorBasis`. k-th with multiplicities over n inserted values: `kth(k >> (n - size()))` when `n - size() < 64`, else 0.
 
 ## Planned-Row Omissions
@@ -211,11 +211,11 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 - `RollbackWeightedDSU`: findSet, isSameSet, size, count, groups: found in the library, no catalog source; inherited from row 09 `RollbackDSU`, which owns them, so row 29 lists only what the class defines.
 - `rebuild` (pool compaction) for row 58 (EI, SUI, TKO): Miscellaneous row 43 `PersistentArena` owns persistent node pools.
 
-## P275 Re-Review 2026-11-10
+## SUP26 Re-Review 2026-11-10
 
-P275 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`; [evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The operations it returned are in the inventory rows, including the new planned Esoteric rows 70–74, and the omission bullets that named them, like those for the operations adopted on 2026-11-08, were deleted (user decision 2026-11-22). Every omission still listed here stands.
+SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`; [evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The operations it returned are in the inventory rows, including the new planned Esoteric rows 70–74, and the omission bullets that named them, like those for the operations adopted on 2026-11-08, were deleted (user decision 2026-11-22). Every omission still listed here stands.
 
-- Not returned: `setIntersectionOffline` (Miscellaneous row 22 owns it, from the same maspypy file) and `GridDSU` (a grid vertex is `r * w + c`, an argument form). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, P027).
+- Not returned: `setIntersectionOffline` (Miscellaneous row 22 owns it, from the same maspypy file) and `GridDSU` (a grid vertex is `r * w + c`, an argument form). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
 - The review recorded hitonanode's monotone hull merge as verified in row 22, which never had it. It is now the missing operation `MonotoneCHT::merge` of row 22 (source hitonanode; user decision 2026-11-22).
 
 ## DS01 Sweep 2026-11-11
@@ -233,8 +233,8 @@ The DS02 completeness sweep ([00-sources.md](00-sources.md#fetched-2026-11-12-ds
 Left out:
 
 - Prefix-sum constructors from `(n, f(i))` and clamped `sum<true>` (MAS), and `add` then `build` (EI, NYA): argument forms of the vector constructors and `sum`.
-- The k-dimensional build by inclusion-exclusion over 2^k terms per cell (OI, 基于容斥原理; P006 limits recheck, 2026-11-27): slower than `PrefixSumND`'s one pass per axis and neither lighter, wider nor more capable.
-- A per-row rhombus type of its own (P006 `/finish`, 2026-11-28): beside `RhombusSum`'s rotated grid it is faster only at r <= 1, within noise, and not half its lines; the per-row rhombus stays in `TrianglePrefixSumSimple`, the lighter form of `TrianglePrefixSum` ([005-prefix_sum.md](005-prefix_sum.md#benchmarks)).
+- The k-dimensional build by inclusion-exclusion over 2^k terms per cell (OI, 基于容斥原理; DS02 limits recheck, 2026-11-27): slower than `PrefixSumND`'s one pass per axis and neither lighter, wider nor more capable.
+- A per-row rhombus type of its own (DS02 `/finish`, 2026-11-28): beside `RhombusSum`'s rotated grid it is faster only at r <= 1, within noise, and not half its lines; the per-row rhombus stays in `TrianglePrefixSumSimple`, the lighter form of `TrianglePrefixSum` ([005-prefix_sum.md](005-prefix_sum.md#benchmarks)).
 - `BlockList` set, range reverse, split and merge (OI): `at` returns a mutable reference; sequence split, merge and reverse are rows 19 and 20.
 
 ## Omission Sweep 2026-11-27

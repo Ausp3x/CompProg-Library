@@ -134,15 +134,15 @@ Conditions: i9-11900H, Arch Linux, GCC 16.2 and GCC 14.4.1, CPython 3.14. Config
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-16 P053 | `011-discrete_log_root_tester.py --mode quick --seed 1` | PASS, 2 configurations, 377,089 C++ checks and 320 Python cases, 14 probes; 15 s; MEMORY peak 415 MB |
-| 2026-10-16 P053 | `011-discrete_log_root_tester.py --mode full --seed 1` | PASS, 3 configurations, 1,543,801 C++ checks and 2,400 Python cases (71 constructed primes), 14 probes; 67 s; MEMORY peak 559 MB |
-| 2026-10-16 P053 | same with `CXX=g++-14` | PASS, same counts; 77 s; MEMORY peak 576 MB |
-| 2026-10-16 P053 | `011-discrete_log_root_tester.py --mode stress --seed 1` | PASS, 3 configurations, 5,005,397 C++ checks and 9,600 Python cases (161 constructed primes), 14 probes; 212 s; MEMORY peak 689 MB |
-| 2026-10-16 P053 | `02-integration.py`, `03-consistency.py` and `--braces` | PASS: 145 standalone and aggregate headers, multi-TU and workspace in 397 s, MEMORY peak 651 MB; consistency no errors |
-| 2026-11-10 P274 (GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 776 MB; optimized 0.1 s compile + 22.7 s run, checked 16.5 s + 23.4 s, ASan-UBSan 17.7 s + 49.0 s; MEMORY peak 951 MB |
-| 2026-11-10 P274 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 826 MB; optimized 0.2 s + 26.5 s, checked 18.5 s + 29.2 s, ASan-UBSan 20.7 s + 56.0 s; MEMORY peak 985 MB |
-| 2026-11-10 P274 | `01-run.py --mode quick` | PASS; optimized 29.8 s + 8.4 s, checked 24.8 s + 15.1 s; MEMORY peak 765 MB |
-| 2026-11-10 P274 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 777 MB; optimized 0.1 s + 24.9 s, checked 6.5 s + 31.2 s, ASan-UBSan 6.7 s + 77.2 s; MEMORY peak 697 MB; check counts not recorded |
+| 2026-10-16 MA05 | `011-discrete_log_root_tester.py --mode quick --seed 1` | PASS, 2 configurations, 377,089 C++ checks and 320 Python cases, 14 probes; 15 s; MEMORY peak 415 MB |
+| 2026-10-16 MA05 | `011-discrete_log_root_tester.py --mode full --seed 1` | PASS, 3 configurations, 1,543,801 C++ checks and 2,400 Python cases (71 constructed primes), 14 probes; 67 s; MEMORY peak 559 MB |
+| 2026-10-16 MA05 | same with `CXX=g++-14` | PASS, same counts; 77 s; MEMORY peak 576 MB |
+| 2026-10-16 MA05 | `011-discrete_log_root_tester.py --mode stress --seed 1` | PASS, 3 configurations, 5,005,397 C++ checks and 9,600 Python cases (161 constructed primes), 14 probes; 212 s; MEMORY peak 689 MB |
+| 2026-10-16 MA05 | `02-integration.py`, `03-consistency.py` and `--braces` | PASS: 145 standalone and aggregate headers, multi-TU and workspace in 397 s, MEMORY peak 651 MB; consistency no errors |
+| 2026-11-10 SUP25 (GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 776 MB; optimized 0.1 s compile + 22.7 s run, checked 16.5 s + 23.4 s, ASan-UBSan 17.7 s + 49.0 s; MEMORY peak 951 MB |
+| 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 826 MB; optimized 0.2 s + 26.5 s, checked 18.5 s + 29.2 s, ASan-UBSan 20.7 s + 56.0 s; MEMORY peak 985 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 29.8 s + 8.4 s, checked 24.8 s + 15.1 s; MEMORY peak 765 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 777 MB; optimized 0.1 s + 24.9 s, checked 6.5 s + 31.2 s, ASan-UBSan 6.7 s + 77.2 s; MEMORY peak 697 MB; check counts not recorded |
 
 ```bash
 python3 '96-Local Testing/05-Mathematics/011-discrete_log_root_tester.py' --mode full --seed 1
@@ -163,14 +163,14 @@ None are required: there is no Barrett, Montgomery or ISA-specific code. An ad h
 
 ## Sources
 
-[00-sources.md](00-sources.md), P053 sweep: Library Checker `discrete_logarithm_mod`, `kth_root_mod`, `primitive_root` and `sqrt_mod`; cp-algorithms discrete log, primitive root and discrete root; OI Wiki residue pages; hitonanode, maspypy, suisen, Nyaan, KACTL and PyRival discrete-log and root files; FLINT `ulong_extras`. Cohen, *A Course in Computational Algebraic Number Theory*, Algorithm 1.4.10 (Kronecker), is cited from the standard statement. Everything was written independently. Legacy: `OLD/5-Mathematics/08-modlogandmodroot.hpp` (Legacy Mapping).
+[00-sources.md](00-sources.md), MA05 sweep: Library Checker `discrete_logarithm_mod`, `kth_root_mod`, `primitive_root` and `sqrt_mod`; cp-algorithms discrete log, primitive root and discrete root; OI Wiki residue pages; hitonanode, maspypy, suisen, Nyaan, KACTL and PyRival discrete-log and root files; FLINT `ulong_extras`. Cohen, *A Course in Computational Algebraic Number Theory*, Algorithm 1.4.10 (Kronecker), is cited from the standard statement. Everything was written independently. Legacy: `OLD/5-Mathematics/08-modlogandmodroot.hpp` (Legacy Mapping).
 
-Adopted by the P053 sweep: `discreteLogMonoid`. Rejected candidates are in [00-notes.md](00-notes.md).
+Adopted by the MA05 sweep: `discreteLogMonoid`. Rejected candidates are in [00-notes.md](00-notes.md).
 
 ## Limits and Handoffs
 
 - BSGS memory is `O(sqrt(ord))`, so a prime modulus near `1e18` with a large-order base is out of reach: a table of about `1e9` entries. Pohlig–Hellman, Pollard rho and many-query fixed-modulus logs are row 54.
-- All roots modulo a prime are `kthRootModPrimeAll`, in this row under `missing:` (P275 re-review, 2026-11-10), so the row is `partial`. Roots modulo prime powers and composite moduli, their enumeration and root counts are row 33.
+- All roots modulo a prime are `kthRootModPrimeAll`, in this row under `missing:` (SUP26 re-review, 2026-11-10), so the row is `partial`. Roots modulo prime powers and composite moduli, their enumeration and root counts are row 33.
 - `kthRootModPrime` returns one root, deterministic but not the smallest.
 - `discreteLogMonoid` honours the range literally: its time and table are `O(sqrt(ub - lb))` even when the orbit is short, so pass the tightest `ub`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
@@ -179,10 +179,10 @@ Adopted by the P053 sweep: `discreteLogMonoid`. Rejected candidates are in [00-n
 
 `bsgs`, `exBsgs`, `modLog`, `mod_log`, `discrete_log` (`discreteLogEx`); `discrete_log_acted`, `discrete_log_monoid`, `DiscreteLogarithm` (`discreteLogMonoid`); `order`, `ord` (`multiplicativeOrder`); `primitive_root`, `getPrimRoot` (`primitiveRoot`); `jacobi` (`kroneckerSymbol`); `sqrt_mod`, `mod_sqrt` (`sqrtModPrimeCipolla`); `kth_root`, `mod_kth_root`, `discreteRoot` (`kthRootModPrime`); `primitive nth root of unity` (`unitRootModPrime`).
 
-Search aliases (P263, grab --find): baby-step giant-step, quadratic residue (Legendre symbol, Cipolla), k-th residue, k-th root mod p; 二次剩余, 阶 & 原根, 离散对数, 高次剩余 & 单位根, 大步小步算法, 乘法阶, 勒让德符号, 雅可比符号, 欧拉判别法.
+Search aliases (SUP24, grab --find): baby-step giant-step, quadratic residue (Legendre symbol, Cipolla), k-th residue, k-th root mod p; 二次剩余, 阶 & 原根, 离散对数, 高次剩余 & 单位根, 大步小步算法, 乘法阶, 勒让德符号, 雅可比符号, 欧拉判别法.
 
 ## History
 
-- 2026-10-16: P053 initial implementation; duplicates settled with the user (Legacy Mapping); `discreteLogMonoid` adopted from the sweep; review found 6 issues, all fixed; full passed on g++ and g++-14, stress on g++.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-10-16: MA05 initial implementation; duplicates settled with the user (Legacy Mapping); `discreteLogMonoid` adopted from the sweep; review found 6 issues, all fixed; full passed on g++ and g++-14, stress on g++.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.

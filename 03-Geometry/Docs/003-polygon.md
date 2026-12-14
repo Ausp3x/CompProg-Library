@@ -1,17 +1,17 @@
 # 003-polygon.hpp — Evidence
 
-Owned by package P007 / GE01 (geometry foundations, with `001-point.hpp`, `002-line_segment.hpp` and `004-convexhull.hpp`). Every operation in the row has a test.
+Owned by package GE01 (geometry foundations, with `001-point.hpp`, `002-line_segment.hpp` and `004-convexhull.hpp`). Every operation in the row has a test.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-p007) applies.
+The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-ge01) applies.
 
 ### Polygon Conventions
 
 - A ring has no repeated closing vertex, and the total vertex count is at most `INT_MAX`.
-- Area, moments and winding apply algebraically to any oriented closed walk. Geometric area, centroid, convexity and Pick interpretations need a simple polygon; simplicity validation belongs to P129 / GE04's sweep.
+- Area, moments and winding apply algebraically to any oriented closed walk. Geometric area, centroid, convexity and Pick interpretations need a simple polygon; simplicity validation belongs to GE04's sweep.
 - A polygon with holes is `{outer CCW, holes CW}`. Its rings must be simple and disjoint, with holes that do not touch and lie strictly inside the outer ring. Signed sums subtract holes.
 - In complexity comments, `n` is the total vertex count and `r` the ring count (`r = 1` for a single ring).
 - Traversals are linear, with constant auxiliary storage apart from the cut's output. Lattice gcd work adds `O(log(C))` per edge.
@@ -80,7 +80,7 @@ Approximate checks use scale-aware tolerances on these fixtures; they do not est
 
 ## Commands and Results
 
-2026-11-12 (/finish P007), Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14, GNU++20, seed 42; optimized, checked and ASan-UBSan configurations. The 18 `03-Geometry` suites ran in sequence on the final headers and testers; after the last tester change this suite was rerun alone (`003-polygon_tester.py --mode full --seed 42`), and the three test rows are those reruns.
+2026-11-12 (/finish GE01), Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14, GNU++20, seed 42; optimized, checked and ASan-UBSan configurations. The 18 `03-Geometry` suites ran in sequence on the final headers and testers; after the last tester change this suite was rerun alone (`003-polygon_tester.py --mode full --seed 42`), and the three test rows are those reruns.
 
 | Command | Result |
 |---|---|
@@ -90,7 +90,7 @@ Approximate checks use scale-aware tolerances on these fixtures; they do not est
 | `05-extraction.py ops --filter 03-Geometry/003-polygon.hpp` and `05-extraction.py testers --filter '96-Local Testing/03-Geometry/003-polygon_tester.py'` | PASS, 19 operations on g++ and g++-14 |
 | `02-integration.py` (190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace) | PASS; `MEMORY peak=3241MB` |
 
-Build and run times of the P274 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
+Build and run times of the SUP25 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -112,7 +112,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 ## Sources
 
-The implementation was written independently from the geometric identities. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#p007-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#p007-completeness-decisions-2026-10-07). P007 re-audit sources: [00-sources.md](00-sources.md#p007-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#p007-re-audit-decisions-2026-11-11).
+The implementation was written independently from the geometric identities. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#ge01-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#ge01-completeness-decisions-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
 
 - [KACTL team notebook PDF](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/kactl.pdf), saved November 24, 2024 edition: printed pp. 16–18 (polygon area, centroid, containment), read for operations, overflow warnings and degeneracy conventions.
 - [Stanford ICPC notebook, 2015–16 PDF](https://raw.githubusercontent.com/jaehyunp/stanfordacm/master/notebook.pdf), miscellaneous geometry section 2.2, pp. 6–7. Its approximate EPS predicates are not adopted for exact integer topology or sorting.
@@ -122,24 +122,24 @@ The implementation was written independently from the geometric identities. Note
 
 ## Limits and Handoffs
 
-Simple-polygon validation and intersection sweeps belong to P129 / GE04, and adaptive and exact floating predicates to P128 / GE11. General rational-lattice counts are row 19 (`019-lattice_geometry.hpp`).
+Simple-polygon validation and intersection sweeps belong to GE04, and adaptive and exact floating predicates to GE11. General rational-lattice counts are row 19 (`019-lattice_geometry.hpp`).
 
 Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): Pick's theorem, shoelace formula, polygon area; Pick 定理, 二维计算几何基础, 多边形面积, 点在多边形内, 鞋带公式, 皮克定理, 多边形重心, 环绕数, 凸多边形判定, 多边形切割.
-Aliases (P007): make counterclockwise, orient polygon, reverse orientation, 逆时针化.
+Search aliases (SUP24, grab --find): Pick's theorem, shoelace formula, polygon area; Pick 定理, 二维计算几何基础, 多边形面积, 点在多边形内, 鞋带公式, 皮克定理, 多边形重心, 环绕数, 凸多边形判定, 多边形切割.
+Aliases (GE01): make counterclockwise, orient polygon, reverse orientation, 逆时针化.
 
 ## History
 
-- 2026-09-27: original P007, full suite (seed 20260927, 289,431 checks) passed on g++ 16.
+- 2026-09-27: original GE01, full suite (seed 20260927, 289,431 checks) passed on g++ 16.
 - 2026-10-07: re-audit, added `polygonCutApprox`; 5 findings fixed; full suite and stress passed on g++ 16; independent review confirmed three package defects, all fixed (here pre-existing `-Wsign-compare` warnings in five polygon asserts).
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename Polygon = vector<point>>`), so `grab` of a function brings that type; quick, full and `CXX=g++-14` full runs of `01-run.py --filter 03-Geometry` and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 added the English search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
-- 2026-11-12: P007 re-audit (GE01): header unchanged; full, `CXX=g++-14` full, stress, extraction (`testers`) and `02-integration.py` passed against the changed `001-point.hpp` and `002-line_segment.hpp`; no mutation campaign, since the header was unchanged.
-- 2026-11-12: /finish P007: added `makeCCW` by user decision (one ring; a vector of rings does not compile); first mutation record (whole file, 7 test gaps closed, 3 probes added); full suite passed on g++ and g++-14, stress passed.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename Polygon = vector<point>>`), so `grab` of a function brings that type; quick, full and `CXX=g++-14` full runs of `01-run.py --filter 03-Geometry` and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 added the English search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
+- 2026-11-12: GE01 re-audit (GE01): header unchanged; full, `CXX=g++-14` full, stress, extraction (`testers`) and `02-integration.py` passed against the changed `001-point.hpp` and `002-line_segment.hpp`; no mutation campaign, since the header was unchanged.
+- 2026-11-12: /finish GE01: added `makeCCW` by user decision (one ring; a vector of rings does not compile); first mutation record (whole file, 7 test gaps closed, 3 probes added); full suite passed on g++ and g++-14, stress passed.
 - 2026-11-12: mutation record (mewt 4.0.0, whole file, uniform sample of 818): 451 killed of 500, the 49 survivors equivalent, untestable at `INT_MAX` vertices or masked by an earlier assertion; tests added: the 7 gap tests of an earlier campaign that day, 3 of them probes; full record: `git show 'bfa4ff3:03-Geometry/Docs/003-polygon.md'`.

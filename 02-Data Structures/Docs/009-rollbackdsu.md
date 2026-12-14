@@ -1,6 +1,6 @@
 # 009-rollbackdsu.hpp — Evidence
 
-Package P034 (batch DS03), a new header. It carries the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)): the old DSU's component edge counts `esz`/`getEsiz` (`OLD/algorithms.cpp:1402–1477`) are `RollbackDSUAggregate::edgeCount`. Preconditions are `assert`s checked once per call.
+Package DS03, a new header. It carries the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)): the old DSU's component edge counts `esz`/`getEsiz` (`OLD/algorithms.cpp:1402–1477`) are `RollbackDSUAggregate::edgeCount`. Preconditions are `assert`s checked once per call.
 
 ## Contracts
 
@@ -39,7 +39,7 @@ Under `NDEBUG`, an out-of-range vertex reads outside the arrays and `undo` on an
 - `RollbackDSUAggregate::contradictions` (planned row) became `edgeCount` by the user's decision of 2026-10-17. Potential and parity contradictions belong to row 29.
 - `esz`, `getEsiz` (`OLD/algorithms.cpp`) → `edgeCount`.
 - Catalog names: KACTL `time()`/`rollback(t)`, Nyaan `get_state()`/`rollback(state)`, tko919 `get()` and maspypy `time()` → `snapshot`/`rollback`; ACL `leader` → `findSet`; hitonanode `set_weight` → `addValue` (folding instead of overwriting); maspypy and hitonanode `reset()` → `rollback(0)`.
-- P276 rename, 2026-11-10: `getSize` → `size`.
+- SUP27 rename, 2026-11-10: `getSize` → `size`.
 
 ## Feature-to-Test Map
 
@@ -57,7 +57,7 @@ Tester `96-Local Testing/02-Data Structures/009-rollbackdsu_tester.cpp`, entry `
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -70,12 +70,12 @@ Package runs:
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P276) | full on g++ and g++-14, stress, and `python3 '96-Local Testing/05-extraction.py'` on this header | passed (counts not recorded) |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 3,714,962 checks per configuration, 10 assertion probes, MEMORY peak 502 MB |
-| 2026-10-17 (P027) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 3,714,962 checks per configuration, MEMORY peak 525 MB |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode stress --seed 7` | PASS, 27,165,990 checks per configuration, MEMORY peak 824 MB |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace, sanitizer self-tests; MEMORY peak 1834 MB |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
+| 2026-11-10 (SUP27) | full on g++ and g++-14, stress, and `python3 '96-Local Testing/05-extraction.py'` on this header | passed (counts not recorded) |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 3,714,962 checks per configuration, 10 assertion probes, MEMORY peak 502 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 3,714,962 checks per configuration, MEMORY peak 525 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode stress --seed 7` | PASS, 27,165,990 checks per configuration, MEMORY peak 824 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace, sanitizer self-tests; MEMORY peak 1834 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
 ## Sources
 
@@ -84,24 +84,24 @@ Package runs:
 | KACTL `UnionFindRollback.h`, ei1333 `union-find-undo.hpp`, Nyaan `rollback-union-find.hpp`, suisen `undo_union_find.hpp`, maspypy `rollback_unionfind.hpp`, hitonanode `undo_unionfind.hpp`, tko919 `rollbackunionfind.hpp`, cp-algorithms *Deleting from a data structure* | Time tokens, recording redundant unions (ei1333, hitonanode, tko919) or not (KACTL, Nyaan, suisen, maspypy), `groups`, why amortized path compression is unusable. |
 | suisen `undo_union_find_component_sum.hpp`, hitonanode `undo_monoid_unionfind.hpp` | Commutative component aggregates; undoable component weights (`addValue`). |
 
-Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-p034-sweep)); the implementation was written from the contract.
+Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Left out, with reasons in [00-notes.md](00-notes.md#p034-omissions): `makeSet`, a reporting `undo`, union by rank, a history-clearing `snapshot`, `reset`.
+- Left out, with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): `makeSet`, a reporting `undo`, union by rank, a history-clearing `snapshot`, `reset`.
 - Row 29 owns potential and parity DSUs and their rollback variant; row 63 drives this structure for offline deletion; Graphs `026-dynamic_connectivity.hpp` owns connectivity orchestration.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `getSize`.
+Renamed aliases (SUP27, 2026-11-10): `getSize`.
 
-Search aliases (P263, grab --find): 并查集, 可撤销并查集, 可回滚并查集, 撤销并查集.
+Search aliases (SUP24, grab --find): 并查集, 可撤销并查集, 可回滚并查集, 撤销并查集.
 
 ## History
 
-- 2026-10-17: P034 first implementation and verification (user decisions on `snapshot`, `edgeCount`); `rollback(t)` bounded for `t < 0` under `NDEBUG`; the independent review found no defect in this header and added the `rollback` cost to the complexity line.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract for `RollbackDSUAggregate`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 502/525/824 MB.
-- 2026-11-07: P263 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.
+- 2026-10-17: DS03 first implementation and verification (user decisions on `snapshot`, `edgeCount`); `rollback(t)` bounded for `t < 0` under `NDEBUG`; the independent review found no defect in this header and added the `rollback` cost to the complexity line.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract for `RollbackDSUAggregate`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 502/525/824 MB.
+- 2026-11-07: SUP24 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.

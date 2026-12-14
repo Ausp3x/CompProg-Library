@@ -1,4 +1,4 @@
-# P001 / SUP01 Verification
+# SUP01 Verification
 
 Scope: the SUP01 row owns concrete gaps in the existing stress, quick, interactive, scored and shrinking protocols and their fixtures. It does not own the future corpus of graph, algebra, geometry or stateful generators and checkers.
 
@@ -49,7 +49,7 @@ Quick runs eight smoke and regression methods, and full runs 30 deterministic me
 
 ## Commands and Results
 
-Latest run, 2026-11-27 (`/package P001`, experiment none), Linux x86_64, from the worktree root. The CPython 3.14 runs used four parallel processes and the CPython 3.10 runs three, while PyPy ran alone. A tester run under another interpreter also launches every tool with it, because the tools default to the running interpreter.
+Latest run, 2026-11-27 (`/package SUP01`, experiment none), Linux x86_64, from the worktree root. The CPython 3.14 runs used four parallel processes and the CPython 3.10 runs three, while PyPy ran alone. A tester run under another interpreter also launches every tool with it, because the tools default to the running interpreter.
 
 | Command (CPython 3.14.8, GCC 16.2.1 unless named) | Result |
 |---|---|
@@ -79,9 +79,9 @@ The support files are new since the [2026-09-27 reorganization](../../00-Guideli
 
 ## History
 
-- 2026-09-27: P001/SUP01 completed; quick (8), full (27) and stress (29) passed on CPython 3.14.7 and GCC 16.2.1, with the sanitized C++ generator and a 201-case interactive binary-search check.
+- 2026-09-27: SUP01 completed; quick (8), full (27) and stress (29) passed on CPython 3.14.7 and GCC 16.2.1, with the sanitized C++ generator and a 201-case interactive binary-search check.
 - 2026-09-27: integer and style maintenance (`ulng`/`lng` aliases, generator layout); full suite passed and generator output stayed byte-identical.
 - 2026-09-27: post-migration defaults review, no source edit; the generator and C++ fixture tests passed.
 - 2026-10-06: re-audit; generator brace and `-Wconversion` fix, `--exact`/`--checker` rejection, `--input-validator` and `--expected` added, two review findings fixed; quick, full (28) and stress (30) passed on CPython 3.14, CPython 3.10 and PyPy 3.12.
-- 2026-11-10: P274 whole-library runs: `01-contest_tester.py` quick (8) and full (28) passed on g++ and g++-14.
+- 2026-11-10: SUP25 whole-library runs: `01-contest_tester.py` quick (8) and full (28) passed on g++ and g++-14.
 - 2026-11-27: limits recheck: output and memory limits, the interrupted seed and the shrink total timeout added per user decisions; review: 8 findings fixed (memory-limit setup crash, lost interactive stderr tail, a contract item, transcript cut chunk, 4 test gaps); quick (8), full (30) and stress (32) passed on CPython 3.14, CPython 3.10 and PyPy 3.12, full on g++-14.

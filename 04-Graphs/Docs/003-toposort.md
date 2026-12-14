@@ -1,6 +1,6 @@
 # 003-toposort.hpp — Evidence
 
-Owned by package P010 / GR01 (graph foundations, with `001-graph.hpp`, `002-traversal.hpp` and `004-dsu.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#p010-common-contract).
+Owned by package GR01 (graph foundations, with `001-graph.hpp`, `002-traversal.hpp` and `004-dsu.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
 
 ## Contracts
 
@@ -43,7 +43,7 @@ Enumeration is Varol and Rotem's algorithm (Knuth, TAOCP 7.2.1.2, Algorithm V; u
 
 ## Commands and Results
 
-2026-11-27 (P010 limits recheck, hashed arc test, experiment none): Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+2026-11-27 (GR01 limits recheck, hashed arc test, experiment none): Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
 | Run | Result |
 |---|---|
@@ -85,14 +85,14 @@ Three interleaved rounds of `perf stat -r 10` on the two dense tournaments and t
 
 ## Sources
 
-Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-p010-gr01) (definitions only, no code copied).
+Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-gr01) (definitions only, no code copied).
 
 | Source | Inspected claims and use |
 |---|---|
 | [OI Wiki, 拓扑排序](https://oi-wiki.org/graph/topo/) (updated 2026-04-23) | Kahn, DFS and heap-based lexicographic ordering. |
 | Varol and Rotem (1981) and Knuth, TAOCP 4A §7.2.1.2, Algorithm V, read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)) | `allTopologicalSorts` follows Algorithm V step by step. Varol and Rotem run their procedure in this direction in their Table 2 and allow at most N − 1 rotations between two outputs. The cost argument under Contracts is this package's own. |
 
-The completeness sweep sources are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-p010-re-audit); omitted candidates are in [00-notes.md](00-notes.md#p010-re-audit-omissions). Legacy: the old Team Notebook `old_topo.cpp` was inspected; its recursive reverse postorder is replaced by the iterative implementation.
+The completeness sweep sources are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-gr01gr02-re-audit); omitted candidates are in [00-notes.md](00-notes.md#gr01gr02-re-audit-omissions). Legacy: the old Team Notebook `old_topo.cpp` was inspected; its recursive reverse postorder is replaced by the iterative implementation.
 
 ## Limits and Handoffs
 
@@ -100,17 +100,17 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 拓扑排序, 有向无环图, 拓扑序, 字典序最小拓扑序, 有向图判环, 字典序最大拓扑序, 反图最大堆, 拓扑分层, 所有拓扑序; lexicographically largest topological order, labeling balls (smallest inverse permutation), topological generations, all topological sorts.
+Search aliases (SUP24, grab --find): 拓扑排序, 有向无环图, 拓扑序, 字典序最小拓扑序, 有向图判环, 字典序最大拓扑序, 反图最大堆, 拓扑分层, 所有拓扑序; lexicographically largest topological order, labeling balls (smallest inverse permutation), topological generations, all topological sorts.
 
 ## History
 
-- 2026-09-27: original P010, full suite (seed 20260927) passed on g++ 16 with integration and 61 package probes; stress not run.
+- 2026-09-27: original GR01, full suite (seed 20260927) passed on g++ 16 with integration and 61 package probes; stress not run.
 - 2026-10-07: re-audit, added `TopologicalResult::unique`; 2 findings fixed (brace rule, complexity line placement); full suite passed on g++ and g++-14, stress passed; independent review: findings 1–3, 5 and 7–14 confirmed fixed, no correctness defect, 22 own mutants (17 killed, 5 survivors equivalent or runtime-only).
-- 2026-10-12: P010 prune, the cyclic result takes its witness from `dfsForest(g).cycle` (`findCycle` removed); full suite passed on g++ and g++-14, stress passed; independent review: no correctness defect.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
-- 2026-11-14: P010 GR01, flag ruling (user decision 2026-11-14): `topologicalSort(g, true)` became `topologicalSortSmallest`; added `topologicalSortLargest`, `topologicalSortEarliest`, `topologicalGenerations` and `allTopologicalSorts`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign (the enumeration then stopped at `res.size() >= limit`; survivors equivalent).
+- 2026-10-12: GR01 prune, the cyclic result takes its witness from `dfsForest(g).cycle` (`findCycle` removed); full suite passed on g++ and g++-14, stress passed; independent review: no correctness defect.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
+- 2026-11-14: GR01, flag ruling (user decision 2026-11-14): `topologicalSort(g, true)` became `topologicalSortSmallest`; added `topologicalSortLargest`, `topologicalSortEarliest`, `topologicalGenerations` and `allTopologicalSorts`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign (the enumeration then stopped at `res.size() >= limit`; survivors equivalent).
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium: two bfs/dfs range-check mutants wrongly recorded equivalent; 11 low) fixed; `allTopologicalSorts` became Varol–Rotem enumeration with binary-searched predecessor lists (user decision 2026-11-14), O(n log n) per order instead of Θ(n + m); the direct `001-graph.hpp` include; an exact recursive oracle for `topologicalSortDfs` and dense tournament enumerations; full suite passed on g++ and g++-14, stress passed; mutation campaign on the changed lines (9 survivors equivalent, 2 runtime only). Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
-- 2026-11-27: P010 limits recheck (experiment none): the review found the stale reason for keeping binary search in `allTopologicalSorts`; a counter A/B on GCC 15 adopted a `HashSet` arc test (dense DAGs 9–17% fewer cycles, no row over 3% slower), O(n + m + limit * n) expected; batch prerequisite DS49 added; full suite passed on g++ and g++-14, stress passed, extraction passed, changed-line mutation campaign (1 equivalent survivor), integration passed.
+- 2026-11-27: GR01 limits recheck (experiment none): the review found the stale reason for keeping binary search in `allTopologicalSorts`; a counter A/B on GCC 15 adopted a `HashSet` arc test (dense DAGs 9–17% fewer cycles, no row over 3% slower), O(n + m + limit * n) expected; batch prerequisite DS49 added; full suite passed on g++ and g++-14, stress passed, extraction passed, changed-line mutation campaign (1 equivalent survivor), integration passed.
 - 2026-11-27: mutation record (mewt 4.0.0, 5 changed lines): 34 killed of 35, 1 equivalent survivor; earlier campaigns 2026-11-14 (the Varol–Rotem rewrite, 105 of 116; whole file, 268 of 295); the open survivors equivalent; no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/003-toposort.md'`.

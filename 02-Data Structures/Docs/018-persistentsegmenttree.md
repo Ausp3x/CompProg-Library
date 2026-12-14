@@ -1,6 +1,6 @@
 # 018-persistentsegmenttree.hpp — Evidence
 
-Package P030 (batch DS23). The header replaces the unchanged extractions `PerSegTree` (`OLD/algorithms.cpp:2445–2725`) and `KSPerSegTree` (`OLD/algorithms.cpp:3461–3649`; the notebook copies `OLD/Team Notebook/src/ds/persegtree.cpp` and `kspersegtree.cpp` hold the same code). Indices are zero-based and ranges `[l, r)` half-open, value ranges `[lo, hi)` too; `k`-th counts from 0. Preconditions are `assert`s checked once per operation. Every struct owns its node pool; copies are independent snapshots.
+Package DS23. The header replaces the unchanged extractions `PerSegTree` (`OLD/algorithms.cpp:2445–2725`) and `KSPerSegTree` (`OLD/algorithms.cpp:3461–3649`; the notebook copies `OLD/Team Notebook/src/ds/persegtree.cpp` and `kspersegtree.cpp` hold the same code). Indices are zero-based and ranges `[l, r)` half-open, value ranges `[lo, hi)` too; `k`-th counts from 0. Preconditions are `assert`s checked once per operation. Every struct owns its node pool; copies are independent snapshots.
 
 ## Contracts
 
@@ -80,7 +80,7 @@ Quick: segment-tree sizes {0, 1, 2, 3, 5, 8, 13} with 30 steps, n = 200 with 15 
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8; the runner's optimized, checked and ASan/UBSan builds. The memory peaks are the compilers' (the ASan build); the test binary alone stays under 20 MB, as the tester's author measured.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -129,11 +129,11 @@ Static trees, n = q = 2 * 10^5, values in `[0, 10^9)`: `PersistentValueTree` bui
 | OI Wiki `ds/persistent-seg`, `ds/seg` | Prefix versions for range k-th; tag permanence (标记永久化) for commutative tags. |
 | Library Checker `range_kth_smallest`, `static_range_count_distinct`, `persistent_range_affine_range_sum` | Target workloads. |
 
-References fetched 2026-10-27 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-27-p030-sweep)).
+References fetched 2026-10-27 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-27-ds23-sweep)).
 
 ## Limits and Handoffs
 
-- Position-dependent defaults on huge universes stay out by user decision, with the reason in [00-notes.md](00-notes.md#p030-omissions). k-th smallest on a tree path is filed as P248 (Graphs row 88).
+- Position-dependent defaults on huge universes stay out by user decision, with the reason in [00-notes.md](00-notes.md#ds23-omissions). k-th smallest on a tree path is filed as GR73 (Graphs row 88).
 - Nodes are never reclaimed except by `reset`; a long history needs `O(q log n)` nodes, and reclaiming unreachable versions is Miscellaneous row 43.
 - Size the pool with `reserve` when memory is tight: a vector that doubles needs up to three times its final size while it copies. `apply` and `copyRange` make at most `4 * (ceil(log2(n)) + 1)` nodes each, `set` at most `2 * (ceil(log2(n)) + 1)`. The finish audit (2026-10-27, scratch probe, not a recorded suite) measured the `persistent_range_affine_range_sum` shape at N = Q = 5 * 10^5 with `RangeAffineRangeSum<mint>` (24-byte nodes): 68.8 nodes per `apply` and a 1475 MB peak without `reserve`, 821 MB with `reserve(4e7)`; a third each of `apply`, `copyRange` and `prod` made 24.0M nodes, 743 MB. That shape's memory limit was not read (its statement has placeholders).
 - `merge` on two dense versions (vector-built or fill-built) costs O(n): only null subtrees short-circuit it.
@@ -142,14 +142,14 @@ References fetched 2026-10-27 by the completeness sweep ([00-sources.md](00-sour
 
 ## Aliases
 
-Search aliases (P263, grab --find): persistent seg, chairman tree (主席树), persistent segment tree; 线段树合并 & 分裂, 划分树, 可持久化线段树, 函数式线段树, 静态区间第k小, 可持久化权值线段树, 在线区间数颜色.
+Search aliases (SUP24, grab --find): persistent seg, chairman tree (主席树), persistent segment tree; 线段树合并 & 分裂, 划分树, 可持久化线段树, 函数式线段树, 静态区间第k小, 可持久化权值线段树, 在线区间数颜色.
 
 ## History
 
-- 2026-10-27: P030 rewrite and first verification; legacy `PerSegTree` and `KSPerSegTree` replaced.
-- 2026-10-27: independent review (P030), 6 findings fixed (`NDEBUG` termination, `lng` positions by user decision, cost and memory wording, loop index type, ledger records); full (seed 20261027) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 1559/1586/1556 MB.
-- 2026-10-27: `/finish` pass: audit (4 defects, 4 decisions) and diff review (5 findings) fixed; by user decision added `reset`, `copyRange` with an action, dual `toVector`, `countLess`, `sumLess`, `kthMax` and `AffineComposite` `operator==`, filed P248; full (seed 20261027) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 2047/2002/2048 MB.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, fix here): inventory `PersistentSegmentTree` `build` renamed `ctor` (the empty, fill and vector constructors), so the extraction harness (`96-Local Testing/05-extraction.py ops`) resolves them; no code changed.
-- 2026-11-07: P263 added the search aliases above (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `划分树` names a related structure answering the same queries, kept as a search synonym (user decision 2026-11-07).
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-27: DS23 rewrite and first verification; legacy `PerSegTree` and `KSPerSegTree` replaced.
+- 2026-10-27: independent review (DS23), 6 findings fixed (`NDEBUG` termination, `lng` positions by user decision, cost and memory wording, loop index type, ledger records); full (seed 20261027) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 1559/1586/1556 MB.
+- 2026-10-27: `/finish` pass: audit (4 defects, 4 decisions) and diff review (5 findings) fixed; by user decision added `reset`, `copyRange` with an action, dual `toVector`, `countLess`, `sumLess`, `kthMax` and `AffineComposite` `operator==`, filed GR73; full (seed 20261027) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 2047/2002/2048 MB.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, fix here): inventory `PersistentSegmentTree` `build` renamed `ctor` (the empty, fill and vector constructors), so the extraction harness (`96-Local Testing/05-extraction.py ops`) resolves them; no code changed.
+- 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `划分树` names a related structure answering the same queries, kept as a search synonym (user decision 2026-11-07).
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

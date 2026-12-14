@@ -1,6 +1,6 @@
 # 010-euleriantrail.hpp — Evidence
 
-Owned by package P011 / GR03 (with `007-lca.hpp`, `008-scc.hpp` and `009-bridges_articulation.hpp`; GR26 `011-functionalgraph.hpp` completes P011); omissions are in [00-notes.md](00-notes.md#p011-re-audit-omissions). The header covers GR03's static Euler-trail scope. It uses the verified P010 `Graph`/`CsrGraph` representation, accepts loops and parallel edges, ignores weights across the full `lng` domain, leaves inputs unchanged and uses iterative traversals.
+Owned by package GR03 (with `007-lca.hpp`, `008-scc.hpp` and `009-bridges_articulation.hpp`; GR26 `011-functionalgraph.hpp` completes GR03); omissions are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions). The header covers GR03's static Euler-trail scope. It uses the verified GR01/GR02 `Graph`/`CsrGraph` representation, accepts loops and parallel edges, ignores weights across the full `lng` domain, leaves inputs unchanged and uses iterative traversals.
 
 ## Contracts
 
@@ -33,7 +33,7 @@ Necessary conditions: undirected, zero or two odd vertices, and with two the sta
 
 ## Commands and Results
 
-Intel Core i9-11900H, GNU++20. The 2026-11-10 rows are library-wide runs (P274, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times.
+Intel Core i9-11900H, GNU++20. The 2026-11-10 rows are library-wide runs (SUP25, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times.
 
 | Date | Command | Result |
 |---|---|---|
@@ -66,7 +66,7 @@ Retrieved and inspected on 2026-09-27. The code was written independently from t
 | [cp-algorithms, Finding the Eulerian path in O(M)](https://cp-algorithms.com/graph/euler_path.html), last update 2026-09-18 | Undirected multigraph and loop degree conditions, exclusion of isolates, iterative Hierholzer and the unused-edge connectivity check. Its matrix example does not establish the adjacency-list complexity. |
 | [KACTL, EulerWalk.h](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/graph/EulerWalk.h), Simon Lindholm, 2019-12-31, CC0 | Directed and undirected logical edge marking, iterative trail recovery and start-sensitive validity. This API checks the degree conditions explicitly and returns both arc and logical-edge certificates. |
 
-The lexicographic option's sources (OI Wiki 欧拉图; USACO "Riding the Fences") are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-p011-re-audit); rejected candidates are in [00-notes.md](00-notes.md#p011-re-audit-omissions).
+The lexicographic option's sources (OI Wiki 欧拉图; USACO "Riding the Fences") are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions).
 
 Legacy: the `EulerPath` sections of `OLD/Team Notebook/src/algsbetter.cpp` (line 1590), `algs.cpp` (1532) and `test.cpp` (394) provide repeatable undirected Hierholzer with logical edge marks, odd-degree selection and a vertex witness. This header adds directed graphs, explicit starts and arc and edge witnesses, and replaces the old `{0}` result on a zero-vertex graph with the empty successful result. Archived names and signatures are not compatibility APIs. The archived `EulerTourTree` concerns subtree flattening, not Euler trails.
 
@@ -76,16 +76,16 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): Euler path, 欧拉图, 欧拉回路, 欧拉路径, 一笔画, 欧拉通路, 字典序最小欧拉路径.
+Search aliases (SUP24, grab --find): Euler path, 欧拉图, 欧拉回路, 欧拉路径, 一笔画, 欧拉通路, 字典序最小欧拉路径.
 
 ## History
 
-- 2026-09-27: original P011, full suite (seed 20260927, 3,390 cases, 14,683,272 checks, 3 probes) and integration passed on g++ 16; stress not run.
+- 2026-09-27: original GR03, full suite (seed 20260927, 3,390 cases, 14,683,272 checks, 3 probes) and integration passed on g++ 16; stress not run.
 - 2026-10-07: re-audit, added the lexicographic option; no findings for this header; full suite, stress and integration passed on g++ 16; independent review: all eight package findings confirmed fixed, its own brute-force checks of every addition passed under ASan/UBSan/`_GLIBCXX_DEBUG`.
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-08: P263 user request added `Euler path` to the search aliases for a held-out corpus query the search missed (00-search.md, Evaluation); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
-- 2026-11-15: P011 GR03 completeness re-check (two `@researcher` passes, [sources](00-sources.md#fetched-2026-11-15-p011-gr03)): nothing missing from the row; aliases and dominated algorithms only. No code or test change.
-- 2026-11-27: P011 limits recheck: the ownership boundaries moved to Contracts (Scope); the lexicographic option's correctness argument written (it was cited only); independent review; documents only, no run.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-08: SUP24 user request added `Euler path` to the search aliases for a held-out corpus query the search missed (00-search.md, Evaluation); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-11-15: GR03 completeness re-check (two `@researcher` passes, [sources](00-sources.md#fetched-2026-11-15-gr03)): nothing missing from the row; aliases and dominated algorithms only. No code or test change.
+- 2026-11-27: GR03 limits recheck: the ownership boundaries moved to Contracts (Scope); the lexicographic option's correctness argument written (it was cited only); independent review; documents only, no run.

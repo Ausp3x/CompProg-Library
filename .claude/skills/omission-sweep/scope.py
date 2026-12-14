@@ -25,9 +25,7 @@ def main():
     paths = [w for w in wanted if w not in prefixes]
     if not wanted:
         prefixes = ['%02d' % i for i in range(1, 9)]
-    batches, packages = plan.load(ROOT)
-    owner = {t: p for p in packages['packages'] for b in p['batches']
-             for t in next(x for x in batches['batches'] if x['id'] == b)['targets']}
+    owner = {t: p for p in plan.load(ROOT)['packages'] for t in p['targets']}
     inv = plan.inventories(ROOT)
     rows = [t for t in inv if t[:2] in prefixes or t in paths]
     missing = [p for p in paths if p not in inv]

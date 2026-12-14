@@ -1,6 +1,6 @@
 # 002-fenwick.hpp — Evidence
 
-Package P006 (DS01, then DS02). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-p006). C01/P002 supplies the verified template, integer aliases and PBDS imports.
+Package DS01 (rows 01–04; DS02 owns rows 05–08). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
 
 ## Contracts
 
@@ -28,7 +28,7 @@ FenwickTimestamp: cell `i` holds its Fenwick value when `stamp[i] == cur` and 0 
 
 ### Scope
 
-Range-add and multidimensional Fenwick trees are row 11 (`011-fenwick_tree_advanced.hpp`). `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#p006-re-audit-omissions)).
+Range-add and multidimensional Fenwick trees are row 11 (`011-fenwick_tree_advanced.hpp`). `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)).
 
 ### Legacy Mapping
 
@@ -41,7 +41,7 @@ Range-add and multidimensional Fenwick trees are row 11 (`011-fenwick_tree_advan
 
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-p006).
+The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
 | Operation | Test (`002-fenwick_tester.cpp` group) | Oracle |
 |---|---|---|
@@ -58,7 +58,7 @@ Quick mode uses n <= 4, 35 trials and boundaries through n <= 1,025, with timest
 
 Machine: Linux 7.2 x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -116,16 +116,16 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): BIT (binary indexed tree), Fenwick tree; Library Checker `point_add_range_sum`; 树状数组, 二叉索引树, 二元索引树, 芬威克树, 单点修改区间查询, 树状数组上二分, 树状数组倍增; FenwickTimestamp: timestamp clear, multi-test Fenwick, 时间戳优化, 树状数组清空.
+Search aliases (SUP24, grab --find): BIT (binary indexed tree), Fenwick tree; Library Checker `point_add_range_sum`; 树状数组, 二叉索引树, 二元索引树, 芬威克树, 单点修改区间查询, 树状数组上二分, 树状数组倍增; FenwickTimestamp: timestamp clear, multi-test Fenwick, 时间戳优化, 树状数组清空.
 
 ## History
 
-- 2026-09-27: original P006 verification; full suites, quick discovery run, integration and consistency passed.
-- 2026-10-07: P006 re-audit: findings 1, 3, 4, 10–12, 14, 17, 19, 20, 23 and 24 (of 24 package findings) addressed in this header; `get`, `set`, `values`, `upperBound`, `maxRight`, `minLeft` added; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed (here the `maxRight` skip guard, restated contract comments, the domain line).
+- 2026-09-27: original DS01 verification; full suites, quick discovery run, integration and consistency passed.
+- 2026-10-07: DS01 re-audit: findings 1, 3, 4, 10–12, 14, 17, 19, 20, 23 and 24 (of 24 package findings) addressed in this header; `get`, `set`, `values`, `upperBound`, `maxRight`, `minLeft` added; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed (here the `maxRight` skip guard, restated contract comments, the domain line).
 - 2026-10-13: prune removed `add1`, `prefixSum1`, `sum1` and `lowerBound1` (cases moved to the zero-based operations); full passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-11: P006 DS01: `FenwickTimestamp` (`add`, `prefixSum`, `sum`, O(1) `clear`) added with its test groups and 9 probes, probe `add-past`; full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded (22 equivalent, 3 untestable survivors).
+- 2026-11-07: SUP24 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-11: DS01: `FenwickTimestamp` (`add`, `prefixSum`, `sum`, O(1) `clear`) added with its test groups and 9 probes, probe `add-past`; full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded (22 equivalent, 3 untestable survivors).
 - 2026-11-12: DS01 `/finish`: both `add` loops bounded for a negative index under `NDEBUG` (`uint(i) < uint(n)`), `clear` got its own complexity line, OI Wiki's timestamp section read to its end; ten survivors classified untestable (user decision); full on g++ and g++-14, stress, extraction and integration passed; changed-line mutation campaign recorded (no survivors).
 - 2026-11-12: mutation record (mewt 4.0.0, changed lines): 30 killed of 30; the whole-file campaign of 2026-11-11 killed 475 of 500, leaving 15 equivalent and 10 untestable survivors (user decision 2026-11-12); tests added: probes `add-past`, `timestamp-add-past`; full record: `git show 'bfa4ff3:02-Data Structures/Docs/002-fenwick.md'`.
-- 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); headers and tests unchanged.
+- 2026-11-27: DS01 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); headers and tests unchanged.

@@ -1704,15 +1704,12 @@ class Harness(Base):
         plan.mkdir(parents=True)
         shutil.copy2(ROOT / '00-Guidelines/13-Plan/plan.py', plan / 'plan.py')
         a, f, p = '02-Data Structures/01-a.hpp', '01-Core/03-fast.hpp', '01-Core/04-pipe.hpp'
-        (plan / 'batches.json').write_text(json.dumps({'batches': [
-            {'id': 'B1', 'focus': 'one', 'targets': [a, f, p]},
-            {'id': 'B2', 'focus': 'retrofit (2026-11-05)', 'targets': [], 'support_targets': [f]},
-            {'id': 'B3', 'focus': 'retrofit (2026-11-05)', 'targets': [], 'support_targets': [a]}]}))
-        (plan / 'packages.json').write_text(json.dumps({'packages': [{'status': 'verified', 'batches': ['B1']},
-                                                                     {'status': 'in-progress', 'batches': ['B2']},
-                                                                     {'status': 'verified', 'batches': ['B3']}]}))
-        self.eq(H.final(root), {a}, what='verified rows of verified packages minus support targets of open 2026-11-05 batches')
-        (plan / 'batches.json').write_text((plan / 'batches.json').read_text().replace('retrofit (2026-11-05)', 'retrofit (2026-11-04)'))
+        entry = lambda status, focus, targets, support: {'status': status, 'focus': focus, 'targets': targets, 'support_targets': support}
+        (plan / 'packages.json').write_text(json.dumps({'packages': [entry('verified', 'one', [a, f, p], []),
+                                                                     entry('in-progress', 'retrofit (2026-11-05)', [], [f]),
+                                                                     entry('verified', 'retrofit (2026-11-05)', [], [a])]}))
+        self.eq(H.final(root), {a}, what='verified rows of verified packages minus support targets of open 2026-11-05 packages')
+        (plan / 'packages.json').write_text((plan / 'packages.json').read_text().replace('retrofit (2026-11-05)', 'retrofit (2026-11-04)'))
         self.eq(H.final(root), {a, f})
 
     def test_harness_core_full(self):

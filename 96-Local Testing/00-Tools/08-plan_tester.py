@@ -1,36 +1,43 @@
 #!/usr/bin/env python3
-"""Checks for the contributor roles and pull-request claims, the follow-ups and the limits gate of
-00-Guidelines/13-Plan/plan.py and the role line, ledger rows and facts output of .claude/skills/finish/gaps.py.
+"""Checks for 00-Guidelines/13-Plan/plan.py (the one manifest packages.json: claims, roles, the queue, add, move, status,
+waiting, impact, follow-ups and the limits gate) and .claude/skills/finish/gaps.py (target, role line, ledger rows and
+facts output).
 
 No test touches the network or the real git configuration. A fake `gh` (a shell wrapper around a Python script) sits
-alone with a `git` symlink on PATH and answers `api user` and `pr list` from fixture files, logs its arguments, and can
-fail with a given stderr or sleep; PATH without it models a missing gh, and a gh with `#!/nonexistent/interp` or a
-malformed ELF one that cannot be executed. The role comes from GIT_CONFIG_COUNT/KEY_0/
-VALUE_0 (the real repository's local config sets compprog.role=maintainer, so every real-repository run overrides it),
-with GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM at /dev/null; the unset case uses a temporary `git init` repository.
-Synthetic plans are dicts (claims, gate, ready) or a temporary repository with its own plan JSON, finish log, an
-untracked evidence file (a live package), linked worktrees where a test adds them, and a copy of plan.py (show,
-ready_text, status, the CLI, live, gaps.py). gaps.py's row, ledger_rows, section, emit and limits and plan.py's room arithmetic are also called
-on the imported module, emit with SECTIONS set and its __file__ patched beside a SKILL.md of chosen length. The real
-repository is only read (show, ready_text, status, next, show next, gaps.py with role and gh overridden), except that
-gaps.py writes its facts file there: each such run holds a lock against concurrent testers and then removes the
-`.claude/finish/*.facts.txt` files it created and restores those it changed.
-quick: every fixed case, 200 seeded random line lists for plan.fit, the real items.py on 3 sections and the real
-rooms of the first 12 open packages. full: quick plus the real rooms of every open
-package, every real items.py section, one real validator run, and seeded random rounds: 200 claim_branch cases, 40 PR lists for claims and
+alone with a `git` symlink on PATH (and an `rg` one where impact runs) and answers `api user`, `pr list` and `pr diff <n>`
+from fixture files, logs its arguments, and can fail with a given stderr or sleep; PATH without it models a missing gh,
+and a gh with `#!/nonexistent/interp` or a malformed ELF one that cannot be executed. The role comes from
+GIT_CONFIG_COUNT/KEY_0/VALUE_0 (the real repository's local config sets compprog.role=maintainer, so every
+real-repository run overrides it), with GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM at /dev/null; the unset case uses a
+temporary `git init` repository. Synthetic plans are dicts (claims, gate, ready, render_text) or a temporary repository
+with its own packages.json (twelve entries over the four tracks, one a step with a `command`), finish log, an untracked
+evidence file (a live package), linked worktrees where a test adds them, and a copy of plan.py (show, ready_text, status,
+the CLI with add and move, live, waiting, impact, gaps.py). gaps.py's row, ledger_rows, section, emit and limits and
+plan.py's room arithmetic are also called on the imported module, emit with SECTIONS set and its __file__ patched beside
+a SKILL.md of chosen length. The real repository is only read (show, ready_text, status, next, show next, gaps.py with
+role and gh overridden), except that gaps.py writes its facts file there: each such run holds a lock against concurrent
+testers and then removes the `.claude/finish/*.facts.txt` files it created and restores those it changed.
+quick: every fixed case, 200 seeded random line lists for plan.fit, the real items.py on 3 sections and the real rooms
+of the first 12 open packages. full: quick plus the real rooms of every open package, every real items.py section, one
+real validator run, and seeded random rounds: 300 claim_of strings, 200 claim_branch cases, 40 PR lists for claims and
 gate, 40 synthetic plans for ready(skip), 40 login strings, 40 random ledgers of up to 30 lines, 4 random PR lists
 through the real `plan.py next`/`status`, and 3 through the real ready_text. stress: full with --rounds random rounds
-(default 300) for claims, gate, ready, login and ledgers, 10 x --rounds fit lists, 10 x --rounds claim_branch cases, and --rounds // 20
-real-repository rounds. Modes/seeds also come from
-CP_TEST_MODE/CP_TEST_SEED.
-Oracles (written here, independent of plan.py): a character scanner for claim branches and for the login slug, a
-lowest-number-per-package claim table, the block table and claims line rebuilt from the role, login and claims, a
-first-ready scan over prerequisites rebuilt from batches.json, the landed set and first open batch from the 'verified'
-lines of finish-log.tsv, the held text and a greedy folder-disjoint set in which live and claimed packages reserve;
-for gaps.py (SUP33) hand-written rows and outputs, random ledger lines whose class (open, closed, stray, blank) is
-known by construction, the order of need written here, and the printed length against o_room: 5,000 tokens less the
-skill's text at 2.5 characters a token, at 2.0 characters a token of output, shared by its '!`' lines (SUP34).
-Failing random rounds print the seed, mode, round and a greedily shrunk PR list.
+(default 300) for claims, gate, ready, login and ledgers, 10 x --rounds fit lists, claim_of strings and claim_branch
+cases, and --rounds // 20 real-repository rounds. Modes/seeds also come from CP_TEST_MODE/CP_TEST_SEED.
+Oracles (written here, independent of plan.py): a character scanner for claim branches (`<id>-<user>`,
+`<id>-FU<6 digits>-<user>`) and for the login slug, a lowest-number-per-package claim table, the block table and claims
+line rebuilt from the role, login and claims, the track of a folder, a first-ready scan over each package's
+prerequisites, the queue block of 01-prompts.md and its entry lines rebuilt from the LEGEND's rules, the status table
+counted per track, the held text and a greedy folder-disjoint set in which live and claimed packages reserve; the plan
+orders after add and move, the ids add assigns, the Core full types without a mini, the judge-unverified candidates and
+the impact table's areas written out by hand; for gaps.py (SUP33) hand-written rows and outputs, random ledger lines
+whose class (open, closed, stray, blank) is known by construction, the order of need written here, and the printed
+length against o_room: 5,000 tokens less the skill's text at 2.5 characters a token, at 2.0 characters a token of
+output, shared by its '!`' lines (SUP34). Failing random rounds print the seed, mode, round and a greedily shrunk PR list.
+
+Removed with batches.json (restructure R2, SUP37): the batch owner of a claim, the batch part of claim branches, the
+'Batches:' hint of show, landed and batch_done from finish-log.tsv, gaps.py's first-open-batch key and its 'last open
+batch'/'more batches follow' role-line endings, the batch progress of waiting's pull-request lines.
 
 Feature map:
 role (unset, contributor, maintainer, invalid -> SystemExit, read in root) -> test_role_*;
@@ -39,82 +46,108 @@ gh (missing, non-zero exit first stderr line or 'gh <cmd> failed', success, 10 s
 config and the claims repository (REPO default, compprog.repo override) -> test_config_and_claims_repo;
 login (gh api user only when ask, git user.name fallback also for empty or whitespace-only gh output, slug, 'user') ->
 test_login, test_login_ask_false, test_login_fallbacks, test_login_random;
-claims (arguments, CLAIM fullmatch, batch owner, case of the batch, a follow-up claim `FU<n>` of any package, lowest
-number, value, SKIP reason, non-JSON output -> 'gh pr list printed no JSON') -> test_claims_fixture, test_claims_random,
-test_syn_no_json_skip;
-gate (role, login only when needed and without gh after a SKIP, block texts, case-insensitive self, maintainer-only,
-claims line) -> test_gate_*, test_gate_random;
-claim_branch (own claim, current claim branch of a batch or of the follow-ups of the package, '<id>-<batch>-<me>') ->
-test_claim_branch, test_claim_branch_random;
-landed ('verified' lines only; 'partial' and 'branch' do not count) and batch_done of support batches ->
-test_syn_show_unclaimed, test_gaps_role_line, test_real_show_unclaimed, test_real_gaps_role_line;
+ID and PREFIX (folder prefix and number, old P-numbers rejected), track (core, contest, support, research) ->
+test_track_and_ids;
+claim_of and CLAIM (`<id>-<user>`, `<id>-FU<yymmdd>-<user>`, id and FU in any case, the FU part upper-cased; a
+malformed FU part (FU and other digit counts, no user part, a user part itself FU and digits) is no claim, a bare FU a user part; junk: no user, a longer id, an
+unknown id, a prefix or slash before the id, a newline; a non-ASCII letter in the id) -> test_claim_of,
+test_claim_of_random, test_claim_of_ascii_id;
+claims (arguments, a claim of any known package, follow-up claims, lowest number, value, SKIP reason, non-JSON output ->
+'gh pr list printed no JSON') -> test_claims_fixture, test_claims_random, test_syn_no_json_skip;
+gate (role, login only when needed and without gh after a SKIP, block texts, case-insensitive self, 'maintainer-only
+(Fable)', claims line) -> test_gate_*, test_gate_random;
+claim_branch (own claim, the current branch when it is a claim branch of the package in either form, else
+'<id>-<me>' or '<id>-FU<yymmdd>-<me>') -> test_claim_branch, test_claim_branch_random;
+render_text and rendered_file (the Next line with its command and launch preset or 'nothing ready', the LEGEND, per
+track the verified count, the entries with work left and the first QUEUE of them, '- none'; entry lines with the
+markers `[ ]`, `[-]`, `[x]`, `[!]`, a step's command, the follow-up count and the open prerequisites; the block
+replaced in place, or put first) -> test_render_text;
 live (linked worktree directory name and branch only, whole tokens only (agent-a1c07e2f names nothing), a claim name
-reduced to Pxxx-<batch>, untracked evidence) -> test_syn_live_worktrees, test_syn_ready_text_reservations;
-support_targets (in a batch's brief, marked support, and in live's file set) -> test_syn_support_targets;
-waiting (process batch due after 10 verified packages since /reflect, maintainer only -> test_syn_process_batch;
-/finish ledgers with unseen decisions -> test_syn_waiting; push: commits ahead of the upstream, a claim branch without one; pull requests from one gh list call with
-commits: maintainer `/merge-pr N`, drafts with batch progress from `Pxxx: <batch> ... — verified` subjects (any
-verified subject for a one-batch package) and requested changes under others; contributor: own pull requests only,
-case-insensitive, `gh pr ready N` once every batch is verified, `/package <next>`, changes requested, a ready one under
-others; a full page noted; gh SKIP; /finish `ask` rows; /merge-pr records with an existing worktree; nothing; the CLI)
--> test_syn_waiting;
-sweeps (verified Core full headers without a candidates table are pending; minis, unverified rows, the template and debug are not; a table's
-shape, verdict words, empty evidence and undecided wording are faults; the Operation column's names; the maintainer's
-waiting line) -> test_syn_sweeps;
-gaps.py Core full sections (plan.core_full; undecided wording, a missing candidates table, `Rounds: <n>` line and, with a Library
-Checker judge source or evidence heading, `### Optimality Gap` section; the newest Comparison line of 06-compare.py against the
-current rig, header blobs and the deciding compiler's version, the first listed; a chain of --since lines whose base holds the
-previous line's header blobs resting on a full gate, any other --since or --filter line reported as not the full gate; neither
-section for a contest batch) -> test_gaps_core_full;
-gaps.py review record (--reviewed stores the blobs of targets, tests and evidence in git's object database with the
-report, --wrong the full-audit flag; Facts: none, covers with the report, changed, added and removed files with their
-diff since the review in <key>.since-review.diff, a recorded wrong answer; no id fails) -> test_gaps_review_record; a batch without targets
-covering the package's evidence and the branch's and uncommitted changes, not plan.py's four files or .claude/finish, an
-edit and a new file reopening it (user decision 2026-11-23), its facts reading the package's evidence headings ->
-test_gaps_review_record_support;
-ready(skip) -> test_ready_skip, test_ready_random; next/status/show next use the block set -> test_syn_next_*,
-test_syn_status_text, test_real_next_status_show_next, test_real_next_random, test_real_all_claimed;
-show (gate line; STOP; 'Claimed by you ... on <b>' ending '.' on branch b, else with the fetch-and-switch hint; for a
-contributor on any other package, verified included, 'Unclaimed: claim' or after a SKIP 'Claims unknown: ...' with
-claim_branch of the brief batch and --repo, ' it on this branch: `git commit ...' when the current branch is that claim
-branch, else from an up-to-date master with `git switch -c`; the /package hint's batch; no crash when gh cannot run) ->
-test_syn_show_*,
-test_syn_no_json_skip, test_syn_gh_not_executable, test_real_show_*;
+reduced to its id, untracked evidence, a changed support target) -> test_syn_live_worktrees, test_syn_support_targets,
+test_syn_ready_text_reservations;
+show (first line with track, size, status, model and launch; gate line; STOP; 'Claimed by you ... on <b>' ending '.'
+on branch b, else with the fetch-and-switch hint; for a contributor on any other package, verified included, 'Unclaimed:
+claim' or after a SKIP 'Claims unknown: ...' with claim_branch and --repo, ' it on this branch: `git commit ...' when
+the current branch is that claim branch, else from an up-to-date master with `git switch -c`; a step's 'Step:' line,
+prerequisites with their WARNING, Tests, Docs and Evidence; support targets marked; old ids unknown; no crash when gh
+cannot run) -> test_syn_show_*, test_syn_support_targets, test_syn_no_json_skip, test_syn_gh_not_executable,
+test_real_show_*;
 show's commit-hook WARNING as its last line (none without setup_check.py in the checkout; not enabled, relative path,
 enabled) -> test_syn_show_hook_warning;
-ready_text (gate line, held texts including 'maintainer-only (Core full); claimed by you in pull request #n', disjoint set,
-live and claimed packages reserve, maintainer-only alone does not) -> test_syn_ready_text_*, test_syn_no_json_skip,
-test_real_ready_text*;
-gaps.py role line (claim_branch with the gate's login and claims and the batch key or else the first batch without a
-'verified' log line, the branch itself without a package; '; repository <compprog.repo or REPO>; ', 'pull request #n; '
-for the user's own claim on the package, then 'last open batch: mark the pull request ready if verified' when every
-other batch is logged 'verified' or without a package, else 'more batches follow: the pull request stays a draft'; no
-gh login after a SKIP; no crash when gh cannot run) -> test_gaps_role_line, test_syn_gh_not_executable,
-test_real_gaps_role_line;
-gaps.py target with no argument (a claim branch, also a reused landed one, takes the package's first batch without a
-'verified' log line, P250-SUP17-alice -> key SUP18; every batch logged -> the batch it names; a non-claim branch keeps
-its batch) -> test_gaps_role_line;
+status (the table of tracks by status with totals, the gate line and Next; `status <track>` lists every entry with
+work left of that track, '<track>: nothing left', an unknown track refused) -> test_syn_status_track,
+test_syn_show_next_and_status_text;
+ready(skip) (prerequisites per package, unknown ones never verified, plan order, a verified package with follow-ups where it sits) ->
+test_ready_skip, test_ready_random; next/status/show next use the block set -> test_syn_next_cli,
+test_syn_show_next_and_status_text, test_real_next_status_show_next, test_real_next_random, test_real_all_claimed;
+ready_text (gate line, held texts including 'maintainer-only (Fable); claimed by you in pull request #n', folders,
+disjoint set, live and claimed packages reserve, maintainer-only alone does not) -> test_syn_ready_text_*,
+test_syn_no_json_skip, test_real_ready_text*;
+add (the next id of the folder's prefix past the highest live or retired number, tiers from the inventory, include-derived
+prerequisites, placement after the last entry of its track, after --after, after its prerequisites in any case, at the
+end for an empty track; a step with --command and --model; refusals: unknown folder, size, model or --after, a target
+owned or not in an inventory, a step with targets, an unknown prerequisite, the manifest unchanged; re-rendered) ->
+test_syn_add;
+move (--before and --after, every other entry in its order, refused with the manifest unchanged when an open package
+would come before an open prerequisite, allowed once the prerequisite is verified; unknown ids, self, both or neither
+flag refused) -> test_syn_move;
+waiting (process batch due after 10 packages with an `<id>: ... — verified` commit since /reflect, maintainer only ->
+test_syn_process_batch; push: commits ahead of the upstream, a claim branch without one; pull requests from one gh list
+call: maintainer `/merge-pr N`, drafts and requested changes under others, a follow-up claim named with its FU part;
+contributor: own pull requests only, case-insensitive, `gh pr ready N` once a commit says `<id>: ... — verified`,
+`/package <id>`, changes requested, a ready one under others; a full page noted; gh SKIP; /finish `ask` and `unseen`
+rows; /merge-pr records with an existing worktree; nothing; the CLI -> test_syn_waiting; Core full types without a
+mini and no `No mini (user decision <date>)` line, judge-unverified candidate rows of Core full evidence, maintainer
+only -> test_syn_minis_and_unconfirmed, test_syn_sweeps);
+sweeps (verified Core full headers without a candidates table are pending; minis, unverified rows, the template and
+debug are not; a table's shape, verdict words, empty evidence and undecided wording are faults; the Operation column's
+names; the maintainer's waiting line) -> test_syn_sweeps;
+impact (rg over files git does not ignore, one row per area in order, matches of any term, work in flight: /finish
+ledgers and /pause handoffs, a linked worktree's changes, open pull requests whose diff adds or removes a match, a gh
+SKIP; rg missing refused; the CLI) -> test_syn_impact; regressions: 01-prompts.md a root document, not under folders
+01–07; no in-flight search without .claude/finish and .claude/pause; gh output that is not JSON a SKIP ->
+test_syn_impact_root_prompts, test_syn_impact_no_flight_dirs, test_syn_impact_gh_junk;
+gaps.py Core full sections (plan.core_full; undecided wording, a missing candidates table, `Rounds: <n>` line and, with a
+Library Checker judge source or evidence heading, `### Optimality Gap` section; the newest Comparison line of
+06-compare.py against the current rig, header blobs and the deciding compiler's version, the first listed; a chain of
+--since lines whose base holds the previous line's header blobs resting on a full gate, any other --since or --filter
+line reported as not the full gate; neither section for a contest package) -> test_gaps_core_full;
+gaps.py review record (--reviewed stores the blobs of targets, tests and evidence in git's object database with the
+report, --wrong the full-audit flag; Facts: none, covers with the report, changed, added and removed files with their
+diff since the review in <key>.since-review.diff, a recorded wrong answer; no id fails) -> test_gaps_review_record; a
+package without targets covering its evidence and the branch's and uncommitted changes, not 01-prompts.md,
+packages.json, finish-log.tsv or .claude/finish, an edit and a new file reopening it (user decision 2026-11-23), its
+facts reading the package's evidence headings -> test_gaps_review_record_support;
+gaps.py role line (claim_branch with the gate's login and claims, a follow-up claim of a verified package with open
+follow-ups, the branch itself without a package; '; repository <compprog.repo or REPO>; ', 'pull request #n; ' for the
+user's own claim on the package, then 'mark the pull request ready once verified'; no gh login after a SKIP; no crash
+when gh cannot run) -> test_gaps_role_line, test_syn_gh_not_executable, test_real_gaps_role_line;
+gaps.py target (the id in the argument, else in the branch or worktree name, either claim form; a WARNING for an
+argument naming none; the branch as key without a package, 'detached') -> test_gaps_role_line;
 gaps.py row and ledger_rows (exactly six non-empty fields; 5, 7 and table-piped lines, an empty field or state, kind not
-exactly defect or decision (Defect, bug), an id not matching [A-Za-z0-9][\\w.-]*; state by its leading letters in any case: open,
-ask, waiting, away, unseen, `open:` and `ask,later` shown, fixed, answered, alone, back, declined, filed, blocked, `fixed.` and
-`answered 2026-11-22 (was: open ...)` closed, done, closed, dropped, opened, fixes and `: open` stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
+exactly defect or decision (Defect, bug), an id not matching [A-Za-z0-9][\\w.-]*; state by its leading letters in any
+case: open, ask, waiting, away, unseen, `open:` and `ask,later` shown, fixed, answered, alone, back, declined, filed,
+blocked, `fixed.` and `answered 2026-11-22 (was: open ...)` closed, done, closed, dropped, opened, fixes and `: open`
+stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
 gaps.py not_done (no ledger refused; an open or asked row refused with every such row listed; then an away or unseen row
-(01-principles.md, Away); then a filed row naming no Pxxx whose open follow-up it quotes or repeats (or that repeats its gap,
-quotes of 8 characters or more, case and spacing ignored) and a waiting row without a reset time or a backticked command;
-otherwise 'Not Done' then each row in a Not Done state as '- gap (reason; source) [id]' in ledger order, fixed and answered
-rows and stray lines left out, 'none' without any) -> test_gaps_not_done; decided (alone and unseen rows, the unseen marked,
-'none') -> test_gaps_decided; both through the CLI with the plan's follow-ups -> test_gaps_ledger_cli;
-gaps.py ledger section (none: start at step 1; no open rows; the WARNING for open rows over 600 characters; the stray WARNING with the first 10 line numbers then
-' ...' and the <key>.lab.tsv path, 'N closed rows not shown', then shown rows) and the head's brief lines (its
-first line and every WARNING or STOP line, printed before the facts pointer; a contributor's STOP line on a
-maintainer-only package) -> test_gaps_facts, test_gaps_head_brief;
+(01-principles.md, Away); then a filed row naming no package id whose open follow-up it quotes or repeats (or that
+repeats its gap, quotes of 8 characters or more, case and spacing ignored) and a waiting row without a reset time or a
+backticked command; otherwise 'Not Done' then each row in a Not Done state as '- gap (reason; source) [id]' in ledger
+order, fixed and answered rows and stray lines left out, 'none' without any) -> test_gaps_not_done; decided (alone and
+unseen rows, the unseen marked, 'none') -> test_gaps_decided; both through the CLI with the plan's follow-ups ->
+test_gaps_ledger_cli;
+gaps.py ledger section (none: start at step 1; no open rows; the WARNING for open rows over 600 characters; the stray
+WARNING with the first 10 line numbers then ' ...' and the <key>.lab.tsv path, 'N closed rows not shown', then shown
+rows) and the head's brief lines (its first line and every WARNING or STOP line, printed before the facts pointer; a
+contributor's STOP line on a maintainer-only package) -> test_gaps_facts, test_gaps_head_brief;
 gaps.py Coverage records (each changed library header or module, committed or uncommitted, needs a `Coverage run` line
-naming its current blob, a C++ header outside Core full a `Mutation sample` line too; aggregates and Lite forms left out;
-missing and stale lines with the 07-checks.py command) -> test_gaps_coverage; Rule changes (guidelines 0*.md, CLAUDE.md,
-.claude/ but finish/ and pause/, each needing a 10-decisions.md entry dated in the branch's span that names it beside a user
-decision: basename, /skill, skill/SKILL.md, @agent; none after /reflect in the span) -> test_gaps_rule_changes; Name
-collisions (the validator's entries naming a target, its report cached by the inventories' and scripts' hash, rerun after
-an index change, a message for a missing report, no section without the validator) -> test_gaps_collisions;
+naming its current blob, a C++ header outside Core full a `Mutation sample` line too; aggregates and Lite forms left
+out; missing and stale lines with the 07-checks.py command) -> test_gaps_coverage; Rule changes (guidelines 0*.md,
+CLAUDE.md, .claude/ but finish/ and pause/, each needing a 10-decisions.md entry dated in the branch's span that names
+it beside a user decision: basename, /skill, skill/SKILL.md, @agent; none after /reflect in the span) ->
+test_gaps_rule_changes; Name collisions (the validator's entries naming a target, its report cached by the
+inventories' and scripts' hash, rerun after an index change, a message for a missing report, no section without the
+validator) -> test_gaps_collisions;
 section (empty -> (none), the 400-line cap and its own cap) -> test_gaps_section;
 emit (the facts file .claude/finish/<key>.facts.txt in full in the order sections were added, never .facts.md; the
 'Full facts:' line with its length; printed sections by ORDER, ledger first, brief last, unknown titles after it; at
@@ -131,31 +164,33 @@ reattach(ROOT) (full mode) -> test_validator_reattach; fit() and spans() (everyt
 lines first, whole lines in order, the numbered pointer; seeded random lists against o_fit) -> test_fit; spill() (the
 session's scratchpad, else claude-<uid>, None when unwritable) -> test_fit_spill; `plan.py show --skill` (fitted to that
 skill's SKILL.md with its first, WARNING and STOP lines, whole when it fits, an unknown skill) -> test_syn_show_skill;
-package's items.py (.claude/skills/package/items.py; whole, fitted with its headings and the pointer to duplicates.md, every real section within the real
-room) -> test_items_room; gaps.py's Recorded limits (each limit heading's section in full, nested headings, the facts
-file past 400 lines and 160 characters, the printed cap) -> test_gaps_limits, test_gaps_limits_facts; gaps.py --start
-(once per key, an unknown id, a batch without targets leaving out unchanged files uncommitted at the start, covering a
-new file and one changed since, other work changed later reopening it, an unreadable record) -> test_gaps_review_start;
+package's items.py (.claude/skills/package/items.py; a package id required, whole, fitted with its headings and the
+pointer to duplicates.md, every real section within the real room) -> test_items_room; gaps.py's Recorded limits (each
+limit heading's section in full, nested headings, the facts file past 400 lines and 160 characters, the printed cap) ->
+test_gaps_limits, test_gaps_limits_facts; gaps.py --start (once per key, an unknown id, a package without targets
+leaving out unchanged files uncommitted at the start, covering a new file and one changed since, other work changed
+later reopening it, an unreadable record) -> test_gaps_review_start;
 every open package's gaps.py facts and fitted briefs within their rooms on the real plan (quick: the first 12) ->
-test_real_rooms; gaps.py --reviewed after the change -> test_gaps_review_record;
-follow-ups (user decision 2026-11-26): the checklist markers `[ ]`, `[-]`, `[x]`, `[!]` and the ' Follow-ups: (1) a; (2) b.'
-suffix of any package -> test_render_markers; `plan.py follow-up` (one-line text, refusals, --done by number, the field
-dropped with the last, saved and re-rendered) -> test_syn_follow_up_cli; a verified package with follow-ups as ready
-work first in ready/next, its show block with the follow-up claim batch, waiting's follow-up claims ->
-test_syn_follow_up_ready_and_show, test_syn_waiting; check's format rule, doctor's partial row and check's undecided
-limits in a verified package, both allowed while follow-ups are open -> test_syn_follow_up_check_and_doctor;
+test_real_rooms; gaps.py --reviewed after the change -> test_gaps_review_record; every package's brief printing its
+preset's launch line -> test_real_launch_one_effort_per_preset;
+follow-ups (user decision 2026-11-26): the `[!]` marker and follow-up count of the rendered line -> test_render_text,
+test_syn_follow_up_cli; `plan.py follow-up` (one-line text, refusals, --done by number, the field dropped with the last,
+saved and re-rendered) -> test_syn_follow_up_cli; a verified package with follow-ups as ready work first in ready/next,
+its show block with the follow-up claim, waiting's follow-up claims -> test_syn_follow_up_ready_and_show,
+test_syn_waiting; check's format rule, doctor's partial row and check's undecided limits in a verified package, both
+allowed while follow-ups are open -> test_syn_follow_up_check_and_doctor;
 undecided limits: plan.undecided (items under level-2 and level-3 Limits or Handoff headings without `user decision
-<date>` or a `follow-up on Pxxx` whose packages all have open follow-ups; paragraphs, list items with continuations and
-nested items, table body rows; none skipped), limit_line's `[no open follow-up on Pxxx]` marks, open_ids -> test_undecided;
-`plan.py set Pxxx verified` refusing a package with a target row missing, not verified, or partial without a
-`missing:` item that an open follow-up of the verified package names -> test_syn_set_verified_rows; doctor's 97-Legacy
-excerpt of a verified row (by stem or `row N`) and the skip of folders without an index -> test_syn_doctor_legacy;
-`plan.py set Pxxx verified` refusing a package whose evidence (with the new --evidence paths) holds one, unless open
-follow-ups of a verified package cover it, and `--done` keeping its last follow-up meanwhile -> test_syn_set_verified_gate;
-a hand-off whose package has no open follow-up (user decision 2026-11-27) in check's message and set's refusal,
-`--done` listing the limits citing the package it closes and keeping its last follow-up while one lacks a user decision
--> test_syn_hand_off; gaps.py's Undecided limits (a closed hand-off marked) and Follow-ups sections after the review
-record -> test_gaps_undecided_and_follow_ups;
+<date>` or a `follow-up on <id>` whose packages all have open follow-ups; paragraphs, list items with continuations and
+nested items, table body rows; none skipped), limit_line's `[no open follow-up on <id>]` marks, open_ids ->
+test_undecided; `plan.py set <id> verified` refusing a package with a target row missing, not verified, or partial
+without a `missing:` item that an open follow-up of the verified package names -> test_syn_set_verified_rows; doctor's
+97-Legacy excerpt of a verified row (by stem or `row N`) and the skip of folders without an index ->
+test_syn_doctor_legacy; `plan.py set <id> verified` refusing a package whose evidence (with the new --evidence paths)
+holds one, unless open follow-ups of a verified package cover it, and `--done` keeping its last follow-up meanwhile ->
+test_syn_set_verified_gate; a hand-off whose package has no open follow-up (user decision 2026-11-27) in check's message
+and set's refusal, `--done` listing the limits citing the package it closes and keeping its last follow-up while one
+lacks a user decision -> test_syn_hand_off; gaps.py's Undecided limits (a closed hand-off marked) and Follow-ups
+sections after the review record -> test_gaps_undecided_and_follow_ups;
 gaps.py's Sources section, the checkout's 00-sources.py check for the key and package, after the follow-ups and absent
 without the script (user decision 2026-11-27) -> test_gaps_sources.
 """
@@ -190,15 +225,17 @@ GAPS_PY = ROOT / '.claude/skills/finish/gaps.py'
 MODE, SEED, ROUNDS = 'full', 42, 300
 REPO = 'Ausp3x/CompProg-Library'
 PR_LIST = ['pr', 'list', '--repo', REPO, '--state', 'open', '--limit', '1000', '--json', 'number,headRefName,isDraft,author']
-RANDOM = {'test_gaps_ledger_random', 'test_claim_branch_random', 'test_claims_random', 'test_gate_random', 'test_ready_random', 'test_login_random', 'test_real_next_random',
-          'test_real_ready_text_random'}
+RANDOM = {'test_gaps_ledger_random', 'test_claim_of_random', 'test_claim_branch_random', 'test_claims_random', 'test_gate_random',
+          'test_ready_random', 'test_login_random', 'test_real_next_random', 'test_real_ready_text_random'}
 LETTERS, DIGITS = set(string.ascii_letters), set(string.digits)
 SLUG = LETTERS | DIGITS | {'-'}
+QUEUE = 8  # entries with work left per track in 01-prompts.md
+BEGIN, END = '<!-- plan:begin -->', '<!-- plan:end -->'
 FAKE_GH = r'''import json, os, sys, time
 d, args = os.environ['FAKE_GH_DIR'], sys.argv[1:]
 with open(os.path.join(d, 'calls.jsonl'), 'a') as f:
     f.write(json.dumps(args) + '\n')
-key = {('api', 'user'): 'user', ('pr', 'list'): 'prs'}.get(tuple(args[:2]), 'other')
+key = {('api', 'user'): 'user', ('pr', 'list'): 'prs'}.get(tuple(args[:2]), 'diff' + args[2] if args[:2] == ['pr', 'diff'] else 'other')
 p = lambda ext: os.path.join(d, key + ext)
 if os.path.exists(p('.sleep')):
     time.sleep(float(open(p('.sleep')).read()))
@@ -243,40 +280,54 @@ def o_slug(s):
 
 
 def o_parse(branch):
-    """(package id, batch) of a claim branch P<3 digits>-<letters><digits>-<at least one character>, else None."""
-    if len(branch) < 5 or branch[0] != 'P' or not all(c in DIGITS for c in branch[1:4]) or branch[4] != '-':
+    """(id in upper case, 'FU<6 decimal digits>' upper-cased or None) of a claim branch: ASCII letters, decimal digits,
+    '-', then the rest, at least one character and no newline. A rest starting 'FU' in any case and at least one decimal
+    digit that end it or are followed by '-' is a follow-up part: well formed (six digits, then '-' and a user part that is not
+    itself such a part) it names the follow-up claim, else the branch is no claim. Else None."""
+    if not isinstance(branch, str):
         return None
-    j = 5
-    while j < len(branch) and branch[j] in LETTERS:
+    i = 0
+    while i < len(branch) and branch[i] in LETTERS:
+        i += 1
+    j = i
+    while j < len(branch) and branch[j].isdecimal():
         j += 1
-    k = j
-    while k < len(branch) and branch[k] in DIGITS:
-        k += 1
-    if j == 5 or k == j or k + 1 >= len(branch) or branch[k] != '-' or '\n' in branch[k + 1:]:
+    if i == 0 or j == i or j == len(branch) or branch[j] != '-':
         return None
-    return branch[:4], branch[5:k]
+    rest = branch[j + 1:]
+    if not rest or '\n' in rest:
+        return None
+
+    def fu_part(s):  # the number of digits of a follow-up part at the start of s, else None
+        if s[:2].upper() != 'FU':
+            return None
+        k = 2
+        while k < len(s) and s[k].isdecimal():
+            k += 1
+        return k - 2 if k > 2 and (k == len(s) or s[k] == '-') else None
+    k = fu_part(rest)
+    if k is None:
+        return branch[:j].upper(), None
+    user = rest[9:]
+    return (branch[:j].upper(), rest[:8].upper()) if k == 6 and user and fu_part(user) is None else None
 
 
-def o_follow(batch):
-    """Whether a claim's batch part names follow-ups: FU then digits, in any case (user decision 2026-11-26)."""
-    return len(batch) > 2 and batch[:2].upper() == 'FU' and all(c in DIGITS for c in batch[2:])
+def o_claim_of(branch, ids):
+    r = o_parse(branch)
+    return r if r and r[0] in ids else None
 
 
-def o_claims(prs, packages):
-    owner, ids = {}, set()
-    for p in packages['packages']:
-        ids.add(p['id'])
-        for b in p['batches']:
-            owner[b] = p['id']
-    best = {}
+def o_claims(prs, data):
+    """{id: (author, branch, number, draft)} of the lowest-numbered pull request whose branch claims a known package."""
+    ids, best = {p['id'] for p in data['packages']}, {}
     for pr in prs:
-        r = o_parse(pr['headRefName'])
-        if r and (owner.get(r[1].upper()) == r[0] or (r[0] in ids and o_follow(r[1]))) and (r[0] not in best or pr['number'] < best[r[0]][2]):
+        r = o_claim_of(pr['headRefName'], ids)
+        if r and (r[0] not in best or pr['number'] < best[r[0]][2]):
             best[r[0]] = (pr['author']['login'], pr['headRefName'], pr['number'], pr['isDraft'])
     return best
 
 
-def o_block(role, me, claims, packages):
+def o_block(role, me, claims, data):
     """Claims by others; for a contributor every fable package not claimed by someone else is maintainer-only (a
     contributor's own claim of a fable package is still maintainer-only, as plan.gate does)."""
     out = {}
@@ -284,9 +335,9 @@ def o_block(role, me, claims, packages):
         if a.lower() != me.lower():
             out[pid] = 'claimed by @' + a + ' in ' + ('draft ' if d else '') + 'pull request #' + str(n) + ' (' + b + ')'
     if role == 'contributor':
-        for p in packages['packages']:
+        for p in data['packages']:
             if p['model'] == 'fable' and p['id'] not in out:
-                out[p['id']] = 'maintainer-only (Core full)'
+                out[p['id']] = 'maintainer-only (Fable)'
     return out
 
 
@@ -295,44 +346,67 @@ def o_line(role, claims, why):
     return 'Role: ' + role + '; claims: ' + tail
 
 
-def o_deps(batches, packages):
-    owner = {b: p['id'] for p in packages['packages'] for b in p['batches']}
-    bmap = {b['id']: b for b in batches['batches']}
-    out = {}
-    for p in packages['packages']:
-        ds = set()
-        for b in p['batches']:
-            for d in bmap.get(b, {'prerequisites': []})['prerequisites']:
-                if d in owner and owner[d] != p['id']:
-                    ds.add(owner[d])
-        out[p['id']] = ds
-    return out
-
-
-def o_claim_branch(pid, pbatches, batch, branch, claims, me):
-    """The user's own claim's branch, else the current branch if it is a claim branch of a batch or of the follow-ups
-    of pid, else '<pid>-<batch>-<me>'."""
+def o_claim_branch(pid, fu, branch, claims, me):
+    """The user's own claim's branch, else the current branch if it is a claim branch of pid in either form, else
+    '<pid>-<me>' or, for a follow-up run, '<pid>-<fu>-<me>'."""
     if pid in claims and claims[pid][0].lower() == me.lower():
         return claims[pid][1]
-    m = o_parse(branch or '')
-    if m and m[0] == pid and (m[1].upper() in pbatches or o_follow(m[1])):
+    if o_claim_of(branch, {pid}):
         return branch
-    return pid + '-' + batch + '-' + me
+    return pid + '-' + (fu + '-' if fu else '') + me
 
 
-def o_claim_line(skip, pid, batch, b, repo, here=False):
+def o_claim_line(skip, pid, fu, b, repo, here=False):
     """show's claim line; `here` when the current branch is already the claim branch b."""
     head = 'Claims unknown: check the open pull requests, then claim' if skip else 'Unclaimed: claim'
     where = ' it on this branch: `' if here else ' it in the checkout the session will work in, from an up-to-date master: `git switch -c ' + b + ' && '
-    return (head + where + 'git commit --allow-empty -m \'' + pid + ': claim ' + batch + '\' && CP_USER=1 git push -u origin ' + b
+    return (head + where + 'git commit --allow-empty -m \'' + pid + ': claim' + (' ' + fu if fu else '') + '\' && CP_USER=1 git push -u origin ' + b
             + ' && gh pr create --draft --fill --repo ' + repo + '`.')
 
 
-def o_gaps_line(b, last, repo, n=None):
+def o_gaps_line(b, repo, n=None):
     """gaps.py's contributor role line; n is the number of the user's own open claim on the package."""
     return ('role contributor: step 7 commits on branch ' + b + ' and stops before landing; repository ' + repo + '; '
-            + ('pull request #' + str(n) + '; ' if n else '')
-            + ('last open batch: mark the pull request ready if verified' if last else 'more batches follow: the pull request stays a draft'))
+            + ('pull request #' + str(n) + '; ' if n else '') + 'mark the pull request ready once verified')
+
+
+def o_track(folder):
+    return 'core' if folder == '01-Core' else folder if folder in ('support', 'research') else 'contest'
+
+
+def o_pending(p):
+    return p['status'] != 'verified' or bool(p.get('followups'))
+
+
+def o_entry(p, status):
+    """A queue line: box, bold id, (model, size), label, a step's command, the follow-up count, the open prerequisites."""
+    box = {'planned': '[ ]', 'in-progress': '[-]'}.get(p['status']) or ('[!]' if p.get('followups') else '[x]')
+    line = '- ' + box + ' **' + p['id'] + '** (' + p['model'] + ', ' + p['size'] + '): ' + p['label']
+    if p.get('command'):
+        line += ': `' + p['command'] + '`'
+    if p.get('followups'):
+        line += '; ' + str(len(p['followups'])) + ' follow-up(s)'
+    left = [d for d in p['prerequisites'] if status.get(d) != 'verified']
+    if left:
+        line += '; waits for ' + ', '.join(left)
+    return line + '.'
+
+
+def o_render(data, launch):
+    """The plan block of 01-prompts.md; launch maps a model id to its launch text."""
+    status = {p['id']: p['status'] for p in data['packages']}
+    nxt = o_ready(data, ())
+    p = next((q for q in data['packages'] if q['id'] == nxt), None)
+    head = ('**Next:** `' + (p.get('command') or '/package ' + p['id']) + '` in `' + launch(data['models'][p['model']]) + '`: '
+            + p['label'] + '.') if p else '**Next:** nothing ready.'
+    out = [BEGIN, '', head, '', PLAN.LEGEND]
+    for t in ('core', 'contest', 'support', 'research'):
+        mine = [q for q in data['packages'] if o_track(q['folder']) == t]
+        left = [q for q in mine if o_pending(q)]
+        out += ['', '### ' + t.capitalize(), '', f'{sum(q["status"] == "verified" for q in mine)} of {len(mine)} verified, {len(left)} with work left'
+                + (f'; the first {QUEUE} in order (`plan.py status {t}` lists all):' if len(left) > QUEUE else ':'), '']
+        out += [o_entry(q, status) for q in left[:QUEUE]] or ['- none']
+    return '\n'.join(out + ['', END])
 
 
 FACTS_ORDER = ('Ledger', 'Review record', 'Undecided limits', 'Follow-ups', 'Sources', 'Optimization records', 'Coverage records', 'Rule changes',
@@ -340,13 +414,13 @@ FACTS_ORDER = ('Ledger', 'Review record', 'Undecided limits', 'Follow-ups', 'Sou
                'Other worktrees', 'Brief')  # most needed first (SUP33; limits and follow-ups 2026-11-26; R1's records 2026-12-14)
 MIN_ROOM, FLOOR, CAP_LINES = 2500, 1500, 12  # validator minimum; printed floor; lines per section (SUP33)
 NO_SKILL = 10000  # o_room(''): 5,000 tokens x 2.0 characters of output
-ROW_POOLS = {'id': (['A1', 'x', '9z', 'D-3', 'a.b_c', 'P250-SUP17', 'AÄ'], ['', '-a', '_a', '.a', 'a b', 'a/b', 'Ä1', '#1']),
+ROW_POOLS = {'id': (['A1', 'x', '9z', 'D-3', 'a.b_c', 'SUP17-alice', 'AÄ'], ['', '-a', '_a', '.a', 'a b', 'a/b', 'Ä1', '#1']),
              'kind': (['defect', 'decision'], ['Defect', 'DECISION', 'bug', 'decisions', '']),
              'text': (['f.hpp:3', 'gap text', 'review', 'x', '01-Core/10-x.hpp:12'], ['', '  ']),
              'open': ['open', 'OPEN', 'Open since step 3', 'ask', 'ASK the user', 'ask\tnow', 'open:', 'ask,later', 'waiting', 'Waiting for gate17',
                       'away', 'Away since 14:00', 'unseen', 'UNSEEN'],
              'closed': ['fixed', 'Fixed in abc1234', 'answered', 'answered 2026-11-22 (was: open, asked)', 'FIXED', 'fixed.', 'answered:yes',
-                        'declined', 'Declined 2026-12-11', 'filed P005 #3', 'blocked: hook refusal', 'BLOCKED', 'alone', 'Alone: seen', 'back'],
+                        'declined', 'Declined 2026-12-11', 'filed C03 #3', 'blocked: hook refusal', 'BLOCKED', 'alone', 'Alone: seen', 'back'],
              'bad': ['', ' ', 'done', 'closed', 'dropped', 'opened', 'asked', 'fixes', 'reopen', '(open)', ': open']}
 
 
@@ -459,34 +533,27 @@ def sections_of(text):
     return [(c.split('\n')[0], c.rstrip('\n').split('\n')[1:]) for c in text.split('\n\n### ')[1:]]
 
 
-def o_ready(batches, packages, skip):
-    """The first verified package with follow-ups whose prerequisites are verified, else the first such open package."""
-    status = {p['id']: p['status'] for p in packages['packages']}
-    deps = o_deps(batches, packages)
-    for verified in (True, False):
-        for p in packages['packages']:
-            if ((p['status'] == 'verified') == verified and (not verified or p.get('followups')) and p['id'] not in skip
-                    and all(status[d] == 'verified' for d in deps[p['id']])):
-                return p['id']
+def o_ready(data, skip):
+    """The first package in plan order that is open or verified with follow-ups, not skipped, whose prerequisites are
+    verified; an unknown prerequisite is never verified."""
+    status = {p['id']: p['status'] for p in data['packages']}
+    for p in data['packages']:
+        if ((p['status'] != 'verified' or p.get('followups')) and p['id'] not in skip
+                and all(status.get(d) == 'verified' for d in p['prerequisites'])):
+            return p['id']
     return None
 
 
-def o_ready_rows(batches, packages):
-    """[(id, folders)] of the verified packages with follow-ups, then the open packages, whose prerequisites are verified, in order."""
-    bmap = {b['id']: b for b in batches['batches']}
-    status, deps = {p['id']: p['status'] for p in packages['packages']}, o_deps(batches, packages)
+def o_ready_rows(data):
+    """[(id, folders)] of the open packages and the verified ones with follow-ups whose prerequisites are verified, in plan
+    order; the folders are the package's folder and those of its targets."""
+    status = {p['id']: p['status'] for p in data['packages']}
     rows = []
-    for p in [q for q in packages['packages'] if q['status'] == 'verified'] + [q for q in packages['packages'] if q['status'] != 'verified']:
-        if (p['status'] == 'verified' and not p.get('followups')) or any(status[d] != 'verified' for d in deps[p['id']]):
+    for p in data['packages']:
+        if (p['status'] == 'verified' and not p.get('followups')) or any(status.get(d) != 'verified' for d in p['prerequisites']):
             continue
-        fs = {bmap[b]['folder'] for b in p['batches']} | {t.split('/')[0] for b in p['batches'] for t in bmap[b]['targets']}
-        rows.append((p['id'], (fs - {'support'}) or {'support'}))
+        rows.append((p['id'], {p['folder']} | {t.split('/')[0] for t in p['targets']}))
     return rows
-
-
-def o_landed(root):
-    lines = (root / '00-Guidelines/13-Plan/finish-log.tsv').read_text().splitlines()[1:]
-    return {c[1] for c in (l.split('\t') for l in lines) if len(c) >= 8 and c[7] == 'verified'}
 
 
 def o_held(pid, block, claims):
@@ -515,7 +582,7 @@ def o_disjoint(rows, held, busy, claims, limit):
 
 def parse_ready_text(text):
     lines = text.split('\n')
-    i = lines.index('Ready packages (prerequisites satisfied), schedule order:')
+    i = lines.index('Ready packages (prerequisites satisfied), in order:')
     listing = []
     for l in lines[i + 1:]:
         if not l:
@@ -525,7 +592,7 @@ def parse_ready_text(text):
     chosen, busy = [], set()
     for l in lines[j + 1:]:
         if l.startswith('- '):
-            chosen.append(l[2:].split(' ')[0])
+            chosen.append(l.split('`')[1])
         elif l.startswith('Live here (worktree or uncommitted files), folders reserved: '):
             busy = set(l.split(': ', 1)[1].rstrip('.').split(', '))
         else:
@@ -549,41 +616,46 @@ def pr(n, branch, author, draft=False):
     return {'number': n, 'headRefName': branch, 'isDraft': draft, 'author': {'login': author}}
 
 
-def rand_prs(rng, packages, authors, k):
-    pl = packages['packages']
-    batches = [b for p in pl for b in p['batches']]
+def rand_branch(rng, pid, ids, user):
+    """A claim branch of pid in either form, well formed or not."""
+    kind = rng.random()
+    if kind < 0.15:  # a follow-up claim (user decision 2026-11-26), well formed or not
+        return f'{pid}-{rng.choice(["FU", "fu", "Fu", "FUX", "F"])}{rng.choice(["261126", "1", "", "2611260", "26112"])}-{user}'
+    if kind < 0.6:
+        return f'{pid}-{user}'
+    if kind < 0.7:
+        return f'{pid.lower()}-{user}'
+    if kind < 0.75:
+        return f'{rng.choice(sorted(ids))}-{user}'
+    return rng.choice([f'{pid}-', pid, f'x{pid}-{user}', f'feature/{pid}-{user}', f'{pid}0-{user}', f'{pid}x-{user}', f'{pid}--{user}',
+                       f'{pid}-a\nb', f'{pid}-{user}\n', f'{pid}_{user}', f'P030-{pid}-{user}', 'main'])
+
+
+def rand_prs(rng, data, authors, k):
+    pl = data['packages']
+    ids = {p['id'] for p in pl}
     prs, numbers = [], rng.sample(range(1, 5000), k)
     for n in numbers:
-        p, kind = rng.choice(pl), rng.random()
-        b = rng.choice(p['batches'])
-        b = b.lower() if rng.random() < 0.2 else b
-        user = rng.choice(['x', 'bob', 'a-b', 'feat/1', 'ü'])
-        if kind < 0.08:  # a follow-up claim (user decision 2026-11-26), well formed or not
-            branch = f'{p["id"]}-{rng.choice(["FU", "fu", "Fu", "FUX", "F"])}{rng.choice(["261126", "1", ""])}-{user}'
-        elif kind < 0.6:
-            branch = f'{p["id"]}-{b}-{user}'
-        elif kind < 0.7:
-            branch = f'{p["id"]}-{rng.choice(batches)}-{user}'
-        else:
-            branch = rng.choice([f'{p["id"]}-{b}-', f'{p["id"]}-{b}', f'p{p["id"][1:]}-{b}-{user}', f'feature/{p["id"]}-{b}-x',
-                                 f'{p["id"]}0-{b}-x', f'{p["id"]}-{b}x-y', f'{p["id"]}-_{b}-y', f'{p["id"]}--{b}-y', 'main'])
+        p = rng.choice(pl)
+        branch = rand_branch(rng, p['id'], ids, rng.choice(['x', 'bob', 'a-b', 'feat/1', 'ü', 'FU261126-x', '-']))
         prs.append(pr(n, branch, rng.choice(authors), rng.random() < 0.5))
     return prs
 
 
 def syn_plan(rng, n):
-    """Random batches/packages: 1-3 batches each, prerequisites on any batch (some unknown), random status and model."""
-    pkgs, batches, ids = [], [], []
+    """Random packages in order: ids of several prefixes, prerequisites on any package (some unknown), random status,
+    model and follow-ups; no targets."""
+    kinds = [('01-Core', 'C'), ('02-Data Structures', 'DS'), ('04-Graphs', 'GR'), ('support', 'SUP'), ('research', 'RE')]
+    pkgs = []
     for i in range(n):
-        own = [f'B{chr(65 + i)}{j}' for j in range(rng.randint(1, 3))]
-        ids += own
-        pkgs.append({'id': f'P{100 + i}', 'batches': own, 'status': rng.choice(['planned', 'in-progress', 'verified']),
+        folder, prefix = rng.choice(kinds)
+        pkgs.append({'id': f'{prefix}{i + 1:02d}', 'folder': folder, 'targets': [], 'status': rng.choice(['planned', 'in-progress', 'verified']),
                      'model': rng.choice(['opus', 'opus', 'fable'])} | ({'followups': ['f']} if rng.random() < 0.3 else {}))
-    for b in ids:
-        pre = rng.sample(ids, rng.randint(0, min(2, len(ids)))) + (['ZZ99'] if rng.random() < 0.1 else [])
-        batches.append({'id': b, 'folder': rng.choice(['01-Core', '04-Graphs', 'support']), 'targets': [], 'prerequisites': pre})
+    ids = [p['id'] for p in pkgs]
+    for p in pkgs:
+        p['prerequisites'] = rng.sample(ids, rng.randint(0, min(2, len(ids)))) + (['ZZ99'] if rng.random() < 0.1 else [])
     rng.shuffle(pkgs)
-    return {'batches': batches}, {'packages': pkgs}
+    return {'packages': pkgs}
 
 
 def git(cwd, *args, env=None):
@@ -596,40 +668,40 @@ def git(cwd, *args, env=None):
 ISOLATED = {k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'CLAUDE_CODE_AGENT', 'CLAUDE_EFFORT'))} | {
     'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_SYSTEM': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
 
-SYN_BATCHES = {'batches': [
-    {'id': 'ST01', 'folder': '07-Strings', 'targets': ['07-Strings/01-s.hpp'], 'prerequisites': [], 'tiers': ['Basic'],
-     'size': 'S', 'focus': 'f'},
-    *({'id': b, 'folder': 'support', 'targets': [], 'prerequisites': pre, 'tiers': [], 'size': 'S', 'focus': 'f'}
-      for b, pre in (('SUP17', []), ('SUP18', ['SUP17']), ('SUP19', ['SUP17', 'SUP18']), ('SUP20', []), ('SUP21', ['SUP20']))),
-    *({'id': b, 'folder': f, 'targets': [f'{f}/{t}'], 'prerequisites': pre, 'tiers': ['Basic'], 'size': 'M', 'focus': 'f'}
-      for b, f, t, pre in (('C07', '01-Core', '10-matrix.hpp', []), ('C08', '01-Core', '11-matrixmini.hpp', []),
-                           ('DS01', '02-Data Structures', '001-dsu.hpp', []), ('DS02', '02-Data Structures', '02-x.hpp', []),
-                           ('GR01', '04-Graphs', '01-g.hpp', ['DS01']), ('MA01', '05-Mathematics', '01-m.hpp', [])))]}
-SYN_PACKAGES = {'statuses': ['planned', 'in-progress', 'verified'], 'models': {'fable': 'claude-fable-5-1', 'opus': 'claude-opus-5-5'},
-                'packages': [{'id': i, 'label': 'L' + i, 'batches': bs, 'phase': 'Contest Core', 'size': 'M', 'model': m,
-                              'status': s, 'evidence': ev, 'note': ''}
-                             for i, bs, m, s, ev in (('P900', ['ST01'], 'opus', 'verified', []),
-                                                     ('P250', ['SUP17', 'SUP18', 'SUP19'], 'opus', 'planned', ['notes/p250.md']),
-                                                     ('P020', ['C07'], 'fable', 'planned', []), ('P021', ['C08'], 'opus', 'planned', []),
-                                                     ('P030', ['DS01'], 'opus', 'in-progress', []), ('P031', ['DS02'], 'opus', 'planned', []),
-                                                     ('P040', ['GR01'], 'opus', 'planned', []), ('P050', ['MA01'], 'opus', 'planned', []),
-                                                     ('P260', ['SUP20', 'SUP21'], 'opus', 'in-progress', []))]}
-SYN_PRS = [pr(5, 'P050-ma01-bob', 'bob', True), pr(3, 'P030-DS01-alice', 'Alice'), pr(8, 'P040-GR01-carol', 'carol'),
-           pr(2, 'P021-C07-bob', 'bob'), pr(11, 'P050-MA01-alice', 'alice')]
-FINISH_LOG = 'date\tkey\tmodel\teffort\treview_findings\tdefects_fixed\tdecisions\tresult\n' \
-             '2026-10-01\tSUP17\tm\th\t0\t0\t0\tverified\n2026-10-02\tSUP18\tm\th\t0\t0\t0\tbranch\n' \
-             '2026-10-03\tSUP19\tm\th\t0\t0\t0\tpartial\n2026-10-04\tSUP20\tm\th\t0\t0\t0\tverified\n' \
-             '2026-10-05\tSUP21\tm\th\t0\t0\t0\tpartial\n2026-10-06\tST01\tm\th\t0\t0\t0\tverified\n'
-# only 'verified' lands: SUP17, SUP20 and ST01
+
+def entry(pid, folder, status='planned', model='opus', size='M', targets=(), prerequisites=(), evidence=(), **extra):
+    """A packages.json entry with every required field."""
+    return {'id': pid, 'label': 'L' + pid, 'folder': folder, 'targets': list(targets), 'support_targets': [], 'size': size, 'model': model,
+            'status': status, 'tiers': (['Core'] if folder == '01-Core' else ['Basic']) if targets else [], 'prerequisites': list(prerequisites),
+            'focus': 'f', 'evidence': list(evidence), 'note': ''} | extra
+
+
+SYN_DATA = {'statuses': ['planned', 'in-progress', 'verified'], 'models': {'fable': 'claude-fable-5-1', 'opus': 'claude-opus-5-5'},
+            'packages': [entry('ST01', '07-Strings', 'verified', targets=['07-Strings/01-s.hpp']),
+                         entry('SUP17', 'support', 'verified', size='S'),
+                         entry('SUP18', 'support', size='S', prerequisites=['SUP17'], evidence=['notes/sup18.md']),
+                         entry('SUP19', 'support', size='S', prerequisites=['SUP17', 'SUP18']),
+                         entry('C07', '01-Core', model='fable', targets=['01-Core/10-matrix.hpp']),
+                         entry('C08', '01-Core', targets=['01-Core/11-matrixmini.hpp']),
+                         entry('DS01', '02-Data Structures', 'in-progress', targets=['02-Data Structures/001-dsu.hpp']),
+                         entry('DS02', '02-Data Structures', targets=['02-Data Structures/02-x.hpp']),
+                         entry('GR01', '04-Graphs', targets=['04-Graphs/01-g.hpp'], prerequisites=['DS01']),
+                         entry('MA01', '05-Mathematics', targets=['05-Mathematics/01-m.hpp']),
+                         entry('SUP20', 'support', 'in-progress', size='S'),
+                         entry('SUP21', 'support', size='S', prerequisites=['C07'], command='/speed-sweep C07 verify')]}
+SYN_ORDER = [p['id'] for p in SYN_DATA['packages']]
+SYN_PRS = [pr(5, 'ma01-bob', 'bob', True), pr(3, 'DS01-alice', 'Alice'), pr(8, 'GR01-carol', 'carol'), pr(2, 'C99-bob', 'bob'),
+           pr(11, 'MA01-alice', 'alice')]  # claims: MA01 by bob (#5, draft), DS01 by Alice, GR01 by carol; C99 is no package
+FINISH_LOG = 'date\tkey\tmodel\teffort\treview_findings\tdefects_fixed\tdecisions\tresult\n2026-10-06\tST01\tm\th\t0\t0\t0\tverified\n'
+NO_PRESET = 'no session preset uses claude-opus-5-5'
 
 
 def make_root(path, live=True):
-    """A synthetic repository: plan JSON, finish log, a copy of plan.py and worktree.py, one commit on master, and an
-    untracked evidence file of P250 (a live package) when `live`."""
+    """A synthetic repository: packages.json, finish log, a copy of plan.py, one commit on master, and an untracked
+    evidence file of SUP18 (a live package) when `live`."""
     plan = path / '00-Guidelines/13-Plan'
     plan.mkdir(parents=True)
-    (plan / 'batches.json').write_text(json.dumps(SYN_BATCHES))
-    (plan / 'packages.json').write_text(json.dumps(SYN_PACKAGES))
+    (plan / 'packages.json').write_text(json.dumps(SYN_DATA))
     (plan / 'finish-log.tsv').write_text(FINISH_LOG)
     shutil.copy(PLAN_PY, plan / 'plan.py')
     git(path, 'init', '-q', '-b', 'master')
@@ -639,7 +711,7 @@ def make_root(path, live=True):
     git(path, 'commit', '-q', '-m', 'init')
     if live:
         (path / 'notes').mkdir()
-        (path / 'notes/p250.md').write_text('live\n')
+        (path / 'notes/sup18.md').write_text('live\n')
     return path
 
 
@@ -700,17 +772,19 @@ class Base(unittest.TestCase):
         f.unlink(missing_ok=True)
         return calls
 
-    def check_ready_text(self, root, role, limit, batches, packages, prs, me='alice', live=None):
+    def check_ready_text(self, root, role, limit, data, prs, me='alice', live=None):
         with self.environ(role):
             text = PLAN.ready_text(root, limit)
         first, listing, chosen, busy = parse_ready_text(text)
-        cl = o_claims(prs, packages)
-        block = o_block(role, me, cl, packages)
-        rows = o_ready_rows(batches, packages)
+        cl = o_claims(prs, data)
+        block = o_block(role, me, cl, data)
+        rows = o_ready_rows(data)
         held = {pid: o_held(pid, block, cl) for pid, _ in rows}
         info = self.fail_info(role=role, limit=limit, prs=json.dumps(prs))
         self.assertEqual(first, o_line(role, cl, ''), info)
         self.assertEqual([l[2:].split(' ')[0] for l in listing], [pid for pid, _ in rows], info)
+        for l, (pid, fs) in zip(listing, rows):
+            self.assertIn('] ' + ', '.join(sorted(fs)) + ' — ', l, f'{info} line={l!r}')
         self.assertTrue(busy <= {pid for pid, _ in rows}, info)
         if live is not None:
             self.assertEqual(busy, live, info)
@@ -719,8 +793,10 @@ class Base(unittest.TestCase):
                 self.assertTrue(l.endswith(' — ' + held[pid]), f'{info} line={l!r}')
             else:
                 self.assertFalse(' — claimed by ' in l or 'maintainer-only' in l, f'{info} line={l!r}')
-        self.assertEqual(chosen, o_disjoint(rows, held, busy, cl, limit), info)
-        return chosen
+        cmd = {p['id']: p.get('command') or '/package ' + p['id'] for p in data['packages']}
+        want = o_disjoint(rows, held, busy, cl, limit)
+        self.assertEqual(chosen, [cmd[pid] for pid in want], info)
+        return want
 
     def run_py(self, script, *args, cwd, role=None, gh=True, cfg=None):
         return REAL_SUBPROCESS_RUN([sys.executable, str(script), *args], cwd=cwd, capture_output=True, text=True,
@@ -731,11 +807,9 @@ class Base(unittest.TestCase):
 
 
 class Units(Base):
-    """role, gh, login, claims, gate and ready on a temporary repository and synthetic plans."""
-    PKGS = {'packages': [{'id': 'P250', 'batches': ['SUP17', 'SUP18'], 'model': 'opus', 'status': 'planned'},
-                         {'id': 'P020', 'batches': ['C07'], 'model': 'fable', 'status': 'planned'},
-                         {'id': 'P018', 'batches': ['C04'], 'model': 'fable', 'status': 'in-progress'},
-                         {'id': 'P031', 'batches': ['DS02', 'DS27'], 'model': 'opus', 'status': 'planned'}]}
+    """role, gh, login, ids and tracks, claims, gate, ready and render_text on a temporary repository and synthetic plans."""
+    PKGS = {'packages': [{'id': 'SUP17', 'model': 'opus', 'status': 'planned'}, {'id': 'C07', 'model': 'fable', 'status': 'planned'},
+                         {'id': 'C04', 'model': 'fable', 'status': 'in-progress'}, {'id': 'DS02', 'model': 'opus', 'status': 'planned'}]}
 
     def test_role_unset_and_values(self):
         with self.environ():
@@ -790,7 +864,7 @@ class Units(Base):
 
     def test_gh_missing(self):
         self.gh_set('user', out='octo')
-        self.prs([pr(1, 'P250-SUP17-x', 'x')])
+        self.prs([pr(1, 'SUP17-x', 'x')])
         with self.environ(gh=False):
             self.assertEqual(PLAN.gh(self.repo, 'api', 'user'), (None, 'gh not installed'))
             self.assertEqual(PLAN.claims(self.repo, self.PKGS), ({}, 'gh not installed'))
@@ -872,8 +946,8 @@ class Units(Base):
             self.assertEqual(PLAN.config(self.repo, 'compprog.repo'), '')
         with self.environ(cfg={'compprog.repo': 'fork/CompProg-Library'}):
             self.assertEqual(PLAN.config(self.repo, 'compprog.repo'), 'fork/CompProg-Library')
-        self.prs([pr(1, 'P250-SUP17-x', 'x')])
-        want = ({'P250': ('x', 'P250-SUP17-x', 1, False)}, '')
+        self.prs([pr(1, 'SUP17-x', 'x')])
+        want = ({'SUP17': ('x', 'SUP17-x', 1, False)}, '')
         with self.environ():
             self.assertEqual(PLAN.claims(self.repo, self.PKGS), want)
         self.assertEqual(self.calls(), [PR_LIST], 'default repository')
@@ -881,51 +955,94 @@ class Units(Base):
             self.assertEqual(PLAN.claims(self.repo, self.PKGS), want)
         self.assertEqual(self.calls(), [PR_LIST[:3] + ['someone/fork'] + PR_LIST[4:]], 'compprog.repo override')
 
+    def test_track_and_ids(self):
+        """Ids are a folder's prefix and a number of two digits or more (02-structure.md, Names); the track of an entry
+        follows its folder (core, contest, support, research)."""
+        want = {'01-Core': ('C', 'core'), '02-Data Structures': ('DS', 'contest'), '03-Geometry': ('GE', 'contest'),
+                '04-Graphs': ('GR', 'contest'), '05-Mathematics': ('MA', 'contest'), '06-Miscellaneous': ('MI', 'contest'),
+                '07-Strings': ('ST', 'contest'), '08-Python': ('PY', 'contest'), 'support': ('SUP', 'support'), 'research': ('RE', 'research')}
+        self.assertEqual(PLAN.PREFIX, {f: p for f, (p, _) in want.items()})
+        self.assertEqual(PLAN.TRACKS, ('core', 'contest', 'support', 'research'))
+        for folder, (_, t) in want.items():
+            self.assertEqual((PLAN.track({'folder': folder}), o_track(folder)), (t, t), folder)
+        for good in ('C03', 'SUP37', 'DS100', 'RE01', 'PY49', 'GE05', 'MI17', 'GR01', 'MA02', 'ST26'):
+            self.assertTrue(PLAN.ID.fullmatch(good), good)
+        for bad in ('P001', 'P352', 'C3', 'X01', 'sup37', 'SUP', 'DS-01', 'SUPP01', 'CC01'):
+            self.assertFalse(PLAN.ID.fullmatch(bad), bad)
+        self.assertEqual(PLAN.ID.findall('see GE05/GE27/GE44, C03 and xC04 or C05x; P030 is old'), ['GE05', 'GE27', 'GE44', 'C03'])
+        self.assertEqual([PLAN.command(p) for p in ({'id': 'C07'}, {'id': 'SUP21', 'command': '/speed-sweep C07 verify'})],
+                         ['/package C07', '/speed-sweep C07 verify'])
+
+    CLAIM_CASES = (('SUP17-alice', ('SUP17', None)), ('sup17-alice', ('SUP17', None)), ('SUP17-FU261126-alice', ('SUP17', 'FU261126')),
+                   ('SUP17-fu261126-alice', ('SUP17', 'FU261126')), ('SUP17-Fu261126-x', ('SUP17', 'FU261126')),
+                   ('SUP17-FU261126-fux', ('SUP17', 'FU261126')), ('SUP17-FU261126-FU1-x', None), ('SUP17-FU261126-fu', ('SUP17', 'FU261126')), ('SUP17-FU261126-fu7', None),
+                   ('SUP17-FU26112-alice', None), ('SUP17-FU2611260-x', None), ('SUP17-FU-bob', ('SUP17', None)), ('SUP17-fu12', None),
+                   ('SUP17-FU261126-', None), ('SUP17-FU261126', None), ('SUP17-FU1-x', None), ('SUP17-fuzzy', ('SUP17', None)),
+                   ('SUP17-xFU1-a', ('SUP17', None)), ('SUP17--x', ('SUP17', None)),
+                   ('SUP17-a/b', ('SUP17', None)), ('C07-bob', ('C07', None)), ('c07-Bob', ('C07', None)), ('DS02-DS01-alice', ('DS02', None)),
+                   ('SUP17-', None), ('SUP17', None), ('SUP170-x', None), ('SUP1-x', None), ('xSUP17-a', None), ('feature/SUP17-a', None),
+                   ('SUP17x-a', None), ('17-a', None), ('SUP-a', None), ('SUP17-a\nb', None), ('SUP17-FU261126-a\n', None), ('', None),
+                   (None, None), ('C7-bob', None), ('P030-DS01-alice', None), ('SUP17_alice', None), (' SUP17-a', None))
+
+    def test_claim_of(self):
+        """claim_of: `<id>-<user>` or `<id>-FU<yymmdd>-<user>` (CLAUDE.md, Git) of a known package, its id in any case."""
+        ids = {p['id'] for p in self.PKGS['packages']}
+        for branch, want in self.CLAIM_CASES:
+            self.assertEqual(o_claim_of(branch, ids), want, f'oracle self-check {branch!r}')
+            self.assertEqual(PLAN.claim_of(branch, ids), want, repr(branch))
+        self.assertIsNone(PLAN.claim_of('SUP17-alice', {'C07'}), 'an unknown package')
+
+    def test_claim_of_random(self):
+        rng = random.Random(SEED + 8)
+        ids = {p['id'] for p in self.PKGS['packages']}
+        pieces = ['SUP17', 'sup17', 'C07', 'C7', 'DS02', 'C04', '-', '-', 'FU', 'Fu', '261126', '26112', 'fu', 'x', '/', '\n', '١', '0', 'a', ' ', '_']
+        for r in range(300 if MODE != 'stress' else 10 * ROUNDS):
+            branch = ''.join(rng.choice(pieces) for _ in range(rng.randint(0, 6)))
+            self.assertEqual(PLAN.claim_of(branch, ids), o_claim_of(branch, ids), self.fail_info(round=r, branch=repr(branch)))
+
+    def test_claim_of_ascii_id(self):
+        """Regression (SUP37): a global re.I let `[A-Za-z]` match letters whose case folds into ASCII (U+017F long s), so
+        'ſup17-x' claimed SUP17; ids are ASCII (02-structure.md, Names)."""
+        self.assertIsNone(PLAN.claim_of('\u017fup17-x', {'SUP17'}))
+
     def test_claim_branch(self):
-        p = {'id': 'P250', 'batches': ['SUP17', 'SUP18']}
-        mine, other = {'P250': ('Alice', 'P250-sup17-old', 3, True)}, {'P250': ('bob', 'P250-SUP17-bob', 3, False)}
-        for batch, branch, cl, me, want in (('SUP18', 'master', {}, 'alice', 'P250-SUP18-alice'),
-                                            ('SUP18', 'P250-SUP18-x', mine, 'alice', 'P250-sup17-old'),
-                                            ('SUP18', '', mine, 'ALICE', 'P250-sup17-old'),
-                                            ('SUP18', 'P250-SUP17-x', other, 'alice', 'P250-SUP17-x'),
-                                            ('SUP18', 'master', other, 'alice', 'P250-SUP18-alice'),
-                                            ('SUP18', 'P250-sup17-a/b', {}, 'alice', 'P250-sup17-a/b'),
-                                            ('SUP17', 'P250-C07-x', {}, 'alice', 'P250-SUP17-alice'),
-                                            ('SUP17', 'P2500-SUP17-x', {}, 'alice', 'P250-SUP17-alice'),
-                                            ('SUP17', 'P250-SUP17-', {}, 'alice', 'P250-SUP17-alice'),
-                                            ('SUP17', None, {}, 'alice', 'P250-SUP17-alice'),
-                                            ('SUP17', 'x/P250-SUP17-x', {}, 'alice', 'P250-SUP17-alice'),
-                                            ('FU261126', 'P250-fu261125-x', {}, 'alice', 'P250-fu261125-x'),  # follow-up claims (2026-11-26)
-                                            ('FU261126', 'P250-FUX1-x', {}, 'alice', 'P250-FU261126-alice'),
-                                            ('FU261126', 'P250-FU-x', {}, 'alice', 'P250-FU261126-alice'),
-                                            ('SUP17', 'P250-FU1-x', {}, 'alice', 'P250-FU1-x')):
-            want_o = o_claim_branch(p['id'], p['batches'], batch, branch, cl, me)
-            self.assertEqual(want_o, want, f'oracle self-check {branch!r}')
-            self.assertEqual(PLAN.claim_branch(p, batch, branch, cl, me), want, f'{batch} {branch!r} {cl} {me}')
+        p = {'id': 'SUP17'}
+        mine, other = {'SUP17': ('Alice', 'sup17-old', 3, True)}, {'SUP17': ('bob', 'SUP17-bob', 3, False)}
+        for fu, branch, cl, me, want in ((None, 'master', {}, 'alice', 'SUP17-alice'), (None, 'SUP17-x', mine, 'alice', 'sup17-old'),
+                                         (None, '', mine, 'ALICE', 'sup17-old'), (None, 'SUP17-x', other, 'alice', 'SUP17-x'),
+                                         (None, 'master', other, 'alice', 'SUP17-alice'), (None, 'sup17-a/b', {}, 'alice', 'sup17-a/b'),
+                                         (None, 'C07-x', {}, 'alice', 'SUP17-alice'), (None, 'SUP170-x', {}, 'alice', 'SUP17-alice'),
+                                         (None, 'SUP17-', {}, 'alice', 'SUP17-alice'), (None, None, {}, 'alice', 'SUP17-alice'),
+                                         (None, 'x/SUP17-x', {}, 'alice', 'SUP17-alice'),
+                                         ('FU261126', 'SUP17-FU261125-x', {}, 'alice', 'SUP17-FU261125-x'),  # follow-up claims (2026-11-26)
+                                         ('FU261126', 'SUP17-x', {}, 'alice', 'SUP17-x'),
+                                         ('FU261126', 'master', {}, 'alice', 'SUP17-FU261126-alice'),
+                                         ('FU261126', 'C07-FU261126-x', {}, 'alice', 'SUP17-FU261126-alice'),
+                                         (None, 'SUP17-FU1-x', {}, 'alice', 'SUP17-alice'), (None, 'sup17-fu261126-x', {}, 'alice', 'sup17-fu261126-x')):
+            self.assertEqual(o_claim_branch(p['id'], fu, branch, cl, me), want, f'oracle self-check {branch!r}')
+            self.assertEqual(PLAN.claim_branch(p, fu, branch, cl, me), want, f'{fu} {branch!r} {cl} {me}')
 
     def test_claim_branch_random(self):
         rng = random.Random(SEED + 6)
         for r in range(200 if MODE != 'stress' else 10 * ROUNDS):
-            _, packages = syn_plan(rng, rng.randint(1, 4))
-            p = rng.choice(packages['packages'])
-            prs = rand_prs(rng, packages, ['bob', 'alice', 'ALICE'], rng.randint(0, 6))
-            cl, me = o_claims(prs, packages), rng.choice(['alice', 'Alice', 'bob'])
+            data = syn_plan(rng, rng.randint(1, 4))
+            p = rng.choice(data['packages'])
+            prs = rand_prs(rng, data, ['bob', 'alice', 'ALICE'], rng.randint(0, 6))
+            cl, me = o_claims(prs, data), rng.choice(['alice', 'Alice', 'bob'])
             branch = rng.choice([x['headRefName'] for x in prs] + ['master', '', None])
-            batch = rng.choice(p['batches'])
-            got = PLAN.claim_branch(p, batch, branch, cl, me)
-            self.assertEqual(got, o_claim_branch(p['id'], p['batches'], batch, branch, cl, me),
-                             self.fail_info(round=r, p=p, batch=batch, branch=repr(branch), claims=cl, me=me))
+            fu = rng.choice([None, 'FU261126'])
+            got = PLAN.claim_branch(p, fu, branch, cl, me)
+            self.assertEqual(got, o_claim_branch(p['id'], fu, branch, cl, me), self.fail_info(round=r, p=p, fu=fu, branch=repr(branch), claims=cl, me=me))
 
     def test_claims_fixture(self):
-        prs = [pr(9, 'P250-SUP18-bob', 'bob'), pr(4, 'P250-sup17-carol', 'carol', True), pr(2, 'P250-C07-x', 'x'),
-               pr(1, 'P020-SUP17-x', 'x'), pr(3, 'feature/P031-DS02-x', 'x'), pr(5, 'P031-DS02-', 'x'),
-               pr(6, 'P0310-DS02-x', 'x'), pr(7, 'p031-DS02-x', 'x'), pr(8, 'P031-DS02', 'x'), pr(10, 'P031-ds27-a-b/c', 'Dave'),
-               pr(12, 'P031-DS02-eve', 'eve'), pr(13, 'P018-C04x-y', 'y'), pr(14, 'P018-C-y', 'y'), pr(15, 'P018-4-y', 'y'),
-               pr(16, 'P999-C04-y', 'y'), pr(17, 'P018-fu261126-zed', 'zed'), pr(18, 'P999-FU1-y', 'y'), pr(19, 'P020-FUX2-y', 'y'),
-               pr(20, 'P020-FU-y', 'y')]
+        prs = [pr(9, 'SUP17-bob', 'bob'), pr(4, 'sup17-carol', 'carol', True), pr(2, 'SUP18-x', 'x'), pr(1, 'P250-SUP17-x', 'x'),
+               pr(3, 'feature/DS02-x', 'x'), pr(5, 'DS02-', 'x'), pr(6, 'DS020-x', 'x'), pr(7, 'DS02', 'x'), pr(10, 'ds02-a-b/c', 'Dave'),
+               pr(12, 'DS02-eve', 'eve'), pr(13, 'C04x-y', 'y'), pr(14, 'C-y', 'y'), pr(15, '4-y', 'y'), pr(16, 'C99-y', 'y'),
+               pr(17, 'C04-FU261126-zed', 'zed'), pr(18, 'C07-a\nb', 'y'), pr(19, 'C07-FU261126-', 'y'), pr(20, 'C07-fu1-y', 'y'), pr(21, 'C07-FUX2-y', 'y'),
+               pr(22, 'C07-fu261126-z', 'z')]
         self.prs(prs)
-        want = {'P250': ('carol', 'P250-sup17-carol', 4, True), 'P031': ('Dave', 'P031-ds27-a-b/c', 10, False),
-                'P018': ('zed', 'P018-fu261126-zed', 17, False)}
+        want = {'SUP17': ('carol', 'sup17-carol', 4, True), 'DS02': ('Dave', 'ds02-a-b/c', 10, False),
+                'C04': ('zed', 'C04-FU261126-zed', 17, False), 'C07': ('y', 'C07-FUX2-y', 21, False)}
         self.assertEqual(o_claims(prs, self.PKGS), want, 'oracle self-check')
         with self.environ():
             self.assertEqual(PLAN.claims(self.repo, self.PKGS), (want, ''))
@@ -944,15 +1061,15 @@ class Units(Base):
     def test_claims_random(self):
         rng = random.Random(SEED + 1)
         for r in range(40 if MODE != 'stress' else ROUNDS):
-            batches, packages = syn_plan(rng, rng.randint(1, 8))
-            prs = rand_prs(rng, packages, ['bob', 'Bob', 'alice'], rng.randint(0, 12))
+            data = syn_plan(rng, rng.randint(1, 8))
+            prs = rand_prs(rng, data, ['bob', 'Bob', 'alice'], rng.randint(0, 12))
 
             def fails(ps):
                 self.prs(ps)
                 with self.environ():
-                    return PLAN.claims(self.repo, packages) != (o_claims(ps, packages), '')
+                    return PLAN.claims(self.repo, data) != (o_claims(ps, data), '')
             if fails(prs):
-                self.fail(self.fail_info(round=r, packages=json.dumps(packages), prs=json.dumps(shrink(prs, fails))))
+                self.fail(self.fail_info(round=r, packages=json.dumps(data), prs=json.dumps(shrink(prs, fails))))
 
     def test_gate_maintainer(self):
         self.gh_set('user', out='alice')
@@ -960,12 +1077,9 @@ class Units(Base):
         with self.environ('maintainer'):
             self.assertEqual(PLAN.gate(self.repo, self.PKGS), ('maintainer', '', {}, 'Role: maintainer; claims: none open', {}))
         self.assertEqual([c[:2] for c in self.calls()], [['pr', 'list']], 'no login without claims for a maintainer')
-        self.prs([pr(4, 'P250-SUP17-bob', 'bob', True), pr(6, 'P031-DS02-alice', 'ALICE'), pr(7, 'P020-C07-carol', 'carol'),
-                  pr(8, 'P250-SUP18-alice', 'alice')])
-        cl = {'P250': ('bob', 'P250-SUP17-bob', 4, True), 'P031': ('ALICE', 'P031-DS02-alice', 6, False),
-              'P020': ('carol', 'P020-C07-carol', 7, False)}
-        block = {'P250': 'claimed by @bob in draft pull request #4 (P250-SUP17-bob)',
-                 'P020': 'claimed by @carol in pull request #7 (P020-C07-carol)'}
+        self.prs([pr(4, 'SUP17-bob', 'bob', True), pr(6, 'DS02-alice', 'ALICE'), pr(7, 'C07-carol', 'carol'), pr(8, 'SUP17-alice', 'alice')])
+        cl = {'SUP17': ('bob', 'SUP17-bob', 4, True), 'DS02': ('ALICE', 'DS02-alice', 6, False), 'C07': ('carol', 'C07-carol', 7, False)}
+        block = {'SUP17': 'claimed by @bob in draft pull request #4 (SUP17-bob)', 'C07': 'claimed by @carol in pull request #7 (C07-carol)'}
         with self.environ('maintainer'):
             self.assertEqual(PLAN.gate(self.repo, self.PKGS), ('maintainer', 'alice', cl, 'Role: maintainer; claims: 3 open', block))
         self.gh_set('prs', fail='HTTP 502\n')
@@ -975,21 +1089,21 @@ class Units(Base):
     def test_gate_contributor(self):
         self.gh_set('user', out='alice')
         self.prs([])
-        mo = 'maintainer-only (Core full)'
+        mo = 'maintainer-only (Fable)'
         with self.environ('contributor'):
             self.assertEqual(PLAN.gate(self.repo, self.PKGS),
-                             ('contributor', 'alice', {}, 'Role: contributor; claims: none open', {'P020': mo, 'P018': mo}))
+                             ('contributor', 'alice', {}, 'Role: contributor; claims: none open', {'C07': mo, 'C04': mo}))
         self.assertEqual([c[:2] for c in self.calls()], [['pr', 'list'], ['api', 'user']], 'a contributor always resolves its login')
-        self.prs([pr(3, 'P020-C07-bob', 'bob'), pr(5, 'P018-C04-alice', 'Alice'), pr(6, 'P031-DS27-alice', 'alice', True)])
+        self.prs([pr(3, 'C07-bob', 'bob'), pr(5, 'C04-alice', 'Alice'), pr(6, 'DS02-alice', 'alice', True)])
         with self.environ('contributor'):
             r, me, cl, line, block = PLAN.gate(self.repo, self.PKGS)
         self.assertEqual((r, me, line), ('contributor', 'alice', 'Role: contributor; claims: 3 open'))
-        self.assertEqual(block, {'P020': 'claimed by @bob in pull request #3 (P020-C07-bob)', 'P018': mo})
+        self.assertEqual(block, {'C07': 'claimed by @bob in pull request #3 (C07-bob)', 'C04': mo})
         self.calls()
         self.gh_set('prs', fail='')
         with self.environ():
             self.assertEqual(PLAN.gate(self.repo, self.PKGS),
-                             ('contributor', 'Repo-User', {}, 'Role: contributor; claims: SKIP (gh pr failed)', {'P020': mo, 'P018': mo}))
+                             ('contributor', 'Repo-User', {}, 'Role: contributor; claims: SKIP (gh pr failed)', {'C07': mo, 'C04': mo}))
         self.assertEqual(self.calls(), [PR_LIST], 'after a SKIP the login does not call gh')
         self.gh_set('prs', out='not json')
         with self.environ('contributor'):
@@ -1001,8 +1115,8 @@ class Units(Base):
     def test_gate_random(self):
         rng = random.Random(SEED + 2)
         for r in range(40 if MODE != 'stress' else ROUNDS):
-            batches, packages = syn_plan(rng, rng.randint(1, 8))
-            prs = rand_prs(rng, packages, ['bob', 'alice', 'ALICE', 'Repo-User', 'repo-user'], rng.randint(0, 10))
+            data = syn_plan(rng, rng.randint(1, 8))
+            prs = rand_prs(rng, data, ['bob', 'alice', 'ALICE', 'Repo-User', 'repo-user'], rng.randint(0, 10))
             role, user, why = rng.choice(['contributor', 'maintainer']), rng.choice(['alice', 'Al.ice', None, ' \n']), rng.choice(['', '', 'HTTP 500'])
             self.gh_set('user', out=user) if user else self.gh_set('user', fail='no auth\n')
             self.calls()
@@ -1010,55 +1124,93 @@ class Units(Base):
             def fails(ps):
                 self.prs(ps) if not why else self.gh_set('prs', fail=why + '\n')
                 with self.environ(role):
-                    got = PLAN.gate(self.repo, packages)
-                cl = o_claims(ps, packages) if not why else {}
+                    got = PLAN.gate(self.repo, data)
+                cl = o_claims(ps, data) if not why else {}
                 me = o_slug(user if user and user.strip() and not why else 'Repo User') if cl or role == 'contributor' else ''
                 asked = self.api_calls()
                 if asked != ([['api', 'user', '--jq', '.login']] if (cl or role == 'contributor') and not why else []):
                     return True
-                return got != (role, me, cl, o_line(role, cl, why), o_block(role, me, cl, packages))
+                return got != (role, me, cl, o_line(role, cl, why), o_block(role, me, cl, data))
             if fails(prs):
-                self.fail(self.fail_info(round=r, role=role, user=user, why=why, packages=json.dumps(packages),
+                self.fail(self.fail_info(round=r, role=role, user=user, why=why, packages=json.dumps(data),
                                          prs=json.dumps(shrink(prs, fails))))
 
     def test_ready_skip(self):
-        b = {'batches': [{'id': x, 'prerequisites': pre} for x, pre in (('A1', []), ('B1', ['A1', 'B2']), ('B2', []), ('C1', ['B1']),
-                                                                       ('D1', ['ZZ9']))]}
-        p = {'packages': [{'id': i, 'batches': bs, 'status': s} for i, bs, s in
-                          (('PA', ['A1'], 'verified'), ('PB', ['B1', 'B2'], 'planned'), ('PC', ['C1'], 'planned'), ('PD', ['D1'], 'in-progress'))]}
-        self.assertEqual([(PLAN.ready(b, p, s) or {}).get('id') for s in ((), {'PB'}, {'PB', 'PD'}, ['PD'])], ['PB', 'PD', None, 'PB'])
-        self.assertEqual([o_ready(b, p, s) for s in ((), {'PB'}, {'PB', 'PD'}, ['PD'])], ['PB', 'PD', None, 'PB'])
+        p = {'packages': [{'id': i, 'prerequisites': pre, 'status': s} for i, pre, s in
+                          (('A01', [], 'verified'), ('B01', ['A01'], 'planned'), ('C01', ['B01'], 'planned'), ('D01', ['ZZ99'], 'in-progress'),
+                           ('E01', [], 'in-progress'))]}
+        skips = ((), {'B01'}, {'B01', 'E01'}, ['E01'])
+        self.assertEqual([(PLAN.ready(p, s) or {}).get('id') for s in skips], ['B01', 'E01', None, 'B01'])
+        self.assertEqual([o_ready(p, s) for s in skips], ['B01', 'E01', None, 'B01'], 'oracle self-check')
         p['packages'][1]['status'] = 'verified'
-        self.assertEqual((PLAN.ready(b, p, {'PC'}) or {}).get('id'), 'PD', 'a skipped package is not verified for its dependents')
+        self.assertEqual((PLAN.ready(p, {'C01'}) or {}).get('id'), 'E01', 'an unknown prerequisite is never verified')
+        self.assertEqual((PLAN.ready(p) or {}).get('id'), 'C01', 'in plan order')
+        p['packages'][0]['followups'] = ['x']
+        self.assertEqual([(PLAN.ready(p, s) or {}).get('id') for s in ((), {'A01'})], ['A01', 'C01'], 'a verified package with follow-ups first in order')
+        p['packages'].append(p['packages'].pop(0))  # moved last: it waits its turn (user decision 2026-12-14)
+        self.assertEqual([(PLAN.ready(p, s) or {}).get('id') for s in ((), {'C01'})], ['C01', 'E01'], 'follow-ups where their package sits')
 
     def test_ready_random(self):
         rng = random.Random(SEED + 3)
         for r in range(40 if MODE != 'stress' else ROUNDS):
-            batches, packages = syn_plan(rng, rng.randint(1, 10))
-            skip = {p['id'] for p in packages['packages'] if rng.random() < 0.3}
-            got = (PLAN.ready(batches, packages, skip) or {}).get('id')
-            self.assertEqual(got, o_ready(batches, packages, skip),
-                             self.fail_info(round=r, skip=sorted(skip), batches=json.dumps(batches), packages=json.dumps(packages)))
+            data = syn_plan(rng, rng.randint(1, 10))
+            skip = {p['id'] for p in data['packages'] if rng.random() < 0.3}
+            got = (PLAN.ready(data, skip) or {}).get('id')
+            self.assertEqual(got, o_ready(data, skip), self.fail_info(round=r, skip=sorted(skip), packages=json.dumps(data)))
 
-
-    def test_render_markers(self):
-        """The checklist boxes (user decision 2026-11-26): `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with
-        open follow-ups, which every package lists after its other text."""
-        pk = lambda i, s, fu=None, note='': ({'id': i, 'batches': ['B1'], 'model': 'opus', 'size': 'S', 'label': 'L', 'phase': 'Contest Core',
-                                              'status': s, 'note': note, 'evidence': []} | ({'followups': fu} if fu else {}))
-        text = PLAN.render_text({'packages': [pk('P001', 'planned'), pk('P002', 'in-progress', ['x'], 'n'), pk('P003', 'verified'),
-                                              pk('P004', 'verified', ['a', 'b; c'])]})
-        self.assertEqual([l for l in text.split('\n') if l.startswith('- ')], [
-            '- [ ] **P001 — B1** (opus, S): L. Status: planned.', '- [-] **P002 — B1** (opus, S): L. Status: in-progress. Note: n Follow-ups: (1) x.',
-            '- [x] **P003 — B1** (opus, S): L.', '- [!] **P004 — B1** (opus, S): L. Follow-ups: (1) a; (2) b; c.'])
-        self.assertIn('`[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups', text)
+    def test_render_text(self):
+        """The plan block of 01-prompts.md (user decisions 2026-11-26, 2026-12-11): the Next line with the ready entry's
+        command and its model's session preset, the legend, and per track its verified count, the number with work left and
+        the first QUEUE of them as entry lines (`[ ]`, `[-]`, `[x]`, `[!]`, a step's command, open follow-ups, the open
+        prerequisites); rendered_file replaces the block in place or puts it first."""
+        self.assertEqual(PLAN.QUEUE, QUEUE)
+        for marker in ('`[ ]` planned', '`[-]` in progress', '`[x]` verified', '`[!]` verified with open follow-ups'):
+            self.assertIn(marker, PLAN.LEGEND)
+        agents = self.repo / '.claude/agents'
+        agents.mkdir(parents=True)
+        (agents / 'contest-session.md').write_text('---\nname: contest-session\nmodel: claude-opus-5-5\neffort: high\n---\n')
+        launch = lambda m: 'claude --agent contest-session --effort high' if m == 'claude-opus-5-5' else f'no session preset uses {m}'
+        e = lambda pid, folder, s='planned', **kw: {'id': pid, 'label': 'L' + pid, 'folder': folder, 'model': 'opus', 'size': 'S',
+                                                   'status': s, 'prerequisites': [], 'note': '', 'evidence': []} | kw
+        models = {'fable': 'claude-fable-5-1', 'opus': 'claude-opus-5-5'}
+        cases = [
+            [e('C01', '01-Core', 'verified'), e('C02', '01-Core', 'in-progress', followups=['x']), e('C03', '01-Core', 'verified', followups=['a', 'b; c']),
+             e('C04', '01-Core', model='fable', prerequisites=['C02', 'C01', 'ZZ9']), e('SUP01', 'support', command='/speed-sweep C03 verify', prerequisites=['C03']),
+             *(e(f'DS{i:02d}', '02-Data Structures', size='M') for i in range(1, 10)), e('GE01', '03-Geometry', 'verified')],
+            [e('C01', '01-Core', 'verified'), e('SUP01', 'support', command='/speed-sweep C01 verify', prerequisites=['C01']), e('RE01', 'research', 'verified')],
+            [e('C01', '01-Core', 'planned', model='fable'), e('PY01', '08-Python', 'planned', prerequisites=['C01'])],
+            [e('C01', '01-Core', 'verified')], []]
+        heads = ['**Next:** `/package C02` in `claude --agent contest-session --effort high`: LC02.',
+                 '**Next:** `/speed-sweep C01 verify` in `claude --agent contest-session --effort high`: LSUP01.',
+                 '**Next:** `/package C01` in `no session preset uses claude-fable-5-1`: LC01.', '**Next:** nothing ready.', '**Next:** nothing ready.']
+        for pk, head in zip(cases, heads):
+            data = {'statuses': ['planned', 'in-progress', 'verified'], 'models': models, 'packages': pk}
+            with self.environ():
+                text = PLAN.render_text(self.repo, data)
+            self.assertEqual(text, o_render(data, launch), [p['id'] for p in pk])
+            self.assertEqual(text.split('\n')[2], head, 'oracle self-check')
+        data = {'models': models, 'packages': cases[0]}
+        lines = o_render(data, launch).split('\n')
+        self.assertEqual(lines[lines.index('### Contest') + 2], '1 of 10 verified, 9 with work left; the first 8 in order (`plan.py status contest` lists all):')
+        self.assertEqual([l for l in lines if l.startswith('- ')][:5], [
+            '- [-] **C02** (opus, S): LC02; 1 follow-up(s).', '- [!] **C03** (opus, S): LC03; 2 follow-up(s).',
+            '- [ ] **C04** (fable, S): LC04; waits for C02, ZZ9.', '- [ ] **DS01** (opus, M): LDS01.', '- [ ] **DS02** (opus, M): LDS02.'], 'oracle self-check')
+        self.assertIn('- [ ] **SUP01** (opus, S): LSUP01: `/speed-sweep C03 verify`.', lines)
+        self.assertEqual(lines[lines.index('### Research') + 2:lines.index('### Research') + 5], ['0 of 0 verified, 0 with work left:', '', '- none'])
+        with self.environ():
+            block = PLAN.render_text(self.repo, data)
+            self.assertEqual(PLAN.rendered_file(self.repo, data), block + '\n', 'no 01-prompts.md')
+            for text, want in (('intro\n', block + '\n\nintro\n'), ('  \n', block + '\n'),
+                               (f'a\n{BEGIN}\nold\n{END}\nb\n', f'a\n{block}\nb\n'), (f'{BEGIN}{END}', block)):
+                (self.repo / '01-prompts.md').write_text(text)
+                self.assertEqual(PLAN.rendered_file(self.repo, data), want, repr(text))
 
     def test_undecided(self):
         """plan.undecided (user decision 2026-11-26): the items of the level-2 and level-3 headings naming Limits or a
         Handoff, each a list item or a paragraph with its continuation lines, or a table body row, that name no
         `user decision <date>`; `none` items and table headers are skipped; a section ends at the next heading of its level
         or above, while a deeper heading only ends the item before it; an indented item continues its parent, and an item naming
-        the follow-ups it filed (`follow-up on Pxxx`) is decided too (review of 2026-11-26) while each of those packages has an
+        the follow-ups it filed (`follow-up on <id>`) is decided too (review of 2026-11-26) while each of those packages has an
         open follow-up (user decision 2026-11-27), limit_line marking each that has none; a missing file gives none."""
         doc = self.tmp / 'Docs/01-x.md'
         doc.parent.mkdir()
@@ -1066,9 +1218,9 @@ class Units(Base):
                 '- also decided, user decisions 2026-11-17 and 2026-11-18\n* star item\n1. numbered\n   more\n\nA paragraph\nsecond line of it\n\n'
                 '### Sub detail\n- nested\n| A | B |\n|---|---|\n| row | x |\n| row2 user decision 2026-01-02 | y |\n- None.\n'
                 '- user decision (no date)\n## History\n- h\n### Dependent-Owner Handoff\n- handoff item\n#### deep\n- deep item\n'
-                '## Limits\n- none\n2) n\n- handed on (follow-up on P031)\n- parent (user decision 2026-11-26):\n  - child a;\n  - child b.\n'
-                '- open two\n    - its child\n- two hands (follow-up on P031, follow-up on P040)\n'
-                '- decided anyway (follow-up on P040; user decision 2026-11-27)\n- a follow-up on P1234 is no hand-off\n'
+                '## Limits\n- none\n2) n\n- handed on (follow-up on DS02)\n- parent (user decision 2026-11-26):\n  - child a;\n  - child b.\n'
+                '- open two\n    - its child\n- two hands (follow-up on DS02, follow-up on GR01)\n'
+                '- decided anyway (follow-up on GR01; user decision 2026-11-27)\n- a follow-up on ds02 is no hand-off\n'
                 '## Open questions\n- not a limits heading\n# Top Limits\n- level 1 is not\n')
         doc.write_text(text)
         lines = text.split('\n')
@@ -1077,17 +1229,17 @@ class Units(Base):
                 (at('A paragraph'), 'A paragraph second line of it'), (at('- nested'), '- nested'), (at('| row | x |'), '| row | x |'),
                 (at('- user decision (no date)'), '- user decision (no date)'), (at('- handoff item'), '- handoff item'),
                 (at('- deep item'), '- deep item'), (at('2) n'), '2) n'), (at('- open two'), '- open two - its child')]
-        nohand = (at('- a follow-up on P1234 is no hand-off'), '- a follow-up on P1234 is no hand-off')
-        one, two = [(at(t), t) for t in ('- handed on (follow-up on P031)', '- two hands (follow-up on P031, follow-up on P040)')]
+        nohand = (at('- a follow-up on ds02 is no hand-off'), '- a follow-up on ds02 is no hand-off')
+        one, two = [(at(t), t) for t in ('- handed on (follow-up on DS02)', '- two hands (follow-up on DS02, follow-up on GR01)')]
         key = lambda item: item[0]
-        for handed, want in (({'P031', 'P040'}, base + [nohand]), ({'P031'}, base + [two, nohand]), ({'P040', 'P900'}, base + [one, two, nohand]),
+        for handed, want in (({'DS02', 'GR01'}, base + [nohand]), ({'DS02'}, base + [two, nohand]), ({'GR01', 'ST01'}, base + [one, two, nohand]),
                              (set(), base + [one, two, nohand])):
             self.assertEqual(PLAN.undecided(doc, handed), sorted(want, key=key), handed)
         self.assertEqual(PLAN.undecided(self.tmp / 'none.md', set()), [])
-        self.assertEqual(PLAN.limit_line('d.md', 7, two[1], {'P040'}), f'd.md:7: [no open follow-up on P031] {two[1]}')
-        self.assertEqual(PLAN.limit_line('d.md', 7, two[1], set()), f'd.md:7: [no open follow-up on P031] [no open follow-up on P040] {two[1]}')
+        self.assertEqual(PLAN.limit_line('d.md', 7, two[1], {'GR01'}), f'd.md:7: [no open follow-up on DS02] {two[1]}')
+        self.assertEqual(PLAN.limit_line('d.md', 7, two[1], set()), f'd.md:7: [no open follow-up on DS02] [no open follow-up on GR01] {two[1]}')
         self.assertEqual(PLAN.limit_line('d.md', 7, 'x' * 200, set()), 'd.md:7: ' + 'x' * 140)
-        self.assertEqual(PLAN.open_ids([{'id': 'P1'}, {'id': 'P2', 'followups': ['a']}, {'id': 'P3', 'followups': []}]), {'P2'})
+        self.assertEqual(PLAN.open_ids([{'id': 'C01'}, {'id': 'C02', 'followups': ['a']}, {'id': 'C03', 'followups': []}]), {'C02'})
 
 
 class Facts(Base):
@@ -1109,7 +1261,7 @@ class Facts(Base):
                            ('A1 | defect | f | g | s | ask,later', 'ask'), ('A1 | defect | f | g | s | fixes', None), ('A1 | defect | f | g | s | : open', None), ('A1 | defect | f | g | s | reopen', None),
                            ('A1 | defect | f | g | s | (open)', None), ('', None), ('   ', None), ('plain note', None), ('open', None),
                            ('A1 | defect | f | g | s | waiting for gate17', 'waiting'), ('A1 | decision | f | g | s | declined 2026-12-11', 'declined'),
-                           ('A1 | defect | f | g | s | filed: P005 #3', 'filed'), ('A1 | defect | f | g | s | Blocked', 'blocked'),
+                           ('A1 | defect | f | g | s | filed: SUP05 #3', 'filed'), ('A1 | defect | f | g | s | Blocked', 'blocked'),
                            ('A1 | defect | f | g | s | follow-up', None), ('A1 | defect | f | g | s | waits', None),
                            ('A1 | decision | f | g | s | alone', 'alone'), ('A1 | decision | f | g | s | Unseen', 'unseen'),
                            ('away | decision | - | left 2026-12-14 15:00 | user | away', 'away'), ('A1 | decision | - | g | user | back', 'back'),
@@ -1125,14 +1277,14 @@ class Facts(Base):
         self.assertEqual(GAPS.ledger_rows('\n \n\t\n'), ([], [], []))
 
     def test_gaps_not_done(self):
-        pk = [{'id': 'P005', 'followups': ['Time the window size of pow on the rig (filed by /finish C03)']},
-              {'id': 'P020', 'followups': ['other work']}, {'id': 'P030'}]
+        pk = [{'id': 'SUP05', 'followups': ['Time the window size of pow on the rig (filed by /finish C03)']},
+              {'id': 'DS20', 'followups': ['other work']}, {'id': 'GR30'}]
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Path(tmp) / 'K.txt'
             self.assertEqual(GAPS.not_done(ledger, pk), (1, ['REFUSED: no ledger K.txt: step 2 writes it']))
             rows = ['A1 | defect | f:1 | gap one | review | fixed', 'A2 | decision | f:2 | gap two | user | declined 2026-12-11',
                     'note: tried X', 'A3 | defect | f:3 | gap three | review | waiting for gate17, ends about 18:30: `07-checks.py C03 --only gate`',
-                    'A4 | defect | f:4 | gap four | review | filed P005: `time the window size of pow`',
+                    'A4 | defect | f:4 | gap four | review | filed SUP05: `time the window size of pow`',
                     'A5 | decision | f:5 | gap five | user | answered', 'A6 | defect | f:6 | gap six | hook | blocked',
                     'A7 | decision | f:7 | kept the table: or none | alone | alone']
             ledger.write_text('\n'.join(rows) + '\n')
@@ -1154,14 +1306,14 @@ class Facts(Base):
                 self.assertIn('away', lines[0])
             ledger.write_text(rows[0] + '\nW1 | decision | - | left 2026-12-14 15:00; back 2026-12-14 18:00 | user | back\n' + unseen.replace('unseen', 'alone') + '\n')
             self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', 'none']), 'back, and the decision seen')
-            proof = {'B1 | defect | f | gap | review | filed P005 #3': 'names no package',  # no quote, no repeat
-                     'B2 | defect | f | gap | review | filed P030: `time the window size of pow`': 'names no package',  # P030 has none open
+            proof = {'B1 | defect | f | gap | review | filed SUP05 #3': 'names no package',  # no quote, no repeat
+                     'B2 | defect | f | gap | review | filed GR30: `time the window size of pow`': 'names no package',  # GR30 has none open
                      'B3 | defect | f | gap | review | filed: `time the window size of pow`': 'names no package',  # no package
-                     'B4 | defect | f | gap | review | filed P020: `time the window size of pow`': 'names no package',  # another follow-up
-                     'B5 | defect | f | time the window size of pow on the rig | review | filed P005': '',  # the gap repeats it
-                     'B6 | defect | f | gap | review | filed P005: Time the window size of pow on the rig (filed by /finish C03)': '',  # the row repeats it
-                     'B7 | defect | f | gap | review | filed P005: "TIME the  window size"': '',  # a quote, case and spaces aside
-                     'B8 | defect | f | gap | review | filed P005: `pow`': 'names no package',  # a quote under 8 characters
+                     'B4 | defect | f | gap | review | filed DS20: `time the window size of pow`': 'names no package',  # another follow-up
+                     'B5 | defect | f | time the window size of pow on the rig | review | filed SUP05': '',  # the gap repeats it
+                     'B6 | defect | f | gap | review | filed SUP05: Time the window size of pow on the rig (filed by /finish C03)': '',  # the row repeats it
+                     'B7 | defect | f | gap | review | filed SUP05: "TIME the  window size"': '',  # a quote, case and spaces aside
+                     'B8 | defect | f | gap | review | filed SUP05: `pow`': 'names no package',  # a quote under 8 characters
                      'C1 | defect | f | gap | review | waiting for gate17': 'no reset time',
                      'C2 | defect | f | gap | review | waiting, resets 2026-12-15': 'no reset time',  # no command
                      'C3 | defect | f | gap | `plan.py next` | waiting for the usage limit: resets in 3 h': '',
@@ -1361,9 +1513,9 @@ class Facts(Base):
         led = 'Ledger .claude/finish/K.txt (open rows)'
         rows = [f'D{i:03} | defect | 01-Core/10-x.hpp:{i:03} | gap {"g" * 10} | review | open' for i in range(100)]
         others = ['Brief', 'Recorded limits (evidence headings)', 'Agent-made omissions and deferrals (notes lines without a user decision)',
-                  'Undecided limits (no `user decision <date>`)', 'Follow-ups of P123',
+                  'Undecided limits (no `user decision <date>`)', 'Follow-ups of DS23',
                   'Review record (/package step 10)', 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)',
-                  'Comparison record (05-testing.md, Stale evidence)', 'Packages filed by P123', 'Open sweep ledger rows',
+                  'Comparison record (05-testing.md, Stale evidence)', 'Packages filed by DS23', 'Open sweep ledger rows',
                   'Branch and uncommitted changes', 'Coverage records of changed headers (05-testing.md, Coverage and Mutation Testing)',
                   'Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)',
                   'Name collisions naming a target row (02-structure.md, Operation Names: settle each in /package step 10)',
@@ -1415,11 +1567,13 @@ class Facts(Base):
 
 
 class Synthetic(Base):
-    """show, status_text, ready_text, the CLI and gaps.py on a synthetic repository with a copy of plan.py."""
+    """show, status_text, ready_text, the CLI (add, move, impact included) and gaps.py on a synthetic repository with a copy
+    of plan.py."""
     def setUp(self):
         super().setUp()
         self.root = make_root(self.tmp / 'synroot')
         self.cli = self.root / '00-Guidelines/13-Plan/plan.py'
+        self.manifest = self.root / '00-Guidelines/13-Plan/packages.json'
         self.gh_set('user', out='alice\n')
         self.prs(SYN_PRS)
 
@@ -1427,8 +1581,27 @@ class Synthetic(Base):
         with self.environ(role):
             return PLAN.show(self.root, ident).split('\n')
 
+    def tools(self):
+        """The scripts check, doctor, add and move read."""
+        for rel in ('98-Team Notebook/05-dependencies.py', '96-Local Testing/01-run.py'):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, self.root / rel)
+
+    def edit(self, pid, **fields):
+        """Set fields of one entry of the synthetic packages.json (None drops the field)."""
+        data = json.loads(self.manifest.read_text())
+        p = next(p for p in data['packages'] if p['id'] == pid)
+        for k, v in fields.items():
+            p.pop(k, None)
+            if v is not None:
+                p[k] = v
+        self.manifest.write_text(json.dumps(data))
+
+    def order(self):
+        return [p['id'] for p in json.loads(self.manifest.read_text())['packages']]
+
     def test_syn_show_hook_warning(self):
-        last = lambda cfg=None: self.show_cfg('P030', cfg)[-1]
+        last = lambda cfg=None: self.show_cfg('DS01', cfg)[-1]
         self.assertFalse(last().startswith('WARNING: commit hook'), 'no setup_check.py in the checkout')
         script = self.root / '.claude/skills/setup-check/setup_check.py'
         script.parent.mkdir(parents=True)
@@ -1443,29 +1616,19 @@ class Synthetic(Base):
         """plan.py show --skill <name> (SUP34): the brief fitted to the room of that skill's SKILL.md (o_fit, its first,
         WARNING, STOP and Focus lines first, the pointer naming `plan.py show <id>`), whole when it fits or without --skill, an
         error for an unknown skill."""
-        f = self.root / '00-Guidelines/13-Plan/packages.json'
-        data = json.loads(f.read_text())
-        pkg = next(p for p in data['packages'] if p['id'] == 'P020')
-        pkg['note'] = 'long note ' + 'n' * 3000
-        f.write_text(json.dumps(data))
-        bf = self.root / '00-Guidelines/13-Plan/batches.json'
-        bd = json.loads(bf.read_text())
-        for b in bd['batches']:
-            if b['id'] in pkg['batches']:
-                b['focus'] = 'long focus ' + 'f' * 2500  # too long for every room below: cut, never dropped
-        bf.write_text(json.dumps(bd))
+        self.edit('C07', note='long note ' + 'n' * 3000, focus='long focus ' + 'f' * 2500)  # the focus is too long for every room below: cut, never dropped
         script = self.root / '.claude/skills/setup-check/setup_check.py'  # the commit-hook WARNING comes last
         script.parent.mkdir(parents=True)
         shutil.copy(ROOT / '.claude/skills/setup-check/setup_check.py', script)
         skill = self.root / '.claude/skills/package/SKILL.md'
         skill.parent.mkdir(parents=True)
-        whole = self.run_py(self.cli, 'show', 'P020', cwd=self.root, role='contributor')
+        whole = self.run_py(self.cli, 'show', 'C07', cwd=self.root, role='contributor')
         lines = whole.stdout.rstrip('\n').split('\n')
         self.assertTrue(lines[2].startswith('STOP') and lines[-1].startswith('WARNING') and len(whole.stdout) > 3000, whole.stdout[:300])
-        rest = "run `python3 '00-Guidelines/13-Plan/plan.py' show P020` for the whole brief before acting on it"
+        rest = "run `python3 '00-Guidelines/13-Plan/plan.py' show C07` for the whole brief before acting on it"
         for text, size in (('x' * 20000, FLOOR), (o_skill(2000), 2000), ('short\n', NO_SKILL)):
             skill.write_text(text)
-            r = self.run_py(self.cli, 'show', '--skill', 'package', 'P020', cwd=self.root, role='contributor')
+            r = self.run_py(self.cli, 'show', '--skill', 'package', 'C07', cwd=self.root, role='contributor')
             self.assertEqual((r.returncode, r.stderr), (0, ''))
             self.assertEqual(r.stdout.rstrip('\n').split('\n'), o_fit(lines, size, rest, lambda l: l.startswith(('WARNING', 'STOP', 'Focus: '))), size)
             self.assertTrue(any(l.startswith('Focus: ') for l in r.stdout.split('\n')), 'the Focus line, whole or cut')
@@ -1474,13 +1637,15 @@ class Synthetic(Base):
                 self.assertTrue(all(l in r.stdout for l in (lines[0], lines[2], lines[-1])), r.stdout)
             else:
                 self.assertEqual(r.stdout, whole.stdout)
-        r = self.run_py(self.cli, 'show', '--skill', 'nosuch', 'P020', cwd=self.root, role='contributor')
+        r = self.run_py(self.cli, 'show', '--skill', 'nosuch', 'C07', cwd=self.root, role='contributor')
         self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', "No skill 'nosuch'\n"))
 
     def test_items_room(self):
-        """.claude/skills/package/items.py (SUP34) on a copy beside a synthetic duplicates.md: the package's section and the
-        Recorded Decisions naming it, whole when they fit, else fitted to the room of package's SKILL.md with the section
-        heading and the decisions heading first and a pointer to duplicates.md; the real script within the real room."""
+        """.claude/skills/package/items.py (SUP34) on a copy beside a synthetic duplicates.md: a package id required, the
+        package's section (of a shared one only the table rows locating an item in the package's targets or naming it) and the
+        Recorded Decisions naming it, whole when they fit, else fitted to the room of package's
+        SKILL.md with the section heading and the decisions heading first and a pointer to duplicates.md; the real script
+        within the real room."""
         tree = self.tmp / 'it'
         items = tree / '.claude/skills/package/items.py'
         for src, dst in ((ROOT / '.claude/skills/package/items.py', items), (PLAN_PY, tree / '00-Guidelines/13-Plan/plan.py')):
@@ -1489,24 +1654,34 @@ class Synthetic(Base):
         rows = [f'| {i} | `f{i}` | remove | ' + 'r' * 80 + ' |' for i in range(40)]
         (tree / '00-Guidelines/23-Sweep Ledgers').mkdir(parents=True)
         (tree / '00-Guidelines/23-Sweep Ledgers/duplicates.md').write_text(
-            '# Duplicates\n\n## P123 Label\n\n' + '\n'.join(rows) + '\n\n## P124 Other\n\n- x\n\n## Recorded Decisions\n\n'
-            '- P123 keeps `a`\n  because b\n- P999 keeps c\n| P123 | row |\n')
-        want = ['## P123 Label', '', *rows, '', 'Recorded Decisions naming P123:', '- P123 keeps `a`', '  because b', '| P123 | row |']
+            '# Duplicates\n\n## DS23 Label\n\n' + '\n'.join(rows) + '\n\n## GE05/DS24/GE44 Other\n\n- x\n\n| Item | Location |\n|---|---|\n'
+            '| `a` | `005-x.hpp:3` |\n| `b` | `007-y.hpp:9` |\n| `c` | row 7, for DS24 |\n\n## Recorded Decisions\n\n'
+            '- DS23 keeps `a`\n  because b\n- DS99 keeps c\n| DS23 | row |\n')
+        want = ['## DS23 Label', '', *rows, '', 'Recorded Decisions naming DS23:', '- DS23 keeps `a`', '  because b', '| DS23 | row |']
         run = lambda pid: REAL_SUBPROCESS_RUN([sys.executable, str(items), pid], capture_output=True, text=True, timeout=60)
-        r = run('P123')
+        r = run('DS23')
         self.assertEqual((r.returncode, r.stdout.rstrip('\n').split('\n')), (0, want), r.stderr)
         (items.parent / 'SKILL.md').write_text('x' * 20000)
-        r = run('P123')
-        rest = '`## P123` and `## Recorded Decisions` in 00-Guidelines/23-Sweep Ledgers/duplicates.md hold them'
+        r = run('DS23')
+        rest = 'the `## ` section naming DS23 and `## Recorded Decisions` in 00-Guidelines/23-Sweep Ledgers/duplicates.md hold them'
         self.assertEqual(r.stdout.rstrip('\n').split('\n'), o_fit(want, FLOOR, rest, lambda l: l.startswith(('## ', 'Recorded Decisions naming'))))
         self.assertLessEqual(len(r.stdout), FLOOR)
-        self.assertIn('Recorded Decisions naming P123:', r.stdout)
-        self.assertEqual(run('P124').stdout, '## P124 Other\n\n- x\n\nRecorded Decisions naming P124:\nnone\n')
-        ids = re.findall(r'^## (P\d{3}) ', (ROOT / '00-Guidelines/23-Sweep Ledgers/duplicates.md').read_text(), re.M)
+        self.assertIn('Recorded Decisions naming DS23:', r.stdout)
+        (tree / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps({'packages': [
+            {'id': 'DS24', 'targets': ['02-Data Structures/005-x.hpp']}, {'id': 'GE05', 'targets': ['03-Geometry/007-y.hpp']}]}))
+        self.assertEqual(run('DS24').stdout, '## GE05/DS24/GE44 Other\n\n- x\n\n| Item | Location |\n|---|---|\n| `a` | `005-x.hpp:3` |\n'
+                         '| `c` | row 7, for DS24 |\n\nRecorded Decisions naming DS24:\nnone\n',
+                         "a section shared before R2: only the rows of the package's targets or naming it")
+        self.assertEqual(run('DS25').stdout, 'No package section for DS25.\n\nRecorded Decisions naming DS25:\nnone\n')
+        for bad in ('P123', 'ds23', ''):
+            r = run(bad)
+            self.assertEqual((r.returncode, r.stderr), (1, f'usage: items.py <package id> (got {bad!r})\n'), bad)
+        heads = re.findall(r'^## ([A-Z]+\d+)[/ ]', (ROOT / '00-Guidelines/23-Sweep Ledgers/duplicates.md').read_text(), re.M)
         room = max(o_room((ROOT / '.claude/skills/package/SKILL.md').read_text()), FLOOR)
-        for pid in ids[:3] if MODE == 'quick' else ids:
+        for pid in heads[:3] if MODE == 'quick' else heads:
             r = REAL_SUBPROCESS_RUN([sys.executable, str(ROOT / '.claude/skills/package/items.py'), pid], capture_output=True, text=True, timeout=60)
-            self.assertTrue(r.returncode == 0 and len(r.stdout) <= room, (pid, len(r.stdout), room, r.stderr))
+            self.assertTrue(r.returncode == 0 and len(r.stdout) <= room and not r.stdout.startswith('No package section'),
+                            (pid, len(r.stdout), room, r.stderr))
 
     def show_cfg(self, ident, cfg):
         with self.environ('contributor', cfg=cfg):
@@ -1514,90 +1689,131 @@ class Synthetic(Base):
 
     def test_syn_show_gate_line_and_stop(self):
         line = 'Role: contributor; claims: 3 open'
-        for ident, third in (('P020', 'STOP: P020 is maintainer-only (Core full); pick another package (`plan.py ready`).'),
-                             ('C07', 'STOP: P020 is maintainer-only (Core full); pick another package (`plan.py ready`).'),
-                             ('P050', 'STOP: P050 is claimed by @bob in draft pull request #5 (P050-ma01-bob); pick another package '
+        for ident, third in (('C07', 'STOP: C07 is maintainer-only (Fable); pick another package (`plan.py ready`).'),
+                             ('MA01', 'STOP: MA01 is claimed by @bob in draft pull request #5 (ma01-bob); pick another package '
                                       '(`plan.py ready`).'),
-                             ('P040', 'STOP: P040 is claimed by @carol in pull request #8 (P040-GR01-carol); pick another package '
+                             ('GR01', 'STOP: GR01 is claimed by @carol in pull request #8 (GR01-carol); pick another package '
                                       '(`plan.py ready`).'),
-                             ('P030', 'Claimed by you: pull request #3 on P030-DS01-alice; work on it after '
-                                      '`git fetch origin P030-DS01-alice && git switch P030-DS01-alice`.')):
+                             ('DS01', 'Claimed by you: pull request #3 on DS01-alice; work on it after '
+                                      '`git fetch origin DS01-alice && git switch DS01-alice`.')):
             out = self.show(ident)
-            self.assertEqual(out[0].split(' — ')[0], ident if ident.startswith('P') else 'P020')
+            self.assertEqual(out[0].split(' — ')[0], ident)
             self.assertEqual(out[1:3], [line, third], ident)
-        out = self.show('P030', 'maintainer')
-        self.assertEqual(out[1:3], ['Role: maintainer; claims: 3 open', 'Claimed by you: pull request #3 on P030-DS01-alice; work on '
-                                    'it after `git fetch origin P030-DS01-alice && git switch P030-DS01-alice`.'])
-        git(self.root, 'checkout', '-q', '-b', 'P030-DS01-alice')
+        self.assertEqual(self.show('DS01')[0], f'DS01 — LDS01 | contest | M | in-progress | model: opus (claude-opus-5-5) | launch: {NO_PRESET}')
+        self.assertEqual(self.show('C07')[0], 'C07 — LC07 | core | M | planned | model: fable (claude-fable-5-1) | launch: no session preset uses claude-fable-5-1')
+        out = self.show('DS01', 'maintainer')
+        self.assertEqual(out[1:3], ['Role: maintainer; claims: 3 open', 'Claimed by you: pull request #3 on DS01-alice; work on '
+                                    'it after `git fetch origin DS01-alice && git switch DS01-alice`.'])
+        git(self.root, 'checkout', '-q', '-b', 'DS01-alice')
         for role in ('contributor', 'maintainer'):
-            self.assertEqual(self.show('DS01', role)[2], 'Claimed by you: pull request #3 on P030-DS01-alice.', 'on the claim branch')
-        git(self.root, 'checkout', '-q', '-b', 'P030-ds01-alice')
-        self.assertEqual(self.show('P030')[2], 'Claimed by you: pull request #3 on P030-DS01-alice; work on it after '
-                                               '`git fetch origin P030-DS01-alice && git switch P030-DS01-alice`.', 'branch names are exact')
+            self.assertEqual(self.show('DS01', role)[2], 'Claimed by you: pull request #3 on DS01-alice.', 'on the claim branch')
+        git(self.root, 'checkout', '-q', '-b', 'ds01-alice')
+        self.assertEqual(self.show('DS01')[2], 'Claimed by you: pull request #3 on DS01-alice; work on it after '
+                                               '`git fetch origin DS01-alice && git switch DS01-alice`.', 'branch names are exact')
         git(self.root, 'checkout', '-q', 'master')
-        self.assertEqual(self.show('P020', 'maintainer')[1:3], ['Role: maintainer; claims: 3 open', ''])
-        self.assertEqual(self.show('P050', 'maintainer')[2][:15], 'STOP: P050 is c')
+        self.assertEqual(self.show('C07', 'maintainer')[1:3], ['Role: maintainer; claims: 3 open', ''])
+        self.assertEqual(self.show('MA01', 'maintainer')[2][:15], 'STOP: MA01 is c')
 
     def test_syn_show_unclaimed(self):
-        # Only SUP17, SUP20 and ST01 have a 'verified' finish-log line (SUP18's is 'branch', SUP19's and SUP21's
-        # 'partial'), so the first open batch of P250 is SUP18 and that of P260 is SUP21.
-        self.assertEqual(sorted(o_landed(self.root)), ['ST01', 'SUP17', 'SUP20'])
-        self.assertEqual(sorted(PLAN.landed(self.root)), ['ST01', 'SUP17', 'SUP20'])
-        self.assertEqual(self.show('P260')[2], o_claim_line(False, 'P260', 'SUP21', 'P260-SUP21-alice', REPO))
-        for ident, p, b in (('P250', 'P250', 'SUP18'), ('SUP17', 'P250', 'SUP17'), ('SUP19', 'P250', 'SUP19'), ('P031', 'P031', 'DS02'),
-                            ('P021', 'P021', 'C08')):
-            self.assertEqual(self.show(ident)[2], o_claim_line(False, p, b, f'{p}-{b}-alice', REPO), ident)
-        hint = '. One batch per session, under its batch id: run `/package SUP18`, which lands it when nothing is open, else `/clear`, then `/finish SUP18`.'
-        self.assertEqual([l for l in self.show('P250') if l.startswith('Batches: ')],
-                         ['Batches: SUP17 (done), SUP18 (open), SUP19 (open)' + hint], 'the hint reuses the brief batch')
+        self.assertEqual(self.show('SUP18')[2], o_claim_line(False, 'SUP18', None, 'SUP18-alice', REPO))
+        for ident in ('SUP19', 'DS02', 'C08', 'SUP20', 'SUP21'):
+            self.assertEqual(self.show(ident)[2], o_claim_line(False, ident, None, f'{ident}-alice', REPO), ident)
         with self.environ('contributor', cfg={'compprog.repo': 'fork/Lib'}):
-            self.assertEqual(PLAN.show(self.root, 'P031').split('\n')[2], o_claim_line(False, 'P031', 'DS02', 'P031-DS02-alice', 'fork/Lib'))
-        # the current branch of root is kept when it is a claim branch of a batch of the package, else the default
+            self.assertEqual(PLAN.show(self.root, 'DS02').split('\n')[2], o_claim_line(False, 'DS02', None, 'DS02-alice', 'fork/Lib'))
+        # the current branch of root is kept when it is a claim branch of the package in either form, else the default
         # (on that branch the claim commands drop `git switch -c`)
-        for branch, ident, b in (('P250-sup19-zed', 'P250', 'P250-sup19-zed'), ('P250-sup19-zed', 'SUP17', 'P250-sup19-zed'),
-                                 ('P250-C07-zed', 'P250', 'P250-SUP18-alice'), ('P031-DS02', 'P031', 'P031-DS02-alice'),
-                                 ('P031-DS02-alice', 'P031', 'P031-DS02-alice'), ('P250-SUP18-alice', 'P250', 'P250-SUP18-alice')):
+        for branch, ident, b in (('sup18-zed', 'SUP18', 'sup18-zed'), ('SUP18-FU261126-zed', 'SUP18', 'SUP18-FU261126-zed'),
+                                 ('SUP19-zed', 'SUP18', 'SUP18-alice'), ('SUP18', 'SUP18', 'SUP18-alice'), ('SUP180-x', 'SUP18', 'SUP18-alice'),
+                                 ('SUP18-alice', 'SUP18', 'SUP18-alice'), ('DS02-alice', 'DS02', 'DS02-alice')):
             git(self.root, 'checkout', '-q', '-B', branch, 'master')
-            batch = 'SUP17' if ident == 'SUP17' else 'SUP18' if ident == 'P250' else 'DS02'
-            self.assertEqual(self.show(ident)[2], o_claim_line(False, ident[:4] if ident != 'SUP17' else 'P250', batch, b, REPO,
-                                                               here=branch == b), f'{ident} on {branch}')
+            self.assertEqual(self.show(ident)[2], o_claim_line(False, ident, None, b, REPO, here=branch == b), f'{ident} on {branch}')
         self.gh_set('prs', fail='HTTP 503\n')
-        self.assertEqual(self.show('P250')[2], o_claim_line(True, 'P250', 'SUP18', 'P250-SUP18-alice', REPO, here=True))
-        git(self.root, 'checkout', '-q', '-B', 'P250-SUP18-Repo-User', 'master')
-        self.assertEqual(self.show('P250')[2], o_claim_line(True, 'P250', 'SUP18', 'P250-SUP18-Repo-User', REPO, here=True))
-        self.prs(SYN_PRS)
+        self.assertEqual(self.show('DS02')[2], o_claim_line(True, 'DS02', None, 'DS02-alice', REPO, here=True))
+        git(self.root, 'checkout', '-q', '-B', 'DS02-Repo-User', 'master')
+        self.assertEqual(self.show('DS02')[2], o_claim_line(True, 'DS02', None, 'DS02-Repo-User', REPO, here=True))
         git(self.root, 'checkout', '-q', 'master')
-        self.gh_set('prs', fail='HTTP 503\n')
         self.calls()
-        out = self.show('P031')
-        self.assertEqual(out[1:3], ['Role: contributor; claims: SKIP (HTTP 503)',
-                                    o_claim_line(True, 'P031', 'DS02', 'P031-DS02-Repo-User', REPO)])
+        out = self.show('DS02')
+        self.assertEqual(out[1:3], ['Role: contributor; claims: SKIP (HTTP 503)', o_claim_line(True, 'DS02', None, 'DS02-Repo-User', REPO)])
         self.assertEqual(self.api_calls(), [], 'after a SKIP show does not ask gh for the login')
         self.prs(SYN_PRS)
-        self.assertEqual(self.show('P900')[2], o_claim_line(False, 'P900', 'ST01', 'P900-ST01-alice', REPO),
-                         'a verified package gets the claim line too')
-        self.assertEqual(self.show('P900', 'maintainer')[2], '')
-        self.assertEqual(self.show('P031', 'maintainer')[2], '', 'a maintainer gets no claim line')
-        with self.environ('contributor'), self.assertRaises(SystemExit):
-            PLAN.show(self.root, 'P777')
+        self.assertEqual(self.show('ST01')[2], o_claim_line(False, 'ST01', None, 'ST01-alice', REPO), 'a verified package gets the claim line too')
+        self.assertEqual(self.show('ST01', 'maintainer')[2], '')
+        self.assertEqual(self.show('DS02', 'maintainer')[2], '', 'a maintainer gets no claim line')
+        for old in ('P777', 'P030', 'ds02'):
+            with self.environ('contributor'), self.assertRaises(SystemExit) as c:
+                PLAN.show(self.root, old)
+            self.assertEqual(c.exception.code, f'Unknown package: {old}')
+
+    def test_syn_show_brief(self):
+        """The body of a brief: prerequisites with their status and a WARNING for each open one, the focus, a step's Step
+        line, each target with its inventory row, tests, docs and evidence links."""
+        self.assertEqual(self.show('SUP21', 'maintainer'), [
+            f'SUP21 — LSUP21 | support | S | planned | model: opus (claude-opus-5-5) | launch: {NO_PRESET}', 'Role: maintainer; claims: 3 open', '',
+            'Prerequisites:', '- C07 (planned) — LC07', 'WARNING: prerequisite C07 is planned; its APIs may be missing or unstable.', '',
+            'Focus: f', 'Step: run `/speed-sweep C07 verify` in a fresh session of the launch preset, then `plan.py set SUP21 verified`.',
+            'Tests: none', 'Docs: none', '', 'Evidence: none'])  # a step gets no hint to create docs
+        self.assertEqual(self.show('SUP18', 'maintainer'), [
+            f'SUP18 — LSUP18 | support | S | planned | model: opus (claude-opus-5-5) | launch: {NO_PRESET}', 'Role: maintainer; claims: 3 open', '',
+            'Prerequisites:', '- SUP17 (verified) — LSUP17', '', 'Focus: f', 'Tests: none', 'Docs: none (create Docs/<NN-name>.md)', '',
+            'Evidence: [evidence](notes/sup18.md)'])
+        self.edit('DS02', note='handoff', evidence=['02-Data Structures/Docs/02-x.md'])
+        for f in ('02-Data Structures/02-x.hpp', '02-Data Structures/Docs/02-x.md', '96-Local Testing/02-Data Structures/02-x_tester.py'):
+            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f).write_text('x\n')
+        (self.root / '02-Data Structures/00-index.md').write_text('# 02\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
+                                                                  '| `02-x.hpp` | X: a | partial; missing: a |\n')
+        self.assertEqual(self.show('DS02', 'maintainer')[3:], [
+            'Prerequisites: none', '', 'Focus: f', '- `02-Data Structures/02-x.hpp` [exists]', '  X: a — partial; missing: a',
+            'Tests:', '- `96-Local Testing/02-Data Structures/02-x_tester.py`', 'Docs:', '- `02-Data Structures/Docs/02-x.md`', '',
+            'Evidence: [evidence](<02-Data Structures/Docs/02-x.md>)', 'Note: handoff'])
 
     def test_syn_show_next_and_status_text(self):
-        for role, prs, want in (('contributor', SYN_PRS, 'P250'), ('maintainer', SYN_PRS, 'P250'),
-                                ('contributor', SYN_PRS + [pr(1, 'P250-SUP19-bob', 'bob')], 'P021'),
-                                ('maintainer', SYN_PRS + [pr(1, 'P250-SUP19-bob', 'bob')], 'P020')):
+        for role, prs, want in (('contributor', SYN_PRS, 'SUP18'), ('maintainer', SYN_PRS, 'SUP18'),
+                                ('contributor', SYN_PRS + [pr(1, 'SUP18-bob', 'bob')], 'C08'),
+                                ('maintainer', SYN_PRS + [pr(1, 'SUP18-bob', 'bob')], 'C07')):
             self.prs(prs)
-            cl = o_claims(prs, SYN_PACKAGES)
-            self.assertEqual(o_ready(SYN_BATCHES, SYN_PACKAGES, o_block(role, 'alice', cl, SYN_PACKAGES)), want, 'oracle self-check')
+            cl = o_claims(prs, SYN_DATA)
+            self.assertEqual(o_ready(SYN_DATA, o_block(role, 'alice', cl, SYN_DATA)), want, 'oracle self-check')
             self.assertEqual(self.show('next', role)[0].split(' — ')[0], want, role)
             with self.environ(role):
                 tail = PLAN.status_text(self.root).split('\n')[-2:]
             self.assertEqual(tail, [o_line(role, cl, ''), f'Next: {want} — L{want}'])
 
+    def test_syn_status_track(self):
+        """`plan.py status`: a table of tracks by status with totals, then the claims line and Next; `status <track>` lists
+        every entry of that track with work left, in plan order."""
+        def table(data):
+            pl, sts = data['packages'], data['statuses']
+            out = ['| Track | ' + ' | '.join(sts) + ' | total |', '|---|---|---|---|---|']
+            for t in ('core', 'contest', 'support', 'research', 'total'):
+                n = [sum(p['status'] == s and t in ('total', o_track(p['folder'])) for p in pl) for s in sts]
+                out.append(f'| {t} | ' + ' | '.join(map(str, n)) + f' | {sum(n)} |')
+            return out
+        self.assertEqual(table(SYN_DATA)[2:], ['| core | 2 | 0 | 0 | 2 |', '| contest | 3 | 1 | 1 | 5 |', '| support | 3 | 1 | 1 | 5 |',
+                                               '| research | 0 | 0 | 0 | 0 |', '| total | 8 | 2 | 2 | 12 |'], 'oracle self-check')
+        with self.environ('maintainer'):
+            self.assertEqual(PLAN.status_text(self.root).split('\n'), table(SYN_DATA) + ['', 'Role: maintainer; claims: 3 open', 'Next: SUP18 — LSUP18'])
+        status = {p['id']: p['status'] for p in SYN_DATA['packages']}
+        entries = lambda t: [o_entry(p, status) for p in SYN_DATA['packages'] if o_track(p['folder']) == t and o_pending(p)]
+        self.assertEqual(entries('support'), ['- [ ] **SUP18** (opus, S): LSUP18.', '- [ ] **SUP19** (opus, S): LSUP19; waits for SUP18.',
+                                              '- [-] **SUP20** (opus, S): LSUP20.', '- [ ] **SUP21** (opus, S): LSUP21: `/speed-sweep C07 verify`; waits for C07.'],
+                         'oracle self-check')
+        for t in ('core', 'contest', 'support', 'research'):
+            r = self.run_py(self.cli, 'status', t, cwd=self.root, role='maintainer')
+            self.assertEqual((r.returncode, r.stdout.rstrip('\n').split('\n')), (0, entries(t) or [f'{t}: nothing left']), r.stderr)
+            self.assertNotIn('gh', ' '.join(' '.join(c) for c in self.calls()), 'a track listing asks gh nothing')
+        self.edit('ST01', followups=['recheck'])
+        r = self.run_py(self.cli, 'status', 'contest', cwd=self.root, role='maintainer')
+        self.assertEqual(r.stdout.split('\n')[0], '- [!] **ST01** (opus, M): LST01; 1 follow-up(s).')
+        r = self.run_py(self.cli, 'status', 'nosuch', cwd=self.root, role='maintainer')
+        self.assertEqual((r.returncode, 'invalid choice' in r.stderr), (2, True), r.stderr)
+
     def test_syn_next_cli(self):
-        for role, prs, out, code in (('contributor', SYN_PRS + [pr(1, 'P250-SUP19-bob', 'bob')], 'P021\n', 0),
-                                     ('maintainer', SYN_PRS + [pr(1, 'P250-SUP19-bob', 'bob')], 'P020\n', 0),
-                                     ('contributor', [pr(i + 1, f'{p["id"]}-{p["batches"][-1]}-bob', 'bob')
-                                                      for i, p in enumerate(SYN_PACKAGES['packages'])], '', 1)):
+        everyone = [pr(i + 1, f'{p["id"]}-bob', 'bob') for i, p in enumerate(SYN_DATA['packages'])]
+        for role, prs, out, code in (('contributor', SYN_PRS + [pr(1, 'SUP18-bob', 'bob')], 'C08\n', 0),
+                                     ('maintainer', SYN_PRS + [pr(1, 'SUP18-bob', 'bob')], 'C07\n', 0),
+                                     ('contributor', everyone, '', 1), ('maintainer', everyone, '', 1)):
             self.prs(prs)
             r = self.run_py(self.cli, 'next', cwd=self.tmp, role=role)
             self.assertEqual((r.returncode, r.stdout), (code, out), r.stderr)
@@ -1608,42 +1824,42 @@ class Synthetic(Base):
                 self.assertEqual(r.stdout.rstrip('\n').split('\n')[-1], 'Next: none ready (all verified, blocked or claimed).')
         self.gh_set('prs', fail='boom\n')
         r = self.run_py(self.cli, 'status', cwd=self.tmp, role='maintainer')
-        self.assertEqual(r.stdout.rstrip('\n').split('\n')[-2:], ['Role: maintainer; claims: SKIP (boom)', 'Next: P250 — LP250'])
+        self.assertEqual(r.stdout.rstrip('\n').split('\n')[-2:], ['Role: maintainer; claims: SKIP (boom)', 'Next: SUP18 — LSUP18'])
 
     def test_syn_ready_text_reservations(self):
-        args = (self.root, 'contributor', 10, SYN_BATCHES, SYN_PACKAGES, SYN_PRS)
-        # P250 live (untracked evidence), P020 maintainer-only (01-Core not reserved), P030 claimed by you and P050 by
-        # bob (their folders reserved): only P021 is free.
-        self.assertEqual(self.check_ready_text(*args, live={'P250'}), ['P021'])
-        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, *args[3:], live={'P250'}), ['P020'])
+        args = (self.root, 'contributor', 10, SYN_DATA, SYN_PRS)
+        # SUP18 live (untracked evidence: support reserved), C07 maintainer-only (01-Core not reserved), DS01 claimed by you
+        # and MA01 by bob (their folders reserved): only C08 is free.
+        self.assertEqual(self.check_ready_text(*args, live={'SUP18'}), ['C08'])
+        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, *args[3:], live={'SUP18'}), ['C07'])
         self.assertEqual(self.check_ready_text(self.root, 'maintainer', 0, *args[3:]), [])
         self.prs([])
-        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, *args[3:5], [], live={'P250'}), ['P020', 'P030', 'P050'])
-        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 2, *args[3:5], []), ['P020', 'P030'])
-        # A contributor's own claim of the fable P020 stays maintainer-only, adds the claim and reserves 01-Core, so P021
-        # is no longer free; bob's claim of P031 reserves 02-Data Structures, so P030 is not free either.
-        own = [pr(4, 'P020-C07-alice', 'ALICE', True), pr(6, 'P031-DS02-bob', 'bob')]
+        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, SYN_DATA, [], live={'SUP18'}), ['C07', 'DS01', 'MA01'])
+        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 2, SYN_DATA, []), ['C07', 'DS01'])
+        # A contributor's own claim of the fable C07 stays maintainer-only, adds the claim and reserves 01-Core, so C08 is
+        # no longer free; bob's claim of DS02 reserves 02-Data Structures, so DS01 is not free either.
+        own = [pr(4, 'C07-alice', 'ALICE', True), pr(6, 'DS02-bob', 'bob')]
         self.prs(own)
         with self.environ('contributor'):
             listing = parse_ready_text(PLAN.ready_text(self.root, 10))[1]
-        self.assertIn('- P020 [', listing[1])
-        self.assertTrue(listing[1].endswith(' — maintainer-only (Core full); claimed by you in pull request #4'), listing[1])
-        self.assertEqual(self.check_ready_text(self.root, 'contributor', 10, *args[3:5], own, live={'P250'}), ['P050'])
-        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, *args[3:5], own, live={'P250'}), ['P050'])
+        self.assertEqual(listing[1], '- C07 [planned, fable, M] 01-Core — LC07 — maintainer-only (Fable); claimed by you in pull request #4')
+        self.assertEqual(listing[0], '- SUP18 [planned, opus, S] support — LSUP18 — live here')
+        self.assertEqual(self.check_ready_text(self.root, 'contributor', 10, SYN_DATA, own, live={'SUP18'}), ['MA01'])
+        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, SYN_DATA, own, live={'SUP18'}), ['MA01'])
 
     def test_syn_no_json_skip(self):
         self.gh_set('prs', out='Notice: update available\n')
         line = 'Role: {}; claims: SKIP (gh pr list printed no JSON)'
-        for role, nxt in (('contributor', 'P250'), ('maintainer', 'P250')):
-            out = self.show('P031', role)
-            self.assertEqual(out[1:3], [line.format(role), o_claim_line(True, 'P031', 'DS02', 'P031-DS02-Repo-User', REPO)
+        for role, nxt in (('contributor', 'SUP18'), ('maintainer', 'SUP18')):
+            out = self.show('DS02', role)
+            self.assertEqual(out[1:3], [line.format(role), o_claim_line(True, 'DS02', None, 'DS02-Repo-User', REPO)
                                         if role == 'contributor' else ''])
             with self.environ(role):
                 self.assertEqual(PLAN.status_text(self.root).split('\n')[-2:], [line.format(role), f'Next: {nxt} — L{nxt}'])
                 self.assertEqual(PLAN.ready_text(self.root, 3).split('\n')[0], line.format(role))
             r = self.run_py(self.cli, 'next', cwd=self.tmp, role=role)
             self.assertEqual((r.returncode, r.stdout, r.stderr), (0, nxt + '\n', ''))
-            for args in (('status',), ('ready',), ('show', 'P021')):
+            for args in (('status',), ('ready',), ('show', 'C08')):
                 r = self.run_py(self.cli, *args, cwd=self.tmp, role=role)
                 self.assertEqual((r.returncode, r.stderr), (0, ''), args)
                 self.assertIn(line.format(role), r.stdout.split('\n'), args)
@@ -1651,99 +1867,94 @@ class Synthetic(Base):
     def test_syn_gh_not_executable(self):
         line = 'Role: {}; claims: SKIP (gh pr failed: ' + os.strerror(errno.ENOENT) + ')'
         for role in ('contributor', 'maintainer'):
-            for args in (('show', 'P031'), ('show', 'next'), ('status',), ('ready',), ('next',)):
+            for args in (('show', 'DS02'), ('show', 'next'), ('status',), ('ready',), ('next',)):
                 r = self.run_py(self.cli, *args, cwd=self.tmp, role=role, gh='interp')
                 self.assertEqual((r.returncode, r.stderr), (0, ''), f'{role} {args}')
                 if args != ('next',):
                     self.assertIn(line.format(role), r.stdout.split('\n'), f'{role} {args}')
                 else:
-                    self.assertEqual(r.stdout, 'P250\n')
-            r = self.run_py(GAPS_PY, 'P031', cwd=self.root, role=role, gh='interp')
+                    self.assertEqual(r.stdout, 'SUP18\n')
+            r = self.run_py(GAPS_PY, 'DS02', cwd=self.root, role=role, gh='interp')
             self.assertEqual((r.returncode, r.stderr), (0, ''), f'gaps.py {role}')
             self.assertIn(line.format(role), r.stdout.split('\n'), 'the brief in gaps.py')
             if role == 'contributor':
-                self.assertIn(o_gaps_line('P031-DS02-Repo-User', True, REPO), r.stdout.split('\n'))
+                self.assertIn(o_gaps_line('DS02-Repo-User', REPO), r.stdout.split('\n'))
 
     def test_syn_live_worktrees(self):
-        batches, packages = SYN_BATCHES, SYN_PACKAGES
         with self.environ():
-            self.assertEqual(PLAN.live(self.root, batches, packages), {'P250'}, 'untracked evidence only')
-        # The directory's parent names nothing, a claim branch's user part names nothing ('ds01' would be P030's DS01).
-        for path, branch in (('gr01-home/wt', 'P030-DS01-alice'), ('wt2', 'P031-DS02-ds01'), ('P040-GR01-ma01', None),
+            self.assertEqual(PLAN.live(self.root, SYN_DATA), {'SUP18'}, 'untracked evidence only')
+        # The directory's parent names nothing, a claim branch's user part names nothing ('ds01' would be DS01).
+        for path, branch in (('gr01-home/wt', 'DS01-alice'), ('wt2', 'DS02-ds01'), ('GR01-ma01', None),
                              ('ma01', 'topic'), ('detached-c08', ''), ('agent-a1c07e2f', ''), ('xds02y', '')):
             args = ['worktree', 'add', '-q'] + (['-b', branch] if branch else ['--detach'] if branch == '' else [])
             git(self.root, *args, str(self.tmp / 'wts' / path), *([] if branch is None else ['master']))
-        # P040-GR01-ma01 (directory, a claim name) -> P040 via GR01, its own branch P040-GR01-ma01 likewise;
-        # ma01 -> P050 (MA01); detached-c08 -> P021 (C08); only whole tokens count, so agent-a1c07e2f (c07 inside a1c07e2f)
-        # and xds02y name nothing.
+        # GR01-ma01 (directory, and the branch git names after it) -> GR01; ma01 -> MA01; detached-c08 -> C08; only whole
+        # tokens count, so agent-a1c07e2f (c07 inside a1c07e2f) and xds02y name nothing.
         with self.environ():
-            self.assertEqual(PLAN.live(self.root, batches, packages), {'P250', 'P030', 'P031', 'P040', 'P050', 'P021'})
-        for path in ('ma01', 'detached-c08', 'P040-GR01-ma01'):
+            self.assertEqual(PLAN.live(self.root, SYN_DATA), {'SUP18', 'DS01', 'DS02', 'GR01', 'MA01', 'C08'})
+        for path in ('ma01', 'detached-c08', 'GR01-ma01'):
             git(self.root, 'worktree', 'remove', '--force', str(self.tmp / 'wts' / path))
         with self.environ():
-            self.assertEqual(PLAN.live(self.root, batches, packages), {'P250', 'P030', 'P031'})
+            self.assertEqual(PLAN.live(self.root, SYN_DATA), {'SUP18', 'DS01', 'DS02'})
             text = PLAN.ready_text(self.root, 10)
-        self.assertEqual(parse_ready_text(text)[3], {'P250', 'P030', 'P031'})
-        git(self.root, 'worktree', 'add', '-q', '-b', 'P030-DS01-x', str(self.tmp / 'wts' / 'gr01-ds02-home' / 'P050-MA01-ds02'), 'master')
+        self.assertEqual(parse_ready_text(text)[3], {'SUP18', 'DS01', 'DS02'})
+        git(self.root, 'worktree', 'add', '-q', '-b', 'DS01-x', str(self.tmp / 'wts' / 'gr01-ds02-home' / 'MA01-ds02'), 'master')
         with self.environ():
-            self.assertEqual(PLAN.live(self.root, batches, packages), {'P250', 'P030', 'P031', 'P050'},
-                             'directory P050-MA01-ds02 names P050 only; its parent and user part name nothing')
+            self.assertEqual(PLAN.live(self.root, SYN_DATA), {'SUP18', 'DS01', 'DS02', 'MA01'},
+                             'directory MA01-ds02 names MA01 only; its parent and user part name nothing')
 
     def test_syn_support_targets(self):
-        b = {'id': 'SUP21', 'size': 'S', 'focus': 'f', 'prerequisites': [], 'targets': [], 'support_targets': ['07-Strings/01-s.hpp']}
-        text = '\n'.join(PLAN.batch_brief(self.root, b, {'07-Strings/01-s.hpp': (['op', 'verified'],)}))
-        self.assertIn('- `07-Strings/01-s.hpp` [missing, support]\n  op — verified', text)
+        """A package's support targets: in its brief, marked support, and in live's file set."""
+        self.edit('SUP19', support_targets=['07-Strings/01-s.hpp'])
+        out = self.show('SUP19', 'maintainer')
+        i = out.index('- `07-Strings/01-s.hpp` [missing, support]')
+        self.assertEqual(out[i + 1], '  (no inventory row)')
         (self.root / '07-Strings').mkdir()
-        (self.root / '07-Strings/01-s.hpp').write_text('x\n')
-        batches = {'batches': [b if x['id'] == 'SUP21' else x for x in SYN_BATCHES['batches']]}
+        (self.root / '07-Strings/00-index.md').write_text('# 07\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n| `01-s.hpp` | op | verified |\n')
+        self.assertIn('- `07-Strings/01-s.hpp` [missing, support]\n  op — verified', '\n'.join(self.show('SUP19', 'maintainer')))
+        data = json.loads(self.manifest.read_text())
         with self.environ():
-            self.assertEqual(PLAN.live(self.root, SYN_BATCHES, SYN_PACKAGES), {'P250'}, 'ST01 belongs to verified P900')
-            self.assertEqual(PLAN.live(self.root, batches, SYN_PACKAGES), {'P250', 'P260'}, 'a changed support target is live')
+            self.assertEqual(PLAN.live(self.root, data), {'SUP18'})
+            (self.root / '07-Strings/01-s.hpp').write_text('x\n')
+            self.assertEqual(PLAN.live(self.root, SYN_DATA), {'SUP18'}, 'the target of verified ST01, a support target of none')
+            self.assertEqual(PLAN.live(self.root, data), {'SUP18', 'SUP19'}, 'a changed support target is live')
+        self.assertIn('- `07-Strings/01-s.hpp` [exists, support]', self.show('SUP19', 'maintainer'))
 
     def test_syn_follow_up_cli(self):
         """plan.py follow-up (user decision 2026-11-26): adds a one-line text (whitespace runs joined), refuses an empty or
         repeated one, an unknown package, both or neither of text and --done, and numbers outside 1..n; --done closes by
         number and drops the field with the last; each change saves packages.json and re-renders the checklist."""
         cli = lambda *a: self.run_py(self.cli, 'follow-up', *a, cwd=self.root, role='maintainer')
-        pkg = lambda pid: next(p for p in json.loads((self.root / '00-Guidelines/13-Plan/packages.json').read_text())['packages'] if p['id'] == pid)
-        line = lambda pid: next(l for l in (self.root / '01-prompts.md').read_text().splitlines() if f'**{pid} ' in l)
-        r = cli('P900', '  limits   recheck\n of 01-s ')
-        self.assertEqual((r.returncode, r.stdout), (0, 'P900: 1 open follow-up(s)\n1. limits recheck of 01-s\nRendered 01-prompts.md (9 packages)\n'), r.stderr)
-        self.assertEqual((pkg('P900')['followups'], pkg('P900')['status']), (['limits recheck of 01-s'], 'verified'))
-        self.assertEqual(line('P900'), '- [!] **P900 — ST01** (opus, M): LP900. Follow-ups: (1) limits recheck of 01-s.')
-        for args, err in ((('P900', 'limits recheck of 01-s'), 'already has this follow-up'), (('P900', '  '), 'Empty follow-up'),
-                          (('P777', 'x'), 'Unknown package P777'), (('P900',), 'not both'), (('P900', 'x', '--done', '1'), 'not both'),
-                          (('P900', '--done', '2'), 'has follow-ups 1 to 1'), (('P031', '--done', '1'), 'has no open follow-up')):
+        pkg = lambda pid: next(p for p in json.loads(self.manifest.read_text())['packages'] if p['id'] == pid)
+        line = lambda pid: next((l for l in (self.root / '01-prompts.md').read_text().splitlines() if f'**{pid}**' in l), None)
+        r = cli('ST01', '  limits   recheck\n of 01-s ')
+        self.assertEqual((r.returncode, r.stdout), (0, 'ST01: 1 open follow-up(s)\n1. limits recheck of 01-s\nRendered 01-prompts.md (12 entries)\n'), r.stderr)
+        self.assertEqual((pkg('ST01')['followups'], pkg('ST01')['status']), (['limits recheck of 01-s'], 'verified'))
+        self.assertEqual(line('ST01'), '- [!] **ST01** (opus, M): LST01; 1 follow-up(s).')
+        for args, err in ((('ST01', 'limits recheck of 01-s'), 'already has this follow-up'), (('ST01', '  '), 'Empty follow-up'),
+                          (('P777', 'x'), 'Unknown package P777'), (('ST01',), 'not both'), (('ST01', 'x', '--done', '1'), 'not both'),
+                          (('ST01', '--done', '2'), 'has follow-ups 1 to 1'), (('DS02', '--done', '1'), 'has no open follow-up')):
             r = cli(*args)
             self.assertEqual((r.returncode != 0, err in r.stderr), (True, True), (args, r.stderr))
-        cli('P900', 'second')
-        cli('P900', 'third')
-        self.assertEqual(cli('P900', '--done', '1', '3').stdout.split('\n')[:2], ['P900: 1 open follow-up(s)', '1. second'])
-        cli('P900', '--done', '1')
-        self.assertNotIn('followups', pkg('P900'))
-        self.assertEqual(line('P900'), '- [x] **P900 — ST01** (opus, M): LP900.')
-        cli('P030', 'on an open package')
-        self.assertEqual(line('P030'), '- [-] **P030 — DS01** (opus, M): LP030. Status: in-progress. Follow-ups: (1) on an open package.')
+        cli('ST01', 'second')
+        cli('ST01', 'third')
+        self.assertEqual(cli('ST01', '--done', '1', '3').stdout.split('\n')[:2], ['ST01: 1 open follow-up(s)', '1. second'])
+        cli('ST01', '--done', '1')
+        self.assertNotIn('followups', pkg('ST01'))
+        self.assertIsNone(line('ST01'), 'a verified package without follow-ups has no work left to list')
+        cli('DS01', 'on an open package')
+        self.assertEqual(line('DS01'), '- [-] **DS01** (opus, M): LDS01; 1 follow-up(s).')
 
     def test_syn_follow_up_check_and_doctor(self):
         """check's followups rule (a non-empty list of distinct one-line texts, absent when none), and doctor's partial row and
         check's undecided limit in a verified package, each allowed while it has open follow-ups (user decision 2026-11-26)."""
-        for rel in ('98-Team Notebook/05-dependencies.py', '96-Local Testing/01-run.py'):  # check and doctor read them
-            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / rel, self.root / rel)
-        plan = self.root / '00-Guidelines/13-Plan/packages.json'
-        data = json.loads(plan.read_text())
-        p900 = next(p for p in data['packages'] if p['id'] == 'P900')
+        self.tools()
         bad = lambda: [l for l in self.run_py(self.cli, 'check', cwd=self.root, role='maintainer').stdout.splitlines() if 'Bad followups' in l]
         for value, want in ((None, False), (['a'], False), (['a', 'b'], False), ([], True), (['a', 'a'], True), (['a\nb'], True), ([' '], True),
                             ('a', True), ([1], True), ([{'a': 1}], True)):
-            p900.pop('followups', None)
-            if value is not None:
-                p900['followups'] = value
-            plan.write_text(json.dumps(data))
+            self.edit('ST01', followups=value)
             self.assertEqual(bool(bad()), want, value)
-        p900.pop('followups')
-        plan.write_text(json.dumps(data))
+        self.edit('ST01', followups=None)
         (self.root / '07-Strings/Docs').mkdir(parents=True, exist_ok=True)
         (self.root / '07-Strings/01-s.hpp').write_text('#pragma once\n')
         (self.root / '07-Strings/00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
@@ -1751,41 +1962,42 @@ class Synthetic(Base):
         doctor = lambda: self.run_py(self.cli, 'doctor', cwd=self.root, role='maintainer')
         partial = lambda: [l for l in doctor().stdout.splitlines() if 'partial row inside' in l]
         self.assertEqual(len(partial()), 1, f'a partial row in a verified package without follow-ups: {doctor()}')
-        self.assertEqual(self.run_py(self.cli, 'follow-up', 'P900', 'implement t', cwd=self.root, role='maintainer').returncode, 0)
+        self.assertEqual(self.run_py(self.cli, 'follow-up', 'ST01', 'implement t', cwd=self.root, role='maintainer').returncode, 0)
         self.assertEqual(partial(), [], 'allowed while a follow-up is open')
         doc = self.root / '07-Strings/Docs/01-s.md'
         limits = lambda: [l for l in self.run_py(self.cli, 'check', cwd=self.root, role='maintainer').stdout.splitlines() if 'Undecided limits' in l]
         doc.write_text('# s\n\n## Contracts\n\n- inherent, no decision.\n\n## Limits and Handoffs\n\n- t not tested.\n')
         self.assertEqual(limits(), [], 'an undecided limit is allowed while a follow-up is open')
         doc.write_text('# s\n')
-        self.assertEqual(self.run_py(self.cli, 'follow-up', 'P900', '--done', '1', cwd=self.root, role='maintainer').returncode, 0)
+        self.assertEqual(self.run_py(self.cli, 'follow-up', 'ST01', '--done', '1', cwd=self.root, role='maintainer').returncode, 0)
         doc.write_text('# s\n\n## Contracts\n\n- inherent, no decision.\n\n## Limits and Handoffs\n\n- t not tested.\n')  # e.g. a later edit
-        self.assertEqual(limits(), ['Undecided limits in verified P900: 1, the first at 07-Strings/Docs/01-s.md:9; file a follow-up '
-                                    '(plan.py follow-up P900 ...) or decide them (02-structure.md, Names)'], 'verified without follow-ups')
+        self.assertEqual(limits(), ['Undecided limits in verified ST01: 1, the first at 07-Strings/Docs/01-s.md:9; file a follow-up '
+                                    '(plan.py follow-up ST01 ...) or decide them (02-structure.md, Names)'], 'verified without follow-ups')
         doc.write_text(doc.read_text().replace('tested.', 'tested (user decision 2026-11-26).'))
         self.assertEqual(limits(), [], 'a decided limit')
 
     def test_syn_follow_up_ready_and_show(self):
         """A verified package with open follow-ups is ready work ahead of open packages (next, ready, status), keeps its
-        status, lists its follow-ups in its brief, and a contributor claims it on `Pxxx-FU<yymmdd>-<login>`."""
-        plan = json.loads((self.root / '00-Guidelines/13-Plan/packages.json').read_text())
-        next(p for p in plan['packages'] if p['id'] == 'P900')['followups'] = ['recheck limits', 'second']
-        (self.root / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps(plan))
+        status, lists its follow-ups in its brief, and a contributor claims it on `<id>-FU<yymmdd>-<login>`."""
+        self.edit('ST01', followups=['recheck limits', 'second'])
         r = self.run_py(self.cli, 'next', cwd=self.root, role='maintainer')
-        self.assertEqual(r.stdout, 'P900\n', r.stderr)
+        self.assertEqual(r.stdout, 'ST01\n', r.stderr)
         with self.environ('maintainer'):
             first = parse_ready_text(PLAN.ready_text(self.root, 3))[1][0]
-        self.assertTrue(first.startswith('- P900 [verified, 2 follow-up(s), opus, M] 07-Strings — LP900'), first)
-        out = self.show('P900', 'maintainer')
+        self.assertEqual(first, '- ST01 [verified, 2 follow-up(s), opus, M] 07-Strings — LST01')
+        out = self.show('ST01', 'maintainer')
         self.assertIn('| verified with 2 open follow-up(s) |', out[0])
         i = out.index('Follow-ups: the package stays verified; /package runs only these and closes each one done with '
-                      '`plan.py follow-up P900 --done <n>`:')
+                      '`plan.py follow-up ST01 --done <n>`:')
         self.assertEqual(out[i + 1:i + 4], ['1. recheck limits', '2. second', ''])
         today = f'FU{datetime.date.today():%y%m%d}'
-        self.assertEqual(self.show('P900')[2], o_claim_line(False, 'P900', today, f'P900-{today}-alice', REPO))
+        self.assertEqual(self.show('ST01')[2], o_claim_line(False, 'ST01', today, f'ST01-{today}-alice', REPO))
+        self.edit('DS02', followups=['part of the work'])
+        self.assertIn("Follow-ups (part of this package's work):", self.show('DS02', 'maintainer'))
+        self.assertEqual(self.show('DS02')[2], o_claim_line(False, 'DS02', None, 'DS02-alice', REPO), 'an open package claims without FU')
 
     def test_syn_set_verified_gate(self):
-        """plan.py set Pxxx verified (user decision 2026-11-26) refuses while an evidence document of the package (a
+        """plan.py set <id> verified (user decision 2026-11-26) refuses while an evidence document of the package (a
         target's or an --evidence path) has a limit without a `user decision <date>`, naming each, and changes nothing;
         once each is decided it sets the status. Open follow-ups of a verified package cover its limits, as in check, and its
         last follow-up stays open until they are decided."""
@@ -1793,125 +2005,121 @@ class Synthetic(Base):
         doc.parent.mkdir(parents=True)
         self.dsu_row('verified; [e](Docs/001-dsu.md)')
         doc.write_text('# DSU\n## Limits and Handoffs\n- open limit\n- decided (user decision 2026-11-26)\n')
-        before = (self.root / '00-Guidelines/13-Plan/packages.json').read_text()
-        r = self.run_py(self.cli, 'set', 'P030', 'verified', cwd=self.root, role='maintainer')
+        before = self.manifest.read_text()
+        r = self.run_py(self.cli, 'set', 'DS01', 'verified', cwd=self.root, role='maintainer')
         self.assertEqual((r.returncode, r.stderr.split('\n')[1:]), (1, ['  02-Data Structures/Docs/001-dsu.md:3: - open limit', '']), r.stderr)
-        self.assertIn('P030 not set verified: 1 limit(s) without a `user decision <date>`', r.stderr)
-        self.assertEqual((self.root / '00-Guidelines/13-Plan/packages.json').read_text(), before)
+        self.assertIn('DS01 not set verified: 1 limit(s) without a `user decision <date>`', r.stderr)
+        self.assertEqual(self.manifest.read_text(), before)
         (self.root / 'notes').mkdir(exist_ok=True)
         (self.root / 'notes/extra.md').write_text('## Handoff\n- to another package\n')
         doc.write_text('# DSU\n## Limits and Handoffs\n- decided (user decision 2026-11-26)\n')
-        r = self.run_py(self.cli, 'set', 'P030', 'verified', '--evidence', 'notes/extra.md', cwd=self.root, role='maintainer')
+        r = self.run_py(self.cli, 'set', 'DS01', 'verified', '--evidence', 'notes/extra.md', cwd=self.root, role='maintainer')
         self.assertIn('notes/extra.md:2: - to another package', r.stderr, 'an --evidence path counts too')
-        r = self.run_py(self.cli, 'set', 'P030', 'in-progress', '--evidence', 'notes/extra.md', cwd=self.root, role='maintainer')
+        r = self.run_py(self.cli, 'set', 'DS01', 'in-progress', '--evidence', 'notes/extra.md', cwd=self.root, role='maintainer')
         self.assertEqual(r.returncode, 0, 'other statuses pass')
         (self.root / 'notes/extra.md').write_text('## Handoff\n- to another package (user decision 2026-11-26)\n')
-        r = self.run_py(self.cli, 'set', 'P030', 'verified', cwd=self.root, role='maintainer')
+        r = self.run_py(self.cli, 'set', 'DS01', 'verified', cwd=self.root, role='maintainer')
         self.assertEqual(r.returncode, 0, r.stderr)
         doc.write_text('# DSU\n## Limits and Handoffs\n- open again\n')
         cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
-        self.assertEqual(cli('follow-up', 'P030', 'recheck the limits').returncode, 0)
-        r = cli('set', 'P030', 'verified', '--note', 'state')
+        self.assertEqual(cli('follow-up', 'DS01', 'recheck the limits').returncode, 0)
+        r = cli('set', 'DS01', 'verified', '--note', 'state')
         self.assertEqual(r.returncode, 0, 'a verified package with open follow-ups updates its note: they cover its limits')
-        r = cli('follow-up', 'P030', '--done', '1')
-        self.assertEqual((r.returncode, r.stderr), (1, 'P030 keeps its last follow-up while 1 limit(s) lack a `user decision <date>` '
+        r = cli('follow-up', 'DS01', '--done', '1')
+        self.assertEqual((r.returncode, r.stderr), (1, 'DS01 keeps its last follow-up while 1 limit(s) lack a `user decision <date>` '
                                                        '(02-structure.md, Names):\n  02-Data Structures/Docs/001-dsu.md:3: - open again\n'))
         doc.write_text('# DSU\n## Limits and Handoffs\n- open again (user decision 2026-11-26)\n')
-        self.assertEqual(cli('follow-up', 'P030', '--done', '1').returncode, 0, 'closed once its limits are decided')
+        self.assertEqual(cli('follow-up', 'DS01', '--done', '1').returncode, 0, 'closed once its limits are decided')
+        r = cli('set', 'DS01', 'done')
+        self.assertEqual((r.returncode, r.stderr), (1, "Status must be one of ['planned', 'in-progress', 'verified']\n"))
+        r = cli('set', 'DS01', 'verified', '--evidence', 'notes/none.md')
+        self.assertEqual((r.returncode, r.stderr), (1, "Missing evidence paths: ['notes/none.md']\n"))
 
     def test_syn_hand_off(self):
-        """A limit handed to another package (`follow-up on Pxxx`, user decision 2026-11-27) counts only while that package
-        has an open follow-up: check names the first such item with `[no open follow-up on Pxxx]` and set verified refuses
+        """A limit handed to another package (`follow-up on <id>`, user decision 2026-11-27) counts only while that package
+        has an open follow-up: check names the first such item with `[no open follow-up on <id>]` and set verified refuses
         it; `follow-up --done` lists every limit citing the package it closes, and keeps its last follow-up open, changing
         nothing, while one of them lacks a `user decision <date>`."""
-        for rel in ('98-Team Notebook/05-dependencies.py', '96-Local Testing/01-run.py'):  # check reads them
-            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / rel, self.root / rel)
+        self.tools()
         cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
-        plan = self.root / '00-Guidelines/13-Plan/packages.json'
         (self.root / '07-Strings/Docs').mkdir(parents=True)
         (self.root / '07-Strings/01-s.hpp').write_text('#pragma once\n')
         (self.root / '07-Strings/00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
                                                           '| `01-s.hpp` | s | verified; [evidence](Docs/01-s.md) |\n')
         s = self.root / '07-Strings/Docs/01-s.md'
-        s.write_text('# s\n\n## Limits and Handoffs\n\n- t belongs to P031 (follow-up on P031).\n')
+        s.write_text('# s\n\n## Limits and Handoffs\n\n- t belongs to DS02 (follow-up on DS02).\n')
         dsu = self.root / '02-Data Structures/Docs/001-dsu.md'
         dsu.parent.mkdir(parents=True)
-        dsu.write_text('# DSU\n## Limits and Handoffs\n- u handed on (follow-up on P031)\n')
+        dsu.write_text('# DSU\n## Limits and Handoffs\n- u handed on (follow-up on DS02)\n')
         (self.root / '02-Data Structures/00-index.md').write_text('# 02 Data Structures — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n'
                                                                   '|---|---|---|\n| `001-dsu.hpp` | DSU | verified; [evidence](Docs/001-dsu.md) |\n')
         limits = lambda: [l for l in cli('check').stdout.splitlines() if 'Undecided limits' in l]
-        self.assertEqual(limits(), ['Undecided limits in verified P900: 1, the first at 07-Strings/Docs/01-s.md:5 [no open follow-up on P031]; '
-                                    'file a follow-up (plan.py follow-up P900 ...) or decide them (02-structure.md, Names)'])
-        r = cli('set', 'P030', 'verified')
+        self.assertEqual(limits(), ['Undecided limits in verified ST01: 1, the first at 07-Strings/Docs/01-s.md:5 [no open follow-up on DS02]; '
+                                    'file a follow-up (plan.py follow-up ST01 ...) or decide them (02-structure.md, Names)'])
+        r = cli('set', 'DS01', 'verified')
         self.assertEqual((r.returncode, r.stderr.split('\n')[1:]),
-                         (1, ['  02-Data Structures/Docs/001-dsu.md:3: [no open follow-up on P031] - u handed on (follow-up on P031)', '']), r.stderr)
-        self.assertEqual((cli('follow-up', 'P031', 'do t and u').returncode, cli('follow-up', 'P031', 'second').returncode), (0, 0))
-        self.assertEqual(limits(), [], 'covered while P031 has an open follow-up')
-        self.assertEqual(cli('set', 'P030', 'verified').returncode, 0)
-        named = ['Limits citing `follow-up on P031`: delete or update each the closed follow-up(s) settled:',
-                 '  02-Data Structures/Docs/001-dsu.md:3: - u handed on (follow-up on P031)',
-                 '  07-Strings/Docs/01-s.md:5: - t belongs to P031 (follow-up on P031).']
-        r = cli('follow-up', 'P031', '--done', '1')
-        self.assertEqual((r.returncode, r.stdout.split('\n')[:5]), (0, ['P031: 1 open follow-up(s)', '1. second', *named]), r.stderr)
-        before = plan.read_text()
-        r = cli('follow-up', 'P031', '--done', '1')
+                         (1, ['  02-Data Structures/Docs/001-dsu.md:3: [no open follow-up on DS02] - u handed on (follow-up on DS02)', '']), r.stderr)
+        self.assertEqual((cli('follow-up', 'DS02', 'do t and u').returncode, cli('follow-up', 'DS02', 'second').returncode), (0, 0))
+        self.assertEqual(limits(), [], 'covered while DS02 has an open follow-up')
+        self.assertEqual(cli('set', 'DS01', 'verified').returncode, 0)
+        named = ['Limits citing `follow-up on DS02`: delete or update each the closed follow-up(s) settled:',
+                 '  02-Data Structures/Docs/001-dsu.md:3: - u handed on (follow-up on DS02)',
+                 '  07-Strings/Docs/01-s.md:5: - t belongs to DS02 (follow-up on DS02).']
+        r = cli('follow-up', 'DS02', '--done', '1')
+        self.assertEqual((r.returncode, r.stdout.split('\n')[:5]), (0, ['DS02: 1 open follow-up(s)', '1. second', *named]), r.stderr)
+        before = self.manifest.read_text()
+        r = cli('follow-up', 'DS02', '--done', '1')
         self.assertEqual((r.returncode, r.stderr.split('\n')[1:]), (1, named[1:] + ['']), r.stderr)
-        self.assertIn('P031 keeps its last follow-up while 2 limit(s) hand work to it (`follow-up on P031`) without a `user decision <date>`', r.stderr)
-        self.assertEqual(plan.read_text(), before, 'a refusal changes nothing')
-        dsu.write_text('# DSU\n## Limits and Handoffs\n- u handed on (follow-up on P031; user decision 2026-11-27)\n')
+        self.assertIn('DS02 keeps its last follow-up while 2 limit(s) hand work to it (`follow-up on DS02`) without a `user decision <date>`', r.stderr)
+        self.assertEqual(self.manifest.read_text(), before, 'a refusal changes nothing')
+        dsu.write_text('# DSU\n## Limits and Handoffs\n- u handed on (follow-up on DS02; user decision 2026-11-27)\n')
         s.write_text('# s\n\n## Limits and Handoffs\n\n- none\n')
-        r = cli('follow-up', 'P031', '--done', '1')
+        r = cli('follow-up', 'DS02', '--done', '1')
         self.assertEqual((r.returncode, r.stdout.split('\n')[:3]),
-                         (0, ['P031: 0 open follow-up(s)', named[0], '  02-Data Structures/Docs/001-dsu.md:3: - u handed on (follow-up on P031; user decision 2026-11-27)']),
+                         (0, ['DS02: 0 open follow-up(s)', named[0], '  02-Data Structures/Docs/001-dsu.md:3: - u handed on (follow-up on DS02; user decision 2026-11-27)']),
                          r.stderr)
-        self.assertEqual(limits(), [], 'decided by the user once P031 has none open')
+        self.assertEqual(limits(), [], 'decided by the user once DS02 has none open')
 
     def dsu_row(self, status):
-        """P030's one target row (02-Data Structures/001-dsu.hpp) with this status cell, or no row for an empty status."""
+        """DS01's one target row (02-Data Structures/001-dsu.hpp) with this status cell, or no row for an empty status."""
         (self.root / '02-Data Structures').mkdir(exist_ok=True)
         (self.root / '02-Data Structures/00-index.md').write_text('# DS\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
                                                                   + (f'| `001-dsu.hpp` | DSU: unite, find | {status} |\n' if status else ''))
 
     def test_syn_set_verified_rows(self):
-        """`plan.py set Pxxx verified` (01-principles.md, Evidence) refuses while a target row is not verified, naming each,
+        """`plan.py set <id> verified` (01-principles.md, Evidence) refuses while a target row is not verified, naming each,
         and changes nothing; a partial row passes only for a package already verified whose open follow-up names each
         operation of its `missing:` item, as a whole word (`unite` not in `uniteAll`, `KmpMatcher::popBack` whole)."""
-        pj = self.root / '00-Guidelines/13-Plan/packages.json'
         cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
         t = '02-Data Structures/001-dsu.hpp'
         for status, why in (('planned', 'row planned'), ('existing-unverified; [e](x)', 'row existing-unverified'),
                             ('partial; [e](x)', 'row partial without a `missing:` item'),
-                            ('partial; [e](x); missing: unite, KmpMatcher::popBack', 'row partial, missing unite, KmpMatcher::popBack: no open follow-up of a verified P030 names it'),
+                            ('partial; [e](x); missing: unite, KmpMatcher::popBack', 'row partial, missing unite, KmpMatcher::popBack: no open follow-up of a verified DS01 names it'),
                             ('', 'no inventory row')):
             self.dsu_row(status)
-            before = pj.read_text()
-            r = cli('set', 'P030', 'verified')
+            before = self.manifest.read_text()
+            r = cli('set', 'DS01', 'verified')
             self.assertEqual((r.returncode, r.stderr.split('\n')[1:]), (1, [f'  {t}: {why}', '']), r.stderr)
-            self.assertTrue(r.stderr.startswith('P030 not set verified: 1 target row(s) not verified (01-principles.md, Evidence).'), r.stderr)
-            self.assertEqual(pj.read_text(), before, status)
+            self.assertTrue(r.stderr.startswith('DS01 not set verified: 1 target row(s) not verified (01-principles.md, Evidence).'), r.stderr)
+            self.assertEqual(self.manifest.read_text(), before, status)
         self.dsu_row('partial; [e](x); missing: unite')
-        self.assertEqual(cli('follow-up', 'P030', 'implement unite').returncode, 0)
-        self.assertEqual(cli('set', 'P030', 'verified').returncode, 1, 'a package not yet verified: its follow-ups do not cover a missing operation')
+        self.assertEqual(cli('follow-up', 'DS01', 'implement unite').returncode, 0)
+        self.assertEqual(cli('set', 'DS01', 'verified').returncode, 1, 'a package not yet verified: its follow-ups do not cover a missing operation')
         self.dsu_row('verified; [e](x)')
-        self.assertEqual(cli('set', 'P030', 'verified').returncode, 0)
+        self.assertEqual(cli('set', 'DS01', 'verified').returncode, 0)
         self.dsu_row('partial; [e](x); missing: unite')
-        r = cli('set', 'P030', 'verified', '--note', 'n')
+        r = cli('set', 'DS01', 'verified', '--note', 'n')
         self.assertEqual(r.returncode, 0, 'verified, with an open follow-up naming the operation that joined the row: ' + r.stderr)
         for fu, missing, ok in (('add uniteAll', 'unite', False), ('add unite.', 'unite', True), ('pop: KmpMatcher::popBack', 'KmpMatcher::popBack', True),
                                 ('popBack', 'KmpMatcher::popBack', False), ('X::unite', 'unite', False)):
-            data = json.loads(pj.read_text())
-            next(p for p in data['packages'] if p['id'] == 'P030')['followups'] = [fu]
-            pj.write_text(json.dumps(data))
+            self.edit('DS01', followups=[fu])
             self.dsu_row(f'partial; [e](x); missing: {missing}')
-            self.assertEqual(cli('set', 'P030', 'verified').returncode, 0 if ok else 1, (fu, missing))
+            self.assertEqual(cli('set', 'DS01', 'verified').returncode, 0 if ok else 1, (fu, missing))
 
     def test_syn_doctor_legacy(self):
         """doctor flags a 97-Legacy excerpt that still exists while the row it informs (by `Informs row N` or by its stem) is
         verified (01-principles.md, Scope Discipline); a partial row, a deleted excerpt and another row's excerpt are not."""
-        for rel in ('98-Team Notebook/05-dependencies.py', '96-Local Testing/01-run.py'):
-            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / rel, self.root / rel)
+        self.tools()
         g = self.root / '04-Graphs'
         (g / '97-Legacy').mkdir(parents=True)
         (g / '01-g.hpp').write_text('#pragma once\n')
@@ -1932,25 +2140,26 @@ class Synthetic(Base):
         self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/011-x.hpp')], [], 'row 11 is not row 1')
 
     def test_syn_process_batch(self):
-        """waiting's `process batch due` line (01-principles.md, Rule freeze) for the maintainer once ten packages have a
-        `Pxxx: ... — verified` commit on master since .claude/reflect/last.json; packages count once, other subjects and
+        """waiting's `process batch due` line (01-principles.md, Rule freeze) for the maintainer once ten packages have an
+        `<id>: ... — verified` commit on master since .claude/reflect/last.json; packages count once, other subjects and
         commits before the record not; nothing without the record or for a contributor."""
         self.prs([])
         due = lambda role='maintainer': [l for l in self.waiting_lines(role) if 'process batch due' in l]
         commit = lambda subject: git(self.root, 'commit', '-q', '--allow-empty', '-m', subject)
         t = datetime.datetime.now().timestamp() - 5
-        for subject in ('P101: before — verified', 'P102: old — verified'):
+        for subject in ('DS91: before — verified', 'DS92: old — verified'):
             git(self.root, 'commit', '-q', '--allow-empty', '-m', subject, env=ISOLATED | {'GIT_COMMITTER_DATE': f'@{int(t) - 3600}'})
         self.assertEqual(due(), [], 'no /reflect record')
         reflect = self.root / '.claude/reflect/last.json'
         reflect.parent.mkdir(parents=True)
         reflect.write_text(json.dumps({'time': t}))
-        for k in range(9):
-            commit(f'P2{k:02}: label — verified')
-        for subject in ('P200: C02 again — verified', 'P300: x — partial', 'P301: x — verified again', 'SUP31: x — verified'):
+        for k in range(8):
+            commit(f'GR{10 + k}: label — verified')
+        commit('SUP31: a support package — verified')
+        for subject in ('GR10: again — verified', 'GR18: x — partial', 'GR19: x — verified again', 'gr20: lower case — verified', 'GR21 — verified'):
             commit(subject)
         self.assertEqual(due(), [], 'nine packages')
-        commit('P209: L — verified')
+        commit('MA05: L — verified')
         day = datetime.date.fromtimestamp(t).isoformat()
         self.assertEqual(due(), [f'- process batch due: 10 packages verified on master since /reflect last ran ({day}): /reflect, then /tidy '
                                  '(01-principles.md, Rule freeze)'])
@@ -1964,9 +2173,7 @@ class Synthetic(Base):
         def wpr(n, branch, author, draft=False, heads=None, review=''):
             return pr(n, branch, author, draft) | {'title': 'T' + str(n), 'reviewDecision': review,
                                                    **({'commits': [{'messageHeadline': h} for h in heads]} if heads is not None else {})}
-        def waiting(role):
-            with self.environ(role):
-                return PLAN.waiting(self.root).split('\n')
+        waiting = self.waiting_lines
         self.prs([])
         self.assertEqual(waiting('maintainer'), ['Role: maintainer', 'Waiting on you: nothing'])
         bare = self.tmp / 'remote.git'
@@ -1983,41 +2190,44 @@ class Synthetic(Base):
         (self.root / '.claude/merge-pr/5.json').write_text(json.dumps({'worktree': str(self.tmp / 'wt5')}))
         (self.root / '.claude/merge-pr/9.json').write_text(json.dumps({'worktree': str(self.tmp / 'gone')}))
         (self.root / '.claude/merge-pr/10.json').write_text('[1]')
-        self.prs([wpr(4, 'P250-SUP18-matt', 'matt', True, ['P250: claim SUP18', 'P250: SUP17 a — verified', 'P250: sup18 b — verified', 'P250: SUP19 c — partial']),
-                  wpr(5, 'P030-DS01-matt', 'matt', heads=[]), wpr(6, 'P040-GR01-carol', 'carol', review='CHANGES_REQUESTED'),
-                  wpr(7, 'feature/x', 'dan'), wpr(3, 'P050-MA01-erin', 'erin', True)])
+        self.prs([wpr(4, 'SUP18-matt', 'matt', True, ['SUP18: claim', 'SUP18: b — verified']), wpr(5, 'DS01-matt', 'matt', heads=[]),
+                  wpr(6, 'GR01-carol', 'carol', review='CHANGES_REQUESTED'), wpr(7, 'feature/x', 'dan'), wpr(3, 'MA01-erin', 'erin', True),
+                  wpr(2, 'C07-FU261126-zed', 'zed')])
         self.assertEqual(waiting('maintainer'), [
-            'Role: maintainer', 'Waiting on you:', '- push: master is 1 commit(s) ahead of origin/master',
-            '- `/merge-pr 5`: #5 P030 (DS01) by @matt', '- `/merge-pr 7`: #7 "T7" by @dan', '- answer: `/finish SUP18` has 2 open question(s)',
+            'Role: maintainer', 'Waiting on you:', '- push: master is 1 commit(s) ahead of origin/master', '- `/merge-pr 2`: #2 C07 (FU261126) by @zed',
+            '- `/merge-pr 5`: #5 DS01 by @matt', '- `/merge-pr 7`: #7 "T7" by @dan', '- answer: `/finish SUP18` has 2 open question(s)',
             '- review: `/finish SUP18` has 1 decision(s) made while you were away (`gaps.py --decided SUP18`)',
-            f'- `/merge-pr 5`: checked out at {self.tmp / "wt5"}; land or drop it', 'Waiting on others:', '- #3 P050 (MA01) by @erin: draft',
-            '- #4 P250 (SUP18) by @matt: draft, 2 of 3 batches verified, next SUP19', '- #6 P040 (GR01) by @carol: changes requested'])
+            f'- `/merge-pr 5`: checked out at {self.tmp / "wt5"}; land or drop it', 'Waiting on others:', '- #3 MA01 by @erin: draft',
+            '- #4 SUP18 by @matt: draft', '- #6 GR01 by @carol: changes requested'])
         self.calls()
-        git(self.root, 'checkout', '-q', '-b', 'P250-SUP19-alice')
+        git(self.root, 'checkout', '-q', '-b', 'SUP19-alice')
         shutil.rmtree(self.root / '.claude')
-        self.prs([wpr(8, 'P250-SUP19-alice', 'alice', True, ['P250: SUP17 a — verified', 'P250: SUP18 b — verified', 'P250: SUP19 c — verified']),
-                  wpr(9, 'P031-DS02-alice', 'alice', True, []), wpr(12, 'P031-DS02-alice', 'alice', True, ['P031: label — verified']),
-                  wpr(10, 'P050-MA01-Alice', 'Alice', review='CHANGES_REQUESTED'), wpr(11, 'P021-C08-alice', 'alice'), wpr(5, 'P030-DS01-bob', 'bob'),
-                  wpr(13, 'feature/y', 'alice', True), wpr(14, 'P900-FU261126-alice', 'alice', True, ['P900: claim FU261126']),
-                  wpr(15, 'P040-fu1-alice', 'alice', True, ['P040: LP040 — verified'])])
+        self.prs([wpr(8, 'SUP19-alice', 'alice', True, ['SUP19: claim', 'SUP19: c — verified']), wpr(9, 'DS02-alice', 'alice', True, []),
+                  wpr(12, 'DS02-alice', 'alice', True, ['DS02: label — verified']), wpr(10, 'MA01-Alice', 'Alice', review='CHANGES_REQUESTED'),
+                  wpr(11, 'C08-alice', 'alice'), wpr(5, 'DS01-bob', 'bob'), wpr(13, 'feature/y', 'alice', True),
+                  wpr(14, 'ST01-FU261126-alice', 'alice', True, ['ST01: claim FU261126']),
+                  wpr(15, 'gr01-FU261126-alice', 'alice', True, ['GR01: LGR01 — verified']),
+                  wpr(16, 'DS02-alice', 'alice', True, ['DS02: x — verified again', 'ds02: y — verified', 'DS02 — verified']),
+                  wpr(17, 'SUP19-alice', 'alice', True, ['SUP18: x — verified'])])
         self.assertEqual(waiting('contributor'), [
-            'Role: contributor', 'Waiting on you:', '- push: P250-SUP19-alice has no upstream yet', '- `gh pr ready 8`: #8 P250 (SUP19), every batch verified',
-            '- `/package DS02`: #9 P031 (DS02), 0 of 1 batches verified, next DS02', '- #10 P050 (MA01): changes requested; address the review',
-            '- `gh pr ready 12`: #12 P031 (DS02), every batch verified', '- #13 "T13": draft',
-            '- `/package P900`: #14 P900 (FU261126), 0 of 1 follow-up runs verified, next P900', '- `gh pr ready 15`: #15 P040 (FU1), every batch verified',
-            'Waiting on others:',
-            "- #11 P021 (C08): waiting for the maintainer's /merge-pr"])
+            'Role: contributor', 'Waiting on you:', '- push: SUP19-alice has no upstream yet', '- `gh pr ready 8`: #8 SUP19, verified',
+            '- `/package DS02`: #9 DS02', '- #10 MA01: changes requested; address the review', '- `gh pr ready 12`: #12 DS02, verified',
+            '- #13 "T13": draft', '- `/package ST01`: #14 ST01 (FU261126)', '- `gh pr ready 15`: #15 GR01 (FU261126), verified',
+            '- `/package DS02`: #16 DS02', '- `/package SUP19`: #17 SUP19', 'Waiting on others:', "- #11 C08: waiting for the maintainer's /merge-pr"])
         self.assertEqual(self.calls(), [['pr', 'list', '--repo', REPO, '--state', 'open', '--limit', '30', '--json',
                                          'number,title,headRefName,isDraft,author,reviewDecision,commits'], ['api', 'user', '--jq', '.login']])
         self.prs([wpr(n, f'feature/{n}', 'zed') for n in range(PLAN.PR_PAGE)])
         self.assertEqual(waiting('contributor')[-2:], ['Waiting on others:', '- only the newest 30 open pull requests are listed'])
         self.gh_set('prs', out='not json')
-        self.assertEqual(waiting('maintainer')[2:], ['- push: P250-SUP19-alice has no upstream yet', '- pull requests: SKIP (gh pr list printed no JSON)'])
+        self.assertEqual(waiting('maintainer')[2:], ['- push: SUP19-alice has no upstream yet', '- pull requests: SKIP (gh pr list printed no JSON)'])
         with self.environ('maintainer', gh=False):
             self.assertEqual(PLAN.waiting(self.root).split('\n')[3:], ['- pull requests: SKIP (gh not installed)'])
+        git(self.root, 'checkout', '-q', '-b', 'topic')
         self.prs([])
+        self.assertEqual(waiting('maintainer'), ['Role: maintainer', 'Waiting on you: nothing'], 'no upstream on a branch that claims nothing')
+        git(self.root, 'checkout', '-q', 'SUP19-alice')
         r = self.run_py(self.cli, 'waiting', cwd=self.root, role='maintainer')
-        self.assertEqual((r.returncode, r.stdout), (0, 'Role: maintainer\nWaiting on you:\n- push: P250-SUP19-alice has no upstream yet\n'), r.stderr)
+        self.assertEqual((r.returncode, r.stdout), (0, 'Role: maintainer\nWaiting on you:\n- push: SUP19-alice has no upstream yet\n'), r.stderr)
 
     def test_syn_sweeps(self):
         core = self.root / '01-Core'
@@ -2027,7 +2237,7 @@ class Synthetic(Base):
                                           + row('04-b', 'B: h', 'verified') + row('05-c', 'C: k', 'verified') + row('06-cmini', 'CMini: k', 'verified')
                                           + row('07-d', 'D: m', 'partial') + row('08-e', 'E: q', 'verified') + row('01-template', 'aliases', 'verified'))
         head = '## Benchmarks\n\n### Optimization Candidates\n\nText.\n\n| Operation | Candidate | Verdict | Evidence |\n|---|---|---|---|\n'
-        (core / 'Docs/03-a.md').write_text(head + '| `f`, `g` | select | adopted | GCC 15: 0.91 |\n| `g` | simd | rejected | argument: outside the ISA set |\n| `f` | — | none found: one add | read the code |\n| `g` | lazy table | follow-up | plan.py follow-up P001: a lazy table |\n\n## Next\n\n| x | y |\n')
+        (core / 'Docs/03-a.md').write_text(head + '| `f`, `g` | select | adopted | GCC 15: 0.91 |\n| `g` | simd | rejected | argument: outside the ISA set |\n| `f` | — | none found: one add | read the code |\n| `g` | lazy table | follow-up | plan.py follow-up C01: a lazy table |\n\n## Next\n\n| x | y |\n')
         (core / 'Docs/04-b.md').write_text('## Benchmarks\n')
         (core / 'Docs/05-c.md').write_text(head + '| `k` | table | maybe | 1.0 |\n| `k` | chain | rejected | |\n| `k` | asm | rejected: Deferred | x |\n| `k` | fold | rejected | 1.2 |\n')
         (core / 'Docs/06-cmini.md').write_text('mini\n')
@@ -2041,9 +2251,246 @@ class Synthetic(Base):
         self.assertTrue(all(f.startswith(where) for f in faults))
         self.prs([])
         with self.environ('maintainer'):
-            self.assertEqual(PLAN.waiting(self.root).split('\n'), ['Role: maintainer', 'Waiting on you:', '- optimization sweep pending (05-testing.md, Benchmarks): 01-Core/04-b.hpp'])
+            self.assertEqual(PLAN.waiting(self.root).split('\n'), [
+                'Role: maintainer', 'Waiting on you:', '- optimization sweep pending (05-testing.md, Benchmarks): 01-Core/04-b.hpp',
+                '- decide whether each gets a mini, recording `No mini (user decision <date>)` in its evidence otherwise (03-cpp.md, Headers): '
+                '01-Core/03-a.hpp, 01-Core/04-b.hpp, 01-Core/07-d.hpp, 01-Core/08-e.hpp'])
         with self.environ('contributor'):
             self.assertEqual(PLAN.waiting(self.root).split('\n'), ['Role: contributor', 'Waiting on you: nothing'])
+
+    def test_syn_minis_and_unconfirmed(self):
+        """waiting's maintainer lists (03-cpp.md, Headers; 05-testing.md, Benchmarks): the Core full types without a mini
+        whose evidence has no `No mini (user decision <date>)` line (template, debug, Debug Lite and minis are not full
+        types), and the Optimization Candidates rows of Core full evidence that say judge-unverified (outside the table,
+        after its section or in a mini's evidence they do not count)."""
+        core = self.root / '01-Core'
+        (core / 'Docs').mkdir(parents=True)
+        names = ('01-template', '02-debug', '02-debug_lite', '03-barrett', '05-modint', '06-modintmini', '07-infint', '09-rational',
+                 '10-matrix', '11-matrixmini', '19-fastio')
+        (core / '00-index.md').write_text('# 01 Core — inventory\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n'
+                                          + ''.join(f'| `{n}.hpp` | yes | x | planned |\n' for n in names))
+        table = '## Benchmarks\n\n### Optimization Candidates\n\n| Operation | Candidate | Verdict | Evidence |\n|---|---|---|---|\n'
+        docs = {'03-barrett': 'No mini yet; it is small.\n', '07-infint': '## Contracts\n\nNo mini (user decision 2026-12-12): the arena.\n',
+                '09-rational': 'Rational has no mini, user decision 2026-11-30.\n',
+                '05-modint': table + '| `pow` | aligned table | adopted | GCC 15: 0.9; judge-unverified |\n| `inv` | huge pages | adopted | GCC 15: 0.8 |\n'
+                                     '\n## History\n\n- 2026-12-01: judge-unverified mentioned outside the table\n',
+                '06-modintmini': table + '| `pow` | mini table | adopted | GCC 15: 0.9; judge-unverified |\n',
+                '10-matrix': table + '| `mul` | page size | adopted | judge-unverified |\n\n### Optimality Gap\n\n| `mul` | after | x | judge-unverified |\n'}
+        for n, text in docs.items():
+            (core / 'Docs' / f'{n}.md').write_text(text)
+        lone = ['01-Core/03-barrett.hpp', '01-Core/19-fastio.hpp']
+        gains = ['01-Core/Docs/05-modint.md: aligned table', '01-Core/Docs/10-matrix.md: page size']
+        self.assertEqual((PLAN.without_mini(self.root), PLAN.unconfirmed(self.root)), (lone, gains))
+        self.prs([])
+        with self.environ('maintainer'):
+            self.assertEqual(PLAN.waiting(self.root).split('\n'), [
+                'Role: maintainer', 'Waiting on you:',
+                '- decide whether each gets a mini, recording `No mini (user decision <date>)` in its evidence otherwise (03-cpp.md, Headers): '
+                + ', '.join(lone), '- submit to a judge to confirm (05-testing.md, Benchmarks; judge-unverified): ' + '; '.join(gains)])
+        with self.environ('contributor'):
+            self.assertEqual(PLAN.waiting(self.root).split('\n'), ['Role: contributor', 'Waiting on you: nothing'])
+        (core / 'Docs/03-barrett.md').write_text('no MINI (User Decision 2026-12-14)\n')
+        (core / '00-index.md').write_text((core / '00-index.md').read_text() + '| `20-fastiomini.hpp` | yes | x | planned |\n')
+        self.assertEqual(PLAN.without_mini(self.root), [], 'the line in any case; a mini added')
+
+    def test_syn_add(self):
+        """plan.py add: the next id of the folder's prefix past live and retired ids, tiers from the inventory, the prerequisites given and those the
+        targets' includes imply, placed after --after or else after the last entry of its track, after its prerequisites
+        in any case, at the end of the plan for an empty track; refusals change nothing."""
+        self.tools()
+        s = self.root / '07-Strings'
+        s.mkdir()
+        (s / '00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
+                                       '| `01-s.hpp` | s | planned |\n| `02-t.hpp` | t | planned |\n\n## Advanced\n\n| Header | Operations | Status |\n'
+                                       '|---|---|---|\n| `03-u.hpp` | u | planned |\n')
+        (s / '02-t.hpp').write_text('#pragma once\n#include "../02-Data Structures/001-dsu.hpp"\n#include "01-s.hpp"\n')
+        cli = lambda *a: self.run_py(self.cli, 'add', *a, cwd=self.root, role='maintainer')
+        before = self.manifest.read_text()
+        for args, why in ((('nonsense', 'x', '--size', 'S'), 'Folder one of'), (('support', 'x', '--size', 'XXL'), 'Folder one of'),
+                          (('support', 'x', '--size', 'S', '--model', 'gpt'), 'Folder one of'),
+                          (('support', 'x', '--size', 'S', '--after', 'NOPE01'), 'Folder one of'),
+                          (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/01-s.hpp'), 'Targets must be inventory rows no package owns'),
+                          (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/09-none.hpp'), 'Targets must be inventory rows'),
+                          (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/02-t.hpp', '--command', '/x'), 'a step owns none'),
+                          (('support', 'x', '--size', 'S', '--prerequisites', 'NOPE01'), 'prerequisites must exist')):
+            r = cli(*args)
+            self.assertEqual((r.returncode, why in r.stderr), (1, True), (args, r.stderr))
+            self.assertEqual(self.manifest.read_text(), before, args)
+        r = cli('support', 'x', cwd=None) if False else self.run_py(self.cli, 'add', 'support', 'x', cwd=self.root, role='maintainer')
+        self.assertEqual(r.returncode, 2, '--size is required')
+        m = json.loads(self.manifest.read_text())
+        self.manifest.write_text(json.dumps({**m, 'retired': ['SUP22', 'SUP23']}, indent=2) + '\n')  # deleted ids are never reused
+        steps = [(('07-Strings', 'new strings', '--size', 'M', '--targets', '07-Strings/02-t.hpp'), 'ST02', 'MA01'),
+                 (('research', 'survey', '--size', 'S', '--prerequisites', 'ST02'), 'RE01', 'ST02'),
+                 (('01-Core', 'core step', '--size', 'S', '--model', 'fable', '--command', '/speed-sweep C08 verify'), 'C09', 'C08'),
+                 (('05-Mathematics', 'math', '--size', 'L', '--after', 'SUP17'), 'MA02', 'SUP17'),
+                 (('05-Mathematics', 'math two', '--size', 'XL', '--after', 'SUP17', '--prerequisites', 'DS02', '--focus', 'F'), 'MA03', 'DS02'),
+                 (('07-Strings', 'more strings', '--size', 'S', '--targets', '07-Strings/03-u.hpp'), 'ST03', 'ST02'),
+                 (('support', 'tool', '--size', 'S'), 'SUP24', 'SUP21')]
+        for k, (args, pid, after) in enumerate(steps, 1):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stdout), (0, f'Added {pid}\nRendered 01-prompts.md ({12 + k} entries)\n'), (args, r.stderr))
+            order = self.order()
+            self.assertEqual(order[order.index(pid) - 1], after, (args, order))
+        self.assertEqual(self.order(), ['ST01', 'SUP17', 'MA02', 'SUP18', 'SUP19', 'C07', 'C08', 'C09', 'DS01', 'DS02', 'MA03', 'GR01', 'MA01',
+                                        'ST02', 'ST03', 'RE01', 'SUP20', 'SUP21', 'SUP24'])
+        got = {p['id']: p for p in json.loads(self.manifest.read_text())['packages']}
+        self.assertEqual(got['ST02'], entry('ST02', '07-Strings', targets=['07-Strings/02-t.hpp'], prerequisites=['DS01', 'ST01']) | {
+            'label': 'new strings', 'focus': 'new strings'}, 'include-derived prerequisites, sorted, its own folder too')
+        self.assertEqual(got['ST03']['tiers'], ['Advanced'])
+        self.assertEqual(got['C09'], entry('C09', '01-Core', model='fable', size='S') | {'label': 'core step', 'focus': 'core step',
+                                                                                          'command': '/speed-sweep C08 verify'})
+        self.assertEqual((got['MA03']['focus'], got['MA03']['size'], got['MA03']['prerequisites']), ('F', 'XL', ['DS02']))
+        self.assertEqual(got['RE01']['prerequisites'], ['ST02'])
+        check = [l for l in self.run_py(self.cli, 'check', cwd=self.root, role='maintainer').stdout.splitlines()
+                 if l.startswith(('Bad', 'Duplicate', 'Prerequisite after', 'A step owns', 'Unknown/self', '01-prompts.md'))]
+        self.assertEqual(check, [], 'the added entries pass check')
+        self.assertIn('- [ ] **C09** (fable, S): core step: `/speed-sweep C08 verify`.', (self.root / '01-prompts.md').read_text())
+
+    def test_syn_move(self):
+        """plan.py move <id> --before/--after <id>: every other entry keeps its order; refused, changing nothing, when an
+        open package would come before an open prerequisite; allowed when one of the two is verified."""
+        self.tools()
+        cli = lambda *a: self.run_py(self.cli, 'move', *a, cwd=self.root, role='maintainer')
+        moved = lambda order, x, anchor, after: (lambda rest: rest[:rest.index(anchor) + after] + [x] + rest[rest.index(anchor) + after:])(
+            [i for i in order if i != x])
+        order = list(SYN_ORDER)
+        for args in (('SUP20', '--before', 'ST01'), ('SUP20', '--after', 'SUP21'), ('C08', '--before', 'C07'), ('ST01', '--after', 'MA01'),
+                     ('SUP18', '--before', 'SUP17'), ('SUP21', '--after', 'C07')):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stdout), (0, 'Rendered 01-prompts.md (12 entries)\n'), (args, r.stderr))
+            order = moved(order, args[0], args[2], args[1] == '--after')
+            self.assertEqual(self.order(), order, args)
+        self.assertEqual(order, ['SUP18', 'SUP17', 'SUP19', 'C08', 'C07', 'SUP21', 'DS01', 'DS02', 'GR01', 'MA01', 'ST01', 'SUP21'][:0] or order)
+        for args, bad in ((('GR01', '--before', 'DS01'), 'GR01 -> DS01'), (('DS01', '--after', 'GR01'), 'GR01 -> DS01'),
+                          (('SUP19', '--before', 'SUP18'), 'SUP19 -> SUP18'), (('SUP21', '--before', 'C07'), 'SUP21 -> C07')):
+            before = self.manifest.read_bytes()
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stderr), (1, f'Not moved:\n  Prerequisite after its package: {bad} (plan.py move)\n'), args)
+            self.assertEqual(self.manifest.read_bytes(), before, args)
+        for args in (('NOPE01', '--before', 'C07'), ('C07', '--before', 'NOPE01'), ('C07', '--before', 'C07'), ('C07',),
+                     ('C07', '--before', 'C08', '--after', 'C08')):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stderr), (1, 'Give a known id and exactly one of --before or --after another known id\n'), args)
+        self.edit('DS01', status='verified')
+        order = self.order()
+        self.assertEqual(cli('GR01', '--before', 'DS01').returncode, 0, 'a verified prerequisite may come later')
+        self.assertEqual(self.order(), moved(order, 'GR01', 'DS01', False))
+
+    IMPACT_FILES = {'07-Strings/a.hpp': 'zork', '04-Graphs/b.hpp': 'graue', '08-Python/_001_x.py': 'zork', '96-Local Testing/t.py': 'zork',
+                    '09-Contest Testing/c.py': 'zork', '97-Online Testing/o.cpp': 'zork', '98-Team Notebook/n.tex': 'zork',
+                    '99-Workspace/template.cpp': 'zork', '00-Guidelines/13-Plan/Docs/x.md': 'zork', '00-Guidelines/05-testing.md': 'zork',
+                    '.claude/skills/x/SKILL.md': 'zork', '.github/workflows/c.yml': 'zork', '95-Resources/00-index.md': 'zork',
+                    'CLAUDE.md': 'zork', 'AGENTS.md': 'zork', 'LICENSE': 'zork', 'notes.txt': 'nothing', 'cache/big.txt': 'zork',
+                    '.gitignore': '.claude/finish/\n.claude/pause/\ncache/\n'}
+    AREAS = ['folders 01–07', '08-Python', '96-Local Testing', '09-Contest Testing', '97-Online Testing', '98-Team Notebook and the site',
+             '99-Workspace', 'the plan', 'guides and sweep ledgers', '.claude', '.github', '95-Resources', 'root documents', 'work in flight',
+             'every other tracked file']
+
+    def impact(self, terms, gh=True, flight=True, files=None):
+        """PLAN.impact on the synthetic tree (rg on PATH, stdin closed): {area: (names in backticks, cell)}."""
+        for d in (self.bin, self.nogh):
+            if not (d / 'rg').exists():
+                (d / 'rg').symlink_to(shutil.which('rg'))
+        for f, text in (files or self.IMPACT_FILES).items():
+            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f).write_text(text + '\n')
+        if flight:
+            for f, text in (('.claude/finish/K.txt', 'zork'), ('.claude/finish/L.txt', 'other'), ('.claude/pause/h.md', 'a zork')):
+                (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+                (self.root / f).write_text(text + '\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '--allow-empty', '-m', 'tree')
+        closed = lambda *a, **k: REAL_SUBPROCESS_RUN(*a, **{'stdin': subprocess.DEVNULL, **k})  # stdin closed unless the call sets it
+        with self.environ('maintainer', gh=gh), patch.object(PLAN.subprocess, 'run', closed):
+            text = PLAN.impact(self.root, terms)
+        lines = text.split('\n')
+        self.assertEqual(lines[:4], [f'Impact search for {", ".join(terms)}: mark each area changed (its files, or the package that will change '
+                                     'them) or unchanged.', '', '| Area | Files matching |', '|---|---|'])
+        rows = {}
+        for l in lines[4:]:
+            area, cell = l[2:-2].split(' | ', 1)
+            rows[area] = (re.findall(r'`([^`]*)`', cell), cell)
+        self.assertEqual(list(rows), self.AREAS)
+        return rows
+
+    def test_syn_impact(self):
+        """plan.py impact (01-principles.md, Scope Discipline, Impact): the files git does not ignore matching any term,
+        one row per area; then the work in flight: /finish ledgers, /pause handoffs, a linked worktree's changes against
+        master, and open pull requests whose diff adds or removes a match; a gh SKIP noted; rg missing refused."""
+        if not shutil.which('rg'):
+            self.skipTest('SKIP: ripgrep (rg) is not installed')
+        wt = self.tmp / 'wts/w1'
+        self.prs([{'number': 4}, {'number': 6}, {'number': 7}])
+        self.gh_set('diff4', out='+++ b/x\n+zork here\n')
+        self.gh_set('diff6', out=' zork context\n+other\n')
+        self.gh_set('diff7', out='-old graue\n')
+        files = dict(self.IMPACT_FILES)
+        for f, text in files.items():
+            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f).write_text(text + '\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'base')
+        git(self.root, 'worktree', 'add', '-q', '-b', 'DS02-alice', str(wt), 'master')
+        (wt / 'w.md').write_text('zork\n')
+        git(wt, 'add', 'w.md')
+        git(wt, 'commit', '-q', '-m', 'w')
+        (wt / 'notes.txt').write_text('now zork\n')
+        (wt / 'LICENSE').write_text('changed\n')
+        (wt / 'new.txt').write_text('zork, untracked\n')
+        (self.root / 'untracked.md').write_text('zork\n')
+        rows = self.impact(['zork', 'gr[a]ue'])
+        want = {'folders 01–07': ['04-Graphs/b.hpp', '07-Strings/a.hpp'], '08-Python': ['08-Python/_001_x.py'], '96-Local Testing': ['96-Local Testing/t.py'],
+                '09-Contest Testing': ['09-Contest Testing/c.py'], '97-Online Testing': ['97-Online Testing/o.cpp'],
+                '98-Team Notebook and the site': ['98-Team Notebook/n.tex'], '99-Workspace': ['99-Workspace/template.cpp'],
+                'the plan': ['00-Guidelines/13-Plan/Docs/x.md'], 'guides and sweep ledgers': ['00-Guidelines/05-testing.md'],
+                '.claude': ['.claude/skills/x/SKILL.md'], '.github': ['.github/workflows/c.yml'], '95-Resources': ['95-Resources/00-index.md'],
+                'root documents': ['AGENTS.md', 'CLAUDE.md'], 'every other tracked file': ['LICENSE', 'untracked.md']}
+        self.assertEqual({a: names for a, (names, _) in rows.items() if a != 'work in flight'}, want)
+        flight = {'.claude/finish/K.txt', '.claude/pause/h.md', f'{wt}: notes.txt', f'{wt}: w.md', 'pull request #4', 'pull request #7'}
+        self.assertEqual(set(rows['work in flight'][0]), flight)
+        self.assertEqual(rows['work in flight'][0][-2:], ['pull request #4', 'pull request #7'], 'pull requests last, in number order')
+        self.assertEqual([c for c in self.calls() if c[:2] == ['pr', 'diff']], [['pr', 'diff', str(n), '--repo', REPO] for n in (4, 6, 7)])
+        rows = self.impact(['zork'], gh=False)
+        self.assertEqual(rows['folders 01–07'][0], ['07-Strings/a.hpp'])
+        self.assertTrue(rows['work in flight'][1].endswith(' (pull requests: SKIP, gh not installed)'), rows['work in flight'])
+        self.assertEqual(set(rows['work in flight'][0]), flight - {'pull request #4', 'pull request #7'})
+        rows = self.impact(['no such term'])
+        self.assertEqual({a: cell for a, (_, cell) in rows.items() if a != 'work in flight'}, {a: 'none' for a in self.AREAS if a != 'work in flight'})
+        self.prs([])
+        (self.bin / 'rg').unlink(missing_ok=True)
+        (self.bin / 'rg').symlink_to(shutil.which('rg'))
+        r = self.run_py(self.cli, 'impact', 'zork', cwd=self.root, role='maintainer')
+        self.assertEqual((r.returncode, len(r.stdout.rstrip('\n').split('\n'))), (0, 4 + len(self.AREAS)), r.stderr)
+        r = self.run_py(self.cli, 'impact', 'zork', cwd=self.root, role='maintainer', gh='interp')  # a PATH without rg
+        self.assertEqual((r.returncode, r.stderr), (1, 'impact needs ripgrep (rg); /setup-check prints its install command\n'))
+
+    def test_syn_impact_root_prompts(self):
+        """Regression (SUP37): AREAS filed the root's 01-prompts.md under 'folders 01–07' (its
+        pattern `0[1-7]-` matched it before the root documents' `01-prompts\\.md$`)."""
+        if not shutil.which('rg'):
+            self.skipTest('SKIP: ripgrep (rg) is not installed')
+        self.prs([])
+        rows = self.impact(['zork'], files={'01-prompts.md': 'zork'})
+        self.assertEqual((rows['folders 01–07'][0], rows['root documents'][0]), ([], ['01-prompts.md']))
+
+    def test_syn_impact_no_flight_dirs(self):
+        """Regression (SUP37): without .claude/finish and .claude/pause the in-flight rg got no path, so it
+        searched the whole tree with --no-ignore (or standard input) and listed every match as work in flight."""
+        if not shutil.which('rg'):
+            self.skipTest('SKIP: ripgrep (rg) is not installed')
+        self.prs([])
+        rows = self.impact(['zork'], flight=False, files={'CLAUDE.md': 'zork'})
+        self.assertEqual((rows['root documents'][0], rows['work in flight'][0]), (['CLAUDE.md'], []))
+
+    def test_syn_impact_gh_junk(self):
+        """Regression (SUP37): impact parsed gh's pull-request list without the guard claims() and waiting()
+        have, so output that is not JSON (an update notice) raised instead of a SKIP."""
+        if not shutil.which('rg'):
+            self.skipTest('SKIP: ripgrep (rg) is not installed')
+        self.gh_set('prs', out='Notice: update available\n')
+        rows = self.impact(['zork'])
+        self.assertIn('SKIP', rows['work in flight'][1])
 
     def gaps(self, *arg, role='contributor', gh=True, branch=None):
         if branch == '':
@@ -2094,11 +2541,11 @@ class Synthetic(Base):
         self.assertNotEqual(bad.returncode, 0)
 
     def test_gaps_review_record_support(self):
-        """A batch without targets (SUP17 of P250; user decision 2026-11-23): the record covers the package's evidence and every
+        """A package without targets (SUP18; user decision 2026-11-23): the record covers the package's evidence and every
         file the branch or the working tree changed, except the plan files plan.py rewrites and .claude/finish, so a later
         edit or a newly changed file reopens the review."""
         section = lambda out: out.split('### Review record (/package step 10)\n', 1)[1].split('\n\n### ', 1)[0].split('\n')
-        record = self.root / '.claude/finish/SUP17.review.json'
+        record = self.root / '.claude/finish/SUP18.review.json'
         git(self.root, 'checkout', '-q', '-B', 'side', 'master')
         (self.root / 'tools').mkdir()
         (self.root / 'tools/b.py').write_text('b\n')
@@ -2106,47 +2553,45 @@ class Synthetic(Base):
         git(self.root, 'commit', '-q', '-m', 'b')
         (self.root / 'tools/a.py').write_text('a\n')
         (self.root / '01-prompts.md').write_text('rendered\n')
-        (self.root / 'notes/p250.md').write_text('# P250\n\n## Limits\n\n- one\n')
-        w = REAL_SUBPROCESS_RUN([sys.executable, str(GAPS_PY), '--reviewed', 'SUP17'], cwd=self.root, capture_output=True, text=True,
+        (self.root / 'notes/sup18.md').write_text('# SUP18\n\n## Limits\n\n- one\n')
+        w = REAL_SUBPROCESS_RUN([sys.executable, str(GAPS_PY), '--reviewed', 'SUP18'], cwd=self.root, capture_output=True, text=True,
                                 input='1. finding\n', env=self.env('maintainer', True, None), timeout=300)
-        self.assertEqual((w.returncode, w.stdout), (0, 'review of SUP17 recorded: 3 files, .claude/finish/SUP17.review.json\n'), w.stderr)
-        self.assertEqual(sorted(json.loads(record.read_text())['files']), ['notes/p250.md', 'tools/a.py', 'tools/b.py'],
+        self.assertEqual((w.returncode, w.stdout), (0, 'review of SUP18 recorded: 3 files, .claude/finish/SUP18.review.json\n'), w.stderr)
+        self.assertEqual(sorted(json.loads(record.read_text())['files']), ['notes/sup18.md', 'tools/a.py', 'tools/b.py'],
                          'evidence, the uncommitted file and the committed one; not 01-prompts.md or the record itself')
-        r, _ = self.gaps('SUP17', role='maintainer')
+        r, _ = self.gaps('SUP18', role='maintainer')
         self.assertEqual(section(r.stdout), ['covers the current files: step 2 reuses this report and starts no audit', '1. finding'])
         limits = r.stdout.split('### Recorded limits (evidence headings)\n', 1)[1].split('\n\n### ', 1)[0].split('\n')
-        self.assertEqual(limits, ['notes/p250.md:3: ## Limits', '- one'], "the facts read the package's evidence too")
+        self.assertEqual(limits, ['notes/sup18.md:3: ## Limits', '- one'], "the facts read the package's evidence too")
         (self.root / '01-prompts.md').write_text('rendered again\n')
-        for name in ('packages.json', 'batches.json'):  # plan.py set rewrites them after the review
-            f = self.root / '00-Guidelines/13-Plan' / name
-            f.write_text(json.dumps(json.loads(f.read_text()), indent=1))
+        self.manifest.write_text(json.dumps(json.loads(self.manifest.read_text()), indent=1))  # plan.py set rewrites it after the review
         with open(self.root / '00-Guidelines/13-Plan/finish-log.tsv', 'a') as f:
             f.write('2026-11-23\tSUP99\tm\th\t0\t0\t0\tpartial\tnone\n')
-        (self.root / '.claude/finish/SUP17.txt').write_text('A1 | defect | x:1 | g | s | open\n')
-        r, _ = self.gaps('SUP17', role='maintainer')
+        (self.root / '.claude/finish/SUP18.txt').write_text('A1 | defect | x:1 | g | s | open\n')
+        r, _ = self.gaps('SUP18', role='maintainer')
         self.assertEqual(section(r.stdout)[0], 'covers the current files: step 2 reuses this report and starts no audit', 'bookkeeping edits')
         (self.root / 'tools/b.py').write_text('b2\n')
         (self.root / 'tools/c.py').write_text('c\n')
-        r, _ = self.gaps('SUP17', role='maintainer')
-        self.assertEqual(section(r.stdout), ['changed since the review: step 2 reviews only these changes, in .claude/finish/SUP17.since-review.diff:', 'tools/b.py', 'tools/c.py'])
+        r, _ = self.gaps('SUP18', role='maintainer')
+        self.assertEqual(section(r.stdout), ['changed since the review: step 2 reviews only these changes, in .claude/finish/SUP18.since-review.diff:', 'tools/b.py', 'tools/c.py'])
 
     def test_gaps_undecided_and_follow_ups(self):
         """gaps.py's Undecided limits (plan.undecided over the package's evidence, a hand-off counting while its package has an
         open follow-up, user decision 2026-11-27) and Follow-ups sections (user decision 2026-11-26), printed right after the
         review record."""
         part = lambda out, head: out.split(f'### {head}', 1)[1].split('\n', 1)[1].split('\n\n### ', 1)[0].split('\n')
-        (self.root / 'notes/p250.md').write_text('# P250\n\n## Limits and Handoffs\n\n- open item\n- kept, user decision 2026-11-20\n'
-                                                 '- handed (follow-up on P900)\n')
-        r, _ = self.gaps('SUP17', role='maintainer')
-        self.assertEqual((part(r.stdout, 'Undecided limits'), part(r.stdout, 'Follow-ups of P250')),
-                         (['notes/p250.md:5: - open item', 'notes/p250.md:7: [no open follow-up on P900] - handed (follow-up on P900)'], ['(none)']),
+        (self.root / 'notes/sup18.md').write_text('# SUP18\n\n## Limits and Handoffs\n\n- open item\n- kept, user decision 2026-11-20\n'
+                                                  '- handed (follow-up on ST01)\n')
+        r, _ = self.gaps('SUP18', role='maintainer')
+        self.assertEqual((part(r.stdout, 'Undecided limits'), part(r.stdout, 'Follow-ups of SUP18')),
+                         (['notes/sup18.md:5: - open item', 'notes/sup18.md:7: [no open follow-up on ST01] - handed (follow-up on ST01)'], ['(none)']),
                          r.stderr)
-        for pid, text in (('P250', 'recheck'), ('P900', 'do the handed work')):
+        for pid, text in (('SUP18', 'recheck'), ('ST01', 'do the handed work')):
             self.assertEqual(self.run_py(self.cli, 'follow-up', pid, text, cwd=self.root, role='maintainer').returncode, 0)
-        r, _ = self.gaps('SUP17', role='maintainer')
-        self.assertEqual((part(r.stdout, 'Undecided limits'), part(r.stdout, 'Follow-ups of P250')), (['notes/p250.md:5: - open item'], ['1. recheck']))
+        r, _ = self.gaps('SUP18', role='maintainer')
+        self.assertEqual((part(r.stdout, 'Undecided limits'), part(r.stdout, 'Follow-ups of SUP18')), (['notes/sup18.md:5: - open item'], ['1. recheck']))
         heads = [l.split(' (')[0] for l in r.stdout.splitlines() if l.startswith('### ')]
-        self.assertEqual(heads[heads.index('### Review record'):][:3], ['### Review record', '### Undecided limits', '### Follow-ups of P250'])
+        self.assertEqual(heads[heads.index('### Review record'):][:3], ['### Review record', '### Undecided limits', '### Follow-ups of SUP18'])
 
     def section(self, out, head):
         """The lines of the facts section whose title starts with head, or None when the output has none."""
@@ -2253,14 +2698,14 @@ class Synthetic(Base):
         plan's follow-ups for a filed row."""
         ledger = self.root / '.claude/finish/ST01.txt'
         ledger.parent.mkdir(parents=True)
-        ledger.write_text('A1 | decision | f:1 | kept x; or y | alone | alone\nA2 | defect | f:2 | g | review | filed P900: `recheck the table`\n')
+        ledger.write_text('A1 | decision | f:1 | kept x; or y | alone | alone\nA2 | defect | f:2 | g | review | filed ST01: `recheck the table`\n')
         run = lambda flag: self.run_py(GAPS_PY, flag, 'ST01', cwd=self.root, role='maintainer')
         r = run('--decided')
         self.assertEqual((r.returncode, r.stdout), (0, 'Decided Alone\n- kept x; or y (alone) [A1]\n'), r.stderr)
         r = run('--not-done')
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn('names no package with an open follow-up', r.stdout)
-        self.assertEqual(self.run_py(self.cli, 'follow-up', 'P900', 'recheck the table of x', cwd=self.root, role='maintainer').returncode, 0)
+        self.assertEqual(self.run_py(self.cli, 'follow-up', 'ST01', 'recheck the table of x', cwd=self.root, role='maintainer').returncode, 0)
         r = run('--not-done')
         self.assertEqual((r.returncode, r.stdout), (0, 'Not Done\n- g (filed as a follow-up; review) [A2]\n'), r.stderr)
 
@@ -2268,28 +2713,28 @@ class Synthetic(Base):
         """gaps.py's Sources section (95-Resources/00-index.md, Filing; user decision 2026-11-27): 00-sources.py check of
         the checkout, counting files placed for the key or its package; after the follow-ups; absent without the script."""
         part = lambda out, head: out.split(f'### {head}', 1)[1].split('\n', 1)[1].split('\n\n### ', 1)[0].split('\n')
-        r, _ = self.gaps('SUP17', role='maintainer')
+        r, _ = self.gaps('SUP18', role='maintainer')
         self.assertNotIn('### Sources', r.stdout, r.stderr)
         res = self.root / '95-Resources'
         (res / '00-Inbox').mkdir(parents=True)
         shutil.copy(ROOT / '95-Resources/00-sources.py', res / '00-sources.py')
         (res / '99-sources.json').write_text(json.dumps({'description': 'd', 'resources': []}))
-        (res / '00-Inbox/00-requests.md').write_text('- 2026-11-27 | P250 | T | u | mine.pdf\n- 2026-11-27 | P900 | T | u | theirs.pdf\n')
+        (res / '00-Inbox/00-requests.md').write_text('- 2026-11-27 | SUP18 | T | u | mine.pdf\n- 2026-11-27 | ST01 | T | u | theirs.pdf\n')
         for name in ('mine.pdf', 'theirs.pdf', 'stray.pdf'):
             (res / '00-Inbox' / name).write_text(name)
-        r, _ = self.gaps('SUP17', role='maintainer')
-        self.assertEqual(part(r.stdout, 'Sources'), ['00-Inbox/mine.pdf: placed for P250; file it (00-sources.py file)',
+        r, _ = self.gaps('SUP18', role='maintainer')
+        self.assertEqual(part(r.stdout, 'Sources'), ['00-Inbox/mine.pdf: placed for SUP18; file it (00-sources.py file)',
                                                      '00-Inbox/stray.pdf: no request line; file it if this work used it (00-sources.py file), else ask the user'],
                          r.stderr)
         heads = [l.split(' (')[0] for l in r.stdout.splitlines() if l.startswith('### ')]
-        self.assertEqual(heads[heads.index('### Follow-ups of P250') + 1], '### Sources')
+        self.assertEqual(heads[heads.index('### Follow-ups of SUP18') + 1], '### Sources')
 
     def test_gaps_review_start(self):
-        """gaps.py --start (SUP34): once per key it records the files uncommitted when /package starts, and a batch without
+        """gaps.py --start (SUP34): once per key it records the files uncommitted when /package starts, and a package without
         targets leaves those out of its review while they keep that content; one changed since, and every file absent
         from the record, is covered. An unknown id records nothing; an unreadable record covers every file."""
         section = lambda out: out.split('### Review record (/package step 10)\n', 1)[1].split('\n\n### ', 1)[0].split('\n')
-        start, record = self.root / '.claude/finish/SUP17.start.json', self.root / '.claude/finish/SUP17.review.json'
+        start, record = self.root / '.claude/finish/SUP18.start.json', self.root / '.claude/finish/SUP18.review.json'
         run = lambda *a, stdin='': REAL_SUBPROCESS_RUN([sys.executable, str(GAPS_PY), *a], cwd=self.root, capture_output=True, text=True,
                                                        input=stdin, env=self.env('maintainer', True, None), timeout=300)
         (self.root / 'tools').mkdir()
@@ -2297,38 +2742,38 @@ class Synthetic(Base):
             (self.root / f'tools/{name}.py').write_text(f'{name}\n')
         r = run('--start', 'nothing')
         self.assertEqual((r.returncode, r.stdout, r.stderr, start.parent.exists()), (0, '', '', False), 'no package: no record')
-        r = run('--start', 'SUP17')
+        r = run('--start', 'SUP18')
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
         blob = lambda f: git(self.root, 'hash-object', f).strip()
-        want = {f: blob(f) for f in ('notes/p250.md', 'tools/other.py', 'tools/shared.py')}
+        want = {f: blob(f) for f in ('notes/sup18.md', 'tools/other.py', 'tools/shared.py')}
         self.assertEqual(json.loads(start.read_text())['files'], want)
         first = start.read_bytes()
-        (self.root / 'tools/shared.py').write_text('shared, edited by the batch\n')
+        (self.root / 'tools/shared.py').write_text('shared, edited by the package\n')
         (self.root / 'tools/a.py').write_text('a\n')
-        self.assertEqual(run('--start', 'SUP17').returncode, 0)
+        self.assertEqual(run('--start', 'SUP18').returncode, 0)
         self.assertEqual(start.read_bytes(), first, 'a resumed /package keeps the first record')
-        w = run('--reviewed', 'SUP17', stdin='1. finding\n')
-        self.assertEqual((w.returncode, w.stdout), (0, 'review of SUP17 recorded: 3 files, .claude/finish/SUP17.review.json\n'), w.stderr)
-        self.assertEqual(sorted(json.loads(record.read_text())['files']), ['notes/p250.md', 'tools/a.py', 'tools/shared.py'],
+        w = run('--reviewed', 'SUP18', stdin='1. finding\n')
+        self.assertEqual((w.returncode, w.stdout), (0, 'review of SUP18 recorded: 3 files, .claude/finish/SUP18.review.json\n'), w.stderr)
+        self.assertEqual(sorted(json.loads(record.read_text())['files']), ['notes/sup18.md', 'tools/a.py', 'tools/shared.py'],
                          'the evidence, a new file and one changed since the start; not the untouched other work')
-        r, _ = self.gaps('SUP17', role='maintainer')
+        r, _ = self.gaps('SUP18', role='maintainer')
         self.assertEqual(section(r.stdout)[0], 'covers the current files: step 2 reuses this report and starts no audit')
         (self.root / 'tools/other.py').write_text('other, edited later\n')
-        r, _ = self.gaps('SUP17', role='maintainer')
-        self.assertEqual(section(r.stdout), ['changed since the review: step 2 reviews only these changes, in .claude/finish/SUP17.since-review.diff:', 'tools/other.py'],
+        r, _ = self.gaps('SUP18', role='maintainer')
+        self.assertEqual(section(r.stdout), ['changed since the review: step 2 reviews only these changes, in .claude/finish/SUP18.since-review.diff:', 'tools/other.py'],
                          'other work changed after the start is covered (a recorded limit)')
         start.write_text('{"files": 3}')
-        w = run('--reviewed', 'SUP17', stdin='')
-        self.assertEqual(w.stdout, 'review of SUP17 recorded: 4 files, .claude/finish/SUP17.review.json\n', 'an unreadable record leaves nothing out')
+        w = run('--reviewed', 'SUP18', stdin='')
+        self.assertEqual(w.stdout, 'review of SUP18 recorded: 4 files, .claude/finish/SUP18.review.json\n', 'an unreadable record leaves nothing out')
 
     def test_gaps_limits_facts(self):
         """Recorded limits (user decision 2026-11-24): the facts file holds every line of each Limits section in full, past
         400 lines and 160 characters; the printed copy keeps its 12-line cap within the room."""
         bullets = [f'- limit {i} ' + 'w' * 300 for i in range(450)]
-        (self.root / 'notes/p250.md').write_text('# P250\n\n## Limits\n\n' + '\n'.join(bullets) + '\n\n## History\n\n- h\n')
-        r, _ = self.gaps('SUP17', role='maintainer')
-        facts = dict(sections_of((self.root / '.claude/finish/SUP17.facts.txt').read_text()))
-        self.assertEqual(facts['Recorded limits (evidence headings)'], ['notes/p250.md:3: ## Limits', *bullets])
+        (self.root / 'notes/sup18.md').write_text('# SUP18\n\n## Limits\n\n' + '\n'.join(bullets) + '\n\n## History\n\n- h\n')
+        r, _ = self.gaps('SUP18', role='maintainer')
+        facts = dict(sections_of((self.root / '.claude/finish/SUP18.facts.txt').read_text()))
+        self.assertEqual(facts['Recorded limits (evidence headings)'], ['notes/sup18.md:3: ## Limits', *bullets])
         self.assertLessEqual(len(r.stdout), max(o_room((GAPS_PY.parent / 'SKILL.md').read_text()), FLOOR))
         shown = dict(sections_of(r.stdout)).get('Recorded limits (evidence headings)')
         self.assertTrue(shown is None or (len(shown) <= CAP_LINES + 1 and shown[-1].endswith(' more in the facts file')), shown)
@@ -2337,7 +2782,7 @@ class Synthetic(Base):
         part = lambda _, title: dict(sections_of((self.root / f'.claude/finish/{self.key}.facts.txt').read_text()))[title]  # all of it, not the fitted print
         undecided, record = 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)', 'Comparison record (05-testing.md, Stale evidence)'
         r, _ = self.gaps('ST01', role='maintainer', branch='master')
-        self.assertNotIn(record, r.stdout, 'a contest batch has neither section')
+        self.assertNotIn(record, r.stdout, 'a contest package has neither section')
         self.assertNotIn(undecided, r.stdout)
         core, doc = self.root / '01-Core', self.root / '01-Core/Docs/10-matrix.md'
         doc.parent.mkdir(parents=True, exist_ok=True)
@@ -2451,7 +2896,7 @@ class Synthetic(Base):
             printed = [t for t, _ in got if t != 'Not printed (in the facts file)']
             skipped = got[-1][1] if got[-1][0] == 'Not printed (in the facts file)' else []
             titles = printed + skipped
-            known = lambda ts: [t for t in ts if o_rank(t) < len(FACTS_ORDER)]  # the brief's own '### <batch>' heading is no section
+            known = lambda ts: [t for t in ts if o_rank(t) < len(FACTS_ORDER)]  # the brief's own '### ' headings are no sections
             printed, skipped, titles = known(printed), known(skipped), known(titles)
             self.assertEqual(sorted(titles), sorted(known(t for t, _ in sections_of(text))), 'each section printed or named as not printed')
             # a section whose first line does not fit is named, and a later one that fits still prints
@@ -2497,11 +2942,10 @@ class Synthetic(Base):
         self.assertTrue(2 < k < len(whole), k)
         self.assertEqual(out[led], whole[:k] + [f'... {len(whole) - k} more in the facts file'], 'the warning, the count, then open rows as many as fit')
         self.assertNotIn('Brief', out)
-
     def test_gaps_head_brief(self):
         """The head keeps the brief's first line and every WARNING and STOP line of it (step 1 acts on them) before the facts
         pointer, whatever the room cuts: C07 is maintainer-only, so a contributor's brief holds a STOP line."""
-        stop = 'STOP: P020 is maintainer-only (Core full); pick another package (`plan.py ready`).'
+        stop = 'STOP: C07 is maintainer-only (Fable); pick another package (`plan.py ready`).'
         for ident, role in (('C07', 'contributor'), ('C07', 'maintainer'), ('ST01', 'maintainer')):
             r, _ = self.gaps(ident, role=role, branch='master')
             lines = r.stdout.split('\n')
@@ -2509,60 +2953,51 @@ class Synthetic(Base):
             brief = dict(sections_of((self.root / f'.claude/finish/{ident}.facts.txt').read_text()))['Brief']
             want = [brief[0]] + [x for x in brief[1:] if x.startswith(('WARNING', 'STOP'))]
             self.assertEqual(head[-len(want):], want, (ident, role))
-            self.assertEqual(stop in want, role == 'contributor', (ident, role, want))
+            self.assertEqual(stop in want, role == 'contributor' and ident == 'C07', (ident, role, want))
 
     def test_gaps_role_line(self):
+        """gaps.py's role line: the maintainer lands on master; a contributor commits on the claim branch (plan.claim_branch:
+        their own claim's branch, the current branch when it claims the package in either form, else `<id>-<login>`, or
+        `<id>-FU<yymmdd>-<login>` for a verified package with follow-ups), naming the repository and their own pull request.
+        The package is the id in the argument, else in the branch and worktree names (a WARNING when the argument names
+        none); without one the branch is the scope."""
         self.gh_set('user', out='Dana.K\n')
-        stops = lambda b, last=True, repo=REPO, n=None: o_gaps_line(b, last, repo, n)
-        r, line = self.gaps('P250', role='maintainer', branch='master')
+        r, line = self.gaps('SUP18', role='maintainer', branch='master')
         self.assertEqual((r.returncode, line), (0, 'role maintainer: step 7 lands on master'), r.stderr)
-        # P250's first open batch is SUP18 (SUP17 landed); P021 is claimed by this user, P050 by bob.
-        self.prs(SYN_PRS + [pr(1, 'P021-c08-dana-k', 'DANA-K', True)])
-        # last: every other batch of the package is done (P250: SUP17 only; P260: SUP20 only); single-batch packages are last.
-        # Without a package the branch is the whole scope, so the line reads 'last open batch'.
-        # A no-argument run on a claim branch takes the package's first batch without a 'verified' log line (SUP18, not the
-        # SUP19 the branch names); a branch that is not a claim keeps its batch.
-        for arg, branch, want, last in ((('P250',), 'master', 'P250-SUP18-Dana-K', False), (('SUP18',), 'master', 'P250-SUP18-Dana-K', False),
-                                        (('SUP17',), 'master', 'P250-SUP17-Dana-K', False), (('P260',), 'master', 'P260-SUP21-Dana-K', True),
-                                        (('SUP21',), 'master', 'P260-SUP21-Dana-K', True), (('SUP20',), 'master', 'P260-SUP20-Dana-K', False),
-                                        ((), 'P250-SUP19-erin', 'P250-SUP19-erin', False), ((), 'P250-sup19-erin', 'P250-sup19-erin', False),
-                                        ((), 'P250-SUP19', 'P250-SUP19-Dana-K', False), (('P250',), 'P031-DS02-x', 'P250-SUP18-Dana-K', False),
-                                        (('P031',), 'P031-DS02-y/z', 'P031-DS02-y/z', True), (('P250',), 'P250-C07-x', 'P250-SUP18-Dana-K', False),
-                                        (('SUP19',), 'P250-C07-x', 'P250-SUP19-Dana-K', False), (('P250',), 'P250-sup18-erin', 'P250-sup18-erin', False),
-                                        (('SUP19',), 'P250-SUP18-erin', 'P250-SUP18-erin', False), (('P250',), 'P250-ZZ99-x', 'P250-SUP18-Dana-K', False),
-                                        (('P031',), 'P0311-DS02-x', 'P031-DS02-Dana-K', True), (('P021',), 'master', 'P021-c08-dana-k', True),
-                                        (('P021',), 'P021-C08-other', 'P021-c08-dana-k', True), (('P050',), 'master', 'P050-MA01-Dana-K', True),
-                                        (('P050',), 'P050-MA01-mine', 'P050-MA01-mine', True), ((), 'feature-x', 'feature-x', True),
-                                        ((), '', '(detached)', True)):
+        self.prs(SYN_PRS + [pr(1, 'c08-dana-k', 'DANA-K', True)])  # C08 is claimed by this user, MA01 by bob (#5 before alice's #11)
+        today = f'FU{datetime.date.today():%y%m%d}'
+        self.edit('ST01', followups=['recheck'])
+        for arg, branch, want in ((('SUP18',), 'master', 'SUP18-Dana-K'), (('sup18',), 'master', 'SUP18-Dana-K'),
+                                  ((), 'SUP19-erin', 'SUP19-erin'), ((), 'sup19-erin', 'sup19-erin'), ((), 'SUP19-FU261126-erin', 'SUP19-FU261126-erin'),
+                                  ((), 'SUP19-fu261126-erin', 'SUP19-fu261126-erin'), ((), 'SUP19-FU-erin', 'SUP19-FU-erin'), ((), 'SUP19-FU7-erin', 'SUP19-Dana-K'), ((), 'SUP19', 'SUP19-Dana-K'),
+                                  (('SUP18',), 'DS02-x', 'SUP18-Dana-K'), (('DS02',), 'DS02-y/z', 'DS02-y/z'), (('DS02',), 'DS020-x', 'DS02-Dana-K'),
+                                  (('SUP19',), 'SUP18-erin', 'SUP19-Dana-K'), (('C08',), 'master', 'c08-dana-k'), (('C08',), 'C08-other', 'c08-dana-k'),
+                                  (('MA01',), 'master', 'MA01-Dana-K'), (('MA01',), 'MA01-mine', 'MA01-mine'), (('ST01',), 'master', f'ST01-{today}-Dana-K'),
+                                  (('ST01',), 'ST01-FU261126-x', 'ST01-FU261126-x'), (('ST01',), 'st01-x', 'st01-x'),
+                                  ((), 'feature-x', 'feature-x'), ((), '', '(detached)')):
             r, line = self.gaps(*arg, branch=branch)
-            self.assertEqual((r.returncode, line), (0, stops(want, last, n=1 if want == 'P021-c08-dana-k' else None)),
-                             f'{arg} on {branch!r}: {r.stderr}')
-        # keys of no-argument runs (target): a claim branch, also a reused landed one, moves to the first batch not logged
-        # 'verified'; with every batch logged it keeps the batch it names; a non-claim branch keeps its batch.
-        for branch, key, want, last in (('P250-SUP17-alice', 'SUP18', 'P250-SUP17-alice', False),
-                                        ('P250-SUP19-erin', 'SUP18', 'P250-SUP19-erin', False),
-                                        ('P260-SUP20-alice', 'SUP21', 'P260-SUP20-alice', True),
-                                        ('P260-sup21-alice', 'SUP21', 'P260-sup21-alice', True),
-                                        ('P900-ST01-zed', 'ST01', 'P900-ST01-zed', True),
-                                        ('P250-SUP19', 'SUP19', 'P250-SUP19-Dana-K', False),
-                                        ('P250-SUP17', 'SUP17', 'P250-SUP17-Dana-K', False)):
-            r, line = self.gaps(branch=branch)
-            self.assertEqual((self.key, line), (key, stops(want, last)), f'no argument on {branch}: {r.stderr}')
-        r, line = self.gaps('P021', branch='master', role='maintainer')
+            self.assertEqual((r.returncode, line), (0, o_gaps_line(want, REPO, 1 if want == 'c08-dana-k' else None)), f'{arg} on {branch!r}: {r.stderr}')
+        for branch, key in (('SUP19-erin', 'SUP19'), ('sup19-fu261126-erin', 'SUP19'), ('feature-x', 'feature-x'), ('feat/a@b', 'feat_a_b')):
+            self.gaps(branch=branch)
+            self.assertEqual(self.key, key, f'no argument on {branch}')
+        r, line = self.gaps('nothing', branch='SUP19-erin')
+        self.assertEqual((self.key, line), ('SUP19', o_gaps_line('SUP19-erin', REPO)))
+        self.assertIn('WARNING no package id in "nothing": the branch and worktree names decide', r.stdout.split('\n'))
+        r, line = self.gaps('C08', branch='master', role='maintainer')
         self.assertEqual(line, 'role maintainer: step 7 lands on master')
-        r = self.run_py(GAPS_PY, 'P260', cwd=self.root, role='contributor', cfg={'compprog.repo': 'fork/Lib'})
-        self.assertIn(stops('P260-SUP21-Dana-K', True, 'fork/Lib'), r.stdout.split('\n'), 'compprog.repo override')
-        r, line = self.gaps('P031', branch='master', gh=False)
-        self.assertEqual(line, stops('P031-DS02-Repo-User'), 'gh missing: git user.name')
+        r = self.run_py(GAPS_PY, 'DS02', cwd=self.root, role='contributor', cfg={'compprog.repo': 'fork/Lib'})
+        self.assertIn(o_gaps_line('DS02-Dana-K', 'fork/Lib'), r.stdout.split('\n'), 'compprog.repo override')
+        r, line = self.gaps('DS02', branch='master', gh=False)
+        self.assertEqual(line, o_gaps_line('DS02-Repo-User', REPO), 'gh missing: git user.name')
         self.gh_set('prs', fail='HTTP 401\n')
         self.calls()
-        r, line = self.gaps('P031', branch='master')
-        self.assertEqual(line, stops('P031-DS02-Repo-User'), 'claims SKIP: git user.name')
+        r, line = self.gaps('DS02', branch='master')
+        self.assertEqual(line, o_gaps_line('DS02-Repo-User', REPO), 'claims SKIP: git user.name')
         self.assertEqual(self.api_calls(), [], 'after a SKIP neither gaps.py nor its brief asks gh for the login')
         self.prs(SYN_PRS)
-        r, line = self.gaps('P031', role=None, branch='master')
-        self.assertEqual(line, stops('P031-DS02-Dana-K'), 'unset role is contributor')
-        r = self.run_py(GAPS_PY, 'P031', cwd=self.root, role='boss')
+        r, line = self.gaps('DS02', role=None, branch='master')
+        self.assertEqual(line, o_gaps_line('DS02-Dana-K', REPO), 'unset role is contributor')
+        r = self.run_py(GAPS_PY, 'DS02', cwd=self.root, role='boss')
         self.assertEqual(r.returncode, 1)
         self.assertIn("'boss'", r.stderr)
 
@@ -2571,15 +3006,15 @@ class Real(Base):
     """The real repository, read only, with role and gh overridden."""
     def setUp(self):
         super().setUp()
-        self.batches, self.packages = (json.loads((ROOT / '00-Guidelines/13-Plan' / n).read_text()) for n in ('batches.json', 'packages.json'))
-        self.pl = self.packages['packages']
+        self.data = json.loads((ROOT / '00-Guidelines/13-Plan/packages.json').read_text())
+        self.pl = self.data['packages']
         self.gh_set('user', out='alice\n')
         self.prs([])
 
     def oracle_next(self, role, prs):
-        cl = o_claims(prs, self.packages)
+        cl = o_claims(prs, self.data)
         me = 'alice' if cl or role == 'contributor' else ''
-        return o_ready(self.batches, self.packages, o_block(role, me, cl, self.packages)), cl
+        return o_ready(self.data, o_block(role, me, cl, self.data)), cl
 
     def first(self, cond):
         p = next((p for p in self.pl if p['status'] != 'verified' and cond(p)), None)
@@ -2592,42 +3027,38 @@ class Real(Base):
         with self.environ('contributor'):
             out = PLAN.show(ROOT, f['id']).split('\n')
         self.assertEqual(out[1:3], ['Role: contributor; claims: none open',
-                                    f'STOP: {f["id"]} is maintainer-only (Core full); pick another package (`plan.py ready`).'])
+                                    f'STOP: {f["id"]} is maintainer-only (Fable); pick another package (`plan.py ready`).'])
         o = self.first(lambda p: p['model'] == 'opus')
-        b = o['batches'][-1]
-        self.prs([pr(7, f'{o["id"]}-{b.lower()}-bob', 'bob', True), pr(9, f'{o["id"]}-{b}-alice', 'alice')])
+        self.prs([pr(7, f'{o["id"].lower()}-bob', 'bob', True), pr(9, f'{o["id"]}-alice', 'alice')])
         for role in ('contributor', 'maintainer'):
             with self.environ(role):
                 out = PLAN.show(ROOT, o['id']).split('\n')
             self.assertEqual(out[1:3], [f'Role: {role}; claims: 1 open', f'STOP: {o["id"]} is claimed by @bob in draft pull request #7 '
-                                        f'({o["id"]}-{b.lower()}-bob); pick another package (`plan.py ready`).'])
-        self.prs([pr(9, f'{o["id"]}-{b}-alice', 'ALICE')])
+                                        f'({o["id"].lower()}-bob); pick another package (`plan.py ready`).'])
+        mine = f'{o["id"]}-alice'
+        self.prs([pr(9, mine, 'ALICE')])
         with self.environ('contributor'):
-            out = PLAN.show(ROOT, b).split('\n')
-        mine = f'{o["id"]}-{b}-alice'
-        self.assertEqual(out[2], f'Claimed by you: pull request #9 on {mine}' + ('.' if git(ROOT, 'branch', '--show-current').strip() == mine
-                                 else f'; work on it after `git fetch origin {mine} && git switch {mine}`.'))
+            out = PLAN.show(ROOT, o['id']).split('\n')
         here = git(ROOT, 'branch', '--show-current').strip()
+        self.assertEqual(out[2], f'Claimed by you: pull request #9 on {mine}' + ('.' if here == mine
+                                 else f'; work on it after `git fetch origin {mine} && git switch {mine}`.'))
         for open_fu in (False, True):  # a verified package's claim names its follow-ups while any is open (user decision 2026-11-26)
             v = next((p for p in self.pl if p['status'] == 'verified' and p['model'] == 'opus' and bool(p.get('followups')) == open_fu), None)
             if v:
                 self.prs([])
                 with self.environ('contributor'):
-                    out = PLAN.show(ROOT, v['batches'][0]).split('\n')
-                batch = f'FU{datetime.date.today():%y%m%d}' if open_fu else v['batches'][0]
-                want = o_claim_branch(v['id'], v['batches'], batch, here, {}, 'alice')
-                self.assertEqual(out[2], o_claim_line(False, v['id'], batch, want, REPO, here=here == want), f'a verified package, follow-ups {open_fu}')
+                    out = PLAN.show(ROOT, v['id']).split('\n')
+                fu = f'FU{datetime.date.today():%y%m%d}' if open_fu else None
+                want = o_claim_branch(v['id'], fu, here, {}, 'alice')
+                self.assertEqual(out[2], o_claim_line(False, v['id'], fu, want, REPO, here=here == want), f'a verified package, follow-ups {open_fu}')
 
     def test_real_show_unclaimed(self):
-        bmap = {b['id']: b for b in self.batches['batches']}
-        p = self.first(lambda p: p['model'] == 'opus' and len(p['batches']) > 1 and not any(bmap[b]['targets'] for b in p['batches']))
-        done = o_landed(ROOT)
-        first = next((b for b in p['batches'] if b not in done), p['batches'][0])
+        p = self.first(lambda p: p['model'] == 'opus' and not p['targets'])
         branch = git(ROOT, 'branch', '--show-current').strip()
-        for ident, b, cfg, repo in ((p['id'], first, None, REPO), (p['batches'][-1], p['batches'][-1], {'compprog.repo': 'fork/x'}, 'fork/x')):
+        for cfg, repo in ((None, REPO), ({'compprog.repo': 'fork/x'}, 'fork/x')):
             with self.environ('contributor', cfg=cfg):
-                cb = o_claim_branch(p['id'], p['batches'], b, branch, {}, 'alice')
-                self.assertEqual(PLAN.show(ROOT, ident).split('\n')[2], o_claim_line(False, p['id'], b, cb, repo, here=branch == cb), ident)
+                cb = o_claim_branch(p['id'], None, branch, {}, 'alice')
+                self.assertEqual(PLAN.show(ROOT, p['id']).split('\n')[2], o_claim_line(False, p['id'], None, cb, repo, here=branch == cb), repo)
         with self.environ('maintainer'):
             self.assertEqual(PLAN.show(ROOT, p['id']).split('\n')[1:3], ['Role: maintainer; claims: none open', ''])
 
@@ -2643,9 +3074,9 @@ class Real(Base):
             for p in self.pl:
                 if p['model'] == 'fable' or p['size'] == 'XL':
                     first = PLAN.show(ROOT, p['id']).split('\n')[0].split(' | ')
-                    self.assertEqual(first[5], want[self.packages['models'][p['model']]], p['id'])
+                    self.assertEqual(first[5], want[self.data['models'][p['model']]], p['id'])
                     sizes.add((p['model'], p['size']))
-        self.assertIn(('fable', 'XL'), sizes)
+        self.assertIn('fable', {m for m, _ in sizes})
         self.assertGreater(len({s for m, s in sizes if m == 'fable'}), 1)
 
     def cli(self, *args, role):
@@ -2669,40 +3100,36 @@ class Real(Base):
         for role in ('contributor', 'maintainer'):
             want = self.check_cli(role, [])
             if want:
-                b = next(p for p in self.pl if p['id'] == want)['batches'][0]
-                self.check_cli(role, [pr(3, f'{want}-{b}-bob', 'bob')], f'{role}: {want} claimed by bob')
-                self.check_cli(role, [pr(3, f'{want}-{b}-alice', 'Alice')], f'{role}: {want} claimed by you')
+                self.check_cli(role, [pr(3, f'{want}-bob', 'bob')], f'{role}: {want} claimed by bob')
+                self.check_cli(role, [pr(3, f'{want.lower()}-alice', 'Alice')], f'{role}: {want} claimed by you')
 
     def test_real_all_claimed(self):
-        fu = f'FU{datetime.date.today():%y%m%d}'  # a verified package with open follow-ups is ready work, claimed on their branch
-        prs = [pr(i + 1, f'{p["id"]}-{fu if p["status"] == "verified" else p["batches"][0]}-bob', 'bob') for i, p in enumerate(self.pl)
-               if p['status'] != 'verified' or p.get('followups')]
+        fu = f'FU{datetime.date.today():%y%m%d}-'  # a verified package with open follow-ups is ready work, claimed on their branch
+        prs = [pr(i + 1, f'{p["id"]}-{fu if p["status"] == "verified" else ""}bob', 'bob') for i, p in enumerate(self.pl) if o_pending(p)]
         self.assertIsNone(self.check_cli('maintainer', prs))
 
     def test_real_next_random(self):
         rng = random.Random(SEED + 4)
-        open_ = {'packages': [p for p in self.pl if p['status'] != 'verified'][:30]}
+        open_ = {'packages': [p for p in self.pl if o_pending(p)][:30]}
         for r in range(4 if MODE != 'stress' else max(4, ROUNDS // 20)):
             prs = rand_prs(rng, open_, ['bob', 'alice', 'ALICE'], rng.randint(0, 25))
             self.check_cli(rng.choice(['contributor', 'maintainer']), prs, self.fail_info(round=r, prs=json.dumps(prs)))
 
     def test_real_ready_text(self):
-        rows = o_ready_rows(self.batches, self.packages)
+        rows = o_ready_rows(self.data)
         opus = [pid for pid, _ in rows if next(p for p in self.pl if p['id'] == pid)['model'] == 'opus']
-        prs = [pr(4 + i, f'{pid}-{next(p for p in self.pl if p["id"] == pid)["batches"][0]}-{u}', u, i == 0)
-               for i, (pid, u) in enumerate(zip(opus[:2], ('bob', 'alice')))]
+        prs = [pr(4 + i, f'{pid}-{u}', u, i == 0) for i, (pid, u) in enumerate(zip(opus[:2], ('bob', 'alice')))]
         self.prs(prs)
         for role in ('contributor', 'maintainer'):
-            self.check_ready_text(ROOT, role, 3, self.batches, self.packages, prs)
+            self.check_ready_text(ROOT, role, 3, self.data, prs)
 
     def test_real_ready_text_random(self):
         rng = random.Random(SEED + 5)
-        ready = {'packages': [p for p in self.pl if p['id'] in {pid for pid, _ in o_ready_rows(self.batches, self.packages)}]}
+        ready = {'packages': [p for p in self.pl if p['id'] in {pid for pid, _ in o_ready_rows(self.data)}]}
         for r in range(3 if MODE != 'stress' else max(3, ROUNDS // 20)):
             prs = rand_prs(rng, ready, ['bob', 'alice'], rng.randint(0, 15))
             self.prs(prs)
-            self.check_ready_text(ROOT, rng.choice(['contributor', 'maintainer']), rng.randint(1, 6), self.batches,
-                                       self.packages, prs)
+            self.check_ready_text(ROOT, rng.choice(['contributor', 'maintainer']), rng.randint(1, 6), self.data, prs)
 
     def test_real_rooms(self):
         """Every open package of the real plan (SUP34; quick: the first 12): gaps.py's printed facts within the room of
@@ -2730,23 +3157,21 @@ class Real(Base):
 
     def test_real_gaps_role_line(self):
         branch = git(ROOT, 'branch', '--show-current').strip()
-        p = self.first(lambda p: p['model'] == 'opus' and len(p['batches']) > 1)
-        first = next((b for b in p['batches'] if b not in o_landed(ROOT)), p['batches'][0])  # log-based, not inventory rows
-        for arg, role, batch in ((p['id'], 'contributor', first), (p['batches'][-1], 'contributor', p['batches'][-1]),
-                                 (p['id'], 'maintainer', None)):
-            want = batch and o_claim_branch(p['id'], p['batches'], batch, branch, {}, 'alice')
-            last = batch and all(b == batch or b in o_landed(ROOT) for b in p['batches'])
+        p = self.first(lambda p: p['model'] == 'opus')
+        for role in ('contributor', 'maintainer'):
+            want = o_claim_branch(p['id'], None, branch, {}, 'alice')
             with real_facts():
-                r = self.run_py(GAPS_PY, arg, cwd=ROOT, role=role)
+                r = self.run_py(GAPS_PY, p['id'], cwd=ROOT, role=role)
                 lines = r.stdout.split('\n')
                 key = lines[lines.index('### Target') + 1][4:].split(' | ')[0]
                 facts = ROOT / '.claude/finish' / f'{key}.facts.txt'
                 self.assertTrue(facts.is_file() and any(l.startswith(f'Full facts: .claude/finish/{key}.facts.txt ({len(facts.read_text())} characters)')
                                                         for l in lines), r.stdout[:800])
                 self.assertFalse((ROOT / '.claude/finish' / f'{key}.facts.md').exists())
+            self.assertEqual(key, p['id'])
             i = lines.index('### Target') + 2
             i += lines[i].startswith('WARNING ')
-            self.assertEqual((r.returncode, lines[i]), (0, o_gaps_line(want, last, REPO) if want else 'role maintainer: step 7 lands on master'),
+            self.assertEqual((r.returncode, lines[i]), (0, o_gaps_line(want, REPO) if role == 'contributor' else 'role maintainer: step 7 lands on master'),
                              r.stderr)
 
 

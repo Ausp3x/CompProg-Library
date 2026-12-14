@@ -1,6 +1,6 @@
 # 005-combinatorics.hpp — Evidence
 
-`005-combinatorics.hpp` implements the Basic combinatorics scope of P012. The implementation uses ordinary contest arithmetic and the existing full Core modular integer types. It adds no Mathematics-specific reduction backend or ISA path.
+`005-combinatorics.hpp` implements the Basic combinatorics scope of MA02. The implementation uses ordinary contest arithmetic and the existing full Core modular integer types. It adds no Mathematics-specific reduction backend or ISA path.
 
 ## Contracts
 
@@ -127,20 +127,20 @@ A compile-fail fixture checks, on every run, that narrow unsigned Fibonacci type
 
 ## Commands and Results
 
-Latest runs on 2026-11-14 (P012 MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
+Latest runs on 2026-11-14 (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
 
 | Command | Result |
 |---|---|
 | `python3 '96-Local Testing/05-Mathematics/005-combinatorics_tester.py' --mode full --seed 1` | PASS, 3 configurations, 127,275 Python cases each plus the C++ smoke checks and the narrow-ring compile rejection, 88 assertion probes; pre-flight quick peak 539 MB, `MEMORY peak=1618MB` |
 | same with `CXX=g++-14` | PASS, same counts; pre-flight quick peak 1185 MB, `MEMORY peak=1663MB` |
 | `... --mode stress --seed 1` | PASS, 477,650 cases, 88 probes; pre-flight quick peak 539 MB, `MEMORY peak=598MB` |
-| `python3 '96-Local Testing/05-extraction.py' ops --filter 05-Mathematics/005-combinatorics.hpp` | PASS, 55 operations in 55 extractions on g++ and g++-14 (32 instantiating their default form), 0 failures; 20 mini-first findings listed as PENDING (the `M = mint` default, P258/P260) |
+| `python3 '96-Local Testing/05-extraction.py' ops --filter 05-Mathematics/005-combinatorics.hpp` | PASS, 55 operations in 55 extractions on g++ and g++-14 (32 instantiating their default form), 0 failures; 20 mini-first findings listed as PENDING (the `M = mint` default, C20/MA54) |
 | `python3 '96-Local Testing/05-extraction.py' testers --filter 005-combinatorics_tester` | PASS, 36 names |
 | `python3 '96-Local Testing/02-integration.py'` | PASS, 190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace; `MEMORY peak=2718MB` |
 
 ## Benchmarks
 
-Conditions (2026-11-14, P012 MA02 `/finish`): Intel Core i9-11900H, GCC 16.2.1, `-std=gnu++20 -O2 -DNDEBUG`, Linux x86-64. The perf counts ran on the otherwise idle machine, the driver run beside another session (below). The driver run's peak was 470 MB: three `long double` tables of `10^7 + 1` entries, 160 MB each (the reference, the timed table and the timed `lgammal` copy). The factorial tables and doubling algorithms have their stated bounds, and no other performance claim is made.
+Conditions (2026-11-14, MA02 `/finish`): Intel Core i9-11900H, GCC 16.2.1, `-std=gnu++20 -O2 -DNDEBUG`, Linux x86-64. The perf counts ran on the otherwise idle machine, the driver run beside another session (below). The driver run's peak was 470 MB: three `long double` tables of `10^7 + 1` entries, 160 MB each (the reference, the timed table and the timed `lgammal` copy). The factorial tables and doubling algorithms have their stated bounds, and no other performance claim is made.
 
 `LogCombinatorics` (user decision 2026-11-14) replaced one `lgammal` call per entry with a Kahan-compensated sum of `logl(i)`. Cycle and instruction counts (`perf stat -r 3`, user space, `-falign-functions=64 -falign-loops=32`, the table rebuilt 200,000, 2,000 and 20 times):
 
@@ -183,21 +183,21 @@ All pages below were retrieved and their cited sections read on 2026-09-27. Code
 
 - `OLD/5-Mathematics/12-combinatorics.hpp` and the `ModFac` block in `OLD/[1] algorithms.cpp` are preserved unchanged. The legacy factorial, inverse-factorial and four counting operations are accounted for; `ModFac` and its exposed `n`, `fac` and `inv_fac` remain available. The old `combiWR(0,0)=0` is corrected to one empty multiset, construction rejects invalid prime-factorial domains, and wide index checks avoid signed overflow before indexing. Legacy method-based modular inverse/power syntax remains only in its archive.
 - Factorial inversion at `n >= p` is invalid and rejected. Lucas-theorem (small prime, large index), prime-power and CRT composite-modulus binomials belong to `012-combinatorics_advanced.hpp`, together with general rising/falling factorials, Stirling/Bell/partition numbers, bounded partitions, q-binomials and combinatorial transforms. Fibonacci's companion **Lucas sequence** here is distinct from **Lucas's binomial theorem**.
-- `PrimeCombinatorics` defaults to the full `mint` and asserts the full types' `is_prime` flag; the mini-first default belongs to P258 and P260, and `05-extraction.py ops` lists the row as pending until then.
+- `PrimeCombinatorics` defaults to the full `mint` and asserts the full types' `is_prime` flag; the mini-first default belongs to C20 and MA54, and `05-extraction.py ops` lists the row as pending until then.
 - Inverse tables, CRT and primality/factorization are rows 09, 10 and 07.
 
 ## Aliases
 
-Search aliases (P263, grab --find): binomial coefficient, nCr, derangement (Montmort number); negative binomial, inverse binomial, `C_inv` (maspypy), `C_negative` and `H` (maspypy, Nyaan: `combiWR`), log binomial, `logC`, `logfac`, `logP` (Nyaan), `lognCr` (hitonanode), double factorial, `mpz_2fac_ui`, primorial, `mpz_primorial_ui`, circular permutation, 圆排列, 环排列, 双阶乘, 素数阶乘; multifactorial, `mpz_mfac_uiui`, 多重阶乘; non-adjacent selection, 不相邻的排列; `Binomial_rational` (Nyaan), rational binomial, field factorial table; `lgamma`, large log binomial; Library Checker `montmort_number_mod`; 卢卡斯定理, 排列组合, 斐波那契数列, 错位排列, 卡特兰数, 组合数, 错排, 杨辉三角, 插板法, 隔板法, 卡塔兰数, 巴斯卡三角形.
+Search aliases (SUP24, grab --find): binomial coefficient, nCr, derangement (Montmort number); negative binomial, inverse binomial, `C_inv` (maspypy), `C_negative` and `H` (maspypy, Nyaan: `combiWR`), log binomial, `logC`, `logfac`, `logP` (Nyaan), `lognCr` (hitonanode), double factorial, `mpz_2fac_ui`, primorial, `mpz_primorial_ui`, circular permutation, 圆排列, 环排列, 双阶乘, 素数阶乘; multifactorial, `mpz_mfac_uiui`, 多重阶乘; non-adjacent selection, 不相邻的排列; `Binomial_rational` (Nyaan), rational binomial, field factorial table; `lgamma`, large log binomial; Library Checker `montmort_number_mod`; 卢卡斯定理, 排列组合, 斐波那契数列, 错位排列, 卡特兰数, 组合数, 错排, 杨辉三角, 插板法, 隔板法, 卡塔兰数, 巴斯卡三角形.
 
 ## History
 
-- 2026-09-27: initial P012 implementation and evidence.
-- 2026-10-07: P012 re-audit baseline, full suite passed on all six headers before any change.
-- 2026-10-07: P012 re-audit added `combiLarge`, `binomialTable` and `derangementTable` and fixed 1 finding and 3 reviewer notes; after `@reviewer`, full, stress (seed 1) and integration passed.
+- 2026-09-27: initial MA02 implementation and evidence.
+- 2026-10-07: MA02 re-audit baseline, full suite passed on all six headers before any change.
+- 2026-10-07: MA02 re-audit added `combiLarge`, `binomialTable` and `derangementTable` and fixed 1 finding and 3 reviewer notes; after `@reviewer`, full, stress (seed 1) and integration passed.
 - 2026-10-12: prune removed `fibonacci<T>` (`fibonacciExact` and the tests use `fibonacciPair<T>(n).first`); full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
-- 2026-11-14: P012 MA02 added `LogCombinatorics`, `combiNegative`, `combiInverse`, `primorial` and, from the sweep, `doubleFactorial`, `doubleFactorialExact`, `circularPermutation`, with 35 probes; independent review fixed 10 findings (45-digit references for the log accuracy oracle, early returns past the table, identity checks on every Core type); first mutation campaigns; full on g++ and g++-14, stress, extraction and integration passed.
-- 2026-11-14: P012 MA02 `/finish` (user decisions) added `combiNonAdjacent`, `multiFactorial`, `multiFactorialExact` (`doubleFactorialExact` now wraps it), `logFactorialLarge`, `logBinomialLarge`, `logPermutationLarge` and `FieldCombinatorics`; `LogCombinatorics` builds by a compensated sum (45% of the `lgammal` table's cycles); `circularPermutation` composes `permuNR` and asserts its bound at `b = 0`; review fixes: `doubleFactorial` without an inverse, the signed `primorial` contract, a benchmark replacing unrecorded timings, a redundant assert removed, the multifactorial step stopping at `m = 0` under `NDEBUG`, `FieldCombinatorics::multinomial` using `*` only; 88 probes; changed-lines mutation campaigns; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-11-14: MA02 added `LogCombinatorics`, `combiNegative`, `combiInverse`, `primorial` and, from the sweep, `doubleFactorial`, `doubleFactorialExact`, `circularPermutation`, with 35 probes; independent review fixed 10 findings (45-digit references for the log accuracy oracle, early returns past the table, identity checks on every Core type); first mutation campaigns; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: MA02 `/finish` (user decisions) added `combiNonAdjacent`, `multiFactorial`, `multiFactorialExact` (`doubleFactorialExact` now wraps it), `logFactorialLarge`, `logBinomialLarge`, `logPermutationLarge` and `FieldCombinatorics`; `LogCombinatorics` builds by a compensated sum (45% of the `lgammal` table's cycles); `circularPermutation` composes `permuNR` and asserts its bound at `b = 0`; review fixes: `doubleFactorial` without an inverse, the signed `primorial` contract, a benchmark replacing unrecorded timings, a redundant assert removed, the multifactorial step stopping at `m = 0` under `NDEBUG`, `FieldCombinatorics::multinomial` using `*` only; 88 probes; changed-lines mutation campaigns; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-14: mutation record (mewt 4.0.0, 3 changed lines): 63 killed of 68; earlier campaigns that day (the MA02 `/finish` changed lines: 11 equivalent and 5 untestable survivors, user decision 2026-11-12; whole file), the open survivors equivalent or untestable; no tests added; full record: `git show 'bfa4ff3:05-Mathematics/Docs/005-combinatorics.md'`.

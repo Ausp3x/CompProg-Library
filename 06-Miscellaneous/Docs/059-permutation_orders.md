@@ -1,6 +1,6 @@
 # 059-permutation_orders.hpp — Evidence
 
-`059-permutation_orders.hpp` provides the Trotter–Johnson (Steinhaus–Johnson–Trotter) order of permutations, in which consecutive permutations differ by one adjacent transposition: rank, unrank, successor and an enumerator. Lexicographic and Myrvold–Ruskey orders are row 07 (`007-permutation.hpp`), which this header includes for `isPermutation`, `permutationInverse` and `permutationSign`; it also includes row 06 (`006-bit_operations.hpp`) for `BitOps::select`. Batch MI02, package P013; the row was added by user decision 2026-11-17, in Esoteric because SymPy is the only catalog naming it. Dependencies: P002 (template) and rows 06 and 07 of the same package.
+`059-permutation_orders.hpp` provides the Trotter–Johnson (Steinhaus–Johnson–Trotter) order of permutations, in which consecutive permutations differ by one adjacent transposition: rank, unrank, successor and an enumerator. Lexicographic and Myrvold–Ruskey orders are row 07 (`007-permutation.hpp`), which this header includes for `isPermutation`, `permutationInverse` and `permutationSign`; it also includes row 06 (`006-bit_operations.hpp`) for `BitOps::select`. Batch MI02, package MI02; the row was added by user decision 2026-11-17, in Esoteric because SymPy is the only catalog naming it. Dependencies: C01/C15 (template) and rows 06 and 07 of the same package.
 
 ## Contracts
 
@@ -47,7 +47,7 @@ Python oracle cases: 1,134 quick, 8,334 full, 32,334 stress. Stress runs 1000 ra
 
 ## Commands and Results
 
-P013 MI02 `/finish` runs: Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, optimized, checked and ASan-UBSan builds from [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), beside other test runs and mutation campaigns.
+MI02 `/finish` runs: Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, optimized, checked and ASan-UBSan builds from [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), beside other test runs and mutation campaigns.
 
 | Date | Command | Result |
 |---|---|---|
@@ -79,5 +79,5 @@ Search aliases (grab --find): Steinhaus-Johnson-Trotter, Johnson-Trotter, SJT, p
 
 ## History
 
-- 2026-11-17: P013 MI02 `/finish` created the row (user decision 2026-11-17) with `trotterJohnsonRank`, `trotterJohnsonUnrank` (O(n) with `BitOps::select` after the review), `nextTrotterJohnson` and Even's enumerator `forEachTrotterJohnson` (user decision); the unrank's size assertion moved inside its `NDEBUG` guard after a first mutation campaign; full and stress passed on g++ and g++-14; whole-file mutation campaign, 23 equivalent survivors.
+- 2026-11-17: MI02 `/finish` created the row (user decision 2026-11-17) with `trotterJohnsonRank`, `trotterJohnsonUnrank` (O(n) with `BitOps::select` after the review), `nextTrotterJohnson` and Even's enumerator `forEachTrotterJohnson` (user decision); the unrank's size assertion moved inside its `NDEBUG` guard after a first mutation campaign; full and stress passed on g++ and g++-14; whole-file mutation campaign, 23 equivalent survivors.
 - 2026-11-17: mutation record (mewt 4.0.0, whole file): 345 killed of 368, 23 equivalent survivors; an earlier campaign that day led to the unrank's assertion moving inside its `NDEBUG` guard; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/059-permutation_orders.md'`.

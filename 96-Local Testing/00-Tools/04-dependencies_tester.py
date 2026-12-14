@@ -18,8 +18,8 @@ Feature map: headers -> test_headers_scan_*, test_repo_graph_matches_scanner; cl
 test_repo_mm_closure, test_repo_typing_order, test_random_dags; lines -> test_lines_count, test_repo_line_counts;
 strip_cpp/includes -> test_strip_cpp_*, test_includes_*; scan/headers(found) -> test_headers_conditional_*;
 describe -> test_describe_text, test_repo_describe, test_random_dags (stress: on disk); chart -> test_chart_*; CLI -> test_cli_*;
-plan.py include_edges -> test_plan_include_edges_*; set re-ranks -> test_plan_set_reranks; check (undeclared edges, late prerequisites, batch cycles) ->
-test_plan_check_*; doctor -> test_plan_doctor_fix_*; rank -> test_plan_rank_*. The notebook page's JS tick handler is
+plan.py include_edges -> test_plan_include_edges_*; set keeps the order -> test_plan_set_keeps_order; check (undeclared edges,
+late prerequisites, cycles, and each refusal on a mutated manifest) -> test_plan_check_*; doctor -> test_plan_doctor_fix_*; move -> test_plan_move_cli. The notebook page's JS tick handler is
 run under node in 03-notebook_tester.py (explicit SKIP when node is absent).
 """
 from __future__ import annotations
@@ -594,8 +594,7 @@ class PlanRules(Base):
         cls.temp = tempfile.TemporaryDirectory(prefix="deps-plan-")
         cls.copy = Path(cls.temp.name) / "library copy"
         copy_tree(cls.copy)
-        cls.saved = {n: (cls.copy / n).read_bytes() for n in
-                     ("00-Guidelines/13-Plan/batches.json", "00-Guidelines/13-Plan/packages.json", "01-prompts.md")}
+        cls.saved = {n: (cls.copy / n).read_bytes() for n in ("00-Guidelines/13-Plan/packages.json", "01-prompts.md")}
         cls.plan = load(cls.copy / "00-Guidelines/13-Plan/plan.py", "plan_under_test")
 
     @classmethod
@@ -610,53 +609,51 @@ class PlanRules(Base):
         for n, data in self.saved.items():
             (self.copy / n).write_bytes(data)
 
-    def json(self, name):
-        return json.loads((self.copy / "00-Guidelines/13-Plan" / name).read_text())
+    def json(self):
+        return json.loads((self.copy / "00-Guidelines/13-Plan/packages.json").read_text())
 
-    def dump(self, name, data):
-        (self.copy / "00-Guidelines/13-Plan" / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    def dump(self, data):
+        (self.copy / "00-Guidelines/13-Plan/packages.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
     def oracle(self):
-        """Independent include edges between owner batches and package prerequisites."""
-        batches, packages = self.json("batches.json"), self.json("packages.json")
-        owner = {t: b["id"] for b in batches["batches"] for t in b["targets"]}
+        """Independent include edges between owner packages, and the declared prerequisites."""
+        data = self.json()
+        owner = {t: p["id"] for p in data["packages"] for t in p["targets"]}
         edges = {(owner[h], owner[d], h, d) for h, ds in scan(self.copy).items() if h in owner for d in ds
                  if d in owner and owner[d] != owner[h]}
-        bpk = {b: p["id"] for p in packages["packages"] for b in p["batches"]}
-        pre = {b["id"]: b["prerequisites"] for b in batches["batches"]}
-        deps = {p["id"]: {bpk[d] for b in p["batches"] for d in pre[b]} - {p["id"]} for p in packages["packages"]}
-        return batches, packages, edges, deps
+        return data, edges, {p["id"]: p["prerequisites"] for p in data["packages"]}
 
     def render(self):
-        _, packages = self.plan.load(self.copy)
-        (self.copy / "01-prompts.md").write_text(self.plan.rendered_file(self.copy, packages))
+        (self.copy / "01-prompts.md").write_text(self.plan.rendered_file(self.copy, self.plan.load(self.copy)))
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, str(self.copy / "00-Guidelines/13-Plan/plan.py"), *args],
+                              capture_output=True, text=True, timeout=300)
 
     def test_plan_check_real_copy_passes(self):
         self.assertEqual(self.plan.check(self.copy), [])
-        r = subprocess.run([sys.executable, str(self.copy / "00-Guidelines/13-Plan/plan.py"), "check"],
-                           capture_output=True, text=True, timeout=120)
+        r = self.cli("check")
         self.assertEqual((r.returncode, r.stdout), (0, "plan check: ok\n"), r.stderr)
 
     def test_plan_include_edges_oracle(self):
-        batches, _, edges, _ = self.oracle()
-        got = self.plan.include_edges(self.copy, batches)
-        self.assertEqual(self.plan.include_edges(self.copy, batches, self.plan.dependencies(self.copy).scan(self.copy)), got)
+        data, edges, pre = self.oracle()
+        got = self.plan.include_edges(self.copy, data)
+        self.assertEqual(self.plan.include_edges(self.copy, data, self.plan.dependencies(self.copy).scan(self.copy)), got)
         self.assertEqual(len(got), len(set(got)))
         self.assertEqual(set(got), edges)
         self.assertGreater(len(edges), 0)
-        for b, d, _, _ in edges:
-            self.assertIn(d, next(x for x in batches["batches"] if x["id"] == b)["prerequisites"])
+        for p, d, _, _ in edges:
+            self.assertIn(d, pre[p])
 
     def pairs(self):
-        """Include-derived (batch, prerequisite) pairs: (single-edge pairs, pairs also reachable transitively)."""
-        batches, _, edges, _ = self.oracle()
-        pre = {b["id"]: b["prerequisites"] for b in batches["batches"]}
+        """Include-derived (package, prerequisite) pairs: (edges per pair, single-edge pairs, pairs also reachable transitively)."""
+        _, edges, pre = self.oracle()
         count = {}
-        for b, d, h, i in edges:
-            count.setdefault((b, d), []).append((h, i))
+        for p, d, h, i in edges:
+            count.setdefault((p, d), []).append((h, i))
 
-        def via(b, d):
-            seen, todo = set(), [x for x in pre[b] if x != d]
+        def via(p, d):
+            seen, todo = set(), [x for x in pre[p] if x != d]
             while todo:
                 x = todo.pop()
                 if x not in seen:
@@ -666,11 +663,10 @@ class PlanRules(Base):
         return count, sorted(p for p in count if len(count[p]) == 1), sorted(p for p in count if via(*p))
 
     def remove(self, pairs):
-        batches = self.json("batches.json")
-        for b, d in pairs:
-            entry = next(x for x in batches["batches"] if x["id"] == b)
-            entry["prerequisites"].remove(d)
-        self.dump("batches.json", batches)
+        data = self.json()
+        for p, d in pairs:
+            next(x for x in data["packages"] if x["id"] == p)["prerequisites"].remove(d)
+        self.dump(data)
 
     def undeclared(self, errors):
         out = set()
@@ -699,143 +695,181 @@ class PlanRules(Base):
         _, single, transitive = self.pairs()
         pairs = sorted({single[0], transitive[-1]})
         self.remove(pairs)
-        before = (self.copy / "00-Guidelines/13-Plan/batches.json").read_bytes()
+        before = (self.copy / "00-Guidelines/13-Plan/packages.json").read_bytes()
         _, fixed = self.plan.doctor(self.copy, fix=False)
         self.assertEqual(fixed, [])
-        self.assertEqual((self.copy / "00-Guidelines/13-Plan/batches.json").read_bytes(), before)
+        self.assertEqual((self.copy / "00-Guidelines/13-Plan/packages.json").read_bytes(), before)
         _, fixed = self.plan.doctor(self.copy, fix=True)
-        self.assertEqual(fixed[0], f"Added {len(pairs)} include-derived batch prerequisites: "
-                         + ", ".join(f"{b} -> {d}" for b, d in pairs))
-        batches = self.json("batches.json")
-        original = json.loads(self.saved["00-Guidelines/13-Plan/batches.json"])
-        for new, old in zip(batches["batches"], original["batches"]):
+        self.assertEqual(fixed[0], f"Added {len(pairs)} include-derived prerequisites: " + ", ".join(f"{p} -> {d}" for p, d in pairs))
+        original = json.loads(self.saved["00-Guidelines/13-Plan/packages.json"])
+        for new, old in zip(self.json()["packages"], original["packages"]):
             self.assertEqual(set(new["prerequisites"]), set(old["prerequisites"]), new["id"])
         self.assertEqual(self.plan.check(self.copy), [])
         self.assertEqual(self.plan.doctor(self.copy, fix=True)[1], [])  # idempotent
 
-    def move(self, mover, before):
-        packages = self.json("packages.json")
-        pl = packages["packages"]
+    def shift(self, mover, before):
+        """Place mover right before `before` in the manifest by hand; returns the new order."""
+        data = self.json()
+        pl = data["packages"]
         item = next(p for p in pl if p["id"] == mover)
         pl.remove(item)
         pl.insert(next(i for i, p in enumerate(pl) if p["id"] == before), item)
-        self.dump("packages.json", packages)
+        self.dump(data)
         self.render()
         return [p["id"] for p in pl]
 
     def set_status(self, ident, status):
-        packages = self.json("packages.json")
-        next(p for p in packages["packages"] if p["id"] == ident)["status"] = status
-        self.dump("packages.json", packages)
+        data = self.json()
+        next(p for p in data["packages"] if p["id"] == ident)["status"] = status
+        self.dump(data)
         self.render()
 
     def late_oracle(self):
-        """Expected late errors: prerequisite after its dependent while neither is verified."""
-        _, packages, _, deps = self.oracle()
-        ids = [p["id"] for p in packages["packages"]]
-        status = {p["id"]: p["status"] for p in packages["packages"]}
-        return sorted(f"Prerequisite scheduled late: {p} -> {d}" for p in deps for d in deps[p]
+        """Expected late errors: a prerequisite after its package while neither is verified."""
+        data, _, pre = self.oracle()
+        ids = [p["id"] for p in data["packages"]]
+        status = {p["id"]: p["status"] for p in data["packages"]}
+        return sorted(f"Prerequisite after its package: {p} -> {d} (plan.py move)" for p in pre for d in pre[p]
                       if ids.index(d) > ids.index(p) and "verified" not in (status[d], status[p]))
 
+    def edge(self, sp, sd):
+        data, _, pre = self.oracle()
+        status = {p["id"]: p["status"] for p in data["packages"]}
+        return next((p, d) for p in pre for d in sorted(pre[p]) if sp(status[p]) and sd(status[d]))
+
     def test_plan_check_late_only_while_both_open(self):
-        _, packages, _, deps = self.oracle()
-        status = {p["id"]: p["status"] for p in packages["packages"]}
-        pick = lambda sp, sd: next((p, d) for p in deps for d in sorted(deps[p]) if sp(status[p]) and sd(status[d]))
         verified = lambda s: s == "verified"
-        scenarios = [("both open", pick(lambda s: s == "planned", lambda s: not verified(s)), None, True),
-                     ("dependent planned, prerequisite verified", pick(lambda s: s == "planned", verified), None, False),
-                     ("both verified", pick(verified, verified), None, False),
-                     ("dependent verified, prerequisite in-progress", pick(verified, verified), "in-progress", False)]
+        scenarios = [("both open", self.edge(lambda s: s == "planned", lambda s: not verified(s)), None, True),
+                     ("package planned, prerequisite verified", self.edge(lambda s: s == "planned", verified), None, False),
+                     ("both verified", self.edge(verified, verified), None, False),
+                     ("package verified, prerequisite in-progress", self.edge(verified, verified), "in-progress", False)]
         for label, (mover, before), prereq_status, error in scenarios:
             with self.subTest(label, mover=mover, before=before):
                 self.restore()
-                self.move(mover, before)
+                self.shift(mover, before)
                 if prereq_status:
                     self.set_status(before, prereq_status)
-                errors, msg = self.plan.check(self.copy), f"Prerequisite scheduled late: {mover} -> {before}"
+                errors = self.plan.check(self.copy)
                 self.assertEqual(sorted(errors), self.late_oracle())
-                self.assertEqual(msg in errors, error, errors)
+                self.assertEqual(f"Prerequisite after its package: {mover} -> {before} (plan.py move)" in errors, error, errors)
 
-    def test_plan_rank_keeps_schedule_and_waived_inversions(self):
-        batches, packages = self.plan.load(self.copy)
-        ids = [p["id"] for p in packages["packages"]]
-        self.plan.rank(batches, packages)
-        self.assertEqual([p["id"] for p in packages["packages"]], ids)
-        _, _, _, deps = self.oracle()
-        status = {p["id"]: p["status"] for p in packages["packages"]}
-        mover, before = next((p, d) for p in deps for d in sorted(deps[p]) if status[p] == status[d] == "verified")
-        moved = self.move(mover, before)
-        batches, packages = self.plan.load(self.copy)
-        self.plan.rank(batches, packages)
-        ranked = [p["id"] for p in packages["packages"]]
-        self.assertEqual(ranked, moved)
-        self.assertLess(ranked.index(mover), ranked.index(before))
-        self.restore()  # an open inversion is repaired
-        mover, before = next((p, d) for p in deps for d in sorted(deps[p]) if status[p] == "planned" and status[d] != "verified")
-        self.move(mover, before)
-        batches, packages = self.plan.load(self.copy)
-        self.plan.rank(batches, packages)
-        ranked = [p["id"] for p in packages["packages"]]
-        self.assertGreater(ranked.index(mover), ranked.index(before))
-        self.assertEqual(sorted(ranked), sorted(moved))
+    def test_plan_move_cli(self):
+        ids = [p["id"] for p in self.json()["packages"]]
+        mover, before = self.edge(lambda s: s == "planned", lambda s: s != "verified")
+        r = self.cli("move", mover, "--before", before)  # an open package before its open prerequisite: refused, unchanged
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(f"Prerequisite after its package: {mover} -> {before}", r.stderr)
+        self.assertEqual((self.copy / "00-Guidelines/13-Plan/packages.json").read_bytes(), self.saved["00-Guidelines/13-Plan/packages.json"])
+        mover, before = self.edge(lambda s: s == "verified", lambda s: s == "verified")
+        r = self.cli("move", mover, "--before", before)  # a verified pair may be inverted: only the mover changes place
+        self.assertEqual(r.returncode, 0, r.stderr)
+        want = [x for x in ids if x != mover]
+        want.insert(want.index(before), mover)
+        self.assertEqual([p["id"] for p in self.json()["packages"]], want)
+        self.assertEqual(self.plan.check(self.copy), [])  # re-rendered
+        r = self.cli("move", mover, "--after", ids[ids.index(mover) - 1] if ids.index(mover) else ids[1])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([p["id"] for p in self.json()["packages"]], ids if ids.index(mover) else want)
+        for bad in ((mover, "--before", mover), (mover, "--before", before, "--after", before), ("NOPE01", "--before", before)):
+            self.assertNotEqual(self.cli("move", *bad).returncode, 0, bad)
 
-    def test_plan_set_reranks(self):
-        batches, packages = self.plan.load(self.copy)
-        deps, status = self.plan.prereqs(batches, packages), {p["id"]: p["status"] for p in packages["packages"]}
-        ready = [p for p in packages["packages"] if p["status"] == "planned" and p["phase"] == "Contest Core"
-                 and all(status[d] == "verified" for d in deps[p["id"]])]
-        mover = ready[-1]["id"]
-        subprocess.run([sys.executable, self.copy / "00-Guidelines/13-Plan/plan.py", "set", mover, "in-progress"],
-                       check=True, capture_output=True)
-        batches, packages = self.plan.load(self.copy)
-        ids = [p["id"] for p in packages["packages"]]
-        planned = [p["id"] for p in packages["packages"] if p["phase"] == "Contest Core" and p["status"] == "planned"]
-        self.assertLess(ids.index(mover), min(map(ids.index, planned)), "a started package precedes the planned ones")
-        self.plan.rank(batches, packages)
-        self.assertEqual([p["id"] for p in packages["packages"]], ids, "set leaves the schedule ranked")
+    def test_plan_set_keeps_order(self):
+        data, _, pre = self.oracle()
+        status = {p["id"]: p["status"] for p in data["packages"]}
+        ids = [p["id"] for p in data["packages"]]
+        mover = [p for p in ids if status[p] == "planned" and all(status[d] == "verified" for d in pre[p])][-1]
+        r = self.cli("set", mover, "in-progress", "--note", "testing")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([p["id"] for p in self.json()["packages"]], ids, "set never reorders")
+        self.assertEqual(self.plan.check(self.copy), [])
 
-    def add_prerequisite(self, batch, prereq):
-        batches = self.json("batches.json")
-        next(x for x in batches["batches"] if x["id"] == batch)["prerequisites"].append(prereq)
-        self.dump("batches.json", batches)
+    def add_prerequisite(self, pid, prereq):
+        data = self.json()
+        next(x for x in data["packages"] if x["id"] == pid)["prerequisites"].append(prereq)
+        self.dump(data)
 
     def cycle_nodes(self, errors):
         errors = [e for e in errors if "cycle" in e]  # the injected edge may also be scheduled late
         self.assertEqual(len(errors), 1, errors)
-        m = re.fullmatch(r"Batch prerequisite cycle: (.+)", errors[0])
+        m = re.fullmatch(r"Prerequisite cycle: (.+)", errors[0])
         self.assertIsNotNone(m, errors)
         nodes = m[1].split(" -> ")
-        pre = {b["id"]: b["prerequisites"] for b in self.json("batches.json")["batches"]}
+        pre = {p["id"]: p["prerequisites"] for p in self.json()["packages"]}
         self.assertEqual(nodes[0], nodes[-1])
         self.assertEqual(len(nodes) - 1, len(set(nodes)))
         for x, y in zip(nodes, nodes[1:]):
             self.assertIn(y, pre[x], f"{x} -> {y} is not a prerequisite edge")
         return set(nodes)
 
-    def test_plan_check_batch_cycles(self):
+    def test_plan_check_cycles(self):
         self.assertFalse([e for e in self.plan.check(self.copy) if "cycle" in e])
-        self.add_prerequisite("ST06", "ST03")  # ST03 -> ST06 exists: a 2-cycle
-        self.assertEqual(self.cycle_nodes(self.plan.check(self.copy)), {"ST03", "ST06"})
+        _, _, pre = self.oracle()
+        a, b = next((a, b) for a in sorted(pre) for b in pre[a])
+        self.add_prerequisite(b, a)  # a -> b exists: a 2-cycle
+        self.assertEqual(self.cycle_nodes(self.plan.check(self.copy)), {a, b})
         self.restore()
-        batches, packages, _, _ = self.oracle()
-        pre = {b["id"]: b["prerequisites"] for b in batches["batches"]}
-        pkg = {b: p["id"] for p in packages["packages"] for b in p["batches"]}
-        status = {p["id"]: p["status"] for p in packages["packages"]}
         paths = {}
 
         def count(x, target):  # number of prerequisite paths x ->* target (the real graph is acyclic)
             if (x, target) not in paths:
                 paths[x, target] = 1 if x == target else sum(count(y, target) for y in pre[x])
             return paths[x, target]
-        a, b, c = next((a, b, c) for a in sorted(pre) for b in pre[a] for c in pre[b]
-                       if len({pkg[a], pkg[b], pkg[c]}) == 3 and count(a, c) == 1
-                       and "verified" in (status[pkg[a]], status[pkg[c]]))
+        a, b, c = next((a, b, c) for a in sorted(pre) for b in pre[a] for c in pre[b] if len({a, b, c}) == 3 and count(a, c) == 1)
         self.add_prerequisite(c, a)
         self.assertEqual(self.cycle_nodes(self.plan.check(self.copy)), {a, b, c})
 
+    def test_plan_check_refusals(self):
+        """Each refusal of check() on a mutated copy of the real manifest: the expected message is reported."""
+        def entry(data, pred):
+            return next(p for p in data["packages"] if pred(p))
+        verified = lambda p: p["status"] == "verified" and p["targets"]
+        planned = lambda p: p["status"] == "planned" and p["targets"] and not p["prerequisites"]
+        step = lambda p: "command" in p
+
+        def owned_twice(d):
+            entry(d, planned)["targets"].append(entry(d, verified)["targets"][0])
+
+        def add_field(d):
+            entry(d, verified)["phase"] = "x"
+        cases = [
+            ("Duplicate package ids", lambda d: d["packages"].append(dict(d["packages"][0]))),
+            ("Bad retired", lambda d: d.__setitem__("retired", [d["packages"][0]["id"]])),
+            ("Bad fields", add_field),
+            ("Bad fields", lambda d: entry(d, verified).pop("note")),
+            ("Bad id or folder", lambda d: entry(d, lambda p: p["folder"] == "02-Data Structures").__setitem__("id", "GE999")),
+            ("Bad id or folder", lambda d: entry(d, planned).__setitem__("folder", "10-Nowhere")),
+            ("A step owns no targets", lambda d: entry(d, step).__setitem__("targets", ["01-Core/01-template.hpp"])),
+            ("Unknown/self prerequisite", lambda d: entry(d, planned)["prerequisites"].append("ZZ99")),
+            ("Unknown/self prerequisite", lambda d: (lambda p: p["prerequisites"].append(p["id"]))(entry(d, planned))),
+            ("Bad status", lambda d: entry(d, planned).__setitem__("status", "done")),
+            ("Bad model", lambda d: entry(d, planned).__setitem__("model", "gpt")),
+            ("Bad followups", lambda d: entry(d, planned).__setitem__("followups", [])),
+            ("Bad followups", lambda d: entry(d, planned).__setitem__("followups", ["a", "a"])),
+            ("Bad followups", lambda d: entry(d, planned).__setitem__("followups", ["a\nb"])),
+            ("Missing evidence", lambda d: entry(d, verified)["evidence"].append("nowhere/missing.md")),
+            ("Inventory target owned 2 times", owned_twice),
+            ("Package target not in any inventory", lambda d: entry(d, planned)["targets"].append("05-Mathematics/990-nope.hpp")),
+            ("Tier mismatch", lambda d: entry(d, planned).__setitem__("tiers", ["Nowhere"])),
+            ("Verified ", lambda d: entry(d, planned).__setitem__("status", "verified")),
+        ]
+        for message, mutate in cases:
+            with self.subTest(message, mutate=mutate):
+                self.restore()
+                data = self.json()
+                mutate(data)
+                self.dump(data)
+                errors = self.plan.check(self.copy)
+                self.assertTrue(any(e.startswith(message) for e in errors), errors[:5])
+        self.restore()
+        data = self.json()
+        shown = re.findall(r"\*\*([A-Z]+\d+)\*\*", (self.copy / "01-prompts.md").read_text())
+        entry(data, lambda p: p["id"] == shown[0])["label"] += " (relabelled)"  # shown in the queue, not re-rendered
+        self.dump(data)
+        self.assertEqual(self.plan.check(self.copy), ["01-prompts.md plan block out of sync; run plan.py render"])
+
     def test_plan_check_conditional_include(self):
-        batches, _, _, _ = self.oracle()
-        owned = sorted(t for b in batches["batches"] for t in b["targets"] if t.startswith("05-Mathematics/"))
+        data, _, _ = self.oracle()
+        owned = sorted(t for p in data["packages"] for t in p["targets"] if t.startswith("05-Mathematics/"))
         host = next(t for t in owned if (self.copy / t).exists())
         original = (self.copy / host).read_bytes()
         self.addCleanup((self.copy / host).write_bytes, original)
@@ -851,8 +885,8 @@ class PlanRules(Base):
                     "01-Core/01-template.hpp"] * n)
 
     def test_plan_include_edges_unowned_files(self):
-        batches, _, edges, _ = self.oracle()
-        owned = {t for b in batches["batches"] for t in b["targets"]}
+        data, edges, _ = self.oracle()
+        owned = {t for p in data["packages"] for t in p["targets"]}
         host = next(t for t in sorted(owned) if t.startswith("05-Mathematics/") and (self.copy / t).exists())
         folder = self.copy / "05-Mathematics"
         self.assertNotIn("05-Mathematics/999-all.hpp", owned)
@@ -861,8 +895,7 @@ class PlanRules(Base):
         self.addCleanup((folder / "90-unowned.hpp").unlink, missing_ok=True)
         (folder / "90-unowned.hpp").write_text('#pragma once\n#include "' + host.split("/")[1] + '"\n')
         (self.copy / host).write_bytes(original + b'#include "90-unowned.hpp"\n#include "999-all.hpp"\n')
-        got = self.plan.include_edges(self.copy, batches)
-        self.assertEqual(set(got), edges)
+        self.assertEqual(set(self.plan.include_edges(self.copy, data)), edges)
         self.assertEqual(self.plan.check(self.copy), [])
 
 

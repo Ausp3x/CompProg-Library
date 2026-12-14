@@ -1,6 +1,6 @@
 # 19-fastio.hpp — Evidence
 
-`19-fastio.hpp` implements `FastInput<N>` and `FastOutput<N>` over a borrowed `FILE*`: bytes, tokens (zero-copy views), lines, integers through 128 bits in bases 2–36, exactly rounded `float`/`double`, text-number hooks (`InfInt`, `InfIntMini`, `Rational`), variadic `read`/`print` over ranges, pairs and tuples, and explicit EOF, flush and error handling. It has been a Core full type since 2026-11-01 (P018 stage 4): it moved from `06-Miscellaneous/03-fastio.hpp` (P013), gained AVX2 kernels and the Linux mapping, and absorbed the planned `06-Miscellaneous/17-fast_io_advanced.hpp` (P066), so the Library Checker big-integer drivers need no private I/O header (user decisions 2026-11-01, [10-decisions.md](../../00-Guidelines/10-decisions.md)). It depends on `01-template.hpp` only; the hooks are concepts, so it includes no other Core type.
+`19-fastio.hpp` implements `FastInput<N>` and `FastOutput<N>` over a borrowed `FILE*`: bytes, tokens (zero-copy views), lines, integers through 128 bits in bases 2–36, exactly rounded `float`/`double`, text-number hooks (`InfInt`, `InfIntMini`, `Rational`), variadic `read`/`print` over ranges, pairs and tuples, and explicit EOF, flush and error handling. It has been a Core full type since 2026-11-01 (C04 stage 4): it moved from `06-Miscellaneous/03-fastio.hpp` (MI01/MI02), gained AVX2 kernels and the Linux mapping, and absorbed the planned `06-Miscellaneous/17-fast_io_advanced.hpp` (MI04/MI05/MI06), so the Library Checker big-integer drivers need no private I/O header (user decisions 2026-11-01, [10-decisions.md](../../00-Guidelines/10-decisions.md)). It depends on `01-template.hpp` only; the hooks are concepts, so it includes no other Core type.
 
 ## Contracts
 
@@ -98,7 +98,7 @@ Every check and each of the four Python oracles of the former 06 tester has an e
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all PASS. Times are compile + run in seconds; peaks in MB.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all PASS. Times are compile + run in seconds; peaks in MB.
 
 | Command | Optimized scalar | Checked scalar | Optimized AVX2 | Sanitized scalar | Sanitized AVX2 | Pre-flight quick peak | Peak |
 |---|---|---|---|---|---|---|---|
@@ -107,7 +107,7 @@ Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, b
 | `python3 '96-Local Testing/01-run.py' --mode quick` | 1139.7 + 2.1 | 422.7 + 2.1 | 242.6 + 2.0 | — | — | — | 2969 |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 473.5 + 36.7 | 305.0 + 37.1 | 495.7 + 36.2 | 570.0 + 83.4 | 586.8 + 88.5 | 1621 | 3609 |
 
-The P018 `/finish` runs of 2026-11-02 (Opus 5.5 at xhigh) used GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`) and CPython 3.14.8 on an Intel Core i9-11900H (governor powersave, EPP performance, turbo on, THP always). Desktop applications and a VM ran throughout, and each suite ran beside the InfInt suite of its mode; the drivers and the judge reproduction ran alone afterwards. Header `9202a3e985b6ad53`, tester `d5f7a8e5e8af050a`, InfInt `8eb193c5b3ab3e93`. The benchmark ran on 2026-11-01 on header `1b721b07bb1ffcb6`, which differs from the final one only by the `/finish` renames (`dec8`, `dec8Chars`, `dec16Chars`) and compiles to identical machine code ([07-infint.md](07-infint.md#commands-and-results)).
+The C04 `/finish` runs of 2026-11-02 (Opus 5.5 at xhigh) used GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`) and CPython 3.14.8 on an Intel Core i9-11900H (governor powersave, EPP performance, turbo on, THP always). Desktop applications and a VM ran throughout, and each suite ran beside the InfInt suite of its mode; the drivers and the judge reproduction ran alone afterwards. Header `9202a3e985b6ad53`, tester `d5f7a8e5e8af050a`, InfInt `8eb193c5b3ab3e93`. The benchmark ran on 2026-11-01 on header `1b721b07bb1ffcb6`, which differs from the final one only by the `/finish` renames (`dec8`, `dec8Chars`, `dec16Chars`) and compiles to identical machine code ([07-infint.md](07-infint.md#commands-and-results)).
 
 ```bash
 python3 '96-Local Testing/01-Core/19-fastio_tester.py' --mode quick --seed 241                 # PASS, 3 configurations, 33 sections with equal digests, 34,918 Python-oracle protocol cases each, 6 precondition and 11 compile-rejection probes, 222 s, MEMORY peak=2901MB cap=4096MB oom_kills=0
@@ -177,7 +177,7 @@ These are shared-host observations, not timing gates. The whole-stream reader pa
 
 ## Sources
 
-- Completeness sweep 2026-11-01 (`@researcher`, row 19): [00-sources.md](00-sources.md#fetched-2026-11-01-p018-stage-4-fast-io); left-out forms with reasons in [00-notes.md](00-notes.md#fast-io). Earlier sweeps (2026-09-27, 2026-10-07) of the 06 header: [06 sources](../../06-Miscellaneous/Docs/00-sources.md), rows `03` and `17`.
+- Completeness sweep 2026-11-01 (`@researcher`, row 19): [00-sources.md](00-sources.md#fetched-2026-11-01-c04-stage-4-fast-io); left-out forms with reasons in [00-notes.md](00-notes.md#fast-io). Earlier sweeps (2026-09-27, 2026-10-07) of the 06 header: [06 sources](../../06-Miscellaneous/Docs/00-sources.md), rows `03` and `17`.
 - [OI Wiki, 输入输出优化](https://oi-wiki.org/contest/io/): buffered `fread`/`fwrite`, signed-minimum handling, interactive flushing (read 2026-09-27).
 - cppreference [fread](https://en.cppreference.com/w/c/io/fread.html), [fwrite](https://en.cppreference.com/w/c/io/fwrite.html), [fflush](https://en.cppreference.com/w/c/io/fflush.html): short transfers, EOF against `ferror`, delayed failure (2026-09-27); [from_chars](https://en.cppreference.com/w/cpp/utility/from_chars) and [to_chars](https://en.cppreference.com/w/cpp/utility/to_chars): correct rounding and `printf` equivalence of the floating forms.
 - Linux man pages [mmap(2)](https://man7.org/linux/man-pages/man2/mmap.2.html) (`MAP_PRIVATE`, `MAP_POPULATE`, which prefaults without failing the call; `munmap` needs a page-aligned address; a zero length is `EINVAL`, `MAP_FAILED` on error), [madvise(2)](https://man7.org/linux/man-pages/man2/madvise.2.html) (`MADV_HUGEPAGE` on a page-aligned range, advice that leaves semantics unchanged), [fstat(2)](https://man7.org/linux/man-pages/man2/fstat.2.html) (-1 on error) and [fileno(3)](https://man7.org/linux/man-pages/man3/fileno.3.html) (POSIX; -1 with `EBADF` for a stream without a descriptor, which takes the `fread` path): the whole-stream mapping and the long-text temporary (read 2026-11-01).
@@ -194,18 +194,18 @@ These are shared-host observations, not timing gates. The whole-stream reader pa
 - `readText` takes every type with `read(string_view, base)` (InfInt, InfIntMini, Rational), `writeText` only types with `charsBound` and `toChars` (InfInt): `print` and `writeValue` of an InfIntMini or a Rational do not compile, so such values print through `toString`.
 - When the room left in the block lies between `toChars`' early lower bound and the exact length (in base 10 one digit below 152,234 bits and at most two within the default block, one more per about 217K bits beyond; about 1% of the digits in base 3), InfInt's `toCharsRest` converts and then refuses, and `writeText` converts again after its drain: a long value at a block boundary can cost two conversions.
 - No Barrett or Montgomery reduction is involved.
-- P018's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
+- C04's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
 
 ## Aliases
 
-Search aliases (P263, grab --find): 读入、输出优化, 快读, 快写, 读入优化, 快速读入, 快速输出, 读入挂, 输入挂.
+Search aliases (SUP24, grab --find): 读入、输出优化, 快读, 快写, 读入优化, 快速读入, 快速输出, 读入挂, 输入挂.
 
 ## History
 
-- 2026-09-27: P013 first verification as `06-Miscellaneous/03-fastio.hpp`, full and stress suites and benchmark passed.
-- 2026-10-07: P013 re-audit, `readLine`, `readDouble`, `writeDouble`, `read`, `print`, `writeValue`, `end` and `precision` added (1 finding fixed); full, stress, benchmark and integration passed; `@reviewer` (2026-10-08) found no defects.
-- 2026-10-12: P013 prune run (header unchanged), full suite passed on g++ and g++-14.
-- 2026-11-01: P018 stage 4: moved to `01-Core/19-fastio.hpp` as a Core full header (no forwarding header in 06; P066's planned `MmapInput`/`SyscallOutput` row absorbed as `FastInput<0>` and `FastOutput`) with AVX2 and SWAR token kernels, the base as a template argument, `readText`/`writeText` for InfInt and the other text types, read-error tokens reported as `Error`, `parseInt`'s status set on success, `HUGE_PAGE`; `00-bigio.hpp` retired (drivers at or below it on every judge problem in cycles); new tester and Python protocols (one-unit sanitizer smoke subset under integration); `@reviewer` (Opus 5.5 at xhigh) findings fixed or kept by the user's decision; quick, full and stress suites passed on GCC 16 and full on GCC 14, sanitized integration and the benchmark passed.
-- 2026-11-02: P018 `/finish` (Opus 5.5 at xhigh): the kernel renames `dec8`, `dec8Chars` and `dec16Chars` (identical machine code), Limits for the room gap of InfInt's out-of-line conversion and for the text types `readText` reads but `writeText` cannot print, Sources records for the man pages and Möller–Granlund; quick, full and stress suites passed on GCC 16 and full on GCC 14, sanitized integration, the six drivers and the judge reproduction passed.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-09-27: MI01/MI02 first verification as `06-Miscellaneous/03-fastio.hpp`, full and stress suites and benchmark passed.
+- 2026-10-07: MI01/MI02 re-audit, `readLine`, `readDouble`, `writeDouble`, `read`, `print`, `writeValue`, `end` and `precision` added (1 finding fixed); full, stress, benchmark and integration passed; `@reviewer` (2026-10-08) found no defects.
+- 2026-10-12: MI01/MI02 prune run (header unchanged), full suite passed on g++ and g++-14.
+- 2026-11-01: C04 stage 4: moved to `01-Core/19-fastio.hpp` as a Core full header (no forwarding header in 06; MI04/MI05/MI06's planned `MmapInput`/`SyscallOutput` row absorbed as `FastInput<0>` and `FastOutput`) with AVX2 and SWAR token kernels, the base as a template argument, `readText`/`writeText` for InfInt and the other text types, read-error tokens reported as `Error`, `parseInt`'s status set on success, `HUGE_PAGE`; `00-bigio.hpp` retired (drivers at or below it on every judge problem in cycles); new tester and Python protocols (one-unit sanitizer smoke subset under integration); `@reviewer` (Opus 5.5 at xhigh) findings fixed or kept by the user's decision; quick, full and stress suites passed on GCC 16 and full on GCC 14, sanitized integration and the benchmark passed.
+- 2026-11-02: C04 `/finish` (Opus 5.5 at xhigh): the kernel renames `dec8`, `dec8Chars` and `dec16Chars` (identical machine code), Limits for the room gap of InfInt's out-of-line conversion and for the text types `readText` reads but `writeText` cannot print, Sources records for the man pages and Möller–Granlund; quick, full and stress suites passed on GCC 16 and full on GCC 14, sanitized integration, the six drivers and the judge reproduction passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

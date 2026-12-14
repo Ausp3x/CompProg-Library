@@ -1,6 +1,6 @@
 # 015-minrotation.hpp — Evidence
 
-`015-minrotation.hpp` (batch ST07, package P083) finds the lexicographically minimal and maximal rotations of a sequence, all starts of the minimal rotation, the canonical (minimal) rotation itself, the rotation offset between two sequences and rotation equivalence, plus a suffix-array variant for callers that already hold the suffix array of `s + s`. Contest profile, GNU C++20, no ISA code.
+`015-minrotation.hpp` (batch ST07, package ST07) finds the lexicographically minimal and maximal rotations of a sequence, all starts of the minimal rotation, the canonical (minimal) rotation itself, the rotation offset between two sequences and rotation equivalence, plus a suffix-array variant for callers that already hold the suffix array of `s + s`. Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -47,7 +47,7 @@ Checked builds run two precondition probes: an odd-length suffix array and one w
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -56,7 +56,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 20.2 + 0.2 s, checked 21.4 + 4.8 s. Peak 801 MB. |
 | `python3 '96-Local Testing/07-Strings/015-minrotation_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.0 + 2.0 s, checked 7.1 + 2.6 s, ASan-UBSan 6.3 + 40.2 s. Peak 790 MB, pre-flight quick 808 MB. |
 
-P083 prune run 2026-10-13, the latest with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7, Linux x86-64):
+ST07 prune run 2026-10-13, the latest with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7, Linux x86-64):
 
 ```bash
 python3 '96-Local Testing/07-Strings/015-minrotation_tester.py' --mode full --seed 20261013
@@ -72,7 +72,7 @@ python3 '96-Local Testing/03-consistency.py' --braces '07-Strings/015-minrotatio
 - `02-integration.py` passed 135 standalone and aggregate headers, the scalar and available AVX2 multiple-translation-unit builds and the workspace.
 - `03-consistency.py`: no errors; `--braces`: no closing-brace, comment-cap or free-function violations.
 
-2026-10-19 P017: full on g++ (before `07`'s final code-range cutoff) and quick on the final code passed; counts in [007-suffixarray.md](007-suffixarray.md#commands-and-results).
+2026-10-19 ST03: full on g++ (before `07`'s final code-range cutoff) and quick on the final code passed; counts in [007-suffixarray.md](007-suffixarray.md#commands-and-results).
 
 ## Benchmarks
 
@@ -98,13 +98,13 @@ Code is independently implemented from the invariants above.
 
 ## Aliases
 
-Search aliases (P263, grab --find): minimum representation (最小表示法, OI Wiki: minimal string), lexicographically minimal string rotation, 最小循环表示, 循环同构, 最小循环移位, 最大表示法.
+Search aliases (SUP24, grab --find): minimum representation (最小表示法, OI Wiki: minimal string), lexicographically minimal string rotation, 最小循环表示, 循环同构, 最小循环移位, 最大表示法.
 
 ## History
 
-- 2026-10-10: implemented and verified (P083), independent review found 1 defect, fixed; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-10: implemented and verified (ST07), independent review found 1 defect, fixed; quick, full and stress passed on g++, full on g++-14.
 - 2026-10-13: prune, removed `minRotation(s)` (cases moved to `minRotationIndices(s).first`); full suite passed on g++ and g++-14.
-- 2026-10-19: P017, the suffix-array variant's construction cost restated for SA-IS (no API change); full on g++ before the final code-range cutoff and quick on the final code passed (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
-- 2026-11-07: P263 added the search aliases above (`grab --find`); no code or test change.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-19: ST03, the suffix-array variant's construction cost restated for SA-IS (no API change); full on g++ before the final code-range cutoff and quick on the final code passed (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
+- 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.

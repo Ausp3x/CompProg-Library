@@ -58,12 +58,12 @@ Conditions as in [007-primality_factorization.md](007-primality_factorization.md
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-13 P052 prune | `008-multiplicative_functions_tester.py --mode full --seed 1` | PASS, 3 configurations, 350,193 C++ checks and 4,001 Python cases each, 10 probes; MEMORY peak 474 MB |
-| 2026-10-13 P052 prune | same with `CXX=g++-14` | PASS, same counts; MEMORY peak 487 MB |
-| 2026-11-10 P274 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 780 MB; optimized 0.2 s compile + 7.4 s run, checked 16.6 s + 9.0 s, ASan-UBSan 19.1 s + 12.9 s; MEMORY peak 948 MB |
-| 2026-11-10 P274 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 840 MB; optimized 0.2 s + 7.4 s, checked 20.9 s + 16.7 s, ASan-UBSan 24.6 s + 20.4 s; MEMORY peak 1003 MB |
-| 2026-11-10 P274 | `01-run.py --mode quick` | PASS; optimized 24.1 s + 2.1 s, checked 19.1 s + 8.8 s; MEMORY peak 770 MB |
-| 2026-11-10 P274 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 775 MB; optimized 0.1 s + 13.1 s, checked 6.0 s + 16.1 s, ASan-UBSan 7.6 s + 21.1 s; MEMORY peak 546 MB; check counts not recorded |
+| 2026-10-13 MA04 prune | `008-multiplicative_functions_tester.py --mode full --seed 1` | PASS, 3 configurations, 350,193 C++ checks and 4,001 Python cases each, 10 probes; MEMORY peak 474 MB |
+| 2026-10-13 MA04 prune | same with `CXX=g++-14` | PASS, same counts; MEMORY peak 487 MB |
+| 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 780 MB; optimized 0.2 s compile + 7.4 s run, checked 16.6 s + 9.0 s, ASan-UBSan 19.1 s + 12.9 s; MEMORY peak 948 MB |
+| 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 840 MB; optimized 0.2 s + 7.4 s, checked 20.9 s + 16.7 s, ASan-UBSan 24.6 s + 20.4 s; MEMORY peak 1003 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 24.1 s + 2.1 s, checked 19.1 s + 8.8 s; MEMORY peak 770 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 775 MB; optimized 0.1 s + 13.1 s, checked 6.0 s + 16.1 s, ASan-UBSan 7.6 s + 21.1 s; MEMORY peak 546 MB; check counts not recorded |
 
 ```bash
 python3 '96-Local Testing/05-Mathematics/008-multiplicative_functions_tester.py' --mode full --seed 1
@@ -78,9 +78,9 @@ None required. No Barrett, Montgomery or ISA-specific code is used directly; Mon
 
 ## Sources
 
-[00-sources.md](00-sources.md), P052 sweep: maspypy `array_on_divisors`, hitonanode `sieve` (divisor-array multiplicative fill and multiple-direction transforms), OI Wiki number-theory basics (`omega`, `bigOmega`), OI Wiki sieve (linear-sieve recurrences). Written independently. Legacy: `OLD/5-Mathematics/06-phiandinverse.hpp` (`getPhi` becomes `phi`).
+[00-sources.md](00-sources.md), MA04 sweep: maspypy `array_on_divisors`, hitonanode `sieve` (divisor-array multiplicative fill and multiple-direction transforms), OI Wiki number-theory basics (`omega`, `bigOmega`), OI Wiki sieve (linear-sieve recurrences). Written independently. Legacy: `OLD/5-Mathematics/06-phiandinverse.hpp` (`getPhi` becomes `phi`).
 
-Adopted by the P052 sweep: `omega`, `bigOmega`, and `DivisorArray` `setMultiplicative`, `multipleZeta`, `multipleMobius`, `size`, `operator[]`.
+Adopted by the MA04 sweep: `omega`, `bigOmega`, and `DivisorArray` `setMultiplicative`, `multipleZeta`, `multipleMobius`, `size`, `operator[]`.
 
 ## Limits and Handoffs
 
@@ -90,11 +90,11 @@ Adopted by the P052 sweep: `omega`, `bigOmega`, and `DivisorArray` `setMultiplic
 
 ## Aliases
 
-Search aliases (P263, grab --find): Euler's totient function (phi), multiplicative function; 欧拉函数, 筛法, 狄利克雷卷积, 莫比乌斯反演, 莫比乌斯函数, 积性函数, 约数个数函数, 约数和函数, 卡迈克尔函数, 刘维尔函数, 狄利克雷逆.
+Search aliases (SUP24, grab --find): Euler's totient function (phi), multiplicative function; 欧拉函数, 筛法, 狄利克雷卷积, 莫比乌斯反演, 莫比乌斯函数, 积性函数, 约数个数函数, 约数和函数, 卡迈克尔函数, 刘维尔函数, 狄利克雷逆.
 
 ## History
 
-- 2026-10-09: P052 initial implementation and verification, `@reviewer` found no defect; quick, full and stress passed on g++, full on g++-14.
-- 2026-10-13: P052 prune rerun (included `007-primality_factorization.hpp` changed), header unchanged; full passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-10-09: MA04 initial implementation and verification, `@reviewer` found no defect; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-13: MA03 prune rerun (included `007-primality_factorization.hpp` changed), header unchanged; full passed on g++ and g++-14.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.

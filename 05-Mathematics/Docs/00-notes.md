@@ -27,12 +27,12 @@ This file holds the folder-wide contracts, the ownership boundaries, the notes o
 
 All originals stay in `OLD`; each evidence document maps its legacy names.
 
-- `OLD/5-Mathematics/01-exgcdandmodpow.hpp` to `04-sieves.hpp` and `12-combinatorics.hpp`: rows `01`–`06` (P012).
-- `05-primesandfactors.hpp`, `06-phiandinverse.hpp`, `07-chiremthmandgarner.hpp`: the verified rows `07`–`10` (P052).
-- `08-modlogandmodroot.hpp`: rows `11` (P053) and `33` (P178, `modRoot` modulo prime powers and composites).
-- `14-miscellaneous.hpp`: rows `18` and `19` (P060; `getFloorSum` is `floorSum`, the recursive `josephus` is `josephus`).
-- `13-numericalmethods.hpp` and `OLD/Team Notebook/src/math/simpsoninteg.hpp`, `issquare.hpp`: rows `17` and `21` (P059).
-- `OLD/Team Notebook/src/math/old_gaussjordan.cpp`, `old_matrix.cpp` and the `Matrix` of `OLD/Team Notebook/src/algs.cpp` and `algsbetter.cpp`: row `16` (P058). `00-matrix.hpp` is shared with Core Matrix (P020), which owns its arithmetic and `FastMatMul`.
+- `OLD/5-Mathematics/01-exgcdandmodpow.hpp` to `04-sieves.hpp` and `12-combinatorics.hpp`: rows `01`–`06` (MA01/MA02).
+- `05-primesandfactors.hpp`, `06-phiandinverse.hpp`, `07-chiremthmandgarner.hpp`: the verified rows `07`–`10` (MA03/MA04).
+- `08-modlogandmodroot.hpp`: rows `11` (MA05) and `33` (MA17, `modRoot` modulo prime powers and composites).
+- `14-miscellaneous.hpp`: rows `18` and `19` (MA10; `getFloorSum` is `floorSum`, the recursive `josephus` is `josephus`).
+- `13-numericalmethods.hpp` and `OLD/Team Notebook/src/math/simpsoninteg.hpp`, `issquare.hpp`: rows `17` and `21` (MA09).
+- `OLD/Team Notebook/src/math/old_gaussjordan.cpp`, `old_matrix.cpp` and the `Matrix` of `OLD/Team Notebook/src/algs.cpp` and `algsbetter.cpp`: row `16` (MA08). `00-matrix.hpp` is shared with Core Matrix (C07), which owns its arithmetic and `FastMatMul`.
 - `OLD/5-Mathematics/09-montgomery.hpp` is a Core reference; `10-poly.hpp` and `11-moly.hpp` are references for Core Poly.
 - The former `97-Legacy` excerpts `ModFac` (`OLD/[1] algorithms.cpp`) and `FastConv` (`OLD/algorithms.cpp`): rows 05 and 24; provenance in the [transfer record](../../00-Guidelines/History/2026-09-27-monolith-transfer.md).
 
@@ -49,7 +49,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `025-game_theory.hpp`: grundy: memoized game DAG; subtractionGame: period detection with proof bound; wythoff: cold positions; retrogradeAnalysis: win, lose, draw on a finite game graph.
 - `027-optimization.hpp`: divideConquerDp: monotone opt; knuthDp: quadrangle inequality; smawk: totally monotone row minima; larsch: online Monge; aliensTrick: Lagrangian relaxation, integer penalty, count tie rule; mongeCheck: quadrangle inequality on small instances; mongeShortestPath: unconstrained O(n log n) with predecessors and edge count, exactly d edges or a count in [L, R] by penalty binary search; convexHullTrickDp: bridge to Data Structures `022-convexhulltrick.hpp`; liChaoDp: bridge.
 - `029-polynomial_roots.hpp`: sturmCount: real roots in an interval; realRootIsolate: rational intervals, square-free; realRootsApprox, realRootsApproxSimple: tolerance; polyRootsApprox: residual.
-- `031-summatory_functions.hpp`: FloorBlockTable: quotient-indexed memo; dujiaoSieve: prefix of f from a Dirichlet relation; mobiusSum: Mertens; min25Sieve: prime prefix sums then multiplicative prefix; lucyHedgehog: prime counting O(n^(3/4)); primeCount: Meissel–Lehmer, practical to about 1e13 (OI Wiki gives O~(n^(2/3)) only to LMO); primeCountTable: the whole pi(n / i) table, O(n^(2/3) log^(1/3) n); lmoPrimeCount: O(n^(2/3) log^(1/3) n) time, O~(n^(1/3)) space segmented; delegliseRivatPrimeCount: the LMO refinement with a smaller log factor; divisorSummatory: sum of d(i); countByFactorType: needs prime counting, so it sits here (P052).
+- `031-summatory_functions.hpp`: FloorBlockTable: quotient-indexed memo; dujiaoSieve: prefix of f from a Dirichlet relation; mobiusSum: Mertens; min25Sieve: prime prefix sums then multiplicative prefix; lucyHedgehog: prime counting O(n^(3/4)); primeCount: Meissel–Lehmer, practical to about 1e13 (OI Wiki gives O~(n^(2/3)) only to LMO); primeCountTable: the whole pi(n / i) table, O(n^(2/3) log^(1/3) n); lmoPrimeCount: O(n^(2/3) log^(1/3) n) time, O~(n^(1/3)) space segmented; delegliseRivatPrimeCount: the LMO refinement with a smaller log factor; divisorSummatory: sum of d(i); countByFactorType: needs prime counting, so it sits here (MA03/MA04).
 - `032-dirichlet_series.hpp`: DirichletSeries: truncated prefix representation on quotient blocks; eulerProduct: from prime-power coefficients.
 - `035-lattice_reduction.hpp`: gramDeterminant: the Gram determinant (squared covolume) that Gram–Schmidt yields; row 49 owns `latticeDeterminant`; lllReduce: delta parameter; bkz: block size parameter; pslq: integer relation, precision parameter.
 - `036-integer_factor_advanced.hpp`: ecm: curve budget; bpsw: probable-prime screening; pocklington: certificate; ecpp: certificate or unknown status.
@@ -64,7 +64,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `046-polynomial_factorization.hpp`: equalDegreeFactor: randomized; rootsModPrime: all roots, randomized splitting.
 - `047-nimber.hpp`: nimMulTable: small width precomputed; nimSolveQuadratic: x^2 + a x + b = 0; nimToField: basis conversion to GF(2^(2^k)) polynomial basis.
 - `048-combinatorial_linear_algebra.hpp`: permanentRyser: Gray-code inclusion-exclusion; hafnian: O(2^n n^2); cauchyBinet: determinant-sum identity; perfectMatchingCount: Monte Carlo.
-- `049-integer_linear_algebra.hpp`: hermiteNormalForm: with unimodular transform; smithNormalForm: with left and right unimodular transforms; integerKernel: lattice basis of the Z-nullspace; integerSolve: one solution plus full solution lattice over Z; modularSolve: A x = b mod m, full solution set; solveDioEqMulti: its solution set is a rank `n - 1` lattice, and chained `extendedGcd` coefficients overflow 128 bits without HNF size reduction (P012 MA01).
+- `049-integer_linear_algebra.hpp`: hermiteNormalForm: with unimodular transform; smithNormalForm: with left and right unimodular transforms; integerKernel: lattice basis of the Z-nullspace; integerSolve: one solution plus full solution lattice over Z; modularSolve: A x = b mod m, full solution set; solveDioEqMulti: its solution set is a rank `n - 1` lattice, and chained `extendedGcd` coefficients overflow 128 bits without HNF size reduction (MA01).
 - `050-multivariate_polynomial.hpp`: mpolyDivision: division with remainder.
 - `051-polynomial_matrix.hpp`: approximantBasis: minimal approximant or order basis; pRecursiveNthTerm: product M(0)...M(n-1); findPRecursive: order r, degree d from samples; reedsSloane: recurrence synthesis modulo composite; matrixBerlekampMassey: vector sequence.
 - `052-relaxed_convolution.hpp`: SemiRelaxedConvolution: one operand known; dcDifferentialEquation: divide and conquer f' = g(f); powerProjection: weighted coefficients of f^k for all k; powerEnumerate: coefficients of f^k.
@@ -82,7 +82,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `065-convolution_specialized.hpp`: convolutionGf2_64: binary extension field, carryless; multiplicativeConvolutionModPrime: index product mod p via primitive root; multiplicativeConvolutionMod2k: index product mod 2^k; karyXorConvolution: digit-wise addition mod k, kth roots of unity or the cyclotomic ring Z[x]/Phi_k when the modulus lacks them; schonhageStrassen: large exact integer convolution, reference.
 - `066-set_power_series.hpp`: spsPolynomialComposite: f(S) for polynomial f, O(2^n n^2); spsComposition: composition with an FPS; spsMultivariate: several set variables; connectedComponentsBySubset: log of the subset generating function.
 
-## P012 Research Decisions (2026-10-07)
+## MA01/MA02 Research Decisions (2026-10-07)
 
 Left out:
 
@@ -92,7 +92,7 @@ Left out:
 - Factorization above the sieve bound (hitonanode `Sieve::factorize`): row 07 `factorize`.
 - `powTable`, the completely multiplicative i^K table (hitonanode `enumerate_kth_pows`): row 08 `multiplicativeTable`.
 
-## P012 MA01 Research Decisions (2026-11-12)
+## MA01 Research Decisions (2026-11-12)
 
 Adopted into row 01: `FixedBasePower` (OI Wiki 光速幂, sqrt tables; maspypy `Power_Query`, base-B digit tables for any exponent), as one type with `k` digit levels, `k = 2` being the sqrt form.
 
@@ -116,19 +116,19 @@ A supplementary `@researcher` sweep the same day read what the first had left un
 
 User decision of 2026-11-13, in `/finish`: row 03 adopts `residueShortestPathDijkstra` (OI Wiki 同余最短路), Dijkstra on the residues in O(k * m * log(k * m)), slower and lighter than the round robin. At 14 lines against 18 it falls short of the half-the-lines test of `01-principles.md` (Priority), so it is a recorded exception (`23-Sweep Ledgers/omissions.md`).
 
-## P052 Research Decisions (2026-10-09)
+## MA03/MA04 Research Decisions (2026-10-09)
 
 Left out:
 
 - `factorizeSpf` and `divisorsSpf` hybrids (maspypy): `LinearSieve::factorize` below the table, `factorize` above; `isPrimeSpf` is the only hybrid worth a name.
-- `findPrimeFactor` (maspypy): `factorize(n)[0].fi`; P275 confirmed it, since `pollardRhoBrent` with `isPrime` answers it, a form between two operations.
+- `findPrimeFactor` (maspypy): `factorize(n)[0].fi`; SUP26 confirmed it, since `pollardRhoBrent` with `isPrime` answers it, a form between two operations.
 - `fermatFactor` (cp-algorithms): fast only for close factors; rho dominates.
 - `fermatProbablePrime` (OI Wiki): Monte Carlo and strictly weaker than deterministic Miller–Rabin.
 - `DivisorArray` with a user semigroup (product-form Möbius): `T` with `+` and `-` covers the transforms; the product form is `exp` and `log` of a modint table at the call site.
 - `inverseEuler`: `a^(phi(m) - 1)` needs a factorization and is dominated by `inverseXgcd`.
 - `crtFixedPrimes` (maspypy `crt3`): owned by the arbitrary-modulus convolution in Core and row `13`.
 
-## P055 Research Decisions (2026-10-09)
+## MA06/MA12 Research Decisions (2026-10-09)
 
 Left out:
 
@@ -137,9 +137,9 @@ Left out:
 - Split-FFT arbitrary modulus (KACTL `convMod`) and the real two-for-one trick: implementation alternatives of `convolutionArbitraryMod` and `convolutionFft`; `convolutionFft` uses the latter inside.
 - Many-operand pointwise product (suisen): an implementation detail.
 - Zeta with a custom semigroup (max or min over subsets): a two-line loop at the call site, or `kroneckerPowerTransform` over a semiring type with `+` and `*` redefined.
-- XNOR convolution: `xorConvolution` with complemented indices, which P275 confirmed; `xor_submask_lower_bound` is a bit trick for Miscellaneous.
+- XNOR convolution: `xorConvolution` with complemented indices, which SUP26 confirmed; `xor_submask_lower_bound` is a bit trick for Miscellaneous.
 
-## P057 Research Decisions (2026-10-10)
+## MA07 Research Decisions (2026-10-10)
 
 Left out:
 
@@ -154,7 +154,7 @@ Left out:
 - Multiple k-th term queries for one recurrence: no catalog interface beats one `bostanMori` per query.
 - Overlaps recorded rather than moved: row 46 keeps the integer (subresultant) resultants and discriminants, row 14 the field Euclidean ones; row 22 `subproductTree` keeps the multipoint tree, row 14 `productTree` only the product.
 
-## P053 Research Decisions (2026-10-16)
+## MA05 Research Decisions (2026-10-16)
 
 Left out:
 
@@ -165,7 +165,7 @@ Left out:
 - Square-root special cases (the p = 3 mod 4 power, Atkin, Legendre's algorithm): dominated by Cipolla and Core `trySqrt`, which already takes the p = 3 mod 4 power.
 - Nonresidue search and the order-of-a-power formula: internal loops and one-line formulas.
 
-## P178 Research Decisions (2026-10-17)
+## MA17 Research Decisions (2026-10-17)
 
 Adopted: `BinaryQuadraticForm::reducedForms` (class-group enumeration; `classNumber` is its size). `fourSquares` reduces to `threeSquares` (maspypy), replacing the planned randomized Rabin–Shallit four-square search: the same O(log(n)) expected primality tests, but deterministic.
 
@@ -179,7 +179,7 @@ Left out:
 - Indefinite forms (cycle reduction, NUCOMP): the principal indefinite form is the Pell family; general real quadratic class groups are research-level.
 - Row 57 `gaussianPrimeFactor` and `fourSquaresFromHurwitz` overlap `twoSquares` and `fourSquares`; the row 57 package settles them (handoff in [034-quadratic_congruence.md](034-quadratic_congruence.md)).
 
-## P060 Research Decisions (2026-10-18)
+## MA10 Research Decisions (2026-10-18)
 
 Adopted: `maxOfModOfLinear` (maspypy; a ruling 3 mirror), `forEachJointQuotientBlock` (OI Wiki multi-dimensional blocks, suisen), `josephusTime` (Concrete Mathematics 3.3 renumbering), `continuedFractionQuadratic` (cp-algorithms) and `fareyKth` (maspypy, OI Wiki).
 
@@ -192,7 +192,7 @@ Left out:
 - Josephus with a variable step, the k = 3 closed forms and the Halbeisen–Hungerbühler matrix method: no contest catalog, high-precision constants, or an unproven running time.
 - Stern–Brocot auxiliary trees (suisen, maspypy, Nyaan): they combine `sternBrocotRange`, `sternBrocotLca` and `sternBrocotAncestor`.
 
-## P054 Research Decisions (2026-10-19)
+## MA26/MA41/MA52 Research Decisions (2026-10-19)
 
 User decisions (2026-10-19):
 
@@ -216,7 +216,7 @@ Left out:
 - Sato's matrix formula and kernel-method step sets (Krattenthaler 10.5): rational boundaries go through `increasingSequencesBetweenBounds` with heights floor((a x + b) / c); bounded-height DP or row 15 covers step sets.
 - Schroeder paths between heights: the same reflection as `motzkinPaths` with flat steps of length 2; no catalog.
 
-## P058 Research Decisions (2026-10-28)
+## MA08 Research Decisions (2026-10-28)
 
 User decisions (2026-10-28): `rref` stays and `gaussJordan` left row 16; `nullspace` stays beside the basis of `solveLinear(A, 0)`.
 
@@ -229,7 +229,7 @@ Left out:
 - `diagonalizeTriangular` (maspypy): a special case of Core Matrix `jordanForm`.
 - `mcrt` (PyRival, a different modulus per row): integer linear algebra, a candidate for row 49 `modularSolve`.
 
-## P059 Research Decisions (2026-11-03)
+## MA09 Research Decisions (2026-11-03)
 
 Scope accepted as a user decision (2026-11-03). Adopted from the sweep: `ceilKthRoot` (suisen `kth_root_round`), `newtonSafeRoot` (Numerical Recipes `rtsafe`) and `doubleExponentialIntegrate` (tanh-sinh, Numerical Recipes 4.5). `DualNumber` lists sub and neg beside add, mul and div, and `finiteDifference` takes any derivative order up to 60. `horner` left row 17 as `polyEval` of row 14 (another name, `/duplicate-sweep` 2026-10). `ikthRoot` returns the floor only (user decision 2026-11-03); the remainder of a k-th root is `n - r^k`, and `isqrtRemainder` keeps the k = 2 form (GMP `mpz_sqrtrem`).
 
@@ -250,11 +250,11 @@ Left out:
 - `BinaryQuadraticForm: compose (NUCOMP), square (NUDUPL)` (FLINT): a second implementation of row 34 `compose` with the same results, which already covers the whole `lng` domain through `__int128`.
 - `coefOfRationalFps2d` in row 50 (MAS): the same operation as row 40 `bivariateRationalCoefficient`, which owns it.
 
-## P275 Re-Review 2026-11-10
+## SUP26 Re-Review 2026-11-10
 
-P275 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). It returned 63 operations to 26 existing rows and created the Esoteric rows 72–75; their earlier omission bullets are deleted here, and every other omission stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The P275 name `divMod` is `divModFloor` again since 2026-11-12 (user decision), and `orConvolutionOnline` replaces the proposed `onlineOrConvolution`.
+SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). It returned 63 operations to 26 existing rows and created the Esoteric rows 72–75; their earlier omission bullets are deleted here, and every other omission stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The SUP26 name `divMod` is `divModFloor` again since 2026-11-12 (user decision), and `orConvolutionOnline` replaces the proposed `onlineOrConvolution`.
 
-## P012 MA02 Research Decisions (2026-11-14)
+## MA02 Research Decisions (2026-11-14)
 
 Adopted into row 05 under the adopt-all policy of 2026-11-08: `doubleFactorial` and `doubleFactorialExact` (GMP `mpz_2fac_ui`; the Core modint evidence hands double factorial to this row) and `circularPermutation` (OI Wiki 圆排列). `combiNegative` follows GMP's signed `C(-n, k) = (-1)^k * C(n + k - 1, k)`; maspypy's unsigned `C_negative` is `combiWR`.
 

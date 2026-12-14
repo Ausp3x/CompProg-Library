@@ -83,7 +83,7 @@ Entry: [`067-lattice_paths_tester.py`](<../../96-Local Testing/05-Mathematics/06
 
 Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -92,7 +92,7 @@ Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 61.4 + 5.9 s | 43.9 + 12.4 s | — | 1188 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.0 + 63.1 s | 20.2 + 66.1 s | 21.2 + 71.3 s | 909 MB | 1191 MB |
 
-- 2026-10-19, P054, the latest run with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations. The header compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
+- 2026-10-19, MA52, the latest run with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations. The header compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
 
   | Command | Result |
   |---|---|
@@ -120,7 +120,7 @@ A banded region keeps the staircase boundaries long, which is the worst case of 
 
 ## Sources
 
-Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-sources.md), P054 sweep). The algorithms were implemented from the stated identities; no external code was copied.
+Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-sources.md), MA52 sweep). The algorithms were implemented from the stated identities; no external code was copied.
 
 - Krattenthaler, Lattice path enumeration, pp. 591–610: strips (10.3.3), the slope-mu ballot (10.4.5), Korolyuk's formula (10.4.7) and rational lines (10.4.1).
 - Bizley's formula as stated in arXiv 1606.08412, Theorem 2.1.
@@ -132,7 +132,7 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 
 - Path families on general DAGs and LGV beyond grid paths are Graphs row 53; general step sets are bounded-height DP or row 15 recurrences.
 - The row is `partial`: `bizleyPrimitivePaths` (paths touching the line only at their endpoints) is missing.
-- Sato's matrix formula and Schroeder paths between heights stay out ([00-notes.md](00-notes.md), P054 Research Decisions).
+- Sato's matrix formula and Schroeder paths between heights stay out ([00-notes.md](00-notes.md), MA52 Research Decisions).
 - No `97-Legacy` excerpt existed for this row.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
@@ -140,12 +140,12 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 
 Catalog aliases: Library Checker `number_of_increasing_sequences_between_two_sequences`; maspypy `count_grid_path`, `catalan_convolution`; hitonanode `NorthEastLatticePathsInRectangle`, `NorthEastLatticePathsBounded`; Fuss–Catalan and k-ary Dyck paths (`ballotGeneral`); rational Catalan numbers (`bizleyPaths`).
 
-Search aliases (P263, grab --find): 卡特兰数, LGV 引理, 格路计数, 反射容斥, 折线法, 网格路径计数, 默慈金数, 施罗德数, 德拉诺依数.
+Search aliases (SUP24, grab --find): 卡特兰数, LGV 引理, 格路计数, 反射容斥, 折线法, 网格路径计数, 默慈金数, 施罗德数, 德拉诺依数.
 
 
 ## History
 
-- 2026-10-19: P054 implementation; `@reviewer` found a misplaced detail namespace, the Bizley cost statement and do-while braces in the tester, all fixed; full passed on g++ and g++-14, stress seed 7 passed.
-- 2026-10-19: P054 follow-up added 64-bit prime coverage through row 13's generalized convolution; full and stress passed on g++, full on g++-14.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-10-19: MA52 implementation; `@reviewer` found a misplaced detail namespace, the Bizley cost statement and do-while braces in the tester, all fixed; full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: MA52 follow-up added 64-bit prime coverage through row 13's generalized convolution; full and stress passed on g++, full on g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

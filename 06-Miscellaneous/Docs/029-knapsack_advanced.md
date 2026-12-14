@@ -1,6 +1,6 @@
 # 029-knapsack_advanced.hpp — Evidence
 
-`029-knapsack_advanced.hpp` (batch MI18, package P072) extends the Basic knapsack `13` with monotone-queue and concave (SMAWK) bounded tables, group, two-resource and tree (dependency) knapsacks, removable and FPS counting, k-best and optimal-count tables, branch and bound, Pisinger's balanced subset sum, and the huge-capacity unbounded and small-value bounded knapsacks. Prerequisites: the C01 template (P002), Mathematics `09` `inverseTable` and `14` `fpsExp` (P052, P057) and `013-knapsack.hpp` (P015). Contest profile; independent implementation with no legacy source.
+`029-knapsack_advanced.hpp` (batch MI18, package MI18) extends the Basic knapsack `13` with monotone-queue and concave (SMAWK) bounded tables, group, two-resource and tree (dependency) knapsacks, removable and FPS counting, k-best and optimal-count tables, branch and bound, Pisinger's balanced subset sum, and the huge-capacity unbounded and small-value bounded knapsacks. Prerequisites: the C01 template (C01), Mathematics `09` `inverseTable` and `14` `fpsExp` (MA03/MA04, MA07) and `013-knapsack.hpp` (MI16). Contest profile; independent implementation with no legacy source.
 
 ## Contracts
 
@@ -122,10 +122,10 @@ Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1335 MB; optimized 0.1 s compile + 15.9 s run, checked 47.5 s + 15.9 s, ASan-UBSan 53.7 s + 141.4 s; peak 1970 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS; quick preflight peak 1365 MB; optimized 0.2 s + 24.9 s, checked 75.3 s + 21.5 s, ASan-UBSan 91.1 s + 182.8 s; peak 1880 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 58.1 s + 2.3 s, checked 49.6 s + 29.4 s; peak 1359 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 83 MB; optimized 0.1 s + 17.8 s, checked 27.9 s + 7.0 s, ASan-UBSan 28.5 s + 60.9 s; peak 1211 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1335 MB; optimized 0.1 s compile + 15.9 s run, checked 47.5 s + 15.9 s, ASan-UBSan 53.7 s + 141.4 s; peak 1970 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS; quick preflight peak 1365 MB; optimized 0.2 s + 24.9 s, checked 75.3 s + 21.5 s, ASan-UBSan 91.1 s + 182.8 s; peak 1880 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 58.1 s + 2.3 s, checked 49.6 s + 29.4 s; peak 1359 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 83 MB; optimized 0.1 s + 17.8 s, checked 27.9 s + 7.0 s, ASan-UBSan 28.5 s + 60.9 s; peak 1211 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 59 probes, peak 836 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode full --seed 1` | PASS, 3 configurations, 122,042 cases / 21.2 million checks per configuration (checked build 121,961 / 21.1 million), peak 1092 MB |
 | 2026-10-24 | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode full --seed 2` | PASS, 3 configurations, peak 1097 MB |
@@ -137,7 +137,7 @@ On 2026-10-24, ASan stress alone took 119 s (ASan full about 87 s), which is why
 
 ## Sources
 
-`@researcher` fetched the sources on 2026-10-23 ([00-sources.md](00-sources.md), P072 sweep); the implementations are written independently from the recurrences and proofs above.
+`@researcher` fetched the sources on 2026-10-23 ([00-sources.md](00-sources.md), MI18 sweep); the implementations are written independently from the recurrences and proofs above.
 
 - [OI Wiki 背包 DP 进阶](https://oi-wiki.org/dp/knapsack/advanced/) and [背包 DP](https://next.oi-wiki.org/dp/knapsack/): group, two-dimensional, dependency, removable counting, k-th best (HDU 2639) and optimal-count variants.
 - [cp-algorithms knapsack](https://cp-algorithms.com/dynamic_programming/knapsack.html) and [ei1333 `dp/knapsack-limitations`](https://ei1333.github.io/library/): the monotone queue; [ei1333 `dp/knapsack-limitations-2`](https://ei1333.github.io/library/) (AOJ DPL_1_I): `boundedKnapsackSmallValue`.
@@ -148,19 +148,19 @@ On 2026-10-24, ASan stress alone took 119 s (ASan full about 87 s), which is why
 ## Limits and Handoffs
 
 - Row 29 is partial: `connectedSetKnapsack` and `modularSubsetSum` (Potępa, witness) are planned and not implemented.
-- `smallWeightKnapsack` runs its own SMAWK; the package implementing Mathematics `53` concave max-plus convolution (P195) switches it to that (user decision 2026-10-23, recorded in P195's plan note).
+- `smallWeightKnapsack` runs its own SMAWK; the package implementing Mathematics `53` concave max-plus convolution (MA36/MA37) switches it to that (user decision 2026-10-23, recorded in MA36/MA37's plan note).
 - Under `NDEBUG`, a violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
 - Meet in the middle and subset-sum counts by cardinality (maspypy `subset_sum_count_by_size`) belong to row `30`; Boolean bitset subset sum is row `22`.
-- Items not adopted in the 2026-10-23 sweep and their reasons: [00-notes.md](00-notes.md), P072 Package Record (MI18, MI34).
+- Items not adopted in the 2026-10-23 sweep and their reasons: [00-notes.md](00-notes.md), MI18 Package Record (MI18, MI34).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 背包 DP 基础, 背包 DP 进阶, 单调队列优化多重背包, 分组背包, 二维费用背包, 有依赖的背包, 树上背包, 退背包, 背包第k优解, 背包最优方案数, 子集和.
+Search aliases (SUP24, grab --find): 背包 DP 基础, 背包 DP 进阶, 单调队列优化多重背包, 分组背包, 二维费用背包, 有依赖的背包, 树上背包, 退背包, 背包第k优解, 背包最优方案数, 子集和.
 
 ## History
 
-- 2026-10-23: P072 implemented, independently reviewed (tree memory, branch-and-bound copies and depth, complexity symbols, probes, round counts; 5 findings fixed) and verified.
+- 2026-10-23: MI18 implemented, independently reviewed (tree memory, branch-and-bound copies and depth, complexity symbols, probes, round counts; 5 findings fixed) and verified.
 - 2026-10-24: `/finish` audit, five review rounds: bounded multiplicities and unlimited zero-weight items in `kthBestKnapsack` and `countOptimalSelections`, the chain monotone queue in `twoDimensionalKnapsack`, `NDEBUG` limits, renames, 14 probes, hand mutation check (user decisions 2026-10-23 and 2026-10-24); ASan stress runs as full; `[[maybe_unused]]` on the assert-only `check` parameters; full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.

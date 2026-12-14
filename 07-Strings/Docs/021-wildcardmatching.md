@@ -1,6 +1,6 @@
 # 021-wildcardmatching.hpp — Evidence
 
-`021-wildcardmatching.hpp` (batch ST21, package P085) holds single-symbol wildcard matching with wildcards in the text, the pattern or both (Clifford–Clifford with random symbol values, Monte Carlo; bitwise alphabet decomposition, exact), whole-text glob matching with `*` and `?` by greedy leftmost segments, and `GlobAutomaton`, the bit-parallel NFA of a glob for streaming texts. Contest profile, GNU C++20, number-theoretic transforms from `05-Mathematics/013-convolution.hpp` over `mint` (998244353), no ISA code.
+`021-wildcardmatching.hpp` (batch ST21, package ST21) holds single-symbol wildcard matching with wildcards in the text, the pattern or both (Clifford–Clifford with random symbol values, Monte Carlo; bitwise alphabet decomposition, exact), whole-text glob matching with `*` and `?` by greedy leftmost segments, and `GlobAutomaton`, the bit-parallel NFA of a glob for streaming texts. Contest profile, GNU C++20, number-theoretic transforms from `05-Mathematics/013-convolution.hpp` over `mint` (998244353), no ISA code.
 
 ## Contracts
 
@@ -30,7 +30,7 @@ Bytes; the whole text must match. `star` matches any run, the empty one included
 
 Library Checker `wildcard_pattern_matching` (0/1 per start): set entries from the returned starts. maspypy `wildcard_pattern_matching` (`vc<bool>`), Nyaan/ei1333 `WildcardPatternMatching` (`vector<int>`), cp-algorithms FFT matching with pattern wildcards: `wildcardMatch` or `wildcardMatchDeterministic`. Glob DP ("variable-length star DP", LeetCode 44): `globMatch` for one text, `GlobAutomaton` for per-prefix answers.
 
-Search aliases (P263, grab --find): 通配符匹配, 带通配符匹配, 通配符.
+Search aliases (SUP24, grab --find): 通配符匹配, 带通配符匹配, 通配符.
 
 ## Feature-to-Test Map
 
@@ -48,7 +48,7 @@ Runner: [`021-wildcardmatching_tester.py`](<../../96-Local Testing/07-Strings/02
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`; it runs stress at full-mode sizes) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -69,7 +69,7 @@ python3 '96-Local Testing/02-integration.py'  # PASS, 146 standalone/aggregate h
 python3 '96-Local Testing/03-consistency.py'  # PASS, errors: []
 ```
 
-2026-10-19 P054 follow-up: dependent full run passed (counts not recorded; [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results)).
+2026-10-19 MA26/MA41/MA52 follow-up: dependent full run passed (counts not recorded; [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results)).
 
 ## Benchmarks
 
@@ -106,7 +106,7 @@ Headline (n = 4,000,000): random binary and 26-letter texts with every seventh p
 
 ## Sources
 
-Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#p085-sweeps-2026-10-16).
+Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#st21st09-sweeps-2026-10-16).
 
 - [P. Clifford, R. Clifford, "Simple deterministic wildcard matching", preprint](https://ics.uci.edu/~goodrich/teach/cs262P/notes/StringMatchingWithFFT.pdf) (pages 1–3 read 2026-10-16): the three-convolution sum, block splitting for O(n log m), and the Fischer–Paterson and Kalai references.
 - [Library Checker `wildcard_pattern_matching` task](https://github.com/yosupo06/library-checker-problems/blob/master/string/wildcard_pattern_matching/task.md) (fetched 2026-10-16): both-sided wildcards, 0/1 per start.
@@ -118,11 +118,11 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - Not adopted (reasons in [00-notes.md](00-notes.md)): Kalai's one-convolution randomized matcher, the single-backtrack iterative glob, dynamic wildcard matching and wildcard indexing.
 - `wildcardMatch` defaults to the per-process `CustomHash::rnd` seed; pass a fixed seed for reproducible runs. Its Monte Carlo bound needs independent uniform symbol values, which the seeded splitmix64 hashes model.
-- Tests include `06-Miscellaneous/002-customhash.hpp` first under a `-Wshadow` suppression, since its constructor parameter `seed` shadows the member (owned by P013). This header builds with `-Wshadow`.
+- Tests include `06-Miscellaneous/002-customhash.hpp` first under a `-Wshadow` suppression, since its constructor parameter `seed` shadows the member (owned by MI01). This header builds with `-Wshadow`.
 
 ## History
 
-- 2026-10-16: implemented and verified (P085), independent review found 1 defect and 5 rule findings, fixed; full suite passed on g++ and g++-14.
-- 2026-10-19: dependent rerun after the P054 follow-up changed `05-Mathematics/013-convolution.hpp` (no change here): full mode passed (recorded in [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results)).
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-16: implemented and verified (ST21), independent review found 1 defect and 5 rule findings, fixed; full suite passed on g++ and g++-14.
+- 2026-10-19: dependent rerun after the MA26/MA41/MA52 follow-up changed `05-Mathematics/013-convolution.hpp` (no change here): full mode passed (recorded in [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results)).
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

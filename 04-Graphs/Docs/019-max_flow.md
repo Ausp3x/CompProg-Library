@@ -1,6 +1,6 @@
 # 019-max_flow.hpp — Evidence
 
-Owned by package P044 / GR08. The header replaces the legacy `EdmondsKarp` extraction with one residual network, `MaxFlow<Cap>`, carrying four engines (Dinic, Edmonds–Karp, capacity-scaling Dinic, highest-label push-relabel), single augmenting paths, dynamic capacity changes, cut witnesses and flow decomposition. Contest profile: no SIMD and no Barrett or Montgomery reduction, so no `Compact` twins.
+Owned by package GR08. The header replaces the legacy `EdmondsKarp` extraction with one residual network, `MaxFlow<Cap>`, carrying four engines (Dinic, Edmonds–Karp, capacity-scaling Dinic, highest-label push-relabel), single augmenting paths, dynamic capacity changes, cut witnesses and flow decomposition. Contest profile: no SIMD and no Barrett or Montgomery reduction, so no `Compact` twins.
 
 ## Contracts
 
@@ -44,7 +44,7 @@ The removed adapter `EdmondsKarp` (`OLD/[1] algorithms.cpp:348-469`) maps to `Ma
 - `getMaxFlow(s, t)` and `max_flow` → `flow(s, t)` (the Dinic run the adapter made) or `edmondsKarp(s, t)` on a fresh `MaxFlow` per call. The adapter restarted from the original capacities on every call, while `flow` continues the current flow, so another pair `(s, t)` needs a new network. The adapter returned 0 for `s == t`; `MaxFlow` asserts `s != t`, so the caller handles that case.
 - `augmentFlow(s, t)`, which returned the bottleneck of one shortest path without pushing it → `augmentPath(s, t)`, which pushes it. `add_flow` (0 after a maximum flow) → `augmentPath` returning 0; its `s == t` result 0 is an asserted precondition too. Its BFS parent tree `par` is not exposed: `augmentPath` keeps the tree in the internal workspace `it`, and `edge` shows the pushed path.
 - `getMinCut(s, t)` → `flow(s, t)` on a fresh network, then `minCut(s)` for `in_S` (the residual reachable set, which `par` also encoded after a maximum flow), and `minCutEdges(s)` with `edge(i).from`/`.to` for `cut_set`, in the same `(u, v)` order. `cut_set` also listed zero-capacity pairs, which have no edge now and do not appear.
-- P276 rename, 2026-11-10: `getEdge` → `edge`.
+- SUP27 rename, 2026-11-10: `getEdge` → `edge`.
 
 ## Feature-to-Test Map
 
@@ -79,11 +79,11 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 947 MB; optimized 0.1 s compile + 5.7 s run, checked 23.9 + 21.0 s, ASan-UBSan 27.9 + 77.3 s; MEMORY peak 1162 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 934 MB; optimized 0.4 + 9.3 s, checked 38.9 + 30.4 s, ASan-UBSan 47.4 + 125.3 s; MEMORY peak 1109 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 34.3 + 0.2 s, checked 28.0 + 3.6 s; MEMORY peak 928 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 938 MB; optimized 0.1 + 8.7 s, checked 12.0 + 30.2 s, ASan-UBSan 13.9 + 113.8 s; MEMORY peak 1064 MB |
-| 2026-11-10 | P276 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 947 MB; optimized 0.1 s compile + 5.7 s run, checked 23.9 + 21.0 s, ASan-UBSan 27.9 + 77.3 s; MEMORY peak 1162 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 934 MB; optimized 0.4 + 9.3 s, checked 38.9 + 30.4 s, ASan-UBSan 47.4 + 125.3 s; MEMORY peak 1109 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 34.3 + 0.2 s, checked 28.0 + 3.6 s; MEMORY peak 928 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 938 MB; optimized 0.1 + 8.7 s, checked 12.0 + 30.2 s, ASan-UBSan 13.9 + 113.8 s; MEMORY peak 1064 MB |
+| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
 | 2026-10-12 | `019-max_flow_tester.py --mode full --seed 20261012` | PASS 3 configurations, 27,983 cases, 31,488,369 checks, 23 probes; MEMORY peak 883 MB (pre-flight quick 527 MB) |
 | 2026-10-12 | `CXX=g++-14 019-max_flow_tester.py --mode full --seed 20261012` | PASS, same counts; MEMORY peak 909 MB (pre-flight quick 552 MB) |
 | 2026-10-12 | `019-max_flow_tester.py --mode stress --seed 7` | PASS 3 configurations, 61,183 cases, 95,354,695 checks, 23 probes; MEMORY peak 1135 MB |
@@ -124,7 +124,7 @@ Medians in milliseconds:
 
 ## Sources
 
-The sweep is in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-10-p044-max-flow) and the candidates left out, with reasons, in [00-notes.md](00-notes.md#p044-max-flow-omissions). The algorithms follow ACL `mf_graph` (API, multi-push DFS from `t`); KACTL Dinic and PushRelabel (reverse capacity, scaling); cp-algorithms and OI Wiki (Edmonds–Karp and Dinic bounds, HLPP with gap and global relabel); hitonanode `maxflow_pushrelabel` (excess-return phase, global-relabel frequency); and maspypy `maxflow`/`incremental_maxflow` (decomposition, capacity decrease). The code was written independently; no implementation was copied.
+The sweep is in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-10-gr08-max-flow) and the candidates left out, with reasons, in [00-notes.md](00-notes.md#gr08-max-flow-omissions). The algorithms follow ACL `mf_graph` (API, multi-push DFS from `t`); KACTL Dinic and PushRelabel (reverse capacity, scaling); cp-algorithms and OI Wiki (Edmonds–Karp and Dinic bounds, HLPP with gap and global relabel); hitonanode `maxflow_pushrelabel` (excess-return phase, global-relabel frequency); and maspypy `maxflow`/`incremental_maxflow` (decomposition, capacity decrease). The code was written independently; no implementation was copied.
 
 Legacy material inspected:
 
@@ -145,15 +145,15 @@ Legacy material inspected:
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `getEdge`.
+Renamed aliases (SUP27, 2026-11-10): `getEdge`.
 
-Search aliases (P263, grab --find): maximum flow, max flow, Dinic, Edmonds-Karp, Ford-Fulkerson, push-relabel; 最大流, 最小割, 网络流简介, 增广路, 预流推进, 最高标号预流推进, 最大流最小割定理.
+Search aliases (SUP24, grab --find): maximum flow, max flow, Dinic, Edmonds-Karp, Ford-Fulkerson, push-relabel; 最大流, 最小割, 网络流简介, 增广路, 预流推进, 最高标号预流推进, 最大流最小割定理.
 
 ## History
 
-- 2026-10-10: original P044; full suites (seed 20260927, 23,926,841 checks, 22 probes) passed on g++ and g++-14, stress (seed 1), benchmark and integration with sanitizers passed; independent review, 6 findings fixed.
+- 2026-10-10: original GR08; full suites (seed 20260927, 23,926,841 checks, 22 probes) passed on g++ and g++-14, stress (seed 1), benchmark and integration with sanitizers passed; independent review, 6 findings fixed.
 - 2026-10-12: prune removed the `EdmondsKarp` legacy adapter (cases moved to `MaxFlow` on `Graph::fromMatrix` and to `augmentPath`, four legacy probes replaced) and added `edmondsKarp` and `augmentPath`; full passed on g++ and g++-14, stress passed; independent review: no code defect, 4 evidence findings fixed.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (`getEdge` → `edge`); full on g++ and g++-14, stress and extraction passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (`getEdge` → `edge`); full on g++ and g++-14, stress and extraction passed.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible P006 construction comparison; timings are not correctness gates."""
+"""Reproducible DS01/DS02 construction comparison; timings are not correctness gates."""
 import argparse
 import hashlib
 import json

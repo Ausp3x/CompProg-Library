@@ -76,7 +76,7 @@ Oracle validation (2026-10-19, by hand): 27 mutants of the header ran in quick m
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -85,7 +85,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 58.3 + 0.8 s, checked 38.8 + 16.8 s. Peak 1155 MB. |
 | `python3 '96-Local Testing/07-Strings/011-suffixtree_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 5.2 s, checked 19.9 + 31.3 s, ASan-UBSan 23.8 + 54.2 s. Peak 1063 MB, pre-flight quick 59 MB. |
 
-Tester runs 2026-10-19 (GCC 16.2.1 and the floor GCC 14.4.1), the latest with check counts. The full lines are the P017 rerun (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)), the others the P082 reopening; the checked stress binary took about 136 s under load average about 3.
+Tester runs 2026-10-19 (GCC 16.2.1 and the floor GCC 14.4.1), the latest with check counts. The full lines are the ST03 rerun (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)), the others the ST05 reopening; the checked stress binary took about 136 s under load average about 3.
 
 ```bash
 python3 '96-Local Testing/07-Strings/011-suffixtree_tester.py' --mode quick --seed 20261019  # PASS, 2 configurations, 2,397 cases and 2,229,237 checks each, 18 assertion probes, MEMORY peak=682MB
@@ -144,12 +144,12 @@ The code was written independently from these algorithms; no source code was cop
 
 ## Aliases
 
-Search aliases (P263, grab --find): 后缀树, 极大重复子串, 本质不同子串.
+Search aliases (SUP24, grab --find): 后缀树, 极大重复子串, 本质不同子串.
 
 ## History
 
-- 2026-10-19: implemented and verified (P082); independent review found 0 defects and 8 low or nit findings (`n < 2^30` domain, RMQ memory note, local naming, range asserts, row `dfsOrder` mapping, provenance, fixed regressions), all fixed; full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: omission-sweep reopening (P082): `O(1)` `lca` (split map, window RMQ), `O(1)` precomputed `suffixLink` and offline `weightedAncestors` added, plus a benchmark; 25 of 27 mutants caught (both survivors equivalent); the independent review found 1 evidence defect, 3 low and 5 nit findings, all fixed (NDEBUG clamp, naming, evidence wording); quick, full (g++ and g++-14), stress, integration and the folder suite passed.
-- 2026-10-19: P017, `SuffixArray` construction moved to SA-IS (text constructors `O(n)` for bytes and dense ranges, complexity comment tightened, no API change); full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-19: implemented and verified (ST05); independent review found 0 defects and 8 low or nit findings (`n < 2^30` domain, RMQ memory note, local naming, range asserts, row `dfsOrder` mapping, provenance, fixed regressions), all fixed; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: omission-sweep reopening (ST05): `O(1)` `lca` (split map, window RMQ), `O(1)` precomputed `suffixLink` and offline `weightedAncestors` added, plus a benchmark; 25 of 27 mutants caught (both survivors equivalent); the independent review found 1 evidence defect, 3 low and 5 nit findings, all fixed (NDEBUG clamp, naming, evidence wording); quick, full (g++ and g++-14), stress, integration and the folder suite passed.
+- 2026-10-19: ST03, `SuffixArray` construction moved to SA-IS (text constructors `O(n)` for bytes and dense ranges, complexity comment tightened, no API change); full suite passed on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

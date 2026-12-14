@@ -34,7 +34,7 @@ Runnable entry: [012-sais_tester.py](<../../96-Local Testing/07-Strings/012-sais
 | `sais(vector<int>, upper)` | Comparison-sorted suffixes for every ternary text through lengths 6/10/11 (quick/full/stress; also `upper = 4` with unused symbols through length 6); every binary text of lengths 13–14 in quick, and of lengths 13–16 plus every 7th of lengths 17–18 in full and stress; random texts up to 300 symbols (every seventh round of length 30–34, the default threshold's neighbours) with `upper` up to about 2,000 and periodic overrides; all at `NAIVE` = default, 1 (pure SA-IS at every level) and 4. |
 | `sais(string_view)` / `string` | Unsigned byte order oracle on random bytes, ternary bytes, the full ascending and descending byte alphabet, 50 NULs and the empty string. |
 | `sais(vector<T>)`, `compressAlphabet` | Comparison-sorted suffixes and a sorted-unique rank oracle for `int`, `lng` extremes, `ulng` extremes, `signed char` (negative symbols) and `string` symbols; pairwise order preservation. |
-| `lcpArray` | Direct character-by-character LCP for every overload. Large texts are checked against binary lifting over exact names of power-of-two blocks (`blockLcp`: a hash map keyed by the pair of half-block names, so equal names mean equal blocks; itself checked against direct LCP on the exhaustive ternary and random integer texts). A mutation capping `lcpArray` at 1000 passes every small case and fails this check in quick mode. `SuffixArray::lcp` is no oracle, since `07` computes it with `lcpArray` (P017 prune). |
+| `lcpArray` | Direct character-by-character LCP for every overload. Large texts are checked against binary lifting over exact names of power-of-two blocks (`blockLcp`: a hash map keyed by the pair of half-block names, so equal names mean equal blocks; itself checked against direct LCP on the exhaustive ternary and random integer texts). A mutation capping `lcpArray` at 1000 passes every small case and fails this check in quick mode. `SuffixArray::lcp` is no oracle, since `07` computes it with `lcpArray` (ST03 prune). |
 | Large/adversarial | Unary, period 3, Fibonacci, Thue–Morse, random 4-letter and sparse random (values below 10^6) texts of 5,000/200,000/700,000 symbols against `SuffixArray<int>::doubling` (`07` prefix doubling, an independent algorithm; `07`'s constructors call `sais` since 2026-10-19); generic overload agreement. |
 | Preconditions | Four checked subprocesses require an assertion `SIGABRT`: negative `upper`, a symbol above `upper`, a negative symbol, an `lcpArray` size mismatch. |
 
@@ -42,7 +42,7 @@ Runnable entry: [012-sais_tester.py](<../../96-Local Testing/07-Strings/012-sais
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20. Integration and consistency are recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results).
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -51,7 +51,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 32.6 + 0.2 s, checked 37.3 + 10.7 s. Peak 956 MB. |
 | `python3 '96-Local Testing/07-Strings/012-sais_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 8.7 s, checked 12.3 + 55.1 s, ASan-UBSan 13.0 + 86.7 s. Peak 956 MB, pre-flight quick 951 MB. |
 
-Tester runs 2026-10-19 (P017; GCC 16.2.1 and floor GCC 14.4.1, Python 3.14.7), the latest with check counts; the stress line is from the 2026-10-13 prune:
+Tester runs 2026-10-19 (ST03; GCC 16.2.1 and floor GCC 14.4.1, Python 3.14.7), the latest with check counts; the stress line is from the 2026-10-13 prune:
 
 ```bash
 python3 '96-Local Testing/07-Strings/012-sais_tester.py' --mode full --seed 20261019  # PASS, 3 configurations, 283,735 cases and 10,115,167 checks each, 4 assertion probes, MEMORY peak=814MB
@@ -62,7 +62,7 @@ python3 '96-Local Testing/07-Strings/012-sais_benchmark.py' --reps 5  # PASS, ev
 
 ## Benchmarks
 
-Driver: [012-sais_benchmark.py](<../../96-Local Testing/07-Strings/012-sais_benchmark.py>) with [012-sais_benchmark.cpp](<../../96-Local Testing/07-Strings/012-sais_benchmark.cpp>), `python3 '96-Local Testing/07-Strings/012-sais_benchmark.py' --reps 5`. Run 2026-10-19 (P017): seed 20261009, `-std=gnu++20 -O2 -DNDEBUG`, GCC 16.2.1, i9-11900H on a shared host (load average 2.2–3.2), one warmup plus five rotating repetitions, medians in ms, every method's suffix-array checksum equal, peak 358 MB. Chunk workloads are 2,000,000 symbols split into independent texts of the given length. `doubling` is `07`'s `SuffixArray<int>::doubling(s, false)` (suffix array, inverse ranks and `lcpArray`), so it does more work than the `sais` columns.
+Driver: [012-sais_benchmark.py](<../../96-Local Testing/07-Strings/012-sais_benchmark.py>) with [012-sais_benchmark.cpp](<../../96-Local Testing/07-Strings/012-sais_benchmark.cpp>), `python3 '96-Local Testing/07-Strings/012-sais_benchmark.py' --reps 5`. Run 2026-10-19 (ST03): seed 20261009, `-std=gnu++20 -O2 -DNDEBUG`, GCC 16.2.1, i9-11900H on a shared host (load average 2.2–3.2), one warmup plus five rotating repetitions, medians in ms, every method's suffix-array checksum equal, peak 358 MB. Chunk workloads are 2,000,000 symbols split into independent texts of the given length. `doubling` is `07`'s `SuffixArray<int>::doubling(s, false)` (suffix array, inverse ranks and `lcpArray`), so it does more work than the `sais` columns.
 
 | Workload | `sais<1>` | `sais<8>` | `sais<16>` | `sais<32>` | `sais<64>` | `doubling` |
 |---|---:|---:|---:|---:|---:|---:|
@@ -91,7 +91,7 @@ Threshold: `NAIVE = 32`. Against 16 it halves random 16-symbol texts (102.6 to 5
 | G. Nong, S. Zhang, W. H. Chan, “Linear Suffix Array Construction by Almost Pure Induced-Sorting”, DCC 2009 (algorithm as described in the sources below; the paper itself was not re-read) | SA-IS structure: S/L types, LMS substrings, induced sorting, naming and recursion. |
 | [AtCoder Library `string.hpp`](https://github.com/atcoder/ac-library/blob/master/atcoder/string.hpp) | Sentinel-free convention, overload set (`vector<int>` with upper, `vector<T>`, `string`), compile-time naive/doubling thresholds (10/40), `lcp_array` convention. Read for API and conventions; the implementation here was written independently. |
 | [OI Wiki, 后缀数组](https://oi-wiki.org/string/sa/) | SA-IS outline and the LCP (`height`) lemma. |
-| maspypy, ei1333, Nyaan suffix-array pages (P081 sweep in [00-sources.md](00-sources.md)) | API survey: inverse suffix array and `n + 1`-entry LCP conventions (not adopted, see notes). |
+| maspypy, ei1333, Nyaan suffix-array pages (ST06 sweep in [00-sources.md](00-sources.md)) | API survey: inverse suffix array and `n + 1`-entry LCP conventions (not adopted, see notes). |
 
 No legacy SA-IS implementation exists in `OLD` (archive map and text search).
 
@@ -103,13 +103,13 @@ No legacy SA-IS implementation exists in `OLD` (archive map and text search).
 
 ## Aliases
 
-Search aliases (P263, grab --find): SA-IS, suffix array; Library Checker `suffixarray`; 后缀数组简介, 诱导排序, 线性后缀数组, 高度数组, 后缀排序.
+Search aliases (SUP24, grab --find): SA-IS, suffix array; Library Checker `suffixarray`; 后缀数组简介, 诱导排序, 线性后缀数组, 高度数组, 后缀排序.
 
 ## History
 
-- 2026-10-09: implemented and verified (P081), independent review found 2 issues, fixed.
-- 2026-10-13: P017 prune, `07` `SuffixArray` now builds its LCP with `lcpArray`, so the large `lcpArray` check moved from `SuffixArray::lcp` to an exact block-name lifting oracle; full suite passed on g++ and g++-14, checked stress passed, benchmark rerun.
-- 2026-10-19: P017, `07`'s constructors now call `sais`, so the large suffix-order oracle and the benchmark's `doubling` column use `SuffixArray<int>::doubling`; full suite passed on g++ and g++-14, benchmark rerun.
-- 2026-11-07: P263 added the search aliases above (`grab --find`); no code or test change.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-09: implemented and verified (ST06), independent review found 2 issues, fixed.
+- 2026-10-13: ST03 prune, `07` `SuffixArray` now builds its LCP with `lcpArray`, so the large `lcpArray` check moved from `SuffixArray::lcp` to an exact block-name lifting oracle; full suite passed on g++ and g++-14, checked stress passed, benchmark rerun.
+- 2026-10-19: ST03, `07`'s constructors now call `sais`, so the large suffix-order oracle and the benchmark's `doubling` column use `SuffixArray<int>::doubling`; full suite passed on g++ and g++-14, benchmark rerun.
+- 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.

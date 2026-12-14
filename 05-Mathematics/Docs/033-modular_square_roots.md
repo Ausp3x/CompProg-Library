@@ -118,7 +118,7 @@ Cost: `O(m^(1/4) * log(m) + w * log(m)^2 + out * w * log(m))` expected.
 
 `sqrt_mod_prime_power`, `n_sqrtmod_primepow` (`sqrtModPrimePower`); `n_sqrtmod_2pow` (`sqrtMod2k`); `n_sqrtmodn`, `sqrt_mod_composite` (`sqrtModComposite`, `sqrtModAll`); `kth_roots_mod_pe`, `mod_kth_root` (prime powers) (`kthRootModPrimePower`); `kth_roots_mod_m` (`kthRootModComposite`); `QuadraticEquation`, `solve_quadratic_mod` (`quadraticCongruenceMod`); `fmpz_mod_poly_roots_factored`, `poly_roots_mod` (`polynomialCongruenceRoots`).
 
-Search aliases (P263, grab --find): quadratic residue (二次剩余), square root modulo prime powers and composites, Hensel lifting; 同余方程, 高次剩余 & 单位根, 模平方根, 亨泽尔引理, 多项式同余方程.
+Search aliases (SUP24, grab --find): quadratic residue (二次剩余), square root modulo prime powers and composites, Hensel lifting; 同余方程, 高次剩余 & 单位根, 模平方根, 亨泽尔引理, 多项式同余方程.
 
 ### Legacy Mapping
 
@@ -155,7 +155,7 @@ Every returned class is checked exactly (`f(r) = 0` and `f^(j)(r) M^j / j! = 0 m
 
 Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -164,7 +164,7 @@ Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 33.5 + 1.3 s | 25.0 + 6.4 s | — | 823 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 8.7 s | 7.8 + 16.0 s | 8.3 + 38.1 s | 650 MB | 837 MB |
 
-- 2026-10-17, P178, the latest run with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
+- 2026-10-17, MA17, the latest run with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/033-modular_square_roots_tester.py' --mode full --seed 1
@@ -194,14 +194,14 @@ None is required: there is no Barrett, Montgomery or ISA-specific code. An ad ho
 
 ## Sources
 
-From [00-sources.md](00-sources.md), P178 sweep:
+From [00-sources.md](00-sources.md), MA17 sweep:
 
 - OI Wiki quadratic and k-th residues: roots when `p | a`, counts for `p^e` and `2^e`, and the `p | k` digit search;
 - FLINT `ulong_extras` (`n_sqrtmod_primepow`, `n_sqrtmod_2pow`, `n_sqrtmodn`) and `fmpz_mod_poly_roots_factored`;
 - Nyaan `quadratic-equation.hpp`: the discriminant-1 case, tested;
 - maspypy `mod_kth_root`.
 
-The cluster lifting follows Berthomieu, Lecerf and Quintin, "Polynomial root finding over local rings and application to error correcting codes" (2013), read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). `liftRoots` is their naive solver (§2.3, Algorithm 1) over the p-adic integers, with Newton lifting added for simple roots. The counts in `polynomialCongruenceRoots` match the paper: at most the degree of classes (Proposition 1), a child degree at most the root multiplicity (Lemma 3), and at most `|f| e` shifts (Lemma 8). Cantor–Zassenhaus root splitting is the textbook algorithm. Everything was written independently. Legacy: `OLD/5-Mathematics/08-modlogandmodroot.hpp` (Legacy Mapping). Research decisions are in [00-notes.md](00-notes.md), P178.
+The cluster lifting follows Berthomieu, Lecerf and Quintin, "Polynomial root finding over local rings and application to error correcting codes" (2013), read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). `liftRoots` is their naive solver (§2.3, Algorithm 1) over the p-adic integers, with Newton lifting added for simple roots. The counts in `polynomialCongruenceRoots` match the paper: at most the degree of classes (Proposition 1), a child degree at most the root multiplicity (Lemma 3), and at most `|f| e` shifts (Lemma 8). Cantor–Zassenhaus root splitting is the textbook algorithm. Everything was written independently. Legacy: `OLD/5-Mathematics/08-modlogandmodroot.hpp` (Legacy Mapping). Research decisions are in [00-notes.md](00-notes.md), MA17.
 
 ## Limits and Handoffs
 
@@ -215,7 +215,7 @@ The cluster lifting follows Berthomieu, Lecerf and Quintin, "Polynomial root fin
 
 ## History
 
-- 2026-10-17: P178 implementation; the sweep added no operation (five candidates rejected), the UBSan audit found no class enumeration in the header, and the review found no header defect (test coverage and style issues fixed); full passed on g++ and g++-14, stress on g++.
-- 2026-11-07: P263 added the search aliases; no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-10-17: MA17 implementation; the sweep added no operation (five candidates rejected), the UBSan audit found no class enumeration in the header, and the review found no header defect (test coverage and style issues fixed); full passed on g++ and g++-14, stress on g++.
+- 2026-11-07: SUP24 added the search aliases; no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

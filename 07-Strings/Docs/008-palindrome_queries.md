@@ -1,6 +1,6 @@
 # 008-palindrome_queries.hpp — Evidence
 
-`008-palindrome_queries.hpp` (batch ST03, package P017) provides five small adapters over the verified P016 `Manacher` and `StringHash` types. They keep no input reference or extra state and take existing preprocessing by const reference. Callers preserve the underlying objects' invariants; assign a new valid value before querying a moved-from object.
+`008-palindrome_queries.hpp` (batch ST03, package ST03) provides five small adapters over the verified ST01/ST02/ST19 `Manacher` and `StringHash` types. They keep no input reference or extra state and take existing preprocessing by const reference. Callers preserve the underlying objects' invariants; assign a new valid value before querying a moved-from object.
 
 ## Contracts
 
@@ -35,7 +35,7 @@ Runnable entry: [008-palindrome_queries_tester.py](<../../96-Local Testing/07-St
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites), this suite's results. The full and stress rows ran after the `StringHash64` false-positive fix (user decision 2026-11-10), the full rows with a warm cache; the quick row ran cold before it.
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites), this suite's results. The full and stress rows ran after the `StringHash64` false-positive fix (user decision 2026-11-10), the full rows with a warm cache; the quick row ran cold before it.
 
 | Command | Result |
 |---|---|
@@ -44,7 +44,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites), this suit
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 26.4 + 0.3 s, checked 18.2 + 4.4 s. Peak 722 MB. |
 | `python3 '96-Local Testing/07-Strings/008-palindrome_queries_tester.py' --mode stress --seed 42`, alone | PASS with 2 false positives counted. Optimized 0.0 + 1.6 s, checked 3.7 + 2.9 s, ASan-UBSan 4.6 + 68.0 s. Peak 928 MB, pre-flight quick 737 MB. |
 
-Tester runs 2026-10-19 (P017 re-sweep, `countPalindromesByEndpoint`), the latest with check counts:
+Tester runs 2026-10-19 (ST03 re-sweep, `countPalindromesByEndpoint`), the latest with check counts:
 
 ```bash
 python3 '96-Local Testing/07-Strings/008-palindrome_queries_tester.py' --mode full --seed 20261019  # PASS, 3 configurations, 4,281 cases and 5,346,852 checks each, 6 assertion probes, MEMORY peak=552MB
@@ -60,12 +60,12 @@ No benchmark: these are direct adapters with no competing specialization or disp
 
 ## Sources
 
-Inspected on 2026-09-28 from the cached source copies retrieved for P016; the adapters are independently written, with no external code port.
+Inspected on 2026-09-28 from the cached source copies retrieved for ST01/ST02/ST19; the adapters are independently written, with no external code port.
 
 - [cp-algorithms, Manacher's Algorithm — Finding all sub-palindromes](https://cp-algorithms.com/string/manacher.html), page update August 7, 2026: statement, centered palindrome chains, odd and even radius definitions and parity conversions; the two parity arrays avoid transformed-string sentinels. `countPalindromes` is derived there from the radii; the planned Python row `_010_strings.py` lists it, and no C++ row owned it.
 - [KACTL, Manacher.h](https://github.com/kth-competitive-programming/kactl/blob/main/content/strings/Manacher.h), credited there to Codeforces user adamant: the two parity arrays and radius convention. Its odd radius excludes the center; the repository's Manacher contract includes it.
 - [Luogu CF17E](https://www.luogu.com.cn/problem/CF17E) (statement), [ouuan, CF17E Palisection](https://ouuan.github.io/post/cf17e-palisectionmanacher/) and [jkloverdcoi, CF17E Palisection](https://jkloverdcoi.github.io/2019/08/29/CF17E-Palisection/) (read 2026-10-19): Manacher radii, range additions per center by difference arrays, then prefix sums for the palindromes starting and ending at each position; adopted as `countPalindromesByEndpoint`, since no other row owned per-position counts.
-- The [P016 hash proof and collision contract](003-stringhash.md) supplies fingerprint encoding, reversal and error assumptions; this package reuses that implementation and claims no new external hash-source review.
+- The [ST02 hash proof and collision contract](003-stringhash.md) supplies fingerprint encoding, reversal and error assumptions; this package reuses that implementation and claims no new external hash-source review.
 
 Targeted searches of preserved `OLD/algorithms.cpp`, `OLD/[1] algorithms.cpp`, `OLD/Team Notebook/src/algs.cpp` and `algsbetter.cpp` found no palindrome-query or Manacher implementation to migrate.
 
@@ -77,13 +77,13 @@ Targeted searches of preserved `OLD/algorithms.cpp`, `OLD/[1] algorithms.cpp`, `
 
 ## Aliases
 
-Search aliases (P263, grab --find): Manacher; 回文判断, 回文串判定, 回文子串计数, 最长回文子串.
+Search aliases (SUP24, grab --find): Manacher; 回文判断, 回文串判定, 回文子串计数, 最长回文子串.
 
 ## History
 
-- 2026-09-28: verified under the previous system (P017).
+- 2026-09-28: verified under the previous system (ST03).
 - 2026-10-08: re-audit baseline, full suite seed 1 passed before any change.
 - 2026-10-08: re-audit, `countPalindromes` added, all three hash kinds tested, 1 finding fixed; quick, full and stress passed on g++, full on g++-14.
-- 2026-10-19: P017 re-sweep, `countPalindromesByEndpoint` added; full passed on g++ and g++-14, stress passed.
-- 2026-11-07: P263 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full inputs unchanged; the stress round failed at seed 42 on a `StringHash64` false positive (also on `2346cad`), then the sampled oracle counted them (user decision 2026-11-10) and every run above passed.
+- 2026-10-19: ST03 re-sweep, `countPalindromesByEndpoint` added; full passed on g++ and g++-14, stress passed.
+- 2026-11-07: SUP24 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full inputs unchanged; the stress round failed at seed 42 on a `StringHash64` false positive (also on `2346cad`), then the sampled oracle counted them (user decision 2026-11-10) and every run above passed.

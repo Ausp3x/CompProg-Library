@@ -135,7 +135,7 @@ The operations:
 - `three_square` (`threeSquares`), `four_square` (`fourSquares`), `three_triangular` (`threeTriangular`), `enumerate_pythagorean_triple` (`pythagoreanTriples`);
 - class number (`reducedForms(D).size()`).
 
-Search aliases (P263, grab --find): Pell 方程, 佩尔方程, 两平方和, 费马平方和定理, 四平方和定理, 三平方和定理, 勾股数, 二元二次型, 高斯圆问题, 毕氏三元数.
+Search aliases (SUP24, grab --find): Pell 方程, 佩尔方程, 两平方和, 费马平方和定理, 四平方和定理, 三平方和定理, 勾股数, 二元二次型, 高斯圆问题, 毕氏三元数.
 
 ## Feature-to-Test Map
 
@@ -173,7 +173,7 @@ The Python oracle uses constructed factorizations and closed formulas, listed in
 
 Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -182,7 +182,7 @@ Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 70.6 + 1.9 s | 42.6 + 5.2 s | — | 1065 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 20.1 s | 16.6 + 27.4 s | 24.2 + 44.6 s | 853 MB | 1067 MB |
 
-- 2026-10-17, P178, the latest run with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
+- 2026-10-17, MA17, the latest run with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/034-quadratic_congruence_tester.py' --mode full --seed 1
@@ -215,7 +215,7 @@ None is required: there is no Barrett, Montgomery or ISA-specific code. An ad ho
 
 ## Sources
 
-From [00-sources.md](00-sources.md), P178 sweep:
+From [00-sources.md](00-sources.md), MA17 sweep:
 
 - Library Checker `two_square_sum`: output convention and count;
 - OI Wiki Pell and quadratic-form pages;
@@ -232,7 +232,7 @@ The following are cited from their standard published statements; none was fetch
 - Nagell: bounds for the fundamental solutions, used only by the tests;
 - Berggren's tree.
 
-Everything was written independently. Research decisions are in [00-notes.md](00-notes.md), P178.
+Everything was written independently. Research decisions are in [00-notes.md](00-notes.md), MA17.
 
 ## Limits and Handoffs
 
@@ -246,6 +246,6 @@ Everything was written independently. Research decisions are in [00-notes.md](00
 
 ## History
 
-- 2026-10-17: P178 implementation; `reducedForms` adopted from the sweep, `fourSquares` made deterministic through `threeSquares`, UBSan found 2 overflows (fixed, with regressions), and the review found 7 issues, all fixed; full passed on g++ and g++-14, stress on g++.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-10-17: MA17 implementation; `reducedForms` adopted from the sweep, `fourSquares` made deterministic through `threeSquares`, UBSan found 2 overflows (fixed, with regressions), and the review found 7 issues, all fixed; full passed on g++ and g++-14, stress on g++.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

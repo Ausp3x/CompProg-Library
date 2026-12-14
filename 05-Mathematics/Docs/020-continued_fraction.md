@@ -99,8 +99,8 @@ Entry: [`020-continued_fraction_tester.py`](<../../96-Local Testing/05-Mathemati
 
 Conditions as in [018-floorsum.md](018-floorsum.md#commands-and-results). Every command passed; times are compile + run.
 
-- 2026-11-10, P276 call-site rename of `mobiusTable`: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP27 call-site rename of `mobiusTable`: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -109,7 +109,7 @@ Conditions as in [018-floorsum.md](018-floorsum.md#commands-and-results). Every 
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 25.5 + 5.1 s | 17.9 + 22.2 s | — | 821 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.0 + 87.9 s | 7.5 + 93.8 s | 9.8 + 112.3 s | 1021 MB | 51 MB |
 
-- The latest runs with check counts: full on 2026-10-19 (P037 round 3, after the row 18 change), stress on 2026-10-18 (P060).
+- The latest runs with check counts: full on 2026-10-19 (GE05/GE27/GE44 round 3, after the row 18 change), stress on 2026-10-18 (MA10).
 
   | Command | Result |
   |---|---|
@@ -128,7 +128,7 @@ From `018-floorsum_benchmark.py`, 2026-10-18: GCC 16.2.1, `-O2` without `-march`
 
 ## Sources
 
-Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), P060 sweep). The code was implemented from the stated identities; no external code was copied.
+Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep). The code was implemented from the stated identities; no external code was copied.
 
 - Library Checker `stern_brocot_tree` and `rational_approximation`: query set, `-1` convention, open ranges, and bounds on both numerator and denominator.
 - cp-algorithms "Continued fractions" and "Stern–Brocot tree and Farey sequences": quadratic irrationals, convergents and semiconvergents, `middle`, and Farey neighbours.
@@ -149,13 +149,13 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), P060 sweep)
 
 Catalog aliases: KACTL `fracBS`, maspypy `rational_binary_search`, Nyaan `binary_search_on_stern_brocot_tree` (`fractionBinarySearch`); cp-algorithms `middle` (`rationalInInterval`); Nyaan `go_parent`, suisen `move_up` (`sternBrocotAncestor`); Library Checker `rational_approximation` (`bestRationalApproximation`); maspypy `range_rational_count` count and kth (`countRationalsInRange`, `fareyKth`); the rank in `F_n` (`countRationalsInRange(n, 0, 1, p, q)`).
 
-Search aliases (P263, grab --find): 连分数, Stern–Brocot 树与 Farey 序列, 最佳有理逼近, 法里数列, 法里序列, 渐近分数, 循环连分数.
+Search aliases (SUP24, grab --find): 连分数, Stern–Brocot 树与 Farey 序列, 最佳有理逼近, 法里数列, 法里序列, 渐近分数, 循环连分数.
 
 
 ## History
 
-- 2026-10-18: P060 implementation; `@reviewer` found 8 issues, all fixed (precondition checks, `-DNDEBUG` termination, complexity statements, the `n <= 10^13` bound); full passed on g++ and g++-14, stress seed 7 passed.
-- 2026-10-19: P037 round-3 rerun after `018-floorsum.hpp` changed, header unchanged; full passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
-- 2026-11-10: P276 rename (call site of `mobiusTable`); full on g++ and g++-14, stress and extraction passed.
+- 2026-10-18: MA10 implementation; `@reviewer` found 8 issues, all fixed (precondition checks, `-DNDEBUG` termination, complexity statements, the `n <= 10^13` bound); full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: GE05/GE27/GE44 round-3 rerun after `018-floorsum.hpp` changed, header unchanged; full passed on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-11-10: SUP27 rename (call site of `mobiusTable`); full on g++ and g++-14, stress and extraction passed.

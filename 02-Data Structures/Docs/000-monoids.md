@@ -1,6 +1,6 @@
 # 000-monoids.hpp — Evidence
 
-Package P027 (batch DS05). The header replaces the unchanged extractions `MonAlg`/`MonBin`/`MonGcd`/`MonSar`/`MonSet` (`OLD/algorithms.cpp:937–1316`) with presets, adapters and acted presets for the monoid rule of `03-cpp.md` (API Contracts).
+Package DS05. The header replaces the unchanged extractions `MonAlg`/`MonBin`/`MonGcd`/`MonSar`/`MonSet` (`OLD/algorithms.cpp:937–1316`) with presets, adapters and acted presets for the monoid rule of `03-cpp.md` (API Contracts).
 
 ## Contracts
 
@@ -36,7 +36,7 @@ A group is a monoid with `inv(a)`, a two-sided inverse: `op(a, inv(a)) == op(inv
 | `MinMax<T>` | `{mn, mx}` | `mn > mx` | as `Min`/`Max` |
 | `Xor<T>`, `And<T>`, `Or<T>` | `T` | `0`, all ones, `0` | integral `T`; `Xor::inv` is the identity map |
 | `Gcd<T>`, `Lcm<T>` | `T` | `0`, `1` | values `>= 0` (gcd) and `>= 1` with every lcm fitting `T` (lcm); `gcd(0, x) = abs(x)` breaks the identity on negative values |
-| `AffineComposite<T>` | `{a, b}` (`x -> a x + b`) | `{1, 0}` | `op(f, g)` applies `f` first (Library Checker order); `eval(f, x)`; defaulted `operator==` when `T` has one, so row 18 skips copies under the identity action of the affine presets (user decision 2026-10-27, P030) |
+| `AffineComposite<T>` | `{a, b}` (`x -> a x + b`) | `{1, 0}` | `op(f, g)` applies `f` first (Library Checker order); `eval(f, x)`; defaulted `operator==` when `T` has one, so row 18 skips copies under the identity action of the affine presets (user decision 2026-10-27, DS23) |
 | `AddChminChmax<T>` | `{a, lo, hi}` (`x -> max(min(x + a, hi), lo)`) | `{0, lowest, max}` | composite of add, chmin, chmax and assign (`add`, `chmin`, `chmax`, `assign`, `eval`); values and shifted bounds stay strictly inside (lowest, max), the sentinels |
 | `BitwiseComposite<T = ulng>` | `{a, b}` (`x -> (x & a) ^ b`) | `{~0, 0}` | composite of and, or, xor and assign (`andWith`, `orWith`, `xorWith`, `assign`, `eval`) |
 | `MinIndex<T, Less>`, `MaxIndex<T>` | `{x, i}` | `i = -1` | leftmost extreme under `Less`; `leaf(i, x)` |
@@ -96,7 +96,7 @@ Each consumer's evidence maps its own renames (`query` to `prod`, `fold` to `all
 
 Catalog names covered by the presets above (sweeps of 2026-10-17): maspypy `minidx`/`maxidx`/`minmincnt`/`minmax`/`affine`/`monoid_reverse`/`add_pair`/`summax`/`summin` (`MinIndex`, `MaxIndex`, `MinCount`, `MinMax`, `AffineComposite`, `Opposite`, `PairMonoid`), `sum_mul`, `min_assign`, `max_assign`, `minmax_add`, `summax_assign`, `summin_add`, `cntsum_add`, `cntsum_affine` (the affine presets), `max_max`/`min_min` (`MonoidAction<Max>`/`<Min>` on a dual tree, `RangeAddChminChmaxRangeMinMax` on a lazy tree), `add_array` (`ArrayMonoid<Sum>`), `from_monoid` (`MonoidAction`); ei1333 `LambdaMonoid`, `LambdaActedMonoid`, `Act` (`Monoid`, `ActedMonoid`, `MonoidAction{Monoid{...}}`); suisen `AffineClamp` (`AffineComposite` then `AddChminChmax`); Nyaan `Update*` presets and KACTL's add/set/max node (assign through the affine presets), `Range_Weighted_Add_Range_Sum` (`RangeAddRangeSum` with weighted `len`); Library Checker `range_set` (assign); `Min2` (`Max2` on negated values); ABC357F's sum of products (`RangeLinearRangeSum<T, 4>`).
 
-Search aliases (P263, grab --find): 幺半群, 半群, 幺半群作用, 区间信息合并, 区间最大子段和, 区间仿射变换.
+Search aliases (SUP24, grab --find): 幺半群, 半群, 幺半群作用, 区间信息合并, 区间最大子段和, 区间仿射变换.
 
 ### Correctness
 
@@ -126,7 +126,7 @@ Every consumer tester also runs a stateful monoid (runtime modulus, key array or
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -139,13 +139,13 @@ Package runs:
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-10-27 (P030) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261027` (GCC 16.2.1) | passed (counts not recorded), MEMORY peak 1366 MB |
-| 2026-10-27 (P030) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261027` (GCC 14.4.1, floor) | passed (counts not recorded), MEMORY peak 1384 MB |
-| 2026-10-23 (P035) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261023` (GCC 16.2.1) | PASS, 3 configurations, 13,089,219 checks per configuration, MEMORY peak 1371 MB |
-| 2026-10-23 (P035) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261023` (GCC 14.4.1, floor) | PASS, 13,089,219 checks per configuration, MEMORY peak 1387 MB |
-| 2026-10-23 (P035) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode stress --seed 7` | PASS, 31,378,524 checks per configuration, MEMORY peak 1370 MB |
-| 2026-10-23 (P035) | `python3 '96-Local Testing/02-integration.py'` | PASS, 174 standalone and aggregate headers, multi-TU, workspace; MEMORY peak 714 MB |
-| 2026-10-23 (P035) | `python3 '96-Local Testing/03-consistency.py'`, `python3 '00-Guidelines/13-Plan/plan.py' check` | no errors |
+| 2026-10-27 (DS23) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261027` (GCC 16.2.1) | passed (counts not recorded), MEMORY peak 1366 MB |
+| 2026-10-27 (DS23) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261027` (GCC 14.4.1, floor) | passed (counts not recorded), MEMORY peak 1384 MB |
+| 2026-10-23 (DS25/DS32/DS52) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261023` (GCC 16.2.1) | PASS, 3 configurations, 13,089,219 checks per configuration, MEMORY peak 1371 MB |
+| 2026-10-23 (DS25/DS32/DS52) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 20261023` (GCC 14.4.1, floor) | PASS, 13,089,219 checks per configuration, MEMORY peak 1387 MB |
+| 2026-10-23 (DS25/DS32/DS52) | `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode stress --seed 7` | PASS, 31,378,524 checks per configuration, MEMORY peak 1370 MB |
+| 2026-10-23 (DS25/DS32/DS52) | `python3 '96-Local Testing/02-integration.py'` | PASS, 174 standalone and aggregate headers, multi-TU, workspace; MEMORY peak 714 MB |
+| 2026-10-23 (DS25/DS32/DS52) | `python3 '96-Local Testing/03-consistency.py'`, `python3 '00-Guidelines/13-Plan/plan.py' check` | no errors |
 
 ## Sources
 
@@ -160,17 +160,17 @@ Fetch dates, URLs and failed fetches: [00-sources.md](00-sources.md) (2026-10-08
 
 ## Limits and Handoffs
 
-- The `Dummy` monoid stays out, with its reason in [00-notes.md](00-notes.md#p027-omissions).
+- The `Dummy` monoid stays out, with its reason in [00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions).
 - `MajorityVote` is outside the associativity contract by design; `Gcd` takes values `>= 0` only.
 - `RangeAssignRangeComposite` and an assigning `RangeAssignFlip` cost `O(log(n)^2)` per assignment; `RangeAndOrXorRangeSum` costs `O(B)` per node operation; `RangeLinearRangeSum` costs `O(K^3)` per composition.
 
 ## History
 
-- 2026-10-08: P027 first verification, within row 12; legacy `Mon*` presets replaced.
-- 2026-10-08: independent review (P027), 1 finding fixed; re-audit, 1 finding fixed in this header; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-10-17: P027 monoid pass: stored-object contract, regular preset names, 26 plain presets, 8 adapters and 8 new acted presets after catalog and problem sweeps; independent review, 9 findings fixed.
+- 2026-10-08: DS05 first verification, within row 12; legacy `Mon*` presets replaced.
+- 2026-10-08: independent review (DS05), 1 finding fixed; re-audit, 1 finding fixed in this header; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-17: DS05 monoid pass: stored-object contract, regular preset names, 26 plain presets, 8 adapters and 8 new acted presets after catalog and problem sweeps; independent review, 9 findings fixed.
 - 2026-10-18: own row 00 (split from row 12) with its own tester and evidence, the monoid rule in `03-cpp.md` and an explicit comment-cap exemption; full (seed 20261018) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 1377/1400/1376 MB.
-- 2026-10-23: P035, with the user's yes to editing this row: `inv` on `Sum` and `Xor`, the group contract, inverse checks in `plain` and, after the P035 independent review, at the domain edges in `contract`; full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 1371/1387/1370 MB.
-- 2026-10-27: P030 (user decision 2026-10-27 to edit this row): defaulted `operator==` on `AffineComposite<T>::S`; full (seed 20261027) on g++ and g++-14 passed for rows 00 and 12, MEMORY peak 1366/1384 MB (row 00) and 678/716 MB (row 12).
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-23: DS25/DS32/DS52, with the user's yes to editing this row: `inv` on `Sum` and `Xor`, the group contract, inverse checks in `plain` and, after the DS25/DS32/DS52 independent review, at the domain edges in `contract`; full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 1371/1387/1370 MB.
+- 2026-10-27: DS23 (user decision 2026-10-27 to edit this row): defaulted `operator==` on `AffineComposite<T>::S`; full (seed 20261027) on g++ and g++-14 passed for rows 00 and 12, MEMORY peak 1366/1384 MB (row 00) and 678/716 MB (row 12).
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

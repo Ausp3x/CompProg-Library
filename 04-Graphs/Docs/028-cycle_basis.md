@@ -1,6 +1,6 @@
 # 028-cycle_basis.hpp — Evidence
 
-Owned by package P048 / GR13; omissions are in [00-notes.md](00-notes.md#p048-gr13-omissions). Contest profile: fundamental cycle and cut bases over one BFS spanning forest, GF(2) independence of edge sets, XOR walk values and a randomized cut-space hash. The row is new and has no legacy code.
+Owned by package GR13; omissions are in [00-notes.md](00-notes.md#gr13-omissions). Contest profile: fundamental cycle and cut bases over one BFS spanning forest, GF(2) independence of edge sets, XOR walk values and a randomized cut-space hash. The row is new and has no legacy code.
 
 ## Contracts
 
@@ -53,7 +53,7 @@ Deleting `S` disconnects a component iff some nonempty subset of `S` is a cut, s
 - `XorWalk::maxXorWalk`: Luogu P4151 maximum XOR path; `minXorWalk`: CF 845G, ABC451 G.
 - `CutSpaceHash::disconnects`: BZOJ 3569 "DZY Loves Chinese II".
 
-Search aliases (P263, grab --find): 环基, 环空间, 圈空间, 最大异或和路径, 最小异或路径, 基本回路, 基本割集, 割空间.
+Search aliases (SUP24, grab --find): 环基, 环空间, 圈空间, 最大异或和路径, 最小异或路径, 基本回路, 基本割集, 割空间.
 
 ## Feature-to-Test Map
 
@@ -77,11 +77,11 @@ Machine: Intel Core i9-11900H, `g++` 16.2.1, `g++-14` 14.4.1, CPython 3.14.8. Th
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 943 MB; optimized 0.2 s compile + 6.7 s run, checked 26.0 + 39.3 s, ASan-UBSan 28.5 + 42.8 s; MEMORY peak 1203 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 954 MB; optimized 0.3 + 11.8 s, checked 45.8 + 63.0 s, ASan-UBSan 50.4 + 76.1 s; MEMORY peak 1183 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 29.3 + 0.6 s, checked 26.4 + 19.8 s; MEMORY peak 944 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 55 MB; optimized 0.1 + 8.5 s, checked 12.6 + 21.3 s, ASan-UBSan 13.7 + 57.3 s; MEMORY peak 853 MB |
-| 2026-11-06 | P253: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 943 MB; optimized 0.2 s compile + 6.7 s run, checked 26.0 + 39.3 s, ASan-UBSan 28.5 + 42.8 s; MEMORY peak 1203 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 954 MB; optimized 0.3 + 11.8 s, checked 45.8 + 63.0 s, ASan-UBSan 50.4 + 76.1 s; MEMORY peak 1183 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 29.3 + 0.6 s, checked 26.4 + 19.8 s; MEMORY peak 944 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 55 MB; optimized 0.1 + 8.5 s, checked 12.6 + 21.3 s, ASan-UBSan 13.7 + 57.3 s; MEMORY peak 853 MB |
+| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
 | 2026-11-03 | `028-cycle_basis_tester.py --mode quick --seed 1` | PASS, 2 configurations, 1,410,851 checks, 7 probes; memory peak 525 MB |
 | 2026-11-03 | `028-cycle_basis_tester.py --mode full --seed 1` | PASS, 3 configurations, 12,996,371 checks; memory peak 879 MB |
 | 2026-11-03 | `CXX=g++-14 028-cycle_basis_tester.py --mode full --seed 1` | PASS, 3 configurations, 12,996,371 checks; memory peak 881 MB |
@@ -104,25 +104,25 @@ None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-
 
 ## Sources
 
-[00-sources.md](00-sources.md#pages-fetched-on-2026-10-28-p048-gr13): NetworkX cycles, maspypy fundamental cut, OI Wiki linear basis, AtCoder ABC451 G and the ABC419 editorial, the Gloid BZOJ 3569 post. The code was written independently from the algorithm descriptions; no catalog code was copied. The CF 845G and Luogu P4151 statements, read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)), ask for the minimum and the maximum XOR over walks with repeated edges counted and loops and parallel edges allowed, as `minXorWalk` and `maxXorWalk` define them. CF 1889E, read the same day, names no operation of this row.
+[00-sources.md](00-sources.md#pages-fetched-on-2026-10-28-gr13): NetworkX cycles, maspypy fundamental cut, OI Wiki linear basis, AtCoder ABC451 G and the ABC419 editorial, the Gloid BZOJ 3569 post. The code was written independently from the algorithm descriptions; no catalog code was copied. The CF 845G and Luogu P4151 statements, read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)), ask for the minimum and the maximum XOR over walks with repeated edges counted and loops and parallel edges allowed, as `minXorWalk` and `maxXorWalk` define them. CF 1889E, read the same day, names no operation of this row.
 
 ## Limits and Handoffs
 
 - The row is `partial`: `CycleBasis::inCycleSpace`, `CycleBasis::cycleSpaceCoordinates` and `CycleBasis::enumerateCycleSpace` are missing.
 - Design calls confirmed by the user (user decision 2026-10-28): the BFS forest, cycles as chord-first edge walks, `XorWalk` over walks with `ulng(w)` patterns and `count` as `ulll`, and a one-sided Monte Carlo `CutSpaceHash`.
-- The dynamic fundamental cut is planned row 90 (P249).
+- The dynamic fundamental cut is planned row 90 (GR74/GR75).
 - Explicit cycles and cuts cost their output size, up to O(n · m). For path XOR or parity queries use `XorWalk` or the forest fields.
-- `XorWalk` and `CutSpaceHash` use Data Structures row 62 `XorBasis<false>` (migrated by P032 DS50 on 2026-11-03, user decision 2026-10-28); the private `cycle_basis_detail::insert` and `reduce` are gone.
+- `XorWalk` and `CutSpaceHash` use Data Structures row 62 `XorBasis<false>` (migrated by DS50 on 2026-11-03, user decision 2026-10-28); the private `cycle_basis_detail::insert` and `reduce` are gone.
 - Minimum-weight cycle bases are row 72; cycle enumeration is row 68; general GF(2) linear algebra is Core 12 and Data Structures 62.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - There is no mutation record yet.
 
 ## History
 
-- 2026-10-28: new row (P048 / GR13); sweep added XorWalk and CutSpaceHash; review: 3 findings fixed (cut memory term, `disconnects` cost, tests and docs); full suite passed on g++ and g++-14, stress passed.
+- 2026-10-28: new row (GR13); sweep added XorWalk and CutSpaceHash; review: 3 findings fixed (cut memory term, `disconnects` cost, tests and docs); full suite passed on g++ and g++-14, stress passed.
 - 2026-10-28: `/finish` audit: seed mixing, assert-only duplicate check, mid-size hash sets, shuffled adjacency, checked-build scaling; full suite passed on g++ and g++-14, stress passed.
-- 2026-11-03: P032 DS50 migrated `XorWalk` and `CutSpaceHash` onto Data Structures row 62 `XorBasis` (tester compares `basis[c].b`; branchless selects after the `/finish` benchmark); quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-03: P032 `/merge-pr 1`: `XorWalk` and `CutSpaceHash` use `XorBasis<false>`, removing the mask cost; quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-03: DS50 migrated `XorWalk` and `CutSpaceHash` onto Data Structures row 62 `XorBasis` (tester compares `basis[c].b`; branchless selects after the `/finish` benchmark); quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-03: DS11/DS27/DS28/DS50 `/merge-pr 1`: `XorWalk` and `CutSpaceHash` use `XorBasis<false>`, removing the mask cost; quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

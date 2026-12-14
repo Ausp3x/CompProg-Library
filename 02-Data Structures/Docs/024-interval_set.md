@@ -1,6 +1,6 @@
 # 024-interval_set.hpp — Evidence
 
-Package P027 (batch DS47). New header; no legacy excerpt. Intervals are half-open over an integer type, each operation asserts its preconditions once, and both structures are `std::map` wrappers that copy and move like maps.
+Package DS47. New header; no legacy excerpt. Intervals are half-open over an integer type, each operation asserts its preconditions once, and both structures are `std::map` wrappers that copy and move like maps.
 
 ## Contracts
 
@@ -46,7 +46,7 @@ A hand mutation check on 2026-10-08 (quick mode, temporary copies) detected 6 of
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -55,7 +55,7 @@ Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed
 | `01-run.py --mode quick` | Optimized 23.4 + 0.7 s, checked 21.4 + 3.7 s; MEMORY peak 809 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 809 MB; optimized 0.1 + 6.8 s, checked 7.5 + 10.4 s, ASan-UBSan 9.2 + 93.9 s; MEMORY peak 622 MB |
 
-Latest per-header run 2026-10-17 (P027 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
+Latest per-header run 2026-10-17 (DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
 | Command (2026-10-17) | Result |
 |---|---|
@@ -87,23 +87,23 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 24 is partial: `RangeAssignSegmentTree` and `IntervalMap::values` are missing (returned by P275). The splay-backed sliding piecewise-constant function is planned Esoteric row 71 (`PiecewiseConstantSlide`).
-- Left out with reasons in [00-notes.md](00-notes.md#p027-omissions): `sameInterval`, `maxExcluded`, iterator-returning `lowerBound`, and `IntervalsFast` over a fastset (row 36 owns the fastset).
+- Row 24 is partial: `RangeAssignSegmentTree` and `IntervalMap::values` are missing (returned by SUP26). The splay-backed sliding piecewise-constant function is planned Esoteric row 71 (`PiecewiseConstantSlide`).
+- Left out with reasons in [00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions): `sameInterval`, `maxExcluded`, iterator-returning `lowerBound`, and `IntervalsFast` over a fastset (row 36 owns the fastset).
 - Dynamic mex over a set of values (the `DynamicMex` legacy note) is `IntervalSet::find(0).second` with `insert(x, x + 1)`.
 - `IntervalMap` with a monoid-weighted segment tree gives amortised `O(log n)` range assign with range composite, the alternative to row 00's `RangeAssignRangeComposite`.
 
 ## Aliases
 
-Search aliases (P263, grab --find): ODT (old driver tree), Chtholly tree (珂朵莉树), color segments (颜色段均摊); 珂朵莉树/颜色段均摊, 老司机树, 区间推平, 区间赋值, 区间集合, 区间并, 区间合并.
+Search aliases (SUP24, grab --find): ODT (old driver tree), Chtholly tree (珂朵莉树), color segments (颜色段均摊); 珂朵莉树/颜色段均摊, 老司机树, 区间推平, 区间赋值, 区间集合, 区间并, 区间合并.
 
 ## History
 
-- 2026-10-08: P027 first verification.
-- 2026-10-08: independent review (P027), 2 findings fixed.
-- 2026-10-08: P027 re-audit pass (second session), 1 finding fixed.
+- 2026-10-08: DS47 first verification.
+- 2026-10-08: independent review (DS47), 2 findings fixed.
+- 2026-10-08: DS47 re-audit pass (second session), 1 finding fixed.
 - 2026-10-12: re-audit, 1 finding fixed, full suite passed on g++ and g++-14.
 - 2026-10-13: prune, removed `IntervalSet::mex` (cases moved to `find(x).second`); full suite passed on g++ and g++-14.
-- 2026-10-17: P027 monoid pass (header and tests unchanged; rerun for the memory peaks); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-17: DS47 monoid pass (header and tests unchanged; rerun for the memory peaks); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

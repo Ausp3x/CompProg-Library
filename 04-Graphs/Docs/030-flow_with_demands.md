@@ -1,6 +1,6 @@
 # 030-flow_with_demands.hpp — Evidence
 
-Owned by package P048 / GR27; omissions are in [00-notes.md](00-notes.md#p048-gr27-omissions). Contest profile: lower/upper-bound and vertex-supply reductions to the row 19 `MaxFlow` (Dinic) and, for costed networks, to a pluggable min-cost-flow backend (row 20 `MinCostFlow` by default). No SIMD and no Barrett or Montgomery reduction, so no `Compact` twins. It replaces the legacy `FlowWithDemands` struct.
+Owned by package GR27; omissions are in [00-notes.md](00-notes.md#gr27-omissions). Contest profile: lower/upper-bound and vertex-supply reductions to the row 19 `MaxFlow` (Dinic) and, for costed networks, to a pluggable min-cost-flow backend (row 20 `MinCostFlow` by default). No SIMD and no Barrett or Montgomery reduction, so no `Compact` twins. It replaces the legacy `FlowWithDemands` struct.
 
 ## Contracts
 
@@ -70,7 +70,7 @@ The value is carried by two arcs `t → s` and `s → t`, each of capacity `W`; 
 - `minCostCirculationAdapter`: 上下界最小费用可行流 (OI Wiki), hitonanode `B_Flow`, maspypy `Min_Cost_B_Flow`.
 - `infeasibleCut`: the violated set of Hoffman's circulation theorem.
 
-Search aliases (P263, grab --find): 上下界网络流, 循环流, 上下界最小费用流.
+Search aliases (SUP24, grab --find): 上下界网络流, 循环流, 上下界最小费用流.
 
 ## Legacy Mapping
 
@@ -117,11 +117,11 @@ Machine: Intel Core i9-11900H, GCC 16.2 (`g++`) and GCC 14.4.1 (`g++-14`). The 2
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 1413 MB; optimized 0.1 s compile + 13.8 s run, checked 41.2 + 7.8 s, ASan-UBSan 47.1 + 114.0 s; MEMORY peak 1973 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 1376 MB; optimized 0.3 + 20.1 s, checked 72.6 + 17.7 s, ASan-UBSan 99.2 + 198.2 s; MEMORY peak 1964 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 76.0 + 1.2 s, checked 64.8 + 4.9 s; MEMORY peak 1367 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 1389 MB; optimized 0.1 + 35.4 s, checked 27.3 + 19.1 s, ASan-UBSan 33.4 + 207.2 s; MEMORY peak 1240 MB |
-| 2026-11-10 | P276 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 1413 MB; optimized 0.1 s compile + 13.8 s run, checked 41.2 + 7.8 s, ASan-UBSan 47.1 + 114.0 s; MEMORY peak 1973 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1376 MB; optimized 0.3 + 20.1 s, checked 72.6 + 17.7 s, ASan-UBSan 99.2 + 198.2 s; MEMORY peak 1964 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 76.0 + 1.2 s, checked 64.8 + 4.9 s; MEMORY peak 1367 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1389 MB; optimized 0.1 + 35.4 s, checked 27.3 + 19.1 s, ASan-UBSan 33.4 + 207.2 s; MEMORY peak 1240 MB |
+| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
 | 2026-10-29 | `030-flow_with_demands_tester.py --mode quick` | PASS, 2 configurations, 21 probes; memory peak 845 MB |
 | 2026-10-29 | `030-flow_with_demands_tester.py --mode full --seed 31` | PASS, 3 configurations; memory peak 976 MB |
 | 2026-10-29 | `CXX=g++-14 030-flow_with_demands_tester.py --mode full --seed 32` | PASS, 3 configurations; memory peak 945 MB |
@@ -144,7 +144,7 @@ None required (Contest profile, no Barrett or Montgomery reduction).
 
 ## Sources
 
-[00-sources.md](00-sources.md#pages-fetched-on-2026-10-28-p048-gr27): cp-algorithms flows with demands, OI Wiki 上下界网络流, ei1333 `maxflow-lower-bound`, maspypy `maxflow_with_lower_bound`, hitonanode `maxflow_lowerbound` and `B_Flow`. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Hoffman's circulation theorem (1960, §3) bounds each node's net inflow between `c_i` and `d_i`; with `c = d = −b` its second condition is `b(S) ≤ Σ_{u∈S, v∉S} hi − Σ_{u∉S, v∈S} lo`, which `infeasibleCut` violates. LEMON `Circulation`'s barrier is the same certificate. Its displayed sums also count the arcs inside the set, which only adds `hi − lo ≥ 0`, so a LEMON barrier violates the condition above too. Not fetched: the Nyaan and suisen indexes beyond their first 100k characters.
+[00-sources.md](00-sources.md#pages-fetched-on-2026-10-28-gr27): cp-algorithms flows with demands, OI Wiki 上下界网络流, ei1333 `maxflow-lower-bound`, maspypy `maxflow_with_lower_bound`, hitonanode `maxflow_lowerbound` and `B_Flow`. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Hoffman's circulation theorem (1960, §3) bounds each node's net inflow between `c_i` and `d_i`; with `c = d = −b` its second condition is `b(S) ≤ Σ_{u∈S, v∉S} hi − Σ_{u∉S, v∈S} lo`, which `infeasibleCut` violates. LEMON `Circulation`'s barrier is the same certificate. Its displayed sums also count the arcs inside the set, which only adds `hi − lo ≥ 0`, so a LEMON barrier violates the condition above too. Not fetched: the Nyaan and suisen indexes beyond their first 100k characters.
 
 ## Limits and Handoffs
 
@@ -157,8 +157,8 @@ None required (Contest profile, no Barrett or Montgomery reduction).
 
 ## History
 
-- 2026-10-28: new row (P048 / GR27); review: 5 findings fixed (infinite-bound rule at s and t, out-of-range supply write under `NDEBUG`, infeasible-shape test, engine complexity comment, unread LEMON aliases); full suite passed on g++ and g++-14, stress passed.
+- 2026-10-28: new row (GR27); review: 5 findings fixed (infinite-bound rule at s and t, out-of-range supply write under `NDEBUG`, infeasible-shape test, engine complexity comment, unread LEMON aliases); full suite passed on g++ and g++-14, stress passed.
 - 2026-10-29: `/finish` audit: 5 defects fixed (order-dependent cost assertion, cost-bound probe, excess wording, adapter memory term, split subsections) and test gaps closed (int/lng, large-capacity costed, large `lll`/`int`); user decisions: design calls confirmed, `feasibleFlow`, `stCut` and `potentials` added; full suite passed on g++ and g++-14, stress passed.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (call sites of `edge`); full on g++ and g++-14, stress and extraction passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (call sites of `edge`); full on g++ and g++-14, stress and extraction passed.

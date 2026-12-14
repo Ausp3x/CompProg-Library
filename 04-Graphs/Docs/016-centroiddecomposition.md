@@ -1,6 +1,6 @@
 # 016-centroiddecomposition.hpp — Evidence
 
-Owned by package P056 / GR06; omissions are in [00-notes.md](00-notes.md#p056-omissions). Contest profile. The header holds an iterative centroid decomposition of a forest and, on top of it, nearest-marked and distance-sum structures, contour queries for groups (Fenwick banks with subtraction) and for monoids or commutative actions (binarized decomposition, segment trees), the all-distance histogram through Mathematics convolution, and weighted path counting. It replaces the monolith excerpt `OLD/algorithms.cpp:5005-5044`.
+Owned by package GR06; omissions are in [00-notes.md](00-notes.md#gr06-omissions). Contest profile. The header holds an iterative centroid decomposition of a forest and, on top of it, nearest-marked and distance-sum structures, contour queries for groups (Fenwick banks with subtraction) and for monoids or commutative actions (binarized decomposition, segment trees), the all-distance histogram through Mathematics convolution, and weighted path counting. It replaces the monolith excerpt `OLD/algorithms.cpp:5005-5044`.
 
 ## Contracts
 
@@ -98,7 +98,7 @@ For each centroid `c` it builds the histograms `h_c` of distances from `comp(c)`
 - Xenia and Tree (CF 342E) and QTREE5 map to `NearestMarked`; POJ 1741 and Luogu P4178 map to `countPathsWithin`.
 - suisen `point_set_range_contour_sum` and `point_get_range_contour_operate` are `ContourFold` and `ContourApply`.
 
-Search aliases (P263, grab --find): tree divide and conquer (点分治, OI Wiki: tree divide), dynamic tree divide (动态点分治), centroid tree; 树分治, 动态树分治, 点分树, 淀粉质, 重心分解, 树上路径统计, 重心剖分, 边分治.
+Search aliases (SUP24, grab --find): tree divide and conquer (点分治, OI Wiki: tree divide), dynamic tree divide (动态点分治), centroid tree; 树分治, 动态树分治, 点分树, 淀粉质, 重心分解, 树上路径统计, 重心剖分, 边分治.
 
 ## Feature-to-Test Map
 
@@ -129,18 +129,18 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.7, GCC 16.2.1 and GCC 14.4.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 1157 MB; optimized 0.1 s compile + 9.3 s run, checked 29.3 + 34.9 s, ASan-UBSan 32.1 + 79.3 s; MEMORY peak 1560 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 1160 MB; optimized 0.2 + 19.7 s, checked 58.2 + 54.5 s, ASan-UBSan 69.6 + 146.3 s; MEMORY peak 1537 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 38.3 + 0.6 s, checked 32.1 + 33.6 s; MEMORY peak 1139 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 57 MB; optimized 0.1 + 36.9 s, checked 18.6 + 30.7 s, ASan-UBSan 21.4 + 69.1 s; MEMORY peak 1546 MB |
-| 2026-11-06 | P253: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 1157 MB; optimized 0.1 s compile + 9.3 s run, checked 29.3 + 34.9 s, ASan-UBSan 32.1 + 79.3 s; MEMORY peak 1560 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1160 MB; optimized 0.2 + 19.7 s, checked 58.2 + 54.5 s, ASan-UBSan 69.6 + 146.3 s; MEMORY peak 1537 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 38.3 + 0.6 s, checked 32.1 + 33.6 s; MEMORY peak 1139 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 57 MB; optimized 0.1 + 36.9 s, checked 18.6 + 30.7 s, ASan-UBSan 21.4 + 69.1 s; MEMORY peak 1546 MB |
+| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-17 | `016-centroiddecomposition_tester.py --mode full --seed 20261017` | PASS, 3 configurations, 31,217,625 checks per configuration, 14 assertion probes, MEMORY peak 964 MB |
 | 2026-10-17 | `CXX=g++-14 016-centroiddecomposition_tester.py --mode full --seed 20261017` (floor) | PASS, 31,217,625 checks per configuration, MEMORY peak 952 MB |
 | 2026-10-17 | `016-centroiddecomposition_tester.py --mode stress --seed 7` | PASS, 39,037,872 checks per configuration, MEMORY peak 1560 MB |
 | 2026-10-17 | `02-integration.py --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak 1834 MB |
 | 2026-10-17 | `03-consistency.py` | No errors |
 
-On 2026-10-19 the P054 follow-up reran this suite in full mode as a dependent of row 13's `convolutionLong`; [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results) records the PASS.
+On 2026-10-19 the MA26/MA41/MA52 follow-up reran this suite in full mode as a dependent of row 13's `convolutionLong`; [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results) records the PASS.
 
 ```bash
 python3 '96-Local Testing/04-Graphs/016-centroiddecomposition_tester.py' --mode full --seed 20261017
@@ -183,7 +183,7 @@ Paths and caterpillars take the NTT branch at the upper levels; random trees sta
 
 ## Sources
 
-Fetched 2026-10-16; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-16-p056).
+Fetched 2026-10-16; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-16-gr06).
 
 | Source | Inspected claim and application |
 |---|---|
@@ -207,10 +207,10 @@ The binarization, the two-bank subtraction identity and the per-centroid squarin
 
 ## History
 
-- 2026-10-16: verified (P056); legacy excerpt replaced; completeness sweep added `unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin`; independent review: 3 findings fixed (`countPathsWithin` domain narrowed to `[-2^62, 2^62)`, directed input routed to the `NDEBUG` fallback, `treeDistanceFrequency` asserts `n < 2^24`); 12 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 964/952/1560 MB.
-- 2026-10-19: P054 follow-up: `treeDistanceFrequency` contract updated for row 13's any-length `convolutionLong`; full suite passed as a row 13 dependent.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `边分治` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-16: verified (GR06); legacy excerpt replaced; completeness sweep added `unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin`; independent review: 3 findings fixed (`countPathsWithin` domain narrowed to `[-2^62, 2^62)`, directed input routed to the `NDEBUG` fallback, `treeDistanceFrequency` asserts `n < 2^24`); 12 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 964/952/1560 MB.
+- 2026-10-19: MA26/MA41/MA52 follow-up: `treeDistanceFrequency` contract updated for row 13's any-length `convolutionLong`; full suite passed as a row 13 dependent.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `边分治` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

@@ -90,8 +90,8 @@ The legacy static in-place methods, with their original signatures:
 | `FastConv<T>::fctOr(a, inv)` | `subsetZeta(a)`, or `subsetMobius(a)` when `inv` |
 | `FastConv<T>::fctAnd(a, inv)` | `supersetZeta(a)`, or `supersetMobius(a)` when `inv` |
 | `FastConv<T>::fctXor(a, inv)` | `walshHadamard(a, inv)` |
-| `fctGcdSlow` (P276 rename, 2026-11-10) | `fctGcdSimple` |
-| `fctLcmSlow` (P276 rename, 2026-11-10) | `fctLcmSimple` |
+| `fctGcdSlow` (SUP27 rename, 2026-11-10) | `fctGcdSimple` |
+| `fctLcmSlow` (SUP27 rename, 2026-11-10) | `fctLcmSimple` |
 
 ## Feature-to-Test Map
 
@@ -125,8 +125,8 @@ The types are `lng` (values ±30), 998244353 and 1e9+7, plus double, `__int128` 
 
 Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`). Every command passed; times are compile + run.
 
-- 2026-11-10, P276 rename: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP27 rename: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -135,7 +135,7 @@ Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 37.1 + 0.0 s | 27.4 + 0.6 s | — | 881 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 6.2 s | 9.4 + 11.9 s | 10.4 + 17.6 s | 565 MB | 881 MB |
 
-- 2026-10-13, P055 prune, the latest run with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7; configurations as in [013-convolution.md](013-convolution.md#commands-and-results)):
+- 2026-10-13, MA06 prune, the latest run with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7; configurations as in [013-convolution.md](013-convolution.md#commands-and-results)):
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/024-transform_algorithms_tester.py' --mode full --seed 20261013
@@ -162,9 +162,9 @@ The subset product runs every `(k, i)` rank pair over all sets, about `n^2 N / 2
 
 ## Sources
 
-From [00-sources.md](00-sources.md), P055 sweep: Library Checker set-power-series problems, maspypy `ranked_zeta`/`nt/zeta`, hitonanode zeta/Möbius and subset convolution, suisen `kronecker_power`, noshi91 transforms, OI Wiki FWT. The code was written independently.
+From [00-sources.md](00-sources.md), MA12 sweep: Library Checker set-power-series problems, maspypy `ranked_zeta`/`nt/zeta`, hitonanode zeta/Möbius and subset convolution, suisen `kronecker_power`, noshi91 transforms, OI Wiki FWT. The code was written independently.
 
-The P055 sweep widened `kroneckerPowerTransform` from a 2 x 2 to any D x D kernel and defined `disjointUnionConvolution` as the q-operand ranked product.
+The MA12 sweep widened `kroneckerPowerTransform` from a 2 x 2 to any D x D kernel and defined `disjointUnionConvolution` as the q-operand ranked product.
 
 Legacy: `OLD/algorithms.cpp:3823-3933` (`FastConv`); its local excerpt was removed once this row was verified. The four gcd/lcm names keep their signatures; `fctOr`, `fctAnd` and `fctXor` map to the transforms in Legacy Mapping.
 
@@ -178,15 +178,15 @@ Legacy: `OLD/algorithms.cpp:3823-3933` (`FastConv`); its local excerpt was remov
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `fctGcdSlow`, `fctLcmSlow`.
+Renamed aliases (SUP27, 2026-11-10): `fctGcdSlow`, `fctLcmSlow`.
 
-Search aliases (P263, grab --find): FWT (fast Walsh transform), FWHT (fast Walsh-Hadamard transform), SOS DP (sum over subsets), zeta transform, Mobius transform, subset convolution; 莫比乌斯反演, 快速沃尔什变换, 快速莫比乌斯变换, 子集卷积, 高维前缀和, 异或卷积, 或卷积, 与卷积, 狄利克雷前缀和.
+Search aliases (SUP24, grab --find): FWT (fast Walsh transform), FWHT (fast Walsh-Hadamard transform), SOS DP (sum over subsets), zeta transform, Mobius transform, subset convolution; 莫比乌斯反演, 快速沃尔什变换, 快速莫比乌斯变换, 子集卷积, 高维前缀和, 异或卷积, 或卷积, 与卷积, 狄利克雷前缀和.
 
 ## History
 
-- 2026-10-09: P055 implementation and verification, legacy `FastConv` migrated to wrappers; `@reviewer` found 2 defects, fixed; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-09: MA12 implementation and verification, legacy `FastConv` migrated to wrappers; `@reviewer` found 2 defects, fixed; quick, full and stress passed on g++, full on g++-14.
 - 2026-10-13: prune removed `FastConv::fctOr`, `fctAnd` and `fctXor` (their cases were already covered by the zeta/Möbius and Walsh–Hadamard checks; an explicit `inverse = false` forward check added); full passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases; no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
-- 2026-11-10: P276 rename (`fctGcdSlow`, `fctLcmSlow` → `fctGcdSimple`, `fctLcmSimple`); full on g++ and g++-14, stress and extraction passed.
+- 2026-11-07: SUP24 added the search aliases; no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-11-10: SUP27 rename (`fctGcdSlow`, `fctLcmSlow` → `fctGcdSimple`, `fctLcmSimple`); full on g++ and g++-14, stress and extraction passed.

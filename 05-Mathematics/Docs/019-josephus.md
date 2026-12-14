@@ -61,7 +61,7 @@ Entry: [`019-josephus_tester.py`](<../../96-Local Testing/05-Mathematics/019-jos
 
 Conditions as in [018-floorsum.md](018-floorsum.md#commands-and-results). Every command passed; times are compile + run.
 
-- 2026-11-10, P274 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
+- 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
@@ -70,7 +70,7 @@ Conditions as in [018-floorsum.md](018-floorsum.md#commands-and-results). Every 
   | `python3 '96-Local Testing/01-run.py' --mode quick` | 16.1 + 1.5 s | 18.1 + 2.3 s | — | 654 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 10.6 s | 3.5 + 12.2 s | 4.0 + 12.9 s | 394 MB | 681 MB |
 
-- 2026-10-18, P060, the latest run with check counts:
+- 2026-10-18, MA10, the latest run with check counts:
 
   | Command | Result |
   |---|---|
@@ -96,7 +96,7 @@ Conditions as in [018-floorsum.md](018-floorsum.md#commands-and-results). Every 
 
 ## Sources
 
-Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), P060 sweep). Implemented from the recurrences, with no external code copied.
+Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep). Implemented from the recurrences, with no external code copied.
 
 - cp-algorithms and OI Wiki Josephus problem: the `O(n)` recurrence and the `O(k log(n))` survivor.
 - Halbeisen and Hungerbühler (1997), Theorem 1: the forward recurrence for the `i`-th removal.
@@ -105,7 +105,7 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), P060 sweep)
 
 ## Limits and Handoffs
 
-- Variable steps per round, `k = 3` closed forms and the Halbeisen–Hungerbühler matrix method stay out ([00-notes.md](00-notes.md), P060 Research Decisions).
+- Variable steps per round, `k = 3` closed forms and the Halbeisen–Hungerbühler matrix method stay out ([00-notes.md](00-notes.md), MA10 Research Decisions).
 - `OLD/5-Mathematics/14-miscellaneous.hpp` stays in `OLD`; there was no `97-Legacy` excerpt.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
@@ -113,11 +113,11 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), P060 sweep)
 
 Catalog aliases: cp-algorithms `josephus`; OI Wiki 约瑟夫问题 (linear and `O(k log n)` forms); CSES Josephus Queries (`josephusKth` with `k = 2`, one-based); Library Checker has no Josephus problem.
 
-Search aliases (P263, grab --find): 约瑟夫环, 约瑟夫斯问题.
+Search aliases (SUP24, grab --find): 约瑟夫环, 约瑟夫斯问题.
 
 
 ## History
 
-- 2026-10-18: P060 implementation; `@reviewer` found 8 issues, all fixed, and `josephusLarge` was merged into `josephus` by user decision; full passed on g++ and g++-14, stress seed 7 passed.
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-10-18: MA10 implementation; `@reviewer` found 8 issues, all fixed, and `josephusLarge` was merged into `josephus` by user decision; full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

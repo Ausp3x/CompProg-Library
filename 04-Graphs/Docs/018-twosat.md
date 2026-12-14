@@ -1,6 +1,6 @@
 # 018-twosat.hpp — Evidence
 
-Owned by package P043 / GR07 (with `021-matching_bipartite.hpp`, `023-assignment.hpp` and `024-dominatortree.hpp`); omissions are in [00-notes.md](00-notes.md#p043-omissions). Contest profile: iterative Tarjan on the implication graph, no recursion, no ISA code. The header replaces the `OLD/algorithms.cpp:4641-4700` excerpt (recursive Kosaraju); its `ans` field stays as the data behind `answer()`, and its `addClause(a, na, b, nb)` and `solve()` map to the literal API (Legacy Mapping).
+Owned by package GR07 (with `021-matching_bipartite.hpp`, `023-assignment.hpp` and `024-dominatortree.hpp`); omissions are in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). Contest profile: iterative Tarjan on the implication graph, no recursion, no ISA code. The header replaces the `OLD/algorithms.cpp:4641-4700` excerpt (recursive Kosaraju); its `ans` field stays as the data behind `answer()`, and its `addClause(a, na, b, nb)` and `solve()` map to the literal API (Legacy Mapping).
 
 ## Contracts
 
@@ -55,17 +55,17 @@ Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`)
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 760 MB; optimized 0.1 s compile + 0.6 s run, checked 11.3 + 5.1 s, ASan-UBSan 10.9 + 9.6 s; MEMORY peak 924 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 793 MB; optimized 0.2 + 0.8 s, checked 20.1 + 7.2 s, ASan-UBSan 19.9 + 12.8 s; MEMORY peak 1009 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 20.3 + 0.1 s, checked 18.7 + 3.0 s; MEMORY peak 764 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 765 MB; optimized 0.1 + 8.8 s, checked 6.2 + 48.9 s, ASan-UBSan 6.5 + 148.4 s; MEMORY peak 1060 MB |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 760 MB; optimized 0.1 s compile + 0.6 s run, checked 11.3 + 5.1 s, ASan-UBSan 10.9 + 9.6 s; MEMORY peak 924 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 793 MB; optimized 0.2 + 0.8 s, checked 20.1 + 7.2 s, ASan-UBSan 19.9 + 12.8 s; MEMORY peak 1009 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 20.3 + 0.1 s, checked 18.7 + 3.0 s; MEMORY peak 764 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 765 MB; optimized 0.1 + 8.8 s, checked 6.2 + 48.9 s, ASan-UBSan 6.5 + 148.4 s; MEMORY peak 1060 MB |
 | 2026-10-13 | `018-twosat_tester.py --mode quick` | PASS 2 configurations, 1,673 cases, 42,289 checks, 5 probes |
 | 2026-10-13 | `018-twosat_tester.py --mode full --seed 20261013` | PASS 3 configurations, 8,833 cases, 526,625 checks each, 5 probes; 33 s; MEMORY peak 447 MB |
 | 2026-10-13 | `CXX=g++-14 018-twosat_tester.py --mode full --seed 20261013` | PASS 3 configurations, 8,833 cases, 526,625 checks each, 5 probes; 34 s; MEMORY peak 461 MB |
 | 2026-10-13 | `018-twosat_tester.py --mode stress --seed 3` | PASS 3 configurations, 2,139,985 cases, 31,541,676 checks each, 5 probes; 291 s; MEMORY peak 921 MB |
 | 2026-10-13 | `02-integration.py` | PASS 135 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; MEMORY peak 650 MB |
 | 2026-10-13 | `03-consistency.py` | No errors |
-| 2026-10-13 | `03-consistency.py --braces` on the three P043 headers and testers | No closing-brace, comment-cap or free-function violations |
+| 2026-10-13 | `03-consistency.py --braces` on the three GR07 headers and testers | No closing-brace, comment-cap or free-function violations |
 
 ```bash
 python3 '96-Local Testing/04-Graphs/018-twosat_tester.py' --mode quick
@@ -82,7 +82,7 @@ None required: Contest profile, no dispatch threshold, no Barrett or Montgomery 
 
 ## Sources
 
-Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-09-p043).
+Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-09-gr07gr10gr11).
 
 | Source | Inspected claim and application |
 |---|---|
@@ -96,18 +96,18 @@ Legacy: `OLD/algorithms.cpp:4641-4700` (recursive Kosaraju with `addClause(a, na
 ## Limits and Handoffs
 
 - The row is `partial`: `TwoSat::addNand` is missing.
-- Incremental 2-SAT, the lexicographically smallest assignment, solution counting (#P-hard) and Horn-SAT stay out of this row ([00-notes.md](00-notes.md#p043-omissions)).
+- Incremental 2-SAT, the lexicographically smallest assignment, solution counting (#P-hard) and Horn-SAT stay out of this row ([00-notes.md](00-notes.md#gr07gr10gr11-omissions)).
 - The Python twin `08-Python/_033_twosat.py` is a separate row.
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 2-SAT; 二元可满足性.
+Search aliases (SUP24, grab --find): 2-SAT; 二元可满足性.
 
 ## History
 
-- 2026-10-09: verified (P043); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own brute-force 2-SAT oracle, overflow probes at the stated domain bounds).
+- 2026-10-09: verified (GR07); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own brute-force 2-SAT oracle, overflow probes at the stated domain bounds).
 - 2026-10-13: prune removed `addClause(a, na, b, nb)` and `solve()` (Legacy Mapping); the two call styles in the tests collapsed into the literal form and the legacy section became a re-solve and copy check; full passed on g++ and g++-14, stress on g++.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

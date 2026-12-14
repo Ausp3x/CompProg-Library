@@ -1,6 +1,6 @@
 # 023-assignment.hpp — Evidence
 
-Owned by package P043 / GR10 (with `021-matching_bipartite.hpp`); omissions are in [00-notes.md](00-notes.md#p043-omissions). Contest profile: dense shortest-augmenting-path Hungarian, Murty partitioning with warm-started single-row re-augmentation, and sparse successive shortest paths with a binary heap. It replaces the `OLD/algorithms.cpp:4797-4862` excerpt (1-based e-maxx with `INF64` sentinels, `n ≤ m` only); its `Hungarian` interface maps to `hungarian` (Legacy Mapping).
+Owned by package GR10 (with `021-matching_bipartite.hpp`); omissions are in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). Contest profile: dense shortest-augmenting-path Hungarian, Murty partitioning with warm-started single-row re-augmentation, and sparse successive shortest paths with a binary heap. It replaces the `OLD/algorithms.cpp:4797-4862` excerpt (1-based e-maxx with `INF64` sentinels, `n ≤ m` only); its `Hungarian` interface maps to `hungarian` (Legacy Mapping).
 
 ## Contracts
 
@@ -68,17 +68,17 @@ Machine: Intel Core i9-11900H, GNU++20, Python 3.14.7, GCC 16.2.1 and GCC 14.4.1
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 992 MB; optimized 0.4 s compile + 1.3 s run, checked 33.1 + 5.3 s, ASan-UBSan 38.8 + 13.6 s; MEMORY peak 1355 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 1002 MB; optimized 0.4 + 1.6 s, checked 54.9 + 8.8 s, ASan-UBSan 63.2 + 21.3 s; MEMORY peak 1321 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 37.3 + 0.2 s, checked 32.4 + 16.8 s; MEMORY peak 991 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 57 MB; optimized 0.1 + 6.4 s, checked 15.4 + 6.4 s, ASan-UBSan 17.7 + 66.2 s; MEMORY peak 779 MB |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 992 MB; optimized 0.4 s compile + 1.3 s run, checked 33.1 + 5.3 s, ASan-UBSan 38.8 + 13.6 s; MEMORY peak 1355 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1002 MB; optimized 0.4 + 1.6 s, checked 54.9 + 8.8 s, ASan-UBSan 63.2 + 21.3 s; MEMORY peak 1321 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 37.3 + 0.2 s, checked 32.4 + 16.8 s; MEMORY peak 991 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 57 MB; optimized 0.1 + 6.4 s, checked 15.4 + 6.4 s, ASan-UBSan 17.7 + 66.2 s; MEMORY peak 779 MB |
 | 2026-10-13 | `023-assignment_tester.py --mode quick` | PASS 2 configurations, 2,731 cases, 73,692 checks, 4 probes |
 | 2026-10-13 | `023-assignment_tester.py --mode full --seed 20261013` | PASS 3 configurations, 14,881 cases, 539,865 checks (optimized and ASan/UBSan; 480,309 checked), 4 probes; 55 s; MEMORY peak 671 MB |
 | 2026-10-13 | `CXX=g++-14 023-assignment_tester.py --mode full --seed 20261013` | PASS 3 configurations, 14,881 cases, 539,865 checks (optimized and ASan/UBSan; 480,309 checked), 4 probes; 55 s; MEMORY peak 633 MB |
 | 2026-10-13 | `023-assignment_tester.py --mode stress --seed 3` | PASS 3 configurations, 91,381 cases, 3,467,840 checks (optimized and ASan/UBSan; 3,035,615 checked), 4 probes; 113 s; MEMORY peak 842 MB |
 | 2026-10-13 | `02-integration.py` | PASS 135 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; MEMORY peak 650 MB |
 | 2026-10-13 | `03-consistency.py` | No errors |
-| 2026-10-13 | `03-consistency.py --braces` on the three P043 headers and testers | No closing-brace, comment-cap or free-function violations |
+| 2026-10-13 | `03-consistency.py --braces` on the three GR10 headers and testers | No closing-brace, comment-cap or free-function violations |
 
 ```bash
 python3 '96-Local Testing/04-Graphs/023-assignment_tester.py' --mode quick
@@ -95,7 +95,7 @@ None required: Contest profile without dispatch thresholds or Barrett or Montgom
 
 ## Sources
 
-Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-09-p043).
+Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-09-gr07gr10gr11).
 
 | Source | Inspected claim and application |
 |---|---|
@@ -112,18 +112,18 @@ Legacy: `OLD/algorithms.cpp:4797-4862` and `OLD/Team Notebook/src/algsbetter.cpp
 
 - The row is `partial`: `bottleneckAssignment` (threshold search over `hopcroftKarp`) is missing.
 - Min-cost flow is row 20 and general weighted matching row 64.
-- Incremental row addition and dynamic cost updates stay out, with reasons in [00-notes.md](00-notes.md#p043-omissions). The auction algorithm joined the row as `auctionAssignment` in the 2026-11-27 omission sweep, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
+- Incremental row addition and dynamic cost updates stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). The auction algorithm joined the row as `auctionAssignment` in the 2026-11-27 omission sweep, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): Hungarian algorithm, KM (Kuhn-Munkres), bipartite weighted matching (OI Wiki: 二分图最大权匹配), assignment problem, KM算法, 带权二分图匹配, 指派问题, 二分图最大权完美匹配, 分配问题, 匈牙利算法.
+Search aliases (SUP24, grab --find): Hungarian algorithm, KM (Kuhn-Munkres), bipartite weighted matching (OI Wiki: 二分图最大权匹配), assignment problem, KM算法, 带权二分图匹配, 指派问题, 二分图最大权完美匹配, 分配问题, 匈牙利算法.
 
 ## History
 
-- 2026-10-09: verified (P043); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own Bellman–Ford min-cost-flow oracle, overflow probes at the stated domain bounds).
+- 2026-10-09: verified (GR10); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own Bellman–Ford min-cost-flow oracle, overflow probes at the stated domain bounds).
 - 2026-10-13: prune removed the `Hungarian` adapter (Legacy Mapping); its hand-checked matrices moved to `hungarian` with the enumeration oracle and the `legacy-range` probe was deleted. The review found that the default-result check could not fail on value-initialized vector elements; it now default-initializes over volatile-poisoned storage. Full passed on g++ and g++-14, stress on g++.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

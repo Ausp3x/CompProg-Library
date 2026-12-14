@@ -1,6 +1,6 @@
 # 008-monotone_stack.hpp — Evidence
 
-Package P006 (DS01, then DS02). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-p006). C01/P002 supplies the verified template, integer aliases and PBDS imports.
+Package DS02 (rows 05–08; DS01 owns rows 01–04). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
 
 ## Contracts
 
@@ -60,7 +60,7 @@ Each index is pushed and popped at most once. Discarded neighbour and deque cand
 
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-p006).
+The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
 | Operation | Test (`008-monotone_stack_tester.cpp` group) | Oracle |
 |---|---|---|
@@ -82,7 +82,7 @@ Quick mode uses histograms through length 4, matrices up to 9 cells, 10 random c
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -91,7 +91,7 @@ Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, b
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 24.3 + 0.1 | 19.8 + 0.5 | | 752 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 755 MB | 0.1 + 2.2 | 6.3 + 4.1 | 6.6 + 30.9 | 923 MB |
 
-Package runs of 2026-11-12 (P006 DS02; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.7, Linux x86-64, i9-11900H. Suites ran one at a time after the DS02 `/finish` mutation campaigns, beside other sessions, so times are indicative. Run times are optimized / checked / ASan-UBSan; quick builds run in 0.14 s (optimized) and 2.5–4.5 s (checked).
+Package runs of 2026-11-12 (DS02; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.7, Linux x86-64, i9-11900H. Suites ran one at a time after the DS02 `/finish` mutation campaigns, beside other sessions, so times are indicative. Run times are optimized / checked / ASan-UBSan; quick builds run in 0.14 s (optimized) and 2.5–4.5 s (checked).
 
 | Command | Result |
 |---|---|
@@ -125,17 +125,17 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 单调队列/单调栈优化, 单调栈, 单调队列, 悬线法, 滑动窗口最值, 直方图最大矩形, 最大子矩形, 最大全零子矩阵, 下一个更大元素, 单调堆栈; maximal rectangles, 极大子矩形, largest square, 最大正方形, count rectangles, 子矩形计数, 全1子矩形个数, feel good, 区间最小值乘区间和, 棋盘制作, checkerboard rectangle, bad hair day.
+Search aliases (SUP24, grab --find): 单调队列/单调栈优化, 单调栈, 单调队列, 悬线法, 滑动窗口最值, 直方图最大矩形, 最大子矩形, 最大全零子矩阵, 下一个更大元素, 单调堆栈; maximal rectangles, 极大子矩形, largest square, 最大正方形, count rectangles, 子矩形计数, 全1子矩形个数, feel good, 区间最小值乘区间和, 棋盘制作, checkerboard rectangle, bad hair day.
 
 ## History
 
-- 2026-09-27: original P006 verification; full suites, quick discovery run, integration and consistency passed.
-- 2026-10-07: P006 re-audit, 11 findings fixed, full and stress passed on g++; the independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
-- 2026-10-13: P006 prune rerun, header and tests unchanged; full (seed 20261013) passed on g++ and g++-14.
+- 2026-09-27: original DS02 verification; full suites, quick discovery run, integration and consistency passed.
+- 2026-10-07: DS02 re-audit, 11 findings fixed, full and stress passed on g++; the independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
+- 2026-10-13: DS02 prune rerun, header and tests unchanged; full (seed 20261013) passed on g++ and g++-14.
 - 2026-10-14: floor check, full (seed 20261014) passed on g++-14.
-- 2026-11-07: P263 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `悬线法` names a related technique answering the same queries, kept as a search synonym (user decision 2026-11-07); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-12: P006 DS02 added `largestBinarySquare`, `countBinarySquares`, `maximalHistogramRectangles`, `maximalBinaryRectangles`, `countBinaryRectangles`, `countBinaryRectanglesTotal` (the histogram helper now reports each span's neighbour floor) and, adopted by user decision after the review, `countBinaryRectanglesAreaAtMost`, `largestCheckerboardSquare`, `largestCheckerboardRectangle`, `maxMinTimesSum`, `maxMinTimesSum2D`, `nextGreaterDistanceSum`. The tests found `maxMinTimesSum2D`'s assert-only locals breaking the `-DNDEBUG -Werror` build (fixed). Mutation campaigns on the pre-adoption and final blobs; gaps closed by tests and a redundant last-row check removed; full on g++ and g++-14, stress, extraction, integration and consistency passed.
-- 2026-11-12: P006 DS02 `/finish`, header unchanged: the half-length window check and the `next-smaller-max-size` probe closed `AOS 399` and `CR 128`, the largest admitted windows with a throwing comparator `COS 796` and `AOS 398`; DS02 sources recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-07: SUP24 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `悬线法` names a related technique answering the same queries, kept as a search synonym (user decision 2026-11-07); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-12: DS02 added `largestBinarySquare`, `countBinarySquares`, `maximalHistogramRectangles`, `maximalBinaryRectangles`, `countBinaryRectangles`, `countBinaryRectanglesTotal` (the histogram helper now reports each span's neighbour floor) and, adopted by user decision after the review, `countBinaryRectanglesAreaAtMost`, `largestCheckerboardSquare`, `largestCheckerboardRectangle`, `maxMinTimesSum`, `maxMinTimesSum2D`, `nextGreaterDistanceSum`. The tests found `maxMinTimesSum2D`'s assert-only locals breaking the `-DNDEBUG -Werror` build (fixed). Mutation campaigns on the pre-adoption and final blobs; gaps closed by tests and a redundant last-row check removed; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-12: DS02 `/finish`, header unchanged: the half-length window check and the `next-smaller-max-size` probe closed `AOS 399` and `CR 128`, the largest admitted windows with a throwing comparator `COS 796` and `AOS 398`; DS02 sources recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: mutation record (mewt 4.0.0, whole file, uniform sample of 1253): 451 killed of 500, the open survivors equivalent or untestable (user decision 2026-11-12); tests added by it and an earlier campaign that day: the default-`rightmost` window checks, the `value` -1 and 2 probes, the tight `lll` bound, `legacy-short-row`, the 0..4 tie arrays, the half-length window, `next-smaller-max-size`, the largest admitted windows; full record: `git show 'bfa4ff3:02-Data Structures/Docs/008-monotone_stack.md'`.
-- 2026-11-27: P006 limits recheck: the scope boundary moved from Limits and Handoffs to Contracts (Scope), the legacy `maxZeroSubmatrix` sentence dropped as already stated there; headers and tests unchanged.
+- 2026-11-27: DS02 limits recheck: the scope boundary moved from Limits and Handoffs to Contracts (Scope), the legacy `maxZeroSubmatrix` sentence dropped as already stated there; headers and tests unchanged.

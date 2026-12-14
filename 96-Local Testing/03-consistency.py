@@ -18,6 +18,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
+plan_spec = importlib.util.spec_from_file_location('library_plan', ROOT / '00-Guidelines/13-Plan/plan.py')
+plan = importlib.util.module_from_spec(plan_spec)
+plan_spec.loader.exec_module(plan)
 deps_spec = importlib.util.spec_from_file_location('library_dependencies_check', ROOT / '98-Team Notebook/05-dependencies.py')
 deps = importlib.util.module_from_spec(deps_spec)
 deps_spec.loader.exec_module(deps)
@@ -281,7 +284,7 @@ def comment_rule_violations(path):
                 out.append(f'Line length: {at}: {width} characters from the indentation of its statement (max 135); break the line (03-cpp.md, Style)')
         if text is None:
             continue
-        if m := re.search(r'\b\d{4}-\d{2}-\d{2}\b|\bP\d{3}\b|[\w-]+\.(?:md|hpp|py|cpp|json|pdf)\b', text):
+        if m := re.search(r'\b\d{4}-\d{2}-\d{2}\b|' + plan.ID.pattern + r'|[\w-]+\.(?:md|hpp|py|cpp|json|pdf)\b', text):
             out.append(f'Comment reference: {at}: `{m[0]}`: a comment names no date, package or file')
         if code.strip():
             if text != 'guard' and not (code.strip() == '}' and text.startswith('namespace ')):
@@ -698,14 +701,9 @@ for folder in sorted(ROOT.iterdir()):
         require([order[t] for _, t in rows] == sorted(order[t] for _, t in rows), 'Tier order: ' + folder.name)
     counts[folder.name] = len(rows)
 
-plan_spec = importlib.util.spec_from_file_location('library_plan', ROOT / '00-Guidelines/13-Plan/plan.py')
-plan = importlib.util.module_from_spec(plan_spec)
-plan_spec.loader.exec_module(plan)
 errors.extend(plan.check(ROOT))
-batch_map, package_map = plan.load(ROOT)
-batches = {b['id']: b for b in batch_map['batches']}
-support = {b for b, v in batches.items() if v['folder'] == 'support'}
-support_targets = [t for b in batches.values() for t in b.get('support_targets', [])]
+package_map = plan.load(ROOT)
+support_targets = [t for p in package_map['packages'] for t in p['support_targets']]
 require(len(support_targets) == len(set(support_targets)), 'Helper ownership mismatch')
 for t in support_targets:
     require((ROOT / t).is_file(), 'Missing shared helper: ' + t)
@@ -713,7 +711,7 @@ for t in support_targets:
 for target in CONVERTED:  # whatever its status: a converted header keeps the comment shapes, which replace the cap
     errors.extend(comment_rule_violations(ROOT / target))
 # Closing-brace rule for headers whose inventory row and owning package are both verified, and their C++ testers.
-owner = {t: p['id'] for p in package_map['packages'] for b in p['batches'] for t in batches.get(b, {}).get('targets', [])}
+owner = {t: p['id'] for p in package_map['packages'] for t in p['targets']}
 package_status = {p['id']: p['status'] for p in package_map['packages']}
 brace_checked = 0
 for target, parts in inventories.items():
@@ -1045,7 +1043,7 @@ full = '--lists' in sys.argv[1:]
 shown = {name: v if full else len(v) for name, v in (('optimization_sweep_pending', sweep_pending), ('mini_first_pending', mini_first_pending),
                                                      ('name_collisions', name_collisions), ('unsourced_rows', unsourced_rows))}
 print(json.dumps({'errors': errors, 'skill_reattach': skill_reattach, **shown, 'targets': counts, 'total_targets': len(inventories),
-                  'batches': len(batches) - len(support), 'packages': len(package_map['packages']), 'support_passes': len(support),
+                  'entries': dict(collections.Counter(plan.track(p) for p in package_map['packages'])),
                   'package_status': dict(collections.Counter(p['status'] for p in package_map['packages'])), 'judge_families': len(coverage['records']),
                   'archive_files': len(archive['files']), 'absent_ignored_archive': len(absent_archive), 'monolith_entries': len(monolith['entries']),
                   'markdown_files': markdown_count, 'local_links': links, 'brace_checked_files': brace_checked}, indent=2))

@@ -1,6 +1,6 @@
 # 054-kbest_enumeration.hpp — Evidence
 
-`054-kbest_enumeration.hpp` (batch MI34, package P072) enumerates the `k` best pair sums, subarray sums, subset sums, fixed-size subset sums and one-per-list sums with priority-queue frontiers, and the `k` best solutions of a 0/1 problem by Lawler partitioning over a caller oracle. Prerequisites: the C01 template (P002) and the verified Data Structures `000-monoids.hpp` `Monoid` and `004-sparsetable.hpp` `SparseTable`. Contest profile; independent implementation, no legacy source. The row's `missing:` operations are not implemented.
+`054-kbest_enumeration.hpp` (batch MI34, package MI34) enumerates the `k` best pair sums, subarray sums, subset sums, fixed-size subset sums and one-per-list sums with priority-queue frontiers, and the `k` best solutions of a 0/1 problem by Lawler partitioning over a caller oracle. Prerequisites: the C01 template (C01) and the verified Data Structures `000-monoids.hpp` `Monoid` and `004-sparsetable.hpp` `SparseTable`. Contest profile; independent implementation, no legacy source. The row's `missing:` operations are not implemented.
 
 ## Contracts
 
@@ -63,10 +63,10 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1100 MB; optimized 0.1 s compile + 2.8 s run, checked 45.3 s + 35.8 s, ASan-UBSan 44.8 s + 36.8 s; peak 1693 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1177 MB; optimized 0.2 s + 4.1 s, checked 79.3 s + 63.7 s, ASan-UBSan 82.7 s + 82.1 s; peak 1687 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 45.9 s + 0.4 s, checked 33.8 s + 26.1 s; peak 1140 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 56 MB; optimized 0.1 s + 7.2 s, checked 22.4 s + 18.1 s, ASan-UBSan 25.3 s + 19.4 s; peak 977 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1100 MB; optimized 0.1 s compile + 2.8 s run, checked 45.3 s + 35.8 s, ASan-UBSan 44.8 s + 36.8 s; peak 1693 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1177 MB; optimized 0.2 s + 4.1 s, checked 79.3 s + 63.7 s, ASan-UBSan 82.7 s + 82.1 s; peak 1687 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 45.9 s + 0.4 s, checked 33.8 s + 26.1 s; peak 1140 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 56 MB; optimized 0.1 s + 7.2 s, checked 22.4 s + 18.1 s, ASan-UBSan 25.3 s + 19.4 s; peak 977 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode quick --seed 1` | PASS, 2 builds, 16 probes, peak 643 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode full --seed 1` | PASS, 3 builds, peak 753 MB; per build 638,930 cases and 11.4 million checks (checked build 10.8 million) |
 | 2026-10-24 | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode full --seed 2` | PASS, 3 builds, peak 748 MB |
@@ -76,7 +76,7 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4
 
 ## Sources
 
-Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), P072 sweep); the implementations are written independently:
+Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), MI34 sweep); the implementations are written independently:
 
 - [OI Wiki 堆](https://oi-wiki.org/ds/heap/): frontier-heap enumeration of pair and subset sums.
 - [cnblogs autoint, NOI 2010 超级钢琴](https://www.cnblogs.com/autoint/p/10671934.html): range splitting at the argmin of prefix sums for length-bounded subarray sums.
@@ -86,18 +86,18 @@ Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), P072 sweep)
 
 ## Limits and Handoffs
 
-- k-th value selection by threshold DFS without enumeration is Mathematics `02` `binSearch` over a monotone count, and persistent-heap k-best paths are Graphs `32` ([00-notes.md](00-notes.md), P072 package record).
+- k-th value selection by threshold DFS without enumeration is Mathematics `02` `binSearch` over a monotone count, and persistent-heap k-best paths are Graphs `32` ([00-notes.md](00-notes.md), MI34 package record).
 - Lawler's oracle must be exact; an approximate oracle breaks the order guarantee.
 - Under `NDEBUG`, any violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 前k小和, 第k小子集和, 前k小子段和, 序列合并, k优解, 第k小组合.
+Search aliases (SUP24, grab --find): 前k小和, 第k小子集和, 前k小子段和, 序列合并, k优解, 第k小组合.
 
 ## History
 
-- 2026-10-23: implemented, independent review (complexity comments, probes; 2 findings fixed) and verified (P072).
+- 2026-10-23: implemented, independent review (complexity comments, probes; 2 findings fixed) and verified (MI34).
 - 2026-10-24: `/finish` audit, five review rounds (`min_len`/`max_len`, Lawler equal-value assert and bound, per-name seeds, 1 probe, `NDEBUG` limit, `kLargest` kept by user decision); ASan stress runs as full; full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.

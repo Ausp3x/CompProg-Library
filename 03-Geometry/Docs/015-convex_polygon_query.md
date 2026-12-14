@@ -1,6 +1,6 @@
 # 015-convex_polygon_query.hpp — Evidence
 
-Owned by package P037 / GE05, with [013-segment_union.md](013-segment_union.md) and [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md). Every implemented operation has a test; the row is partial because `maxAreaInscribedTriangleQuadratic` (two monotone pointers per root vertex, `O(n^2)`) is not yet implemented.
+Owned by package GE05, with [013-segment_union.md](013-segment_union.md) and [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md). Every implemented operation has a test; the row is partial because `maxAreaInscribedTriangleQuadratic` (two monotone pointers per root vertex, `O(n^2)`) is not yet implemented.
 
 ## Contracts
 
@@ -136,7 +136,7 @@ Hand mutation checks (2026-10-18 and 2026-10-19, on the final header in a privat
 
 ## Commands and Results
 
-Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20. The library-wide rows are the latest results of those commands (2026-11-10, P274; seed 42, beside the other suites, build cache emptied before each cold run).
+Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20. The library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
 
 | Command | Result |
 |---|---|
@@ -147,10 +147,10 @@ Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4
 | 2026-10-19: `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
 | 2026-10-19: `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
 | 2026-10-19: `03-consistency.py` | No errors |
-| 2026-11-10 P274: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 950 MB; optimized 0.1 s compile + 3.2 s run, checked 31.5 s + 12.2 s, ASan/UBSan 40.2 s + 45.9 s; MEMORY peak 1241 MB |
-| 2026-11-10 P274: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 981 MB; optimized 0.1 s compile + 3.1 s run, checked 33.8 s + 12.3 s, ASan/UBSan 42.1 s + 37.0 s; MEMORY peak 1215 MB |
-| 2026-11-10 P274: `01-run.py --mode quick` | PASS (counts not recorded); optimized 52.7 s compile + 0.4 s run, checked 29.0 s + 3.4 s; MEMORY peak 931 MB |
-| 2026-11-10 P274: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 946 MB; optimized 0.1 s compile + 4.5 s run, checked 14.1 s + 14.4 s, ASan/UBSan 17.6 s + 47.9 s; MEMORY peak 1270 MB |
+| 2026-11-10 SUP25: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 950 MB; optimized 0.1 s compile + 3.2 s run, checked 31.5 s + 12.2 s, ASan/UBSan 40.2 s + 45.9 s; MEMORY peak 1241 MB |
+| 2026-11-10 SUP25: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 981 MB; optimized 0.1 s compile + 3.1 s run, checked 33.8 s + 12.3 s, ASan/UBSan 42.1 s + 37.0 s; MEMORY peak 1215 MB |
+| 2026-11-10 SUP25: `01-run.py --mode quick` | PASS (counts not recorded); optimized 52.7 s compile + 0.4 s run, checked 29.0 s + 3.4 s; MEMORY peak 931 MB |
+| 2026-11-10 SUP25: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 946 MB; optimized 0.1 s compile + 4.5 s run, checked 14.1 s + 14.4 s, ASan/UBSan 17.6 s + 47.9 s; MEMORY peak 1270 MB |
 
 ```bash
 python3 '96-Local Testing/03-Geometry/015-convex_polygon_query_tester.py' --mode full --seed 20260927
@@ -198,7 +198,7 @@ A stored table would hold `k * (n − k)` predecessors: about 330 MB and 3 GB of
 
 ## Sources
 
-The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#p037-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
 
 - [KACTL PointInsideHull.h and LineHullIntersection.h](https://github.com/kth-competitive-programming/kactl/tree/main/content/geometry), [cp-algorithms point in convex polygon](https://cp-algorithms.com/geometry/point-in-convex-polygon.html) and [maspypy geo/convex_polygon.hpp](https://maspypy.github.io/library/geo/convex_polygon.hpp) (`side`, `min_dot`/`max_dot`, `visible_range`, `boundary_cross_line`, `area_between`, `left_area`): the query family. The algorithms here use angular lower bounds and chain splits instead of KACTL's `extrVertex` case analysis.
 - [ei1333 convex_polygon_cut](https://ei1333.github.io/library/geometry/convex_polygon_cut.hpp): an `O(n)` cut; the cut here locates its two crossings in `O(log(n))`.
@@ -207,22 +207,22 @@ The implementation was written independently. Sources of the completeness sweep 
 
 ## Limits and Handoffs
 
-- `maxAreaInscribedTriangleQuadratic` is missing from this row; P037 implements it.
-- The `Smawk` k-gons reach the standard bound `O(k * n + n * log(n))`. For `k` well above `log(n)`, k-link path methods (Aggarwal–Schieber–Tokuyama, Schieber) are faster in theory and are planned as `059-kgon_klink.hpp` (P236). `k = 3` and `k = 4` are linear.
+- `maxAreaInscribedTriangleQuadratic` is missing from this row; GE05 implements it.
+- The `Smawk` k-gons reach the standard bound `O(k * n + n * log(n))`. For `k` well above `log(n)`, k-link path methods (Aggarwal–Schieber–Tokuyama, Schieber) are faster in theory and are planned as `059-kgon_klink.hpp` (GE49). `k = 3` and `k = 4` are linear.
 - An exact maximum-perimeter k-gon would compare sums of square roots, an open problem; distances and perimeters stay rounded, while their squares and doubled areas are exact.
 - Degenerate hulls with `n <= 2` are rejected; use `002-line_segment.hpp`.
-- Common tangents of two convex polygons belong to row 17 (`commonTangents`); the minimum enclosing triangle and parallelogram are planned as `057-enclosing_shapes.hpp` (P234); circumscribing k-gons beyond row 59, inscribed homothets and axis rectangles are not adopted ([00-notes.md](00-notes.md)).
+- Common tangents of two convex polygons belong to row 17 (`commonTangents`); the minimum enclosing triangle and parallelogram are planned as `057-enclosing_shapes.hpp` (GE47); circumscribing k-gons beyond row 59, inscribed homothets and axis rectangles are not adopted ([00-notes.md](00-notes.md)).
 - No `04-mutation.py` record exists yet.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 点在凸多边形内, 凸包切线, 直线与凸多边形交, 凸多边形切割, 凸多边形交, 最大内接三角形, 最大内接四边形, 最大内接多边形.
+Search aliases (SUP24, grab --find): 点在凸多边形内, 凸包切线, 直线与凸多边形交, 凸多边形切割, 凸多边形交, 最大内接三角形, 最大内接四边形, 最大内接多边形.
 
 ## History
 
-- 2026-10-18: first implementation (P037). Independent review: the false inverse-Monge argument for areas replaced by a monotonicity proof and the tie break removed; `k < 3` under `NDEBUG` raised to 3; `extreme` asserts its direction bound; the constructor rejects pentagrams; `10^9` line, cut and prefix tests added; comment share reduced. Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: P037 re-audit added the `Smawk` k-gons, the interleaving proof and Keikha et al.'s counterexamples. Independent review: a `k`-sized array was allocated before the `k >= n` return (moved after it, with a `k = 2^31 − 1` regression). Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE05). Independent review: the false inverse-Monge argument for areas replaced by a monotonicity proof and the tie break removed; `k < 3` under `NDEBUG` raised to 3; `extreme` asserts its direction bound; the constructor rejects pentagrams; `10^9` line, cut and prefix tests added; comment share reduced. Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE05 re-audit added the `Smawk` k-gons, the interleaving proof and Keikha et al.'s counterexamples. Independent review: a `k`-sized array was allocated before the `k >= n` return (moved after it, with a `k = 2^31 − 1` regression). Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): the cited interleaving lemmas replaced by a proof (vertex and exchange lemmas, checked by an independent reviewer and an exact-integer probe), with Boyce et al.'s Fig. 10 and Fig. 12 as regressions; k-gon memory `O(n + k * log(n))` through a Hirschberg pass beyond a `2^23`-entry table; SMAWK with cached values and one workspace per layer; linear `maxAreaInscribedTriangle` (Jin–Zhu–Luo) and `maxAreaInscribedQuadrilateral` (Rote); galloping `batchedLocate`; exact `pointDistance2` and `areaLeftOfLine2`; a tie corpus and a cubic-scan stress phase. A stress run found that the first transcription of Jin et al.'s Algorithm 4 could stop at an unstable triangle (fixed; 19-gon regression). Independent review: quadrilateral loop bounded under `NDEBUG`, Hirschberg buffers freed before recursing, SMAWK's per-level allocations removed, exchange-lemma wording and stabilising-pass bound corrected, ledgers updated. Full suite passed on g++ and g++-14, stress passed.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed. `[[maybe_unused]]` added on names only an `assert` uses, no logic changed; no mutation campaign (user decision 2026-11-10).
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed. `[[maybe_unused]]` added on names only an `assert` uses, no logic changed; no mutation campaign (user decision 2026-11-10).

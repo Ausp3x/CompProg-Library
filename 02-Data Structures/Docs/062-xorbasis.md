@@ -1,6 +1,6 @@
 # 062-xorbasis.hpp — Evidence
 
-Package P032 (batch DS50). New header: an incremental GF(2) basis of 64-bit words kept in fully reduced form (`XorBasis<MASK>`), its offline range sweep (`XorBasisCompanion::rangeXorBasisQuery`) and the online timestamped prefix basis (`PrefixXorBasis<B>`). The header depends only on `01-template.hpp`. The Contest profile requires no benchmark here (no ISA code or reduction); one is kept for the `MASK` choice ([Benchmarks](#benchmarks)). Wide GF(2) matrices and nullspaces are Core row 12 (`01-Core/Docs/00-notes.md`, Ownership Boundaries); this row's missing `XorBasis::orthogonalComplement` builds on Core `BitMatrix` `ker`.
+Package DS50. New header: an incremental GF(2) basis of 64-bit words kept in fully reduced form (`XorBasis<MASK>`), its offline range sweep (`XorBasisCompanion::rangeXorBasisQuery`) and the online timestamped prefix basis (`PrefixXorBasis<B>`). The header depends only on `01-template.hpp`. The Contest profile requires no benchmark here (no ISA code or reduction); one is kept for the `MASK` choice ([Benchmarks](#benchmarks)). Wide GF(2) matrices and nullspaces are Core row 12 (`01-Core/Docs/00-notes.md`, Ownership Boundaries); this row's missing `XorBasis::orthogonalComplement` builds on Core `BitMatrix` `ker`.
 
 ## Contracts
 
@@ -67,7 +67,7 @@ No legacy source. Graphs row 28's private `cycle_basis_detail::insert` and `redu
 | k-th with multiplicities over n inserted values | `kth(k >> (n - size()))` when `n - size() < 64` (each value `2^(n - size())` times), 0 otherwise |
 | Prefix-basis online append | `PrefixXorBasis::push` |
 
-Search aliases (P263, grab --find): 线性基, 异或线性基, 前缀线性基, 区间线性基, 线性基求交, 线性基合并, 最大异或和, 第k小异或和.
+Search aliases (SUP24, grab --find): 线性基, 异或线性基, 前缀线性基, 区间线性基, 线性基求交, 线性基合并, 最大异或和, 第k小异或和.
 
 ## Feature-to-Test Map
 
@@ -128,7 +128,7 @@ Over four runs of this driver on the same machine (two by the maintainer, two by
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -166,12 +166,12 @@ python3 '96-Local Testing/03-consistency.py'
 | maspypy `linalg/xor/basis.hpp`, `ds/offline_query/range_xor_basis_query.hpp` | `get_max(x)`, `solve` (the mask form of `represent`), `lower_bound` (`rank`); the offline callback with the raw range basis |
 | ei1333 `binary-basis`, suisen `xor_base`, hitonanode `f2_linear_space`, PyRival `max_xor` | Catalog names and the operation set (aliases above) |
 
-The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.md#fetched-2026-11-02-p032-ds50-sweep)). The implementation was written from the contracts above; no catalog code was copied.
+The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.md#fetched-2026-11-02-ds50-sweep)). The implementation was written from the contracts above; no catalog code was copied.
 
 ## Limits and Handoffs
 
-- Row 62 is partial: `XorBasis::orthogonalComplement` (on Core `BitMatrix` `ker`) is missing, returned by P275. The online maximum-weight basis is planned Esoteric row 72 (`MaxWeightXorBasis`). P032 finds the online deletion that Codeforces blog 149993 links (about O(B^2) per operation) and adopts it or records why it stays out (user decision 2026-11-22).
-- Left out with reasons in [00-notes.md](00-notes.md#p032-omissions) (user decision 2026-11-02): `countRepresentable`, `reducedEchelon`, `min`, `undo` and a segment tree of bases.
+- Row 62 is partial: `XorBasis::orthogonalComplement` (on Core `BitMatrix` `ker`) is missing, returned by SUP26. The online maximum-weight basis is planned Esoteric row 72 (`MaxWeightXorBasis`). DS50 finds the online deletion that Codeforces blog 149993 links (about O(B^2) per operation) and adopts it or records why it stays out (user decision 2026-11-22).
+- Left out with reasons in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions) (user decision 2026-11-02): `countRepresentable`, `reducedEchelon`, `min`, `undo` and a segment tree of bases.
 - `intersection`'s result masks refer to inserts into the result object, so they say nothing about `a` or `o`; the tester checks only their shape.
 - `PrefixXorBasis<64>` memory: built from a vector (reserved), n = 3 · 10^5 needs about 231 MB; built by `push` alone, vector doubling peaked at 334 MB at n = 262,145 (review measurement), so reserve `v` and `p` first or pass the vector. Beyond that, use a smaller B or the offline sweep.
 - The `NDEBUG` claims (Violated Preconditions) rest on the loop bounds; no tester group runs violating inputs in optimized builds (`05-testing.md`, Memory Safety).
@@ -179,9 +179,9 @@ The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.m
 
 ## History
 
-- 2026-11-03: P032 DS50 first implementation; the duplicates question and the sweep candidates decided by the user (2026-11-02); Graphs row 28 migrated onto `XorBasis`; 7/7 mutants caught; the review's 6 findings and 6 nits fixed (sweep correctness argument, `NDEBUG` wide values, `push` memory, `rangeContains` O(B), copy-free `merge`, integration result); quick, full (seed 1) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
+- 2026-11-03: DS50 first implementation; the duplicates question and the sweep candidates decided by the user (2026-11-02); Graphs row 28 migrated onto `XorBasis`; 7/7 mutants caught; the review's 6 findings and 6 nits fixed (sweep correctness argument, `NDEBUG` wide values, `push` memory, `rangeContains` O(B), copy-free `merge`, integration result); quick, full (seed 1) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
 - 2026-11-03: `/finish` audit, 6 defects fixed (branchless `insert` and `represent` with benchmarks, row 63 wording, a stale mutant entry, decision and fetch dates, Library Checker target, nits); quick, full (seed 1) on g++ and g++-14, stress (seed 7), the `028-cycle_basis` suites and `02-integration.py` passed.
 - 2026-11-03: maintainer fixes in `/merge-pr 1` (user decision 2026-11-03): `XorBasis<MASK>` with `XorBasis<false>` for Graphs row 28, `rangeXorBasisQuery` moved to `XorBasisCompanion`, `m` renamed `masks`, shared `reduceMasked`, `intersection(a, o)`, `B` defined, `merge`, prefix-query and `MASK` kept; the tester covers `XorBasis<false>` and the callback order; benchmark driver committed; quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06): the inventory's `PrefixXorBasis` `build` became `ctor`, so `96-Local Testing/05-extraction.py ops` resolves its constructor; no code changed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `PrefixXorBasis` `build` became `ctor`, so `96-Local Testing/05-extraction.py ops` resolves its constructor; no code changed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

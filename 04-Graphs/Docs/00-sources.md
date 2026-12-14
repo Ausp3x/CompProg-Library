@@ -27,14 +27,14 @@ Catalog inspection establishes operation names and testable families, never impl
 | Koosaga library codes | https://github.com/koosaga/olympiad/tree/master/Library/codes | 2026-10-06 | Directory list only; subdirectories fetched separately |
 | Koosaga graph | https://github.com/koosaga/olympiad/tree/master/Library/codes/graph | 2026-10-06 | 20 files: chordal (33), count 4-cycles (35), disjoint spanning trees (48), dominator (24), Vizing and bipartite edge coloring (34), extreme vertex sets (83), k shortest paths (59), negative-cycle scaling O(m√n log W) (13), offline dynamic MST (71), st-order (60), tree decomposition width 2 (50), tree isomorphism (17), triedge connectivity (74) |
 | Koosaga combinatorial optimization | https://github.com/koosaga/olympiad/tree/master/Library/codes/combinatorial_optimization | 2026-10-06 | 13 files: Dinitz/Gomory–Hu (19/46), cost flows (20/65), bipartite and general matching (21/22), weighted matching dense/sparse (64), skew-symmetric flow (82); LP files are Mathematics 28 |
-| NetworkX algorithm reference | https://networkx.org/documentation/stable/reference/algorithms/index.html | 2026-10-06 | 72 category headings: chains and ear decompositions (60), cores and greedy coloring (42), covering (21/22), dominance frontier (24), dominating sets (49), graphical degree sequences (39), isomorphism VF2/WL (54), simple paths (59), time dependent (55), tournament (77), walks (53), threshold graphs (87); centrality, communities, link analysis and similarity (97) and planar drawing (62), returned by P275 (user decision 2026-11-10) |
+| NetworkX algorithm reference | https://networkx.org/documentation/stable/reference/algorithms/index.html | 2026-10-06 | 72 category headings: chains and ear decompositions (60), cores and greedy coloring (42), covering (21/22), dominance frontier (24), dominating sets (49), graphical degree sequences (39), isomorphism VF2/WL (54), simple paths (59), time dependent (55), tournament (77), walks (53), threshold graphs (87); centrality, communities, link analysis and similarity (97) and planar drawing (62), returned by SUP26 (user decision 2026-11-10) |
 | OGDF decomposition group | https://ogdf.github.io/doc/ogdf/group__decomp.html | 2026-10-06 | 9 classes: static/dynamic SPQR trees (61), DynamicBCTree (27 incremental block-cut tree); GraphReduction and planar SPQR variants not adopted |
 
-## Pages Fetched on 2026-10-07 (P010 Re-Audit)
+## Pages Fetched on 2026-10-07 (GR01/GR02 Re-Audit)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
-| maspypy graph base | https://maspypy.github.io/library/graph/base.hpp | 2026-10-07 | Degree arrays (`inDegrees`), endpoint edge lookup (`edgeId`) and `rearrange` with kept edge IDs (`inducedSubgraph` with its edge map), row 01; the first two returned by P275 on 2026-11-10 |
+| maspypy graph base | https://maspypy.github.io/library/graph/base.hpp | 2026-10-07 | Degree arrays (`inDegrees`), endpoint edge lookup (`edgeId`) and `rearrange` with kept edge IDs (`inducedSubgraph` with its edge map), row 01; the first two returned by SUP26 on 2026-11-10 |
 | maspypy find_cycle, find_odd_cycle | https://maspypy.github.io/library/graph/find_cycle.hpp | 2026-10-07 | Minimal cycle and directed odd cycle: row 68 `findChordlessCycle`, `findOddCycle` (2026-11-08) |
 | Nyaan graph template and utility | https://nyaannyaan.github.io/library/graph/graph-template.hpp | 2026-10-07 | Row 01 storage comparison; tree utilities belong to row 14 |
 | cp-algorithms, Depth-first search | https://cp-algorithms.com/graph/depth-first-search.html | 2026-10-07 | Entry/exit times and edge classification (row 02 `classifyArcs`) |
@@ -45,7 +45,7 @@ Catalog inspection establishes operation names and testable families, never impl
 | hitonanode shortest_path | https://hitonanode.github.io/cplib-cpp/graph/shortest_path.hpp | 2026-10-07 | 0/c-weight BFS (row 05 `zeroOneBfs`) |
 | maspypy minimum_spanning_tree | https://maspypy.github.io/library/graph/minimum_spanning_tree.hpp | 2026-10-07 | MST operation list; cycle data and second-best MST belong to row 52 |
 
-## Pages Fetched on 2026-10-07 (P011 Re-Audit)
+## Pages Fetched on 2026-10-07 (GR03/GR26 Re-Audit)
 
 Fetched by the completeness sweeps for rows 07–11; Library Checker task lists were read from the GitHub problem repository because the judge site needs JavaScript.
 
@@ -66,7 +66,7 @@ Fetched by the completeness sweeps for rows 07–11; Library Checker task lists 
 | hitonanode doubling | https://hitonanode.github.io/cplib-cpp/other_algorithms/doubling.hpp | 2026-10-07 | First step at which a monotone condition holds, reduced to `maxStep` |
 | CSES problem set | https://cses.fi/problemset/ | 2026-10-07 | Planets Queries/Cycles operations, covered by `jump`, `depth` and cycle lengths |
 
-## Pages Fetched on 2026-10-09 (P043)
+## Pages Fetched on 2026-10-09 (GR07/GR10/GR11)
 
 Fetched by the completeness sweeps for rows 18, 21, 23 and 24. The judge site rendered only titles, so Library Checker statements came from the GitHub problem repository where available (`two_sat` task.md returned 404).
 
@@ -87,7 +87,7 @@ Fetched by the completeness sweeps for rows 18, 21, 23 and 24. The judge site re
 | NetworkX dominance, dominance_frontiers | https://networkx.org/documentation/stable/reference/algorithms/dominance.html | 2026-10-09 | `dominanceFrontier` definition |
 | maspypy dominator_tree, ei1333 dominator-tree, Koosaga dominator | https://maspypy.github.io/library/graph/dominator_tree.hpp | 2026-10-09 | Row 24 comparison; all compression-only |
 
-## Pages Fetched on 2026-10-10 (P044 Max Flow)
+## Pages Fetched on 2026-10-10 (GR08 Max Flow)
 
 Fetched by the row 19 completeness sweep. Code was written from the algorithms; no implementation was copied.
 
@@ -102,7 +102,7 @@ Fetched by the row 19 completeness sweep. Code was written from the algorithms; 
 | ei1333 dinic, ford-fulkerson | https://ei1333.github.io/library/graph/flow/dinic.hpp | 2026-10-10 | Row 19 comparison; nothing else missing |
 | CSES Police Chase | https://cses.fi/problemset/ | 2026-10-10 | Min cut edge list (`minCutEdges`) |
 
-## Pages Fetched on 2026-10-13 (P045 Min Cost Flow)
+## Pages Fetched on 2026-10-13 (GR09 Min Cost Flow)
 
 Fetched by the row 20 completeness sweep. Code was written from the algorithms; no implementation was copied. The Library Checker `min_cost_b_flow` page, rendered by script at the time (its `task.md` was read), was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)) and agrees with it. Not fetched: the last 15k characters of the Nyaan index, and search-only hits (ferin's convex-edge blog, beet-aizu capacity scaling). The ABC393 editorial, a search-only hit then, was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)).
 
@@ -120,7 +120,7 @@ Fetched by the row 20 completeness sweep. Code was written from the algorithms; 
 | Library Checker min_cost_b_flow task | https://github.com/yosupo06/library-checker-problems/blob/master/graph/min_cost_b_flow/task.md | 2026-10-13 | b-flow with potentials and infeasibility (row 65) |
 | misawa flow library design | https://misawa.github.io/others/flow/library_design.html | 2026-10-13 | Max-gain flow by cost negation (needs negative-cost support): row 20 `maxCostFlow` (user decision 2026-11-22; source CF 884F) |
 
-## Pages Fetched on 2026-10-16 (P056)
+## Pages Fetched on 2026-10-16 (GR06)
 
 Fetched by the row 16 and 17 completeness sweeps. Code was written from the algorithms; no implementation was copied. Not fetched: judge.yosupo.jp problem pages (rendered by script; the `task.md` files were read, and their numeric limits are unrendered placeholders), the suisen `point_add_range_contour_sum` pages, the tko919 file pages, the maspypy unlabeled-tree enumeration pages, the CSES task pages and any cp-algorithms tree-isomorphism article (none found).
 
@@ -137,7 +137,7 @@ Fetched by the row 16 and 17 completeness sweeps. Code was written from the algo
 | Koosaga tree_isomorphism | https://raw.githubusercontent.com/koosaga/olympiad/master/Library/codes/graph/tree_isomorphism.cpp | 2026-10-16 | Recursive sort-based classification, per-call ids |
 | NetworkX isomorphism | https://networkx.org/documentation/stable/reference/algorithms/isomorphism.html | 2026-10-16 | `rooted_tree_isomorphism` and `tree_isomorphism` return a mapping (`rootedTreeIsomorphism`, `unrootedTreeIsomorphism`) |
 
-## Pages Fetched on 2026-10-18 (P047)
+## Pages Fetched on 2026-10-18 (GR69/GR12/GR28)
 
 Fetched by the row 25, 26, 27 and 31 completeness sweeps. Code was written from the algorithms; no implementation was copied. Not fetched: judge.yosupo.jp problem pages (rendered by script; the `task.md` files were read), upstream KACTL Dilworth notes, and the Library Checker problem list for path covers. The Tarjan (1977) and Gabow–Galil–Spencer–Tarjan papers were read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)).
 
@@ -157,7 +157,7 @@ Fetched by the row 25, 26, 27 and 31 completeness sweeps. Code was written from 
 | OI Wiki 最小树形图, 圆方树, 偏序理论 | https://oi-wiki.org/graph/dmst/ | 2026-10-18 | Tarjan contraction tree with O(n) expansion per root (`DirectedMst::arborescence`); block-forest mandatory vertices and simple-path vertex sums (https://oi-wiki.org/graph/block-forest/); Dilworth and Mirsky (https://oi-wiki.org/math/order-theory/) |
 | NetworkX branchings, connectivity, dag | https://networkx.org/documentation/stable/reference/algorithms/tree.html | 2026-10-18 | `minimum_spanning_arborescence`, `maximum_branching`, `ArborescenceIterator` (row 25 `kBestArborescences`); `k_edge_augmentation` (two-edge-connectivity augmentation); `antichains`, `antichain_width` |
 
-## Pages Fetched on 2026-10-28 (P048 GR13)
+## Pages Fetched on 2026-10-28 (GR13)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -183,7 +183,7 @@ Fetched by the row 25, 26, 27 and 31 completeness sweeps. Code was written from 
 
 Both headers were written independently from these descriptions; no catalog code was copied. Read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)): the statements of CF 845G, Luogu P4151, NOI2010 海拔 (Luogu P2046) and CF 1889E, and the papers of Hassin (1981), Eppstein (2003), Reif (1983) and Italiano et al. (2011). Luogu P7916 was read on 2026-11-22 too ([Source Check](#fetched-2026-11-22-source-check)); it backs no claim. Not inspected: BZOJ 1001 (search snippets only).
 
-## Pages Fetched on 2026-10-28 (P048 GR27)
+## Pages Fetched on 2026-10-28 (GR27)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -196,7 +196,7 @@ Both headers were written independently from these descriptions; no catalog code
 
 The header was written independently from these descriptions; no catalog code was copied. LEMON `Circulation` (connection refused then) was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)). Not inspected: ACL (no bounded-flow API).
 
-## Pages Fetched on 2026-10-29 (P048 GR32)
+## Pages Fetched on 2026-10-29 (GR32)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -216,7 +216,7 @@ The header was written independently from these descriptions; no catalog code wa
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (P254); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used for |
 |---|---|
@@ -403,7 +403,7 @@ Scope `02`–`07` (P254); decisions are in the rows, the folder notes (Omission 
 | https://networkx.org/documentation/stable/reference/algorithms/sparsifiers.html | 93: `greedySpanner`, `baswanaSenSpanner` |
 | https://ogdf.github.io/doc/ogdf/group__ga-spanner.html | 93: `greedySpanner`, `baswanaSenSpanner` |
 
-## Pages Fetched on 2026-11-03 (P042 GR04)
+## Pages Fetched on 2026-11-03 (GR04)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -419,7 +419,7 @@ Scope `02`–`07` (P254); decisions are in the rows, the folder notes (Omission 
 
 The headers were written independently from these descriptions; no catalog code was copied.
 
-## Pages Fetched on 2026-11-03 (P042 GR05)
+## Pages Fetched on 2026-11-03 (GR05)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -437,13 +437,13 @@ The headers were written independently from these descriptions; no catalog code 
 
 The headers were written independently from these descriptions; no catalog code was copied. The linear Prüfer encode and decode follow the standard smallest-leaf pointer scheme; no Prüfer page was fetched in this sweep (the 2026-10-06 cp-algorithms and Nyaan index rows list it).
 
-## Pages Fetched on 2026-11-04 (P042 GR70)
+## Pages Fetched on 2026-11-04 (GR70)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
 | suisen level_ancestor | https://suisen-cp.github.io/cp-library-cpp/library/tree/level_ancestor.hpp | 2026-11-04 | Depth-bucket binary search, O(log n) query (row 85 `PreorderLevelAncestor`, 2026-11-08); -1 for k outside [0, depth] |
 | OI Wiki long-path decomposition, LCA | https://oi-wiki.org/graph/hld/; https://oi-wiki.org/graph/lca/ | 2026-11-04 | Ladders (long paths extended upward by their length) with 2^h jumps: O(1) k-th ancestor |
-| Wikipedia level ancestor problem | https://en.wikipedia.org/wiki/Level_ancestor_problem | 2026-11-04 | Jump-pointer and ladder algorithm; O(n) macro-micro bound (row 94 `LinearLevelAncestor`, P277); depth form LA(v, d) |
+| Wikipedia level ancestor problem | https://en.wikipedia.org/wiki/Level_ancestor_problem | 2026-11-04 | Jump-pointer and ladder algorithm; O(n) macro-micro bound (row 94 `LinearLevelAncestor`, GR80); depth form LA(v, d) |
 | Menghani–Matani | https://ar5iv.arxiv.org/html/1903.01387 | 2026-11-04 | Depth-bucket O(n) / O(log n) method (row 85 `PreorderLevelAncestor`); online leaf addition (Dietz) cited (not adopted) |
 | Library Checker jump_on_tree; Nyaan and maspypy jump | https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/tree/jump_on_tree/task.md; https://nyaannyaan.github.io/library/verify/verify-yosupo-graph/yosupo-jump-on-tree.test.cpp; https://maspypy.github.io/library/graph/tree.hpp | 2026-11-04 | O(1) path jump as LCA plus level ancestor (row 85 `jump`, adopted by the 2026-11-08 sweep) |
 | Luogu P5903 | https://www.luogu.com.cn/problem/P5903 | 2026-11-04 | Standard O(1) k-th ancestor workload (n 5e5, q 5e6) |
@@ -471,7 +471,7 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 - **NX**: NetworkX algorithm reference headings; planarity, cycles and eulerize API documentation inspected in the 2026-09-27 audit (eulerize is unweighted; the Edmonds–Johnson reference motivates weighted T-joins).
 - **OGDF**: OGDF class and group documentation (graph decomposition, planar embedding, flow, separators).
 - **CSES**: CSES problem set titles (functional graphs, Hamiltonian flights), 2026-09-27 audit.
-- **SPOJ**: problem COT (k-th smallest on a tree path), named by the P030 sweep (`02-Data Structures/Docs/00-notes.md`, P030 Omissions); the statement was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)).
+- **SPOJ**: problem COT (k-th smallest on a tree path), named by the DS23 sweep (`02-Data Structures/Docs/00-notes.md`, DS23 Omissions); the statement was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)).
 - **HDT**: https://github.com/tomtseng/dynamic-connectivity-hdt — README scope and Holm/de Lichtenberg/Thorup 2001 citation, 2026-09-27 audit; connectivity only.
 - **AUDIT**: candidate list supplied with the 2026-10-06 rewrite task (level ancestor, linear extensions, exact vertex cover/dominating set, feedback sets, minimum ratio cycle, widest path, shortest-path counting/DAG, planar dual cut, Tutte-matrix matching, convex-cost flow, Hao–Orlin, tree knapsack, Hall violator, graph-class recognition, pseudoforests, degree-constrained MST, Wilson sampling, line graphs, weighted girth); each verified against at least one catalog or standard reference before adoption.
 - **WIKI**: English Wikipedia articles named in the row (2026-11-04: Level ancestor problem); URLs in [Fetched 2026-11-08](#fetched-2026-11-08-omission-sweep).
@@ -485,7 +485,7 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 - OGDF GraphReduction and planar SPQR variants: embedding-aware SPQR is beyond the row 61 contract.
 - Koosaga LP simplex/bigint: Mathematics 28.
 
-## Pages Fetched on 2026-11-08 (P042 Tree-DP Presets)
+## Pages Fetched on 2026-11-08 (GR04/GR05/GR70 Tree-DP Presets)
 
 Read through a summarizing fetch, so code quotes are not byte-checked; catalog indexes were truncated at 100,000 to 200,000 characters.
 
@@ -497,9 +497,9 @@ Read through a summarizing fetch, so code quotes are not byte-checked; catalog i
 | hitonanode, OI Wiki | https://hitonanode.github.io/cplib-cpp/tree/rerooting.hpp; https://oi-wiki.org/dp/tree/ | 2026-11-08 | Worked examples, not shipped |
 | Library Checker | https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/tree/tree_path_composite_sum/task.md | 2026-11-08 | Row 84's `pathCompositeSum` |
 
-## Fetched 2026-11-10 (P275 Re-Review)
+## Fetched 2026-11-10 (SUP26 Re-Review)
 
-Pages the P275 re-review agents read to confirm the returns in `Docs/00-notes.md` (P275 Re-Review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.md` (SUP26 Re-Review 2026-11-10).
 
 - <https://networkx.org/documentation/stable/reference/algorithms/voronoi.html>
 - <https://networkx.org/documentation/stable/reference/algorithms/wiener.html>
@@ -520,7 +520,7 @@ Pages the P275 re-review agents read to confirm the returns in `Docs/00-notes.md
 - <https://www.boost.org/doc/libs/1_86_0/libs/graph/doc/table_of_contents.html>
 - <https://arxiv.org/abs/1310.5037>
 
-## Fetched 2026-11-14 (P010 GR01)
+## Fetched 2026-11-14 (GR01)
 
 Completeness sweeps of rows 01–04 (three `@researcher` passes and a gap recheck of the whole graph sections of MAS, NYA, EI, SUI and HIT, LC's graph directory, KACTL, CPA, ACL and OI). Adopted with the user's confirmation (2026-11-14): row 01 `addPath`, `addCycle`, `addStar`, `restrictedView`, `graphJoin`, `graphUnion`, `graphIntersection`, `graphDifference`, `graphSymmetricDifference`, `rootedProduct`, `coronaProduct`, `modularProduct`, `mycielskian`, `toUndirected`, `toDirected`, `subdivideEdges`; row 02 `classifyBfsArcs`, `egoGraph`; row 05 `egoGraphWeighted`, `criticalPath`; row 08 `attractingComponents`, `isSemiconnected`; row 95 `inverseLineGraph`, `pathCycleDecomposition`, `bipartiteAfterEdgeRemoval`; row 97 `stochasticGraphApprox`.
 
@@ -554,9 +554,9 @@ Gap recheck pages (2026-11-14), each read for graph storage, traversal, ordering
 
 Varol–Rotem enumeration (`allTopologicalSorts`, user decision 2026-11-14): Y. L. Varol and D. Rotem, "An algorithm to generate all topological sorting arrangements", The Computer Journal 24(1), 1981, and Algorithm V in Knuth, TAOCP 4A, 7.2.1.2. The algorithm was first reconstructed without them; both were read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)), and the header matches Algorithm V. The tests check it against permutation enumeration.
 
-## Fetched 2026-11-14 (P010 GR02)
+## Fetched 2026-11-14 (GR02)
 
-Completeness sweeps of rows 05 and 06 (two `@researcher` passes). Adopted with the user's confirmation (2026-11-14): row 05 `shortestPaths` (three-branch dispatch) and `dagLongestPath`; the brief's `zeroOneBfs` ({0, c}), `voronoiCells`, `egoGraphWeighted` and `criticalPath` take their contracts from the pages below. Row 06 gained nothing; its candidates are in [00-notes.md](00-notes.md#p010-gr02-omissions).
+Completeness sweeps of rows 05 and 06 (two `@researcher` passes). Adopted with the user's confirmation (2026-11-14): row 05 `shortestPaths` (three-branch dispatch) and `dagLongestPath`; the brief's `zeroOneBfs` ({0, c}), `voronoiCells`, `egoGraphWeighted` and `criticalPath` take their contracts from the pages below. Row 06 gained nothing; its candidates are in [00-notes.md](00-notes.md#gr02-omissions).
 
 - <https://hitonanode.github.io/cplib-cpp/graph/shortest_path.hpp> — 05: `shortest_path::solve` dispatch (`shortestPaths`), `zero_one_bfs` with one positive constant (`zeroOneBfs` {0, c})
 - <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.voronoi.voronoi_cells.html>, <https://raw.githubusercontent.com/networkx/networkx/main/networkx/algorithms/voronoi.py> — 05: `voronoiCells` (outward cells by multi-source Dijkstra; ties undocumented there)
@@ -572,9 +572,9 @@ Completeness sweeps of rows 05 and 06 (two `@researcher` passes). Adopted with t
 - Fetched 2026-11-15 (/finish GR02): <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.dag_longest_path.html> — 05: `dag_longest_path(G, weight, default_weight, topo_order)` returns one longest path of a DAG and raises on an undirected graph; ties follow the topological order supplied or computed (its examples return `[0, 1]` or `[0, 2]`), where `dagLongestPath` takes the smallest end vertex.
 - Fetched 2026-11-15 (/finish GR02): <https://raw.githubusercontent.com/maspypy/library/main/graph/tree_of_unionfind.hpp> (moved from `graph/ds/`; the docs page answered HTTP 503) — 06: `tree_of_unionfind(N, query, add_root)` builds the merge tree of an arbitrary union sequence, node N + q per query, with no weights; `KruskalReconstruction` is its Kruskal-ordered, weighted case.
 
-## Fetched 2026-11-15 (P011 GR03)
+## Fetched 2026-11-15 (GR03)
 
-Completeness sweeps of rows 07–10 (three `@researcher` passes and a gap recheck the user asked for). Adopted: row 07 `lcaSet` and `meet` (user decision 2026-11-15, `meet` kept beside `rerootedLCA`); row 08 `maximumWeightWalk` (user decision) and `reachabilityRealization`; row 09 `evenOutdegreeOrientation`, `localBridges` (user decision) and `BridgesStreaming`. Row 10 gained nothing. Left out: [00-notes.md](00-notes.md#p011-gr03-omissions-2026-11-15).
+Completeness sweeps of rows 07–10 (three `@researcher` passes and a gap recheck the user asked for). Adopted: row 07 `lcaSet` and `meet` (user decision 2026-11-15, `meet` kept beside `rerootedLCA`); row 08 `maximumWeightWalk` (user decision) and `reachabilityRealization`; row 09 `evenOutdegreeOrientation`, `localBridges` (user decision) and `BridgesStreaming`. Row 10 gained nothing. Left out: [00-notes.md](00-notes.md#gr03-omissions-2026-11-15).
 
 - <https://oi-wiki.org/graph/lca/> — 07: LCA of a set (the LCA of a union is the LCA of the parts' LCAs; `lcaSet` takes the smallest and largest `t_in`), naive climbing (omitted); `SparseTableLCA` (DFS-order sparse table)
 - <https://maspypy.github.io/library/graph/tree.hpp>, <https://maspypy.github.io/library/graph/fast_lca.hpp> — 07: `meet` (XOR of the three pairwise LCAs, the median), `Fast_LCA` (alias of `SparseTableLCA`)
@@ -600,12 +600,12 @@ The user supplied these copies on 2026-11-22. They are personal study copies, ke
 | Source and local copy | SHA-256 | Read | Finding |
 |---|---|---|---|
 | R. E. Tarjan, "Finding optimum branchings", Networks 7(1) (1977) 25–35, https://doi.org/10.1002/net.3230070103; `13-Papers/016-finding_optimum_branchings-tarjan_1977.pdf` | `f609ebdc28889239ecdd589dab1351f4865e97f921f14d58584d36f2e25db643` | pp. 2–7 (26–31): §2 Algorithm BRANCH, Lemmas 1–2, Algorithm ROOT; §3 the O(m log n) implementation | The contraction rule and the O(m log n) bound of row 25. Only edges of positive value enter a branching (step G1), as in `maximumBranching`. The extraction rests on Lemma 2, given without proof ("follow easily by induction", p. 4) and refuted by Camerini et al. See [025-directedmst.md](025-directedmst.md#sources). |
-| H. N. Gabow, Z. Galil, T. Spencer, R. E. Tarjan, "Efficient algorithms for finding minimum spanning trees in undirected and directed graphs", Combinatorica 6(2) (1986) 109–122, https://doi.org/10.1007/BF02579168; `13-Papers/017-minimum_spanning_trees_in_directed_graphs-gabow_1986.pdf` | `b4cf7486fe190fd1db5e412fabe4a19ad328ca2e597f5bc5580dc520d035c44e` | p. 1 (109): abstract; pp. 5–7 (113–115): §3 | Directed bound O(n log n + m) with Fibonacci heaps ([00-notes.md](00-notes.md#p047-omissions)). §3 is the contraction phase of `DirectedMst`: dummy edges make the graph strongly connected, one growth path is extended by a cheapest entering edge, and a closed cycle is contracted after each member's chosen-edge cost is subtracted from its entering edges. The expansion is only cited ([3, 15]), with the remark that a varied expansion serves a specified or unspecified root; no proof. |
+| H. N. Gabow, Z. Galil, T. Spencer, R. E. Tarjan, "Efficient algorithms for finding minimum spanning trees in undirected and directed graphs", Combinatorica 6(2) (1986) 109–122, https://doi.org/10.1007/BF02579168; `13-Papers/017-minimum_spanning_trees_in_directed_graphs-gabow_1986.pdf` | `b4cf7486fe190fd1db5e412fabe4a19ad328ca2e597f5bc5580dc520d035c44e` | p. 1 (109): abstract; pp. 5–7 (113–115): §3 | Directed bound O(n log n + m) with Fibonacci heaps ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)). §3 is the contraction phase of `DirectedMst`: dummy edges make the graph strongly connected, one growth path is extended by a cheapest entering edge, and a closed cycle is contracted after each member's chosen-edge cost is subtracted from its entering edges. The expansion is only cited ([3, 15]), with the remark that a varied expansion serves a specified or unspecified root; no proof. |
 | R. Hassin, "Maximum flow in (s,t) planar networks", Inf. Process. Lett. 13(3) (1981) 107, https://doi.org/10.1016/0020-0190(81)90120-4; `13-Papers/018-maximum_flow_in_st_planar_networks-hassin_1981.pdf` | `ad44c8db50a5a5f74126a51ec072af8631adb932b3df004b82e4fe7c17dd1bd4` | p. 1 (107), whole note | Flow `f(i, j) = u(j′) − u(i′)` from dual shortest-path distances; observations (1)–(3) prove saturation of the minimum cut, the capacity bound and conservation. Confirms the flow witness of `planarMinCutDual` ([029-planar_graph.md](029-planar_graph.md#sources)). |
 | D. Eppstein, "Dynamic Generators of Topologically Embedded Graphs", SODA 2003, https://arxiv.org/abs/cs/0207082; `13-Papers/019-dynamic_generators_of_embedded_graphs-eppstein_2003.pdf` | `1279b44853a08d2cad121b731b43ecfd102296959acb41923229f8e73e939912` | pp. 1–5: §1, §3 (Lemmas 1–2, tree–cotree decomposition); p. 9: §4.4 | Defines the decomposition `(T, C, X)`; planar maps leave `X` empty (citing his [7]); the genus is computed from the size of `X` (p. 9). The count itself (`2g` leftover edges) is not written out; [029-planar_graph.md](029-planar_graph.md#treecotree-and-treecotree) derives it from Euler's formula. |
 | J. H. Reif, "Minimum s-t cut of a planar undirected network in O(n log² n) time", SIAM J. Comput. 12(1) (1983) 71–81, https://doi.org/10.1137/0212005; `13-Papers/020-planar_minimum_st_cut-reif_1983.pdf` | `afb159f89ab3e5da903a4b0aafb1116410895f197e9245c92905dea3ee5d411f` | p. 1 (71): abstract and §1 | O(n log² n) minimum s–t cut for any `s`, `t` of an undirected planar network; the (s, t)-planar case is the older dual shortest path. Confirms the Limits line of [029-planar_graph.md](029-planar_graph.md#limits-and-handoffs). |
 | G. F. Italiano, Y. Nussbaum, P. Sankowski, C. Wulff-Nilsen, "Improved algorithms for min cut and max flow in undirected planar graphs", STOC 2011, https://doi.org/10.1145/1993636.1993679; `13-Papers/021-min_cut_and_max_flow_in_planar_graphs-italiano_2011.pdf` | `8f847a89610278ef37f39abd3697d9d232397e05ead41537673e61e7e8d7656f` | p. 1: abstract | O(n log log n) min st-cut and max st-flow for any `s`, `t` in undirected planar graphs. Confirms the same Limits line. |
-| M. A. Bender, M. Farach-Colton, "The Level Ancestor Problem simplified", Theoret. Comput. Sci. 321(1) (2004) 5–12, https://doi.org/10.1016/j.tcs.2003.05.002; `13-Papers/022-level_ancestor_problem_simplified-bender_2004.pdf` | `a550723c6f7470322155b2769f8dec0d24b628569914a8ee7d7b78d291926601` | pp. 4–6 (8–10): §3.3 ladders, Lemma 5, Theorem 8, §4 Observation 9 | Ladders double each long path (total at most `2n`); one jump pointer and one ladder answer a query (Theorem 8). Observation 9 lets only descendants carry jump pointers; leaves as the only jump nodes is row 85's O(n + l log n) layout. §4 macro-micro is planned row 94 (P277). See [085-levelancestor.md](085-levelancestor.md#sources). |
+| M. A. Bender, M. Farach-Colton, "The Level Ancestor Problem simplified", Theoret. Comput. Sci. 321(1) (2004) 5–12, https://doi.org/10.1016/j.tcs.2003.05.002; `13-Papers/022-level_ancestor_problem_simplified-bender_2004.pdf` | `a550723c6f7470322155b2769f8dec0d24b628569914a8ee7d7b78d291926601` | pp. 4–6 (8–10): §3.3 ladders, Lemma 5, Theorem 8, §4 Observation 9 | Ladders double each long path (total at most `2n`); one jump pointer and one ladder answer a query (Theorem 8). Observation 9 lets only descendants carry jump pointers; leaves as the only jump nodes is row 85's O(n + l log n) layout. §4 macro-micro is planned row 94 (GR80). See [085-levelancestor.md](085-levelancestor.md#sources). |
 | Y. L. Varol, D. Rotem, "An algorithm to generate all topological sorting arrangements", Comput. J. 24(1) (1981) 83–84, https://doi.org/10.1093/comjnl/24.1.83; `13-Papers/023-generating_all_topological_sorts-varol_1981.pdf` | `5b099e1ca9850e0140c0b0216b5cc81653a34391985026109271b091d5f93bdc` | pp. 1–2 (83–84), rendered (scan) | Fig. 1: a mark moves past its neighbour unless the relation forbids it, else rotates back home. Table 2 runs it with the direction reversed and the main loop started at `i = N`, the form `allTopologicalSorts` uses. At most N − 1 rotations fall between two outputs (p. 84). See [003-toposort.md](003-toposort.md#sources). |
 | D. E. Knuth, *The Art of Computer Programming*, vol. 4A pre-fascicles (2005), §7.2.1.2, https://www-cs-faculty.stanford.edu/~knuth/taocp.html; `13-Papers/024-art_of_computer_programming_vol4_prefascicles-knuth_2005.pdf` | `1846455c61cd6af4ded38e3657b7bcda2e841715e83f1d8c71f71fef12624e0e` | pp. 616–617 (pre-fascicle 2B, pp. 24–25), rendered: "Topological sorting" and Algorithm V | The copy compiles pre-fascicles, so its pages differ from the printed 4A. Steps V1–V5 match `allTopologicalSorts` step by step (`j ← a′_k`, `l ← a_{j−1}`, move left unless `l ≺ k`, otherwise rotate back and decrease `k`); the sentinel `a_0 = 0 ≺ k` is the `j > 0` test, and `≺` is tested as given, not closed. |
 | K. P. Eswaran, R. E. Tarjan, "Augmentation Problems", SIAM J. Comput. 5(4) (1976) 653–665, https://doi.org/10.1137/0205044; `13-Papers/025-augmentation_problems-eswaran_1976.pdf` | `c0a9bfe6bb670382443af1f6e3e75e2234d83c123e1e984aaf0e1fbfa3e19e2e` | pp. 4–11 (656–663): §2 Theorem 2, Lemma 2, algorithms ST and STRONGCONNECT; §3.1 Theorem 5, Lemmas 4–7, BRCONNECT | Both bounds agree: `max(s, t) + q` arcs (isolated vertices counted apart) and `⌈p/2⌉ + q` edges. The bridge construction is the one of `twoEdgeConnectivityAugmentation`; the strong construction differs from `strongConnectivityAugmentation`. See [008-scc.md](008-scc.md#strongconnectivityaugmentation) and [027-blockcuttree.md](027-blockcuttree.md#sources). |
@@ -629,7 +629,7 @@ The user supplied these copies on 2026-11-22. They are personal study copies, ke
 | Luogu P2046 [NOI2010] 海拔, https://www.luogu.com.cn/problem/P2046; `14-Web Pages/019-luogu_p2046-noi2010_altitude.pdf` | `00efa00be64f87b4e45c70b1f6f36f6c3c41f848c6a5dcd6fe2c3828acacd4b1` | pp. 2–3, rendered | Grid with a traffic value per road and direction, altitude 0 at the north-west corner and 1 at the south-east one: a directed cut between two outer-face vertices, the case of `planarMinCutDual`. |
 | Luogu P7916 [CSP-S 2021] 交通规划, https://www.luogu.com.cn/problem/P7916; `14-Web Pages/019-luogu_p7916-csp_s_2021_traffic_planning.pdf` | `96e4f86824df9baf6b4bd72cd0d68bd8734042ff12527199c44f652e15268d4c` | pp. 2–4, rendered | Grid with nonnegative edge weights and up to 50 black or white terminals on rays outside it; colour the grid to minimize the weight of two-coloured edges. That is a cut with many terminals on the outer face, beyond the two-terminal `planarMinCutDual`; it backs no claim of row 29. |
 | LEMON, `Circulation` class reference, https://lemon.cs.elte.hu/pub/doc/latest/a00071.html; `14-Web Pages/020-lemon-circulation_class_reference.html` | `caa18f330193682608816ea44d3b92149cc93c58c4233102fd14383130a63b78` | Detailed Description; `barrier()` | Push-relabel feasible circulation with arc bounds and supplies (`Σ sup ≤ 0`; at 0 every supply and demand is met exactly). Its barrier is the infeasibility certificate of row 30. See [030-flow_with_demands.md](030-flow_with_demands.md#sources). |
-| SPOJ COT, Count on a tree, https://www.spoj.com/problems/COT/; `14-Web Pages/021-spoj_cot-count_on_a_tree.pdf` | `35c78605f922bdc9d045884408c16a3e0eba4e130685d4428e4cd72cc95aaeac` | pp. 1–2 | k-th smallest vertex weight on a tree path, `N, M ≤ 10^5`: planned package P248. |
+| SPOJ COT, Count on a tree, https://www.spoj.com/problems/COT/; `14-Web Pages/021-spoj_cot-count_on_a_tree.pdf` | `35c78605f922bdc9d045884408c16a3e0eba4e130685d4428e4cd72cc95aaeac` | pp. 1–2 | k-th smallest vertex weight on a tree path, `N, M ≤ 10^5`: planned package GR73. |
 | LibreOJ #2788, CEOI2015 Day 1 管道 (Pipes), https://loj.ac/p/2788; `14-Web Pages/022-loj_2788-ceoi2015_pipes.pdf` | `432f7b3c0894f27af0954bed3df9ab8137d13935f8fdb3633db7379edbebc3a6` | pp. 1–2, rendered | Bridges of an undirected multigraph without loops, not necessarily connected, `N ≤ 100,000`, `M ≤ 6,000,000`, 16 MiB: `BridgesStreaming`. |
 | CSES 2179, Even Outdegree Edges, https://cses.fi/problemset/task/2179; `14-Web Pages/023-cses_2179-even_outdegree_edges.pdf` | `c0be2ac833cab837487df20e0617d4f99be2664779b08ad72fe8ccdf48ea1f1e` | pp. 1–2 | Orient every edge so that every out-degree is even, or print IMPOSSIBLE; simple graphs. `evenOutdegreeOrientation` also allows loops and parallel edges. |
 

@@ -54,12 +54,12 @@ Correctness: the interval factor engine initializes residuals once, divides the 
 | Removed (prune, 2026-10-12) | Replacement |
 |---|---|
 | `SegmentedSieve::fromClosed(L, R[, base], block, mode)` | `SegmentedSieve(L, R + 1[, base], block, mode)`; the caller checks `R < INT64_MAX` before adding one, since a closed interval ending at `INT64_MAX` has no representable exclusive end |
-| `getPrimeFac` (P276 rename, 2026-11-10) | `factorize` |
-| `getNumDiv` (P276 rename, 2026-11-10) | `divisorCountTable` |
-| `getSumDiv` (P276 rename, 2026-11-10) | `divisorSumTable` |
-| `getPhi` (P276 rename, 2026-11-10) | `phiTable` |
-| `getMu` (P276 rename, 2026-11-10) | `mobiusTable` |
-| `getTables` (P276 rename, 2026-11-10) | `tables` |
+| `getPrimeFac` (SUP27 rename, 2026-11-10) | `factorize` |
+| `getNumDiv` (SUP27 rename, 2026-11-10) | `divisorCountTable` |
+| `getSumDiv` (SUP27 rename, 2026-11-10) | `divisorSumTable` |
+| `getPhi` (SUP27 rename, 2026-11-10) | `phiTable` |
+| `getMu` (SUP27 rename, 2026-11-10) | `mobiusTable` |
+| `getTables` (SUP27 rename, 2026-11-10) | `tables` |
 
 ## Feature-to-Test Map
 
@@ -81,14 +81,14 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20; GCC 16.2.1 and GCC 14.4
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-12 P012 prune (CPython 3.14.7) | `006-segmentedsieve_tester.py --mode full --seed 1` | PASS, 2,390,564 C++ checks, 13 assertion probes, `MEMORY peak=463MB` |
-| 2026-10-12 P012 prune | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=478MB` |
-| 2026-10-12 P012 prune | `02-integration.py`, `03-consistency.py` | PASS |
-| 2026-11-10 P274 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 763 MB; optimized 0.2 s compile + 1.3 s run, checked 16.6 s + 2.7 s, ASan-UBSan 18.6 s + 15.2 s; MEMORY peak 940 MB |
-| 2026-11-10 P274 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 832 MB; optimized 0.4 s + 1.3 s, checked 21.8 s + 3.8 s, ASan-UBSan 27.3 s + 12.8 s; MEMORY peak 958 MB |
-| 2026-11-10 P274 | `01-run.py --mode quick` | PASS; optimized 24.9 s + 0.6 s, checked 16.4 s + 7.3 s; MEMORY peak 760 MB |
-| 2026-11-10 P274 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 767 MB; optimized 0.1 s + 1.5 s, checked 6.2 s + 3.2 s, ASan-UBSan 7.6 s + 16.2 s; MEMORY peak 524 MB |
-| 2026-11-10 P276 | full on g++ and g++-14, stress and extraction | passed (counts not recorded) |
+| 2026-10-12 MA02 prune (CPython 3.14.7) | `006-segmentedsieve_tester.py --mode full --seed 1` | PASS, 2,390,564 C++ checks, 13 assertion probes, `MEMORY peak=463MB` |
+| 2026-10-12 MA02 prune | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=478MB` |
+| 2026-10-12 MA02 prune | `02-integration.py`, `03-consistency.py` | PASS |
+| 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 763 MB; optimized 0.2 s compile + 1.3 s run, checked 16.6 s + 2.7 s, ASan-UBSan 18.6 s + 15.2 s; MEMORY peak 940 MB |
+| 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 832 MB; optimized 0.4 s + 1.3 s, checked 21.8 s + 3.8 s, ASan-UBSan 27.3 s + 12.8 s; MEMORY peak 958 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 24.9 s + 0.6 s, checked 16.4 s + 7.3 s; MEMORY peak 760 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 767 MB; optimized 0.1 s + 1.5 s, checked 6.2 s + 3.2 s, ASan-UBSan 7.6 s + 16.2 s; MEMORY peak 524 MB |
+| 2026-11-10 SUP27 | full on g++ and g++-14, stress and extraction | passed (counts not recorded) |
 
 ## Benchmarks
 
@@ -124,16 +124,16 @@ Inspected 2026-09-27:
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `getPrimeFac`, `getNumDiv`, `getSumDiv`, `getPhi`, `getMu`, `getTables`.
+Renamed aliases (SUP27, 2026-11-10): `getPrimeFac`, `getNumDiv`, `getSumDiv`, `getPhi`, `getMu`, `getTables`.
 
-Search aliases (P263, grab --find): 筛法, 区间筛, 分段筛, 区间素数.
+Search aliases (SUP24, grab --find): 筛法, 区间筛, 分段筛, 区间素数.
 
 ## History
 
-- 2026-09-27: initial P012 evidence.
-- 2026-10-07: P012 re-audit baseline, full suite passed on all six headers before any change.
-- 2026-10-07: P012 re-audit fixed 5 findings and 1 reviewer evidence finding; after `@reviewer` (which probed `[INT64_MAX - 3000, INT64_MAX)` against Miller–Rabin), full, stress (seed 1) and integration passed.
+- 2026-09-27: initial MA02 evidence.
+- 2026-10-07: MA02 re-audit baseline, full suite passed on all six headers before any change.
+- 2026-10-07: MA02 re-audit fixed 5 findings and 1 reviewer evidence finding; after `@reviewer` (which probed `[INT64_MAX - 3000, INT64_MAX)` against Miller–Rabin), full, stress (seed 1) and integration passed.
 - 2026-10-12: prune removed both `fromClosed` overloads (cases moved to the half-open constructors); full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide runs passed. For `-Werror` without demotions the header gained `[[maybe_unused]]` on names only an `assert` uses and split a chained assignment in `tables` in two, which removed its `-Wconversion` warning; no logic change and no mutation campaign in P274 (user decision 2026-11-10).
-- 2026-11-10: P276 renamed `get…` to `factorize`, `…Table` and `tables`; full on g++ and g++-14, stress and extraction passed.
+- 2026-11-07: SUP24 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide runs passed. For `-Werror` without demotions the header gained `[[maybe_unused]]` on names only an `assert` uses and split a chained assignment in `tables` in two, which removed its `-Wconversion` warning; no logic change and no mutation campaign in SUP25 (user decision 2026-11-10).
+- 2026-11-10: SUP27 renamed `get…` to `factorize`, `…Table` and `tables`; full on g++ and g++-14, stress and extraction passed.

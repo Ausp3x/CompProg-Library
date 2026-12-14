@@ -1,6 +1,6 @@
 # 014-minimumenclosingcircle.hpp — Evidence
 
-Package P037 / GE05 owns this header together with [013-segment_union.md](013-segment_union.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every operation in the row has a test.
+Package GE05 owns this header together with [013-segment_union.md](013-segment_union.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every operation in the row has a test.
 
 ## Contracts
 
@@ -103,7 +103,7 @@ Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 
 | `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
 | `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
 | `03-consistency.py`; `--braces` on the header, tester and benchmark | No errors; no violations |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (P274, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.2 s compile + 6.3 s run, checked 27.6 s + 9.1 s, ASan/UBSan 38.4 s + 17.8 s, peak 1160 MB (pre-flight quick 929 MB); GCC 14.4.1: optimized 0.2 s + 6.3 s, checked 30.9 s + 9.8 s, ASan/UBSan 43.3 s + 16.3 s, peak 1153 MB (pre-flight quick 981 MB) |
+| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.2 s compile + 6.3 s run, checked 27.6 s + 9.1 s, ASan/UBSan 38.4 s + 17.8 s, peak 1160 MB (pre-flight quick 929 MB); GCC 14.4.1: optimized 0.2 s + 6.3 s, checked 30.9 s + 9.8 s, ASan/UBSan 43.3 s + 16.3 s, peak 1153 MB (pre-flight quick 981 MB) |
 | `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 50.4 s compile + 0.7 s run, checked 32.8 s + 1.9 s; peak 938 MB |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 19.6 s run, checked 12.4 s + 24.9 s, ASan/UBSan 17.5 s + 37.1 s; peak 885 MB (pre-flight quick 930 MB) |
 
@@ -133,7 +133,7 @@ Seeding the shuffle with the four axis-extreme points was not adopted. In a scra
 
 ## Sources
 
-The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#p037-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
 
 - Library Checker `minimum_enclosing_circle` ([task](https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/geo/minimum_enclosing_circle/task.md) and [reference solution](https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/geo/minimum_enclosing_circle/sol/correct.cpp)): exact `long long` predicates; it asks for every point on the circle, which `locate` provides.
 - [KACTL MinimumEnclosingCircle.h](https://github.com/kth-competitive-programming/kactl/blob/main/content/geometry/MinimumEnclosingCircle.h), [cp-algorithms enclosing circle](https://cp-algorithms.com/geometry/enclosing-circle.html), [OI Wiki 最小圆覆盖](https://oi-wiki.org/geometry/random-incremental/), [maspypy minimum_enclosing_circle](https://maspypy.github.io/library/geo/minimum_enclosing_circle.hpp) and [tko919 Enclosing.hpp](https://tko919.github.io/library/Geometry/Enclosing.hpp): the three-loop form, with epsilon predicates in KACTL and OI Wiki and exact ones in maspypy.
@@ -146,17 +146,17 @@ The implementation was written independently. Sources of the completeness sweep 
 - `circle` is rounded because the radius is irrational in general; `center` and `radius2` are exact.
 - `minimumEnclosingCircleApprox` is exact only up to rounding, and only where every decision survives rounding (see its contract).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Megiddo's deterministic linear algorithm, the enclosing circle of circles and the smallest circle covering `k` points are planned as row 57 `minimumEnclosingCircleDeterministic` and `minimumEnclosingCircleOfCircles` (P234) and row 56 `smallestDiskCoveringK` (P233). Incremental insertion and the rectangular p-centre (row 21) stay not adopted. The 3D ball belongs to row 42.
+- Megiddo's deterministic linear algorithm, the enclosing circle of circles and the smallest circle covering `k` points are planned as row 57 `minimumEnclosingCircleDeterministic` and `minimumEnclosingCircleOfCircles` (GE47) and row 56 `smallestDiskCoveringK` (GE46). Incremental insertion and the rectangular p-centre (row 21) stay not adopted. The 3D ball belongs to row 42.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 最小圆覆盖, 随机增量法, 最小覆盖圆, 最小包围圆, 最小外接圆.
+Search aliases (SUP24, grab --find): 最小圆覆盖, 随机增量法, 最小覆盖圆, 最小包围圆, 最小外接圆.
 
 ## History
 
-- 2026-10-18: first implementation (P037). Independent review: the comment share was reduced, empty input under `NDEBUG` returns an empty result, and `10^9` sets gained the hull criterion and a 256-bit side oracle. Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: P037 re-audit rerun, header unchanged; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE05). Independent review: the comment share was reduced, empty input under `NDEBUG` returns an empty result, and `10^9` sets gained the hull criterion and a 256-bit side oracle. Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE05 re-audit rerun, header unchanged; full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): exact `radius2` as `Rational<InfInt>`; `minimumEnclosingCircleApprox`; budgeted move-to-front (1.07–2.4× faster in the serial benchmark); `center` defined on an empty support under `NDEBUG`; six probes, a Python exact oracle and 26 hand-made mutants (22 caught, 4 equivalent or runtime only). Independent review: `locate` on an empty support returns 1 under `NDEBUG`, `n < INT_MAX` stated and asserted, the Python oracle seeded from `--seed`, benchmark ratios corrected. Final full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: hand mutation check (quick, optimized and checked builds): 22 killed of 26, the other 4 equivalent or runtime only; no mewt campaign; no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/014-minimumenclosingcircle.md'`.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.

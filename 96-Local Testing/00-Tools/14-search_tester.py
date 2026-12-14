@@ -646,7 +646,7 @@ class Units(Fixtures):
             'Aliases: par1 https://example.com/nourl par1b', 'par1c', '', 'out3',
             'Catalog aliases: par2', '', 'Aliases with `FIXED`: out4', '',
             '- Aliases (2026-10-19 sweep): par3', '- **Aliases elsewhere:** par4', '  - par4b', '',
-            'Search aliases (P263, grab --find): par5', '',
+            'Search aliases (SUP24, grab --find): par5', '',
             'Aliases in the fetched libraries:', '- par6 ([ref](Docs/nolink2.md))', '- par6b', '', 'out5',
             'Aliases with `FIXED`: out6', 'out7', '', 'An ordinary paragraph about aliases.', 'out8'])
         got = set(re.findall(r'\w+', M.aliases(text)))
@@ -654,7 +654,7 @@ class Units(Fixtures):
                   'par6b', 'link', 'ref'}
         outside = {'never', 'never2', 'out1', 'out2', 'out3', 'out4', 'out5', 'out6', 'out7', 'out8', 'nolink1', 'nolink2',
                    'nourl', 'example', 'Next', 'Other', 'Doc'}
-        labels = {'Aliases', 'aliases', 'Catalog', 'Search', 'P263', 'grab', 'find', '2026', '10', '19', 'sweep', 'elsewhere',
+        labels = {'Aliases', 'aliases', 'Catalog', 'Search', 'SUP24', 'grab', 'find', '2026', '10', '19', 'sweep', 'elsewhere',
                   'in', 'the', 'fetched', 'libraries'}  # opening labels, also inside sections
         self.assertEqual((inside - got, outside & got, labels & got), (set(), set(), set()))
 

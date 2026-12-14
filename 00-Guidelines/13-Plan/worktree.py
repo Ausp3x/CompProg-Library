@@ -9,7 +9,8 @@ Usage: worktree.py [PATH] [--sync | --finish] [--integration] [--remove]
   --sync         rebase the branch onto master. Only three conflicts are
                  resolved: packages.json, merged entry by entry and field by
                  field (a field both sides changed differently aborts; the
-                 follow-up lists merge as sets) and then re-ranked, the
+                 follow-up lists merge as sets) in the order of the side that
+                 moved entries, the
                  resource manifest 95-Resources/99-sources.json, merged entry
                  by entry by file, and the generated plan block of
                  01-prompts.md, re-rendered; a conflict marker left anywhere
@@ -34,6 +35,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plan  # noqa: E402  beside this file
 
 PLAN_JSON = '00-Guidelines/13-Plan/packages.json'
 SOURCES_JSON = '95-Resources/99-sources.json'  # parallel worktrees file sources (user decision 2026-11-26)
@@ -136,7 +140,7 @@ def inspect(path):
     facts['ahead'] = git('log', '--oneline', 'master..HEAD', cwd=path).stdout.strip().splitlines()
     facts['behind'] = git('log', '--oneline', 'HEAD..master', cwd=path).stdout.strip().splitlines()
     facts['merged'] = git('merge-base', '--is-ancestor', 'HEAD', 'master', cwd=path, check=False).returncode == 0
-    match = re.search(r'P\d{3}', facts['branch']) or re.search(r'P\d{3}', path.name)
+    match = plan.ID.search(facts['branch'].upper()) or plan.ID.search(path.name.upper())  # ids in any case, as claim branches
     facts['package'] = match.group(0) if match else None
     facts['status'] = None
     facts['note'] = ''
@@ -229,12 +233,11 @@ def sync(path, facts, integration):
             while result.returncode:
                 conflicts = git('diff', '--name-only', '--diff-filter=U', cwd=path).stdout.splitlines()
                 resolved = bool(conflicts) and set(conflicts) <= GENERATED
-                merged = resolved and PLAN_JSON in conflicts
                 if resolved:
                     clashes = [c for f in (PLAN_JSON, SOURCES_JSON) if f in conflicts for c in merge_json(path, f)]
                     resolved, conflicts = not clashes, clashes or conflicts
-                if resolved:  # rank re-orders the merged plan as `plan.py set` would, and both commands re-render the plan block
-                    subprocess.run([sys.executable, str(path / '00-Guidelines/13-Plan/plan.py'), 'rank' if merged else 'render'], cwd=path, check=True, capture_output=True)
+                if resolved:  # re-render the plan block from the merged manifest
+                    subprocess.run([sys.executable, str(path / '00-Guidelines/13-Plan/plan.py'), 'render'], cwd=path, check=True, capture_output=True)
                     conflicts = [f for f in conflicts if MARKER.search((path / f).read_text())]
                     resolved = not conflicts
                 if not resolved:
@@ -242,7 +245,7 @@ def sync(path, facts, integration):
                                      + '\n  '.join(conflicts or [result.stderr.strip()]))
                 git('add', *(f for f in GENERATED if (path / f).exists()), cwd=path)
                 result = git('rebase', '--continue', cwd=path, check=False)
-        except BaseException:  # any failure (a clash, a failing rank or render, a git error) leaves no rebase in progress
+        except BaseException:  # any failure (a clash, a failing render, a git error) leaves no rebase in progress
             git('rebase', '--abort', cwd=path, check=False)
             raise
         after = validator_errors(path)

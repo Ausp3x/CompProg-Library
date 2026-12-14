@@ -1,6 +1,6 @@
 # 06 Miscellaneous — Sources
 
-Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/19-fastio.hpp` on 2026-11-01 (P018). The `03` uses below are historical; the fast I/O sources continue in [01-Core/Docs/00-sources.md](../../01-Core/Docs/00-sources.md).
+Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/19-fastio.hpp` on 2026-11-01 (C04). The `03` uses below are historical; the fast I/O sources continue in [01-Core/Docs/00-sources.md](../../01-Core/Docs/00-sources.md).
 
 ## Catalog Pages Fetched on 2026-10-06
 
@@ -40,7 +40,7 @@ Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/19-f
 
 Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys).
 
-## P013 Re-Audit Sweep (2026-10-07)
+## MI01/MI02 Re-Audit Sweep (2026-10-07)
 
 Fetched by `@researcher` for rows `01`–`07`; per-header use is recorded in the evidence documents.
 
@@ -55,7 +55,7 @@ Fetched by `@researcher` for rows `01`–`07`; per-header use is recorded in the
 | suisen coordinate_compressor / bit_utils / permutation | https://suisen-cp.github.io/cp-library-cpp/library/util/coordinate_compressor.hpp, https://suisen-cp.github.io/cp-library-cpp/library/util/bit_utils.hpp, https://suisen-cp.github.io/cp-library-cpp/library/util/permutation.hpp | `04`, `06` parity, `07` |
 | cp-algorithms Gray code / bit manipulation | https://cp-algorithms.com/algebra/gray-code.html, https://cp-algorithms.com/algebra/bit-manipulation.html | `06` |
 
-## P014 Re-Audit Sweep (2026-10-08)
+## MI03/MI14 Re-Audit Sweep (2026-10-08)
 
 Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in the Limits and Handoffs sections of [008-sequence_algorithms.md](008-sequence_algorithms.md), [009-interval_algorithms.md](009-interval_algorithms.md), [010-offline_queries.md](010-offline_queries.md) and [011-sorting_selection.md](011-sorting_selection.md), with reasons in [00-notes.md](00-notes.md).
 
@@ -68,7 +68,7 @@ Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in the Lim
 | OI Wiki 快速排序 | https://oi-wiki.org/basic/quick-sort/ | `11` three-way partition and linear-time selection |
 | maspypy offline set intersection, ei1333 offline RMQ, hitonanode offline range kth / sum of linear | https://maspypy.github.io/library/ds/offline_query/offline_set_intersection.hpp, https://ei1333.github.io/library/other/offline-rmq.hpp, https://hitonanode.github.io/cplib-cpp/data_structure/range_kth_smallest_offline.hpp, https://hitonanode.github.io/cplib-cpp/utilities/offline_sum_of_linear.hpp | `10` candidates, owned elsewhere (folder notes); offline set intersection was adopted on 2026-11-08 into row `22` as `setIntersectionOffline` |
 
-## P015 Re-Audit Sweep (2026-10-08)
+## MI15/MI16/MI17 Re-Audit Sweep (2026-10-08)
 
 Fetched by `@researcher` for rows `12`–`14`. Adoption decisions are in [00-notes.md](00-notes.md) and the Limits and Handoffs sections of [012-enumeration.md](012-enumeration.md), [013-knapsack.md](013-knapsack.md) and [014-cyclefinding.md](014-cyclefinding.md). OI Wiki combinatorics and cycle-detection pages failed (403/404).
 
@@ -84,7 +84,7 @@ Fetched by `@researcher` for rows `12`–`14`. Adoption decisions are in [00-not
 | Wikipedia cycle detection, Nivasch stack algorithm, cp-algorithms tortoise and hare | https://en.wikipedia.org/wiki/Cycle_detection, https://www.gabrielnivasch.org/fun/cycle-detection, https://cp-algorithms.com/others/tortoise_and_hare.html | `14` algorithm survey; hashing, Gosper, stack and trade-off methods not adopted |
 | oraclesqlpuzzle library index §032 | https://oraclesqlpuzzle.ninja-web.net/kyoupro/02-library/index.html | `14` `orbitTerm` (ABC167 D, ABC179 E, ABC258 E, Typical90 058 uses) |
 
-## P229 Sweep (2026-10-08)
+## MI32 Sweep (2026-10-08)
 
 Fetched by `@researcher` for rows `49`–`51`; per-header use is recorded in the evidence documents.
 
@@ -97,7 +97,7 @@ Fetched by `@researcher` for rows `49`–`51`; per-header use is recorded in the
 | maspypy dice / knight_distance / manhattan_walk, ei1333 dice | https://maspypy.github.io/library/other/dice.hpp, https://maspypy.github.io/library/other/knight_distance.hpp, https://maspypy.github.io/library/other/manhattan_walk.hpp, https://ei1333.github.io/library/other/dice.hpp | `51` orientations, canonical, knight formula; row `57` `manhattanWalk` |
 | hitonanode rotate90 / multidim_index / grid_graph, suisen rot90 / grid_utils | https://hitonanode.github.io/cplib-cpp/utilities/rotate90.hpp, https://hitonanode.github.io/cplib-cpp/utilities/multidim_index.hpp, https://hitonanode.github.io/cplib-cpp/graph/grid_graph_template.hpp, https://suisen-cp.github.io/cp-library-cpp/library/util/rot90.hpp, https://suisen-cp.github.io/cp-library-cpp/library/util/grid_utils.hpp | `51` rotation direction, bounds and neighbours; multidim index and grid graph not adopted |
 
-## P075 Sweep (2026-10-13)
+## MI23 Sweep (2026-10-13)
 
 Fetched by `@researcher` for row `34`. Adoption decisions are in [034-slope_trick.md](034-slope_trick.md) and the omissions in [00-notes.md](00-notes.md).
 
@@ -114,7 +114,7 @@ Fetched by `@researcher` for row `34`. Adoption decisions are in [034-slope_tric
 
 KACTL and cp-algorithms have no slope-trick article. maspy's article (2), zscoder's Codeforces tutorial (blog 47821) and ei1333's documentation page returned HTTP 404 or 403 and were not read.
 
-## P072 Sweep (2026-10-23)
+## MI18/MI34 Sweep (2026-10-23)
 
 Fetched by `@researcher` for rows `29`, `54` and `55`. Adoption decisions are in [00-notes.md](00-notes.md) and the evidence documents [029-knapsack_advanced.md](029-knapsack_advanced.md), [054-kbest_enumeration.md](054-kbest_enumeration.md) and [055-fractional_programming.md](055-fractional_programming.md).
 
@@ -144,7 +144,7 @@ Codeforces blogs 61211, 146040 and 4190 (HTTP 403), the Luogu CCO 2020 "Shopping
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (P254). Decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used for |
 |---|---|
@@ -255,9 +255,9 @@ The 2026-09 audit read OI Wiki pages for knapsack, digit DP, state DP, plug DP, 
 - noshi91 monoid/action adapters: Data Structures segment-tree policies.
 - Algorithmica SIMD argmin, prefix sum, matrix multiplication, Montgomery: Core full profile.
 
-## Fetched 2026-11-10 (P275 Re-Review)
+## Fetched 2026-11-10 (SUP26 Re-Review)
 
-Pages the P275 re-review agents read to confirm the returns recorded in [00-notes.md](00-notes.md) (P275 Re-Review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns recorded in [00-notes.md](00-notes.md) (SUP26 Re-Review 2026-11-10).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/convex/slope_trick/slope_trick_super.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/knapsack/knapsack01.hpp>
@@ -273,7 +273,7 @@ Pages the P275 re-review agents read to confirm the returns recorded in [00-note
 - <https://www.luogu.com.cn/problem/P5283>
 - <https://en.wikipedia.org/wiki/Linear-fractional_programming>
 
-## P013 MI02 Sweep (2026-11-16)
+## MI02 Sweep (2026-11-16)
 
 Pages the batch's `@researcher` sweeps read for rows `04`, `06` and `07`. Decisions are in `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-11-16) and [00-notes.md](00-notes.md).
 
@@ -292,7 +292,7 @@ Pages the batch's `@researcher` sweeps read for rows `04`, `06` and `07`. Decisi
 | https://github.com/kth-competitive-programming/kactl/tree/main/content/combinatorial | 07: used-value bitmask technique (`IntPerm.h`) behind `permutationRank` |
 | https://oi-wiki.org/math/permutation/ | 07: `distinctPermutationCount` (多重集的排列数); the cycle-type count, adopted into row 07 on 2026-11-17 (`cycleTypeCount`) |
 
-## P013 MI02 `/finish` Sweep (2026-11-17)
+## MI02 `/finish` Sweep (2026-11-17)
 
 Pages the three `@researcher` sweeps of the MI02 `/finish` fetched for rows `04`, `06`, `07` and `SortedVector`, plus the Trotter–Johnson page that session read. Decisions are in `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-11-17). Indexes read in part are marked.
 
@@ -308,14 +308,14 @@ Pages the three `@researcher` sweeps of the MI02 `/finish` fetched for rows `04`
 | https://oi-wiki.org/math/bit/ | 06: `countLeadingSignBits` (`__builtin_clrsb`); signed tricks dominated by `std::` |
 | https://oi-wiki.org/math/binary-set/, https://oi-wiki.org/math/numeral-sys/gray-code/, https://raw.githubusercontent.com/atcoder/ac-library/master/atcoder/internal_bit.hpp, https://raw.githubusercontent.com/NyaanNyaan/library/master/template/bitop.hpp, https://suisen-cp.github.io/cp-library-cpp/library/util/bit_utils.hpp, https://raw.githubusercontent.com/koosaga/olympiad/master/Library/codes/tools/bithack.cpp, https://raw.githubusercontent.com/cheran-senthil/PyRival/master/pyrival/misc/bit_hacks.py, https://raw.githubusercontent.com/verngutz/cp-library/master/Bitmasking.cpp | 06: aliases of existing members and `std::<bit>` coverage; nothing else missing |
 | https://cses.fi/problemset/task/1698, https://cses.fi/problemset/task/2216, https://cses.fi/problemset/task/2214 | 07: `swapRoundSort`, `collectingNumbers`; 60: `permutationWithInversions` (Inverse Inversions) |
-| https://cses.fi/problemset/task/3422, https://cses.fi/problemset/task/2229 | handoffs: Third Permutation to row 57 (P285), Mahonian numbers to P054 |
-| https://raw.githubusercontent.com/verngutz/cp-library/master/Combinatorics%20-%20Multiset%20Permutations%20(fixed%20length).cpp, https://raw.githubusercontent.com/verngutz/cp-library/master/Brute%20Force%20-%20Paired%20Permutations.cpp | handoffs: multiset k-permutation count to P054, `forEachPairing` to P015 |
+| https://cses.fi/problemset/task/3422, https://cses.fi/problemset/task/2229 | handoffs: Third Permutation to row 57 (MI37/MI38), Mahonian numbers to MA26/MA41/MA52 |
+| https://raw.githubusercontent.com/verngutz/cp-library/master/Combinatorics%20-%20Multiset%20Permutations%20(fixed%20length).cpp, https://raw.githubusercontent.com/verngutz/cp-library/master/Brute%20Force%20-%20Paired%20Permutations.cpp | handoffs: multiset k-permutation count to MA26/MA41/MA52, `forEachPairing` to MI15/MI16/MI17 |
 | https://suisen-cp.github.io/cp-library-cpp/library/util/permutation.hpp, https://docs.sympy.org/latest/modules/combinatorics/permutations.html | 07: Myrvold-Ruskey order (`PermutationHash`, `rank_nonlex`); row 59 Trotter-Johnson (`rank_trotterjohnson`, SymPy only) |
 | https://en.wikipedia.org/wiki/Steinhaus%E2%80%93Johnson%E2%80%93Trotter_algorithm | 59: recursive definition, first and last permutations, Even's speedup (the tester's walk oracle) |
 | https://raw.githubusercontent.com/maspypy/library/main/seq/cycle_decomposition.hpp, https://raw.githubusercontent.com/maspypy/library/main/seq/factorial_digit_system.hpp, https://raw.githubusercontent.com/maspypy/library/main/random/shuffle.hpp, https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/combinatorial/chapter.tex, https://raw.githubusercontent.com/cheran-senthil/PyRival/master/pyrival/combinatorics/combinatorics.py | 07: owned or covered (cycles, factorial digits, shuffle, derangements) |
 | https://maspypy.github.io/library/, https://nyaannyaan.github.io/library/, https://hitonanode.github.io/cplib-cpp/, https://ei1333.github.io/library/, https://tko919.github.io/library/, https://noshi91.github.io/Library/, https://github.com/ecnerwala/cp-book/tree/master/src, https://github.com/koosaga/olympiad/tree/master/Library/codes, https://github.com/verngutz/cp-library | indexes (maspypy, Nyaan, hitonanode and ei1333 read in part) |
 
-## P015 MI15 Sweep (2026-11-26)
+## MI15 Sweep (2026-11-26)
 
 Pages the batch's `@researcher` sweep read for row `12`; it found no missing operation. The interfaces it reports shaped the six new traversals, as [012-enumeration.md](012-enumeration.md#sources) records. The truncated indexes of hitonanode, ei1333 and suisen were read in part, OI Wiki's Gray code page returned no content, and ACL has no enumeration module.
 
@@ -336,7 +336,7 @@ Papers filed in `95-Resources/13-Papers` (local-only, backed up in the private r
 | J. R. Bitner, G. Ehrlich, E. M. Reingold, *Efficient generation of the binary reflected Gray code and its applications*, CACM 19(9) (1976) 517–521 | https://doi.org/10.1145/360336.360343 (from the citation; not confirmed against the publisher) | `95-Resources/13-Papers/050-binary_reflected_gray_code-bitner_1976.pdf`, `09ea74ed06935ba3c4d6f97ce8b381a365aa79a6457e078c69009a55de560e3e` | p. 520 Algorithm 2 and Fig. 2, text of pp. 519–521: `12` `forEachGrayCombination` above the dispatch threshold |
 | F. Ruskey, A. Williams, *The coolest way to generate combinations*, Discrete Math. 309(17) (2009) 5305–5320 (fetched 2026-11-27 by Claude, not user-placed) | https://webhome.cs.uvic.ca/~ruskey/Publications/Coollex/coolestDMvanilla.pdf | `95-Resources/13-Papers/051-coolest_way_to_generate_combinations-ruskey_2009.pdf`, `c661caa27936d6fd2d1dd25b880fca9dbb612bda02c9d1624b8e3abeaa3df6a3` | §2.1–2.2 pp. 2–3 (the successor `σ` and the iterative definition), §3.2 pp. 8–9 (`Loopless(s,t)`), §3.3 pp. 10–11 (Lemmas 6–7, `Word(s,t)`), §4 pp. 11–12 (Theorem 2): `12` `forEachCombinationCoolLex`, `forEachCombinationMaskCoolLex`, `combinationRankCoolLex` |
 
-## P015 MI16 Sweep (2026-11-26)
+## MI16 Sweep (2026-11-26)
 
 Pages the MI16 `@researcher` sweep of row `13` fetched. Decisions are in `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-11-26). Indexes read in part are marked. The OI Wiki page https://oi-wiki.org/dp/knapsack/ returned an empty page, so its Markdown source was read instead. DMOJ Knapsack-3 and Knapsack-4 returned 403 to the sweep; the user supplied copies on 2026-11-26, listed below and in `95-Resources/99-sources.json` (local-only, git-ignored).
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inputs for /reflect (P289 SUP34; evidence: 00-Guidelines/13-Plan/Docs/00-harness-review.md, Reflect).
+"""Inputs for /reflect (SUP34; evidence: 00-Guidelines/13-Plan/Docs/00-harness-review.md, Reflect).
 
   reflect.py list [--since YYYY-MM-DD]   write what the user typed, answered or rejected in this clone's main transcripts
                                          since the last recorded run (else 30 days back) into chunk files for the

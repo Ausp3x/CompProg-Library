@@ -1,6 +1,6 @@
 # 036-fastset.hpp — Evidence
 
-Package P035 (batch DS32). New header. Both structures store plain `vector<ulng>` words and use `std::countr_zero`/`std::countl_zero`; neither depends on Core `18-bitset.hpp`, whose `findNext`/`findPrev` scan words linearly. `DecrementalSet` uses row 01 `DSU`. Without ISA code or thresholds the Contest profile requires no benchmark. Each call asserts its preconditions once.
+Package DS32. New header. Both structures store plain `vector<ulng>` words and use `std::countr_zero`/`std::countl_zero`; neither depends on Core `18-bitset.hpp`, whose `findNext`/`findPrev` scan words linearly. `DecrementalSet` uses row 01 `DSU`. Without ISA code or thresholds the Contest profile requires no benchmark. Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -50,7 +50,7 @@ A hand mutation check on 2026-10-23 (quick mode, seed 3) caught faults in the `n
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -86,23 +86,23 @@ python3 '00-Guidelines/13-Plan/plan.py' check
 | maspypy `ds/fastset.hpp`, `ds/decremental_fastset.hpp`; hitonanode `fast_set.hpp`; tko919 `fastset.hpp`; Nyaan `w-ary-tree.hpp`; noshi91 `w_ary_tree_set.cpp` | Level layout, linear build from a predicate, sentinel choices, enumeration with erasure, the word-level decremental set. |
 | cp-algorithms *Disjoint Set Union* (painting subarrays) | Next-alive pointers through a DSU with run bounds kept at the root. |
 
-Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-p035-sweep)); the implementation was written from the contract.
+Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-ds25ds32ds52-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 36 is partial: `FastSet::anyInRange` and `FastSet::erase` (range) are missing, returned by P275.
-- Left out with reasons in [00-notes.md](00-notes.md#p035-omissions): `clear`/`reset`, `fillOne`, `toString`, counting and k-th.
-- Planned row 42 (van Emde Boas) lists `WAryTreeSet` as another name for this row's `FastSet` (`duplicates.md`, P114).
+- Row 36 is partial: `FastSet::anyInRange` and `FastSet::erase` (range) are missing, returned by SUP26.
+- Left out with reasons in [00-notes.md](00-notes.md#ds25ds32ds52-omissions): `clear`/`reset`, `fillOne`, `toString`, counting and k-th.
+- Planned row 42 (van Emde Boas) lists `WAryTreeSet` as another name for this row's `FastSet` (`duplicates.md`, DS17/DS18/DS21).
 
 ## Aliases
 
-Search aliases (P263, grab --find): 64-ary bitset tree, word-level van Emde Boas set; Library Checker `predecessor_problem`; 压位Trie, 64叉树, 前驱后继, 区间染色.
+Search aliases (SUP24, grab --find): 64-ary bitset tree, word-level van Emde Boas set; Library Checker `predecessor_problem`; 压位Trie, 64叉树, 前驱后继, 区间染色.
 
 ## History
 
-- 2026-10-23: P035 first implementation; the review's 7 findings were fixed across the package (here the negative-size `NDEBUG` note, a reversed `DecrementalSet::enumerate` probe, predicate-order and insert-ahead tests); full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-23: DS32 first implementation; the review's 7 findings were fixed across the package (here the negative-size `NDEBUG` note, a reversed `DecrementalSet::enumerate` probe, predicate-order and insert-ahead tests); full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-10-24: `/finish` review, 4 findings fixed (here `enumerate` loops to `min(r, n)`, so `r > n` under `NDEBUG` terminates, identically on the asserted domain); quick passed.
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` (the predicate constructor), so `96-Local Testing/05-extraction.py ops` resolves it; no code changed.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` (the predicate constructor), so `96-Local Testing/05-extraction.py ops` resolves it; no code changed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

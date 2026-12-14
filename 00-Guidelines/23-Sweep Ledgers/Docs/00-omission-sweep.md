@@ -1,6 +1,6 @@
-# Omission Sweep 2026-11-08 (P254)
+# Omission Sweep 2026-11-08 (SUP23)
 
-P254 (SUP23) re-ran the completeness sweep of `02`–`07` under `01-principles.md` (Priority, 2026-11-05) and applied it. The same session carried out the user's follow-up rule changes. The binding decisions are in [omissions.md](../omissions.md) and [duplicates.md](../duplicates.md) (Recorded Decisions) and in [10-decisions.md](../../10-decisions.md) (2026-11-08 One API by Context, Operation Names, Source Keys).
+SUP23 re-ran the completeness sweep of `02`–`07` under `01-principles.md` (Priority, 2026-11-05) and applied it. The same session carried out the user's follow-up rule changes. The binding decisions are in [omissions.md](../omissions.md) and [duplicates.md](../duplicates.md) (Recorded Decisions) and in [10-decisions.md](../../10-decisions.md) (2026-11-08 One API by Context, Operation Names, Source Keys).
 
 ## Contracts
 
@@ -11,7 +11,7 @@ P254 (SUP23) re-ran the completeness sweep of `02`–`07` under `01-principles.m
   - 243 row edits and 21 new rows.
   - 48 verified rows reopened as `partial`, each with a `missing:` list.
   - 29 packages reopened, each with an "Omission sweep 2026-11-08: implement ..." note.
-  - Batches DS54–56, GE52–58, GR77–79, MA55–58, MI36 and ST42–44, with packages P264–P273, for the new rows.
+  - Batches DS54–56, GE52–58, GR77–79, MA55–58, MI36 and ST42–44, with packages DS55, DS54, GE55/GE56, GE52, GE53/GE57/GE58, GR77, MA55, MA58, MI36, ST42, for the new rows.
   - 19 omissions and handoff notes under `## Omission Sweep 2026-11-08` in each folder's `Docs/00-notes.md`.
   - The fetched URLs under `## Fetched 2026-11-08 (Omission Sweep)` in each `Docs/00-sources.md`.
 - **Rule changes** (user, 2026-11-08):
@@ -19,19 +19,19 @@ P254 (SUP23) re-ran the completeness sweep of `02`–`07` under `01-principles.m
   - One-problem algorithms that a catalog names are operations (`01-principles.md`, Completeness), placed in Esoteric (`02-structure.md`, Tiers and Core Order).
   - Operation names follow one vocabulary (`02-structure.md`, Operation Names).
   - One library source key list (`09-sources.md`, Source Keys), with 216 status cells rewritten to it.
-  - P275 re-reviews older duplicates, prunes and omissions; P276 does the renames.
+  - SUP26 re-reviews older duplicates, prunes and omissions; SUP27 does the renames.
 - **Clash fixes:**
   - Mathematics 62 `Interval` became `RealInterval`.
   - Mathematics 35 `lll` became `lllReduce`.
   - Graphs 84 dropped its copy of Data Structures 39 `StaticTopTree`, and Mathematics 25 dropped its copy of Miscellaneous 08 `mex`.
   - Mathematics 23 owns the matrix-tree counts.
-- **`/finish P254` decisions** (user, 2026-11-08):
+- **`/finish SUP23` decisions** (user, 2026-11-08):
   - `SortableArray` stays.
   - The Beats preset reverted to a plain BeatsMonoid preset.
   - `LinearRMQ` uses bitmask microblocks.
   - Miscellaneous row 10 adopts `offlineRangeSum`.
   - Labelled and unlabelled constructions are separate contexts.
-  - `duplicates.md` items from before 2026-11-08 wait for P275.
+  - `duplicates.md` items from before 2026-11-08 wait for SUP26.
   - The brace and type-header checks stay keyed on row and package.
   - A row without an evidence link carries source keys; rows with one, the 49 reopened rows included, need none.
   - A struct member may reuse a name from `01-template.hpp`.
@@ -56,8 +56,8 @@ P254 (SUP23) re-ran the completeness sweep of `02`–`07` under `01-principles.m
 |---|---|---|
 | Source keys and status grammar | Probe faults: an unknown key; an old lower-case key; a `sources:` label; `planned, YC` (no `;`); a key after a link; a key inside a `legacy:` list; a detail followed by more text | Each fault reported; the clean tree gives 0 errors |
 | Type and template names | Probe faults: `Interval` in Mathematics 62; `lll` in Mathematics 35; `chmin` and `InfIntMini` in Data Structures 05; `mint`, `u256`, `iint`, `lng` and `Fenwick` in Mathematics 45 | Each reported as an error |
-| `name_collisions` | Probe fault: `mex` in Mathematics 25 and 45 | Listed. The clean tree lists 4: `canonicalForm`, `distanceApprox` and `minimalPolynomial` on different argument types, and `primitiveRoot`, whose two meanings P276 settles |
-| `unsourced_rows` | `03-consistency.py` on the tree | Mathematics 43 and 56, keyless since before P254 |
+| `name_collisions` | Probe fault: `mex` in Mathematics 25 and 45 | Listed. The clean tree lists 4: `canonicalForm`, `distanceApprox` and `minimalPolynomial` on different argument types, and `primitiveRoot`, whose two meanings SUP27 settles |
+| `unsourced_rows` | `03-consistency.py` on the tree | Mathematics 43 and 56, keyless since before SUP23 |
 | Plan and inventories | `plan.py check`, `03-consistency.py` | No errors |
 
 The probes run the two blocks exactly as they appear in `03-consistency.py`, on the real inventories with the faults injected in memory, so no file changes. The scripts were not kept; the faults listed here are enough to rebuild them.
@@ -90,9 +90,9 @@ Each folder's `Docs/00-sources.md`, section Fetched 2026-11-08 (Omission Sweep).
   - It collects a row's names as a set, so two same-signature forms in one row pass (Graphs 41 had `isCactus` twice; it is now `isVertexCactus`).
   - `name_collisions` and `unsourced_rows` are only reports; nothing fails on them.
 - The `legacy:` check reads shape only: a `/` or a file extension passes without the file existing, as the bare sibling names (`algsbetter.cpp`, `test.cpp`) in Graphs rows 12–15 do.
-- The sweep added names that break the vocabulary, listed in P276's note for its renames: `RangeParallelDSU::getSize`, `reportIntersectionsBrute`, `SparseTableLCA::getLCA`, names with the variant word first (`offlineRangeSum` and others), and `phiTrial`.
+- The sweep added names that break the vocabulary, listed in SUP27's note for its renames: `RangeParallelDSU::getSize`, `reportIntersectionsBrute`, `SparseTableLCA::getLCA`, names with the variant word first (`offlineRangeSum` and others), and `phiTrial`.
 - Reopened packages keep other verified rows. Doctor reports them, and the brace and type-header checks skip their headers until each package is verified again.
 
 ## History
 
-- 2026-11-08: sweep 02–07 applied, rule follow-ups made, /finish P254 (review: 12 defects fixed, 8 decisions asked; diff review: 8 fixed, 3 decisions asked).
+- 2026-11-08: sweep 02–07 applied, rule follow-ups made, /finish SUP23 (review: 12 defects fixed, 8 decisions asked; diff review: 8 fixed, 3 decisions asked).

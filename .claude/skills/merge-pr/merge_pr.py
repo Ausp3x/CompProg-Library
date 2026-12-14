@@ -52,7 +52,7 @@ LIBRARY = re.compile(r'0[1-8]-[^/]+/.+|96-Local Testing/(0[1-8]-[^/]+/.+|00-inde
 # path components outside library code in any folder: git and agent files, and bytecode or extension modules, which
 # Python runs in place of the reviewed source
 HIDDEN = re.compile(r'\..*|CLAUDE.*\.md|AGENTS\.md|__pycache__|.*\.(pyc|so)')
-# Outside paths checkout's --sync runs on the host: 03-consistency.py and what it loads, plan.py rank and render, and any
+# Outside paths checkout's --sync runs on the host: 03-consistency.py and what it loads, plan.py render, and any
 # module or package beside them, since their folders are on the import path and can shadow standard modules ...
 HOST_RUN = re.compile(r'(96-Local Testing|00-Guidelines/13-Plan)/([^/]+\.(py|pyc|so)|[A-Za-z_]\w*/.+)'
                       r'|09-Contest Testing/(10-grab|_11_search)\.py|98-Team Notebook/(01-notebook|05-dependencies)\.py'
@@ -299,17 +299,16 @@ def files(n):
     if pr['state'] != 'OPEN' or pr['baseRefName'] != 'master':
         raise SystemExit(f'STOP: #{n} is {pr["state"].lower()} against {pr["baseRefName"]}; only open pull requests into master land')
     if pr['isDraft']:
-        raise SystemExit(f'STOP: #{n} is a draft, so its package is not done; the contributor marks it ready after the last batch')
+        raise SystemExit(f'STOP: #{n} is a draft, so its package is not done; the contributor marks it ready once it is verified')
     ref = f'refs/merge-pr/{n}'
     git('fetch', '--no-tags', '--quiet', f'https://github.com/{repo}.git', f'+refs/pull/{n}/head:{ref}')
     head = git('rev-parse', ref)
     if head != pr['headRefOid']:
         raise SystemExit(f'#{n} moved while it was fetched; rerun')
     base = git('merge-base', 'master', head)
-    _, packages = plan.load(ROOT)
-    m = plan.CLAIM.fullmatch(pr['headRefName'])
-    pkg = next((p for p in packages['packages'] if m and p['id'] == m[1]
-                and (m[2].upper() in p['batches'] or plan.FOLLOW.fullmatch(m[2].upper()))), None)  # a batch, or follow-ups (FU<n>)
+    packages = {p['id']: p for p in plan.load(ROOT)['packages']}
+    claim = plan.claim_of(pr['headRefName'], packages)  # the package, or its follow-ups (FU<yymmdd>)
+    pkg = packages[claim[0]] if claim else None
     rows = changes(base, head)
     core = [p for _, p, _ in rows if plan.core_full(p)]
     model = 'fable' if core else pkg and pkg['model']
@@ -317,7 +316,7 @@ def files(n):
                  model=model, worktree=str(ROOT / '.claude/worktrees' / f'PR{n}'), **{k: v for k, v in old.items() if k == 'created'}))
     commits = git('rev-list', '--count', f'{base}..{head}')
     print(f'#{n} "{pr["title"]}" by @{pr["author"]["login"]} on {pr["headRefName"]}: '
-          + (f'package {pkg["id"]} ({pkg["model"]}), batch {m[2].upper()}' if pkg else 'not a claim branch, so no package'))
+          + (f'package {pkg["id"]} ({pkg["model"]})' + (f', follow-ups {claim[1]}' if claim[1] else '') if pkg else 'not a claim branch, so no package'))
     print(f'head {head[:12]}, {commits} commit(s) on merge base {base[:12]}; {len(rows)} path(s) changed; reviewer model {model or "default"}')
     if core:
         print(f'CORE FULL: {", ".join(core)}; Core full packages are maintainer-only, so a contributor\'s change to them needs the user\'s yes')
@@ -431,10 +430,7 @@ def suites(wt, st):
     """(suites, deleted): the testers of the package's targets in master's plan (the pull request cannot drop them by
     editing its own), of every inventory target it changes, and every tester it changes, as they exist in the worktree;
     and the testers master has for the package's targets, or the pull request changes, that are missing from it."""
-    batches, packages = plan.load(ROOT)
-    bmap = {b['id']: b for b in batches['batches']}
-    pkg = next((p for p in packages['packages'] if p['id'] == st['package']), {'batches': []})
-    own = {x for b in pkg['batches'] if b in bmap for x in bmap[b]['targets']}
+    own = set(next((p['targets'] for p in plan.load(ROOT)['packages'] if p['id'] == st['package']), []))
     changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
     found = {t for x in own | {p for p in changed if HEADER.fullmatch(p)} for t in plan.tests_for(wt, x)} | set(changed)
     tester = lambda t: t.startswith(TESTS) and t.endswith('_tester.py')

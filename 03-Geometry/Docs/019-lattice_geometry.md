@@ -1,6 +1,6 @@
 # 019-lattice_geometry.hpp — Evidence
 
-Package P037 / GE27 owns this header. Every implemented operation in the row has a test.
+Package GE27 owns this header. Every implemented operation in the row has a test.
 
 ## Contracts
 
@@ -84,7 +84,7 @@ Both disk counts are kept by decision (2026-10-18) beside `gaussCircleCount` (Ma
 
 ### Legacy Mapping
 
-No legacy code exists for this header. The P276 rename of 2026-11-10 changed `latticeInDiskFast` to `latticeInDiskHull`.
+No legacy code exists for this header. The SUP27 rename of 2026-11-10 changed `latticeInDiskFast` to `latticeInDiskHull`.
 
 ## Feature-to-Test Map
 
@@ -111,11 +111,11 @@ No legacy code exists for this header. The P276 rename of 2026-11-10 changed `la
 
 ## Commands and Results
 
-Package runs 2026-10-19 (the tester rows predate the 2026-11-10 P276 rename run, whose counts were not recorded): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14.8, GNU++20.
+Package runs 2026-10-19 (the tester rows predate the 2026-11-10 SUP27 rename run, whose counts were not recorded): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14.8, GNU++20.
 
 | Command | Result |
 |---|---|
-| 2026-11-10 P276 rename (`latticeInDiskFast` → `latticeInDiskHull`): full on g++ and g++-14, stress, extraction | PASS (counts not recorded) |
+| 2026-11-10 SUP27 rename (`latticeInDiskFast` → `latticeInDiskHull`): full on g++ and g++-14, stress, extraction | PASS (counts not recorded) |
 | `019-lattice_geometry_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 138,906 checks and 600 Python `Fraction` rows per configuration, 6 probes, `MEMORY peak=606MB` |
 | same with `CXX=g++-14` | PASS, same counts, 6 probes, `MEMORY peak=601MB` |
 | `019-lattice_geometry_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 550,936 checks and 6,000 Python `Fraction` rows, `MEMORY peak=455MB` |
@@ -124,7 +124,7 @@ Package runs 2026-10-19 (the tester rows predate the 2026-11-10 P276 rename run,
 | `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
 | `03-consistency.py`; `--braces` on the header, tester and benchmark | No errors; no violations |
 | Mathematics `020-continued_fraction_tester.py --mode full --seed 1` (includes `018-floorsum.hpp`), `g++` and `g++-14` | PASS, 3,805,206 checks and 3000 Python rows per configuration, 17 probes, `MEMORY peak=818MB` and `817MB` |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (P274, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 619.0 s run, checked 26.0 s + 637.4 s, ASan/UBSan 30.8 s + 636.7 s, peak 1257 MB (pre-flight quick 1024 MB); GCC 14.4.1: optimized 0.2 s + 732.4 s, checked 29.2 s + 809.1 s, ASan/UBSan 34.0 s + 822.5 s, peak 1264 MB (pre-flight quick 1080 MB) |
+| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 619.0 s run, checked 26.0 s + 637.4 s, ASan/UBSan 30.8 s + 636.7 s, peak 1257 MB (pre-flight quick 1024 MB); GCC 14.4.1: optimized 0.2 s + 732.4 s, checked 29.2 s + 809.1 s, ASan/UBSan 34.0 s + 822.5 s, peak 1264 MB (pre-flight quick 1080 MB) |
 | `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 27.7 s compile + 31.5 s run, checked 25.6 s + 33.5 s; peak 1024 MB |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 909.6 s run, checked 12.3 s + 877.5 s, ASan/UBSan 15.2 s + 945.6 s; peak 723 MB (pre-flight quick 54 MB) |
 
@@ -161,7 +161,7 @@ Per tenfold radius the hull walk grows 4.3–7.3× (`10^(2/3) ≈ 4.6`, with tes
 
 ## Sources
 
-The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#p037-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
 
 - [cp-algorithms: lattice points inside non-lattice polygon](https://cp-algorithms.com/geometry/lattice-points.html): the per-edge floor sums. It leaves boundary points to manual care; the symbolic shift here settles them.
 - [maspypy convex/lattice_point_count.hpp](https://maspypy.github.io/library/convex/lattice_point_count.hpp): halfplane input with closed constraints.
@@ -178,16 +178,16 @@ The implementation was written independently. Sources of the completeness sweep 
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `latticeInDiskFast`.
+Renamed aliases (SUP27, 2026-11-10): `latticeInDiskFast`.
 
-Search aliases (P263, grab --find): 格点计数, 整点计数, 直线下整点数, 多边形内整点, 圆内整点.
+Search aliases (SUP24, grab --find): 格点计数, 整点计数, 直线下整点数, 多边形内整点, 圆内整点.
 
 ## History
 
-- 2026-10-18: first implementation (P037). Independent review: `isqrt` of a negative value looped under `NDEBUG` (now 0); the line-constant bound became `8 * 10^36`; `latticeInDiskFast` has its own complexity line; large-denominator cases were added; the comment share was reduced. Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: P037 re-audit widened rational polygons to `V * D <= 4 * 10^18` (primitive directions, floored constants, 256-bit products, `floorSumWide`) with a Python `Fraction` oracle. Independent review: the edge sum overflowed `lll` on spirals (now modulo `2^128`, with a spiral regression), complexity comments fixed. Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE27). Independent review: `isqrt` of a negative value looped under `NDEBUG` (now 0); the line-constant bound became `8 * 10^36`; `latticeInDiskFast` has its own complexity line; large-denominator cases were added; the comment share was reduced. Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE27 re-audit widened rational polygons to `V * D <= 4 * 10^18` (primitive directions, floored constants, 256-bit products, `floorSumWide`) with a Python `Fraction` oracle. Independent review: the edge sum overflowed `lll` on spirals (now modulo `2^128`, with a spiral regression), complexity comments fixed. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): unbounded halfplane sets return 0 or `-1` (Meyer's dichotomy, window-scan oracle); the hull-walk stack became `O(log(r))` runs with identical counts and fewer tests (at most 8 runs where the former stack reached 44,721 entries); Core `u256` replaced the private 256-bit helpers (+2–9% measured); the steepness-stop mutant is caught by the full-mode timeout; the unbounded probe became an out-of-domain bounded probe. Full suite passed on g++ and g++-14, stress passed, Mathematics row 20 full passed. Independent review: counts refreshed, the steepness-mutant growth figure corrected; strips with redundant parallel planes added to the unbounded tests. Final full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: hand mutation check (quick and full modes, optimized and ASan/UBSan builds): every mutant killed but 3, two equivalent and `floorSumWide`'s lost carry, which Mathematics row 18's suite kills; the steepness-stop mutant killed only by full mode's timeout on `n = 4 * 10^18`; no mewt campaign; full record: `git show 'bfa4ff3:03-Geometry/Docs/019-lattice_geometry.md'`.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in P274 (user decision 2026-11-10); library-wide full, quick and stress passed.
-- 2026-11-10: P276 rename (`latticeInDiskFast` → `latticeInDiskHull`); full on g++ and g++-14, stress and extraction passed.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10); library-wide full, quick and stress passed.
+- 2026-11-10: SUP27 rename (`latticeInDiskFast` → `latticeInDiskHull`); full on g++ and g++-14, stress and extraction passed.

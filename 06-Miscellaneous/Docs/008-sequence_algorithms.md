@@ -1,6 +1,6 @@
 # 008-sequence_algorithms.hpp — Evidence
 
-`008-sequence_algorithms.hpp` (batch MI03, package P014) covers maximum subarray with its bounded, circular, rectangle and average variants, increasing-subsequence lengths, counts and weights, inversions and adjacent-swap distance, `mex`, monotone windows, sorted pair sums, and majority and heavy hitters. It uses the DS02 Fenwick tree, `SegmentTree` and `CoordinateCompression`, and includes no prefix-sum or monotone-stack header. Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites P002, P006 and P013 are verified.
+`008-sequence_algorithms.hpp` (batch MI03, package MI03) covers maximum subarray with its bounded, circular, rectangle and average variants, increasing-subsequence lengths, counts and weights, inversions and adjacent-swap distance, `mex`, monotone windows, sorted pair sums, and majority and heavy hitters. It uses the DS02 Fenwick tree, `SegmentTree` and `CoordinateCompression`, and includes no prefix-sum or monotone-stack header. Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites C01/C15, DS02 and MI01/MI02 are verified.
 
 ## Contracts
 
@@ -100,23 +100,23 @@ Hand mutation probes (2026-10-08, quick mode) were caught at the hull pop, lengt
 
 ## Commands and Results
 
-Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (floor, `CXX=g++-14`), GNU++20, CPython 3.14.7, the runner's optimized, checked and ASan-UBSan builds. The 2026-11-10 library-wide runs (P274) used seed 42, beside the other suites, with the build cache emptied before each cold run; the times are this tester's.
+Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (floor, `CXX=g++-14`), GNU++20, CPython 3.14.7, the runner's optimized, checked and ASan-UBSan builds. The 2026-11-10 library-wide runs (SUP25) used seed 42, beside the other suites, with the build cache emptied before each cold run; the times are this tester's.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; preflight quick peak 1055 MB; optimized 0.1 s compile + 0.9 s run, checked 40.0 s + 3.2 s, ASan-UBSan 41.6 s + 16.3 s; peak 1554 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; preflight quick peak 1087 MB; optimized 0.2 s + 1.2 s, checked 57.0 s + 5.5 s, ASan-UBSan 64.1 s + 20.6 s; peak 1515 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 52.2 s compile + 0.1 s run, checked 33.5 s + 2.8 s; peak 1028 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; preflight quick peak 1057 MB; optimized 0.1 s + 1.8 s, checked 17.4 s + 3.8 s, ASan-UBSan 19.7 s + 28.2 s; peak 864 MB |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/06-Miscellaneous/008-sequence_algorithms_tester.py' --mode full --seed 20261017` | PASS, 3 configurations, 9 assertion probes, peak 709 MB |
-| 2026-10-17 (P027) | same with `CXX=g++-14` | PASS, peak 742 MB |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/06-Miscellaneous/008-sequence_algorithms_tester.py' --mode stress --seed 7` | PASS, peak 710 MB |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests; peak 1834 MB |
-| 2026-10-17 (P027) | `python3 '96-Local Testing/03-consistency.py'` | No errors |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; preflight quick peak 1055 MB; optimized 0.1 s compile + 0.9 s run, checked 40.0 s + 3.2 s, ASan-UBSan 41.6 s + 16.3 s; peak 1554 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; preflight quick peak 1087 MB; optimized 0.2 s + 1.2 s, checked 57.0 s + 5.5 s, ASan-UBSan 64.1 s + 20.6 s; peak 1515 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 52.2 s compile + 0.1 s run, checked 33.5 s + 2.8 s; peak 1028 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; preflight quick peak 1057 MB; optimized 0.1 s + 1.8 s, checked 17.4 s + 3.8 s, ASan-UBSan 19.7 s + 28.2 s; peak 864 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/06-Miscellaneous/008-sequence_algorithms_tester.py' --mode full --seed 20261017` | PASS, 3 configurations, 9 assertion probes, peak 709 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | same with `CXX=g++-14` | PASS, peak 742 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/06-Miscellaneous/008-sequence_algorithms_tester.py' --mode stress --seed 7` | PASS, peak 710 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests; peak 1834 MB |
+| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/03-consistency.py'` | No errors |
 
 ## Benchmarks
 
-No benchmark: no tuned threshold or specialized backend. The P014 sorting and selection benchmark is in [011-sorting_selection.md](011-sorting_selection.md).
+No benchmark: no tuned threshold or specialized backend. The MI14 sorting and selection benchmark is in [011-sorting_selection.md](011-sorting_selection.md).
 
 ## Sources
 
@@ -129,20 +129,20 @@ Code written independently from the recurrences and proofs here; no external cod
 - Checked builds cap the large sequence and interval fixtures at 2000, because debug-STL partition checks make repeated `lower_bound` calls linear.
 - No `long` or POSIX-only calls.
 - Legacy `OLD/Team Notebook/src/misc/old_kadane.cpp` is accounted for by `maximumSubarray(a).sum` (Legacy Mapping).
-- Value-distinct LIS counts, all-LIS enumeration and subcubic rectangle methods remain unowned research items; the other P014 omissions and their reasons are in [00-notes.md](00-notes.md), Basic Contracts.
+- Value-distinct LIS counts, all-LIS enumeration and subcubic rectangle methods remain unowned research items; the other MI03 omissions and their reasons are in [00-notes.md](00-notes.md), Basic Contracts.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): LIS (longest increasing subsequence), two pointers (双指针), sliding window, maximum subarray (Kadane); 主元素问题, 最长上升子序列, 最长递增子序列, 逆序对, 最大子段和, 最长不下降子序列, 最大子矩阵和, 摩尔投票, 尺取法.
+Search aliases (SUP24, grab --find): LIS (longest increasing subsequence), two pointers (双指针), sliding window, maximum subarray (Kadane); 主元素问题, 最长上升子序列, 最长递增子序列, 逆序对, 最大子段和, 最长不下降子序列, 最大子矩阵和, 摩尔投票, 尺取法.
 
 ## History
 
-- 2026-09-28: MI03 (P014) first implementation and audit; full passed.
+- 2026-09-28: MI03 first implementation and audit; full passed.
 - 2026-10-08: re-audit; full seed 1 passed in 3 configurations before changes; `maximumAverageSubarray`, `mex`, `increasingSubsequenceLengths`, `countIncreasingSubsequences` and `adjacentSwapDistance` added, 10 findings fixed; full seed 20261008 passed on g++ and g++-14, stress seed 7, integration and consistency passed.
 - 2026-10-12: unused prefix-sum and monotone-stack includes and their tester checks removed; full seed 1 passed on g++ and g++-14, stress seed 3 passed.
-- 2026-10-12: P013 prune migrated `Compression` to `CoordinateCompression`; full seed 20260927 passed on g++ and g++-14.
+- 2026-10-12: MI01/MI02 prune migrated `Compression` to `CoordinateCompression`; full seed 20260927 passed on g++ and g++-14.
 - 2026-10-13: prune removed `kadane` (cases moved to `maximumSubarray`); full passed on g++ and g++-14.
-- 2026-10-17: P027 monoid pass (`SegmentTree` over the `Monoid` adapter, no API change); full seed 20261017 on g++ and g++-14 and stress seed 7 passed.
-- 2026-11-07: P263 added the search aliases, then Chinese names (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in P274 (user decision 2026-11-10: the first campaign stays with the header's own package); the library-wide runs passed.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (`SegmentTree` over the `Monoid` adapter, no API change); full seed 20261017 on g++ and g++-14 and stress seed 7 passed.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10: the first campaign stays with the header's own package); the library-wide runs passed.

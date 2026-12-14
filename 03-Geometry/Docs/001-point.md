@@ -1,12 +1,12 @@
 # 001-point.hpp — Evidence
 
-Owned by package P007 / GE01 (geometry foundations, with `002-line_segment.hpp`, `003-polygon.hpp` and `004-convexhull.hpp`). Every operation in the row has a test.
+Owned by package GE01 (geometry foundations, with `002-line_segment.hpp`, `003-polygon.hpp` and `004-convexhull.hpp`). Every operation in the row has a test.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-p007) applies.
+The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-ge01) applies.
 
 ### Point2, Point3, Point, Dpoint
 
@@ -29,7 +29,7 @@ Rounded square roots of the exact or long-double squared quantities. `unitApprox
 - `argApprox(v) = atan2(y, x)`, in `(-pi, pi]`; the negative x-axis gives `+pi`, even when `y` is a floating negative zero.
 - `angleApprox(a, b) = atan2(|a × b|, a · b)`, in `[0, pi]`, in 2D and 3D. The 3D form converts the exact cross product to long double before taking the norm, so it cannot overflow `lll`.
 - `signedAngleApprox(a, b) = atan2(a × b, a · b)`, in `(-pi, pi]`, positive counterclockwise, `+pi` for opposite vectors. Adding `+0` turns a floating `-0` cross product into `+0`, so floating opposite vectors such as `(-1, 0), (1, 0)` also give `+pi`.
-- All three assert nonzero vectors. The two angle forms also assert that both arguments they pass to `atan2` are finite (P009 /finish, user decision 2026-11-15; extended to the 3D form and `signedAngleApprox`, user decision 2026-11-16): the dot product, and the cross product, which the 3D form passes as `normApprox` of the cross vector. The 3D form therefore also asserts when that norm's square overflows (`abs(a x b)` above about `1.1e2466` while each component is still finite). A floating input whose products overflow is a precondition violation, not a finite wrong angle.
+- All three assert nonzero vectors. The two angle forms also assert that both arguments they pass to `atan2` are finite (GE23 /finish, user decision 2026-11-15; extended to the 3D form and `signedAngleApprox`, user decision 2026-11-16): the dot product, and the cross product, which the 3D form passes as `normApprox` of the cross vector. The 3D form therefore also asserts when that norm's square overflows (`abs(a x b)` above about `1.1e2466` while each component is still finite). A floating input whose products overflow is a precondition violation, not a finite wrong angle.
 
 Correctness: `atan2(sin-proportional, cos-proportional)` is accurate at every angle, while `acos` and `asin` of a normalized product lose accuracy near 0 and `pi`.
 
@@ -37,7 +37,7 @@ Correctness: `atan2(sin-proportional, cos-proportional)` is accurate at every an
 
 Integral only. A strict weak order by angle in `[0, 2 * pi)` starting at `+x`. The zero vector comes before every nonzero vector, and equal angles are ordered by squared length.
 
-Correctness: directions split into two half-planes, and exact determinant signs compare within each half; squared length breaks equal-direction ties. The zero vector needs no branch: it is in the upper half, its cross product with every vector is 0, and its squared length 0 is the least (P007 removed the former zero test, 2026-11-12). No angle is computed.
+Correctness: directions split into two half-planes, and exact determinant signs compare within each half; squared length breaks equal-direction ties. The zero vector needs no branch: it is in the upper half, its cross product with every vector is 0, and its squared length 0 is the least (GE01 removed the former zero test, 2026-11-12). No angle is computed.
 
 ### canonicalDirection
 
@@ -111,14 +111,14 @@ Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14, GNU+
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-15 (/finish P009, other worktree sessions running) | `001-point_tester.py --mode full --seed 20261115` (GCC 16.2.1) | PASS, 5,999,906 checks per configuration, 22 assertion probes; pre-flight quick peak 1106 MB; `MEMORY peak=1658MB` |
+| 2026-11-15 (/finish GE23, other worktree sessions running) | `001-point_tester.py --mode full --seed 20261115` (GCC 16.2.1) | PASS, 5,999,906 checks per configuration, 22 assertion probes; pre-flight quick peak 1106 MB; `MEMORY peak=1658MB` |
 | 2026-11-15 | same with `CXX=g++-14` | PASS, 5,999,906 checks per configuration, 22 assertion probes; pre-flight quick peak 1124 MB; `MEMORY peak=1680MB` |
 | 2026-11-15 | `05-extraction.py ops --filter 03-Geometry/001-point.hpp` and `05-extraction.py testers --filter 001-point` | PASS, 68 operations on g++ and g++-14; tester quick run on the extracted build |
 | 2026-11-15 | `02-integration.py` (190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace) | PASS; `MEMORY peak=3204MB` |
 | 2026-11-15 | `04-mutation.py run 03-Geometry/001-point.hpp` (changed lines) | 32 of 37 killed, record in History; `check` PASS |
-| 2026-11-12 (/finish P007, seed 42, the 18 `03-Geometry` suites in sequence) | `01-run.py --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration` | PASS, 23,982,603 checks per configuration; `MEMORY peak=1174MB` |
+| 2026-11-12 (/finish GE01, seed 42, the 18 `03-Geometry` suites in sequence) | `01-run.py --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration` | PASS, 23,982,603 checks per configuration; `MEMORY peak=1174MB` |
 
-Build and run times of the P274 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
+Build and run times of the SUP25 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -139,7 +139,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 ## Sources
 
-The point operations were written from the geometric identities. `Angle`, `angleDiff` and `segmentAngles` are adapted from KACTL's `Angle` (printed p. 17), with an exact turn correction for `+` and a vector-move `-`. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#p007-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#p007-completeness-decisions-2026-10-07). P007 re-audit sources: [00-sources.md](00-sources.md#p007-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#p007-re-audit-decisions-2026-11-11).
+The point operations were written from the geometric identities. `Angle`, `angleDiff` and `segmentAngles` are adapted from KACTL's `Angle` (printed p. 17), with an exact turn correction for `+` and a vector-move `-`. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#ge01-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#ge01-completeness-decisions-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
 
 - [KACTL team notebook PDF](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/kactl.pdf), saved November 24, 2024 edition: printed pp. 16–18 (point and angle) and p. 20 (Point3D, PolyhedronVolume), read for operations, overflow warnings and degeneracy conventions.
 - [Stanford ICPC notebook, 2015–16 PDF](https://raw.githubusercontent.com/jaehyunp/stanfordacm/master/notebook.pdf), miscellaneous geometry section 2.2, pp. 6–7. Its approximate EPS predicates are not adopted for exact integer topology or sorting.
@@ -147,23 +147,23 @@ The point operations were written from the geometric identities. `Angle`, `angle
 
 ## Limits and Handoffs
 
-Adaptive and exact floating predicates belong to P128 / GE11. P007 gives `CR 212` and `COS 811` (History, 2026-11-15) a probe that requires the header's own assertion.
+Adaptive and exact floating predicates belong to GE11. GE01 gives `CR 212` and `COS 811` (History, 2026-11-15) a probe that requires the header's own assertion.
 
 ## Aliases
 
-Search aliases (P263, grab --find): basic geometry, vector, cross product, argument sort; Library Checker `sort_points_by_argument`; 距离, 内积和外积, 二维计算几何基础, 三维计算几何基础, 叉积, 点积, 极角排序, 叉乘, 点乘, 混合积.
-Aliases (P007): angle with turn count, KACTL Angle, polar angle sort, floating polar sort, atan2 sort, normal vector, unit normal, scalar projection, clockwise rotation, rotate 90 clockwise, point input output, 法向量, 投影长度, 顺时针旋转.
+Search aliases (SUP24, grab --find): basic geometry, vector, cross product, argument sort; Library Checker `sort_points_by_argument`; 距离, 内积和外积, 二维计算几何基础, 三维计算几何基础, 叉积, 点积, 极角排序, 叉乘, 点乘, 混合积.
+Aliases (GE01): angle with turn count, KACTL Angle, polar angle sort, floating polar sort, atan2 sort, normal vector, unit normal, scalar projection, clockwise rotation, rotate 90 clockwise, point input output, 法向量, 投影长度, 顺时针旋转.
 
 ## History
 
-- 2026-09-27: original P007, full suite (seed 20260927, 242,646 checks) and stress passed on g++ 16.
+- 2026-09-27: original GE01, full suite (seed 20260927, 242,646 checks) and stress passed on g++ 16.
 - 2026-10-07: re-audit, implemented `canonicalDirection`, `angleApprox`, `signedAngleApprox`, `unitApprox`, `argApprox`; 6 findings fixed; full suite and stress passed on g++ 16; independent review confirmed three package defects, all fixed (here the `signedAngleApprox` negative-zero case).
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename P = point>`), so `grab` of a function brings that type; quick, full and `CXX=g++-14` full runs of `01-run.py --filter 03-Geometry` and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 added the English search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed. Header edit for `-Werror`: explicit `T(...)` assignments in `operator/=`, no logic change; no mutation campaign in P274 (user decision 2026-11-10).
-- 2026-11-12: P007 re-audit (GE01, started 2026-11-11): added `argumentSort`, `scalarProjectionApprox`, `normalApprox` (2D, 3D), `Angle` (`half`, `t90`, `t180`, `t360`, `+`, `-`, `<`), `angleDiff`, `segmentAngles`, with `geometry_detail::half` shared with `polarLess`; independent review: 3 findings fixed (the `Angle` step assert with 2 probes, its proof comment moved into the body, the `scalarProjectionApprox` wording); first mutation campaign, whose survivors added division by negative scalars and removed `polarLess`'s dead zero branch; full, `CXX=g++-14` full, stress, extraction and `02-integration.py` passed.
-- 2026-11-12: /finish P007: added `rotateCW`, `Point2`/`Point3` `<<` and `>>` (constrained to stream-capable `T`, range-checked `int8_t` reads, the point unchanged on failure) and `argumentSortApprox` by user decision; the `angleDiff` bound and KACTL provenance fixed; 2 review defects and 1 tester-found defect fixed; changed-lines mutation campaign (7 gaps closed); full suite passed on g++ and g++-14, stress passed.
-- 2026-11-15: /finish P009 (user decision 2026-11-15): `angleApprox` (2D, 3D) and `signedAngleApprox` assert that the cross and dot products passed to `atan2` are finite; 4 overflow probes added; changed-lines mutation campaign; full suite passed on g++ and g++-14, extraction and `02-integration.py` passed.
-- 2026-11-15: mutation record (mewt 4.0.0, 9 changed lines): 32 killed of 37; earlier campaigns 2026-11-11 (whole file, a sample of 500 of 844) and 2026-11-12 (the `polarLess` zero branch; `/finish P007`'s changed lines); the open survivors equivalent except `CR 212` and `COS 811` on `canonicalDirection`'s assertion (Limits and Handoffs); tests added: division by negative scalars and the 7 gap tests of `/finish P007` (2026-11-12); full record: `git show 'bfa4ff3:03-Geometry/Docs/001-point.md'`.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename P = point>`), so `grab` of a function brings that type; quick, full and `CXX=g++-14` full runs of `01-run.py --filter 03-Geometry` and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 added the English search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed. Header edit for `-Werror`: explicit `T(...)` assignments in `operator/=`, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10).
+- 2026-11-12: GE01 re-audit (GE01, started 2026-11-11): added `argumentSort`, `scalarProjectionApprox`, `normalApprox` (2D, 3D), `Angle` (`half`, `t90`, `t180`, `t360`, `+`, `-`, `<`), `angleDiff`, `segmentAngles`, with `geometry_detail::half` shared with `polarLess`; independent review: 3 findings fixed (the `Angle` step assert with 2 probes, its proof comment moved into the body, the `scalarProjectionApprox` wording); first mutation campaign, whose survivors added division by negative scalars and removed `polarLess`'s dead zero branch; full, `CXX=g++-14` full, stress, extraction and `02-integration.py` passed.
+- 2026-11-12: /finish GE01: added `rotateCW`, `Point2`/`Point3` `<<` and `>>` (constrained to stream-capable `T`, range-checked `int8_t` reads, the point unchanged on failure) and `argumentSortApprox` by user decision; the `angleDiff` bound and KACTL provenance fixed; 2 review defects and 1 tester-found defect fixed; changed-lines mutation campaign (7 gaps closed); full suite passed on g++ and g++-14, stress passed.
+- 2026-11-15: /finish GE23 (user decision 2026-11-15): `angleApprox` (2D, 3D) and `signedAngleApprox` assert that the cross and dot products passed to `atan2` are finite; 4 overflow probes added; changed-lines mutation campaign; full suite passed on g++ and g++-14, extraction and `02-integration.py` passed.
+- 2026-11-15: mutation record (mewt 4.0.0, 9 changed lines): 32 killed of 37; earlier campaigns 2026-11-11 (whole file, a sample of 500 of 844) and 2026-11-12 (the `polarLess` zero branch; `/finish GE01`'s changed lines); the open survivors equivalent except `CR 212` and `COS 811` on `canonicalDirection`'s assertion (Limits and Handoffs); tests added: division by negative scalars and the 7 gap tests of `/finish GE01` (2026-11-12); full record: `git show 'bfa4ff3:03-Geometry/Docs/001-point.md'`.

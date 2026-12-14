@@ -86,7 +86,7 @@ Entry: [`003-equation_solvers_tester.py`](<../../96-Local Testing/05-Mathematics
 
 ## Commands and Results
 
-Latest runs on 2026-11-14 (P012 MA01, experiment `none`), under the conditions and with the commands of [001-mod_arithmetic.md](001-mod_arithmetic.md). Every command passed.
+Latest runs on 2026-11-14 (MA01, experiment `none`), under the conditions and with the commands of [001-mod_arithmetic.md](001-mod_arithmetic.md). Every command passed.
 
 | Command | Result |
 |---|---|
@@ -103,7 +103,7 @@ The header has no specialized arithmetic or threshold, so no benchmark is needed
 
 ## Sources
 
-Inspected on 2026-09-27 and in the P012 MA01 sweep of 2026-11-12 ([00-sources.md](00-sources.md)); implemented independently from the proofs, with no external code copied.
+Inspected on 2026-09-27 and in the MA01 sweep of 2026-11-12 ([00-sources.md](00-sources.md)); implemented independently from the proofs, with no external code copied.
 
 - [cp-algorithms, Linear Diophantine Equation](https://cp-algorithms.com/algebra/linear-diophantine-equation.html): gcd solvability, the solution lattice, interval intersection and linear-objective endpoints (also `solveDioMinLinear`). Its bounded code excludes zero coefficients and uses closed intervals; this header handles zeros and uses half-open ranges.
 - [KACTL, `euclid.h`](https://github.com/kth-competitive-programming/kactl/blob/main/content/number-theory/euclid.h): independent comparison of the Bézout and inverse contract.
@@ -115,23 +115,23 @@ Inspected on 2026-09-27 and in the P012 MA01 sweep of 2026-11-12 ([00-sources.md
 ## Limits and Handoffs
 
 - Integer systems and lattice normal forms belong to `049-integer_linear_algebra.hpp`.
-- The 2026-10-07 completeness sweep handed `firstModInRange` (maspypy `first_mod_range_of_linear`) to `018-floorsum.hpp`. The P012 MA01 sweep planned the n-variable Bézout solve in row 49 (`solveDioEqMulti`) and the two-coin bounded count in row 18 (`countRepresentableSylvester`); the left-out items with reasons are in [00-notes.md](00-notes.md). `/finish` added `residueShortestPathDijkstra` (user decision 2026-11-13).
+- The 2026-10-07 completeness sweep handed `firstModInRange` (maspypy `first_mod_range_of_linear`) to `018-floorsum.hpp`. The MA01 sweep planned the n-variable Bézout solve in row 49 (`solveDioEqMulti`) and the two-coin bounded count in row 18 (`countRepresentableSylvester`); the left-out items with reasons are in [00-notes.md](00-notes.md). `/finish` added `residueShortestPathDijkstra` (user decision 2026-11-13).
 - `residueShortestPath` needs O(min(a)) memory, 8 bytes per residue, so `min(a)` up to about `3 * 10^7` fits a 256 MB limit. `residueShortestPathDijkstra` adds a settled byte per residue and up to `k * min(a) + 1` heap entries of 16 bytes. Two larger coins take the Sylvester forms.
 - The previously active header exposed only a particular solution and one modular progression. `solveDioEq` and `solveModEq` keep their names, with the signed-minimum and normalization overflows removed; the reference-output overload maps as in Legacy Mapping. `OLD` material is unchanged.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 线性同余方程, 同余方程, 一次不定方程, 二元一次不定方程, 丢番图方程, 不定方程, 同余最短路, Frobenius number, coin problem, money changing problem, Sylvester formula, Chicken McNugget theorem, Apéry set, numerical semigroup genus, 硬币问题, 弗罗贝尼乌斯数.
+Search aliases (SUP24, grab --find): 线性同余方程, 同余方程, 一次不定方程, 二元一次不定方程, 丢番图方程, 不定方程, 同余最短路, Frobenius number, coin problem, money changing problem, Sylvester formula, Chicken McNugget theorem, Apéry set, numerical semigroup genus, 硬币问题, 弗罗贝尼乌斯数.
 
 ## History
 
-- 2026-09-27: initial P012 evidence; full mode with seed `20260927` passed on all configurations.
-- 2026-10-07: P012 re-audit baseline, full suite passed on all six headers before any change.
-- 2026-10-07: P012 re-audit fixed 2 findings; after `@reviewer`, full, stress (seed 1) and integration passed.
+- 2026-09-27: initial MA01 evidence; full mode with seed `20260927` passed on all configurations.
+- 2026-10-07: MA01 re-audit baseline, full suite passed on all six headers before any change.
+- 2026-10-07: MA01 re-audit fixed 2 findings; after `@reviewer`, full, stress (seed 1) and integration passed.
 - 2026-10-12: prune removed the reference-output `solveDioEq` overload (its `g` and `y` overflow inputs now checked on the result overload); full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
-- 2026-11-12: P012 MA01 added `solveDioMinLinear`, `residueShortestPath`, `frobeniusNumber` and `countRepresentable` after a `@researcher` sweep and removed the dead `y *= c / g` in `solveDioEq`; after two `@reviewer` passes, probes `mod-zero-nosolution` and `mod-negative-nosolution`; mutation campaigns ended with a whole-file campaign on the final blob; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
-- 2026-11-13: P012 MA01 reopened (user decisions 2026-11-12): added `countNonRepresentable`, `frobeniusNumberSylvester` and `countNonRepresentableSylvester`, with Sylvester and table-route checks against an exact Python oracle and probes `sylvester-zero`, `sylvester-negative`; the two-coin count went to row 18 (planned), since this row cannot include `018-floorsum.hpp`; a focused `@reviewer` pass fixed a contract heading; changed-lines mutation campaign; full on g++ and g++-14, stress (seed 2), extraction and integration passed.
+- 2026-11-07: SUP24 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
+- 2026-11-12: MA01 added `solveDioMinLinear`, `residueShortestPath`, `frobeniusNumber` and `countRepresentable` after a `@researcher` sweep and removed the dead `y *= c / g` in `solveDioEq`; after two `@reviewer` passes, probes `mod-zero-nosolution` and `mod-negative-nosolution`; mutation campaigns ended with a whole-file campaign on the final blob; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
+- 2026-11-13: MA01 reopened (user decisions 2026-11-12): added `countNonRepresentable`, `frobeniusNumberSylvester` and `countNonRepresentableSylvester`, with Sylvester and table-route checks against an exact Python oracle and probes `sylvester-zero`, `sylvester-negative`; the two-coin count went to row 18 (planned), since this row cannot include `018-floorsum.hpp`; a focused `@reviewer` pass fixed a contract heading; changed-lines mutation campaign; full on g++ and g++-14, stress (seed 2), extraction and integration passed.
 - 2026-11-14: `/finish MA01` (user decision 2026-11-13) added `residueShortestPathDijkstra` as a recorded Priority exception, checked against the knapsack DP, the pair tables and the round robin, with probes `dijkstra-empty`, `dijkstra-zero`, `dijkstra-negative`, `dijkstra-overflow`; the review's fix, a settled flag, bounds it under `NDEBUG` past the overflow assertion, and a stale-heap-entries case kills the skip's survivor; Böcker–Lipták fetched (COCOON 2005); changed-lines mutation campaigns; full on g++ and g++-14, stress (seed 2), extraction and integration passed.
 - 2026-11-14: mutation record (mewt 4.0.0, 2 changed lines): 8 killed of 8; earlier campaigns 2026-11-12 (whole file), 2026-11-13 and 2026-11-14 (changed lines), the open survivors equivalent; tests added: the stale-heap-entries case; full record: `git show 'bfa4ff3:05-Mathematics/Docs/003-equation_solvers.md'`.

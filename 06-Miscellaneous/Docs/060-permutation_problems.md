@@ -1,6 +1,6 @@
 # 060-permutation_problems.hpp — Evidence
 
-`060-permutation_problems.hpp` holds standalone one-problem permutation constructions that are not compositions of row 07's operations (`02-structure.md`, Tiers and Core Order). It has one today: the lexicographically largest permutation with a given number of inversions. Batch MI02, package P013 (moved from row 07 by user decision 2026-11-17); dependency P002 (template).
+`060-permutation_problems.hpp` holds standalone one-problem permutation constructions that are not compositions of row 07's operations (`02-structure.md`, Tiers and Core Order). It has one today: the lexicographically largest permutation with a given number of inversions. Batch MI02, package MI02 (moved from row 07 by user decision 2026-11-17); dependency C01/C15 (template).
 
 ## Contracts
 
@@ -21,7 +21,7 @@ A scratch copy of the header returning the reverse complement (the same inversio
 
 ## Commands and Results
 
-Conditions (2026-11-17, P013 MI02 `/finish`, experiment: none): Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`); optimized, checked and ASan-UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), beside other test runs.
+Conditions (2026-11-17, MI02 `/finish`, experiment: none): Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`); optimized, checked and ASan-UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), beside other test runs.
 
 | Date | Command | Result |
 |---|---|---|
@@ -38,12 +38,12 @@ Conditions (2026-11-17, P013 MI02 `/finish`, experiment: none): Intel Core i9-11
 
 Read 2026-11-17 and implemented locally; no code copied.
 
-- [CSES 2214, Inverse Inversions](https://cses.fi/problemset/task/2214): any permutation of `1..n` with exactly k inversions, n up to 10^6, k up to n(n-1)/2; listed in [00-sources.md](00-sources.md) under the P013 MI02 `/finish` sweep.
+- [CSES 2214, Inverse Inversions](https://cses.fi/problemset/task/2214): any permutation of `1..n` with exactly k inversions, n up to 10^6, k up to n(n-1)/2; listed in [00-sources.md](00-sources.md) under the MI02 `/finish` sweep.
 
 ## Limits and Handoffs
 
 - Only the lexicographically largest answer is returned. The smallest is the largest answer for k' = n(n-1)/2 - k, reversed with values complemented, a one-line caller composition.
-- Counting permutations with k inversions (the Mahonian numbers, CSES 2229) is handed to P054.
+- Counting permutations with k inversions (the Mahonian numbers, CSES 2229) is handed to MA26/MA41/MA52.
 
 ## Aliases
 
@@ -51,5 +51,5 @@ Search aliases (grab --find): Inverse Inversions, permutation with k inversions,
 
 ## History
 
-- 2026-11-17: P013 MI02 `/finish` moved `permutationWithInversions` here from row 07 (user decision: a standalone one-problem algorithm is Esoteric) and moved and strengthened its tests (maximality at every size, the n = 65537 wide-k cases, the `inversions-large-wide` probe); full passed on g++ and g++-14, stress on g++; first whole-file mutation campaign.
+- 2026-11-17: MI02 `/finish` moved `permutationWithInversions` here from row 07 (user decision: a standalone one-problem algorithm is Esoteric) and moved and strengthened its tests (maximality at every size, the n = 65537 wide-k cases, the `inversions-large-wide` probe); full passed on g++ and g++-14, stress on g++; first whole-file mutation campaign.
 - 2026-11-17: mutation record (mewt 4.0.0, whole file, every mutant), the header's first: 84 killed of 91, 7 equivalent survivors; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/060-permutation_problems.md'`.

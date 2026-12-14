@@ -1,6 +1,6 @@
 # 012-all_pairs_shortest_path.hpp — Evidence
 
-Owned by package P042 / GR04 (all-pairs and advanced shortest paths, with `013-shortest_path_advanced.hpp`); see the [common graph contract](00-notes.md#p010-common-contract).
+Owned by package GR04 (all-pairs and advanced shortest paths, with `013-shortest_path_advanced.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
 
 ## Contracts
 
@@ -72,7 +72,7 @@ Tester: [`012-all_pairs_shortest_path_tester.cpp`](../../96-Local%20Testing/04-G
 
 ## Commands and Results
 
-Each run builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the 11 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
+Each run builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the 11 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
 
 | Date | Command | Result |
 |---|---|---|
@@ -101,7 +101,7 @@ python3 '96-Local Testing/02-integration.py'
 
 ## Sources
 
-See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04): cp-algorithms (Floyd–Warshall negative-cycle marking, fixed-length paths), suisen (bitset minimax closure), NetworkX (Johnson, distance measures). No catalog code was copied.
+See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-gr04): cp-algorithms (Floyd–Warshall negative-cycle marking, fixed-length paths), suisen (bitset minimax closure), NetworkX (Johnson, distance measures). No catalog code was copied.
 
 ## Limits and Handoffs
 
@@ -111,10 +111,10 @@ See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04)
 
 ## History
 
-- 2026-11-03: P042 GR04 rewrite from the pinned legacy excerpt; full suite passed on g++ and g++-14, stress seed 7; review: apspDijkstra removed (user decision 2026-11-09), 11 findings fixed.
+- 2026-11-03: GR04 rewrite from the pinned legacy excerpt; full suite passed on g++ and g++-14, stress seed 7; review: apspDijkstra removed (user decision 2026-11-09), 11 findings fixed.
 - 2026-11-05: `/finish GR70` mutation record (whole file, 500 of 674 mutants): the Johnson exponential ladder and four range probes closed 13 survivors; 60 recorded with arguments.
-- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the P254 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
+- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `AOS 262` closed by a fixture.
 - 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded; extraction ops and testers passed.
 - 2026-11-09: mutation record (mewt 4.0.0, 5 changed lines): 0 mutants; the whole-file campaign of 2026-11-05 killed 440 of 500, its survivors argued (user decisions 2026-11-09) and its runtime-only ones open; tests added: the Johnson exponential ladder, four range probes, `minimaxScaleFixture`; full record: `git show 'bfa4ff3:04-Graphs/Docs/012-all_pairs_shortest_path.md'`.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.

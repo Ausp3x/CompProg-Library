@@ -389,7 +389,7 @@ class Runner(Base):
         self.check(f.run('-j', '1'), 0, f.expect(), '-j 1')
 
     def test_stopped_after_finishing(self):
-        """A later task stopped for a rerun after it wrote its result restarts without a NOTE (P247 follow-up 2)."""
+        """A later task stopped for a rerun after it wrote its result restarts without a NOTE (SUP16 follow-up 2)."""
         f = self.f
         a, b, _ = f.add(dict(sleep=1, flaky=True), dict(linger=2), dict(sleep=1.5))
         self.check(f.run('-j', '3'), 0, f.expect(notes={0}))
@@ -610,7 +610,7 @@ class Runner(Base):
                         str(budget), CP_TEST_MEMORY_MB=str(cap))
             runs = [[x for x in f.recs(P['name']) if x['seed'] == s and x['code'] is not None] for P, s in order]  # stopped runs restart
             # A task the runner stops for an earlier task's rerun may finish its record first (its exit races the stop) and
-            # restarts without a NOTE, so after an earlier failure one finished run more carries no NOTE (P247 follow-up 2).
+            # restarts without a NOTE, so after an earlier failure one finished run more carries no NOTE (SUP16 follow-up 2).
             late = {k for k in range(len(runs)) if any(x['code'] for done in runs[:k] for x in done)}
             failed = {k for k, x in enumerate(runs) if len(x) >= 2 and x[-2]['code']}  # a failed run, then another
             notes, note = set(), None

@@ -23,11 +23,11 @@ Deterministic trial division by 2, 3 and `6k ± 1` up to `floor(sqrt(n))` in `O(
 
 `isPrime(n)` is exact for every `ulng`; 0 and 1 are not prime. It first divides by the 18 primes below 67 and decides `n < 67^2` directly. Any other `n` is odd and at least 67^2 and gets strong-probable-prime tests in Montgomery form: bases {2, 7, 61} below 2^32 (deterministic below 4,759,123,141), and the seven bases {2, 325, 9375, 28178, 450775, 9780504, 1795265022} above. `O(log(n))` modular multiplications.
 
-Correctness: below 2^32, Jaeschke (1993, §5) found by computation that the least strong pseudoprime to the bases 2, 7 and 61 is 4,759,123,141, which is above 2^32. From 2^32 on, correctness rests on the record at miller-rabin.appspot.com that the seven bases have no strong pseudoprime below 2^64. The page does not show that check. Any such check of a set that contains base 2 needs the full list of base-2 strong pseudoprimes below 2^64, which is Feitsma's list. Its index page says the list covers all base-2 Fermat pseudoprimes below 2^64 and marks the strong ones; it records no check of any base set. Core fetched the list on 2026-11-17 and checks its own `isPrime` against it ([05-modint.md](../../01-Core/Docs/05-modint.md)); this row's tests do not, and P052 runs the seven-base path over it. Sources: [00-sources.md](00-sources.md#fetched-2026-11-22-source-check). The page treats a base that is 0 mod `n` as a pass. Here every base lies in `[2, n)` (the three small bases are below 67^2, the seven large ones below 2^32), so the case cannot arise. The tests run every divisor of every base, including the primes 407521 and 299210837 that reach the witness loop.
+Correctness: below 2^32, Jaeschke (1993, §5) found by computation that the least strong pseudoprime to the bases 2, 7 and 61 is 4,759,123,141, which is above 2^32. From 2^32 on, correctness rests on the record at miller-rabin.appspot.com that the seven bases have no strong pseudoprime below 2^64. The page does not show that check. Any such check of a set that contains base 2 needs the full list of base-2 strong pseudoprimes below 2^64, which is Feitsma's list. Its index page says the list covers all base-2 Fermat pseudoprimes below 2^64 and marks the strong ones; it records no check of any base set. Core fetched the list on 2026-11-17 and checks its own `isPrime` against it ([05-modint.md](../../01-Core/Docs/05-modint.md)); this row's tests do not, and MA03 runs the seven-base path over it. Sources: [00-sources.md](00-sources.md#fetched-2026-11-22-source-check). The page treats a base that is 0 mod `n` as a pass. Here every base lies in `[2, n)` (the three small bases are below 67^2, the seven large ones below 2^32), so the case cannot arise. The tests run every divisor of every base, including the primes 407521 and 299210837 that reach the witness loop.
 
 ### Compact Twins: isPrimeCompact, pollardRhoBrentCompact, factorizeCompact
 
-The twins were written under the Compact rule of 2026-10-09, which Core type parameters superseded on 2026-11-05 (`10-decisions.md`, 2026-11-05 Mini-First, Completeness First, Extraction); settling them under the new rule is P052's follow-up. Each has the contract, domain, seed sequence and results of its fast counterpart, but multiplies with plain `__int128 %` (`plainMul`) and uses no Core reduction type. A contest copy therefore needs only `01-template.hpp` and the detail helpers `SMALL`, `splitmix`, `addMod`, `plainMul`, `strongProbablePrime`, `isPrimeWith`, `rho` and `factorizeWith`.
+The twins were written under the Compact rule of 2026-10-09, which Core type parameters superseded on 2026-11-05 (`10-decisions.md`, 2026-11-05 Mini-First, Completeness First, Extraction); settling them under the new rule is MA03's follow-up. Each has the contract, domain, seed sequence and results of its fast counterpart, but multiplies with plain `__int128 %` (`plainMul`) and uses no Core reduction type. A contest copy therefore needs only `01-template.hpp` and the detail helpers `SMALL`, `splitmix`, `addMod`, `plainMul`, `strongProbablePrime`, `isPrimeWith`, `rho` and `factorizeWith`.
 
 `rho` maps the drawn constant `c` and the start value through `form` (`montForm` gives `xR mod n`; the plain form is the identity). Each fast iterate is therefore the Montgomery image of the plain iterate, `redc((zR)^2) + cR = (z^2 + c)R`, and every difference and product also maps by the unit `R`, so each gcd is the same and `pollardRhoBrentCompact(n, seed, budget)` returns exactly the divisor of `pollardRhoBrent(n, seed, budget)`. The tester checks this identity on every `n` through the factor bound. The bounds are the same; the constant factor is in the benchmark table. Functions built on the fast versions (`divisors`, `divisorCount`, …) have no twins, as the Compact rule specified.
 
@@ -98,17 +98,17 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14; GCC 16.2.
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-13 P052 prune | `007-primality_factorization_tester.py --mode quick --seed 1` | PASS, 2 configurations, 424,303 C++ checks and 2,727 Python cases, 10 probes; MEMORY peak 436 MB |
-| 2026-10-13 P052 prune | `007-primality_factorization_tester.py --mode full --seed 1` | PASS, 3 configurations, 6,079,117 C++ checks and 36,027 Python cases, 10 probes; 105 s; MEMORY peak 729 MB |
-| 2026-10-13 P052 prune | same with `CXX=g++-14` | PASS, same counts; 117 s; MEMORY peak 692 MB |
-| 2026-10-13 P052 prune | `007-primality_factorization_tester.py --mode stress --seed 1` | PASS, 3 configurations, 30,402,516 C++ checks and 180,027 Python cases, 10 probes; 461 s; MEMORY peak 1,034 MB |
-| 2026-10-13 P052 prune | `008-multiplicative_functions_tester.py --mode full --seed 1`, plain and `CXX=g++-14` (its header includes this one) | PASS; results in [008-multiplicative_functions.md](008-multiplicative_functions.md#commands-and-results) |
-| 2026-10-13 P052 prune | `02-integration.py` | PASS, 135 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; 239 s; MEMORY peak 649 MB |
-| 2026-10-13 P052 prune | `03-consistency.py`; `--braces` on `07`, `10` and their testers | no errors; no closing-brace, comment-cap or free-function violations |
-| 2026-11-10 P274 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 789 MB; optimized 0.2 s compile + 30.0 s run, checked 17.2 s + 43.7 s, ASan-UBSan 18.8 s + 76.8 s; MEMORY peak 1026 MB |
-| 2026-11-10 P274 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 858 MB; optimized 0.3 s + 41.4 s, checked 28.3 s + 73.4 s, ASan-UBSan 26.1 s + 100.1 s; MEMORY peak 1108 MB |
-| 2026-11-10 P274 | `01-run.py --mode quick` | PASS; optimized 22.8 s + 4.3 s, checked 17.1 s + 19.0 s; MEMORY peak 788 MB |
-| 2026-11-10 P274 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 50 MB; optimized 0.1 s + 71.1 s, checked 6.8 s + 105.9 s, ASan-UBSan 7.7 s + 156.8 s; MEMORY peak 727 MB; check counts not recorded |
+| 2026-10-13 MA03 prune | `007-primality_factorization_tester.py --mode quick --seed 1` | PASS, 2 configurations, 424,303 C++ checks and 2,727 Python cases, 10 probes; MEMORY peak 436 MB |
+| 2026-10-13 MA03 prune | `007-primality_factorization_tester.py --mode full --seed 1` | PASS, 3 configurations, 6,079,117 C++ checks and 36,027 Python cases, 10 probes; 105 s; MEMORY peak 729 MB |
+| 2026-10-13 MA03 prune | same with `CXX=g++-14` | PASS, same counts; 117 s; MEMORY peak 692 MB |
+| 2026-10-13 MA03 prune | `007-primality_factorization_tester.py --mode stress --seed 1` | PASS, 3 configurations, 30,402,516 C++ checks and 180,027 Python cases, 10 probes; 461 s; MEMORY peak 1,034 MB |
+| 2026-10-13 MA04 prune | `008-multiplicative_functions_tester.py --mode full --seed 1`, plain and `CXX=g++-14` (its header includes this one) | PASS; results in [008-multiplicative_functions.md](008-multiplicative_functions.md#commands-and-results) |
+| 2026-10-13 MA03 prune | `02-integration.py` | PASS, 135 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; 239 s; MEMORY peak 649 MB |
+| 2026-10-13 MA03 prune | `03-consistency.py`; `--braces` on `07`, `10` and their testers | no errors; no closing-brace, comment-cap or free-function violations |
+| 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 789 MB; optimized 0.2 s compile + 30.0 s run, checked 17.2 s + 43.7 s, ASan-UBSan 18.8 s + 76.8 s; MEMORY peak 1026 MB |
+| 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 858 MB; optimized 0.3 s + 41.4 s, checked 28.3 s + 73.4 s, ASan-UBSan 26.1 s + 100.1 s; MEMORY peak 1108 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 22.8 s + 4.3 s, checked 17.1 s + 19.0 s; MEMORY peak 788 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 50 MB; optimized 0.1 s + 71.1 s, checked 6.8 s + 105.9 s, ASan-UBSan 7.7 s + 156.8 s; MEMORY peak 727 MB; check counts not recorded |
 
 ```bash
 python3 '96-Local Testing/05-Mathematics/007-primality_factorization_tester.py' --mode full --seed 1
@@ -136,26 +136,26 @@ The table predates the 2026-10-13 prune, which removed one 64-bit remainder per 
 
 ## Sources
 
-Fetched on 2026-10-09 by the completeness sweep and written independently with no code copied ([00-sources.md](00-sources.md), P052 sweep): cp-algorithms and OI Wiki on Pollard rho, Nyaan and hitonanode fast factorization (both limited to 2^62), maspypy `divisors`, and OI Wiki on highly composite numbers. Jaeschke's paper, the appspot base records and Bernstein's coprime-base paper were read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). Of Feitsma's pseudoprime list, on which the seven-base set rests, only the index page was read. Legacy: `OLD/5-Mathematics/05-primesandfactors.hpp`.
+Fetched on 2026-10-09 by the completeness sweep and written independently with no code copied ([00-sources.md](00-sources.md), MA03 sweep): cp-algorithms and OI Wiki on Pollard rho, Nyaan and hitonanode fast factorization (both limited to 2^62), maspypy `divisors`, and OI Wiki on highly composite numbers. Jaeschke's paper, the appspot base records and Bernstein's coprime-base paper were read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). Of Feitsma's pseudoprime list, on which the seven-base set rests, only the index page was read. Legacy: `OLD/5-Mathematics/05-primesandfactors.hpp`.
 
-Adopted from the P052 sweep: `factorizeTrial` (legacy `getPrimeFacSlow`), `divisors` from a factorization and `maxDivisorCount`.
+Adopted from the MA03 sweep: `factorizeTrial` (legacy `getPrimeFacSlow`), `divisors` from a factorization and `maxDivisorCount`.
 
 ## Limits and Handoffs
 
 - Legacy accounting: `isPrimeMR` becomes `isPrime`; `getPrimeFacSlow` becomes `factorizeTrial`; `getOneFacBPR(n, x0, c)` becomes `pollardRhoBrent` (seeded instead of an explicit `x0`/`c`); `getPrimeFacFast` becomes `factorize` (both legacy forms returned flat prime lists; flatten as in Legacy Mapping); `getAllFac(n, opt)` becomes `divisors`; `getNumDiv` and `getSumDiv` become `divisorCount` and `divisorSum` (exact `ulll`). The legacy global `Random rnd` is gone.
 - Under `-DNDEBUG`, `n = 0` stops the loops of `factorize`, `factorizeTrial` and `coprimeBase` instead of growing memory without bound.
-- Rejected candidates are in [00-notes.md](00-notes.md), P052 research decisions.
-- The Compact twins await their settlement under Core type parameters (P052 follow-up, Contracts).
+- Rejected candidates are in [00-notes.md](00-notes.md), MA03 research decisions.
+- The Compact twins await their settlement under Core type parameters (MA03 follow-up, Contracts).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): primality test, prime test, Miller-Rabin, Pollard rho, integer factorization; 素数, 分解质因数, 质因数分解, 素性测试, 米勒-拉宾, 判断素数, 枚举约数, 约数个数, 试除法.
+Search aliases (SUP24, grab --find): primality test, prime test, Miller-Rabin, Pollard rho, integer factorization; 素数, 分解质因数, 质因数分解, 素性测试, 米勒-拉宾, 判断素数, 枚举约数, 约数个数, 试除法.
 
 ## History
 
-- 2026-10-09: P052 initial implementation and verification; full passed (3,678,282 checks) and integration passed (112 headers).
-- 2026-10-09: P052 rerun for the Compact rule (P231): algorithm templates with product functors and four Compact twins; review found 1 defect, fixed; full and stress passed on g++, full on g++-14.
+- 2026-10-09: MA03 initial implementation and verification; full passed (3,678,282 checks) and integration passed (112 headers).
+- 2026-10-09: MA03 rerun for the Compact rule (SUP06): algorithm templates with product functors and four Compact twins; review found 1 defect, fixed; full and stress passed on g++, full on g++-14.
 - 2026-10-13: prune removed `millerRabin64`, `millerRabin64Compact`, `primeFactors` (Legacy Mapping) and the witness loop's unreachable base-skip branch; review found no defect, 6 evidence findings fixed; full passed on g++ and g++-14, stress on g++.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.

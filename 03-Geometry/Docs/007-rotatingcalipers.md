@@ -1,12 +1,12 @@
 # 007-rotatingcalipers.hpp — Evidence
 
-Owned by package P008 / GE02 (closest pair, circles, calipers and transforms, with `005-closestpair.hpp`, `006-circle.hpp` and `008-coordinate_transform.hpp`). `degenerateBox` is in the row because the contest struct exposes it. Every operation in the row has a test with an independent oracle.
+Owned by package GE02 (closest pair, circles, calipers and transforms, with `005-closestpair.hpp`, `006-circle.hpp` and `008-coordinate_transform.hpp`). `degenerateBox` is in the row because the contest struct exposes it. Every operation in the row has a test with an independent oracle.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-p008) applies. Every support and optimum choice of `ConvexCalipers`, and `farthestPair`, is exact: signed integral coordinates, with every predicate widened to `lll` before arithmetic. Metrics and vertices of the `Approx` results are `long double`.
+The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. Every support and optimum choice of `ConvexCalipers`, and `farthestPair`, is exact: signed integral coordinates, with every predicate widened to `lll` before arithmetic. Metrics and vertices of the `Approx` results are `long double`.
 
 All selection predicates are exact on `|x|, |y| <= 10^9`:
 
@@ -53,7 +53,7 @@ Correctness:
 
 ### Ownership
 
-Other rows own convex polygon queries (row 15, GE05), two-polygon distance, separation and farthest pair (row 17, GE25) and hull bridges (row 53); row 17 owns the inner and outer common tangents and the widest separating strip, and row 76 the Grenander distance ([00-notes.md](00-notes.md#p275-re-review-2026-11-10)).
+Other rows own convex polygon queries (row 15, GE05), two-polygon distance, separation and farthest pair (row 17, GE25) and hull bridges (row 53); row 17 owns the inner and outer common tangents and the widest separating strip, and row 76 the Grenander distance ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
 
 ## Feature-to-Test Map
 
@@ -77,7 +77,7 @@ Other rows own convex polygon queries (row 15, GE05), two-polygon distance, sepa
 
 ## Commands and Results
 
-Package run, 2026-11-27 (P008 follow-ups, `/package`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs.
+Package run, 2026-11-27 (GE02 follow-ups, `/package`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs.
 
 | Command | Result |
 |---|---|
@@ -88,7 +88,7 @@ Package run, 2026-11-27 (P008 follow-ups, `/package`; experiment none): Linux x8
 | `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=3498MB` |
 | `04-mutation.py run 03-Geometry/007-rotatingcalipers.hpp` | See History, 2026-11-27 |
 
-Library-wide runs, 2026-11-10 (P274; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
+Library-wide runs, 2026-11-10 (SUP25; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | `MEMORY` peak |
 |---|---|---|---|---|---|
@@ -114,7 +114,7 @@ g++ -std=gnu++20 -O2 -DNDEBUG '96-Local Testing/03-Geometry/007-rotatingcalipers
 '<scratchpad>/calipers-benchmark'
 ```
 
-The input is a strictly convex integer parabola, every point a hull vertex. Setup is timed separately, and a warmup precedes seven measurements; the table gives medians. The brute force checks every edge pair with the same exact comparator, and its objective is checked against the polar result. Checksum `2.00271e+12`. Latest run 2026-11-14 (`/finish P008`, experiment none), i9-11900H, GCC 16.2.1, `MEMORY peak=9MB`. Mutation campaigns of this and other sessions ran beside it (load average 8.3 on 16 threads), so absolute times are about 1.8 times the unloaded 2026-10-07 medians; the ratios stayed within 3% of those except the largest.
+The input is a strictly convex integer parabola, every point a hull vertex. Setup is timed separately, and a warmup precedes seven measurements; the table gives medians. The brute force checks every edge pair with the same exact comparator, and its objective is checked against the polar result. Checksum `2.00271e+12`. Latest run 2026-11-14 (`/finish GE02`, experiment none), i9-11900H, GCC 16.2.1, `MEMORY peak=9MB`. Mutation campaigns of this and other sessions ran beside it (load average 8.3 on 16 threads), so absolute times are about 1.8 times the unloaded 2026-10-07 medians; the ratios stayed within 3% of those except the largest.
 
 | n | setup µs | polar µs | all edge pairs µs | brute / polar |
 |---:|---:|---:|---:|---:|
@@ -133,8 +133,8 @@ Inspected on 2026-09-27:
 - [KACTL HullDiameter.h](https://github.com/kth-competitive-programming/kactl/blob/main/content/geometry/HullDiameter.h): the strict hull contract and the `O(n)` antipodal scan. No code was copied.
 - CGAL `min_quadrilateral_2` [documentation](https://github.com/CGAL/cgal/blob/master/Bounding_volumes/doc/Bounding_volumes/CGAL/min_quadrilateral_2.h) and [implementation](https://github.com/CGAL/cgal/blob/master/Bounding_volumes/include/CGAL/min_quadrilateral_2.h) (`min_parallelogram_2`, lines 444–623): the API contracts and linear claims. The polar reduction used here was derived independently.
 - Schwarz, Teich, Vainshtein, Welzl and Evans, SoCG 1995, read on 2026-11-22 ([ledger](00-sources.md#fetched-2026-11-22-source-check)): the minimum parallelogram takes `O(n)`, and some optimal parallelogram has one side of each opposite pair flush with a polygon edge. The polar reduction yields the same fact, since its optimal normals are hull edge normals. The two-page abstract gives no proofs and scans a different characterization, so the argument above cannot be checked against it. The other papers CGAL cites were not read.
-- `expectedBoxAreaApprox` comes from OI Wiki's calipers exercises (CF 1578F); the 2026-11-14 sweep's other decisions are in [00-notes.md](00-notes.md#p008-re-audit-decisions-2026-11-14).
-- The `farthestPair` sources are in [00-sources.md](00-sources.md#p008-completeness-sweep-fetched-2026-10-07) and the sweep's decisions in [00-notes.md](00-notes.md#p008-completeness-decisions-2026-10-07). `OLD/algorithms.cpp` and `OLD/[1] algorithms.cpp` contain no caliper code.
+- `expectedBoxAreaApprox` comes from OI Wiki's calipers exercises (CF 1578F); the 2026-11-14 sweep's other decisions are in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
+- The `farthestPair` sources are in [00-sources.md](00-sources.md#ge02-completeness-sweep-fetched-2026-10-07) and the sweep's decisions in [00-notes.md](00-notes.md#ge02-completeness-decisions-2026-10-07). `OLD/algorithms.cpp` and `OLD/[1] algorithms.cpp` contain no caliper code.
 
 ## Limits and Handoffs
 
@@ -142,20 +142,20 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 旋转卡壳, 旋转卡尺, 凸包直径, 平面最远点对, 最小矩形覆盖, 最小外接矩形, 凸包宽度, 对踵点.
+Search aliases (SUP24, grab --find): 旋转卡壳, 旋转卡尺, 凸包直径, 平面最远点对, 最小矩形覆盖, 最小外接矩形, 凸包宽度, 对踵点.
 
-Search aliases (P008, grab --find): expected bounding box area, random rotation bounding box, Framing Pictures, 随机旋转包围盒期望面积, brute force farthest pair, all pairs diameter, 暴力最远点对.
+Search aliases (GE02, grab --find): expected bounding box area, random rotation bounding box, Framing Pictures, 随机旋转包围盒期望面积, brute force farthest pair, all pairs diameter, 暴力最远点对.
 
 ## History
 
-- 2026-09-27: original P008, full suite (seed 20260927, 626,364 checks) passed on g++ 16; `farthestPair` missing, degenerate witnesses untested.
+- 2026-09-27: original GE02, full suite (seed 20260927, 626,364 checks) passed on g++ 16; `farthestPair` missing, degenerate witnesses untested.
 - 2026-10-07: re-audit, implemented `farthestPair`; 4 findings fixed; full suite, stress and benchmark passed on g++ 16; independent review reproduced every full count and probe and confirmed one package defect (in `006-circle.hpp`).
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-07: P263 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
-- 2026-11-14: P008 re-audit (GE02, experiment none): added `expectedBoxAreaApprox` after the completeness sweep; the first mutation campaign removed the redundant initial maximum search of `rectangleApprox` and the parallelogram merge's opposite-direction clause; independent review: exact polar starts for `expectedBoxAreaApprox` (rounded angles of nearly parallel edges could tie) and a shorter comment; two changed-lines campaigns; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed.
-- 2026-11-15: `/finish P008` (experiment none): added `farthestPairNaive` (user decision 2026-11-14, a Priority exception recorded in `omissions.md`), checked beside `farthestPair` on every cloud, with `int` and `int8_t` rounds and a bound probe; the coordinate check moved to `calipers_detail::bounded`; review fixes to stale counts and seeds in Commands; the changed-lines campaign's one non-equivalent survivor (a loosened `static_assert`, `LOS 830`) is caught by six new type-domain compiles; benchmark rerun; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
-- 2026-11-27: `/package P008`, Limits recheck (experiment none): the items naming other rows' operations moved to Contracts (Ownership) and their provenance to Sources; Freeman–Shapira's rectangles are to be tried as lighter forms (user decision 2026-11-27, filed as a P008 follow-up); independent review of the documents; no code or test change.
-- 2026-11-27: `/package P008` follow-ups (experiment none): added `minimumAreaRectangleApproxQuadratic` and `minimumPerimeterRectangleApproxQuadratic` (Freeman–Shapira, a Priority exception, user decision 2026-11-27) and moved the shared hull checks, degenerate box, rectangle builder and `ratioLess` into `calipers_detail`; the edge fields and `degenerateBox` on three or more points written into Contracts; changed-lines mutation campaign, 2 survivors closed by tests and 3 equivalent; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-11-14: GE02 re-audit (GE02, experiment none): added `expectedBoxAreaApprox` after the completeness sweep; the first mutation campaign removed the redundant initial maximum search of `rectangleApprox` and the parallelogram merge's opposite-direction clause; independent review: exact polar starts for `expectedBoxAreaApprox` (rounded angles of nearly parallel edges could tie) and a shorter comment; two changed-lines campaigns; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed.
+- 2026-11-15: `/finish GE02` (experiment none): added `farthestPairNaive` (user decision 2026-11-14, a Priority exception recorded in `omissions.md`), checked beside `farthestPair` on every cloud, with `int` and `int8_t` rounds and a bound probe; the coordinate check moved to `calipers_detail::bounded`; review fixes to stale counts and seeds in Commands; the changed-lines campaign's one non-equivalent survivor (a loosened `static_assert`, `LOS 830`) is caught by six new type-domain compiles; benchmark rerun; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-27: `/package GE02`, Limits recheck (experiment none): the items naming other rows' operations moved to Contracts (Ownership) and their provenance to Sources; Freeman–Shapira's rectangles are to be tried as lighter forms (user decision 2026-11-27, filed as a GE02 follow-up); independent review of the documents; no code or test change.
+- 2026-11-27: `/package GE02` follow-ups (experiment none): added `minimumAreaRectangleApproxQuadratic` and `minimumPerimeterRectangleApproxQuadratic` (Freeman–Shapira, a Priority exception, user decision 2026-11-27) and moved the shared hull checks, degenerate box, rectangle builder and `ratioLess` into `calipers_detail`; the edge fields and `degenerateBox` on three or more points written into Contracts; changed-lines mutation campaign, 2 survivors closed by tests and 3 equivalent; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: mutation record (mewt 4.0.0, 71 changed lines): 47 killed of 50; earlier campaigns 2026-11-15 (changed lines) and 2026-11-14 (whole file, a sample of 500 of 1,214; 2 and 10 changed lines); the open survivors equivalent, backed for four lines by a differential run of 2026-11-14; tests added: the edge fields below three points, `degenerateBox` on a triangle, the six type-domain compiles of 2026-11-15; full record: `git show 'bfa4ff3:03-Geometry/Docs/007-rotatingcalipers.md'`.
-- 2026-11-28: `/finish P008` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).
+- 2026-11-28: `/finish GE02` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).

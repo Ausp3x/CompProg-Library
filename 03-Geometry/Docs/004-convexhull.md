@@ -1,12 +1,12 @@
 # 004-convexhull.hpp — Evidence
 
-Owned by package P007 / GE01 (geometry foundations, with `001-point.hpp`, `002-line_segment.hpp` and `003-polygon.hpp`). Every operation in the row has a test.
+Owned by package GE01 (geometry foundations, with `001-point.hpp`, `002-line_segment.hpp` and `003-polygon.hpp`). Every operation in the row has a test.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-p007) applies.
+The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-ge01) applies.
 
 ### convexHull, convexHullIndices, convexHullGraham
 
@@ -64,7 +64,7 @@ The march starts at the lexicographic minimum. At each point `a` it chooses the 
 
 ## Commands and Results
 
-Package run, 2026-11-12 (`/finish P007`, experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14, GNU++20, seed 42; the 18 `03-Geometry` suites ran in sequence on the final headers and testers, after the mutation campaigns and with no benchmark running.
+Package run, 2026-11-12 (`/finish GE01`, experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14, GNU++20, seed 42; the 18 `03-Geometry` suites ran in sequence on the final headers and testers, after the mutation campaigns and with no benchmark running.
 
 | Command | Result |
 |---|---|
@@ -74,7 +74,7 @@ Package run, 2026-11-12 (`/finish P007`, experiment none): Linux x86-64, Intel C
 | `05-extraction.py ops` and `testers` on this header and tester | PASS, 12 operations on g++ and g++-14 |
 | `02-integration.py` (190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace) | PASS; `MEMORY peak=3241MB` |
 
-Library-wide runs, 2026-11-10 (P274; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
+Library-wide runs, 2026-11-10 (SUP25; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | `MEMORY` peak |
 |---|---|---|---|---|---|
@@ -97,7 +97,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 The [benchmark driver](<../../96-Local Testing/03-Geometry/00-foundations_benchmark.py>) with `96-Local Testing/03-Geometry/00-foundations_benchmark.json` times `convexHull` (monotone chain), `convexHullGraham`, `convexHullSorted` (on a presorted copy), `convexHullJarvis` (skipped when hull size times `n` exceeds 5·10^7) and `convexHullMelkman` (on the star polygon) at 32, 2,048 and 32,768 points, under both retention policies. Inputs: random coordinates, duplicate-heavy grids, collinear points, parabolic convex-position points, a square's 4 corners plus interior points, and a star-shaped simple polygon in angular order. The same driver times `segmentDistanceApprox` against `linearDistanceApprox` on 2,048 and 32,768 random segment pairs at `|coordinate| <= 10^9` (row 02's ruling-4 keep, `duplicates.md`). There are 151 measurements, each the median of five timed calls after one warmup. Hull timings include the input copy and output allocation; every complete canonical output is checked outside the timed interval. Distances are stored in the timed loop and compared afterwards with the exact rational distance (relative `1e-9`). Flags are `-std=gnu++20 -O2 -DNDEBUG`. The record includes the seed, CPU and compiler, input settings, code hashes and a checksum. Every hull uses `O(n)` storage (Jarvis `O(out)`); no peak-RSS claim is made.
 
-Latest run: 2026-11-12 (`/finish P007`, experiment none), Intel Core i9-11900H, GCC 16.2.1, seed 20260927, run alone after the mutation campaigns on the final headers.
+Latest run: 2026-11-12 (`/finish GE01`, experiment none), Intel Core i9-11900H, GCC 16.2.1, seed 20260927, run alone after the mutation campaigns on the final headers.
 
 - Monotone chain stays the default, about 2.3 times faster than Graham on random points. `convexHullSorted` saves the sort (2.5 to 20 times faster).
 - Jarvis wins below a crossover of about 5 to 10 hull points: at 32,768 points it is faster with 2, 4 and 5 hull points (collinear strict, square, grid strict) and slower from 12 (grid at 2,048) and 27 (random) on. Collinear retention makes it quadratic.
@@ -133,32 +133,32 @@ python3 '96-Local Testing/03-Geometry/00-foundations_benchmark.py' --seed 202609
 
 ## Sources
 
-The implementation was written independently from the algorithms below. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#p007-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#p007-completeness-decisions-2026-10-07). P007 re-audit sources: [00-sources.md](00-sources.md#p007-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#p007-re-audit-decisions-2026-11-11).
+The implementation was written independently from the algorithms below. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#ge01-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#ge01-completeness-decisions-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
 
 - [KACTL team notebook PDF](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/kactl.pdf), November 24, 2024 edition, printed pp. 16–18 (hull): operations, overflow warnings and degeneracy conventions.
 - [cp-algorithms: Convex hull construction](https://cp-algorithms.com/geometry/convex-hull.html), inspected September 27, 2026.
-- A. A. Melkman, "On-line construction of the convex hull of a simple polyline", Information Processing Letters 25 (1987) 11–12, read in full on 2026-11-22 from the local copy ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Algorithm Hull, the Theorem and its proof back `convexHullMelkman` (compared under Correctness). The implementation was also compared with CGAL's `ch_melkman_impl.h` (fetched 2026-11-11, [00-sources.md](00-sources.md#p007-re-audit-fetched-2026-11-11)).
+- A. A. Melkman, "On-line construction of the convex hull of a simple polyline", Information Processing Letters 25 (1987) 11–12, read in full on 2026-11-22 from the local copy ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Algorithm Hull, the Theorem and its proof back `convexHullMelkman` (compared under Correctness). The implementation was also compared with CGAL's `ch_melkman_impl.h` (fetched 2026-11-11, [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11)).
 
 ## Limits and Handoffs
 
-Higher-dimensional hulls belong to P137 / GE12. Chan's output-sensitive hull is a separately scoped variant in row 41.
+Higher-dimensional hulls belong to GE12. Chan's output-sensitive hull is a separately scoped variant in row 41.
 
-The user decided on 2026-11-22 to drop the `keep_collinear` policy of `convexHullMelkman`. It was added by user decision 2026-11-12 before it was measured, returns the same hull as `convexHull(p, true)` on a narrower domain, and measured 1.1 to 1.3 times slower on the star polygon (Benchmarks), so `01-principles.md` (Priority) does not keep it; its exception in `omissions.md` (Recorded Decisions, 2026-11-12) ends with it. P007 reopens for the code, row and document change; until then the contracts above describe the current header.
+The user decided on 2026-11-22 to drop the `keep_collinear` policy of `convexHullMelkman`. It was added by user decision 2026-11-12 before it was measured, returns the same hull as `convexHull(p, true)` on a narrower domain, and measured 1.1 to 1.3 times slower on the star polygon (Benchmarks), so `01-principles.md` (Priority) does not keep it; its exception in `omissions.md` (Recorded Decisions, 2026-11-12) ends with it. GE01 reopens for the code, row and document change; until then the contracts above describe the current header.
 
 Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 凸包, 二维凸包, 求凸包, 安德鲁算法, 单调链, 格雷厄姆扫描, 葛立恒扫描法.
-Aliases (P007): Melkman, Melkman algorithm, simple polygon hull, Jarvis march, gift wrapping, lower hull, upper hull, presorted hull, hull indices, lower hull indices, 卷包裹法, 礼品包装算法, 上凸壳, 下凸壳.
+Search aliases (SUP24, grab --find): 凸包, 二维凸包, 求凸包, 安德鲁算法, 单调链, 格雷厄姆扫描, 葛立恒扫描法.
+Aliases (GE01): Melkman, Melkman algorithm, simple polygon hull, Jarvis march, gift wrapping, lower hull, upper hull, presorted hull, hull indices, lower hull indices, 卷包裹法, 礼品包装算法, 上凸壳, 下凸壳.
 
 ## History
 
-- 2026-09-27: original P007, full suite (seed 20260927, 1,151,038 checks) and benchmark passed on g++ 16.
+- 2026-09-27: original GE01, full suite (seed 20260927, 1,151,038 checks) and benchmark passed on g++ 16.
 - 2026-10-07: re-audit, added `convexHullIndices` and the shared `hull_detail::chain`; 3 findings fixed; full suite, stress and benchmark passed on g++ 16; independent review confirmed three package defects, all fixed, none in this header.
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-07: P263 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
-- 2026-11-12: P007 re-audit (GE01, started 2026-11-11): added `convexHullSorted`, `lowerHull`, `upperHull`, `lowerHullSorted`, `upperHullSorted`, `convexHullMelkman` and `convexHullJarvis`, with `hull_detail` reorganized (`dedupe`, `chain`, `cycle`, `side`); independent review: 4 findings fixed (the Sorted chain forms, Melkman `n <= INT_MAX / 2`, the Jarvis loop bound, the Melkman collinear-vertex argument); first mutation campaign, whose survivors added default-policy calls and removed Melkman's redundant equal-neighbour test; benchmark rerun with five algorithms and six distributions; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
-- 2026-11-12: `/finish P007`: added `lowerHullIndices`, `upperHullIndices` and Melkman `keep_collinear` by user decision; Melkman source entry; benchmark rerun on the final headers (Melkman `keep_collinear` slower than `convexHull(p, true)`); the tester's probe fallback, which passed the runner's death check, fixed and `hull_detail::boundary` tested directly; changed-lines mutation campaign; full on g++ and g++-14 and stress passed.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-11-12: GE01 re-audit (GE01, started 2026-11-11): added `convexHullSorted`, `lowerHull`, `upperHull`, `lowerHullSorted`, `upperHullSorted`, `convexHullMelkman` and `convexHullJarvis`, with `hull_detail` reorganized (`dedupe`, `chain`, `cycle`, `side`); independent review: 4 findings fixed (the Sorted chain forms, Melkman `n <= INT_MAX / 2`, the Jarvis loop bound, the Melkman collinear-vertex argument); first mutation campaign, whose survivors added default-policy calls and removed Melkman's redundant equal-neighbour test; benchmark rerun with five algorithms and six distributions; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-12: `/finish GE01`: added `lowerHullIndices`, `upperHullIndices` and Melkman `keep_collinear` by user decision; Melkman source entry; benchmark rerun on the final headers (Melkman `keep_collinear` slower than `convexHull(p, true)`); the tester's probe fallback, which passed the runner's death check, fixed and `hull_detail::boundary` tested directly; changed-lines mutation campaign; full on g++ and g++-14 and stress passed.
 - 2026-11-12: mutation record (mewt 4.0.0, 41 changed lines): 192 killed of 210; earlier campaigns that day (whole file, a sample of 500 of 666; 3 lines after Melkman's equal-neighbour test was removed); the open survivors equivalent or on size assertions; tests added: the default-policy calls; full record: `git show 'bfa4ff3:03-Geometry/Docs/004-convexhull.md'`.

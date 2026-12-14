@@ -51,14 +51,14 @@ Conditions as in [007-primality_factorization.md](007-primality_factorization.md
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-09 P052 | `009-modinverse_tester.py --mode quick --seed 1` | PASS, 2 configurations, 8 probes |
-| 2026-10-09 P052 | `009-modinverse_tester.py --mode full --seed 1` | PASS, 3 configurations, 3,665,765 C++ checks and 20,000 Python cases each |
-| 2026-10-09 P052 | same with `CXX=g++-14` | PASS, 3 configurations |
-| 2026-10-09 P052 | `009-modinverse_tester.py --mode stress --seed 1` | PASS, 3 configurations, 18,065,765 C++ checks and 120,000 Python cases each |
-| 2026-11-10 P274 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 745 MB; optimized 0.3 s compile + 2.6 s run, checked 16.2 s + 2.6 s, ASan-UBSan 14.9 s + 22.5 s; MEMORY peak 869 MB |
-| 2026-11-10 P274 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 789 MB; optimized 0.3 s + 2.8 s, checked 19.4 s + 2.2 s, ASan-UBSan 22.2 s + 13.4 s; MEMORY peak 923 MB |
-| 2026-11-10 P274 | `01-run.py --mode quick` | PASS; optimized 18.1 s + 0.2 s, checked 18.6 s + 0.8 s; MEMORY peak 748 MB |
-| 2026-11-10 P274 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 747 MB; optimized 0.1 s + 3.2 s, checked 5.1 s + 4.1 s, ASan-UBSan 5.3 s + 34.2 s; MEMORY peak 660 MB; check counts not recorded |
+| 2026-10-09 MA04 | `009-modinverse_tester.py --mode quick --seed 1` | PASS, 2 configurations, 8 probes |
+| 2026-10-09 MA04 | `009-modinverse_tester.py --mode full --seed 1` | PASS, 3 configurations, 3,665,765 C++ checks and 20,000 Python cases each |
+| 2026-10-09 MA04 | same with `CXX=g++-14` | PASS, 3 configurations |
+| 2026-10-09 MA04 | `009-modinverse_tester.py --mode stress --seed 1` | PASS, 3 configurations, 18,065,765 C++ checks and 120,000 Python cases each |
+| 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 745 MB; optimized 0.3 s compile + 2.6 s run, checked 16.2 s + 2.6 s, ASan-UBSan 14.9 s + 22.5 s; MEMORY peak 869 MB |
+| 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 789 MB; optimized 0.3 s + 2.8 s, checked 19.4 s + 2.2 s, ASan-UBSan 22.2 s + 13.4 s; MEMORY peak 923 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 18.1 s + 0.2 s, checked 18.6 s + 0.8 s; MEMORY peak 748 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 747 MB; optimized 0.1 s + 3.2 s, checked 5.1 s + 4.1 s, ASan-UBSan 5.3 s + 34.2 s; MEMORY peak 660 MB; check counts not recorded |
 
 ```bash
 python3 '96-Local Testing/05-Mathematics/009-modinverse_tester.py' --mode quick --seed 1
@@ -75,7 +75,7 @@ None required: the scalar paths use `extendedGcd` and `modPow`, and the vector p
 
 ## Sources
 
-[00-sources.md](00-sources.md), P052 sweep: cp-algorithms modular inverse (linear table, batch trick), ACL `inv_mod`, KACTL `ModInverse.h`, maspypy `power_table`. Erdős–Shallit (1991), read on 2026-11-22, for the `inversePierce` step bound ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). Written independently. Legacy: `OLD/5-Mathematics/06-phiandinverse.hpp` (`getInvE` becomes `inverseXgcd`; `getInvP` becomes `inversePierce`).
+[00-sources.md](00-sources.md), MA04 sweep: cp-algorithms modular inverse (linear table, batch trick), ACL `inv_mod`, KACTL `ModInverse.h`, maspypy `power_table`. Erdős–Shallit (1991), read on 2026-11-22, for the `inversePierce` step bound ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). Written independently. Legacy: `OLD/5-Mathematics/06-phiandinverse.hpp` (`getInvE` becomes `inverseXgcd`; `getInvP` becomes `inversePierce`).
 
 ## Limits and Handoffs
 
@@ -87,10 +87,10 @@ None required: the scalar paths use `extendedGcd` and `modPow`, and the vector p
 
 ## Aliases
 
-Search aliases (P263, grab --find): modular inverse, modular multiplicative inverse; 模逆元, 费马小定理 & 欧拉定理, 乘法逆元, 线性求逆元, 批量求逆元, 模反元素, 模倒数.
+Search aliases (SUP24, grab --find): modular inverse, modular multiplicative inverse; 模逆元, 费马小定理 & 欧拉定理, 乘法逆元, 线性求逆元, 批量求逆元, 模反元素, 模倒数.
 
 ## History
 
-- 2026-10-09: P052 initial implementation and verification, `@reviewer` found no defect; quick, full and stress passed on g++, full on g++-14.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-10-09: MA04 initial implementation and verification, `@reviewer` found no defect; quick, full and stress passed on g++, full on g++-14.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.

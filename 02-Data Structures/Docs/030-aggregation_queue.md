@@ -1,6 +1,6 @@
 # 030-aggregation_queue.hpp — Evidence
 
-Package P028 (batch DS26). New header; no legacy source. No indices are exposed; every structure owns its storage and copies as an independent snapshot. Each operation asserts its preconditions once.
+Package DS26. New header; no legacy source. No indices are exposed; every structure owns its storage and copies as an independent snapshot. Each operation asserts its preconditions once.
 
 ## Contracts
 
@@ -26,7 +26,7 @@ Under `NDEBUG`, popping an empty structure is a no-op, because the pops never mo
 
 ### Legacy Mapping
 
-| Renamed (P027 monoid pass, 2026-10-17) | Replacement |
+| Renamed (DS04/DS05/DS06/DS47 monoid pass, 2026-10-17) | Replacement |
 |---|---|
 | `fold()` | `allProd()` |
 
@@ -47,7 +47,7 @@ A hand mutation check on 2026-10-10 (quick mode, temporary copies) detected 5 of
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -56,7 +56,7 @@ Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed
 | `01-run.py --mode quick` | Optimized 24.8 + 0.0 s, checked 20.8 + 0.2 s; MEMORY peak 743 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 751 MB; optimized 0.1 + 3.4 s, checked 6.4 + 14.6 s, ASan-UBSan 7.0 + 34.9 s; MEMORY peak 618 MB |
 
-Latest per-header run 2026-10-17 (P027 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
+Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
 | Command (2026-10-17) | Result |
 |---|---|
@@ -87,17 +87,17 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#p028-omissions): random access `operator[]`, separate front and back folds (`lprod`/`rprod`), pop returning the value, iterator constructors, separate value and product types.
+- Left out with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): random access `operator[]`, separate front and back folds (`lprod`/`rprod`), pop returning the value, iterator constructors, separate value and product types.
 - `008-monotone_stack.hpp` keeps the idempotent sliding minimum; `047-persistentqueue.hpp` and `063-offline_deletion.hpp` (queue undo) are separate rows.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 双栈模拟队列, 双栈队列, 滑动窗口聚合, 双栈双端队列.
+Search aliases (SUP24, grab --find): 双栈模拟队列, 双栈队列, 滑动窗口聚合, 双栈双端队列.
 
 ## History
 
-- 2026-10-10: P028 first implementation and verification.
-- 2026-10-10: P028 review: no defects; the deque's per-side helper folds became `frFold`/`bkFold` to mark them internal.
-- 2026-10-17: P027 monoid pass (stored-object contract, `allProd` name, stateful tests). Review fix: `SWAGQueue::push` read its argument after `push_back` could reallocate, so `push(back())` used freed memory (ASan); it now combines first, with a regression test, and the constructors stay implicit so default members still copy-list-initialize. Full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-10: DS26 first implementation and verification.
+- 2026-10-10: DS26 review: no defects; the deque's per-side helper folds became `frFold`/`bkFold` to mark them internal.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object contract, `allProd` name, stateful tests). Review fix: `SWAGQueue::push` read its argument after `push_back` could reallocate, so `push(back())` used freed memory (ASan); it now combines first, with a regression test, and the constructors stay implicit so default members still copy-list-initialize. Full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

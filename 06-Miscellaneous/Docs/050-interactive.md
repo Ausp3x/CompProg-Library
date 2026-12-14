@@ -1,6 +1,6 @@
 # 050-interactive.hpp — Evidence
 
-`050-interactive.hpp` (batch MI32, package P229) wraps the contestant side of an interactive protocol: formatted query lines, a flush before every read, a query budget and the judge-error exit. Prerequisite: the C01 template (P002); independent contest-profile code.
+`050-interactive.hpp` (batch MI32, package MI32) wraps the contestant side of an interactive protocol: formatted query lines, a flush before every read, a query budget and the judge-error exit. Prerequisite: the C01 template (C01); independent contest-profile code.
 
 ## Contracts
 
@@ -39,15 +39,15 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 737 MB; optimized 0.1 s compile + 0.3 s run, checked 13.3 s + 0.5 s, ASan-UBSan 14.6 s + 3.0 s; peak 866 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 764 MB; optimized 0.3 s + 0.4 s, checked 17.1 s + 0.6 s, ASan-UBSan 19.4 s + 2.2 s; peak 907 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 17.8 s + 0.1 s, checked 12.5 s + 0.2 s; peak 714 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 738 MB; optimized 0.1 s + 0.5 s, checked 4.9 s + 0.8 s, ASan-UBSan 5.3 s + 5.5 s; peak 461 MB |
-| 2026-10-13 (P229 prune) | `python3 '96-Local Testing/06-Miscellaneous/050-interactive_tester.py' --mode full --seed 1` | PASS, 3 configurations, 69,489 checks, 8 scenarios, 20 games, 4 assertion probes, peak 415 MB |
-| 2026-10-13 (P229 prune) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/050-interactive_tester.py' --mode full --seed 2` | PASS, 3 configurations, 68,710 checks, 8 scenarios, 20 games, 4 assertion probes, peak 428 MB |
-| 2026-10-13 (P229 prune) | `python3 '96-Local Testing/03-consistency.py' --braces 06-Miscellaneous/050-interactive.hpp '96-Local Testing/06-Miscellaneous/050-interactive_tester.cpp'` | no violations |
-| 2026-10-13 (P229 prune) | `python3 '96-Local Testing/02-integration.py'` | PASS, 135 standalone and aggregate headers, multi-TU, workspace; the header is warning-free with `-Wall -Wextra -Wconversion` on GCC 16.2 and 14.4 in a two-TU build through `999-all.hpp` |
-| 2026-10-13 (P229 prune) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 737 MB; optimized 0.1 s compile + 0.3 s run, checked 13.3 s + 0.5 s, ASan-UBSan 14.6 s + 3.0 s; peak 866 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 764 MB; optimized 0.3 s + 0.4 s, checked 17.1 s + 0.6 s, ASan-UBSan 19.4 s + 2.2 s; peak 907 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 17.8 s + 0.1 s, checked 12.5 s + 0.2 s; peak 714 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 738 MB; optimized 0.1 s + 0.5 s, checked 4.9 s + 0.8 s, ASan-UBSan 5.3 s + 5.5 s; peak 461 MB |
+| 2026-10-13 (MI32 prune) | `python3 '96-Local Testing/06-Miscellaneous/050-interactive_tester.py' --mode full --seed 1` | PASS, 3 configurations, 69,489 checks, 8 scenarios, 20 games, 4 assertion probes, peak 415 MB |
+| 2026-10-13 (MI32 prune) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/050-interactive_tester.py' --mode full --seed 2` | PASS, 3 configurations, 68,710 checks, 8 scenarios, 20 games, 4 assertion probes, peak 428 MB |
+| 2026-10-13 (MI32 prune) | `python3 '96-Local Testing/03-consistency.py' --braces 06-Miscellaneous/050-interactive.hpp '96-Local Testing/06-Miscellaneous/050-interactive_tester.cpp'` | no violations |
+| 2026-10-13 (MI32 prune) | `python3 '96-Local Testing/02-integration.py'` | PASS, 135 standalone and aggregate headers, multi-TU, workspace; the header is warning-free with `-Wall -Wextra -Wconversion` on GCC 16.2 and 14.4 in a two-TU build through `999-all.hpp` |
+| 2026-10-13 (MI32 prune) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
 ## Benchmarks
 
@@ -71,11 +71,11 @@ Catalog sweep by `@researcher` on 2026-10-08 (ledger in [00-sources.md](00-sourc
 
 ## Aliases
 
-Search aliases (P263, grab --find): 交互题.
+Search aliases (SUP24, grab --find): 交互题.
 
 ## History
 
-- 2026-10-08: created and verified (P229); `@reviewer` found 1 defect, fixed; quick, full on g++ and g++-14, stress with seed 3 and integration with sanitizers passed.
+- 2026-10-08: created and verified (MI32); `@reviewer` found 1 defect, fixed; quick, full on g++ and g++-14, stress with seed 3 and integration with sanitizers passed.
 - 2026-10-13: prune removed `flushNow` (its case moved to `io.out.flush()`); full passed on g++ and g++-14, integration and consistency clean; `@reviewer` found no correctness defect, 4 findings fixed.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 (SUP25) moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed. For `-Werror` the header gained `[[maybe_unused]]` on names only an `assert` uses, with no logic change; no mutation campaign in P274 (user decision 2026-11-10), the first campaign stays with the package.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed. For `-Werror` the header gained `[[maybe_unused]]` on names only an `assert` uses, with no logic change; no mutation campaign in SUP25 (user decision 2026-11-10), the first campaign stays with the package.

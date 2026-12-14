@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """SessionStart and PreCompact hook. After a compaction (argument `compact`) it re-injects what the summary may lose,
-namely this target's /finish ledger (its well-formed open rows), the git state and the package or batch brief, in that order of
+namely this target's /finish ledger (its well-formed open rows), the git state and the package brief, in that order of
 priority. The target is the argument of the session's last /package, /prune or /finish call, else the id in the branch
 or worktree name (gaps.py, target). At startup and after /clear (argument `startup` or `clear`) it injects the newest
 /pause handoff with the git state, and nothing when there is none; a handoff over 6,500 characters is cut there and ends
@@ -63,7 +63,7 @@ def ledgers(root, arg):
     """(key, package, existing /finish ledgers, whether arg named the target); /finish without an argument keys its ledger by
     the names."""
     gaps = gaps_module(root)
-    key, pkg, _, warning = gaps.target(root, arg)
+    key, pkg, warning = gaps.target(root, arg)
     keys = dict.fromkeys([key, gaps.target(root)[0]])
     return key, pkg, [l for l in (root / '.claude/finish' / f'{k}.txt' for k in keys) if l.is_file()], bool(arg and pkg and not warning)
 
@@ -74,14 +74,14 @@ def precompact(root, transcript):
     key, pkg, found, typed = ledgers(root, arg)
     lines = ['Compaction instructions from .claude/hooks/resume.py (CLAUDE.md, Compact Instructions).']
     if pkg:
-        lines.append(f'Target: {key} (package {pkg["id"]}, from '
+        lines.append(f'Target: {key} (from '
                      + (f'the typed command {given[:80]}).' if typed else 'the branch or worktree name).'))
     if skill:
         lines.append(f'Skill in progress: /{skill}. State the number of its step in progress and the exact next step.')
     if pkg or found:
         lines.append('/finish ledger: ' + (', '.join(str(l.relative_to(root)) for l in found) + ' (its rows hold the state)'
                                            if found else f'.claude/finish/{key}.txt, not written yet') + '.')
-    lines.append('Keep the package or batch id, the skill and step in progress, decisions made and by whom, operations done '
+    lines.append('Keep the package id, the skill and step in progress, decisions made and by whom, operations done '
                  'and remaining, failing reproducers with seeds, and the exact next step. Drop file contents, passing test '
                  'output and superseded attempts.')
     return '\n'.join(lines)[:CAP]

@@ -1,6 +1,6 @@
 # 011-functionalgraph.hpp — Evidence
 
-Owned by package P011 / GR26 (functional graphs); omissions are in [00-notes.md](00-notes.md#p011-re-audit-omissions).
+Owned by package GR26 (functional graphs); omissions are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions).
 
 ## Contracts
 
@@ -69,7 +69,7 @@ Each aggregate table entry joins two consecutive blocks in order, so induction g
 
 ## Commands and Results
 
-Intel Core i9-11900H, Linux x86-64, GNU++20. The 2026-11-10 rows are library-wide runs (P274, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times; their command limit is 1500 s instead of 720 s, since the ASan-UBSan stress run took 685 s beside the other suites.
+Intel Core i9-11900H, Linux x86-64, GNU++20. The 2026-11-10 rows are library-wide runs (SUP25, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times; their command limit is 1500 s instead of 720 s, since the ASan-UBSan stress run took 685 s beside the other suites.
 
 | Date | Command | Result |
 |---|---|---|
@@ -102,24 +102,24 @@ Inspected on 2026-09-27. The header was implemented independently; no implementa
 | [USACO Guide, Functional Graphs](https://usaco.guide/silver/func-graphs), retrieved 2026-09-27 | Rooted-tree and cycle component model, single-orbit Floyd and all-vertex decomposition examples. Its single-orbit and whole-graph workloads are kept distinct. |
 | [maspypy, graph/functional_graph.hpp](https://maspypy.github.io/library/graph/functional_graph.hpp), retrieved 2026-09-27 | `dist`, `jump`, `collect_cycle`, `meet_time` and aggregate APIs. It uses a cut-cycle tree and group inverses for some folds; this header uses explicit cycles, reverse-tree intervals and monoid blocks, supports noncommutative operations without inverses, and adds termination semantics. |
 
-Sources for `jumpAll` and `maxStep` (fetched 2026-10-07) are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-p011-re-audit); rejected candidates are in [00-notes.md](00-notes.md#p011-re-audit-omissions). The header was planned with no active legacy implementation.
+Sources for `jumpAll` and `maxStep` (fetched 2026-10-07) are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions). The header was planned with no active legacy implementation.
 
 ## Limits and Handoffs
 
-- `jump` takes O(log(n + 1)) by binary lifting. An O(1) form through row 85's ladder `LevelAncestor` on the reverse forest, plus the existing cycle branch, is benchmarked against it once row 85 is verified (user decision 2026-11-27, follow-up on P011).
+- `jump` takes O(log(n + 1)) by binary lifting. An O(1) form through row 85's ladder `LevelAncestor` on the reverse forest, plus the existing cycle branch, is benchmarked against it once row 85 is verified (user decision 2026-11-27, follow-up on GR26).
 
 ## Aliases
 
-Search aliases (P263, grab --find): 倍增, 基环树, 内向基环树, 函数图, 基环森林, 内向树, 判圈算法, 龟兔赛跑算法.
+Search aliases (SUP24, grab --find): 倍增, 基环树, 内向基环树, 函数图, 基环森林, 内向树, 判圈算法, 龟兔赛跑算法.
 
 ## History
 
-- 2026-09-27: original P011, full suite (seed 20260927, 9,178 cases, 8,243,815 checks, 28 probes) and integration passed on g++ 16; stress not run.
+- 2026-09-27: original GR26, full suite (seed 20260927, 9,178 cases, 8,243,815 checks, 28 probes) and integration passed on g++ 16; stress not run.
 - 2026-10-07: re-audit, added `jumpAll` and `maxStep`; 2 findings fixed; full suite, optimized stress and integration passed on g++ 16; ten hand mutations checked; independent review: all eight package findings confirmed fixed, its own brute-force checks of every addition passed under ASan/UBSan/`_GLIBCXX_DEBUG`.
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract and `prod`/`allProd` names, stateful-monoid tests added); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, peak 805/835/407 MB.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound and a raised command limit of 1500 s; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed. Header edit for `-Werror` without demotions: `[[maybe_unused]]` on names only an `assert` uses; no logic changed; no mutation campaign in P274 (user decision 2026-11-10), its first campaign stays with its own package.
-- 2026-11-27: P011 limits recheck: the ownership boundaries moved to Contracts (Scope); the `functionalOrbit` correctness argument completed (termination, meeting time, entry after exactly the tail length), so it rests on no unread Floyd source; the O(1) `jump` handed to a follow-up on P011 (user decision); first mutation campaign, 2 unreachable-assertion survivors.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract and `prod`/`allProd` names, stateful-monoid tests added); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, peak 805/835/407 MB.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound and a raised command limit of 1500 s; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed. Header edit for `-Werror` without demotions: `[[maybe_unused]]` on names only an `assert` uses; no logic changed; no mutation campaign in SUP25 (user decision 2026-11-10), its first campaign stays with its own package.
+- 2026-11-27: GR26 limits recheck: the ownership boundaries moved to Contracts (Scope); the `functionalOrbit` correctness argument completed (termination, meeting time, entry after exactly the tail length), so it rests on no unread Floyd source; the O(1) `jump` handed to a follow-up on GR26 (user decision); first mutation campaign, 2 unreachable-assertion survivors.
 - 2026-11-27: mutation record (mewt 4.0.0, whole file, a sample of 50 of 983), the header's first: 48 killed of 50, 2 equivalent survivors on unreachable assertions; no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/011-functionalgraph.md'`.

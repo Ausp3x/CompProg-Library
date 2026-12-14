@@ -1,6 +1,6 @@
 # 011-sorting_selection.hpp — Evidence
 
-`011-sorting_selection.hpp` (batch MI14, package P014) provides counting, stable counting and radix sorts, the three-way partition and worst-case linear median-of-medians selection; stable partition and introselect are `std::stable_partition` and `std::nth_element` (Legacy Mapping). Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites P002, P006 and P013 are verified.
+`011-sorting_selection.hpp` (batch MI14, package MI14) provides counting, stable counting and radix sorts, the three-way partition and worst-case linear median-of-medians selection; stable partition and introselect are `std::stable_partition` and `std::nth_element` (Legacy Mapping). Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites C01/C15, DS01/DS02 and MI01/MI02 are verified.
 
 ## Contracts
 
@@ -56,10 +56,10 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 20260810 and
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1579 MB; optimized 0.1 s compile + 29.8 s run, checked 92.3 s + 59.4 s, ASan-UBSan 91.9 s + 77.4 s; peak 2495 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1591 MB; optimized 0.3 s + 54.5 s, checked 156.9 s + 159.4 s, ASan-UBSan 150.2 s + 101.1 s; peak 2475 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 105.2 s + 0.1 s, checked 80.4 s + 3.4 s; peak 1596 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 1603 MB; optimized 0.1 s + 13.6 s, checked 42.9 s + 46.5 s, ASan-UBSan 41.8 s + 88.8 s; peak 1509 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1579 MB; optimized 0.1 s compile + 29.8 s run, checked 92.3 s + 59.4 s, ASan-UBSan 91.9 s + 77.4 s; peak 2495 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1591 MB; optimized 0.3 s + 54.5 s, checked 156.9 s + 159.4 s, ASan-UBSan 150.2 s + 101.1 s; peak 2475 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 105.2 s + 0.1 s, checked 80.4 s + 3.4 s; peak 1596 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 1603 MB; optimized 0.1 s + 13.6 s, checked 42.9 s + 46.5 s, ASan-UBSan 41.8 s + 88.8 s; peak 1509 MB |
 | 2026-10-13 | `python3 '96-Local Testing/06-Miscellaneous/011-sorting_selection_tester.py' --mode quick --seed 1` | PASS, 2 builds, 13 probes |
 | 2026-10-13 | `python3 '96-Local Testing/06-Miscellaneous/011-sorting_selection_tester.py' --mode full --seed 1` | PASS in all three builds: 184 s (g++, peak 1034 MB) and 224 s (g++-14, peak 1016 MB); 18800460 checks per build, 19531 exhaustive arrays, six compile rejections, 13 probes |
 | 2026-10-13 | `python3 '96-Local Testing/02-integration.py'` | PASS: 135 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace |
@@ -98,18 +98,18 @@ The code was written independently from the recurrences and proofs here; no exte
 - Vector sizes beyond `INT_MAX` are reviewed, not allocated.
 - Comparator, callback and window-validity obligations are the caller's and are not asserted.
 - The code uses no `long` or POSIX-only calls.
-- Omitted candidates, with reasons in [00-notes.md](00-notes.md) ("P014 omissions"): partial sort, k-way merge and multikey radix.
+- Omitted candidates, with reasons in [00-notes.md](00-notes.md) ("MI14 omissions"): partial sort, k-way merge and multikey radix.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): k-th order statistic, selection, median of medians; 基数排序, 计数排序, 快速排序, 三路划分, 荷兰国旗问题, 中位数的中位数, 线性时间选择, 第k小元素.
+Search aliases (SUP24, grab --find): k-th order statistic, selection, median of medians; 基数排序, 计数排序, 快速排序, 三路划分, 荷兰国旗问题, 中位数的中位数, 线性时间选择, 第k小元素.
 
 ## History
 
-- 2026-09-28: first implementation and audit (MI14, P014); full suite passed.
+- 2026-09-28: first implementation and audit (MI14); full suite passed.
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in three builds before changes.
 - 2026-10-08: re-audit added `medianOfMedians` and `threeWayPartition`, 12 findings fixed; full seed 20261008 passed on g++ and g++-14, stress seed 7 and the benchmark passed, integration and consistency clean.
 - 2026-10-13: prune removed `stablePartition` and `quickSelect` (cases moved to `std::stable_partition` and `std::nth_element`, `select-*` probes dropped); full suite passed on g++ and g++-14; benchmark rebuilt warning-free with outputs verified.
-- 2026-11-07: P263 added the search aliases, then their Chinese names (`grab --find`); no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
+- 2026-11-07: SUP24 added the search aliases, then their Chinese names (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.

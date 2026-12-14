@@ -50,7 +50,7 @@ Correctness: every composite `x` has a unique decomposition `x = p * i` with `p 
 
 ### Legacy Mapping
 
-- P276 rename, 2026-11-10: `getLpf` → `lpfTable`; `getNumDiv` → `divisorCountTable`; `getSumDiv` → `divisorSumTable`; `getPhi` → `phiTable`; `getMu` → `mobiusTable`; `getPrimeFac` → `factorize`; `getAllFac` → `divisors`.
+- SUP27 rename, 2026-11-10: `getLpf` → `lpfTable`; `getNumDiv` → `divisorCountTable`; `getSumDiv` → `divisorSumTable`; `getPhi` → `phiTable`; `getMu` → `mobiusTable`; `getPrimeFac` → `factorize`; `getAllFac` → `divisors`.
 
 ## Feature-to-Test Map
 
@@ -71,7 +71,7 @@ Entry: [`004-sieve_algorithms_tester.py`](<../../96-Local Testing/05-Mathematics
 
 ## Commands and Results
 
-Latest runs on 2026-11-14 (P012 MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
+Latest runs on 2026-11-14 (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
 
 | Command | Result |
 |---|---|
@@ -84,7 +84,7 @@ Latest runs on 2026-11-14 (P012 MA02, experiment `none`): GCC 16.2.1 and GCC 14.
 
 ## Benchmarks
 
-Conditions (2026-11-14, P012 MA02 `/finish`): Intel Core i9-11900H (48 KB L1d, 1.25 MB L2 per core), GCC 16.2.1, `-std=gnu++20 -O2 -DNDEBUG`, Linux x86-64, otherwise idle. No Barrett/Montgomery or ISA-specific code is used.
+Conditions (2026-11-14, MA02 `/finish`): Intel Core i9-11900H (48 KB L1d, 1.25 MB L2 per core), GCC 16.2.1, `-std=gnu++20 -O2 -DNDEBUG`, Linux x86-64, otherwise idle. No Barrett/Montgomery or ISA-specific code is used.
 
 Cycle and instruction counts compare the segmented `SieveOfErath` with the previous unsegmented header, which struck all odd multiples across the whole table: `perf stat -r 3`, user space, one binary built with `-falign-functions=64 -falign-loops=32`, construction repeated so each run takes about 0.3 to 2 s, and the prime count summed so the work stays.
 
@@ -139,24 +139,24 @@ Inspected on 2026-09-27; written independently with no code copied.
 ## Limits and Handoffs
 
 - `OLD/5-Mathematics/04-sieves.hpp` is unchanged, and every ordinary-sieve legacy operation is kept.
-- Bit-packed storage is `OddBitSieve`, beside the byte `SieveOfErath`, whose public `is_prime` field stays (user decision 2026-11-14); wheel storage is left out ([00-notes.md](00-notes.md), P012 MA02). Sublinear prime counting is row 31.
+- Bit-packed storage is `OddBitSieve`, beside the byte `SieveOfErath`, whose public `is_prime` field stays (user decision 2026-11-14); wheel storage is left out ([00-notes.md](00-notes.md), MA02). Sublinear prime counting is row 31.
 - The 2026-10-07 completeness sweep left out three candidates (reasons in [00-notes.md](00-notes.md)): factoring values above `n` is owned by `07` `factorize`; the completely multiplicative `i^K` table is handed to `08` `multiplicativeTable`; an lcm of a list is caller-side work on top of `factorize`.
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `getLpf`, `getNumDiv`, `getSumDiv`, `getPhi`, `getMu`, `getPrimeFac`, `getAllFac`.
+Renamed aliases (SUP27, 2026-11-10): `getLpf`, `getNumDiv`, `getSumDiv`, `getPhi`, `getMu`, `getPrimeFac`, `getAllFac`.
 
-Search aliases (P263, grab --find): sieve of Eratosthenes, linear sieve; bit sieve, bitset sieve, odd-only sieve, segmented sieve of Eratosthenes, `lpf_table` (maspypy), `Sieve` (suisen), smallest prime factor table; Library Checker `enumerate_primes`; prime counting, primePi, `prime_counting` (hitonanode), `prime_num` (suisen), 素数计数函数; 欧拉函数, 筛法, 莫比乌斯反演, 线性筛, 埃氏筛, 欧拉筛, 素数筛, 质数筛, 埃拉托斯特尼筛法, 最小质因子, 莫比乌斯函数.
+Search aliases (SUP24, grab --find): sieve of Eratosthenes, linear sieve; bit sieve, bitset sieve, odd-only sieve, segmented sieve of Eratosthenes, `lpf_table` (maspypy), `Sieve` (suisen), smallest prime factor table; Library Checker `enumerate_primes`; prime counting, primePi, `prime_counting` (hitonanode), `prime_num` (suisen), 素数计数函数; 欧拉函数, 筛法, 莫比乌斯反演, 线性筛, 埃氏筛, 欧拉筛, 素数筛, 质数筛, 埃拉托斯特尼筛法, 最小质因子, 莫比乌斯函数.
 
 ## History
 
-- 2026-09-27: initial P012 evidence; full mode with seed `20260927` passed on all configurations.
-- 2026-10-07: P012 re-audit baseline, full suite passed on all six headers before any change.
-- 2026-10-07: P012 re-audit fixed 2 findings and 3 brace-style issues; after `@reviewer`, full, stress (seed 1) and integration passed.
-- 2026-10-12: P012 prune rerun, header unchanged; full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
-- 2026-11-10: P276 renamed the `LinearSieve` `get…` builders to `…Table` and `getPrimeFac`/`getAllFac` to `factorize`/`divisors`; full on g++ and g++-14, stress and extraction passed.
-- 2026-11-14: P012 MA02 added `SieveOfErath::primeCount` and `LinearSieve::primeCount` with tests and 2 probes; full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded; independent review found no correctness defect and corrected the `IF 102` work ratio; a blank line before `primeCount` (changed-lines campaign, no mutants).
-- 2026-11-14: P012 MA02 `/finish` (user decisions) added `OddBitSieve` and `SieveOfErathSpf`; `SieveOfErath` strikes per cache segment after sieving its own prefix, fixing an optimality defect the `/finish` benchmark found (up to 70% fewer cycles); 28 probes and a small-table variant oracle; changed-lines mutation campaign; the final review added `OddBitSieve` storage checks, measured the `LC 143` ratio and stated the `SieveOfErathSpf` segment-visit bound; the `SieveOfErathSpf` speed claim corrected to its measured ranges; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-09-27: initial MA02 evidence; full mode with seed `20260927` passed on all configurations.
+- 2026-10-07: MA02 re-audit baseline, full suite passed on all six headers before any change.
+- 2026-10-07: MA02 re-audit fixed 2 findings and 3 brace-style issues; after `@reviewer`, full, stress (seed 1) and integration passed.
+- 2026-10-12: MA02 prune rerun, header unchanged; full suite passed on g++ and g++-14.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-11-10: SUP27 renamed the `LinearSieve` `get…` builders to `…Table` and `getPrimeFac`/`getAllFac` to `factorize`/`divisors`; full on g++ and g++-14, stress and extraction passed.
+- 2026-11-14: MA02 added `SieveOfErath::primeCount` and `LinearSieve::primeCount` with tests and 2 probes; full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded; independent review found no correctness defect and corrected the `IF 102` work ratio; a blank line before `primeCount` (changed-lines campaign, no mutants).
+- 2026-11-14: MA02 `/finish` (user decisions) added `OddBitSieve` and `SieveOfErathSpf`; `SieveOfErath` strikes per cache segment after sieving its own prefix, fixing an optimality defect the `/finish` benchmark found (up to 70% fewer cycles); 28 probes and a small-table variant oracle; changed-lines mutation campaign; the final review added `OddBitSieve` storage checks, measured the `LC 143` ratio and stated the `SieveOfErathSpf` segment-visit bound; the `SieveOfErathSpf` speed claim corrected to its measured ranges; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-14: mutation record (mewt 4.0.0, 1 comment line): 0 mutants; earlier campaigns that day (the 74 lines of the MA02 `/finish` rewrite: 12 runtime-only survivors with measured work ratios, user decision 2026-11-14, and 47 equivalent; whole file before the rewrite, 8 survivors open), no tests added; full record: `git show 'bfa4ff3:05-Mathematics/Docs/004-sieve_algorithms.md'`.

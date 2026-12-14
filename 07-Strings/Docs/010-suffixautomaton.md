@@ -50,7 +50,7 @@ Runner: [010-suffixautomaton_tester.py](<../../96-Local Testing/07-Strings/010-s
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -68,10 +68,10 @@ CXX=g++-14 python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' -
 python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode stress --seed 20261010  # PASS, 3 configurations, 28,726 cases and 23,443,846 checks each, MEMORY peak=1101MB
 python3 '96-Local Testing/02-integration.py' --sanitizers  # PASS, 114 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak=2737MB
 python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 20261009 --no-integration  # PASS, 12 suites
-python3 '96-Local Testing/03-consistency.py'  # only the then-existing out-of-scope error on 16-poly_tester.py quick discovery (P231)
+python3 '96-Local Testing/03-consistency.py'  # only the then-existing out-of-scope error on 16-poly_tester.py quick discovery (SUP06)
 ```
 
-2026-10-19 P017: full on g++ (before the final code-range cutoff) and quick on the final code passed (counts not recorded; see [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
+2026-10-19 ST03: full on g++ (before the final code-range cutoff) and quick on the final code passed (counts not recorded; see [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
 
 ## Benchmarks
 
@@ -96,12 +96,12 @@ The code was written independently from the algorithm; no source code was copied
 
 ## Aliases
 
-Search aliases (P263, grab --find): SAM (suffix automaton, 后缀自动机); 本质不同子串, 第k小子串, 最长公共子串, 后缀链接树, 子串出现次数, 最短未出现子串.
+Search aliases (SUP24, grab --find): SAM (suffix automaton, 后缀自动机); 本质不同子串, 第k小子串, 最长公共子串, 后缀链接树, 子串出现次数, 最短未出现子串.
 
 ## History
 
-- 2026-10-09: implemented and verified (P081); independent review found 1 defect and 1 naming issue, fixed.
-- 2026-10-19: P017 dependent rerun after `07` moved to SA-IS (no change here): full on g++ before the final code-range cutoff and quick on the final code passed (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
-- 2026-11-07: P263 added the search aliases above (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-09: implemented and verified (ST04); independent review found 1 defect and 1 naming issue, fixed.
+- 2026-10-19: ST03 dependent rerun after `07` moved to SA-IS (no change here): full on g++ before the final code-range cutoff and quick on the final code passed (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
+- 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

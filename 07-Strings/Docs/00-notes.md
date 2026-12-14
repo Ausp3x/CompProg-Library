@@ -51,7 +51,7 @@ The inventory lists operations; this file holds the rules every row follows. Eac
 - `OLD/Team Notebook/src/algs.cpp` and `algsbetter.cpp` contain a legacy trie, accounted for in `04` ([004-trie.md](004-trie.md)). `OLD/Team Notebook/src/misc/old_zalgo.cpp` is accounted for in `02` ([002-z.md](002-z.md)) and `old_lcssubstr.py` in `07` ([007-suffixarray.md](007-suffixarray.md)).
 - This folder has no `97-Legacy/` directory and no `legacy-reference` row.
 
-## P016 Package Record (ST01, ST02, ST19)
+## ST01/ST02/ST19 Package Record (ST01, ST02, ST19)
 
 Operations left out by the re-audit research (sources in [00-sources.md](00-sources.md)):
 
@@ -64,7 +64,7 @@ Operations left out by the re-audit research (sources in [00-sources.md](00-sour
 
 Handoffs: `31` owns minimum-alphabet reconstruction and `25` compressed dictionaries.
 
-## P017 Package Record (ST03)
+## ST03 Package Record (ST03)
 
 Operations left out by the re-audit research (sources in [00-sources.md](00-sources.md)):
 
@@ -74,7 +74,7 @@ Operations left out by the re-audit research (sources in [00-sources.md](00-sour
 
 Handoffs: `34` can reuse the stable state, failure and output interfaces of `06`; `clear` invalidates state ids.
 
-## P081 Package Record (ST04, ST06, ST33)
+## ST04/ST06/ST33 Package Record (ST04, ST06, ST33)
 
 Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
@@ -84,7 +84,7 @@ Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
 Handoffs: `28` generalizes `BasicSuffixAutomaton`.
 
-## P082 Package Record (ST05)
+## ST05 Package Record (ST05)
 
 Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
@@ -92,7 +92,7 @@ Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
 Handoffs: `28` `GeneralizedSuffixTree` can reuse the LCP-interval build over a separator-joined text. `33` Ukkonen should keep the `{node, length}` locus and `step` conventions. Data Structures `54` `LinearRMQ`, once verified, may replace the inline `split` window RMQ of `lca` if it is not slower.
 
-## P083 Package Record (ST07, ST34)
+## ST07/ST34 Package Record (ST07, ST34)
 
 Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
@@ -103,7 +103,7 @@ Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
 Handoffs: `26` runs can consume `lyndonArray` and `lyndonTree`; `41` de Bruijn can consume `nextLyndonWord`.
 
-## P084 Package Record (ST08, ST20, ST23)
+## ST08/ST20/ST23 Package Record (ST08, ST20, ST23)
 
 Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
@@ -114,7 +114,7 @@ Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
 Handoffs: `36` FM-index builds on `bwt` and `lfMapping`; `46` counts runs of `bwt` and `bwtPrimary`; `38` Hamming matching can compare with `bitapHamming` for small `k`; `24` may reuse `PatternMasks` for character classes.
 
-## P085 Package Record (ST09, ST21)
+## ST21/ST09 Package Record (ST09, ST21)
 
 Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
@@ -129,11 +129,11 @@ Handoffs: `24` may compile globs through `GlobAutomaton`'s `PatternMasks`; `28` 
 The 2026-11-08 sweep left out exact duplicates, second implementations and items another row owns (user decisions, `00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions). Each item names where it is implemented instead.
 
 - `GeneralizedSuffixAutomaton`: step, suffixLinkTree, distinctSubstrings (MAS, OI): row `10` `BasicSuffixAutomaton` owns them, and row `28` generalizes it.
-- `palindromicLength` (per prefix) (OI): verified row `13` owns it; P209 drops the row `39` copy.
+- `palindromicLength` (per prefix) (OI): verified row `13` owns it; ST13/ST37/ST16 drops the row `39` copy.
 
-## P275 Re-Review 2026-11-10
+## SUP26 Re-Review 2026-11-10
 
-P275 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation) with its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The items it returned are now operations of rows `08`, `09`, `11`, `20`, `22`, `39`, `50`, `55` and `56` and of Miscellaneous rows `08` and `28`, and their omission bullets were removed; every other omission recorded here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)).
+SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation) with its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The items it returned are now operations of rows `08`, `09`, `11`, `20`, `22`, `39`, `50`, `55` and `56` and of Miscellaneous rows `08` and `28`, and their omission bullets were removed; every other omission recorded here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)).
 
 ## Omission Sweep 2026-11-27
 

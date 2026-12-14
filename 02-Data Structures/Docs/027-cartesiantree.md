@@ -1,6 +1,6 @@
 # 027-cartesiantree.hpp — Evidence
 
-Package P033 (batch DS13). Rewritten from the legacy reference `OLD/Team Notebook/src/ds/cartesiantree.cpp`. An algorithm header of free functions with a result struct; preconditions are asserted.
+Package DS13. Rewritten from the legacy reference `OLD/Team Notebook/src/ds/cartesiantree.cpp`. An algorithm header of free functions with a result struct; preconditions are asserted.
 
 ## Contracts
 
@@ -47,7 +47,7 @@ A hand mutation check on 2026-10-14 (quick mode, temporary copies) detected 5 of
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -83,19 +83,19 @@ python3 '96-Local Testing/03-consistency.py'
 | suisen `datastructure/cartesian_tree.hpp`, maspypy `seq/cartesian_tree.hpp`, Nyaan `tree/cartesian-tree.hpp`, ei1333 `graph/others/cartesian-tree.hpp`, hitonanode `tree/cartesian_tree.hpp`, OI Wiki Cartesian tree | Subtree ranges, min/max selection, the leftmost (suisen, maspypy, Nyaan, hitonanode, OI Wiki) and rightmost (ei1333) tie rules. |
 | cp-algorithms, Linear RMQ and Farach-Colton–Bender LCA | RMQ to LCA through the Cartesian tree, LCA to ±1 RMQ through the Euler tour. |
 
-Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-p033-sweep)); the implementation was written from the contract.
+Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#p033-omissions): weighted subarray counts by minimum, depth or traversal arrays.
+- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): weighted subarray counts by minimum, depth or traversal arrays.
 - Row 08 owns nearest smaller values and the histogram rectangle, row 19 the linear treap build, row 54 linear and ±1 RMQ, row 55 the permutation tree, Graphs `007-lca.hpp` `EulerLCA`.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 笛卡尔树, RMQ, 笛卡儿树, 欧拉序.
+Search aliases (SUP24, grab --find): 笛卡尔树, RMQ, 笛卡儿树, 欧拉序.
 
 ## History
 
-- 2026-10-14: P033 first implementation and verification; the review's 1 finding was fixed; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-14: DS13 first implementation and verification; the review's 1 finding was fixed; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

@@ -85,7 +85,7 @@ Tester: [`001-mod_arithmetic_tester.cpp`](<../../96-Local Testing/05-Mathematics
 
 ## Commands and Results
 
-Latest runs on 2026-11-12 (P012 MA01, experiment `none`); integration, mutation checks and consistency on 2026-11-14. Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14; the contest runner's optimized `-O2 -DNDEBUG`, checked and ASan-UBSan builds with `-Wall -Wextra -Wconversion -Werror`. Every command passed.
+Latest runs on 2026-11-12 (MA01, experiment `none`); integration, mutation checks and consistency on 2026-11-14. Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14; the contest runner's optimized `-O2 -DNDEBUG`, checked and ASan-UBSan builds with `-Wall -Wextra -Wconversion -Werror`. Every command passed.
 
 | Command | Result |
 |---|---|
@@ -123,7 +123,7 @@ The header adds no tuned dispatch or specialized reducer, so it makes no speed c
 
 ## Sources
 
-Inspected on 2026-09-27, in the 2026-10-07 completeness sweep and in the P012 MA01 sweep of 2026-11-12 ([00-sources.md](00-sources.md)):
+Inspected on 2026-09-27, in the 2026-10-07 completeness sweep and in the MA01 sweep of 2026-11-12 ([00-sources.md](00-sources.md)):
 
 - [cp-algorithms, Extended Euclidean Algorithm](https://cp-algorithms.com/algebra/extended-euclid-algorithm.html): iterative two-row invariants and coefficient derivation.
 - [OI Wiki, 最大公约数](https://oi-wiki.org/math/number-theory/gcd/): Euclid and Stein, the gcd-lcm relation, extended-gcd coefficient bounds. The installed libstdc++ `std::gcd` is already Stein's binary gcd, so no separate binary gcd is kept.
@@ -134,23 +134,23 @@ Inspected on 2026-09-27, in the 2026-10-07 completeness sweep and in the P012 MA
 ## Limits and Handoffs
 
 - `OLD/5-Mathematics/01-exgcdandmodpow.hpp` is unchanged. `modPow` keeps its legacy name and negative-power behavior; `exGcd` and the default modulus map as in Legacy Mapping. Researcher candidates left out are listed with reasons in [00-notes.md](00-notes.md).
-- `divModFloor` is named like Core's flooring `InfInt::divModFloor`, since Core's `divMod` truncates (`02-structure.md`, Operation Names). This reverses P275's `divModFloor` → `divMod` rename, and `floorDiv` stays beside it as a recorded keep (`23-Sweep Ledgers/duplicates.md`, user decision 2026-11-12). With the user's yes of 2026-11-13, the rename also reached the planned 08-Python row `_003_number_theory.py` (`divmodFloor` → `divModFloor`, also in its `duplicates.md` entry) and P275's `Docs/00-duplicate-rereview.md`, which notes the reversal.
-- Follow-up for the owner of `09-Contest Testing/10-grab.py`: its `local_names` heuristic took `FixedBasePower,` in a comment inside a `def` of the tester's Python entry for a local name and left the struct out of the extracted tester build. P012 MA01 reworded the comment; the heuristic is unchanged.
+- `divModFloor` is named like Core's flooring `InfInt::divModFloor`, since Core's `divMod` truncates (`02-structure.md`, Operation Names). This reverses SUP26's `divModFloor` → `divMod` rename, and `floorDiv` stays beside it as a recorded keep (`23-Sweep Ledgers/duplicates.md`, user decision 2026-11-12). With the user's yes of 2026-11-13, the rename also reached the planned 08-Python row `_003_number_theory.py` (`divmodFloor` → `divModFloor`, also in its `duplicates.md` entry) and SUP26's `Docs/00-duplicate-rereview.md`, which notes the reversal.
+- Follow-up for the owner of `09-Contest Testing/10-grab.py`: its `local_names` heuristic took `FixedBasePower,` in a comment inside a `def` of the tester's Python entry for a local name and left the struct out of the extracted tester build. MA01 reworded the comment; the heuristic is unchanged.
 
 ## Aliases
 
-Search aliases (P263, grab --find): modular exponentiation, binary exponentiation, fast power (快速幂), GCD (greatest common divisor), LCM (least common multiple), Euclidean algorithm, extended Euclid, Bezout identity; 最大公约数, 裴蜀定理 & 一次不定方程, 模算术简介, 扩展欧几里得, 扩欧, 最小公倍数, 辗转相除法, 最大公因数, 快速乘, 龟速乘, 光速乘, fixed-base exponentiation, 光速幂, floor division, divmod, 带余除法, 向下取整, 向上取整.
+Search aliases (SUP24, grab --find): modular exponentiation, binary exponentiation, fast power (快速幂), GCD (greatest common divisor), LCM (least common multiple), Euclidean algorithm, extended Euclid, Bezout identity; 最大公约数, 裴蜀定理 & 一次不定方程, 模算术简介, 扩展欧几里得, 扩欧, 最小公倍数, 辗转相除法, 最大公因数, 快速乘, 龟速乘, 光速乘, fixed-base exponentiation, 光速幂, floor division, divmod, 带余除法, 向下取整, 向上取整.
 
 ## History
 
-- 2026-09-27: initial P012 evidence; full mode with seed `20260927` passed before `checkedAdd`, `checkedMul`, `saturatingAdd`, `saturatingMul` and `invMod2p64` existed.
-- 2026-10-07: P012 re-audit baseline, full suite passed on all six headers before any change.
-- 2026-10-07: P012 re-audit added `checkedAdd`, `checkedMul`, `saturatingAdd`, `saturatingMul` and `invMod2p64` and fixed 3 findings; after `@reviewer` (which probed every odd `a < 2 * 10^6` for `invMod2p64`), full, stress (seed 1) and integration passed.
+- 2026-09-27: initial MA01 evidence; full mode with seed `20260927` passed before `checkedAdd`, `checkedMul`, `saturatingAdd`, `saturatingMul` and `invMod2p64` existed.
+- 2026-10-07: MA01 re-audit baseline, full suite passed on all six headers before any change.
+- 2026-10-07: MA01 re-audit added `checkedAdd`, `checkedMul`, `saturatingAdd`, `saturatingMul` and `invMod2p64` and fixed 3 findings; after `@reviewer` (which probed every odd `a < 2 * 10^6` for `invMod2p64`), full, stress (seed 1) and integration passed.
 - 2026-10-12: prune removed `exGcd` and the `modPow` default modulus (cases moved to `extendedGcd` and op `p` with modulus `INF64`); full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); `龟速乘` and `光速乘` name related methods for the same problem and stay as search synonyms (user decision 2026-11-07); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
-- 2026-11-10: /finish P276 (user decision 2026-11-10): search alias `modular exponentiation` restores the `simple` corpus rank that rows added by P254 and P275 had taken; `14-search_tester.py --mode quick` passed.
-- 2026-11-12: P012 MA01 added `floorDivStrict`, `ceilDivStrict`, `divModFloor` (first named `divMod`) and `FixedBasePower` after a `@researcher` sweep; after two `@reviewer` passes, `ceilDivStrict(-MAX, -1)` asserts, `get` asserts `e <= n`, `FixedBasePower` takes `k` digit levels (exact search for `B`, fixed-length `get`), `modNorm`'s `NDEBUG` addition is wrap-safe and probe `pow64-zero-exponent` exists; mutation campaigns ended with a whole-file campaign on the final blob; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
-- 2026-11-12: P012 MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); changed-lines mutation campaign (no mutants); full on g++ and g++-14, stress (seed 1) and extraction passed.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); `龟速乘` and `光速乘` name related methods for the same problem and stay as search synonyms (user decision 2026-11-07); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
+- 2026-11-10: /finish SUP27 (user decision 2026-11-10): search alias `modular exponentiation` restores the `simple` corpus rank that rows added by SUP23 and SUP26 had taken; `14-search_tester.py --mode quick` passed.
+- 2026-11-12: MA01 added `floorDivStrict`, `ceilDivStrict`, `divModFloor` (first named `divMod`) and `FixedBasePower` after a `@researcher` sweep; after two `@reviewer` passes, `ceilDivStrict(-MAX, -1)` asserts, `get` asserts `e <= n`, `FixedBasePower` takes `k` digit levels (exact search for `B`, fixed-length `get`), `modNorm`'s `NDEBUG` addition is wrap-safe and probe `pow64-zero-exponent` exists; mutation campaigns ended with a whole-file campaign on the final blob; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
+- 2026-11-12: MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); changed-lines mutation campaign (no mutants); full on g++ and g++-14, stress (seed 1) and extraction passed.
 - 2026-11-12: mutation record (mewt 4.0.0, 2 changed lines, the `divModFloor` rename): 0 mutants; the open survivors of the whole-file campaign of the same day equivalent; no tests added; full record: `git show 'bfa4ff3:05-Mathematics/Docs/001-mod_arithmetic.md'`.
-- 2026-11-14: `/finish MA01` brought the evidence to the latest-run form and, with the user's yes, carried the rename to the 08-Python row and P275's ledger; integration and consistency passed on the final headers; header and tests unchanged.
+- 2026-11-14: `/finish MA01` brought the evidence to the latest-run form and, with the user's yes, carried the rename to the 08-Python row and SUP26's ledger; integration and consistency passed on the final headers; header and tests unchanged.

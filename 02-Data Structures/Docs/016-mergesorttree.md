@@ -1,6 +1,6 @@
 # 016-mergesorttree.hpp — Evidence
 
-Package P028 (batch DS08). The header replaces the unchanged extraction `DynMergeSortTree` (`OLD/algorithms.cpp:3185–3459`) and absorbs the older `MergeSortTree` reference (`OLD/[1] algorithms.cpp:695–799`). Indices are zero-based, index ranges `[l, r)` and value ranges `[lo, hi)` are half-open, `kth` is 0-based, and preconditions are `assert`s checked once per operation.
+Package DS08. The header replaces the unchanged extraction `DynMergeSortTree` (`OLD/algorithms.cpp:3185–3459`) and absorbs the older `MergeSortTree` reference (`OLD/[1] algorithms.cpp:695–799`). Indices are zero-based, index ranges `[l, r)` and value ranges `[lo, hi)` are half-open, `kth` is 0-based, and preconditions are `assert`s checked once per operation.
 
 ## Contracts
 
@@ -58,7 +58,7 @@ Sizes 0–129 (plus 513 and 1000 in stress) with value spans 0, 3 and 10^12. A h
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14; the runner's optimized, checked (`_GLIBCXX_ASSERTIONS`, see above) and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -91,18 +91,18 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 ## Limits and Handoffs
 
 - Row 16 is partial: `FenwickValueTrees`, `MergeSortTree::countGreater`, `MergeSortTree::countGeq`, `MergeSortTree::countLeq` and `PointSetRangeMajority` are listed under `missing:` in the inventory row.
-- Left out, with reasons in [00-notes.md](00-notes.md#p028-omissions): `sumLeq`/`countSumLeq` (row 17 `sumLess`) and online `lng` x coordinates in `DynamicMergeSortTree` (compress x to slots).
+- Left out, with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): `sumLeq`/`countSumLeq` (row 17 `sumLess`) and online `lng` x coordinates in `DynamicMergeSortTree` (compress x to slots).
 - `MergeSortTree::countRange` on the points `(i, a_i)` overlaps row 43's `RangeTree.count`; this row covers arrays, row 43 general point sets.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 划分树, 线段树套平衡树, 树状数组套权值线段树, 归并树, 归并排序树, 区间第k小, 区间排名, 区间前驱后继, 带修区间第k小, 分散层叠, 区间小于k的个数.
+Search aliases (SUP24, grab --find): 划分树, 线段树套平衡树, 树状数组套权值线段树, 归并树, 归并排序树, 区间第k小, 区间排名, 区间前驱后继, 带修区间第k小, 分散层叠, 区间小于k的个数.
 
 ## History
 
-- 2026-10-10: P028 first verification; `DynMergeSortTree` split into `MergeSortTree` (static) and `DynamicMergeSortTree`, `PointSetRangeFrequency` added, `97-Legacy/05-mergesorttree_older.cpp` retired.
-- 2026-10-10: independent review (P028): no wrong answers; guarded `set` on an empty slot under `NDEBUG` and corrected the memory term of the complexity line.
+- 2026-10-10: DS08 first verification; `DynMergeSortTree` split into `MergeSortTree` (static) and `DynamicMergeSortTree`, `PointSetRangeFrequency` added, `97-Legacy/05-mergesorttree_older.cpp` retired.
+- 2026-10-10: independent review (DS08): no wrong answers; guarded `set` on an empty slot under `NDEBUG` and corrected the memory term of the complexity line.
 - 2026-10-12: re-audit fix: `countRange` asserts its index range before the `lo < hi` shortcut in both trees (2 new probes); full suite passed on g++ and g++-14.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `划分树`, `线段树套平衡树` and `树状数组套权值线段树` name related structures answering the same queries, kept as search synonyms (user decision 2026-11-07).
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `划分树`, `线段树套平衡树` and `树状数组套权值线段树` name related structures answering the same queries, kept as search synonyms (user decision 2026-11-07).
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

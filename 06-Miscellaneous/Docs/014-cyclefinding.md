@@ -1,6 +1,6 @@
 # 014-cyclefinding.hpp — Evidence
 
-`014-cyclefinding.hpp` (batch MI17, package P015) provides budgeted Floyd and Brent cycle detection on one successor orbit and the k-th orbit term built on Brent. Prerequisite: the C01 template (P002); the implementations are independent contest-profile code.
+`014-cyclefinding.hpp` (batch MI17, package MI17) provides budgeted Floyd and Brent cycle detection on one successor orbit and the k-th orbit term built on Brent. Prerequisite: the C01 template (C01); the implementations are independent contest-profile code.
 
 ## Contracts
 
@@ -41,17 +41,17 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 732 MB; optimized 0.1 s compile + 2.7 s run, checked 13.6 s + 3.8 s, ASan-UBSan 15.8 s + 91.1 s; peak 892 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 792 MB; optimized 0.2 s + 3.7 s, checked 15.5 s + 4.8 s, ASan-UBSan 21.4 s + 106.8 s; peak 903 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 25.2 s + 0.2 s, checked 16.5 s + 1.7 s; peak 729 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 741 MB; optimized 0.1 s + 11.1 s, checked 5.2 s + 15.4 s, ASan-UBSan 6.5 s + 305.3 s; peak 682 MB |
-| 2026-10-08 (P015) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode quick --seed 1` | PASS, 2 configurations |
-| 2026-10-08 (P015) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode full --seed 1` | PASS, 3 configurations |
-| 2026-10-08 (P015) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode full --seed 2` | PASS, 3 configurations |
-| 2026-10-08 (P015) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode stress --seed 3` | PASS, 3 configurations, 618,532,217 checks |
-| 2026-10-08 (P015) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_benchmark.py'` | PASS, 80 comparisons |
-| 2026-10-08 (P015) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 102 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace, sanitizers |
-| 2026-10-08 (P015) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 732 MB; optimized 0.1 s compile + 2.7 s run, checked 13.6 s + 3.8 s, ASan-UBSan 15.8 s + 91.1 s; peak 892 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 792 MB; optimized 0.2 s + 3.7 s, checked 15.5 s + 4.8 s, ASan-UBSan 21.4 s + 106.8 s; peak 903 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 25.2 s + 0.2 s, checked 16.5 s + 1.7 s; peak 729 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 741 MB; optimized 0.1 s + 11.1 s, checked 5.2 s + 15.4 s, ASan-UBSan 6.5 s + 305.3 s; peak 682 MB |
+| 2026-10-08 (MI17) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode quick --seed 1` | PASS, 2 configurations |
+| 2026-10-08 (MI17) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode full --seed 1` | PASS, 3 configurations |
+| 2026-10-08 (MI17) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode full --seed 2` | PASS, 3 configurations |
+| 2026-10-08 (MI17) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode stress --seed 3` | PASS, 3 configurations, 618,532,217 checks |
+| 2026-10-08 (MI17) | `python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_benchmark.py'` | PASS, 80 comparisons |
+| 2026-10-08 (MI17) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 102 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace, sanitizers |
+| 2026-10-08 (MI17) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
 ## Benchmarks
 
@@ -74,16 +74,16 @@ Inspected on 2026-09-28 (catalog sweep of 2026-10-08 in [00-sources.md](00-sourc
 
 - Neither the legacy index nor `OLD` holds a general orbit-cycle implementation. The archived Pollard–rho routines use a related technique and stay with Mathematics, unmodified.
 - Not adopted in the 2026-10-08 sweep: hash-map orbit recording (needs hashing or ordering on states and `O(mu+lambda)` memory, while Brent is within a small constant of the minimal call count at constant memory); Gosper's and Nivasch's stack and multistack algorithms (find the period only, need an order, and give expected rather than worst-case space); Sedgewick–Szymanski–Yao and distinguished points (cryptanalytic time-memory trade-offs); orbit monoid folds (Graphs `FunctionalGraphFold` covers array graphs, and implicit orbits compose `CycleResult` with a fold).
-- Graphs `011-functionalgraph.hpp` `functionalOrbit` stays beside these as a different domain, walks that stop ([duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>), P011).
+- Graphs `011-functionalgraph.hpp` `functionalOrbit` stays beside these as a different domain, walks that stop ([duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>), GR26).
 - The budgeted `step` and `failed` lambdas are repeated in `floydCycle` and `brentCycle` on purpose: a shared detail helper would need its own complexity line, which would push the header over the 8% comment cap.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 判圈算法, Floyd判圈, 弗洛伊德判圈, 龟兔赛跑算法, 布伦特判圈, 循环节.
+Search aliases (SUP24, grab --find): 判圈算法, Floyd判圈, 弗洛伊德判圈, 龟兔赛跑算法, 布伦特判圈, 循环节.
 
 ## History
 
-- 2026-09-28: Floyd and Brent verified (P015, previous system).
+- 2026-09-28: Floyd and Brent verified (MI17, previous system).
 - 2026-10-08: re-audit added `orbitTerm`, restyled for the comment cap and closing braces, inlined the budget helper and fixed 2 findings; full suites, g++-14 full and the benchmark passed.
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 (SUP25) moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.

@@ -1,6 +1,6 @@
 # 022-convexhulltrick.hpp — Evidence
 
-Package P032 (batch DS11). New header: a deque hull for slopes arriving at either extreme and the KACTL line container for arbitrary slopes, each keeping one envelope chosen by `MAX`. The header has no ISA code, reduction or dispatch threshold, so the Contest profile requires no benchmark. Each call asserts its preconditions once.
+Package DS11. New header: a deque hull for slopes arriving at either extreme and the KACTL line container for arbitrary slopes, each keeping one envelope chosen by `MAX`. The header has no ISA code, reduction or dispatch threshold, so the Contest profile requires no benchmark. Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -49,7 +49,7 @@ Tester `96-Local Testing/02-Data Structures/022-convexhulltrick_tester.cpp`, ent
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -86,25 +86,25 @@ python3 '00-Guidelines/13-Plan/plan.py' check
 | KACTL `LineContainer.h` | Multiset with mutable breakpoints, floor-division intersections, the erase cascade. |
 | ei1333 `convex-hull-trick-add-monotone`; maspypy `cht_monotone`; suisen `monotonic_convex_hull_trick`; cp-algorithms *Convex hull trick*; OI Wiki *斜率优化* | Deque insertion at either end, monotone queries in both directions, exact cross-multiplied removal test. |
 
-Fetched 2026-10-28 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-p032-ds11-sweep)); the implementation was written from the contract.
+Fetched 2026-10-28 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-ds11-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 22 is partial: `MonotoneCHT::merge`, the merge of two monotone hulls, is missing (source hitonanode; user decision 2026-11-22), and P032 implements it.
-- Left out with reasons in [00-notes.md](00-notes.md#p032-omissions): rollback CHT, `empty`/`size`/`clear`, `CHT_XY` and static envelope pieces (Geometry rows 20 and 41). Single-crossing functions in a monotone hull are planned Esoteric row 74 (`MonotoneCHTFunction`).
+- Row 22 is partial: `MonotoneCHT::merge`, the merge of two monotone hulls, is missing (source hitonanode; user decision 2026-11-22), and DS11 implements it.
+- Left out with reasons in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions): rollback CHT, `empty`/`size`/`clear`, `CHT_XY` and static envelope pieces (Geometry rows 20 and 41). Single-crossing functions in a monotone hull are planned Esoteric row 74 (`MonotoneCHTFunction`).
 - `LineContainer::query` returns the value only (user decision 2026-10-28).
-- Geometry row 41 `lowerEnvelope` against this row is an open question of P139 (`duplicates.md`).
+- Geometry row 41 `lowerEnvelope` against this row is an open question of GE14/GE19/GE20 (`duplicates.md`).
 - On aarch64 `long double` is already binary128, so the `_Float128` brute force for `long double` lines gains no precision there; the `8 eps (1 + mag)` tolerance was calibrated on x87 and passed the aarch64 quick run.
 
 ## Aliases
 
-Search aliases (P263, grab --find): convex hull trick, CHT; 斜率优化, 凸包优化, 凸壳优化, 凸包技巧, 动态凸壳.
+Search aliases (SUP24, grab --find): convex hull trick, CHT; 斜率优化, 凸包优化, 凸壳优化, 凸包技巧, 动态凸壳.
 
 ## History
 
-- 2026-10-28: P032 DS11 first implementation; the tester found the `LLONG_MIN` query defect and the review the narrow value domain of the negated side (both fixed, `boundary` group added) plus two style findings; full (seed 20261028) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-28: DS11 first implementation; the tester found the `LLONG_MIN` query defect and the review the narrow value domain of the negated side (both fixed, `boundary` group added) plus two style findings; full (seed 20261028) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-10-28: `/finish` DS11: floating `T` with an asserted magnitude domain and the front-most tie rule for `lng` (user decisions), tolerance tightened to `8 eps (1 + mag)`; neighbours compared through slope and intercept differences (`notWorse`) after floating stress seed 7 failed on two hull lines `3e-10` apart in slope that evaluated to the same `double`; quick, full on g++ and g++-14 and stress (seeds 1 to 5 and 7) passed.
-- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in P250): the floating oracle type `__float128` became `_Float128`, which aarch64 g++ also provides; quick passed on x86-64 and on aarch64 under qemu-user, full on g++ and g++-14.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: `/finish` P276 (user decision 2026-11-10): the alias `convex hull trick`, `CHT` restores the `simple` corpus rank that rows added by P254 and P275 had taken; `14-search_tester.py --mode quick` passed.
+- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the floating oracle type `__float128` became `_Float128`, which aarch64 g++ also provides; quick passed on x86-64 and on aarch64 under qemu-user, full on g++ and g++-14.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: `/finish` SUP27 (user decision 2026-11-10): the alias `convex hull trick`, `CHT` restores the `simple` corpus rank that rows added by SUP23 and SUP26 had taken; `14-search_tester.py --mode quick` passed.

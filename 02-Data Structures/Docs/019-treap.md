@@ -1,6 +1,6 @@
 # 019-treap.hpp — Evidence
 
-Package P029 (batch DS10). New header; the legacy `OLD/Team Notebook/src/ds/impltreap.cpp` informed `ImplicitTreap` (no `97-Legacy` excerpt existed). Indices are zero-based, ranges `[l, r)` half-open and `kth` 0-based. Each operation asserts its preconditions once; the recursive helpers `join` and `cut` check nothing.
+Package DS10. New header; the legacy `OLD/Team Notebook/src/ds/impltreap.cpp` informed `ImplicitTreap` (no `97-Legacy` excerpt existed). Indices are zero-based, ranges `[l, r)` half-open and `kth` 0-based. Each operation asserts its preconditions once; the recursive helpers `join` and `cut` check nothing.
 
 ## Contracts
 
@@ -52,7 +52,7 @@ A hand mutation check on 2026-10-13 (quick mode, temporary copies) detected 10 o
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -61,7 +61,7 @@ Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed
 | `01-run.py --mode quick` | Optimized 49.4 + 0.4 s, checked 41.2 + 2.8 s; MEMORY peak 1096 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 1086 MB; optimized 0.1 + 18.2 s, checked 18.1 + 23.3 s, ASan-UBSan 25.5 + 167.2 s; MEMORY peak 849 MB |
 
-Latest per-header run 2026-10-17 (P027 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
+Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
 | Command (2026-10-17) | Result |
 |---|---|
@@ -87,22 +87,22 @@ python3 '96-Local Testing/03-consistency.py'
 | Nyaan `treap`, `lazy-reversible-rbst`; suisen reversible implicit treaps; maspypy `rbst_acted_monoid` | Reversal through a toggle of a two-direction product, `maxRight`/`minLeft` on cut parts, acted-monoid interface. |
 | Library Checker `ordered_set`, `range_reverse_range_sum`, `dynamic_sequence_range_affine_range_sum` | Query shapes. |
 
-Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-p029-sweep)); the implementation was written from the contract.
+Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-13-ds09ds10ds48-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 19 is partial; its `missing:` list names the operations P275 returned. Left out with reasons in [00-notes.md](00-notes.md#p029-omissions): Treap `next` and difference. Key-range monoid products are row 20 `OrderedMonoidMap`.
+- Row 19 is partial; its `missing:` list names the operations SUP26 returned. Left out with reasons in [00-notes.md](00-notes.md#ds09ds10ds48-omissions): Treap `next` and difference. Key-range monoid products are row 20 `OrderedMonoidMap`.
 - Persistent treaps belong to row 58, splay trees and RBSTs to row 20; ordered maps with order statistics without split/merge are row 07.
 - Bounds are expected: a caller who fixes the seed and lets an adversary see it loses the expected-depth guarantee.
 
 ## Aliases
 
-Search aliases (P263, grab --find): implicit treap, Cartesian tree with implicit keys; Library Checker `dynamic_sequence_range_affine_range_sum`, `range_reverse_range_sum`; 二叉搜索树 & 平衡树, Treap, 无旋Treap, 树堆, 普通平衡树, 文艺平衡树, 区间翻转, 二元搜索树.
+Search aliases (SUP24, grab --find): implicit treap, Cartesian tree with implicit keys; Library Checker `dynamic_sequence_range_affine_range_sum`, `range_reverse_range_sum`; 二叉搜索树 & 平衡树, Treap, 无旋Treap, 树堆, 普通平衡树, 文艺平衡树, 区间翻转, 二元搜索树.
 
 ## History
 
-- 2026-10-13: P029 first verification. The independent review led to three fixes, each with a regression test: `insert` with a key referencing the growing pool, `kth`/`at` loops unbounded under `NDEBUG`, and the missing `ImplicitTreap` seed test.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added the Chinese aliases (OI Wiki page titles and common names, Simplified with Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-13: DS10 first verification. The independent review led to three fixes, each with a regression test: `insert` with a key referencing the growing pool, `kth`/`at` loops unbounded under `NDEBUG`, and the missing `ImplicitTreap` seed test.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added the Chinese aliases (OI Wiki page titles and common names, Simplified with Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

@@ -1,6 +1,6 @@
 # 017-polygon_distance.hpp — Evidence
 
-Owned by package P036 / GE25; the package's other headers are listed in [010-halfplaneintersection.md](010-halfplaneintersection.md). Every implemented operation has a test; the row is partial because `widestSeparatingStripApprox`, `commonTangents` (two convex polygons, outer and inner) and `polygonsIntersect (rings)`, returned to it by the P275 re-review of 2026-11-10, are not yet implemented.
+Owned by package GE25; the package's other headers are listed in [010-halfplaneintersection.md](010-halfplaneintersection.md). Every implemented operation has a test; the row is partial because `widestSeparatingStripApprox`, `commonTangents` (two convex polygons, outer and inner) and `polygonsIntersect (rings)`, returned to it by the SUP26 re-review of 2026-11-10, are not yet implemented.
 
 ## Contracts
 
@@ -61,7 +61,7 @@ A hand mutation check (2026-10-12, quick mode on a scratch copy) caught `orient 
 
 ## Commands and Results
 
-Package runs 2026-10-12: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.7, GNU++20. The library-wide rows are the latest results of those commands (2026-11-10, P274; seed 42, beside the other suites, build cache emptied before each cold run).
+Package runs 2026-10-12: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.7, GNU++20. The library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
 
 | Command | Result |
 |---|---|
@@ -71,10 +71,10 @@ Package runs 2026-10-12: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4
 | 2026-10-12: `02-integration.py` (136 headers, scalar and AVX2 multi-TU builds, workspace) | PASS, `MEMORY peak=648MB` |
 | 2026-10-12: `017-polygon_distance.hpp` alone, `-Wall -Wextra -Wconversion`, g++ and g++-14 | No warnings |
 | 2026-10-12: `03-consistency.py --braces` on the header and tester; `03-consistency.py` | No violations; no errors |
-| 2026-11-10 P274: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 766 MB; optimized 0.3 s compile + 1.7 s run, checked 18.2 s + 5.8 s, ASan/UBSan 20.7 s + 17.0 s; MEMORY peak 952 MB |
-| 2026-11-10 P274: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 819 MB; optimized 0.3 s compile + 2.8 s run, checked 20.4 s + 9.7 s, ASan/UBSan 22.9 s + 20.4 s; MEMORY peak 1006 MB |
-| 2026-11-10 P274: `01-run.py --mode quick` | PASS (counts not recorded); optimized 23.4 s compile + 0.1 s run, checked 21.4 s + 1.2 s; MEMORY peak 767 MB |
-| 2026-11-10 P274: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 773 MB; optimized 0.0 s compile + 4.0 s run, checked 6.5 s + 9.8 s, ASan/UBSan 7.2 s + 38.3 s; MEMORY peak 553 MB |
+| 2026-11-10 SUP25: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 766 MB; optimized 0.3 s compile + 1.7 s run, checked 18.2 s + 5.8 s, ASan/UBSan 20.7 s + 17.0 s; MEMORY peak 952 MB |
+| 2026-11-10 SUP25: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 819 MB; optimized 0.3 s compile + 2.8 s run, checked 20.4 s + 9.7 s, ASan/UBSan 22.9 s + 20.4 s; MEMORY peak 1006 MB |
+| 2026-11-10 SUP25: `01-run.py --mode quick` | PASS (counts not recorded); optimized 23.4 s compile + 0.1 s run, checked 21.4 s + 1.2 s; MEMORY peak 767 MB |
+| 2026-11-10 SUP25: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 773 MB; optimized 0.0 s compile + 4.0 s run, checked 6.5 s + 9.8 s, ASan/UBSan 7.2 s + 38.3 s; MEMORY peak 553 MB |
 
 ```bash
 python3 '96-Local Testing/03-Geometry/017-polygon_distance_tester.py' --mode full --seed 20260927
@@ -92,7 +92,7 @@ None required: the convex operations are one linear merge, and the general ones 
 
 ## Sources
 
-Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#p036-completeness-sweep-fetched-2026-10-10).
+Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge03ge24ge25-completeness-sweep-fetched-2026-10-10).
 
 - [cp-algorithms: Minkowski sum](https://cp-algorithms.com/geometry/minkowski.html): distance between convex polygons as the origin's distance to `P ⊕ (−Q)`.
 - [Wikipedia: Rotating calipers](https://en.wikipedia.org/wiki/Rotating_calipers): the catalogue of two-polygon calipers problems (minimum and maximum distance, separation).
@@ -100,7 +100,7 @@ Written independently. Sources of the completeness sweep are in [00-sources.md](
 
 ## Limits and Handoffs
 
-- **Missing operations.** `widestSeparatingStripApprox`, `commonTangents` and `polygonsIntersect (rings)` are planned in this row; P036 implements them.
+- **Missing operations.** `widestSeparatingStripApprox`, `commonTangents` and `polygonsIntersect (rings)` are planned in this row; GE25 implements them.
 - **General functions.** `polygonsIntersect` and `polygonDistanceApprox` are `O(n * m)` by decision on 2026-10-10. The optimal `O((n + m) * log(n + m))` intersection test needs the Shamos–Hoey sweep of row 12 (`anyIntersection`, `polygonSimple`), and the optimal general distance a constrained Delaunay triangulation or a segment Voronoi diagram (rows 45 and 46). Rewire both functions when those rows are verified.
 - **Exact rational squared distance between convex polygons.** Not provided: comparing candidates exceeds 128 bits at `|coordinate| <= 10^9`.
 - **Convex point queries.** `O(log(n))` point distance and containment belong to row 15.
@@ -109,11 +109,11 @@ Written independently. Sources of the completeness sweep are in [00-sources.md](
 
 ## Aliases
 
-Search aliases (P263, grab --find): 凸包间距离, 凸多边形距离, 多边形间距离, 点到多边形距离, 多边形相交判定, 分离轴定理, 凸包最远点对.
+Search aliases (SUP24, grab --find): 凸包间距离, 凸多边形距离, 多边形间距离, 点到多边形距离, 多边形相交判定, 分离轴定理, 凸包最远点对.
 
 ## History
 
-- 2026-10-11: first implementation (P036). Independent review: one finding (ring overload memory) fixed; full suite passed on g++ and g++-14, stress passed; `02-integration.py --sanitizers` stopped at an unrelated P025 failure, so the header-alone, aggregate and two-translation-unit checks ran directly and passed.
-- 2026-10-12: prune removed the `convexSeparated(p, q)` wrapper (its cases and the `clockwise` probe moved to the `axis` form); the P007 prune migrated the `onSegment` call site in `polygon_distance_detail::touch` ([002-line_segment.md](002-line_segment.md)); full suite passed on g++ and g++-14, stress passed.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
+- 2026-10-11: first implementation (GE25). Independent review: one finding (ring overload memory) fixed; full suite passed on g++ and g++-14, stress passed; `02-integration.py --sanitizers` stopped at an unrelated C11 failure, so the header-alone, aggregate and two-translation-unit checks ran directly and passed.
+- 2026-10-12: prune removed the `convexSeparated(p, q)` wrapper (its cases and the `clockwise` probe moved to the `axis` form); the GE01 prune migrated the `onSegment` call site in `polygon_distance_detail::touch` ([002-line_segment.md](002-line_segment.md)); full suite passed on g++ and g++-14, stress passed.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.

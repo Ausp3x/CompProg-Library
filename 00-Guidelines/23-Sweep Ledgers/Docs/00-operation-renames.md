@@ -1,17 +1,17 @@
-# Operation-Name Renames (P276, SUP27)
+# Operation-Name Renames (SUP27)
 
-Evidence of the scoped renames that brought existing names in line with `02-structure.md` (Operation Names). The user decisions of 2026-11-10 are in `10-decisions.md` (2026-11-10 P276 Operation Renames).
+Evidence of the scoped renames that brought existing names in line with `02-structure.md` (Operation Names). The user decisions of 2026-11-10 are in `10-decisions.md` (2026-11-10 SUP27 Operation Renames).
 
 ## Scope
 
-- **Inputs.** The brief's list, the P254 note (variant word first, `phiTrial`, `primitiveRoot`) and the P275 handoff (`Docs/00-duplicate-rereview.md`, Limits and Handoffs).
+- **Inputs.** The brief's list, the SUP23 note (variant word first, `phiTrial`, `primitiveRoot`) and the SUP26 handoff (`Docs/00-duplicate-rereview.md`, Limits and Handoffs).
 - **Own scan.** Every Operations cell of the `01`–`08` inventories, checked for a `get` prefix, a trailing `Real`, `Brute`, `Slow` or `Fast`, a variant word placed first, `Int`/`Arithmetic` suffixes and `Trial`. The scan script lived in the session scratchpad.
 - **Per rename.** Each one updated, together:
   - the row and the code;
   - the testers and benchmarks;
   - the call sites;
   - the folder notes and source ledgers;
-  - the evidence documents, with a `Legacy Mapping` entry and a `Renamed aliases (P276, …)` line so that `grab --find` still reaches the row by its old name;
+  - the evidence documents, with a `Legacy Mapping` entry and a `Renamed aliases (SUP27, …)` line so that `grab --find` still reaches the row by its old name;
   - the pending `23-Sweep Ledgers/duplicates.md` rows;
   - the notes of open packages.
 - **Not touched.** No judge source, notebook selection or `08-Python` module used a renamed name. History lines and lines that cite `OLD` names keep the name they record.
@@ -22,7 +22,7 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
 |---|---|---|
 | `getSize` | `size` | DS 01, 09, 10, 29, 65 (Graphs 27; `13-grab_tester.py`); DS row 52 planned |
 | `getLCA` | `lca` | Graphs 07 (`LCA`, `EulerLCA`; `SparseTableLCA` planned), 15 (14, 27) |
-| `getKthAncestor` | `kthAncestor` (merged) | Graphs 07; the `int` overload only clamped negative `k`, so the two names could not coexist. Negative `k` now asserts. The user decided this on 2026-11-10, overriding the P011 keep in `duplicates.md` |
+| `getKthAncestor` | `kthAncestor` (merged) | Graphs 07; the `int` overload only clamped negative `k`, so the two names could not coexist. Negative `k` now asserts. The user decided this on 2026-11-10, overriding the GR03/GR26 keep in `duplicates.md` |
 | `offlineLCA` | `lcaOffline` | Graphs 07 |
 | `weightedDistance` | `distanceWeighted` | Graphs 07 (27) |
 | `getEdge` | `edge` | Graphs 19, 20 (21, 30) |
@@ -66,14 +66,14 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
   - `gaussCircleFast` → `gaussCircleCountHull`, beside row 34 `gaussCircleCount`;
   - `composedSumArithmetic`, `composedProductArithmetic` → `composedSumExact`, `composedProductExact`;
   - `onlineFpsInverse`, `Exp`, `Log`, `Pow`, `Division`, `Square`, `Sqrt` → `fpsInverseOnline`, `fpsExpOnline`, `fpsLogOnline`, `fpsPowOnline`, `fpsDivOnline`, `fpsSquareOnline`, `fpsSqrtOnline`;
-  - row 29 (`/finish P276`): `polyRootsComplex` → `polyRootsApprox` (Aberth, all complex roots; floating result) and `polyRootsReal` → `realRootsApproxSimple` (the lighter KACTL derivative recursion beside `realRootsApprox`).
+  - row 29 (`/finish SUP27`): `polyRootsComplex` → `polyRootsApprox` (Aberth, all complex roots; floating result) and `polyRootsReal` → `realRootsApproxSimple` (the lighter KACTL derivative recursion beside `realRootsApprox`).
 - **Miscellaneous.** `offlineRangeSum` → `rangeSumOffline`; `offlineSetIntersection` → `setIntersectionOffline`.
 - **Strings.**
   - `count2D` → `match2DCount`;
   - `squares (all occurrences)` → `squaresAll`;
   - the Eulerian `deBruijnSequence` → `deBruijnSequenceEulerian`;
   - row 27 `primitiveRoot` → `wordRoot`.
-- **Python.** The `04-python.md` mirror rule (user decision 2026-11-10) governs these; all 61 rows were audited against the C++ inventories, and every row is planned. The table records P276's renames; the 2026-11-22 `/tidy` renamed and merged further modules (user decision 2026-11-22), and `08-Python/Docs/00-notes.md` (Names) holds the current names.
+- **Python.** The `04-python.md` mirror rule (user decision 2026-11-10) governs these; all 61 rows were audited against the C++ inventories, and every row is planned. The table records SUP27's renames; the 2026-11-22 `/tidy` renamed and merged further modules (user decision 2026-11-22), and `08-Python/Docs/00-notes.md` (Names) holds the current names.
 
 | Module | Renames |
 |---|---|
@@ -144,17 +144,17 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
 - `getManhattanMSTEdges`, `getDis`: these names appear only in `legacy:` cells and legacy mappings, never as operations.
 - `bestRationalApproximationReal`, `isReal`, Python `randReal`: they take a real-valued domain, which `Real` names.
 - Strings `isSquareFree`: the same meaning as Mathematics `isSquarefree` on another argument type.
-- `getHilOrd` leaves with P067, as the brief says.
+- `getHilOrd` leaves with DS12, as the brief says.
 - Python `_27` `weightedChoice` stays: its owner removes it (`duplicates.md`, stdlib `random.choices`).
 
 ## Handoffs
 
 - **Core, Fable** (in each package's plan note):
-  - P258: `InfInt::getBaseId` → `baseId`, and `divModSlow` (Knuth D only) → a bound or short name;
-  - P256: `InfIntMini::getBaseId`;
-  - P258, as well: `Poly::sparseMul`;
-  - P023: `sparseGauss`;
-  - P020: `rref<1>` beside `BitMatrix::ref`; Core `invReal`, `rankReal` and `solveReal` stay P020's remove (row only) items.
+  - C20: `InfInt::getBaseId` → `baseId`, and `divModSlow` (Knuth D only) → a bound or short name;
+  - C18: `InfIntMini::getBaseId`;
+  - C20, as well: `Poly::sparseMul`;
+  - C13: `sparseGauss`;
+  - C07: `rref<1>` beside `BitMatrix::ref`; Core `invReal`, `rankReal` and `solveReal` stay C07's remove (row only) items.
 
 ## Commands and Results
 
@@ -176,12 +176,12 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
 
   `check` passes for all three. As with `/prune` (`05-testing.md`, Mutation Testing), the changed headers without a record need no campaign for a rename.
 - `python3 '96-Local Testing/03-consistency.py'` (2026-11-10): no errors. The `primitiveRoot` entry left `name_collisions`, and the four others remain.
-- Search corpus (`/finish P276`, 2026-11-10): `14-search_tester.py` `test_repo_corpus` failed on `simple`, MRR 0.877 against a floor of 0.88, and HEAD gave the same. Rows from P254 (`matchingStatistics`) and P275 had outranked `matching`, `convex hull trick`, `modular exponentiation` and `longest common subsequence`. Alias lines in Graphs 21, Data Structures 22, Mathematics 01 and Strings 19 restored the floors without changing weights. The Python fixes of the `/finish` review then took `py` recall to 0.900 (`python dinic`, `python binomial`, `python lis`); the qualifiers `flow (Dinic)`, `(LIS)` and `combiNR (binomial)` fixed it. Latest (2026-11-11, after the step 5 fixes): `py` 1.000 / 0.811 against floors 0.94 / 0.78, `simple` 1.000 / 0.917, and `python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode quick` passed.
-- Python audit (`/finish P276`, 2026-11-10): a subagent compared all 61 rows with the C++ inventories and found 186 renames, 82 ambiguous items and 36 owner removals. Every proposed name not in a C++ row was checked as a vocabulary-built variant. The ambiguous items were settled by the mirror rule, and two unintended member renames (`CountMinSketch::add`, `RunningMedian::remove`) were reverted. The `/finish` review then found nine gaps in this pass; they were mirrored the same way (table above; `10-decisions.md`, 2026-11-10 P276 Operation Renames), and `03-consistency.py` now rejects a Python type in two modules, as `02-structure.md` (Operation Names) states. `03-consistency.py` reports no errors.
+- Search corpus (`/finish SUP27`, 2026-11-10): `14-search_tester.py` `test_repo_corpus` failed on `simple`, MRR 0.877 against a floor of 0.88, and HEAD gave the same. Rows from SUP23 (`matchingStatistics`) and SUP26 had outranked `matching`, `convex hull trick`, `modular exponentiation` and `longest common subsequence`. Alias lines in Graphs 21, Data Structures 22, Mathematics 01 and Strings 19 restored the floors without changing weights. The Python fixes of the `/finish` review then took `py` recall to 0.900 (`python dinic`, `python binomial`, `python lis`); the qualifiers `flow (Dinic)`, `(LIS)` and `combiNR (binomial)` fixed it. Latest (2026-11-11, after the step 5 fixes): `py` 1.000 / 0.811 against floors 0.94 / 0.78, `simple` 1.000 / 0.917, and `python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode quick` passed.
+- Python audit (`/finish SUP27`, 2026-11-10): a subagent compared all 61 rows with the C++ inventories and found 186 renames, 82 ambiguous items and 36 owner removals. Every proposed name not in a C++ row was checked as a vocabulary-built variant. The ambiguous items were settled by the mirror rule, and two unintended member renames (`CountMinSketch::add`, `RunningMedian::remove`) were reverted. The `/finish` review then found nine gaps in this pass; they were mirrored the same way (table above; `10-decisions.md`, 2026-11-10 SUP27 Operation Renames), and `03-consistency.py` now rejects a Python type in two modules, as `02-structure.md` (Operation Names) states. `03-consistency.py` reports no errors.
 
 ## History
 
-- 2026-11-10: P276 renames, 5 user decisions, independent review with 10 findings, all fixed; quick, full, g++-14 full, stress, extraction and mutation passed for the affected headers.
-- 2026-11-10: /finish P276: Mathematics row 29 renamed, all 61 Python rows mirrored to C++ (4 user decisions), search-corpus floor restored by aliases.
-- 2026-11-11: /finish P276 review, 10 findings: Python mirror gaps, ledger and note records fixed; Python type uniqueness check added; search floors pass.
-- 2026-11-11: /finish P276 step 5 review, 8 findings fixed (`BoundedFlow`, `ballotExact`, `PrefixSum`/`DifferenceArray`, `ParityDSU`, rule wording, alias qualifiers, ledger names, check scope).
+- 2026-11-10: SUP27 renames, 5 user decisions, independent review with 10 findings, all fixed; quick, full, g++-14 full, stress, extraction and mutation passed for the affected headers.
+- 2026-11-10: /finish SUP27: Mathematics row 29 renamed, all 61 Python rows mirrored to C++ (4 user decisions), search-corpus floor restored by aliases.
+- 2026-11-11: /finish SUP27 review, 10 findings: Python mirror gaps, ledger and note records fixed; Python type uniqueness check added; search floors pass.
+- 2026-11-11: /finish SUP27 step 5 review, 8 findings fixed (`BoundedFlow`, `ballotExact`, `PrefixSum`/`DifferenceArray`, `ParityDSU`, rule wording, alias qualifiers, ledger names, check scope).

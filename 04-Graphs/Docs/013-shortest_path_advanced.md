@@ -1,6 +1,6 @@
 # 013-shortest_path_advanced.hpp — Evidence
 
-Owned by package P042 / GR04 (all-pairs and advanced shortest paths, with `012-all_pairs_shortest_path.hpp`); see the [common graph contract](00-notes.md#p010-common-contract) and [005-shortest_path.md](005-shortest_path.md) for `ShortestPathResult`, `PathWitness` and `relax`.
+Owned by package GR04 (all-pairs and advanced shortest paths, with `012-all_pairs_shortest_path.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract) and [005-shortest_path.md](005-shortest_path.md) for `ShortestPathResult`, `PathWitness` and `relax`.
 
 ## Contracts
 
@@ -120,7 +120,7 @@ Results reveal the `bellmanFord` fallback only through parents on ties. The fixt
 
 ## Commands and Results
 
-Each run builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the 21 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
+Each run builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the 21 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
 
 | Date | Command | Result |
 |---|---|---|
@@ -177,7 +177,7 @@ On the label-correcting worst case, `negativeSsspScaling` therefore wins by 9 to
 
 ## Sources
 
-See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04): cp-algorithms (D'Esopo–Pape), maspypy (`top2_dijkstra`), suisen, NetworkX (A*, bidirectional Dijkstra), Koosaga's file listing for Goldberg scaling. The Goldberg refine above is derived here, not taken from the paper or from code. No catalog code was copied.
+See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-gr04): cp-algorithms (D'Esopo–Pape), maspypy (`top2_dijkstra`), suisen, NetworkX (A*, bidirectional Dijkstra), Koosaga's file listing for Goldberg scaling. The Goldberg refine above is derived here, not taken from the paper or from code. No catalog code was copied.
 
 ## Limits and Handoffs
 
@@ -191,10 +191,10 @@ See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04)
 
 ## History
 
-- 2026-11-03: P042 GR04 rewrite from the pinned legacy excerpt; `top2Dijkstra` added; tester found `aStar` with negative h(t) and the scaling's false negative cycles, both fixed; review: 11 findings fixed (NDEBUG bounded returns, complexity lines, refine reuses its round graph); full suite passed on g++ and g++-14, stress seed 7.
+- 2026-11-03: GR04 rewrite from the pinned legacy excerpt; `top2Dijkstra` added; tester found `aStar` with negative h(t) and the scaling's false negative cycles, both fixed; review: 11 findings fixed (NDEBUG bounded returns, complexity lines, refine reuses its round graph); full suite passed on g++ and g++-14, stress seed 7.
 - 2026-11-05: `/finish GR70` mutation record (whole file, 500 of 1330 mutants): detail-engine and stale-entry fixtures and four probes closed 27 survivors, and the review's `refine` star case one more; 63 recorded with arguments.
-- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the P254 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
+- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, correctly sized `NDEBUG` results for `secondShortestPath` and `top2Dijkstra`; `fallbackTieFixtures`, `aStarCallFixture` and `scalingScaleFixtures` closed `IT 346`, `LOS 795`, `AOS 632`, `AOS 633`, `COS 1026`, `IF 302`, `COS 1114`, `BL 476`, `AOS 589`, `COS 1008` and the frequent-layer test mutants.
 - 2026-11-09: `/merge-pr 4` second review round: comments of `noTopTwo` and `topTwo` only in the header, tie fixture labelled white-box; changed-line mutation campaigns (33 mutants all caught, then 0 mutants on the comment lines); extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
 - 2026-11-09: mutation record (mewt 4.0.0, 2 comment lines): 0 mutants; earlier campaigns 2026-11-09 (33 of 33) and 2026-11-05 (whole file, 437 of 500), the survivors argued (user decisions 2026-11-09) and the runtime-only ones open; tests added: the detail-engine and stale-entry fixtures, the fixtures of 2026-11-08, the `refine` star case, four probes; full record: `git show 'bfa4ff3:04-Graphs/Docs/013-shortest_path_advanced.md'`.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.

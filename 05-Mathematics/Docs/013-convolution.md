@@ -179,18 +179,18 @@ Entry: [`013-convolution_tester.py`](<../../96-Local Testing/05-Mathematics/013-
 
 ## Commands and Results
 
-Conditions: Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1; configurations optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan `-O1`. The 2026-10-19 rows (P054 follow-up) are the latest with recorded counts.
+Conditions: Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1; configurations optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan `-O1`. The 2026-10-19 rows (MA26/MA41/MA52 follow-up) are the latest with recorded counts.
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-19 P054 follow-up | `013-convolution_tester.py --mode full --seed 1` | PASS, 3 configurations, 17 probes: 2,223,046 (optimized) / 256,909 (checked, ASan) C++ checks, 1,800 Python cases each; `MEMORY peak=1579MB` |
-| 2026-10-19 P054 follow-up | same with `CXX=g++-14` | PASS, 3 configurations, same counts; `MEMORY peak=1579MB` |
-| 2026-10-19 P054 follow-up | `013-convolution_tester.py --mode stress --seed 2` | PASS, 3 configurations: 9,563,126 (optimized) / 256,909 C++ checks, 9,000 Python cases each; `MEMORY peak=1607MB` |
-| 2026-10-19 P054 follow-up | dependents in full mode: Mathematics rows 12, 14, 15 and 67, Graphs row 16 (`convolutionLong`), Strings row 21; `02-integration.py` | PASS (integration: 165 headers) |
-| 2026-11-10 P274 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 912 MB; optimized 0.1 s compile + 57.0 s run, checked 46.9 s + 10.6 s, ASan-UBSan 40.4 s + 12.3 s; MEMORY peak 2550 MB |
-| 2026-11-10 P274 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 875 MB; optimized 0.2 s + 72.2 s, checked 73.3 s + 7.6 s, ASan-UBSan 51.8 s + 12.8 s; MEMORY peak 2882 MB |
-| 2026-11-10 P274 | `01-run.py --mode quick` | PASS; optimized 79.7 s + 2.1 s, checked 53.5 s + 34.9 s; MEMORY peak 1402 MB |
-| 2026-11-10 P274 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 86 MB; optimized 0.1 s + 46.4 s, checked 36.2 s + 11.0 s, ASan-UBSan 35.7 s + 18.0 s; MEMORY peak 1588 MB; check counts not recorded |
+| 2026-10-19 MA26/MA41/MA52 follow-up | `013-convolution_tester.py --mode full --seed 1` | PASS, 3 configurations, 17 probes: 2,223,046 (optimized) / 256,909 (checked, ASan) C++ checks, 1,800 Python cases each; `MEMORY peak=1579MB` |
+| 2026-10-19 MA26/MA41/MA52 follow-up | same with `CXX=g++-14` | PASS, 3 configurations, same counts; `MEMORY peak=1579MB` |
+| 2026-10-19 MA26/MA41/MA52 follow-up | `013-convolution_tester.py --mode stress --seed 2` | PASS, 3 configurations: 9,563,126 (optimized) / 256,909 C++ checks, 9,000 Python cases each; `MEMORY peak=1607MB` |
+| 2026-10-19 MA26/MA41/MA52 follow-up | dependents in full mode: Mathematics rows 12, 14, 15 and 67, Graphs row 16 (`convolutionLong`), Strings row 21; `02-integration.py` | PASS (integration: 165 headers) |
+| 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 912 MB; optimized 0.1 s compile + 57.0 s run, checked 46.9 s + 10.6 s, ASan-UBSan 40.4 s + 12.3 s; MEMORY peak 2550 MB |
+| 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 875 MB; optimized 0.2 s + 72.2 s, checked 73.3 s + 7.6 s, ASan-UBSan 51.8 s + 12.8 s; MEMORY peak 2882 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 79.7 s + 2.1 s, checked 53.5 s + 34.9 s; MEMORY peak 1402 MB |
+| 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 86 MB; optimized 0.1 s + 46.4 s, checked 36.2 s + 11.0 s, ASan-UBSan 35.7 s + 18.0 s; MEMORY peak 1588 MB; check counts not recorded |
 
 ```bash
 python3 '96-Local Testing/05-Mathematics/013-convolution_tester.py' --mode full --seed 1
@@ -205,13 +205,13 @@ python3 '96-Local Testing/05-Mathematics/013-convolution_tester.py' --mode stres
 
 ## Benchmarks
 
-`python3 '96-Local Testing/05-Mathematics/013-convolution_benchmark.py' 5`, run 2026-10-19 on the final P054 follow-up code. Conditions:
+`python3 '96-Local Testing/05-Mathematics/013-convolution_benchmark.py' 5`, run 2026-10-19 on the final MA26/MA41/MA52 follow-up code. Conditions:
 
 - CPU: Intel i9-11900H, GCC 16.2.1, `-std=gnu++20 -O2` (no `-march`).
 - One warmup and 5 timed repetitions; the table shows medians.
 - Outputs of the two compared implementations are checked equal.
 - Seed 20261009, uniform random inputs. The machine was shared with other work (load about 2.5), so compare the columns within a row.
-- The previous kernel is an exact replica of the pre-P054 arbitrary-modulus path (three `convolutionNtt` products, copied operands, ModInt Garner).
+- The previous kernel is an exact replica of the pre-MA26/MA41/MA52 arbitrary-modulus path (three `convolutionNtt` products, copied operands, ModInt Garner).
 
 | Workload | A | B |
 |---|---|---|
@@ -237,9 +237,9 @@ The radix-2 kernel is generic over `M`. A separate probe timed one length-`2^20`
 
 ## Sources
 
-[00-sources.md](00-sources.md), P055 sweep: AC Library `convolution.hpp` (CRT primes, naive cutoff, butterfly order), KACTL FFT/NTT (root halving, two-for-one product, rounding bound), Nyaan `ntt.hpp` and `arbitrary-ntt.hpp` (doubling, aliasing square, u128 product), maspypy `convolution.hpp`/`ntt_doubling.hpp` (dispatcher, doubling), Library Checker convolution problems. Written independently.
+[00-sources.md](00-sources.md), MA06 sweep: AC Library `convolution.hpp` (CRT primes, naive cutoff, butterfly order), KACTL FFT/NTT (root halving, two-for-one product, rounding bound), Nyaan `ntt.hpp` and `arbitrary-ntt.hpp` (doubling, aliasing square, u128 product), maspypy `convolution.hpp`/`ntt_doubling.hpp` (dispatcher, doubling), Library Checker convolution problems. Written independently.
 
-Adopted by the P055 sweep: `convolution` (dispatcher), `nttDoubling` and `convolutionU128`.
+Adopted by the MA06 sweep: `convolution` (dispatcher), `nttDoubling` and `convolutionU128`.
 
 ## Limits and Handoffs
 
@@ -248,16 +248,16 @@ Adopted by the P055 sweep: `convolution` (dispatcher), `nttDoubling` and `convol
 - `convolutionFft` returns unrounded doubles. Exactness beyond the KACTL bound is not claimed. Exact integer products use `convolutionLong`/`convolutionU128`.
 - `convolutionLarge` memory is about `(n/B + m/B + 1) * 2B` words of `M` plus the result; with 998244353 and `2^24 x 2^24` that is about 550 MB.
 - Root tables are static and grow monotonically; they are not thread-safe. The CRT path keeps one pair per prime it used, sized by its largest transform (up to `2^27` entries for 2013265921 when `n + m - 1` exceeds `2^24`).
-- Rejected candidates are in [00-notes.md](00-notes.md), P055 research decisions. Core Poly owns FPS operations; rows 14, 52, 53 and 65 own product trees, relaxed, semiring and specialized convolutions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA06 research decisions. Core Poly owns FPS operations; rows 14, 52, 53 and 65 own product trees, relaxed, semiring and specialized convolutions.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): FFT (fast Fourier transform), NTT (number-theoretic transform), polynomial multiplication; 快速傅里叶变换, 快速数论变换, 多项式乘法, 卷积, 任意模数多项式乘法, 循环卷积, 二维卷积, 差卷积.
+Search aliases (SUP24, grab --find): FFT (fast Fourier transform), NTT (number-theoretic transform), polynomial multiplication; 快速傅里叶变换, 快速数论变换, 多项式乘法, 卷积, 任意模数多项式乘法, 循环卷积, 二维卷积, 差卷积.
 
 ## History
 
-- 2026-10-09: P055 initial implementation and verification; `@reviewer` found 2 defects, fixed; quick, full and stress passed on g++, full on g++-14.
-- 2026-10-19: P054 follow-up: CRT over one to six primes chosen from the coefficient bound (every 64-bit modulus; `convolutionLong` modulo 2^64 and `convolutionU128` modulo 2^128 for any inputs), every length below 2^31 through `convolutionLarge`, aliased squares with one transform per prime, naive wrapping paths for short Long and U128 products; `@reviewer` found no defect, a missing six-prime test and stale texts, fixed; full and stress passed on g++, full on g++-14.
-- 2026-11-07: P263 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-10-09: MA06 initial implementation and verification; `@reviewer` found 2 defects, fixed; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-19: MA26/MA41/MA52 follow-up: CRT over one to six primes chosen from the coefficient bound (every 64-bit modulus; `convolutionLong` modulo 2^64 and `convolutionU128` modulo 2^128 for any inputs), every length below 2^31 through `convolutionLarge`, aliased squares with one transform per prime, naive wrapping paths for short Long and U128 products; `@reviewer` found no defect, a missing six-prime test and stale texts, fixed; full and stress passed on g++, full on g++-14.
+- 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.

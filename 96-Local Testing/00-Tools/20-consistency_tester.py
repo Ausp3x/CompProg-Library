@@ -227,7 +227,7 @@ class Comments(unittest.TestCase):
         self.assertEqual(self.check(FIXTURE.replace('S: O(1); Q: O(1); M: O(1)', 'S: O(1); Q: O(1); M: as tryInv'))[0], 0)
 
     def test_names(self):
-        for new in ('R: r mod m, since 2026-12-04', 'R: r mod m, as P005 measured', 'R: r mod m, see 05-modint.md'):
+        for new in ('R: r mod m, since 2026-12-04', 'R: r mod m, as C03 measured', 'R: r mod m, see 05-modint.md'):
             self.rejects('R: r mod m', new, 'Comment reference')
 
     def test_internals(self):

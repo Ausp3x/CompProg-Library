@@ -1,6 +1,6 @@
 # 016-string_matching.hpp — Evidence
 
-`016-string_matching.hpp` (batch ST08, package P084) collects the exact single-pattern matchers: the naive scan, Rabin–Karp with verified hits, Boyer–Moore (strong good suffix plus the Galil rule) with its two tables, Horspool, Sunday (Quick Search), Crochemore–Perrin two-way, the prefix-automaton DFA adapter, and the dispatching queries `firstOccurrence`, `isSubstring` and `countOccurrences`. Contest profile, GNU C++20, no ISA code. KMP, Z, hashing and multi-pattern matching stay in `01`, `02`, `03` and `06`.
+`016-string_matching.hpp` (batch ST08, package ST08) collects the exact single-pattern matchers: the naive scan, Rabin–Karp with verified hits, Boyer–Moore (strong good suffix plus the Galil rule) with its two tables, Horspool, Sunday (Quick Search), Crochemore–Perrin two-way, the prefix-automaton DFA adapter, and the dispatching queries `firstOccurrence`, `isSubstring` and `countOccurrences`. Contest profile, GNU C++20, no ISA code. KMP, Z, hashing and multi-pattern matching stay in `01`, `02`, `03` and `06`.
 
 ## Contracts
 
@@ -72,7 +72,7 @@ Checked builds run five precondition probes: a pattern symbol and a text symbol 
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -81,7 +81,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 23.3 + 1.9 s, checked 17.3 + 32.4 s. Peak 774 MB. |
 | `python3 '96-Local Testing/07-Strings/016-string_matching_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 4.3 s, checked 6.4 + 8.3 s, ASan-UBSan 7.9 + 63.3 s. Peak 662 MB, pre-flight quick 49 MB. |
 
-P084 prune run 2026-10-13, the latest with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7, Linux x86-64):
+ST08 prune run 2026-10-13, the latest with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7, Linux x86-64):
 
 ```bash
 python3 '96-Local Testing/07-Strings/016-string_matching_tester.py' --mode full --seed 20261013
@@ -132,7 +132,7 @@ Code is independently implemented from the cited descriptions.
 - [cp-algorithms, Rabin–Karp](https://cp-algorithms.com/string/rabin-karp.html) (fetched 2026-10-10): rolling hash windows.
 - [maspypy `is_substring.hpp`](https://raw.githubusercontent.com/maspypy/library/main/string/is_substring.hpp) and [PyRival `kmp.py`](https://raw.githubusercontent.com/cheran-senthil/PyRival/master/pyrival/strings/kmp.py) (fetched 2026-10-10): boolean substring predicate.
 - Z. Galil, "On improving the worst case running time of the Boyer–Moore string matching algorithm", CACM 22(9), 1979, read 2026-11-22 ([ledger](00-sources.md#fetched-2026-11-22-source-check)). Its `BM'` (p. 507) uses the strong match shift and the shift to the rightmost pattern occurrence of the mismatched symbol, the two tables of `boyerMoore`. After a match it shifts by the smallest period `k` and compares only the last `k` pattern positions until the next mismatch, which is the `bound = m - p` rule. Theorem 6 bounds `BM'` by `O(n)` comparisons, by counting chunks of overlapping occurrences on top of Knuth's `7n` bound for a text with no occurrence, and p. 506 gives the `O(m + q)` table cost. The contract above agrees.
-- Catalog sweep in [00-sources.md](00-sources.md#p084-sweeps-2026-10-10).
+- Catalog sweep in [00-sources.md](00-sources.md#st08st20st23-sweeps-2026-10-10).
 
 ## Limits and Handoffs
 
@@ -143,11 +143,11 @@ Code is independently implemented from the cited descriptions.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 字符串匹配, Boyer–Moore 算法, 模式匹配, 单模式匹配, 子串查找, 暴力匹配, 子串出现次数, 字符串搜索.
+Search aliases (SUP24, grab --find): 字符串匹配, Boyer–Moore 算法, 模式匹配, 单模式匹配, 子串查找, 暴力匹配, 子串出现次数, 字符串搜索.
 
 ## History
 
-- 2026-10-11: implemented and verified (P084), independent review found 3 issues, fixed; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-11: implemented and verified (ST08), independent review found 3 issues, fixed; quick, full and stress passed on g++, full on g++-14.
 - 2026-10-13: prune, removed `allOccurrences` (its checks moved to `boyerMoore` at the default `S` and to `twoWay`) and the Rabin–Karp copies of the `StringHash61` arithmetic; full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.

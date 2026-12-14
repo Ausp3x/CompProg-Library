@@ -1,6 +1,6 @@
 # 034-slope_trick.hpp — Evidence
 
-`034-slope_trick.hpp` (batch MI23, package P075) maintains convex piecewise-linear functions under the slope-trick operations with three structures: `SlopeTrick` keeps unit breakpoints in two binary heaps; `WeightedSlopeTrick` keeps weighted breakpoints in a treap with an exact `+INF` domain and adds domain restriction, slope clamping and infimal convolution; `DualSlopeTrick` keeps the convex conjugate of a finite-domain integer function. Dependencies: the C01 template (P002) and `001-random.hpp` (treap priorities). The code is an independent implementation that adapts no external code.
+`034-slope_trick.hpp` (batch MI23, package MI23) maintains convex piecewise-linear functions under the slope-trick operations with three structures: `SlopeTrick` keeps unit breakpoints in two binary heaps; `WeightedSlopeTrick` keeps weighted breakpoints in a treap with an exact `+INF` domain and adds domain restriction, slope clamping and infimal convolution; `DualSlopeTrick` keeps the convex conjugate of a finite-domain integer function. Dependencies: the C01 template (C01) and `001-random.hpp` (treap priorities). The code is an independent implementation that adapts no external code.
 
 ## Contracts
 
@@ -80,10 +80,10 @@ Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 888 MB; optimized 0.1 s compile + 3.3 s run, checked 25.6 s + 29.1 s, ASan-UBSan 35.6 s + 30.0 s; peak 1115 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS; quick preflight peak 952 MB; optimized 0.3 s + 4.2 s, checked 37.4 s + 36.4 s, ASan-UBSan 50.6 s + 35.1 s; peak 1038 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 41.6 s + 0.3 s, checked 25.4 s + 4.2 s; peak 881 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 896 MB; optimized 0.1 s + 3.1 s, checked 10.9 s + 112.6 s, ASan-UBSan 14.3 s + 23.4 s; peak 704 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 888 MB; optimized 0.1 s compile + 3.3 s run, checked 25.6 s + 29.1 s, ASan-UBSan 35.6 s + 30.0 s; peak 1115 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS; quick preflight peak 952 MB; optimized 0.3 s + 4.2 s, checked 37.4 s + 36.4 s, ASan-UBSan 50.6 s + 35.1 s; peak 1038 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 41.6 s + 0.3 s, checked 25.4 s + 4.2 s; peak 881 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 896 MB; optimized 0.1 s + 3.1 s, checked 10.9 s + 112.6 s, ASan-UBSan 14.3 s + 23.4 s; peak 704 MB |
 | 2026-10-13 | `python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 20 probes, 156,345 checks, peak 489 MB |
 | 2026-10-13 | `python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode full --seed 1` | PASS, 3 configurations, 20 probes, 3,293,364 checks (121,049 operations, no early stops), peak 605 MB |
 | 2026-10-13 | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode full --seed 2` | PASS, 3 configurations, 20 probes, 3,313,146 checks, peak 641 MB |
@@ -140,7 +140,7 @@ Names in the fetched libraries:
 ## Limits and Handoffs
 
 - Row 34 is partial: `WeightedSlopeTrick::fromPoints`, `WeightedSlopeTrick::minPlusConvolutionSegment`, `WeightedSlopeTrick::merge (batch)` and `DualSlopeTrick::addAbs` are planned and not implemented.
-- Not adopted (reasons in [00-notes.md](00-notes.md), P075 Package Record (MI23)): meldable-heap merge; domain, clamp and convolution operations on the unit heaps; breakpoint iteration; `slopeAt`; `clear`; a floating-point weighted variant; `DualSlopeTrick::evaluate`.
+- Not adopted (reasons in [00-notes.md](00-notes.md), MI23 Package Record (MI23)): meldable-heap merge; domain, clamp and convolution operations on the unit heaps; breakpoint iteration; `slopeAt`; `clear`; a floating-point weighted variant; `DualSlopeTrick::evaluate`.
 - `WeightedSlopeTrick` needs a signed integral `T`; `SlopeTrick<double>` covers real positions.
 - `DualSlopeTrick::slide` costs `b - a` heap insertions; use `WeightedSlopeTrick` for wide windows.
 - 08-Python `_030_dp_optimization.py` plans a SlopeTrick reduction named `addLeft`/`addRight`; its owner should adopt `addAMinusX`/`addXMinusA`.
@@ -150,10 +150,10 @@ Names in the fetched libraries:
 
 ## Aliases
 
-Search aliases (P263, grab --find): Slope Trick 优化, 凸函数优化, 分段线性凸函数, 凸函数维护, 最小加卷积.
+Search aliases (SUP24, grab --find): Slope Trick 优化, 凸函数优化, 分段线性凸函数, 凸函数维护, 最小加卷积.
 
 ## History
 
-- 2026-10-13: P075 implemented and verified; `@reviewer` found 5 defects, fixed before the recorded runs.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-10-13: MI23 implemented and verified; `@reviewer` found 5 defects, fixed before the recorded runs.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.

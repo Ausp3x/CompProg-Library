@@ -1,6 +1,6 @@
 # 005-shortest_path.hpp — Evidence
 
-Owned by package P010 / GR02 (graph foundations, with `001-graph.hpp` through `004-dsu.hpp` and `006-mst.hpp`); see the [common graph contract](00-notes.md#p010-common-contract).
+Owned by package GR02 (graph foundations, with `001-graph.hpp` through `004-dsu.hpp` and `006-mst.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
 
 ## Contracts
 
@@ -52,7 +52,7 @@ Correctness: forward relaxation in topological order computes the maxima into ea
 
 ### shortestPaths
 
-`shortestPaths(g, sources)` scans the weights once and calls `bellmanFord` when any weight is negative, `zeroOneBfs` when every weight is 0 or one common c > 0, and `dijkstra` otherwise (hitonanode `shortest_path::solve` without its Dial and dense branches, [notes](00-notes.md#p010-gr02-omissions)). Its result is that call's, field for field, and its cost is that call's plus O(m).
+`shortestPaths(g, sources)` scans the weights once and calls `bellmanFord` when any weight is negative, `zeroOneBfs` when every weight is 0 or one common c > 0, and `dijkstra` otherwise (hitonanode `shortest_path::solve` without its Dial and dense branches, [notes](00-notes.md#gr02-omissions)). Its result is that call's, field for field, and its cost is that call's plus O(m).
 
 ### bellmanFord and findNegativeCycle
 
@@ -91,7 +91,7 @@ Correctness: an improvement in pass n is reachable from a negative cycle, and ev
 
 ## Commands and Results
 
-2026-11-15 (P010 GR02), Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+2026-11-15 (GR02), Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
 | Run | Result |
 |---|---|
@@ -143,7 +143,7 @@ Retrieved and inspected on 2026-09-27; no source code was copied.
 
 Legacy: the original `Dijkstra` in `OLD/algorithms.cpp:4488–4526` and its duplicate in `OLD/[1] algorithms.cpp` are preserved. Its n+1 indexing, multi-source runs and reset behaviour map to `dijkstra` on `Graph::fromAdjacency` input (Legacy Mapping); the graph APIs are zero-based. The notebook's global negative-cycle detector is covered by `findNegativeCycle`.
 
-The GR02 sweep (2026-11-14) sources are in [00-sources.md](00-sources.md#fetched-2026-11-14-p010-gr02); omitted candidates and the copied-code reasons are in [00-notes.md](00-notes.md#p010-gr02-omissions).
+The GR02 sweep (2026-11-14) sources are in [00-sources.md](00-sources.md#fetched-2026-11-14-gr02); omitted candidates and the copied-code reasons are in [00-notes.md](00-notes.md#gr02-omissions).
 
 ## Limits and Handoffs
 
@@ -151,20 +151,20 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 0-1 BFS, 0-c BFS, single-source shortest paths, DAG shortest path, DAG longest path, dag_longest_path, graph Voronoi diagram, voronoi_cells, nearest facility, weighted ego graph, ego_graph distance, critical path method, CPM, AOE network, activity on edge, shortest_path solve; DAG 上的 DP, 最短路, 有向无环图, 单源最短路, 负环, 迪杰斯特拉, 贝尔曼福特, 双端队列广搜, 最长路, 最短路径, 戴克斯特拉, 关键路径, AOE 网, 关键活动, 最早开始时间, 最迟开始时间.
+Search aliases (SUP24, grab --find): 0-1 BFS, 0-c BFS, single-source shortest paths, DAG shortest path, DAG longest path, dag_longest_path, graph Voronoi diagram, voronoi_cells, nearest facility, weighted ego graph, ego_graph distance, critical path method, CPM, AOE network, activity on edge, shortest_path solve; DAG 上的 DP, 最短路, 有向无环图, 单源最短路, 负环, 迪杰斯特拉, 贝尔曼福特, 双端队列广搜, 最长路, 最短路径, 戴克斯特拉, 关键路径, AOE 网, 关键活动, 最早开始时间, 最迟开始时间.
 
 ## History
 
-- 2026-09-27: original P010, full suite (seed 20260927) and benchmark passed on g++ 16 with integration and 61 package probes; stress not run.
+- 2026-09-27: original GR02, full suite (seed 20260927) and benchmark passed on g++ 16 with integration and 61 package probes; stress not run.
 - 2026-10-07: re-audit, 4 findings fixed (brace rule, complexity line placement, unchecked inner-loop `relax`, overload complexity lines) and `[[maybe_unused]]` on `path`; full suite passed on g++ and g++-14, stress passed; independent review: findings 1–3, 5 and 7–14 confirmed fixed, no correctness defect, 22 own mutants (17 killed, 5 survivors equivalent or runtime-only).
 - 2026-10-12: prune, removed the legacy `Dijkstra` adapter, `dagLongestPaths` and six single-source overloads (cases moved to `dijkstra` on `Graph::fromAdjacency` input, `dagShortestPaths(g, sources, true)` and `{s}`); full suite passed on g++ and g++-14, stress passed; independent review: no correctness defect.
-- 2026-11-03: P042 GR04 cross-package fix (ratified by the maintainer at `/merge-pr 4`, 2026-11-08): `dijkstra` and `zeroOneBfs` return the sources-only result under `NDEBUG` on an out-of-domain weight instead of looping; 05 suite rerun passed.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 added the search aliases; no code or test change.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
-- 2026-11-14: P010 GR02, `zeroOneBfs` widened to {0, c} weights; added `voronoiCells`, `egoGraphWeighted`, `criticalPath`, `dagLongestPath` and the `shortestPaths` dispatcher (user decision 2026-11-14); `dagShortestPaths(g, s, true)` became `dagLongestPathsFrom` (flag ruling); `dijkstra` shares a bounded engine with `egoGraphWeighted`; full suite passed on g++ and g++-14, stress passed, extraction passed; whole-file mutation campaign (sample of 500 of 791, 456 caught after a retest).
-- 2026-11-15: P010 GR02 review fixes: `criticalPath` takes `length` over out-degree 0 vertices (the virtual-sink rule, which differs from the maximum `earliest` once a duration is negative); `DagPathResult` and `DagLongestPathResult` fields initialised; the out-of-domain negative-arc `egoGraphWeighted` fixture removed; CSR sampling stated.
+- 2026-11-03: GR04 cross-package fix (ratified by the maintainer at `/merge-pr 4`, 2026-11-08): `dijkstra` and `zeroOneBfs` return the sources-only result under `NDEBUG` on an out-of-domain weight instead of looping; 05 suite rerun passed.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 added the search aliases; no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
+- 2026-11-14: GR02, `zeroOneBfs` widened to {0, c} weights; added `voronoiCells`, `egoGraphWeighted`, `criticalPath`, `dagLongestPath` and the `shortestPaths` dispatcher (user decision 2026-11-14); `dagShortestPaths(g, s, true)` became `dagLongestPathsFrom` (flag ruling); `dijkstra` shares a bounded engine with `egoGraphWeighted`; full suite passed on g++ and g++-14, stress passed, extraction passed; whole-file mutation campaign (sample of 500 of 791, 456 caught after a retest).
+- 2026-11-15: GR02 review fixes: `criticalPath` takes `length` over out-degree 0 vertices (the virtual-sink rule, which differs from the maximum `earliest` once a duration is negative); `DagPathResult` and `DagLongestPathResult` fields initialised; the out-of-domain negative-arc `egoGraphWeighted` fixture removed; CSR sampling stated.
 - 2026-11-15: /finish GR02: `dijkstra` runs the engine's unbounded form, compiling out the radius bookkeeping (counter A/B); `findNegativeCycle` runs on every graph; two 0-1 BFS deque-order and two Voronoi stale-label adversaries, the `finite-past`, `relax-to-past` and `zero-one-smaller` probes and an equal-value `relax` check closed the order-changing and four other survivors; a new whole-file campaign; the benchmark gained an adversarial complete graph; user decisions recorded (tie parents and cycle start unspecified, the `relax` flag kept, the smallest-center Voronoi rule).
 - 2026-11-15: mutation record (mewt 4.0.0, whole file, uniform sample of 799): 468 killed of 500, 32 equivalent survivors (tie parents and cycle rotation by user decision 2026-11-15, the order-sensitive ones backed by a differential over 200,000 random digraphs); the 2026-11-14 whole-file campaign killed 456 of 500; tests added: two 0-1 BFS deque-order and two Voronoi stale-label adversaries, probes `finite-past`, `relax-to-past`, `zero-one-smaller`, the equal-value `relax` check; full record: `git show 'bfa4ff3:04-Graphs/Docs/005-shortest_path.md'`.
-- 2026-11-27: P010 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.
+- 2026-11-27: GR02 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.

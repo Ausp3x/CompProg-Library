@@ -20,7 +20,7 @@ so the public repository never sees it. Maintainer only; the user pushes.
                  no line numbers), delete the request lines naming it, and with a private history commit the file
                  there at once
   check [ID ...] what Storage still requires, one line each, exit 1 if any (gaps.py prints it for /package and
-                 /finish): inbox files placed for these package or batch ids, with no request line, or copies of filed
+                 /finish): inbox files placed for these package ids, with no request line, or copies of filed
                  ones; Markdown citing a file in 00-Inbox/; manifest entries whose cited_in names a document missing here
                  or not naming the file; filed files without a manifest entry; with a private history, manifest files
                  missing here and filed files not backed up
@@ -43,7 +43,7 @@ COMMON = Path(subprocess.run(['git', '-C', str(HERE), 'rev-parse', '--path-forma
                               '--git-common-dir'], capture_output=True, text=True, check=True).stdout.strip())
 WORK, GITDIR = COMMON.parent / '95-Resources', COMMON / 'sources'
 INBOX = WORK / '00-Inbox'
-REQUESTS = INBOX / '00-requests.md'  # one line per open request: - YYYY-MM-DD | package or batch | title | URL | file name
+REQUESTS = INBOX / '00-requests.md'  # one line per open request: - YYYY-MM-DD | package | title | URL | file name
 FOLDERS = ('13-Papers', '14-Web Pages')  # where every source the work uses is filed (00-index.md, Storage)
 NAME = re.compile(r'\d{3}-[a-z0-9_]+(-[a-z0-9_]+)*\.[a-z0-9]+')  # NNN-short_title-author_year, NNN-site_id-short_title
 CITE = re.compile(r'00-Inbox/(?!00-requests\.md)[^\s`|)<>]')  # a path into the inbox, where the filed path belongs
@@ -144,7 +144,7 @@ def fetch():
 
 
 def requests():
-    """(line, package or batch, file name) of each request line in 00-Inbox/00-requests.md."""
+    """(line, package, file name) of each request line in 00-Inbox/00-requests.md."""
     out = []
     for line in REQUESTS.read_text().splitlines() if REQUESTS.is_file() else []:
         parts = line[2:].split(' | ') if line.startswith('- ') else []
@@ -244,7 +244,7 @@ def file_(a):
 
 
 def problems(keys=()):
-    """What 00-index.md (Storage) still requires, one line each; files placed for `keys` (package or batch ids) count
+    """What 00-index.md (Storage) still requires, one line each; files placed for `keys` (package ids) count
     as this work's, and files another session requested stay until it files them."""
     out, known = [], manifests()
     filed = {e['sha256']: f for f, e in known.items()}
@@ -273,7 +273,7 @@ def problems(keys=()):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', choices=('init', 'status', 'commit', 'fetch', 'file', 'check'))
-    ap.add_argument('args', nargs='*', help='file: SRC DEST; check: package or batch ids')
+    ap.add_argument('args', nargs='*', help='file: SRC DEST; check: package ids')
     ap.add_argument('-m', '--message')
     for flag in ('--title', '--url', '--download-url', '--provided-by', '--reuse-note'):
         ap.add_argument(flag)

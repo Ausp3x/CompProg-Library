@@ -1,18 +1,18 @@
 ---
 name: package
-description: Implement or continue one work package (Pxxx, or `next` for the next ready one) or one batch (C04, DS07, ...) from the library plan, its duplicates.md items included. Loads only that package's brief.
+description: Implement or continue one work package (its id such as C04 or DS07, or `next` for the next ready one) from the library plan, its duplicates.md items included. Loads only that package's brief.
 disable-model-invocation: true
-argument-hint: "Pxxx | next | <batch id>"
+argument-hint: "<id> | next"
 allowed-tools: Bash(git add *) Bash(git commit *) Bash(git rebase *) Bash(git rm *) Bash(git mv *) Bash(git switch *) Bash(git fetch *)
 ---
 
 ## Workflow
 
-Work through every step. The brief at the end is the whole scope; do not open other packages, whole inventories or the JSON maps. A verified package with open follow-ups or a section in `00-Guidelines/23-Sweep Ledgers/duplicates.md` (the brief lists both) has only those as scope: run the steps they need, and in step 11 close each follow-up done with `plan.py follow-up Pxxx --done <n>` instead of `set`.
+Work through every step. The brief at the end is the whole scope; do not open other packages, whole inventories or the JSON maps. A verified package with open follow-ups or a section in `00-Guidelines/23-Sweep Ledgers/duplicates.md` (the brief lists both) has only those as scope: run the steps they need, and in step 11 close each follow-up done with `plan.py follow-up <id> --done <n>` instead of `set`.
 
 1. **Model and prerequisites.** First run `python3 .claude/hooks/harness.py --selftest`; if it prints FAIL, stop and show its FAIL lines, since the model guard is inactive. Then act on the brief:
    - its first line reports a MISMATCH, or this session's model differs from the brief's: stop and give the user the brief's launch command (user decision 2026-11-26);
-   - it names a batch to run instead: stop and give the user that command;
+   - it is a step (its brief names a command to run instead of `/package`): stop and give the user that command;
    - a prerequisite WARNING: stop and report which package must run first; you may still do independent owned work;
    - STOP (claimed by someone else, or maintainer-only): stop and report it;
    - Unclaimed or Claims unknown: give the user its claim commands and continue once they confirm;
@@ -27,19 +27,15 @@ Work through every step. The brief at the end is the whole scope; do not open ot
 8. **Evidence document** `<folder>/Docs/<NN-name>.md` for each header, with the content and latest-run form `02-structure.md` (Names) defines, including the exact commands and its Limits and Handoffs.
 9. **Bookkeeping**: update the inventory row operations and status with evidence links; update `998-basic.hpp`/`999-all.hpp` or the Python aggregates; once a row is verified, delete its `97-Legacy` excerpt (`02-structure.md`, Archive); if the Core template or debug header changed, run `python3 '97-Online Testing/03-workspace.py'` then `--check`.
 10. **Independent review**, the package's one full audit: delegate to `@reviewer` with the brief's id and the model and effort `CLAUDE.md` gives it (its procedure holds the per-operation checklist and the Limits split), naming what to review, never what not to flag. Fix every confirmed finding and rerun the checks its files affect (`05-testing.md`, Package Checks); ask every open decision in one round, the `ask` rows of the duplicates section included, and carry out the answers; then record the review, its report on standard input: `python3 .claude/skills/finish/gaps.py --reviewed <id>`, adding `--wrong` when it confirmed a wrong answer or undefined behavior. `/finish` reviews only what changed since.
-11. **Record and validate.** `python3 '00-Guidelines/13-Plan/plan.py' set Pxxx verified --evidence <paths> --note '<what stays true, or empty>'` (it refuses a limit without a user decision and a target row that is not verified); if any operation is missing, use `partial` on the row, `in-progress` on the package, and `--note` with the exact remaining work and the failing reproducer, if any.
+11. **Record and validate.** `python3 '00-Guidelines/13-Plan/plan.py' set <id> verified --evidence <paths> --note '<what stays true, or empty>'` (it refuses a limit without a user decision and a target row that is not verified); if any operation is missing, use `partial` on the row, `in-progress` on the package, and `--note` with the exact remaining work and the failing reproducer, if any.
 12. **Reap**: once nothing of this session should keep running (no subagent or background task), run `python3 .claude/skills/reap/reap.py --own --scratchpads`.
-13. **Land or hand over.** Run `python3 .claude/skills/finish/gaps.py <id>`. When the package or batch is recorded as step 11 says and the facts show nothing open (the review record covers the current files; every section shows `(none)`, Coverage records, Optimization records, Rule changes and Name collisions included; any Comparison record is current), land it now as `/finish` step 7 does, a contributor on the claim branch, with step 10's review in the finish-log line (user decision 2026-11-26). Otherwise land nothing and tell the user to run `/clear`, then `/finish` with the brief's id. Then report: operations implemented, commands run with pass/fail, benchmark headlines, review findings fixed, what goes to `/finish` under Handed Over, the landing result with the push commands, the reap's ENDED, LEFT and FAIL lines, an impact table when the package renamed or moved anything (`01-principles.md`, Scope Discipline, Impact), and last the two lists of `01-principles.md` (Scope Discipline), as `gaps.py --decided <id>` and `--not-done <id>` print them. No file dumps.
+13. **Land or hand over.** Run `python3 .claude/skills/finish/gaps.py <id>`. When the package is recorded as step 11 says and the facts show nothing open (the review record covers the current files; every section shows `(none)`, Coverage records, Optimization records, Rule changes and Name collisions included; any Comparison record is current), land it now as `/finish` step 7 does, a contributor on the claim branch, with step 10's review in the finish-log line (user decision 2026-11-26). Otherwise land nothing and tell the user to run `/clear`, then `/finish` with the brief's id. Then report: operations implemented, commands run with pass/fail, benchmark headlines, review findings fixed, what goes to `/finish` under Handed Over, the landing result with the push commands, the reap's ENDED, LEFT and FAIL lines, an impact table when the package renamed or moved anything (`01-principles.md`, Scope Discipline, Impact), and last the two lists of `01-principles.md` (Scope Discipline), as `gaps.py --decided <id>` and `--not-done <id>` print them. No file dumps.
 
 ## Context Discipline
 
 - Never paste a header, a test log or an inventory into a reply; refer to paths and line numbers.
 - Run testers with output redirected to a file in the session scratchpad and read only the failing lines. A `FAIL memory cap` means unbounded allocation or an oversized mode: fix the cause.
-- State lives in files, so a compaction (`CLAUDE.md`, Compact Instructions) or a fresh session loses nothing: after steps 3, 4, 5, 6, 7 and 10, record the operations done and remaining, open decisions, failing reproducers with seeds and the exact next step with `plan.py set Pxxx in-progress --note "..."` (`verified` in a follow-up run), keeping whatever in the existing note is still open, and keep the evidence document current.
-
-## Batches
-
-A package with several batches runs one batch per session, always under its batch id; a package id's brief only names the next open batch. Complete the batch the same way, then, unless it was the package's last open batch, set the package `in-progress` with a note naming the finished batch and the next one instead of step 11's `verified`.
+- State lives in files, so a compaction (`CLAUDE.md`, Compact Instructions) or a fresh session loses nothing: after steps 3, 4, 5, 6, 7 and 10, record the operations done and remaining, open decisions, failing reproducers with seeds and the exact next step with `plan.py set <id> in-progress --note "..."` (`verified` in a follow-up run), keeping whatever in the existing note is still open, and keep the evidence document current.
 
 ## Package Brief
 

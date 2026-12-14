@@ -1,12 +1,12 @@
 # 005-closestpair.hpp — Evidence
 
-Owned by package P008 / GE02, with `006-circle.hpp`, `007-rotatingcalipers.hpp` and `008-coordinate_transform.hpp`. Every operation in the row has a test with an independent oracle.
+Owned by package GE02, with `006-circle.hpp`, `007-rotatingcalipers.hpp` and `008-coordinate_transform.hpp`. Every operation in the row has a test with an independent oracle.
 
 ## Contracts
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-p008) applies. `closestPair`, `closestPairSimple`, `closestPairRandomized` and `closestPair3` are exact: signed integral coordinates, every predicate widened to `lll`, no epsilon and no floating arithmetic (`cellSide`'s rounded root only sizes windows and cells, as argued below). Only `closestPairRandomized` and `closestPairApprox` draw random numbers, and they affect only the running time. `closestPairApprox` and `minimumPerimeterTriangleApprox` compare computed `long double` values under the policy's rounding rules.
+The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. `closestPair`, `closestPairSimple`, `closestPairRandomized` and `closestPair3` are exact: signed integral coordinates, every predicate widened to `lll`, no epsilon and no floating arithmetic (`cellSide`'s rounded root only sizes windows and cells, as argued below). Only `closestPairRandomized` and `closestPairApprox` draw random numbers, and they affect only the running time. `closestPairApprox` and `minimumPerimeterTriangleApprox` compare computed `long double` values under the policy's rounding rules.
 
 ### ClosestPair, closestPair
 
@@ -94,7 +94,7 @@ Range-restricted closest pair is row 29 (`029-point_set_queries.hpp`, `rangeClos
 
 ## Commands and Results
 
-Package runs 2026-11-28 (P008 follow-ups, `/finish`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs. Optimized counts include the time-bound checks that only the optimized build runs. The library-wide rows are the latest results of those commands (2026-11-10, P274; seed 42, beside the other suites, build cache emptied before each cold run).
+Package runs 2026-11-28 (GE02 follow-ups, `/finish`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs. Optimized counts include the time-bound checks that only the optimized build runs. The library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
 
 | Command | Result |
 |---|---|
@@ -106,10 +106,10 @@ Package runs 2026-11-28 (P008 follow-ups, `/finish`; experiment none): Linux x86
 | `05-extraction.py testers --filter 03-Geometry/005` | PASS, 20 names, quick on the extracted build (23 s) |
 | `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=1593MB` |
 | `04-mutation.py run 03-Geometry/005-closestpair.hpp` | See History, 2026-11-28 |
-| 2026-11-10 P274: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 905 MB; optimized 0.2 s compile + 3.5 s run, checked 33.5 s + 12.0 s, ASan/UBSan 37.3 s + 10.9 s; MEMORY peak 1178 MB |
-| 2026-11-10 P274: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 963 MB; optimized 0.2 s compile + 3.8 s run, checked 36.4 s + 18.1 s, ASan/UBSan 44.1 s + 16.8 s; MEMORY peak 1136 MB |
-| 2026-11-10 P274: `01-run.py --mode quick` | PASS (counts not recorded); optimized 33.6 s compile + 0.3 s run, checked 26.2 s + 1.0 s; MEMORY peak 890 MB |
-| 2026-11-10 P274: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 903 MB; optimized 0.1 s compile + 8.0 s run, checked 12.5 s + 36.4 s, ASan/UBSan 14.1 s + 29.9 s; MEMORY peak 751 MB |
+| 2026-11-10 SUP25: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 905 MB; optimized 0.2 s compile + 3.5 s run, checked 33.5 s + 12.0 s, ASan/UBSan 37.3 s + 10.9 s; MEMORY peak 1178 MB |
+| 2026-11-10 SUP25: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 963 MB; optimized 0.2 s compile + 3.8 s run, checked 36.4 s + 18.1 s, ASan/UBSan 44.1 s + 16.8 s; MEMORY peak 1136 MB |
+| 2026-11-10 SUP25: `01-run.py --mode quick` | PASS (counts not recorded); optimized 33.6 s compile + 0.3 s run, checked 26.2 s + 1.0 s; MEMORY peak 890 MB |
+| 2026-11-10 SUP25: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 903 MB; optimized 0.1 s compile + 8.0 s run, checked 12.5 s + 36.4 s, ASan/UBSan 14.1 s + 29.9 s; MEMORY peak 751 MB |
 
 ```bash
 python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode full --seed 1
@@ -133,7 +133,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 Every timed output is checked. Input generation and checking are excluded; allocation and sorting are included. Peak memory is not measured.
 
-2026-11-28 (P008 `/finish`; experiment none; 353 measurements, seed 20260927, checksum `295440571884`), Intel Core i9-11900H, GCC 16.2.1, `-O2 -DNDEBUG`, load average 8 from other sessions' runs (the driver held the exclusive reservation, but ungated work still ran, so medians of identical code differ by up to 20%):
+2026-11-28 (GE02 `/finish`; experiment none; 353 measurements, seed 20260927, checksum `295440571884`), Intel Core i9-11900H, GCC 16.2.1, `-O2 -DNDEBUG`, load average 8 from other sessions' runs (the driver held the exclusive reservation, but ungated work still ran, so medians of identical code differ by up to 20%):
 
 | n = 200,000 | median (ms) | compared |
 |---|---:|---|
@@ -181,7 +181,7 @@ At n = 2,048, 2D random takes 0.28 ms against 4.05 ms for brute force, and 3D ra
 ## Sources
 
 - The 2D recursion follows the archived divide-and-conquer recurrence (bytes unchanged), reworked as described under Contracts; the folder notes list `OLD/Team Notebook/src/geometry/getnearestpair.cpp` as superseded by GE02. The benchmark times the preserved legacy recurrence.
-- `closestPairRandomized` follows Rabin's sampled grid as cp-algorithms presents it, `minimumPerimeterTriangleApprox` the divide-and-conquer extension in the same article, `closestPairApprox` the random-incremental grid of maspypy's `closest_pair` (Khuller–Matias) over the floating divide and conquer, and `closestPairSimple` KACTL's `ClosestPair.h` sweep. The decisions and the alternatives not adopted are in [00-notes.md](00-notes.md#p008-re-audit-decisions-2026-11-14).
+- `closestPairRandomized` follows Rabin's sampled grid as cp-algorithms presents it, `minimumPerimeterTriangleApprox` the divide-and-conquer extension in the same article, `closestPairApprox` the random-incremental grid of maspypy's `closest_pair` (Khuller–Matias) over the floating divide and conquer, and `closestPairSimple` KACTL's `ClosestPair.h` sweep. The decisions and the alternatives not adopted are in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
 
 ## Limits and Handoffs
 
@@ -189,20 +189,20 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): nearest pair of points, nearest points (OI Wiki: 平面最近点对), closest pair, 三维最近点对, 分治求最近点对.
+Search aliases (SUP24, grab --find): nearest pair of points, nearest points (OI Wiki: 平面最近点对), closest pair, 三维最近点对, 分治求最近点对.
 
-Search aliases (P008, grab --find): closest pair randomized, Rabin closest pair, expected linear closest pair, 随机化最近点对, 期望线性最近点对, floating closest pair, minimum perimeter triangle, closest triple, 最小周长三角形, 平面最小周长三角形, brute force closest pair, all pairs closest pair, 暴力最近点对.
+Search aliases (GE02, grab --find): closest pair randomized, Rabin closest pair, expected linear closest pair, 随机化最近点对, 期望线性最近点对, floating closest pair, minimum perimeter triangle, closest triple, 最小周长三角形, 平面最小周长三角形, brute force closest pair, all pairs closest pair, 暴力最近点对.
 
 ## History
 
-- 2026-09-27: original P008, full suite (seed 20260927, 55,373 checks) passed on g++ 16; `closestPair3` missing.
+- 2026-09-27: original GE02, full suite (seed 20260927, 55,373 checks) passed on g++ 16; `closestPair3` missing.
 - 2026-10-07: re-audit, implemented `closestPair3`; 4 findings fixed; full suite, stress and benchmark passed on g++ 16; independent review reproduced every full count and probe and confirmed one package defect (in `006-circle.hpp`).
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-07: P263 added the search aliases (`grab --find`), then common Chinese names (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed. `[[maybe_unused]]` added on names only an `assert` uses, no logic changed; no mutation campaign (user decision 2026-11-10).
-- 2026-11-14: P008 re-audit (experiment none): implemented `closestPairRandomized`, `closestPairApprox` and `minimumPerimeterTriangleApprox` after the completeness sweep; three mutation campaigns (grid-edge guards and the 3D floor correction removed; 3D line, two-row plane and timed duplicate shapes added); independent review: 5 findings fixed (two runtime mutants killed by timed shapes, an unbounded `ceilSqrt` under `NDEBUG` past a violated precondition, replaced by `cellSide`; the triangle's underflow domain; stale text) plus naming and `static_assert` nits; type-domain compiles added; full on g++ and g++-14, stress, extraction, benchmark and `02-integration.py --sanitizers` passed.
-- 2026-11-14: `/finish P008` (experiment none): added `closestPairNaive`, `closestPair3Naive` and `minimumPerimeterTriangleApproxNaive` (user decision, a Priority exception recorded in `omissions.md`), with two probes; `closestPair3` asserts its own spans through a 3D `fits`; review fixes (the 2D division trap past a violated `fits`, the 64-bit significand and power-of-two clauses of the `cellSide` argument, stale counts, `std::abs`, two missing type-domain compiles); mutation campaign on the 51 changed lines, 30 equivalent survivors; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
-- 2026-11-27: `/package P008`, Limits recheck (experiment none): the range closest pair item (row 29) moved to Contracts (Ownership); the ordered-set sweep (a lighter form) and the random-incremental grid (a floating fast path) are to be tried (user decision 2026-11-27, filed as a P008 follow-up); independent review of the documents; no code or test change.
-- 2026-11-27: `/package P008` follow-ups (experiment none): added `closestPairSimple` (KACTL's sweep, a Priority exception, user decision 2026-11-27) and made the random-incremental grid `closestPairApprox`'s fast path from 1,024 points, with the divide and conquer as its fallback; tests for both, the grid driven directly on small cases; full on g++ and g++-14 and stress passed.
-- 2026-11-28: `/finish P008` (experiment none): benchmark rerun with `closestPairSimple` and the grid against the divide and conquer, and the 1,024-point crossover measured; two independent reviews found two wrong answers on `__float128` (cells computed in `double`, and distinct points that round to one `long double` point missed as a repeat), now fixed by converting wider types to `long double` points at entry; unasserted finite preconditions in `closestPairApprox` and `minimumPerimeterTriangleApprox` (now asserted, each returning its no-answer value under `NDEBUG` before any sort); slot indices that wrapped past `2^30` points; complexity bounds that left out the side guard and understated the worst case; the dispatch threshold measured in the benchmark; three changed-lines mutation campaigns, a span-guard survivor closed by a test; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`), then common Chinese names (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed. `[[maybe_unused]]` added on names only an `assert` uses, no logic changed; no mutation campaign (user decision 2026-11-10).
+- 2026-11-14: GE02 re-audit (experiment none): implemented `closestPairRandomized`, `closestPairApprox` and `minimumPerimeterTriangleApprox` after the completeness sweep; three mutation campaigns (grid-edge guards and the 3D floor correction removed; 3D line, two-row plane and timed duplicate shapes added); independent review: 5 findings fixed (two runtime mutants killed by timed shapes, an unbounded `ceilSqrt` under `NDEBUG` past a violated precondition, replaced by `cellSide`; the triangle's underflow domain; stale text) plus naming and `static_assert` nits; type-domain compiles added; full on g++ and g++-14, stress, extraction, benchmark and `02-integration.py --sanitizers` passed.
+- 2026-11-14: `/finish GE02` (experiment none): added `closestPairNaive`, `closestPair3Naive` and `minimumPerimeterTriangleApproxNaive` (user decision, a Priority exception recorded in `omissions.md`), with two probes; `closestPair3` asserts its own spans through a 3D `fits`; review fixes (the 2D division trap past a violated `fits`, the 64-bit significand and power-of-two clauses of the `cellSide` argument, stale counts, `std::abs`, two missing type-domain compiles); mutation campaign on the 51 changed lines, 30 equivalent survivors; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-27: `/package GE02`, Limits recheck (experiment none): the range closest pair item (row 29) moved to Contracts (Ownership); the ordered-set sweep (a lighter form) and the random-incremental grid (a floating fast path) are to be tried (user decision 2026-11-27, filed as a GE02 follow-up); independent review of the documents; no code or test change.
+- 2026-11-27: `/package GE02` follow-ups (experiment none): added `closestPairSimple` (KACTL's sweep, a Priority exception, user decision 2026-11-27) and made the random-incremental grid `closestPairApprox`'s fast path from 1,024 points, with the divide and conquer as its fallback; tests for both, the grid driven directly on small cases; full on g++ and g++-14 and stress passed.
+- 2026-11-28: `/finish GE02` (experiment none): benchmark rerun with `closestPairSimple` and the grid against the divide and conquer, and the 1,024-point crossover measured; two independent reviews found two wrong answers on `__float128` (cells computed in `double`, and distinct points that round to one `long double` point missed as a repeat), now fixed by converting wider types to `long double` points at entry; unasserted finite preconditions in `closestPairApprox` and `minimumPerimeterTriangleApprox` (now asserted, each returning its no-answer value under `NDEBUG` before any sort); slot indices that wrapped past `2^30` points; complexity bounds that left out the side guard and understated the worst case; the dispatch threshold measured in the benchmark; three changed-lines mutation campaigns, a span-guard survivor closed by a test; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-28: mutation record (mewt 4.0.0, 15 changed lines): 49 killed of 50; earlier campaigns 2026-11-28 (46 of 50, twice) and 2026-11-14 (whole file, a sample of 500 of 1,458, then 7, 6, 11 and 51 changed lines); the open survivors equivalent, one runtime only; tests added: the spans of `2^60` above a zero minimum, the 3D line, two-row plane and timed duplicate shapes; full record: `git show 'bfa4ff3:03-Geometry/Docs/005-closestpair.md'`.

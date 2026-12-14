@@ -1,6 +1,6 @@
 # 001-random.hpp — Evidence
 
-`001-random.hpp` (batch MI01, package P013) provides `Random`: an MT19937-64 engine with explicit or clock seeds, a URBG interface, unbiased inclusive integer draws over the full 64-bit domains, `randDouble` on `[0,1)` and `[l,r)`, Fisher–Yates `shuffle`, and the global `rng`. Advanced random sampling belongs to MI05 (`18`). Dependency: P002 (template).
+`001-random.hpp` (batch MI01, package MI01) provides `Random`: an MT19937-64 engine with explicit or clock seeds, a URBG interface, unbiased inclusive integer draws over the full 64-bit domains, `randDouble` on `[0,1)` and `[l,r)`, Fisher–Yates `shuffle`, and the global `rng`. Advanced random sampling belongs to MI05 (`18`). Dependency: C01/C15 (template).
 
 ## Contracts
 
@@ -45,14 +45,14 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 748 MB; optimized 0.3 s compile + 1.7 s run, checked 11.9 s + 1.4 s, ASan-UBSan 12.9 s + 2.5 s; peak 871 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 790 MB; optimized 0.2 s + 1.9 s, checked 19.4 s + 3.3 s, ASan-UBSan 19.0 s + 4.3 s; peak 938 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 20.8 s + 0.4 s, checked 18.9 s + 0.6 s; peak 738 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 746 MB; optimized 0.1 s + 1.2 s, checked 5.2 s + 1.3 s, ASan-UBSan 5.2 s + 4.1 s; peak 503 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 748 MB; optimized 0.3 s compile + 1.7 s run, checked 11.9 s + 1.4 s, ASan-UBSan 12.9 s + 2.5 s; peak 871 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 790 MB; optimized 0.2 s + 1.9 s, checked 19.4 s + 3.3 s, ASan-UBSan 19.0 s + 4.3 s; peak 938 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 20.8 s + 0.4 s, checked 18.9 s + 0.6 s; peak 738 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 746 MB; optimized 0.1 s + 1.2 s, checked 5.2 s + 1.3 s, ASan-UBSan 5.2 s + 4.1 s; peak 503 MB |
 | 2026-10-30 (SUP18) | `python3 '96-Local Testing/06-Miscellaneous/001-random_tester.py' --mode full --seed 20260927`, on `g++` and `g++-14` | passed (counts not recorded) |
-| 2026-10-12 (P013 prune) | the same command on `g++` | PASS, 3 configurations, 725 exact `Random` oracle cases (22,335 rejected words), 200 `randDouble` cases (15,054 redraws), 6 assertion probes, `MEMORY peak=429MB` |
-| 2026-10-12 (P013 prune) | the same command with `CXX=g++-14` | PASS, the same counts, `MEMORY peak=446MB` |
-| 2026-10-12 (P013 prune) | the other P013 suites, the call-site suites (`007-ordered_set`, `008-sequence_algorithms`, `012-enumeration`), `02-integration.py` and `03-consistency.py` | PASS (2026-10-12) |
+| 2026-10-12 (MI01 prune) | the same command on `g++` | PASS, 3 configurations, 725 exact `Random` oracle cases (22,335 rejected words), 200 `randDouble` cases (15,054 redraws), 6 assertion probes, `MEMORY peak=429MB` |
+| 2026-10-12 (MI01 prune) | the same command with `CXX=g++-14` | PASS, the same counts, `MEMORY peak=446MB` |
+| 2026-10-12 (MI01 prune) | the other MI01 suites, the call-site suites (`007-ordered_set`, `008-sequence_algorithms`, `012-enumeration`), `02-integration.py` and `03-consistency.py` | PASS (2026-10-12) |
 
 ## Sources
 
@@ -70,13 +70,13 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 随机函数, 随机数, 随机数生成, 随机打乱, 洗牌算法, 梅森旋转, 乱数.
+Search aliases (SUP24, grab --find): 随机函数, 随机数, 随机数生成, 随机打乱, 洗牌算法, 梅森旋转, 乱数.
 
 ## History
 
-- 2026-09-27: P013 first verification; full and stress passed.
-- 2026-10-07: P013 re-audit added the URBG interface and `randDouble`, moved contracts out of code comments and normalized brace style; full, stress and integration passed; `@reviewer` (2026-10-08) found no defects.
+- 2026-09-27: MI01 first verification; full and stress passed.
+- 2026-10-07: MI01 re-audit added the URBG interface and `randDouble`, moved contracts out of code comments and normalized brace style; full, stress and integration passed; `@reviewer` (2026-10-08) found no defects.
 - 2026-10-12: prune removed `seed(x)` and `randInt` (their cases moved to assignment reseeding and `randLng`); full passed on g++ and g++-14.
-- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in P250): the tester builds with `-ffp-contract=off`, a new per-tester flag of the `06-Miscellaneous` runner, so the exact `randDouble(l, r)` oracle holds where g++ would fuse the multiply-add (aarch64); x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 (SUP25) moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the tester builds with `-ffp-contract=off`, a new per-tester flag of the `06-Miscellaneous` runner, so the exact `randDouble(l, r)` oracle holds where g++ would fuse the multiply-add (aarch64); x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full passed on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.

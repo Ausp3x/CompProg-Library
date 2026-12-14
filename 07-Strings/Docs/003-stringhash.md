@@ -1,6 +1,6 @@
 # 003-stringhash.hpp — Evidence
 
-`003-stringhash.hpp` (batch ST02, package P016) provides static polynomial fingerprints in three fields — two primes, the word ring modulo `2^64` and the Mersenne field modulo `2^61 - 1` — with length- and base-tagged digests, forward and reversed interval extraction, digests of outside sequences, concatenation, Monte Carlo substring LCP/LCS, and a Monte Carlo longest common substring of two hashed sequences. Contest profile, GNU C++20, no ISA code; Mersenne folding is a fixed-modulus reduction, not Barrett or Montgomery.
+`003-stringhash.hpp` (batch ST02, package ST02) provides static polynomial fingerprints in three fields — two primes, the word ring modulo `2^64` and the Mersenne field modulo `2^61 - 1` — with length- and base-tagged digests, forward and reversed interval extraction, digests of outside sequences, concatenation, Monte Carlo substring LCP/LCS, and a Monte Carlo longest common substring of two hashed sequences. Contest profile, GNU C++20, no ISA code; Mersenne folding is a fixed-modulus reduction, not Barrett or Montgomery.
 
 ## Contracts
 
@@ -57,7 +57,7 @@ Checked builds run 23 assertion probes: base bounds and parity for all three fie
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -117,15 +117,15 @@ Code is independently implemented.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 字符串哈希, 滚动哈希, 多项式哈希, 自然溢出哈希, 双哈希, 二分哈希, 子串哈希, 最长公共子串, 哈希求最长公共子串, longest common substring hash.
+Search aliases (SUP24, grab --find): 字符串哈希, 滚动哈希, 多项式哈希, 自然溢出哈希, 双哈希, 二分哈希, 子串哈希, 最长公共子串, 哈希求最长公共子串, longest common substring hash.
 
 ## History
 
-- 2026-09-28: double-prime and word variants verified under the previous system (P016).
+- 2026-09-28: double-prime and word variants verified under the previous system (ST02).
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in 3 configurations before any change.
 - 2026-10-08: re-audit, template parameter `bool WRAP64` became `int KIND`, `StringHash61`, `hashOf` and Digest ordering added, 5 findings fixed, contracts moved out of the header; quick, full and stress passed on g++, full on g++-14, integration with sanitizers passed.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-11-14: ST02, `longestCommonSubstringHash` (two strings; user decision 2026-11-14: k strings go to row `28`) implemented; the header's first mutation campaign closed 12 survivors with 5 test additions and recorded 26; full passed on g++ and g++-14, stress passed, extraction, integration and the dependent row `08` passed.
 - 2026-11-14: ST02 review (2 medium, 8 low findings fixed): `KIND` `static_assert` with a compile-time check, moved-from inputs asserted and bounded, the collision bound at length `min(n, m)`, the `naiveCommon` oracle validated, an `mmap` byte-view probe, the sweep record in `00-sources.md` and `00-notes.md`; a changed-lines mutation campaign recorded 5 cost-only or equivalent survivors; full passed on g++ and g++-14, stress, extraction, integration and the dependent row `08` passed.
 - 2026-11-14: ST02, user decision: `AOS 454` closed by a distinct-symbol fixture (caught by timeout) instead of being recorded as cost-only; the changed-lines campaign rerun records 4 survivors; full passed on g++ and g++-14, stress and the tester extraction passed.

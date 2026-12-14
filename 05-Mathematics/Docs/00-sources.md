@@ -39,7 +39,7 @@
 
 Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys); a row's keys name the catalogs above whose Used-for entry names that row or one of its operations.
 
-## P012 Re-Audit Sweep (Fetched 2026-10-07)
+## MA01/MA02 Re-Audit Sweep (Fetched 2026-10-07)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -50,9 +50,9 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 | Nyaan `modulo/binomial.hpp` | https://nyaannyaan.github.io/library/modulo/binomial.hpp | 2026-10-07 | `combiLarge` (large n, small r) |
 | Nyaan `modulo/binomial-table.hpp`, cp-algorithms binomial coefficients | https://nyaannyaan.github.io/library/modulo/binomial-table.hpp, https://cp-algorithms.com/combinatorics/binomial-coefficients.html | 2026-10-07 | `binomialTable` (Pascal, any modulus) |
 | ei1333 `montmort.hpp`; Library Checker `montmort_number_mod` statement | https://ei1333.github.io/library/math/combinatorics/montmort.hpp, https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/enumerative_combinatorics/montmort_number_mod/task.md | 2026-10-07 | `derangementTable` (any modulus) |
-| Sources checked with nothing adopted | ACL `internal_math.hpp`, KACTL number-theory and numerical, Nyaan `misc/int_div.hpp`, maspypy `my_template.hpp`, hitonanode `binary_gcd.hpp`, `sieve.hpp`, `bs_sieve.hpp`, maspypy `nt/all_lcm.hpp`, `mod/modint_common.hpp`, `mod/first_mod_range_of_linear.hpp`, PyRival numerical and combinatorics, OI Wiki sieve | 2026-10-07 | reasons in [00-notes.md](00-notes.md); P275 later returned `bs_sieve` as row 04 `primeCount`, `all_lcm` as row 07 `lcmMod` |
+| Sources checked with nothing adopted | ACL `internal_math.hpp`, KACTL number-theory and numerical, Nyaan `misc/int_div.hpp`, maspypy `my_template.hpp`, hitonanode `binary_gcd.hpp`, `sieve.hpp`, `bs_sieve.hpp`, maspypy `nt/all_lcm.hpp`, `mod/modint_common.hpp`, `mod/first_mod_range_of_linear.hpp`, PyRival numerical and combinatorics, OI Wiki sieve | 2026-10-07 | reasons in [00-notes.md](00-notes.md); SUP26 later returned `bs_sieve` as row 04 `primeCount`, `all_lcm` as row 07 `lcmMod` |
 
-## P012 MA01 Sweep (Fetched 2026-11-12)
+## MA01 Sweep (Fetched 2026-11-12)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -73,7 +73,7 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 | The number of solutions to ax + by = n, Corollary 12 | https://arxiv.org/pdf/1910.03079 | 2026-11-12 | row 18 `countRepresentableSylvester` (planned): at most one representation below `a * b` |
 | Böcker and Lipták, The Money Changing Problem Revisited: Computing the Frobenius Number in Time O(ka1), COCOON 2005, LNCS 3595, pp. 965–974 (journal version Algorithmica 48 (2007) 413–432 not reachable: Springer login) | https://www.yumpu.com/en/document/view/37799071/the-money-changing-problem-revisited-universitat-bielefeld | 2026-11-13 | row 03 `residueShortestPath`: Theorem 1 (Θ(k a1) time, O(1) extra memory), Section 3 (cycles from a minimal entry); earlier Dijkstra methods O(k a1 log a1) |
 
-## P012 MA02 Sweep (Fetched 2026-11-14, `@researcher`)
+## MA02 Sweep (Fetched 2026-11-14, `@researcher`)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -93,7 +93,7 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 | hitonanode `big_combination_logarithm.hpp` | https://raw.githubusercontent.com/hitonanode/cplib-cpp/master/number/big_combination_logarithm.hpp | 2026-11-14 | row 05 `LogCombinatorics` (a `double` running-sum table; no `lgamma`) |
 | OI Wiki, 排列组合 (圆排列, 不相邻的排列) | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/combination.md | 2026-11-14 | row 05 `circularPermutation`, `combiNonAdjacent` (user decision 2026-11-14) |
 
-## P052 Sweep (Fetched 2026-10-09)
+## MA03/MA04 Sweep (Fetched 2026-10-09)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -106,11 +106,11 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 | maspypy `nt/crt.hpp` | https://maspypy.github.io/library/nt/crt.hpp | 2026-10-09 | `crtMod` (non-coprime moduli via coprime base and Garner, row 10) |
 | maspypy `mod/power_table.hpp` | https://maspypy.github.io/library/mod/power_table.hpp | 2026-10-09 | `powerTable` as i^k with one exponentiation per prime (row 09) |
 | cp-algorithms modular inverse and CRT; ACL `inv_mod`, `crt`; KACTL `ModInverse.h`, `CRT.h` | https://cp-algorithms.com/algebra/module-inverse.html, https://cp-algorithms.com/algebra/chinese-remainder-theorem.html | 2026-10-09 | contracts of rows 09 and 10; nothing new adopted |
-| Sources checked with nothing adopted | Nyaan `math-fast/inv-o1.hpp`, maspypy `mod/O1_inverse.hpp`, `mod/crt3.hpp`, `nt/count_by_factor_type.hpp`, Nyaan `math/bigint-garner.hpp`, CSES Divisor Analysis | 2026-10-09 | reasons in [00-notes.md](00-notes.md); later adopted: `inverseO1` (row 09, 2026-11-08), `garnerExact` (row 10) and `divisorProductMod` (row 07) by P275; `countByFactorType` is row 31 |
+| Sources checked with nothing adopted | Nyaan `math-fast/inv-o1.hpp`, maspypy `mod/O1_inverse.hpp`, `mod/crt3.hpp`, `nt/count_by_factor_type.hpp`, Nyaan `math/bigint-garner.hpp`, CSES Divisor Analysis | 2026-10-09 | reasons in [00-notes.md](00-notes.md); later adopted: `inverseO1` (row 09, 2026-11-08), `garnerExact` (row 10) and `divisorProductMod` (row 07) by SUP26; `countByFactorType` is row 31 |
 
 Miller-Rabin base sets and coprime bases: the sources were cited from memory in this sweep and were read on 2026-11-22 ([Fetched 2026-11-22](#fetched-2026-11-22-source-check)). Jaeschke gives {2, 7, 61} with least strong pseudoprime 4759123141. The appspot page lists Jim Sinclair's seven-base set as good to at least 2^64; that claim rests on Feitsma's list of base-2 pseudoprimes. The list's index page was read; the list itself is not in the folder. Bernstein defines the natural coprime base used in row 07's contract.
 
-## P055 Sweep (Fetched 2026-10-09, `@researcher`)
+## MA06/MA12 Sweep (Fetched 2026-10-09, `@researcher`)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -118,13 +118,13 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 | KACTL `FastFourierTransform.h`, `FastFourierTransformMod.h`, `NumberTheoreticTransform.h` | https://github.com/kth-competitive-programming/kactl/tree/main/content/numerical | 2026-10-09 | long-double root halving, two-for-one real product, rounding bound (sum a^2 + sum b^2) log2(N) < 9e14 (row 13) |
 | cp-algorithms FFT; OI Wiki FFT/NTT | https://cp-algorithms.com/algebra/fft.html, https://oi-wiki.org/math/poly/ntt/ | 2026-10-09 | split-FFT alternative (not adopted), NTT conventions (row 13) |
 | Nyaan `ntt/ntt.hpp`, `ntt/arbitrary-ntt.hpp` | https://nyaannyaan.github.io/library/ntt/ntt.hpp, https://nyaannyaan.github.io/library/ntt/arbitrary-ntt.hpp | 2026-10-09 | `nttDoubling`, squaring by aliasing, exact unsigned 128-bit CRT product `convolutionU128` (row 13) |
-| maspypy `poly/convolution.hpp`, `ntt_doubling.hpp`, `convolution_leq.hpp`, `convolution_all.hpp` | https://maspypy.github.io/library/poly/convolution.hpp | 2026-10-09 | `convolution` dispatcher, `nttDoubling`; `convolution_all` not adopted (row 13); `convolution_leq` is row 65 `convolutionLeq` (P275) |
+| maspypy `poly/convolution.hpp`, `ntt_doubling.hpp`, `convolution_leq.hpp`, `convolution_all.hpp` | https://maspypy.github.io/library/poly/convolution.hpp | 2026-10-09 | `convolution` dispatcher, `nttDoubling`; `convolution_all` not adopted (row 13); `convolution_leq` is row 65 `convolutionLeq` (SUP26) |
 | hitonanode `convolution/ntt.hpp`; suisen `convolution/convolution.hpp` | https://hitonanode.github.io/cplib-cpp/convolution/ntt.hpp, https://suisen-cp.github.io/cp-library-cpp/library/convolution/convolution.hpp | 2026-10-09 | dispatcher cutoffs, many-operand pointwise product (implementation detail) |
 | Library Checker `convolution`, `set_power_series` directories | https://github.com/yosupo06/library-checker-problems/tree/master/convolution | 2026-10-09 | convolution_mod, _1000000007, _large; bitwise and/xor, gcd/lcm, subset convolution (rows 13, 24) |
-| suisen `transform/kronecker_power.hpp`, `transform/subset.hpp`, `convolution/polynomial_eval.hpp` | https://suisen-cp.github.io/cp-library-cpp/library/transform/kronecker_power.hpp | 2026-10-09 | `kroneckerPowerTransform` with a D x D kernel; custom-operator zeta not adopted; polynomial eval is row 24 `transformPolynomialEval` (P275) |
-| maspypy `setfunc/ranked_zeta.hpp`, `setfunc/online/*`, `nt/zeta.hpp`; hitonanode `zeta_moebius_transform.hpp`, `subset_convolution.hpp`; noshi91 index; OI Wiki FWT | https://maspypy.github.io/library/setfunc/ranked_zeta.hpp, https://oi-wiki.org/math/poly/fwt/ | 2026-10-09 | ranked layout, subset convolution, divisor/multiple transforms (row 24); the online and sparse variants are row 52 `orConvolutionOnline` and row 65 `divisorMobiusSparse` (P275) |
+| suisen `transform/kronecker_power.hpp`, `transform/subset.hpp`, `convolution/polynomial_eval.hpp` | https://suisen-cp.github.io/cp-library-cpp/library/transform/kronecker_power.hpp | 2026-10-09 | `kroneckerPowerTransform` with a D x D kernel; custom-operator zeta not adopted; polynomial eval is row 24 `transformPolynomialEval` (SUP26) |
+| maspypy `setfunc/ranked_zeta.hpp`, `setfunc/online/*`, `nt/zeta.hpp`; hitonanode `zeta_moebius_transform.hpp`, `subset_convolution.hpp`; noshi91 index; OI Wiki FWT | https://maspypy.github.io/library/setfunc/ranked_zeta.hpp, https://oi-wiki.org/math/poly/fwt/ | 2026-10-09 | ranked layout, subset convolution, divisor/multiple transforms (row 24); the online and sparse variants are row 52 `orConvolutionOnline` and row 65 `divisorMobiusSparse` (SUP26) |
 
-## P057 Sweep (Fetched 2026-10-10, `@researcher`)
+## MA07 Sweep (Fetched 2026-10-10, `@researcher`)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -138,7 +138,7 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 | KACTL `numerical/` (`BerlekampMassey.h`, `LinearRecurrence.h`, `PolyRoots.h`) | https://github.com/kth-competitive-programming/kactl/tree/main/content/numerical | 2026-10-10 | Berlekamp–Massey layout, O(d^2 log k) Kitamasa (row 15) |
 | FLINT `nmod_poly` | https://flintlib.org/doc/nmod_poly.html | 2026-10-10 | power sums to polynomial, `compose_mod_brent_kung` (row 14) |
 
-## P053 Sweep (Fetched 2026-10-16, `@researcher`)
+## MA05 Sweep (Fetched 2026-10-16, `@researcher`)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -150,7 +150,7 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 | suisen `number/order_Z_mZ.hpp`, `discrete_logarithm.hpp`, `primitive_root.hpp`; Nyaan `modulo/mod-log.hpp`; KACTL `ModLog.h`; PyRival `discrete_log.py`, `primitive_root.py` | https://github.com/suisen-cp/cp-library-cpp/tree/main/library/number | 2026-10-16 | completeness cross-check; KACTL and PyRival return the least x > 0 (row 11) |
 | FLINT `ulong_extras` | https://flintlib.org/doc/ulong_extras.html | 2026-10-16 | `n_jacobi` with signed x, `n_discrete_log_bsgs`, square roots modulo prime powers left to row 33 (row 11) |
 
-## P178 Sweep (Fetched 2026-10-17, `@researcher`)
+## MA17 Sweep (Fetched 2026-10-17, `@researcher`)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -164,7 +164,7 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 | SymPy diophantine module | https://docs.sympy.org/latest/modules/solvers/diophantine.html | 2026-10-17 | LMM `diop_DN`, `diop_bf_DN`, Cornacchia returning primitive solutions, ternary and general quadratic solvers (row 34) |
 | Wikipedia, binary quadratic form | https://en.wikipedia.org/wiki/Binary_quadratic_form | 2026-10-17 | class number as the count of reduced forms (row 34) |
 
-## P060 Sweep (Fetched 2026-10-18, `@researcher`)
+## MA10 Sweep (Fetched 2026-10-18, `@researcher`)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -180,7 +180,7 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 | Halbeisen and Hungerbühler, The Josephus problem (JTNB 9, 1997), pp. 303–307, 316–317 | https://www.numdam.org/item/JTNB_1997__9_2_303_0.pdf | 2026-10-18 | j(n + 1, k, i + 1) = (k + j(n, k, i)) mod (n + 1) (row 19 `josephusKth`) |
 | Wikipedia, Josephus problem; Shahjalal Shohag code library; CSES Josephus I, II, Queries | https://en.wikipedia.org/wiki/Josephus_problem | 2026-10-18 | k log n bounds, m-th removal skip-ahead, k = 2 queries (row 19) |
 
-## P054 Sweep (Fetched 2026-10-19, `@researcher` and the Package Session)
+## MA26/MA41/MA52 Sweep (Fetched 2026-10-19, `@researcher` and the Package Session)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -220,24 +220,24 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 - FLINT `acb_modular`, `acb_theta`, `arb_calc`, Calcium symbolic expressions: beyond rows 39, 61, 62 scope.
 - GMP radix conversion and assembly chapters: Core InfInt and performance material.
 
-## P037 Round-3 Sources, Fetched 2026-10-19
+## GE05/GE27/GE44 Round-3 Sources, Fetched 2026-10-19
 
 | Source | URL | Used for |
 |---|---|---|
 | GMP manual, Basecase Division | https://gmplib.org/manual/Basecase-Division | Row 18 `divStep` (Knuth D word step) |
 | Möller, Granlund, division draft | https://www.lysator.liu.se/~nisse/archive/draft-division-paper.pdf (pp. 5–8) | Row 18 `divStep` |
 
-## P058 Sources, Fetched 2026-10-28
+## MA08 Sources, Fetched 2026-10-28
 
 | Source | URL | Used for |
 |---|---|---|
 | Library Checker, linear_algebra | https://github.com/yosupo06/library-checker-problems/tree/master/linear_algebra | Row 16 problem set (determinant, arbitrary-mod determinant, inverse, system of linear equations, matrix product, power, rank, adjugate) |
-| KACTL numerical | https://github.com/kth-competitive-programming/kactl/tree/main/content/numerical | Row 16 `solveLinearApprox`, `tridiagonalSolve`, `determinantMod` contracts; `SolveLinear2` is `solveLinearDetermined` (P275) |
+| KACTL numerical | https://github.com/kth-competitive-programming/kactl/tree/main/content/numerical | Row 16 `solveLinearApprox`, `tridiagonalSolve`, `determinantMod` contracts; `SolveLinear2` is `solveLinearDetermined` (SUP26) |
 | maspypy linalg | https://maspypy.github.io/library/linalg/solve_linear_lower.hpp, https://maspypy.github.io/library/linalg/basis.hpp | Row 16 `luSolve`, `FieldBasis` |
 | OI Wiki linear algebra | https://oi-wiki.org/math/linear-algebra/basis/, https://oi-wiki.org/math/linear-algebra/matrix/ | Row 16 `FieldBasis` over a field, matrix product and power |
 | hitonanode Hessenberg system | https://hitonanode.github.io/cplib-cpp/linear_algebra_matrix/hessenberg_system.hpp | Left out of row 16; adopted 2026-11-08 as row 44 `hessenbergSolve` |
 
-## P059 Sweep (Fetched 2026-11-03, `@researcher`)
+## MA09 Sweep (Fetched 2026-11-03, `@researcher`)
 
 | Source | URL | Used for |
 |---|---|---|
@@ -255,7 +255,7 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (P254); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used for |
 |---|---|
@@ -407,9 +407,9 @@ Scope `02`–`07` (P254); decisions are in the rows, the folder notes (Omission 
 | https://maspypy.github.io/library/setfunc/sps_exp.hpp | 66: `spsExpDivideConquer` |
 | https://en.wikipedia.org/wiki/Counting_points_on_elliptic_curves | 71: `EllipticCurve`, `isOnCurve` |
 
-## Fetched 2026-11-10 (P275 Re-Review)
+## Fetched 2026-11-10 (SUP26 Re-Review)
 
-Pages the P275 re-review agents read to confirm the returns (`Docs/00-notes.md`, P275 Re-Review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns (`Docs/00-notes.md`, SUP26 Re-Review 2026-11-10).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/nt/all_lcm.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/nt/find_coprime_pair.hpp>

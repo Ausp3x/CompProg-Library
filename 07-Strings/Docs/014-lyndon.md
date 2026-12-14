@@ -1,6 +1,6 @@
 # 014-lyndon.hpp — Evidence
 
-`014-lyndon.hpp` (batch ST07, package P083) computes the Lyndon (Chen–Fox–Lyndon) factorization by Duval's algorithm, Lyndon tests, the standard factorization, the Lyndon array and the standard Lyndon tree, factorizations of every suffix, an online factorization of every prefix, and lexicographic enumeration of Lyndon words (Fredricksen–Kessler–Maiorana / Duval successor). Contest profile, GNU C++20, no ISA code.
+`014-lyndon.hpp` (batch ST07, package ST07) computes the Lyndon (Chen–Fox–Lyndon) factorization by Duval's algorithm, Lyndon tests, the standard factorization, the Lyndon array and the standard Lyndon tree, factorizations of every suffix, an online factorization of every prefix, and lexicographic enumeration of Lyndon words (Fredricksen–Kessler–Maiorana / Duval successor). Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -64,7 +64,7 @@ Checked builds run twelve precondition probes: `standardFactorization` on a sing
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -73,7 +73,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 33.4 + 0.6 s, checked 23.5 + 34.4 s. Peak 892 MB. |
 | `python3 '96-Local Testing/07-Strings/014-lyndon_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 3.1 s, checked 11.0 + 16.9 s, ASan-UBSan 11.2 + 65.3 s. Peak 1063 MB, pre-flight quick 52 MB. |
 
-Tester runs on the final code, the latest with check counts: 2026-10-12 (SA-IS `lyndonArray`, quick and full rerun after the unused `07` include was dropped), except the two full lines, which are the 2026-10-19 P017 rerun with the large oracle `SuffixArray<int>::doubling`, before `07`'s final code-range cutoff ([007-suffixarray.md](007-suffixarray.md#commands-and-results)):
+Tester runs on the final code, the latest with check counts: 2026-10-12 (SA-IS `lyndonArray`, quick and full rerun after the unused `07` include was dropped), except the two full lines, which are the 2026-10-19 ST03 rerun with the large oracle `SuffixArray<int>::doubling`, before `07`'s final code-range cutoff ([007-suffixarray.md](007-suffixarray.md#commands-and-results)):
 
 ```bash
 python3 '96-Local Testing/07-Strings/014-lyndon_tester.py' --mode quick --seed 1  # PASS, 2 configurations, 1,125,301 checks, 12 assertion probes
@@ -121,12 +121,12 @@ Code is independently implemented from the invariants above.
 
 ## Aliases
 
-Search aliases (P263, grab --find): Lyndon 分解, Duval算法, 最小后缀.
+Search aliases (SUP24, grab --find): Lyndon 分解, Duval算法, 最小后缀.
 
 ## History
 
-- 2026-10-10: implemented and verified (P083), independent review found 4 issues, fixed.
+- 2026-10-10: implemented and verified (ST07), independent review found 4 issues, fixed.
 - 2026-10-12: `lyndonArray` moved from prefix doubling to `12` SA-IS (O(n) on bytes), byte-order, non-byte and large suffix-array checks added, the unused `007-suffixarray.hpp` include dropped; full suite passed on g++ and g++-14.
-- 2026-10-19: P017, the large oracle is now `SuffixArray<int>::doubling` (the `07` constructors call SA-IS); full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-19: ST03, the large oracle is now `SuffixArray<int>::doubling` (the `07` constructors call SA-IS); full suite passed on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.

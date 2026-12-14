@@ -1,6 +1,6 @@
 # 013-dynamicsegmenttree.hpp — Evidence
 
-Package P027 (batch DS06). The header replaces the legacy reference `DynSegTree` (`OLD/algorithms.cpp:2215–2443`). Keys are `lng` in a half-open universe `[lo, hi)` with `hi - lo <= 2^62`, so midpoints `a + (b - a) / 2` and lengths never overflow; every node splits its range at that midpoint, giving depth `<= 62`. Preconditions are `assert`s checked once per operation. General persistent trees belong to row 18.
+Package DS06. The header replaces the legacy reference `DynSegTree` (`OLD/algorithms.cpp:2215–2443`). Keys are `lng` in a half-open universe `[lo, hi)` with `hi - lo <= 2^62`, so midpoints `a + (b - a) / 2` and lengths never overflow; every node splits its range at that midpoint, giving depth `<= 62`. Preconditions are `assert`s checked once per operation. General persistent trees belong to row 18.
 
 ## Contracts
 
@@ -48,7 +48,7 @@ Quick mode runs 3 universes and 120 steps; full runs 10 universes and 900 steps 
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build c
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 34.1 + 0.2 | 28.9 + 2.1 | | 931 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 949 MB | 0.1 + 8.2 | 10.2 + 31.9 | 14.6 + 97.3 | 616 MB |
 
-Package runs of 2026-10-17 (P027 monoid pass):
+Package runs of 2026-10-17 (DS06 monoid pass):
 
 | Command | Result |
 |---|---|
@@ -81,20 +81,20 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 ## Limits and Handoffs
 
 - Row 13 is partial: `DynamicLazySegmentTree::enumerate`, `DynamicLazySegmentTree::meld` and `DynamicDualSegmentTree::values` are listed under `missing:` in the inventory row.
-- Left out, with reasons in [00-notes.md](00-notes.md#p027-omissions): the one-node-per-key sparse variant, range `clear`, split by count, and the vector build (that is row 12).
+- Left out, with reasons in [00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions): the one-node-per-key sparse variant, range `clear`, split by count, and the vector build (that is row 12).
 - Queries on the lazy tree allocate; a read-mostly workload on a huge universe should prefer the plain tree or offline compression.
 - Persistent split and meld and `copyRange` stay with row 18.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): segment tree merge and split (OI Wiki: 线段树合并 & 分裂), dynamic segment tree; 线段树基础, 动态开点线段树, 动态开点, 线段树分裂, 权值线段树, 值域线段树.
+Search aliases (SUP24, grab --find): segment tree merge and split (OI Wiki: 线段树合并 & 分裂), dynamic segment tree; 线段树基础, 动态开点线段树, 动态开点, 线段树分裂, 权值线段树, 值域线段树.
 
 ## History
 
-- 2026-10-08: P027 first verification; legacy `DynSegTree` reference deleted.
-- 2026-10-08: independent review (P027), 5 findings fixed.
-- 2026-10-08: P027 re-audit (second session), 1 finding fixed (in `000-monoids.hpp`, row 12) and the `M` comment corrected; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 593/609/593 MB.
-- 2026-11-07: P263 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-08: DS06 first verification; legacy `DynSegTree` reference deleted.
+- 2026-10-08: independent review (DS06), 5 findings fixed.
+- 2026-10-08: DS05 re-audit (second session), 1 finding fixed (in `000-monoids.hpp`, row 12) and the `M` comment corrected; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-17: DS06 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 593/609/593 MB.
+- 2026-11-07: SUP24 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

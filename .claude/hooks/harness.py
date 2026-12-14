@@ -71,7 +71,8 @@ HOW = ('To allow a model, name it in `models` of 00-Guidelines/13-Plan/packages.
        'matter that use it, or in `models` of .claude/harness.json (CLAUDE.md, Models and Delegation).')
 UNDO = ('/rewind to the message before that reply restores the files its Edit, Write and NotebookEdit calls changed; '
         'git status and git diff show what its Bash calls changed.')
-REAUDIT = 'package P287, 00-Guidelines/13-Plan/Docs/00-harness-audit.md'
+REAUDIT = 'package SUP28, 00-Guidelines/13-Plan/Docs/00-harness-audit.md'  # the model guard's checks
+REAUDIT_INTEGRITY = 'package SUP30, 00-Guidelines/13-Plan/Docs/00-harness-audit.md'  # the context-integrity checks
 ORDER = ('map', 'model', 'setting', 'blind', 'idle', 'hide', 'integrity', 'hooks', 'client')
 # Context integrity (SUP30): instruction-like content in untrusted tool output, found by structure (a wrapper tag that
 # is no HTML, SVG or MathML element, paired over nesting) and context (a harness-shaped name, or text aimed at the model).
@@ -753,7 +754,7 @@ def inspect(path, session=None, model=None, entry=None, version=None, live=None,
         kept = ist.get('escaped_kept')
         if isinstance(ist.get('escaped'), str) and escape_missed(recs, ist['escaped'], kept if isinstance(kept, int) and not isinstance(kept, bool) else 0):
             issues.append(('blind', 'integrity escape', 'an escaped tool output reached the transcript unescaped: the client '
-                           f'ignores updatedToolOutput, so the integrity hook only notes ({REAUDIT})'))
+                           f'ignores updatedToolOutput, so the integrity hook only notes ({REAUDIT_INTEGRITY})'))
         issues += [('hooks', 'hooks-off', f'{t} could disable hooks') for t in hooks_off(layers(root))]
         audited = conf.get('audited_version')
         if version and audited and vtuple(version) > vtuple(audited):
@@ -1100,7 +1101,7 @@ def integrity(data):
         return None
     key = 'error' if event == 'PostToolUseFailure' else 'tool_response'
     if key not in data:
-        why = f'{event} payloads carry no {key}: the context-integrity check is blind ({REAUDIT})'
+        why = f'{event} payloads carry no {key}: the context-integrity check is blind ({REAUDIT_INTEGRITY})'
         integrity_state(session, lambda st: False if why in (st.get('blind') or []) else st.update(blind=[*(st.get('blind') or []), why][-5:]))
         return None
     if tool in TRUSTED:

@@ -1,6 +1,6 @@
 # 033-offline_rectangle_queries.hpp — Evidence
 
-Package P033 (batch DS29). New header; no legacy source. One offline engine for point and rectangle updates against point and rectangle queries on the integer lattice, in time order. Each call asserts its preconditions once.
+Package DS29. New header; no legacy source. One offline engine for point and rectangle updates against point and rectangle queries on the integer lattice, in time order. Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -60,7 +60,7 @@ Hand mutation check (2026-10-14, quick mode, temporary copies): 8 of 8 injected 
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -98,20 +98,20 @@ python3 '96-Local Testing/03-consistency.py'
 | maspypy `ds/offline_query/point_add_rectangle_sum.hpp`, `rectangle_add_point_sum.hpp`, `rectangle_add_rectangle_sum.hpp`, `coefficient_query_2d.hpp`; ei1333 `other/static-point-add-rectangle-sum.hpp`, `dynamic-point-add-rectangle-sum.hpp`, `dynamic-rectangle-add-point-get.hpp`; hitonanode `data_structure/rectangle_sum.hpp`, `rectangle_add_rectangle_sum.hpp`; Nyaan `data-structure-2d/rectangle-add-rectangle-sum.hpp`; suisen `fenwick_tree/static_rectangle_add_rectangle_sum.hpp`, `offline_rectangle_add_point_get.hpp`; tko919 `DataStructure/dynamicrectsum.hpp` | Static sweeps, the four-coefficient `(1, x, y, xy)` decomposition, CDQ over time for the dynamic forms. |
 | OI Wiki CDQ divide and conquer (`misc/cdq-divide`), scanning line (`geometry/scanning`) | Time divide and conquer for rectangle add and rectangle sum, O(n log^2 n). |
 
-Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-p033-sweep)); the implementation was written from the contract.
+Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 33 is partial: `CoefficientQuery2D` (higher-order coefficient queries, maspypy `coefficient_query_2d`) is missing, returned by P275. Online rectangle add on registered points and the dynamic 2D Fenwick are row 11 (`DualCompressedFenwick2D`, `CompressedFenwick2DRangeAdd`, `DynamicFenwick2D`), and the k-dimensional compressed structure is row 43 `RangeTreeK`.
-- Left out with reasons in [00-notes.md](00-notes.md#p033-omissions): block-decomposed Fenwick trees.
+- Row 33 is partial: `CoefficientQuery2D` (higher-order coefficient queries, maspypy `coefficient_query_2d`) is missing, returned by SUP26. Online rectangle add on registered points and the dynamic 2D Fenwick are row 11 (`DualCompressedFenwick2D`, `CompressedFenwick2DRangeAdd`, `DynamicFenwick2D`), and the k-dimensional compressed structure is row 43 `RangeTreeK`.
+- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): block-decomposed Fenwick trees.
 - Miscellaneous `021-cdq.hpp` (planned) owns the generic time divide and conquer and 3D dominance; this header keeps its own run-based recursion because its sweep shares the corner list and the Fenwick tree across levels. Geometry `013-segment_union.hpp` owns rectangle-union area and Geometry `29` triangle counting.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 二维数点, 单点加矩形求和, 矩形加矩形求和, 矩形加单点查询, 离线扫描线, 二维偏序, 矩形求和.
+Search aliases (SUP24, grab --find): 二维数点, 单点加矩形求和, 矩形加矩形求和, 矩形加单点查询, 离线扫描线, 二维偏序, 矩形求和.
 
 ## History
 
-- 2026-10-14: P033 first implementation and verification; the review found no defects, 3 assertion probes and the `std::midpoint` split were added; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-14: DS29 first implementation and verification; the review found no defects, 3 assertion probes and the `std::midpoint` split were added; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

@@ -84,9 +84,9 @@ class Checks(unittest.TestCase):
 
     def test_targets(self):
         self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C03'), ['01-Core/05-modint.hpp'])
-        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'P005'), ['01-Core/05-modint.hpp', '01-Core/06-modintmini.hpp'])
-        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C17'), ['01-Core/06-modintmini.hpp'], 'a support batch has support targets only')
-        with self.assertRaisesRegex(SystemExit, 'P99999: no package or batch'):
+        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C16'), ['01-Core/06-modintmini.hpp'])
+        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C17'), ['01-Core/06-modintmini.hpp'], 'a package of support targets only')
+        with self.assertRaisesRegex(SystemExit, 'P99999: no package of that id'):
             CHECKS.targets_of(CHECKS.ROOT, 'P99999')
 
     def test_core_full(self):

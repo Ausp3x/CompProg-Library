@@ -1,6 +1,6 @@
-# Documentation Site — Evidence (P239)
+# Documentation Site — Evidence (SUP08)
 
-Scope: the documentation-site generator [06-site.py](../06-site.py) for Zensical or MkDocs Material, with its pages, charts, link rewriting and article merge (P239, support batch SUP08). Reasons: [decision log](../../00-Guidelines/10-decisions.md), Dependency graph and documentation site. Rules: [07-notebook.md](../../00-Guidelines/07-notebook.md).
+Scope: the documentation-site generator [06-site.py](../06-site.py) for Zensical or MkDocs Material, with its pages, charts, link rewriting and article merge (SUP08, support batch SUP08). Reasons: [decision log](../../00-Guidelines/10-decisions.md), Dependency graph and documentation site. Rules: [07-notebook.md](../../00-Guidelines/07-notebook.md).
 
 ## Contracts
 
@@ -58,7 +58,7 @@ Oracles:
 - An independent heading-id and fence scanner (the pre-3.11 code-span regex and a one-regex emphasis, not the generator's port), validated against Python-Markdown and the built HTML.
 - Copied documents located on their pages by their lines; an independent link resolver; a regex inventory parse; an `os.walk` include scanner; an independent complexity-line parser; byte newline counts; `git log -1` per file.
 
-Tests whose docstrings start with "Regression (P239)" reproduce the defects fixed in P239.
+Tests whose docstrings start with "Regression (SUP08)" reproduce the defects fixed in SUP08.
 
 | Feature | Tests |
 |---|---|
@@ -78,15 +78,15 @@ Tests whose docstrings start with "Regression (P239)" reproduce the defects fixe
 
 ## Commands and Results
 
-Latest run, 2026-11-10 (P274, [00-parallel.md](<../../96-Local Testing/Docs/00-parallel.md>)): under `01-run.py`, `06-site_tester.py` passed 62 tests in warm quick mode and 63 in cold full mode, on g++ and g++-14. P274 also added the network retry of a strict build (Limits).
+Latest run, 2026-11-10 (SUP25, [00-parallel.md](<../../96-Local Testing/Docs/00-parallel.md>)): under `01-run.py`, `06-site_tester.py` passed 62 tests in warm quick mode and 63 in cold full mode, on g++ and g++-14. SUP25 also added the network retry of a strict build (Limits).
 
 The site run of 2026-10-26: generation took 2.3 s for 180 pages (1 home, 8 overviews, 8 notes, 163 headers; 3.9 MB of Markdown). On every engine the heading ids of all 180 built pages equalled the generator's, and the built HTML loaded no CDN URL. The engines were Zensical 0.0.72 and the system MkDocs 1.6.1 with Material 9.7.7 and pymdown-extensions 12.1 (Arch packages); the tester's full build also ran MkDocs 1.6.1 with Material 9.8.0 in a scratch venv. All use Python-Markdown 3.11.2. The Zensical and MkDocs venvs live in `/tmp/p239-zensical` and `/tmp/p239-mkdocs`, outside the repository.
 
 `ALL=/tmp/p239-zensical/bin/zensical:/tmp/p239-mkdocs/bin/mkdocs`. The default PATH holds the system `mkdocs` only. `NONE=/usr/local/bin:/tmp/p239-nothing`, where the second directory links only `python3`, `git`, `systemd-run`, `systemctl` and `true`; the memory cap needs the last three. Results are from 2026-10-26 unless dated otherwise.
 
 ```bash
-python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick                                   # 2026-11-05 (P253): PASS, 62 tests, 3 SKIP (zensical), 23.7 s, peak 145 MB
-python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full                                    # 2026-11-05 (P253): PASS, 63 tests, 4 SKIP (zensical), 44.6 s, peak 212 MB
+python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick                                   # 2026-11-05 (SUP22): PASS, 62 tests, 3 SKIP (zensical), 23.7 s, peak 145 MB
+python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full                                    # 2026-11-05 (SUP22): PASS, 63 tests, 4 SKIP (zensical), 44.6 s, peak 212 MB
 CP_SITE_ENGINES=$ALL python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick              # PASS, 62 tests, 3 engines, 35.3 s, peak 166 MB
 CP_SITE_ENGINES=$ALL python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full               # PASS, 63 tests, 3 engines, 120.5 s, peak 430 MB
 PATH=$NONE python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick                        # PASS, 62 tests, 6 SKIP, 12.9 s, peak 83 MB
@@ -112,8 +112,8 @@ The strict builds include generation. `serve` answered on `127.0.0.1` only.
 - Bundled listings (the closure expanded into one file): each page lists the typing order with links, and a bundle would repeat up to 5403 lines per page.
 - A page per tester: the Tests list links each tester.
 - Tags: tier and status already group the nav and tables.
-- OI Wiki's article markup extensions (`footnotes`, `def_list`, `pymdownx.tabbed`, `tasklist`, `snippets`), Disqus comments and a feedback widget: article markup is chosen with the first articles (P240), and comments do not suit a local site. OI Wiki self-hosts MathJax, as the `privacy` plugin does here.
-- Usage examples, practice problems, conventions and install pages: hand-written content for the P240–P246 articles.
+- OI Wiki's article markup extensions (`footnotes`, `def_list`, `pymdownx.tabbed`, `tasklist`, `snippets`), Disqus comments and a feedback widget: article markup is chosen with the first articles (SUP09), and comments do not suit a local site. OI Wiki self-hosts MathJax, as the `privacy` plugin does here.
+- Usage examples, practice problems, conventions and install pages: hand-written content for the SUP09, SUP10, SUP11, SUP12, SUP13, SUP14, SUP15 articles.
 - KACTL's per-file hash: a notebook feature, not a site feature.
 - Authors (needs an API key) and RSS: no use for a local library site.
 - Per-operation signature tables (AtCoder, ei1333): rows name operations without signatures, and contracts stay one block per header from the evidence document.
@@ -123,7 +123,7 @@ The strict builds include generation. `serve` answered on `127.0.0.1` only.
 | Source | Use |
 |---|---|
 | [cp-algorithms mkdocs.yml](https://raw.githubusercontent.com/cp-algorithms/cp-algorithms/main/mkdocs.yml) | arithmatex generic with MathJax 3 from unpkg, highlight, superfences, details, admonition, toc permalinks, code copy |
-| [cp-algorithms: Segment Tree](https://cp-algorithms.com/data_structures/segment_tree.html) | Article layout, last update date, practice-problem lists (P240–P246) |
+| [cp-algorithms: Segment Tree](https://cp-algorithms.com/data_structures/segment_tree.html) | Article layout, last update date, practice-problem lists (SUP09, SUP10, SUP11, SUP12, SUP13, SUP14, SUP15) |
 | [Nyaan's library page](https://nyaannyaan.github.io/library/modint/montgomery-modint.hpp), [ei1333](https://ei1333.github.io/library/structure/segment-tree/segment-tree.hpp), [suisen](https://suisen-cp.github.io/cp-library-cpp/library/datastructure/segment_tree/segment_tree.hpp) | Include line, depends-on and required-by lists with status, verified-with, code and bundled code, last update |
 | [AtCoder Library document](https://atcoder.github.io/ac-library/production/document_en/segtree.html) | Per-operation constraints and complexity (not adopted) |
 | [KACTL](https://github.com/kth-competitive-programming/kactl) | Source, license and per-file hash conventions (not adopted) |
@@ -138,7 +138,7 @@ The strict builds include generation. `serve` answered on `127.0.0.1` only.
 - Zensical 0.0.72 is marked alpha on PyPI ("Development Status :: 3 - Alpha") and is installed with pipx, since Arch has no package. Material for MkDocs 9.8.0 announces its end of life on 2027-05-05; until then MkDocs stays the fallback engine.
 - The first build after a cache wipe needs network for the `privacy` downloads. The offline pages were not opened in a browser, so math and diagram rendering from `file://` is shown only by the files being present.
 - Zensical's privacy plugin also follows URLs inside its own bundle: its `assets/external` held 46 files (7.2 MB, including video-player and ad SDKs that no page loads), against 35 for MkDocs.
-- `06-site_tester.py` retries a strict build lost to a network failure (name resolution, a font download timing out) up to four times, then reports SKIP. Any other warning fails at once, including a broken link beside a lost download (P274, 2026-11-10).
+- `06-site_tester.py` retries a strict build lost to a network failure (name resolution, a font download timing out) up to four times, then reports SKIP. Any other warning fails at once, including a broken link beside a lost download (SUP25, 2026-11-10).
 - Repository links point at `master` on `origin`, so files not yet pushed return 404 there. Commit dates ignore uncommitted edits.
 - Mermaid nodes are not links: Material's Mermaid integration does not set `securityLevel`, and Mermaid's default `strict` disables click links.
 - Heading ids follow Python-Markdown for hash headings in top-level text only. They do not cover:
@@ -159,7 +159,7 @@ The strict builds include generation. `serve` answered on `127.0.0.1` only.
 
 ## History
 
-- 2026-10-25: P239 introduced the generator, header and folder pages, include charts, link rewriting and article merge; the new tester found 4 defects, all fixed; all modes passed with and without MkDocs; review: 8 findings fixed (Operations split at `[l, r)`, links to untracked files, heading-id escapes and emphasis order, section titles kept, article images and assets, evidence figures, pipx venv detection, credentials, missing git, index order, shared row status).
+- 2026-10-25: SUP08 introduced the generator, header and folder pages, include charts, link rewriting and article merge; the new tester found 4 defects, all fixed; all modes passed with and without MkDocs; review: 8 findings fixed (Operations split at `[l, r)`, links to untracked files, heading-id escapes and emphasis order, section titles kept, article images and assets, evidence figures, pipx venv detection, credentials, missing git, index order, shared row status).
 - 2026-10-26: /finish: Zensical and MkDocs engines, self-hosted assets, per-source anchors, Complexity section, folder articles; Python-Markdown's heading pipeline and table cell rule ported (user decisions); tester updated (5 defects found and fixed); two reviews, 16 findings fixed; all modes passed on three engines and none.
-- 2026-11-05: P253 retired the Compact-only reduction includes and untested-mini notes from the Dependencies section, which now points to `10-grab.py`; default-PATH quick and full passed.
-- 2026-11-10: P274: `06-site_tester` retries a strict build lost to a network failure up to four times, then reports SKIP; quick (62) and full (63) passed on g++ and g++-14.
+- 2026-11-05: SUP22 retired the Compact-only reduction includes and untested-mini notes from the Dependencies section, which now points to `10-grab.py`; default-PATH quick and full passed.
+- 2026-11-10: SUP25: `06-site_tester` retries a strict build lost to a network failure up to four times, then reports SKIP; quick (62) and full (63) passed on g++ and g++-14.

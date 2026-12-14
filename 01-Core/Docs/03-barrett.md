@@ -1,6 +1,6 @@
 # 03-barrett.hpp — Evidence
 
-`03-barrett.hpp` (C02, package P004 with `04-montgomery.hpp`; see [04-montgomery.md](04-montgomery.md)) provides machine-word Barrett reduction: the exact quotient and remainder of double-width dividends, products, powers and Shoup fixed multipliers. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the benchmark method shared with Montgomery is under [Benchmarks](#benchmarks).
+`03-barrett.hpp` (C02, package C02 with `04-montgomery.hpp`; see [04-montgomery.md](04-montgomery.md)) provides machine-word Barrett reduction: the exact quotient and remainder of double-width dividends, products, powers and Shoup fixed multipliers. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the benchmark method shared with Montgomery is under [Benchmarks](#benchmarks).
 
 ## Contracts
 
@@ -20,7 +20,7 @@ Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` w
 
 ### Barrett32, Barrett64
 
-The fields `mod`, `mu` and `mask` are immutable state. Both constructors are `constexpr` (2026-11-16, for P005 with the user's yes: the dynamic modular types of `05-modint.hpp` hold a `constinit` reducer and need no initialization guard). `mu = floor(2^(2w) / mod)` on the reciprocal path and zero on the power-of-two and Mersenne61 paths (`MERSENNE61 = 2305843009213693951`); `mask` flags a power-of-two modulus. `divMod` returns a quotient as wide as the dividend. With `mod = 1` every result is zero, even for exponent zero; for every other modulus `a^0 = 1`, including `a = 0`. `Barrett64::highProduct` is the exact high half of a 128 × 128-bit product. `Barrett64::fold61` is the one Mersenne-61 fold: `divMod` applies it twice to an arbitrary dividend, and the modular types' Mersenne paths call it.
+The fields `mod`, `mu` and `mask` are immutable state. Both constructors are `constexpr` (2026-11-16, for C03 with the user's yes: the dynamic modular types of `05-modint.hpp` hold a `constinit` reducer and need no initialization guard). `mu = floor(2^(2w) / mod)` on the reciprocal path and zero on the power-of-two and Mersenne61 paths (`MERSENNE61 = 2305843009213693951`); `mask` flags a power-of-two modulus. `divMod` returns a quotient as wide as the dividend. With `mod = 1` every result is zero, even for exponent zero; for every other modulus `a^0 = 1`, including `a = 0`. `Barrett64::highProduct` is the exact high half of a 128 × 128-bit product. `Barrett64::fold61` is the one Mersenne-61 fold: `divMod` applies it twice to an arbitrary dividend, and the modular types' Mersenne paths call it.
 
 ### Barrett32::Multiplier, Barrett64::Multiplier
 
@@ -62,16 +62,16 @@ Quick mode covers every public operation with smaller exhaustive and random corp
 
 ## Commands and Results
 
-Latest header run, 2026-11-16 (P005 speed stage, which added `constexpr` to the two constructors and the `constants` check; GCC 16.2.1 and GCC 14.4.1, Intel Core i9-11900H, experiment none):
+Latest header run, 2026-11-16 (C03/C16 speed stage, which added `constexpr` to the two constructors and the `constants` check; GCC 16.2.1 and GCC 14.4.1, Intel Core i9-11900H, experiment none):
 
 ```bash
 python3 '96-Local Testing/01-Core/03-barrett_tester.py' --mode full --seed 20261116              # PASS, six configurations, 53,670,556 checks each, 11.7 s, peak 1050 MB
 CXX=g++-14 python3 '96-Local Testing/01-Core/03-barrett_tester.py' --mode full --seed 20261116   # PASS, 16.9 s, peak 1051 MB
 ```
 
-2026-11-22: quick mode (seed 1) passed as a consumer in P005's `/finish C03` chain on the committed tree ([05-modint.md](05-modint.md#commands-and-results)).
+2026-11-22: quick mode (seed 1) passed as a consumer in C03's `/finish C03` chain on the committed tree ([05-modint.md](05-modint.md#commands-and-results)).
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
 | Command | Compiler | This suite | Memory peak |
 |---|---|---|---|
@@ -130,7 +130,7 @@ Shoup threshold (median AVX2 bulk/scalar ratio over `998244353`, `2^31-1`, `2^32
 | [AtCoder internal_math.hpp](https://raw.githubusercontent.com/atcoder/ac-library/master/atcoder/internal_math.hpp), `internal::barrett` | Ceiling reciprocal and correction proof for canonical 32-bit products. CC0 1.0. Does not establish this header's arbitrary-dividend/full-64-bit domain. |
 | [NTL single-precision API](https://libntl.org/doc/ZZ.txt), `PrepMulModPrecon`/`MulModPrecon`; [selected sp_arith.h implementation](https://raw.githubusercontent.com/libntl/ntl/main/include/NTL/sp_arith.h) | Fixed-multiplier reciprocal and vector products. NTL's `NTL_SP_BOUND` restriction differs from this implementation's full-word domain; no source copied. |
 
-The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (P004 re-audit sweep)"). Independently written; no external code copied.
+The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (C02 re-audit sweep)"). Independently written; no external code copied.
 
 ## Limits and Handoffs
 
@@ -140,18 +140,18 @@ The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026
 
 ## Aliases
 
-Search aliases (P263, grab --find): 快速取模, 取模优化, 巴雷特约减, 模乘.
+Search aliases (SUP24, grab --find): 快速取模, 取模优化, 巴雷特约减, 模乘.
 
 ## History
 
-- 2026-09-27: original P004 completion, full and stress (91,538,696 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
+- 2026-09-27: original C02 completion, full and stress (91,538,696 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
 - 2026-09-27: maintenance review, full suite, integration and consistency passed.
 - 2026-10-07: re-audit, 3 findings fixed, `divMod`/`div`, `MERSENNE61` and default modulus added, full and stress passed on g++.
 - 2026-10-07 (run): full (seed 20261007, 53,657,153 checks per configuration) and stress (seed 1, 146,158,229) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
 - 2026-10-08: restyle (comments only), full suite passed on g++ and g++-14, integration and consistency passed.
 - 2026-10-12: prune (`div` and `multiplier` removed, `fold61` added), full suite (seed 20261012, 53,670,566 checks per configuration, 36.47 s on g++ and 37.55 s on g++-14) passed, benchmark verified 9,116 measurements.
-- 2026-11-07: P263 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
-- 2026-11-16: P005 speed stage (C03) made the two constructors `constexpr` with the user's yes, for the `constinit` reducer of the dynamic modular types; `constants` check added; full suite passed on g++ and g++-14 (seed 20261116).
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-16: C03 speed stage (C03) made the two constructors `constexpr` with the user's yes, for the `constinit` reducer of the dynamic modular types; `constants` check added; full suite passed on g++ and g++-14 (seed 20261116).
 - 2026-11-17: mutation record (mewt 4.0.0, the 132 high- and medium-severity mutants of 596): 125 killed of 132, 7 equivalent survivors; no tests added; full record: `git show 'bfa4ff3:01-Core/Docs/03-barrett.md'`.
-- 2026-11-22: quick mode passed as a consumer in P005's `/finish C03` chain.
+- 2026-11-22: quick mode passed as a consumer in C03's `/finish C03` chain.

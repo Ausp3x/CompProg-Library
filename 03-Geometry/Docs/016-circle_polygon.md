@@ -1,12 +1,12 @@
 # 016-circle_polygon.hpp — Evidence
 
-Owned by package P036 / GE24; the package's other headers are listed in [010-halfplaneintersection.md](010-halfplaneintersection.md). Every operation in the row has a test.
+Owned by package GE24; the package's other headers are listed in [010-halfplaneintersection.md](010-halfplaneintersection.md). Every operation in the row has a test.
 
 ## Contracts
 
 ### Numeric Policy
 
-Every operation is approximate. It takes a `CircleApprox` (finite center, radius `r >= 0`, asserted by its constructor) and integral or floating polygon points, and computes in ordinary rounded `long double` with computed signs, no hidden epsilon and no certified bound; the GE02 policy in [00-notes.md](00-notes.md#ge02-numeric-policy-p008) applies. The two topological decisions in `circleArcsInPolygonApprox` use exact equality: a vertex lies on the circle when `norm2(v - c) == r * r`, and a tangency is `r^2 * |d|^2 - cross^2 == 0`. Both quantities are exact in `long double` (all products below `2^64`) when the center, the radius and the vertices are integers, `r <= 2^14` and every coordinate differs from the center by at most `2^14`; touches are then classified exactly. Elsewhere touches and near-tangent crossings are computed classifications; for example, the reviewer's case at `r = 484968289` misses a true `2.9e-10` rad arc.
+Every operation is approximate. It takes a `CircleApprox` (finite center, radius `r >= 0`, asserted by its constructor) and integral or floating polygon points, and computes in ordinary rounded `long double` with computed signs, no hidden epsilon and no certified bound; the GE02 policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. The two topological decisions in `circleArcsInPolygonApprox` use exact equality: a vertex lies on the circle when `norm2(v - c) == r * r`, and a tangency is `r^2 * |d|^2 - cross^2 == 0`. Both quantities are exact in `long double` (all products below `2^64`) when the center, the radius and the vertices are integers, `r <= 2^14` and every coordinate differs from the center by at most `2^14`; touches are then classified exactly. Elsewhere touches and near-tangent crossings are computed classifications; for example, the reviewer's case at `r = 484968289` misses a true `2.9e-10` rad arc.
 
 ### diskTriangleAreaApprox
 
@@ -49,20 +49,20 @@ A hand mutation check (2026-10-11, optimized full suite on a copy of the tree) t
 
 ## Commands and Results
 
-Package runs 2026-10-11: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.7, GNU++20. Later runs recorded only pass or fail; the library-wide rows are the latest results of those commands (2026-11-10, P274; seed 42, beside the other suites, build cache emptied before each cold run).
+Package runs 2026-10-11: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.7, GNU++20. Later runs recorded only pass or fail; the library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
 
 | Command | Result |
 |---|---|
 | 2026-10-11: `016-circle_polygon_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 92,058 checks per configuration, 2 probes, `MEMORY peak=547MB` |
 | 2026-10-11: same with `CXX=g++-14` | PASS, 92,058 checks per configuration, 2 probes, `MEMORY peak=543MB` |
 | 2026-10-11: `016-circle_polygon_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 684,333 checks, `MEMORY peak=381MB` |
-| 2026-10-11: `02-integration.py --sanitizers` | Stopped at a failure outside P036 (`96-Local Testing/01-Core/16-poly_tester.cpp` of P025 needs its second unit `16-poly_tester_tu.cpp`, which the script did not link). The same checks ran directly and passed with no warnings: each of `10`, `11`, `16`, `17`, `998-basic` and `999-all` alone, and a two-translation-unit program using every operation, with `g++` and `g++-14` under `-Wall -Wextra -Wconversion` and with ASan/UBSan |
+| 2026-10-11: `02-integration.py --sanitizers` | Stopped at a failure outside GE24 (`96-Local Testing/01-Core/16-poly_tester.cpp` of C11 needs its second unit `16-poly_tester_tu.cpp`, which the script did not link). The same checks ran directly and passed with no warnings: each of `10`, `11`, `16`, `17`, `998-basic` and `999-all` alone, and a two-translation-unit program using every operation, with `g++` and `g++-14` under `-Wall -Wextra -Wconversion` and with ASan/UBSan |
 | 2026-10-11: `03-consistency.py --braces` on the four headers, testers and benchmark; `03-consistency.py` | No violations; no errors |
-| 2026-11-06 P253: `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-11-10 P274: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 879 MB; optimized 0.1 s compile + 10.1 s run, checked 21.4 s + 59.0 s, ASan/UBSan 21.9 s + 67.3 s; MEMORY peak 1096 MB |
-| 2026-11-10 P274: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 942 MB; optimized 0.2 s compile + 11.6 s run, checked 25.5 s + 85.0 s, ASan/UBSan 23.4 s + 73.9 s; MEMORY peak 1040 MB |
-| 2026-11-10 P274: `01-run.py --mode quick` | PASS (counts not recorded); optimized 31.3 s compile + 0.8 s run, checked 24.8 s + 15.8 s; MEMORY peak 880 MB |
-| 2026-11-10 P274: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 907 MB; optimized 0.1 s compile + 32.2 s run, checked 10.3 s + 276.8 s, ASan/UBSan 11.1 s + 220.3 s; MEMORY peak 721 MB |
+| 2026-11-06 SUP22: `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 SUP25: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 879 MB; optimized 0.1 s compile + 10.1 s run, checked 21.4 s + 59.0 s, ASan/UBSan 21.9 s + 67.3 s; MEMORY peak 1096 MB |
+| 2026-11-10 SUP25: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 942 MB; optimized 0.2 s compile + 11.6 s run, checked 25.5 s + 85.0 s, ASan/UBSan 23.4 s + 73.9 s; MEMORY peak 1040 MB |
+| 2026-11-10 SUP25: `01-run.py --mode quick` | PASS (counts not recorded); optimized 31.3 s compile + 0.8 s run, checked 24.8 s + 15.8 s; MEMORY peak 880 MB |
+| 2026-11-10 SUP25: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 907 MB; optimized 0.1 s compile + 32.2 s run, checked 10.3 s + 276.8 s, ASan/UBSan 11.1 s + 220.3 s; MEMORY peak 721 MB |
 
 ```bash
 python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode full --seed 20260927
@@ -76,7 +76,7 @@ None required: the areas are `O(n)` and the arc sweep is one sort.
 
 ## Sources
 
-Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#p036-completeness-sweep-fetched-2026-10-10).
+Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge03ge24ge25-completeness-sweep-fetched-2026-10-10).
 
 - [KACTL `CirclePolygonIntersection.h`](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/geometry/CirclePolygonIntersection.h): the edge-by-edge fan decomposition with chord clipping.
 - [ei1333 `geometry/common_area_cp.hpp`](https://ei1333.github.io/library/geometry/common_area_cp.hpp) (verified on AOJ CGL_7_H) and tko919 `Geometry/geometry.hpp`: the same decomposition.
@@ -91,12 +91,12 @@ Written independently. Sources of the completeness sweep are in [00-sources.md](
 
 ## Aliases
 
-Search aliases (P263, grab --find): 圆与多边形面积交, 圆与三角形面积交, 圆与多边形交.
+Search aliases (SUP24, grab --find): 圆与多边形面积交, 圆与三角形面积交, 圆与多边形交.
 
 ## History
 
-- 2026-10-11: first implementation (P036). Independent review: three findings fixed (exactness range of touch classification narrowed, sliver claim limited to single simple rings, a two-line body comment).
-- 2026-10-12: P007 prune migrated `onSegment` call sites in the tester; full suite passed ([002-line_segment.md](002-line_segment.md)).
-- 2026-11-06: P253 `/finish` (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename Polygon = vector<point>>`), so `grab` of a function brings that type and calls deduce as before; `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
+- 2026-10-11: first implementation (GE24). Independent review: three findings fixed (exactness range of touch classification narrowed, sliver claim limited to single simple rings, a two-line body comment).
+- 2026-10-12: GE01 prune migrated `onSegment` call sites in the tester; full suite passed ([002-line_segment.md](002-line_segment.md)).
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename Polygon = vector<point>>`), so `grab` of a function brings that type and calls deduce as before; `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.

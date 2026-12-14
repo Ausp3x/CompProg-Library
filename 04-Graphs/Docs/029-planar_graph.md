@@ -1,6 +1,6 @@
 # 029-planar_graph.hpp — Evidence
 
-Owned by package P048 / GR13; omissions are in [00-notes.md](00-notes.md#p048-gr13-omissions). Contest profile: a half-edge rotation system over the canonical `Graph` arcs, with face tracing, a builder from straight-line drawings, a dual graph, tree–cotree decomposition, and the s–t minimum cut of a plane network by a dual shortest path, with a max-flow witness. The row is new and has no legacy code; planarity testing is row 62.
+Owned by package GR13; omissions are in [00-notes.md](00-notes.md#gr13-omissions). Contest profile: a half-edge rotation system over the canonical `Graph` arcs, with face tracing, a builder from straight-line drawings, a dual graph, tree–cotree decomposition, and the s–t minimum cut of a plane network by a dual shortest path, with a max-flow witness. The row is new and has no legacy code; planarity testing is row 62.
 
 ## Contracts
 
@@ -60,7 +60,7 @@ Faces of other components get no flow. O((n + m) log(n + m)).
 - OGDF `MinSTCutDijkstra` over `DualGraph` and `MaxFlowSTPlanarDigraph` are `planarMinCutDual` (cut and flow).
 - Row name `primalDualTraversal` became `treeCotree` (user decision 2026-10-28). `faceOf(a)` left the row in review: it was `face[a]` behind a range assert (One API per Operation).
 
-Search aliases (P263, grab --find): 平面图, 对偶图, 平面图最小割, 平面图转对偶图, 平面嵌入, 欧拉公式, 欧拉示性数, 亏格, 余树.
+Search aliases (SUP24, grab --find): 平面图, 对偶图, 平面图最小割, 平面图转对偶图, 平面嵌入, 欧拉公式, 欧拉示性数, 亏格, 余树.
 
 ## Feature-to-Test Map
 
@@ -83,11 +83,11 @@ Machine: Intel Core i9-11900H, GCC 16.2 (`g++`) and GCC 14.4.1 (`g++-14`). The 2
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 949 MB; optimized 0.3 s compile + 9.7 s run, checked 28.1 + 37.4 s, ASan-UBSan 32.6 + 109.4 s; MEMORY peak 1201 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 944 MB; optimized 0.2 + 11.3 s, checked 39.7 + 51.4 s, ASan-UBSan 42.2 + 146.2 s; MEMORY peak 1196 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 30.6 + 0.8 s, checked 22.8 + 34.1 s; MEMORY peak 931 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 55 MB; optimized 0.1 + 17.5 s, checked 13.2 + 29.4 s, ASan-UBSan 15.8 + 78.3 s; MEMORY peak 887 MB |
-| 2026-11-06 | P253: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 949 MB; optimized 0.3 s compile + 9.7 s run, checked 28.1 + 37.4 s, ASan-UBSan 32.6 + 109.4 s; MEMORY peak 1201 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 944 MB; optimized 0.2 + 11.3 s, checked 39.7 + 51.4 s, ASan-UBSan 42.2 + 146.2 s; MEMORY peak 1196 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 30.6 + 0.8 s, checked 22.8 + 34.1 s; MEMORY peak 931 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 55 MB; optimized 0.1 + 17.5 s, checked 13.2 + 29.4 s, ASan-UBSan 15.8 + 78.3 s; MEMORY peak 887 MB |
+| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-28 | `029-planar_graph_tester.py --mode quick` | PASS, 2 configurations, 17 probes; memory peak 532 MB |
 | 2026-10-28 | `029-planar_graph_tester.py --mode full --seed 1` | PASS, 3 configurations; 442,357 cut queries (optimized, ASan), 440,138 (checked); memory peak 882 MB |
 | 2026-10-28 | `CXX=g++-14 029-planar_graph_tester.py --mode full --seed 2` | PASS, 3 configurations; 440,434 cut queries (optimized, ASan), 438,213 (checked); memory peak 898 MB |
@@ -110,7 +110,7 @@ None required (Contest profile, no Barrett or Montgomery reduction).
 
 ## Sources
 
-[00-sources.md](00-sources.md#pages-fetched-on-2026-10-28-p048-gr13): maspypy planar_graph, cp-algorithms planar faces, OI Wiki planar graphs, NetworkX PlanarEmbedding, Boost planar graphs, OGDF embedding, dual graph, flow and separator pages. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)):
+[00-sources.md](00-sources.md#pages-fetched-on-2026-10-28-gr13): maspypy planar_graph, cp-algorithms planar faces, OI Wiki planar graphs, NetworkX PlanarEmbedding, Boost planar graphs, OGDF embedding, dual graph, flow and separator pages. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)):
 
 - Hassin (1981) sets the flow to `u(j′) − u(i′)` from dual shortest-path distances and proves saturation, the capacity bound and conservation, as argued for `flow[e]` above.
 - Reif (1983) and Italiano et al. (2011) handle any `s`, `t` in undirected planar graphs, in O(n log² n) and O(n log log n).
@@ -121,7 +121,7 @@ Luogu P7916 (CSP-S 2021 交通规划), read on 2026-11-22 ([00-sources.md](00-so
 ## Limits and Handoffs
 
 - Design calls confirmed by the user (user decision 2026-10-28): rotation `g[v]` counter-clockwise with faces on the left, an empty face per isolated vertex, `outer` −1 unless built by `fromDrawing`, `commonFace` returns the smallest face, per-arc capacities with the Hassin flow witness, greedy ID-order `treeCotree`, and clamping of negative or missized capacities under `NDEBUG`.
-- Planar separators are planned row 89 (P249).
+- Planar separators are planned row 89 (GR74/GR75).
 - `planarMinCutDual` needs `s` and `t` on a common face. General s–t pairs in plane graphs (Reif, Italiano et al.) are not covered; use row 19 `MaxFlow`.
 - Embedding edits, augmentation to biconnected or maximal planar, and canonical orderings are not provided.
 - Planarity testing and embedding construction are row 62; Geometry owns arrangements and point location.
@@ -130,8 +130,8 @@ Luogu P7916 (CSP-S 2021 交通规划), read on 2026-11-22 ([00-sources.md](00-so
 
 ## History
 
-- 2026-10-28: new row (P048 / GR13); `primalDualTraversal` → `treeCotree`; sweep added fromDrawing, outer, commonFace, directed capacities and the flow witness; review: 8 findings fixed (NDEBUG bounds, drawing preconditions, `faceOf` removed, cost lines, tests); full suite passed on g++ and g++-14, stress passed.
+- 2026-10-28: new row (GR13); `primalDualTraversal` → `treeCotree`; sweep added fromDrawing, outer, commonFace, directed capacities and the flow witness; review: 8 findings fixed (NDEBUG bounds, drawing preconditions, `faceOf` removed, cost lines, tests); full suite passed on g++ and g++-14, stress passed.
 - 2026-10-28: `/finish` audit: per-component `genus` and O(1) genus check, `NDEBUG`-bounded directed input, F defined, docs and provenance; full suite passed on g++ and g++-14, stress passed.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

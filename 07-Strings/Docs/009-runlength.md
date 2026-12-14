@@ -1,6 +1,6 @@
 # 009-runlength.hpp — Evidence
 
-`009-runlength.hpp` (batch ST19, package P016) implements run-length encoding, statically and incrementally (`RunLengthEncoder`), over sequences of any `std::equality_comparable` and `std::copy_constructible` symbol type: bytes, integers, strings, pairs and other copyable values (user decision 2026-11-14, widened from integral symbols). Both constraints are checked, since every operation copies symbols. Symbols are copied, never transformed; strings include embedded NUL and every byte. The encoder accepts any iterable sequence with such a `value_type` and `size()`. Source length and run count are at most `INT_MAX`. In the costs, `r` is the run count (`runs.size()`, or the maximal runs produced) and `n` the source or decoded length. Counts and decoded positions are `lng`, because an external encoding can describe up to `INT64_MAX` symbols without expansion.
+`009-runlength.hpp` (batch ST19, package ST19) implements run-length encoding, statically and incrementally (`RunLengthEncoder`), over sequences of any `std::equality_comparable` and `std::copy_constructible` symbol type: bytes, integers, strings, pairs and other copyable values (user decision 2026-11-14, widened from integral symbols). Both constraints are checked, since every operation copies symbols. Symbols are copied, never transformed; strings include embedded NUL and every byte. The encoder accepts any iterable sequence with such a `value_type` and `size()`. Source length and run count are at most `INT_MAX`. In the costs, `r` is the run count (`runs.size()`, or the maximal runs produced) and `n` the source or decoded length. Counts and decoded positions are `lng`, because an external encoding can describe up to `INT64_MAX` symbols without expansion.
 
 ## Contracts
 
@@ -53,7 +53,7 @@ Runner: `96-Local Testing/07-Strings/009-runlength_tester.py`. Quick, full and s
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -75,7 +75,7 @@ python3 '96-Local Testing/03-consistency.py'  # no errors
 
 The stress ASan-UBSan time comes mostly from the 7-operation exhaustive encoder enumeration, far below the 720 s limit.
 
-2026-11-14 `/finish P016`: full on g++ and g++-14, stress, extraction and integration passed (counts not recorded).
+2026-11-14 `/finish ST19`: full on g++ and g++-14, stress, extraction and integration passed (counts not recorded).
 
 ## Benchmarks
 
@@ -98,15 +98,15 @@ Code is independently written; the sources were compared for algorithm and contr
 
 ## Aliases
 
-Search aliases (P263, grab --find): 游程编码, 行程编码, 行程长度编码.
+Search aliases (SUP24, grab --find): 游程编码, 行程编码, 行程长度编码.
 
 ## History
 
-- 2026-09-28: verified under the previous system (P016).
+- 2026-09-28: verified under the previous system (ST19).
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in 3 configurations before any change.
 - 2026-10-08: re-audit, 2 findings fixed, contracts moved out of the header, behavior unchanged; quick, full and stress passed on g++, full on g++-14, integration with sanitizers passed.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`): common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
-- 2026-11-14: ST19 added `RunLengthEncoder` (pushBack, popBack, length), returned into the row by P275; re-sweep found nothing missing; whole-file mutation campaign closed one gap (source size exactly `INT_MAX`), 9 equivalent survivors; review fixed 1 medium (space bound after `popBack`) and 4 low findings; full on g++ and g++-14, stress, extraction and integration passed.
-- 2026-11-14: `/finish P016`: audit found 2 medium and 3 low findings, all fixed; user decisions: `ctor (sequence)` with a deduction guide, `popBack` keeps its assert, the whole row widened to `std::equality_comparable` symbols, `length()` keeps its name; the diff review's 3 low findings fixed (copy constraint, constructor domain comment, aliasing test); changed-line mutation campaigns caught 9 of 9; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-14: ST19 added `RunLengthEncoder` (pushBack, popBack, length), returned into the row by SUP26; re-sweep found nothing missing; whole-file mutation campaign closed one gap (source size exactly `INT_MAX`), 9 equivalent survivors; review fixed 1 medium (space bound after `popBack`) and 4 low findings; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: `/finish ST19`: audit found 2 medium and 3 low findings, all fixed; user decisions: `ctor (sequence)` with a deduction guide, `popBack` keeps its assert, the whole row widened to `std::equality_comparable` symbols, `length()` keeps its name; the diff review's 3 low findings fixed (copy constraint, constructor domain comment, aliasing test); changed-line mutation campaigns caught 9 of 9; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-14: mutation record (mewt 4.0.0, 3 changed lines): 0 mutants; earlier campaigns that day (whole file, 233 of 242, 9 equivalent survivors; the `/finish` fixes, 9 of 9); tests added: the source of size exactly `INT_MAX`; full record: `git show 'bfa4ff3:07-Strings/Docs/009-runlength.md'`.

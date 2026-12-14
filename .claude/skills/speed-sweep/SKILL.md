@@ -2,7 +2,7 @@
 name: speed-sweep
 description: Optimality research for Core full types against the fastest judge submissions of their problems (Library Checker first). `scout` (default) ranks the leaders, reproduces our solutions with the judge's flags, has @speedscout explain the gaps and writes an "Optimality Gap" section; `verify` refreshes the numbers once, after the package has landed.
 disable-model-invocation: true
-argument-hint: "Pxxx | <header path> [scout | verify]"
+argument-hint: "<id> | <header path> [scout | verify]"
 model: claude-fable-5-2
 effort: high
 ---

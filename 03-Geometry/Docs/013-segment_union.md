@@ -1,6 +1,6 @@
 # 013-segment_union.hpp — Evidence
 
-Owned by package P037 / GE05, with [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every implemented operation in the row has a test; `IncrementalRectangleUnion` is missing (Limits and Handoffs).
+Owned by package GE05, with [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every implemented operation in the row has a test; `IncrementalRectangleUnion` is missing (Limits and Handoffs).
 
 ## Contracts
 
@@ -131,7 +131,7 @@ Build caps (domains unchanged):
 - **ASan:** the quarantine and redzones multiply the contour trees' memory (a 3.4 GB peak at `n = 100,000` before this cap), so the build caps the large phase at `n = 25,000` (which also selects the 300 × 300 grid), 5,000 nested squares and 200 bars.
 - **Optimized:** nested squares are capped at 20,000 in every mode, because there the blocks touch every block on every event.
 
-Quick mode (the 10 s quick bound, P274): `k` = 2, 16, 100, depth / 2 and depth + 1 of the nested-squares coverage check run in full and stress only; quick keeps `k` = 1, 17 and depth. Quick alone also uses 400 staircase and nested squares instead of 800 (blocks of 5 instead of 7) and 3 depth-array cases instead of 5 (`/finish` P274, checked quick 10.8 s alone).
+Quick mode (the 10 s quick bound, SUP25): `k` = 2, 16, 100, depth / 2 and depth + 1 of the nested-squares coverage check run in full and stress only; quick keeps `k` = 1, 17 and depth. Quick alone also uses 400 staircase and nested squares instead of 800 (blocks of 5 instead of 7) and 3 depth-array cases instead of 5 (`/finish` SUP25, checked quick 10.8 s alone).
 
 Hand mutation checks (2026-10-19, quick, optimized). Caught: removing the adds-first split from the perimeter; `maxRectangleOverlap` keeping right ends closed; Güting without blackening the left half; Güting losing the state before the query range; the block pointer moving on `>` instead of `>=`; the `k + 1` pointer never stepping past an exact `k`; a partial block update skipping its merge (by the depth-array phase); a tree leaf counting `j < count`; rings turning left where four pieces meet; rings started in end-vertex order. Not caught, equivalent in results: right edges first at equal x in Güting (the extra transitions bound zero-length runs, which are never reported); the dispatch threshold moved to `k = 64`; never recounting floating block totals (the drift is a few rounding errors per change, within the tolerance at test sizes).
 
@@ -141,7 +141,7 @@ Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, GNU++20.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `01-run.py --mode full` on g++ and `CXX=g++-14`, `--mode quick`, `--mode stress --rounds 1`, and after the `/finish` quick cut `013-segment_union_tester.py --mode full --seed 42` alone on g++ and g++-14 | PASS (counts not recorded); times below |
+| 2026-11-10 (SUP25) | `01-run.py --mode full` on g++ and `CXX=g++-14`, `--mode quick`, `--mode stress --rounds 1`, and after the `/finish` quick cut `013-segment_union_tester.py --mode full --seed 42` alone on g++ and g++-14 | PASS (counts not recorded); times below |
 | 2026-10-19 (Python 3.14.8) | `013-segment_union_tester.py --mode quick` (optimized, checked) | PASS, 194,820 checks (optimized), 220,669 (checked), 4 probes |
 | 2026-10-19 | `013-segment_union_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 1,853,795 checks in the optimized and ASan/UBSan builds, 731,567 in the capped checked build, 4 probes, `MEMORY peak=2091MB` |
 | 2026-10-19 | same with `CXX=g++-14` | PASS, same counts, 4 probes, `MEMORY peak=2083MB` |
@@ -153,7 +153,7 @@ Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, GNU++20.
 
 The full-mode peak comes from the ASan/UBSan build: Güting's contour trees on the 25,000-square staircase, built twice (pieces and rings) under redzones and quarantine.
 
-Times of the 2026-11-10 runs (P274; seed 42; the library-wide runs beside the other suites with the build cache emptied before each cold run, the tester runs alone; seconds as compile + run):
+Times of the 2026-11-10 runs (SUP25; seed 42; the library-wide runs beside the other suites with the build cache emptied before each cold run, the tester runs alone; seconds as compile + run):
 
 | Command | Pre-flight quick | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -209,7 +209,7 @@ The blocks cost does not depend on `k`, while the tree grows linearly with `k`. 
 
 ## Sources
 
-The implementation was written independently. Completeness-sweep sources: [00-sources.md](00-sources.md#p037-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Completeness-sweep sources: [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
 
 - [cp-algorithms: length of the union of segments](https://cp-algorithms.com/geometry/length-of-segments-union.html) and [OI Wiki 扫描线](https://oi-wiki.org/geometry/scanning/): the 1D union and the area and perimeter sweeps (POJ 1177).
 - [CSES 1740 Intersection Points](https://cses.fi/problemset/task/1740), [CSES 1741 Area of Rectangles](https://cses.fi/problemset/task/1741) and [suisen geom/segment_intersections.hpp](https://suisen-cp.github.io/cp-library-cpp/library/geom/segment_intersections.hpp): the orthogonal count (closed ranges there too) and the union area.
@@ -220,20 +220,20 @@ The implementation was written independently. Completeness-sweep sources: [00-so
 ## Limits and Handoffs
 
 - `IncrementalRectangleUnion` (`add` of an anchored `[0, x] × [0, y]`, `area`; maspypy `incremental_rectangle_union`) is in the row as missing, so the row is `partial`.
-- `rectangleCoverageArea` answers one `k` in `O(n * k * log(n))` for `k <= 16` and `O(n * sqrt(n))` above, with `O(n)` memory. The whole depth distribution in `O(n^1.5 * log(n))` (Barbay et al.) belongs to row 58 `rectangleDepthDistribution` (P235, planned).
-- `rectangleUnionBoundary` is `O((n + out) * log(n))`. `rectangleUnionBoundaryGuting` and `rectangleUnionContours` reach the optimal `O(n * log(n) + out)` at `O(n * log(n))` working memory. A linear-memory contour sweep (Güting's contracted segment tree) is row 58 `rectangleUnionBoundaryLinearMemory` (P235, planned).
+- `rectangleCoverageArea` answers one `k` in `O(n * k * log(n))` for `k <= 16` and `O(n * sqrt(n))` above, with `O(n)` memory. The whole depth distribution in `O(n^1.5 * log(n))` (Barbay et al.) belongs to row 58 `rectangleDepthDistribution` (GE48, planned).
+- `rectangleUnionBoundary` is `O((n + out) * log(n))`. `rectangleUnionBoundaryGuting` and `rectangleUnionContours` reach the optimal `O(n * log(n) + out)` at `O(n * log(n))` working memory. A linear-memory contour sweep (Güting's contracted segment tree) is row 58 `rectangleUnionBoundaryLinearMemory` (GE48, planned).
 - Floating coordinates are exact in structure and rounded in sums; nearly equal coordinates are never merged by a tolerance.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): sweep line, scanning line (OI Wiki: 扫描线), union of rectangles (Klee), 矩形面积并, 矩形周长并, 线段覆盖长度, 矩形覆盖k次面积, 矩形最大重叠, 正交线段交点, 矩形轮廓.
+Search aliases (SUP24, grab --find): sweep line, scanning line (OI Wiki: 扫描线), union of rectangles (Klee), 矩形面积并, 矩形周长并, 线段覆盖长度, 矩形覆盖k次面积, 矩形最大重叠, 正交线段交点, 矩形轮廓.
 
 ## History
 
-- 2026-10-18: first implementation (P037); independent review: the documented `4 * 10^18` bounds for segments removed (lengths are taken in `lll`), `k` raised to 1 under `NDEBUG`, the order check of the report test tightened; full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: P037 re-audit added `rectangleUnionBoundaryGuting`; independent review: page references unified, the ASan cap documented; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE05); independent review: the documented `4 * 10^18` bounds for segments removed (lengths are taken in `lll`), `k` raised to 1 under `NDEBUG`, the order check of the report test tightened; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE05 re-audit added `rectangleUnionBoundaryGuting`; independent review: page references unified, the ASan cap documented; full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): floating coordinates for every rectangle and orthogonal operation, a square-root-decomposition coverage path with `O(n)` memory beside a compact tree, and `rectangleUnionContours`; Güting moved to rank space at unchanged speed; independent review: the half-scale exactness guard lowered to `2^30`, independent real-coordinate perimeter, boundary and orthogonal oracles added, benchmark wording corrected; final full suite passed on g++ and g++-14, stress passed.
-- 2026-11-07: P263 added the English search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound and a raised command limit; full and stress inputs and checks unchanged, quick inputs cut in `/finish`; every run passed.
+- 2026-11-07: SUP24 added the English search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound and a raised command limit; full and stress inputs and checks unchanged, quick inputs cut in `/finish`; every run passed.

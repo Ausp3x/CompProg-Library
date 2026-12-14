@@ -55,7 +55,7 @@ Runnable entry: [007-suffixarray_tester.py](<../../96-Local Testing/07-Strings/0
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -64,7 +64,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 69.5 + 0.9 s, checked 53.1 + 11.7 s. Peak 1081 MB. |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS. Optimized 0.1 + 3.8 s, checked 18.8 + 19.8 s, ASan-UBSan 19.4 + 55.8 s. Peak 1085 MB, pre-flight quick 1099 MB. |
 
-Tester runs 2026-10-19 (P017 omission-sweep apply; GCC 16.2.1, floor GCC 14.4.1, CPython 3.14.7), the latest with check counts:
+Tester runs 2026-10-19 (ST03 omission-sweep apply; GCC 16.2.1, floor GCC 14.4.1, CPython 3.14.7), the latest with check counts:
 
 ```bash
 python3 '96-Local Testing/07-Strings/007-suffixarray_tester.py' --mode full --seed 20261019
@@ -149,15 +149,15 @@ No local suffix-array implementation was found in the inspected notebook monolit
 
 ## Aliases
 
-Search aliases (P263, grab --find): 后缀数组简介, 最长公共子串, 最长重复子串, 不可重叠最长重复子串, 最长公共前缀, 高度数组, 后缀排序, 最长共同子字符串.
+Search aliases (SUP24, grab --find): 后缀数组简介, 最长公共子串, 最长重复子串, 不可重叠最长重复子串, 最长公共前缀, 高度数组, 后缀排序, 最长共同子字符串.
 
 ## History
 
-- 2026-09-28: verified under the previous system (P017).
+- 2026-09-28: verified under the previous system (ST03).
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in 3 configurations before any change.
 - 2026-10-08: re-audit, `longestRepeated(k)` and `longestRepeatedDisjoint` added, 4 findings fixed; quick, full and stress passed on g++, full on g++-14, integration with sanitizers passed.
 - 2026-10-13: prune, the inline Kasai loop replaced by `lcpArray` from `012-sais.hpp` (construction 4–7% slower at `n = 10^6`, accepted); full suite passed on g++ and g++-14.
-- 2026-10-17: P027 monoid pass (the `Min<int>` preset replaces the nested `Minimum`; `rmq.prod` calls; no API change); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 694/686/895 MB.
-- 2026-10-19: P017 omission-sweep apply: SA-IS default construction with dense-range coding, `doubling` static builder, `longestCommonSubstring` through the same coding (O(n + m) for bytes); construction benchmark added, no size dispatch; full passed on g++ and g++-14, stress passed, dependents rerun; independent review: 1 evidence defect and 6 low findings fixed (code-range cutoff measured and set to `4n`, confirmed by the user).
-- 2026-11-07: P263 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (the `Min<int>` preset replaces the nested `Minimum`; `rmq.prod` calls; no API change); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 694/686/895 MB.
+- 2026-10-19: ST03 omission-sweep apply: SA-IS default construction with dense-range coding, `doubling` static builder, `longestCommonSubstring` through the same coding (O(n + m) for bytes); construction benchmark added, no size dispatch; full passed on g++ and g++-14, stress passed, dependents rerun; independent review: 1 evidence defect and 6 low findings fixed (code-range cutoff measured and set to `4n`, confirmed by the user).
+- 2026-11-07: SUP24 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

@@ -1,6 +1,6 @@
 # 015-segment_tree_2d.hpp — Evidence
 
-Package P028 (batch DS08). The header replaces the unchanged extraction `SegTree2D` (`OLD/algorithms.cpp:2727–2856`). Indices are zero-based, every range is half-open (`[xl, xr) x [yl, yr)`), the first coordinate is the row (x), and preconditions are `assert`s checked once per operation.
+Package DS08. The header replaces the unchanged extraction `SegTree2D` (`OLD/algorithms.cpp:2727–2856`). Indices are zero-based, every range is half-open (`[xl, xr) x [yl, yr)`), the first coordinate is the row (x), and preconditions are `assert`s checked once per operation.
 
 ## Contracts
 
@@ -54,7 +54,7 @@ A hand mutation check (2026-10-10, quick mode, temporary copies): 7 of 8 injecte
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -63,7 +63,7 @@ Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build c
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 34.8 + 0.0 | 29.3 + 0.4 | | 879 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 879 MB | 0.1 + 0.7 | 10.4 + 3.4 | 11.8 + 7.0 | 574 MB |
 
-Package runs of 2026-10-17 (P027 monoid pass):
+Package runs of 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass):
 
 | Command | Result |
 |---|---|
@@ -87,19 +87,19 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 
 - `FenwickOfSegmentTrees` is dropped: `SegmentTree2DSparse::prod` answers the same prefix-in-x, range-in-y queries at the same O(log^2 k) bound, and `CompressedFenwick2D` (row 11) is the group-valued Fenwick of Fenwicks.
 - Row 15 is partial: `SegmentTree2DSparse::maxUp`, `SegmentTree2DSparse::minDown`, `DynamicSegmentTree2D`, `HybridSegmentTree2D` and `DynamicKdTree` are listed under `missing:` in the inventory row.
-- Pluggable range trees stay out, with the reason in [00-notes.md](00-notes.md#p028-omissions); row 43 owns range trees, including the k-dimensional `RangeTreeK`.
+- Pluggable range trees stay out, with the reason in [00-notes.md](00-notes.md#ds07ds08ds26-omissions); row 43 owns range trees, including the k-dimensional `RangeTreeK`.
 - Geometry `028-spatial_index.hpp` keeps point-facing kd-tree queries (nearest, kNearest, radius, box reporting); `LazyKdTree` is the rectangle fold/apply engine.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 2D segment tree, segment tree of segment trees (OI Wiki: 线段树套线段树), 二维线段树, 树套树, KD树, 矩形区域查询, 矩形区域修改.
+Search aliases (SUP24, grab --find): 2D segment tree, segment tree of segment trees (OI Wiki: 线段树套线段树), 二维线段树, 树套树, KD树, 矩形区域查询, 矩形区域修改.
 
 ## History
 
-- 2026-10-10: P028 first verification; legacy `SegTree2D` replaced by `SegmentTree2DDense`, dual dense, sparse and lazy kd-tree added.
-- 2026-10-10: independent review (P028): no wrong answers; replaced two `size_t` loop counters; the reviewer's kd scaling probe on a 64 x 64 grid with heavy duplicates took 448, 1022 and 2245 ms for k = 2^16, 2^18, 2^20, about 2.2x per 4x, consistent with O(sqrt(k)).
-- 2026-10-17: P027 monoid pass (stored-object monoid contract and `prod`/`allProd` names, stateful-monoid tests added); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 553/542/552 MB.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-10: DS08 first verification; legacy `SegTree2D` replaced by `SegmentTree2DDense`, dual dense, sparse and lazy kd-tree added.
+- 2026-10-10: independent review (DS08): no wrong answers; replaced two `size_t` loop counters; the reviewer's kd scaling probe on a 64 x 64 grid with heavy duplicates took 448, 1022 and 2245 ms for k = 2^16, 2^18, 2^20, about 2.2x per 4x, consistent with O(sqrt(k)).
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract and `prod`/`allProd` names, stateful-monoid tests added); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 553/542/552 MB.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

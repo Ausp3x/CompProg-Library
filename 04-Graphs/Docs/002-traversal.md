@@ -1,12 +1,12 @@
 # 002-traversal.hpp — Evidence
 
-Owned by package P010 / GR01 (graph foundations, with `001-graph.hpp` and `003-toposort.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#p010-common-contract).
+Owned by package GR01 (graph foundations, with `001-graph.hpp` and `003-toposort.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
 
 ## Contracts
 
 ### Scope
 
-The row covers unweighted traversal, components, bipartiteness and arc classification. SCCs belong to `008-scc.hpp`; cycle enumeration and odd-cycle extensions belong to `068-cycle_enumeration.hpp` ([00-notes.md](00-notes.md#p010-re-audit-omissions)).
+The row covers unweighted traversal, components, bipartiteness and arc classification. SCCs belong to `008-scc.hpp`; cycle enumeration and odd-cycle extensions belong to `068-cycle_enumeration.hpp` ([00-notes.md](00-notes.md#gr01gr02-re-audit-omissions)).
 
 ### CycleWitness and TraversalResult
 
@@ -66,7 +66,7 @@ Correctness: `order` and `postorder` give entry and exit ranks, and in a DFS for
 
 ## Commands and Results
 
-2026-11-14 (P010 GR01), Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+2026-11-14 (GR01), Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
 | Run | Result |
 |---|---|
@@ -93,7 +93,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 ## Sources
 
-Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-p010-gr01) (definitions only, no code copied).
+Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-gr01) (definitions only, no code copied).
 
 | Source | Inspected claims and use |
 |---|---|
@@ -109,18 +109,18 @@ None.
 
 ## Aliases
 
-Search aliases (P263, grab --find): BFS (breadth-first search), DFS (depth-first search), bipartite graph check (OI Wiki: 二分图), cycle detection; Library Checker `cycle_detection`, `cycle_detection_undirected`; 深度优先搜索, 广度优先搜索, 深搜, 广搜, 连通分量, 连通块, 二分图判定, 二分图染色, 判环, 连通组件, 树边, 返祖边, 前向边, 横叉边, DFS 边分类, BFS 边分类; edge classification, tree/back/forward/cross arcs, ego graph.
+Search aliases (SUP24, grab --find): BFS (breadth-first search), DFS (depth-first search), bipartite graph check (OI Wiki: 二分图), cycle detection; Library Checker `cycle_detection`, `cycle_detection_undirected`; 深度优先搜索, 广度优先搜索, 深搜, 广搜, 连通分量, 连通块, 二分图判定, 二分图染色, 判环, 连通组件, 树边, 返祖边, 前向边, 横叉边, DFS 边分类, BFS 边分类; edge classification, tree/back/forward/cross arcs, ego graph.
 
 ## History
 
-- 2026-09-27: original P010, full suite (seed 20260927) passed on g++ 16 with integration and 61 package probes; stress not run.
+- 2026-09-27: original GR01, full suite (seed 20260927) passed on g++ 16 with integration and 61 package probes; stress not run.
 - 2026-10-07: re-audit, 5 findings fixed; full suite passed on g++ and g++-14, stress passed; hand-planted mutants killed but one equivalent; independent review: findings 1–3, 5 and 7–14 confirmed fixed, no correctness defect, 22 own mutants (17 killed, 5 survivors equivalent or runtime-only).
 - 2026-10-12: prune, removed `findCycle` and the single-source `bfs`/`dfs` overloads (cases moved to `dfsForest(g).cycle` and `{s}`); full suite passed on g++ and g++-14, stress passed; independent review: no correctness defect.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
-- 2026-11-07: P263 added the search aliases; no code or test change.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
-- 2026-11-14: P010 GR01, added `classifyArcs`, `classifyBfsArcs` and `egoGraph`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign (4 survivors closed with tests, 30 equivalent).
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 added the search aliases; no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
+- 2026-11-14: GR01, added `classifyArcs`, `classifyBfsArcs` and `egoGraph`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign (4 survivors closed with tests, 30 equivalent).
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium: two bfs/dfs range-check mutants, `COS 237` and `COS 262`, wrongly recorded equivalent; 11 low) fixed; `egoGraph` stops its BFS at the radius (O(n + d)) and asserts its center, `classifyBfsArcs` rejects a `dfs` result; five new probes (closing COS 237 and COS 262) and an exact `egoGraph` edge-sequence oracle; full suite passed on g++ and g++-14, stress passed; mutation campaign on the changed lines (4 survivors equivalent). Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
 - 2026-11-14: mutation record (mewt 4.0.0, 11 changed lines): 53 killed of 57; the whole-file campaign of the same day killed 415 of 445; the open survivors equivalent; tests added: the 4 gap tests of the whole-file campaign and the five probes closing `COS 237` and `COS 262`; full record: `git show 'bfa4ff3:04-Graphs/Docs/002-traversal.md'`.
-- 2026-11-27: P010 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.
+- 2026-11-27: GR01 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.

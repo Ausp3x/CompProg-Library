@@ -1,18 +1,18 @@
 # Core Modular-Family Migration
 
-The 2026-09-27 migration implements the approved namespace/co-location rules and adds independently copyable modular mini types. Scope after this migration was **428 numbered targets, 335 algorithm batches, 226 packages and five support passes**. Core has 18 numbered targets. Existing package IDs and C01–C15 retain their identity; P005 owns C03 and the new C16, in that order. The earlier expansion audit remains a historical record.
+The 2026-09-27 migration implements the approved namespace/co-location rules and adds independently copyable modular mini types. Scope after this migration was **428 numbered targets, 335 algorithm batches, 226 packages and five support passes**. Core has 18 numbered targets. Existing package IDs and C01–C15 retain their identity; C03/C16 owns C03 and the new C16, in that order. The earlier expansion audit remains a historical record.
 
 ## Canonical Layout and Ownership
 
 | Target | Contents | Owner |
 |---|---|---|
-| `01-Core/05-modint.hpp` | `modint_detail`, `ModInt`, `ModInt64`, `DynModInt`, `DynModInt64`; existing `mint` preserved | P005/C03 |
-| `01-Core/06-modintmini.hpp` | `ModIntMini`, `ModInt64Mini`, `DynModIntMini`, `DynModInt64Mini`; each independently copyable with standard headers/template aliases | P005/C16 |
+| `01-Core/05-modint.hpp` | `modint_detail`, `ModInt`, `ModInt64`, `DynModInt`, `DynModInt64`; existing `mint` preserved | C03 |
+| `01-Core/06-modintmini.hpp` | `ModIntMini`, `ModInt64Mini`, `DynModIntMini`, `DynModInt64Mini`; each independently copyable with standard headers/template aliases | C16 |
 | `01-Core/07-infint.hpp` through `18-bitset.hpp` | Former Core targets 09–20, shifted down two | Existing owners unchanged |
 
 Core 01–04 and aggregate names 98/99 are unchanged. Both aggregates expose full and mini modular families without alias collisions; Basic retains full types needed by current consumers. Four full-type C++ suites now run through one `05-modint_tester.py` entry. The mini family has one `06-modintmini_tester.py` entry. Later Core tester and benchmark filenames follow their header numbers.
 
-The [exact path map](../Ledgers/core-path-updates.json) records retired headers, moved artifacts and archived originals. The canonical [structure guide](../02-structure.md), [Core inventory](../../01-Core/00-index.md), [batch manifest](../13-Plan/batches.json), both machine scheduling maps, checklist, dependent includes, source/archive maps, judge-family map and generated outputs use the current layout. Detailed modular contracts and evidence remain in [full-family evidence](../../01-Core/Docs/05-modint.md) and [mini evidence](../../01-Core/Docs/06-modintmini.md).
+The [exact path map](../Ledgers/core-path-updates.json) records retired headers, moved artifacts and archived originals. The canonical [structure guide](../02-structure.md), [Core inventory](../../01-Core/00-index.md), batch manifest (`batches.json`, merged into [packages.json](../13-Plan/packages.json) on 2026-12-14), both machine scheduling maps, checklist, dependent includes, source/archive maps, judge-family map and generated outputs use the current layout. Detailed modular contracts and evidence remain in [full-family evidence](../../01-Core/Docs/05-modint.md) and [mini evidence](../../01-Core/Docs/06-modintmini.md).
 
 ## Style and Preservation
 
@@ -65,4 +65,4 @@ The permanent [consistency validator](<../../96-Local Testing/03-consistency.py>
 
 ## Package Scope
 
-P001–P004 kept their original scope, with P002 on `18-bitset.hpp`; P005 covered both C03 and C16 and their reduced and full contracts.
+SUP01, C15, SUP05, C02 kept their original scope, with C15 on `18-bitset.hpp`; C03/C16 covered both C03 and C16 and their reduced and full contracts.

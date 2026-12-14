@@ -1,6 +1,6 @@
 # 010-halfplaneintersection.hpp — Evidence
 
-Package P036 / GE03 owns this header together with [011-minkowskisum.md](011-minkowskisum.md); P036 also owns [016-circle_polygon.md](016-circle_polygon.md) (GE24) and [017-polygon_distance.md](017-polygon_distance.md) (GE25). Every implemented operation in the row has a test.
+Package GE03 owns this header together with [011-minkowskisum.md](011-minkowskisum.md); GE03 also owns [016-circle_polygon.md](016-circle_polygon.md) (GE24) and [017-polygon_distance.md](017-polygon_distance.md) (GE25). Every implemented operation in the row has a test.
 
 ## Contracts
 
@@ -99,7 +99,7 @@ Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 
 | `010-halfplaneintersection_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 75,968,253 checks, `MEMORY peak=404MB` |
 | `02-integration.py --sanitizers` | PASS, 167 headers, two translation units, sanitizer self-tests, `MEMORY peak=1831MB` |
 | `03-consistency.py --braces` on the four headers, testers and benchmark; `03-consistency.py` | No violations; no errors |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (P274, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 4.2 s run, checked 25.0 s + 31.1 s, ASan/UBSan 25.3 s + 44.8 s, peak 1126 MB (pre-flight quick 890 MB); GCC 14.4.1: optimized 0.3 s + 5.5 s, checked 39.4 s + 64.2 s, ASan/UBSan 46.9 s + 93.2 s, peak 1073 MB (pre-flight quick 933 MB) |
+| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 4.2 s run, checked 25.0 s + 31.1 s, ASan/UBSan 25.3 s + 44.8 s, peak 1126 MB (pre-flight quick 890 MB); GCC 14.4.1: optimized 0.3 s + 5.5 s, checked 39.4 s + 64.2 s, ASan/UBSan 46.9 s + 93.2 s, peak 1073 MB (pre-flight quick 933 MB) |
 | `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 37.1 s compile + 0.7 s run, checked 25.7 s + 13.4 s; peak 875 MB |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 15.6 s run, checked 11.8 s + 137.5 s, ASan/UBSan 12.4 s + 160.5 s; peak 843 MB (pre-flight quick 890 MB) |
 
@@ -129,7 +129,7 @@ The linear kernel is 5.3–6.4× faster on stars and 15× faster on spirals, whe
 
 ## Sources
 
-The implementation was written independently. The legacy notebook routine was read for its feature list only; its epsilon predicates and its `±2 * 10^9` box are not adopted. Sources of the completeness sweep are in [00-sources.md](00-sources.md#p036-completeness-sweep-fetched-2026-10-10).
+The implementation was written independently. The legacy notebook routine was read for its feature list only; its epsilon predicates and its `±2 * 10^9` box are not adopted. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge03ge24ge25-completeness-sweep-fetched-2026-10-10).
 
 - [cp-algorithms: Half-plane intersection](https://cp-algorithms.com/geometry/halfplane-intersection.html): the deque structure, pop order and the bounding-box convention this header replaces.
 - [OI Wiki: 半平面交](https://oi-wiki.org/geometry/half-plane/) and tko919 `Geometry/geometry.hpp`: same-direction handling and empty results.
@@ -147,14 +147,14 @@ The implementation was written independently. The legacy notebook routine was re
 
 ## Aliases
 
-Search aliases (P263, grab --find): 半平面交, 多边形的核, 凸多边形裁剪, 多边形最大内切圆, 切比雪夫中心.
+Search aliases (SUP24, grab --find): 半平面交, 多边形的核, 凸多边形裁剪, 多边形最大内切圆, 切比雪夫中心.
 
 ## History
 
-- 2026-10-11: first implementation (P036). Independent review: one finding (out-of-bounds read on non-simple input in `polygonKernelLinear`, spike assertion incomplete) fixed with new probes and checked-build cases.
+- 2026-10-11: first implementation (GE03). Independent review: one finding (out-of-bounds read on non-simple input in `polygonKernelLinear`, spike assertion incomplete) fixed with new probes and checked-build cases.
 - 2026-10-11: hand mutation check (8 mutants built from copies of the tree, optimized full suite): 6 killed of 8; removing the convex `t2 = z` repair is equivalent, and removing the reflex `t1 = z` repair changed no answer on 611,579 random simple polygons (the repair kept as the stated invariant); no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/010-halfplaneintersection.md'`.
-- 2026-10-12: P007 prune migrated `onSegment` call sites in the tester; full suite passed ([002-line_segment.md](002-line_segment.md)).
-- 2026-10-18: P037 factored the edge rotation of `clipConvex` into `halfplane_detail::edges` for `convexIntersection`; full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: P037 re-audit rerun (row 15 changed), header unchanged; full suite passed on g++ and g++-14, stress passed.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in P274 (user decision 2026-11-10); library-wide full, quick and stress passed.
+- 2026-10-12: GE01 prune migrated `onSegment` call sites in the tester; full suite passed ([002-line_segment.md](002-line_segment.md)).
+- 2026-10-18: GE05/GE27/GE44 factored the edge rotation of `clipConvex` into `halfplane_detail::edges` for `convexIntersection`; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE05/GE27/GE44 re-audit rerun (row 15 changed), header unchanged; full suite passed on g++ and g++-14, stress passed.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10); library-wide full, quick and stress passed.

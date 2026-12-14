@@ -102,15 +102,13 @@ def targets(ix, header, types, op):
 
 def final(root):
     """Targets whose mini-first findings fail (the rest are reported): a verified row of a verified package that is not
-    a support target of an open 2026-11-05 batch (03-consistency.py shares this)."""
+    a support target of an open 2026-11-05 package (03-consistency.py shares this)."""
     spec = importlib.util.spec_from_file_location('extraction_plan', root / '00-Guidelines/13-Plan/plan.py')
     plan = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(plan)
-    batch_map, package_map = plan.load(root)
-    batches = {b['id']: b for b in batch_map['batches']}
-    open_ = {b for p in package_map['packages'] if p['status'] != 'verified' for b in p['batches']}
-    retrofit = {t for b in open_ if '2026-11-05' in batches.get(b, {}).get('focus', '') for t in batches[b].get('support_targets', [])}
-    done = {t for p in package_map['packages'] if p['status'] == 'verified' for b in p['batches'] for t in batches.get(b, {}).get('targets', [])}
+    packages = plan.load(root)['packages']
+    retrofit = {t for p in packages if p['status'] != 'verified' and '2026-11-05' in p['focus'] for t in p['support_targets']}
+    done = {t for p in packages if p['status'] == 'verified' for t in p['targets']}
     verified = {h for h, c in rows(root, True) if c.startswith('verified')}
     return (done & verified) - retrofit
 

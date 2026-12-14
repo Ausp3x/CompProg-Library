@@ -1,6 +1,6 @@
 # 035-subgraph_enumeration.hpp — Evidence
 
-Owned by package P048 / GR32; omissions are in [00-notes.md](00-notes.md#p048-gr32-omissions). Contest profile: degeneracy-ordered enumeration and counting of triangles, 4-cycles, 4-cliques and short paths, the clustering coefficients built on them, and the directed triad census. `countTriangles` and `countK4` use `std::popcount` over 64-bit words; there is no handwritten SIMD and no Barrett or Montgomery reduction, so the header has no `Compact` twins. No legacy code covers the row.
+Owned by package GR32; omissions are in [00-notes.md](00-notes.md#gr32-omissions). Contest profile: degeneracy-ordered enumeration and counting of triangles, 4-cycles, 4-cliques and short paths, the clustering coefficients built on them, and the directed triad census. `countTriangles` and `countK4` use `std::popcount` over 64-bit words; there is no handwritten SIMD and no Barrett or Montgomery reduction, so the header has no `Compact` twins. No legacy code covers the row.
 
 ## Contracts
 
@@ -143,11 +143,11 @@ Time O(n + m · d), memory O(n + m). No fetched contest catalog has a triad cens
 
 ### Legacy Mapping
 
-- P276 rename, 2026-11-10: `weightedClustering` → `localClusteringWeighted`; `weightedDirectedClustering` → `directedClusteringWeighted`.
+- SUP27 rename, 2026-11-10: `weightedClustering` → `localClusteringWeighted`; `weightedDirectedClustering` → `directedClusteringWeighted`.
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `weightedClustering`, `weightedDirectedClustering`.
+Renamed aliases (SUP27, 2026-11-10): `weightedClustering`, `weightedDirectedClustering`.
 
 - `enumerateTriangles`: ei1333 `enumerate_triangles`, suisen `enumerate_triangles`, hitonanode `EnumerateTriangles`, OI Wiki 三元环计数, NetworkX `all_triangles`.
 - `enumerateTriangleEdges`: tko919 `EnumTriangle` (passes the edge indices).
@@ -158,7 +158,7 @@ Renamed aliases (P276, 2026-11-10): `weightedClustering`, `weightedDirectedClust
 - `triadicCensus`: NetworkX `triadic_census`.
 - `localClustering`, `directedClustering`, `localClusteringWeighted`, `directedClusteringWeighted`: NetworkX `clustering` (unweighted, directed, weighted). `transitivity`, `squareClustering`, `averageClustering`, `generalizedDegree`: NetworkX `transitivity`, `square_clustering`, `average_clustering`, `generalized_degree`.
 
-Search aliases (P263, grab --find): cycle counting (OI Wiki: 环计数问题, rings count), triangle counting, 4-cycle counting, 三角形计数, 聚类系数, 子图计数.
+Search aliases (SUP24, grab --find): cycle counting (OI Wiki: 环计数问题, rings count), triangle counting, 4-cycle counting, 三角形计数, 聚类系数, 子图计数.
 
 ## Feature-to-Test Map
 
@@ -205,7 +205,7 @@ The checked build (about 50× slower) and the ASan/UBSan build (about 10×) run 
 
 Inclusion through `999-all.hpp` and two translation units are covered by `02-integration.py`.
 
-Moved from quick to full and stress by the 10 s quick bound (P274), in the optimized build: K_n at n = 40, 63..66 and 127..130, the bipartite shape 40 × 60, and the domain edge at unscaled weights (`w^3` past 2^63); quick checks the same edge at weights scaled by 1000, as the checked build always has.
+Moved from quick to full and stress by the 10 s quick bound (SUP25), in the optimized build: K_n at n = 40, 63..66 and 127..130, the bipartite shape 40 × 60, and the domain edge at unscaled weights (`w^3` past 2^63); quick checks the same edge at weights scaled by 1000, as the checked build always has.
 
 ## Commands and Results
 
@@ -213,12 +213,12 @@ Machine: Intel Core i9-11900H, GCC 16.2 (`g++`) and GCC 14.4.1 (`g++-14`). The 2
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 670 MB; optimized 0.1 s compile + 179.6 s run, checked 31.2 + 62.7 s, ASan-UBSan 61.2 + 449.3 s; MEMORY peak 1726 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 685 MB; optimized 0.2 + 201.0 s, checked 52.0 + 137.4 s, ASan-UBSan 91.0 + 537.0 s; MEMORY peak 1692 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 51.3 + 20.2 s, checked 34.1 + 28.0 s; MEMORY peak 668 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 237 MB; optimized 0.1 + 169.9 s, checked 18.8 + 35.5 s, ASan-UBSan 29.6 + 183.6 s; MEMORY peak 1798 MB |
-| 2026-11-10 | P276 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
-| 2026-11-06 | P253: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 670 MB; optimized 0.1 s compile + 179.6 s run, checked 31.2 + 62.7 s, ASan-UBSan 61.2 + 449.3 s; MEMORY peak 1726 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 685 MB; optimized 0.2 + 201.0 s, checked 52.0 + 137.4 s, ASan-UBSan 91.0 + 537.0 s; MEMORY peak 1692 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 51.3 + 20.2 s, checked 34.1 + 28.0 s; MEMORY peak 668 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 237 MB; optimized 0.1 + 169.9 s, checked 18.8 + 35.5 s, ASan-UBSan 29.6 + 183.6 s; MEMORY peak 1798 MB |
+| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
+| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-29 | `035-subgraph_enumeration_tester.py --mode quick` | PASS, 2 configurations, 32 probes; optimized 3720 cases, 138,721,251 checks; checked 3686 cases; memory peak 1048 MB |
 | 2026-10-29 | `035-subgraph_enumeration_tester.py --mode full --seed 371` | PASS, 3 configurations, 32 probes; optimized 82,992 cases, 161,880,851 checks; checked 17,414; ASan/UBSan 17,443; memory peak 1795 MB |
 | 2026-10-29 | `CXX=g++-14 035-subgraph_enumeration_tester.py --mode full --seed 372` | PASS, 3 configurations, 32 probes; memory peak 1727 MB |
@@ -291,7 +291,7 @@ On graphs where the sparse loop runs alone (`r0 = n`), `denseStart` costs 0.2–
 
 ## Sources
 
-[00-sources.md](00-sources.md#pages-fetched-on-2026-10-29-p048-gr32): Library Checker `enumerate_triangles` and `counting_c4`, maspypy `count_C3_C4`, `count_P3_P4_P5`, `count_K4` and `find_C4`, Koosaga `count_4_cycles`, OI Wiki 环计数, the ei1333, suisen, hitonanode and tko919 enumerators, and the NetworkX `triads.py` and `cluster.py` code. The code was written independently from these descriptions; no catalog code was copied.
+[00-sources.md](00-sources.md#pages-fetched-on-2026-10-29-gr32): Library Checker `enumerate_triangles` and `counting_c4`, maspypy `count_C3_C4`, `count_P3_P4_P5`, `count_K4` and `find_C4`, Koosaga `count_4_cycles`, OI Wiki 环计数, the ei1333, suisen, hitonanode and tko919 enumerators, and the NetworkX `triads.py` and `cluster.py` code. The code was written independently from these descriptions; no catalog code was copied.
 
 ## Limits and Handoffs
 
@@ -304,10 +304,10 @@ On graphs where the sparse loop runs alone (`r0 = n`), `denseStart` costs 0.2–
 
 ## History
 
-- 2026-10-29: new row (P048 / GR32); review: 2 medium and 9 low findings fixed (payload-free `Ranked` for seven operations, undefined `d`, shared wedge scan, provenance row, extended keeps, row 42 handoff, signed-`T` contract, bounded `NDEBUG` read, domain-edge tests at m = 6 · 10^6, bound wording, `swap`); full suite passed on g++ and g++-14, stress passed, benchmark rerun.
+- 2026-10-29: new row (GR32); review: 2 medium and 9 low findings fixed (payload-free `Ranked` for seven operations, undefined `d`, shared wedge scan, provenance row, extended keeps, row 42 handoff, signed-`T` contract, bounded `NDEBUG` read, domain-edge tests at m = 6 · 10^6, bound wording, `swap`); full suite passed on g++ and g++-14, stress passed, benchmark rerun.
 - 2026-10-29 (`/finish GR32`): dense kernel moved to a rank suffix chosen by an array-free `denseStart`; `countC4PerEdge` accumulates in `ulng` (user decision); directed `Ranked` bound asserted; 11 operations added (user decisions): `enumerateTriangleEdges`, `enumerateC4`, `enumerateK4`, `generalizedDegree`, the six clusterings and `transitivity`; tester extended to them (32 probes); benchmark rerun.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, a raised limit (Commands and Results); full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (`weightedClustering`, `weightedDirectedClustering` → `localClusteringWeighted`, `directedClusteringWeighted`); full on g++ and g++-14, stress and extraction passed.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, a raised limit (Commands and Results); full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (`weightedClustering`, `weightedDirectedClustering` → `localClusteringWeighted`, `directedClusteringWeighted`); full on g++ and g++-14, stress and extraction passed.

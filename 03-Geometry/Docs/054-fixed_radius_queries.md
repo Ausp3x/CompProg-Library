@@ -1,6 +1,6 @@
 # 054-fixed_radius_queries.hpp — Evidence
 
-Package P037 / GE44 owns this header. Every operation in the row has a test.
+Package GE44 owns this header. Every operation in the row has a test.
 
 ## Contracts
 
@@ -98,7 +98,7 @@ Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 
 | `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
 | `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
 | `03-consistency.py --braces` on the header, tester and benchmark; `03-consistency.py` | No violations (comment share 15 of 191 lines); no errors |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (P274, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 4.3 s run, checked 16.2 s + 13.5 s, ASan/UBSan 18.6 s + 27.4 s, peak 972 MB (pre-flight quick 790 MB); GCC 14.4.1: optimized 0.3 s + 6.5 s, checked 33.0 s + 25.7 s, ASan/UBSan 29.0 s + 46.0 s, peak 1026 MB (pre-flight quick 839 MB) |
+| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 4.3 s run, checked 16.2 s + 13.5 s, ASan/UBSan 18.6 s + 27.4 s, peak 972 MB (pre-flight quick 790 MB); GCC 14.4.1: optimized 0.3 s + 6.5 s, checked 33.0 s + 25.7 s, ASan/UBSan 29.0 s + 46.0 s, peak 1026 MB (pre-flight quick 839 MB) |
 | `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 24.9 s compile + 0.2 s run, checked 18.8 s + 4.5 s; peak 785 MB |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 22.9 s run, checked 7.2 s + 54.8 s, ASan/UBSan 7.6 s + 129.8 s; peak 685 MB (pre-flight quick 791 MB) |
 
@@ -142,29 +142,29 @@ python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/054-fixed_radi
 
 ## Sources
 
-The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#p037-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
 
 - [USACO Guide, LeetCode 1453 solution](https://usaco.guide/problems/lc-maximum-number-of-darts-inside-of-a-circular-dartboard/solution): the angular sweep with floating angles and entries before exits. The exact comparator here is new to the catalogs swept.
-- [Chazelle–Lee and later work, arXiv 1312.0389](https://arxiv.org/html/1312.0389v1) and [arXiv 2509.16008](https://arxiv.org/html/2509.16008): the `O(n^2)` bound (optimal under 3SUM) and the weighted, coloured and two-disk variants, filed as row 56 (P233).
+- [Chazelle–Lee and later work, arXiv 1312.0389](https://arxiv.org/html/1312.0389v1) and [arXiv 2509.16008](https://arxiv.org/html/2509.16008): the `O(n^2)` bound (optimal under 3SUM) and the weighted, coloured and two-disk variants, filed as row 56 (GE46).
 - [CGAL Spatial_searching](https://doc.cgal.org/latest/Spatial_searching/index.html): fixed-radius search through kd-trees, owned by row 28.
 
 ## Limits and Handoffs
 
-- `maxPointsInDisk` is `O(n * K * log(K + 1))`, `O(n^2 * log(n))` in the worst case; Chazelle–Lee's `O(n^2)` and the output-sensitive `O(n * K)` are planned as row 56 `maxPointsInDiskQuadratic` and `maxPointsInDiskOutputSensitive` (P233). Radii above `sqrt(2^30)` pay the 1.2–1.8× 384-bit constant.
+- `maxPointsInDisk` is `O(n * K * log(K + 1))`, `O(n^2 * log(n))` in the worst case; Chazelle–Lee's `O(n^2)` and the output-sensitive `O(n * K)` are planned as row 56 `maxPointsInDiskQuadratic` and `maxPointsInDiskOutputSensitive` (GE46). Radii above `sqrt(2^30)` pay the 1.2–1.8× 384-bit constant.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - Radius queries around arbitrary points belong to row 28 `KdTree: radius`. Unit-disk graph components belong to row 22 (`euclideanBottleneck`).
-- Weighted and coloured disks, two disks and the smallest disk covering `k` points are row 56 (`056-circle_placement.hpp`, P233, planned).
+- Weighted and coloured disks, two disks and the smallest disk covering `k` points are row 56 (`056-circle_placement.hpp`, GE46, planned).
 
 ## Aliases
 
-Search aliases (P263, grab --find): 圆覆盖最多点, 单位圆覆盖最多点, 网格哈希, 固定半径近邻, 半径内点对, 网格划分.
+Search aliases (SUP24, grab --find): 圆覆盖最多点, 单位圆覆盖最多点, 网格哈希, 固定半径近邻, 半径内点对, 网格划分.
 
 ## History
 
-- 2026-10-18: first implementation (P037). Independent review: the per-query `GridHash` bound and the centre contract were corrected, `r2` is clamped under `NDEBUG`, and the comment share was reduced. Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: P037 re-audit widened `maxPointsInDisk` to `r2 <= 4 * 10^18` with an `I512` comparator. Independent review: the benchmark left the coordinate domain (side now capped), threshold tests added. Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE44). Independent review: the per-query `GridHash` bound and the centre contract were corrected, `r2` is clamped under `NDEBUG`, and the comment share was reduced. Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE44 re-audit widened `maxPointsInDisk` to `r2 <= 4 * 10^18` with an `I512` comparator. Independent review: the benchmark left the coordinate domain (side now capped), threshold tests added. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): 384-bit comparator instead of `I512` (4.4–5.1× faster), `lll` threshold raised to `r2 <= 2^30` with a proof, bound restated as `O(n * K * log(K + 1))`, deterministic `SortedGrid` added and used by `maxPointsInDisk`; Core `UInt` measured and rejected (1.6–2.6× slower); near-diameter, cocircular and acute-triangle tests; 15 mutants, one practically equivalent. Full suite passed on g++ and g++-14, stress passed. Independent review: the benchmark compares the full cover-count vectors; the private 128 × 128-bit product kept after Core `u256` measured 4.7× slower; stale wording fixed. Final full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: hand mutation checks of 2026-10-18 and 2026-10-19: 17 killed of 18 (3 in the sweep, 8 in the 384-bit path, 1 in the `lll` path, 5 in `SortedGrid`); the survivor, the dispatch threshold moved to `r2 > 2^31`, practically equivalent; no mewt campaign; no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/054-fixed_radius_queries.md'`.
-- 2026-11-06: P253 /finish (user decision 2026-11-06, fix here): inventory `build` renamed `ctor` for the `GridHash` and `SortedGrid` constructors, so `96-Local Testing/05-extraction.py ops` resolves them; no code changed.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, fix here): inventory `build` renamed `ctor` for the `GridHash` and `SortedGrid` constructors, so `96-Local Testing/05-extraction.py ops` resolves them; no code changed.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.

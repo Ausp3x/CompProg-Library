@@ -1,6 +1,6 @@
 # 02-debug.hpp — Evidence
 
-`02-debug.hpp` (C01, package P002 with `01-template.hpp` and `18-bitset.hpp`; see [01-template.md](01-template.md)) is the `LOCAL`-only formatting and tracing layer. It claims no general C++ reflection.
+`02-debug.hpp` (C01, package C01 with `01-template.hpp` and `18-bitset.hpp`; see [01-template.md](01-template.md)) is the `LOCAL`-only formatting and tracing layer. It claims no general C++ reflection.
 
 ## Contracts
 
@@ -73,7 +73,7 @@ Full mode also requires SIGABRT in the checked build for the three documented pr
 
 Harness: [`05-testing.md`](../../00-Guidelines/05-testing.md); flags `--mode` and `--seed` (or `CP_TEST_MODE`/`CP_TEST_SEED`). The precondition-abort cases require an assertion message on stderr.
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
 | Command | Compiler | This suite | Memory peak |
 |---|---|---|---|
@@ -115,16 +115,16 @@ All passed on GCC 16.2.1 and GCC 14.4.1 (20260915), GNU++20, Linux x86-64, with 
 
 ## Aliases
 
-Search aliases (P263, grab --find): 调试, 调试输出, 调试宏.
+Search aliases (SUP24, grab --find): 调试, 调试输出, 调试宏.
 
 ## History
 
-- 2026-09-27: original P002 verification, full (seed 335597) and stress (seed 42) passed on GCC 16.2.1, including `_GLIBCXX_DEBUG`.
-- 2026-09-27: integer/style maintenance, full suite passed 16/16; Workspace refresh handed to SUP05/P003.
+- 2026-09-27: original C01 verification, full (seed 335597) and stress (seed 42) passed on GCC 16.2.1, including `_GLIBCXX_DEBUG`.
+- 2026-09-27: integer/style maintenance, full suite passed 16/16; Workspace refresh handed to SUP05.
 - 2026-09-27: post-migration namespace review, full suite, consistency and workspace check passed.
 - 2026-10-06: re-audit, 6 findings fixed (bit proxies, row names, ALL_CAPS predicates, closers, tester braces), shortest floating and enum formatting added, full and stress passed on g++.
 - 2026-10-06 (run): full (seed 335597) and stress (seed 1) passed on g++, Workspace regenerated.
 - 2026-10-08: restyle (slice comment reworded, behavior unchanged), full suite (seed 20261008, 16/16 steps) passed on g++ and g++-14, integration, consistency and workspace check passed.
-- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in P250): the `1.0L / 3` expectation follows the target's `long double` format (x87, binary128, binary64), x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full passed on g++ and g++-14.
-- 2026-11-07: P263 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the `1.0L / 3` expectation follows the target's `long double` format (x87, binary128, binary64), x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full passed on g++ and g++-14.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

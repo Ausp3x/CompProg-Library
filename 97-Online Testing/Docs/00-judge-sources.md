@@ -1,6 +1,6 @@
-# P225 / SUP03 Judge Sources
+# SUP03 Judge Sources
 
-P225 adds judge solutions under `src/` and exercises the expander ([06-online.md](../../00-Guidelines/06-online.md)). This document records the 2026-11-15 slice. It covers the verified Core full headers `16-poly.hpp`, `18-bitset.hpp` and `09-rational.hpp`, and `03-barrett.hpp` and `04-montgomery.hpp` where a Mathematics operation uses them directly as its reducer. It lists every Library Checker problem whose bottleneck is one of those headers' operations, the source written for each, and the problems left out because no header in scope is the bottleneck.
+SUP03 adds judge solutions under `src/` and exercises the expander ([06-online.md](../../00-Guidelines/06-online.md)). This document records the 2026-11-15 slice. It covers the verified Core full headers `16-poly.hpp`, `18-bitset.hpp` and `09-rational.hpp`, and `03-barrett.hpp` and `04-montgomery.hpp` where a Mathematics operation uses them directly as its reducer. It lists every Library Checker problem whose bottleneck is one of those headers' operations, the source written for each, and the problems left out because no header in scope is the bottleneck.
 
 Every source here is **locally compiled/run** and **accepted online**. The maintainer submitted the 48 bundles of commit `5765edd` by hand on 2026-11-14 (UTC) as `Ausp3x`, the maintainer's judge account. `factorize` and `primality_test` were resubmitted later with `04-submit.py`, and the table cites the latest submission. Each accepted submission is byte-identical to its bundle.
 
@@ -25,7 +25,7 @@ Problems left out because no header in scope is the bottleneck:
 | `number_of_increasing_sequences_between_two_sequences` | Divide-and-conquer lattice-path algorithm with no library header yet. |
 | `wildcard_pattern_matching` | `07-Strings/021-wildcardmatching.hpp` runs its own correlator rather than Core Poly. |
 | `exp_of_set_power_series`, `log_of_set_power_series`, `polynomial_composite_set_power_series`, `power_projection_of_set_power_series`, `subset_convolution`, the bitwise, gcd and lcm convolutions | Set power series and transforms, owned by Mathematics (`066-set_power_series.hpp` planned, `024-transform_algorithms.hpp`), not Poly. |
-| `matrix_*_mod_2`, `inverse_matrix_mod_2`, `system_of_linear_equations_mod_2` | `12-bitmatrix.hpp`, not Bitset (a later P225 slice). |
+| `matrix_*_mod_2`, `inverse_matrix_mod_2`, `system_of_linear_equations_mod_2` | `12-bitmatrix.hpp`, not Bitset (a later SUP03 slice). |
 
 ## Sources and Local Results
 
@@ -144,9 +144,9 @@ The maintainer's first live run (`factorize`, #417103 as `Ausp3x`, AC 35 ms) pro
 ## Open Limits
 
 - `convolution_mod` also offers a function-style (grader) submission. `07-judge.py` used to refuse every problem with a grader. With the maintainer's yes (2026-11-15) it now refuses only a problem without `sol/correct.cpp`, since Library Checker accepts stdin solutions beside function submissions ([judge tool evidence](<../../96-Local Testing/Docs/00-judge.md>)). Source and bundle then passed all 53 tests through the tool itself.
-- `convolution_F_2_64` takes 7.6 s locally and 8.9 s on the judge (#417051) against a 10 s limit, the only tight margin. Its Karatsuba over carry-less products is an open optimization candidate; P025's re-pass decides it (user decision 2026-11-22). The other slow problems are `convolution_mod_large` (4.7 s, estimate 6.1 s, limit 10 s) and `consecutive_terms_of_linear_recurrent_sequence` (1.5 s, limit 10 s).
+- `convolution_F_2_64` takes 7.6 s locally and 8.9 s on the judge (#417051) against a 10 s limit, the only tight margin. Its Karatsuba over carry-less products is an open optimization candidate; C11's re-pass decides it (user decision 2026-11-22). The other slow problems are `convolution_mod_large` (4.7 s, estimate 6.1 s, limit 10 s) and `consecutive_terms_of_linear_recurrent_sequence` (1.5 s, limit 10 s).
 - Online acceptance: all 48 are accepted (judge column). `07-judge.py mine Ausp3x <problem>` fetched each submission, and its cached source matched the bundle byte for byte. Each source's `Status` line holds the record: submission id, language `cpp` as the API reports it, UTC date, judge time, and the SHA-256 prefix of the submitted bundle. A source edited later no longer expands to that hash, so a changed source needs a new submission before its record is current.
-- Remaining P225 work outside this slice: judge sources for the other Core headers (matrix, bitmatrix and sparse matrix) and for the contest folders.
+- Remaining SUP03 work outside this slice: judge sources for the other Core headers (matrix, bitmatrix and sparse matrix) and for the contest folders.
 
 ## History
 
@@ -154,4 +154,4 @@ The maintainer's first live run (`factorize`, #417103 as `Ausp3x`, AC 35 ms) pro
 - 2026-11-15: all 48 accepted online (submissions #417048–#417099, 2026-11-14 UTC, by hand); records written to the sources' Status lines and the table.
 - 2026-11-15: `04-submit.py` (maintainer-only submission with records), its tester and the shell hook refusal; tester quick, full, stress and hooks full passed.
 - 2026-11-15: first live `04-submit.py` run (`factorize`, #417103, AC): login and submission worked; the queued status `-` was read as a verdict, fixed in `07-judge.py` (`pending`); record written; a selection now also matches source file names (the maintainer's `primalitytest` matched nothing, the problem being `primality_test`); the maintainer's rerun (`primalitytest`, #417105, AC) passed through the queue and wrote its record; a recheck then added colored verdicts (user's request), token renewal for runs past an hour and retries of network errors while waiting; both testers passed in quick, full, stress and g++-14.
-- 2026-11-23: `/finish SUP32` (P289) added the submit guard (`04-submit.py` refuses the shells Claude Code starts unless the user prefixes the override) to `97-Online Testing/00-index.md` (user decision 2026-11-23); `16-submit_tester.py` covers it.
+- 2026-11-23: `/finish SUP32` (SUP32) added the submit guard (`04-submit.py` refuses the shells Claude Code starts unless the user prefixes the override) to `97-Online Testing/00-index.md` (user decision 2026-11-23); `16-submit_tester.py` covers it.

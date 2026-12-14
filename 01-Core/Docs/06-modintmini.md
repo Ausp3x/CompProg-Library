@@ -22,7 +22,7 @@ The 32-bit types support every modulus `1 <= m <= UINT32_MAX` and the 64-bit typ
 
 Every dynamic `setMod`, even with the previous modulus, invalidates existing values and derived caches; stale values may only be discarded or overwritten, and nothing tags or checks them. Setup and arithmetic follow the library's single-threaded baseline, so changing a modulus concurrently is outside the contract. Inline `constinit` state is shared safely across translation units and initialized before dynamic global initialization; the order of user-defined global setup calls still matters.
 
-Not provided until P255 brings the minis to parity with the full row ([00-notes.md](00-notes.md#reduction-and-modular-types)): the Montgomery-form types, primality flags and detection, prime and composite roots, batch inversion, arbitrary-length decimal streams, integer casts, truthiness and `!`, ordering, and increment and decrement. `val()` passes canonical residues to ordinary output or another exact type. The omissions narrow neither the arithmetic domain nor the division semantics.
+Not provided until C17 brings the minis to parity with the full row ([00-notes.md](00-notes.md#reduction-and-modular-types)): the Montgomery-form types, primality flags and detection, prime and composite roots, batch inversion, arbitrary-length decimal streams, integer casts, truthiness and `!`, ordering, and increment and decrement. `val()` passes canonical residues to ordinary output or another exact type. The omissions narrow neither the arithmetic domain nor the division semantics.
 
 ### Independent Copy
 
@@ -73,7 +73,7 @@ Quick keeps every API fixture, with dynamic rings through 24 and 64 random pairs
 
 ## Commands and Results
 
-Latest runs, 2026-12-14, with the final checks of P005's `/finish C03` on the full header it landed (Intel Core i9-11900H, GCC 16.2.1, CPython 3.14.10 and 3.10.22; conditions in [05-modint.md](05-modint.md#commands-and-results)); the mini header is unchanged since 2026-10-12:
+Latest runs, 2026-12-14, with the final checks of C03's `/finish C03` on the full header it landed (Intel Core i9-11900H, GCC 16.2.1, CPython 3.14.10 and 3.10.22; conditions in [05-modint.md](05-modint.md#commands-and-results)); the mini header is unchanged since 2026-10-12:
 
 ```bash
 python3 '96-Local Testing/01-Core/06-modintmini_tester.py' --mode full                         # PASS (seed 20260927), 3 configurations, 176,384 oracle and full-against-mini cases each, 262 s beside the other final checks, peak 485 MB
@@ -94,7 +94,7 @@ python3 '96-Local Testing/01-Core/06-modintmini_benchmark.py' --seed 20261012 --
 
 Full mode covers the optimized, checked and ASan/UBSan scalar builds, the assertion deaths, both zero-modulus rejections under `NDEBUG`, all four individually copied structs and both translation-unit link orders; the 2026-10-12 durations ran beside the modint suites and include the quick preflight.
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
 | Command | Compiler | This suite | Memory peak |
 |---|---|---|---|
@@ -138,21 +138,21 @@ The 2026-10-07 sweep of minimal modints (KACTL, ACL, Nyaan, maspypy, ei1333, ecn
 
 ## Limits and Handoffs
 
-- C16 reopens now that C03 is verified (2026-12-14; follow-ups 1 and 3 on P005; user decisions 2026-11-19, 2026-11-21 and 2026-12-07) to take the scalar wins of the rewritten full type; until then the Full column of Benchmarks is measured against the pre-C03 header, and the mini's speed ratio to the current full type is not recorded.
+- C16 reopens now that C03 is verified (2026-12-14; follow-ups 1 and 2 on C16; user decisions 2026-11-19, 2026-11-21 and 2026-12-07) to take the scalar wins of the rewritten full type; until then the Full column of Benchmarks is measured against the pre-C03 header, and the mini's speed ratio to the current full type is not recorded.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 取模类, 自动取模, 乘法逆元, 快速幂, 动态模数.
+Search aliases (SUP24, grab --find): 取模类, 自动取模, 乘法逆元, 快速幂, 动态模数.
 
 ## History
 
 - 2026-09-27: original C16 verification, full suite passed (176,384 cases per configuration); benchmark record.
 - 2026-09-27: maintenance review, reduced-contract absence checks added, full suite passed.
 - 2026-10-07: re-audit, 3 style findings fixed (closers, lambda form, missing complexity line), full suite passed on g++.
-- 2026-10-07 (run): full (seed 20260927, 176,384 cases per configuration, 85.61 s) passed; P005 stress round passed 1,044,573 cases per configuration.
+- 2026-10-07 (run): full (seed 20260927, 176,384 cases per configuration, 85.61 s) passed; C16 stress round passed 1,044,573 cases per configuration.
 - 2026-10-08: restyle (header unchanged), full suite passed on g++ and g++-14, integration and consistency passed.
 - 2026-10-12: the 64-bit structs' per-call Montgomery power helper removed (slower than the native remainder from about `2^63` upward on distinct bases, even below), the benchmark moved to 4096 distinct bases; full suites passed on g++ and g++-14 (176,644 cases per configuration; g++ 78 s, peak 723 MB).
-- 2026-11-07: P263 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
-- 2026-11-21: full (seed 1, 176,434 cases per configuration) and quick under CPython 3.10.22 passed as a consumer in P005's `/finish C03` chain ([05-modint.md](05-modint.md#commands-and-results)); quick passed on the committed tree on 2026-11-22.
-- 2026-12-14: P005's `/finish C03` verified the full type; this header is unchanged. Full mode passed beside its final checks, and quick, full and stress mode passed under CPython 3.10.22. Limits recheck: the Python 3.10 item is done, the `ModInt61` sentence moved to Contracts (Independent Copy), and the item on a missing mutation record is gone, no campaign being required (user decision 2026-12-11; `05-testing.md`, Mutation Testing).
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-21: full (seed 1, 176,434 cases per configuration) and quick under CPython 3.10.22 passed as a consumer in C03's `/finish C03` chain ([05-modint.md](05-modint.md#commands-and-results)); quick passed on the committed tree on 2026-11-22.
+- 2026-12-14: C03's `/finish C03` verified the full type; this header is unchanged. Full mode passed beside its final checks, and quick, full and stress mode passed under CPython 3.10.22. Limits recheck: the Python 3.10 item is done, the `ModInt61` sentence moved to Contracts (Independent Copy), and the item on a missing mutation record is gone, no campaign being required (user decision 2026-12-11; `05-testing.md`, Mutation Testing).

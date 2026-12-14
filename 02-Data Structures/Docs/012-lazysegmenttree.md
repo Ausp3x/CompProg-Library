@@ -1,6 +1,6 @@
 # 012-lazysegmenttree.hpp — Evidence
 
-Package P027 (batch DS05). The header replaces the unchanged extraction `SegTree` (`OLD/algorithms.cpp:2042–2213`); the acted monoids it runs on are row 00 ([000-monoids.md](000-monoids.md)). Indices are zero-based, ranges half-open, preconditions are `assert`s checked once per operation, and a moved-from tree may only be assigned to or destroyed.
+Package DS05. The header replaces the unchanged extraction `SegTree` (`OLD/algorithms.cpp:2042–2213`); the acted monoids it runs on are row 00 ([000-monoids.md](000-monoids.md)). Indices are zero-based, ranges half-open, preconditions are `assert`s checked once per operation, and a moved-from tree may only be assigned to or destroyed.
 
 ## Contracts
 
@@ -37,7 +37,7 @@ Tester `96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.cpp`, ent
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -50,8 +50,8 @@ Package runs:
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-10-27 (P030) | `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 20261027` (GCC 16.2.1) | passed (counts not recorded), MEMORY peak 678 MB |
-| 2026-10-27 (P030) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 20261027` (GCC 14.4.1, floor) | passed (counts not recorded), MEMORY peak 716 MB |
+| 2026-10-27 (DS23) | `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 20261027` (GCC 16.2.1) | passed (counts not recorded), MEMORY peak 678 MB |
+| 2026-10-27 (DS23) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 20261027` (GCC 14.4.1, floor) | passed (counts not recorded), MEMORY peak 716 MB |
 | 2026-10-18 | `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 20261018` (GCC 16.2.1) | PASS, 3 configurations, 3,318,957 checks per configuration, 27 assertion probes, MEMORY peak 671 MB |
 | 2026-10-18 | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 20261018` (GCC 14.4.1, floor) | PASS, 3,318,957 checks per configuration, MEMORY peak 720 MB |
 | 2026-10-18 | `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode stress --seed 7` | PASS, 9,264,545 checks per configuration, MEMORY peak 888 MB |
@@ -76,16 +76,16 @@ Fetch dates and URLs: [00-sources.md](00-sources.md) (the 2026-10-08 section, an
 
 ## Aliases
 
-Search aliases (P263, grab --find): lazy segtree, lazy propagation; Library Checker `range_affine_range_sum`, `range_set_range_composite`; 线段树基础, 懒标记线段树, 懒标记, 懒惰标记, 延迟标记, 区间修改区间查询, 区间加区间和, 区间修改单点查询, 区间仿射, 标记永久化.
+Search aliases (SUP24, grab --find): lazy segtree, lazy propagation; Library Checker `range_affine_range_sum`, `range_set_range_composite`; 线段树基础, 懒标记线段树, 懒标记, 懒惰标记, 延迟标记, 区间修改区间查询, 区间加区间和, 区间修改单点查询, 区间仿射, 标记永久化.
 
 ## History
 
-- 2026-10-08: P027 first verification; legacy `SegTree` replaced.
-- 2026-10-08: independent review (P027), 1 finding fixed.
-- 2026-10-08: P027 re-audit (second session), 1 finding fixed; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-10-17: P027 monoid pass: the trees store their acted monoid; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 1434/1437/1434 MB.
+- 2026-10-08: DS05 first verification; legacy `SegTree` replaced.
+- 2026-10-08: independent review (DS05), 1 finding fixed.
+- 2026-10-08: DS05 re-audit (second session), 1 finding fixed; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-17: DS05 monoid pass: the trees store their acted monoid; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 1434/1437/1434 MB.
 - 2026-10-18: presets moved to row 00 and their tests to its tester; full (seed 20261018) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 540/558/540 MB.
 - 2026-10-18: `fold` and `foldRight` added, boundary pushes shared in `pushBounds`; independent review, 5 findings fixed (two test gaps, three document corrections); full (seed 20261018) on g++ and g++-14, stress (seed 7) and integration passed, MEMORY peak 671/720/888 MB.
-- 2026-10-27: P030 (user decision 2026-10-27 to edit row 00): defaulted `operator==` on `AffineComposite<T>::S`; full (seed 20261027) on g++ and g++-14 passed for rows 00 and 12, MEMORY peak 678/716 MB (row 12).
-- 2026-11-07: P263 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-27: DS23 (user decision 2026-10-27 to edit row 00): defaulted `operator==` on `AffineComposite<T>::S`; full (seed 20261027) on g++ and g++-14 passed for rows 00 and 12, MEMORY peak 678/716 MB (row 12).
+- 2026-11-07: SUP24 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

@@ -615,7 +615,7 @@ def findings(prev, cur, delta, texts, conf, ids):
     d = diff(prev, cur) if prev else {}
     needed = sorted(f'{sec}: {k}' for sec, (_, removed, _) in d.items() for k in removed if k in NEEDED.get(sec, ()))
     if needed:
-        add('needed', f'{len(needed)} removed field(s) a SUP28 check needs: re-audit package P287', needed)
+        add('needed', f'{len(needed)} removed field(s) a SUP28 check needs: re-audit package SUP28', needed)
     for sec, (added, removed, changed) in d.items():
         if sec not in OWN:
             add('diff', f'{sec}: {len(added)} new, {len(removed)} removed, {len(changed)} changed',
@@ -786,7 +786,7 @@ def scan(only_due=False):
             return run_scan(now)
         except Exception as exc:  # recorded, so the startup hook waits a week instead of failing at every start
             save(AUDIT / 'status.json', {**H.load(AUDIT / 'status.json'), 'time': now, 'error': f'{type(exc).__name__}: {H.cut(exc, 200)}'})
-            print(H.redact(f'harness audit: the scan failed ({type(exc).__name__}: {exc}); re-audit package P287'))
+            print(H.redact(f'harness audit: the scan failed ({type(exc).__name__}: {exc}); re-audit package SUP29'))
             return 1
 
 

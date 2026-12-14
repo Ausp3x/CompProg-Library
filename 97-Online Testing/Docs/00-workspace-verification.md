@@ -1,13 +1,13 @@
-# P003 / SUP05 Workspace Verification
+# SUP05 Workspace Verification
 
-P003 owns the explicit refresh and verification of `99-Workspace/template.cpp`. Its prerequisite P002 is verified ([C01 evidence](../../01-Core/Docs/02-debug.md)).
+SUP05 owns the explicit refresh and verification of `99-Workspace/template.cpp`. Its prerequisite C01 is verified ([C01 evidence](../../01-Core/Docs/02-debug.md)).
 
 ## Scope and Contracts
 
 - Snapshot ([06-online.md](../../00-Guidelines/06-online.md)): the file opens with the motto line `// 知彼知己，百战不殆`, then holds the Core template and debug headers in that order. `#pragma once`, Debug's local include of the template and every other line starting with `//` are removed. The driver follows: `void solve(int t)` and `main()` with `ios::sync_with_stdio(false); cin.tie(nullptr); int t = 1; cin >> t;` and `solve(i)` for `i = 1..t`. The file needs no repository include path. Its GNU C++20, GCC 14+ contract and its template and debug API domains are those of C01.
 - Driver domain: valid contest input whose first token is a nonnegative `int` case count. An empty input fails the stream sentry, leaves `t = 1` and calls `solve(1)` once; this is intended and tested.
 - Warning: the untouched stub does not use `t`, so `-Wextra` reports one `-Wunused-parameter` warning. The guideline fixes the signature and the stub is user work, so this warning is accepted; it is the only one allowed in the build matrix below.
-- Layout: the driver's `}` on its own line after `return;`, after the `for` body and after `return 0;` is the user's canonical template ([decision log](../../00-Guidelines/10-decisions.md), Workspace template). It is exempt from the `03-cpp.md` closing-brace rule, and `03-consistency.py --braces 99-Workspace/template.cpp` reports exactly these three lines. The Core headers it is built from remain subject to the rule through P002.
+- Layout: the driver's `}` on its own line after `return;`, after the `for` body and after `return 0;` is the user's canonical template ([decision log](../../00-Guidelines/10-decisions.md), Workspace template). It is exempt from the `03-cpp.md` closing-brace rule, and `03-consistency.py --braces 99-Workspace/template.cpp` reports exactly these three lines. The Core headers it is built from remain subject to the rule through C01/C15.
 - Generation: `97-Online Testing/03-workspace.py` runs only when invoked, resolves paths relative to itself and replaces the file atomically; the written file gets mode `0666 & ~umask`. Local include and `#pragma once` lines are recognised with an optional trailing comment. `--check` compares without writing and exits nonzero with a diff when the snapshot is missing or stale.
 - `99-Workspace` holds only `template.cpp`; temporary contest files are never cleanup targets.
 
@@ -26,7 +26,7 @@ P003 owns the explicit refresh and verification of `99-Workspace/template.cpp`. 
 
 ## Commands and Results
 
-Latest runs: `03-workspace.py --check` reported the snapshot current on 2026-11-22 ([05-modint.md](../../01-Core/Docs/05-modint.md), P005), and `02-online_tester.py` passed 5 checks on 2026-11-06/07 ([00-extraction.md](<../../96-Local Testing/Docs/00-extraction.md>)).
+Latest runs: `03-workspace.py --check` reported the snapshot current on 2026-11-22 ([05-modint.md](../../01-Core/Docs/05-modint.md), C03), and `02-online_tester.py` passed 5 checks on 2026-11-06/07 ([00-extraction.md](<../../96-Local Testing/Docs/00-extraction.md>)).
 
 The block below is the 2026-10-06 re-audit, on CPython 3.14, GCC 16.2.1 (`20260810`) and Linux x86-64, invoked from `/tmp`:
 
@@ -55,8 +55,8 @@ Sources inspected: the generator, the Core template and debug headers with their
 
 ## History
 
-- 2026-09-27: P003 completed with the single-case driver; `--check`, the online-tool fixture and a 12-build, 20-run smoke matrix passed on CPython 3.14.7 and GCC 16.2.1.
+- 2026-09-27: SUP05 completed with the single-case driver; `--check`, the online-tool fixture and a 12-build, 20-run smoke matrix passed on CPython 3.14.7 and GCC 16.2.1.
 - 2026-09-27: Core namespace migration regenerated the snapshot; integration now fails clearly on a missing snapshot, resolving the SUP02 reporting handoff.
 - 2026-09-27: post-migration maintenance review, no source edit; `--check`, the fixture, the smoke matrix and consistency passed.
 - 2026-10-06: re-audit for the multi-case driver; stale fixture and four review findings fixed; `--check`, the fixture, a 12-build, 42-run smoke matrix, integration and consistency passed.
-- 2026-11-22: P005 `/finish`: `--check` current.
+- 2026-11-22: C03/C16 `/finish`: `--check` current.

@@ -1,6 +1,6 @@
 # 020-subsequence_automaton.hpp — Evidence
 
-`020-subsequence_automaton.hpp` (batch ST20, package P084) implements the subsequence (sequence) automaton of a text in two storage variants of one template: `SubsequenceAutomaton` (sparse per-symbol position lists) and `SubsequenceAutomatonDense` (next/prev tables). Beyond transitions it answers subsequence membership on ranges, online matching, per-state distinct-subsequence counts, the k-th distinct subsequence, the lexicographically smallest shortest absent subsequence and the number of occurrences of a pattern as a subsequence. Contest profile, GNU C++20, no ISA code.
+`020-subsequence_automaton.hpp` (batch ST20, package ST20) implements the subsequence (sequence) automaton of a text in two storage variants of one template: `SubsequenceAutomaton` (sparse per-symbol position lists) and `SubsequenceAutomatonDense` (next/prev tables). Beyond transitions it answers subsequence membership on ranges, online matching, per-state distinct-subsequence counts, the k-th distinct subsequence, the lexicographically smallest shortest absent subsequence and the number of occurrences of a pattern as a subsequence. Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -52,7 +52,7 @@ Inputs: exhaustive strings over alphabets 1..3 through length 6/7/8 (ternary one
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`; it runs stress at full sizes) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -86,7 +86,7 @@ Code is independently implemented from the cited descriptions.
 - [Nyaan `number-of-subsequences.hpp`](https://nyaannyaan.github.io/library/string/number-of-subsequences.hpp) and [suisen `number_of_subsequences.hpp`](https://suisen-cp.github.io/cp-library-cpp/library/dp/number_of_subsequences.hpp) (fetched 2026-10-10): nonempty count convention.
 - [AtCoder ARC 081 E](https://atcoder.jp/contests/arc081/tasks/arc081_c) (fetched 2026-10-10): lexicographically smallest shortest absent subsequence.
 - [luogu article v381e762](https://www.luogu.com.cn/article/v381e762) and [cnblogs BlankAo](https://www.cnblogs.com/BlankAo/p/15826647.html) (fetched 2026-10-10): position lists with binary search for large alphabets.
-- Catalog sweep in [00-sources.md](00-sources.md#p084-sweeps-2026-10-10).
+- Catalog sweep in [00-sources.md](00-sources.md#st08st20st23-sweeps-2026-10-10).
 
 ## Limits and Handoffs
 
@@ -96,10 +96,10 @@ Code is independently implemented from the cited descriptions.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 序列自动机, 子序列自动机, 判断子序列, 本质不同子序列, 最短非子序列, 第k小子序列, 子序列出现次数.
+Search aliases (SUP24, grab --find): 序列自动机, 子序列自动机, 判断子序列, 本质不同子序列, 最短非子序列, 第k小子序列, 子序列出现次数.
 
 ## History
 
-- 2026-10-11: implemented and verified (P084), independent review found 3 issues, fixed.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-11: implemented and verified (ST20), independent review found 3 issues, fixed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

@@ -1,6 +1,6 @@
 # 014-segtreebeats.hpp — Evidence
 
-Package P028 (batch DS07). The header replaces the unchanged extraction `SegTreeBeats` (`OLD/algorithms.cpp:2858–3183`). Indices are zero-based, ranges half-open, preconditions are `assert`s checked once per operation, and queries are non-const because they push pending tags.
+Package DS07. The header replaces the unchanged extraction `SegTreeBeats` (`OLD/algorithms.cpp:2858–3183`). Indices are zero-based, ranges half-open, preconditions are `assert`s checked once per operation, and queries are non-const because they push pending tags.
 
 ## Contracts
 
@@ -62,7 +62,7 @@ Full mode runs sizes 0–100 (stress adds 257 and 1000) with 1500 steps per fami
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.
 
-Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
 
 | Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
@@ -71,7 +71,7 @@ Library-wide runs of 2026-11-10 (P274; seed 42, beside the other suites, build c
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 27.0 + 0.1 | 28.9 + 0.7 | | 904 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 910 MB | 0.1 + 4.2 | 10.5 + 7.2 | 10.4 + 35.3 | 577 MB |
 
-Package runs of 2026-10-17 (P027 monoid pass):
+Package runs of 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass):
 
 | Command | Result |
 |---|---|
@@ -110,18 +110,18 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)). J
 ## Limits and Handoffs
 
 - Row 14 is partial: `DynamicLazySegmentTreeBeats`, `RangeChminChmaxAddAssignRangeSumMinMax`, `RangeChminAddRangeSumMaxHistoricMax`, `RangeGcdAssignRangeMaxSum`, `RangeConvergingMapRangeSumMax`, `RangeChminChmaxAddRangeChangeCount`, `TwoArrayChminAddRangeMaxSum`, `LazySegmentTreeBeats::maxRight` and `LazySegmentTreeBeats::minLeft` are listed under `missing:` in the inventory row.
-- Left out, with reasons in [00-notes.md](00-notes.md#p028-omissions): historic values under chmax (UOJ 169), the historic-max sum, historic sums of squares, and `LazySegmentTreeBeats::values`.
+- Left out, with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): historic values under chmax (UOJ 169), the historic-max sum, historic sums of squares, and `LazySegmentTreeBeats::values`.
 - Kinetic segment trees belong to row 45, which may build on `LazySegmentTreeBeats`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 区间最值操作 & 区间历史最值, 吉司机线段树, 吉老师线段树, 势能线段树, 区间取最值, 区间历史和, 区间开平方, 区间取模.
+Search aliases (SUP24, grab --find): 区间最值操作 & 区间历史最值, 吉司机线段树, 吉老师线段树, 势能线段树, 区间取最值, 区间历史和, 区间开平方, 区间取模.
 
 ## History
 
-- 2026-10-10: P028 first verification; legacy `SegTreeBeats` replaced (half-open ranges, shared max/min sides, no assignment tag, value-domain updates, historic and generic trees added).
-- 2026-10-10: independent review (P028): no wrong answers in the domain; fixed a walk that never ended for chmin/chmax with the `lng min` sentinel (entry assert plus leaf guard), the skipped range assert for `q = 1`, and the node size in this document.
-- 2026-10-17: P027 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 542/566/541 MB.
-- 2026-11-07: P263 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-10: DS07 first verification; legacy `SegTreeBeats` replaced (half-open ranges, shared max/min sides, no assignment tag, value-domain updates, historic and generic trees added).
+- 2026-10-10: independent review (DS07): no wrong answers in the domain; fixed a walk that never ended for chmin/chmax with the `lng min` sentinel (entry assert plus leaf guard), the skipped range assert for `q = 1`, and the node size in this document.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 542/566/541 MB.
+- 2026-11-07: SUP24 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

@@ -1,6 +1,6 @@
 # 013-knapsack.hpp — Evidence
 
-`013-knapsack.hpp` (batch MI16, package P015) provides capacity- and value-indexed knapsack DP with exact and at-most queries and witness restoration, Boolean feasibility, multiplicity-vector counts, the fewest-coins table and ordered composition counts. Prerequisite: the C01 template (P002). It is independent contest-profile code.
+`013-knapsack.hpp` (batch MI16, package MI16) provides capacity- and value-indexed knapsack DP with exact and at-most queries and witness restoration, Boolean feasibility, multiplicity-vector counts, the fewest-coins table and ordered composition counts. Prerequisite: the C01 template (C01). It is independent contest-profile code.
 
 ## Contracts
 
@@ -78,7 +78,7 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4
 | 2026-11-26 (MI16) | `python3 '96-Local Testing/05-extraction.py' testers --filter 013-knapsack` | PASS, 1 quick run on the extracted build |
 | 2026-11-26 (MI16) | `python3 '96-Local Testing/02-integration.py'` | PASS, 192 standalone and aggregate headers, multi-TU, workspace; peak 1891 MB |
 | 2026-11-26 (MI16) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
-| 2026-10-23 (P072) | `python3 '96-Local Testing/06-Miscellaneous/013-knapsack_benchmark.py'` | PASS, 48 comparisons, peak 333 MB |
+| 2026-10-23 (MI18/MI34) | `python3 '96-Local Testing/06-Miscellaneous/013-knapsack_benchmark.py'` | PASS, 48 comparisons, peak 333 MB |
 
 ## Benchmarks
 
@@ -117,17 +117,17 @@ Inspected on 2026-09-28; the implementations are written independently from the 
 
 ## Aliases
 
-Search aliases (P263, grab --find): 背包 DP 基础, 背包 DP 进阶, 01背包, 完全背包, 多重背包, 背包问题, 混合背包, 背包方案数, 背包输出方案.
+Search aliases (SUP24, grab --find): 背包 DP 基础, 背包 DP 进阶, 01背包, 完全背包, 多重背包, 背包问题, 混合背包, 背包方案数, 背包输出方案.
 
 Catalog aliases (MI16 sweep, 2026-11-26): coin change, minimizing coins, coin combinations, dice combinations, two sets, equal sum partition, target sum, money sums, book shop.
 
 ## History
 
-- 2026-09-28: verified (P015, previous system).
+- 2026-09-28: verified (MI16, previous system).
 - 2026-10-08: re-audit restyled the comment cap and closing braces, 3 findings fixed, no behavior change; full suites, g++-14 full and benchmarks passed.
-- 2026-10-23: P072 widened `KnapsackItem::weight` to `lng` (replacing `largeWeightSmallValueKnapsack`) and added width tests; full suites, g++-14 full, stress and benchmarks passed.
-- 2026-10-24: P072 `/finish` (user decision 2026-10-24) marked the assert-only parameter and loop variable of `knapsack_detail::validate` `[[maybe_unused]]`, so `-DNDEBUG -Wall -Wextra` builds are warning-free; quick and full passed.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
+- 2026-10-23: MI18/MI34 widened `KnapsackItem::weight` to `lng` (replacing `largeWeightSmallValueKnapsack`) and added width tests; full suites, g++-14 full, stress and benchmarks passed.
+- 2026-10-24: MI18/MI34 `/finish` (user decision 2026-10-24) marked the assert-only parameter and loop variable of `knapsack_detail::validate` `[[maybe_unused]]`, so `-DNDEBUG -Wall -Wextra` builds are warning-free; quick and full passed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
 - 2026-11-26: MI16 added `minimumCoins`, `compositionCountTable`, `equalPartitionCount` and `signedSumCount` (the last two by user decision); review fixed 9 findings (axis clamping and item skips under `NDEBUG`, the largest item fixed in `equalPartitionCount`, in-place 0/1 and division-free bounded count layers, mini instantiations); three mutation campaigns, quick, full, g++-14 full, stress, extraction and integration passed.
 - 2026-11-26: mutation record (mewt 4.0.0, 22 changed lines, a sample of 50 of 180): 49 killed of 50; earlier campaigns that day (whole file, 46 of 50; 33 changed lines, 48 of 50), the open survivors argued; tests added: the wide `equalPartitionCount` probes whose target exceeds `INT_MAX`; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/013-knapsack.md'`.

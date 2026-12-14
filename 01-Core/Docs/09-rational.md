@@ -1,6 +1,6 @@
 # 09-rational.hpp — Evidence
 
-P019/C06 owns `09-rational.hpp`: the canonical rational `Rational<T>` over `T` in {`lng`, `lll`, `InfInt`}, the alias `Frac = Rational<lng>`, the `rational_detail` wide-arithmetic kernels and `std::hash<Rational<T>>`. The header includes only `01-template.hpp`. `Rational<InfInt>` needs `07-infint.hpp` included by the caller; the header does not include it because the full big integer (over 200 KB) would push every bundled `Frac` solution past Codeforces' 64 KB source limit. Prerequisites P002 and P018 are verified.
+C06 owns `09-rational.hpp`: the canonical rational `Rational<T>` over `T` in {`lng`, `lll`, `InfInt`}, the alias `Frac = Rational<lng>`, the `rational_detail` wide-arithmetic kernels and `std::hash<Rational<T>>`. The header includes only `01-template.hpp`. `Rational<InfInt>` needs `07-infint.hpp` included by the caller; the header does not include it because the full big integer (over 200 KB) would push every bundled `Frac` solution past Codeforces' 64 KB source limit. Prerequisites C01 and C04 are verified.
 
 ## Contracts
 
@@ -91,7 +91,7 @@ Quick runs 150 values per type (about 6,300 protocol cases), full 1500 per type 
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run; compile limits in `96-Local Testing/Docs/00-parallel.md`), all PASS. Times are compile + run in seconds; peaks in MB.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run; compile limits in `96-Local Testing/Docs/00-parallel.md`), all PASS. Times are compile + run in seconds; peaks in MB.
 
 | Command | Optimized | Checked | Sanitized | Pre-flight quick peak | Peak |
 |---|---|---|---|---|---|
@@ -153,19 +153,19 @@ GMP `mpq` and FLINT `fmpq` (canonical form, Knuth addition, cross-cancelled prod
 ## Limits and Handoffs
 
 - `read` on `lng` and `lll` follows the bounded component rule above; text whose unreduced components overflow is read only by `Rational<InfInt>`.
-- `16-poly.hpp`: `Poly<Frac>` compiles and its product, `divMod`, `eval` and `deriv` match hand results (this tester's consumer step); overflow in `Frac` coefficients asserts. P258 adds Rational coefficients to Poly's row with Poly-suite tests (user decision 2026-11-22) ([16-poly.md](16-poly.md#limits-and-handoffs)).
+- `16-poly.hpp`: `Poly<Frac>` compiles and its product, `divMod`, `eval` and `deriv` match hand results (this tester's consumer step); overflow in `Frac` coefficients asserts. C20 adds Rational coefficients to Poly's row with Poly-suite tests (user decision 2026-11-22) ([16-poly.md](16-poly.md#limits-and-handoffs)).
 - `Rational<InfInt>` costs the InfInt gcd per operation; long sums of InfInt rationals are dominated by gcds, as in GMP.
-- P019's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
+- C06's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
 
 ## Aliases
 
-Search aliases (P263, grab --find): fraction, 分数类, 有理数, 分数运算, 有理数取模, 小数转分数.
+Search aliases (SUP24, grab --find): fraction, 分数类, 有理数, 分数运算, 有理数取模, 小数转分数.
 
 ## History
 
-- 2026-10-17: P019 new header, tester and benchmark verified; 13 seeded faults caught; the review's findings (NDEBUG narrowing, unsupported `T`, floating arguments, doc bounds, test gaps) fixed, the base-prime cancellation in `read` and the `lng` comparison and `toDouble` fast paths added; full suites passed on g++ and g++-14, two stress rounds passed.
-- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in P250): the `long double` rounding model reads the target's format from the compiler's `__LDBL_*` macros (x87 64-bit, binary128 113-bit significand) and derives its overflow and denormal boundary cases from it; the C++ mantissa printer follows `numeric_limits<long double>::digits`; x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full on g++ and g++-14.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-08: P263, at the user's request, added `fraction` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-17: C06 new header, tester and benchmark verified; 13 seeded faults caught; the review's findings (NDEBUG narrowing, unsupported `T`, floating arguments, doc bounds, test gaps) fixed, the base-prime cancellation in `read` and the `lng` comparison and `toDouble` fast paths added; full suites passed on g++ and g++-14, two stress rounds passed.
+- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the `long double` rounding model reads the target's format from the compiler's `__LDBL_*` macros (x87 64-bit, binary128 113-bit significand) and derives its overflow and denormal boundary cases from it; the C++ mantissa printer follows `numeric_limits<long double>::digits`; x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full on g++ and g++-14.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-08: SUP24, at the user's request, added `fraction` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite on the committed `05-modint.hpp`; passed.

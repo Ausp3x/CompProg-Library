@@ -1,6 +1,6 @@
 # 004-compression.hpp — Evidence
 
-`004-compression.hpp` (batch MI02, package P013) collects interval endpoints into a `CoordinateCompression`, returns the stable sorting permutation (`argsort`) and its inverse (`stableRanks`), builds dense ids and stable ranks of small-span integer keys by counting, compresses points per axis, and assigns first-encounter ids over an ordered or a hashed dictionary. Sorted snapshot ids with bounds, bulk ranks and open/closed point ranges are `CoordinateCompression` operations, with contracts and tests in [007-ordered_set.md](<../../02-Data Structures/Docs/007-ordered_set.md>). Dependencies, all verified: P002 (template), P006 (`CoordinateCompression`) and MI01 (`002-customhash.hpp`, the default hash of `HashedEncounterCompression`).
+`004-compression.hpp` (batch MI02, package MI02) collects interval endpoints into a `CoordinateCompression`, returns the stable sorting permutation (`argsort`) and its inverse (`stableRanks`), builds dense ids and stable ranks of small-span integer keys by counting, compresses points per axis, and assigns first-encounter ids over an ordered or a hashed dictionary. Sorted snapshot ids with bounds, bulk ranks and open/closed point ranges are `CoordinateCompression` operations, with contracts and tests in [007-ordered_set.md](<../../02-Data Structures/Docs/007-ordered_set.md>). Dependencies, all verified: C01/C15 (template), DS02 (`CoordinateCompression`) and MI01 (`002-customhash.hpp`, the default hash of `HashedEncounterCompression`).
 
 ## Contracts
 
@@ -24,7 +24,7 @@ Both take `vector<lng>` keys whose span `max - min` is below `INT_MAX` (asserted
 
 `EncounterCompression<T,Compare>` is an append-only dictionary of first-appearance ids. `add(x)` returns the existing id or appends the next one; `id(x)` returns `-1` if unseen. New classes never renumber earlier ids. `value(i)` returns the **first** representative encountered; a later append may invalidate its reference. `clear()` invalidates all ids and references, restarts at zero and keeps vector capacity. At most `INT_MAX` distinct classes; at that limit existing classes can still be looked up and added. Encounter ids promise no sorted order or interval queries.
 
-`HashedEncounterCompression<T,Hash,Map>` has the same members and contract, with `==` and `Hash` in place of the comparator (default `CustomHash`, the splitmix64 hash of `002-customhash.hpp` with its per-process random seed). `Map` maps keys to id + 1; it is constructed as `Map(0, hash)` and used through `operator[]` (which must value-initialize a new mapped `int` to 0), `find`, `end` and `clear`. The default is `unordered_map<T, int, Hash>`; the Data Structures `HashMap<T, int, Hash>` (`02-Data Structures/061-hashmap.hpp`), 1.3 to 2.1 times faster in its own benchmark, can be passed instead (user decision 2026-11-17: a `HashMap` default would make P013 and P227 prerequisites of each other). With either map, `add` takes O(1) expected amortized time and `id` O(1) expected, O(k) worst case, in O(k) memory. The ids do not depend on the hash or seed; `value(i)` keeps the first representative, which matters only when `==` treats unequal objects as equal.
+`HashedEncounterCompression<T,Hash,Map>` has the same members and contract, with `==` and `Hash` in place of the comparator (default `CustomHash`, the splitmix64 hash of `002-customhash.hpp` with its per-process random seed). `Map` maps keys to id + 1; it is constructed as `Map(0, hash)` and used through `operator[]` (which must value-initialize a new mapped `int` to 0), `find`, `end` and `clear`. The default is `unordered_map<T, int, Hash>`; the Data Structures `HashMap<T, int, Hash>` (`02-Data Structures/061-hashmap.hpp`), 1.3 to 2.1 times faster in its own benchmark, can be passed instead (user decision 2026-11-17: a `HashMap` default would make MI01 and DS49 prerequisites of each other). With either map, `add` takes O(1) expected amortized time and `id` O(1) expected, O(k) worst case, in O(k) memory. The ids do not depend on the hash or seed; `value(i)` keeps the first representative, which matters only when `==` treats unequal objects as equal.
 
 Correctness: the map stores the id assigned at each class's first appearance; lookups never change it and a new id equals the current class count, so ids are consecutive and the inverse vector stays aligned. Clearing both structures restores the empty invariant. The hashed form stores id + 1 >= 1, so the 0 that `operator[]` inserts for an unseen key marks it new, and one lookup serves both the test and the insertion. Ordered form: lookup O(log(k+1)); insertion amortized O(log(k+1)), O(k) worst case on reallocation; `clear` O(k); memory O(peak distinct count).
 
@@ -58,7 +58,7 @@ Modes: quick takes exhaustive arrays of length 0–4 over five values, 100 rando
 
 ## Commands and Results
 
-P013 MI02 `/finish` runs: Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, optimized, checked and ASan-UBSan builds, beside other suites and subagents.
+MI02 `/finish` runs: Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, optimized, checked and ASan-UBSan builds, beside other suites and subagents.
 
 | Date | Command | Result |
 |---|---|---|
@@ -99,7 +99,7 @@ Code written locally; no external implementation copied.
 - [USACO Guide, *Custom Comparators and Coordinate Compression*](https://usaco.guide/silver/sorting-custom) (read 2026-09-27/28): coordinate compression with retained inverse coordinates, sort/deduplicate/binary search, and offline range-query endpoint collection (Example 2). Generalized here to comparator equivalence, explicit absence, all endpoint closures and a separate first-encounter dictionary.
 - [cppreference, `std::lower_bound`](https://en.cppreference.com/w/cpp/algorithm/lower_bound.html) (read 2026-09-27/28): partitioning requirements, comparator behavior and complexity. Encounter dictionaries search with their map's member functions instead.
 - Local [Data Structures ordered-set header](<../../02-Data Structures/007-ordered_set.hpp>): the verified `CoordinateCompression` supplies ordering, unique classes, lookup and encoding; `compressEndpoints` builds one.
-- P013 MI02 `/finish` sweep 2026-11-17 (pages in [00-sources.md](00-sources.md), P013 MI02 `/finish` sweep): [maspypy index_compression](https://raw.githubusercontent.com/maspypy/library/main/ds/index_compression.hpp) (`SMALL=true` builds: the counting forms), [to_small_key](https://raw.githubusercontent.com/maspypy/library/main/ds/to_small_key.hpp) (hashed first-encounter ids) and [maspypy my_template](https://raw.githubusercontent.com/maspypy/library/main/my_template.hpp) (`argsort`). No catalog compresses 2D points; `compressPoints` was added by user decision.
+- MI02 `/finish` sweep 2026-11-17 (pages in [00-sources.md](00-sources.md), MI02 `/finish` sweep): [maspypy index_compression](https://raw.githubusercontent.com/maspypy/library/main/ds/index_compression.hpp) (`SMALL=true` builds: the counting forms), [to_small_key](https://raw.githubusercontent.com/maspypy/library/main/ds/to_small_key.hpp) (hashed first-encounter ids) and [maspypy my_template](https://raw.githubusercontent.com/maspypy/library/main/my_template.hpp) (`argsort`). No catalog compresses 2D points; `compressPoints` was added by user decision.
 - Completeness sweep 2026-10-07 (`@researcher`): [OI Wiki discretization](https://oi-wiki.org/misc/discrete/), [maspypy index_compression](https://maspypy.github.io/library/ds/index_compression.hpp) and [to_small_key](https://maspypy.github.io/library/ds/to_small_key.hpp), [ei1333 compress](https://ei1333.github.io/library/other/compress.hpp), [suisen coordinate_compressor](https://suisen-cp.github.io/cp-library-cpp/library/util/coordinate_compressor.hpp), [Nyaan compress](https://nyaannyaan.github.io/library/misc/compress.hpp), [hitonanode bisect](https://hitonanode.github.io/cplib-cpp/other_algorithms/bisect.hpp). Bulk `ranks` (ei1333 `get(vector)`, now a `CoordinateCompression` member) and `stableRanks` were adopted.
 
 ## Limits and Handoffs
@@ -110,15 +110,15 @@ Code written locally; no external implementation copied.
 
 ## Aliases
 
-Search aliases (P263, grab --find): discretization (OI Wiki: 离散化), coordinate compression, 坐标压缩, 区间端点离散化.
+Search aliases (SUP24, grab --find): discretization (OI Wiki: 离散化), coordinate compression, 坐标压缩, 区间端点离散化.
 
 ## History
 
-- 2026-09-28: P013 first verification; full and stress passed.
-- 2026-10-07: P013 re-audit; bulk `ranks` and `stableRanks` added, 2 findings fixed; full, stress and integration passed; `@reviewer` (2026-10-08) found no defects.
+- 2026-09-28: MI02 first verification; full and stress passed.
+- 2026-10-07: MI02 re-audit; bulk `ranks` and `stableRanks` added, 2 findings fixed; full, stress and integration passed; `@reviewer` (2026-10-08) found no defects.
 - 2026-10-12: prune; `Compression` removed (`ranks` and `pointRange` moved into `CoordinateCompression`, cases to `007-ordered_set_tester.cpp`, `008-sequence_algorithms.hpp` migrated); full passed on g++ and g++-14.
-- 2026-11-07: P263 added the search aliases, then common Chinese names of the row's operations; no code or test change.
-- 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
-- 2026-11-16: P013 MI02 re-audit; completeness sweep found nothing new; full and stress passed on g++ and g++-14.
-- 2026-11-17: P013 MI02 `/finish`; `argsort`, `compressCounting`, `stableRanksCounting`, `PointCompression`/`compressPoints` and `HashedEncounterCompression` added (user decisions 2026-11-17), counting crossover benchmarked, review fixes and two past-end probes; full and stress passed on g++ and g++-14; first whole-file mutation campaign, 34 survivors, all equivalent or unreachable.
+- 2026-11-07: SUP24 added the search aliases, then common Chinese names of the row's operations; no code or test change.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-11-16: MI02 re-audit; completeness sweep found nothing new; full and stress passed on g++ and g++-14.
+- 2026-11-17: MI02 `/finish`; `argsort`, `compressCounting`, `stableRanksCounting`, `PointCompression`/`compressPoints` and `HashedEncounterCompression` added (user decisions 2026-11-17), counting crossover benchmarked, review fixes and two past-end probes; full and stress passed on g++ and g++-14; first whole-file mutation campaign, 34 survivors, all equivalent or unreachable.
 - 2026-11-17: mutation record (mewt 4.0.0, whole file), the header's first: 317 killed of 351, 34 survivors equivalent or unreachable; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/004-compression.md'`.

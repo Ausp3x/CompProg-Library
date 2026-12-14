@@ -1,6 +1,6 @@
 # 010-offline_queries.hpp — Evidence
 
-`010-offline_queries.hpp` (batch MI03, package P014) provides the offline threshold sweep and offline range threshold counting. Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites P002, P006 and P013 are verified.
+`010-offline_queries.hpp` (batch MI03, package MI03) provides the offline threshold sweep and offline range threshold counting. Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites C01/C15, DS01/DS02 and MI01/MI02 are verified.
 
 ## Contracts
 
@@ -16,7 +16,7 @@ Each query `{l, r, key, inclusive}` counts the values in `a[l, r)` that pass its
 
 ### Legacy Mapping
 
-- P276 rename, 2026-11-10: `offlineRangeCount` → `rangeCountOffline`.
+- SUP27 rename, 2026-11-10: `offlineRangeCount` → `rangeCountOffline`.
 
 ## Feature-to-Test Map
 
@@ -31,19 +31,19 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, Python 3.14.7, GCC 16.2
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1032 MB; optimized 0.3 s compile + 0.6 s run, checked 42.6 s + 3.2 s, ASan-UBSan 48.1 s + 4.1 s; peak 1540 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1078 MB; optimized 0.3 s + 0.8 s, checked 59.5 s + 8.8 s, ASan-UBSan 60.4 s + 12.4 s; peak 1563 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 57.0 s + 0.1 s, checked 41.8 s + 1.4 s; peak 1043 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 1045 MB; optimized 0.1 s + 1.5 s, checked 19.2 s + 8.8 s, ASan-UBSan 26.8 s + 20.9 s; peak 854 MB |
-| 2026-11-10 (P276) | the tester in full mode on g++ and g++-14, stress, and `05-extraction.py` | passed (counts not recorded) |
-| 2026-10-08 (P014) | `python3 '96-Local Testing/06-Miscellaneous/010-offline_queries_tester.py' --mode full --seed 20261008` | PASS in all three configurations, 1,414,709 checks each, 5 assertion probes; with `CXX=g++-14`: PASS in all three |
-| 2026-10-08 (P014) | `python3 '96-Local Testing/06-Miscellaneous/010-offline_queries_tester.py' --mode stress --seed 7` (one round) | PASS in 88 s, 8,158,221 checks |
-| 2026-10-08 (P014) | `python3 '96-Local Testing/02-integration.py'` | PASS: 102 standalone and aggregate headers, multi-TU builds, workspace |
-| 2026-10-08 (P014) | `python3 '96-Local Testing/03-consistency.py'`, with `--braces` on the four P014 headers and testers | PASS |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1032 MB; optimized 0.3 s compile + 0.6 s run, checked 42.6 s + 3.2 s, ASan-UBSan 48.1 s + 4.1 s; peak 1540 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1078 MB; optimized 0.3 s + 0.8 s, checked 59.5 s + 8.8 s, ASan-UBSan 60.4 s + 12.4 s; peak 1563 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 57.0 s + 0.1 s, checked 41.8 s + 1.4 s; peak 1043 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 1045 MB; optimized 0.1 s + 1.5 s, checked 19.2 s + 8.8 s, ASan-UBSan 26.8 s + 20.9 s; peak 854 MB |
+| 2026-11-10 (SUP27) | the tester in full mode on g++ and g++-14, stress, and `05-extraction.py` | passed (counts not recorded) |
+| 2026-10-08 (MI03) | `python3 '96-Local Testing/06-Miscellaneous/010-offline_queries_tester.py' --mode full --seed 20261008` | PASS in all three configurations, 1,414,709 checks each, 5 assertion probes; with `CXX=g++-14`: PASS in all three |
+| 2026-10-08 (MI03) | `python3 '96-Local Testing/06-Miscellaneous/010-offline_queries_tester.py' --mode stress --seed 7` (one round) | PASS in 88 s, 8,158,221 checks |
+| 2026-10-08 (MI03) | `python3 '96-Local Testing/02-integration.py'` | PASS: 102 standalone and aggregate headers, multi-TU builds, workspace |
+| 2026-10-08 (MI03) | `python3 '96-Local Testing/03-consistency.py'`, with `--braces` on the four MI03 headers and testers | PASS |
 
 ## Benchmarks
 
-No benchmark: there is no tuned threshold or specialized backend. The P014 sorting and selection benchmark is in [011-sorting_selection.md](011-sorting_selection.md).
+No benchmark: there is no tuned threshold or specialized backend. The MI14 sorting and selection benchmark is in [011-sorting_selection.md](011-sorting_selection.md).
 
 ## Sources
 
@@ -54,20 +54,20 @@ The code was written independently from the recurrences and proofs of the packag
 - Vector sizes beyond `INT_MAX` are reviewed, not allocated.
 - Comparator, callback and window-validity obligations are the caller's and are not asserted.
 - The code uses no `long` and no POSIX-only calls.
-- Omitted candidates, with reasons in [00-notes.md](00-notes.md) (Basic Contracts, P014 omissions): offline set intersection, RMQ, range k-th and arithmetic-progression adds.
+- Omitted candidates, with reasons in [00-notes.md](00-notes.md) (Basic Contracts, MI03 omissions): offline set intersection, RMQ, range k-th and arithmetic-progression adds.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Renamed aliases (P276, 2026-11-10): `offlineRangeCount`.
+Renamed aliases (SUP27, 2026-11-10): `offlineRangeCount`.
 
-Search aliases (P263, grab --find): 离线处理, 离线查询, 离线排序, 区间小于k的数个数, 二维数点.
+Search aliases (SUP24, grab --find): 离线处理, 离线查询, 离线排序, 区间小于k的数个数, 二维数点.
 
 ## History
 
-- 2026-09-28: first implementation and audit (MI03, P014); full passed.
+- 2026-09-28: first implementation and audit (MI03); full passed.
 - 2026-10-08: re-audit baseline; full with seed 1 passed in 3 configurations before changes.
 - 2026-10-08: re-audit found no missing operation and fixed 10 findings; full with seed 20261008 passed on g++ and g++-14, stress with seed 7 passed, integration and consistency clean.
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 (SUP25) moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 renamed `offlineRangeCount` to `rangeCountOffline`; full on g++ and g++-14, stress and extraction passed.
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 renamed `offlineRangeCount` to `rangeCountOffline`; full on g++ and g++-14, stress and extraction passed.

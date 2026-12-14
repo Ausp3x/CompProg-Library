@@ -1,6 +1,6 @@
 # 021-matching_bipartite.hpp — Evidence
 
-Owned by package P043 / GR10 (with `023-assignment.hpp`); omissions are in [00-notes.md](00-notes.md#p043-omissions). Contest profile: iterative augmenting searches, a word-parallel dense Kuhn on plain 64-bit words (no ISA code), SCCs through the verified `tarjanScc` of `008-scc.hpp`, and b-matching flow through the verified `MaxFlow` of `019-max_flow.hpp`. The planned row had no implementation; the legacy reference `OLD/Team Notebook/src/graph/old_kuhn.cpp` is defective and served only to identify features.
+Owned by package GR10 (with `023-assignment.hpp`); omissions are in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). Contest profile: iterative augmenting searches, a word-parallel dense Kuhn on plain 64-bit words (no ISA code), SCCs through the verified `tarjanScc` of `008-scc.hpp`, and b-matching flow through the verified `MaxFlow` of `019-max_flow.hpp`. The planned row had no implementation; the legacy reference `OLD/Team Notebook/src/graph/old_kuhn.cpp` is defective and served only to identify features.
 
 ## Contracts
 
@@ -60,18 +60,18 @@ Machine: Intel Core i9-11900H, GNU++20, Python 3.14.7, GCC 16.2.1 and GCC 14.4.1
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 874 MB; optimized 0.2 s compile + 6.3 s run, checked 20.4 + 27.6 s, ASan-UBSan 22.0 + 50.6 s; MEMORY peak 1073 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 918 MB; optimized 0.2 + 9.1 s, checked 26.7 + 29.9 s, ASan-UBSan 31.3 + 53.1 s; MEMORY peak 1086 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 32.4 + 1.2 s, checked 23.5 + 11.5 s; MEMORY peak 850 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 873 MB; optimized 0.1 + 5.8 s, checked 9.2 + 27.4 s, ASan-UBSan 10.6 + 51.5 s; MEMORY peak 1051 MB |
-| 2026-11-10 | P276: tester full on g++ and g++-14, stress, `05-extraction.py`; `14-search_tester.py --mode quick` | PASS (counts not recorded) |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 874 MB; optimized 0.2 s compile + 6.3 s run, checked 20.4 + 27.6 s, ASan-UBSan 22.0 + 50.6 s; MEMORY peak 1073 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 918 MB; optimized 0.2 + 9.1 s, checked 26.7 + 29.9 s, ASan-UBSan 31.3 + 53.1 s; MEMORY peak 1086 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 32.4 + 1.2 s, checked 23.5 + 11.5 s; MEMORY peak 850 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 873 MB; optimized 0.1 + 5.8 s, checked 9.2 + 27.4 s, ASan-UBSan 10.6 + 51.5 s; MEMORY peak 1051 MB |
+| 2026-11-10 | SUP27: tester full on g++ and g++-14, stress, `05-extraction.py`; `14-search_tester.py --mode quick` | PASS (counts not recorded) |
 | 2026-10-13 | `021-matching_bipartite_tester.py --mode quick` | PASS 2 configurations, 1,877 cases, 342,589 checks, 7 probes |
 | 2026-10-13 | `021-matching_bipartite_tester.py --mode full --seed 20261013` | PASS 3 configurations, 18,689 cases, 3,885,922 checks each, 7 probes; 73 s; MEMORY peak 818 MB |
 | 2026-10-13 | `CXX=g++-14 021-matching_bipartite_tester.py --mode full --seed 20261013` | PASS 3 configurations, 18,689 cases, 3,885,922 checks each, 7 probes; 81 s; MEMORY peak 870 MB |
 | 2026-10-13 | `021-matching_bipartite_tester.py --mode stress --seed 3` | PASS 3 configurations, 120,689 cases, 9,790,445 checks each, 7 probes; 128 s; MEMORY peak 1,016 MB |
 | 2026-10-13 | `02-integration.py` | PASS 135 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; MEMORY peak 649 MB |
 | 2026-10-13 | `03-consistency.py` | No errors |
-| 2026-10-13 | `03-consistency.py --braces` on the three P043 headers and testers | No closing-brace, comment-cap or free-function violations |
+| 2026-10-13 | `03-consistency.py --braces` on the three GR10 headers and testers | No closing-brace, comment-cap or free-function violations |
 | 2026-10-13 | Ad-hoc `-DNDEBUG` probe, `-O1` with ASan, UBSan and `_GLIBCXX_ASSERTIONS` (not kept), five processes: invalid constructor edges followed by every engine and query; out-of-range `addEdge`; out-of-range and repeated `eraseEdge`; `bipartiteMatchingDense` with invalid edges; seven invalid `bMatching` calls | PASS, all in bounds and terminating |
 | 2026-10-09 | `021-matching_bipartite_benchmark.py` (the engines it times are unchanged since) | Tables below |
 
@@ -114,7 +114,7 @@ The shared Dinic, which pushes many units per search from `t`, is faster on the 
 
 ## Sources
 
-Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-09-p043).
+Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-09-gr07gr10gr11).
 
 | Source | Inspected claim and application |
 |---|---|
@@ -133,20 +133,20 @@ Legacy: `OLD/Team Notebook/src/graph/old_kuhn.cpp` was inspected. It returns aft
 
 - The row is `partial`: `graphPathGame`, `maximumMatchingLexicographic` and `konigVertexCoverLexicographic` are missing.
 - Weighted assignment is row 23; general matching is rows 22 and 64; maximum antichain and DAG path and chain covers are row 31; bipartite edge colouring is row 34.
-- Rank-maximal matching and automatic bipartition stay out, with reasons in [00-notes.md](00-notes.md#p043-omissions).
+- Rank-maximal matching and automatic bipartition stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions).
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
-Search aliases (P263, grab --find): matching, bipartite matching, Kuhn, Hopcroft-Karp, MIS (maximum independent set) of a bipartite graph, Konig; 二分图最大匹配, 图匹配, 二分图匹配, 匈牙利算法, 最小点覆盖, 最大独立集, 柯尼希定理, 霍尔定理, 最小边覆盖, 二部图匹配, 二分图多重匹配.
+Search aliases (SUP24, grab --find): matching, bipartite matching, Kuhn, Hopcroft-Karp, MIS (maximum independent set) of a bipartite graph, Konig; 二分图最大匹配, 图匹配, 二分图匹配, 匈牙利算法, 最小点覆盖, 最大独立集, 柯尼希定理, 霍尔定理, 最小边覆盖, 二部图匹配, 二分图多重匹配.
 
 ## History
 
-- 2026-10-09: verified (P043); quick, full and stress passed on g++, full on g++-14; engine benchmark recorded; independent review: no wrong answers (own remove/contract matching-number oracle, overflow probes at the stated domain bounds).
+- 2026-10-09: verified (GR10); quick, full and stress passed on g++, full on g++-14; engine benchmark recorded; independent review: no wrong answers (own remove/contract matching-number oracle, overflow probes at the stated domain bounds).
 - 2026-10-13: prune: `bMatching` runs on `MaxFlow<int>` instead of its own Dinic (complexity argument and timing above); min-cut and doubled-graph Hopcroft–Karp oracles added. Same-day follow-up: `addEdge`, `eraseEdge`, `bipartiteMatchingDense` and `bMatching` stay in bounds under `NDEBUG`, checked by the ad-hoc probe. Full passed on g++ and g++-14, stress on g++; independent review: `bMatching` correct, including against the reviewer's own Ford–Fulkerson probe, and the complexity argument confirmed against `MaxFlow::dinic`.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-11-10: P276 rename (call sites of `edge`); full on g++ and g++-14, stress and extraction passed.
-- 2026-11-10: /finish P276 (user decision 2026-11-10): the search alias `matching` restores the `simple` corpus rank that rows added by P254 and P275 had taken; `14-search_tester.py --mode quick` passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP27 rename (call sites of `edge`); full on g++ and g++-14, stress and extraction passed.
+- 2026-11-10: /finish SUP27 (user decision 2026-11-10): the search alias `matching` restores the `simple` corpus rank that rows added by SUP23 and SUP26 had taken; `14-search_tester.py --mode quick` passed.

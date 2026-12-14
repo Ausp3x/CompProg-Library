@@ -22,7 +22,7 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys).
 | Runs Theorem (arXiv 1406.0263) | https://arxiv.org/abs/1406.0263 | 2026-10-06 | Abstract: Lyndon-root characterization, `rho(n) < n`, sum of exponents `< 3n`, linear-time runs algorithm without LZ factorization; basis for `runs` in row `26` and Fibonacci/Thue–Morse worst-case generators in row `50` |
 | r-index (arXiv 1705.10382) | https://arxiv.org/abs/1705.10382 | 2026-10-06 | Abstract: count and locate in `O(r)` space, optimal `O(m + occ)` locate in `O(r log(n/r))` space, extraction bounds; basis for row `46` operations and the `36`/`46` ownership split |
 
-## P082 Sweep (2026-10-18)
+## ST05 Sweep (2026-10-18)
 
 Research for `11`; pages fetched 2026-10-18 by the completeness researcher. Adopted operations are cited in [011-suffixtree.md](011-suffixtree.md); rejections are in [00-notes.md](00-notes.md).
 
@@ -30,7 +30,7 @@ Research for `11`; pages fetched 2026-10-18 by the completeness researcher. Adop
 |---|---|---|
 | `11` | https://maspypy.github.io/library/string/suffix_tree.hpp, https://raw.githubusercontent.com/maspypy/library/main/string/suffix_tree.hpp, https://maspypy.github.io/library/string/basic_substring_structure.hpp, https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/strings/SuffixTree.h, https://oi-wiki.org/string/suffix-tree/, https://cp-algorithms.com/string/suffix-tree-ukkonen.html, https://en.wikipedia.org/wiki/Suffix_tree, https://github.com/yosupo06/library-checker-problems/tree/master/string; ei1333, hitonanode and suisen indexes (no suffix tree); Nyaan by search only; Gusfield's textbook not accessed | `step` (maspypy `next`), `suffixLink`, `children`, pre-order ids with `Node::end` (maspypy numbering) adopted; KACTL and cp-algorithms are Ukkonen (`33`); Library Checker has no suffix-tree problem |
 
-## P082 Re-Sweep (2026-10-19)
+## ST05 Re-Sweep (2026-10-19)
 
 Research for `11` after the omission sweep; pages fetched 2026-10-19 by the completeness researcher.
 
@@ -38,17 +38,17 @@ Research for `11` after the omission sweep; pages fetched 2026-10-19 by the comp
 |---|---|---|
 | `11` | https://raw.githubusercontent.com/ecnerwala/cp-book/master/src/seq/suffix_array.hpp, https://raw.githubusercontent.com/ecnerwala/cp-book/master/src/ds/rmq.hpp, https://api.github.com/repos/ecnerwala/cp-book/contents/src/seq, https://api.github.com/repos/maspypy/library/contents/string, https://raw.githubusercontent.com/maspypy/library/main/string/suffix_tree.hpp, https://en.wikipedia.org/wiki/Suffix_tree, https://oi-wiki.org/string/suffix-tree/, https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/strings/SuffixTree.h, https://nyaannyaan.github.io/library/ | `get_split` (LCP and split index of an SA interval over `{lcp, index}` pairs) informs `lca`; its `RangeMinQuery` layout (32-element blocks, in-block bitmasks, sparse table over block minima) is the `split` RMQ; Wikipedia's first occurrence is left out ([00-notes.md](00-notes.md)); nothing else missing |
 
-## P085 Sweeps (2026-10-16)
+## ST21/ST09 Sweeps (2026-10-16)
 
 Per-row research for `21`, `22`, `23`; pages fetched 2026-10-16 by the completeness researcher. Adopted operations are cited in each evidence document; rejections are in [00-notes.md](00-notes.md).
 
 | Row | Pages | Outcome |
 |---|---|---|
 | `21` | https://ics.uci.edu/~goodrich/teach/cs262P/notes/StringMatchingWithFFT.pdf (pp. 1–3), https://github.com/yosupo06/library-checker-problems/blob/master/string/wildcard_pattern_matching/task.md, https://nyaannyaan.github.io/library/string/wildcard-pattern-matching.hpp, https://ei1333.github.io/library/string/wildcard-pattern-matching.hpp, https://maspypy.github.io/library/string/wildcard_pattern_matching.hpp, https://en.wikipedia.org/wiki/Matching_wildcards, https://research.swtch.com/glob, https://cp-algorithms.com/algebra/fft.html; OI Wiki `/string/wildcard/` returned 404 and `/string/match/`, `/math/poly/fft/` do not cover it (the row's `OI` key was dropped) | Clifford–Clifford (random symbol values) and the Fischer–Paterson bitwise decomposition adopted; glob by greedy leftmost segments plus a bit-parallel NFA; no catalog has a glob routine |
-| `22` | https://cp-algorithms.com/string/suffix-array.html, https://oi-wiki.org/string/sa/, https://suisen-cp.github.io/cp-library-cpp/library/string/compare_substring.hpp, https://suisen-cp.github.io/cp-library-cpp/library/string/substring_set.hpp, maspypy `string/{all_pairs_lcp, many_string_compare, sort_substrings, lex_max_suffix_for_all_prefix, lex_min_suffix_for_all_prefix, non_dominated_suffix, suffix_lcp_change, substring_abundant_string, basic_substring_structure, enumerate_occurrences, suffix_tree}.hpp` (raw GitHub), Nyaan `string-search.hpp`, ei1333 `suffix-array.hpp`, hitonanode `longest_common_prefix.hpp`, https://arxiv.org/abs/1312.2738, https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.CPM.2017.24; Barton et al. 2014 and CMR 1998 seen in search results only | KMR `lcp`, many-string `lce`/`comparePieces`, both substring ranks adopted; `allPairsLcp` defined as per-suffix LCP sums (`lcpSums`), `frequencyStatistics` as the histogram by occurrence count; the rest in the notes or, since P275, in rows `22` and `55` |
+| `22` | https://cp-algorithms.com/string/suffix-array.html, https://oi-wiki.org/string/sa/, https://suisen-cp.github.io/cp-library-cpp/library/string/compare_substring.hpp, https://suisen-cp.github.io/cp-library-cpp/library/string/substring_set.hpp, maspypy `string/{all_pairs_lcp, many_string_compare, sort_substrings, lex_max_suffix_for_all_prefix, lex_min_suffix_for_all_prefix, non_dominated_suffix, suffix_lcp_change, substring_abundant_string, basic_substring_structure, enumerate_occurrences, suffix_tree}.hpp` (raw GitHub), Nyaan `string-search.hpp`, ei1333 `suffix-array.hpp`, hitonanode `longest_common_prefix.hpp`, https://arxiv.org/abs/1312.2738, https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.CPM.2017.24; Barton et al. 2014 and CMR 1998 seen in search results only | KMR `lcp`, many-string `lce`/`comparePieces`, both substring ranks adopted; `allPairsLcp` defined as per-suffix LCP sums (`lcpSums`), `frequencyStatistics` as the histogram by occurrence count; the rest in the notes or, since SUP26, in rows `22` and `55` |
 | `23` | https://raw.githubusercontent.com/maspypy/library/main/alg/monoid/rolling_hash.hpp, https://raw.githubusercontent.com/maspypy/library/main/string/deque_rolling_hash.hpp, https://raw.githubusercontent.com/maspypy/library/main/string/rolling_hash.hpp, https://suisen-cp.github.io/cp-library-cpp/library/string/dynamic_rolling_hash.hpp, https://nyaannyaan.github.io/library/string/rolling-hash-on-segment-tree.hpp, https://hitonanode.github.io/cplib-cpp/string/rolling_hash_1d.hpp, https://oi-wiki.org/string/hash/, https://cp-algorithms.com/string/string-hashing.html; CF 580E and BZOJ 1014 write-ups; CSES Palindrome Queries from search results only (the three statements read 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)) | `reverseGet`, `lcs`, `compare` on the point-update and sequence hashes and range assignment in `HashMonoid` adopted; `mutableLcp` became `SequenceHash::lcp` |
 
-## P085 Re-Sweep (2026-10-19)
+## ST21/ST09 Re-Sweep (2026-10-19)
 
 Research for `21`, `22`, `23` after the omission sweep; pages fetched 2026-10-19 by the completeness researcher.
 
@@ -56,7 +56,7 @@ Research for `21`, `22`, `23` after the omission sweep; pages fetched 2026-10-19
 |---|---|---|
 | `21`, `22`, `23` | https://cses.fi/problemset/task/2110, https://cses.fi/problemset/, https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/string/number_of_substrings/task.md, https://raw.githubusercontent.com/maspypy/library/main/string/suffix_automaton.hpp, https://raw.githubusercontent.com/hitonanode/cplib-cpp/master/string/incremental_matching.hpp, https://oi-wiki.org/string/sa/, https://cp-algorithms.com/string/suffix-array.html, GitHub API string listings of maspypy, Nyaan, suisen, ei1333, hitonanode, tko919, koosaga, ecnerwala, PyRival and Library Checker | Nothing new; CSES 2110 (lengths `1..n`) is the only by-length source, so `distinctSubstringsByLength` adds entry 0 for the empty string as maspypy's automaton root range `[0, 1)` does; hitonanode `incremental_matching` is row `34` |
 
-## P084 Sweeps (2026-10-10)
+## ST08/ST20/ST23 Sweeps (2026-10-10)
 
 Per-row research for `16`, `17`, `20`, `29`; pages fetched 2026-10-10 by the completeness researcher. Adopted operations are cited in each evidence document; rejections are in [00-notes.md](00-notes.md).
 
@@ -67,7 +67,7 @@ Per-row research for `16`, `17`, `20`, `29`; pages fetched 2026-10-10 by the com
 | `20` | https://oi-wiki.org/string/seq-automaton/, https://github.com/maspypy/library/tree/main/string, https://raw.githubusercontent.com/maspypy/library/main/string/count_subsequence.hpp, https://raw.githubusercontent.com/maspypy/library/main/string/is_subsequence.hpp, https://nyaannyaan.github.io/library/string/number-of-subsequences.hpp, https://suisen-cp.github.io/cp-library-cpp/library/dp/number_of_subsequences.hpp, https://atcoder.jp/contests/arc081/tasks/arc081_c, https://atcoder.jp/contests/abc214/tasks/abc214_f, https://atcoder.jp/contests/typical90/tasks/typical90_f, https://www.cnblogs.com/BlankAo/p/15826647.html, https://www.luogu.com.cn/article/v381e762; Library Checker `number_of_subsequences` page body empty | Sparse (position-list) variant, per-state counts, range `isSubsequence`, lexicographically smallest absent witness adopted |
 | `29` | https://en.wikipedia.org/wiki/Burrows%E2%80%93Wheeler_transform, https://www.cs.princeton.edu/courses/archive/fall20/cos226/assignments/burrows/specification.php, https://rosalind.info/problems/list-view/?location=bioinformatics-textbook-track, https://arxiv.org/abs/0908.0239 and https://arxiv.org/abs/2106.11191 (abstracts; the papers read 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)); https://oi-wiki.org/string/bwt/ returned 404 and cp-algorithms has no BWT page, so the row's `OI` key has no BWT page behind it; SPOJ BWHEELER returned 403 (read 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)) | `bijectiveBwt`/`inverseBijectiveBwt` and `inverseBwtPrimary` (named inverse per representation) adopted |
 
-## P083 Sweeps (2026-10-10)
+## ST07/ST34 Sweeps (2026-10-10)
 
 Per-row research for `13`, `14`, `15`, `19`; pages fetched 2026-10-10. Adopted operations are cited in each evidence document; rejections are in [00-notes.md](00-notes.md).
 
@@ -78,7 +78,7 @@ Per-row research for `13`, `14`, `15`, `19`; pages fetched 2026-10-10. Adopted o
 | `15` | https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/strings/MinRotation.h, https://oi-wiki.org/string/minimal-string/, https://cp-algorithms.com/string/lyndon_factorization.html, https://cp-algorithms.com/string/suffix-array.html, https://maspypy.github.io/library/string/minimum_cyclic_shift.hpp, PyRival `strings/min_rotation.py`; Nyaan, ei1333, hitonanode have no rotation files | `minRotationIndices`, `rotationOffset` adopted; `minCyclicShift` merged into `minRotationIndices` |
 | `19` | https://maspypy.github.io/library/string/longest_common_subsequence.hpp, https://maspypy.github.io/library/string/count_subsequence.hpp, https://suisen-cp.github.io/cp-library-cpp/library/dp/number_of_subsequences.hpp, https://raw.githubusercontent.com/cheran-senthil/PyRival/master/pyrival/strings/lcs.py, https://oi-wiki.org/dp/basic/, https://atcoder.jp/contests/dp/tasks/dp_f, https://cses.fi/problemset/; Library Checker, KACTL, cp-algorithms, Nyaan, ei1333, hitonanode have no LCS page | `shortestCommonSupersequence`, `lcs3` adopted |
 
-## P017 Re-Sweep (2026-10-19)
+## ST03 Re-Sweep (2026-10-19)
 
 Research for `06`–`08` after the omission sweep; pages fetched 2026-10-19 by the completeness researcher. Adopted operations are cited in each evidence document; rejections are in [00-notes.md](00-notes.md).
 
@@ -88,7 +88,7 @@ Research for `06`–`08` after the omission sweep; pages fetched 2026-10-19 by t
 | `07` | https://cp-algorithms.com/string/suffix-array.html, https://oi-wiki.org/string/sa/, ACL `string.hpp`, KACTL `SuffixArray.h`, https://raw.githubusercontent.com/maspypy/library/main/string/suffix_array.hpp, https://nyaannyaan.github.io/library/string/suffix-array.hpp, https://ei1333.github.io/library/string/suffix-array.hpp, https://ei1333.github.io/library/string/longest-common-substring.hpp, https://hitonanode.github.io/cplib-cpp/string/suffix_array.hpp | No new operation; DC3 left out; byte `longestCommonSubstring` restated as `O(n + m)` (ei1333) |
 | `08` | https://oi-wiki.org/string/manacher/, maspypy/Nyaan/ei1333/hitonanode/suisen `manacher.hpp`, KACTL `strings/`, PyRival `strings/`, https://www.luogu.com.cn/problem/CF17E, https://ouuan.github.io/post/cf17e-palisectionmanacher/, https://jkloverdcoi.github.io/2019/08/29/CF17E-Palisection/ | `countPalindromesByEndpoint` adopted (CF 17E Palisection: starts/ends per position by difference arrays over the radii) |
 
-## P016 and P017 Re-Audit Sweeps (2026-10-08)
+## ST01/ST02/ST19 and ST03 Re-Audit Sweeps (2026-10-08)
 
 Per-row research for `01`–`09`; pages fetched 2026-10-08. Adopted operations are cited in each evidence document; rejections are in [00-notes.md](00-notes.md).
 
@@ -104,7 +104,7 @@ Per-row research for `01`–`09`; pages fetched 2026-10-08. Adopted operations a
 | `07` | https://oi-wiki.org/string/sa/, https://cp-algorithms.com/string/suffix-array.html, ACL `string.md`, KACTL `SuffixArray.h`, ei1333 `suffix-array.hpp`/`lcp-array.hpp`, Nyaan/maspypy/hitonanode/tko919 suffix-array pages, Library Checker `string/` problems | `longestRepeated(k)` and `longestRepeatedDisjoint` adopted |
 | `08` | https://cp-algorithms.com/string/manacher.html, https://oi-wiki.org/string/manacher/, KACTL `Manacher.h`, Nyaan/maspypy/ei1333/suisen/hitonanode/tko919 `manacher.hpp`, PyRival `strings/` | `countPalindromes` adopted (listed by the Python row, derived from the radii) |
 
-## P081 Sweeps (2026-10-09)
+## ST04/ST06/ST33 Sweeps (2026-10-09)
 
 Pages fetched 2026-10-09 by the completeness researcher; all code was written independently from the cited algorithms.
 
@@ -116,7 +116,7 @@ Pages fetched 2026-10-09 by the completeness researcher; all code was written in
 
 ## Fetched 2026-10-19 (Omission Sweep)
 
-Scope `07`, `11`; decisions are in the rows, the P017, P082, P085 and P232 plan notes and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `07`, `11`; decisions are in the rows, the ST03, ST05, ST21/ST09 and ST40 plan notes and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used for |
 |---|---|
@@ -125,12 +125,12 @@ Scope `07`, `11`; decisions are in the rows, the P017, P082, P085 and P232 plan 
 | https://raw.githubusercontent.com/ecnerwala/cp-book/master/src/seq/suffix_array.hpp | `11` `lca` (`get_split`) |
 | https://cses.fi/problemset/task/2110 | `22` `distinctSubstringsByLength` |
 | https://github.com/yosupo06/library-checker-problems/tree/master/string, https://maspypy.github.io/library/string/suffix_array.hpp, https://oi-wiki.org/string/sa/, https://cp-algorithms.com/string/suffix-array.html, https://cp-algorithms.com/string/suffix-tree-ukkonen.html, KACTL `SuffixTree.h`, https://nyaannyaan.github.io/library/string/string-search.hpp, https://ei1333.github.io/library/string/suffix-array.hpp, ecnerwala `src/seq`, koosaga `codes/string/suffix_array.cpp` | Checked; nothing else missing from `07` or `11` |
-| https://api.github.com/repos/{maspypy/library/contents/string, NyaanNyaan/library/contents/string, ei1333/library/contents/string, suisen-cp/cp-library-cpp/contents/library/string, hitonanode/cplib-cpp/contents/string} (full listings; the generated index pages truncate) and the suffix-array/LCP files they list | No suffix-tree or weighted-ancestor file outside maspypy; maspypy `suffix_lcp_change` and `basic_substring_structure` are now row `55` (P275); the rest are aliases of `07`, `12`, `22`, `31` |
+| https://api.github.com/repos/{maspypy/library/contents/string, NyaanNyaan/library/contents/string, ei1333/library/contents/string, suisen-cp/cp-library-cpp/contents/library/string, hitonanode/cplib-cpp/contents/string} (full listings; the generated index pages truncate) and the suffix-array/LCP files they list | No suffix-tree or weighted-ancestor file outside maspypy; maspypy `suffix_lcp_change` and `basic_substring_structure` are now row `55` (SUP26); the rest are aliases of `07`, `12`, `22`, `31` |
 | https://arxiv.org/abs/1406.7716, https://arxiv.org/abs/2103.00462, https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.CPM.2021.8 | `51`: GLN14 O(n) extra space, O(1) query; BKPR21 O(1) query with linear construction (irreducible LCP values) |
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (P254); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used for |
 |---|---|
@@ -209,9 +209,9 @@ Scope `02`–`07` (P254); decisions are in the rows, the folder notes (Omission 
 - KACTL/ACL: no item excluded; every entry maps to an existing row.
 - Library Checker `enumerative_combinatorics/number_of_subsequences`: already mapped to row `20`.
 
-## Fetched 2026-11-10 (P275 Re-Review)
+## Fetched 2026-11-10 (SUP26 Re-Review)
 
-Pages the P275 re-review read to confirm the items it returned to rows ([00-notes.md](00-notes.md), P275 Re-Review 2026-11-10).
+Pages the SUP26 re-review read to confirm the items it returned to rows ([00-notes.md](00-notes.md), SUP26 Re-Review 2026-11-10).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/string/basic_substring_structure.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/string/substring_abundant_string.hpp>
@@ -248,7 +248,7 @@ Rows `01` and `02` (batch ST01): nothing missing beyond `DistinctSubstringsDeque
 
 ## ST02 Re-Sweep (2026-11-14)
 
-Rows `03`, `04` and `05` (batch ST02): nothing missing beyond `longestCommonSubstringHash`. The omissions and dominated forms are in [00-notes.md](00-notes.md) (P016 Package Record).
+Rows `03`, `04` and `05` (batch ST02): nothing missing beyond `longestCommonSubstringHash`. The omissions and dominated forms are in [00-notes.md](00-notes.md) (ST02 Package Record).
 
 | URL | Used for |
 |---|---|

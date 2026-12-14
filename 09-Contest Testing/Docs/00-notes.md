@@ -2,7 +2,7 @@
 
 Contracts live in [00-index.md](../00-index.md); evidence in [00-verification.md](00-verification.md).
 
-## Completeness Decisions (P001 Re-Audit, 2026-10-06)
+## Completeness Decisions (SUP01 Re-Audit, 2026-10-06)
 
 Added after the reference sweep in [00-sources.md](00-sources.md): `--input-validator` (testlib `registerValidation`, Kattis input validators) and `--replay ... --expected` answer-file comparison (oj, cf-tool, Kattis samples).
 

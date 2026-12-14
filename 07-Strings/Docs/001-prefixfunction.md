@@ -1,6 +1,6 @@
 # 001-prefixfunction.hpp — Evidence
 
-`001-prefixfunction.hpp` (batch ST01, package P016) provides the prefix function, Knuth's strong failure table, streaming KMP with overlapping matches, prefix counts, borders and periods, the dense prefix automaton and exact prefix-function validation. Contest profile, GNU C++20, no ISA code.
+`001-prefixfunction.hpp` (batch ST01, package ST01) provides the prefix function, Knuth's strong failure table, streaming KMP with overlapping matches, prefix counts, borders and periods, the dense prefix automaton and exact prefix-function validation. Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -82,7 +82,7 @@ Checked builds run thirteen assertion probes:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -132,17 +132,17 @@ Code is independently implemented from the algorithmic invariants.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 前缀函数与 KMP 算法, KMP算法, 字符串匹配, 最长公共前后缀, 最小循环节, 字符串周期, KMP自动机, 失败函数.
+Search aliases (SUP24, grab --find): 前缀函数与 KMP 算法, KMP算法, 字符串匹配, 最长公共前后缀, 最小循环节, 字符串周期, KMP自动机, 失败函数.
 Catalog aliases (ST01 sweep 2026-11-12): Knuth-Morris-Pratt, Morris-Pratt, failure function, partial match table, border array, MP algorithm; emthrm `MorrisPratt::period(idx)` is `idx - pi[idx - 1]` (user decision 2026-11-13: an alias, no length parameter on `prefixPeriod`), suisen `all_periods` is `prefixPeriods`, emthrm `MorrisPratt::add` is `KmpMatcher::pushBack`.
 
 ## History
 
-- 2026-09-28: verified under the previous system (P016).
+- 2026-09-28: verified under the previous system (ST01).
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in 3 configurations before any change.
 - 2026-10-08: re-audit, `kmpNext` added, the matcher switched to strong failure links, the witness overload of `validPrefixFunction` replaced `prefix_detail::witness`, 3 findings and 1 review defect fixed, contracts moved out of the header; quick, full and stress passed on g++, full on g++-14.
 - 2026-10-13: prune, removed `validPrefixFunction(pi)` (Legacy Mapping), review found 1 defect, fixed; full suite passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-11-12: ST01 completeness re-sweep found nothing missing (catalog aliases added); header unchanged; full passed on g++ and g++-14.
 - 2026-11-13: ST01 `/finish`: `KmpMatcher::pushBack` added (emthrm `MorrisPratt::add`, user decision), `prefixBorders` and `prefixPeriods` bounded on invalid `pi`, invalid-`pi` limits recorded; review found a dangling-reference defect in `pushBack` (fixed with a by-value symbol and an aliasing test); full passed on g++ and g++-14, stress, extraction and integration passed; first mutation campaign.
 - 2026-11-13: mutation record (mewt 4.0.0, whole file, uniform sample of 626), the header's first: 462 killed of 500, 38 survivors argued; no tests added; full record: `git show 'bfa4ff3:07-Strings/Docs/001-prefixfunction.md'`.

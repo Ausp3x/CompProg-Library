@@ -1,6 +1,6 @@
 # 051-grid_utilities.hpp — Evidence
 
-`051-grid_utilities.hpp` (batch MI32, package P229) provides grid direction tables and transforms, a dice value type with fixed orientation conventions, and the closed-form knight distance. The row's `missing:` operation `Dice::orientationGraph` is not implemented. Prerequisite: the C01 template (P002); independent contest-profile code.
+`051-grid_utilities.hpp` (batch MI32, package MI32) provides grid direction tables and transforms, a dice value type with fixed orientation conventions, and the closed-form knight distance. The row's `missing:` operation `Dice::orientationGraph` is not implemented. Prerequisite: the C01 template (C01); independent contest-profile code.
 
 ## Contracts
 
@@ -36,16 +36,16 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 844 MB; optimized 0.2 s compile + 0.8 s run, checked 17.2 s + 1.2 s, ASan-UBSan 17.9 s + 18.3 s; peak 1073 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 901 MB; optimized 0.3 s + 1.4 s, checked 30.0 s + 1.7 s, ASan-UBSan 33.6 s + 24.2 s; peak 1073 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 35.2 s + 0.1 s, checked 24.9 s + 1.6 s; peak 835 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 850 MB; optimized 0.1 s + 3.4 s, checked 7.4 s + 5.6 s, ASan-UBSan 9.0 s + 66.9 s; peak 806 MB |
-| 2026-10-08 (P229) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 195,415 checks |
-| 2026-10-08 (P229) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode full --seed 1` | PASS, 3 configurations, 3,673,126 checks, 5 assertion probes |
-| 2026-10-08 (P229) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode full --seed 2` | PASS, 3 configurations, 3,639,867 checks |
-| 2026-10-08 (P229) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode stress --seed 3` | PASS, 3 configurations, 38,748,887 checks |
-| 2026-10-08 (P229) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS; the header is warning-free with `-Wall -Wextra -Wconversion` on GCC 16.2 and 14.4 in a two-TU build through `999-all.hpp` |
-| 2026-10-08 (P229) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 844 MB; optimized 0.2 s compile + 0.8 s run, checked 17.2 s + 1.2 s, ASan-UBSan 17.9 s + 18.3 s; peak 1073 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 901 MB; optimized 0.3 s + 1.4 s, checked 30.0 s + 1.7 s, ASan-UBSan 33.6 s + 24.2 s; peak 1073 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 35.2 s + 0.1 s, checked 24.9 s + 1.6 s; peak 835 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 850 MB; optimized 0.1 s + 3.4 s, checked 7.4 s + 5.6 s, ASan-UBSan 9.0 s + 66.9 s; peak 806 MB |
+| 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 195,415 checks |
+| 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode full --seed 1` | PASS, 3 configurations, 3,673,126 checks, 5 assertion probes |
+| 2026-10-08 (MI32) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode full --seed 2` | PASS, 3 configurations, 3,639,867 checks |
+| 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode stress --seed 3` | PASS, 3 configurations, 38,748,887 checks |
+| 2026-10-08 (MI32) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS; the header is warning-free with `-Wall -Wextra -Wconversion` on GCC 16.2 and 14.4 in a two-TU build through `999-all.hpp` |
+| 2026-10-08 (MI32) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
 ## Benchmarks
 
@@ -66,10 +66,10 @@ Catalog sweep by `@researcher` on 2026-10-08 (ledger in [00-sources.md](00-sourc
 
 ## Aliases
 
-Search aliases (P263, grab --find): 方向数组, 网格, 矩阵旋转, 矩阵转置, 骰子旋转, 骰子模拟, 马的最少步数, 八方向.
+Search aliases (SUP24, grab --find): 方向数组, 网格, 矩阵旋转, 矩阵转置, 骰子旋转, 骰子模拟, 马的最少步数, 八方向.
 
 ## History
 
-- 2026-10-08: created and verified (P229).
-- 2026-11-07: P263 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 (SUP25) moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-08: created and verified (MI32).
+- 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.

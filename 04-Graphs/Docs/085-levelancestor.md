@@ -1,6 +1,6 @@
 # 085-levelancestor.hpp — Evidence
 
-Owned by package P042 / GR70 (level ancestor); omissions are in [00-notes.md](00-notes.md#p042-gr70-omissions). Implementation: [085-levelancestor.hpp](../085-levelancestor.hpp).
+Owned by package GR70 (level ancestor); omissions are in [00-notes.md](00-notes.md#gr70-omissions). Implementation: [085-levelancestor.hpp](../085-levelancestor.hpp).
 
 ## Contracts
 
@@ -47,10 +47,10 @@ Machines: the 2026-11-10 runs on Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (P274, library-wide) | PASS (counts not recorded): pre-flight quick peak 832 MB; optimized 0.1 s compile + 9.4 s run, checked 16.5 + 25.6 s, ASan-UBSan 19.8 + 105.1 s; MEMORY peak 1032 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (P274) | PASS (counts not recorded): pre-flight quick peak 907 MB; optimized 0.2 + 12.8 s, checked 19.8 + 49.5 s, ASan-UBSan 22.1 + 199.8 s; MEMORY peak 1119 MB |
-| 2026-11-10 | `01-run.py --mode quick` (P274) | PASS (counts not recorded): optimized 28.6 + 0.8 s, checked 22.7 + 15.5 s; MEMORY peak 845 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (P274) | PASS (counts not recorded): pre-flight quick peak 849 MB; optimized 0.1 + 20.4 s, checked 8.0 + 59.1 s, ASan-UBSan 9.1 + 275.7 s; MEMORY peak 1316 MB |
+| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 832 MB; optimized 0.1 s compile + 9.4 s run, checked 16.5 + 25.6 s, ASan-UBSan 19.8 + 105.1 s; MEMORY peak 1032 MB |
+| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 907 MB; optimized 0.2 + 12.8 s, checked 19.8 + 49.5 s, ASan-UBSan 22.1 + 199.8 s; MEMORY peak 1119 MB |
+| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 28.6 + 0.8 s, checked 22.7 + 15.5 s; MEMORY peak 845 MB |
+| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 849 MB; optimized 0.1 + 20.4 s, checked 8.0 + 59.1 s, ASan-UBSan 9.1 + 275.7 s; MEMORY peak 1316 MB |
 | 2026-11-09 | `05-extraction.py ops --filter 04-Graphs/085-levelancestor.hpp` | PASS: 4 operations, 0 failures on `g++` and `g++-14` |
 | 2026-11-09 | `05-extraction.py testers --filter 085-levelancestor` | PASS: 1 quick run on an extracted build, 0 failures |
 | 2026-11-04 | `085-levelancestor_tester.py --mode quick` | PASS, 3,946,174 checks optimized, 3,842,520 checked, 16 assertion probes, MEMORY peak 492 MB |
@@ -85,7 +85,7 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 
 ## Sources
 
-[00-sources.md](00-sources.md#pages-fetched-on-2026-11-04-p042-gr70): the ladder and jump-pointer method (OI Wiki, Wikipedia), suisen's depth-bucket form (row operation `PreorderLevelAncestor`, missing) and the path-jump catalogs (row operation `jump`, missing). The header was written independently; no catalog code was copied. Bender and Farach-Colton (2004), read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)), confirm the layout: ladders that double each long path (§3.3, Lemma 5), one jump and one ladder per query (Theorem 8), and jump pointers kept only at leaves (Observation 9).
+[00-sources.md](00-sources.md#pages-fetched-on-2026-11-04-gr70): the ladder and jump-pointer method (OI Wiki, Wikipedia), suisen's depth-bucket form (row operation `PreorderLevelAncestor`, missing) and the path-jump catalogs (row operation `jump`, missing). The header was written independently; no catalog code was copied. Bender and Farach-Colton (2004), read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)), confirm the layout: ladders that double each long path (§3.3, Lemma 5), one jump and one ladder per query (Theorem 8), and jump pointers kept only at leaves (Observation 9).
 
 ## Limits and Handoffs
 
@@ -93,13 +93,13 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 - Under `NDEBUG` an out-of-range `u` reads (`query`) or writes (`levelAncestorOffline`) out of bounds, as row 07's `LCA` and `lcaOffline` do; no guard branch is added to the O(1) query (user decision 2026-11-09).
 - `query` and `levelAncestorOffline` keep their `k < 0` checks so that a negative `k` stays bounded under `NDEBUG` (`03-cpp.md`, user decision 2026-11-09). It is outside the domain, so no test reaches them.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- The row is `partial`: `jump`, `PreorderLevelAncestor` and `TreeWeightedAncestor` are missing. The O(n)-preprocessing macro-micro variant is planned row 94 (package P277); online leaf addition stays out ([00-notes.md](00-notes.md#p042-gr70-omissions)).
+- The row is `partial`: `jump`, `PreorderLevelAncestor` and `TreeWeightedAncestor` are missing. The O(n)-preprocessing macro-micro variant is planned row 94 (package GR80); online leaf addition stays out ([00-notes.md](00-notes.md#gr70-omissions)).
 
 ## History
 
-- 2026-11-04: P042 GR70, new header; review found no correctness defect and 8 findings, all fixed; quick, full on g++ and g++-14, stress (seed 2), integration and mutation passed.
-- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the P254 omission sweep of 2026-11-08 added operations (`missing:` in the row); no code or test change.
+- 2026-11-04: GR70, new header; review found no correctness defect and 8 findings, all fixed; quick, full on g++ and g++-14, stress (seed 2), integration and mutation passed.
+- 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations (`missing:` in the row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `levelAncestorOffline` name restored, out-of-domain `NDEBUG` tests removed.
 - 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded; extraction ops and testers passed.
 - 2026-11-09: mutation record (mewt 4.0.0, 3 changed lines): 0 mutants; earlier campaigns 2026-11-04 (whole file, 241 of 255; changed lines, 28 of 30), the open survivors through the five equivalence checks; no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/085-levelancestor.md'`.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

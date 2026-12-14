@@ -1,6 +1,6 @@
 # 063-offline_deletion.hpp — Evidence
 
-Package P034 (batch DS51). New header; no legacy source. A generic add/remove-over-time engine (segment tree on time) the queue-undo adapter and the planned priority-undo adapter (`PriorityUndo`, missing), all driving any undo-only structure through callbacks. Each call asserts its preconditions once.
+Package DS51. New header; no legacy source. A generic add/remove-over-time engine (segment tree on time) the queue-undo adapter and the planned priority-undo adapter (`PriorityUndo`, missing), all driving any undo-only structure through callbacks. Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -68,7 +68,7 @@ Tester `96-Local Testing/02-Data Structures/063-offline_deletion_tester.cpp`, en
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -107,20 +107,20 @@ python3 '96-Local Testing/03-consistency.py'
 | ShahjalalShohag `Queue Undo Trick.cpp` (via the sweep) | The queue-undo procedure. |
 | Noam527, Codeforces blog 83467, pp. 1–10, read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)) | The same procedure, its O(log) amortized factor and the matching lower bound. The upper-bound proof (pp. 2–3, in the copy with its spoilers open) agrees with the argument under `QueueUndo` and completes it. |
 
-Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-p034-sweep)); the implementation was written from the contract.
+Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- `PriorityUndo` (priority-queue undo, Codeforces blog 111117) is missing; P034 adds it (user decision 2026-11-22). Deque undo stays out, with its reason in [00-notes.md](00-notes.md#p034-omissions).
+- `PriorityUndo` (priority-queue undo, Codeforces blog 111117) is missing; DS51 adds it (user decision 2026-11-22). Deque undo stays out, with its reason in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions).
 - Graphs `026-dynamic_connectivity.hpp` owns edge-interval connectivity orchestration and may build on `OfflineDeletion` with row 09; Miscellaneous row 42 owns generic undo logs.
 
 ## Aliases
 
-Search aliases (P263, grab --find): deleting from a data structure, segment tree divide and conquer (线段树分治), offline deletion, 离线删除, 按时间分治, 时间线段树, 撤销队列.
+Search aliases (SUP24, grab --find): deleting from a data structure, segment tree divide and conquer (线段树分治), offline deletion, 离线删除, 按时间分治, 时间线段树, 撤销队列.
 
 ## History
 
-- 2026-10-17: P034 first implementation and verification; after the review, `n <= 2^29` is asserted before allocation, `popFront` works in place and recovers after an empty call, `QueueUndo` `size`/`empty` joined the row, `insert`/`erase` were recorded as kept, the amortized bound was stated with its evidence, and an unordered-key test was added; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-17: DS51 first implementation and verification; after the review, `n <= 2^29` is asserted before allocation, `popFront` works in place and recovers after an empty call, `QueueUndo` `size`/`empty` joined the row, `insert`/`erase` were recorded as kept, the amortized bound was stated with its evidence, and an unordered-key test was added; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

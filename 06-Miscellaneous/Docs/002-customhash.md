@@ -1,6 +1,6 @@
 # 002-customhash.hpp — Evidence
 
-`002-customhash.hpp` (batch MI01, package P013) provides seeded SplitMix64 hashing for scalars, 128-bit integers, pointers, strings, pairs, tuples and ordered ranges, with the `safe_unordered_map`, `safe_unordered_set` and `safe_gp_hash_table` aliases. Universal, tabulation and adversarial-resistant hash families belong to MI05 (`19`). Dependency: P002 (template).
+`002-customhash.hpp` (batch MI01, package MI01) provides seeded SplitMix64 hashing for scalars, 128-bit integers, pointers, strings, pairs, tuples and ordered ranges, with the `safe_unordered_map`, `safe_unordered_set` and `safe_gp_hash_table` aliases. Universal, tabulation and adversarial-resistant hash families belong to MI05 (`19`). Dependency: C01/C15 (template).
 
 ## Contracts
 
@@ -35,13 +35,13 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 823 MB; optimized 0.3 s compile + 1.2 s run, checked 14.2 s + 1.2 s, ASan-UBSan 18.1 s + 2.3 s; peak 969 MB |
-| 2026-11-10 (P274) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 886 MB; optimized 0.3 s + 2.0 s, checked 23.6 s + 1.2 s, ASan-UBSan 25.5 s + 2.0 s; peak 1093 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 24.5 s + 16.1 s, checked 19.4 s + 0.3 s; peak 822 MB |
-| 2026-11-10 (P274) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 833 MB; optimized 0.1 s + 1.7 s, checked 5.6 s + 1.4 s, ASan-UBSan 6.7 s + 3.1 s; peak 550 MB |
-| 2026-10-12 (P013 prune) | `python3 '96-Local Testing/06-Miscellaneous/002-customhash_tester.py' --mode full --seed 20260927` | PASS, 3 configurations, 25,682 exact Python hash cases, 100,000 map/set cases, both two-TU link orders, `MEMORY peak=517MB` |
-| 2026-10-12 (P013 prune) | the same command with `CXX=g++-14` | PASS, the same counts, `MEMORY peak=545MB` |
-| 2026-10-12 (P013 prune) | the other P013 suites, the call-site suites (`007-ordered_set`, `008-sequence_algorithms`, `012-enumeration`), `02-integration.py` and `03-consistency.py` | PASS (2026-10-12) |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 823 MB; optimized 0.3 s compile + 1.2 s run, checked 14.2 s + 1.2 s, ASan-UBSan 18.1 s + 2.3 s; peak 969 MB |
+| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 886 MB; optimized 0.3 s + 2.0 s, checked 23.6 s + 1.2 s, ASan-UBSan 25.5 s + 2.0 s; peak 1093 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 24.5 s + 16.1 s, checked 19.4 s + 0.3 s; peak 822 MB |
+| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 833 MB; optimized 0.1 s + 1.7 s, checked 5.6 s + 1.4 s, ASan-UBSan 6.7 s + 3.1 s; peak 550 MB |
+| 2026-10-12 (MI01 prune) | `python3 '96-Local Testing/06-Miscellaneous/002-customhash_tester.py' --mode full --seed 20260927` | PASS, 3 configurations, 25,682 exact Python hash cases, 100,000 map/set cases, both two-TU link orders, `MEMORY peak=517MB` |
+| 2026-10-12 (MI01 prune) | the same command with `CXX=g++-14` | PASS, the same counts, `MEMORY peak=545MB` |
+| 2026-10-12 (MI01 prune) | the other MI01 suites, the call-site suites (`007-ordered_set`, `008-sequence_algorithms`, `012-enumeration`), `02-integration.py` and `03-consistency.py` | PASS (2026-10-12) |
 
 ## Sources
 
@@ -57,13 +57,13 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 ## Aliases
 
-Search aliases (P263, grab --find): 哈希表, 无序关联式容器, 自定义哈希, 防卡哈希, 哈希函数, 防哈希攻击.
+Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 自定义哈希, 防卡哈希, 哈希函数, 防哈希攻击.
 
 ## History
 
-- 2026-09-27: P013 first verification; full and stress passed.
-- 2026-10-07: P013 re-audit added `safe_gp_hash_table`, fixed 3 findings and moved contracts out of code comments; full, stress and integration passed.
-- 2026-10-09: P227 fixed the process seed initializer for GCC 14; full passed on g++ 16.2.1 and g++-14 14.4.1.
-- 2026-10-12: P013 prune run (header unchanged); full passed on g++ and g++-14.
-- 2026-11-07: P263 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 (SUP25) moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-09-27: MI01 first verification; full and stress passed.
+- 2026-10-07: MI01 re-audit added `safe_gp_hash_table`, fixed 3 findings and moved contracts out of code comments; full, stress and integration passed.
+- 2026-10-09: DS49 fixed the process seed initializer for GCC 14; full passed on g++ 16.2.1 and g++-14 14.4.1.
+- 2026-10-12: MI01 prune run (header unchanged); full passed on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.

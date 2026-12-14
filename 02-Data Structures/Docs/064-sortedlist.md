@@ -1,6 +1,6 @@
 # 064-sortedlist.hpp — Evidence
 
-Package P227 (batch DS49). New header; no legacy excerpt. A C++ bucket list in the style of tatyam's `SortedMultiset` and Grant Jenks' `sortedcontainers`, with split, merge and size-driven rebuilds. Each operation asserts its preconditions once.
+Package DS49. New header; no legacy excerpt. A C++ bucket list in the style of tatyam's `SortedMultiset` and Grant Jenks' `sortedcontainers`, with split, merge and size-driven rebuilds. Each operation asserts its preconditions once.
 
 ## Contracts
 
@@ -45,7 +45,7 @@ A hand mutation check on 2026-10-09 (quick mode, temporary copies of the pre-rev
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
 
 | Command (2026-11-10) | Result |
 |---|---|
@@ -54,7 +54,7 @@ Library-wide runs of 2026-11-10 (P274) on an Intel Core i9-11900H, GNU++20, seed
 | `01-run.py --mode quick` | Optimized 40.1 + 1.8 s, checked 32.4 + 27.0 s; MEMORY peak 1090 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 58 MB; optimized 0.1 + 8.5 s, checked 21.9 + 52.2 s, ASan-UBSan 19.5 + 113.8 s; MEMORY peak 892 MB |
 
-Latest per-header run 2026-10-13 (P227 prune) on the same machine with GCC 16.2.1 20260810, GCC 14.4.1 20260915 and Python 3.14.7, in the optimized, checked and ASan/UBSan builds; MEMORY peaks are dominated by the compiler.
+Latest per-header run 2026-10-13 (DS49 prune) on the same machine with GCC 16.2.1 20260810, GCC 14.4.1 20260915 and Python 3.14.7, in the optimized, checked and ASan/UBSan builds; MEMORY peaks are dominated by the compiler.
 
 | Command (2026-10-13) | Result |
 |---|---|
@@ -102,18 +102,18 @@ References inspected 2026-10-09 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 64 is partial: `SortedList::eraseRange`, `SortedList::insertAll` and `SortedList::operator==` are missing, returned by P275.
-- Left out with reasons in [00-notes.md](00-notes.md#p227-omissions): `countRange`, slices, negative indices, bucket-size Fenwick.
+- Row 64 is partial: `SortedList::eraseRange`, `SortedList::insertAll` and `SortedList::operator==` are missing, returned by SUP26.
+- Left out with reasons in [00-notes.md](00-notes.md#ds49-omissions): `countRange`, slices, negative indices, bucket-size Fenwick.
 - For O(log(n)) worst-case updates use `OrderedMultiSet` (row 07); the benchmark shows SortedList 1.8–3.2 times faster on the mixed workload up to 1e6 elements.
 - The Python mirror is planned as `08-Python/_031_ordered_multiset.py` (row status `planned`).
 
 ## Aliases
 
-Search aliases (P263, grab --find): 有序列表, 有序容器, 有序多重集, 块状链表.
+Search aliases (SUP24, grab --find): 有序列表, 有序容器, 有序多重集, 块状链表.
 
 ## History
 
-- 2026-10-09: P227 first verification; full on g++ and g++-14, stress (seed 7) on g++ and integration on both passed; `BMIN`/`RATIO` benchmark sweep; the review's 5 findings fixed.
+- 2026-10-09: DS49 first verification; full on g++ and g++-14, stress (seed 7) on g++ and integration on both passed; `BMIN`/`RATIO` benchmark sweep; the review's 5 findings fixed.
 - 2026-10-13: prune removed `next(x)` and `operator[](k)`, whose checks already ran on `lowerBound` and `kth` against the same oracle; full passed on g++ and g++-14.
-- 2026-11-07: P263 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

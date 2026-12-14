@@ -1,6 +1,6 @@
 # 04-montgomery.hpp — Evidence
 
-`04-montgomery.hpp` (C02, package P004 with `03-barrett.hpp`; see [03-barrett.md](03-barrett.md)) provides machine-word Montgomery REDC for odd moduli: canonical and lazy residues, conversion in and out, scalar operations and AVX2 32-bit bulk kernels. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the shared benchmark method is in [03-barrett.md](03-barrett.md#benchmarks).
+`04-montgomery.hpp` (C02, package C02 with `03-barrett.hpp`; see [03-barrett.md](03-barrett.md)) provides machine-word Montgomery REDC for odd moduli: canonical and lazy residues, conversion in and out, scalar operations and AVX2 32-bit bulk kernels. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the shared benchmark method is in [03-barrett.md](03-barrett.md#benchmarks).
 
 ## Contracts
 
@@ -73,7 +73,7 @@ python3 '96-Local Testing/01-Core/03-reduction_benchmark.py' --seed 20261012 --r
 
 All passed on GCC 16.2.1 and GCC 14.4.1, GNU++20, Linux x86-64 (Intel Core i9-11900H), every tester build with `-Wall -Wextra -Wshadow -Wconversion -Werror`. Full (seed 20261012): **3,715,606 checks in each of six configurations** (optimized and checked scalar, optimized and checked AVX2, scalar and AVX2 ASan/UBSan with leak detection; 100 precondition deaths per checked build; standalone and multiple-TU build; compile-time construction `static_assert`s), 62.23 s on g++ and 65.58 s on g++-14 beside the other suites, memory peak 636 MB and 634 MB under the 4096 MB cap. `02-integration.py` passed 136 standalone and aggregate headers, scalar and AVX2 multiple-translation-unit linkage and the Workspace snapshot; `03-consistency.py` reported no errors and no brace, comment-cap or free-function violations. The benchmark run verified all 9,116 measurements against native wide `%`.
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
 | Command | Compiler | This suite | Memory peak |
 |---|---|---|---|
@@ -120,7 +120,7 @@ Thresholds (median AVX2 bulk/scalar ratios, canonical / lazy multiplication, ove
 | [Algorithmica: Montgomery Multiplication](https://en.algorithmica.org/hpc/number-theory/montgomery/) | Split-word reduction, lazy residues and optimization rationale. Its range assumptions and measurements cannot be transferred to full-word moduli. |
 | [Nyaan SIMD Montgomery](https://raw.githubusercontent.com/NyaanNyaan/library/master/modint/simd-montgomery.hpp) | Even/odd 32-bit lane widening and packing; narrower lazy signed-comparison domain. CC0 1.0. |
 
-The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (P004 re-audit sweep)"). Independently written; no external code copied.
+The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (C02 re-audit sweep)"). Independently written; no external code copied.
 
 Legacy accounting: the unchanged original is [OLD/5-Mathematics/09-montgomery.hpp](../../OLD/5-Mathematics/09-montgomery.hpp). Its public `Montgomery`, `mod`/`inv`/`rsq`, default constructor and `red`/`init`/`mul`/`pow` remain. Its constructor required an odd modulus below `2^63`; this header accepts every odd word modulus and states the REDC dividend domain. The 32-bit, lazy, conversion-out, array and SIMD interfaces are new.
 
@@ -133,16 +133,16 @@ Legacy accounting: the unchanged original is [OLD/5-Mathematics/09-montgomery.hp
 
 ## Aliases
 
-Search aliases (P263, grab --find): 蒙哥马利模乘, 蒙哥马利约减, 蒙哥马利乘法, 快速取模, 取模优化.
+Search aliases (SUP24, grab --find): 蒙哥马利模乘, 蒙哥马利约减, 蒙哥马利乘法, 快速取模, 取模优化.
 
 ## History
 
-- 2026-09-27: original P004 completion, quick, full, stress (8,889,119 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
+- 2026-09-27: original C02 completion, quick, full, stress (8,889,119 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
 - 2026-09-27: maintenance review, full suite, integration and consistency passed.
 - 2026-10-07: re-audit, 2 findings fixed, `Guard`, `add`/`sub`/`addLazy`/`subLazy` and shared `redc` added, full and stress passed on g++.
 - 2026-10-07 (run): full (seed 20261007, 3,699,028 checks per configuration) and stress (seed 1, 23,203,772) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases, every 8-lane Guard verdict) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
 - 2026-10-08: restyle (comments only), full suite passed on g++ and g++-14, integration and consistency passed.
 - 2026-10-12: prune (`powMont`/`pow` exponents widened to 128 bits; Barrett's `div` and `multiplier` removed, `fold61` added), full suites passed on g++ and g++-14, 9,116 benchmark measurements verified.
 - 2026-10-12 (cached contexts): constructor `constexpr` with compile-time `static_assert`s, `powMont` loops on the unchecked `redc`; full suites passed on g++ and g++-14.
-- 2026-11-07: P263 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

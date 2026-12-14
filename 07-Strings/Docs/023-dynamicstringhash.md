@@ -1,6 +1,6 @@
 # 023-dynamicstringhash.hpp — Evidence
 
-`023-dynamicstringhash.hpp` (batch ST09, package P085) holds polynomial hashes of strings under edits, all sharing the arithmetic, symbol encoding and `Digest` of `StringHash<KIND>` (`003-stringhash.hpp`):
+`023-dynamicstringhash.hpp` (batch ST09, package ST09) holds polynomial hashes of strings under edits, all sharing the arithmetic, symbol encoding and `Digest` of `StringHash<KIND>` (`003-stringhash.hpp`):
 
 - `HashMonoid`: a length-aware acted monoid (forward hash, reversed hash, `B^length`, with range assignment) for sequence and segment trees.
 - `PointUpdateHash`: point updates over two Fenwick trees (`02-Data Structures/002-fenwick.hpp`).
@@ -57,7 +57,7 @@ Queries split and re-merge the tree. The shape depends only on the priorities, s
 
 maspypy `Monoid_Rolling_Hash` and suisen's `DynamicRollingHash` node are `HashMonoid`; maspypy `combine` is `HashMonoid::op` (or `StringHash::concat`); Nyaan `RollingHashOnSegmentTree::same` is digest equality; maspypy `deque_rolling_hash` is `DequeHash`; suisen push/pop at the ends of a dynamic sequence are `insert`/`erase` at `0` and `size`.
 
-Search aliases (P263, grab --find): 字符串哈希, 带修改字符串哈希, 动态字符串哈希, 带修哈希, 线段树维护哈希, 平衡树维护哈希, 树状数组维护哈希.
+Search aliases (SUP24, grab --find): 字符串哈希, 带修改字符串哈希, 动态字符串哈希, 带修哈希, 线段树维护哈希, 平衡树维护哈希, 树状数组维护哈希.
 
 ## Feature-to-Test Map
 
@@ -75,7 +75,7 @@ Runner: [`023-dynamicstringhash_tester.py`](<../../96-Local Testing/07-Strings/0
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H (Linux x86-64) with GNU++20 and CPython 3.14.7.
 
-Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
@@ -84,7 +84,7 @@ Library-wide runs 2026-11-10 (P274; seed 42, beside the other suites, build cach
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 38.9 + 0.5 s, checked 29.0 + 5.6 s. Peak 926 MB. |
 | `python3 '96-Local Testing/07-Strings/023-dynamicstringhash_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 2.5 s, checked 9.3 + 2.6 s, ASan-UBSan 12.4 + 22.4 s. Peak 651 MB, pre-flight quick 942 MB. |
 
-Tester runs 2026-10-17 (P027 monoid pass), the latest with check counts:
+Tester runs 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass), the latest with check counts:
 
 | Command | Result |
 |---|---|
@@ -108,7 +108,7 @@ No dispatch threshold and no Barrett/Montgomery: each structure is one algorithm
 
 ## Sources
 
-Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#p085-sweeps-2026-10-16).
+Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#st21st09-sweeps-2026-10-16).
 
 - [maspypy `alg/monoid/rolling_hash.hpp`](https://raw.githubusercontent.com/maspypy/library/main/alg/monoid/rolling_hash.hpp) and [`string/deque_rolling_hash.hpp`](https://raw.githubusercontent.com/maspypy/library/main/string/deque_rolling_hash.hpp) (fetched 2026-10-16 by the researcher): the `(B^len, hash)` monoid and the inverse-base front push.
 - [suisen `DynamicRollingHash`](https://suisen-cp.github.io/cp-library-cpp/library/string/dynamic_rolling_hash.hpp) and [Nyaan `rolling-hash-on-segment-tree`](https://nyaannyaan.github.io/library/string/rolling-hash-on-segment-tree.hpp) (fetched 2026-10-16): point replace and equality on dynamic sequences.
@@ -119,11 +119,11 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - Not adopted (reasons in [00-notes.md](00-notes.md)): `reverseGet`, `lcp` and `compare` on `DequeHash` (double-ended palindrome structures are `45`), multi-base hashing as a separate operation, period checks.
 - `lcp`, `lcs` and `compare` are O(log^2 n); an O(log n) dynamic LCE is the Optimal Dynamic Strings row `47`.
-- Tests include `06-Miscellaneous/002-customhash.hpp` and `02-Data Structures/019-treap.hpp` first under a `-Wshadow` suppression, since their constructor parameters `seed` shadow members (owned by P013 and P029). This header builds with `-Wshadow`.
+- Tests include `06-Miscellaneous/002-customhash.hpp` and `02-Data Structures/019-treap.hpp` first under a `-Wshadow` suppression, since their constructor parameters `seed` shadow members (owned by MI01 and DS10). This header builds with `-Wshadow`.
 
 ## History
 
-- 2026-10-16: implemented and verified (P085), independent review found 4 rule and test-gap findings, fixed; full suite passed on g++ and g++-14.
-- 2026-10-17: P027 monoid pass (`ImplicitTreap` stores `HashMonoid` as an empty object; no API change); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 551/558/554 MB.
-- 2026-11-07: P263 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-16: implemented and verified (ST09), independent review found 4 rule and test-gap findings, fixed; full suite passed on g++ and g++-14.
+- 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (`ImplicitTreap` stores `HashMonoid` as an empty object; no API change); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 551/558/554 MB.
+- 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

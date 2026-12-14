@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """Facts for /finish: target, ledger, brief, recorded gaps, branch changes, overlap with other worktrees.
 
-Usage: gaps.py [Pxxx | batch id]. Without an argument the target comes from the batch or package id in the
-branch or worktree name (a batch id wins); with neither, the target is the branch itself.
-gaps.py --reviewed <Pxxx | batch id> [--wrong] records /package's review (step 10): the blobs of the targets, their tests
+Usage: gaps.py [id]. Without an argument the target comes from the package id in the branch or worktree name;
+with neither, the target is the branch itself.
+gaps.py --reviewed <id> [--wrong] records /package's review (step 10): the blobs of the targets, their tests
 and evidence documents (stored in git's object database), the reviewer's report read from standard input, and with --wrong
 that the review confirmed a wrong answer or undefined behavior. /finish reuses the report while those files are unchanged,
 reviews only their diff since the review otherwise (written to .claude/finish/<key>.since-review.diff), and runs a full
 audit only without a record or after --wrong (user decision 2026-11-26).
-gaps.py --start <Pxxx | batch id>, run by /package's `!` line, records once per key the files uncommitted when the batch
-starts (.claude/finish/<key>.start.json, deleted with the ledger), which a batch without targets leaves out of its review
+gaps.py --start <id>, run by /package's `!` line, records once per key the files uncommitted when the package
+starts (.claude/finish/<key>.start.json, deleted with the ledger), which a package without targets leaves out of its review
 while they keep that content: in the main checkout they are other work's (SUP34).
-gaps.py --not-done <Pxxx | batch id> prints the Not Done list of /finish's report (step 9) from the ledger's rows in the four
+gaps.py --not-done <id> prints the Not Done list of /finish's report (step 9) from the ledger's rows in the four
 Not Done states, each with its reason (01-principles.md, Scope Discipline; user decision 2026-12-11), and refuses with exit 1,
 printing them, while a row is open or asked, while the user is away or a decision made meanwhile is unseen, and while a
 `filed` row names no package whose open follow-up it quotes or a `waiting` row lacks its reset time or its command in
 backticks: the landing check.
-gaps.py --decided <Pxxx | batch id> prints the Decided Alone list from the rows `alone` and `unseen`.
+gaps.py --decided <id> prints the Decided Alone list from the rows `alone` and `unseen`.
 Ledger states for the user's absence (01-principles.md, Away): a row `<id> | decision | - | left <date time> | user | away`
 records that the user left; on their return its gap gains `; back <date time>` and its state becomes `back`. A decision
 made without the user is `alone`, its gap holding the decision and its alternatives; one made while the user is away is
@@ -49,8 +49,6 @@ DEFERRAL = re.compile(r'left out|not adopted|omit|out of scope|defer|not impleme
 DECIDED = re.compile(r'by the user|user (decision|decided|chose|asked)', re.I)
 SETTLED = ('Recorded Decisions', 'Kept by the Sweep', 'Conventions')
 TABLE_RULE = re.compile(r'^\|[\s|:-]+\|?$')
-ROW_REF = re.compile(r'\brows?\s+(\d+(?:\s*(?:,|and|/|–|-)\s*\d+)*)')
-PREFIX_REF = re.compile(r'(?<![\w.])_(\d{2,3})(?!\d)|\b(\d{2,3})-[a-z]')  # `_003` modules, `021-lichao` stems
 UNDECIDED = re.compile(r'\b(not tried|untried|unmeasured|not measured|never measured|not re-?measured|deferred|until a benchmark|to be measured)\b', re.I)
 MARKER = re.compile(r'(#|//|<!--|^\s*([-*]\s*)?)\s*(TODO|FIXME|XXX)\b')
 ROW_ID = re.compile(r'[A-Za-z0-9][\w.-]*')
@@ -111,14 +109,14 @@ def ledger_fields(ledger):
 
 def unproven(state, f, packages):
     """Why a `filed` or `waiting` row does not show its Not Done reason (01-principles.md, Scope Discipline), else ''. A
-    filed row names a package (Pxxx) whose open follow-up it quotes (a span in backticks or quotes) or repeats, or that
+    filed row names a package (its id) whose open follow-up it quotes (a span in backticks or quotes) or repeats, or that
     repeats its gap; a waiting row says when it resets (a date, a time, `resets`, `in 3 h`) and gives a command in backticks."""
     text, flat = ' | '.join(f[1:]), lambda x: ' '.join(re.sub(r'[`"“”]', '', x).lower().split())
     if state == 'filed':
         quotes = [flat(q) for q in [*(q for g in QUOTED.findall(text) for q in g), f[3]] if len(q.strip()) >= 8]
-        follow = [flat(x) for p in packages if p['id'] in set(re.findall(r'\bP\d{3}\b', text)) for x in plan.followups(p)]
+        follow = [flat(x) for p in packages if p['id'] in set(plan.ID.findall(text)) for x in plan.followups(p)]
         if not any(x in flat(text) or any(q in x for q in quotes) for x in follow):
-            return 'names no package with an open follow-up it quotes (plan.py follow-up Pxxx \'<text>\')'
+            return 'names no package with an open follow-up it quotes (plan.py follow-up <id> \'<text>\')'
     if state == 'waiting' and not (RESET.search(text) and re.search(r'`[^`]+`', text)):
         return 'gives no reset time or no command in backticks'
     return ''
@@ -156,33 +154,19 @@ def git(*args, cwd, raw=False):
 
 
 def plan_data(root):
-    plan = root / '00-Guidelines/13-Plan'
-    packages = json.loads((plan / 'packages.json').read_text())['packages']
-    return packages, {b['id']: b for b in json.loads((plan / 'batches.json').read_text())['batches']}
+    return plan.load(root)['packages']
 
 
 def target(root, arg=''):
-    """(key, package, batch ids, warning): the batch or package id in arg, else in the branch and worktree names
-    (a batch id wins); with neither, the key is the branch."""
-    packages, batches = plan_data(root)
-    owner = {b: p for p in packages for b in p['batches']}
-    ids = {p['id']: p for p in packages}
+    """(key, package, warning): the package id in arg, else in the branch and worktree names; with neither, the key is
+    the branch."""
+    ids = {p['id']: p for p in plan_data(root)}
     branch = git('branch', '--show-current', cwd=root)
-
-    def find(*names):
-        tokens = [t.upper() for name in names for t in re.findall(r'[A-Za-z]+\d+', name)]
-        batch = next((t for t in tokens if t in batches), None)
-        return batch, owner.get(batch) if batch else next((ids[t] for t in tokens if t in ids), None)
-
-    batch, pkg = find(arg)
-    warning = f'no package or batch id in "{arg}": the branch and worktree names decide' if arg and not pkg else ''
-    if not pkg:
-        batch, pkg = find(branch, root.name)
-        if pkg and plan.CLAIM.fullmatch(branch):  # a claim branch keeps its first batch's name: take the first not landed
-            fin = plan.landed(root)
-            batch = next((b for b in pkg['batches'] if b not in fin), batch)
-    key = batch or (pkg['id'] if pkg else re.sub(r'[^\w.-]', '_', branch or 'detached'))
-    return key, pkg, [batch] if batch else pkg['batches'] if pkg else [], warning
+    find = lambda *names: next((ids[t] for n in names for t in map(str.upper, re.split(r'[^A-Za-z0-9]+', n)) if t in ids), None)  # whole tokens
+    pkg = find(arg)
+    warning = f'no package id in "{arg}": the branch and worktree names decide' if arg and not pkg else ''
+    pkg = pkg or find(branch, root.name)
+    return (pkg['id'] if pkg else re.sub(r'[^\w.-]', '_', branch or 'detached')), pkg, warning
 
 
 SECTIONS = []  # (title, lines) in the order main() adds them
@@ -258,18 +242,20 @@ def grep(path, pattern, root, keep=lambda line: True):
 
 
 def sweep_rows(path, pkg, root, keep):
-    """Lines about the package outside the settled sections of a sweep ledger: its own section in full, and lines
-    elsewhere naming the package or one of its batches."""
+    """Lines about the package outside the settled sections of a sweep ledger: its own section in full, and the lines
+    `keep` ties to it in a section it shares with other packages (`## GE05/GE27/GE44 — ...`, one package before
+    2026-12-14) or elsewhere naming it."""
     if not path.is_file():
         return []
-    res, own, settled = [], False, False
-    named = re.compile(r'\b(' + '|'.join([pkg['id'], *pkg['batches']]) + r')\b')
+    res, own, shared, settled = [], False, False, False
+    named = re.compile(rf'\b{pkg["id"]}\b')
     lines = path.read_text(errors='replace').splitlines() + ['']
     for i, line in enumerate(lines[:-1], 1):
         if line.startswith('## '):
-            own, settled = line[3:].startswith(pkg['id'] + ' '), line[3:].startswith(SETTLED)
+            ids = re.match(r'[\w/]*', line[3:])[0].split('/')
+            own, shared, settled = ids == [pkg['id']], pkg['id'] in ids and len(ids) > 1, line[3:].startswith(SETTLED)
         elif (line.strip(' |-:') and not TABLE_RULE.match(lines[i])  # skip table rules and header rows
-              and not settled and (own or named.search(line)) and keep(line)):
+              and not settled and (own or (shared or named.search(line)) and keep(line))):
             res.append(f'{path.relative_to(root)}:{i}: {line.strip()[:160]}')
     return res
 
@@ -280,17 +266,16 @@ def evidence_doc(target_path):
     return f'{folder}/Docs/{stem}.md'
 
 
-BOOKKEEPING = ('01-prompts.md', '00-Guidelines/13-Plan/packages.json', '00-Guidelines/13-Plan/batches.json',
-               '00-Guidelines/13-Plan/finish-log.tsv')  # plan.py rewrites these after the review (/package step 11)
+BOOKKEEPING = ('01-prompts.md', '00-Guidelines/13-Plan/packages.json', '00-Guidelines/13-Plan/finish-log.tsv')  # plan.py rewrites these after the review (/package step 11)
 
 
-def review_paths(root, key, pkg, scope, batches):
-    """The files a package review covers: targets, their tests and evidence documents. A scope without targets (a support
-    batch) covers the package's evidence and every file changed on the branch or uncommitted instead, the plan files and
+def review_paths(root, key, pkg):
+    """The files a package review covers: targets, their tests and evidence documents. A package without targets (a support
+    package or a step) covers the package's evidence and every file changed on the branch or uncommitted instead, the plan files and
     the run's own records aside, so a later edit reopens the review (user decision 2026-11-23), and of the uncommitted
     ones only those absent from the --start record or changed since (SUP34)."""
-    targets = [t for b in scope for t in batches[b]['targets'] + batches[b].get('support_targets', [])]
-    docs = {evidence_doc(t) for t in targets} | (set() if key in batches and targets else set(pkg['evidence']))
+    targets = pkg['targets'] + pkg['support_targets']
+    docs = {evidence_doc(t) for t in targets} | (set() if targets else set(pkg['evidence']))
     tests = {x for t in targets if re.fullmatch(r'\d\d-[^/]+/[^/]+', t) for x in plan.tests_for(root, t)}
     changed = set()
     if not targets:
@@ -467,7 +452,7 @@ def since(root, path, old, new):
 def main():
     root = Path(git('rev-parse', '--show-toplevel', cwd='.'))
     if sys.argv[1:2] == ['--start']:
-        key, pkg, _, _ = target(root, sys.argv[2] if len(sys.argv) > 2 else '')
+        key, pkg, _ = target(root, sys.argv[2] if len(sys.argv) > 2 else '')
         start = root / '.claude/finish' / f'{key}.start.json'
         if pkg and not start.exists():  # once per key: a resumed /package keeps the first record
             start.parent.mkdir(parents=True, exist_ok=True)
@@ -475,14 +460,14 @@ def main():
         return
     if sys.argv[1:2] in (['--not-done'], ['--decided']):
         ledger = root / '.claude/finish' / f'{target(root, sys.argv[2] if len(sys.argv) > 2 else "")[0]}.txt'
-        status, lines = not_done(ledger, plan_data(root)[0]) if sys.argv[1] == '--not-done' else (0, decided(ledger))
+        status, lines = not_done(ledger, plan_data(root)) if sys.argv[1] == '--not-done' else (0, decided(ledger))
         print(*lines, sep='\n')
         raise SystemExit(status)
     if sys.argv[1:2] == ['--reviewed']:
-        key, pkg, scope, _ = target(root, sys.argv[2] if len(sys.argv) > 2 else '')
+        key, pkg, _ = target(root, sys.argv[2] if len(sys.argv) > 2 else '')
         if not pkg:
-            raise SystemExit('gaps.py --reviewed: no package or batch id')
-        files = blobs(root, review_paths(root, key, pkg, scope, plan_data(root)[1]), store=True)
+            raise SystemExit('gaps.py --reviewed: no package id')
+        files = blobs(root, review_paths(root, key, pkg), store=True)
         record = root / '.claude/finish' / f'{key}.review.json'
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(json.dumps({'files': files, 'wrong': '--wrong' in sys.argv[3:],
@@ -491,28 +476,26 @@ def main():
         return
     worktrees = [l.split(' ', 1)[1] for l in git('worktree', 'list', '--porcelain', cwd=root).splitlines() if l.startswith('worktree ')]
     branch = git('branch', '--show-current', cwd=root)
-    packages, batches = plan_data(root)
-    key, pkg, scope, warning = target(root, sys.argv[1] if len(sys.argv) > 1 else '')
+    packages = plan_data(root)
+    key, pkg, warning = target(root, sys.argv[1] if len(sys.argv) > 1 else '')
     has_master = bool(git('rev-parse', '--verify', '--quiet', 'master', cwd=root))
     position = (f'{git("rev-list", "--count", "master..HEAD", cwd=root)} ahead, {git("rev-list", "--count", "HEAD..master", cwd=root)} behind master'
                 if has_master else 'NO local master branch: branch changes and landing unavailable')
     head = [f'### Target\nkey {key} | package {pkg["id"] + " (" + pkg["status"] + ")" if pkg else "none: the branch changes are the scope"}'
-          f' | batches {" ".join(scope) or "-"} | branch {branch or "(detached)"} | {"worktree " + str(root) if Path(worktrees[0]) != root else "main checkout"}'
+          f' | branch {branch or "(detached)"} | {"worktree " + str(root) if Path(worktrees[0]) != root else "main checkout"}'
           f' | {position}' + (f'\nWARNING {warning}' if warning else '')]
     role = plan.role(root)
     if role == 'maintainer':
         head.append('role maintainer: step 7 lands on master')
     else:
-        _, me, cl, _, _ = plan.gate(root, plan.load(root)[1])
-        fin = plan.landed(root)  # finish-log lines, not rows: /package marks rows verified before /finish runs
-        first = key if key in batches else pkg and next((b for b in pkg['batches'] if b not in fin), pkg['batches'][0])
-        claim = plan.claim_branch(pkg, first, branch, cl, me) if pkg else branch
-        last = not pkg or all(b == first or b in fin for b in pkg['batches'])
+        _, me, cl, _, _ = plan.gate(root, plan.load(root))
+        fu = f'FU{datetime.date.today():%y%m%d}' if pkg and pkg['status'] == 'verified' and plan.followups(pkg) else None
+        claim = plan.claim_branch(pkg, fu, branch, cl, me) if pkg else branch
         own = cl.get(pkg['id']) if pkg else None
         head.append(f'role contributor: step 7 commits on branch {claim or "(detached)"} and stops before landing; repository '
               f'{plan.config(root, "compprog.repo") or plan.REPO}; '
               + (f'pull request #{own[2]}; ' if own and own[0].lower() == me.lower() else '')
-              + ('last open batch: mark the pull request ready if verified' if last else 'more batches follow: the pull request stays a draft'))
+              + 'mark the pull request ready once verified')
     committed = git('diff', '--name-only', '-z', 'master...HEAD', cwd=root, raw=True).split('\0') if has_master else []
     work = uncommitted(root)
     changed = sorted({p for p in committed if p} | {p for _, p in work})
@@ -524,8 +507,8 @@ def main():
                                cwd=root, capture_output=True, text=True).stdout.strip()
         section('Brief', brief.splitlines())
         head += [line for k, line in enumerate(brief.splitlines()) if not k or re.match(r'(WARNING|STOP)\b', line)]  # step 1 acts on these
-        targets = [t for b in scope for t in batches[b]['targets'] + batches[b].get('support_targets', [])]
-        docs = sorted({root / evidence_doc(t) for t in targets} | (set() if key in batches and targets else {root / d for d in pkg['evidence']}))
+        targets = pkg['targets'] + pkg['support_targets']
+        docs = sorted({root / evidence_doc(t) for t in targets} | (set() if targets else {root / d for d in pkg['evidence']}))
         bare = {re.sub(r'^\d+[-_]', '', Path(t).stem.lstrip('_')).lower() for t in targets}
         names = bare | {n.replace('_', '') for n in bare}  # file stems and struct names, any case
         tiny = [re.escape(n) for n in names if len(n) <= 3]  # `io`, `dp`: whole words only
@@ -535,7 +518,7 @@ def main():
         found = [line for d in docs for line in limits(d, root)]
         section('Recorded limits (evidence headings)', found, max(len(found), 1))
         handed = plan.open_ids(packages)
-        section('Undecided limits (no `user decision <date>` or open `follow-up on Pxxx`: fix, move to Contracts or ask; plan.py set verified refuses them)',
+        section('Undecided limits (no `user decision <date>` or open `follow-up on <id>`: fix, move to Contracts or ask; plan.py set verified refuses them)',
                 [plan.limit_line(d.relative_to(root), i, t, handed) for d in docs for i, t in plan.undecided(d, handed)])
         fu = plan.followups(pkg)
         section(f'Follow-ups of {pkg["id"]} (close each one done: plan.py follow-up {pkg["id"]} --done <n>)',
@@ -544,7 +527,7 @@ def main():
                 [hit for f in notes for hit in grep(f, DEFERRAL, root, lambda line: mentions(line, pkg['id']) and not DECIDED.search(line))])
         record = root / '.claude/finish' / f'{key}.review.json'
         if record.is_file():  # /finish step 2: one full review per package (user decisions 2026-11-17, 2026-11-26)
-            data, now = json.loads(record.read_text()), blobs(root, review_paths(root, key, pkg, scope, batches), store=True)
+            data, now = json.loads(record.read_text()), blobs(root, review_paths(root, key, pkg), store=True)
             moved = sorted(f for f in {*now, *data['files']} if now.get(f) != data['files'].get(f))
             if data.get('wrong'):
                 lines = ['the review found a wrong answer or undefined behavior: step 2 runs the full audit']
@@ -567,10 +550,8 @@ def main():
                                                    if re.search(rf'Filed by {pkg["id"]}\b', p['note'] or '')])
         sweeps = root / '00-Guidelines/23-Sweep Ledgers'
         prefixes = {int(m.group(1)) for t in targets for m in [re.match(r'_?(\d+)', Path(t).name)] if m}
-        numbers = lambda line: {int(n) for g in ROW_REF.findall(line) for n in re.findall(r'\d+', g)} | {int(a or b) for a, b in PREFIX_REF.findall(line)}
-        in_batch = (lambda line: mentions(line, key) or bool(numbers(line) & prefixes)
-                    ) if key in batches else (lambda line: True)
-        section('Open sweep ledger rows', [hit for f in ('duplicates.md', 'omissions.md') for hit in sweep_rows(sweeps / f, pkg, root, in_batch)])
+        mine = lambda line: mentions(line, key) or bool(plan.row_refs(line) & prefixes)
+        section('Open sweep ledger rows', [hit for f in ('duplicates.md', 'omissions.md') for hit in sweep_rows(sweeps / f, pkg, root, mine)])
 
     section('Branch and uncommitted changes', (git('diff', '--name-status', 'master...HEAD', cwd=root).splitlines() if has_master else [])
             + [f'uncommitted {code} {path}' for code, path in work], 60)

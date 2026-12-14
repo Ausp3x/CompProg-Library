@@ -1,6 +1,6 @@
 # 08-infintmini.hpp — Evidence
 
-P019/C05 owns `08-infintmini.hpp`: `InfIntMini` (alias `iintmini`), the independently copyable mini of the arbitrary-precision signed integer. It is a documented reduction of [`07-infint.hpp`](07-infint.md): every operation the two share returns the same value, string and sentinel. The header includes only `01-template.hpp` and depends on no sibling, full type or detail namespace. The legacy original is `OLD/1-Core/06-infintmini.hpp`.
+C05 owns `08-infintmini.hpp`: `InfIntMini` (alias `iintmini`), the independently copyable mini of the arbitrary-precision signed integer. It is a documented reduction of [`07-infint.hpp`](07-infint.md): every operation the two share returns the same value, string and sentinel. The header includes only `01-template.hpp` and depends on no sibling, full type or detail namespace. The legacy original is `OLD/1-Core/06-infintmini.hpp`.
 
 ## Contracts
 
@@ -22,7 +22,7 @@ P019/C05 owns `08-infintmini.hpp`: `InfIntMini` (alias `iintmini`), the independ
 | `read(string_view s, uint base = 10)` | `base` in `[2, 36]` (asserted; clamped without assertions). One optional `+`/`-`, then `inf` (bases 2–23) or one or more digits `0-9`, `A-Z`, `a-z` below the base, leading zeros allowed. Any other string (empty, lone or repeated sign, embedded space, a digit at or above the base, `infinity`) returns false and leaves the value unchanged; a successful parse replaces the sentinel. Decimal parses five digits per limb in O(L); other bases multiply and add per digit in O(L^2). |
 | `toString(uint base = 10)` | `base` in `[2, 36]`; uppercase digits, `-` for negatives, `0` for zero, `inf`/`-inf`. Decimal prints limbs in O(n); other bases divide by the base per digit in O(n^2). |
 | `explicit operator lng()`, `explicit operator ulng()` | Finite values reduce modulo 2^64 (two's complement, like a C cast): Horner over the low 13 limbs suffices because 10^65 is a multiple of 2^64. The sentinel saturates (`LLONG_MAX`/`LLONG_MIN`, `ULLONG_MAX`/`0`). |
-| `explicit operator bool()`, `isNil()` | Nonzero test and its negation (both kept by decision 2026-10-17, as in P018); the sentinel is nonzero. |
+| `explicit operator bool()`, `isNil()` | Nonzero test and its negation (both kept by decision 2026-10-17, as in C04); the sentinel is nonzero. |
 | Streams | `>>` reads one whitespace-delimited token through `read` in the stream's base: the `SetBase{b}` manipulator stores `b` in the per-stream `iword(getBaseId())` (default 10), and the `std::hex`/`std::oct` flags take precedence in that order, as in the full type. A malformed token sets `failbit` and keeps the destination; end of input leaves it unchanged. `<<` prints `toString` in the stream's base. The mini's `iword` index is its own, so `InfIntMini::SetBase` does not affect `InfInt` streams. |
 
 ### Arithmetic and Division
@@ -59,7 +59,7 @@ Radix conversion outside base 10 is quadratic; inputs of more than about 10^5 he
 
 ### Legacy Mapping
 
-| Removed (P019, 2026-10-17) | Replacement |
+| Removed (C05, 2026-10-17) | Replacement |
 |---|---|
 | `divModSlow(a, b)` | `divMod(a, b)` (the long division moved in) |
 | `operator!` | `!a` through `explicit operator bool` |
@@ -92,7 +92,7 @@ Quick runs the small corpus (about 800 protocol cases). Full adds the sanitizer 
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (P274; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run; compile limits in `96-Local Testing/Docs/00-parallel.md`), all PASS. Times are compile + run in seconds; peaks in MB.
+Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run; compile limits in `96-Local Testing/Docs/00-parallel.md`), all PASS. Times are compile + run in seconds; peaks in MB.
 
 | Command | Optimized | Checked | Sanitized | Pre-flight quick peak | Peak |
 |---|---|---|---|---|---|
@@ -155,19 +155,19 @@ The 2026-10-17 completeness sweep (`@researcher`) read cp-algorithms, OI Wiki, K
 ## Limits and Handoffs
 
 - Non-decimal radix conversion is O(L^2); the Library Checker hexadecimal problems at full size need the full type.
-- P025 (`16-poly.hpp`): since P018 stage 1 (2026-10-26) `poly_detail::BigInt` requires `n.size() -> int` and `n.data() -> ulng *` (base-2^64 words). `InfIntMini`'s `vector<uint> n` of base-10^5 limbs does not satisfy it, so `Poly<InfIntMini>` takes Poly's generic `karatsuba` path (user decision 2026-10-26).
+- C11 (`16-poly.hpp`): since C04 stage 1 (2026-10-26) `poly_detail::BigInt` requires `n.size() -> int` and `n.data() -> ulng *` (base-2^64 words). `InfIntMini`'s `vector<uint> n` of base-10^5 limbs does not satisfy it, so `Poly<InfIntMini>` takes Poly's generic `karatsuba` path (user decision 2026-10-26).
 - The judge wrappers `97-Online Testing/src/01-Yosupo/02-Big Integers/02-additionmini.cpp`, `04-multiplicationmini.cpp` and `06-divisionmini.cpp` use only `>>`, `+=`, `*=`, `divMod` and `<<`, which keep their meaning.
-- P256 (InfIntMini parity) runs the mutation sample on the lines it changes (`05-testing.md`, Mutation Testing).
+- C18 (InfIntMini parity) runs the mutation sample on the lines it changes (`05-testing.md`, Mutation Testing).
 
 ## Aliases
 
-Search aliases (P263, grab --find): big integer, bignum, arbitrary-precision arithmetic, high-precision arithmetic (OI Wiki: 高精度计算); Library Checker `addition_of_big_integers`, `multiplication_of_big_integers`, `division_of_big_integers`, 大整数, 大数运算, 高精度乘法, 高精度除法, 压位高精度.
+Search aliases (SUP24, grab --find): big integer, bignum, arbitrary-precision arithmetic, high-precision arithmetic (OI Wiki: 高精度计算); Library Checker `addition_of_big_integers`, `multiplication_of_big_integers`, `division_of_big_integers`, 大整数, 大数运算, 高精度乘法, 高精度除法, 压位高精度.
 
 ## History
 
-- 2026-10-17: P019 rewrite verified: new header (513 to 252 lines), tester, mixed full/mini program and benchmark; 6 seeded faults caught and 3 equivalent ones simplified away; the review's findings (backend preconditions, cost-bound wording, the unbalanced crossover and loop orientation, documented limits) fixed; full suites passed on g++ and g++-14, two stress rounds passed.
-- 2026-10-26: the P018 `/finish` audit updated the P025 handoff: `poly_detail::BigInt` now requires base-2^64 words, so the mini no longer matches it and the earlier concern about a wrong `kronecker` product is closed (user decision 2026-10-26).
-- 2026-11-07: P263 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-17: C05 rewrite verified: new header (513 to 252 lines), tester, mixed full/mini program and benchmark; 6 seeded faults caught and 3 equivalent ones simplified away; the review's findings (backend preconditions, cost-bound wording, the unbalanced crossover and loop orientation, documented limits) fixed; full suites passed on g++ and g++-14, two stress rounds passed.
+- 2026-10-26: the C04 `/finish` audit updated the C11 handoff: `poly_detail::BigInt` now requires base-2^64 words, so the mini no longer matches it and the earlier concern about a wrong `kronecker` product is closed (user decision 2026-10-26).
+- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite on the committed `05-modint.hpp`; passed.
