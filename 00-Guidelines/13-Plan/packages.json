@@ -141,6 +141,23 @@
       "note": ""
     },
     {
+      "id": "SUP45",
+      "label": "Core renumber: each mini right after its full type",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [
+        "SUP40"
+      ],
+      "focus": "Scoped rename (02-structure.md, Names; user decision 2026-12-15, 10-decisions.md, 2026-12-15 Restructure R3, A Mini for Every Core Full Type): renumber 01-Core to 01 template, 02 debug, 03 barrett, 04 barrettmini, 05 montgomery, 06 montgomerymini, 07 modint, 08 modintmini, 09 infint, 10 infintmini, 11 rational, 12 rationalmini, 13 matrix, 14 matrixmini, 15 bitmatrix, 16 bitmatrixmini, 17 sparsematrix, 18 sparsematrixmini, 19 poly, 20 polymini, 21 bitset, 22 bitsetmini, 23 fastio, 24 fastiomini. Moves the headers, their Docs, testers, benchmarks, compare drivers and judge sources, and updates includes, imports, inventories, aggregates, notebook selection, the JSON maps, plan targets, guides and tools (expected files, number patterns) together; the planned mini rows move from 20, 21, 23 and 24, and 12 stays reserved for rationalmini. OLD and its index stay untouched; History documents keep the old numbers.",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "C16",
       "label": "01-Core — modintmini",
       "folder": "01-Core",
@@ -149,7 +166,8 @@
       "status": "verified",
       "prerequisites": [
         "C01",
-        "C03"
+        "C03",
+        "SUP45"
       ],
       "tiers": [
         "Core"
@@ -1346,6 +1364,29 @@
       ]
     },
     {
+      "id": "C42",
+      "label": "01-Core — fastiomini",
+      "folder": "01-Core",
+      "targets": [
+        "01-Core/24-fastiomini.hpp"
+      ],
+      "support_targets": [],
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [
+        "Core"
+      ],
+      "prerequisites": [
+        "C04",
+        "C22",
+        "SUP45"
+      ],
+      "focus": "Scalar counterpart of 19-fastio.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation of the full row under mini type names with SWAR kernels and fread input (a mini holds no POSIX-only call), the mapped file and AVX2 scan after internals:; the full row's Basic becomes no once the mini is verified.",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "C18",
       "label": "01-Core — infintmini parity",
       "folder": "01-Core",
@@ -1432,6 +1473,30 @@
         "Speed findings C03 measured in 03-barrett.hpp and 04-montgomery.hpp and did not change (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): Barrett32::divMod's correction compiles to a mispredicted branch and stops being inlined into larger callers; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents; Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains; Montgomery64 built from a known 2^128 mod m measured 0.79-0.84 on setMod; Montgomery32::mul8, red8, red4, load and store lack always_inline; Barrett32::pow and Barrett64::pow reduce their base redundantly. Measure each and keep the faster correct form; when the hot code changes, C03 re-measures POW_MONT, POW_MONT63, BATCH_MONT, its own Montgomery product, the AVX2 batchInv lanes and the cost of setMod",
         "Re-rule redc(x, lazy) in 00-Guidelines/23-Sweep Ledgers/duplicates.md (Kept by the Sweep, the C02 row): its reason, that the unchecked kernel is public only because there is no private, is void since 03-cpp.md (API Contracts, Access, user decision 2026-12-11); move it under protected: or keep it public on another recorded ground."
       ]
+    },
+    {
+      "id": "C39",
+      "label": "01-Core — barrettmini, montgomerymini",
+      "folder": "01-Core",
+      "targets": [
+        "01-Core/20-barrettmini.hpp",
+        "01-Core/21-montgomerymini.hpp"
+      ],
+      "support_targets": [],
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [
+        "Core"
+      ],
+      "prerequisites": [
+        "C02",
+        "C24",
+        "SUP45"
+      ],
+      "focus": "Scalar counterparts of 03-barrett.hpp and 04-montgomery.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation and the whole domain of the full rows under mini type names, the AVX2 kernels after internals:, starting from the reducers as C02 and its speed steps leave them.",
+      "evidence": [],
+      "note": ""
     },
     {
       "id": "C25",
@@ -1610,6 +1675,29 @@
       ]
     },
     {
+      "id": "C41",
+      "label": "01-Core — bitsetmini",
+      "folder": "01-Core",
+      "targets": [
+        "01-Core/23-bitsetmini.hpp"
+      ],
+      "support_targets": [],
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [
+        "Core"
+      ],
+      "prerequisites": [
+        "C15",
+        "C28",
+        "SUP45"
+      ],
+      "focus": "Scalar counterpart of 18-bitset.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation of the full row under BitsetMini, the AVX2 paths after internals:; the full row's Basic becomes no once the mini is verified.",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "C29",
       "label": "Rational speed sweep",
       "folder": "01-Core",
@@ -1699,6 +1787,26 @@
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfIntMini infinity prints INF or -INF through <<, as InfInt does (follow-up on C04), with its tester."
       ]
+    },
+    {
+      "id": "C40",
+      "label": "01-Core — rationalmini",
+      "folder": "01-Core",
+      "targets": [],
+      "support_targets": [],
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [
+        "C06",
+        "C30",
+        "C05",
+        "SUP45"
+      ],
+      "focus": "Scalar counterpart of 09-rational.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): add the row 12-rationalmini.hpp (RationalMini<T> over lng, lll and InfIntMini) to the Core inventory, implement every operation of the 09-rational.hpp row, and in the same change move the contest defaults that name Rational (03-Geometry 008-coordinate_transform.hpp and 009-triangle.hpp today) to the mini, since a mini row makes Rational a full type for the validator (05-extraction.py core_full). Then drop the 'today Rational counts as a mini' clause of 03-cpp.md.",
+      "evidence": [],
+      "note": ""
     },
     {
       "id": "C07",

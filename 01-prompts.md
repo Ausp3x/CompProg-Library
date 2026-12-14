@@ -10,16 +10,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Core
 
-11 of 38 verified, 37 with work left; the first 8 in order (`plan.py status core` lists all):
+11 of 42 verified, 41 with work left; the first 8 in order (`plan.py status core` lists all):
 
-- [!] **C16** (opus, L): 01-Core — modintmini; 2 follow-up(s).
+- [!] **C16** (opus, L): 01-Core — modintmini; 2 follow-up(s); waits for SUP45.
 - [!] **C03** (fable, L): 01-Core — modint; 3 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; waits for C17.
 - [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP41, SUP42.
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/07-infint.hpp 01-Core/19-fastio.hpp`.
 - [!] **C04** (fable, XL): 01-Core — infint; 4 follow-up(s).
-- [ ] **C18** (opus, XL): 01-Core — infintmini parity; waits for C20.
+- [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22, SUP45.
 
 ### Contest
 
@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-25 of 43 verified, 39 with work left; the first 8 in order (`plan.py status support` lists all):
+25 of 44 verified, 40 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [ ] **SUP39** (opus, L): Restructure R4: topics with tiers.
 - [ ] **SUP40** (opus, M): Restructure R5: grab output and Lite selection.
+- [ ] **SUP45** (opus, XL): Core renumber: each mini right after its full type; waits for SUP40.
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 2 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
-- [!] **SUP23** (opus, L): Completeness re-review of verified rows under the 2026-11-05 priority; 1 follow-up(s).
 
 ### Research
 

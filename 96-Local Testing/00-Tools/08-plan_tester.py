@@ -97,7 +97,7 @@ call: maintainer `/merge-pr N`, drafts and requested changes under others, a fol
 contributor: own pull requests only, case-insensitive, `gh pr ready N` once a commit says `<id>: ... — verified`,
 `/package <id>`, changes requested, a ready one under others; a full page noted; gh SKIP; /finish `ask` and `unseen`
 rows; /merge-pr records with an existing worktree; nothing; the CLI -> test_syn_waiting; Core full types without a
-mini and no `No mini (user decision <date>)` line, judge-unverified candidate rows of Core full evidence, maintainer
+mini (a row or a Core entry whose label names it) and no `No mini (user decision <date>)` line, judge-unverified candidate rows of Core full evidence, maintainer
 only -> test_syn_minis_and_unconfirmed, test_syn_sweeps);
 sweeps (verified Core full headers without a candidates table are pending; minis, unverified rows, the template and
 debug are not; a table's shape, verdict words, empty evidence and undecided wording are faults; the Operation column's
@@ -2290,8 +2290,14 @@ class Synthetic(Base):
         with self.environ('contributor'):
             self.assertEqual(PLAN.waiting(self.root).split('\n'), ['Role: contributor', 'Waiting on you: nothing'])
         (core / 'Docs/03-barrett.md').write_text('no MINI (User Decision 2026-12-14)\n')
+        plan = self.root / '00-Guidelines/13-Plan'
+        plan.mkdir(parents=True, exist_ok=True)
+        (plan / 'packages.json').write_text(json.dumps({'packages': [
+            {'folder': '01-Core', 'label': '01-Core — fastiomini'}, {'folder': 'support', 'label': 'barrettmini notes'}]}))
+        self.assertEqual(PLAN.without_mini(self.root), [], 'the line in any case; a mini entry by label')
+        (plan / 'packages.json').unlink()
         (core / '00-index.md').write_text((core / '00-index.md').read_text() + '| `20-fastiomini.hpp` | yes | x | planned |\n')
-        self.assertEqual(PLAN.without_mini(self.root), [], 'the line in any case; a mini added')
+        self.assertEqual(PLAN.without_mini(self.root), [], 'a mini row added')
 
     def test_syn_add(self):
         """plan.py add: the next id of the folder's prefix past live and retired ids, tiers from the inventory, the prerequisites given and those the

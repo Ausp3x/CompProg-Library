@@ -772,9 +772,13 @@ def process_batch(root):
 
 
 def without_mini(root):
-    """The Core full types without a mini whose evidence records no `no mini` user decision (03-cpp.md, Headers)."""
+    """The Core full types without a mini, neither a row nor an entry whose label names it (`01-Core — rationalmini`),
+    whose evidence records no `no mini` user decision (03-cpp.md, Headers)."""
     inv = inventories(root)
     minis = {re.sub(r'^\d+-|mini\.hpp$', '', t.split('/')[1]) for t in inv if t.endswith('mini.hpp')}
+    manifest = root / PLAN / 'packages.json'
+    minis |= {m for p in (load(root)['packages'] if manifest.is_file() else []) if p['folder'] == '01-Core'
+              for m in re.findall(r'\b([a-z]+)mini\b', p['label'])}
     return [t for t in sorted(inv) if core_full(t) and re.sub(r'^\d+-|\.hpp$', '', t.split('/')[1]) not in minis
             and not any(NO_MINI.search((root / d).read_text(encoding='utf-8')) for d in docs_for(root, t))]
 
