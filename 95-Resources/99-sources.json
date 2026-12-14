@@ -1902,7 +1902,7 @@
         "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "session (curl)",
-      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored). The data files it links (0.9–2 GB) are not stored.",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored). Of the data files it links (0.9–2 GB) the base-2 list is stored in ten parts, 14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part00 to .part09 (2026-12-14); the others are not stored.",
       "committed": false
     },
     {
@@ -2925,6 +2925,146 @@
         "01-Core/Docs/05-modint.md"
       ],
       "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part00",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 00 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "40152c68d33931c0d850407a21419949f29803c0e2dff5c1952d58bd6a25776d",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part01",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 01 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "5bc274c2bd3eca290064d6fd55e7aa4f423571c289f0d7860d6910f69fd99381",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part02",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 02 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "e6d736f7a75e46e9342df30c30f59eb400447228bbb9fe09dfacf634e52b6c97",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part03",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 03 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "1fbe48194fd594363a4ce1fac20e6a3d325a44888133aebc59853447068385bd",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part04",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 04 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "3b7f2c49360e2638a13b956f7e1282c6c19e009609e3b4deedc7eff8c322e585",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part05",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 05 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "d356840d0ce55f3b5963fac473d5c6f97267cdad2ec2596e9ee40dbeb0728322",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part06",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 06 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "184a807d5321aee547aa2c042e88dcc17f13fe475155c802b20adca8bdc30eb9",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part07",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 07 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "ae796cc6b489b37b7eb485e7183eca34b4213a607ec2190c779c8f306fcdd6bc",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part08",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 08 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 94371840,
+      "sha256": "df8fc3f1d54700951ed69e768f6d9f2950f55ccce790806d4ffa2544a811e8d2",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/056-cecm_sfu_feitsma_psp2-psps_below_2_to_64_txt_bz2.part09",
+      "title": "Feitsma and Galway, list of the base-2 Fermat pseudoprimes below 2^64 (psps-below-2-to-64.txt.bz2, SHA-256 3b92a884be4a365ca91cbd7c9272620bc7e081335a0251e3531b404f2d36f8ef), part 09 of 00 to 09",
+      "source_page": "https://www.cecm.sfu.ca/Pseudoprimes/index-2-to-64.html",
+      "downloaded": "2026-12-14",
+      "bytes": 34158531,
+      "sha256": "27b12700f671fd87ff1a1e17116ba50cfe50b99e601d5421ab3684e35b236484",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
     }
