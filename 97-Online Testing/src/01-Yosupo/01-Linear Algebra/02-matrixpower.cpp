@@ -1,5 +1,5 @@
 // PROBLEM: https://judge.yosupo.jp/problem/pow_of_matrix
-// Status: migrated source; online acceptance not verified in this migration.
+// Status: accepted online (#424051, cpp, 2026-12-14 UTC, 229 ms; the expanded bundle of commit 06881d6, SHA-256 116b5c9f32d2875d); migrated source.
 #include "../../../../01-Core/05-modint.hpp"
 #include "../../../../01-Core/10-matrix.hpp"
 

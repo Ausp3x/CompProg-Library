@@ -1,5 +1,5 @@
 // PROBLEM: https://judge.yosupo.jp/problem/hafnian_of_matrix
-// Status: migrated source; online acceptance not verified in this migration.
+// Status: accepted online (#424059, cpp, 2026-12-14 UTC, 1051 ms; the expanded bundle of commit 06881d6, SHA-256 0fd70a634de58e65); migrated source.
 #include "../../../../01-Core/05-modint.hpp"
 #include "../../../../01-Core/10-matrix.hpp"
 

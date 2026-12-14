@@ -1,5 +1,5 @@
 // PROBLEM: https://judge.yosupo.jp/problem/intersection_of_f2_vector_spaces
-// Status: migrated source; online acceptance not verified in this migration.
+// Status: accepted online (#424060, cpp, 2026-12-14 UTC, 3750 ms; the expanded bundle of commit 06881d6, SHA-256 728a482646e57248); migrated source.
 #include "../../../../01-Core/05-modint.hpp"
 #include "../../../../01-Core/10-matrix.hpp"
 

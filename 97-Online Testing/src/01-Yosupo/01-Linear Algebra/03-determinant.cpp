@@ -1,5 +1,5 @@
 // PROBLEM: https://judge.yosupo.jp/problem/matrix_det
-// Status: migrated source; online acceptance not verified in this migration.
+// Status: accepted online (#424052, cpp, 2026-12-14 UTC, 23 ms; the expanded bundle of commit 06881d6, SHA-256 585dfe8afe7dcfc4); migrated source.
 #include "../../../../01-Core/05-modint.hpp"
 #include "../../../../01-Core/10-matrix.hpp"
 

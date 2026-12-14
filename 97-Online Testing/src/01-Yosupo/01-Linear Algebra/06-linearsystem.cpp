@@ -1,5 +1,5 @@
 // PROBLEM: https://judge.yosupo.jp/problem/system_of_linear_equations
-// Status: migrated source; online acceptance not verified in this migration.
+// Status: accepted online (#424055, cpp, 2026-12-14 UTC, 41 ms; the expanded bundle of commit 06881d6, SHA-256 7dc32d894147a075); migrated source.
 #include "../../../../01-Core/05-modint.hpp"
 #include "../../../../01-Core/10-matrix.hpp"
 
