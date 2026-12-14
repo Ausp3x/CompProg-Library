@@ -36,6 +36,16 @@ The user supplied these copies on 2026-11-22. All but the ACL page are personal 
 | Web searches for speed archives and write-ups of the eleven problems (cp-algorithms-aux verify files, AZZRCN `precious-speed`, Codeforces blogs 101655, 142063, 78489 and 22448) | — | searched; `precious-speed` holds only the `big_integer` problems, and the Codeforces results were read as search summaries, not fetched (all four blogs were read from the user's copies on 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)) | — |
 | AtCoder Library Practice Contest standings, SPOJ MUL/VFMUL, Kattis fastest lists, GMP timings | — | not fetched: none bears on a problem in scope | — |
 
+## Fetched 2026-12-14 (Speed Sweep)
+
+`/speed-sweep P005 verify`; standing, new leaders, causes and targets in [05-modint.md](05-modint.md#optimality-gap).
+
+| Source | URL | Fetched | Used for |
+|---|---|---|---|
+| Library Checker API through `96-Local Testing/00-Tools/07-judge.py` (`fastest`, `submission`, `mine`, `reproduce`, `compare`): the eleven linear-algebra problems of the 2026-11-16 sweep, their 30 fastest users, our submissions #424050–#424060, #383376–#383386 and #388710–#388721, the 41 C++ leader sources that sweep recorded and the newer leader sources 423422, 419483, 423086, 421862 and 421471 | https://v3.api.judge.yosupo.jp (problem pages as listed under Fetched 2026-11-16) | yes | standing, per-case tables, local reruns, kernel and exactness of the new leaders |
+| `library-checker-problems`: `task.md` and `info.toml` of `matrix_det_arbitrary_mod` (read by the scout through a summarising fetch) | https://github.com/yosupo06/library-checker-problems | yes | the modulus range behind the exactness check of 423086 |
+| The references 423422 names for its hafnian: arXiv 1107.4466, reinsirk's `hafnian.md` and submission 422922 | https://arxiv.org/abs/1107.4466, https://github.com/reinsirk/sirkit-cpp-library/blob/main/Document/hafnian.md, https://judge.yosupo.jp/submission/422922 | not fetched | none here: the kernel was read from the cached source; P020 reads them when it takes the hafnian |
+
 ## Fetched 2026-11-16 (P005 Speed Stage Sweep)
 
 `/package C03` completeness sweep of the `05-modint.hpp` row: no missing operation. Aliases are in [05-modint.md](05-modint.md#aliases); the two backend candidates' measured verdicts are in [05-modint.md](05-modint.md#optimization-candidates).
