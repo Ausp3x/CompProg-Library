@@ -4,7 +4,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package C16` in `claude --agent core-session --effort high`: 01-Core — modintmini.
+**Next:** `/package C16` in `claude --agent contest-session --effort high`: 01-Core — modintmini.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
@@ -12,7 +12,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 11 of 38 verified, 37 with work left; the first 8 in order (`plan.py status core` lists all):
 
-- [!] **C16** (fable, L): 01-Core — modintmini; 2 follow-up(s).
+- [!] **C16** (opus, L): 01-Core — modintmini; 2 follow-up(s).
 - [!] **C03** (fable, L): 01-Core — modint; 3 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; waits for C17.

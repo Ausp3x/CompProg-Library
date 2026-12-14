@@ -56,7 +56,7 @@
       "label": "01-Core — modintmini",
       "folder": "01-Core",
       "size": "L",
-      "model": "fable",
+      "model": "opus",
       "status": "verified",
       "prerequisites": [
         "C01",
@@ -1635,7 +1635,7 @@
       "label": "01-Core — infintmini",
       "folder": "01-Core",
       "size": "M",
-      "model": "fable",
+      "model": "opus",
       "status": "verified",
       "prerequisites": [
         "C01",
@@ -1909,7 +1909,7 @@
       "label": "01-Core — bitmatrixmini",
       "folder": "01-Core",
       "size": "M",
-      "model": "fable",
+      "model": "opus",
       "status": "planned",
       "prerequisites": [
         "C01",
