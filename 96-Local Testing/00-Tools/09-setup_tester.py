@@ -34,7 +34,10 @@ garbled, partial or empty stats, an unrunnable or failing ccache, CONFIGURED); s
 compiler and QEMU_LD_PREFIX; bwrap overlay probe (exact command in a /var/tmp/cp-setup- scratch directory removed afterwards,
 the file in the upper layer only, a failing or silent bwrap, the real bwrap); mewt exact pin from 04-mutation.py (match,
 other version, silent or missing); cargo against 04-mutation.py's RUST_FLOOR (below, at, above, a three-digit minor,
-unparsable, a patched floor); tools without a probe) -> test_probe_*;
+unparsable, a patched floor); gcov of each installed g++'s version (named by -print-prog-name, Ubuntu's gcov-<n>, PATH's gcov; an
+absent compiler skipped, a mismatch named); clang++'s coverage build (flags, a profile written, no profile, build and run
+failures); llvm-cov and llvm-profdata against clang++'s major version (match, mismatch, unknown, no clang++); version
+majors of the tools' texts; tools without a probe) -> test_probe_*, test_major;
 platform_check (aarch64, AMD64, x86-64 with all flags, lacking bmi2, lacking several, no cpuinfo, this machine) ->
 test_platform_*;
 role_check (unset, contributor, maintainer, invalid, read in ROOT not the cwd) -> test_role_*;
@@ -100,7 +103,7 @@ MUTATION_PY = ROOT / '96-Local Testing/04-mutation.py'
 MODE, SEED, ROUNDS = 'full', 42, 6
 FULL = {'test_probe_real_compilers', 'test_cli_real', 'test_cli_real_ubuntu', 'test_install_random', 'test_commands_random',
         'test_cli_random'}
-REQUIRED = {'g++', 'g++-14', 'python3', 'git', 'rg', 'bwrap', 'systemd-run', 'lscpu', 'gh', 'mewt'}
+REQUIRED = {'g++', 'g++-14', 'python3', 'git', 'rg', 'bwrap', 'systemd-run', 'lscpu', 'gh', 'mewt', 'gcov', 'clang++', 'llvm-cov', 'llvm-profdata', 'curl', 'pdftotext', 'iconv'}
 # the mewt install step per distribution: that distribution's Python package, then 04-mutation.py install
 MEWT_INSTALL = {'ubuntu': "  ubuntu: sudo apt install python3 && python3 '96-Local Testing/04-mutation.py' install",
                 'arch': "  arch: sudo pacman -S python && python3 '96-Local Testing/04-mutation.py' install"}
@@ -701,6 +704,59 @@ class Probe(Base):
         with patch.object(S.module('setup_mutation', S.MUTATION), 'RUST_FLOOR', (a + 1, 3)), self.path_only():
             self.version_fake('cargo', f'cargo {a}.{b + 14}.1')
             self.eq(S.probe(TOOL['Rust'], 'cargo'), [f'cargo {a}.{b + 14}, needs {a + 1}.3'], what='the floor is read from 04-mutation.py')
+
+    def test_major(self):
+        cases = {'gcov (GCC) 16.2.1 20260810': 16, 'gcov (Ubuntu 15.3.0-1ubuntu1) 15.3.0': 15, 'LLVM (http://llvm.org/):\n  LLVM version 23.1.5': 23,
+                 '14': 14, ' 9\n': 9, 'g++-14 (GCC) 14.4.1': 14, 'Ubuntu LLVM version 21.1.2': 21, '': None, 'none': None, 'v1x': None}
+        for text, want in cases.items():
+            self.eq(S.major(text), want, text=text)
+
+    def test_probe_gcov(self):
+        lib = self.tmp / 'lib14'
+        lib.mkdir()
+        sh(lib / 'gcov', 'echo "gcov (GCC) 14.4.1 20260915"\n')
+        sh(self.bin / 'gcov', 'echo "gcov (GCC) 16.2.1 20260810"\n')
+        for name, version, named in (('g++', '16.2.1', 'gcov'), ('g++-14', '14.4.1', lib / 'gcov'), ('g++-15', '15.3.0', 'gcov')):
+            sh(self.bin / name, f'case "$1" in -dumpversion) echo {version};; -print-prog-name=gcov) echo {shlex.quote(str(named))};; esac\n')
+        with self.path_only():
+            self.eq([S.gcov_of(c) for c in ('g++', 'g++-14', 'g++-15')], [str(self.bin / 'gcov'), str(lib / 'gcov'), None])
+            self.eq(S.probe(TOOL['gcov'], 'gcov'), ['g++-15: no gcov of its version 15'])
+            sh(self.bin / 'gcov-15', 'echo "gcov (Ubuntu 15.3.0-1ubuntu1) 15.3.0"\n')  # Ubuntu's versioned name
+            self.eq((S.gcov_of('g++-15'), S.probe(TOOL['gcov'], 'gcov')), (str(self.bin / 'gcov-15'), []))
+            sh(self.bin / 'gcov', 'echo "gcov (GCC) 15.1.0"\n')  # PATH's gcov of another version than g++'s
+            self.eq(S.probe(TOOL['gcov'], 'gcov'), ['g++: no gcov of its version 16'])
+            (self.bin / 'gcov').unlink()
+            self.eq(S.probe(TOOL['gcov'], 'gcov'), ['g++: no gcov of its version 16'], what='no gcov at all for g++')
+        for name in ('g++', 'g++-14', 'g++-15'):
+            (self.bin / name).unlink()
+        with self.path_only():
+            self.eq(S.probe(TOOL['gcov'], 'gcov'), [], what='no compiler on PATH: nothing to match')
+
+    def test_probe_clang(self):
+        writes = '#!/bin/sh\n: > "$LLVM_PROFILE_FILE"\n'
+        for mode, program, want in (('ok', writes, []), ('ok', '#!/bin/sh\nexit 0\n', ['coverage build wrote no profile']),
+                                    ('ok', EXIT3, ['coverage build run exit 3: bad']), ('fail', '', ['coverage build build: ' + BOOM])):
+            exe, log = self.compiler('clang++', mode, program)
+            shutil.move(exe, self.bin / exe.name)
+            log.unlink(missing_ok=True)
+            with self.path_only(self.bin, *os.environ.get('PATH', '').split(os.pathsep)):
+                self.eq(S.probe(TOOL['Clang'], 'clang++'), want, mode_=mode, program=program)
+            call = json.loads(log.read_text().splitlines()[0])
+            self.assertTrue({'-O1', '-fprofile-instr-generate', '-fcoverage-mapping', '-std=gnu++20'} <= set(call), self.info(call=call))
+
+    def test_probe_llvm_versions(self):
+        for exe in ('llvm-cov', 'llvm-profdata'):
+            (self.bin / 'clang++').unlink(missing_ok=True)
+            with self.path_only():
+                self.eq(S.probe(TOOL[exe], exe), ['needs clang++ to compare versions'], exe=exe)
+            for clang, tool, want in (('23.1.5', 'LLVM (http://llvm.org/):\n  LLVM version 23.1.5\n  Optimized build.', []),
+                                      ('23.1.5', 'Ubuntu LLVM version 22.1.0', [f'{exe} 22, clang++ 23: install the same LLVM version']),
+                                      ('23.1.5', 'no version', [f'{exe} of unknown version, clang++ 23: install the same LLVM version']),
+                                      ('', 'LLVM version 23.1.5', [f'{exe} 23, clang++ of unknown version: install the same LLVM version'])):
+                self.version_fake('clang++', clang)
+                self.version_fake(exe, tool)
+                with self.path_only():
+                    self.eq(S.probe(TOOL[exe], exe), want, exe=exe, clang=clang, tool=tool)
 
     def test_probe_other_tools_none(self):
         with patch.object(S, 'out', side_effect=AssertionError('no command')), patch.object(S, 'module', side_effect=AssertionError('no module')):

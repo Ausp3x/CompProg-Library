@@ -164,9 +164,13 @@ class Builder:
             if self.launcher is None:  # ccache splits its prefix command at spaces: a script whose path has none
                 self.launcher = self.directory / ".gate"
                 self.launcher.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(TEST_DIR / "_00_memory_cap.py"))} '
-                                         '--quiet --mb "$CP_BUILD_MB" --need "$CP_BUILD_NEED" -- "$@"\n')
+                                         '--quiet --time 0 --mb "$CP_BUILD_MB" --need "$CP_BUILD_NEED" -- "$@"\n')
                 self.launcher.chmod(0o755)
-        env = dict(self.env, CP_BUILD_MB=str(need + max(512, need // 4)), CP_BUILD_NEED=str(need), CP_MEMORY_GATE_STATE=state)
+        if os.environ.get("CP_TEST_COVERAGE") == "1":  # an instrumented compile (07-checks.py --coverage): 3,181 MB measured against 2,500 declared
+            need, mb = need * 3 // 2, 2 * need + 512
+        else:
+            mb = need + max(512, need // 4)
+        env = dict(self.env, CP_BUILD_MB=str(mb), CP_BUILD_NEED=str(need), CP_MEMORY_GATE_STATE=state)
         if Path(command[0]).name == "ccache":
             return command, dict(env, CCACHE_PREFIX=str(self.launcher)), state
         return [str(self.launcher), *command], env, state
@@ -459,13 +463,15 @@ def lines_of(binary: str | Path, name: str) -> list[int]:
     return sorted(found)
 
 
-def _result_key(command: list[str], options: dict) -> str | None:
-    """The cache key of a run, or None when it is not one the cache may answer: text in, text out, nothing else read."""
+def _result_key(command: list[str], options: dict, reads: dict | None = None) -> str | None:
+    """The cache key of a run, or None when it is not one the cache may answer: text in, text out, nothing else read but
+    ``reads`` (what else the binary reads, such as a fixture file an environment variable names), which joins the key."""
     if os.environ.get("CP_TEST_CACHE") == "0" or not (options.get("capture_output") and options.get("text")) or options.keys() - {"capture_output", "text", "input", "env", "cwd", "encoding", "errors"}:
         return None
     code = digest(command[0])
     env = options.get("env") or os.environ
-    return code and hashlib.sha256(json.dumps([code, command[1:], options.get("input"), [env.get(name) for name in ("ASAN_OPTIONS", "UBSAN_OPTIONS", "LSAN_OPTIONS")]]).encode()).hexdigest()
+    sanitizers = [env.get(name) for name in ("ASAN_OPTIONS", "UBSAN_OPTIONS", "LSAN_OPTIONS")]
+    return code and hashlib.sha256(json.dumps([code, command[1:], options.get("input"), sanitizers, *([reads] if reads else [])]).encode()).hexdigest()
 
 
 def _report_cached() -> None:
@@ -476,13 +482,15 @@ def _report_cached() -> None:
 atexit.register(_report_cached)
 
 
-def timed_run(label: str, command: list[str], *, timeout: float, queue: str | None = None, cache: bool = False, **options) -> subprocess.CompletedProcess:
+def timed_run(label: str, command: list[str], *, timeout: float, queue: str | None = None, cache: bool = False, reads: dict | None = None,
+              **options) -> subprocess.CompletedProcess:
     """``subprocess.run`` under a limit, reporting a command over half of it; none starts after an interrupt (``STOPPING``).
     With ``queue`` (the file a memory gate below the command writes its state to, CP_MEMORY_GATE_STATE) the limit leaves out
     the time the command waits there, and passing it ends the command's whole process group.
     With ``cache`` a run that exits 0 is remembered under the digest of the binary's code and data (``digest``), its arguments,
-    its input text and the sanitizer options, and the same run is answered from that record: for a test binary that reads
-    nothing else and whose output depends on nothing else (user decision 2026-12-02; Docs/00-parallel.md, Result cache).
+    its input text, the sanitizer options and ``reads`` (JSON data standing for anything else it reads), and the same run is
+    answered from that record: for a test binary that reads nothing else and whose output depends on nothing else (user
+    decision 2026-12-02; Docs/00-parallel.md, Result cache).
     A remembered run still prints its over-half line and counts its seconds in ``Builder.report``, and a process that
     took one records no peak or seconds in .run-stats.json (nor does 01-run.py for it). CP_TEST_CACHE=0 neither reads
     nor writes records, CP_TEST_CACHE=fresh runs and writes (a campaign's baseline, whose time and memory set the
@@ -490,7 +498,7 @@ def timed_run(label: str, command: list[str], *, timeout: float, queue: str | No
     if STOPPING[0]:
         raise KeyboardInterrupt
     ready(command[0])
-    key = _result_key(command, options) if cache else None
+    key = _result_key(command, options, reads) if cache else None
     if key and os.environ.get("CP_TEST_CACHE") != "fresh":
         try:
             out, err, seconds = json.loads((RESULTS / key[:2] / key).read_text())

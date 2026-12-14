@@ -319,7 +319,7 @@ Thresholds set from this run:
 - `multivariateCyclic` needs a prime 32-bit modulus with every shape entry dividing `mod - 1`; `mixedRadix` needs a primitive root supplied by the caller.
 - Mathematics keeps its scalar duplicates (`13`, `22`, `40`, `46`, `52`, `65`) under its own rows.
 - AVX-512 is not used (`-mno-avx512f` in the benchmark).
-- Verified before the mutation rule of 2026-11-03; no record yet. P025's re-pass records it and writes its Optimization Candidates table (user decision 2026-11-22).
+- P025's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
 
 ## Aliases
 

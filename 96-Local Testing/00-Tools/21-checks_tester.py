@@ -5,18 +5,30 @@ Every mode runs every test. Oracles: the stage list of a small fake tree written
 (05-testing.md, Package Checks); for a run, the times the fake stages record themselves and the TIMING lines they print.
 
 Feature map:
-the targets of a package (all its batches), of one batch, an unknown id -> test_targets;
-the stages and their order: full on both compilers and a stress round waiting for the g++ run, extraction per target,
+the targets of a package (all its batches), of one batch, of a support batch (support_targets), an unknown id -> test_targets;
+core_full (mini, template, debug, *_lite, aggregates and other folders are not) -> test_core_full;
+changed files against the merge base with master and HEAD, untracked included, and the changed library headers (aggregates
+and deleted headers apart) in a temporary repository -> test_changed;
+the stages and their order: full on both compilers (quick on g++-14 for a Core full target) and a stress round waiting for
+the g++ run, a coverage stage per target and a mutation stage per C++ target outside Core full, extraction per C++ target,
 integration with --sanitizers for a Core target only, quick mode of the other testers whose C++ files reach a target
 through includes (none for a header nothing includes) or whose Python text names a header that does (a path, a bare
 name of the tester's own folder, a name in a `_NN_*.py` module it names; another folder's header of that name does not
 count), full mode of a changed tester and of a tool tester whose
-docstring names a changed script (a name in its code alone does not count), the three closing stages, --also stages,
+docstring names a changed script (a name in its code alone does not count), the three closing stages (braces on the C++
+targets only), a Python target's full and stress stages and its coverage without mutation or extraction, --also stages,
 a malformed --also and two stages of one name -> test_stages;
-a run: one line and one log per stage, compile and run seconds summed over its TIMING lines, a stage after the one it
+a run: one line and one log per stage, compile and run seconds summed over its TIMING lines, each distinct OVERHALF line
+and the largest MEMORY peak after a stage's line (none without them), a stage after the one it
 waits for, at most --jobs at once, a failing stage named with exit status 1 while the others still run, the stage's
 environment -> test_run;
-the command line on this tree: --list with --only and --also, an --only that matches no stage, and a bad --jobs -> test_cli.
+the hash check: the watched files (targets and their include closure, the testers' same-number files and imports, every
+library header beside integration) and a stage that edits one, one that deletes one, and a run that leaves them -> test_hash;
+the coverage stage on fixtures with the real g++, gcov, clang++ and llvm-cov (SKIP without them): a line never executed and a
+branch never true listed in the log and the listing, the commands printed; a tester clang cannot build: SKIP with clang's
+message and gcov arcs instead; a failing run: exit 1; a Python module under trace: its unreached line -> test_coverage_*;
+the command line on this tree: --list with --only and --also, an --only that matches no stage, a bad --jobs, --headers, a key
+beside --headers or neither, a missing --headers path, and `C17 --list` (a support batch) -> test_cli.
 """
 import argparse
 import importlib.util
@@ -24,6 +36,7 @@ import io
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -72,18 +85,49 @@ class Checks(unittest.TestCase):
     def test_targets(self):
         self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C03'), ['01-Core/05-modint.hpp'])
         self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'P005'), ['01-Core/05-modint.hpp', '01-Core/06-modintmini.hpp'])
+        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C17'), ['01-Core/06-modintmini.hpp'], 'a support batch has support targets only')
         with self.assertRaisesRegex(SystemExit, 'P99999: no package or batch'):
             CHECKS.targets_of(CHECKS.ROOT, 'P99999')
+
+    def test_core_full(self):
+        for name, want in (('01-Core/05-modint.hpp', True), ('01-Core/19-fastio.hpp', True), ('01-Core/06-modintmini.hpp', False),
+                           ('01-Core/01-template.hpp', False), ('01-Core/02-debug.hpp', False), ('01-Core/02-debug_lite.hpp', False),
+                           ('01-Core/999-all.hpp', False), ('02-Data Structures/01-dsu.hpp', False), ('01-Core/05-modint.py', False)):
+            self.assertEqual(CHECKS.core_full(name), want, name)
+
+    def test_changed(self):
+        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, check=True,
+                                        env=dict(os.environ, GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null'))
+        git('init', '-q', '-b', 'master')
+        git('add', '-A')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
+        git('checkout', '-q', '-b', 'work')
+        (self.root / '01-Core/06-y.hpp').write_text('#pragma once\n// committed on the branch\n')
+        (self.root / '01-Core/999-all.hpp').write_text('#pragma once\n// an aggregate\n')
+        (self.root / '02-Data Structures/002-w.hpp').unlink()
+        git('add', '-A')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'branch')
+        (self.root / '01-Core/05-x.hpp').write_text('#pragma once\n// uncommitted\n')
+        (self.root / '03-Geometry').mkdir()
+        (self.root / '03-Geometry/001-p.hpp').write_text('#pragma once\n')
+        (self.root / (T + '00-Tools/04-d_tester.py')).write_text('')
+        changed = CHECKS.changed_files(self.root)
+        self.assertEqual(changed, sorted(['01-Core/05-x.hpp', '01-Core/06-y.hpp', '01-Core/999-all.hpp', '02-Data Structures/002-w.hpp',
+                                          '03-Geometry/001-p.hpp', T + '00-Tools/04-d_tester.py']))
+        self.assertEqual(CHECKS.changed_headers(self.root, changed), ['01-Core/05-x.hpp', '01-Core/06-y.hpp', '03-Geometry/001-p.hpp'],
+                         'aggregates and deleted headers apart')
 
     def test_stages(self):
         py = sys.executable
         changed = ['09-Contest Testing/10-grab.py', T + '00-Tools/03-c_tester.py', T + '02-Data Structures/001-z_tester.py', T + '01-Core/05-x_tester.py', 'gone_tester.py']
-        got = CHECKS.stages(self.root, ['01-Core/05-x.hpp'], changed, ['cross=echo "a = b"'])
+        logs = self.root / 'logs'
+        got = CHECKS.stages(self.root, ['01-Core/05-x.hpp'], changed, ['cross=echo "a = b"'], logs)
         x, full = T + '01-Core/05-x_tester.py', ['--mode', 'full', '--seed', '1']
         self.assertEqual(got, [
             ('05-x full g++', [py, x, *full], {'CXX': 'g++'}, None),
-            ('05-x full g++-14', [py, x, *full], {'CXX': 'g++-14'}, None),
+            ('05-x quick g++-14', [py, x, '--mode', 'quick', '--seed', '1'], {'CXX': 'g++-14'}, None),
             ('05-x stress', [py, x, '--mode', 'stress', '--seed', '1'], {'CXX': 'g++'}, '05-x full g++'),
+            ('05-x coverage', [py, T + '07-checks.py', '--coverage', '01-Core/05-x.hpp', '--logs', str(logs)], {}, None),
             ('extraction ops 05-x', [py, T + '05-extraction.py', 'ops', '--mode', 'full', '--filter', '05-x'], {}, None),
             ('extraction testers 05-x', [py, T + '05-extraction.py', 'testers', '--mode', 'full', '--filter', '05-x'], {}, None),
             ('integration', [py, T + '02-integration.py', '--sanitizers'], {}, None),
@@ -98,33 +142,53 @@ class Checks(unittest.TestCase):
             ('braces', [py, T + '03-consistency.py', '--braces', '01-Core/05-x.hpp'], {}, None),
             ('cross', ['bash', '-c', 'echo "a = b"'], {}, None)])
         names = lambda targets, changed=(): [s[0] for s in CHECKS.stages(self.root, targets, list(changed))]
-        self.assertEqual(names(['01-Core/05-x.hpp'])[6:12], ['06-y quick', '07-g quick', '08-h quick', '001-z quick', '004-u quick', 'workspace'],
+        self.assertEqual(names(['01-Core/05-x.hpp'])[7:13], ['06-y quick', '07-g quick', '08-h quick', '001-z quick', '004-u quick', 'workspace'],
                          "unchanged: every tester that reaches the header, in quick mode; 003-v names its own folder's aggregate, which does not")
-        two = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [])
-        self.assertEqual([s[0] for s in two], ['001-z full g++', '001-z full g++-14', '001-z stress', '002-w full g++', '002-w full g++-14', '002-w stress', 'extraction ops 002-w',
+        two = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [], (), logs)
+        self.assertEqual([s[0] for s in two], ['001-z full g++', '001-z full g++-14', '001-z stress', '002-w full g++', '002-w full g++-14', '002-w stress',
+                                               '002-w coverage', '002-w mutation', '001-z coverage', '001-z mutation', 'extraction ops 002-w',
                                                'extraction testers 002-w', 'extraction ops 001-z', 'extraction testers 001-z', 'integration', 'workspace', 'consistency', 'braces'])
-        self.assertEqual(two[10][1][2:], [], 'no --sanitizers without a Core target')
+        self.assertEqual(two[7][1], [py, T + '04-mutation.py', 'sample', '02-Data Structures/002-w.hpp', '--workdir', str(logs / 'mutation-002-w')])
+        self.assertEqual(two[14][1][2:], [], 'no --sanitizers without a Core target')
         self.assertEqual(two[-1][1][3:], ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'])
+        mini = CHECKS.stages(self.root, ['01-Core/06-ymini.hpp'], [], (), logs)
+        self.assertIn('06-ymini mutation', [s[0] for s in mini], 'a mini takes the sample')
+        (self.root / (T + '08-Python')).mkdir()
+        (self.root / (T + '08-Python/001-m_tester.py')).write_text('')
+        (self.root / '08-Python').mkdir()
+        (self.root / '08-Python/001-m.py').write_text('')
+        self.assertEqual([s[0] for s in CHECKS.stages(self.root, ['08-Python/001-m.py'], [], (), logs)],
+                         ['001-m full', '001-m stress', '001-m coverage', 'integration', 'workspace', 'consistency'],
+                         'a Python module: no compiler, mutation, extraction or braces stage')
         for also, message in ((['=x'], 'NAME=COMMAND'), (['x'], 'NAME=COMMAND'), (['x='], 'NAME=COMMAND'), (['braces=true'], "share a name: \\['braces'\\]")):
             with self.assertRaisesRegex(SystemExit, message):
                 CHECKS.stages(self.root, ['01-Core/05-x.hpp'], [], also)
 
+    def fake(self, marks):
+        return ('import os, sys, time; from pathlib import Path; n, s, code = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); '
+                f'm = Path({str(marks)!r}); (m / (n + ".start")).write_text(str(time.monotonic())); time.sleep(s); '
+                'print("TIMING a mode=full compile=1.25s run=0.50s"); print("  TIMING indented compile=9s run=9s"); print("TIMING b mode=full compile=2.00s run=0.25s extra"); '
+                'print("env", os.environ.get("CXX"), os.getcwd()); (m / (n + ".end")).write_text(str(time.monotonic())); '
+                'n == "d" and print("OVERHALF x: 9 s of its 10 s limit\\nMEMORY peak=12MB cap=64MB oom_kills=0\\nOVERHALF x: 9 s of its 10 s limit\\n'
+                'PREFLIGHT d: quick passed, MEMORY peak=99MB cap=1MB\\nOVERHALF pre-flight quick y: 3 s of its 4 s limit\\nMEMORY peak=30MB cap=64MB oom_kills=0"); '
+                'exec(sys.argv[4]) if len(sys.argv) > 4 else None; sys.exit(code)')
+
     def test_run(self):
         marks, logs = self.root / 'marks', self.root / 'logs'
         marks.mkdir()
-        fake = ('import os, sys, time; from pathlib import Path; n, s, code = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); '
-                f'm = Path({str(marks)!r}); (m / (n + ".start")).write_text(str(time.monotonic())); time.sleep(s); '
-                'print("TIMING a mode=full compile=1.25s run=0.50s"); print("  TIMING indented compile=9s run=9s"); print("TIMING b mode=full compile=2.00s run=0.25s extra"); '
-                'print("env", os.environ.get("CXX"), os.getcwd()); (m / (n + ".end")).write_text(str(time.monotonic())); sys.exit(code)')
-        stage = lambda n, s, code=0, after=None, env=None: (n, [sys.executable, '-c', fake, n, str(s), str(code)], env or {}, after)
+        stage = lambda n, s, code=0, after=None, env=None: (n, [sys.executable, '-c', self.fake(marks), n, str(s), str(code)], env or {}, after)
         plan = [stage('a 1', 0.6, env={'CXX': 'g++-14'}), stage('b', 0.3, 3), stage('c', 0.3, after='a 1'), stage('d', 0.3), stage('e', 0.3)]
         out = io.StringIO()
         with redirect_stdout(out):
             ok = CHECKS.run(self.root, plan, logs, 2)
         lines = out.getvalue().splitlines()
         self.assertFalse(ok)
-        self.assertEqual(sorted(re.sub(r'wall=\d+s', 'wall=Ns', l) for l in lines[:-1]),
-                         sorted(f'{"FAIL" if n == "b" else "PASS"} {n} exit={3 if n == "b" else 0} wall=Ns compile=3s run=1s log={logs / (n.replace(" ", "_") + ".log")}' for n in ('a 1', 'b', 'c', 'd', 'e')))
+        line = lambda n: f'{"FAIL" if n == "b" else "PASS"} {n} exit={3 if n == "b" else 0} wall=Ns compile=3s run=1s log={logs / (n.replace(" ", "_") + ".log")}'
+        self.assertEqual(sorted(re.sub(r'wall=\d+s', 'wall=Ns', l) for l in lines[:-1] if not l.startswith('  ')), sorted(line(n) for n in ('a 1', 'b', 'c', 'd', 'e')))
+        at = lines.index(re.sub('wall=Ns', f'wall={re.search(r"wall=(\d+)s", next(l for l in lines if l.startswith("PASS d ")))[1]}s', line('d')))
+        self.assertEqual(lines[at + 1:at + 4], ['  OVERHALF x: 9 s of its 10 s limit', '  OVERHALF pre-flight quick y: 3 s of its 4 s limit', '  MEMORY peak=30MB'],
+                         'distinct OVERHALF lines, then the largest MEMORY peak at a line start (the PREFLIGHT line does not count)')
+        self.assertEqual(sum(l.startswith('  ') for l in lines), 3, 'no extra lines for a stage without them')
         self.assertRegex(lines[-1], r'^FAIL 4 of 5 stages passed in \d+s wall; stages together wall=\d+s compile=16s run=4s; failed: b$')
         at = lambda n, part: float((marks / f'{n}.{part}').read_text())
         self.assertGreater(at('c', 'start'), at('a 1', 'end'), 'c waits for a')
@@ -140,19 +204,133 @@ class Checks(unittest.TestCase):
             self.assertTrue(CHECKS.run(self.root, [stage('only', 0)], logs, 1))
         self.assertRegex(out.getvalue().splitlines()[-1], r'^PASS 1 of 1 stages passed in \d+s wall; stages together wall=\d+s compile=3s run=1s$')
 
+    def test_hash(self):
+        marks, logs = self.root / 'marks', self.root / 'logs'
+        marks.mkdir()
+        target = '01-Core/05-x.hpp'
+        plan = CHECKS.stages(self.root, [target], [])
+        files = CHECKS.watched(self.root, plan, [target])
+        for f in (target, '01-Core/06-y.hpp', '02-Data Structures/001-z.hpp', '02-Data Structures/002-w.hpp', '01-Core/999-all.hpp',
+                  T + '01-Core/05-x_tester.py', T + '01-Core/05-x_cases.cpp', T + '01-Core/_05_x_runner.py', T + '01-Core/06-y_tester.cpp',
+                  T + '02-Data Structures/004-u_tester.py', T + '_00_r.py'):
+            self.assertIn(f, files, 'targets, includers, every library header beside integration, testers, their files and imports')
+        self.assertNotIn(T + '00-Tools/03-c_tester.py', files, 'a tool tester no stage runs')
+        watched = CHECKS.watched(self.root, [p for p in plan if p[0] != 'integration'], [target])
+        self.assertNotIn('02-Data Structures/002-w.hpp', watched, 'without integration, a header no stage reaches')
+        self.assertIn('02-Data Structures/001-z.hpp', watched, 'its tester includes it')
+        stage = lambda n, code='': (n, [sys.executable, '-c', self.fake(marks), n, '0', '0', code, T + '02-Data Structures/004-u_tester.py'], {}, None)  # a tester among its words
+        for code, gone in ((f'open({str(self.root / target)!r}, "a").write("// edited\\n")', [target]),
+                           (f'import os; os.unlink({str(self.root / T / "_00_r.py")!r})', [T + '_00_r.py']), ('', [])):
+            with redirect_stdout(io.StringIO()) as out:
+                ok = CHECKS.checked(self.root, [stage('quiet'), stage('editor', code)], [target], logs, 2)
+            text = out.getvalue().splitlines()
+            self.assertEqual(ok, not gone, code)
+            self.assertRegex(text[0], r'^HASH \d+ files the stages build or read$')
+            self.assertEqual([l for l in text if 'during the run' in l],
+                             [f'FAIL changed during the run: {f}' for f in gone] or [f'PASS {text[0].split()[1]} files unchanged during the run'], code)
+
+    def coverage(self, files, target):
+        for name, text in files.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text)
+        for name in ('_00_memory_cap.py', '_00_memory_gate.py'):
+            shutil.copy(TOOL.parent / name, self.root / T / name)
+        out = self.root / 'cov.log'
+        env = dict(os.environ, CP_MEMORY_GATE=str(self.root / 'gate.json'), CP_MEMORY_GATE_RESERVE_MB='0')
+        env.pop('CP_MEMORY_CAPPED', None)
+        with open(out, 'w') as sink:
+            code = subprocess.run([sys.executable, '-c', 'import importlib.util, sys; s = importlib.util.spec_from_file_location("c", sys.argv[1]); '
+                                   'm = importlib.util.module_from_spec(s); s.loader.exec_module(m); from pathlib import Path; '
+                                   'sys.exit(m.Coverage(Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4])).run())',
+                                   str(TOOL), str(self.root), target, str(self.root / 'logs')], stdout=sink, stderr=subprocess.STDOUT, env=env, timeout=600).returncode
+        return code, out.read_text(), (self.root / 'logs' / f'coverage-{Path(target).stem}.txt')
+
+    TOY = '#pragma once\ninline int f(int x) {\n    if (x > 100) {\n        return -x;\n    }\n    return x + 1;\n}\n'
+    TOY_TESTER = ('import os, shlex, subprocess, sys, tempfile\nfrom pathlib import Path\nhere = Path(__file__).resolve().parent\n'
+                  'with tempfile.TemporaryDirectory() as d:\n    cxx = shlex.split(os.environ.get("CXX", "g++"))\n'
+                  '    for name, flags in (("a", ["-O2", "-Werror"]), ("b", ["-O0", "-g", "-fsanitize=address"])):\n'
+                  '        subprocess.run([*cxx, "-std=gnu++20", *flags, "-c", str(here / "005-t_cases.cpp"), "-o", f"{d}/{name}.o"], check=True)\n'
+                  '        subprocess.run([*cxx, *flags, f"{d}/{name}.o", "-o", f"{d}/{name}"], check=True)\n'
+                  '        r = subprocess.run([f"{d}/{name}"]); print("ran", name, r.returncode); sys.exit(r.returncode) if r.returncode else None\n')
+
+    def tools(self):
+        missing = [t for t in ('g++', 'gcov', 'clang++', 'llvm-cov', 'llvm-profdata') if not shutil.which(t)]
+        if missing:
+            self.skipTest(f'SKIP coverage fixtures: {", ".join(missing)} not installed')
+
+    def test_coverage_cpp(self):
+        self.tools()
+        cases = '#include "../../02-Data Structures/005-t.hpp"\nint main() { return f(1) + f(2) == 5 ? 0 : 1; }\n'
+        code, log, listing = self.coverage({'02-Data Structures/005-t.hpp': self.TOY, T + '02-Data Structures/005-t_tester.py': self.TOY_TESTER,
+                                            T + '02-Data Structures/005-t_cases.cpp': cases}, '02-Data Structures/005-t.hpp')
+        self.assertEqual(code, 0, log)
+        text = listing.read_text()
+        self.assertRegex(text, r'(?m)^LINES g\+\+ [\d.]+ --coverage, gcov [\d.]+: \d+ lines of 02-Data Structures/005-t.hpp with a counter in 2 builds, 1 never executed\n  4: return -x;$')
+        self.assertRegex(text, r'(?m)^BRANCHES clang\+\+ [\d.]+ -O1 source-based coverage, llvm-cov [\d.]+: 1 branches of 02-Data Structures/005-t.hpp in 2 binaries, '
+                               r'1 with an outcome never taken\n  3:9 true=0 false=4  x > 100$')  # f(1) and f(2) in each of 2 binaries, once
+        for want in ('COMMAND lines g++: ', 'COMMAND branches clang++: ', 'COMMAND branches: ', 'COMMAND lines: ', 'PASS coverage 02-Data Structures/005-t.hpp'):
+            self.assertIn(want, text)
+            self.assertIn(want, log, 'the log holds the listing too')
+        self.assertIn('ran b 0', log)
+
+    def test_coverage_clang_only(self):
+        self.tools()
+        cases = '#include "../../02-Data Structures/005-t.hpp"\n#ifdef __clang__\n#error clang-only failure\n#endif\nint main() { return f(1) == 2 ? 0 : 1; }\n'
+        code, log, listing = self.coverage({'02-Data Structures/005-t.hpp': self.TOY, T + '02-Data Structures/005-t_tester.py': self.TOY_TESTER,
+                                            T + '02-Data Structures/005-t_cases.cpp': cases}, '02-Data Structures/005-t.hpp')
+        self.assertEqual(code, 0, log)
+        text = listing.read_text()
+        self.assertIn('SKIP branches clang++', text)
+        self.assertIn('clang-only failure', text)
+        self.assertRegex(text, r'(?m)^BRANCHES gcov [\d.]+ arcs \(stand-in\): \d+ branch shapes of .*, [1-9]\d* with an arc never taken$')
+        self.assertNotIn('BRANCHES clang++', text)
+
+    def test_coverage_failure(self):
+        self.tools()
+        cases = '#include "../../02-Data Structures/005-t.hpp"\nint main() { return f(1) == 3 ? 0 : 1; }\n'
+        code, log, listing = self.coverage({'02-Data Structures/005-t.hpp': self.TOY, T + '02-Data Structures/005-t_tester.py': self.TOY_TESTER,
+                                            T + '02-Data Structures/005-t_cases.cpp': cases}, '02-Data Structures/005-t.hpp')
+        self.assertEqual(code, 1, log)
+        self.assertIn('FAIL lines g++', listing.read_text())
+        self.assertIn('FAIL coverage 02-Data Structures/005-t.hpp', log)
+        code, log, _ = self.coverage({}, '02-Data Structures/009-none.hpp')
+        self.assertEqual(code, 1)
+        self.assertIn('FAIL coverage 02-Data Structures/009-none.hpp: no such file', log)
+
+    def test_coverage_python(self):
+        module = 'def f(x):\n    if x > 100:\n        return -x\n    return x + 1\n'
+        tester = ('import importlib.util, sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parents[2] / "96-Local Testing"))\n'
+                  'import _00_memory_cap\n_00_memory_cap.ensure()\n'
+                  'p = Path(__file__).resolve().parents[2] / "08-Python/001-m.py"\ns = importlib.util.spec_from_file_location("001-m", p)\n'
+                  'm = importlib.util.module_from_spec(s); s.loader.exec_module(m)\nassert m.f(1) == 2\nprint("PASS m")\n')
+        code, log, listing = self.coverage({'08-Python/001-m.py': module, T + '08-Python/001-m_tester.py': tester}, '08-Python/001-m.py')
+        self.assertEqual(code, 0, log)
+        text = listing.read_text()
+        self.assertRegex(text, r'(?m)^LINES CPython [\d.]+ trace: 1 lines of 08-Python/001-m.py never reached\n  3: return -x$')
+        self.assertIn("-m trace --count --missing", text)
+
     def test_cli(self):
         cli = lambda *args: subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=120)
-        r = cli('C03', '--list', '--only', 'full|cross', '--also', 'cross=echo hi')
+        r = cli('C03', '--list', '--only', 'full|cross|coverage', '--also', 'cross=echo hi', '--logs', str(self.root))
         self.assertEqual((r.returncode, r.stderr), (0, ''))
         tester = f"{sys.executable} '96-Local Testing/01-Core/05-modint_tester.py' --mode full --seed 1"
-        self.assertEqual(r.stdout.splitlines(), [f'05-modint full g++: CXX=g++ {tester}', f'05-modint full g++-14: CXX=g++-14 {tester}', "cross: bash -c 'echo hi'"])
-        r = cli('C03', '--list', '--only', '^05-modint stress$')
+        self.assertEqual(r.stdout.splitlines(), [f'05-modint full g++: CXX=g++ {tester}',
+                                                 f"05-modint coverage: {sys.executable} '96-Local Testing/07-checks.py' --coverage 01-Core/05-modint.hpp --logs {self.root}",
+                                                 "cross: bash -c 'echo hi'"])
+        r = cli('C03', '--list', '--only', '^05-modint (stress|quick g\\+\\+-14)$')
+        self.assertTrue(r.stdout.startswith(f"05-modint quick g++-14: CXX=g++-14 {sys.executable} '96-Local Testing/01-Core/05-modint_tester.py' --mode quick"), r.stdout)
         self.assertTrue(r.stdout.endswith('--mode stress --seed 1  (after 05-modint full g++)\n'), r.stdout)
+        r = cli('C17', '--list', '--only', 'mutation')
+        self.assertEqual((r.returncode, r.stdout.split(':')[0]), (0, '06-modintmini mutation'), r.stderr)
+        r = cli('--headers', '02-Data Structures/001-dsu.hpp', '--list', '--only', '^001-dsu full g')
+        self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 2), r.stderr)
         r = cli('C03', '--only', 'no such stage')
         self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', "--only 'no such stage': no stage matches\n"))
-        r = cli('C03', '--jobs', '0')
-        self.assertEqual(r.returncode, 2)
-        self.assertIn('--jobs must be at least 1', r.stderr)
+        for args, message in ((('C03', '--jobs', '0'), '--jobs must be at least 1'), (('C03', '--headers', 'x.hpp'), 'give a plan id or --headers'),
+                              ((), 'give a plan id or --headers'), (('--headers', 'no/such.hpp'), 'no such file under the root: no/such.hpp')):
+            r = cli(*args)
+            self.assertEqual(r.returncode, 2, args)
+            self.assertIn(message, r.stderr, args)
 
 
 if __name__ == '__main__':

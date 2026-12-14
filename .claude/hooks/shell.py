@@ -23,9 +23,14 @@ Write and NotebookEdit under any .git). It refuses commands that only mention th
 .git` or `$(git rev-parse --git-dir)` gets past it. `pre` runs for the Monitor tool too, whose commands carry the same environment; only Bash commands get the
 snapshot, since `post` runs for Bash alone. A command that compiles (g++, gcc, clang++, c++, cc, any version or target
 prefix, also after timeout, nice, ccache and the like; a call of only version and print queries apart) or runs a built binary (a path
-in command position to an ELF file, or to a missing file without a script suffix, outside the system folders) gets a
+in command position to an ELF file, or to a missing file without a script or source suffix, outside the system folders) gets a
 non-blocking note naming `_00_memory_cap.py` (CAP_NOTE; 05-testing.md, Memory Safety): an argument of that wrapper, a
-tester or any other script is no command of its own.
+tester or any other script is no command of its own, and a word holding a command substitution (`$(...)`, `$((...))`,
+backticks), a variable or a glob is never taken for a binary, since its path is unknown before the shell expands it
+(135 of 141 notes were false, user decision 2026-12-12). `pre` also refuses a command that detaches (CLAUDE.md, Commands):
+a lone `&` ending a command (not `&&`, `|&`, `>&` or `&>`, not in quotes) unless a later command in the same call is
+`wait`, and `nohup`, `setsid` or `disown` in command position. Input without a command string (a renamed field) gets a
+note saying these checks did not run.
 
 `push` is the git pre-push hook (.claude/githooks/pre-push) and `claude_shell()` the guard 04-submit.py loads (SUP32, user
 decision 2026-11-23): both refuse in a shell Claude Code started (CLAUDE_CODE_CHILD_SESSION=1), which closes the spellings
@@ -123,6 +128,7 @@ def protected(rel, now):
 
 SEPARATORS = {';', '&&', '||', '|', '&', '(', ')', '{', '}', '!', '|&', ';;'}
 PREFIXES = {'env', 'sudo', 'command', 'exec', 'nohup', 'time', 'then', 'do', 'else'}
+DETACHERS = {'nohup', 'setsid', 'disown'}
 OPTARG = {'-u', '-C', '-g', '-S', '--unset', '--chdir', '--split-string', '--user', '--group'}  # prefix options taking a word
 # the override, the variable the guards read, and the ways around the git hooks: refused wherever they appear (SUP32)
 GUARD_TEXT = re.compile(r'\b(?:%s|CLAUDE_CODE_CHILD_SESSION)\b|--no-verify\b|(?i:core\.hookspath)(?:[\'"]?\s*=|\s+[^\s;&|)-])'
@@ -169,9 +175,9 @@ def words(command):
         return None
 
 
-def commands(command):
-    """(index, word) of each word in command position, after separators, prefixes with their options, and variable
-    assignments."""
+def commands(command, prefixes=False):
+    """(words, index, word) of each word in command position, after separators, prefixes with their options, and variable
+    assignments; with prefixes, each prefix in command position too."""
     ws, start, prefixed, skip = words(command) or [], True, False, False
     for i, w in enumerate(ws):
         if w in SEPARATORS:
@@ -180,11 +186,46 @@ def commands(command):
             skip = False
         elif start and (w in PREFIXES or re.fullmatch(r'[A-Za-z_]\w*=.*', w)):
             prefixed = prefixed or w in PREFIXES
+            if prefixes and w in PREFIXES:
+                yield ws, i, w
         elif start and prefixed and w.startswith('-') and w != '-':
             skip = w in OPTARG
         elif start:
             start = False
             yield ws, i, w
+
+
+def detaches(command):
+    """The detaching word of command, or '': a lone `&` ending a command with no `wait` in command position after it, or
+    nohup, setsid or disown in command position."""
+    ws = words(command) or []
+    found = [(i, w) for _, i, w in commands(command, prefixes=True) if w.rsplit('/', 1)[-1] in DETACHERS]
+    if found:
+        return found[0][1].rsplit('/', 1)[-1]
+    waits = [i for _, i, w in commands(command) if w == 'wait']
+    return '&' if any(re.fullmatch(r'&[;)]*', w) and not any(j > i for j in waits) for i, w in enumerate(ws)) else ''  # `a &)` is one word
+
+
+def unsubstituted(command):
+    """command with each command substitution and arithmetic expansion (`$(...)`, `$((...))`, backticks) replaced by `$_`."""
+    out, i = [], 0
+    while i < len(command):
+        if command.startswith('$(', i):
+            depth, j = 0, i + 1
+            while j < len(command):
+                depth += (command[j] == '(') - (command[j] == ')')
+                if not depth:
+                    break
+                j += 1
+            out.append('$_')
+            i = j + 1
+        elif command[i] == '`' and (j := command.find('`', i + 1)) > 0:
+            out.append('$_')
+            i = j + 1
+        else:
+            out.append(command[i])
+            i += 1
+    return ''.join(out)
 
 
 def pushes(command):
@@ -216,7 +257,7 @@ def binary(word):
     """True when word, in command position, names a built program: an ELF file, or a missing path without a script
     suffix; never a system program or an interpreter."""
     name = word.rsplit('/', 1)[-1]
-    if '/' not in word or word.startswith(SYSTEM) or re.fullmatch(r'(?:python|pypy|node|perl|ruby|bash|sh)[\d.]*', name):
+    if '/' not in word or word.startswith(SYSTEM) or re.fullmatch(r'(?:python|pypy|node|perl|ruby|bash|sh)[\d.]*', name) or re.search(r'[$*?\[`]', word):
         return False
     path = Path(os.path.expanduser(word))
     if path.is_file():  # a regular file only: opening a FIFO or device could block the hook
@@ -225,12 +266,12 @@ def binary(word):
                 return f.read(4) == b'\x7fELF'
         except OSError:
             return False
-    return not path.exists() and not re.search(r'\.(?:py|sh|bash|pl|rb|js|md|txt|json)$', name)
+    return not path.exists() and not re.search(r'\.(?:py|sh|bash|pl|rb|js|md|txt|json|cpp|cc|cxx|c|hpp|hh|h|tex|toml|yaml|yml|csv|jsonl|log)$', name)
 
 
 def uncapped(command):
     """CAP_NOTE for the first compile or built-binary run in command position, else ''."""
-    for ws, i, w in commands(command):
+    for ws, i, w in commands(unsubstituted(command)):
         while w in RUNNERS:  # timeout -s KILL 10 ./a.out, perf stat -e x ./a.out, ccache g++ ...: the runner's options skipped
             runner, i = w, i + 1 + (w in SUBWORD and i + 1 < len(ws) and not ws[i + 1].startswith('-'))
             while i < len(ws) and (ws[i].startswith('-') or re.fullmatch(r'[\d.]+[smhd]?|0x[\da-fA-F]+', ws[i])):
@@ -261,7 +302,12 @@ def deny(reason):
 
 def pre(data):
     """Bash and Monitor: the text checks; Bash alone also the snapshot `post` compares against."""
-    command = str((data.get('tool_input') or {}).get('command', ''))
+    command = (data.get('tool_input') or {}).get('command')
+    if not isinstance(command, str):
+        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': (
+            'Shell hook: its input carries no tool_input.command string, so the push, submit, detach and memory-cap checks did not run '
+            '(.claude/hooks/shell.py pre; check the hook input format).')}}))
+        command = ''
     if m := GUARD_TEXT.search(command):
         return deny(f'This command names {m[0]!r}, which would get past the push and submit guards or the git hooks '
                     '(CLAUDE.md, Git and Start Here): pushing and submitting are the user\'s, and the hooks are never bypassed. '
@@ -271,6 +317,9 @@ def pre(data):
     if submits(command):
         return deny("Submitting is the user's (01-principles.md, Scope Discipline): ask them to run 04-submit.py themselves, "
                     "for example with `! CP_USER=1 python3 '97-Online Testing/04-submit.py'`.")
+    if word := detaches(command):
+        return deny(f'This command detaches (`{word}`), so it would outlive the session and send no completion notice (CLAUDE.md, '
+                    'Commands): run it in the foreground with a timeout of up to 600000 ms, or with the Bash tool\'s run_in_background.')
     if note := uncapped(command):  # a note, never a refusal
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': note}}))
     if data.get('tool_name', 'Bash') != 'Bash':  # post runs for Bash only
@@ -314,7 +363,9 @@ def post(data):
         out = {'decision': 'block', 'reason': ' '.join(filter(None, [out.get('reason'), lost]))}
     if any(consistency.watched(p) for p in changed) and (err := consistency.validate()):
         out['hookSpecificOutput'] = {'hookEventName': data.get('hook_event_name') or 'PostToolUse',
-                                     'additionalContext': 'Consistency validator FAILED:\n' + err}
+                                     'additionalContext': 'Consistency validator FAILED:\n' + consistency.changed_only(err, data.get('session_id'))}
+    elif any(consistency.watched(p) for p in changed):
+        consistency.changed_only('', data.get('session_id'))  # a pass: the next failure is reported in full
     if out:
         print(json.dumps(out))
 

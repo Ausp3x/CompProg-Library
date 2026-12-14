@@ -96,32 +96,16 @@ The header's logic is unchanged since 2026-10-07 (P274 added only `[[maybe_unuse
 | `01-run.py --mode full`, library-wide, 2026-11-10 (P274, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.2 s compile + 2.3 s run, checked 13.0 s + 2.7 s, ASan/UBSan 14.2 s + 35.6 s, peak 835 MB (pre-flight quick 703 MB); GCC 14.4.1: optimized 0.2 s + 2.9 s, checked 17.5 s + 3.6 s, ASan/UBSan 18.6 s + 24.9 s, peak 884 MB (pre-flight quick 759 MB) |
 | `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 20.3 s compile + 0.1 s run, checked 15.6 s + 0.4 s; peak 700 MB |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 7.5 s run, checked 4.5 s + 10.1 s, ASan/UBSan 6.0 s + 134.1 s; peak 528 MB (pre-flight quick 718 MB) |
-| `04-mutation.py run 03-Geometry/006-circle.hpp --whole` | See Mutation Testing |
+| `04-mutation.py run 03-Geometry/006-circle.hpp --whole` | See History, 2026-11-15 |
 
 ```bash
 python3 '96-Local Testing/03-Geometry/006-circle_tester.py' --mode full --seed 20261114
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/006-circle_tester.py' --mode full --seed 20261114
 python3 '96-Local Testing/03-Geometry/006-circle_tester.py' --mode stress --seed 42
 python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/0
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/006-circle.hpp
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `0ef680af5edb1a7fbd05e16de152b2be2d239416` (2026-11-15, seed 1, whole file, uniform sample of 1177): 500 mutants, 487 caught (0 by timeout), 13 survived, 0 untested.
-
-Stage times: quick 382 s, full optimized 14 s, full rest 125 s (baselines 3.8 s, 4.3 s and 15.7 s). This `/finish P008` campaign reran the whole file after regressions closed nine survivors of the first campaign (2026-11-14, same blob and sample). The 13 survivors are equivalent:
-
-| Mutant | Line | Why equivalent |
-|---|---|---|
-| `AS 253`, `AS 265` | 75, 108 | Commuted symmetric arguments: `dot(a - c.c, w)` and the exact `dist2(a, b)` |
-| `AS 246`, `AS 266` | 9, 127 | `max(0.L, y)` → `max(y, 0.L)` differs only for a NaN or negative-zero `y`. Inputs are finite, and `(r - x) * (r + x)` with `r >= 0` and `(1 - x) * (1 + x)` are never `-0`: a zero factor is `+0` (a difference of equal values rounds to `+0`), and the other factor is then `2r` or 2, not negative |
-| `COS 932`, `COS 1112`, `COS 1137`, `COS 1152` | 59, 124, 129, 146 | `==` → `<=` or `>=` in a comparison with zero of a value that is never negative: the squared norm `d`, the length `d`, the square root `h` and the absolute value `z` |
-| `COS 1039`, `COS 1042` | 90 | `d == a.r + b.r` → `>=` and `d == abs(a.r - b.r)` → `<=`: line 87 already returned unless `abs(a.r - b.r) <= d <= a.r + b.r` |
-| `COS 1109` | 110 | `d == s` → `d >= s`: `d > s` returned before |
-| `CR 192`, `CR 193` | 138 | Removed validity assertions of `a` and `b` in `circumcircleApprox`: a NaN or infinite `a` or `b` makes the centre `a + w` NaN or infinite, so the checked build still aborts in the `CircleApprox` constructor's assertion; `NDEBUG` builds differ only past the violated precondition, in O(1) (user decision 2026-11-12) |
 
 ## Sources
 
@@ -151,4 +135,5 @@ Search aliases (P263, grab --find): 圆的切线, 公切线, 两圆交点, 圆�
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in P274 (user decision 2026-11-10); library-wide full, quick and stress passed.
 - 2026-11-14: P008 re-audit (experiment none): the completeness sweep found no operation missing from the row; first mutation campaign; five tests closed its gaps (`onBoundary`, the right-hand-first order of `commonTangentsApprox`, now documented by user decision, the `nan-line` probe, the exact `segmentArea` switch at 0.5, exact nested-disk areas) and an endpoint-tangency segment regression was added; no header change; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed; the independent review found no defect in this header.
 - 2026-11-15: `/finish P008` (experiment none): the independent review showed four survivors recorded as equivalent were distinguishable (IF 221 and COS 1045 by disks disjoint by `6e-20`, COS 982 and 994 by near-tangent segments); each is now a regression, and the computed signs those segments depend on are pinned in Contracts (user decision 2026-11-14); second whole-file campaign caught 487 of 500, 13 equivalent survivors; no header change; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-15: mutation record (mewt 4.0.0, whole file, uniform sample of 1,177): 487 killed of 500, 13 equivalent survivors; the first campaign (2026-11-14, same sample) and the review added the tests `onBoundary`, the right-hand-first order of `commonTangentsApprox`, the `nan-line` probe, the exact `segmentArea` switch at 0.5, exact nested-disk areas, the endpoint-tangency segment, and regressions for disks disjoint by `6e-20` and near-tangent segments; full record: `git show 'bfa4ff3:03-Geometry/Docs/006-circle.md'`.
 - 2026-11-27: `/package P008`, Limits recheck (experiment none): the items naming other rows' operations moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; independent review of the documents; no code or test change.

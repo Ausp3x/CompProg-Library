@@ -3,8 +3,9 @@
 
 quick: the tool's functions on fixtures: row parsing, the include closure, side parsing, the export of a git ref, the
 interleaved measurement on fake binaries (shell scripts whose output changes per pass), its progress file and suspend
-check, the summary and triage of synthetic logs, the symbol digests and references of hand-written assembly and the choice of rows from them. full: quick plus end-to-end runs of 06-compare.py on a small rig built with the real compiler (CXX or g++) against
-the real tree: base, work and a slowed side. stress: as full. Modes also come from CP_TEST_MODE.
+check, the summary and triage of synthetic logs, the symbol digests and references of hand-written assembly and the choice of rows from them,
+the normalized assembly of a sanitized unit and the lines of same. full: quick plus end-to-end runs of 06-compare.py on a small rig built with the real compiler (CXX or g++) against
+the real tree: base, work and a slowed side, shuffled links, the cxx wrapper and same on 03-barrett. stress: as full. Modes also come from CP_TEST_MODE.
 Oracle: the expected rows, minima, geometric means and row lists, computed by hand from the fixtures; in the
 end-to-end run the slowed side repeats its kernel eight times, so its row must be listed as losing in every build.
 The end-to-end tests are skipped where the kernel refuses perf_event_open (kernel.perf_event_paranoid above 2).
@@ -48,6 +49,17 @@ and grown against --previous, the Mixed rows means under --headline, the command
 run --gate --since times the rows that run differing code and no other, says so in its Comparison line, writes no log
 when nothing differs, and is refused with --filter, with --only without work and without --gate -> test_e2e_since;
 a gate builds scalar, ISA and native, no layout build -> test_e2e.
+the gate's third pass runs whole every binary of a build with a row over the bound, and the log keeps every cycle count a row
+read, one a pass -> test_measure, test_recheck, test_e2e;
+--shuffle K: each judged build linked again per seed by ld.lld with -ffunction-sections and --shuffle-sections, never judged,
+read as placement like the layout build; SKIP without ld.lld -> test_builds_of, test_summary_shuffle, test_e2e_shuffle;
+same: the sanitizers' records, frame descriptions, line markers and numbered labels normalized, an instruction or a name not
+-> test_normalized; per-build lines IDENTICAL (a compile failing alike on both sides named) or DIFFER (functions, a build on one
+side only, a compile failing on one) ->
+test_same_lines; the cxx wrapper (assembly digests per compile, build directory masked, -g and link options dropped, stub
+object and program, a failing compile recorded with its code, queries passed through) -> test_cxx; end to end on 03-barrett:
+moved lines identical in every build of the tester (sanitized included) and of a rig, a changed constant differs, a script
+that stops early makes it incomplete, an unknown header fails -> test_e2e_same.
 """
 import argparse
 import contextlib
@@ -171,7 +183,10 @@ class Compare(unittest.TestCase):
     def test_measure(self):
         a = self.fake('a', ['T|x|10|100|1|5\nT|y|7|70|0|6\n', 'T|x|9|90|2|5\nT|y|8|80|0.5|6\n'])
         b = self.fake('b', ['T|x|20|100|1|5\nT|y|3|70|0|6\n', 'T|x|21|90|2|5\nT|y|2|80|0.5|6\n'])
-        best = CMP.measure({('base', 'g scalar'): a, ('work', 'g scalar'): b}, 2, 0, '', 10)
+        trace = {}
+        best = CMP.measure({('base', 'g scalar'): a, ('work', 'g scalar'): b}, 2, 0, '', 10, trace=trace)
+        self.assertEqual(trace, {('base', 'g scalar'): {'T|x': [10.0, 9.0], 'T|y': [7.0, 8.0]}, ('work', 'g scalar'): {'T|x': [20.0, 21.0], 'T|y': [3.0, 2.0]}},
+                         'every cycle count a row read, one a pass')
         self.assertEqual(best, {('base', 'g scalar'): {'T|x': [9.0, 90.0, 2.0], 'T|y': [7.0, 70.0, 0.0]},
                                 ('work', 'g scalar'): {'T|x': [20.0, 100.0, 1.0], 'T|y': [2.0, 80.0, 0.5]}})
         cases = {'between sides': (['T|x|10|100|1|5\n'], ['T|x|10|100|1|4\n'], 'checksum of T\\|x differs'),
@@ -193,11 +208,15 @@ class Compare(unittest.TestCase):
         b = self.fake('b', ['T|x|12|100|1|5\nT|y|10.1|70|0|6\nU|x y|10.3|70|0|7\n', 'T|x|10.1|90|2|5\nU|x y|10.4|70|0|7\n'])
         binaries, sums = {('base', 'g scalar'): a, ('work', 'g scalar'): b}, {}
         best = CMP.measure(binaries, 1, 0, '', 10, None, sums)
-        filters, count = CMP.slower(best, 'base', 0.02)
-        self.assertEqual((filters, count), (['T x,U x y'], 2), 'T|y is 1% slower: below the bound')
+        self.assertEqual(CMP.slower(best, 'base', 0.02), (['g scalar'], 2), 'T|y is 1% slower: below the bound; the build is named')
         self.assertEqual(CMP.slower(best, 'work', 0.02), ([], 0), 'the other way no row is slower')
+        filters = CMP.filters_of({'T|x', 'U|x y'})
+        self.assertEqual(filters, ['T x,U x y'])
         with unittest.mock.patch.object(CMP, 'RECHECK', 4):
-            self.assertEqual(CMP.slower(best, 'base', 0.02), (['T x', 'U x y'], 2), 'a filter past the limit starts another')
+            self.assertEqual(CMP.filters_of({'T|x', 'U|x y'}), ['T x', 'U x y'], 'a filter past the limit starts another')
+        two = {('base', 'g scalar'): {'T|x': [10, 0, 0]}, ('work', 'g scalar'): {'T|x': [10, 0, 0]}, ('base', 'g isa'): {'T|x': [10, 0, 0]},
+               ('work', 'g isa'): {'T|x': [11, 0, 0]}, ('slow', 'g isa'): {'T|x': [12, 0, 0]}, ('slow', 'g scalar'): {'T|x': [10, 0, 0]}}
+        self.assertEqual(CMP.slower(two, 'base', 0.02), (['g isa'], 1), 'only the build with a slower row: its binaries run again whole')
         self.assertIs(CMP.measure(binaries, 1, 0, filters[0], 10, best, sums), best)
         self.assertEqual(best, {('base', 'g scalar'): {'T|x': [10.0, 100.0, 1.0], 'T|y': [10.0, 70.0, 0.0], 'U|x y': [9.0, 60.0, 0.0]},
                                 ('work', 'g scalar'): {'T|x': [10.1, 90.0, 2.0], 'T|y': [10.1, 70.0, 0.0], 'U|x y': [10.3, 70.0, 0.0]}})
@@ -259,6 +278,103 @@ class Compare(unittest.TestCase):
         log['conditions'].update(passes=2, recheck=7)
         self.assertIn(', CPU Test CPU, 2 passes and one more over 7 rows, 6 rows, 4 losing over 3%.', CMP.summary(log, 'base', 0.03, 40)[12])
 
+    def test_summary_shuffle(self):
+        """A shuffled link shows placement like the layout build: never judged, listed under layout when it disagrees with its build."""
+        log = self.log()
+        for name, side in log['rows'].items():
+            log['rows'][name] = {'g++-15 scalar shuffle1' if b == 'g++-15 layout' else b: rows for b, rows in side.items()}
+        lines = CMP.summary(log, 'base', 0.03, 40)
+        self.assertEqual(lines[3].split(':')[0], '  g++-15 scalar shuffle1')
+        self.assertEqual(lines[5], '  losing (4): T|d 1.00/1.00/1.02/1.20, T|a 1.10/1.20/1.04/1.05, T|e 1.10/1.00/1.00/1.00, T|b 1.00/1.05/1.02/1.00',
+                         'T|f, slower in the shuffled link alone, is not losing')
+        self.assertEqual(lines[6], '  layout (2): T|f 1.00/1.10, T|e 1.10/1.00', 'the scalar build and its shuffled link disagree')
+        self.assertEqual([CMP.judged(b) for b in ('g scalar', 'g isa shuffle3', 'g layout', 'g native')], [True, False, False, True])
+
+    def test_builds_of(self):
+        self.assertEqual(CMP.builds_of(False), CMP.FLAGS)
+        self.assertEqual(list(CMP.builds_of(True)), ['scalar', 'isa', 'native'])
+        shuffled = CMP.builds_of(True, [1, 2])
+        self.assertEqual(list(shuffled), ['scalar', 'isa', 'native', 'scalar shuffle1', 'scalar shuffle2', 'isa shuffle1', 'isa shuffle2', 'native shuffle1', 'native shuffle2'])
+        self.assertEqual(shuffled['isa shuffle2'], [*CMP.FLAGS['isa'], '-ffunction-sections', '-fuse-ld=lld', '-Wl,--shuffle-sections=*=2'])
+        self.assertEqual([b for b in CMP.builds_of(False, [7]) if 'shuffle' in b], ['scalar shuffle7', 'isa shuffle7'], 'the layout build is not shuffled')
+
+    SANITIZED = ('''\t.text\nf:\n\tleaq\t.Lubsan_data3(%rip), %rdi\n\tleaq\t.LASAN0(%rip), %rsi\n\tleaq\t.LC2(%rip), %rdx\n\tret
+#APP
+# 41 "x.hpp" 1
+\tnop
+# 0 "" 2
+#NO_APP
+\t.section\t.rodata
+.LC2:
+\t.ascii\t"3 32 4 5 v:41 "
+\t.string\t"64 4 6 w:43"
+\t.data
+.Lubsan_data3:
+\t.quad\t.LC5
+\t.long\t41
+\t.long\t9
+.LC5:
+\t.string\t"x.hpp"
+.LASAN0:
+\t.quad\tg1
+\t.quad\t.LASANLOC1
+\t.quad\tg2
+\t.quad\t.LASANLOC2
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+\t.quad\t0
+.LASANLOC1:
+\t.quad\t.LC5
+\t.long\t12
+\t.long\t3
+.LASANLOC2:
+\t.quad\t.LC5
+\t.long\t14
+\t.long\t3
+''')
+
+    def test_normalized(self):
+        """Moving declarations changes no digest of a sanitized unit; an instruction or a name in a record does."""
+        def digests(text, sanitized=True):
+            path = self.tmp / 'n.s'
+            path.write_text(CMP.normalized(text, sanitized))
+            return CMP.symbols(path)
+        a = digests(self.SANITIZED)
+        moved = (self.SANITIZED.replace('v:41 ', 'v:52 ').replace('w:43', 'w:105').replace('"3 32 4 5', '"3 32 4 5').replace('\t.long\t41', '\t.long\t52')
+                 .replace('\t.long\t12', '\t.long\t23').replace('# 41 "x.hpp"', '# 52 "x.hpp"').replace('.LC5', '.LC9').replace('.LC2', '.LC7')
+                 .replace('.Lubsan_data3', '.Lubsan_data8'))
+        self.assertEqual(digests(moved), a, 'line words of the records, frame descriptions, line markers and label numbers')
+        swapped = self.SANITIZED.replace('g1\n\t.quad\t.LASANLOC1\n\t.quad\tg2\n\t.quad\t.LASANLOC2', 'g2\n\t.quad\t.LASANLOC2\n\t.quad\tg1\n\t.quad\t.LASANLOC1')
+        self.assertEqual(len(a), len(digests(swapped)))
+        self.assertEqual(digests(self.SANITIZED.replace('\tnop', '\tpause'))['f'] != a['f'], True, 'an instruction')
+        self.assertNotEqual(digests(self.SANITIZED.replace('v:41', 'u:41'))['f'], a['f'], 'a variable\'s name in a frame description')
+        self.assertNotEqual(digests(self.SANITIZED.replace('"x.hpp"', '"y.hpp"'))['f'], a['f'], 'a file name in a record')
+        plain = self.SANITIZED.replace('v:41 ', 'v:52 ')
+        self.assertNotEqual(digests(plain, False)['f'], a['f'], 'frame descriptions are read so only in a sanitized build')
+
+    def test_same_lines(self):
+        f = {'f': '1', 'g': '2'}
+        base = {'k1': [(0, f, 'x.cpp -O2')], 'k2': [(0, f, 'y.cpp -O1')], 'k3': [(0, f, 'z.cpp')], 'k4': [(1, {}, 'bad.cpp')], 'k5': [(0, f, 'twice.cpp')] * 2,
+                'k6': [(0, f, 'one.cpp')]}
+        work = {'k1': [(0, f, 'x.cpp -O2')], 'k2': [(0, {'f': '1', 'g': '3', '_Z1hv': '4'}, 'y.cpp -O1')], 'k3': [(1, {}, 'z.cpp')], 'k4': [(1, {}, 'bad.cpp')],
+                'k5': [(0, f, 'twice.cpp')] * 2, 'k7': [(0, f, 'new.cpp')]}
+        lines, builds, bad, functions = CMP.same_lines(base, work, 40)
+        self.assertEqual((builds, bad, functions), (7, 4, 4))
+        self.assertEqual(lines, ['IDENTICAL bad.cpp: the compile fails on both sides (exit 1)', 'DIFFER new.cpp: built 0 times on base (exit -), 1 on work (exit 0)',
+                                 'DIFFER one.cpp: built 1 times on base (exit 0), 0 on work (exit -)', 'IDENTICAL twice.cpp: 2 functions, 2 builds',
+                                 'IDENTICAL x.cpp -O2: 2 functions', 'DIFFER y.cpp -O1: 2 of 3 functions', '    h() [work only]', '    g',
+                                 'DIFFER z.cpp: built 1 times on base (exit 0), 1 on work (exit 1)'])
+        self.assertEqual(CMP.same_lines(base, work, 1)[0][6:8], ['    h() [work only]', '    ... 1 more'])
+
     def test_summary_native(self):
         log = self.log()
         for side in log['rows'].values():
@@ -283,7 +399,7 @@ class Compare(unittest.TestCase):
         measure, build_all = CMP.measure, CMP.Builder.build_all
         load = lambda: [(e['pid'], e['need'], e['label'], e['state'], e.get('excl')) for e in CMP._00_memory_gate.load(gate)]
         a = argparse.Namespace(rig=rig, compilers=cxx, gate=False, base='HEAD', side=[], only='base', filter='', passes=1, recheck=0.02, core=0, timeout=600,
-                               build_mb=300, out=self.tmp / 'log.json', against='base', loss=0.03, top=40, since=None)
+                               build_mb=300, out=self.tmp / 'log.json', against='base', loss=0.03, top=40, since=None, shuffle=0)
         with unittest.mock.patch.dict(os.environ, CP_MEMORY_GATE=str(gate)), \
                 unittest.mock.patch.object(CMP, 'measure', lambda *x: seen.append(('measure', load())) or measure(*x)), \
                 unittest.mock.patch.object(CMP.Builder, 'build_all', lambda *x: seen.append(('build', load())) or build_all(*x)), \
@@ -342,7 +458,10 @@ class Compare(unittest.TestCase):
         self.assertNotIn(' layout', r.stdout, 'a gate judges: no layout build')
         self.assertEqual(list(log['rows']['slow']), [f'{cxx} {b}' for b in ('scalar', 'isa', 'native')], '--gate adds the native build on the deciding compiler and drops the layout build')
         self.assertEqual(log['conditions']['passes'], 2, 'the gate takes two passes over every row')
-        self.assertIn(log['conditions']['recheck'], (1, 2), 'the slowed row, and U|sum when noise put it over the bound, got the third pass')
+        self.assertEqual((log['conditions']['recheck'], log['conditions']['recheck_builds']), (2, [f'{cxx} {b}' for b in ('isa', 'native', 'scalar')]),
+                         'the slowed row loses in every build: the third pass runs each of their binaries whole, both rows of the filter')
+        self.assertEqual({len(v) for side in log['cycles'].values() for rows in side.values() for v in rows.values()}, {3}, 'one logged value a pass')
+        self.assertEqual({r: min(v) for r, v in log['cycles']['slow'][builds[0]].items()}, {r: v[0] for r, v in log['rows']['slow'][builds[0]].items()})
         self.assertTrue(any(x.startswith('Comparison: ') and f', 2 passes and one more over {log["conditions"]["recheck"]} rows, only the rows matching U sum,T xor, 2 rows, ' in x
                             for x in report(r.stdout)), r.stdout)
 
@@ -565,6 +684,101 @@ class Compare(unittest.TestCase):
             r = self.run_tool('run', str(rig), '--compilers', cxx, '--since', str(since), *more, '--out', str(out))
             self.assertEqual((r.returncode, out.exists()), (1, False), more)
             self.assertIn('FAIL --since chooses the rows itself for a gate', r.stdout)
+
+    def test_cxx(self):
+        """The compiler of a tester under same: assembly digests recorded per compile, stubs written, queries passed through."""
+        if MODE == 'quick':
+            self.skipTest('full mode')
+        cxx = os.environ.get('CXX', 'g++')
+        record, tmp = self.tmp / 'record', self.tmp / 'tmpdir'
+        record.mkdir()
+        env = dict(os.environ, CP_SAME_CXX=cxx, CP_SAME_OUT=str(record), CP_SAME_TMP=str(tmp), CP_SAME_TREE=str(self.tmp / 'tree'))
+        run = lambda cwd, *args: subprocess.run([sys.executable, str(TOOL), 'cxx', *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=300)
+        for k, name in enumerate(('cp-x-abc123', 'cp-x-def456')):
+            work = tmp / name
+            work.mkdir(parents=True)
+            (work / 'u.cpp').write_text('#include <cassert>\nint f(int x) { assert(x); return x * 3; }\nint main(int c, char **) { return f(c) - 3; }\n')
+            r = run(work, '-std=gnu++20', '-O2', '-g', f'-fmacro-prefix-map={work}=.', '-c', 'u.cpp', '-o', 'u.o')
+            self.assertEqual((r.returncode, (work / 'u.o').read_text()), (0, ''), r.stderr)
+            r = run(work, '-O2', 'u.o', '-o', 'u', '-lm', '-Wl,--as-needed')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            ran = subprocess.run([str(work / 'u')], capture_output=True, text=True)
+            self.assertEqual((ran.returncode, ran.stdout), (0, ''), 'the program a tester runs exits 0 and prints nothing')
+            items = [json.loads(f.read_text()) for f in sorted(record.glob('*.json'))]
+            self.assertEqual(len(items), k + 1, 'one record a compiled source; a link compiles none')
+        first, second = items
+        self.assertEqual((first['key'], first['symbols'], first['status'], first['label']), (second['key'], second['symbols'], 0, 'u.cpp -O2'),
+                         'the build directory\'s name is masked; -g, -c and -o are not compile options')
+        self.assertTrue({'main', '_Z1fi'} <= set(first['symbols']), first['symbols'])
+        self.assertNotIn('-g', first['key'])
+        (tmp / 'bad.cpp').write_text('int f() { return x; }\n')
+        r = run(tmp, '-std=gnu++20', '-c', 'bad.cpp', '-o', 'bad.o')
+        bad = [json.loads(f.read_text()) for f in record.glob('*.json') if 'bad.cpp' in f.read_text()]
+        self.assertTrue(r.returncode != 0 and 'error' in r.stderr and not (tmp / 'bad.o').exists() and bad[0]['status'] == r.returncode, r.stderr)
+        r = run(tmp, '-std=gnu++20', '-fsyntax-only', 'bad.cpp')
+        self.assertNotEqual(r.returncode, 0, 'a syntax check reaches the compiler as it is')
+        r = run(tmp, '-dumpversion')
+        self.assertEqual(r.stdout, subprocess.run([*shlex.split(cxx), '-dumpversion'], capture_output=True, text=True).stdout)
+        self.assertEqual(len(list(record.glob('*.json'))), 3, 'queries record nothing')
+
+    def test_e2e_same(self):
+        """same: a header whose lines moved compiles to the same code in every build of its tester (sanitized ones too) and of a rig;
+        a changed constant differs; a script that does not run to its end makes the result incomplete."""
+        if MODE == 'quick':
+            self.skipTest('full mode')
+        cxx = os.environ.get('CXX', 'g++')
+        moved, changed, rig = self.tmp / 'moved', self.tmp / 'changed', self.tmp / 'barrett_compare.cpp'
+        text = (ROOT / '01-Core/03-barrett.hpp').read_text()
+        moved.mkdir()
+        (moved / '03-barrett.hpp').write_text('// three lines above\n//\n\n' + text)
+        changed.mkdir()
+        self.assertIn('>> 64), r = x - q * mod;', text, 'the line the changed copy alters')
+        (changed / '03-barrett.hpp').write_text(text.replace('>> 64), r = x - q * mod;', '>> 63), r = x - q * mod;', 1))
+        rig.write_text('#include "03-barrett.hpp"\n#include "00-perf.hpp"\nint main(int argc, char **argv) { Rows rows(argc, argv); Barrett32 b(998244353); '
+                       'std::vector<uint> a(64); uint s = 0;\n rows.run("B", "mul", 64, [&] { for (uint &x : a) { x = uint(rows.rng()); } }, '
+                       '[&] { for (uint x : a) { s += b.mul(x, x); } }, [&] { return ulng(s); }); }\n')
+        r = self.run_tool('same', '01-Core/03-barrett.hpp', '--base', str(moved), '--rig', str(rig), '--compilers', cxx, '--build-mb', '1500')
+        lines = [x for x in r.stdout.splitlines() if not x.startswith('MEMORY ')]
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sum(x.startswith('IDENTICAL ') and '-fsanitize=address,undefined' in x for x in lines), 2, 'the two sanitized builds')
+        self.assertEqual([x.split(':')[0] for x in lines if x.startswith('IDENTICAL rig')], [f'IDENTICAL rig {b}' for b in ('scalar', 'isa', 'native')])
+        self.assertTrue(lines[-1].startswith('same: IDENTICAL, 0 of 11 builds differ, ') and lines[-1].endswith('03-barrett.hpp ' + CMP.git('hash-object', str(ROOT / '01-Core/03-barrett.hpp')).strip()[:12]), lines[-1])
+        r = self.run_tool('same', '01-Core/03-barrett.hpp', '--base', str(changed), '--rig', str(rig), '--mode', 'quick', '--compilers', cxx, '--build-mb', '1500',
+                          '--also', '96-Local Testing/06-compare.py', '--top', '2')
+        lines = [x for x in r.stdout.splitlines() if not x.startswith('MEMORY ')]
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(any(x.startswith('DIFFER 96-Local Testing/01-Core/03-barrett_tester.cpp -O3 -DNDEBUG') for x in lines), r.stdout)
+        self.assertIn('DIFFER rig scalar', r.stdout)
+        self.assertIn('NOTE 06-compare.py ended with exit 2 on work', r.stdout, 'a script that stops early is named')
+        self.assertTrue(lines[-1].startswith('same: DIFFERENT, '), lines[-1])
+        r = self.run_tool('same', '01-Core/03-barrett.hpp', '--base', str(moved), '--rig', 'none', '--mode', 'quick', '--compilers', cxx, '--also', '96-Local Testing/06-compare.py')
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue([x for x in r.stdout.splitlines() if not x.startswith('MEMORY ')][-1].startswith('same: INCOMPLETE, 0 of 4 builds differ'), r.stdout)
+        r = self.run_tool('same', '01-Core/no-such.hpp', '--compilers', cxx)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('FAIL same 01-Core/no-such.hpp: needs a header of 01-Core and its tester', r.stdout)
+
+    def test_e2e_shuffle(self):
+        """--shuffle K links each judged build again per seed with ld.lld, shuffled; without ld.lld it says SKIP and builds none."""
+        if MODE == 'quick':
+            self.skipTest('full mode')
+        cxx, rig = self.rig()
+        a = argparse.Namespace(rig=rig, compilers=cxx, gate=False, base='HEAD', side=[], only='base', filter='T xor', passes=1, recheck=0.02, core=0, timeout=600,
+                               build_mb=300, out=self.tmp / 'log.json', against='base', loss=0.03, top=40, since=None, shuffle=2)
+        which, out = shutil.which, io.StringIO()
+        with unittest.mock.patch.dict(os.environ, CP_MEMORY_GATE=str(self.tmp / 'gate.json')), contextlib.redirect_stdout(out), \
+                unittest.mock.patch.object(CMP.shutil, 'which', lambda name: None if name == 'ld.lld' else which(name)):
+            CMP.run(a)
+        self.assertIn('SKIP shuffled links: ld.lld not found', out.getvalue())
+        self.assertEqual(list(json.loads(a.out.read_text())['rows']['base']), [f'{cxx} {b}' for b in ('scalar', 'isa', 'layout')])
+        if shutil.which('ld.lld') is None:
+            self.skipTest('ld.lld is not installed: the shuffled links themselves are untested')
+        r = self.run_tool('run', str(rig), '--compilers', cxx, '--shuffle', '2', '--passes', '1', '--only', 'base,work', '--core', '0', '--build-mb', '300', '--out', str(a.out))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        log = json.loads(a.out.read_text())
+        self.assertEqual(list(log['rows']['work']), [f'{cxx} {b}' for b in ('scalar', 'isa', 'layout', 'scalar shuffle1', 'scalar shuffle2', 'isa shuffle1', 'isa shuffle2')])
+        self.assertEqual(log['conditions']['shuffle'], [1, 2])
+        self.assertTrue(all(set(rows) == {'T|xor', 'T|sum', 'U|sum'} for rows in log['rows']['work'].values()))
 
     def test_e2e_missing_tool(self):
         if MODE == 'quick':

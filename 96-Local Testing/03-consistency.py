@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Read-only inventory, ownership, path, provenance and Markdown consistency checks."""
+"""Read-only inventory, ownership, path, provenance and Markdown consistency checks.
+
+  03-consistency.py                    every check; prints JSON: errors, skill_reattach warnings, then counts (exit 1 on an error)
+  03-consistency.py --lists            the same with the reported lists in full (mini_first_pending, name_collisions, ...)
+  03-consistency.py --braces FILE...   the per-file rules on any files: braces, comment cap, preprocessor, free functions, access
+                                       labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
+                                       alone (--comments: also the comment shapes of converted headers)"""
+import ast
 import collections
 import hashlib
 import importlib.util
@@ -24,6 +31,14 @@ def require(condition, message):
 
 def read_json(name):
     return json.loads((ROOT / name).read_text())
+
+def listed(*patterns):
+    """The existing files git tracks or would track (outside .gitignore and info/exclude) that match the pathspecs, relative to ROOT:
+    never an ignored cache, build output, site or linked worktree. A failing git stops the run, so no scan passes empty."""
+    run = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '-z', '--', *patterns], cwd=ROOT, capture_output=True, text=True)
+    if run.returncode:
+        raise SystemExit(f'03-consistency.py: git ls-files failed in {ROOT}: {run.stderr.strip()}')
+    return sorted({p for p in run.stdout.split('\0') if p and (ROOT / p).is_file()})
 
 def ignored(paths):
     """Recorded paths that are absent and git-ignored: archive binaries, caches and benchmark logs that only the maintainer's
@@ -346,9 +361,12 @@ def comment_violations(path):
     return out
 
 
+DEBUG = ('02-debug.hpp', '02-debug_lite.hpp')  # debug and Debug Lite: macros, free functions, no complexity lines, isatty (03-cpp.md)
+
+
 def free_function_violations(path):
     """03-cpp.md type-header rule (01-Core headers except template and debug; 02-Data Structures rows that start with a struct): no public function outside a struct, its <Type>Companion or <family>_detail."""
-    if path.name in ('01-template.hpp', '02-debug.hpp'):
+    if path.name in ('01-template.hpp', *DEBUG):
         return []
     rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
     text = strip_cpp(path.read_text())
@@ -414,7 +432,7 @@ def type_header(path):
     if path.suffix != '.hpp' or path.resolve().parent.parent != ROOT or path.parent.name not in ('01-Core', '02-Data Structures'):
         return False
     if path.parent.name == '01-Core':
-        return True
+        return path.name not in ('01-template.hpp', *DEBUG)
     index = path.parent / '00-index.md'
     row = next((cells(l) for l in index.read_text().splitlines() if l.startswith(f'| `{path.name}`')), None) if index.exists() else None
     return bool(row) and bool(re.match(r'[A-Z]', row[-2]))
@@ -439,10 +457,215 @@ def preprocessor_violations(path):
             out.append(f'Integer spelling: {rel}:{i}: `long` is 32-bit on Codeforces; use lng, ulng, lll or ulll')
     return out
 
+
+PROTOCOL = {'begin', 'end', 'rbegin', 'rend', 'size', 'empty', 'data', 'swap', 'get', 'hash', 'debugView'}  # 03-cpp.md, API Contracts, Access; Printing
+
+
+def declaration(head):
+    """A member or namespace-scope declaration's text without attributes, template parameter lists and requires-clauses: (kind, name),
+    kind one of 'friend', 'using', 'alias', 'type', 'function', 'data', 'other'; name the declared name where it has one."""
+    text = re.sub(r'\s+', ' ', head).strip()
+    for pattern in (r'\[\[', r'__attribute__\s*\(\(', r'\btemplate\s*<', r'\brequires\s*\(', r'\balignas\s*\('):
+        while m := re.search(pattern, text):
+            opener = text[m.end() - 1]
+            depth, close = 0, {'[': ']', '(': ')', '<': '>'}[opener]
+            for j in range(m.end() - 1 - (text[m.end() - 2] == opener), len(text)):  # `[[` and `((` count both brackets
+                depth += (text[j] == opener) - (text[j] == close)
+                if not depth:
+                    break
+            text = (text[:m.start()] + ' ' + text[j + 1:]).strip()
+    if not text or re.match(r'static_assert\b', text):
+        return 'other', None
+    if re.match(r'friend\b', text):
+        name = re.search(r'(\boperator\b[^(]*|~?\w+)\s*\(', text)
+        return 'friend', name and ('operator' if name[1].startswith('operator') else name[1])
+    if m := re.match(r'(?:typedef\b.*?(\w+)$|using (\w+) =)', text):
+        return 'alias', m[1] or m[2]
+    if re.match(r'using\b', text):
+        return 'using', None
+    if m := re.match(r'(?:(?:static|constexpr|inline|const|mutable|extern)\s+)*(?:struct|class|union|enum)\b(?:\s+(?:class|struct)\b)?\s*(\w*)', text):
+        return ('type', m[1] or None) if re.fullmatch(r'\s*(?:<.*>)?\s*(?:final\b.*|:.*)?', text[m.end():]) else ('data', None)
+    before = text.split('(')[0]
+    if '(' in text and '=' not in before and not re.search(r'\boperator\b', before):
+        return 'function', re.search(r'(~?\w+)\s*$', before)[1] if re.search(r'\w\s*$', before) else None
+    if re.search(r'\boperator\b', before):
+        return 'function', 'operator'
+    return 'data', None
+
+
+def struct_scopes(path):
+    """({line of the struct's opening: (name, indentation, [(line, label)], [(line, kind, name, body)])}, [(line, kind, name, body)],
+    lines, {line: line}) of a header: for every struct, class and union body its access labels and the declarations at its own depth,
+    then the declarations at namespace scope (kind and name of declaration(); body: it opens a brace), the lines, and for each struct
+    defined at namespace scope the line that closes it, keyed by its first line; lines count from 1. A brace inside
+    parentheses, after `=`, `(`, `,`, `[`, `{`, `return` or `requires`, or attached to a name, opens a list of values or a requires-expression that
+    stays in the declaration."""
+    original = path.read_text().split('\n')
+    text = strip_cpp('\n'.join(original))
+    scopes, outer, stack, head, line, start, spans, opened = {}, [], [], '', 1, 1, {}, {}
+    for c in text:
+        line += c == '\n'
+        top = stack[-1] if stack else ('ns', None)
+        if top[0] in ('other', 'init'):  # a body or a list of values: skipped, nested braces included
+            stack.append(top) if c == '{' else stack.pop() if c == '}' else None
+            continue
+        inside = top[0] == 'type'
+        if c == ':' and inside and re.fullmatch(r'\s*(public|private|protected)\s*', head):
+            scopes[top[1]][2].append((start, head.strip()))
+            head = ''
+            continue
+        if c == '{' and not SCOPE.search(head) and (head.count('(') > head.count(')') or re.search(r'(?:[=(,\[{]|\breturn|\brequires\b(?:\s*\([^()]*\))?)\s*$|[\w>\]]$', head)):
+            stack.append(('init', None))
+            head += '{}'
+            continue
+        if c in '{;' and head.strip():
+            (scopes[top[1]][3] if inside else outer).append((start, *declaration(head), c == '{'))
+        if c == '{':
+            m = re.search(r'(?:^|[\s>])(struct|class|union)\s+(?:\[\[[^\]]*\]\]\s*)?(\w*)[^(){};=]*$', head)
+            if m and not re.search(r'\benum\s+(?:class|struct)\s*$', head[:m.start(1)]):
+                k = next(i for i in range(line - 1, -1, -1) if re.search(rf'\b{m[1]}\b', original[i]))
+                scopes[line] = (m[2] or None, len(original[k]) - len(original[k].lstrip()), [], [])
+                opened.update({line: start} if not inside else {})
+                stack.append(('type', line))
+            else:
+                stack.append(('ns', None) if re.search(r'\bnamespace\b', head) else ('other', None))
+        elif c == '}' and stack:
+            if (l := stack.pop()[1]) in opened:
+                spans[opened.pop(l)] = line
+        if c in '{;}':
+            head = ''
+            continue
+        if not c.isspace() and not head.strip():
+            start = line
+        head += c
+    return scopes, outer, original, spans
+
+
+def access_violations(path):
+    """03-cpp.md (API Contracts, Access; user decision 2026-12-11): a struct holds no access label but one `protected:`, which stands after
+    exactly one blank line at the struct's own indentation and is followed only by helpers: member functions other than constructors,
+    destructors, operators, conversion functions and protocol names, and the friend declarations they need. Fields, constants, nested
+    types and aliases stay public above it."""
+    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+    scopes, _, lines, _ = struct_scopes(path)
+    out = []
+    for opened, (name, indent, labels, members) in sorted(scopes.items()):
+        guarded = [n for n, l in labels if l == 'protected']
+        for n, label in labels:
+            if label != 'protected' or n != guarded[0]:
+                out.append(f'Access label: {rel}:{n}: `{label}:`; a struct holds no access label but one `protected:` before its helpers '
+                           '(03-cpp.md, API Contracts, Access)')
+        if not guarded:
+            continue
+        n = guarded[0]
+        text = lines[n - 1]
+        if len(text) - len(text.lstrip()) != indent:
+            out.append(f'Access label: {rel}:{n}: `protected:` stands at the indentation of its struct ({indent} spaces)')
+        if not (n >= 3 and not lines[n - 2].strip() and lines[n - 3].strip()):
+            out.append(f'Access label: {rel}:{n}: `protected:` follows exactly one blank line')
+        for at, kind, member, body in members:
+            if at < n:
+                continue
+            if kind in ('alias', 'type', 'data'):
+                out.append(f'Access label: {rel}:{at}: a {dict(alias="type alias", type="nested type", data="field or constant")[kind]} under '
+                           '`protected:`; fields, constants, nested types and aliases stay public (03-cpp.md, API Contracts, Access)')
+            elif member and (member in PROTOCOL or member == 'operator' or kind == 'function' and member.lstrip('~') == name) and (
+                    kind == 'function' or body):  # a hidden friend defined here is public too; a friend declaration is a helper's
+                out.append(f'Access label: {rel}:{at}: `{member}` under `protected:`; constructors, destructors, operators, conversion functions '
+                           'and protocol names are public (03-cpp.md, API Contracts, Access)')
+    return out
+
+
+ISA = re.compile(r'#\s*include\s*<\w*intrin\.h>|#\s*pragma\s+GCC\s+(?:target|optimize)\b|\b(?:asm|__asm__|__asm)\b|'
+                 r'\b(?:__attribute__\s*\(\(\s*|gnu::)(?:target|optimize|__target__)\s*\(')
+POSIX = re.compile(r'/dev/u?random|\bgetrandom\b|\bmmap\b|#\s*include\s*<(?:unistd|fcntl|pthread|dirent|termios|dlfcn|poll|sys/[\w/]+|'
+                   r'netinet/\w+|arpa/\w+)\.h>')
+
+
+def profile_violations(path):
+    """Where a header sits decides what it may hold (01-principles.md, Profiles; 03-cpp.md, Toolchain and Judges, Headers, Lite Forms):
+    a contest header (02-07), a mini or a Lite form holds no intrinsics include, inline assembly or target pragma or attribute and no
+    POSIX-only call or header; a mini (`*mini.hpp`) includes only 01-template.hpp and other minis, a Lite form only 01-template.hpp; a Lite form
+    `<prefix>-<stem>_lite.hpp` sits beside `<prefix>-<stem>.hpp` and names every struct and function it defines at namespace scope
+    with the suffix `Lite` (operators apart; Debug Lite keeps debug's names and, like debug, may include unistd.h for isatty), a type
+    another Lite form of its folder defines too identical to that copy (user decision 2026-12-14); an aggregate (998-, 999-) includes no
+    Lite form."""
+    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+    folder, name, out = path.parent.name, path.name, []
+    lite = name.endswith('_lite.hpp') and re.match(r'0[1-7]-', folder)
+    mini = name.endswith('mini.hpp') and folder == '01-Core'
+    raw = path.read_text()
+    code = strip_cpp(raw, directives=True).split('\n')
+    kept = [comment_of(comment_of(l)[0], '/*')[0] for l in raw.split('\n')]  # literals kept: a path in a string is a use
+    if re.match(r'0[2-7]-', folder) or lite or mini:
+        for i, (c, k) in enumerate(zip(code, kept), 1):
+            if m := ISA.search(c):
+                out.append(f'Profile: {rel}:{i}: `{m[0].strip()}`; a contest header, mini or Lite form holds no ISA-specific code or '
+                           'assembly (01-principles.md, Profiles)')
+            if (m := POSIX.search(k)) and not (name in DEBUG and m[0].endswith('<unistd.h>')):  # debug's isatty
+                out.append(f'Portability: {rel}:{i}: `{m[0].strip()}`; library code outside a Core full header relies on no POSIX-only '
+                           'call or header (03-cpp.md, Toolchain and Judges)')
+    includes = [inc for inc, _ in deps.includes(raw)]
+    if mini:
+        for inc in includes:
+            if not re.fullmatch(r'(?:\.\./01-Core/)?(?:01-template|\d\d-\w+mini)\.hpp', inc):
+                out.append(f'Mini include: {rel}: `{inc}`; a mini includes only 01-template.hpp and other minis (01-principles.md, Profiles)')
+    if re.match(r'99[89]-', name):
+        for inc in includes:
+            if inc.endswith('_lite.hpp'):
+                out.append(f'Aggregate: {rel}: includes the Lite form `{inc}`; aggregates leave Lite forms out (03-cpp.md, Lite Forms)')
+    if lite:
+        if not (path.parent / name.replace('_lite.hpp', '.hpp')).is_file():
+            out.append(f'Lite form: {rel}: no {name.replace("_lite.hpp", ".hpp")} beside it; a Lite form shares its header\'s row (03-cpp.md, Lite Forms)')
+        for inc in includes:
+            if not re.fullmatch(r'(?:\.\./01-Core/)?01-template\.hpp', inc):
+                out.append(f'Lite form: {rel}: includes `{inc}`; a Lite form includes only 01-template.hpp (03-cpp.md, Lite Forms)')
+        for at, kind, defined, _ in struct_scopes(path)[1]:
+            if kind in ('type', 'function') and defined and defined != 'operator' and not defined.endswith('Lite') and name not in DEBUG:
+                out.append(f'Lite form: {rel}:{at}: `{defined}` lacks the suffix `Lite` (03-cpp.md, Lite Forms)')
+        mine = lite_types(path)
+        for other in sorted(path.parent.glob('*_lite.hpp')):
+            for t, text in lite_types(other).items() if other != path else ():
+                if t in mine and mine[t] != text:
+                    out.append(f'Lite form: {rel}: `{t}` differs from its copy in {other.name}; the Lite forms of a folder define a shared type '
+                               'byte for byte alike (03-cpp.md, Lite Forms)')
+    return out
+
+
+def lite_types(path):
+    """{name: text} of each struct, class or union a header defines at namespace scope, its text from its first line (a template head
+    included) to the line that closes it."""
+    _, outer, lines, spans = struct_scopes(path)
+    return {name: '\n'.join(lines[at - 1:spans[at]]) for at, kind, name, body in outer if kind == 'type' and body and name and at in spans}
+
+
+def header_violations(path):
+    """The rules every library header keeps whatever its status: access labels and the profile of its place."""
+    return access_violations(path) + profile_violations(path) if path.suffix == '.hpp' else []
+
+
+def python_violations(path):
+    """Python of 08-Python and 09-Contest Testing parses as Python 3.10, the floor of the judges' interpreters (04-python.md, Baseline;
+    08-contest-tools.md); ast's feature_version rejects newer syntax, not newer library calls."""
+    if path.suffix != '.py' or not {'08-Python', '09-Contest Testing'} & set(path.parts):
+        return []
+    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+    try:
+        ast.parse(path.read_text(), rel, feature_version=(3, 10))
+    except SyntaxError as exc:
+        return [f'Python beyond 3.10 (04-python.md, Baseline): {rel}:{exc.lineno}: {exc.msg}']
+    return []
+
+
 if len(sys.argv) > 1 and sys.argv[1] in ('--braces', '--comments'):  # --comments: also the rules of converted headers, on any file
-    found = [v for arg in sys.argv[2:] for f in (Path(arg).resolve(),) for v in brace_violations(f) + preprocessor_violations(f) + (free_function_violations(f) if type_header(f) else [])
-             + (comment_rule_violations if sys.argv[1] == '--comments' or str(f.relative_to(ROOT) if f.is_relative_to(ROOT) else f) in CONVERTED else comment_violations)(f)]
-    print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling or free-function violations')
+    found = []
+    for f in (Path(arg).resolve() for arg in sys.argv[2:]):
+        rel = str(f.relative_to(ROOT) if f.is_relative_to(ROOT) else f)
+        found += python_violations(f) if f.suffix == '.py' else (
+            brace_violations(f) + preprocessor_violations(f) + (free_function_violations(f) if type_header(f) else [])
+            + (comment_rule_violations if sys.argv[1] == '--comments' or rel in CONVERTED else comment_violations)(f) + header_violations(f))
+    print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling, free-function, access-label, profile '
+                                       'or Python-version violations')
     raise SystemExit(bool(found))
 
 inventories = {}
@@ -659,11 +882,8 @@ for entry in monolith['entries']:
 
 markdown_count = 0
 links = 0
-UNSCANNED = {'.git', '.agents', '.codex', '.judge-cache'}  # .judge-cache: fetched judge data of 07-judge.py, git-ignored
-for p in sorted(ROOT.rglob('*.md')):
-    rel = p.relative_to(ROOT)  # once per file, not per line: the loop below names about 190,000 lines
-    if UNSCANNED & set(rel.parts) or p.is_relative_to(ROOT / '98-Team Notebook/site'):  # generated site: 06-site_tester.py
-        continue
+for rel in listed('*.md'):  # what git tracks or would track: no ignored cache, generated site (06-site_tester.py) or worktree
+    p = ROOT / rel
     markdown_count += 1
     lines = p.read_text().splitlines()
     fence = False
@@ -694,17 +914,23 @@ for p in sorted(ROOT.rglob('*.md')):
             require((p.parent / url).exists(), 'Broken link: ' + where + ' -> ' + url)
     require(not fence, 'Unclosed code fence: ' + str(p))
 
-for folder in counts:
-    for p in (ROOT / folder).rglob('*'):
-        if not p.is_file() or '97-Legacy' in p.parts or p.suffix not in ('.hpp', '.py'):
-            continue
-        target = str(p.relative_to(ROOT))
-        if p.name.startswith(('998-', '999-', '_998_', '_999_')) or p.name == '__init__.py':
-            continue
+for target in listed(*(f'{folder}/*' for folder in counts if (ROOT / folder).is_dir())):
+    p = ROOT / target
+    if '97-Legacy' in p.parts or p.suffix not in ('.hpp', '.py'):
+        continue
+    if p.suffix == '.hpp':  # access labels and the profile of its place, whatever its status (03-cpp.md, API Contracts and Lite Forms)
+        errors.extend(header_violations(p))
+    if p.name.endswith('_lite.hpp'):  # a Lite form shares its header's row (03-cpp.md, Lite Forms); a missing header is its own error
+        sibling = target.replace('_lite.hpp', '.hpp')
+        require(target not in inventories and (sibling in inventories or not (ROOT / sibling).is_file()),
+                f'Lite form with a row of its own or beside an uninventoried header (03-cpp.md, Lite Forms): {target}')
+    elif not (p.name.startswith(('998-', '999-', '_998_', '_999_')) or p.name == '__init__.py'):
         require(target in inventories or target in support_targets, 'Uninventoried active source: ' + target)
-        if p.suffix == '.hpp':
-            for inc in re.findall(r'^#include "([^"]+)"', p.read_text(), re.M):
-                require((p.parent / inc).is_file(), 'Broken direct include: ' + target + ' -> ' + inc)
+    if p.suffix == '.hpp':
+        for inc in re.findall(r'^#include "([^"]+)"', p.read_text(), re.M):
+            require((p.parent / inc).is_file(), 'Broken direct include: ' + target + ' -> ' + inc)
+for target in listed('08-Python/*.py', '09-Contest Testing/*.py'):
+    errors.extend(python_violations(ROOT / target))
 
 # Current path maps preserve historical source keys while their destinations stay live.
 for name, key in [('Ledgers/path-map.json', 'headers'), ('Ledgers/path-updates.json', 'old_to_current'),
@@ -724,15 +950,15 @@ except (OSError, ValueError) as exc:
     require(False, 'Invalid notebook selection: ' + str(exc))
 
 # All current quoted local includes resolve, including test fixtures and judge adapters.
-for folder in [*counts, '96-Local Testing', '97-Online Testing/src', '99-Workspace']:
-    for p in (ROOT / folder).rglob('*'):
-        if not p.is_file() or '97-Legacy' in p.parts or UNSCANNED & set(p.parts) or p.suffix not in ('.hpp', '.cpp'):
-            continue
-        search = [p.parent] + ([ROOT / '01-Core', ROOT / '96-Local Testing'] if p.name.endswith('_compare.cpp') else [])  # a rig of 06-compare.py: each side's headers come first on its include path
-        for inc, _ in deps.includes(p.read_text()):
-            require(any((d / inc).is_file() for d in search), 'Unresolved include: ' + str(p.relative_to(ROOT)) + ': ' + inc)
+for rel in listed(*(f'{folder}/*' for folder in [*counts, '96-Local Testing', '97-Online Testing/src', '99-Workspace'] if (ROOT / folder).is_dir())):
+    p = ROOT / rel
+    if '97-Legacy' in p.parts or p.suffix not in ('.hpp', '.cpp'):
+        continue
+    search = [p.parent] + ([ROOT / '01-Core', ROOT / '96-Local Testing'] if p.name.endswith('_compare.cpp') else [])  # a rig of 06-compare.py: each side's headers come first on its include path
+    for inc, _ in deps.includes(p.read_text()):
+        require(any((d / inc).is_file() for d in search), 'Unresolved include: ' + rel + ': ' + inc)
 
-core_headers = {p.name for p in (ROOT / '01-Core').glob('*.hpp') if p.name[:2].isdigit() and int(p.name[:2]) < 98}
+core_headers = {p.name for p in (ROOT / '01-Core').glob('*.hpp') if p.name[:2].isdigit() and int(p.name[:2]) < 98 and not p.name.endswith('_lite.hpp')}  # a Lite form is no Core type
 all_text = (ROOT / '01-Core/999-all.hpp').read_text()
 all_includes = re.findall(r'^#include "([^"\n]+)"', all_text, re.M)
 require(set(all_includes) == core_headers and len(all_includes) == len(set(all_includes)), 'Core All aggregate coverage/duplicates')
@@ -741,7 +967,6 @@ for name in ('998-basic.hpp', '999-all.hpp'):
     require({'05-modint.hpp', '06-modintmini.hpp'} <= set(incs), 'Missing modular family in Core aggregate: ' + name)
 
 # Moved suites must remain discoverable with one Python entry per verified header.
-import ast
 runner = ast.parse((ROOT / '96-Local Testing/01-run.py').read_text())
 quick = next(ast.literal_eval(n.value) for n in runner.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'QUICK' for t in n.targets))
 expected = {'01-template_tester.py', '02-debug_tester.py', '03-barrett_tester.py', '04-montgomery_tester.py', '05-modint_tester.py', '06-modintmini_tester.py', '16-poly_tester.py', '18-bitset_tester.py'}
@@ -815,5 +1040,13 @@ for path in tracked:
     if path and not path.startswith(('OLD/', '95-Resources/')) and p.is_file() and b'\0' not in (data := p.read_bytes()):
         require(not re.search(rb'/home/\w[\w.-]*/', data), 'Absolute home path in ' + path)
 
-print(json.dumps({'optimization_sweep_pending': sweep_pending, 'targets': counts, 'total_targets': len(inventories), 'batches': len(batches) - len(support), 'packages': len(package_map['packages']), 'support_passes': len(support), 'package_status': dict(collections.Counter(p['status'] for p in package_map['packages'])), 'judge_families': len(coverage['records']), 'archive_files': len(archive['files']), 'absent_ignored_archive': len(absent_archive), 'monolith_entries': len(monolith['entries']), 'markdown_files': markdown_count, 'local_links': links, 'brace_checked_files': brace_checked, 'mini_first_pending': mini_first_pending, 'name_collisions': name_collisions, 'unsourced_rows': unsourced_rows, 'skill_reattach': skill_reattach, 'errors': errors}, indent=2))
+# Errors, warnings and counts by default; --lists prints the reported lists in full (mini_first_pending alone runs to about 46 KB).
+full = '--lists' in sys.argv[1:]
+shown = {name: v if full else len(v) for name, v in (('optimization_sweep_pending', sweep_pending), ('mini_first_pending', mini_first_pending),
+                                                     ('name_collisions', name_collisions), ('unsourced_rows', unsourced_rows))}
+print(json.dumps({'errors': errors, 'skill_reattach': skill_reattach, **shown, 'targets': counts, 'total_targets': len(inventories),
+                  'batches': len(batches) - len(support), 'packages': len(package_map['packages']), 'support_passes': len(support),
+                  'package_status': dict(collections.Counter(p['status'] for p in package_map['packages'])), 'judge_families': len(coverage['records']),
+                  'archive_files': len(archive['files']), 'absent_ignored_archive': len(absent_archive), 'monolith_entries': len(monolith['entries']),
+                  'markdown_files': markdown_count, 'local_links': links, 'brace_checked_files': brace_checked}, indent=2))
 raise SystemExit(bool(errors))

@@ -3,7 +3,7 @@
 
 Usage: pause.py [hours] [session id]. One-shot pings fall every 50 minutes while earlier than `hours` from now
 (default 2; 0 for none). Each ping reads the cached context, so the cache stays warm until an hour after the last.
-The key is the one /finish uses (gaps.py target) for the session's last /package, /prune or /finish argument.
+The key is the one /finish uses (gaps.py target) for the session's last /package or /finish argument (or an older /prune's).
 """
 import datetime
 import importlib.util

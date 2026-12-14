@@ -11,7 +11,7 @@ integrity(), pre_integrity()); evidence and limits: 00-Guidelines/13-Plan/Docs/0
                                                    checks (SUP30) and the model-switch check (SUP32)
 
 Read-only and never on the network: it reads file tails only (and asks git which paths it ignores), writes nothing but its own state under
-.claude/hooks/.state/harness/ (heartbeats, Stop records, the session's warned, hide-text and /effort lists, the newest
+.claude/hooks/.state/harness/ (heartbeats, the session's warned, hide-text and /effort lists, the newest
 subagent replies with those refused, the context-integrity record, errors.log); the startup SessionStart hook starts the
 weekly audit scan (SUP29) detached when it is due. It
 never opens .credentials.json, and prints no token, account or organization id, e-mail address or message text. The
@@ -827,7 +827,7 @@ def subagent_state(session, update=None):
 
 def subagent_issues(main, session, ids):
     """([(kind, short, long)], [key]) for the session's subagents: a subagent's last reply reaches its file only after
-    its SubagentStop hook ran (user decision 2026-11-11), so the newest reply and request of each transcript under
+    the subagent stopped (user decision 2026-11-11), so the newest reply and request of each transcript under
     <session>/subagents that changed since the last check are kept and checked against the current allowed set until
     a main-thread PreToolUse refuses a call for that reply (refuse)."""
     st, seen, facts = subagent_state(session), {}, {}
@@ -1296,18 +1296,26 @@ def model_switch(data):
     return None
 
 
+EVENTS = ('PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PreModelSwitch', 'UserPromptSubmit', 'SessionStart')
+
+
 def hook(data):
     """PreModelSwitch: model_switch(). PreToolUse: deny the call and stop the turn when the newest request asks for a model outside the allowed set, or
     the newest reply on disk was served by a model other than its requested one or either lies outside it; the
     calling reply itself reaches the transcript only after its tools ran, so its served model is checked at the next
-    call or by the Stop hook. Warn once per session about the other issues. Stop and SubagentStop: warn when the
-    newest reply on disk fails the model check; a turn's final text reply is written only after these hooks ran, so
-    UserPromptSubmit (user decision 2026-11-11) warns about it when the next prompt is sent, before the model runs.
+    call. Warn once per session about the other issues. A turn's final text reply reaches the transcript only after the
+    turn ended, so UserPromptSubmit (user decision 2026-11-11) warns about it when the next prompt is sent, before the
+    model runs; Stop and SubagentStop hooks were dropped (user decision 2026-12-12: 1,325 runs printed nothing, and
+    these checks guard the same case). Any other event, or input without a known hook_event_name (a renamed field), gets
+    a warning naming it, so a change of Claude Code's hook input never leaves the guard silently off.
     SessionStart: show the status-line warnings where no status line runs (entrypoints other than the terminal).
     PostToolUse and PostToolUseFailure: the context-integrity check of the tool's output alone (integrity()), reading
     no transcript; PreToolUse adds its input rewrites and the warning after a flag (pre_integrity()), UserPromptSubmit
     clears the turn's flag and warns the user about harness-shaped blocks in the prompt."""
     event, session = data.get('hook_event_name'), data.get('session_id')
+    if event not in EVENTS:
+        return {'systemMessage': redact(f'Harness: harness.py hook got the event {cut(event)!r}, which it does not handle; the model '
+                                        'guard did not run. Check the hooks in .claude/settings.json and the hook input format.')}
     if event in ('PostToolUse', 'PostToolUseFailure'):
         return integrity(data)
     if event == 'PreModelSwitch':
@@ -1362,25 +1370,8 @@ def hook(data):
         if hs:
             res['hookSpecificOutput'] = {'hookEventName': 'PreToolUse', **hs}
         return res or None
-    if event in ('Stop', 'SubagentStop'):
-        try:  # evidence for the limits: is the reply that ended the turn on disk (text reply after the last user record)
-            at = next((i for i, e in enumerate(r['recs']) if e is r['reply']), -1)
-            asked = max((i for i, e in enumerate(r['recs']) if e.get('type') == 'user'), default=-1)
-            f = STATE / (safe(session) or 'session') / 'stop.json'
-            old = load(f)
-            tools = [cut(b.get('name')) for b in obj((r['reply'] or {}).get('message')).get('content') or () if isinstance(b, dict) and b.get('type') == 'tool_use']
-            old[event] = {'time': time.time(), 'reply_after_last_user': at > asked, 'reply_tools': tools}
-            f.parent.mkdir(parents=True, exist_ok=True)
-            tmp = f.with_name(f'.stop.{os.getpid()}')
-            tmp.write_text(json.dumps(old))
-            os.replace(tmp, f)
-        except Exception as exc:
-            log_error(exc)
-    if event in ('Stop', 'SubagentStop', 'UserPromptSubmit') and bad:
-        at = next((i for i, e in enumerate(r['recs']) if e is r['reply']), -1)
-        prompt = max((i for i, e in enumerate(r['recs']) if e.get('type') == 'user' and isinstance(obj(e.get('message')).get('content'), str)), default=-1)
-        which = 'a reply of this turn' if event != 'UserPromptSubmit' and at > prompt else "the previous turn's last reply"
-        which = which if any(not t.startswith('subagent ') for t in bad) else 'a subagent reply'
+    if bad:  # UserPromptSubmit
+        which = "the previous turn's last reply" if any(not t.startswith('subagent ') for t in bad) else 'a subagent reply'
         msg = f'Model guard: {which} failed the model check: ' + '; '.join(bad) + '.' + slipped(r) + ' ' + HOW
         return {'systemMessage': redact(msg + (' ' + note if note else ''))}
     return {'systemMessage': redact(note)} if note else None
@@ -1426,7 +1417,7 @@ def selftest(session):
     checks = [(registered(ls, 'PreToolUse', every=True), 'a PreToolUse hook for every tool runs harness.py hook')]
     checks += [(registered(ls, e, every=True), f'a {e} hook for every tool runs harness.py hook (context integrity)')
                for e in ('PostToolUse', 'PostToolUseFailure')]
-    checks += [(registered(ls, e), f'a {e} hook runs harness.py hook') for e in ('Stop', 'SubagentStop', 'UserPromptSubmit', 'SessionStart')]
+    checks += [(registered(ls, e), f'a {e} hook runs harness.py hook') for e in ('UserPromptSubmit', 'SessionStart')]
     checks.append((registered(ls, 'PreModelSwitch', every=True), 'a PreModelSwitch hook for every model runs harness.py hook'))
     checks += [(False, f'{t} could disable hooks') for t in hooks_off(ls)]
     last = STATE / safe(session) / 'last.json' if safe(session) else None

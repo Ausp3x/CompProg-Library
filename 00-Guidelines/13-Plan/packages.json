@@ -41,7 +41,7 @@
         "01-Core/Docs/02-debug.md",
         "01-Core/Docs/18-bitset.md"
       ],
-      "note": "Re-pass owed for `18-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles) and runs the mutation campaign the header lacks (`05-testing.md`, Mutation Testing; user decision 2026-11-22). Candidates named in `18-bitset.md`: AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
+      "note": "Re-pass owed for `18-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named in `18-bitset.md`: AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "Omission sweep 2026-11-28: measure the Harley–Seal carry-save population count for `Bitset` `count` in `18-bitset.hpp` and keep the faster correct form."
@@ -76,10 +76,11 @@
         "01-Core/Docs/03-barrett.md",
         "01-Core/Docs/04-montgomery.md"
       ],
-      "note": "Handed over by P005's sweep (2026-11-18, GCC 15): Montgomery32::mul8 (04-montgomery.hpp:81) carries no always_inline, so a caller's lane loop called a local clone of it once per lane group (dynamic 32-bit batchInv 2.0-4.5% slower at sizes 80-384, +3.65 instructions an element); with always_inline on mul8 alone 20 calls remained through red8 and red4. Candidate for P004's own sweep, to be measured on its rows: always_inline on mul8, red8, red4, load and store. 05-modint.hpp no longer depends on it (its lane product is inlined from its own side). User decision 2026-11-19: done in P004's sweep, not in P005's landing. Also handed over by P005 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; GCC 15, 2026-11-18 to 2026-11-21): Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains (a branch-free correction is the candidate; 05-modint.hpp carries its own branch-free product until then); Montgomery64 built from a known 2^128 mod m measured setmod-p30-given64 0.79-0.84. From 2026-11-16 (GCC 16): Barrett32::divMod's correction compiles to a branch that mispredicts on dividends near 2^63 and GCC stops inlining divMod into a larger caller; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents. From P005 (01-Core/Docs/05-modint.md cites this note): Barrett32::pow and Barrett64::pow reduce their base redundantly (equivalent mutants CR 61 and CR 92 at 03-barrett.hpp lines 26 and 111), a removal candidate; this sweep reruns the Barrett mutation campaign under the current sample rule (05-testing.md, Mutation Testing). A change to Barrett or Montgomery code here triggers the P005 re-measurements its note lists.",
+      "note": "Handed over by P005's sweep (2026-11-18, GCC 15): Montgomery32::mul8 (04-montgomery.hpp:81) carries no always_inline, so a caller's lane loop called a local clone of it once per lane group (dynamic 32-bit batchInv 2.0-4.5% slower at sizes 80-384, +3.65 instructions an element); with always_inline on mul8 alone 20 calls remained through red8 and red4. Candidate for P004's own sweep, to be measured on its rows: always_inline on mul8, red8, red4, load and store. 05-modint.hpp no longer depends on it (its lane product is inlined from its own side). User decision 2026-11-19: done in P004's sweep, not in P005's landing. Also handed over by P005 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; GCC 15, 2026-11-18 to 2026-11-21): Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains (a branch-free correction is the candidate; 05-modint.hpp carries its own branch-free product until then); Montgomery64 built from a known 2^128 mod m measured setmod-p30-given64 0.79-0.84. From 2026-11-16 (GCC 16): Barrett32::divMod's correction compiles to a branch that mispredicts on dividends near 2^63 and GCC stops inlining divMod into a larger caller; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents. From P005 (01-Core/Docs/05-modint.md cites this note): Barrett32::pow and Barrett64::pow reduce their base redundantly (equivalent mutants CR 61 and CR 92 at 03-barrett.hpp lines 26 and 111), a removal candidate. A change to Barrett or Montgomery code here triggers the P005 re-measurements its note lists.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Speed findings P005 measured in 03-barrett.hpp and 04-montgomery.hpp and did not change (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): Barrett32::divMod's correction compiles to a mispredicted branch and stops being inlined into larger callers; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents; Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains; Montgomery64 built from a known 2^128 mod m measured 0.79-0.84 on setMod; Montgomery32::mul8, red8, red4, load and store lack always_inline; Barrett32::pow and Barrett64::pow reduce their base redundantly. Measure each and keep the faster correct form; when the hot code changes, P005 re-measures POW_MONT, POW_MONT63, BATCH_MONT, its own Montgomery product, the AVX2 batchInv lanes and the cost of setMod"
+        "Speed findings P005 measured in 03-barrett.hpp and 04-montgomery.hpp and did not change (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): Barrett32::divMod's correction compiles to a mispredicted branch and stops being inlined into larger callers; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents; Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains; Montgomery64 built from a known 2^128 mod m measured 0.79-0.84 on setMod; Montgomery32::mul8, red8, red4, load and store lack always_inline; Barrett32::pow and Barrett64::pow reduce their base redundantly. Measure each and keep the faster correct form; when the hot code changes, P005 re-measures POW_MONT, POW_MONT63, BATCH_MONT, its own Montgomery product, the AVX2 batchInv lanes and the cost of setMod",
+        "Re-rule redc(x, lazy) in 00-Guidelines/23-Sweep Ledgers/duplicates.md (Kept by the Sweep, the P004 row): its reason, that the unchecked kernel is public only because there is no private, is void since 03-cpp.md (API Contracts, Access, user decision 2026-12-11); move it under protected: or keep it public on another recorded ground."
       ]
     },
     {
@@ -102,7 +103,8 @@
         "06-modintmini.hpp: take the scalar wins 05-modint.hpp adopted from 2026-12-01 on, each measured there and kept where faster: the select on the sign of += and -=; the product folds of 2^k - 1 and 2^k + 1 with the borrow select; red through the class forms; two folds; exponent zero; 128-bit exponent tracking; the order reduction with its division-free forms; Carmichael's function with the largest-exponent offset and the in-line class; powMont on one word (01-Core/Docs/05-modint.md, Limits and Handoffs; user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
         "05-modint.hpp, Budgets of 2026-12-13 (01-Core/Docs/05-modint.md, Budgets): eight cells run more than 10% over their expected cost and were named after the rounds had ended; measure each and keep the faster correct form: ctor-u128 under a static modulus in [2^61, 2^62) with a long reciprocal (S64m 1.16, 32 instructions where the neighbouring classes run 29); an exponent bit of pow against a step of the product chain under 2^31 - 1 (S64f 1.26, S32f 1.11), 2^61 - 1 (1.13), the dynamic 32-bit modulus 4294902751 (1.14) and the Goldilocks form type (1.12); ctor-ulng under the dynamic 64-bit modulus 10^12 + 39 (1.11 in the loop that runs at 1.05-1.06 under three other moduli); mul under the dynamic modulus 2^61 - 1 (D64f 1.17, a fold of 14 instructions) (user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
         "06-modintmini.hpp, in one shared modintmini_detail namespace, takes the scalar wins the user chose on 2026-11-19 (products below 2^32 and large 64-bit products without the 128-bit division, the 32-bit dynamic product form, constructors without the 128-bit division with the bias for negative sources, -= as a borrow mask, unary minus without a branch, the pow loop in one register, the changed-exponent base-4 loop, Montgomery pow only after its gap is measured, the inverse on unsigned one-word coefficients if it wins); the scalar wins found after that list are offered to the user then (the binary inverse with its division step, the Newton steps by exponent, the quotient form and the inverse tables, the inline front of tryInv) (user decisions 2026-11-19 and 2026-11-21: C16 reopens after C03; moved from the package note by /finish C03 on 2026-12-14)",
-        "Judge sources on the type alone (01-Core/Docs/05-modint.md, Optimality Gap, candidate problems): none of the 57 judge sources that reach 05-modint.hpp runs one of its operations in a hot loop (the matrix and polynomial kernels compute on raw words), so the judge shows only its I/O and scalar fallbacks; write sources under 97-Online Testing/src for sqrt_mod (trySqrt and batchSqrt), montmort_number_mod and binomial_coefficient_prime_mod (products, inverses and tables under a dynamic modulus), check each with 07-judge.py reproduce, have the maintainer submit them, then run /speed-sweep scout on them; discrete_logarithm_mod, kth_root_mod and primitive_root follow if their time proves to be the header's and not their number-theory algorithm's (user decision 2026-12-07; filed by /speed-sweep P005 verify on 2026-12-14)"
+        "Judge sources on the type alone (01-Core/Docs/05-modint.md, Optimality Gap, candidate problems): none of the 57 judge sources that reach 05-modint.hpp runs one of its operations in a hot loop (the matrix and polynomial kernels compute on raw words), so the judge shows only its I/O and scalar fallbacks; write sources under 97-Online Testing/src for sqrt_mod (trySqrt and batchSqrt), montmort_number_mod and binomial_coefficient_prime_mod (products, inverses and tables under a dynamic modulus), check each with 07-judge.py reproduce, have the maintainer submit them, then run /speed-sweep scout on them; discrete_logarithm_mod, kth_root_mod and primitive_root follow if their time proves to be the header's and not their number-theory algorithm's (user decision 2026-12-07; filed by /speed-sweep P005 verify on 2026-12-14)",
+        "Printing (user decision 2026-12-12; 03-cpp.md, Printing; 01-Core/Docs/00-notes.md, Template and Debug): a Modint's debug view shows a small fraction beside its value, such as 499122177 (1/2), through a debugView hook."
       ]
     },
     {
@@ -126,7 +128,7 @@
         "02-Data Structures/Docs/007-ordered_set.md",
         "02-Data Structures/Docs/008-monotone_stack.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (P035); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to P288; the harness tester's load-only failure to P224. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety)."
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (P035); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to P288 (dropped by user decision 2026-12-11); the harness tester's load-only failure to P224. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety)."
     },
     {
       "id": "P007",
@@ -144,7 +146,7 @@
         "03-Geometry/Docs/003-polygon.md",
         "03-Geometry/Docs/004-convexhull.md"
       ],
-      "note": "Drop the keep_collinear policy of convexHullMelkman (user decision 2026-11-22): the code, row 04's Operations cell and 004-convexhull.md Limits change together, and the 2026-11-12 exception in 00-Guidelines/23-Sweep Ledgers/omissions.md closes. The next mutation campaign rechecks canonicalDirection's INT_MIN assert survivors CR 212 and COS 811 in 001-point.hpp, recorded as masked by libstdc++'s debug gcd assertion in the checked build (user decision 2026-11-12) when the runner still accepted any assertion; since the runner fix of 2026-11-12 (68e30c1) only glibc assertions count, so a probe can now require the header's own. The next run also rechecks the probe passes of rows 03 and 04 that predate that fix. Follow-ups outside GE01 are in 03-Geometry/Docs/00-notes.md (P007 Re-Audit Decisions). Omission sweep 2026-11-27: implement AngleRange in `001-point.hpp`. Omission sweep 2026-11-28: implement bresenhamLine in `002-line_segment.hpp`; implement rasterizePolygon in `003-polygon.hpp`.",
+      "note": "Drop the keep_collinear policy of convexHullMelkman (user decision 2026-11-22): the code, row 04's Operations cell and 004-convexhull.md Limits change together, and the 2026-11-12 exception in 00-Guidelines/23-Sweep Ledgers/omissions.md closes. canonicalDirection's INT_MIN assert survivors CR 212 and COS 811 in 001-point.hpp, recorded as masked by libstdc++'s debug gcd assertion in the checked build (user decision 2026-11-12), get a probe that requires the header's own assertion (the runner counts only glibc assertions since 68e30c1); mutation campaigns are gone (restructure R1), and the package's final checks run the mutation sample (05-testing.md, Mutation Testing). The next run also rechecks the probe passes of rows 03 and 04 that predate that fix. Follow-ups outside GE01 are in 03-Geometry/Docs/00-notes.md (P007 Re-Audit Decisions). Omission sweep 2026-11-27: implement AngleRange in `001-point.hpp`. Omission sweep 2026-11-28: implement bresenhamLine in `002-line_segment.hpp`; implement rasterizePolygon in `003-polygon.hpp`.",
       "followups": [
         "Row 02 projectLineApprox, reflectLineApprox, reflectDirectionApprox and signedLineDistanceApprox divide by norm2(b - a), which loses precision when that square is subnormal (|b - a| near 1e-2470: TriangleApprox-like case p=(0,1), a=(0,0), b=(3e-2474,4e-2474) gives distance 0.6000147, not 0.6) and asserts when it overflows; hypot normalization keeps both exact to rounding. P009 adopted it for TriangleApprox::altitudes/altitudeFeet (user decision 2026-11-27); filed by P009 2026-11-27",
         "001-point.hpp: add fromPolarApprox (point from length and angle, OI Wiki 坐标系) to row 01 beside argApprox and normApprox, found by the P008 re-audit sweep 2026-11-14 (03-Geometry/Docs/00-notes.md, P008 Re-Audit Decisions)"
@@ -219,7 +221,7 @@
         "05-Mathematics/Docs/005-combinatorics.md",
         "05-Mathematics/Docs/006-segmentedsieve.md"
       ],
-      "note": "MA02 finished 2026-11-14 by /finish: rows 04 and 05 verified. The user decisions of 2026-11-14 are recorded in 05-Mathematics/Docs/00-notes.md (P012 MA02): every sweep omission implemented (combiNonAdjacent, multiFactorial, multiFactorialExact, the large log forms, SieveOfErathSpf, FieldCombinatorics), OddBitSieve beside the byte SieveOfErath, the Kahan-compensated LogCombinatorics table, circularPermutation composing permuNR, and runtime-only mutants (00-Guidelines/05-testing.md). Follow-ups for other rows are in the notes of P060, P192, P196, P205, P270 and P288. The PrimeCombinatorics M = mint default stays for P258/P260. The next run rechecks the probe passes of row 06 that predate the 2026-11-12 runner fix.",
+      "note": "MA02 finished 2026-11-14 by /finish: rows 04 and 05 verified. The user decisions of 2026-11-14 are recorded in 05-Mathematics/Docs/00-notes.md (P012 MA02): every sweep omission implemented (combiNonAdjacent, multiFactorial, multiFactorialExact, the large log forms, SieveOfErathSpf, FieldCombinatorics), OddBitSieve beside the byte SieveOfErath, the Kahan-compensated LogCombinatorics table, circularPermutation composing permuNR, and runtime-only mutants (00-Guidelines/05-testing.md). Follow-ups for other rows are in the notes of P060, P192, P196, P205, P270 and P288 (dropped by user decision 2026-12-11). The PrimeCombinatorics M = mint default stays for P258/P260. The next run rechecks the probe passes of row 06 that predate the 2026-11-12 runner fix.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "Omission sweep 2026-11-27: implement interpolationSearch in `002-search_algorithms.hpp`; implement SieveOfAtkin in `004-sieve_algorithms.hpp`; implement primeTupletCount in `006-segmentedsieve.hpp`; measure Oliveira e Silva's bucket sieve for the large sieving primes of `SegmentedSieve` in `006-segmentedsieve.hpp` and keep the faster correct form."
@@ -442,7 +444,7 @@
       "evidence": [
         "00-Guidelines/23-Sweep Ledgers/Docs/00-duplicate-rereview.md"
       ],
-      "note": "Open questions left for owners in duplicates.md and omissions.md (Open Questions). Follow-ups: Matrix<ModInt<MOD>> MOD>=2^31 int(T(-1)) defect (P020 note); P276 rename list; one-problem /omission-sweep pass for unrecorded candidates (evidence Limits).",
+      "note": "Open questions left for owners in duplicates.md and omissions.md (Open Questions). Follow-ups: Matrix<ModInt<MOD>> MOD>=2^31 int(T(-1)) defect (P020 note); P276 rename list; unrecorded candidates (evidence Limits), moved to restructure R3's backlog by user decision 2026-12-12 in place of a one-problem /omission-sweep pass.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
       ]
@@ -507,6 +509,97 @@
       ]
     },
     {
+      "id": "P345",
+      "label": "Restructure R2: plan tooling",
+      "batches": [
+        "SUP37"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P349",
+      "label": "Debug rework: printing protocol and format",
+      "batches": [
+        "SUP41"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P346",
+      "label": "Restructure R3: scope over contest catalogs",
+      "batches": [
+        "SUP38"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P347",
+      "label": "Restructure R4: topics with tiers",
+      "batches": [
+        "SUP39"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P348",
+      "label": "Restructure R5: grab output and Lite selection",
+      "batches": [
+        "SUP40"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P350",
+      "label": "Debug Lite",
+      "batches": [
+        "SUP42"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "P351",
+      "label": "Python debug and __repr__",
+      "batches": [
+        "SUP43"
+      ],
+      "phase": "Foundations Re-audit",
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "P025",
       "label": "01-Core — poly",
       "batches": [
@@ -519,7 +612,7 @@
       "evidence": [
         "01-Core/Docs/16-poly.md"
       ],
-      "note": "Re-pass owed: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles) and runs the mutation campaign the header lacks (`05-testing.md`, Mutation Testing; user decision 2026-11-22). Candidates named so far: Karatsuba for `convolution_F_2_64` (8.9 s on judge submission #417051 against the 10 s limit; `97-Online Testing/Docs/00-judge-sources.md`), and from `16-poly.md` (Limits and Handoffs) the Lin–Chung–Han additive transform for `convolutionGF2k`, a polynomial-matrix `composeMod`, a half-gcd Berlekamp–Massey and baby-step giant-step distinct-degree factorization. Rational on Poly's row is P258's. Also from the 2026-11-22 source check: `compose` pads to N = max(n, |f|) and runs in O(M(N) log N), while Kinoshita–Li (Theorem 1) give O(M(n) log m + M(m)) for |f| = m; and from Codeforces blog 142063 (`95-Resources/14-Web Pages/004-codeforces_blog_142063-ntt_convolution_with_avx2.pdf`) on-the-fly twiddles from O(log n) stored ratios with `tzcnt` (p. 3), bottom levels as products modulo x^8 − w_i (pp. 6–7, which also lifts the 998244353 length limit from 2^23 to 2^26 and so touches the `nttMaxLength` contract) and a recursive, cache-friendly level order (pp. 7–8).",
+      "note": "Re-pass owed: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named so far: Karatsuba for `convolution_F_2_64` (8.9 s on judge submission #417051 against the 10 s limit; `97-Online Testing/Docs/00-judge-sources.md`), and from `16-poly.md` (Limits and Handoffs) the Lin–Chung–Han additive transform for `convolutionGF2k`, a polynomial-matrix `composeMod`, a half-gcd Berlekamp–Massey and baby-step giant-step distinct-degree factorization. Rational on Poly's row is P258's. Also from the 2026-11-22 source check: `compose` pads to N = max(n, |f|) and runs in O(M(N) log N), while Kinoshita–Li (Theorem 1) give O(M(n) log m + M(m)) for |f| = m; and from Codeforces blog 142063 (`95-Resources/14-Web Pages/004-codeforces_blog_142063-ntt_convolution_with_avx2.pdf`) on-the-fly twiddles from O(log n) stored ratios with `tzcnt` (p. 3), bottom levels as products modulo x^8 − w_i (pp. 6–7, which also lifts the 998244353 length limit from 2^23 to 2^26 and so touches the `nttMaxLength` contract) and a recursive, cache-friendly level order (pp. 7–8).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
       ]
@@ -556,10 +649,12 @@
         "01-Core/Docs/07-infint.md",
         "01-Core/Docs/19-fastio.md"
       ],
-      "note": "Stages 1-4 and the Core fast I/O header verified (/finish 2026-11-02); HUGE_FROM back to 2 MiB after the judge (07-infint.md, Benchmarks); the judge results of the final revision are in 07-infint.md, Library Checker reproduction. P275 handoff 2026-11-10: `Docs/07-infint.md` still says `nextPrime`/`prevPrime` have no owner; Mathematics row 36 `nextPrimeBig`/`prevPrimeBig` and row 05 `primorial` own them now. Re-pass owed for `07-infint.hpp` and `19-fastio.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles) and runs the mutation campaign the header lacks (`05-testing.md`, Mutation Testing; user decision 2026-11-22).",
+      "note": "Stages 1-4 and the Core fast I/O header verified (/finish 2026-11-02); HUGE_FROM back to 2 MiB after the judge (07-infint.md, Benchmarks); the judge results of the final revision are in 07-infint.md, Library Checker reproduction. P275 handoff 2026-11-10: `Docs/07-infint.md` still says `nextPrime`/`prevPrime` have no owner; Mathematics row 36 `nextPrimeBig`/`prevPrimeBig` and row 05 `primorial` own them now. Re-pass owed for `07-infint.hpp` and `19-fastio.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Omission sweep 2026-11-28: measure the Stehlé–Zimmermann binary recursive gcd as a backend of `InfInt` `gcd` in `07-infint.hpp` and keep the faster correct form."
+        "Omission sweep 2026-11-28: measure the Stehlé–Zimmermann binary recursive gcd as a backend of `InfInt` `gcd` in `07-infint.hpp` and keep the faster correct form.",
+        "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfInt infinity prints INF or -INF through <<, lowercase only where the caller asks for lowercase digits (read already accepts any letter case); its tester and 96-Local Testing/01-Core/19-fastio_tester.cpp:949, which writes InfInt through FastIO, change with it.",
+        "Windows check (02-integration.py, restructure R1): 96-Local Testing/01-Core/19-fastio_tester.cpp includes <sys/mman.h> and <unistd.h> (pipes, fdopen, fmemopen, pread), so the mingw build under wine runs 19-fastio.hpp alone; put the POSIX fixtures behind __linux__ (or a second unit) so the tester itself runs under the Windows ABI, then drop the POSIX_ONLY fallback when no fixture needs it."
       ]
     },
     {
@@ -577,10 +672,11 @@
         "01-Core/Docs/08-infintmini.md",
         "01-Core/Docs/09-rational.md"
       ],
-      "note": "Re-pass owed for `09-rational.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles) and runs the mutation campaign the header lacks (`05-testing.md`, Mutation Testing; user decision 2026-11-22).",
+      "note": "Re-pass owed for `09-rational.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Rational<InfIntMini>::toLongDouble does not compile (01-Core/09-rational.hpp:183, InfIntMini has no operator<<); blocks Triangle2::circumradius2<InfIntMini>().toLongDouble() (03-Geometry/Docs/009-triangle.md) and linearDistanceApprox<Rational<InfIntMini>> (03-Geometry/Docs/00-notes.md, GE01); filed by P009 limits recheck 2026-11-27"
+        "Rational<InfIntMini>::toLongDouble does not compile (01-Core/09-rational.hpp:183, InfIntMini has no operator<<); blocks Triangle2::circumradius2<InfIntMini>().toLongDouble() (03-Geometry/Docs/009-triangle.md) and linearDistanceApprox<Rational<InfIntMini>> (03-Geometry/Docs/00-notes.md, GE01); filed by P009 limits recheck 2026-11-27",
+        "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfIntMini infinity prints INF or -INF through <<, as InfInt does (follow-up on P018), with its tester."
       ]
     },
     {
@@ -620,7 +716,7 @@
       "model": "opus",
       "status": "planned",
       "evidence": [],
-      "note": "P276 handoff 2026-11-10 (Core renames need Fable): `InfIntMini::getBaseId` -> `baseId` with its tester and evidence mapping, matching P258."
+      "note": "P276 handoff 2026-11-10: `InfIntMini::getBaseId` -> `baseId` with its tester and evidence mapping, matching P258."
     },
     {
       "id": "P257",
@@ -649,7 +745,8 @@
       "note": "P275 handoff 2026-11-10: `Matrix<ModInt<MOD>>` with MOD >= 2^31 under AVX2 recovers MOD through the checked `int(T(-1))` (`10-matrix.hpp:127,295,306,353,659`): `+=`, `-=` and scalar `*=` abort at `05-modint.hpp:106`, the matrix product fails constant evaluation; `is_mint32` admits any 32-bit ModInt. P276 handoff 2026-11-10 (Core renames need Fable): P275 found `rref<1>` beside `BitMatrix::ref`; give it a conforming name or fold it, and the Core `invReal`, `rankReal`, `solveReal` stay this package's remove (row only) items. Omission sweep 2026-11-27: measure recursive block inversion through Schur complements and `strassen` for `Matrix::inv` in `10-matrix.hpp` and keep the faster correct form.",
       "followups": [
         "Handoff from P005 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): review full-width and 64-bit modular matrices and dynamic field classification before advertising them (FastGaussian::getMod, Matrix::isField/is_field and the is_mint32 paths derive the modulus through an int cast and classify fields at compile time; reproducer: using D = DynModInt<>; static_assert(Matrix<D>::is_field)), rebuild matrices and cached factors after a dynamic modulus change, and let the hafnian construct T from its 128-bit sum instead of reducing with % mod first",
-        "Findings of /speed-sweep P005 verify of 2026-12-14 (01-Core/Docs/05-modint.md, Optimality Gap: Matrix header 1 to 5, Targets, Verify of 2026-12-14): the eleven linear-algebra submissions #424050-#424060 run on the tree's 10-matrix.hpp, which lacks the matrix header of 2026-07-27 (cached only as submissions #388710-#388721: pow 229 against 115 ms, hafnian 1051 against 616, F2 3750 against 1223, adjugate 113 against 67, charpoly 156 against 110, system 41 against 25, arbitrary-modulus determinant 129 against 84); new leaders: hafnian 423422 at 99 ms (cycle DP over pair subsets with a set-power-series exponential, lazy 64-bit AVX2 sums; its references arXiv 1107.4466, reinsirk's hafnian.md and submission 422922 were not fetched) and arbitrary-modulus determinant 423086 at 25 ms (8-lane fixed-multiplicand row update for every modulus up to 2^31 in place of elimRow's scalar loop on an even modulus); hafnian reads .n and T::mod() instead of the asserting int cast; drivers read the input whole (filed by /speed-sweep P005 verify on 2026-12-14)"
+        "Findings of /speed-sweep P005 verify of 2026-12-14 (01-Core/Docs/05-modint.md, Optimality Gap: Matrix header 1 to 5, Targets, Verify of 2026-12-14): the eleven linear-algebra submissions #424050-#424060 run on the tree's 10-matrix.hpp, which lacks the matrix header of 2026-07-27 (cached only as submissions #388710-#388721: pow 229 against 115 ms, hafnian 1051 against 616, F2 3750 against 1223, adjugate 113 against 67, charpoly 156 against 110, system 41 against 25, arbitrary-modulus determinant 129 against 84); new leaders: hafnian 423422 at 99 ms (cycle DP over pair subsets with a set-power-series exponential, lazy 64-bit AVX2 sums; its references arXiv 1107.4466, reinsirk's hafnian.md and submission 422922 were not fetched) and arbitrary-modulus determinant 423086 at 25 ms (8-lane fixed-multiplicand row update for every modulus up to 2^31 in place of elimRow's scalar loop on an even modulus); hafnian reads .n and T::mod() instead of the asserting int cast; drivers read the input whole (filed by /speed-sweep P005 verify on 2026-12-14)",
+        "Printing (user decision 2026-12-12; 03-cpp.md, Printing): Matrix << prints plain rows, one per line, in the Core conversion, with a debugView hook and a test of the literal text."
       ]
     },
     {
@@ -664,7 +761,10 @@
       "model": "fable",
       "status": "planned",
       "evidence": [],
-      "note": "Defects in the pinned 12-bitmatrix.hpp body, fix in the rewrite: operator*=(int) zeroes only for 0 (GF(2) needs o & 1, so a * 2 returns a); BitMatrix(string, axis) leaves fields uninitialised for an axis other than 0 or 1. Omission sweep 2026-11-28: measure the 64 × 64 recursive block-swap transpose for `BitMatrix` `trp` in `12-bitmatrix.hpp` and keep the faster correct form."
+      "note": "Defects in the pinned 12-bitmatrix.hpp body, fix in the rewrite: operator*=(int) zeroes only for 0 (GF(2) needs o & 1, so a * 2 returns a); BitMatrix(string, axis) leaves fields uninitialised for an axis other than 0 or 1. Omission sweep 2026-11-28: measure the 64 × 64 recursive block-swap transpose for `BitMatrix` `trp` in `12-bitmatrix.hpp` and keep the faster correct form.",
+      "followups": [
+        "Printing (user decision 2026-12-12; 03-cpp.md, Printing): BitMatrix << prints plain rows, one per line, in the Core conversion, with a debugView hook and a test of the literal text."
+      ]
     },
     {
       "id": "P023",
@@ -745,7 +845,10 @@
         "02-Data Structures/Docs/024-interval_set.md",
         "02-Data Structures/Docs/000-monoids.md"
       ],
-      "note": "Monoids row migration (2026-10-18): 000-monoids.hpp is row 00 of DS05 with its own tester and evidence; monoid rule in 03-cpp.md; explicit comment-cap exemption; Python row names aligned. Follow-up (user decision 2026-11-04): add historic acted-monoid presets to 000-monoids (row 00): range add with historic max, historic min and historic sum (tick); regular acted monoids (no fail), so row 12 LazySegmentTree and row 13 DynamicLazySegmentTree host them, giving the generic and the dynamic (lng-key) historic trees beside row 14 HistoricSegTree (see the P028 note). Reversed omissions (user decision 2026-11-04: unconditional, implement as optimally as possible, benchmark and record constants) in row 11: (1) hash-map dynamic Fenwick over lng keys on row 61 HashMap (add, get, prefixSum, sum), benchmarked against row 13 DynamicSegmentTree; (2) dynamic 2D Fenwick (hash map, group T, point add, rectangle sum) over lng coordinates, O(log^2 U) time and entries per update, memory bound documented; (3) dual CompressedFenwick2D: rectangle add, point get on registered points, O(log^2 k) (MAS Dual_FenwickTree_2D); (4) rectangle add, rectangle sum over grid cells with corner coordinates registered up front, four compressed Fenwick arrays (1, x, y, xy weights), O(log^2 k) online. Rewrite the Docs/00-notes.md entries they resolve when they land: P027 omissions \"Hash-map dynamic Fenwick\" and \"Compressed rectangle-add/rectangle-sum, compressed dual 2D Fenwick\", P028 \"Online rectangle-apply/point-get on registered points\", P033 \"Online rectangle-add rectangle-sum\". Also reversed (user decision 2026-11-04: unconditional, implement as optimally as possible, benchmark and record constants): (5) one-node-per-key dynamic segment tree (MAS dynamic_segtree_sparse), O(q) nodes instead of O(q log U), as row 13 DynamicSegmentTree's representation: benchmark against the current tree and keep the winner, keeping both with a recorded reason only if meld, split or the persistent mode cannot carry over; (6) persistent Fenwick in row 11 (SUI): time-stamped histories per slot, updates on the latest version, past prefix sums in O(log n log q), O(log n) entries per update, its trade-off against row 18 PersistentSegmentTree recorded. Rewrite the P027 omissions \"Persistent Fenwick\" and \"Dynamic tree one-node-per-key sparse variant\" when they land; \"2D dual Fenwick (rectangle add, point get)\" stays left out (four Fenwick2D corner adds plus prefixSum). Omission sweep 2026-11-08: implement RangeAddRangeHistoricMax, RangeAddRangeHistoricMin, RangeAddRangeHistoricSum, RangeAddAssignRangeMaxHistoricMax in `000-monoids.hpp`; DualCompressedFenwick2D, CompressedFenwick2DRangeAdd, DynamicFenwick, DynamicFenwick2D, PersistentFenwick, FenwickRangeMax in `011-fenwick_tree_advanced.hpp`; StarrySkyTree in `012-lazysegmenttree.hpp`; DynamicLazySegmentTree::enumerate in `013-dynamicsegmenttree.hpp`. P275 re-review 2026-11-10: implement Assign, monoidPow, PairActedMonoid, AddFloorDivComposite, RangeAssignRangePowerSums in `000-monoids.hpp`; DualFenwick2D in `011-fenwick_tree_advanced.hpp`; RollbackLazySegmentTree in `012-lazysegmenttree.hpp`; DynamicLazySegmentTree::meld, DynamicDualSegmentTree::values in `013-dynamicsegmenttree.hpp`; RangeAssignSegmentTree, IntervalMap::values in `024-interval_set.hpp`. P275 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. The next run rechecks the probe passes of rows 11, 12, 13 that predate the 2026-11-12 runner fix."
+      "note": "Monoids row migration (2026-10-18): 000-monoids.hpp is row 00 of DS05 with its own tester and evidence; monoid rule in 03-cpp.md; explicit comment-cap exemption; Python row names aligned. Follow-up (user decision 2026-11-04): add historic acted-monoid presets to 000-monoids (row 00): range add with historic max, historic min and historic sum (tick); regular acted monoids (no fail), so row 12 LazySegmentTree and row 13 DynamicLazySegmentTree host them, giving the generic and the dynamic (lng-key) historic trees beside row 14 HistoricSegTree (see the P028 note). Reversed omissions (user decision 2026-11-04: unconditional, implement as optimally as possible, benchmark and record constants) in row 11: (1) hash-map dynamic Fenwick over lng keys on row 61 HashMap (add, get, prefixSum, sum), benchmarked against row 13 DynamicSegmentTree; (2) dynamic 2D Fenwick (hash map, group T, point add, rectangle sum) over lng coordinates, O(log^2 U) time and entries per update, memory bound documented; (3) dual CompressedFenwick2D: rectangle add, point get on registered points, O(log^2 k) (MAS Dual_FenwickTree_2D); (4) rectangle add, rectangle sum over grid cells with corner coordinates registered up front, four compressed Fenwick arrays (1, x, y, xy weights), O(log^2 k) online. Rewrite the Docs/00-notes.md entries they resolve when they land: P027 omissions \"Hash-map dynamic Fenwick\" and \"Compressed rectangle-add/rectangle-sum, compressed dual 2D Fenwick\", P028 \"Online rectangle-apply/point-get on registered points\", P033 \"Online rectangle-add rectangle-sum\". Also reversed (user decision 2026-11-04: unconditional, implement as optimally as possible, benchmark and record constants): (5) one-node-per-key dynamic segment tree (MAS dynamic_segtree_sparse), O(q) nodes instead of O(q log U), as row 13 DynamicSegmentTree's representation: benchmark against the current tree and keep the winner, keeping both with a recorded reason only if meld, split or the persistent mode cannot carry over; (6) persistent Fenwick in row 11 (SUI): time-stamped histories per slot, updates on the latest version, past prefix sums in O(log n log q), O(log n) entries per update, its trade-off against row 18 PersistentSegmentTree recorded. Rewrite the P027 omissions \"Persistent Fenwick\" and \"Dynamic tree one-node-per-key sparse variant\" when they land; \"2D dual Fenwick (rectangle add, point get)\" stays left out (four Fenwick2D corner adds plus prefixSum). Omission sweep 2026-11-08: implement RangeAddRangeHistoricMax, RangeAddRangeHistoricMin, RangeAddRangeHistoricSum, RangeAddAssignRangeMaxHistoricMax in `000-monoids.hpp`; DualCompressedFenwick2D, CompressedFenwick2DRangeAdd, DynamicFenwick, DynamicFenwick2D, PersistentFenwick, FenwickRangeMax in `011-fenwick_tree_advanced.hpp`; StarrySkyTree in `012-lazysegmenttree.hpp`; DynamicLazySegmentTree::enumerate in `013-dynamicsegmenttree.hpp`. P275 re-review 2026-11-10: implement Assign, monoidPow, PairActedMonoid, AddFloorDivComposite, RangeAssignRangePowerSums in `000-monoids.hpp`; DualFenwick2D in `011-fenwick_tree_advanced.hpp`; RollbackLazySegmentTree in `012-lazysegmenttree.hpp`; DynamicLazySegmentTree::meld, DynamicDualSegmentTree::values in `013-dynamicsegmenttree.hpp`; RangeAssignSegmentTree, IntervalMap::values in `024-interval_set.hpp`. P275 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. The next run rechecks the probe passes of rows 11, 12, 13 that predate the 2026-11-12 runner fix.",
+      "followups": [
+        "Monoids: a TopK<T, K> preset (the K largest values of a range), user decision of the 2026-12-11 restructure discussion."
+      ]
     },
     {
       "id": "P014",
@@ -1000,7 +1103,7 @@
         "03-Geometry/Docs/016-circle_polygon.md",
         "03-Geometry/Docs/017-polygon_distance.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement halfplaneIntersectionSorted, chebyshevCenterLpApprox in `010-halfplaneintersection.hpp`. P275 re-review 2026-11-10: implement minkowskiSumReducedConvolution in `011-minkowskisum.hpp`; widestSeparatingStripApprox, commonTangents, polygonsIntersect (rings) in `017-polygon_distance.hpp`. P275 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. At /finish, add a mewt record for verified row 16; partial rows 10, 11 and 17 get their campaigns when completed. The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement HalfplaneSet in `010-halfplaneintersection.hpp`; implement minimumClearanceApprox in `017-polygon_distance.hpp`. Omission sweep 2026-11-28: implement penetrationDepth in `017-polygon_distance.hpp`."
+      "note": "Omission sweep 2026-11-08: implement halfplaneIntersectionSorted, chebyshevCenterLpApprox in `010-halfplaneintersection.hpp`. P275 re-review 2026-11-10: implement minkowskiSumReducedConvolution in `011-minkowskisum.hpp`; widestSeparatingStripApprox, commonTangents, polygonsIntersect (rings) in `017-polygon_distance.hpp`. P275 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. At /finish, add a mewt record for verified row 16; partial rows 10, 11 and 17 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement HalfplaneSet in `010-halfplaneintersection.hpp`; implement minimumClearanceApprox in `017-polygon_distance.hpp`. Omission sweep 2026-11-28: implement penetrationDepth in `017-polygon_distance.hpp`."
     },
     {
       "id": "P029",
@@ -1191,7 +1294,7 @@
         "03-Geometry/Docs/054-fixed_radius_queries.md",
         "05-Mathematics/Docs/018-floorsum.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement maxAreaInscribedTriangleQuadratic in `015-convex_polygon_query.hpp`; latticePolynomialSumInHalfplanePolygon in `019-lattice_geometry.hpp`. P275 re-review 2026-11-10: implement IncrementalRectangleUnion in `013-segment_union.hpp`. At /finish, add mewt records for verified rows 14 and 54; partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get their campaigns when completed. The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: implement ConvexPolygonQuery::intersects in `015-convex_polygon_query.hpp`.",
+      "note": "Omission sweep 2026-11-08: implement maxAreaInscribedTriangleQuadratic in `015-convex_polygon_query.hpp`; latticePolynomialSumInHalfplanePolygon in `019-lattice_geometry.hpp`. P275 re-review 2026-11-10: implement IncrementalRectangleUnion in `013-segment_union.hpp`. At /finish, add mewt records for verified rows 14 and 54; partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: implement ConvexPolygonQuery::intersects in `015-convex_polygon_query.hpp`.",
       "followups": [
         "Row 14 EnclosingCircle::center and radius2 repeat the three-point formulas of 009-triangle.hpp Triangle2::circumcenter and circumradius2 and could call them (duplicates.md item named in the P009 note); filed by P009 limits recheck 2026-11-27"
       ]
@@ -1399,7 +1502,7 @@
         "02-Data Structures/Docs/032-static_range_queries.md",
         "02-Data Structures/Docs/062-xorbasis.md"
       ],
-      "note": "Sparse ids (user decision 2026-11-04): RadixHeapArray takes ids [0, n) for its key-indexed decrease. Record in 031-radixheap.md: map keys to ids with row 61 HashMap and n sized by the number of distinct keys pushed, or use RadixHeap with payloads and skip stale entries. Omission sweep 2026-11-08 (user decision): reopened only for the sparse-id documentation above; rows stay verified. P275 re-review 2026-11-10: implement RadixHeap (floating keys), RadixMaxHeap, RadixHeapArray::chmin in `031-radixheap.hpp`; XorBasis::orthogonalComplement in `062-xorbasis.hpp`. P275 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. Implement MonotoneCHT::merge in `022-convexhulltrick.hpp` (hitonanode; user decision 2026-11-22); row 22 is partial until then. /finish runs the mewt campaign for `062-xorbasis.hpp`, which has no record. Source check 2026-11-22 (user decisions 2026-11-22): benchmark the two-level radix heap and the radix heap with Fibonacci heaps (Ahuja et al. §3–4) against row 31, then adopt the faster or record the measured reason they stay out; find the online XOR-basis deletion (about O(B^2) per operation) that Codeforces blog 149993 links and adopt it in row 62 or record why it stays out (`Docs/00-notes.md`)."
+      "note": "Sparse ids (user decision 2026-11-04): RadixHeapArray takes ids [0, n) for its key-indexed decrease. Record in 031-radixheap.md: map keys to ids with row 61 HashMap and n sized by the number of distinct keys pushed, or use RadixHeap with payloads and skip stale entries. Omission sweep 2026-11-08 (user decision): reopened only for the sparse-id documentation above; rows stay verified. P275 re-review 2026-11-10: implement RadixHeap (floating keys), RadixMaxHeap, RadixHeapArray::chmin in `031-radixheap.hpp`; XorBasis::orthogonalComplement in `062-xorbasis.hpp`. P275 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. Implement MonotoneCHT::merge in `022-convexhulltrick.hpp` (hitonanode; user decision 2026-11-22); row 22 is partial until then. Its final checks run the mutation sample for `062-xorbasis.hpp` (05-testing.md, Mutation Testing). Source check 2026-11-22 (user decisions 2026-11-22): benchmark the two-level radix heap and the radix heap with Fibonacci heaps (Ahuja et al. §3–4) against row 31, then adopt the faster or record the measured reason they stay out; find the online XOR-basis deletion (about O(B^2) per operation) that Codeforces blog 149993 links and adopt it in row 62 or record why it stays out (`Docs/00-notes.md`)."
     },
     {
       "id": "P048",
@@ -1492,7 +1595,7 @@
         "04-Graphs/Docs/015-hld.md",
         "04-Graphs/Docs/085-levelancestor.md"
       ],
-      "note": "GR04, GR05 and GR70 implemented and tested by PR #4 (rows 12, 13, 14, 15, 85; maintainer rulings of 2026-11-09 recorded in their evidence; the `runtime only` mutation survivors stay open until each has a test or an equivalence argument; mutation records 2026-11-05). Rows are `partial`: Omission sweep 2026-11-08, still to implement: apspBfs, minimaxFloydWarshallSimple, barycenter in `012-all_pairs_shortest_path.hpp`; bidirectionalBfs, mandatoryOnShortestPaths in `013-shortest_path_advanced.hpp`; subtreeCentroids, subtreeDiameter, treeMaximumMatching, EulerTour::pathRanges, Rerooting::get (subtree of v under root r), Rerooting::dpParent, subtreeMergeDp (all roots), LongPathDecomposition, subtreeDepthSum, OnlineVirtualTree, pathVertices, rootTree in `014-tree_algorithms.hpp`; TreeMonoid::outtreeApply, TreeMonoid::allFold, treePainting, TreeGroup, pathAddOffline, pathSumStatic, GlobalBalancedTree in `015-hld.hpp`; LevelAncestor::jump, PreorderLevelAncestor, TreeWeightedAncestor in `085-levelancestor.hpp`. The sweep's nearestTwoSources is the row's `top2Dijkstra`, and its treeDiameter (signed weights) and maxPath are done. Rerooting, subtreeDp and subtreeMergeDp take a tree-DP contract beyond 000-monoids (merge plus vertex and edge lifts): presets swept 2026-11-08 (`04-Graphs/Docs/00-notes.md`, P042 GR05 Omissions). 2026-11-05 rules (`01-principles.md`, Priority; `03-cpp.md`, Core type parameters): the `/merge-pr` review also checks the rows' slower-alternative decisions, which research under the old rules did not make. P275 re-review 2026-11-10: implement fixedLengthShortestPathAtMost, wienerIndex, hyperWienerIndex, schultzIndex, gutmanIndex, harmonicDiameter in `012-all_pairs_shortest_path.hpp`; onSomeShortestPath, shortestPathsAll, shortestPathArcExtremes in `013-shortest_path_advanced.hpp`; connectedSubtreeCounts, treeLinearExtensionCounts, treeEccentricities (vertex offsets), treeMaximumWeightIndependentSet in `014-tree_algorithms.hpp`. The next run rechecks the probe passes of row 85 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement AllPairsResult::addEdge, geodeticClosure, gromovHyperbolicity in `012-all_pairs_shortest_path.hpp`; implement shortestPathLexicographic in `013-shortest_path_advanced.hpp`; implement treeBlockPartition, TreeSqrtDecomposition in `014-tree_algorithms.hpp`; measure leaf peeling over degree and neighbour-xor arrays for `rootTree` in `014-tree_algorithms.hpp` and keep the faster correct form. Omission sweep 2026-11-28: implement DynamicApsp, DecrementalApproxApsp, isMetric, apspSeidel in `012-all_pairs_shortest_path.hpp`; implement constrainedShortestPath in `013-shortest_path_advanced.hpp`."
+      "note": "GR04, GR05 and GR70 implemented and tested by PR #4 (rows 12, 13, 14, 15, 85; maintainer rulings of 2026-11-09 recorded in their evidence; the `runtime only` survivors of the 2026-11-05 mutation campaign (full record in commit bfa4ff3) each get a test or an equivalence argument before the package is verified). Rows are `partial`: Omission sweep 2026-11-08, still to implement: apspBfs, minimaxFloydWarshallSimple, barycenter in `012-all_pairs_shortest_path.hpp`; bidirectionalBfs, mandatoryOnShortestPaths in `013-shortest_path_advanced.hpp`; subtreeCentroids, subtreeDiameter, treeMaximumMatching, EulerTour::pathRanges, Rerooting::get (subtree of v under root r), Rerooting::dpParent, subtreeMergeDp (all roots), LongPathDecomposition, subtreeDepthSum, OnlineVirtualTree, pathVertices, rootTree in `014-tree_algorithms.hpp`; TreeMonoid::outtreeApply, TreeMonoid::allFold, treePainting, TreeGroup, pathAddOffline, pathSumStatic, GlobalBalancedTree in `015-hld.hpp`; LevelAncestor::jump, PreorderLevelAncestor, TreeWeightedAncestor in `085-levelancestor.hpp`. The sweep's nearestTwoSources is the row's `top2Dijkstra`, and its treeDiameter (signed weights) and maxPath are done. Rerooting, subtreeDp and subtreeMergeDp take a tree-DP contract beyond 000-monoids (merge plus vertex and edge lifts): presets swept 2026-11-08 (`04-Graphs/Docs/00-notes.md`, P042 GR05 Omissions). 2026-11-05 rules (`01-principles.md`, Priority; `03-cpp.md`, Core type parameters): the `/merge-pr` review also checks the rows' slower-alternative decisions, which research under the old rules did not make. P275 re-review 2026-11-10: implement fixedLengthShortestPathAtMost, wienerIndex, hyperWienerIndex, schultzIndex, gutmanIndex, harmonicDiameter in `012-all_pairs_shortest_path.hpp`; onSomeShortestPath, shortestPathsAll, shortestPathArcExtremes in `013-shortest_path_advanced.hpp`; connectedSubtreeCounts, treeLinearExtensionCounts, treeEccentricities (vertex offsets), treeMaximumWeightIndependentSet in `014-tree_algorithms.hpp`. The next run rechecks the probe passes of row 85 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement AllPairsResult::addEdge, geodeticClosure, gromovHyperbolicity in `012-all_pairs_shortest_path.hpp`; implement shortestPathLexicographic in `013-shortest_path_advanced.hpp`; implement treeBlockPartition, TreeSqrtDecomposition in `014-tree_algorithms.hpp`; measure leaf peeling over degree and neighbour-xor arrays for `rootTree` in `014-tree_algorithms.hpp` and keep the faster correct form. Omission sweep 2026-11-28: implement DynamicApsp, DecrementalApproxApsp, isMetric, apspSeidel in `012-all_pairs_shortest_path.hpp`; implement constrainedShortestPath in `013-shortest_path_advanced.hpp`."
     },
     {
       "id": "P259",
@@ -4095,7 +4198,10 @@
       "model": "opus",
       "status": "planned",
       "evidence": [],
-      "note": "Created by the P275 re-review (2026-11-10); GE68 added by P008 (user decision 2026-11-27). Omission sweep 2026-11-28: implement translationSeparationOrder in `068-movable_separability.hpp`."
+      "note": "Created by the P275 re-review (2026-11-10); GE68 added by P008 (user decision 2026-11-27). Omission sweep 2026-11-28: implement translationSeparationOrder in `068-movable_separability.hpp`.",
+      "followups": [
+        "artGalleryGuards is planned in both 03-Geometry rows 018 (P130, Fisk triangulation 3-colouring) and 077 (this package), one operation listed twice (03-cpp.md, One API per Operation): keep it in one row, with the user's yes if the rows differ."
+      ]
     },
     {
       "id": "P280",
@@ -4877,19 +4983,6 @@
       "note": "2026-11-15 slice done (work order A1): 48 Library Checker sources for the Core full headers poly (46, src/01-Yosupo/03-Polynomials) and montgomery used directly (primality_test, factorize via 05-Mathematics/007-primality_factorization, src/01-Yosupo/04-Number Theory); every test accepted locally with 07-judge.py reproduce (which now runs grader problems that ship sol/correct.cpp, user's yes); all 48 accepted online (#417048-#417099 by hand 2026-11-14 UTC; primality_test and factorize resubmitted with 04-submit.py as #417105 and #417103), records in the sources and the evidence. 04-submit.py added: the maintainer's submission tool (login, list, selection, records, colored verdicts), its tester 16-submit_tester.py and the shell hook refusal; the maintainer's live runs passed. Bitset, Rational and Barrett used directly have no bottleneck problem (listed in the evidence). Open: judge sources for matrix, bitmatrix and sparsematrix (A25) and the contest folders."
     },
     {
-      "id": "P288",
-      "label": "Expected-assert death probes across contest and Core testers",
-      "batches": [
-        "SUP31"
-      ],
-      "phase": "Final Support Integration",
-      "size": "M",
-      "model": "opus",
-      "status": "planned",
-      "evidence": [],
-      "note": "P012 MA02 kill list (user decision 2026-11-14): once death probes name the expected assertion, 005-combinatorics.hpp survivors COS 1045 (`ulng(N) < M::mod()` -> `!=` in PrimeCombinatorics::reset, probe n-above-mod) AOS 612/613 (`lng(a) + b - 1 <= n` in PrimeCombinatorics::combiWR, probe replacement-bound), and CR 327 and AOS 877/878/880/881 (the same assert in FieldCombinatorics::combiWR, line 114, probe field-replacement-bound) must die; see 05-Mathematics/Docs/005-combinatorics.md, Mutation testing."
-    },
-    {
       "id": "P224",
       "label": "Whole-library test-runner, aggregate and build integration audit",
       "batches": [
@@ -5017,7 +5110,7 @@
       "model": "opus",
       "status": "planned",
       "evidence": [],
-      "note": "User decision 2026-12-05 (asked in /finish C03; 10-decisions.md, 2026-12-05 Comment Shapes Everywhere): every header and Python module takes the comment shapes of 2026-12-04 (03-cpp.md, Comments; 04-python.md), which settles the decision left open here and replaces the four kinds of 2026-12-01; 02-debug.hpp without complexity lines, 01-template.hpp with its motto line only, Python with `#` and no docstrings. This package converts every contest header, mini and Python module not converted by then, P344 the other Core full headers, each in its own commits with the mutation records refreshed. The 8% share ends for each file as it is converted. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md."
+      "note": "User decision 2026-12-05 (asked in /finish C03; 10-decisions.md, 2026-12-05 Comment Shapes Everywhere): every header and Python module takes the comment shapes of 2026-12-04 (03-cpp.md, Comments; 04-python.md), which settles the decision left open here and replaces the four kinds of 2026-12-01; 02-debug.hpp without complexity lines, 01-template.hpp with its motto line only, Python with `#` and no docstrings. This package converts every contest header, mini and Python module not converted by then, P344 the other Core full headers, each in its own commits. The 8% share ends for each file as it is converted. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing). It converts `01-template.hpp` too; `02-debug.hpp` is converted by the debug rework package (P349), since the template, debug and Debug Lite follow the Contest profile on Opus (user decision 2026-12-12)."
     },
     {
       "id": "P344",
@@ -5030,7 +5123,7 @@
       "model": "fable",
       "status": "planned",
       "evidence": [],
-      "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 05-modint.hpp, on Fable; shares the evidence document with P343. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md."
+      "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 05-modint.hpp, on Fable; shares the evidence document with P343. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line; since 2026-12-12 both belong to Opus packages (01-template.hpp to P343, 02-debug.hpp to P349), not to this one. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing)."
     }
   ]
 }

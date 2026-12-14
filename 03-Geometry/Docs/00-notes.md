@@ -194,9 +194,9 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 
 Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
 
-- BAR trees (MEHTASAHNI): A second implementation of BbdTree (DS2-030) approximate queries with the same bounds (One API per Operation).
+- BAR trees (MEHTASAHNI): A second implementation of BbdTree approximate queries with the same bounds (One API per Operation).
 - Lin–Canny closest features and the Voronoi-based marching algorithm (MEHTASAHNI): Second implementations of Geometry 42 polytopeDistance and Geometry 17 convexSeparated with no better bound (03-cpp.md, One API per Operation).
-- Virtual quadtrees and the translation-invariant data structure (MEHTASAHNI): Other encodings of the binary images RegionQuadtree (DS2-025) handles, with the same operations (One API per Operation).
+- Virtual quadtrees and the translation-invariant data structure (MEHTASAHNI): Other encodings of the binary images RegionQuadtree handles, with the same operations (One API per Operation).
 - Separating chains and fractional cascading for point location (MEHTASAHNI): A second implementation of row 34's O(log n) point location (SlabLocator, TrapezoidalMap, KirkpatrickLocator) with no better bound (One API per Operation).
 - Triangulation by monotone mountains (OROURKE): One API per Operation: it has the same O(n log n) bound and result as row 18's monotonePartition plus triangulateMonotone, and no Priority criterion applies.
 - Preparata–Hong divide-and-conquer convex hull (OROURKE): One API per Operation and Priority: it has the same O(n log n) bound and output as convexHull, like Quickhull, Akl–Toussaint and Bykat, which 03-Geometry/Docs/00-notes.md (P007) already rejects.

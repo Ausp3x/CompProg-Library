@@ -113,35 +113,11 @@ P013 MI02 `/finish` runs on 2026-11-17: Intel Core i9-11900H, Linux x86-64, GCC 
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/006-bit_operations.hpp` | PASS, 39 operations in 39 extractions on g++ and g++-14, each instantiating its default form |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 006-bit_operations_tester` | PASS, quick run on the extracted build |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/006-bit_operations.hpp` (changed lines) | Record under Mutation Testing |
+| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/006-bit_operations.hpp` (changed lines) | 105 of 110 killed, record in History |
 
 ## Benchmarks
 
 No speedup is claimed for these thin scalar operations except the `select` kernel choice. Measured 2026-11-16 on an Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 `-O2`: 2^20 words `rng() & rng()` (density 1/4) from `std::mt19937_64` seed 1, each queried for a k drawn below its popcount, 20 passes, results summed into a printed checksum, one run each, total time over queries. The table version took 5.5 ns per query, the same SWAR step with a clear-k-lowest-bits loop instead of the table 17 ns, and a binary search over half-word popcounts 57 ns (34 ns with `-march=native`). The table version is kept; the scratch driver was not.
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `44720789a5dfc948e8beb0e6d372f510c62945d5` (2026-11-17, seed 1, 14 lines changed since blob `3964361607c4`): 110 mutants, 105 caught (0 by timeout), 5 survived, 0 untested.
-
-The record covers `countLeadingSignBits`, `countOnesUpTo` and the `l`/`r` rename in `xorRangeBlocks`, sampling 110 of 1169 generated mutants; stage seconds were quick 734, full optimized 66, full checked and ASan-UBSan 256. Earlier campaigns: a whole-file campaign on 2026-11-16 (500 of 1128 mutants, 18 survivors; four closed by new probes, three by removing redundant assertions), a diff-scoped one the same day on the trimmed assertions (39 mutants, 4 survivors), and one on a comment-only change (0 mutants). Every open survivor is equivalent:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `COS 826` | 72 | `k != W` for `k < W` in the `countOnesUpTo` loop: k starts at 0 and rises by one. |
-| `COS 827` | 72 | `k <= W`: the extra term k = W has `half = 2^W >= m`, so `m / (2 * half) = 0` and `rest = m` is not above `half`; it adds 0. |
-| `AOS 394` | 74 | `rest % half` for `rest - half`: the branch runs only for `half < rest < 2 * half`, where both are equal. |
-| `COS 834` | 74 | `rest >= half`: at `rest == half` the added term `rest - half` is 0. |
-| `COS 1096` | 176 | `l != r` for `l < r` in `xorRangeBlocks`: l ≤ r holds at every step (Contracts). |
-| `COS 997`, `COS 1012` | 142, 147 | From the 2026-11-16 assertion-trim record: `(sup & mask) >= mask` for `==` in the `nextSupermask`/`prevSupermask` assertions; a submask of mask is at least mask only when equal. |
-| `COS 1000`, `COS 1015` | 142, 147 | Same record: `(sup & ~full) <= 0` for `== 0`, the same test on an unsigned word. |
-| `COS 724`, `COS 729` | 9, 10 | From the 2026-11-16 whole-file record: `v <= 256`, `i <= 8` in the table builder; bit i < 8 of 256 and bit 8 of a byte are zero, so the extra iterations write nothing. |
-| `COS 748` | 45 | Whole-file record: `k + 1 != LOG_W` in `pack`; k starts below the bound (LOG_W ≥ 3) and rises by one. |
-| `COS 806`, `COS 851` | 83, 96 | Whole-file record: `k >= W` for `k == W` in `lowMask` and `shiftLeft`; k ≤ W is asserted, and past the violated precondition both still end in O(1). |
-| `BOS 580` | 110 | Whole-file record: `\|` to `^` in `bitReverse`; the two terms occupy disjoint bit sets (`m` and its shift). |
-| `COS 995` | 131 | Whole-file record: `!= 0` to `> 0` on an unsigned word in `hasByteBetween`. |
-| `COS 1011` | 139 | Whole-file record: `sub >= mask` for `sub == mask` in `nextSubmask`; a submask is at most its mask, with equality only for the mask. |
-| `AOS 478` | 166 | Whole-file record: `lowMask(h * 1)` in the first term; bit h of lo is 0 in that branch (b has 1 and they differ there). |
-| `AOS 486` | 167 | Whole-file record: `lowMask(h * 1)`; bit h is fixed, so it is never in `s` and `up` is unchanged. |
 
 ## Sources
 
@@ -172,3 +148,4 @@ Search aliases (P263, grab --find): 格雷码, 位操作, 二进制集合操作,
 - 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
 - 2026-11-16: P013 MI02 added `select`, `rank`, `xorRangeBlocks`, `xorSubmaskLowerBound`, `bitReverse`, `clearLowBit`, `clearTrailingOnes`, `setLowestZero`, `mergeBits`, `signExtend`, `swapBitRanges`, `mortonEncode`/`mortonDecode`, five byte tests, `nextSubmask`, `prevSupermask` and `prevCombination` (user decisions 2026-11-16) and trimmed redundant assertions after mutation; full and stress passed on g++ and g++-14.
 - 2026-11-17: P013 MI02 `/finish` added `countOnesUpTo` and `countLeadingSignBits` (user decisions 2026-11-17) and rewrote the omission reasons; full and stress passed on g++ and g++-14; mutation campaign on the changed lines left 5 equivalent survivors.
+- 2026-11-17: mutation record (mewt 4.0.0, 14 changed lines, a sample of 110 of 1,169): 105 killed of 110, 5 equivalent survivors; earlier campaigns 2026-11-16 (whole file, a sample of 500 of 1,128 with 18 survivors; 39 mutants with 4 survivors; a comment line with none), the open survivors equivalent; tests added: four probes, and three redundant assertions removed; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/006-bit_operations.md'`.

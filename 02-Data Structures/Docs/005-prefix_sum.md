@@ -111,7 +111,6 @@ Package runs of 2026-11-28 (P006 `/finish`, follow-up 2; experiment none): GCC 1
 | `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter '02-Data Structures/005-prefix_sum.hpp'` | PASS: 38 operations in 38 extractions on g++ and g++-14, 0 failures |
 | `python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 005-prefix_sum_tester` | PASS: 17 names, quick run on the extracted build |
 | `python3 '96-Local Testing/02-integration.py'` | PASS: 192 standalone and aggregate headers, scalar and available-AVX2 multi-TU builds, workspace; MEMORY peak 1605 MB |
-| `python3 '96-Local Testing/04-mutation.py' check '02-Data Structures/005-prefix_sum.hpp' '02-Data Structures/007-ordered_set.hpp'` | PASS: 2 of 2 records current |
 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
 The 2026-11-27 runs (`PrefixSumND` and `DifferenceArrayND`) passed the same commands with 64 probes.
@@ -142,23 +141,6 @@ Cells are rotated / tables / per row; the driver skips the rotated grid above 2^
 
 References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `33d7c06955141136d449365493f1d37b3e1741d3` (2026-11-28, seed 1, 54 lines changed since blob `e5dcb9820e6a`, sample of 465: 10 high, 25 medium, 15 low): 50 mutants, 50 caught (0 by timeout), 0 survived, 0 untested.
-
-Stage seconds: quick 283, full-optimized 30, full-rest 177, on the rotated `RhombusSum` and the standalone `TrianglePrefixSum` and `TrianglePrefixSumSimple`. Earlier campaigns: the first 2026-11-28 record on the grid-shape types and the post-audit `emptyBox` fix (blob `e5dcb9820e6a`, 157 changed lines, a sample of 50 of 1163, 49 caught, 1 survived); the 2026-11-27 records on the ND addition and its review fixes (a sample of 50 of 539, then 46 mutants on 4 changed lines; one equivalent survivor each, and `COS 1113` in `emptyBox` closed by the `NDEBUG` test of 64 empty axes), the 2026-11-12 records (the last on blob `460b31b05dfc`, 4 mutants, all caught), the DS02 `/finish` campaign (9 mutants, all caught) and the whole-file campaign (a sample of 500 of 1591 mutants, 479 caught, 21 survived); the survivors below on lines the 2026-11-28 diff did not cover come from those campaigns.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `COS 2963` `lo < hi` → `<=` (first 2026-11-28 record) | 492 | equivalent: `lo == hi` lies in `[0, m]` and adds `p[i][hi] - p[i][lo] = T(0)` |
-| `COS 1773` `++c[j] < n[j]` → `!=` | 269 | equivalent: the odometer digit steps by 1 from 0 to `n[j] >= 1` (every axis is nonempty once a cell exists) |
-| `COS 1769` `i < k` → `!=` | 276 | equivalent: the counter steps by 1 from 0 to `k >= 0` (the earlier 2026-11-27 campaign) |
-| `COS 1173`, `1258`, `1263`, `1333`, `1448`, `1533` `<` → `!=` | 128, 157, 158, 199, 225, 243 | equivalent: each counter steps by 1 from at most its bound, and `x2 <= n`, `y2 <= m` are asserted |
-| `COS 978` `n < INT_MAX` → `!=` | 62 | equivalent: an `int` never exceeds `INT_MAX` |
-| `COS 1156`, `1251`, `1256`, `1501`, `1511` `==` → `>=`; `COS 1521` `x == n` → `>=` | 116, 155, 232, 235 | equivalent: `l <= r`, `x1 <= x2`, `y1 <= y2`, `z1 <= z2` are asserted and corners never exceed the dimensions |
-| `AS 287` `max(k, 1)` swapped | 219 | equivalent: a symmetric function |
-| `AOS 547`, `548` (`p.reserve(n + 1)` → `n * 1`, `n / 1`) | 180 | equivalent under the contract (the capacity of a public vector is unspecified, user decision 2026-11-12, `00-notes.md`): only the capacity changes |
-
 ## Limits and Handoffs
 
 None.
@@ -178,3 +160,4 @@ Search aliases (P263, grab --find): rhombus sum, diamond sum, Manhattan ball sum
 - 2026-11-12: P006 DS02 `/finish`: `integrate3D` returns before forming `m * k` on an empty axis (`DifferenceArray3D` with no planes and wide planes overflowed); `values()` no longer builds an m-row prototype when there are no planes (the review's `(0, 50000000, 1)` took 1.2 GB, and `(0, INT_MAX, 0)` would take 48 GiB); the dead empty-axis return of `differentiate3D` removed; the `DifferenceArray3D` complexity line gained its shape terms. Three max-size probes, the largest admitted `PrefixSum3D` and the wide-plane test closed three earlier survivors and two new ones; changed-line mutation campaigns recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the open three-dimension cap became `PrefixSumND` and `DifferenceArrayND` (user decision 2026-11-27), with the 3D types moved onto the shared per-axis helpers; the tests found invalid axes after an empty one unchecked and a zero-axis domain narrower than 3D (both fixed), and mutation closed the `NDEBUG` corner blow-up (its test an optimized-build exception, user decision 2026-11-27); the independent review found signed `int` overflow in the `PrefixSumND(a, shape)` odometer on valid shapes near `INT_MAX` and `hi < 0` not counted as empty under `NDEBUG` (both fixed, with regression tests); 20 probes added; full on g++ and g++-14, stress, extraction and integration passed; two changed-line mutation campaigns recorded (one equivalent survivor each).
 - 2026-11-28: P006 `/finish` follow-up 2 (omission sweep 2026-11-27): `RhombusSum` (the rotated `PrefixSum2D` the row names), `DiagonalPrefixSum`, `TrianglePrefixSum` (slanted prefix tables in O(n * m), with `rhombusSum` for grids too skinny for the rotated one) and its lighter per-row form `TrianglePrefixSumSimple` added on the Benchmarks measurements; the extremes test found `int` overflow at `INT_MIN` in two `triangleSum` offsets (fixed); the reviews corrected the `rhombusBorderSum` side description and the Priority reasons, and added the size probes; 23 probes added. The `ndBoundaries` row now cites the adopted `NDEBUG` boundedness rule.
+- 2026-11-28: mutation record (mewt 4.0.0, 54 changed lines): 50 killed of 50; earlier campaigns 2026-11-28 (49 of 50), 2026-11-27 (two records, one equivalent survivor each), 2026-11-12 (DS02 `/finish` 9 of 9, a later record 4 of 4, whole file 479 of 500); the open survivors equivalent; tests added: probes `difference-negative-size`, `step-class-past-end`, the boxes empty in one axis on a `LLONG_MAX` cell, three max-size probes, the largest admitted `PrefixSum3D`, the wide-plane test, the `NDEBUG` test of 64 empty axes; full record: `git show 'bfa4ff3:02-Data Structures/Docs/005-prefix_sum.md'`.

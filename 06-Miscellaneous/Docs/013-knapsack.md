@@ -80,20 +80,6 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4
 | 2026-11-26 (MI16) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 | 2026-10-23 (P072) | `python3 '96-Local Testing/06-Miscellaneous/013-knapsack_benchmark.py'` | PASS, 48 comparisons, peak 333 MB |
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `fe973c8f8dd2eceaec55514dc82ef1445a37c75f` (2026-11-26, seed 1, 22 lines changed since blob `2cb3593f055c`, sample of 180: 10 high, 21 medium, 19 low): 50 mutants, 49 caught (0 by timeout), 1 survived, 0 untested. Stage seconds: quick 104, full-optimized 6, full-rest 77. Earlier campaigns the same day: whole file on blob `e5c01898e3ea` (50 mutants, 46 caught) and 33 changed lines on blob `2cb3593f055c` (50 mutants, 48 caught); their open survivors below sit on lines the later diffs did not cover.
-
-| Mutant | Line | Change | Argument |
-|---|---|---|---|
-| `COS 655` (low, blob `e5c01898e3ea`) | 70 | `dp[target] == NONE` → `<=` | Equivalent: no entry ever falls below `NONE`, since every update reads a reachable entry and finite scores stay above `-2^126`. |
-| `COS 699` (low, blob `e5c01898e3ea`) | 109 | `v >= 0` → `v != 0` in `bestWithin` | Equivalent: entry 0 always holds weight 0 (only nonpositive scores reach it and they are skipped), which every valid budget covers, so stopping before it returns the same 0. |
-| `ER 27` (high, blob `e5c01898e3ea`) | 111 | final `return 0;` → `throw` | Equivalent: reachable only with a negative budget, past a violated precondition under `NDEBUG`, where it still ends within the bound (user decision 2026-11-12). |
-| `AS 251` (low) | 121 | `min(x.count, top / step)` → `min(top / step, x.count)` | Equivalent: `min` is symmetric. |
-| `IF 192` (medium, blob `2cb3593f055c`) | 154 | `(x.count == 1)` → `(false)` | Equivalent: the 0/1 branch is a fast path; the bounded window with `count = 1` (`span = 2 * step <= capacity` there) gives the same counts in the same O(W + 1) per item. |
-
-Closed survivors: `CR 137` (`equalPartitionCount`'s width assert) by wide probes whose target exceeds `INT_MAX`, and `CR 121` (the clamped-axis assignment in `KnapsackCounts`) by making every clamped axis a new local `top`, which cannot be removed without breaking the build.
-
 ## Benchmarks
 
 The [driver](<../../96-Local Testing/06-Miscellaneous/013-knapsack_benchmark.py>) and its git-ignored `013-knapsack_benchmark.json` (2026-10-23): GCC 16.2.1 GNU++20 `-O2 -DNDEBUG`, i9-11900H, fixed seed, one warmup and five rotating-order repetitions. Capacities 16, 512 and 4096 with 12, 48 and 48 item types; weights 1–23 (1–3 in a small-weight corpus); values -50–150; 0/1, bounded 1–32 or unlimited multiplicities; both trace settings. Timing covers DP allocation, every exact query, one full-capacity at-most query, optional reconstruction and destruction; reference generation and full output and witness verification are untimed.
@@ -144,3 +130,4 @@ Catalog aliases (MI16 sweep, 2026-11-26): coin change, minimizing coins, coin co
 - 2026-11-07: P263 added Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
 - 2026-11-26: MI16 added `minimumCoins`, `compositionCountTable`, `equalPartitionCount` and `signedSumCount` (the last two by user decision); review fixed 9 findings (axis clamping and item skips under `NDEBUG`, the largest item fixed in `equalPartitionCount`, in-place 0/1 and division-free bounded count layers, mini instantiations); three mutation campaigns, quick, full, g++-14 full, stress, extraction and integration passed.
+- 2026-11-26: mutation record (mewt 4.0.0, 22 changed lines, a sample of 50 of 180): 49 killed of 50; earlier campaigns that day (whole file, 46 of 50; 33 changed lines, 48 of 50), the open survivors argued; tests added: the wide `equalPartitionCount` probes whose target exceeds `INT_MAX`; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/013-knapsack.md'`.

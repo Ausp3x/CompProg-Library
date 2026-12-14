@@ -115,7 +115,7 @@ P013 MI02 `/finish` runs on 2026-11-17: Intel Core i9-11900H, Linux x86-64, GCC 
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/007-permutation.hpp` | PASS, 31 operations in 31 extractions on g++ and g++-14, 0 failures |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 007-permutation_tester` | PASS, quick run on the extracted build (37 names) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/007-permutation.hpp` (changed lines) | Record under Mutation Testing |
+| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/007-permutation.hpp` (changed lines) | 13 of 13 killed, record in History |
 | 2026-11-16 | `perf stat` A/B of `permutationRank`/`permutationUnrank` | Benchmarks |
 
 ## Benchmarks
@@ -128,49 +128,6 @@ The Lehmer digits and multiset operations use the shared Fenwick engine with no 
 | `permutationRank` | 8 | 313 → 88 | not recorded |
 | `permutationUnrank` | 20 | 2,044 → 990 | 3,350 → 1,330 |
 | `permutationUnrank` | 8 | 710 → 380 | not recorded |
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `73338c29a0bece6b085e8b748fcbc05405187b7a` (2026-11-17, seed 1, 2 lines changed since blob `6b48e28bed66`): 13 mutants, 13 caught (0 by timeout), 0 survived, 0 untested.
-
-The record covers the two lines of `cycleTypeSize` rewritten after the previous campaign; stage seconds were quick 29, full optimized 8, full checked and ASan-UBSan 97. Earlier campaigns: a whole-file campaign on 2026-11-16 (500 of 944 mutants), a diff-scoped one the same day on the review's restructuring and the naive forms (61 lines, 310 mutants), and a diff-scoped one on 2026-11-17 on the `/finish` additions (115 lines, 593 of 1521 mutants); their caught survivors were closed with new probes, the million-element descending cycle and the order 2^64 - 1, or by moving assertions inside their `NDEBUG` guards. Line numbers below are current. Every open survivor is equivalent, unreachable or runtime-only within the bound:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `COS 1103`, `COS 1113`, `COS 1133`, `COS 1148`, `COS 1238`, `COS 1248`, `COS 1483` | 55, 67, 69, 81, 128, 138, 325 | From the 2026-11-17 record: `!=` for `<` or `>` in loops stepping by one from a start at or within their bound (`j + 1 <= m` on line 69). |
-| `CR 241` | 75 | 2026-11-17 record: dropping `b.reserve`; capacity only. |
-| `AS 457`, `AS 458`, `AS 460`, `AS 462`, `AS 464`, `AS 466` | 87–94 | 2026-11-17 record: swapped arguments of `min`/`max` or of `add`, which stores each swap as (min, max). |
-| `COS 1173` | 99 | 2026-11-17 record: `res = n != 0`; n >= 0. |
-| `COS 1184` | 100 | 2026-11-17 record: `pos[v + 1] <= pos[v]`; positions are distinct. |
-| `MR 1506`, `MR 1507`, `MR 1509` | 139, 234 | 2026-11-17 record: copy instead of `std::move`; one O(n) copy within the bound. |
-| `AS 477` | 166 | 2026-11-17 record: swapped `min` arguments. |
-| `BL 521`, `BL 534` | 206, 305 | 2026-11-17 record: `return true` for `return false` inside the `NDEBUG` guards of `permutationUnrank` and `cycleTypeCount`; reached only past the violated precondition, where both still return at once with `out` unchanged. |
-| `COS 1362`, `COS 1364`, `COS 1367`, `COS 1369`, `COS 1442`, `COS 1444`, `COS 1467`, `COS 1469` | 206, 305, 318 | 2026-11-17 record: `==` or `<` for `<=` in the assertions inside those guards; the guards are entered only where the mutated condition is false as well. |
-| `COS 1381`, `COS 1391` | 224, 232 | 2026-11-17 record: `k >= 1` in `permutationRankLinear`/`permutationUnrankLinear`; at k = 1 both swaps exchange position 0 with itself and the rank changes by `0 * f` or `rank /= 1`. |
-| `AS 485`, `AS 486`, `AS 489`, `AS 502`, `AS 506` | 226, 232, 310, 312 | 2026-11-17 record: swapped arguments of `std::swap` or of `__builtin_mul_overflow`. |
-| `IF 418`, `COS 1452`, `COS 1454`, `COS 1477` | 308, 322 | 2026-11-17 record: the zero-count skips. A negative count never reaches them (the sentinel), and in the exact count a zero count multiplies by C(rem, 0) = 1 with no inner step. In the Mod count the skip of zero counts beyond n is needed and tested (trailing zeros); `== 0` keeps it. |
-| `COS 1466` | 318 | 2026-11-17 record: `n >= INT_MAX` in `cycleTypeCountMod` differs only at n = `INT_MAX`, whose factorial tables need 16 GiB; unreachable. |
-| `CR 209`, `COS 863`, `COS 864`, `CR 220`, `COS 898`, `COS 899` | 177, 191 | From the 2026-11-16 restructuring record: the `size_t(INT_MAX)` digit-count guards of both decoders differ only for vectors of at least 2^31 - 1 ints (8 GiB); unreachable, as `IF 259` below. |
-| `COS 858`, `COS 868`, `COS 883`, `COS 888`, `COS 903`, `COS 923` | 174, 179, 187, 188, 193, 201 | Restructuring record: `!=` for `<` in loops counting by one up to a bound they start at or below (`j` starts at i + 1 ≤ n). |
-| `COS 884` | 187 | Restructuring record: `i <= n` in `permutationLehmerNaive`; at i = n the inner loop starts at n + 1 and runs no iteration, so `d[n]` is never touched. |
-| `AOS 465`, `AOS 466` | 188 | Restructuring record: `j = i * 1` or `i / 1`; the extra first step adds `p[i] < p[i]`, which is 0. |
-| `COS 894` | 188 | Restructuring record: `p[j] <= p[i]` for `p[j] < p[i]`; j ≠ i and the labels are distinct. |
-| `AOS 456`, `COS 878`, `COS 879` | 180 | Restructuring record: weakened digit assertion in `permutationFromLehmer` (`n + i`, `!=`, `<=`). An out-of-range digit then asks the Fenwick tree for an order statistic it lacks, and its `add` assertion aborts the same probe; under `NDEBUG` the run still ends within O(n log n) past the violated precondition. |
-| `AOS 468`, `COS 913` | 194 | Restructuring record: weakened digit assertion in `permutationFromLehmerNaive`; an out-of-range digit then fails `rest.at`, which ends the same probe through `std::terminate`, and under `NDEBUG` likewise within O(n^2). |
-| `BAOS 701` | 203 | Restructuring record: `used ^= bit` for `used \|= bit` in `permutationRank`; labels are distinct, so the bit is clear before. |
-| `SOS 999` | 210 | Restructuring record: `(1u >> n) - 1` for `(1u << n) - 1` is 0 at n = 0 as before; for n ≥ 1 it sets all 32 bits, whose extra bits at n and above are never chosen, since `select` asks for the x-th unused label with x below the number of unused labels under n. |
-| `MR 1013` | 212 | Restructuring record: copy instead of `std::move` into `out`; one O(n) copy within the bound. |
-| `IF 259`, `COS 678` | 9 | From the 2026-11-16 whole-file record: the `size_t(INT_MAX)` guard of `isPermutation` differs only for vectors of at least 2^31 - 1 ints (8 GiB), beyond the 4096 MB test cap and every judge's memory; unreachable. |
-| `COS 690`, `COS 735`, `COS 755`, `COS 790` | 17, 49, 109, 120 | Whole-file record: `!=` for `<` in loops counting from 0 up to a nonnegative bound by one. |
-| `COS 742` | 50 | Whole-file record: `odd ^= v > i` for `v != i` in `permutationSign`; i is the smallest label of its unvisited cycle, so every v on the walk is at least i. |
-| `AS 297` | 106 | Whole-file record: `min(21, n)` for `min(n, 21)`. |
-| `COS 746`, `COS 751` | 106, 107 | Whole-file record: `k <= 0` for `k < 0`; at k = 0 the magnitude is 0 either way, the digit sums are unchanged, no carry occurs and the result is `ok`, so `dir` is never read. |
-| `COS 756` | 109 | Whole-file record: `i <= m`; at i = m the inner loop `j = m + 1 < m` runs no iteration, so `d[m]` is never touched. |
-| `COS 788` | 115 | Whole-file record: `dir >= 0` for `dir > 0`; `dir` is ±1. |
-| `CR 215` | 149 | Whole-file record: dropping `count.reserve`; capacity only. |
-| `IT 288`, `AS 314`, `COS 880`, `COS 883` | 252 | Whole-file record: after trial division m ≥ 1, and m = 1 sets `best[1] = 1`, which the product skips (`e > 1`) or multiplies as 1; `max` is symmetric. |
-| `IT 289`, `COS 885` | 255 | Whole-file record: `e >= 1` always holds; multiplying by `T(1)` changes nothing. |
-| `MR 936` | 284 | Whole-file record: copy instead of `std::move` into `out`; one O(n) copy within the bound. |
 
 ## Sources
 
@@ -204,3 +161,4 @@ Search aliases (P263, grab --find): 置换和排列, 康托展开, 逆康托展�
 - 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
 - 2026-11-16: P013 MI02 added `permutationRankMod`, `distinctPermutationCount`, `multisetPermutationRankMod` and, after the review, the O(n²) forms `permutationLehmerNaive`, `permutationFromLehmerNaive` and `permutationRankModNaive` (user decisions 2026-11-16); `permutationRank`/`permutationUnrank` moved to a used-value bitmask and `BitOps::select` (A/B in Benchmarks); 2 mutation gaps closed; full and stress passed on g++ and g++-14.
 - 2026-11-17: P013 MI02 `/finish` added `cycleType`, `permutationFromCycles`, `permute`, `inversePermute`, `swapRoundSort`, `collectingNumbers`, `permutationRankLinear`/`permutationUnrankLinear` (Myrvold–Ruskey) and `cycleTypeCount`/`cycleTypeCountMod` (user decisions 2026-11-17); `permutationWithInversions`, briefly added here, moved to row 60 (user decision); the tests found and fixed a trailing-zero read past the end in `cycleTypeCountMod`; failure messages built lazily (stress ASan-UBSan 554 s to about 130 s); mutation gaps closed by six probes and by moving the `permutationUnrank` and cycle-type assertions inside their `NDEBUG` guards, then a rerun on those lines; full and stress passed on g++ and g++-14.
+- 2026-11-17: mutation record (mewt 4.0.0, 2 changed lines): 13 killed of 13; earlier campaigns 2026-11-16 (whole file, a sample of 500 of 944; 61 lines, 310 mutants) and 2026-11-17 (115 lines, a sample of 593 of 1,521), the open survivors equivalent, unreachable or runtime only within the bound; tests added: new probes, the million-element descending cycle, the cycles of order `2^64 - 1`; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/007-permutation.md'`.

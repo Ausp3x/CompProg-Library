@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Checks for the comment rules of 96-Local Testing/03-consistency.py on a converted header (03-cpp.md, Comments and Complexity Comments).
+"""Checks for 96-Local Testing/03-consistency.py: the comment rules on a converted header (03-cpp.md, Comments and Complexity Comments), the
+header rules of every library header (03-cpp.md, API Contracts, Access; Lite Forms; 01-principles.md, Profiles), the Python 3.10 floor, and the
+output of a whole run.
 
 Every mode runs every test: a small fixture header with its evidence document in a temporary directory goes through `03-consistency.py --comments`,
-once as written and once per planted fault. Oracle: the fixture and each fault are written by hand from the rule text, with the message the validator must print.
+once as written and once per planted fault; fixture headers placed in folders named like the library's (01-Core, 02-Data Structures, ...) and Python
+files in 08-Python go through `--braces`; the whole validator runs once on this checkout. Oracle: the fixture and each fault are written by hand from
+the rule text, with the message the validator must print; the run's Markdown count is git's own list of the files it tracks or would track.
 
 Feature map:
 the three shapes (complexity line, contract line, data line), the tag `// guard`, the namespace closer, a comment inside a nested type, `//` and
@@ -20,9 +24,23 @@ reference `X: as name`: an unknown name, a name whose line lacks the component, 
 no date, package id or file name in a comment -> test_names;
 `### Internals` of the evidence document: missing while the header has tags, a tag without its Guard item or with two, a Guard item on an untagged
 statement or on two tagged lines, an item without a note, a statement and a name the header does not hold -> test_internals;
-a header outside CONVERTED under `--braces` keeps the cap and is not held to the shapes -> test_unconverted.
+a header outside CONVERTED under `--braces` keeps the cap and is not held to the shapes -> test_unconverted;
+access labels: a clean struct with helpers, friend declarations, defaults `= {}`, a requires-clause and a nested struct with its own `protected:`;
+`public:`, `private:`, a second `protected:`, no blank line or two before it, another indentation, a field, a constant, an alias, a nested type, a
+constructor, a destructor, an operator, a conversion, a protocol name, a hidden friend `debugView` or operator defined under it -> test_access;
+profile: intrinsics, `asm`, target pragma and both attribute spellings, /dev/urandom, getrandom, mmap, POSIX headers in a contest header, a mini and a
+Lite form; the same in a Core full header, comments and longer names allowed; a mini's includes; an aggregate including a Lite form -> test_profile;
+Lite form: no header beside it, an include beside 01-template.hpp, a struct and a function without the suffix, operators allowed; Debug Lite
+(01-Core/02-debug_lite.hpp) with debug's macro, struct and function names and unistd.h for isatty, still held to the profile, its includes and
+its header beside it; a type two Lite forms of a folder share, alike or differing in a space, a token or its template head,
+and a differing type in another folder -> test_lite;
+Python 3.10: `match` allowed, `type` aliases and `except*` rejected in 08-Python and 09-Contest Testing, not checked elsewhere, no C++ rule on a .py
+file -> test_python;
+a whole run: errors and skill_reattach first, the reported lists as counts, `--lists` printing them in full, the Markdown files exactly those git
+tracks or would track, the exit code -> test_run.
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -245,12 +263,189 @@ class Comments(unittest.TestCase):
         self.assertIn('Comment cap', out)
 
 
+ACCESS = r'''#pragma once
+#include "../01-Core/01-template.hpp"
+template<typename T>
+struct Box {
+    T v{};
+    static constexpr int N = 4;
+    using Value = T;
+    struct Node { int l, r; };
+    explicit Box(T x = {}) : v(x) {}
+    int size() const { return N; }
+    T get() const { return twice(v); }
+    friend bool operator==(const Box &a, const Box &b) { return a.v == b.v; }
+    template<class Out> friend void debugView(const Box &x, Out &out) { out("v", x.v); }
+
+protected:
+    template<typename U> friend struct Peer;
+    friend int peek(const Box &b);
+    static T twice(T x) { return x + x; }
+    template<class F> requires std::invocable<F, T> void each(F f, const vector<T> &a = {}) const { for (const T &x : a) { f(x); } }
+    static_assert(sizeof(T) > 0);
+    void reset(vector<int> a = {}, int k = 0) { v = T(int(a.size()) + k); }
+};
+struct Outer : protected Box<int> {
+    struct Inner {
+        int x = 0;
+        int read() const { return bump(x); }
+
+    protected:
+        static int bump(int y) { return y + 1; }
+    };
+    Inner in;
+    using Box<int>::twice;
+};
+'''
+
+
+class Headers(unittest.TestCase):
+    """Fixture headers in folders named like the library's go through `--braces`."""
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory(prefix='cp-consistency-headers-')
+        cls.root = Path(cls.dir.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def check(self, rel, text, **others):
+        """(exit code, output lines) of `--braces` on the file rel holding text, with the files others (a name with `/` as `__`) beside it."""
+        for f in [p for p in self.root.rglob('*') if p.is_file()]:
+            f.unlink()
+        for name, body in [(rel, text), *((k.replace('__', '/'), v) for k, v in others.items())]:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(body)
+        r = subprocess.run([sys.executable, str(VALIDATOR), '--braces', str(self.root / rel)], capture_output=True, text=True)
+        return r.returncode, [l for l in (r.stdout + r.stderr).strip().split('\n') if l and not l.startswith('no closing-brace')]
+
+    def one(self, rel, text, message, **others):
+        code, lines = self.check(rel, text, **others)
+        self.assertEqual((code, len(lines)), (1, 1), f'{message}: {lines}')
+        self.assertIn(message, lines[0])
+
+    def test_access(self):
+        rel = '02-Data Structures/001-box.hpp'
+        self.assertEqual(self.check(rel, ACCESS), (0, []))
+        tail = '    void reset('
+        for old, new, message in (('struct Box {\n', 'struct Box {\npublic:\n', '`public:`; a struct holds no access label but one `protected:`'),
+                                  ('    Inner in;\n', 'private:\n    Inner in;\n', '`private:`'),
+                                  (tail, 'protected:\n' + tail, '`protected:`; a struct holds no access label but one'),
+                                  ('\n\nprotected:', '\nprotected:', 'follows exactly one blank line'),
+                                  ('\n\nprotected:', '\n\n\nprotected:', 'follows exactly one blank line'),
+                                  ('\nprotected:', '\n    protected:', 'stands at the indentation of its struct (0 spaces)'),
+                                  ('\n    protected:\n        static', '\n        protected:\n        static', 'indentation of its struct (4 spaces)')):
+            self.assertEqual(ACCESS.count(old), 1, old)
+            self.one(rel, ACCESS.replace(old, new), message)
+        for member, message in (('    int hidden = 0;', 'a field or constant under `protected:`'), ('    vector<T> pool{1, 2};', 'a field or constant'),
+                                ('    static constexpr int M = 2;', 'a field or constant'), ('    using Inner = T;', 'a type alias under'),
+                                ('    typedef T Inner;', 'a type alias'), ('    struct Hidden { int a; };', 'a nested type under'),
+                                ('    enum class Kind { A, B };', 'a nested type'), ('    Box() = default;', '`Box` under `protected:`'),
+                                ('    ~Box() {}', '`~Box` under'), ('    bool operator<(const Box &o) const { return v < o.v; }', '`operator` under'),
+                                ('    explicit operator bool() const { return true; }', '`operator` under'),
+                                ('    bool empty() const { return false; }', '`empty` under'),
+                                ('    template<class Out> friend void debugView(const Box &x, Out &out) { out(x.v); }', '`debugView` under'),
+                                ('    friend bool operator!=(const Box &a, const Box &b) { return !(a == b); }', '`operator` under')):
+            self.one(rel, ACCESS.replace(tail, member + '\n' + tail), message)
+        for member in ('    friend bool operator<(const Box &a, const Box &b);', '    template<class Out> friend void debugView(const Box &, Out &);',
+                       '    using Box::twice;', '    [[gnu::always_inline]] static int lane(int x) { return x; }'):
+            self.assertEqual(self.check(rel, ACCESS.replace(tail, member + '\n' + tail)), (0, []), member)
+
+    def test_profile(self):
+        clean = '#pragma once\n#include <bits/stdc++.h>\n// asm, mmap and getrandom in a comment are no code\ninline int targetSum(int mmapped) { return mmapped; }\n'
+        bad = (('#include <immintrin.h>', 'Profile'), ('#include <x86intrin.h>', 'Profile'), ('inline void f(int x) { asm("" : "+r"(x)); }', 'Profile'),
+               ('inline void f(int x) { __asm__ volatile("" : "+r"(x)); }', 'Profile'), ('#pragma GCC target("avx2")', 'Profile'),
+               ('#pragma GCC optimize("O3")', 'Profile'), ('[[gnu::target("avx2")]] inline int f() { return 0; }', 'Profile'),
+               ('__attribute__((target("avx2"))) inline int f() { return 0; }', 'Profile'),
+               ('inline const char *PATH = "/dev/urandom";', 'Portability'), ('inline int f() { return int(getrandom(nullptr, 0, 0)); }', 'Portability'),
+               ('inline bool f() { return mmap(nullptr, 0, 0, 0, -1, 0); }', 'Portability'), ('#include <sys/resource.h>', 'Portability'),
+               ('#include <unistd.h>', 'Portability'), ('#include <sys/mman.h>', 'Portability'))
+        for rel in ('02-Data Structures/001-x.hpp', '07-Strings/005-y.hpp', '01-Core/06-xmini.hpp', '01-Core/05-x_lite.hpp'):
+            others = {'01-Core__05-x.hpp': '#pragma once\n'} if rel.endswith('_lite.hpp') else {}
+            lite = rel.endswith('_lite.hpp')
+            base = clean.replace('targetSum', 'targetSumLite') if lite else clean
+            self.assertEqual(self.check(rel, base, **others), (0, []), rel)
+            for line, message in bad:
+                text = base + (line.replace(' f(', ' fLite(') if lite else line) + '\n'
+                self.one(rel, text, message, **others)
+        for line, _ in bad:
+            self.assertEqual(self.check('01-Core/05-x.hpp', clean + line + '\n'), (0, []), 'a Core full header: ' + line)
+        mini = '#pragma once\n#include "01-template.hpp"\n#include "../01-Core/06-modintmini.hpp"\n#include "17-polymini.hpp"\n'
+        self.assertEqual(self.check('01-Core/08-xmini.hpp', mini), (0, []))
+        for inc in ('05-modint.hpp', '../02-Data Structures/001-dsu.hpp', '03-barrett.hpp'):
+            self.one('01-Core/08-xmini.hpp', mini + f'#include "{inc}"\n', f'Mini include: ')
+        aggregate = '#pragma once\n#include "001-dsu.hpp"\n'
+        for name in ('998-basic.hpp', '999-all.hpp'):
+            self.assertEqual(self.check(f'02-Data Structures/{name}', aggregate), (0, []))
+            self.one(f'02-Data Structures/{name}', aggregate + '#include "001-dsu_lite.hpp"\n', 'includes the Lite form `001-dsu_lite.hpp`')
+
+    def test_lite(self):
+        rel, beside = '04-Graphs/005-shortest_path_lite.hpp', {'04-Graphs__005-shortest_path.hpp': '#pragma once\n'}
+        text = ('#pragma once\n#include "../01-Core/01-template.hpp"\nstruct EdgeLite { int to; lng w; };\n'
+                'inline ostream &operator<<(ostream &os, const EdgeLite &e) { return os << e.to; }\n'
+                'template<typename T> vector<T> dijkstraLite(const vector<vector<pair<int, T>>> &g, int s) { return vector<T>(g.size() + s); }\n'
+                'namespace sp_lite_detail {\n    inline int hopLite(int x) { return x; }\n} // namespace sp_lite_detail\n')
+        self.assertEqual(self.check(rel, text, **beside), (0, []))
+        self.one(rel, text, 'no 005-shortest_path.hpp beside it')
+        self.one(rel, text + '#include "005-shortest_path.hpp"\n', 'includes `005-shortest_path.hpp`; a Lite form includes only 01-template.hpp', **beside)
+        for old, new, name in (('struct EdgeLite', 'struct Edge', 'Edge'), ('dijkstraLite', 'dijkstra', 'dijkstra'), ('hopLite', 'hop', 'hop')):
+            self.one(rel, text.replace(old, new).replace('const EdgeLite', 'const Edge' if name == 'Edge' else 'const EdgeLite'),
+                     f'`{name}` lacks the suffix `Lite`', **beside)
+        point = 'template<typename T>\nstruct PointLite {\n    T x, y;\n    PointLite operator-(const PointLite &o) const { return {x - o.x, y - o.y}; }\n};\n'
+        head = '#pragma once\n#include "../01-Core/01-template.hpp"\n'
+        hull = head + point + 'template<typename T> vector<PointLite<T>> hullLite(vector<PointLite<T>> p) { return p; }\n'
+        area = head + point + 'template<typename T> T areaLite(const vector<PointLite<T>> &p) { return T(p.size()); }\n'
+        geo = {'03-Geometry__004-convexhull.hpp': '#pragma once\n', '03-Geometry__003-polygon.hpp': '#pragma once\n'}
+        self.assertEqual(self.check('03-Geometry/004-convexhull_lite.hpp', hull, **geo, **{'03-Geometry__003-polygon_lite.hpp': area}), (0, []),
+                         'a shared type, byte for byte alike')
+        for changed in (point.replace('T x, y;', 'T x, y; ') , point.replace('{x - o.x, y - o.y}', '{o.x - x, o.y - y}'),
+                        point.replace('template<typename T>', 'template<class T>')):
+            self.one('03-Geometry/004-convexhull_lite.hpp', hull, '`PointLite` differs from its copy in 003-polygon_lite.hpp',
+                     **geo, **{'03-Geometry__003-polygon_lite.hpp': area.replace(point, changed)})
+        self.assertEqual(self.check('03-Geometry/004-convexhull_lite.hpp', hull, **geo, **{'02-Data Structures__001-dsu_lite.hpp': area.replace(
+            point, point.replace('T x, y;', 'T x, y, z;'))}), (0, []), 'another folder is no copy')
+        debug = ('#pragma once\n#include "01-template.hpp"\n#ifdef LOCAL\n#include <unistd.h>\n#define debug(...) Debug::print(#__VA_ARGS__, __VA_ARGS__)\n'
+                 'struct Debug {\n    template<class... T> static void print(const char *names, const T &...x) { (std::cerr << ... << x) << names; }\n};\n'
+                 'inline bool colour() { return isatty(2); }\n#else\n#define debug(...)\n#endif\n')
+        beside = {'01-Core__02-debug.hpp': '#pragma once\n'}
+        self.assertEqual(self.check('01-Core/02-debug_lite.hpp', debug, **beside), (0, []), "Debug Lite keeps debug's names and isatty")
+        self.one('01-Core/02-debug_lite.hpp', debug + '#include <sys/mman.h>\n', 'Portability', **beside)
+        self.one('01-Core/02-debug_lite.hpp', debug + '#include <immintrin.h>\n', 'Profile', **beside)
+        self.one('01-Core/02-debug_lite.hpp', debug + '#include "05-modint.hpp"\n', 'a Lite form includes only 01-template.hpp', **beside)
+        self.one('01-Core/02-debug_lite.hpp', debug, 'no 02-debug.hpp beside it')
+
+    def test_python(self):
+        for rel in ('08-Python/_01_x.py', '09-Contest Testing/11-x.py'):
+            self.assertEqual(self.check(rel, 'match 3:\n    case 3:\n        x = {1: (2, 3)}\n'), (0, []), 'Python 3.10 syntax; no C++ rule')
+            self.one(rel, 'type Pair = tuple[int, int]\n', 'Python beyond 3.10')
+            self.one(rel, 'try:\n    pass\nexcept* ValueError:\n    pass\n', 'Python beyond 3.10')
+        self.assertEqual(self.check('tools/x.py', 'type Pair = int\n'), (0, []), 'outside the library and contest tools')
+
+
+class Run(unittest.TestCase):
+    def test_run(self):
+        """A whole run on this checkout (B3, B4): errors first, counts by default, lists with --lists, the Markdown of git's list."""
+        root = VALIDATOR.parents[1]
+        runs = [subprocess.run([sys.executable, str(VALIDATOR), *flag], capture_output=True, text=True, cwd=root) for flag in ([], ['--lists'])]
+        short, full = (json.JSONDecoder().raw_decode(r.stdout)[0] for r in runs)  # a capped caller adds a MEMORY line after it
+        self.assertEqual(list(short)[:2], ['errors', 'skill_reattach'])
+        self.assertEqual([r.returncode for r in runs], [int(bool(short['errors']))] * 2)
+        for key in ('optimization_sweep_pending', 'mini_first_pending', 'name_collisions', 'unsourced_rows'):
+            self.assertIsInstance(short[key], int, key)
+            self.assertEqual(len(full[key]), short[key], key)
+        self.assertEqual({k: v for k, v in full.items() if not isinstance(v, list) or k in ('errors', 'skill_reattach')},
+                         {k: v for k, v in short.items() if not isinstance(v, int) or k not in full or not isinstance(full[k], list)})
+        tracked = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '-z', '--', '*.md'], cwd=root, capture_output=True, text=True).stdout
+        self.assertEqual(short['markdown_files'], len({p for p in tracked.split('\0') if p and (root / p).is_file()}))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
     parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')), help='unused: no randomness')
     MODE = parser.parse_args().mode
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Comments)
+    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in (Comments, Headers, Run))
     print(f'consistency checks: mode={MODE} tests={suite.countTestCases()}', flush=True)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     ok, tty = result.wasSuccessful(), sys.stdout.isatty()

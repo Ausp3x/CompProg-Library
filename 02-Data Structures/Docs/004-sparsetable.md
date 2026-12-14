@@ -89,23 +89,6 @@ Package runs of 2026-11-12 (DS01; experiment `none`):
 
 References inspected on 2026-09-27. Bibliographic mentions of Fischer–Heun are not claims that the original proofs were inspected.
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `b14ffc342dfc0f69940fe43d1e632296c839901e` (2026-11-12, seed 1, whole file, uniform sample of 630): 500 mutants, 472 caught (5 by timeout), 28 survived, 0 untested.
-
-Stage seconds: quick 846, full on the optimized build 91, full on the checked and ASan-UBSan builds 1235. Two earlier campaigns of 2026-11-12 on the previous blob closed the test gaps behind the new probes and `opCount` checks. The descents of `maxRight` and `minLeft` became `for (int i = h; i-- > 0;)` by user decision (2026-11-12), because a start of `h - 1` mutated to `h + 1` or `h` survived, being skipped for every n < 2^30. Of the 28 survivors, 26 are equivalent and 2 untestable:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `MR 623`–`628` `std::move(...)` removed | 14, 18, 24, 48, 59, 85 | equivalent: a copy instead of a move, same values |
-| `CR 52`, `CR 86` (`reserve` removed); `AOS 123`–`125`, `128`, `129` (`n - len + 1` → `(n - len) * 1`, `/ 1`, `% 1`, `n / len + 1`, `n % len + 1`); `AOS 218`, `220` (`rows * cols` → `+`, `/`); `AOS 286`, `288`, `289` (`h * w` → `+`, `/`, `%`) | 18, 21, 92, 99 | equivalent under the contract (the capacity of `v` is unspecified, user decision 2026-11-12): only capacities change, each ending between the size and about twice it; `push_back` grows the vectors and no pointer into them is held during the build |
-| `COS 462` `l < r` → `!=` | 35 | equivalent: each block has length at most `r - l`, so `l` reaches `r` exactly |
-| `AOS 177` `r - l` → `r % l` | 36 | equivalent: after the first block of length `2^i`, `l >= 2^i > r - l`, so `l <= r < 2 * l` and `r % l == r - l` |
-| `COS 477`, `COS 497` `i-- > 0` → `!=` | 45, 56 | equivalent: `i` starts at `h >= 0` and steps down by 1 |
-| `COS 517`, `537`, `552` `<` → `!=` | 71, 94, 101 | equivalent: counters step by 1 from at most their bound (`j <= n - len`, `i` from 0 to `hr >= 1`, `y` from 0 to `w >= 1`) |
-| `AS 121` swapped bottom corners | 108 | equivalent: the contract requires a commutative `op` |
-| `COS 523`, `COS 528` `<=` → `<` | 86 | untestable (user decision 2026-11-12, as for level ancestor on 2026-11-09): `COS 523` differs only at `rows == INT_MAX` (about 48 GiB of row vectors). `COS 528` rejects a valid grid with `cols == INT_MAX / rows`, whose levels need about 7.5 GiB even with `bool` (rows = 1, cols = INT_MAX); on smaller invalid input (`{vector<bool>(INT_MAX / 2), {}}`, 263 MB) it only moves the abort from line 88 to line 86, which a death probe accepting any glibc assert cannot tell apart. The assert stays. |
-
 ## Limits and Handoffs
 
 None.
@@ -124,4 +107,5 @@ Search aliases (P263, grab --find): ST table (OI Wiki: ST 表), RMQ (range minim
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS01: `maxRight` and `minLeft` added (descent over the levels, no identity); mutation closed the test gaps (probes `grid-reversed-rows`, `grid-reversed-columns`, `oversize`, `grid-oversize`, the exact `op` count, the n = 0 level count, `n = 2^16 + 3`) and the descents became `for (int i = h; i-- > 0;)` (user decision); full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded (26 equivalent, 2 untestable survivors).
 - 2026-11-12: DS01 `/finish`: the capacity of `v` declared unspecified and `COS 528` classified untestable (user decisions), the maspypy source row added; header and tests unchanged.
+- 2026-11-12: mutation record (mewt 4.0.0, whole file, uniform sample of 630): 472 killed of 500, 26 equivalent and 2 untestable survivors (user decision 2026-11-12); tests added by it and two earlier campaigns that day: probes `grid-reversed-rows`, `grid-reversed-columns`, `oversize`, `grid-oversize`, the exact `op` count, the n = 0 level count, `n = 2^16 + 3`; full record: `git show 'bfa4ff3:02-Data Structures/Docs/004-sparsetable.md'`.
 - 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope), the diagnostic-format sentence dropped as already stated there; headers and tests unchanged.

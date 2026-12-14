@@ -125,49 +125,6 @@ The [benchmark driver](<../../96-Local Testing/05-Mathematics/00-foundations_ben
 
 `OddBitSieve` builds its table and block counts in 38–50% of the time of `SieveOfErath` at every size from 50,000, in a sixteenth of the memory and without a prime list; at `1e9` it took 0.75 s in both wall-clock runs above. The run also records the streaming and materialized segmented-sieve workloads of `006-segmentedsieve.hpp`, whose evidence owns them.
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `6e691b59372d7c7d3c82639d5c3d0c4d39253e27` (2026-11-14, seed 1, 1 lines changed since blob `e079d169563f`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested.
-
-The changed line is the `SieveOfErathSpf` comment, whose speed claim the benchmarks corrected; it yields no mutants. The open survivors come from two earlier campaigns, whose line numbers the current header keeps.
-
-The first table holds the survivors of the 2026-11-14 changed-lines campaign over the 74 lines of the MA02 `/finish` rewrite (the segmented byte sieve with its in-place prefix, `OddBitSieve` and `SieveOfErathSpf`): 12 runtime only (`05-testing.md`, Mutation Testing, user decision 2026-11-14) and 47 equivalent.
-
-The runtime-only mutants share one argument. Each leaves odd composites up to `r = floor(sqrt(n))` unmarked in the prefix, or admits them as base values, and a composite base value `c` only restrikes multiples of its own prime factors, so every table is identical. The striking work grows from the sum of `n / (2p)` over odd primes `p <= r` to at most the same sum over every odd `c <= r`, about `(n / 8) * ln(n)`: `O(n * log(n))` against the stated `O(n * log(log(n)))`. With every odd value in the base, the worst member, the strike counts are 1.75, 2.07 and 2.28 times the original's at `n = 10^6`, `10^8` and `2^31 - 2`, and the total loop work 1.22, 1.35 and 1.44 times (counted exactly, with the table fill, even clearing and prime collection). The cycle counts (`perf stat`, `-O2`) are 1.29 and 1.53 times at `10^6` and `10^8`. All are below the 3-times timeout, and no fixed timing gate is allowed.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `CR 98` (prefix loop removed), `IF 178` (`is_prime[p]` → `false`), `BL 246` (strike writes `true`), `AOS 256`, `AOS 257`, `AOS 259` (strikes start at `2p` or 0, so only even entries), `COS 676` (`p * p == root`), `COS 681` (`k == root`), `COS 684` (`k > root`) | 17 | runtime only: the prefix stays unsieved except at most `root` itself, so every odd value up to `r` enters the base |
-| `AAOS 565`, `p += 2` → `p *= 2` | 17 | runtime only: only 3 sieves the prefix (6, 12, … are even), so odd composites prime to 3 enter the base |
-| `AAOS 569`, `k += 2 * p` → `k *= 2 * p` | 17 | runtime only: each prime strikes only its square (the next value is even), so other odd composites enter the base |
-| `IT 200`, base filter `is_prime[p]` → `true` | 19 | runtime only: every odd value up to `r` enters the base |
-| `IT 199`, prefix filter `is_prime[p]` → `true` | 17 | equivalent: composites also sieve the prefix, marking only what their factors mark; the extra work is `O(sqrt(n) * log(n))`, inside the bound |
-| `AOS 252`, `p * p <= root` → `p + p <= root` | 17 | equivalent: the outer loop runs on to `r / 2`, but for `p * p > r` the inner loop marks nothing; `O(sqrt(n))` extra steps |
-| `COS 678`, `p * p <= root` → `<`; `COS 683`, `k <= root` → `<` | 17 | equivalent: they miss only the value `root` itself, so at most one composite `c = root` enters the base and adds `n / (2c) <= sqrt(n)` strikes |
-| `COS 693`, `COS 823`, `lo <= n` → `<` | 22, 86 | equivalent: the skipped last segment is `[n, n + 1)` only when `n` is a multiple of the segment size, so even, already cleared or set to 2 |
-| `COS 743`, `lo < odd` → `<=` | 51 | equivalent: the extra segment `[odd, odd)` is empty |
-| `AS 222`, `AS 226`, `AS 228`, `AS 230`, `min` operands swapped | 23, 52, 60, 87 | equivalent: symmetric |
-| `AOS 276` to `AOS 279`, `AOS 323`, `AOS 327` to `AOS 331`, `AOS 412` to `AOS 415`, the active-prime test `p * p < hi` (or its bit form `(p * p - 1) / 2 < hi`) replaced by `p + p`, `p - p`, `p / p`, `p % p` or a remainder | 24, 53, 88 | equivalent: a weaker test visits primes whose next multiple is at or past `hi`, whose inner loop then marks nothing; at most one visit per base prime per segment, `O(n)` in all |
-| `COS 702`, `COS 752`, `COS 832`, `< hi` → `!= hi`; `COS 703`, `COS 753`, `COS 833`, `< hi` → `<= hi` | 24, 53, 88 | equivalent: the test ascends with `p`, and a prime whose first multiple equals `hi` marks nothing in that segment, so stopping at it or visiting it changes nothing |
-| `COS 697`, `COS 747`, `COS 767`, `COS 797`, `COS 827`, `<` → `!=` in a loop | 24, 53, 60, 69, 88 | equivalent: the index steps by 1 from a start at most the bound |
-| `AOS 325`, `AOS 326`, `(p * p - 1) / 2` → `(p * p * 1) / 2` or `(p * p / 1) / 2`; `AOS 309`, `AOS 310`, the same in the next-index setup | 53, 48 | equivalent: `p * p` is odd, so `p * p / 2 == (p * p - 1) / 2` |
-| `COS 737`, `COS 817`, `p > 2` → `!= 2`; `IT 206`, `COS 820`, `p > 2` → `true` or `>= 2` | 48, 83 | equivalent: the list holds primes, so `!= 2` is `> 2`; in `SieveOfErathSpf` a base 2 strikes only even entries, all already 2, `n / 4` extra steps |
-| `COS 807`, `COS 343`, `COS 388`, `N < INT_MAX` → `!=` | 79, 11, 104 | equivalent: `N` is an `int`, so no value exceeds `INT_MAX` |
-| `COS 843`, `COS 858`, `COS 399`, `spf[...] == -1` → `<=` | 90, 93, 108 | equivalent: `spf` holds -1 or a prime |
-
-The second table holds the survivors of the 2026-11-14 whole-file campaign on the header before that rewrite, on lines unchanged since (its `COS 343`, `COS 388` and `COS 399` are in the table above). `LC 143` is runtime only under the rule above, and `COS 493` follows the segment tree's `COS 411` (user decision 2026-11-13).
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `LC 143`, `if (p == spf[i]) { break; }` → `continue;` | 112 | runtime only: iteration `i` also writes `spf[i * p] = p` for primes `p > spf[i]`, but the later iteration `i * p / spf[i]` (at most `n`, with no smaller factor than `spf[i]`) overwrites it with `spf[i]`; the last writer of each cell is `x / spf(x)`, which runs before `x` is read, so `spf` and `prms` are identical. The work grows from O(n) to Σ n/p = O(n log log n): the inner loop runs 2.30, 2.45 and 2.57 times as often at `10^6`, `10^7` and `10^8` (counted), and the build takes 1.94 and 2.92 times the cycles at `10^6` and `10^8` (`perf stat`, `-O2`). The tester's largest `LinearSieve` is `10^6` in full mode and `5·10^6` in stress, and the whole stage stays under its 3-times timeout |
-| `COS 410`, `COS 411`, `p == spf[i]` → `>` / `>=` | 112 | equivalent: primes ascend and `spf[i]` is already in `prms`, so `>=` first holds at `p == spf[i]`; `>` breaks one prime later after one wrong write, which the same later overwrite corrects, O(n) extra in all |
-| `AS 134`, `max` operands swapped | 116 | equivalent: symmetric |
-| `COS 429`, `COS 444`, `COS 459`, `COS 474`, `j % p == 0` → `<=` | 122, 131, 140, 146 | equivalent: `j >= 1` and `p >= 2`, so the remainder is nonnegative |
-| `COS 493`, `while (a > 1)` → `a != 1` | 154 | untestable (as the segment tree's `COS 411`, user decision 2026-11-13): equal for every `a >= 1`, and `a` stays at least 1; they differ only for `a <= 0` with the assert compiled out, where the mutant pushes `(-1, 1)` forever at `a = 0` (or reads `spf[a]` out of bounds below it), an input `05-testing.md` (Memory Safety) keeps from the `NDEBUG` build |
-| `COS 498`, `COS 501`, `a > 1` → `!=` / `>=` in the inner loop | 156 | equivalent: a division by its own prime factor leaves `a >= 1`, `spf[1] = -1` never equals `p`, and with the assert compiled out an `a <= 0` never enters the outer loop |
-| `COS 504`, `spf[a] == p` → `<=` | 156 | equivalent: `p` was the smallest prime factor, so the quotient's is at least `p` |
-| `COS 513`, `i < len` → `!=` | 167 | equivalent: `i` steps by 1 from 0 and `len >= 1` |
-
 ## Sources
 
 Inspected on 2026-09-27; written independently with no code copied.
@@ -202,3 +159,4 @@ Search aliases (P263, grab --find): sieve of Eratosthenes, linear sieve; bit sie
 - 2026-11-10: P276 renamed the `LinearSieve` `get…` builders to `…Table` and `getPrimeFac`/`getAllFac` to `factorize`/`divisors`; full on g++ and g++-14, stress and extraction passed.
 - 2026-11-14: P012 MA02 added `SieveOfErath::primeCount` and `LinearSieve::primeCount` with tests and 2 probes; full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded; independent review found no correctness defect and corrected the `IF 102` work ratio; a blank line before `primeCount` (changed-lines campaign, no mutants).
 - 2026-11-14: P012 MA02 `/finish` (user decisions) added `OddBitSieve` and `SieveOfErathSpf`; `SieveOfErath` strikes per cache segment after sieving its own prefix, fixing an optimality defect the `/finish` benchmark found (up to 70% fewer cycles); 28 probes and a small-table variant oracle; changed-lines mutation campaign; the final review added `OddBitSieve` storage checks, measured the `LC 143` ratio and stated the `SieveOfErathSpf` segment-visit bound; the `SieveOfErathSpf` speed claim corrected to its measured ranges; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: mutation record (mewt 4.0.0, 1 comment line): 0 mutants; earlier campaigns that day (the 74 lines of the MA02 `/finish` rewrite: 12 runtime-only survivors with measured work ratios, user decision 2026-11-14, and 47 equivalent; whole file before the rewrite, 8 survivors open), no tests added; full record: `git show 'bfa4ff3:05-Mathematics/Docs/004-sieve_algorithms.md'`.

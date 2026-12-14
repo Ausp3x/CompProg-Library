@@ -21,17 +21,24 @@ restores, new files, staging and commits, with outside changes between commands.
 Oracle (written here, independent of shell.py): a model of HEAD and working-tree contents; a path changed when its
 content (or absence) before the command differs from after; it is blocked when it then differs from its content at the
 HEAD the command started on and lies under OLD/ (00-index.md excepted) or is a present 97-Legacy/ file (00-index.md
-excepted), or when it is template.cpp and does not read 'generated'; the validator runs when a changed path ends in .md or .hpp, lies in 00-Guidelines/13-Plan/, or is
-a .py file in 08-Python/. Failing random rounds print the seed, mode, round and the command log.
+excepted), or when it is template.cpp and does not read 'generated'; the validator runs when a changed path ends in .md or .hpp, lies in 00-Guidelines/13-Plan/, is
+a .py file in 08-Python/, 09-Contest Testing/, 96-Local Testing/, 98-Team Notebook/, 95-Resources/ or .claude/, or is a ledger JSON, the notebook selection
+or 95-Resources/99-sources.json (user decision 2026-12-12). Failing random rounds print the seed, mode, round and the command log.
 
 Feature map:
 no change, read-only command -> test_readonly;
-the memory-cap note on compiles and built-binary runs, none on mentions, queries, wrapped commands and scripts -> test_memory_cap_note;
+the memory-cap note on compiles and built-binary runs, none on mentions, queries, wrapped commands and scripts, nor on words
+holding `$(...)`, `$((...))`, backticks, a variable or a glob, or a source suffix (CLAUDE.md's scratchpad idiom) -> test_memory_cap_note;
 OLD/ edit, deletion, new file, rename, 00-index.md -> test_old;
 97-Legacy/ edit, new file, deletion (unlink, git rm), 00-index.md, top-level and nested folders -> test_legacy;
 template.cpp hand edit, regenerated, deleted -> test_template;
-validator on .md, .hpp, plan file, 08-Python module; not on other files; failure text as additionalContext; block and
-context together -> test_validator, test_block_and_context;
+validator on .md, .hpp, plan file, 08-Python module, tool scripts (96-Local Testing, 13-Plan, .claude at any depth, contest
+tools), ledgers and the source manifest; not on other files; failure text as additionalContext; block and context together
+-> test_validator, test_block_and_context; a report names only the lines its session's previous report lacked, with the
+count of unchanged ones, a pass forgets it, sessions apart, from shell.py and consistency.py alike -> test_report_changes;
+a detaching command (a lone `&` ending a command, `&` inside a subshell or before `;`, nohup, setsid, disown, also by path and
+after prefixes) refused without a snapshot; `&&`, `|&`, `>&`, `&>`, quoted or heredoc `&`, a `&` before `wait`, and the words
+as arguments allowed -> test_detach; input without a command string gets a note and is still snapshotted -> test_no_command;
 content hashes (a dirty file edited again; staging and commits run nothing; a protected file restored; an untouched
 dirty protected file) -> test_content, test_restore_and_preexisting;
 edits a command also commits (validator, block with 'amend or revert', excerpt deletion committed) -> test_committed;
@@ -91,7 +98,8 @@ keeping the earlier, quoted args, quoted commands, other commands, broken, non-o
 transcript, an arg naming nothing, a linked worktree on a claim branch with and without a typed command -> test_pause_key;
 pause.py's longest output (24 hours, 28 pings) within plan.FLOOR, so it needs no fitting, and 24.01 hours refused ->
 test_pause_bound;
-resume.py startup and clear in a linked worktree: 95-Resources/00-Inbox, 13-Papers and 14-Web Pages linked to the main
+resume.py startup and clear: a handoff over 6,500 characters cut there with '... (cut at 6,500 of N characters; read
+<path>)', a shorter one whole -> test_handoff_cut; in a linked worktree: 95-Resources/00-Inbox, 13-Papers and 14-Web Pages linked to the main
 checkout's (created there), an empty folder replaced, one with files kept and named in the note, idempotent, nothing in
 the main checkout or without 95-Resources, the links ignored by the real .gitignore's patterns, `git worktree remove
 --force` keeping the files behind them -> test_link_shared;
@@ -274,7 +282,9 @@ def git(root, *args):
 
 
 def o_watched(p):
-    return p.endswith(('.md', '.hpp')) or p.startswith('00-Guidelines/13-Plan/') or (p.startswith('08-Python/') and p.endswith('.py'))
+    return (p.endswith(('.md', '.hpp')) or p.startswith('00-Guidelines/13-Plan/') or p.startswith('00-Guidelines/Ledgers/') and p.endswith('.json')
+            or p.endswith('.py') and p.startswith(('08-Python/', '09-Contest Testing/', '96-Local Testing/', '98-Team Notebook/', '95-Resources/', '.claude/'))
+            or p in ('98-Team Notebook/02-selection.json', '95-Resources/99-sources.json'))
 
 
 def o_blocked(p, after, base):
@@ -387,9 +397,13 @@ class Hooks(unittest.TestCase):
         self.assertIn(TEMPLATE, self.blocked(self.command(self.delete(TEMPLATE))[0]))
 
     def test_validator(self):
-        for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/_01_a.py', 'docs/new.md'):
+        for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/_01_a.py', 'docs/new.md',
+                    '00-Guidelines/13-Plan/plan.py', '96-Local Testing/07-checks.py', '96-Local Testing/00-Tools/20-x_tester.py',
+                    '.claude/hooks/x.py', '.claude/skills/a/b.py', '09-Contest Testing/10-grab.py', '98-Team Notebook/01-notebook.py',
+                    '95-Resources/00-sources.py', '95-Resources/99-sources.json', '00-Guidelines/Ledgers/archive-map.json',
+                    '98-Team Notebook/02-selection.json'):
             self.assertEqual(self.command(self.edit(rel, 'v1\n')), (None, True), rel)
-        for rel in ('tools/t.py', 'notes.txt', '05-M/x.cpp'):
+        for rel in ('tools/t.py', 'notes.txt', '05-M/x.cpp', '96-Local Testing/x.json', '97-Online Testing/x.py', '.claude/settings.json'):
             self.assertEqual(self.command(self.edit(rel, 'v1\n')), (None, False), rel)
         self.fail_file.write_text('Missing row: x\nBad link: y\n')
         out, ran = self.command(self.edit('05-M/00-index.md', 'v2\n'))
@@ -408,8 +422,9 @@ class Hooks(unittest.TestCase):
         self.fail_file.write_text('E\n')
         for n, (event, name) in enumerate((('PostToolUseFailure', 'PostToolUseFailure'), ('PostToolUse', 'PostToolUse'), ('', 'PostToolUse'),
                                            (None, 'PostToolUse'))):
+            self.fail_file.write_text(f'E{n}\n')  # a new line each time: a repeated one is only counted (test_report_changes)
             out, ran = self.command(self.edit('05-M/00-index.md', f'e{n}\n'), event=event)
-            self.assertEqual((out, ran), ({'hookSpecificOutput': {'hookEventName': name, 'additionalContext': 'Consistency validator FAILED:\nE'}},
+            self.assertEqual((out, ran), ({'hookSpecificOutput': {'hookEventName': name, 'additionalContext': f'Consistency validator FAILED:\nE{n}'}},
                                           True), event)
 
     def test_hooks_path(self):
@@ -570,6 +585,8 @@ class Hooks(unittest.TestCase):
                 self.fail_file.write_text('F\n')
             else:
                 self.fail_file.unlink(missing_ok=True)
+            for f in (self.repo / '.claude/hooks/.state').glob('consistency-*.json'):  # each case reported in full (test_report_changes)
+                f.unlink()
             self.assertEqual(self.hook('consistency.py', payload=batch(*[('Edit', p) for p in paths])), ctx(want), (fail, paths))
         reattach.write_text('')
         self.assertIsNone(self.hook('consistency.py', payload=batch(('Edit', '.claude/skills/finish/SKILL.md'))), 'no warnings: silent')
@@ -640,12 +657,16 @@ class Hooks(unittest.TestCase):
         runs = ((f'{elf} < in', str(elf)), ('./a.out', './a.out'), ('timeout 5s ./sol', './sol'), ('A=1 ./missing/bin', './missing/bin'),
                 (f'taskset 0x1 {elf}', str(elf)), (f'echo x | "{elf}"', str(elf)), ('timeout -s KILL 10 ./a.out', './a.out'),
                 ('timeout --signal KILL -k 2 5 ./a.out', './a.out'), ('perf stat -e cycles ./a.out', './a.out'), ('perf stat -r 5 ./a.out', './a.out'),
-                ('setarch x86_64 -R ./a.out', './a.out'), ('taskset -c 0-3 ./a.out', './a.out'), ('./' + 'x' * 120, './' + 'x' * 78))
+                ('setarch x86_64 -R ./a.out', './a.out'), ('taskset -c 0-3 ./a.out', './a.out'), ('./' + 'x' * 120, './' + 'x' * 78),
+                ('cd "$(git rev-parse --show-toplevel)" && ./a.out', './a.out'))
         quiet = ('grep -n g++ file', 'git log --grep=gcc', 'echo g++ a.cpp', "rg 'clang\\+\\+' x", 'g++ --version', 'gcc -dumpversion',
                  'g++ -print-file-name=plugin', 'clang++ -v', f'{cap} g++ a.cpp', f'{cap} ./a.out', f'{cap} {elf}',
                  "python3 '96-Local Testing/00-Tools/05-runner_tester.py' --mode full", "'96-Local Testing/00-Tools/05-runner_tester.py'",
                  'which g++', 'clang-format -i a.cpp', 'ls ./build', './script.sh', '.venv/bin/python3 x.py', str(script), str(folder),
-                 '/usr/bin/ls', '/dev/stdin', str(self.tmp / 'fifo'), 'cat <<EOF\ng++ a.cpp\nEOF', 'make', 'gcc-ar rcs a.a', 'git commit -m "g++ a.cpp"', 'ls -l prog')
+                 '/usr/bin/ls', '/dev/stdin', str(self.tmp / 'fifo'), 'cat <<EOF\ng++ a.cpp\nEOF', 'make', 'gcc-ar rcs a.a', 'git commit -m "g++ a.cpp"', 'ls -l prog',
+                 'ls -d /tmp/claude-$(id -u)/*/$CLAUDE_CODE_SESSION_ID | head -1', 'S=$(ls -d /tmp/x/*/y | head -1); cd "$S" && ls',
+                 '$HOME/bin/prog', '"$S"/prog', './build/*', './out/sol?', './x[12]', '`which prog`/x', '$(./a.out)', 'x=$((1 + 2)); echo $x',
+                 'echo $(( 3 * 4 ))', './gen.cpp', './fixture.hpp', './notes.tex')
         for cmd, want in [*((c, note('compiles', w)) for c, w in compiles), *((c, note('runs a built binary', w)) for c, w in runs),
                           *((c, None) for c in quiet)]:
             state.mkdir(parents=True, exist_ok=True)
@@ -656,6 +677,81 @@ class Hooks(unittest.TestCase):
         payload = {'session_id': 's', 'tool_use_id': 'toolu_n', 'tool_name': 'Monitor', 'tool_input': {'command': 'g++ a.cpp'}}
         self.assertEqual(self.hook('shell.py', 'pre', payload=payload), note('compiles', 'g++'))
         self.assertFalse((state / 'toolu_n.json').exists())
+
+    def test_detach(self):
+        """Item D-enforcement 16 (CLAUDE.md, Commands): pre refuses a command that detaches, takes no snapshot, and lets every other
+        use of `&` and of those words through."""
+        state = self.repo / '.claude/hooks/.state'
+        deny = lambda w: {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': (
+            f'This command detaches (`{w}`), so it would outlive the session and send no completion notice (CLAUDE.md, Commands): run it in '
+            "the foreground with a timeout of up to 600000 ms, or with the Bash tool's run_in_background.")}}
+        for cmd, w in (('sleep 100 &', '&'), ('./run.sh > log 2>&1 &', '&'), ('a & b', '&'), ('(a &)', '&'), ('a &; b', '&'), ('a &\nb', '&'),
+                       ('x 2>&1 & echo started', '&'), ('nohup ./run.sh', 'nohup'), ('nohup ./run.sh > log 2>&1 &', 'nohup'),
+                       ('sudo setsid prog', 'setsid'), ('/usr/bin/setsid -f prog', 'setsid'), ('a; disown', 'disown'), ('A=1 nohup x', 'nohup'),
+                       ('cd d && nohup x', 'nohup'), ('if x; then setsid y; fi', 'setsid'), ('a & wait; b &', '&')):
+            for tool in ('Bash', 'Monitor'):
+                payload = {'session_id': 's', 'tool_use_id': 'toolu_d', 'tool_name': tool, 'tool_input': {'command': cmd}}
+                self.assertEqual(self.hook('shell.py', 'pre', payload=payload), deny(w), (tool, cmd))
+                self.assertFalse((state / 'toolu_d.json').exists(), cmd)
+        for cmd in ('a && b', 'a || b', 'a 2>&1', 'a >&2', 'a &>/dev/null', 'a |& tee log', 'echo "a & b"', "echo 'x &'", 'echo a\\&b',
+                    'cat <<EOF\nsleep 5 &\nEOF', 'a & b & wait', 'a & wait $!', 'echo nohup setsid disown', 'grep -n nohup x', 'man setsid',
+                    "python3 - <<'EOF'\nimport os  # nohup &\nEOF", 'git commit -m "x & y"'):
+            payload = {'session_id': 's', 'tool_use_id': 'toolu_e', 'tool_name': 'Bash', 'tool_input': {'command': cmd}}
+            self.assertIsNone(self.hook('shell.py', 'pre', payload=payload), cmd)
+            self.assertTrue((state / 'toolu_e.json').exists(), cmd)
+            self.assertIsNone(self.hook('shell.py', 'post', payload=payload), cmd)
+
+    def test_no_command(self):
+        """Input without a command string (a renamed field, a changed hook input format) is said, never silently passed."""
+        note = {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': (
+            'Shell hook: its input carries no tool_input.command string, so the push, submit, detach and memory-cap checks did not run '
+            '(.claude/hooks/shell.py pre; check the hook input format).')}}
+        for tool_input in ({}, {'cmd': 'ls'}, {'command': 5}, {'command': ['ls']}, None):
+            payload = {'session_id': 's', 'tool_use_id': 'toolu_f', 'tool_name': 'Bash', 'tool_input': tool_input}
+            self.assertEqual(self.hook('shell.py', 'pre', payload=payload), note, tool_input)
+            self.assertTrue((self.repo / '.claude/hooks/.state/toolu_f.json').exists(), 'the snapshot is still taken')
+            self.assertIsNone(self.hook('shell.py', 'post', payload=payload))
+
+    def test_report_changes(self):
+        """B5 (user decision 2026-12-12): a report names only the error lines its session's previous report lacked, then the count of
+        the unchanged ones; a pass forgets the previous report; sessions keep their own; shell.py and consistency.py share it."""
+        n = iter(range(100))
+
+        def shell(session='s1'):
+            k = next(n)
+            payload = {'session_id': session, 'tool_use_id': f'toolu_r{k}', 'tool_name': 'Bash', 'tool_input': {'command': 'x'}}
+            self.hook('shell.py', 'pre', payload=payload)
+            self.write('05-M/00-index.md', f'r{k}\n')
+            out = self.hook('shell.py', 'post', payload=payload)
+            return out and out['hookSpecificOutput']['additionalContext']
+
+        def batch(session='s1'):
+            self.write('05-M/00-index.md', f'b{next(n)}\n')
+            out = self.hook('consistency.py', payload={'session_id': session, 'tool_calls': [
+                {'tool_name': 'Edit', 'tool_input': {'file_path': str(self.repo / '05-M/00-index.md')}}]})
+            return out and out['hookSpecificOutput']['additionalContext']
+        fail = 'Consistency validator FAILED:\n'
+        self.fail_file.write_text('A\nB\n')
+        self.assertEqual(shell(), fail + 'A\nB')
+        self.assertEqual(shell(), fail + '(2 lines unchanged since the previous report)')
+        self.assertEqual(batch(), fail + '(2 lines unchanged since the previous report)', 'consistency.py reads the same report')
+        self.assertEqual(shell('s2'), fail + 'A\nB', 'another session: in full')
+        self.fail_file.write_text('A\nC\n')
+        self.assertEqual(batch(), fail + 'C\n(1 line unchanged since the previous report)')
+        self.fail_file.write_text('C\n')
+        self.assertEqual(shell(), fail + '(1 line unchanged since the previous report)', 'a fixed line is dropped')
+        self.fail_file.unlink()
+        self.assertIsNone(shell())
+        self.fail_file.write_text('C\n')
+        self.assertEqual(shell(), fail + 'C', 'a pass forgot the previous report')
+        self.fail_file.unlink()
+        self.assertIsNone(batch())
+        self.fail_file.write_text('C\n')
+        self.assertEqual(batch(), fail + 'C', 'a pass in consistency.py forgets it too')
+        state = self.repo / '.claude/hooks/.state/consistency-s1.json'
+        for broken in ('{', '5', 'null', '"x"'):  # an unreadable report counts as none
+            state.write_text(broken)
+            self.assertEqual(shell(), fail + 'C', broken)
 
     def test_pre_push(self):
         """The pre-push hook (`shell.py push`) end to end through git, and `pre` on commands naming CP_USER (SUP32)."""
@@ -854,6 +950,21 @@ class Hooks(unittest.TestCase):
                             json.dumps([[str(root), arg] for root, arg in cases])], capture_output=True, text=True, env=self.env, timeout=60)
         self.assertEqual((r.returncode, r.stderr), (0, ''))
         return [json.loads(l) for l in r.stdout.splitlines()]
+
+    def test_handoff_cut(self):
+        """resume.py startup and clear inject the newest /pause handoff; one over 6,500 characters is cut there and ends with
+        where the rest is (D-enforcement 31); a shorter one comes whole, without the marker."""
+        self.write('.claude/hooks/resume.py', (HOOKS / 'resume.py').read_text())
+        note = self.repo / '.claude/pause/r.md'
+        for mode in ('startup', 'clear'):
+            for size in (6500, 6501, 9881):
+                body = ''.join(chr(97 + i % 26) for i in range(size))
+                self.write('.claude/pause/r.md', body + '\n')
+                code, out, err = self.script('resume.py', mode, raw=json.dumps({'cwd': str(self.repo), 'source': mode}), cwd=self.tmp)
+                self.assertEqual((code, err), (0, ''))
+                cut = f'\n... (cut at 6,500 of {size:,} characters; read {note})'
+                self.assertIn('\n\n' + body[:6500] + (cut if size > 6500 else '') + '\n\n', out, (mode, size))
+                self.assertEqual(out.count('cut at'), size > 6500)
 
     def test_link_shared(self):
         """resume.py startup in a linked worktree links 95-Resources/00-Inbox, 13-Papers and 14-Web Pages to the main
@@ -2137,14 +2248,15 @@ class Hooks(unittest.TestCase):
         self.enable_commit_hook()
         self.write('.gitignore', FILES['.gitignore'] + '.claude/worktrees/\n')
         git(self.repo, 'commit', '-q', '-am', 'ignore worktrees')
-        self.fail_file.write_text('E\n')
         for name, trusted in (('DS07', True), ('PR7', False)):
             wt = self.repo / '.claude/worktrees' / name
             git(self.repo, 'worktree', 'add', '-q', '-b', name.lower(), str(wt))
             (wt / '.claude/githooks/pre-commit').write_text('#!/bin/sh\nexit 0\n')  # a worktree's own copy never runs
             (wt / '.claude/hooks/shell.py').write_text('import sys\nsys.exit(0)\n')
             git(wt, 'add', '.claude')
+            self.fail_file.unlink(missing_ok=True)  # shell.py is a watched tool script: the validator passes for this commit
             self.assertEqual(self.commit(cwd=wt)[0], 0, name)
+            self.fail_file.write_text('E\n')
             (wt / '05-M/00-index.md').write_text('w\n')
             (wt / TEMPLATE).write_text('hand\n')
             git(wt, 'add', '05-M/00-index.md', TEMPLATE)

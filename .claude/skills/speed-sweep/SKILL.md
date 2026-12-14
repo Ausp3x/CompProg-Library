@@ -25,7 +25,7 @@ effort: high
    - `J reproduce <problem> <our source> --label ours` builds with the judge's flags, takes the minimum of three wall times per regenerated test and checks each output with the problem's checker.
    - `J compare <problem> --user Ausp3x` gives the per-case table.
    - Leaders' local times run on the user's standing yes (user decision 2026-11-26, `09-sources.md`, Fastest Submissions): `J reproduce <problem> <cached source> --untrusted` for each of the top five ids. It builds and runs the source under bwrap, with a read-only filesystem and no network. Rerun `compare`. A leader whose source does not build is noted, not fixed.
-6. **Analyse.** Start one `@speedscout` agent per header, at most four at a time. Give each:
+6. **Analyse.** Start one `@speedscout` agent per header, at most four at a time. Give each its web-search cap (`09-sources.md`, Judge Access) and:
    - the header and our solution paths, the problems, the compare tables;
    - the leaders' ids with their cached source paths;
    - the archive URLs from step 4.
@@ -42,7 +42,8 @@ effort: high
    - the standing per problem and the top causes;
    - the targets the next `/package` session should take, and any candidate problems;
    - fetches that failed;
-   - `git add <evidence document> <sources document> && git commit -m "Speed sweep <scope>"`.
+   - `git add <evidence document> <sources document> && git commit -m "Speed sweep <scope>"`;
+   - last the two lists `01-principles.md` (Scope Discipline) ends every report with.
 
 ## Verify
 
@@ -56,4 +57,4 @@ effort: high
    Indirect includers (user decision 2026-12-14): a `97-Online Testing/src` source that reaches the header only through another header (`g++ -MM <source>` names the header, the source's own `#include` lines do not) is rerun without leaders: `J reproduce <problem> <source> --label verify --runs 5`, then `J reproduce <problem> <cached source> --untrusted --label <id> --runs 5` on the accepted submission its `// Status:` line names (`J submission <id>` caches it). A source whose line names no submission is reported.
 3. **Append.** Add one row per problem to the `Verify runs` table, with the date and the header's commit (`git log -1 --format=%h -- <header>`). Note any leader newer than the section's table, and any case whose gap grew by more than 10%. Below the table, give the number of indirect includers rerun and each problem whose maximum or sum came out more than 10% slower than its submission in two reruns. Add a `## History` line.
 4. **Escalate.** A problem escalates when a package stage took its targets (the header's commit is newer than the section's tests commit), it still has a case with a gap above 1.5, and the section's ranked causes no longer account for that gap. For each such problem, rerun Scout step 6 with one `@speedscout` at Agent `effort: xhigh`, giving it the refreshed tables and the section's causes. Replace that problem's causes and targets in the section, and mark the `## History` line `(xhigh scout)`. A problem whose xhigh rerun explains nothing new is reported, not rerun.
-5. **Report** the changes in standing and gaps, any slower indirect includer and any escalation, and give the commit command of Scout step 8.
+5. **File and report.** File each grown gap, slower indirect includer and escalation as `python3 '00-Guidelines/13-Plan/plan.py' follow-up <package> '<problem: what grew>'`. Report the changes in standing and gaps, any slower indirect includer and any escalation, the follow-ups filed, the commit command of Scout step 8, and last the two lists `01-principles.md` (Scope Discipline) ends every report with.

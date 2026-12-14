@@ -165,46 +165,6 @@ The [benchmark driver](<../../96-Local Testing/05-Mathematics/005-combinatorics_
 
 Another session's sanitizer tests ran on other cores during this run; an earlier run on the idle machine gave the same ratios. The worst gap is measured against `lgammal`, itself within about an ulp, and stays inside the 3-ulp argument under [LogCombinatorics](#logcombinatorics).
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `caef02ec603bce4f6045fca3c840817ffa834a8d` (2026-11-14, seed 1, 3 lines changed since blob `156876d9c192`): 68 mutants, 63 caught (7 by timeout), 5 survived, 0 untested.
-
-The changed lines are the final review's fixes: the multifactorial step stops at `m = 0` under `NDEBUG` (lines 202 and 278), and `FieldCombinatorics::multinomial` multiplies with `*` only (line 122). Stage seconds: quick 426, full on the optimized build 21, full on the checked and ASan-UBSan builds 146. Its 5 survivors, `AS 559`, `COS 1848`, `COS 1853`, `COS 1958` and `COS 1963`, are the multifactorial rows of the first table below, renumbered.
-
-The first table holds the survivors of the 2026-11-14 changed-lines campaign over the lines the MA02 `/finish` changed (`doubleFactorial`, `circularPermutation`, `combiNonAdjacent`, `FieldCombinatorics`, the compensated `LogCombinatorics` table, the large log forms and `multiFactorial`): 11 equivalent and 5 untestable until P288, whose death probes will name the expected assertion. The untestable ones follow the precedent of Fenwick's `LOS 302` (user decision 2026-11-12), as `AOS 612` below does.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `COS 1444`, `1 <= b` → `1 < b` | 54 | equivalent: at `b = 1` the factor `fac[0] * inv_fac[1]` is 1, so both return `permuNR(a, 1)` |
-| `COS 1578`, `COS 1693`, `N < INT_MAX` → `!=` | 100, 133 | equivalent: `N` is an `int` |
-| `COS 1588`, `i > 0` → `!=` | 103 | equivalent: `i` steps down by 1 from `n >= 0` |
-| `COS 1644`, `a == 0` → `<=` | 113 | equivalent: `a >= 0` is asserted on the line above |
-| `CR 327` (assert removed), `AOS 877`, `AOS 878`, `AOS 880`, `AOS 881` (`lng(a) + b - 1 <= n` → `lng(a) + b % 1`, `lng(a) - b - 1`, `lng(a) / b - 1`, `lng(a) % b - 1`) | 114 | untestable until P288: as `AOS 612` in `PrimeCombinatorics::combiWR`, every pair the weakened assert admits calls `combiNR(a + b - 1, b)`, which asserts `a + b - 1 <= n`, or, when the sum overflows an `int` and wraps negative in practice, `a + b - 1 >= 0`; both forms die at a glibc assert, at different expressions. The probe `field-replacement-bound` (`combiWR(INT_MAX, INT_MAX)`) reaches it and will kill it once probes name line 114's expression. |
-| `AOS 914`, `i + 0.0L` → `i - 0.0L` | 137 | equivalent: the same value |
-| `AS 559`, `__builtin_mul_overflow(r, n, &r)` → `(n, r, &r)` | 202 | equivalent: commutative, and the builtin detects overflow of the exact product |
-| `COS 1848`, `COS 1958`, `n > 1` → `n >= 1` | 202, 278 | equivalent: one more factor 1, after which the step sets `n` to 0 (`1 > m` fails for every `m >= 1`, and `m = 0` past the assert sets it to 0 too) |
-| `COS 1853`, `COS 1963`, `n > m` → `n >= m` | 202, 278 | equivalent: at `n == m` both set `n` to 0 |
-
-The second table holds the survivors of the 2026-11-14 whole-file campaign on the header before the MA02 `/finish`, on lines unchanged since and numbered as in the current header. The reviewer agreed that today's probes cannot tell `COS 1045` and `AOS 612`/`AOS 613` apart from the original.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `COS 1040`, `N < INT_MAX` → `!=` | 22 | equivalent: `N` is an `int` |
-| `COS 1045`, `ulng(N) < M::mod()` → `!=` | 22 | untestable until P288 (as Fenwick's `LOS 302`, user decision 2026-11-12): `N == mod` fails both. For `N > mod` the mutant's table has `fac[n] = 0`, and `inv` asserts a unit (`01-Core/05-modint.hpp`, `assert(ok)`), so both abort at a glibc assert, at different expressions, which today's death probe cannot tell apart. Probe `n-above-mod` (`setMod(7)`, `N = 8`) reaches it and will kill it once probes name the expected expression. Under `NDEBUG` both asserts are gone and the code is the same. |
-| `COS 1136`, `b == 0` → `<=` | 44 | equivalent: `b < 0` returned on the line above |
-| `AOS 612`, `AOS 613`, `lng(a) + b - 1 <= n` → `lng(a) / b - 1` / `lng(a) % b - 1` | 46 | untestable until P288 (as Fenwick's `LOS 302`): the line runs with `a, b >= 1`. Each pair the weakened assert admits calls `combiNR(a + b - 1, b)`. Where `a + b - 1` fits in an `int`, `combiNR` asserts it is at most `n`. Where it overflows, it wraps to a negative value in practice, and `combiNR` asserts it is nonnegative. Both forms therefore die at a glibc assert, and only a UBSan probe build, which the runner does not have, would see the overflow. Probe `replacement-bound` (`combiWR(INT_MAX, INT_MAX)`) reaches it and will kill it once probes name line 46's expression. |
-| `COS 1261`, `a == 0 && b == 0` → `a <= 0 && ...` | 73 | equivalent: `a >= 0` is asserted |
-| `COS 1276`, `strict && a == b` → `a <= b` | 74 | equivalent: `a < b` returned in the same test, so `a >= b` there |
-| `AS 452`, `min(b, a - b)` operands swapped | 187 | equivalent: symmetric |
-| `AS 455`, `permuExact(n, n, out)` operands swapped | 198 | equivalent: identical operands |
-| `COS 1441`, `a == 0` → `<=` | 207 | equivalent: unsigned |
-| `AS 469`, `gcd` operands swapped | 230 | equivalent: symmetric |
-| `COS 1461`, `assert(denominator == 1)` → `<= 1` | 231 | equivalent: every operand is positive (`k >= 1`, `delta + k + 1 >= 2`, numerators at least 1), so a division by a common gcd leaves the denominator at least 1 |
-| `AS 471`, `AS 473`, numerator or denominator arguments of `ratioProduct` swapped | 246, 247 | equivalent: the gcd cancellation removes from each prime the same total exponent in any order, so the cancelled factors multiply to the same exact value; every factor is at least 1, so the running product passes `UINT64_MAX` exactly when that value does |
-| `AS 479`, `__builtin_mul_overflow(r, c, &r)` → `(c, r, &r)` | 256 | equivalent: commutative, and the builtin detects overflow of the exact product |
-| `IT 435`, word-full test → `true` | 286 | equivalent: each prime becomes its own leaf after a leading `T(1)`, so the product is the same; π(n) + 1 leaves instead of about π(n) / 3 keeps the O(log(n)) levels, the O(n) total bits per level and O(n) memory of the stated bound |
-| `MR 1553`, `std::move(f.back())` → `f.back()` | 292 | equivalent: a copy instead of a move, same value |
-
 ## Sources
 
 All pages below were retrieved and their cited sections read on 2026-09-27. Code is independently implemented from the mathematical identities, with no external code copied.
@@ -240,3 +200,4 @@ Search aliases (P263, grab --find): binomial coefficient, nCr, derangement (Mont
 - 2026-11-10: P274 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
 - 2026-11-14: P012 MA02 added `LogCombinatorics`, `combiNegative`, `combiInverse`, `primorial` and, from the sweep, `doubleFactorial`, `doubleFactorialExact`, `circularPermutation`, with 35 probes; independent review fixed 10 findings (45-digit references for the log accuracy oracle, early returns past the table, identity checks on every Core type); first mutation campaigns; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-14: P012 MA02 `/finish` (user decisions) added `combiNonAdjacent`, `multiFactorial`, `multiFactorialExact` (`doubleFactorialExact` now wraps it), `logFactorialLarge`, `logBinomialLarge`, `logPermutationLarge` and `FieldCombinatorics`; `LogCombinatorics` builds by a compensated sum (45% of the `lgammal` table's cycles); `circularPermutation` composes `permuNR` and asserts its bound at `b = 0`; review fixes: `doubleFactorial` without an inverse, the signed `primorial` contract, a benchmark replacing unrecorded timings, a redundant assert removed, the multifactorial step stopping at `m = 0` under `NDEBUG`, `FieldCombinatorics::multinomial` using `*` only; 88 probes; changed-lines mutation campaigns; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: mutation record (mewt 4.0.0, 3 changed lines): 63 killed of 68; earlier campaigns that day (the MA02 `/finish` changed lines: 11 equivalent and 5 untestable survivors, user decision 2026-11-12; whole file), the open survivors equivalent or untestable; no tests added; full record: `git show 'bfa4ff3:05-Mathematics/Docs/005-combinatorics.md'`.

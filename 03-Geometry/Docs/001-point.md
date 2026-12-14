@@ -115,7 +115,7 @@ Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14, GNU+
 | 2026-11-15 | same with `CXX=g++-14` | PASS, 5,999,906 checks per configuration, 22 assertion probes; pre-flight quick peak 1124 MB; `MEMORY peak=1680MB` |
 | 2026-11-15 | `05-extraction.py ops --filter 03-Geometry/001-point.hpp` and `05-extraction.py testers --filter 001-point` | PASS, 68 operations on g++ and g++-14; tester quick run on the extracted build |
 | 2026-11-15 | `02-integration.py` (190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace) | PASS; `MEMORY peak=3204MB` |
-| 2026-11-15 | `04-mutation.py run 03-Geometry/001-point.hpp` (changed lines) | Record under Mutation Testing; `check` PASS |
+| 2026-11-15 | `04-mutation.py run 03-Geometry/001-point.hpp` (changed lines) | 32 of 37 killed, record in History; `check` PASS |
 | 2026-11-12 (/finish P007, seed 42, the 18 `03-Geometry` suites in sequence) | `01-run.py --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration` | PASS, 23,982,603 checks per configuration; `MEMORY peak=1174MB` |
 
 Build and run times of the P274 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
@@ -130,36 +130,12 @@ Build and run times of the P274 library-wide runs (2026-11-10; seed 42, beside t
 ```bash
 python3 '96-Local Testing/03-Geometry/001-point_tester.py' --mode full --seed 20261115
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/001-point_tester.py' --mode full --seed 20261115
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/001-point.hpp
 python3 '96-Local Testing/01-run.py' --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration
 python3 '96-Local Testing/05-extraction.py' ops --filter 03-Geometry/001-point.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 001-point
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `3879bc415d0804c2e1da7bc4ae30b053e400e1da` (2026-11-15, seed 1, 9 lines changed since blob `bf747164b9a1`): 37 mutants, 32 caught (0 by timeout), 5 survived, 0 untested.
-
-Stage times: quick 108 s, full optimized 8 s, full checked and ASan/UBSan 202 s. This run covered the finite-product assertions of the three angle functions (/finish P009). The open survivors below include those of three earlier campaigns on lines this record did not cover: P007's whole-file campaign (2026-11-11, 500 of 844 mutants), its changed-lines campaign on the removed `polarLess` zero branch (2026-11-12) and the /finish P007 changed-lines campaign (2026-11-12). Lines are those of the current blob.
-
-| Mutants | Line | Campaign | Why open |
-|---|---|---|---|
-| `AS 281`, `AS 282` (2D `angleApprox`), `AS 284`, `AS 285` (3D `angleApprox`), `AS 288` (`signedAngleApprox`) | 113, 118, 123 | This record | Equivalent swaps of `a, b`: `dot` sums the same products, and a swapped `cross` is its exact negation (`x - y == -(y - x)` in IEEE arithmetic, exact for integers), used only under `abs`, a 3D norm or the finiteness test. Swapping `signedAngleApprox`'s `cross` flips the sign and is caught. |
-| `COS 647`, `COS 692` (`sizeof(T) == 1` → `<= 1`) | 33, 63 | /finish P007 | Equivalent: every type has size at least 1. |
-| `COS 781` (`i < n` → `i != n` in `argumentSortApprox`'s key loop) | 146 | /finish P007 | Equivalent: `i` steps by one from 0. |
-| `COS 683` (`half(a) < half(b)` → `<=`; `COS 709` in the whole-file campaign) | 135 | `polarLess` zero branch | Equivalent: it runs only under `half(a) != half(b)`. |
-| `COS 579` (`p.y == 0` → `<=`) | 7 | Whole-file | Equivalent: after `p.y < 0 \|\|` the two agree. |
-| `LOS 548` (`&&` → `\|\|` in the `static_assert`) | 13 | Whole-file | Compile time only: it admits more types (unsigned `T`) and changes no compiled program. |
-| `COS 614`, `COS 624` (`<` → `<=` in `Point3::operator<`) | 50 | Whole-file | Equivalent: each comparison runs only under its `!=` guard. |
-| `AS 229`, `AS 233`, `AS 236`, `AS 237`, `AS 239`, `AS 259`, `AS 261`, `AS 264` | 96, 104, 167, 177, 187 | Whole-file | Equivalent swaps of symmetric `dot`, `dist2` and `gcd` arguments. In `angleDiff` (177) the surviving swap is the `dot`; swapping the `cross` reflects the result and is caught. The swaps this campaign left on lines 113 and 118 were retested by the current record. |
-| `CR 172` (`assert(n > 0)` removed in `unitApprox`) | 106 | Whole-file | Equivalent on the finite domain: the division by `n` asserts `k != 0` in `operator/=`, and `n >= 0`, so every zero vector still aborts (probes `unit-zero`, `normal-zero`, `normal3-zero`, `normal3-parallel`); only a NaN input differs. |
-| `COS 716`, `COS 744` (`>` → `>=`, `<` → `<=`) | 137, 164 | Whole-file | Equivalent: a guard makes the operands unequal (`c != 0`, `a.t != b.t`). |
-| `COS 771` (`> 0` → `>= 0` in the `Angle::operator+` assert) | 167 | Whole-file | Equivalent: equality needs `cross(v, b) == 0` and `dot(v, v + b) == 0`, so `v + b == 0`, which the constructor's assert rejects (probe `angle-step-zero`). |
-| `COS 805` (`a.x != min` → `a.x > min`) | 186 | Whole-file | Equivalent for every value of `T`. |
-| `CR 212`, `COS 811` (the `canonicalDirection` minimum assert removed or weakened) | 186 | Whole-file | Not equivalent: without the assert `std::gcd` overflows on `T`'s minimum, and judges, built without libstdc++ assertions, rely on it. The campaign's probe `canonical-minimum` could not tell them apart because the checked build (`-D_GLIBCXX_DEBUG`) asserts the same input inside `std::gcd`. That argument predates the 2026-11-12 runner fix, after which only glibc's assert counts; P007's next campaign rechecks both mutants. |
-| `COS 819`, `COS 824` | 188 | Whole-file | Equivalent: `a.y == 0` → `<=` agrees after `a.y < 0 \|\|`; `a.x < 0` → `<=` differs only at the zero vector, where `-a == a`. |
 
 ## Sources
 
@@ -171,7 +147,7 @@ The point operations were written from the geometric identities. `Angle`, `angle
 
 ## Limits and Handoffs
 
-Adaptive and exact floating predicates belong to P128 / GE11. P007's next mutation campaign rechecks `CR 212` and `COS 811` (Mutation Testing).
+Adaptive and exact floating predicates belong to P128 / GE11. P007 gives `CR 212` and `COS 811` (History, 2026-11-15) a probe that requires the header's own assertion.
 
 ## Aliases
 
@@ -190,3 +166,4 @@ Aliases (P007): angle with turn count, KACTL Angle, polar angle sort, floating p
 - 2026-11-12: P007 re-audit (GE01, started 2026-11-11): added `argumentSort`, `scalarProjectionApprox`, `normalApprox` (2D, 3D), `Angle` (`half`, `t90`, `t180`, `t360`, `+`, `-`, `<`), `angleDiff`, `segmentAngles`, with `geometry_detail::half` shared with `polarLess`; independent review: 3 findings fixed (the `Angle` step assert with 2 probes, its proof comment moved into the body, the `scalarProjectionApprox` wording); first mutation campaign, whose survivors added division by negative scalars and removed `polarLess`'s dead zero branch; full, `CXX=g++-14` full, stress, extraction and `02-integration.py` passed.
 - 2026-11-12: /finish P007: added `rotateCW`, `Point2`/`Point3` `<<` and `>>` (constrained to stream-capable `T`, range-checked `int8_t` reads, the point unchanged on failure) and `argumentSortApprox` by user decision; the `angleDiff` bound and KACTL provenance fixed; 2 review defects and 1 tester-found defect fixed; changed-lines mutation campaign (7 gaps closed); full suite passed on g++ and g++-14, stress passed.
 - 2026-11-15: /finish P009 (user decision 2026-11-15): `angleApprox` (2D, 3D) and `signedAngleApprox` assert that the cross and dot products passed to `atan2` are finite; 4 overflow probes added; changed-lines mutation campaign; full suite passed on g++ and g++-14, extraction and `02-integration.py` passed.
+- 2026-11-15: mutation record (mewt 4.0.0, 9 changed lines): 32 killed of 37; earlier campaigns 2026-11-11 (whole file, a sample of 500 of 844) and 2026-11-12 (the `polarLess` zero branch; `/finish P007`'s changed lines); the open survivors equivalent except `CR 212` and `COS 811` on `canonicalDirection`'s assertion (Limits and Handoffs); tests added: division by negative scalars and the 7 gap tests of `/finish P007` (2026-11-12); full record: `git show 'bfa4ff3:03-Geometry/Docs/001-point.md'`.

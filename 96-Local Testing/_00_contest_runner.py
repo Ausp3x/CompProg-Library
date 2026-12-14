@@ -1,6 +1,7 @@
 """Shared driver of the independently checked C++ feature suites of 02-07: each suite's tester, in its folder, calls main()."""
 import argparse
 import functools
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -9,14 +10,45 @@ import signal
 import subprocess
 import sys
 import tempfile
-import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, compiler_command, cpu_runs, scaled, timed_run, timing
+from _00_cpp_test_runner import Builder, _clock, compiler_command, cpu_runs, scaled, timed_run, timing
 
 _00_memory_cap.ensure()
 
 WARNINGS = ['-Wall', '-Wextra', '-Wconversion', '-Werror']
+INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
+CLOCK = re.compile(r'\b(?:steady_clock|system_clock|high_resolution_clock|random_device|rdtsc|clock\(\)|time\((?:nullptr|NULL|0)?\))')
+FILES = re.compile(r'\b(?:ifstream|fopen\()')
+GETENV = re.compile(r'\bgetenv\("(\w+)"\)')
+
+
+def state(source):
+    """(whether the self-test run may be cached, the environment variables it reads) from the text of the tester's C++ source and
+    of every file it includes: none that reads a clock or random_device (customhash's and Random's seeds, timing guards), and file
+    reads only of paths named by environment variables, whose values and contents then join the key (Docs/00-parallel.md, Result cache)."""
+    seen, todo = set(), [Path(source)]
+    while todo:
+        p = Path(os.path.normpath(todo.pop()))
+        if p not in seen and p.is_file():
+            seen.add(p)
+            todo += [p.parent / name for name in INCLUDE.findall(p.read_text(errors='replace'))]
+    texts = [p.read_text(errors='replace') for p in seen]
+    names = sorted({n for t in texts for n in GETENV.findall(t)})
+    return not any(CLOCK.search(t) or FILES.search(t) and not names for t in texts), names
+
+
+def reads(names, env):
+    """{name: SHA-256 of the file it names, else its value} of the environment variables a self-test reads: a fixture's path
+    changes with every run's temporary directory, its content with the fixture."""
+    out = {}
+    for name in names:
+        value = env.get(name)
+        try:
+            out[name] = 'sha256:' + hashlib.sha256(Path(value).read_bytes()).hexdigest()
+        except (OSError, TypeError):
+            out[name] = value
+    return out
 
 
 def main(stem, invalid, oracle=None, extra=(), timeout=720, checked='-D_GLIBCXX_DEBUG', memory=1200, native=False):
@@ -59,14 +91,19 @@ def main(stem, invalid, oracle=None, extra=(), timeout=720, checked='-D_GLIBCXX_
                UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
     color = sys.stdout.isatty() and 'NO_COLOR' not in os.environ
     need = 1 << 40 if args.mode == 'stress' else 800 if args.mode == 'quick' and memory == 1200 else memory
+    cacheable, names = state(here / (stem + '_tester.cpp'))
 
     def run(longest, command, *, death=False):
-        start = time.monotonic()
+        start = _clock()  # a run answered from the result cache counts the seconds it took
         try:
-            result = timed_run(f'{stem} {Path(command[0]).name}', command, capture_output=True, text=True, env=env, timeout=limit)
+            if death:
+                result = timed_run(f'{stem} {Path(command[0]).name}', command, capture_output=True, text=True, env=env, timeout=limit)
+            else:  # stdin empty, so a self-test reads its arguments, its input and what reads() keys
+                result = timed_run(f'{stem} {Path(command[0]).name}', command, capture_output=True, text=True, env=env, timeout=limit,
+                                   input='', cache=cacheable, reads=reads(names, env))
         except subprocess.TimeoutExpired as error:
             raise RuntimeError(f'timeout={limit}s command={shlex.join(command)}\n{error.stdout}\n{error.stderr}') from error
-        longest[0] = max(longest[0], time.monotonic() - start)
+        longest[0] = max(longest[0], _clock() - start)
         if death:
             # glibc's assert prints "Assertion `"; libstdc++'s bounds checks print "Assertion '" and do not count.
             ok = result.returncode == -signal.SIGABRT and 'Assertion `' in result.stderr
@@ -87,17 +124,17 @@ def main(stem, invalid, oracle=None, extra=(), timeout=720, checked='-D_GLIBCXX_
                 print(f'RUN {stem} configuration={label} mode={args.mode} seed={args.seed}', flush=True)
                 seconds = builder.build(f'compile {stem} {label}', ['-std=gnu++20', *WARNINGS, *extra, *flags],
                                         [here / (stem + '_tester.cpp')], binary, limit)
-                start, longest = time.monotonic(), [0.0]
+                start, longest = _clock(), [0.0]
                 run(longest, [str(binary), '--mode', args.mode, '--seed', str(args.seed)])
-                checked_at = time.monotonic()
+                checked_at = _clock()
                 if oracle is not None:
                     oracle(binary, args, env)
-                seconds_oracle = time.monotonic() - checked_at
+                seconds_oracle = _clock() - checked_at
                 if label == 'checked':
                     for probe in invalid:
                         run(longest, [str(binary), '--invalid', probe], death=True)
                     print(f'PASS {stem} {len(invalid)} assertion probes', flush=True)
-                timing(f'{stem} {label}', args.mode, seconds, time.monotonic() - start,
+                timing(f'{stem} {label}', args.mode, seconds, _clock() - start,
                        f' longest={longest[0]:.2f}s limit={limit}s oracle={seconds_oracle:.2f}s')
             builder.concurrently([(need, functools.partial(one, label, flags)) for label, flags in variants])
         peak, cap = (_00_memory_cap.cgroup_stats() or (0, 0))[0] >> 20, os.environ.get('CP_MEMORY_CAPPED', '')

@@ -7,9 +7,9 @@ built here (its source build runs FAKE_CARGO), and fake executables (`#!/bin/sh`
 that is the whole PATH (plus a `git` symlink), or comes first on it where a test needs systemd-run. Every test sets
 CP_MUTATION_LOCK to its own temporary path, so concurrent seeds and a real campaign holding the machine lock never
 block it, and CP_MEMORY_GATE to its own gate file with reserve 0, so no capped run waits on the machine's gate. Tests needing another repository root patch the loaded module's ROOT; subprocess tests run DRIVER.
-quick: every unit and fake case (blob, current, evidence, record/recorded, stale, library_path, changed, changed_lines,
-scope, install, mewt_version, stage and outcomes with a fake mewt, interrupt, unchanged, memory helpers, stop, the
-check/run/install CLI with fake mewts, the workdir and machine locks, and whole campaigns against FAKE_CAMPAIGN, a
+quick: every unit and fake case (blob, current, evidence, record/recorded, core_full, sample_line, stale, library_path, changed,
+changed_lines, scope, sample_scope, install, mewt_version, stage and outcomes with a fake mewt, interrupt, unchanged, memory helpers, stop, the
+check/run/sample/install CLI with fake mewts, the workdir and machine locks, and whole campaigns against FAKE_CAMPAIGN, a
 stateful fake mewt with hand-set mutants and outcomes, some with a patched baseline measurement and stage()'s poll
 shortened) and one seeded random round of the random tests; no real mewt. full: quick plus the real-mewt end-to-end
 campaigns (SKIP unless `mewt --version` is exactly MEWT_VERSION and g++ exists) and 2 random rounds. stress: full
@@ -36,9 +36,12 @@ recorded (missing doc, section or token; heading with trailing blanks; section e
 `###` inside; token outside the section; malformed tokens; first section wins) -> test_recorded_*;
 record ((blob, untested) from the first token line of the section; count on another line or after the section
 ignored; no count) -> test_record_cases;
-stale and check CLI (missing, mismatched and incomplete reasons, --existing, current record, absolute paths, sorted
-dedup, summary line, exit code, non-header and missing arguments, random fixtures with and without --existing) ->
-test_stale_*, test_check_*;
+core_full (mini, template, debug, Debug Lite, aggregates and other folders are not) -> test_core_full;
+sample_line (no document or line, counts, equivalent ids and notes, the first line wins, malformed lines and items, a
+note holding `;`, a 40-hex blob) -> test_sample_line_cases;
+stale and check CLI on sample lines (missing, malformed, another blob, survivors not all named, a campaign Record is no
+sample, a Core full header passes, --existing, current line, absolute paths, sorted dedup, summary line, exit code,
+non-header and missing arguments, random fixtures with and without --existing, minis among them) -> test_stale_*, test_check_*;
 library_path (absolute, ROOT-relative, cwd-relative, outside ROOT) -> test_library_path;
 changed and check --changed (merge-base committed, staged, unstaged, untracked, ignored, deleted, aggregates,
 non-library folders and nested paths, changes on base only, another base, bad base) -> test_changed_*;
@@ -47,6 +50,14 @@ test_lines_*;
 scope (no record, --whole, record in the repo with its changed lines, current complete record of an uncommitted
 blob, record blob not in the repo, current record with untested mutants or no count: NOTE and whole file; exact
 output) -> test_scope_cases, test_fake_incomplete_record (run prints no PASS and runs a whole-file campaign);
+sample_scope (no line, the current blob's line or a malformed one: since the merge base with master; another blob's line:
+since it; a blob not in the repository: NOTE and master; a header master lacks: whole file; no master: NOTE and whole
+file) -> test_sample_scope; sample CLI (mewt missing or another version: FAIL with the install command and no workdir; a
+Core full header: PASS without a campaign; not a header; argparse errors) -> test_sample_refusals; sample with the fake
+mewt (the lines changed against master, 50 at most, the printed line with `<note>` per survivor and no Record, FAIL
+without a line for the current blob, PASS with it, FAIL for an unnamed survivor, a named id not surviving and other
+counts, a rerun retesting the survivor only, a temporary workdir deleted, no changed line: PASS without mutating, a
+workdir of another blob emptied) -> test_fake_sample_command;
 install (flattened regular members, modes, path traversal, symlink and directory members skipped, link replaced,
 relative prefix resolved, wrong digest, no mewt member, CLI prefix, the PATH WARNING when `mewt` on PATH is missing
 or another binary and none when it resolves to the install, also through another symlink; the cargo build: layout, mode
@@ -104,7 +115,7 @@ unconfirmed ({id: stage} kept across a budget stop of a stage's alone pass, No r
 on resume retested alone only in that stage, for quick and for full, with no quick-alone even when quick runs
 again for a survivor, a stage with nothing pending still running its baseline and alone pass; an entry no longer
 timing out dropped without a retest) -> test_fake_unconfirmed_resume;
-resume after recording (a pasted Record makes check pass; the same --workdir still resumes, keeping a diff-scoped
+resume after recording (a pasted Record is no sample for check; the same --workdir still resumes, keeping a diff-scoped
 spec's base, and retests the survivor; another workdir or none prints PASS and creates nothing) ->
 test_fake_resume_recorded, test_e2e_campaign_and_resume;
 campaign end to end with real mewt (three-stage escalation per mutant against the hand oracle, latest statuses over
@@ -122,7 +133,7 @@ process left in the workdir, the headers restored; no file left in the caller's 
 """
 import argparse
 import contextlib
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 import fcntl
 import hashlib
@@ -233,6 +244,11 @@ def o_overlap(intervals):
 def record_doc(hexblob, before='', after='', untested=0):
     count = '' if untested is None else f', {untested} untested'
     return f'# Evidence\n\n{before}## Mutation Testing\n\nRecord: mewt 4.0.0 on blob `{hexblob}` (test): 3 mutants{count}.\n\n{after}'
+
+
+def sample_doc(hexblob, killed=3, total=3, equivalent=(), before='', after=''):
+    eq = '; equivalent: ' + '; '.join(f'{i} {note}' for i, note in equivalent) if equivalent else ''
+    return f'# Evidence\n\n{before}Mutation sample (2026-12-14, header blob `{hexblob[:12]}`): {killed} of {total} killed{eq}\n\n{after}'
 
 
 def o_time(text):
@@ -704,33 +720,63 @@ class Pure(Base):
                               (str(self.tmp / 'elsewhere.hpp'), '../elsewhere.hpp')):
                 self.eq(M.library_path(arg), want, arg=arg)
 
+    def test_core_full(self):
+        for h, want in (('01-Core/05-modint.hpp', True), ('01-Core/19-fastio.hpp', True), ('01-Core/06-modintmini.hpp', False), ('01-Core/01-template.hpp', False),
+                        ('01-Core/02-debug.hpp', False), ('01-Core/02-debug_lite.hpp', False), ('01-Core/999-all.hpp', False), ('02-Data Structures/05-x.hpp', False)):
+            self.eq(M.core_full(h), want, h=h)
+
+    def test_sample_line_cases(self):
+        a, h = 'a' * 40, '04-Graphs/03-x.hpp'
+        line = lambda tail: f'# x\n\nMutation sample (2026-12-14, header blob `{a[:12]}`): {tail}\n'
+        cases = [(None, None), ('# x\n', None), ('# x\n\nmutation sample (x)\n', None),
+                 (line('3 of 3 killed'), dict(date='2026-12-14', blob=a[:12], killed=3, total=3, equivalent={})),
+                 (line('8 of 10 killed; equivalent: 78 the roots swap; 103 equal sizes'),
+                  dict(date='2026-12-14', blob=a[:12], killed=8, total=10, equivalent={78: 'the roots swap', 103: 'equal sizes'})),
+                 (line('0 of 0 killed') + line('9 of 9 killed'), dict(date='2026-12-14', blob=a[:12], killed=0, total=0, equivalent={})),
+                 (line('3 of 3'), 'does not parse'), (line('3 of 3 killed; equivalent: x why'), 'each equivalent survivor'),
+                 (line('3 of 4 killed; equivalent: 7'), 'each equivalent survivor'), (line('3 of 4 killed; equivalent: 7 a;8 b'), 'each equivalent survivor'),
+                 (f'# x\nMutation sample (2026-12-14, header blob `{a}`): 1 of 1 killed\n', 'does not parse')]
+        for text, want in cases:
+            (self.tmp / '04-Graphs/Docs/03-x.md').unlink(missing_ok=True)
+            if text is not None:
+                put(self.tmp, {'04-Graphs/Docs/03-x.md': text})
+            if isinstance(want, str):
+                with self.assertRaisesRegex(ValueError, want):
+                    M.sample_line(self.tmp, h)
+            else:
+                self.eq(M.sample_line(self.tmp, h), want, doc=text)
+
     def test_stale_reasons(self):
         h1, h2, h3 = '02-Data Structures/01-a.hpp', '02-Data Structures/02-b.hpp', '02-Data Structures/03-c.hpp'
-        h4, h5 = '02-Data Structures/04-d.hpp', '02-Data Structures/05-e.hpp'
-        put(self.tmp, {h1: b'one\n', h2: b'two\n', h3: b'three\n', h4: b'four\n', h5: b'five\n',
-                       '02-Data Structures/Docs/02-b.md': record_doc('f' * 40), '02-Data Structures/Docs/03-c.md': record_doc(o_blob(b'three\n')),
-                       '02-Data Structures/Docs/04-d.md': record_doc(o_blob(b'four\n'), untested=5),
-                       '02-Data Structures/Docs/05-e.md': record_doc(o_blob(b'five\n'), untested=None)})
-        cur2 = o_blob(b'two\n')
-        rest = [(h2, f'02-Data Structures/Docs/02-b.md records blob {"f" * 12}, the header is {cur2[:12]}'),
-                (h4, 'the record in 02-Data Structures/Docs/04-d.md is incomplete (5 untested count)'),
-                (h5, 'the record in 02-Data Structures/Docs/05-e.md is incomplete (no untested count)')]
-        self.eq(M.stale(self.tmp, [h1, h2, h3, h4, h5]), [(h1, 'no `## Mutation Testing` record with a blob in 02-Data Structures/Docs/01-a.md')] + rest)
-        self.eq(M.stale(self.tmp, [h1, h2, h3, h4, h5], existing=True), rest)
+        h4, h5, h6, core = '02-Data Structures/04-d.hpp', '02-Data Structures/05-e.hpp', '02-Data Structures/06-f.hpp', '01-Core/05-m.hpp'
+        put(self.tmp, {h1: b'one\n', h2: b'two\n', h3: b'three\n', h4: b'four\n', h5: b'five\n', h6: b'six\n', core: b'm\n',
+                       '02-Data Structures/Docs/02-b.md': sample_doc('f' * 40),
+                       '02-Data Structures/Docs/03-c.md': sample_doc(o_blob(b'three\n'), 8, 10, ((4, 'a'), (9, 'b'))),
+                       '02-Data Structures/Docs/04-d.md': sample_doc(o_blob(b'four\n'), 2, 3),
+                       '02-Data Structures/Docs/05-e.md': f'Mutation sample (today, header blob `{o_blob(b"five").__getitem__(slice(12))}`): 1 of 1 killed\n',
+                       '02-Data Structures/Docs/06-f.md': sample_doc(o_blob(b'six\n'), 3, 2, ((1, 'x'),)) + record_doc(o_blob(b'six\n'))})
+        rest = [(h2, f'02-Data Structures/Docs/02-b.md samples blob {"f" * 12}, the header is {o_blob(b"two\n")[:12]}'),
+                (h4, 'the sample in 02-Data Structures/Docs/04-d.md leaves 1 survivors and names 0 as equivalent'),
+                (h5, '02-Data Structures/Docs/05-e.md: a `Mutation sample` line that does not parse: Mutation sample (today, header blob '
+                     f'`{o_blob(b"five")[:12]}`): 1 of 1 killed'),
+                (h6, 'the sample in 02-Data Structures/Docs/06-f.md leaves -1 survivors and names 1 as equivalent')]
+        self.eq(M.stale(self.tmp, [h1, h2, h3, h4, h5, h6, core]), [(h1, 'no `Mutation sample` line in 02-Data Structures/Docs/01-a.md')] + rest,
+                what='a campaign Record is no sample; a Core full header without a line passes')
+        self.eq(M.stale(self.tmp, [h1, h2, h3, h4, h5, h6, core], existing=True), rest)
 
     def test_check_cli(self):
-        h1, h2 = '02-Data Structures/01-a.hpp', '04-Graphs/02-b.hpp'
-        put(self.tmp, {h1: b'one\n', h2: b'two\n', '04-Graphs/Docs/02-b.md': record_doc(o_blob(b'two\n')), 'README.md': 'x'})
-        code, out, err = self.main('check', h2, h1, h2, root=self.tmp)
-        self.eq((code, out.splitlines()), (1, [f'FAIL {h1}: no `## Mutation Testing` record with a blob in 02-Data Structures/Docs/01-a.md',
-                                               'FAIL: 1 of 2 mutation records current']), err=err)
-        self.eq(self.main('check', h2, root=self.tmp)[:2], (0, 'PASS: 1 of 1 mutation records current\n'))
-        self.eq(self.main('check', root=self.tmp)[:2], (0, 'PASS: 0 of 0 mutation records current\n'))
-        self.eq(self.main('check', str(self.tmp / h2), root=self.tmp)[:2], (0, 'PASS: 1 of 1 mutation records current\n'), what='absolute path')
-        self.eq(self.main('check', '--existing', h1, h2, root=self.tmp)[:2], (0, 'PASS: 2 of 2 mutation records current\n'))
-        put(self.tmp, {'04-Graphs/Docs/02-b.md': record_doc(o_blob(b'two\n'), untested=2)})
-        self.eq(self.main('check', '--existing', h1, h2, root=self.tmp)[:2], (1, f'FAIL {h2}: the record in 04-Graphs/Docs/02-b.md is incomplete '
-                                                                                 '(2 untested count)\nFAIL: 1 of 2 mutation records current\n'))
+        h1, h2, core = '02-Data Structures/01-a.hpp', '04-Graphs/02-b.hpp', '01-Core/03-c.hpp'
+        put(self.tmp, {h1: b'one\n', h2: b'two\n', core: b'c\n', '04-Graphs/Docs/02-b.md': sample_doc(o_blob(b'two\n')), 'README.md': 'x'})
+        code, out, err = self.main('check', h2, h1, h2, core, root=self.tmp)
+        self.eq((code, out.splitlines()), (1, [f'FAIL {h1}: no `Mutation sample` line in 02-Data Structures/Docs/01-a.md',
+                                               'FAIL: 2 of 3 mutation samples current']), err=err)
+        self.eq(self.main('check', h2, root=self.tmp)[:2], (0, 'PASS: 1 of 1 mutation samples current\n'))
+        self.eq(self.main('check', root=self.tmp)[:2], (0, 'PASS: 0 of 0 mutation samples current\n'))
+        self.eq(self.main('check', str(self.tmp / h2), root=self.tmp)[:2], (0, 'PASS: 1 of 1 mutation samples current\n'), what='absolute path')
+        self.eq(self.main('check', '--existing', h1, h2, root=self.tmp)[:2], (0, 'PASS: 2 of 2 mutation samples current\n'))
+        put(self.tmp, {'04-Graphs/Docs/02-b.md': sample_doc(o_blob(b'two\n'), 1, 3, ((5, 'why'),))})
+        self.eq(self.main('check', '--existing', h1, h2, root=self.tmp)[:2], (1, f'FAIL {h2}: the sample in 04-Graphs/Docs/02-b.md leaves 2 survivors '
+                                                                                 'and names 1 as equivalent\nFAIL: 1 of 2 mutation samples current\n'))
         cwd = os.getcwd()
         self.addCleanup(os.chdir, cwd)
         os.chdir(self.tmp)  # an argument missing under ROOT is resolved against the cwd
@@ -739,37 +785,43 @@ class Pure(Base):
             self.eq((code, out, err.strip()), (1, '', f'FAIL check: not library headers: {bad}'), arg=bad)
 
     def test_check_random(self):
-        kinds = ('nodoc', 'nosection', 'notoken', 'after', 'current', 'other', 'incomplete', 'nocount')
+        kinds = ('nodoc', 'noline', 'malformed', 'current', 'other', 'unnamed', 'named', 'record')
         for r in range(self.rounds()):
             root, want, headers, existing = self.tmp / f'r{r}', {}, [], self.rng.random() < 0.3
             for k in range(self.rng.randint(1, 7)):
                 folder = self.rng.choice(['01-Core', '02-Data Structures', '05-Mathematics', '07-Strings'])
-                h, data = f'{folder}/{k:02d}-h{k}.hpp', self.rng.randbytes(self.rng.randint(0, 80))
+                h, data = f'{folder}/{k:02d}-h{k}{self.rng.choice(["", "mini"])}.hpp', self.rng.randbytes(self.rng.randint(0, 80))
                 put(root, {h: data})
-                cur, other, kind, untested = o_blob(data), self.rng.randbytes(20).hex(), self.rng.choice(kinds), self.rng.randint(1, 99)
-                noise = self.rng.choice(['', f'## Notes\n\nblob `{other}`\n\n', '## Tests\n\n### Sub\n\n'])
-                heading = '## Mutation Testing' + self.rng.choice(['', ' ', '\t', ' \t '])
-                doc = {'nosection': f'# E\n\n{noise}## Other\n\nblob `{cur}`\n',
-                       'notoken': f'# E\n\n{noise}{heading}\n\nblob `{cur[:39]}` and blob {cur}\n',
-                       'after': f'# E\n\n{heading}\n\nnone\n\n## Later\n\nblob `{cur}`\n',
-                       'current': f'# E\n\n{noise}{heading}\n\n### Run\n\nRecord: blob `{cur}`: 0 untested.\n' + self.rng.choice(['', '\n## Next\n']),
-                       'other': f'# E\n\n{heading}\n\nRecord: blob `{other}`: 0 untested.\n\n{noise}',
-                       'incomplete': f'# E\n\n{heading}\n\nRecord: blob `{cur}`: {untested} untested.\n\n{noise}',
-                       'nocount': f'# E\n\n{heading}\n\n0 untested\nRecord: blob `{cur}`.\n\n{noise}'}.get(kind)
+                cur, other, kind = o_blob(data), self.rng.randbytes(20).hex(), self.rng.choice(kinds)
+                total = self.rng.randint(1, 50)
+                killed = self.rng.randint(0, total)
+                noise = self.rng.choice(['', '## Notes\n\nMutation samples are elsewhere.\n\n', '## History\n\n- 2026-11-03: Record: blob `{cur}`.\n\n'])
+                eq = tuple((i, f'note {i}') for i in range(total - killed))
+                doc = {'noline': f'# E\n\n{noise}## Other\n\nblob `{cur}`\n',
+                       'malformed': f'# E\n\n{noise}Mutation sample (2026-12-14, header blob `{cur[:12]}`): {killed} of {total}\n',
+                       'current': sample_doc(cur, total, total, (), noise),
+                       'other': sample_doc(other, killed, total, eq, noise),
+                       'unnamed': sample_doc(cur, killed, total, eq[:-1], noise),
+                       'named': sample_doc(cur, killed, total, eq, after=noise),
+                       'record': record_doc(cur)}.get(kind)
+                if kind == 'unnamed' and not eq:
+                    kind, doc = 'current', sample_doc(cur, total, total, (), noise)
                 if doc is not None:
                     put(root, {M.evidence(h): doc})
                 d = M.evidence(h)
-                missing = None if existing else f'no `## Mutation Testing` record with a blob in {d}'
-                want[h] = {'current': None, 'other': f'{d} records blob {other[:12]}, the header is {cur[:12]}',
-                           'incomplete': f'the record in {d} is incomplete ({untested} untested count)',
-                           'nocount': f'the record in {d} is incomplete (no untested count)'}.get(kind, missing)
+                missing = None if existing else f'no `Mutation sample` line in {d}'
+                bad = f'Mutation sample (2026-12-14, header blob `{cur[:12]}`): {killed} of {total}'
+                want[h] = None if M.core_full(h) else {
+                    'current': None, 'named': None, 'other': f'{d} samples blob {other[:12]}, the header is {cur[:12]}',
+                    'malformed': f'{d}: a `Mutation sample` line that does not parse: {bad}',
+                    'unnamed': f'the sample in {d} leaves {total - killed} survivors and names {total - killed - 1} as equivalent'}.get(kind, missing)
                 headers.append(h)
             argv = headers + self.rng.sample(headers, self.rng.randint(0, len(headers)))
             self.eq(M.stale(root, sorted(want), existing), [(h, w) for h, w in sorted(want.items()) if w], round=r, want=want)
             code, out, _ = self.main('check', *argv, *(['--existing'] if existing else []), root=root)
             bad = [f'FAIL {h}: {w}' for h, w in sorted(want.items()) if w]
             self.eq((code, out.splitlines()), (int(bool(bad)), bad + [f'{"FAIL" if bad else "PASS"}: {len(want) - len(bad)} of {len(want)} '
-                                                                      'mutation records current']), round=r, argv=argv)
+                                                                      'mutation samples current']), round=r, argv=argv)
 
 
 class Trace(Base):
@@ -906,13 +958,13 @@ class Repo(Base):
         self.eq(M.changed(root, 'feat'), sorted([B, C, U]))
         with self.assertRaises(M.Failure):
             M.changed(root, 'no-such-base')
-        put(root, {M.evidence(A): record_doc(o_blob(b'a2'))})
+        put(root, {M.evidence(A): sample_doc(o_blob(b'a2'))})
         code, out, err = self.main('check', '--changed', root=root)
         stale = [h for h in sorted([A, B, C, N, U]) if h != A]
         self.eq((code, [l.split(':')[0] for l in out.splitlines()]), (1, [f'FAIL {h}' for h in stale] + ['FAIL']), out=out, err=err)
-        self.true(out.endswith('FAIL: 1 of 5 mutation records current\n'), out=out)
+        self.true(out.endswith('FAIL: 1 of 5 mutation samples current\n'), out=out)
         code, out, err = self.main('check', '--changed', 'feat', A, root=root)
-        self.true(code == 1 and out.endswith('FAIL: 1 of 4 mutation records current\n'), out=out)
+        self.true(code == 1 and out.endswith('FAIL: 1 of 4 mutation samples current\n'), out=out)
         code, out, err = self.main('check', '--changed', 'no-such-base', root=root)
         self.true(code == 1 and out == '' and err.startswith('FAIL check: git diff'), err=err)
 
@@ -922,6 +974,36 @@ class Repo(Base):
         put(root, {h: TOY, '02-Data Structures/Docs/01-toy.md': '# toy\n'})
         commit(root)
         return root, h
+
+    def test_sample_scope(self):
+        root, h = self.scope_repo()
+        v1, v2 = TOY.encode(), TOY.replace('return x;', 'return x + 0;').encode()
+        v3 = v2.replace(b'return a + b;', b'return b + a;')
+        b1, b2, b3 = o_blob(v1), o_blob(v2), o_blob(v3)
+        with patch.object(M, 'ROOT', root):
+            for doc, data, want, note in (('# toy\n', v2, (b1, [5]), None), (sample_doc(b2), v2, (b1, [5]), None), ('# toy\n', v1, (b1, []), None),
+                                          (sample_doc('c' * 40), v2, (b1, [5]), f'NOTE blob {"c" * 12} of the sample line is not in this repository: '
+                                                                                'lines changed since master'),
+                                          ('Mutation sample (x)\n', v2, (b1, [5]), None)):  # a malformed line: since master; check names it
+                put(root, {M.evidence(h): doc})
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.eq(M.sample_scope(root, h, data, o_blob(data)), want, doc=doc)
+                self.eq(out.getvalue(), f'{note}\n' if note else '', doc=doc)
+            put(root, {h: v2, M.evidence(h): '# toy\n'})
+            commit(root)
+            put(root, {M.evidence(h): sample_doc(b1)})
+            self.eq(M.sample_scope(root, h, v3, b3), (b1, [2, 5]), what="since the line's blob, an ancestor of master's")
+            put(root, {M.evidence(h): sample_doc(b3)})
+            self.eq(M.sample_scope(root, h, v3, b3), (b2, [2]), what="the current blob's line: since master")
+            put(root, {'02-Data Structures/02-new.hpp': 'x\n'})
+            self.eq(M.sample_scope(root, '02-Data Structures/02-new.hpp', b'x\n', o_blob(b'x\n')), (None, None), what='master lacks it: the whole file')
+        other = init_repo(self.tmp / 'main-only')
+        git(other, 'checkout', '-q', '-b', 'main')
+        put(other, {h: TOY})
+        commit(other)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.eq(M.sample_scope(other, h, v1, b1), (None, None))
+        self.eq(out.getvalue(), 'NOTE no merge base with master: whole-file sample\n')
 
     def test_scope_cases(self):
         root, h = self.scope_repo()
@@ -957,10 +1039,10 @@ class Repo(Base):
         self.true((root / h).read_bytes() == raw and M.blob(raw) != stored and git(root, 'rev-parse', f'HEAD:{h}').strip() == stored,
                   what='fixture: the checkout keeps CRLF, the object store holds LF')
         self.eq(M.current(root, h), stored)
-        put(root, {M.evidence(h): record_doc(stored)})
-        self.eq((M.stale(root, [h]), self.main('check', h, root=root)[:2]), ([], (0, 'PASS: 1 of 1 mutation records current\n')))
-        put(root, {M.evidence(h): record_doc(M.blob(raw))})
-        self.eq(M.stale(root, [h]), [(h, f'{M.evidence(h)} records blob {M.blob(raw)[:12]}, the header is {stored[:12]}')])
+        put(root, {M.evidence(h): sample_doc(stored)})
+        self.eq((M.stale(root, [h]), self.main('check', h, root=root)[:2]), ([], (0, 'PASS: 1 of 1 mutation samples current\n')))
+        put(root, {M.evidence(h): sample_doc(M.blob(raw))})
+        self.eq(M.stale(root, [h]), [(h, f'{M.evidence(h)} samples blob {M.blob(raw)[:12]}, the header is {stored[:12]}')])
         put(root, {M.evidence(h): record_doc(stored), f'96-Local Testing/02-Data Structures/01-crlf_tester.py': 'print(1)\n'})
         self.fake_version('mewt 4.0.0')
         with self.path_only():
@@ -1353,6 +1435,24 @@ class Run(Base):
                                                       "python3 '96-Local Testing/04-mutation.py' install"), err=err)
             self.true(not work.exists(), line=line)
 
+    def test_sample_refusals(self):
+        root = self.repo()
+        for line, found in ((None, 'mewt not found'), ('mewt 3.9.9', 'mewt 3.9.9 found')):
+            if line is not None:
+                self.fake_version(line)
+            with self.path_only():
+                code, out, err = self.main('sample', str(root / self.H), '--workdir', str(self.tmp / 'work'), root=root)
+            self.eq((code, out, err.strip()), (1, '', f"FAIL sample: {found}, the sample needs {M.MEWT_VERSION}: python3 '96-Local Testing/04-mutation.py' install"))
+            self.true(not (self.tmp / 'work').exists(), line=line)
+        put(root, {'01-Core/05-full.hpp': 'x\n'})
+        self.eq(self.main('sample', '01-Core/05-full.hpp', root=root)[:2], (0, 'PASS 01-Core/05-full.hpp: a Core full header takes no mutation sample '
+                                                                             '(05-testing.md, Mutation Testing)\n'))
+        code, out, err = self.main('sample', 'README.md', root=root)
+        self.true(code == 1 and 'not a library header' in err, err=err)
+        for bad in (['--budget', '0'], ['--jobs', '0'], ['--memory-mb', '-1']):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                M.main(['sample', self.H, *bad])
+
     def test_run_record_current(self):
         root = self.repo()
         cur = o_blob(TOY.encode())
@@ -1441,7 +1541,7 @@ class Fake(Base):
         commit(root)
         return root
 
-    def go(self, root, *argv, seconds=None, peak=50, output=''):
+    def go(self, root, *argv, seconds=None, peak=50, output='', cmd='run'):
         """main('run', ...) with the fake first on PATH and stage()'s poll shortened to 0.005 s (deadlines unchanged); seconds
         (with peak and output) replaces the baseline measurement, whose commands go to self.baselines. The mewt call log restarts."""
         self.baselines, self.baseline_envs, self.baseline_gates = [], [], []
@@ -1456,7 +1556,7 @@ class Fake(Base):
         fast = type('FastTime', (), {'monotonic': staticmethod(time.monotonic), 'sleep': staticmethod(lambda s: time.sleep(min(s, 0.005)))})
         with patch.dict(os.environ, {'PATH': self.path}), patch.object(M, 'time', fast), (
                 patch.object(M, 'measured', measured) if seconds is not None else contextlib.nullcontext()):
-            return self.main('run', str(root / self.H), '--jobs', '2', '--memory-mb', '4096', *argv, root=root)
+            return self.main(cmd, str(root / self.H), '--jobs', '2', '--memory-mb', '4096', *argv, root=root)
 
     def calls(self, name):
         """[(shard name, ids, timeout, argv of --test.cmd)] of the fake's `test` calls of the named stage."""
@@ -1740,7 +1840,8 @@ class Fake(Base):
         self.true(f'on blob `{new}`' in record and f'1 lines changed since blob `{old[:12]}`): {len(on5)} mutants' in record and 'sample' not in record
                   and record.endswith(f'{len(on5) - 1} caught (0 by timeout), 1 survived, 0 untested.'), record=record)
         put(root, {M.evidence(self.H): f'# toy\n\n## Mutation Testing\n\n{record}\n'})
-        self.eq(self.main('check', self.H, root=root)[:2], (0, 'PASS: 1 of 1 mutation records current\n'))
+        self.eq(self.main('check', self.H, root=root)[:2], (1, f'FAIL {self.H}: no `Mutation sample` line in {M.evidence(self.H)}\n'
+                                                                  'FAIL: 0 of 1 mutation samples current\n'), what='a campaign Record is no sample')
         for other in (self.tmp / 'w-other', None):
             tmpdir = self.tmp / 'tmpdir'
             tmpdir.mkdir(exist_ok=True)
@@ -1754,6 +1855,44 @@ class Fake(Base):
         self.true(code == 0 and 'PASS' not in out and f'lines changed since blob `{old[:12]}`' in record and self.meta(work)['spec']['base'] == old
                   and [ids for _, ids, _, _ in self.calls('quick')] == [[on5[0]]]
                   and record.endswith(f'{len(on5)} caught (0 by timeout), 0 survived, 0 untested.'), out=out, err=err)
+
+    def test_fake_sample_command(self):
+        # the sample of a package: the lines changed against master, the line for the evidence, and its check
+        root = self.repo()
+        put(root, {self.H: TOY.replace('return x;', 'return x | 0;')})
+        new, doc = o_blob((root / self.H).read_bytes()), M.evidence(self.H)
+        on5 = [m[0] for m in self.mutants(16) if m[2] == 5]
+        self.configure(self.mutants(16), {on5[0]: {'*': 'Uncaught'}})
+        work, today = self.tmp / 'w', date.today().isoformat()
+        line = f'Mutation sample ({today}, header blob `{new[:12]}`): {len(on5) - 1} of {len(on5)} killed'
+        code, out, err = self.go(root, '--workdir', str(work), seconds=0.1, cmd='sample')
+        meta = self.meta(work)
+        self.true(code == 1 and meta['spec']['base'] == o_blob(TOY.encode()) and meta['selected'] == on5 and meta['spec']['sample'] == 50
+                  and f'\n{line}; equivalent: {on5[0]} <note>\n' in out and 'Record:' not in out
+                  and out.splitlines()[-1] == f'FAIL {self.H}: {doc} has no `Mutation sample` line for blob {new[:12]}', out=out, err=err)
+        for text, last in ((f'{line}; equivalent: {on5[0]} only the cost differs', f'PASS {self.H}: {len(on5) - 1} of {len(on5)} killed, every survivor '
+                                                                                   f'named as equivalent in {doc}'),
+                           (line, f'FAIL {self.H}: survivors not named as equivalent: {on5[0]}'),
+                           (f'{line}; equivalent: {on5[0]} x; 99 y', f'FAIL {self.H}: named as equivalent but killed or not sampled: 99'),
+                           (line.replace(f'{len(on5) - 1} of', f'{len(on5)} of') + f'; equivalent: {on5[0]} x',
+                            f'FAIL {self.H}: the line records {len(on5)} of {len(on5)} killed, this run {len(on5) - 1} of {len(on5)}')):
+            put(root, {doc: f'# toy\n\n{text}\n'})
+            code, out, err = self.go(root, '--workdir', str(work), seconds=0.1, cmd='sample')
+            self.true(code == int(last.startswith('FAIL')) and out.splitlines()[-1] == last and [ids for _, ids, _, _ in self.calls('quick')] == [[on5[0]]],
+                      out=out, err=err, what='a rerun retests the survivor only')
+        tmpdir = self.tmp / 'tmpdir'
+        tmpdir.mkdir()
+        with patch.object(tempfile, 'tempdir', str(tmpdir)):
+            code, out, err = self.go(root, seconds=0.1, cmd='sample')
+        self.true(code == 1 and not list(tmpdir.iterdir()), out=out, what='a temporary workdir is deleted')
+        put(root, {self.H: TOY, doc: '# toy\n'})  # (with the line kept, the lines since its blob, which the run stored, are sampled)
+        code, out, err = self.go(root, '--workdir', str(self.tmp / 'w2'), cmd='sample')
+        self.eq((code, out), (0, f'PASS {self.H}: no line changed since blob {o_blob(TOY.encode())[:12]}, no mutant to sample\n'), err=err)
+        self.eq([json.loads(c)['argv'][:1] for c in self.log.read_text().splitlines()] if self.log.exists() else [], [['--version']], what='mewt asked for its version only')
+        put(root, {self.H: TOY.replace('return x;', 'return x | 0;')})
+        put(root, {self.H: TOY.replace('return a + b;', 'return b + a;')})
+        code, out, err = self.go(root, '--workdir', str(work), seconds=0.1, cmd='sample')
+        self.true(self.meta(work)['blob'] == o_blob((root / self.H).read_bytes()), out=out, what='a workdir of another blob starts afresh')
 
     def test_fake_incomplete_record(self):
         # a current record that leaves mutants untested (or has no count) is no PASS: a whole-file campaign runs
@@ -1998,7 +2137,7 @@ class E2E(Base):
         record = re.search(r'^Record: .*$', out, re.M)[0]
         self.true(record.endswith(f': {len(every)} mutants, {len(every) - 1} caught (0 by timeout), 1 survived, 0 untested.'), record=record)
         put(root, {'02-Data Structures/Docs/01-toy.md': f'# toy\n\n## Mutation Testing\n\n{record}\n'})
-        self.eq(self.main('check', header, root=root)[:2], (0, 'PASS: 1 of 1 mutation records current\n'))
+        self.eq(M.record(root, header), (git(root, 'hash-object', header).strip(), 0), what='the campaign record names the current blob (check reads sample lines)')
         tmpdir = self.tmp / 'tmpdir'
         tmpdir.mkdir()
         for other in (self.tmp / 'w-other', None):  # any other workdir, or none, has nothing to do
@@ -2016,7 +2155,7 @@ class E2E(Base):
         self.true('PASS' not in out3 and record.endswith(f': {len(every)} mutants, {len(every)} caught (0 by timeout), 0 survived, 0 untested.'),
                   out=out3)
         put(root, {'02-Data Structures/Docs/01-toy.md': f'# toy\n\n## Mutation Testing\n\n{record}\n'})
-        self.eq(self.main('check', header, root=root)[:2], (0, 'PASS: 1 of 1 mutation records current\n'))
+        self.eq(M.record(root, header), (git(root, 'hash-object', header).strip(), 0), what='the campaign record names the current blob (check reads sample lines)')
         self.eq(self.stage_ids(work / 's0', 'quick'), survivors, what='survivor retested from the first stage')
         self.eq({s for s, _, _ in self.statuses(work).values()}, {'TestFail'})
         for k in range(2):
@@ -2063,7 +2202,7 @@ class E2E(Base):
         old = git(root, 'hash-object', header).strip()
         put(root, {doc: record_doc(old, after='## Other\n')})
         commit(root, 'record')
-        self.eq(self.main('check', header, root=root)[:2], (0, 'PASS: 1 of 1 mutation records current\n'))
+        self.eq(M.record(root, header), (old, 0))
         work = self.tmp / 'w-current'
         code, out, err = self.campaign(root, header, work)
         self.true(code == 0 and f'PASS {header}: the record already names blob {old[:12]}' in out and not work.exists(), out=out, err=err)

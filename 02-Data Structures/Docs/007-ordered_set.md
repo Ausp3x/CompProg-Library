@@ -136,26 +136,6 @@ The 2026-11-17 runs (P013 MI02 `/finish`, the neighbour queries) passed the same
 
 References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `af06a12bec8890515b0d3ce6bde7f091e69ce275` (2026-11-28, seed 1, 37 lines changed since blob `f1470d5273a9`, sample of 141: 10 high, 25 medium, 15 low): 50 mutants, 50 caught (3 by timeout), 0 survived, 0 untested.
-
-Stage seconds: quick 323, on `ConsecutivePairs`. Earlier campaigns: the P013 MI02 `/finish` record of 2026-11-17 on blob `f1470d5273a9` (24 mutants, all caught); the first P013 MI02 `/finish` campaign of 2026-11-17 on the neighbour queries (46 mutants, 45 caught; its survivor `COS 343` was not equivalent, since the then-public helper read past the end, and closed by renaming the helper `pick` and testing it out of range); the DS02 `/finish` campaign of 2026-11-12 on `OrderedMultiSetOffline` (133 mutants, 122 caught, 11 survived, three closed by `offline-size-limit`); and the whole-file campaign of 2026-11-12 (323 mutants, 296 caught, 27 survived, several closed by probes and the largest-size checks). The survivors below come from the last two and sit on lines the later records did not cover; line numbers are the current header's.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `MR 430`, `MR 431` `std::move(...)` removed in `OrderedMultiSetOffline`'s constructor (DS02 `/finish`) | 139 | equivalent: a copy instead of a move, same values |
-| `COS 369` `n == 0` → `<=` (`empty`); `COS 378` `n < INT_MAX` → `!=` (`insert`); `COS 389` `cnt.get(i) == 0` → `<=` (`eraseOne`) (DS02 `/finish`) | 142, 146, 150 | equivalent: `n` and every count are at least 0, and `n` never exceeds `INT_MAX` |
-| `COS 403`, `COS 404` (`findByOrder`'s `k < n` → `!=`, `<=`) (DS02 `/finish`) | 157 | untestable (as Fenwick's `LOS 302`, user decision 2026-11-12): for `k >= n` the Fenwick descent returns `m`, and `decode(m)` asserts its index before any read, which the probe `offline-kth-end` cannot tell apart |
-| `COS 412` `k >= n` → `==` (`pick`) (DS02 `/finish`) | 162 | equivalent: `pick` receives `rank(x)`, `upperRank(x)` or `upperRank(x) - 1`, all in `[-1, n]` |
-| `MR 300`–`308` `std::move(...)` removed (whole file) | 13, 22, 42, 45, 89, 90, 99 | equivalent: a copy instead of a move, same values |
-| `COS 222` `i < size()` → `!=` (whole file) | 27 | equivalent: `i = rank(x)` lies in `[0, size()]` |
-| `COS 233` `k < size()` → `<=` (whole file) | 28 | equivalent: at `k = size()` both return `v.begin() + size() == v.end()` |
-| `AS 157`, `AS 162`, `AS 168`, `AS 171` (arguments of `same`, `max(a, b)`, `max` of the ids swapped) (whole file) | 47, 63, 114, 120 | equivalent: symmetric functions |
-| `CR 93`, `CR 97` (`res.reserve` removed in `encode`, `ranks`) (whole file) | 52, 56 | equivalent under the contract (the capacity of a returned vector is unspecified, user decision 2026-11-12, as for `SparseTable::v`): only the capacity changes |
-| `COS 252`, `COS 253` (`tree.size() < INT_MAX` → `!=`, `<=`) (whole file) | 98 | untestable (as Fenwick's size asserts, user decision 2026-11-12): only `INT_MAX` live elements in the tree, at least 2 GiB, tell them apart, beyond the memory caps; the asserts stay |
-| `COS 257` `next_id < LLONG_MAX` → `!=` (whole file) | 98 | equivalent: `next_id` never exceeds `LLONG_MAX` (an `lng`), so `!=` and `<` agree |
-
 ## Limits and Handoffs
 
 - `OrderedMultiSet::split` has no proven worst case; the header's O(n * log(n + 1)) is the observed bound, and row 19's treap is the guaranteed alternative (recorded limit, user decision 2026-11-12; see Contracts).
@@ -177,3 +157,4 @@ Search aliases (P263, grab --find): discretization (OI Wiki: 离散化), coordin
 - 2026-11-17: P013 MI02 `/finish` added SortedVector `minGeq`, `minGt`, `maxLeq` and `maxLt` (inherited by CoordinateCompression) in this P006 file, with the user's yes; the review's public-helper gap (`COS 343`) closed by renaming the helper `pick` and testing it out of range; full and stress passed on g++ and g++-14; two mutation campaigns on the changed lines.
 - 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the split cost limit stays (user decision 2026-11-12), with the GCC 15.2.0 and 15.3.0 PBDS split sources checked (the 15.2.0 file filed); headers and tests unchanged.
 - 2026-11-28: P006 `/finish` follow-up 2 (omission sweep 2026-11-27): `ConsecutivePairs` added with its oracle group; the review found a use-after-free when the argument aliases a gap node (`const T &` read after the node's erasure), fixed by taking keys by value, with aliasing and width-bound tests.
+- 2026-11-28: mutation record (mewt 4.0.0, 37 changed lines): 50 killed of 50; earlier campaigns 2026-11-17 (24 of 24; 45 of 46, its survivor a real gap closed by the `pick` test), 2026-11-12 (DS02 `/finish` 122 of 133, whole file 296 of 323); the open survivors equivalent or untestable (user decision 2026-11-12); tests added: probes `decode-past-end`, `join-self-empty`, `offline-size-limit`, `sorted-max-size`, `multiset-rebuild-max-size`, the `pointRange` default check, the id-limit rebuilds, the largest-size checks, `pick` out of range; full record: `git show 'bfa4ff3:02-Data Structures/Docs/007-ordered_set.md'`.

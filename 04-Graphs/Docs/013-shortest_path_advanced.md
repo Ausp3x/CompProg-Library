@@ -147,42 +147,6 @@ python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/02-integration.py'
 ```
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `66a67b28345402142312002ce630b04babc31175` (2026-11-09, seed 1, 2 lines changed since blob `29d01ccc70d9`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested.
-
-The survivors below come from the whole-file campaign of 2026-11-05 by `/finish GR70` (seed 1, uniform sample of 500 of 1330; 437 caught, 26 by timeout, 63 survived after two retests with the detail-engine and stale-entry fixtures, the review's `refine` star case and four probes), on lines no later record covered; a changed-line campaign of 2026-11-09 left no survivor, and the fixtures of 2026-11-08 closed the rest. Line numbers are the current header's.
-
-Some arguments rest on user decisions of 2026-11-09 (`/merge-pr 4`): a changed choice among ties or of state no caller reads is within the contract, and guards reachable only under `NDEBUG` or beyond every memory cap are untestable and kept. The runtime-only mutants stay open, since no ruling accepts that class without a measured ratio: each needs a test or an equivalence argument.
-
-| Mutant | Line | Argument |
-|---|---|---|
-| `BL 478` `false` → `true` | 137 | untestable (user decision 2026-11-09): no input reaches this round-budget exit. The frequent-layer step provably leaves k <= need, and the path step creates no new negative heads; 9.1·10^6 random graphs (review and `/finish` scratch runs, 2026-11-05) never reached it, negative cycles included. The guard stays |
-| `COS 861`, `COS 921`, `COS 976`, `COS 1016`, `COS 1146`, `COS 1226`, `COS 1236`, `COS 1266` | 63, 126, 149, 168, 267, 314, 317, 331 | equivalent: the counter starts at 0, steps by 1 and meets its bound, which is at least 0 and fixed in the loop |
-| `COS 838`, `COS 853`, `COS 988`, `COS 1187` | 25, 33, 152, 285 | equivalent: the value is -1 or a nonnegative index, so the two tests agree |
-| `COS 868`, `COS 1173` | 66, 275 | equivalent: a vertex's queue keys only decrease, so a popped key is never below its current one |
-| `IT 329`, `COS 897`, `COS 899` | 98 | equivalent: an entry pushed to a vertex with both ranks set is popped and dropped at line 93; each vertex settles at most twice, so pushes stay at most 2m |
-| `AS 406`, `AS 412` | 113, 165 | equivalent: `min`, `max` and the called function are symmetric in value |
-| `COS 939` `==` → `>=` | 134 | equivalent: `tarjanScc` numbers components topologically, so a cross arc has `comp[from] < comp[to]` |
-| `COS 942`, `COS 1232` | 136, 316 | equivalent: the count is never negative |
-| `IF 276`, `COS 938` | 134 | runtime only, open (contributor proposal 2026-11-05): without the early exit, the `need` guard still returns false on a negative cycle within O(sqrt(k)) rounds |
-| `COS 962` `<` → `<=` | 144 | equivalent: a tie picks another predecessor on an equally negative path, which still has t = -min d negative arcs, all the path step needs |
-| `COS 991` `<` → `!=` | 153 | equivalent: `h` holds only arcs of reduced weight -1 or 0 |
-| `COS 1002` `<` → `<=` | 160 | equivalent: bucket t would hold label 0, which is never pushed (a push needs a label below 0) |
-| `AOS 627`, `AOS 628` | 169 | runtime only, open (contributor proposal 2026-11-05): a looser `need` only delays the negative-cycle exit |
-| `COS 968`, `COS 969`, `COS 971` | 146, 148 | runtime only, open (contributor proposal 2026-11-05): `refine` keeps its contract here, and any potential it leaves is corrected by the label-correcting final search or the `bellmanFord` fallback |
-| `COS 1029`, `BL 481` | 182, 183 | equivalent: each change only queues more vertices or falls back to `bellmanFord` sooner; results are exact and stay within the O(n * m + n + k) bound, parents among ties being any (user decision 2026-11-09) |
-| `AOS 636`, `COS 1037` | 190, 194 | equivalent: the budget only decides when to fall back to `bellmanFord`, exact inside the same O(n * m + n + k) bound, parents among ties being any (user decision 2026-11-09) |
-| `COS 1042` `==` → `<=` | 198 | equivalent: `state` is 0, 1 or 2 |
-| `CR 184` `if (!ok) { return ShortestPathResult(g.n, sources); }` → `/* if (!ok) { return ShortestPathResult(g.n, sources); } */` | 209 | untestable (user decision 2026-11-09): runs only on out-of-domain weights under NDEBUG, which no allowed test gives; the guard stays |
-| `LOS 797`, `COS 1073` | 216 | equivalent: the bucket popped at `cur` holds only entries labelled `cur` (labels in [cur, cur + c] are distinct mod c + 1), so `dist != cur` means the vertex is done |
-| `CR 213`, `COS 1141` | 264 | equivalent: `ShortestPathResult(g.n, {s})` and `({t})` assert the same ranges before any index |
-| `AOS 679`, `COS 1162` | 272 | equivalent: the search only runs longer; `best` changes only on a strict improvement and is minimal at the original stop, within the same bound |
-| `COS 1165`, `COS 1166`, `COS 1167`, `COS 1168` | 273 | equivalent under the contract (user decision 2026-11-09): any alternation keeps bidirectional Dijkstra exact; only the meeting vertex among equal paths changes |
-| `BL 489` `true` → `false` | 311 | equivalent: `acyclic` is assigned at line 320 before it is read |
-| `IT 379`, `LOS 814` | 355 | runtime only, open (contributor proposal 2026-11-05): `big` wraps to about 2^64, so the scaling runs up to 64 rounds instead of ceil(log2 N); every round keeps its invariant and results are exact. On an LMAX arc the mutant's `-(e.w + 1)` overflows; GCC folds it to `~e.w` (UBSan silent in a 2026-11-05 review scratch run), so this case rests on that code generation |
-| `COS 1286` `>=` → `!=` | 362 | equivalent: for w = 0 the negative branch gives -(0 >> t) = 0; for w < 0 the positive branch gives (w + 2^t - 1) >> t, which is ceil(w / 2^t) = -(\|w\| >> t) under the C++20 arithmetic shift |
-
 ## Benchmarks
 
 Driver: [`013-shortest_path_advanced_benchmark.py`](../../96-Local%20Testing/04-Graphs/013-shortest_path_advanced_benchmark.py) with its `.cpp`, run as `python3 '96-Local Testing/04-Graphs/013-shortest_path_advanced_benchmark.py'` (`--no-large` skips the 26 s case). It compares `negativeSsspScaling`, `spfa` and `bellmanFord` from source 0.
@@ -232,4 +196,5 @@ See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04)
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the P254 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, correctly sized `NDEBUG` results for `secondShortestPath` and `top2Dijkstra`; `fallbackTieFixtures`, `aStarCallFixture` and `scalingScaleFixtures` closed `IT 346`, `LOS 795`, `AOS 632`, `AOS 633`, `COS 1026`, `IF 302`, `COS 1114`, `BL 476`, `AOS 589`, `COS 1008` and the frequent-layer test mutants.
 - 2026-11-09: `/merge-pr 4` second review round: comments of `noTopTwo` and `topTwo` only in the header, tie fixture labelled white-box; changed-line mutation campaigns (33 mutants all caught, then 0 mutants on the comment lines); extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
+- 2026-11-09: mutation record (mewt 4.0.0, 2 comment lines): 0 mutants; earlier campaigns 2026-11-09 (33 of 33) and 2026-11-05 (whole file, 437 of 500), the survivors argued (user decisions 2026-11-09) and the runtime-only ones open; tests added: the detail-engine and stale-entry fixtures, the fixtures of 2026-11-08, the `refine` star case, four probes; full record: `git show 'bfa4ff3:04-Graphs/Docs/013-shortest_path_advanced.md'`.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.

@@ -111,7 +111,7 @@ P275 re-read every omission recorded here before 2026-11-08 under `00-Guidelines
 
 Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
 
-- The exponential-level cache-oblivious priority queue (MEHTASAHNI): A second implementation of FunnelHeap (DS2-041) with the same transfer bounds (One API per Operation).
-- Constraint graphs, twin binary trees and other floorplan encodings (MEHTASAHNI): Other encodings of the floorplans that sequencePairPacking and slicingFloorplan (DS2-074, DS2-075) evaluate, with the same packing result (One API per Operation).
+- The exponential-level cache-oblivious priority queue (MEHTASAHNI): A second implementation of FunnelHeap with the same transfer bounds (One API per Operation).
+- Constraint graphs, twin binary trees and other floorplan encodings (MEHTASAHNI): Other encodings of the floorplans that sequencePairPacking and slicingFloorplan evaluate, with the same packing result (One API per Operation).
 - Multiplication by constants (shift-and-add) (HACKERS): Under 03-cpp.md One API per Operation this is the compiler's instruction selection for a constant `*`, the same operation as `*`, and row 76 shortestAdditionChain owns optimal chains.
 - Node-weighted online problems (EOA): 'Node-weighted online problems' names a class of problems, not an algorithm or operation, and the survey Method excludes generic topics; a named problem from it would come in as its own candidate.

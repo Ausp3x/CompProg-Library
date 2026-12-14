@@ -116,17 +116,6 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/014-minimumenclosingcircle.hpp
 ```
 
-## Mutation Testing
-
-No mewt campaign has run on this header yet; P037's `/finish` records one. The hand-made mutation check of 2026-10-19 (quick, optimized and checked builds, on a copy of the tree) caught 22 of 26 mutants. The four not caught are equivalent or runtime only:
-
-| Mutant | Why not caught |
-|---|---|
-| Collinear assertion removed | Unreachable in exact arithmetic (Welzl's lemma, Contracts) |
-| Biased shuffle | The circle is unique; only time and the reported support move |
-| No move-to-front for the second support point | Runtime only |
-| Move-to-front left on in the fallback | Runtime only; only the `O(n)` proof is lost |
-
 ## Benchmarks
 
 `014-minimumenclosingcircle_benchmark.py --seed 20260927` (2026-10-19; Intel Core i9-11900H, GCC 16.2.1 `-O2 -DNDEBUG`, one warmup, median of five, shuffle included), run serially on the final code while other sessions kept the load average near 2.2 on the 8-core CPU. Both exact versions must return the same centre and `radius2`, and the floating radius must agree within `10^-9` of the scale. Coordinates are within `10^9`: uniform in the square, uniform in the disk of radius `9 * 10^8`, on that circle (rounded), and Gaussian with deviation `2 * 10^8`.
@@ -168,5 +157,6 @@ Search aliases (P263, grab --find): 最小圆覆盖, 随机增量法, 最小覆�
 - 2026-10-18: first implementation (P037). Independent review: the comment share was reduced, empty input under `NDEBUG` returns an empty result, and `10^9` sets gained the hull criterion and a 256-bit side oracle. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: P037 re-audit rerun, header unchanged; full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): exact `radius2` as `Rational<InfInt>`; `minimumEnclosingCircleApprox`; budgeted move-to-front (1.07–2.4× faster in the serial benchmark); `center` defined on an empty support under `NDEBUG`; six probes, a Python exact oracle and 26 hand-made mutants (22 caught, 4 equivalent or runtime only). Independent review: `locate` on an empty support returns 1 under `NDEBUG`, `n < INT_MAX` stated and asserted, the Python oracle seeded from `--seed`, benchmark ratios corrected. Final full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: hand mutation check (quick, optimized and checked builds): 22 killed of 26, the other 4 equivalent or runtime only; no mewt campaign; no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/014-minimumenclosingcircle.md'`.
 - 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.

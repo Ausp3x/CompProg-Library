@@ -58,30 +58,7 @@ P013 MI02 `/finish` runs: Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/059-permutation_orders.hpp` | PASS, 4 operations in 4 extractions on g++ and g++-14, 0 failures (no extraction candidate instantiates the template `forEachTrotterJohnson`; the tester does) |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 059-permutation_orders_tester` | PASS, quick run on the extracted build (5 names) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers (with the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp`), scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/059-permutation_orders.hpp` | Mutation Testing |
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `b9349742beb3ebf237ffaa37ebb1d3983c287e09` (2026-11-17, seed 1, whole file): 368 mutants, 345 caught (0 by timeout), 23 survived, 0 untested.
-
-Stage seconds: quick 353, full on the optimized build 27, full on the checked and ASan-UBSan builds 760. An earlier campaign the same day left two survivors in the `NDEBUG` clamp of `trotterJohnsonUnrank`, closed by moving its assertion inside the guard. The 23 survivors are equivalent:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `BL 87` | 17 | `return true` for `return false` in the guard: only an `NDEBUG` run past the violated precondition reaches it (otherwise the assertion fires first), and it still returns at once with `out` unchanged. |
-| `COS 292`, `COS 294`, `COS 297`, `COS 299` | 17 | `==` or `<` for `<=` in the assertion inside the guard: the guard is entered only when n < 0 or n > 20, where the mutated condition is false as well. |
-| `BAOS 261` | 13 | `seen ^= bit` for `seen \|= bit` in `trotterJohnsonRank`: positions are distinct, so the bit is clear before. |
-| `COS 303`, `COS 308` | 19, 22 | `j != 0` for `j > 0`: `j` falls by one from n >= 0. |
-| `MR 364` | 25 | Copy instead of `std::move` into `out`: one O(n) copy within the bound. |
-| `CR 48` | 28 | Dropping `assert(isPermutation(p))` in `nextTrotterJohnson`: `permutationInverse` on line 28 asserts the same (and `permutationSign` on line 29), aborting the probe `next-invalid`. |
-| `COS 314` | 29 | `permutationSign(p) <= 0`: the sign is ±1. |
-| `COS 321` | 30 | `m >= 1`: at m = 1 the block holds one value at d = 0, so neither swap applies and the loop ends. |
-| `AOS 180`, `AOS 184` | 32 | `m + 1 - d` or `m - 1 + d` for `m - 1 - d`: the same parity. |
-| `AS 76`, `AS 77`, `AS 84` | 33, 34, 49 | Swapped `std::swap` arguments. |
-| `COS 323`, `COS 328` | 33, 34 | `d != m - 1` for `d < m - 1` and `d != 0` for `d > 0`: d lies in [0, m - 1]. |
-| `COS 341` | 43 | `j >= 1` in `forEachTrotterJohnson`: level 1 is reached only after every higher level has turned, and it turns as well (`q` is 1 or -1), ending the loop. |
-| `COS 351`, `COS 356` | 45, 46 | `q >= j` for `q == j`: c[j] <= j - 1 and o[j] is 1 or -1, so q <= j. |
-| `AS 83` | 48 | Swapped `min` arguments. |
+| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/059-permutation_orders.hpp` | 345 of 368 killed, record in History |
 
 ## Sources
 
@@ -103,3 +80,4 @@ Search aliases (grab --find): Steinhaus-Johnson-Trotter, Johnson-Trotter, SJT, p
 ## History
 
 - 2026-11-17: P013 MI02 `/finish` created the row (user decision 2026-11-17) with `trotterJohnsonRank`, `trotterJohnsonUnrank` (O(n) with `BitOps::select` after the review), `nextTrotterJohnson` and Even's enumerator `forEachTrotterJohnson` (user decision); the unrank's size assertion moved inside its `NDEBUG` guard after a first mutation campaign; full and stress passed on g++ and g++-14; whole-file mutation campaign, 23 equivalent survivors.
+- 2026-11-17: mutation record (mewt 4.0.0, whole file): 345 killed of 368, 23 equivalent survivors; an earlier campaign that day led to the unrank's assertion moving inside its `NDEBUG` guard; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/059-permutation_orders.md'`.

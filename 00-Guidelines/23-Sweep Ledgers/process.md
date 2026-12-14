@@ -6,7 +6,7 @@ Line format: `- YYYY-MM-DD | package or batch | idea | the rule text it replaces
 
 ## Open
 
-- 2026-12-12 | P005 | `06-compare.py` gets a command that compares every build of a header's tester and benchmark driver function by function between two versions of the header, sanitized builds included; P005 did it with a scratch script, and every Core full header converted to `protected:` needs the same evidence (P344) | none can go: it adds the tool to the rule of `05-testing.md` (Benchmarks) on changes that only move declarations | `01-Core/Docs/05-modint.md`, Commands and Results, Access move
+(none)
 
 ## Recorded Decisions
 

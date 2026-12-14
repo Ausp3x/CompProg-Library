@@ -147,6 +147,6 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 
 Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
 
-- Fingerprint, triangle-inequality and inverted-index similarity search (MEHTASAHNI): Other indexes for the threshold search bitboundSearch (DS2-087) answers, with no better worst-case bound (One API per Operation); the XOR filter is Misc 45 XorFilter.
+- Fingerprint, triangle-inequality and inverted-index similarity search (MEHTASAHNI): Other indexes for the threshold search bitboundSearch answers, with no better worst-case bound (One API per Operation); the XOR filter is Misc 45 XorFilter.
 - The position heap (MEHTASAHNI): A second implementation of Strings 11 SuffixTree locate and occurrences (and the suffix array search) with no better bound (03-cpp.md, One API per Operation).
 - Parallel text algorithms (JEWELS): Single-threaded contest execution is the baseline (01-principles.md, Profiles); run sequentially each PRAM algorithm is a second implementation of a kept operation (DictionaryOfBasicFactors, prefixFunction, huffmanCodes, levenshtein; One API per Operation).

@@ -465,7 +465,7 @@ def main() -> int:
             progress(label)
             command = [executable, "--mode", args.mode, "--seed", str(seed)]
             try:
-                result = timed_run(label, command, cwd="/tmp", env=env, text=True, capture_output=True, timeout=limit)
+                result = timed_run(label, command, cwd="/tmp", env=env, text=True, capture_output=True, timeout=limit, cache=True)  # its arguments only: its files and pipes are its own
             except subprocess.TimeoutExpired as error:
                 raise Failure(f"{label}: timeout={limit}s\ncommand={shlex.join(command)}") from error
             if sys.stdout.isatty():

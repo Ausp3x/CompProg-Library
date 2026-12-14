@@ -70,28 +70,8 @@ python3 '96-Local Testing/04-Graphs/085-levelancestor_tester.py' --mode stress -
 python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/085-levelancestor.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 085-levelancestor
 python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/04-mutation.py' run 04-Graphs/085-levelancestor.hpp
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `ee9306f86353a7705eb977b250cef5302336a92d` (2026-11-09, seed 1, 3 lines changed since blob `10ef301bd166`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested.
-
-The open survivors come from the whole-file base campaign of 2026-11-04 (255 mutants, 14 survived) and its diff-scoped follow-up the same day (30 mutants, 2 survived, the base's `COS 192` and `AOS 119` on moved lines), whose lines the newer record did not cover. Each passed the five equivalence checks.
-
-| Mutant | Line | Argument |
-|---|---|---|
-| `COS 159` `p != -1` → `p > -1` | 16 | equivalent: `parent` is `-1` or a vertex |
-| `CR 23`, `AOS 64` (`reserve` removed, `2 * n` → `2 + n`) | 17 | equivalent: capacity only; `push_back` grows the vector and no pointer into `ladder` is held |
-| `COS 169` `deep[u] != -1` → `> -1` | 20 | equivalent: `deep` is `-1` or a vertex |
-| `AS 54` `min(len, d - len + 1)` → `min(d - len + 1, len)` | 23 | equivalent: `min` of two `int`s is symmetric in value |
-| `COS 182`, `COS 194` (`<` → `!=` in counting loops) | 23, 27 | equivalent: `i` and `h` start at 0, step by 1, and the bound is at least 0 and fixed in the loop |
-| `COS 213` `d == 0` → `d <= 0` | 34 | equivalent: `d = k + dep[b] - dep[u] >= 0` because `0 <= k` and `b` lies below `u` |
-| `AOS 121` `d - (1 << h)` → `d % (1 << h)` | 36 | equivalent: `2^h <= d < 2^(h+1)` makes both `d - 2^h` |
-| `CR 32`, `COS 217`, `COS 218` (query-count assert removed, `<=` → `!=`, `<=` → `<`) | 42 | untestable (user decision 2026-11-09): only `INT_MAX` or more queries, 32 GiB of input, tell them apart, beyond every memory cap; the assert stays |
-| `COS 227` `u < g.n` → `u != g.n` | 46 | equivalent: `u` counts up from 0 to `g.n >= 0` |
-| `COS 237` `j < head[u + 1]` → `!=` | 50 | equivalent: `head` is nondecreasing after the prefix sums, so `j` reaches `head[u + 1]` exactly |
 
 ## Benchmarks
 
@@ -120,5 +100,6 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 - 2026-11-04: P042 GR70, new header; review found no correctness defect and 8 findings, all fixed; quick, full on g++ and g++-14, stress (seed 2), integration and mutation passed.
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the P254 omission sweep of 2026-11-08 added operations (`missing:` in the row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `levelAncestorOffline` name restored, out-of-domain `NDEBUG` tests removed.
-- 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded above; extraction ops and testers passed.
+- 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded; extraction ops and testers passed.
+- 2026-11-09: mutation record (mewt 4.0.0, 3 changed lines): 0 mutants; earlier campaigns 2026-11-04 (whole file, 241 of 255; changed lines, 28 of 30), the open survivors through the five equivalence checks; no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/085-levelancestor.md'`.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

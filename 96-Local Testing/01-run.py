@@ -201,7 +201,7 @@ def run(tasks, mode, jobs, budget, stats, slow=None, flagged=None):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode', choices=['quick', 'full', 'stress'], default='full')
-    p.add_argument('--filter', default='', help='substring of the relative suite path')
+    p.add_argument('--filter', default='', help='substring of the relative suite path; implies --no-integration')
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--rounds', type=int, default=3, help='stress seed rounds')
     p.add_argument('-j', '--jobs', type=int, default=os.cpu_count() or 1, help='parallel suites (default: logical CPUs; 1 is sequential)')
@@ -234,7 +234,7 @@ def main():
     if slow:
         print(f'NOTE {len(slow)} quick build(s) over {QUICK_SECONDS:.0f} s, timed beside other suites (05-testing.md, Layout and Modes):\n'
               + ''.join(f'  {seconds:.1f} s {name}\n' for name, seconds in slow), end='', flush=True)
-    if not a.no_integration:
+    if not a.no_integration and not a.filter:  # a filtered run checks its suites, not the whole library
         command = [sys.executable, str(HERE / '02-integration.py'), '--jobs', str(a.jobs)]
         if a.mode != 'quick': command.append('--sanitizers')
         code = call(command, flagged) or call([sys.executable, str(HERE / '03-consistency.py')], flagged)

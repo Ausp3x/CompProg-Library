@@ -106,24 +106,9 @@ CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full --filter 03-Geometry
 python3 '96-Local Testing/01-run.py' --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration
 python3 '96-Local Testing/05-extraction.py' ops --filter 03-Geometry/003-polygon.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter '96-Local Testing/03-Geometry/003-polygon_tester.py'
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/003-polygon.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `f5072f973211119aa7f528821f8f19f9728be7fe` (2026-11-12, seed 1, whole file, uniform sample of 818): 500 mutants, 451 caught (1 by timeout), 49 survived, 0 untested.
-
-Stage times, cumulative over one retest of the same workdir: quick 824 s, full optimized 29 s, full checked and ASan/UBSan 561 s. The run gave the header its first record (/finish P007, user decision). An earlier whole-file campaign that day, on the same sample before `makeCCW`'s signature changed, found seven test gaps, all closed. Lines are those of the current blob.
-
-| Mutants | Line | Why open |
-|---|---|---|
-| `COS 517`, `COS 532`, `AAOS 446`–`449`, `CR 97`, `COS 536`, `COS 537`, `AAOS 460`, `AAOS 461`, `COS 552`, `AOS 298`, `AAOS 466`, `AAOS 469`, `COS 636`, `CR 129`, `COS 642`, `AAOS 480`, `AAOS 481`, `CR 138`, `COS 662`, `COS 707`, `AOS 354`, `AAOS 492`, `AAOS 493`, `COS 731`, `COS 781` | 17, 25, 29, 34, 77, 88, 93, 98, 115, 123, 138 | Untestable rather than equivalent: the `INT_MAX` vertex-count assertions and the running total `n` that feeds only them need about 2^31 vertices (over 32 GB of points), beyond the memory cap. |
-| `COS 521`, `COS 541`, `COS 671`, `COS 711` (`i < n` → `i != n`); `COS 529`, `COS 549`, `COS 584`, `COS 654`, `COS 684`, `COS 799` (`i + 1 == n` → `>=`) | 19, 20, 30, 67, 89, 100, 101, 116, 141 | Equivalent: `i` steps by one from 0, and `i + 1 >= n` holds only at `i = n - 1`. |
-| `AS 205`, `AS 211`, `AS 212` | 68, 107, 119 | Equivalent: symmetric `min`, `dot` and `gcd` arguments. |
-| `IF 174` (`n < 3` → false), `IF 175` (`a == b` → false), `COS 692` (`<= 0` → `< 0`) in `polygonConvex` | 99, 103, 107 | Equivalent: with fewer than three vertices or a zero edge the loop still returns false (a repeated vertex has `orient == 0` and `dot <= 0`), and `dot == 0` with `orient == 0` needs a zero edge, rejected at the next vertex. |
-| `CR 152`, `COS 741`, `CR 156`, `LOS 513`, `COS 766` | 126, 129, 132 | Masked: the weakened `latticeInterior` assertions (`size >= 3`, nonempty rings, an outer ring of either sign) leave the total area `<= 0`, and `assert(a > 0)` fires on the same probes (`pick-empty`, `pick-collinear`, `holes-empty`, `holes-orientation`); `abs` makes `a > 0` and `a != 0` equal. |
 
 ## Sources
 
@@ -157,3 +142,4 @@ Aliases (P007): make counterclockwise, orient polygon, reverse orientation, 逆�
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-12: P007 re-audit (GE01): header unchanged; full, `CXX=g++-14` full, stress, extraction (`testers`) and `02-integration.py` passed against the changed `001-point.hpp` and `002-line_segment.hpp`; no mutation campaign, since the header was unchanged.
 - 2026-11-12: /finish P007: added `makeCCW` by user decision (one ring; a vector of rings does not compile); first mutation record (whole file, 7 test gaps closed, 3 probes added); full suite passed on g++ and g++-14, stress passed.
+- 2026-11-12: mutation record (mewt 4.0.0, whole file, uniform sample of 818): 451 killed of 500, the 49 survivors equivalent, untestable at `INT_MAX` vertices or masked by an earlier assertion; tests added: the 7 gap tests of an earlier campaign that day, 3 of them probes; full record: `git show 'bfa4ff3:03-Geometry/Docs/003-polygon.md'`.

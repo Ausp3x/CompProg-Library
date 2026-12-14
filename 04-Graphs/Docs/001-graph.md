@@ -148,34 +148,6 @@ python3 '96-Local Testing/03-consistency.py'
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `a2d829d3fa367f3b3b176a7cd381684ef722f56e` (2026-11-14, seed 1, 2 lines changed since blob `6e0e4e552eb6`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested. /finish GR01 changed only the comment lines above `GraphEdge` and `GraphArc`.
-
-The survivors below come from the whole-file campaign of 2026-11-14 (seed 1, uniform sample of 500 of 1723 mutants; after the rerun with the extended tester, 458 caught, 9 by timeout, and 42 survived, of which /finish GR01 closed `AOS 853` and `COS 1634` with the `corona-overflow-window` probe, and the 2026-11-27 size-bound checks closed `COS 1635` and `AOS 939`, each applied by hand to a scratch copy and caught by the checked build). The newer record covers only comment lines, so their arguments stand. All 38 are equivalent; line numbers are the current header's.
-
-| Mutant | Line | Why it is equivalent |
-|---|---|---|
-| `CR 203`, `AOS 632`, the counting sort's early return removed or never taken | 16 | The early return skips only a sort whose keys are all equal, which is the identity; the full pass stays within O(m + k). |
-| `COS 1034`, `1109`, `1169`, `1184`, `1229`, `1289`, `1294`, `1379`, `1439`, `1494`, `1559`, `1579`, `1589`, `1644`, `1654` `<` → `!=` | 17, 65, 76, 78, 123, 165, 166, 206, 257, 314, 364, 377, 386, 451, 467 | Each counter steps by 1 from at most its bound (line 65: `i = j` with `j > i`, since `es[i]` matches its own key). |
-| `COS 1484`, `depth < k` → `!=` | 309 | BFS depths along the queue start at 0 and rise by at most 1, and `k >= 0` is asserted, so both stop at the first vertex of depth `k`. |
-| `CR 221`, the directed early return removed | 58 | A directed build leaves the buffer empty, so the sorts and the grouping loop do nothing; the O(n) counter arrays stay within O(n + m). |
-| `IT 435`, the weight passes forced for `int` lists | 59 | Every weight is 1, so each pass returns at its all-keys-equal check. |
-| `AS 473`, `476`, swapped `min` arguments | 63, 64 | `min` is symmetric. |
-| `COS 1127`, `u <= v` → `u >= v` when counting mirrored entries | 67 | On a non-loop key the two counts sum to `j - i`, so `2 * forward == j - i` holds for one exactly when it holds for the other; on a loop key both count every entry. |
-| `COS 1149`, `k > 0` → `k != 0` | 69 | `k` starts at least 0 and steps down by 1. |
-| `COS 1154`, `w.size() <= INT_MAX` → `!=` | 72 | Unreachable: it differs only for at least `INT_MAX` rows (48 GiB of row vectors), and the assertion vanishes under `NDEBUG`. |
-| `CR 236`, `AOS 671`, `672`, the arc-count assertion removed or loosened | 87 | Unreachable: it binds only at `INT_MAX - 2` arcs (64 GiB), and the assertion vanishes under `NDEBUG`. |
-| `CR 258`, `adj.reserve` removed | 124 | Only capacity changes. |
-| `COS 1255`, `b == -1` → `<=` | 146 | `b` is `-1` or an arc index. |
-| `COS 1358`, `1360`, `1361`, `1362`, `v < u` → `==`, `<=`, `>`, `>=` in `simplify` | 200 | `v == u` was skipped just before. Scanning an undirected pair from the other endpoint, or from both, finds the same minimum `(w, id)` over its parallel edges, so the kept set and its ID order are identical. The extra scan is O(m). |
-| `COS 1364`, `seen[v] != u` → `<` | 201 | Stamps are `-1` or earlier scanning vertices, all below `u`. |
-| `AOS 824`, `s + 1` → `s * 1` | 314 | The loop then starts at `s`, which `v != s` excludes. |
-| `COS 1595`, `es[j].u == es[i].u` → `<=` | 386 | The buffer is stably sorted by `u`, so `es[j].u >= es[i].u` for `j >= i`. |
-| `AS 594`, `productBase(h, g)` | 460 | `modularProduct` takes undirected factors and `productBase` asserts equal direction, so the swapped call builds the same `h.n * g.n` vertices. |
-
-Earlier hand-planted mutation checks (2026-10-07 and 2026-10-12) are superseded by this campaign.
-
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/04-Graphs/00-foundations_benchmark.py>) compares the same BFS kernel on adjacency-list and CSR storage, on chain, star and connected random multigraphs at 32, 3,000 and 100,000 vertices, seed 20260927, with one checked warmup and five samples (repeated for smaller graphs). CSR conversion is timed separately; input construction is excluded. All traversal checksums agree. Both representations store O(n+m), and conversion keeps the input beside the output. Conditions, from the git-ignored `00-foundations_benchmark.json` log that also holds the raw samples: 11th Gen Intel Core i9-11900H (shared host), GCC 16.2.1 20260810, `-std=gnu++20 -O2 -DNDEBUG -mno-avx2`.
@@ -222,4 +194,5 @@ Search aliases (P263, grab --find): 图的存储, 邻接表, 邻接矩阵, 前�
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
 - 2026-11-14: P010 GR01, added `Graph::addPath`, `addCycle`, `addStar`, `Subgraph::vertex`, `edgeSubgraph`, `restrictedView`, `subdivideEdges`, `complementGraph`, `disjointUnion`, `graphJoin`, the four edge-set operations, seven products, `mycielskian`, `graphPower`, `toUndirected`, `toDirected`, `inDegrees`, `edgeId`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign, 12 survivors closed by new probes and the rest recorded equivalent (lineGraph edge order specified, user decision 2026-11-14).
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium: two bfs/dfs range-check mutants wrongly recorded equivalent; 11 low) fixed; GraphArc got its own complexity line; past-end probes for both `operator[]`, `inducedSubgraph` and `restrictedView`, a `corona-overflow-window` probe that requires the corona assertion (closing AOS 853 and COS 1634), and an exact `inducedSubgraph` edge-sequence oracle; full suite passed on g++ and g++-14, stress passed; mutation record on the changed lines (comments only, 0 mutants). Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
+- 2026-11-14: mutation record (mewt 4.0.0): the whole-file campaign (a sample of 500 of 1,723) killed 458 of 500, 38 equivalent survivors left after later tests; `/finish` GR01's record on 2 comment lines had 0 mutants; tests added: the `corona-overflow-window` probe and, on 2026-11-27, the accepted-bound checks at `INT_MAX` vertices and probes `union-overflow`, `mycielskian-overflow`, `subdivide-overflow`; full record: `git show 'bfa4ff3:04-Graphs/Docs/001-graph.md'`.
 - 2026-11-27: P010 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope); the review found the size-bound survivors reachable, so five accepted-bound checks at exactly `INT_MAX` vertices and the `union-overflow`, `mycielskian-overflow` and `subdivide-overflow` probes closed `COS 1635` and `AOS 939`; header unchanged; full suite passed on g++ and g++-14, stress passed, extraction of the tester and integration passed.

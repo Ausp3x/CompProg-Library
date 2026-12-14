@@ -86,7 +86,7 @@ Package run, 2026-11-27 (P008 follow-ups, `/package`; experiment none): Linux x8
 | `007-rotatingcalipers_tester.py --mode stress --seed 3` (all three configurations) | PASS, 54,380,274 checks per configuration; 21,296 Python integer cases; box-area oracle on 2,024 hulls (8,093 calls); 15 probes and compiles; `MEMORY peak=581MB` |
 | `05-extraction.py ops --filter 007-rotatingcalipers`; `testers --filter 03-Geometry/0` | PASS: 24 operations in 16 extractions on g++ and g++-14; 14 names, quick on the extracted build |
 | `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=3498MB` |
-| `04-mutation.py run 03-Geometry/007-rotatingcalipers.hpp` | See Mutation Testing |
+| `04-mutation.py run 03-Geometry/007-rotatingcalipers.hpp` | See History, 2026-11-27 |
 
 Library-wide runs, 2026-11-10 (P274; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
 
@@ -103,41 +103,9 @@ CXX=g++-14 python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py'
 python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode stress --seed 3
 python3 '96-Local Testing/05-extraction.py' ops --filter 007-rotatingcalipers
 python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/0
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/007-rotatingcalipers.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `fb4c4eb5c9697f0824a8567539bc0a57956df9aa` (2026-11-27, seed 1, 71 lines changed since blob `a855804b8a12`, sample of 440: 10 high, 25 medium, 15 low): 50 mutants, 47 caught (0 by timeout), 3 survived, 0 untested.
-
-Stage times, summed over the campaign and a `--workdir` retest after two survivors were closed by tests (the edge fields below three points and `degenerateBox` on a triangle, now in Contracts): quick 273 s, full optimized 468 s, full on the other builds 371 s. The open survivors below come from this record (N) and, on lines it did not cover, from the 2026-11-15 changed-lines record (C) and three campaigns of 2026-11-14: a whole-file sample of 500 of 1,214 mutants (W), a 2-line campaign after the first campaign's removals (R), and a 10-line campaign on the exact polar starts of `expectedBoxAreaApprox` (P). Line numbers are those of the current blob.
-
-| Mutants (record) | Line | Why equivalent |
-|---|---|---|
-| `CR 115` (N; `h.size() <= INT_MAX / 2` assertion removed) | 32 | A distinguishing input needs at least 2^30 hull points (16 GiB), beyond every memory cap; the bound was inspected. |
-| `COS 1223`, `COS 1224` (C; `p.size() <= INT_MAX` → `!=`, `<`) | 227 | A distinguishing input needs at least `2^31` points, beyond every memory cap; the bound was inspected. |
-| `AS 252`, `AS 253`, `AS 299` (W) | 28, 172 | `swap` operands commuted. |
-| `AS 257`, `AS 266`, `AS 268`, `AS 274`, `AS 275`, `AS 300`, `AS 301`, `AS 311` (W); `AS 260`, `AS 261` (R); `AS 333`, `AS 334` (C) | 109, 127, 129, 130, 134, 174, 220, 230, 233 | Commuted arguments of the symmetric `dot`, `dist2` and `distanceApprox`. |
-| `AS 309` (N; `ratioLess(a, b, num, den)` → `ratioLess(a, num, b, den)`); `AS 259`, `AS 284` (W) | 69, 117, 156 | The cross-multiplied order of a `ratioLess` comparison with positive operands: `a / b < c / d` and `a / c < b / d` agree for positive values (on line 69 `num > 0` once `best >= 0`, since a strictly convex hull has positive extent and width). |
-| `AS 275` (R) | 151 | `cross(q.back().dir, s.dir)` with its arguments commuted is only tested against zero. |
-| `COS 1021` (N); `COS 852`, `COS 862`, `COS 967`, `COS 1017`, `COS 1042`, `COS 1052`, `COS 1117`, `COS 1147`, `COS 1152`, `COS 1162`, `COS 1167` (W); `COS 976` (R); `COS 1135`, `COS 1145` (P); `COS 1233`, `COS 1234`, `COS 1238` (C) | 39, 116, 127, 142, 146, 168, 184, 187, 193, 201, 231, 232 | Counting loops whose index rises by one to the bound, `<` → `!=` (or `<=` where the last iteration does nothing: at `i = n` on line 231 the inner loop runs no iteration, and `j` starts at `i + 1 <= n` on line 232). |
-| `COS 1060` (W; `j == n` → `j >= n`) | 149 | `j <= n`. |
-| `COS 913` (W; `n == 2` → `n <= 2`) | 93 | It follows the `n < 2` return. |
-| `COS 893` (W; `q < r` → `q <= r`) | 25 | Under `q != r`. |
-| `COS 923` (W; `i < j` → `i <= j`) | 98 | No vertex is antipodal to itself. |
-| `COS 948` (W; diameter tie `d == ans.squared` → `<=`) | 110 | `antipodalPairs` emits pairs in increasing lexicographic order: `i` rises and, for one `i`, the partners `j > i` rise (a partner range that wrapped past `n - 1` would contain `i`, which is never its own partner), so `pair < ans` never holds for a later pair. |
-| `COS 982`, `COS 984` (R) | 127 | The initial search for `lo`: `<` → `<=` starts `lo` at the last vertex of the least projection on `e[0]`, which has the same value. `<` → `>=` starts it at the last vertex of the greatest projection, from which the projection on `e[0]` falls strictly, going forward around the strictly convex hull, until the least one; the monotone loop of line 129 therefore carries `lo` to the first vertex of the least projection before it is read. |
-| `COS 1003`, `COS 1010` (W) | 129, 130 | `lo` and `hi` stop on another vertex of the same extreme projection or are carried to it by the monotone loops; only the extreme values `left` and `right` are used. |
-| `LOS 799`, `COS 1049`, `COS 1054` (W; the merge loop stopping when either list ends) | 146 | The dropped entries are the last of one cyclic list, whose negatives are kept, and `det(-x, -y) = det(x, y)`, so the kept polar vertices reach the same maximum. |
-| `COS 1078`, `COS 1090` (W; `u < 0` → `u <= 0`, `v >= 0` → `v > 0`) | 155 | They change only the class of a partner parallel to `q[i]`, which is never the maximizing partner: its determinant is 0, below the positive optimum the assertion of line 161 checks. |
-| `COS 1110` (W; `assert(d > 0)` → `d >= 0`) | 161 | A weaker assertion on a value that is always positive. |
-| `RDV 1212` (W; `return 0` → `0.0`) | 179 | The same `long double` zero. |
-| `COS 1200` (W; `==` → `>=` in `farthestPair`) | 221 | The added case `d > ans.squared` is the first disjunct. |
-| `AOS 792`, `AOS 793`, `AOS 794` (C; `j = i + 1` → `i * 1`, `i / 1`, `i % 1`) | 232 | The scan also visits pairs with `j <= i`, whose distance is 0 or was already seen as `(j, i)`, so the strict `>` never takes one, and the improving pairs come in the same order; at most `2n^2` distance computations, within the `O(n^2)` bound. |
-
-A differential run of 2026-11-14 backs the arguments for lines 110, 146, 155 and 221: each mutant and the original, built with `-O2 -DNDEBUG`, gave bit-identical diameters, `farthestPair` results, rectangles and parallelograms (edges, areas and vertices) on 60,000 random lattice clouds of 1 to 14 points in boxes of side 4, 8 and 60, with random hull starts. The same run showed bit-identical results after the redundant code on lines 127 and 151 was removed.
 
 ## Benchmarks
 
@@ -189,4 +157,5 @@ Search aliases (P008, grab --find): expected bounding box area, random rotation 
 - 2026-11-15: `/finish P008` (experiment none): added `farthestPairNaive` (user decision 2026-11-14, a Priority exception recorded in `omissions.md`), checked beside `farthestPair` on every cloud, with `int` and `int8_t` rounds and a bound probe; the coordinate check moved to `calipers_detail::bounded`; review fixes to stale counts and seeds in Commands; the changed-lines campaign's one non-equivalent survivor (a loosened `static_assert`, `LOS 830`) is caught by six new type-domain compiles; benchmark rerun; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: `/package P008`, Limits recheck (experiment none): the items naming other rows' operations moved to Contracts (Ownership) and their provenance to Sources; Freeman–Shapira's rectangles are to be tried as lighter forms (user decision 2026-11-27, filed as a P008 follow-up); independent review of the documents; no code or test change.
 - 2026-11-27: `/package P008` follow-ups (experiment none): added `minimumAreaRectangleApproxQuadratic` and `minimumPerimeterRectangleApproxQuadratic` (Freeman–Shapira, a Priority exception, user decision 2026-11-27) and moved the shared hull checks, degenerate box, rectangle builder and `ratioLess` into `calipers_detail`; the edge fields and `degenerateBox` on three or more points written into Contracts; changed-lines mutation campaign, 2 survivors closed by tests and 3 equivalent; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-27: mutation record (mewt 4.0.0, 71 changed lines): 47 killed of 50; earlier campaigns 2026-11-15 (changed lines) and 2026-11-14 (whole file, a sample of 500 of 1,214; 2 and 10 changed lines); the open survivors equivalent, backed for four lines by a differential run of 2026-11-14; tests added: the edge fields below three points, `degenerateBox` on a triangle, the six type-domain compiles of 2026-11-15; full record: `git show 'bfa4ff3:03-Geometry/Docs/007-rotatingcalipers.md'`.
 - 2026-11-28: `/finish P008` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).

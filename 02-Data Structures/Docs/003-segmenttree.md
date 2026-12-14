@@ -88,26 +88,6 @@ Package runs of 2026-11-12 (DS01 `/finish`; experiment `none`):
 
 References inspected on 2026-09-27; the fold sources were fetched on 2026-10-18 ([00-sources.md](00-sources.md), 2026-10-18 section).
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `282638776f6bbf8ec24482b7a45b0262ee9bd5ee` (2026-11-12, seed 1, 1 lines changed since blob `396624cfa6a3`): 22 mutants, 21 caught (3 by timeout), 1 survived, 0 untested.
-
-Stage seconds: quick 170, full on the optimized build 15, full on the other builds 105. Earlier campaign: the whole-file campaign of 2026-11-12 (DS01; uniform sample of 619, 500 mutants, 481 caught, 19 survived after test rounds closed 9). Its 19 survivors are equivalent and sit on lines the later record did not cover; the line numbers are unchanged in the current header.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `MR 604`, `605`, `607`, `609`, `611`, `612`, `614` `std::move(...)` removed | 16, 20, 69, 79, 94, 96, 112 | equivalent: a copy instead of a move, same values |
-| `COS 411` `(p >>= 1) > 0` → `!= 0` (current record) | 34 | untestable (user decision 2026-11-13, confirming Claude's call of 2026-11-12): both stop for every `p >= -base`, so for every valid `p`. They differ only for `p < -base` with the assert compiled out, where the mutant restores the endless loop that `03-cpp.md` forbids, an input `05-testing.md` (Memory Safety) keeps from the `NDEBUG` build |
-| `COS 434` `adjacent_find(...) == end` → `>=` | 39 | equivalent: a random-access iterator into `a` is at most `a.end()`, so `>=` holds exactly when `==` does |
-| `CR 75` `q.reserve(a.size())` removed | 40 | equivalent: capacity only; `push_back` grows `q` and no pointer into it is held |
-| `COS 441` `q[0] > 1` → `!=` | 42 | equivalent: node indices are at least 1 |
-| `COS 446` `q[k - 1] != u >> 1` → `<` | 45 | equivalent: `q` is sorted, so the parents arrive nondecreasing and `q[k - 1] <= u >> 1`; `<` and `!=` agree |
-| `COS 466`, `486`, `506`, `526` `l < r` → `!=` | 52, 59, 68, 77 | equivalent: `l <= r` holds on entry and each step keeps it (`l` odd moves right only below `r`, and halving keeps the order), so the loops end at `l == r` either way |
-| `COS 544` `l == n` → `>=` | 86 | equivalent: `l <= n` is asserted |
-| `AOS 256` `l - base` → `l % base` | 95 | equivalent: the descent ends at a leaf, `base <= l < 2 * base` |
-| `COS 567` `r == 0` → `<=` | 101 | equivalent: `r >= 0` is asserted |
-| `COS 571` `r > 1` → `!=` | 105 | equivalent: `r` is a node index, at least 1 |
-
 ## Limits and Handoffs
 
 None.
@@ -128,4 +108,5 @@ Search aliases (P263, grab --find): segtree, seg (OI Wiki: 线段树); Library C
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS01: `setManySorted` and `prodIds` added (sweep) with their test groups; the first mutation campaign closed 9 test gaps (probes `set-many-past` and `apply-end-full`, the `pred` call bound, the `MAX_SIZE` and `base` checks) and was recorded with 19 equivalent survivors; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-12: DS01 `/finish`: `set` bounded for a negative index under `NDEBUG` (it now ends after its out-of-bounds write instead of looping at -1), the `prodIds` bound corrected to `2 * bit_width(base)` and tested on every range, a stale omission clause removed; full on g++ and g++-14, stress, extraction and integration passed; changed-line mutation campaign recorded (1 untestable survivor).
+- 2026-11-12: mutation record (mewt 4.0.0, changed lines): 21 killed of 22, 1 untestable survivor (user decision 2026-11-13); the whole-file campaign of the same day killed 481 of 500, leaving 19 equivalent survivors; tests added: probes `set-many-past`, `apply-end-full`, the `pred` call bound, the `MAX_SIZE` and `base` checks; full record: `git show 'bfa4ff3:02-Data Structures/Docs/003-segmenttree.md'`.
 - 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); headers and tests unchanged.

@@ -112,15 +112,6 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/010-halfplaneintersection.hpp
 ```
 
-## Mutation Testing
-
-No mewt campaign has run on this header yet. The hand-made check of 2026-10-11 (each mutant built from a copy of the tree and run through the optimized full suite) caught 6 of 8 mutants. The two not distinguished:
-
-| Mutant | Why not caught |
-|---|---|
-| Convex `t2 = z` repair removed | Equivalent: the advance re-extends from the surviving node to the new edge |
-| Reflex `t1 = z` repair removed | A stale pointer differs only along the new chord, which is collinear with the next viewpoint, so the candidate test agrees until the next reflex cut resets it. A differential search over 611,579 random simple polygons in every rotation found no difference. The repair is kept because it is the stated invariant |
-
 ## Benchmarks
 
 [Benchmark driver](<../../96-Local Testing/03-Geometry/010-halfplaneintersection_benchmark.py>), raw log `010-halfplaneintersection_benchmark.json` (ignored by git); 2026-10-11, Intel Core i9-11900H, GCC 16.2.1 `-O2 -DNDEBUG`, seed 20260927, one warmup, median of five calls. Timings include copies, sorting and output construction; input generation and the output comparison (both kernels must agree on kind and vertex sequence) are excluded.
@@ -161,6 +152,7 @@ Search aliases (P263, grab --find): 半平面交, 多边形的核, 凸多边形�
 ## History
 
 - 2026-10-11: first implementation (P036). Independent review: one finding (out-of-bounds read on non-simple input in `polygonKernelLinear`, spike assertion incomplete) fixed with new probes and checked-build cases.
+- 2026-10-11: hand mutation check (8 mutants built from copies of the tree, optimized full suite): 6 killed of 8; removing the convex `t2 = z` repair is equivalent, and removing the reflex `t1 = z` repair changed no answer on 611,579 random simple polygons (the repair kept as the stated invariant); no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/010-halfplaneintersection.md'`.
 - 2026-10-12: P007 prune migrated `onSegment` call sites in the tester; full suite passed ([002-line_segment.md](002-line_segment.md)).
 - 2026-10-18: P037 factored the edge rotation of `clipConvex` into `halfplane_detail::edges` for `convexIntersection`; full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: P037 re-audit rerun (row 15 changed), header unchanged; full suite passed on g++ and g++-14, stress passed.

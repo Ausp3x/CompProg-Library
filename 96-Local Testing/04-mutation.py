@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
-"""Mutation campaign on one library header with mewt (rules: 05-testing.md, Mutation Testing; evidence: Docs/00-mutation.md).
+"""Mutation sample and campaigns on one library header with mewt (rules: 05-testing.md, Mutation Testing; evidence: Docs/00-mutation.md).
 
-  run HEADER        copy the working tree into scratch shards (mewt mutates its target in place), generate the header's
+  sample HEADER     the mutation sample of a package's final checks (07-checks.py stage `<stem> mutation`): a campaign of at most
+                    50 mutants (seed 1) on the lines changed since the blob the header's `Mutation sample` line names, unless
+                    that is the current blob, else since the header at the merge base with master (sample_scope(); the whole
+                    file for a header master lacks). It prints the line the evidence document keeps,
+                    `Mutation sample (YYYY-MM-DD, header blob `<12 hex>`): <killed> of <total> killed[; equivalent: <id> <note>; ...]`
+                    (ids are mewt's, notes hold no `;`), and exits 0 only when that document holds the line for the current
+                    blob with this run's counts and every survivor named as equivalent, or when no line changed. A Core full
+                    header (a non-mini 01-Core header but the template, debug and Debug Lite headers) takes no sample: PASS.
+                    --workdir keeps the campaign, so a rerun on the same blob retests only the survivors; a workdir holding
+                    another header or blob is emptied first. Without mewt MEWT_VERSION it fails with the install command.
+  run HEADER        an optional whole-file or diff campaign: copy the working tree into scratch shards (mewt mutates its target in place), generate the header's
                     mutants and select the sample: the lines changed since the blob the evidence record names (every line
                     without a record, or with --whole), without the SKIPPED types; every campaign tests a seeded --sample
                     of them, a fifth of high severity, half medium and the rest low (stratified()). Each stage tests the sampled
@@ -25,10 +35,11 @@
                     what a campaign runs for a stage's baseline and for each of its mutants (one()): COMMAND with the
                     builds traced, so that a mutant builds first what compiles its lines, runs no binary identical to
                     a baseline's again, and a survivor's row says whether its test binaries differ (binaries()).
-  check HEADER...   exit 1 unless each header's evidence document has a `## Mutation Testing` record naming the header's
-                    current git blob with 0 untested mutants; --existing passes headers without a record (/prune,
-                    /restyle); --changed adds every header changed against BASE (default master), committed, uncommitted
-                    or untracked. /finish and /merge-pr call stale() on their own lists of changed headers.
+  check HEADER...   exit 1 unless each header's evidence document has a `Mutation sample` line naming the header's current
+                    blob whose survivors (total less killed) are each named as equivalent; a Core full header passes (no
+                    sample); --existing passes headers without a line (a pruning edit of /package); --changed adds every header changed against
+                    BASE (default master), committed, uncommitted or untracked. /finish and /merge-pr call stale() on their
+                    own lists of changed headers.
   install           download the pinned mewt release, verify its SHA-256, unpack it into PREFIX/opt/mewt-MEWT_VERSION and
                     link it as PREFIX/bin/mewt (default PREFIX ~/.local); on arm64, which has no release binary, or with
                     --source, build the pinned source archive there with cargo --locked (Rust RUST_FLOOR or newer).
@@ -71,6 +82,8 @@ RUST_FLOOR = (1, 85)  # mewt 4.0.0 is edition 2024
 HEADER = re.compile(r'0[1-7]-[^/]+/(?!99[89]-)\d{2,3}-[^/]+\.hpp')  # library headers, aggregates excluded
 SKIPPED = ('OLD/', '95-Resources/')  # never included by a tester; the rest of the working tree is copied
 RECORD = re.compile(r'blob `([0-9a-f]{40})`')
+SAMPLE = re.compile(r'^Mutation sample \((\d{4}-\d{2}-\d{2}), header blob `([0-9a-f]{12})`\): (\d+) of (\d+) killed((?:; equivalent: .+)?)$', re.M)
+SAMPLE_SIZE = 50  # mutants of a sample (user decision 2026-11-26)
 CAUGHT = ('TestFail', 'Timeout')
 SEVERITIES = ('high', 'medium', 'low')
 SKIPPED = ('MR',)  # no candidates unless --mutations names them: without a std::move the code fails to compile or only runs slower
@@ -115,20 +128,74 @@ def recorded(root, header):
     return found and found[0]
 
 
+def core_full(header):
+    """Whether a header is a Core full header, which takes no sample: a non-mini 01-Core header but the template, debug and Debug Lite."""
+    folder, _, name = header.partition('/')
+    return (folder == '01-Core' and bool(re.fullmatch(r'\d{2}-[^/]+\.hpp', name)) and 'mini' not in name
+            and not name.endswith('_lite.hpp') and name not in ('01-template.hpp', '02-debug.hpp'))
+
+
+def sample_line(root, header):
+    """The `Mutation sample` line of the header's evidence document as dict(date, blob, killed, total, equivalent={id: note}),
+    or None; ValueError names a line that starts so but does not parse."""
+    doc = Path(root) / evidence(header)
+    text = doc.read_text(errors='replace') if doc.is_file() else ''
+    m = SAMPLE.search(text)
+    if m is None:
+        bad = re.search(r'^Mutation sample\b.*$', text, re.M)
+        if bad:
+            raise ValueError(f'{evidence(header)}: a `Mutation sample` line that does not parse: {bad[0][:120]}')
+        return None
+    items = [x.split(' ', 1) for x in m[5].removeprefix('; equivalent: ').split('; ')] if m[5] else []
+    if any(len(x) != 2 or not x[0].isdigit() or not x[1].strip() or ';' in x[1] for x in items):
+        raise ValueError(f'{evidence(header)}: each equivalent survivor is `<mewt id> <note>`: {m[0][:120]}')
+    return dict(date=m[1], blob=m[2], killed=int(m[3]), total=int(m[4]), equivalent={int(i): note for i, note in items})
+
+
 def stale(root, headers, existing=False):
-    """(header, reason) for every header whose record is missing (unless existing), names another blob or leaves
-    mutants untested."""
+    """(header, reason) for every header outside Core full whose `Mutation sample` line is missing (unless existing),
+    malformed, names another blob or leaves a survivor not named as equivalent."""
     out = []
     for h in headers:
-        found, now = record(root, h), current(root, h)
+        if core_full(h):
+            continue
+        try:
+            found = sample_line(root, h)
+        except ValueError as e:
+            out.append((h, str(e)))
+            continue
+        now = current(root, h)
         if found is None:
             if not existing:
-                out.append((h, f'no `## Mutation Testing` record with a blob in {evidence(h)}'))
-        elif found[0] != now:
-            out.append((h, f'{evidence(h)} records blob {found[0][:12]}, the header is {now[:12]}'))
-        elif found[1] != 0:
-            out.append((h, f'the record in {evidence(h)} is incomplete ({"no" if found[1] is None else found[1]} untested count)'))
+                out.append((h, f'no `Mutation sample` line in {evidence(h)}'))
+        elif found['blob'] != now[:12]:
+            out.append((h, f'{evidence(h)} samples blob {found["blob"]}, the header is {now[:12]}'))
+        elif found['killed'] > found['total'] or found['total'] - found['killed'] != len(found['equivalent']):
+            out.append((h, f'the sample in {evidence(h)} leaves {found["total"] - found["killed"]} survivors and names '
+                           f'{len(found["equivalent"])} as equivalent'))
     return out
+
+
+def sample_scope(root, header, data, now):
+    """(base blob or None, changed lines or None) of a sample: since the blob the `Mutation sample` line names unless it is the
+    current one, else since the header at the merge base with master; (None, None), the whole file, for a header master lacks."""
+    with contextlib.suppress(ValueError):
+        found = sample_line(root, header)
+        if found and found['blob'] != now[:12]:
+            r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', found['blob'] + '^{blob}'], cwd=root, capture_output=True, text=True)
+            if r.returncode == 0:
+                base = r.stdout.strip()
+                return base, sorted(changed_lines(git(root, 'cat-file', 'blob', base, raw=True), data))
+            print(f'NOTE blob {found["blob"]} of the sample line is not in this repository: lines changed since master', flush=True)
+    r = subprocess.run(['git', 'merge-base', 'master', 'HEAD'], cwd=root, capture_output=True, text=True)
+    if r.returncode:
+        print('NOTE no merge base with master: whole-file sample', flush=True)
+        return None, None
+    r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', f'{r.stdout.strip()}:{header}'], cwd=root, capture_output=True, text=True)
+    if r.returncode:
+        return None, None
+    base = r.stdout.strip()
+    return base, sorted(changed_lines(git(root, 'cat-file', 'blob', base, raw=True), data))
 
 
 def library_path(arg):
@@ -513,7 +580,7 @@ def campaign(a):
     if prior and (prior['header'], prior['blob']) == (header, now) and not a.whole:
         base, lines = prior['spec']['base'], None  # resume: a campaign keeps its scope once its record is current
     else:
-        base, lines = scope(header, data, now, a.whole)
+        base, lines = getattr(a, 'scope', None) or scope(header, data, now, a.whole)
         if base == now:
             print(f'PASS {header}: the record already names blob {now[:12]}; --whole reruns the whole file')
             return 0
@@ -650,13 +717,79 @@ def campaign(a):
         meta_path.write_text(json.dumps(meta) + '\n')
         if not complete:
             break
-    report(meta, {i: v for i, v in outcomes(shards).items() if i in selected}, stopped, work)
+    report(meta, {i: v for i, v in outcomes(shards).items() if i in selected}, stopped, work, getattr(a, 'cmd', 'run') == 'run')
     if complete:
         git(ROOT, 'hash-object', '-w', '--', header)  # the recorded blob stays readable for the next diff scope
     return 0 if complete else 3
 
 
-def report(meta, seen, stopped, work):
+def sample(a):
+    """`sample HEADER` (module docstring): the campaign of a package's mutation sample and the check of its evidence line."""
+    header = library_path(a.header)
+    if not HEADER.fullmatch(header) or not (ROOT / header).is_file():
+        raise Failure(f'{a.header}: not a library header (0N-<folder>/<NN-name>.hpp, aggregates excluded)')
+    if core_full(header):
+        print(f'PASS {header}: a Core full header takes no mutation sample (05-testing.md, Mutation Testing)')
+        return 0
+    os.environ['CP_TEST_PREFLIGHT'] = '0'  # as campaign(): no quick pre-flight rerun of this wrapper
+    _00_memory_cap.ensure(force=True, need=0)  # before any output: the supervised rerun prints it
+    version = mewt_version()
+    if version != MEWT_VERSION:
+        found = 'mewt not found' if version is None else f'mewt {version or "of unknown version"} found'
+        raise Failure(f"{found}, the sample needs {MEWT_VERSION}: python3 '96-Local Testing/04-mutation.py' install")
+    data, now = (ROOT / header).read_bytes(), current(ROOT, header)
+    temporary = not a.workdir
+    work = Path(a.workdir).resolve() if a.workdir else Path(tempfile.mkdtemp(prefix=f'cp-sample-{Path(header).stem}-'))
+    a.workdir = str(work)
+    meta = work / 'campaign.json'
+    prior = json.loads(meta.read_text()) if meta.is_file() else None
+    if prior and (prior['header'], prior['blob']) != (header, now):  # a sample of another header or blob: this command's own record
+        shutil.rmtree(work)
+        prior = None
+    a.scope = None if prior else sample_scope(ROOT, header, data, now)
+    line = lambda killed, total, survivors: (f'Mutation sample ({date.today().isoformat()}, header blob `{now[:12]}`): {killed} of {total} killed'
+                                             + (f'; equivalent: ' + '; '.join(f'{i} <note>' for i in survivors) if survivors else ''))
+    try:
+        found = sample_line(ROOT, header)
+    except ValueError as e:
+        raise Failure(str(e)) from None
+    if a.scope and a.scope[1] == []:
+        if found and found['blob'] == now[:12] and stale(ROOT, [header]):
+            raise Failure(stale(ROOT, [header])[0][1])
+        print(f'PASS {header}: no line changed since blob {a.scope[0][:12]}, no mutant to sample'
+              + (f'; the evidence keeps {found["killed"]} of {found["total"]} killed for this blob' if found and found['blob'] == now[:12] else ''))
+        return 0
+    a.whole = False
+    code = campaign(a)
+    if code:
+        return code
+    report_ = json.loads((work / 'report.json').read_text())
+    selected, counts, survivors = len(json.loads(meta.read_text())['selected']), report_['counts'], sorted(report_['survivors'])
+    killed = counts.get('TestFail', 0) + counts.get('Timeout', 0)
+    if report_['untested'] or killed + len(survivors) != selected:
+        raise Failure(f'{selected} sampled mutants: {killed} killed, {len(survivors)} survived, the rest untested or {counts}')
+    want = line(killed, selected, survivors)
+    print(f'\nSample line for {evidence(header)} (a survivor gets a test, or its <note> says why no input tells it apart):\n{want}')
+    if temporary:
+        shutil.rmtree(work, ignore_errors=True)
+    problems = []
+    if found is None or found['blob'] != now[:12]:
+        problems.append(f'{evidence(header)} has no `Mutation sample` line for blob {now[:12]}')
+    else:
+        if (found['killed'], found['total']) != (killed, selected):
+            problems.append(f'the line records {found["killed"]} of {found["total"]} killed, this run {killed} of {selected}')
+        if missing := [i for i in survivors if i not in found['equivalent']]:
+            problems.append(f'survivors not named as equivalent: {", ".join(map(str, missing))}')
+        if extra := sorted(set(found['equivalent']) - set(survivors)):
+            problems.append(f'named as equivalent but killed or not sampled: {", ".join(map(str, extra))}')
+    for problem in problems:
+        print(f'FAIL {header}: {problem}')
+    if not problems:
+        print(f'PASS {header}: {killed} of {selected} killed, every survivor named as equivalent in {evidence(header)}')
+    return int(bool(problems))
+
+
+def report(meta, seen, stopped, work, record=True):
     complete = stopped is None
     counts = {}
     for status, _ in seen.values():
@@ -684,11 +817,11 @@ def report(meta, seen, stopped, work):
             print(f'| `{m["mutation_slug"]} {i}` ({rank.get(m["mutation_slug"], "?")}) | {line} | {cell(m["old_text"])} → {cell(m["new_text"])} | {kinds[i]} |')
         if same := sum(kind == 'identical' for kind in kinds.values()):
             print(f'\n{same} of the {len(survivors)} survivors left every test binary identical on a line the tests compile: equal for every instantiation built, to be closed as 05-testing.md (Mutation Testing) says')
-    if complete:
+    if complete and record:
         print(f'\nRecord: mewt {MEWT_VERSION} on blob `{meta["blob"]}` ({date.today().isoformat()}, seed {meta["seed"]}, {where}'
               + (f', {sample}' if sample else '') + f'): {len(meta["selected"])} mutants, {caught} caught ({timeouts} by timeout), '
               f'{survived} survived, {untested} untested.')
-    else:
+    elif not complete:
         print(f'\nNo record: {untested} sampled mutants are untested and stage {stopped} did not finish; rerun with the same --workdir '
               'to finish the campaign.')
     print(f'Workdir {work} (rerun with --workdir to continue or to retest survivors; delete it once recorded)', flush=True)
@@ -712,9 +845,15 @@ def main(argv=None):
     r.add_argument('--sample', type=int, default=50, help='a campaign tests a seeded sample of at most this many of the mutants '
                    'in its scope, a fifth high, half medium, the rest low (default 50; 0: all)')
     r.add_argument('--workdir', help='campaign directory to create or resume (default: a new temporary directory, kept)')
-    c = sub.add_parser('check', help='records match the current headers')
+    m = sub.add_parser('sample', help="a package's mutation sample of one header (07-checks.py stage)")
+    m.add_argument('header', help='library header (relative to the repository root or the working directory, or absolute)')
+    m.add_argument('--workdir', help='campaign directory kept between runs (default: a temporary one, deleted)')
+    m.add_argument('--budget', type=float, default=480, help='minutes (default 480)')
+    m.add_argument('--jobs', type=int, default=min(6, max(1, (os.cpu_count() or 2) // 2)), help='shards')
+    m.add_argument('--memory-mb', type=int, default=0, help='memory budget of the concurrent tests (default: MemAvailable minus 2048)')
+    c = sub.add_parser('check', help='sample lines match the current headers')
     c.add_argument('headers', nargs='*')
-    c.add_argument('--existing', action='store_true', help='a header without a record passes (/prune, /restyle)')
+    c.add_argument('--existing', action='store_true', help='a header without a sample line passes (a pruning edit of /package)')
     c.add_argument('--changed', nargs='?', const='master', metavar='BASE', help='every header changed against BASE (default master)')
     i = sub.add_parser('install', help=f'install mewt {MEWT_VERSION}')
     i.add_argument('--prefix', type=Path, default=Path.home() / '.local')
@@ -740,8 +879,13 @@ def main(argv=None):
             problems = stale(ROOT, headers, a.existing)
             for h, why in problems:
                 print(f'FAIL {h}: {why}')
-            print(f'{"FAIL" if problems else "PASS"}: {len(headers) - len(problems)} of {len(headers)} mutation records current')
+            print(f'{"FAIL" if problems else "PASS"}: {len(headers) - len(problems)} of {len(headers)} mutation samples current')
             return int(bool(problems))
+        if a.cmd == 'sample':
+            if a.budget <= 0 or a.jobs < 1 or a.memory_mb < 0:
+                p.error('--budget and --jobs must be positive, --memory-mb nonnegative')
+            a.seed, a.timeout, a.severity, a.mutations, a.sample = 1, 0, None, None, SAMPLE_SIZE
+            return sample(a)
         if a.severity and not set(a.severity.split(',')) <= set(SEVERITIES):
             p.error(f'--severity takes a comma-separated subset of {",".join(SEVERITIES)}')
         if a.budget <= 0 or a.jobs < 1 or a.memory_mb < 0 or a.sample < 0:

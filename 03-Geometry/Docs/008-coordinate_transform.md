@@ -105,7 +105,7 @@ Package run, 2026-11-27 (P008 follow-ups, `/package`; experiment none): Linux x8
 | `008-coordinate_transform_tester.py --mode stress --seed 3` (all three configurations) | PASS, 5,539,847 checks per configuration; 20,000 `Fraction` records, 12,078 exact `Affine2` records (2,087 `lng`, 3,420 `lll`, 6,571 `InfInt`); `MEMORY peak=784MB` |
 | `05-extraction.py ops --filter 008-coordinate_transform`; `testers --filter 03-Geometry/0` | PASS: 50 operations in 33 extractions on g++ and g++-14; 12 names for this tester, quick on the extracted build |
 | `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=3498MB` |
-| `04-mutation.py run 03-Geometry/008-coordinate_transform.hpp` | See Mutation Testing |
+| `04-mutation.py run 03-Geometry/008-coordinate_transform.hpp` | See History, 2026-11-27 |
 
 Library-wide runs, 2026-11-10 (P274; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
 
@@ -122,25 +122,9 @@ CXX=g++-14 python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester
 python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode stress --seed 3
 python3 '96-Local Testing/05-extraction.py' ops --filter 008-coordinate_transform
 python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/0
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/008-coordinate_transform.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `4005663b0842eb4db1cb0ece257e741b4717e620` (2026-11-27, seed 1, 23 lines changed since blob `1ceaa772fd45`, sample of 383: 10 high, 25 medium, 15 low): 50 mutants, 49 caught (0 by timeout), 1 survived, 0 untested.
-
-Stage times: quick 168 s, full optimized 32 s, full on the other builds 89 s. The open survivors below come from this record (N), from the 2026-11-14 changed-lines record (C) and from the earlier whole-file campaign of 2026-11-14 (W) on lines no later record covered. Line numbers are those of the current blob.
-
-| Mutants (record) | Line | Why equivalent |
-|---|---|---|
-| `COS 700`, `COS 705` (W; `len > 0` → `!= 0`) | 45, 53 | `hypot` never returns a negative value, and for NaN `isfinite` fails either way. |
-| `COS 703`, `COS 708` (W; `len > 0` → `>= 0`); `CR 113`, `CR 118`, `COS 722`, `COS 723`, `COS 727`, `COS 728` (C; `len2 != R()` → `>`, `>=` or removed) | 45, 53, 79, 86 | `len2` is a sum of squares, so `>` is unchanged. The weaker forms only move the abort for a degenerate input from this assertion to the next statement: `Point2::operator/=`'s `k != 0` or the zero-divisor assertion of `Rational`'s division, and the degenerate-input probes still fail as expected. Under `NDEBUG` the floating division yields an infinity or NaN and `Rational::mulTo` returns its failure flag, both in `O(1)`, past the violated precondition (user decision 2026-11-12, `05-testing.md`, Mutation Testing). |
-| `AS 142` (W) | 54 | `dot(x, y)` with its arguments commuted. |
-| `AS 145` (W); `AS 146` (C) | 76, 80 | `fixing(center, center)` and `fixing(p, p)` with their arguments commuted are the same expression. |
-| `COS 1033` (N; `a != R(1)` → `a < R(1)` in `isRotation`) | 110 | The conjunct before it requires `a^2 + c^2 = 1`, so `a <= 1` and `a != 1` is `a < 1`. |
-| `AS 147` (W; `projection(q, p)` for `projection(p, q)`) | 82 | Negating the direction leaves `x^2 / len2`, `xy / len2` and `y^2 / len2` unchanged, and fixing `q` instead of `p` gives the same exact map, since a projection fixes every point of its line. |
 
 ## Sources
 
@@ -166,4 +150,5 @@ Search aliases (P008, grab --find): exact affine transformation, rational affine
 - 2026-11-14: P008 re-audit (GE02, experiment none): added `rotateApprox` and the exact `Affine2` on `Rational` (fields, builders, application, composition, determinant, inverse) after the completeness sweep; first mutation campaign, whose survivors added three assertion probes; independent review nits fixed (`inverse` before `operator*`, `len2`); changed-lines campaign; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed.
 - 2026-11-27: `/package P008`, Limits recheck (experiment none): 3D frames (row 26) moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; line and direction images and map equality are to be added (user decision 2026-11-27, filed as a P008 follow-up); independent review of the documents; no code or test change.
 - 2026-11-27: `/package P008` follow-ups (experiment none): added `applyDirection`, `applyLinear`, `applyLine` and `operator==` to `Affine2Approx`, and `applyLinear`, `applyLine`, `operator==` and the six exact factory-membership predicates to `Affine2` (user decisions 2026-11-27; no `Affine2Approx` predicates); tests with a constructive `Fraction` oracle; changed-lines mutation campaign, 1 equivalent survivor; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-27: mutation record (mewt 4.0.0, 23 changed lines): 49 killed of 50; earlier campaigns 2026-11-14 (whole file; changed lines); the open survivors equivalent; tests added: three assertion probes (2026-11-14); full record: `git show 'bfa4ff3:03-Geometry/Docs/008-coordinate_transform.md'`.
 - 2026-11-28: `/finish P008` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).

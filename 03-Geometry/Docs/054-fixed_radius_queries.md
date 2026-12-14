@@ -111,14 +111,6 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/054-fixed_radius_queries.hpp
 ```
 
-## Mutation Testing
-
-No mewt campaign has run on this header yet; P037's `/finish` records one. The hand-made checks of 2026-10-18 and 2026-10-19 (on a copy of the tree, optimized builds, the signed `L^2` mutant in the full ASan/UBSan run) caught 17 of 18 mutants: 3 in the sweep, 8 in the 384-bit path, 1 in the `lll` path and 5 in `SortedGrid`. The one not caught is practically equivalent:
-
-| Mutant | Why not caught |
-|---|---|
-| Dispatch threshold moved from `r2 > 2^30` to `r2 > 2^31` | Two million adversarial near-diameter event pairs showed no `lll` and 384-bit disagreement at `r2 <= 2^31` (the `lll` overflow never changed a decision there) and 1,818 at `2^32`. The shipped threshold is the proven bound, not the empirical one |
-
 ## Benchmarks
 
 `054-fixed_radius_queries_benchmark.py --seed 20260927` (2026-10-19; Intel Core i9-11900H, GCC 16.2.1 `-O2 -DNDEBUG`, one warmup, median of five), run serially on the final code while other sessions kept the load average near 2.2 on the 8-core CPU.
@@ -172,6 +164,7 @@ Search aliases (P263, grab --find): 圆覆盖最多点, 单位圆覆盖最多点
 - 2026-10-18: first implementation (P037). Independent review: the per-query `GridHash` bound and the centre contract were corrected, `r2` is clamped under `NDEBUG`, and the comment share was reduced. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: P037 re-audit widened `maxPointsInDisk` to `r2 <= 4 * 10^18` with an `I512` comparator. Independent review: the benchmark left the coordinate domain (side now capped), threshold tests added. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): 384-bit comparator instead of `I512` (4.4–5.1× faster), `lll` threshold raised to `r2 <= 2^30` with a proof, bound restated as `O(n * K * log(K + 1))`, deterministic `SortedGrid` added and used by `maxPointsInDisk`; Core `UInt` measured and rejected (1.6–2.6× slower); near-diameter, cocircular and acute-triangle tests; 15 mutants, one practically equivalent. Full suite passed on g++ and g++-14, stress passed. Independent review: the benchmark compares the full cover-count vectors; the private 128 × 128-bit product kept after Core `u256` measured 4.7× slower; stale wording fixed. Final full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: hand mutation checks of 2026-10-18 and 2026-10-19: 17 killed of 18 (3 in the sweep, 8 in the 384-bit path, 1 in the `lll` path, 5 in `SortedGrid`); the survivor, the dispatch threshold moved to `r2 > 2^31`, practically equivalent; no mewt campaign; no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/054-fixed_radius_queries.md'`.
 - 2026-11-06: P253 /finish (user decision 2026-11-06, fix here): inventory `build` renamed `ctor` for the `GridHash` and `SortedGrid` constructors, so `96-Local Testing/05-extraction.py ops` resolves them; no code changed.
 - 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.

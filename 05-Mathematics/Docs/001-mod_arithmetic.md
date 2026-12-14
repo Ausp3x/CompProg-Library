@@ -95,7 +95,6 @@ Latest runs on 2026-11-12 (P012 MA01, experiment `none`); integration, mutation 
 | `05-extraction.py ops --filter 05-Mathematics/001-mod_arithmetic.hpp` | PASS, 24 operations in 21 extractions on g++ and g++-14, 0 failures |
 | `05-extraction.py testers --filter 05-Mathematics/001-mod_arithmetic_tester` | PASS, 1 extracted quick run |
 | `02-integration.py` | PASS, 190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace, on the final headers; `MEMORY peak=1923MB` (cap 8192 MB) |
-| `04-mutation.py check` on the three MA01 headers | PASS, 3 of 3 records current |
 | `03-consistency.py` | no errors |
 
 The commands of the three MA01 headers:
@@ -113,39 +112,10 @@ done
 for s in 001-mod_arithmetic 002-search_algorithms 003-equation_solvers; do
   python3 '96-Local Testing/05-extraction.py' ops --filter "05-Mathematics/$s.hpp"
   python3 '96-Local Testing/05-extraction.py' testers --filter "05-Mathematics/${s}_tester"
-  python3 '96-Local Testing/04-mutation.py' run "05-Mathematics/$s.hpp" --seed 1  # the lines changed since each record
-  python3 '96-Local Testing/04-mutation.py' check "05-Mathematics/$s.hpp"
 done
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `c8de1434d7d577eec2df8fff8b1a575d09ebcc94` (2026-11-12, seed 1, 2 lines changed since blob `2b15a0d4a9cc`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested.
-
-The two changed lines are the `divModFloor` rename (comment and signature), which yield no mutants, so the run has no stages. The open survivors below come from the whole-file campaign of 2026-11-12, at current line numbers; all are equivalent.
-
-| Mutant | Line | Why it is equivalent |
-|---|---|---|
-| `COS 473`, `a < 0` → `<=` | 8 | At 0 both branches give `ulng(0) = 0`. |
-| `COS 483`, `a < 0` → `<=` | 12 | `-lll(0) = 0`, and line 11 returns for a zero input anyway. |
-| `AS 182`, `gcd64(a, b)` → `gcd64(b, a)` | 13 | gcd is symmetric. |
-| `COS 498`, `COS 523`, `COS 548`, `a == MIN` → `<=` in an assertion; `COS 560`, `a == MAX` → `>=` | 25, 28, 31, 33 | No `lll` lies below the minimum or above the maximum. |
-| `COS 568`, `a == -MAX` → `<=` in `ceilDivStrict`'s assertion | 33 | It also rejects `a = MIN, b = -1`, which `floorDiv` on the same line rejects anyway. |
-| `COS 513`, `COS 518`, `r < 0` / `b < 0` → `<=` | 26 | Inside `r && ...` the remainder is nonzero, and `b != 0` is asserted (a zero divisor traps in `a / b` first). |
-| `AS 191`, `AS 193`, `AS 195`, overflow-builtin operands swapped | 41, 44, 47 | Addition and multiplication commute, and the builtins detect overflow of the exact result. |
-| `COS 588`, `b < 0` → `<=` | 48 | The line runs only after an overflowing sum, so `b != 0`. |
-| `COS 598`, `COS 603`, `(a < 0) != (b < 0)` operands → `<=` | 51 | The line runs only after an overflowing product, so `a, b != 0`. |
-| `COS 607`, `COS 608`, `i < 4` → `!=` / `<=` | 56 | `i` steps by 1 from 0; a fifth Newton step maps the exact inverse to itself (`2 - a * x = 1`). |
-| `AS 201`, `(a, a)` swapped | 65 | Identical operands. |
-| `COS 624`, `r.g != 1` → `r.g > 1` | 71 | `mod != 0`, so the gcd is at least 1. |
-| `IT 173`, `IT 175`, `if (e)` → `if (true)` | 76, 82 | Only adds a final unused squaring, which cannot overflow (`lll` and `ulll` products). |
-| `CR 130`, `a %= m` removed | 79 | `modMul64` reduces the full 128-bit product of any `ulng` operands, so an unreduced base gives the same residues, and `e = 0` returns `1 % m` without it. |
-| `AS 206`, `modMul64(r, a, m)` → `(a, r, m)` | 81 | Commutative product. |
-| `AS 211`, `max(K, 2)` → `max(2, K)` | 90 | Symmetric. |
-| `COS 627`, `COS 630`, `m > 0` → `!=` / `>=` | 91 | `modNorm(a, m)` on the same line asserts `m > 0`, so probes `power-mod-zero` and `power-mod-negative` abort either way. |
-| `COS 657`, `COS 662`, `COS 677`, loop bound `<` → `!=` | 97, 99, 104 | Each counter steps by 1 from below its bound (`k >= 2`, `base >= 2`). |
 
 ## Benchmarks
 
@@ -182,4 +152,5 @@ Search aliases (P263, grab --find): modular exponentiation, binary exponentiatio
 - 2026-11-10: /finish P276 (user decision 2026-11-10): search alias `modular exponentiation` restores the `simple` corpus rank that rows added by P254 and P275 had taken; `14-search_tester.py --mode quick` passed.
 - 2026-11-12: P012 MA01 added `floorDivStrict`, `ceilDivStrict`, `divModFloor` (first named `divMod`) and `FixedBasePower` after a `@researcher` sweep; after two `@reviewer` passes, `ceilDivStrict(-MAX, -1)` asserts, `get` asserts `e <= n`, `FixedBasePower` takes `k` digit levels (exact search for `B`, fixed-length `get`), `modNorm`'s `NDEBUG` addition is wrap-safe and probe `pow64-zero-exponent` exists; mutation campaigns ended with a whole-file campaign on the final blob; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
 - 2026-11-12: P012 MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); changed-lines mutation campaign (no mutants); full on g++ and g++-14, stress (seed 1) and extraction passed.
+- 2026-11-12: mutation record (mewt 4.0.0, 2 changed lines, the `divModFloor` rename): 0 mutants; the open survivors of the whole-file campaign of the same day equivalent; no tests added; full record: `git show 'bfa4ff3:05-Mathematics/Docs/001-mod_arithmetic.md'`.
 - 2026-11-14: `/finish MA01` brought the evidence to the latest-run form and, with the user's yes, carried the rename to the 08-Python row and P275's ledger; integration and consistency passed on the final headers; header and tests unchanged.

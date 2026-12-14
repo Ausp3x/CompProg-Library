@@ -99,43 +99,6 @@ python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/02-integration.py'
 ```
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `1a024eb5d644e36e151adb72ab82655dbd949f33` (2026-11-09, seed 1, 5 lines changed since blob `6deb990c6048`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested.
-
-The record covers only the `G = Graph` template defaults. The survivors below come from the whole-file campaign of 2026-11-05 by `/finish GR70` (seed 1, uniform sample of 500 of 674; 440 caught, 25 by timeout, 60 survived after the retest with the Johnson exponential ladder and four range probes), on lines the newer record did not cover; `AOS 262` was closed later by `minimaxScaleFixture`. Line numbers are the current header's.
-
-Some arguments rest on user decisions of 2026-11-09 (`/merge-pr 4`): a changed choice among ties or of state no caller reads is within the contract, and guards reachable only under `NDEBUG` or beyond every memory cap are untestable and kept. The runtime-only mutants stay open, since no ruling accepts that class without a measured ratio: each needs a test or an equivalence argument.
-
-| Mutant | Line | Argument |
-|---|---|---|
-| `COS 386`, `COS 431`, `COS 436`, `COS 451`, `COS 466`, `COS 481`, `COS 491`, `COS 501`, `COS 531`, `COS 546`, `COS 566`, `COS 586`, `COS 591`, `COS 601`, `COS 606`, `COS 641` | 16, 26, 43, 55, 61, 67, 68, 71, 90, 97, 130, 147, 148, 151, 152, 165 | equivalent: the counter starts at 0, steps by 1 and meets its bound, which is at least 0 and fixed in the loop |
-| `COS 418` `!=` → `>` | 20 | equivalent: no entry is below -PATH_INF (Floyd-Warshall clamps there; Johnson stores exact distances) |
-| `COS 432` `<` → `<=` | 26 | equivalent: the parent arcs of a finite pair form a path of at most n - 1 arcs, so `v == u` ends the walk first |
-| `COS 464`, `COS 474`, `COS 499` | 59, 63, 70 | equivalent: no entry exceeds PATH_INF |
-| `AS 189`, `AS 215`, `AS 219`, `AS 225`, `AS 226` | 64, 140, 151, 166, 167 | equivalent: `min`, `max` and the called function are symmetric in value |
-| `COS 486` `<` → `!=` | 67 | equivalent: `d[k][k]` starts at 0 and only decreases |
-| `AS 190` `e.from, e.to` → `e.to, e.from` | 80 | equivalent: an undirected `Graph` stores both orientations of every edge, so `dg` gets the same arcs and the same components |
-| `BL 234`, `IT 172`, `IT 174` | 83, 98, 102 | equivalent: without a negative cycle `negative` stays zero; the extra BFS per source costs O(n + m) inside the bound, and a BFS from no seed visits nothing |
-| `IF 150` `(any && cyc[u])` → `(false)` | 103 | equivalent: every vertex a search from a cycle vertex reaches is reachable from that cycle, so `negative` already marks it and `fillRow` writes -PATH_INF first |
-| `COS 512`, `COS 529` | 84, 89 | equivalent: marking needs `pass == n - 1`, and the extra pass `n` marks nothing |
-| `COS 519` `==` → `>=` | 87 | equivalent: `tarjanScc` numbers components topologically, so a cross arc has `comp[from] < comp[to]` |
-| `LOS 380`, `COS 536`, `COS 537` | 92 | equivalent: the second Bellman-Ford skips cycle components, so it converges within n - 1 passes; extra passes change nothing and stay O(n * m) |
-| `CR 100`, `IT 171`, `AOS 254`, `COS 541`, `COS 543` | 91, 95 | runtime only, open (contributor proposal 2026-11-05): `dijkstraPotential` corrects labels, so distances stay exact; only the potential, hence the running time, changes |
-| `BAOS 361` `\|=` → `^=` | 115 | equivalent: `to[u]` is zero there, so `^=` sets the same bit |
-| `BAOS 362`, `SOS 661` | 115 | equivalent: the diagonal bit of `from[u]` only makes `add` revisit the pair being closed, which it rejects, so losing it changes nothing |
-| `BAOS 367` `\|=` → `^=` | 124 | equivalent: `add` runs once per pair (the `to` bit guards it), so the `from` bit is still clear and `^=` sets it |
-| `AOS 338` `*` → `+` | 146 | equivalent: the start value only has to exceed PATH_INF / 2, the normalization threshold; finite sums stay below 2^101 |
-| `IF 152`, `COS 598`, `COS 599` | 149 | equivalent: a PATH_INF row entry gives sums of at least PATH_INF - 2^101 > PATH_INF / 2, normalized to PATH_INF (2 * PATH_INF < 2^127); no entry exceeds PATH_INF |
-| `COS 614` `>` → `>=` | 152 | equivalent: no sum equals PATH_INF / 2: finite totals are below 2^101, the others at least PATH_INF - 2^101 |
-| `COS 616` `>` → `!=` | 154 | equivalent: `k >= 0` (asserted) halves down to 0 |
-| `AS 220` `res, base` → `base, res` | 155 | equivalent: `res` and `base` are min-plus powers of one matrix, which commute |
-| `COS 621` `>` → `!=` | 156 | equivalent: `k >= 1` inside the loop |
-| `COS 624` `>` → `>=` | 156 | equivalent: one extra squaring after the last bit, never read; its entries stay below 2^102 and it costs one more O(n^3) product inside the bound |
-| `AS 221` `base, base` → `base, base` | 156 | equivalent: the mutation leaves the text unchanged |
-| `COS 639` `==` → `>=` | 163 | equivalent: `find` returns an iterator in [begin, end] |
-| `COS 659` `==` → `>=` | 170 | equivalent: `diameter` is the maximum eccentricity |
-
 ## Sources
 
 See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04): cp-algorithms (Floyd–Warshall negative-cycle marking, fixed-length paths), suisen (bitset minimax closure), NetworkX (Johnson, distance measures). No catalog code was copied.
@@ -152,5 +115,6 @@ See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr04)
 - 2026-11-05: `/finish GR70` mutation record (whole file, 500 of 674 mutants): the Johnson exponential ladder and four range probes closed 13 survivors; 60 recorded with arguments.
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the P254 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `AOS 262` closed by a fixture.
-- 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded above; extraction ops and testers passed.
+- 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded; extraction ops and testers passed.
+- 2026-11-09: mutation record (mewt 4.0.0, 5 changed lines): 0 mutants; the whole-file campaign of 2026-11-05 killed 440 of 500, its survivors argued (user decisions 2026-11-09) and its runtime-only ones open; tests added: the Johnson exponential ladder, four range probes, `minimaxScaleFixture`; full record: `git show 'bfa4ff3:04-Graphs/Docs/012-all_pairs_shortest_path.md'`.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.

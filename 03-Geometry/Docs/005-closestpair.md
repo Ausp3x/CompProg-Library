@@ -105,7 +105,7 @@ Package runs 2026-11-28 (P008 follow-ups, `/finish`; experiment none): Linux x86
 | `05-extraction.py ops --filter 005-closestpair` | PASS: 11 operations in 10 extractions on g++ and g++-14 |
 | `05-extraction.py testers --filter 03-Geometry/005` | PASS, 20 names, quick on the extracted build (23 s) |
 | `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=1593MB` |
-| `04-mutation.py run 03-Geometry/005-closestpair.hpp` | See Mutation Testing |
+| `04-mutation.py run 03-Geometry/005-closestpair.hpp` | See History, 2026-11-28 |
 | 2026-11-10 P274: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 905 MB; optimized 0.2 s compile + 3.5 s run, checked 33.5 s + 12.0 s, ASan/UBSan 37.3 s + 10.9 s; MEMORY peak 1178 MB |
 | 2026-11-10 P274: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 963 MB; optimized 0.2 s compile + 3.8 s run, checked 36.4 s + 18.1 s, ASan/UBSan 44.1 s + 16.8 s; MEMORY peak 1136 MB |
 | 2026-11-10 P274: `01-run.py --mode quick` | PASS (counts not recorded); optimized 33.6 s compile + 0.3 s run, checked 26.2 s + 1.0 s; MEMORY peak 890 MB |
@@ -117,50 +117,10 @@ CXX=g++-14 python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mo
 python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode stress --seed 3
 python3 '96-Local Testing/05-extraction.py' ops --filter 005-closestpair
 python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/005
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/005-closestpair.hpp
 python3 '96-Local Testing/03-Geometry/005-closestpair_benchmark.py'
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `6ce687b3b8f575eeae0ab410b74d675c2cdff062` (2026-11-28, seed 1, 15 lines changed since blob `d026b8fb1bfd`, sample of 57: 10 high, 23 medium, 17 low): 50 mutants, 49 caught (3 by timeout), 1 survived, 0 untested.
-
-Stage times: quick 395 s, full optimized 175 s, full checked and ASan/UBSan 785 s (baselines 16.0 s, 84.1 s and 301.8 s). Two earlier campaigns on 2026-11-28 (71 lines the follow-ups changed, 50 mutants and 46 caught; then 13 lines of the first review's fixes, 50 mutants and 46 caught after the spans of `2^60` above a zero minimum caught `AOS 686`, the span guard's subtraction made a product) and five on 2026-11-14 (a whole-file sample of 500 of 1,458 mutants, then 7, 6, 11 and 51 changed lines) left the survivors marked below on lines no later campaign covered; their other survivors were closed by tests or removed with their code. Every open survivor is equivalent unless marked runtime only; lines are those of the current header.
-
-| Mutant | Line | Why equivalent |
-|---|---|---|
-| `AS 419` (earlier 2026-11-28 campaigns) | 80 | `midpoint(l, r)` → `midpoint(r, l)` in `closest2`: the split rounds up instead of down; with `r - l >= 4` both halves keep two points or more, and the divide and conquer is correct for any split |
-| `AS 431` (earlier 2026-11-28 campaigns) | 88 | `update` with its ids commuted orders them through `minmax`, and `dist2` of swapped points negates each difference exactly, so the squares are equal |
-| `IT 357` | 115 | `c.head < 0` → `true`: a slot that already holds points gets its own key written again and its index pushed to `used` once more; clearing a slot twice on a rebuild is harmless, and `used` stays below the inserts since the last rebuild |
-| `AS 441` (earlier 2026-11-28 campaigns) | 126 | The first pair's ids commuted: `update` sorts them |
-| `CR 225`, `IF 316` (same) | 164 | `closestPairSimple`'s zero-distance return removed: the sweep then runs with best 0 and window 1, but `sorted` has already found the smallest-id pair at distance 0, which no pair can beat or tie with smaller ids, and the sweep stays `O(n log(n))` |
-| `COS 1558` (same), runtime only | 235 | `p.size() >= 1024` → `<=`: inputs of at most 1,024 points take the grid and larger ones the divide and conquer; both are exact, and the work above 1,024 points rises from `O(n)` expected to `O(n log(n))`, 1.35 times the time on 200,000 random doubles (Benchmarks) |
-| `AS 297`–`AS 302` | 29, 30 | The 3D `fits` with `min` and `max` arguments commuted: integer coordinates give the same value in either order |
-| `COS 951`, `COS 956`, `COS 1471`, `COS 1476` | 39, 40, 346, 347 | A counting loop `<` → `!=` whose index rises by one to a bound it starts at or below (`j < n` with `n >= 2`; `i < j`; `j < k`) |
-| `AS 307` | 40 | `update` with its ids commuted orders them through `minmax` and computes the symmetric exact `dist2` |
-| `AS 396`, `AS 397`, `AS 425`, `AS 426` | 308, 347 | `updateTriangle` with two ids swapped sorts them first |
-| `AS 309`, `AS 310`, `AS 311` | 44 | `distanceApprox` with its points swapped: the difference only changes sign, exactly, so square, sum and root are bitwise equal |
-| `COS 972`, `COS 977` | 45 | `v == per` → `<=`: `v < per` is already accepted by the previous disjunct; `t < best` → `<=`: an equal triple has the same computed perimeter, so the state is unchanged |
-| `COS 1427` | 331 | Strip filter `<=` → `<`: a triple across the split holds a point on each side, so a point whose x distance from the split is at least `half()` gives it an x span, hence an exact perimeter, of at least `per (1 + 2^-40)`. Here `per > 0` (three equal points return earlier) and the rounding of the perimeter, the difference and `half()` is near `2^-63` relative, so such a triple can neither win nor tie |
-| `CR 166`, `CR 211`, `CR 233`; `COS 1096`, `1097`, `1341`, `1342`, `1461`, `1462` | 150, 289, 341 | The naive scans' `n <= INT_MAX` assertions removed or weakened: a distinguishing input needs `2^31` points, beyond every memory cap; the bounds were inspected |
-| `COS 913` (whole-file campaign) | 24 | The y `minmax_element` comparator reversed: the span becomes the negated difference, whose square in `ulll` equals the true square modulo `2^128`, so `fits` checks the same value |
-| `COS 942` (whole-file) | 36 | `ij < b.ids` → `<=`: equal ids are the same pair at the same distance |
-| `IT 229`, `AOS 427` (whole-file) | 58 | The equal-point test made always true: every adjacent pair in (point, id) order becomes a candidate, and extra genuine candidates cannot change the minimum of the total order (distance, ids) |
-| `COS 971` (whole-file) | 67 | `q.x == p[0].x` → `<`: the line shortcut is never taken, and the divide and conquer, correct for every input, runs instead |
-| `COS 987` (whole-file) | 71 | `b.d == 0` → `<=`: squared distances are non-negative |
-| `AOS 551` (whole-file) | 198 | The cell hash `c.first + seed` → `*`: only the probe sequence changes; lookups compare whole keys |
-| `COS 1050` (11-line campaign) | 208 | Counting loop `i < n` → `!=` |
-| `COS 1089` (7-line campaign) | 209 | Counting loop `c < cells` → `!=` |
-| `COS 1136` (whole-file), `COS 1094` (6-line campaign) | 211 | A cell's size `> 1` → `!= 1`: every cell holds at least one point |
-| `AOS 578`, `AOS 582` (7-line campaign) | 217 | `cx + dx` → `cx - dx` or `cy + dy` → `cy - dy`: the four offsets become `(-1, -1), (-1, 0), (-1, 1), (0, 1)` or `(1, 1), (1, 0), (1, -1), (0, -1)`, again one of each pair `+-v` of the eight neighbour offsets, so every pair of neighbouring cells is still scanned once; a key below 0 wraps to an index no cell has |
-| `COS 1184` (7-line campaign) | 271 | New-row test `key[rows - 1] != q` → `<`: the slab is scanned in y order and truncated division is monotone, so `key[rows - 1] <= q` always holds |
-| `COS 1286` (whole-file) | 277 | `t > 1` → `t != 1` where `t >= 1` |
-| `AS 368` (whole-file) | 325 | `midpoint(l, r)` → `midpoint(r, l)`: the split rounds up instead of down, and both halves keep at least three points |
-| Whole-file campaign, lines not recorded: `AS 278`, `284`, `316`, `327`, `348`, `349`, `363`, `364`, `365`, `381`, `321`, `322` | — | Commuted symmetric arguments: `update` and `dist2` pairs, which sort the ids through `minmax` or `sort`, and `max` of equal-typed coordinates |
-| Whole-file campaign, lines not recorded: `COS 961`, `1011`, `1016`, `1111`, `1116`, `1241`, `1341`, `1406`, `1411`, `1436`, `1306`, `1316`, `1142`, `1232` | — | Counting loops whose index rises by one to the bound, `<` → `!=` (`1306`: `j0 != b` with `j0 <= b`; `1316`: `j != b` with `j0 <= b`), and `<` → `<=` where the inner loop then runs no iteration (`1142`, `1232`) |
-| Whole-file campaign, lines not recorded: `CR 132`, `CR 182`; `COS 1191`, `1207`, `1331` | — | The fast forms' `n <= INT_MAX` assertions: a distinguishing input needs `2^31` points, beyond every memory cap; the bounds were inspected |
 
 ## Benchmarks
 
@@ -245,3 +205,4 @@ Search aliases (P008, grab --find): closest pair randomized, Rabin closest pair,
 - 2026-11-27: `/package P008`, Limits recheck (experiment none): the range closest pair item (row 29) moved to Contracts (Ownership); the ordered-set sweep (a lighter form) and the random-incremental grid (a floating fast path) are to be tried (user decision 2026-11-27, filed as a P008 follow-up); independent review of the documents; no code or test change.
 - 2026-11-27: `/package P008` follow-ups (experiment none): added `closestPairSimple` (KACTL's sweep, a Priority exception, user decision 2026-11-27) and made the random-incremental grid `closestPairApprox`'s fast path from 1,024 points, with the divide and conquer as its fallback; tests for both, the grid driven directly on small cases; full on g++ and g++-14 and stress passed.
 - 2026-11-28: `/finish P008` (experiment none): benchmark rerun with `closestPairSimple` and the grid against the divide and conquer, and the 1,024-point crossover measured; two independent reviews found two wrong answers on `__float128` (cells computed in `double`, and distinct points that round to one `long double` point missed as a repeat), now fixed by converting wider types to `long double` points at entry; unasserted finite preconditions in `closestPairApprox` and `minimumPerimeterTriangleApprox` (now asserted, each returning its no-answer value under `NDEBUG` before any sort); slot indices that wrapped past `2^30` points; complexity bounds that left out the side guard and understated the worst case; the dispatch threshold measured in the benchmark; three changed-lines mutation campaigns, a span-guard survivor closed by a test; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-28: mutation record (mewt 4.0.0, 15 changed lines): 49 killed of 50; earlier campaigns 2026-11-28 (46 of 50, twice) and 2026-11-14 (whole file, a sample of 500 of 1,458, then 7, 6, 11 and 51 changed lines); the open survivors equivalent, one runtime only; tests added: the spans of `2^60` above a zero minimum, the 3D line, two-row plane and timed duplicate shapes; full record: `git show 'bfa4ff3:03-Geometry/Docs/005-closestpair.md'`.

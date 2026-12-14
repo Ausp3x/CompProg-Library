@@ -17,8 +17,8 @@ worktree's), or the temp cp-* tree; a sibling checkout whose path merely starts 
 Temporaries directly in the temp directory (this user's, unchanged for --grace minutes, named by no process's cwd,
 executable, open file, mapping or argument) are deleted: clangd's preamble-*.pch; cp-* test files and directories, gcc's
 cc??????.* files and cp-mutation-<stem>-* workdirs when no live worker (a compiler, a process of a Claude session, or one
-naming 96/97 testing) started before their last change, so none can own them, a workdir only when no checkout can resume
-it (none holds the header at the campaign's blob without a complete record of it).
+naming 96/97 testing) started before their last change, so none can own them. A workdir goes whatever its header's record
+says: campaigns are optional (05-testing.md, Mutation Testing), so a stopped one is not resumed later from /tmp, which is memory.
 Scratchpads: the session directories under this project's scratch roots (temp/claude-<uid>/<slug>, and <slug>--claude-
 worktrees-<name> for worktree sessions) of sessions that ended are reported; with --scratchpads [HOURS] (default 24;
 /package and /finish pass it) those idle for HOURS (last change in the directory or the session's transcript) are deleted, and a worktree's
@@ -34,7 +34,6 @@ the temp directory) confine a run to a test fixture. Exit 1 when something could
 """
 import argparse
 from dataclasses import dataclass, field
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -277,21 +276,7 @@ def size(path):
     return tree(path)[0]
 
 
-def resumable(work, checkouts, mutation):
-    """True when some checkout holds the campaign's header at its blob without a complete record of that blob."""
-    try:
-        meta = json.loads((Path(work) / 'campaign.json').read_text())
-    except (OSError, ValueError):
-        return False
-    for root in checkouts:
-        if (root / meta['header']).is_file() and mutation.current(root, meta['header']) == meta['blob']:
-            rec = mutation.record(root, meta['header'])
-            if not (rec and rec[0] == meta['blob'] and rec[1] == 0):
-                return True
-    return False
-
-
-def temporaries(tmp, table, now, grace, checkouts, mutation):
+def temporaries(tmp, table, now, grace):
     """(kind, path, bytes) of every stale temporary directly in tmp."""
     used = references(table, tmp)
     workers = [p.start for p in table.values() if p.comm != 'claude' and (
@@ -307,7 +292,7 @@ def temporaries(tmp, table, now, grace, checkouts, mutation):
                     'gcc' if GCC.fullmatch(e.name) else 'pch' if PCH.fullmatch(e.name) else None)
             if kind is None or now - (changed := newest(e.path)) < grace * 60:
                 continue
-            if kind != 'pch' and first <= changed or kind == 'workdir' and resumable(e.path, checkouts, mutation):
+            if kind != 'pch' and first <= changed:
                 continue
             out.append((kind, e.path, size(e.path)))
         except OSError:
@@ -422,10 +407,7 @@ def main(argv=None):
         if table[pid].ppid not in shown:
             out.append(f'LEFT {describe(table[pid], now)} ({why})')
     checkouts = [root] + sorted(p for p in (root / '.claude/worktrees').glob('*') if (p / '.git').exists())
-    spec = importlib.util.spec_from_file_location('reap_mutation', root / '96-Local Testing/04-mutation.py')
-    mutation = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mutation)
-    stale = temporaries(tmp, processes(), time.time(), a.grace, checkouts, mutation) if a.only is None or a.tmp else []
+    stale = temporaries(tmp, processes(), time.time(), a.grace) if a.only is None or a.tmp else []
     freed = {}
     for kind, path, n in stale:
         if not a.dry_run:
@@ -437,7 +419,7 @@ def main(argv=None):
                 continue
         c = freed.setdefault(kind, [0, 0])
         c[0], c[1] = c[0] + 1, c[1] + n
-    names = dict(cp='cp-* test temporaries', gcc='gcc intermediates', pch='clangd preambles', workdir='finished mutation workdirs')
+    names = dict(cp='cp-* test temporaries', gcc='gcc intermediates', pch='clangd preambles', workdir='idle mutation workdirs')
     for kind, (count, n) in sorted(freed.items(), key=lambda x: -x[1][1]):
         out.append(f'{verb[1]} {count} {names[kind]}, {n >> 20} MB')
     pads = scratchpads(tmp, slug, processes(), a.home, checkouts, time.time()) if a.only is None or a.tmp else []

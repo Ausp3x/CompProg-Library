@@ -69,7 +69,7 @@ P013 MI02 `/finish` runs: Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/004-compression.hpp` | PASS, 17 operations in 17 extractions on g++ and g++-14 (15 instantiating their default form), 0 failures |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 004-compression_tester` | PASS, quick run on the extracted build (11 names) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers (with the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp`), scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/004-compression.hpp` | Mutation Testing |
+| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/004-compression.hpp` | 317 of 351 killed, record in History |
 
 ## Benchmarks
 
@@ -91,24 +91,6 @@ P013 MI02 `/finish` runs: Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=
 | 1,000,000 | 33.5M | 754M | 205M | 391M | 166M |
 
 Crossover: both counting builds are faster for every span up to 16n (4.6 to 17.7 times at span n, 1.1 to 5.5 times at 16n), still faster at the largest span tried for n = 10^6 (about 33n, a 128 MiB table), and slower at 256n for n = 1000 and n = 100,000. Use them when the span is at most about 16n; between 16n and 256n the result depends on n and the cache size. Instruction counts (in the JSON log) follow the same pattern.
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `7a6a4ac0ca0524f47e21d87f24187a3491122283` (2026-11-17, seed 1, whole file): 351 mutants, 317 caught (1 by timeout), 34 survived, 0 untested.
-
-Stage seconds: quick 712, full on the optimized build 95, full on the checked and ASan-UBSan builds 580. The 34 survivors are equivalent or unreachable:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `CR 70`, `AOS 169` | 9 | Dropped or loosened (`INT_MAX - 2`) interval-count assertion in `compressEndpoints`: above `INT_MAX / 2` intervals the `2m` endpoints exceed `INT_MAX`, and the `CoordinateCompression` constructor (`rebuild`) asserts the same bound on the same input. |
-| `COS 232`, `COS 233` | 9 | `!=` or `<` for `<=`: they differ only at exactly `INT_MAX / 2` intervals (2^30 - 1 pairs, at least 2 GiB plus a sort of 2^31 - 2 endpoints), unreachable within the 4096 MB test cap, as for the Fenwick size assertion (P006, user decision 2026-11-12). |
-| `COS 238` | 19 | `<` for `<=` in `argsort`: differs only at exactly `INT_MAX` elements, whose result alone takes 8 GiB. The probe at `INT_MAX + 1` tests the bound itself. |
-| `CR 85`, `COS 247`, `COS 248`, `CR 96`, `COS 267`, `COS 268`, `CR 106`, `COS 287`, `COS 288` | 39, 51, 70 | Size assertions of `compressCounting`, `stableRanksCounting` and `compressPoints`: they differ only at `INT_MAX` or more `lng` keys or pairs (16 GiB or more); unreachable. |
-| `CR 118`, `COS 297`, `COS 298`, `COS 317`, `COS 318` | 89, 108 | The id-count assertions of both encounter compressions differ only after `INT_MAX` distinct keys; unreachable. |
-| `CR 72`, `AOS 172`, `CR 93`, `CR 101`, `CR 108`, `CR 109`, `CR 112` | 10, 47, 55, 71, 74 | Dropped or changed `reserve`: capacity only. |
-| `MR 340`, `MR 341`, `MR 342`, `MR 343`, `MR 344` | 14, 49, 73 | Copy instead of `std::move`: the same result, one O(n) copy within the bound. |
-| `COS 242` | 27 | `!=` for `<` in a loop counting by one from 0 up to a nonnegative bound. |
-| `COS 282`, `COS 283` | 57 | `v != span` or `v < span` in the prefix sum of `stableRanksCounting`: the skipped last step writes `start[span + 1]`, which no later read uses (keys map to `0..span`). |
 
 ## Sources
 
@@ -139,3 +121,4 @@ Search aliases (P263, grab --find): discretization (OI Wiki: 离散化), coordin
 - 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-16: P013 MI02 re-audit; completeness sweep found nothing new; full and stress passed on g++ and g++-14.
 - 2026-11-17: P013 MI02 `/finish`; `argsort`, `compressCounting`, `stableRanksCounting`, `PointCompression`/`compressPoints` and `HashedEncounterCompression` added (user decisions 2026-11-17), counting crossover benchmarked, review fixes and two past-end probes; full and stress passed on g++ and g++-14; first whole-file mutation campaign, 34 survivors, all equivalent or unreachable.
+- 2026-11-17: mutation record (mewt 4.0.0, whole file), the header's first: 317 killed of 351, 34 survivors equivalent or unreachable; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/004-compression.md'`.

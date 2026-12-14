@@ -135,38 +135,6 @@ python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/02-integration.py'
 ```
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `d0b3ae758f819691f8f48505de51a3ef1fd9b719` (2026-11-10, seed 1, 2 lines changed since blob `3023a3ba8e45`): 25 mutants, 23 caught (0 by timeout), 2 survived, 0 untested. Stage seconds (P276 rename of `getLCA`): quick 91, full-optimized 56, full-rest 185.
-
-Earlier campaigns: the whole-file campaign of 2026-11-05 by `/finish GR70` (seed 1, uniform sample of 500 of 1099; 449 caught, 1 by timeout, 51 survived after six range probes closed 7 of its first 58 survivors), and two changed-line campaigns of 2026-11-09 (48 mutants, 35 caught, 13 survived; `centroid-empty` then closed `CR 160`). Survivors come from the 2026-11-05 campaign unless marked; line numbers are the current header's.
-
-Some arguments rest on user decisions of 2026-11-09 (`/merge-pr 4`): a changed choice among ties or of state no caller reads is within the contract, and guards reachable only under `NDEBUG` or beyond every memory cap are untestable and kept.
-
-| Mutant | Line | Argument |
-|---|---|---|
-| `COS 736`, `COS 806`, `COS 886`, `COS 956`, `COS 961`, `COS 1006` | 80, 138, 189, 227, 228, 269 | equivalent: the counter starts at 0, steps by 1 and meets its bound, which is at least 0 and fixed in the loop |
-| `COS 682` `==` → `<=` | 13 | equivalent: with all n vertices reached, `edges + 1 >= n`, so `<=` holds only at equality |
-| `COS 704` `>` → `>=` | 44 | equivalent under the contract (user decision 2026-11-09): ties pick another equally heavy branch, possibly through zero-weight arcs; the length is unchanged |
-| `COS 708`, `COS 762`, `COS 787` | 46, 100, 134 | equivalent: the value is -1 or a nonnegative index, so the two tests agree |
-| `COS 729` `>` → `>=` | 73 | equivalent: it assigns an equal value |
-| `COS 742` `==` → `<=` | 80 | equivalent: `radius` is the minimum eccentricity |
-| `AS 313`, `AS 320`, `AS 321`, `AS 323`, `AS 377` | 94, 150, 154, 157, 276 | equivalent: `min`, `max` and the called function are symmetric in value |
-| `AS 383`, `AS 389` (record) | 253, 258 | equivalent: `lca(u, v)` is symmetric in its arguments |
-| `MR 1087`, `MR 1090`, `MR 1097`, `MR 1098`, `MR 1099` | 118, 119, 229, 233, 234 | equivalent: a copy instead of a move; the source is not read again |
-| `LOS 647`, `COS 797`, `COS 799` | 137 | equivalent under the simple-forest contract: one arc joins u to each child, and each condition implies the other |
-| `COS 836` `<` → `!=` | 150 | equivalent: `tin[v] < tout[v]` makes x <= y |
-| `AOS 489` `+` → `/` | 156 | equivalent: the extra level d = start.size() - 1 makes `levelRange` return {0, 0}, which is dropped |
-| `COS 876` `>=` → `!=` | 177 | equivalent under the contract (user decision 2026-11-09): only `down[root]` is skipped, which no `get` reads (`get(root)` uses `all`, and the root has no parent) |
-| `AS 341` `pre[j], lift[kids[j]]` → `lift[kids[j]], pre[j]` | 189 | equivalent: `op` is commutative over sibling results by contract (user decision 2026-11-09) |
-| `COS 894` `>=` → `>` | 190 | equivalent: `suf[0]` is never read |
-| `AOS 556` `+` → `*` | 232 | equivalent: at size k + 1 the resize to k + 1 changes nothing |
-| `CR 223` `vs.erase(unique(vs.begin(), vs.end()), vs.end());` → `/* vs.erase(unique(vs.begin(), vs.end()), vs.end()); */` | 251 | equivalent: a duplicate adds LCA(v, v) = v, removed by the second sort and unique; vs stays O(k) |
-| `AOS 592`, `AOS 593`, `COS 1012`, `COS 1018`, `AOS 599`, `AOS 601`, `AOS 605`, `COS 1063`, `AOS 624`, `COS 1076`, `COS 1083` | 271, 275, 276, 286, 291 | equivalent: the remaining tree always has two leaves above `ptr`, at most one of them n - 1, so the n - 1 bounds never bind; degrees stay at least 1 |
-| `CR 238`, `COS 1047` | 281 | untestable (user decision 2026-11-09): only codes of at least INT_MAX - 2 values, 8 GiB, reach it; the assert stays |
-| `CR 135`, `IF 258`, `COS 708`, `COS 709`, `CR 161`, `IF 264`, `COS 773`, `COS 774`, `CR 153`, `IF 265`, `COS 749`, `COS 750` (2026-11-09 campaigns) | 34, 64, 87 | untestable (user decision 2026-11-09): these `n = 0` guards run only under `NDEBUG`, outside the `n >= 1` contract |
-| `AOS 615`, `AOS 616`, `AOS 619`, `AOS 621` | 283, 289 | untestable (user decision 2026-11-09): the clamp changes only out-of-range values, which the checked build rejects and NDEBUG tests never give; the guard stays |
-
 ## Sources
 
 See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr05): maspypy (rerooting, BFS numbering, compress tree, diameter, centroid), Nyaan and hitonanode (rerooting, auxiliary tree), ei1333 (weighted diameter), KACTL (CompressTree), OI Wiki (tree knapsack bound). No catalog code was copied.
@@ -186,3 +154,4 @@ See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-p042-gr05)
 - 2026-11-09: `/merge-pr 4` second review round: `n = 0` guard in `treeEccentricities` with the probe `eccentricity-empty`, probe `centroid-empty`, changed-line mutation campaigns; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
 - 2026-11-10: P276 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed; changed-line mutation campaign recorded.
+- 2026-11-10: mutation record (mewt 4.0.0, 2 changed lines): 23 killed of 25; earlier campaigns 2026-11-09 (35 of 48) and 2026-11-05 (whole file, 449 of 500), the survivors argued (user decisions 2026-11-09); tests added: six range probes, `centroid-empty`; full record: `git show 'bfa4ff3:04-Graphs/Docs/014-tree_algorithms.md'`.

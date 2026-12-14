@@ -91,26 +91,6 @@ python3 '96-Local Testing/03-consistency.py'
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `d1a891aab48f9ac616c10f0850463c19765482bb` (2026-11-14, seed 1, 11 lines changed since blob `eaa6520ca59a`): 57 mutants, 53 caught (0 by timeout), 4 survived, 0 untested. Stage seconds: quick 107, full on the optimized build 17, full on the checked and ASan-UBSan builds 187.
-
-The record covers the `classifyBfsArcs` assertion and the bounded `egoGraph` search that /finish GR01 changed. The other survivors come from the whole-file campaign of 2026-11-14 (seed 1; 445 mutants, 415 caught, 4 by timeout, 30 survived after the retest with the extended tester), on lines the newer record did not cover. All are equivalent; line numbers are the current header's.
-
-| Mutant | Line | Why it is equivalent |
-|---|---|---|
-| `COS 227`, `230`, `depth[u] >= depth[v]` → `!=`, `>` | 29 | Both callers pass an arc whose ends satisfy `depth[v] <= depth[u]` (DFS: `v` is an ancestor on the stack) or `depth[u] == depth[v]` (an odd BFS edge joins equal levels). Climbing either end first meets the same LCA and collects the same arcs on each side. |
-| `MR 445`, `std::move(left)` → `left` | 35 | Copy instead of move of a local that is not read again. |
-| `COS 247`, `277`, `297`, `307`, `317`, `327`, `352`, `367`, `397` `<` → `!=` | 49, 73, 104, 108, 127, 130, 149, 152, 168 | Each counter steps by 1 from 0 (or from a position at most its bound) to a bound that is at least it. |
-| `COS 244`, `254`, `304`, `324`, `384`, `414` `!= -1` → `> -1` | 47, 53, 105, 128, 155, 171 | The value is `-1` or an index at least 0. |
-| `COS 268`, `273`, `293`, `313`, `333`, `373`, `403` `== -1` → `<= -1` | 71, 73, 82, 111, 134, 154, 170 | Nothing is below `-1`. |
-| `COS 288`, `state[v] == 1` → `<= 1` | 80 | The branch runs only when `state[v]` is nonzero, so the value is 1 or 2. |
-| `COS 430`, `dv > du` → `>=` | 173 | Equal depths were already labelled `Level` on the line before. |
-| `COS 455`, `i < vs.size()` → `!=` (newer record) | 183 | `i` steps by 1 from 0 while `vs` only grows. |
-| `LC 189`, `continue` → `break` (newer record) | 185 | The queue is nondecreasing in depth and nothing deeper than `radius` is queued, so every vertex after the first at depth `radius` is also at `radius` and expands nothing. |
-| `COS 463`, `depth[u] == radius` → `>=` (newer record) | 185 | Only vertices of depth below `radius` push, so no queued depth exceeds it. |
-| `COS 466`, `depth[v] == -1` → `<= -1` (newer record) | 188 | Depths are `-1` or at least 0. |
-
 ## Sources
 
 Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-p010-gr01) (definitions only, no code copied).
@@ -142,4 +122,5 @@ Search aliases (P263, grab --find): BFS (breadth-first search), DFS (depth-first
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
 - 2026-11-14: P010 GR01, added `classifyArcs`, `classifyBfsArcs` and `egoGraph`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign (4 survivors closed with tests, 30 equivalent).
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium: two bfs/dfs range-check mutants, `COS 237` and `COS 262`, wrongly recorded equivalent; 11 low) fixed; `egoGraph` stops its BFS at the radius (O(n + d)) and asserts its center, `classifyBfsArcs` rejects a `dfs` result; five new probes (closing COS 237 and COS 262) and an exact `egoGraph` edge-sequence oracle; full suite passed on g++ and g++-14, stress passed; mutation campaign on the changed lines (4 survivors equivalent). Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
+- 2026-11-14: mutation record (mewt 4.0.0, 11 changed lines): 53 killed of 57; the whole-file campaign of the same day killed 415 of 445; the open survivors equivalent; tests added: the 4 gap tests of the whole-file campaign and the five probes closing `COS 237` and `COS 262`; full record: `git show 'bfa4ff3:04-Graphs/Docs/002-traversal.md'`.
 - 2026-11-27: P010 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.

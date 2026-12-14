@@ -194,7 +194,7 @@ These are shared-host observations, not timing gates. The whole-stream reader pa
 - `readText` takes every type with `read(string_view, base)` (InfInt, InfIntMini, Rational), `writeText` only types with `charsBound` and `toChars` (InfInt): `print` and `writeValue` of an InfIntMini or a Rational do not compile, so such values print through `toString`.
 - When the room left in the block lies between `toChars`' early lower bound and the exact length (in base 10 one digit below 152,234 bits and at most two within the default block, one more per about 217K bits beyond; about 1% of the digits in base 3), InfInt's `toCharsRest` converts and then refuses, and `writeText` converts again after its drain: a long value at a block boundary can cost two conversions.
 - No Barrett or Montgomery reduction is involved.
-- Verified before the mutation rule of 2026-11-03; no record yet. P018's re-pass records it and writes its Optimization Candidates table (user decision 2026-11-22).
+- P018's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
 
 ## Aliases
 

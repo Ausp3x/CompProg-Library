@@ -8,7 +8,7 @@ effort: low
 
 The script's docstring holds the rules: what counts as a leftover, what is only reported, and what is deleted. Its result is below.
 
-Report it in at most five lines: what it ended (with the session and CPU time), what it deleted (temporaries and scratchpads) and how much memory that freed (`/tmp` is RAM on this machine), and each LEFT line with its reason. Never end a process it left alone yourself: give the user the `kill` command for it instead. A FAIL line names what could not be ended or deleted; say so.
+Report it in at most five lines: what it ended (with the session and CPU time), what it deleted (temporaries and scratchpads) and how much memory that freed (`/tmp` is RAM on this machine), and each LEFT line with its reason. Never end a process it left alone yourself: give the user the `kill` command for it instead. A FAIL line names what could not be ended or deleted; say so. End last the two lists `01-principles.md` (Scope Discipline) ends every report with, which the cap does not count.
 
 ## Result
 

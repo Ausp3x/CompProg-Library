@@ -51,7 +51,8 @@ test_syn_show_unclaimed, test_gaps_role_line, test_real_show_unclaimed, test_rea
 live (linked worktree directory name and branch only, whole tokens only (agent-a1c07e2f names nothing), a claim name
 reduced to Pxxx-<batch>, untracked evidence) -> test_syn_live_worktrees, test_syn_ready_text_reservations;
 support_targets (in a batch's brief, marked support, and in live's file set) -> test_syn_support_targets;
-waiting (push: commits ahead of the upstream, a claim branch without one; pull requests from one gh list call with
+waiting (process batch due after 10 verified packages since /reflect, maintainer only -> test_syn_process_batch;
+/finish ledgers with unseen decisions -> test_syn_waiting; push: commits ahead of the upstream, a claim branch without one; pull requests from one gh list call with
 commits: maintainer `/merge-pr N`, drafts with batch progress from `Pxxx: <batch> ... — verified` subjects (any
 verified subject for a one-batch package) and requested changes under others; contributor: own pull requests only,
 case-insensitive, `gh pr ready N` once every batch is verified, `/package <next>`, changes requested, a ready one under
@@ -60,9 +61,11 @@ others; a full page noted; gh SKIP; /finish `ask` rows; /merge-pr records with a
 sweeps (verified Core full headers without a candidates table are pending; minis, unverified rows, the template and debug are not; a table's
 shape, verdict words, empty evidence and undecided wording are faults; the Operation column's names; the maintainer's
 waiting line) -> test_syn_sweeps;
-gaps.py Core full sections (undecided wording and a missing candidates table; the newest Comparison line of 06-compare.py
-against the current rig, header blobs and the deciding compiler's version, the first listed, and one of a run with --since or --filter
-reported as not the full gate; neither section for a contest batch) -> test_gaps_core_full;
+gaps.py Core full sections (plan.core_full; undecided wording, a missing candidates table, `Rounds: <n>` line and, with a Library
+Checker judge source or evidence heading, `### Optimality Gap` section; the newest Comparison line of 06-compare.py against the
+current rig, header blobs and the deciding compiler's version, the first listed; a chain of --since lines whose base holds the
+previous line's header blobs resting on a full gate, any other --since or --filter line reported as not the full gate; neither
+section for a contest batch) -> test_gaps_core_full;
 gaps.py review record (--reviewed stores the blobs of targets, tests and evidence in git's object database with the
 report, --wrong the full-audit flag; Facts: none, covers with the report, changed, added and removed files with their
 diff since the review in <key>.since-review.diff, a recorded wrong answer; no id fails) -> test_gaps_review_record; a batch without targets
@@ -93,15 +96,25 @@ gaps.py target with no argument (a claim branch, also a reused landed one, takes
 its batch) -> test_gaps_role_line;
 gaps.py row and ledger_rows (exactly six non-empty fields; 5, 7 and table-piped lines, an empty field or state, kind not
 exactly defect or decision (Defect, bug), an id not matching [A-Za-z0-9][\\w.-]*; state by its leading letters in any case: open,
-ask, waiting, `open:` and `ask,later` shown, fixed, answered, declined, filed, blocked, `fixed.` and `answered 2026-11-22 (was: open ...)`
-closed, done, closed, dropped, opened, fixes and `: open` stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
-gaps.py not_done (no ledger refused; an open or asked row refused with every such row listed; otherwise 'Not Done' then each row in
-a Not Done state as '- gap (reason; source) [id]' in ledger order, fixed and answered rows and stray lines left out, 'none' without any)
--> test_gaps_not_done;
+ask, waiting, away, unseen, `open:` and `ask,later` shown, fixed, answered, alone, back, declined, filed, blocked, `fixed.` and
+`answered 2026-11-22 (was: open ...)` closed, done, closed, dropped, opened, fixes and `: open` stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
+gaps.py not_done (no ledger refused; an open or asked row refused with every such row listed; then an away or unseen row
+(01-principles.md, Away); then a filed row naming no Pxxx whose open follow-up it quotes or repeats (or that repeats its gap,
+quotes of 8 characters or more, case and spacing ignored) and a waiting row without a reset time or a backticked command;
+otherwise 'Not Done' then each row in a Not Done state as '- gap (reason; source) [id]' in ledger order, fixed and answered
+rows and stray lines left out, 'none' without any) -> test_gaps_not_done; decided (alone and unseen rows, the unseen marked,
+'none') -> test_gaps_decided; both through the CLI with the plan's follow-ups -> test_gaps_ledger_cli;
 gaps.py ledger section (none: start at step 1; no open rows; the WARNING for open rows over 600 characters; the stray WARNING with the first 10 line numbers then
 ' ...' and the <key>.lab.tsv path, 'N closed rows not shown', then shown rows) and the head's brief lines (its
 first line and every WARNING or STOP line, printed before the facts pointer; a contributor's STOP line on a
 maintainer-only package) -> test_gaps_facts, test_gaps_head_brief;
+gaps.py Coverage records (each changed library header or module, committed or uncommitted, needs a `Coverage run` line
+naming its current blob, a C++ header outside Core full a `Mutation sample` line too; aggregates and Lite forms left out;
+missing and stale lines with the 07-checks.py command) -> test_gaps_coverage; Rule changes (guidelines 0*.md, CLAUDE.md,
+.claude/ but finish/ and pause/, each needing a 10-decisions.md entry dated in the branch's span that names it beside a user
+decision: basename, /skill, skill/SKILL.md, @agent; none after /reflect in the span) -> test_gaps_rule_changes; Name
+collisions (the validator's entries naming a target, its report cached by the inventories' and scripts' hash, rerun after
+an index change, a message for a missing report, no section without the validator) -> test_gaps_collisions;
 section (empty -> (none), the 400-line cap and its own cap) -> test_gaps_section;
 emit (the facts file .claude/finish/<key>.facts.txt in full in the order sections were added, never .facts.md; the
 'Full facts:' line with its length; printed sections by ORDER, ledger first, brief last, unknown titles after it; at
@@ -118,7 +131,7 @@ reattach(ROOT) (full mode) -> test_validator_reattach; fit() and spans() (everyt
 lines first, whole lines in order, the numbered pointer; seeded random lists against o_fit) -> test_fit; spill() (the
 session's scratchpad, else claude-<uid>, None when unwritable) -> test_fit_spill; `plan.py show --skill` (fitted to that
 skill's SKILL.md with its first, WARNING and STOP lines, whole when it fits, an unknown skill) -> test_syn_show_skill;
-prune's items.py (whole, fitted with its headings and the pointer to duplicates.md, every real section within the real
+package's items.py (.claude/skills/package/items.py; whole, fitted with its headings and the pointer to duplicates.md, every real section within the real
 room) -> test_items_room; gaps.py's Recorded limits (each limit heading's section in full, nested headings, the facts
 file past 400 lines and 160 characters, the printed cap) -> test_gaps_limits, test_gaps_limits_facts; gaps.py --start
 (once per key, an unknown id, a batch without targets leaving out unchanged files uncommitted at the start, covering a
@@ -134,6 +147,9 @@ limits in a verified package, both allowed while follow-ups are open -> test_syn
 undecided limits: plan.undecided (items under level-2 and level-3 Limits or Handoff headings without `user decision
 <date>` or a `follow-up on Pxxx` whose packages all have open follow-ups; paragraphs, list items with continuations and
 nested items, table body rows; none skipped), limit_line's `[no open follow-up on Pxxx]` marks, open_ids -> test_undecided;
+`plan.py set Pxxx verified` refusing a package with a target row missing, not verified, or partial without a
+`missing:` item that an open follow-up of the verified package names -> test_syn_set_verified_rows; doctor's 97-Legacy
+excerpt of a verified row (by stem or `row N`) and the skip of folders without an index -> test_syn_doctor_legacy;
 `plan.py set Pxxx verified` refusing a package whose evidence (with the new --evidence paths) holds one, unless open
 follow-ups of a verified package cover it, and `--done` keeping its last follow-up meanwhile -> test_syn_set_verified_gate;
 a hand-off whose package has no open follow-up (user decision 2026-11-27) in check's message and set's refusal,
@@ -319,17 +335,18 @@ def o_gaps_line(b, last, repo, n=None):
             + ('last open batch: mark the pull request ready if verified' if last else 'more batches follow: the pull request stays a draft'))
 
 
-FACTS_ORDER = ('Ledger', 'Review record', 'Undecided limits', 'Follow-ups', 'Undecided optimization', 'Mutation records', 'Agent-made',
-               'Open sweep', 'Recorded limits', 'Comparison record', 'Packages filed', 'TODO markers', 'Branch and', 'Other worktrees',
-               'Brief')  # most needed first (SUP33; limits and follow-ups 2026-11-26)
+FACTS_ORDER = ('Ledger', 'Review record', 'Undecided limits', 'Follow-ups', 'Sources', 'Optimization records', 'Coverage records', 'Rule changes',
+               'Name collisions', 'Agent-made', 'Open sweep', 'Recorded limits', 'Comparison record', 'Packages filed', 'TODO markers', 'Branch and',
+               'Other worktrees', 'Brief')  # most needed first (SUP33; limits and follow-ups 2026-11-26; R1's records 2026-12-14)
 MIN_ROOM, FLOOR, CAP_LINES = 2500, 1500, 12  # validator minimum; printed floor; lines per section (SUP33)
 NO_SKILL = 10000  # o_room(''): 5,000 tokens x 2.0 characters of output
 ROW_POOLS = {'id': (['A1', 'x', '9z', 'D-3', 'a.b_c', 'P250-SUP17', 'AÄ'], ['', '-a', '_a', '.a', 'a b', 'a/b', 'Ä1', '#1']),
              'kind': (['defect', 'decision'], ['Defect', 'DECISION', 'bug', 'decisions', '']),
              'text': (['f.hpp:3', 'gap text', 'review', 'x', '01-Core/10-x.hpp:12'], ['', '  ']),
-             'open': ['open', 'OPEN', 'Open since step 3', 'ask', 'ASK the user', 'ask\tnow', 'open:', 'ask,later', 'waiting', 'Waiting for gate17'],
+             'open': ['open', 'OPEN', 'Open since step 3', 'ask', 'ASK the user', 'ask\tnow', 'open:', 'ask,later', 'waiting', 'Waiting for gate17',
+                      'away', 'Away since 14:00', 'unseen', 'UNSEEN'],
              'closed': ['fixed', 'Fixed in abc1234', 'answered', 'answered 2026-11-22 (was: open, asked)', 'FIXED', 'fixed.', 'answered:yes',
-                        'declined', 'Declined 2026-12-11', 'filed P005 #3', 'blocked: hook refusal', 'BLOCKED'],
+                        'declined', 'Declined 2026-12-11', 'filed P005 #3', 'blocked: hook refusal', 'BLOCKED', 'alone', 'Alone: seen', 'back'],
              'bad': ['', ' ', 'done', 'closed', 'dropped', 'opened', 'asked', 'fixes', 'reopen', '(open)', ': open']}
 
 
@@ -1093,7 +1110,10 @@ class Facts(Base):
                            ('A1 | defect | f | g | s | (open)', None), ('', None), ('   ', None), ('plain note', None), ('open', None),
                            ('A1 | defect | f | g | s | waiting for gate17', 'waiting'), ('A1 | decision | f | g | s | declined 2026-12-11', 'declined'),
                            ('A1 | defect | f | g | s | filed: P005 #3', 'filed'), ('A1 | defect | f | g | s | Blocked', 'blocked'),
-                           ('A1 | defect | f | g | s | follow-up', None), ('A1 | defect | f | g | s | waits', None)):
+                           ('A1 | defect | f | g | s | follow-up', None), ('A1 | defect | f | g | s | waits', None),
+                           ('A1 | decision | f | g | s | alone', 'alone'), ('A1 | decision | f | g | s | Unseen', 'unseen'),
+                           ('away | decision | - | left 2026-12-14 15:00 | user | away', 'away'), ('A1 | decision | - | g | user | back', 'back'),
+                           ('A1 | decision | f | g | s | alones', None), ('A1 | decision | f | g | s | seen', None)):
             self.assertEqual(GAPS.row(line), want, repr(line))
         text = ('A1 | defect | f:1 | g | s | open\n\nnote: tried X, 3% slower\n   \n'
                 '  A2 | decision | f:2 | g | s | answered 2026-11-22 (was: open)  \nA3 | defect | f:3 | g | s | done\n'
@@ -1105,22 +1125,66 @@ class Facts(Base):
         self.assertEqual(GAPS.ledger_rows('\n \n\t\n'), ([], [], []))
 
     def test_gaps_not_done(self):
+        pk = [{'id': 'P005', 'followups': ['Time the window size of pow on the rig (filed by /finish C03)']},
+              {'id': 'P020', 'followups': ['other work']}, {'id': 'P030'}]
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Path(tmp) / 'K.txt'
-            self.assertEqual(GAPS.not_done(ledger), (1, ['REFUSED: no ledger K.txt: step 2 writes it']))
+            self.assertEqual(GAPS.not_done(ledger, pk), (1, ['REFUSED: no ledger K.txt: step 2 writes it']))
             rows = ['A1 | defect | f:1 | gap one | review | fixed', 'A2 | decision | f:2 | gap two | user | declined 2026-12-11',
-                    'note: tried X', 'A3 | defect | f:3 | gap three | review | waiting for gate17', 'A4 | defect | f:4 | gap four | review | filed P005 #3',
-                    'A5 | decision | f:5 | gap five | user | answered', 'A6 | defect | f:6 | gap six | hook | blocked']
+                    'note: tried X', 'A3 | defect | f:3 | gap three | review | waiting for gate17, ends about 18:30: `07-checks.py C03 --only gate`',
+                    'A4 | defect | f:4 | gap four | review | filed P005: `time the window size of pow`',
+                    'A5 | decision | f:5 | gap five | user | answered', 'A6 | defect | f:6 | gap six | hook | blocked',
+                    'A7 | decision | f:7 | kept the table: or none | alone | alone']
             ledger.write_text('\n'.join(rows) + '\n')
-            self.assertEqual(GAPS.not_done(ledger), (0, ['Not Done', '- gap two (declined or postponed by the user; user) [A2]',
-                                                         '- gap three (waits for a running job or a limit that resets; review) [A3]',
-                                                         '- gap four (filed as a follow-up; review) [A4]',
-                                                         '- gap six (stopped by a deliberate blocker; hook) [A6]']), 'ledger order, reasons')
+            self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', '- gap two (declined or postponed by the user; user) [A2]',
+                                                             '- gap three (waits for a running job or a limit that resets; review) [A3]',
+                                                             '- gap four (filed as a follow-up; review) [A4]',
+                                                             '- gap six (stopped by a deliberate blocker; hook) [A6]']), 'ledger order, reasons')
             ledger.write_text(rows[0] + '\n' + rows[4] + '\nA7 | defect | f:7 | g | s | ask the user\n  A8 | defect | f:8 | g | s | open  \n')
-            self.assertEqual(GAPS.not_done(ledger), (1, ['REFUSED: 2 row(s) still open or asked: fix or ask each (steps 3 to 5) before the report',
-                                                         'A7 | defect | f:7 | g | s | ask the user', 'A8 | defect | f:8 | g | s | open']))
-            ledger.write_text(rows[0] + '\n\nnote\n' + rows[5] + '\n')
-            self.assertEqual(GAPS.not_done(ledger), (0, ['Not Done', 'none']), 'only fixed and answered rows')
+            self.assertEqual(GAPS.not_done(ledger, pk), (1, ['REFUSED: 2 row(s) still open or asked: fix or ask each (steps 3 to 5) before the report',
+                                                             'A7 | defect | f:7 | g | s | ask the user', 'A8 | defect | f:8 | g | s | open']))
+            ledger.write_text(rows[0] + '\n\nnote\n' + rows[5] + '\n' + rows[7] + '\n')
+            self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', 'none']), 'only fixed, answered and alone rows')
+            away = 'W1 | decision | - | left 2026-12-14 15:00 | user | away'
+            unseen = 'A9 | decision | f:9 | kept the slower form: or dropped it | alone | unseen'
+            for extra, listed in (([away], [away]), ([unseen], [unseen]), ([away, unseen, rows[3]], [away, unseen])):
+                ledger.write_text('\n'.join([rows[0], *extra]) + '\n')
+                status, lines = GAPS.not_done(ledger, pk)
+                self.assertEqual((status, lines[0].split(':')[0], lines[1:]), (1, 'REFUSED', listed), extra)
+                self.assertIn('away', lines[0])
+            ledger.write_text(rows[0] + '\nW1 | decision | - | left 2026-12-14 15:00; back 2026-12-14 18:00 | user | back\n' + unseen.replace('unseen', 'alone') + '\n')
+            self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', 'none']), 'back, and the decision seen')
+            proof = {'B1 | defect | f | gap | review | filed P005 #3': 'names no package',  # no quote, no repeat
+                     'B2 | defect | f | gap | review | filed P030: `time the window size of pow`': 'names no package',  # P030 has none open
+                     'B3 | defect | f | gap | review | filed: `time the window size of pow`': 'names no package',  # no package
+                     'B4 | defect | f | gap | review | filed P020: `time the window size of pow`': 'names no package',  # another follow-up
+                     'B5 | defect | f | time the window size of pow on the rig | review | filed P005': '',  # the gap repeats it
+                     'B6 | defect | f | gap | review | filed P005: Time the window size of pow on the rig (filed by /finish C03)': '',  # the row repeats it
+                     'B7 | defect | f | gap | review | filed P005: "TIME the  window size"': '',  # a quote, case and spaces aside
+                     'B8 | defect | f | gap | review | filed P005: `pow`': 'names no package',  # a quote under 8 characters
+                     'C1 | defect | f | gap | review | waiting for gate17': 'no reset time',
+                     'C2 | defect | f | gap | review | waiting, resets 2026-12-15': 'no reset time',  # no command
+                     'C3 | defect | f | gap | `plan.py next` | waiting for the usage limit: resets in 3 h': '',
+                     'C4 | defect | f | gap | review | waiting until 21:05 then `gaps.py --not-done C03`': '',
+                     'C5 | defect | f | gap | review | waiting: `x` soon': 'no reset time'}
+            for line, why in proof.items():
+                ledger.write_text(rows[0] + '\n' + line + '\n')
+                status, lines = GAPS.not_done(ledger, pk)
+                if why:
+                    self.assertEqual((status, lines[0].split(' row(s)')[0], len(lines)), (1, 'REFUSED: 1 Not Done', 2), line)
+                    self.assertTrue(lines[1].startswith(line + '  <- ') and why in lines[1], (line, lines))
+                else:
+                    self.assertEqual((status, lines[0]), (0, 'Not Done'), (line, lines))
+
+    def test_gaps_decided(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / 'K.txt'
+            self.assertEqual(GAPS.decided(ledger), ['Decided Alone', 'none'])
+            ledger.write_text('A1 | defect | f:1 | gap | review | fixed\nW1 | decision | - | left 2026-12-14 15:00 | user | away\n'
+                              'A2 | decision | f:2 | kept the table; alternatives: drop it | alone | alone\nnote\n'
+                              'A3 | decision | f:3 | chose g++-15 or g++-16 | alone | unseen\n')
+            self.assertEqual(GAPS.decided(ledger), ['Decided Alone', '- kept the table; alternatives: drop it (alone) [A2]',
+                                                    '- chose g++-15 or g++-16 (alone) [A3] (decided while the user was away, not yet seen)'])
 
     def test_gaps_ledger_random(self):
         rng = random.Random(SEED + 7)
@@ -1295,12 +1359,14 @@ class Facts(Base):
         """Printed text within plan.room_of(SKILL.md) (floor 1500; a line counted at least 8, a section of short lines included), the ledger's open rows as many as fit, sections that do
         not fit named under 'Not printed'; the facts file whole."""
         led = 'Ledger .claude/finish/K.txt (open rows)'
-        rows = [f'D{i:03} | defect | 01-Core/10-x.hpp:{i:03} | gap {"g" * 20} | review | open' for i in range(100)]
+        rows = [f'D{i:03} | defect | 01-Core/10-x.hpp:{i:03} | gap {"g" * 10} | review | open' for i in range(100)]
         others = ['Brief', 'Recorded limits (evidence headings)', 'Agent-made omissions and deferrals (notes lines without a user decision)',
                   'Undecided limits (no `user decision <date>`)', 'Follow-ups of P123',
-                  'Review record (/package step 10)', 'Undecided optimization candidates (Core full evidence)',
+                  'Review record (/package step 10)', 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)',
                   'Comparison record (05-testing.md, Stale evidence)', 'Packages filed by P123', 'Open sweep ledger rows',
-                  'Branch and uncommitted changes', 'Mutation records (04-mutation.py check on changed headers; /package step 7)',
+                  'Branch and uncommitted changes', 'Coverage records of changed headers (05-testing.md, Coverage and Mutation Testing)',
+                  'Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)',
+                  'Name collisions naming a target row (02-structure.md, Operation Names: settle each in /package step 10)',
                   'TODO markers in changed files', 'Other worktrees touching the same files (committed work; worktree.py --finish adds their uncommitted edits)']
         sections = [(led, rows + ['3 closed rows not shown'])] + [(t, ['t'] * 20 if t.startswith('TODO') else ['x' * 50]) for t in others]
         facts = self.tmp / 'root/.claude/finish/K.facts.txt'
@@ -1412,12 +1478,12 @@ class Synthetic(Base):
         self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', "No skill 'nosuch'\n"))
 
     def test_items_room(self):
-        """.claude/skills/prune/items.py (SUP34) on a copy beside a synthetic duplicates.md: the package's section and the
-        Recorded Decisions naming it, whole when they fit, else fitted to the room of prune's SKILL.md with the section
+        """.claude/skills/package/items.py (SUP34) on a copy beside a synthetic duplicates.md: the package's section and the
+        Recorded Decisions naming it, whole when they fit, else fitted to the room of package's SKILL.md with the section
         heading and the decisions heading first and a pointer to duplicates.md; the real script within the real room."""
         tree = self.tmp / 'it'
-        items = tree / '.claude/skills/prune/items.py'
-        for src, dst in ((ROOT / '.claude/skills/prune/items.py', items), (PLAN_PY, tree / '00-Guidelines/13-Plan/plan.py')):
+        items = tree / '.claude/skills/package/items.py'
+        for src, dst in ((ROOT / '.claude/skills/package/items.py', items), (PLAN_PY, tree / '00-Guidelines/13-Plan/plan.py')):
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(src, dst)
         rows = [f'| {i} | `f{i}` | remove | ' + 'r' * 80 + ' |' for i in range(40)]
@@ -1437,9 +1503,9 @@ class Synthetic(Base):
         self.assertIn('Recorded Decisions naming P123:', r.stdout)
         self.assertEqual(run('P124').stdout, '## P124 Other\n\n- x\n\nRecorded Decisions naming P124:\nnone\n')
         ids = re.findall(r'^## (P\d{3}) ', (ROOT / '00-Guidelines/23-Sweep Ledgers/duplicates.md').read_text(), re.M)
-        room = max(o_room((ROOT / '.claude/skills/prune/SKILL.md').read_text()), FLOOR)
+        room = max(o_room((ROOT / '.claude/skills/package/SKILL.md').read_text()), FLOOR)
         for pid in ids[:3] if MODE == 'quick' else ids:
-            r = REAL_SUBPROCESS_RUN([sys.executable, str(ROOT / '.claude/skills/prune/items.py'), pid], capture_output=True, text=True, timeout=60)
+            r = REAL_SUBPROCESS_RUN([sys.executable, str(ROOT / '.claude/skills/package/items.py'), pid], capture_output=True, text=True, timeout=60)
             self.assertTrue(r.returncode == 0 and len(r.stdout) <= room, (pid, len(r.stdout), room, r.stderr))
 
     def show_cfg(self, ident, cfg):
@@ -1725,6 +1791,7 @@ class Synthetic(Base):
         last follow-up stays open until they are decided."""
         doc = self.root / '02-Data Structures/Docs/001-dsu.md'
         doc.parent.mkdir(parents=True)
+        self.dsu_row('verified; [e](Docs/001-dsu.md)')
         doc.write_text('# DSU\n## Limits and Handoffs\n- open limit\n- decided (user decision 2026-11-26)\n')
         before = (self.root / '00-Guidelines/13-Plan/packages.json').read_text()
         r = self.run_py(self.cli, 'set', 'P030', 'verified', cwd=self.root, role='maintainer')
@@ -1772,7 +1839,7 @@ class Synthetic(Base):
         dsu.parent.mkdir(parents=True)
         dsu.write_text('# DSU\n## Limits and Handoffs\n- u handed on (follow-up on P031)\n')
         (self.root / '02-Data Structures/00-index.md').write_text('# 02 Data Structures — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n'
-                                                                  '|---|---|---|\n| `001-dsu.hpp` | DSU | partial; [evidence](Docs/001-dsu.md) |\n')
+                                                                  '|---|---|---|\n| `001-dsu.hpp` | DSU | verified; [evidence](Docs/001-dsu.md) |\n')
         limits = lambda: [l for l in cli('check').stdout.splitlines() if 'Undecided limits' in l]
         self.assertEqual(limits(), ['Undecided limits in verified P900: 1, the first at 07-Strings/Docs/01-s.md:5 [no open follow-up on P031]; '
                                     'file a follow-up (plan.py follow-up P900 ...) or decide them (02-structure.md, Names)'])
@@ -1800,6 +1867,99 @@ class Synthetic(Base):
                          r.stderr)
         self.assertEqual(limits(), [], 'decided by the user once P031 has none open')
 
+    def dsu_row(self, status):
+        """P030's one target row (02-Data Structures/001-dsu.hpp) with this status cell, or no row for an empty status."""
+        (self.root / '02-Data Structures').mkdir(exist_ok=True)
+        (self.root / '02-Data Structures/00-index.md').write_text('# DS\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
+                                                                  + (f'| `001-dsu.hpp` | DSU: unite, find | {status} |\n' if status else ''))
+
+    def test_syn_set_verified_rows(self):
+        """`plan.py set Pxxx verified` (01-principles.md, Evidence) refuses while a target row is not verified, naming each,
+        and changes nothing; a partial row passes only for a package already verified whose open follow-up names each
+        operation of its `missing:` item, as a whole word (`unite` not in `uniteAll`, `KmpMatcher::popBack` whole)."""
+        pj = self.root / '00-Guidelines/13-Plan/packages.json'
+        cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
+        t = '02-Data Structures/001-dsu.hpp'
+        for status, why in (('planned', 'row planned'), ('existing-unverified; [e](x)', 'row existing-unverified'),
+                            ('partial; [e](x)', 'row partial without a `missing:` item'),
+                            ('partial; [e](x); missing: unite, KmpMatcher::popBack', 'row partial, missing unite, KmpMatcher::popBack: no open follow-up of a verified P030 names it'),
+                            ('', 'no inventory row')):
+            self.dsu_row(status)
+            before = pj.read_text()
+            r = cli('set', 'P030', 'verified')
+            self.assertEqual((r.returncode, r.stderr.split('\n')[1:]), (1, [f'  {t}: {why}', '']), r.stderr)
+            self.assertTrue(r.stderr.startswith('P030 not set verified: 1 target row(s) not verified (01-principles.md, Evidence).'), r.stderr)
+            self.assertEqual(pj.read_text(), before, status)
+        self.dsu_row('partial; [e](x); missing: unite')
+        self.assertEqual(cli('follow-up', 'P030', 'implement unite').returncode, 0)
+        self.assertEqual(cli('set', 'P030', 'verified').returncode, 1, 'a package not yet verified: its follow-ups do not cover a missing operation')
+        self.dsu_row('verified; [e](x)')
+        self.assertEqual(cli('set', 'P030', 'verified').returncode, 0)
+        self.dsu_row('partial; [e](x); missing: unite')
+        r = cli('set', 'P030', 'verified', '--note', 'n')
+        self.assertEqual(r.returncode, 0, 'verified, with an open follow-up naming the operation that joined the row: ' + r.stderr)
+        for fu, missing, ok in (('add uniteAll', 'unite', False), ('add unite.', 'unite', True), ('pop: KmpMatcher::popBack', 'KmpMatcher::popBack', True),
+                                ('popBack', 'KmpMatcher::popBack', False), ('X::unite', 'unite', False)):
+            data = json.loads(pj.read_text())
+            next(p for p in data['packages'] if p['id'] == 'P030')['followups'] = [fu]
+            pj.write_text(json.dumps(data))
+            self.dsu_row(f'partial; [e](x); missing: {missing}')
+            self.assertEqual(cli('set', 'P030', 'verified').returncode, 0 if ok else 1, (fu, missing))
+
+    def test_syn_doctor_legacy(self):
+        """doctor flags a 97-Legacy excerpt that still exists while the row it informs (by `Informs row N` or by its stem) is
+        verified (01-principles.md, Scope Discipline); a partial row, a deleted excerpt and another row's excerpt are not."""
+        for rel in ('98-Team Notebook/05-dependencies.py', '96-Local Testing/01-run.py'):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, self.root / rel)
+        g = self.root / '04-Graphs'
+        (g / '97-Legacy').mkdir(parents=True)
+        (g / '01-g.hpp').write_text('#pragma once\n')
+        (g / '97-Legacy/00-index.md').write_text('| File | Symbols | Why |\n|---|---|---|\n| [01-old.cpp](01-old.cpp) | f | Informs row 1. |\n'
+                                                 '| [02-other.cpp](02-other.cpp) | k | Informs rows 7 and 9. |\n| [03-gone.cpp](03-gone.cpp) | h | Informs row 1. |\n')
+        for f in ('01-old.cpp', '02-other.cpp'):
+            (g / '97-Legacy' / f).write_text('x\n')
+        index = lambda status: (g / '00-index.md').write_text('# 04\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
+                                                               f'| `01-g.hpp` | g | {status}; [e](Docs/01-g.md) |\n')
+        flagged = lambda: [l for l in self.run_py(self.cli, 'doctor', cwd=self.root, role='maintainer').stdout.splitlines() if '97-Legacy' in l]
+        index('partial')
+        self.assertEqual(flagged(), [])
+        index('verified')
+        self.assertEqual(flagged(), ['- 01-g.hpp: row verified, so delete its excerpt 04-Graphs/97-Legacy/01-old.cpp (02-structure.md, Archive)'])
+        self.assertEqual(PLAN.legacy_for(self.root, '04-Graphs/01-g.hpp'), ['`04-Graphs/97-Legacy/01-old.cpp` — f — Informs row 1.',
+                                                                           '`04-Graphs/97-Legacy/03-gone.cpp` — h — Informs row 1.'])
+        self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/09-x.hpp')], ['k'], 'rows 7 and 9')
+        self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/011-x.hpp')], [], 'row 11 is not row 1')
+
+    def test_syn_process_batch(self):
+        """waiting's `process batch due` line (01-principles.md, Rule freeze) for the maintainer once ten packages have a
+        `Pxxx: ... — verified` commit on master since .claude/reflect/last.json; packages count once, other subjects and
+        commits before the record not; nothing without the record or for a contributor."""
+        self.prs([])
+        due = lambda role='maintainer': [l for l in self.waiting_lines(role) if 'process batch due' in l]
+        commit = lambda subject: git(self.root, 'commit', '-q', '--allow-empty', '-m', subject)
+        t = datetime.datetime.now().timestamp() - 5
+        for subject in ('P101: before — verified', 'P102: old — verified'):
+            git(self.root, 'commit', '-q', '--allow-empty', '-m', subject, env=ISOLATED | {'GIT_COMMITTER_DATE': f'@{int(t) - 3600}'})
+        self.assertEqual(due(), [], 'no /reflect record')
+        reflect = self.root / '.claude/reflect/last.json'
+        reflect.parent.mkdir(parents=True)
+        reflect.write_text(json.dumps({'time': t}))
+        for k in range(9):
+            commit(f'P2{k:02}: label — verified')
+        for subject in ('P200: C02 again — verified', 'P300: x — partial', 'P301: x — verified again', 'SUP31: x — verified'):
+            commit(subject)
+        self.assertEqual(due(), [], 'nine packages')
+        commit('P209: L — verified')
+        day = datetime.date.fromtimestamp(t).isoformat()
+        self.assertEqual(due(), [f'- process batch due: 10 packages verified on master since /reflect last ran ({day}): /reflect, then /tidy '
+                                 '(01-principles.md, Rule freeze)'])
+        self.assertEqual(due('contributor'), [])
+
+    def waiting_lines(self, role):
+        with self.environ(role):
+            return PLAN.waiting(self.root).split('\n')
+
     def test_syn_waiting(self):
         def wpr(n, branch, author, draft=False, heads=None, review=''):
             return pr(n, branch, author, draft) | {'title': 'T' + str(n), 'reviewDecision': review,
@@ -1815,7 +1975,8 @@ class Synthetic(Base):
         git(self.root, 'push', '-q', '-u', 'origin', 'master')
         git(self.root, 'commit', '-q', '--allow-empty', '-m', 'local')
         (self.root / '.claude/finish').mkdir(parents=True)
-        (self.root / '.claude/finish/SUP18.txt').write_text('a | d | f:1 | g | s | ask\nb | d | f:2 | g | s | fixed\nc | d | f:3 | g | s | ask\n')
+        (self.root / '.claude/finish/SUP18.txt').write_text('a | d | f:1 | g | s | ask\nb | d | f:2 | g | s | fixed\nc | d | f:3 | g | s | Ask the user\n'
+                                                            'd | d | f:4 | g | s | unseen\ne | d | f:5 | g | s | alone\n')
         (self.root / '.claude/finish/ST01.txt').write_text('a | d | f:1 | g | s | answered\n')
         (self.root / '.claude/merge-pr').mkdir()
         (self.tmp / 'wt5').mkdir()
@@ -1828,6 +1989,7 @@ class Synthetic(Base):
         self.assertEqual(waiting('maintainer'), [
             'Role: maintainer', 'Waiting on you:', '- push: master is 1 commit(s) ahead of origin/master',
             '- `/merge-pr 5`: #5 P030 (DS01) by @matt', '- `/merge-pr 7`: #7 "T7" by @dan', '- answer: `/finish SUP18` has 2 open question(s)',
+            '- review: `/finish SUP18` has 1 decision(s) made while you were away (`gaps.py --decided SUP18`)',
             f'- `/merge-pr 5`: checked out at {self.tmp / "wt5"}; land or drop it', 'Waiting on others:', '- #3 P050 (MA01) by @erin: draft',
             '- #4 P250 (SUP18) by @matt: draft, 2 of 3 batches verified, next SUP19', '- #6 P040 (GR01) by @carol: changes requested'])
         self.calls()
@@ -1986,6 +2148,122 @@ class Synthetic(Base):
         heads = [l.split(' (')[0] for l in r.stdout.splitlines() if l.startswith('### ')]
         self.assertEqual(heads[heads.index('### Review record'):][:3], ['### Review record', '### Undecided limits', '### Follow-ups of P250'])
 
+    def section(self, out, head):
+        """The lines of the facts section whose title starts with head, or None when the output has none."""
+        found = [lines for title, lines in sections_of(out) if title.startswith(head)]
+        return found[0] if found else None
+
+    def test_gaps_coverage(self):
+        """gaps.py's Coverage records (05-testing.md, Coverage and Mutation Testing): each changed library header or module,
+        committed on the branch or uncommitted, needs a `Coverage run` line naming its current blob, and a C++ header outside
+        Core full also a `Mutation sample` line; aggregates and Lite forms are left out, and another blob's line is stale."""
+        head = 'Coverage records of changed headers'
+        facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
+        self.gaps('ST01', role='maintainer', branch='feature')
+        self.assertEqual(facts(), ['(none)'])
+        files = {'07-Strings/01-s.hpp': True, '01-Core/10-matrix.hpp': False, '01-Core/11-matrixmini.hpp': True, '08-Python/_01_p.py': False,
+                 '07-Strings/998-basic.hpp': None, '07-Strings/01-s_lite.hpp': None}  # True: a mutation sample too; None: no record
+        for f in files:
+            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f).write_text(f'// {f}\n')
+        git(self.root, 'add', '07-Strings/01-s.hpp')
+        git(self.root, 'commit', '-q', '-m', 'branch header')
+        blob = lambda f: git(self.root, 'hash-object', f).strip()[:12]
+        doc = lambda f: self.root / GAPS.evidence_doc(f)
+        stem = lambda f: Path(f).stem
+        self.gaps('ST01', role='maintainer')
+        want = [f"{f}: no {kind} line (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} {stage}' and record it"
+                for f, sample in sorted(files.items()) if sample is not None
+                for kind, stage in (('Coverage run', 'coverage'), *((('Mutation sample', 'mutation'),) if sample else ()))]
+        self.assertEqual(facts(), want)
+        for f, sample in files.items():
+            if sample is not None:
+                doc(f).parent.mkdir(parents=True, exist_ok=True)
+                doc(f).write_text(f'Coverage run (2026-12-14, {"module" if f.endswith(".py") else "header"} blob `{blob(f)}`, test support blob `abc`).\n'
+                                  + (f'Mutation sample (2026-12-14, header blob `{blob(f)}`): 49 of 50 killed; equivalent: CR 3 a guard.\n' if sample else ''))
+        self.gaps('ST01', role='maintainer')
+        self.assertEqual(facts(), ['(none)'])
+        (self.root / '07-Strings/01-s.hpp').write_text('// changed since\n')
+        m = '01-Core/11-matrixmini.hpp'
+        doc(m).write_text(doc(m).read_text().replace(f'header blob `{blob(m)}`):', 'header blob `000000000000`):'))
+        self.gaps('ST01', role='maintainer')
+        f = '07-Strings/01-s.hpp'
+        self.assertEqual(facts(), [f"{m}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(m)}): run 96-Local Testing/07-checks.py --headers '{m}' --only '{stem(m)} mutation' and record it",
+                                   f"{f}: the coverage run of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} coverage' and record it",
+                                   f"{f}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} mutation' and record it"])
+
+    def test_gaps_rule_changes(self):
+        """gaps.py's Rule changes (01-principles.md, Rule freeze): a changed guideline 0*.md, CLAUDE.md or file under .claude/
+        (the /finish ledgers and /pause handoffs aside) needs an entry of 10-decisions.md dated from the branch's first commit
+        to today that names it beside a user decision; none while /reflect ran in that span (a process batch)."""
+        head = 'Rule changes without a user decision'
+        facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
+        self.gaps('ST01', role='maintainer', branch='feature')
+        self.assertEqual(facts(), ['(none)'])
+        today = datetime.date.today().isoformat()
+        changed = ['00-Guidelines/05-testing.md', '.claude/skills/finish/SKILL.md', '.claude/agents/reviewer.md', 'CLAUDE.md', '.claude/hooks/shell.py',
+                   '.claude/finish/x.txt', '.claude/pause/h.md', '00-Guidelines/13-Plan/Docs/x.md', 'sub/CLAUDE.md']
+        for f in changed:
+            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f).write_text('x\n')
+        log = self.root / '00-Guidelines/10-decisions.md'
+        log.write_text(f'# Decisions\n\n## {today} Now\n\nBy user decision, `05-testing.md` and `/finish` change.\n\n'
+                       '## 2020-01-01 Old\n\nuser decision on `CLAUDE.md`.\n\n'
+                       f'## Gate Loop ({today})\n\nNo decision words: `reviewer.md`, `shell.py`.\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'branch work')
+        self.gaps('ST01', role='maintainer')
+        line = lambda f: f'{f}: no entry of 00-Guidelines/10-decisions.md dated {today} to {today} names it with a user decision'
+        self.assertEqual(facts(), [line('.claude/agents/reviewer.md'), line('.claude/hooks/shell.py'), line('CLAUDE.md')])
+        log.write_text(log.read_text() + f'\n## {today} Later\n\nThe user decided: @reviewer reads `shell.py` (user decision {today}).\n')
+        self.gaps('ST01', role='maintainer')
+        self.assertEqual(facts(), [line('CLAUDE.md')])
+        reflect = self.root / '.claude/reflect/last.json'
+        reflect.parent.mkdir(parents=True)
+        reflect.write_text(json.dumps({'time': datetime.datetime.now().timestamp()}))
+        self.gaps('ST01', role='maintainer')
+        self.assertEqual(facts(), ['(none)'], 'a process batch')
+
+    def test_gaps_collisions(self):
+        """gaps.py's Name collisions: the validator's name_collisions entries naming a target row, from a report cached
+        while the inventories and the validator's scripts are unchanged; absent without the validator, one line when it
+        prints no report."""
+        head = 'Name collisions naming a target row'
+        read = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
+        self.gaps('ST01', role='maintainer', branch='master')
+        self.assertIsNone(read(), 'no validator, no section')
+        stub = self.root / '96-Local Testing/03-consistency.py'
+        stub.parent.mkdir(parents=True, exist_ok=True)
+        report = {'errors': [], 'name_collisions': ['f: 02-Data Structures/02-x.hpp, 07-Strings/01-s.hpp', 'g: 03-x/1.hpp, 04-y/2.hpp',
+                                                     'h: 07-Strings/01-s.hpp.bak, 07-Strings/01-ss.hpp']}
+        stub.write_text(f'import json, pathlib\np = pathlib.Path("runs.txt")\np.write_text(p.read_text() + "x" if p.exists() else "x")\n'
+                        f'print("note")\nprint(json.dumps({report!r}))\n')
+        facts = lambda: self.gaps('ST01', role='maintainer')[0] and read()
+        runs = lambda: len((self.root / 'runs.txt').read_text())
+        self.assertEqual((facts(), runs()), (['f: 02-Data Structures/02-x.hpp, 07-Strings/01-s.hpp'], 1))
+        self.assertEqual((facts(), runs()), (['f: 02-Data Structures/02-x.hpp, 07-Strings/01-s.hpp'], 1), 'cached')
+        (self.root / '07-Strings').mkdir(exist_ok=True)
+        (self.root / '07-Strings/00-index.md').write_text('# S\n')
+        self.assertEqual((facts(), runs()), (['f: 02-Data Structures/02-x.hpp, 07-Strings/01-s.hpp'], 2), 'an inventory changed')
+        stub.write_text('print("no report")\n')
+        self.assertEqual(facts(), ['the validator printed no name_collisions report: run 96-Local Testing/03-consistency.py'])
+
+    def test_gaps_ledger_cli(self):
+        """gaps.py --decided and --not-done on the synthetic plan: the Decided Alone list, and the landing check reading the
+        plan's follow-ups for a filed row."""
+        ledger = self.root / '.claude/finish/ST01.txt'
+        ledger.parent.mkdir(parents=True)
+        ledger.write_text('A1 | decision | f:1 | kept x; or y | alone | alone\nA2 | defect | f:2 | g | review | filed P900: `recheck the table`\n')
+        run = lambda flag: self.run_py(GAPS_PY, flag, 'ST01', cwd=self.root, role='maintainer')
+        r = run('--decided')
+        self.assertEqual((r.returncode, r.stdout), (0, 'Decided Alone\n- kept x; or y (alone) [A1]\n'), r.stderr)
+        r = run('--not-done')
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('names no package with an open follow-up', r.stdout)
+        self.assertEqual(self.run_py(self.cli, 'follow-up', 'P900', 'recheck the table of x', cwd=self.root, role='maintainer').returncode, 0)
+        r = run('--not-done')
+        self.assertEqual((r.returncode, r.stdout), (0, 'Not Done\n- g (filed as a follow-up; review) [A2]\n'), r.stderr)
+
     def test_gaps_sources(self):
         """gaps.py's Sources section (95-Resources/00-index.md, Filing; user decision 2026-11-27): 00-sources.py check of
         the checkout, counting files placed for the key or its package; after the follow-ups; absent without the script."""
@@ -2056,8 +2334,8 @@ class Synthetic(Base):
         self.assertTrue(shown is None or (len(shown) <= CAP_LINES + 1 and shown[-1].endswith(' more in the facts file')), shown)
 
     def test_gaps_core_full(self):
-        part = lambda out, title: out.split(f'### {title}\n', 1)[1].split('\n\n### ', 1)[0].split('\n')
-        undecided, record = 'Undecided optimization candidates (Core full evidence)', 'Comparison record (05-testing.md, Stale evidence)'
+        part = lambda _, title: dict(sections_of((self.root / f'.claude/finish/{self.key}.facts.txt').read_text()))[title]  # all of it, not the fitted print
+        undecided, record = 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)', 'Comparison record (05-testing.md, Stale evidence)'
         r, _ = self.gaps('ST01', role='maintainer', branch='master')
         self.assertNotIn(record, r.stdout, 'a contest batch has neither section')
         self.assertNotIn(undecided, r.stdout)
@@ -2071,7 +2349,8 @@ class Synthetic(Base):
         rig.write_text('rig\n')
         doc.write_text('## Benchmarks\n\nThe window size was not tried.\n')
         r, _ = self.gaps('C07', role='maintainer')
-        self.assertEqual(part(r.stdout, undecided), ['01-Core/Docs/10-matrix.md:3: The window size was not tried.', '01-Core/Docs/10-matrix.md: no "### Optimization Candidates" table'])
+        self.assertEqual(part(r.stdout, undecided), ['01-Core/Docs/10-matrix.md:3: The window size was not tried.', '01-Core/Docs/10-matrix.md: no "### Optimization Candidates" table',
+                                                     '01-Core/Docs/10-matrix.md: no "Rounds: <n>" line under ## Benchmarks (05-testing.md, Rounds)'])
         self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: no Comparison line (96-Local Testing/06-compare.py)'])
         fake = self.bin / 'fakecxx'
         fake.write_text('#!/bin/sh\necho 15.3.0\n')
@@ -2080,15 +2359,54 @@ class Synthetic(Base):
         line = lambda version='15.3.0', extra='': (f'Comparison: 2026-11-17, rig 96-Local Testing/01-Core/10-matrix_compare.cpp {blob(rig)}, base {"b" * 12}, headers '
                                                    f'01-template.hpp {blob(core / "01-template.hpp")} 10-matrix.hpp {blob(core / "10-matrix.hpp")}, fakecxx {version}, {extra}CPU Test, 3 passes, 4 rows, 0 losing over 3%.')
         old = 'Comparison: 2026-11-01, rig gone.cpp aaaaaaaaaaaa, base bbbbbbbbbbbb, headers 10-matrix.hpp cccccccccccc, fakecxx 1.0.0, CPU Test, 3 passes, 4 rows, 0 losing over 3%.'
-        doc.write_text(f'## Benchmarks\n\n### Optimization Candidates\n\n| Operation | Candidate | Verdict | Evidence |\n\n{old}\n\n- {line()}\n')
+        doc.write_text(f'## Benchmarks\n\nRounds: 2 (05-testing.md)\n\n### Optimization Candidates\n\n| Operation | Candidate | Verdict | Evidence |\n\n{old}\n\n- {line()}\n')
         r, _ = self.gaps('C07', role='maintainer')
         self.assertEqual(part(r.stdout, undecided), ['(none)'])
+        whole = doc.read_text()
+        gap = '01-Core/Docs/10-matrix.md: no "### Optimality Gap" section, though 10-matrix.hpp has a Library Checker problem: run /speed-sweep scout first'
+        src = self.root / '97-Online Testing/src/01-Yosupo/01-Linear Algebra/det.cpp'
+        src.parent.mkdir(parents=True)
+        for text, doc_text, want in (('// PROBLEM: https://judge.yosupo.jp/problem/matrix_det\n#include "10-matrix.hpp"\n', whole, [gap]),
+                                     ('// PROBLEM: https://codeforces.com/problemset/problem/1/A\n#include "10-matrix.hpp"\n', whole, ['(none)']),
+                                     ('// PROBLEM: https://judge.yosupo.jp/problem/x\n#include "11-matrixmini.hpp"\n', whole, ['(none)']),
+                                     ('', whole + '\n## Library Checker\n', [gap]),
+                                     ('// PROBLEM: https://judge.yosupo.jp/problem/matrix_det\n#include "10-matrix.hpp"\n', whole + '\n### Optimality Gap\n\nx\n', ['(none)']),
+                                     ('', whole.replace('Rounds: 2', 'Rounds:'), ['01-Core/Docs/10-matrix.md: no "Rounds: <n>" line under ## Benchmarks (05-testing.md, Rounds)'])):
+            src.write_text(text)
+            doc.write_text(doc_text)
+            r, _ = self.gaps('C07', role='maintainer')
+            self.assertEqual(part(r.stdout, undecided), want, (text, doc_text[-40:]))
+        shutil.rmtree(self.root / '97-Online Testing')
+        doc.write_text(whole)
         self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-17 is current'], 'the newest line counts')
         whole = doc.read_text()
         for only in ('only the rows changed since b26/X', 'only the rows matching T|a'):  # a gate after a round, a decision run: neither is the gate of the verified header
             doc.write_text(whole + '\n' + line().replace('3 passes, ', f'2 passes and one more over 3 rows, {only}, ') + '\n')
             r, _ = self.gaps('C07', role='maintainer')
             self.assertEqual(part(r.stdout, record), [f'01-Core/Docs/10-matrix.md: comparison of 2026-11-17 is current; NOT THE FULL GATE ({only}): run 06-compare.py run --gate without --since and --filter'])
+        # a gate on the changed rows after a correctness fix rests on the full gate when its base commit holds the headers the
+        # full gate timed (05-testing.md, Gate loop), and on another such gate the same way back to a full one
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'gated header')
+        first = git(self.root, 'rev-parse', '--short=12', 'HEAD').strip()
+        since = lambda date, base: line().replace('2026-11-17', date).replace(f'base {"b" * 12}', f'base {base}').replace(
+            '3 passes, ', '2 passes and one more over 1 rows, only the rows changed since x, ')
+        (core / '10-matrix.hpp').write_text('m fixed\n')
+        doc.write_text(whole + '\n' + since('2026-11-18', first) + '\n')
+        r, _ = self.gaps('C07', role='maintainer')
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-18 is current; rows changed since the full gate of 2026-11-17 timed again'])
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'fixed header')
+        second = git(self.root, 'rev-parse', '--short=12', 'HEAD').strip()
+        (core / '10-matrix.hpp').write_text('m fixed twice\n')
+        doc.write_text(doc.read_text() + '\n' + since('2026-11-19', second) + '\n')
+        r, _ = self.gaps('C07', role='maintainer')
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-19 is current; rows changed since the full gate of 2026-11-17 timed again'])
+        doc.write_text(whole + '\n' + since('2026-11-19', second) + '\n')  # its base holds the fixed header, not the gated one
+        r, _ = self.gaps('C07', role='maintainer')
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-19 is current; NOT THE FULL GATE (only the rows changed since x): '
+                                                  'run 06-compare.py run --gate without --since and --filter'])
+        (core / '10-matrix.hpp').write_text('m\n')
         doc.write_text(whole)
         (core / '01-template.hpp').write_text('t2\n')
         rig.write_text('rig2\n')
@@ -2394,8 +2712,8 @@ class Real(Base):
         import time
         ids = [p['id'] for p in self.pl if p['status'] != 'verified']
         ids = ids[:12] if MODE == 'quick' else ids
-        rooms = {s: max(o_room((ROOT / '.claude/skills' / s / 'SKILL.md').read_text()), FLOOR) for s in ('finish', 'package', 'prune', 'restyle')}
-        jobs = [(GAPS_PY, (i,), 'finish') for i in ids] + [(PLAN_PY, ('show', '--skill', s, i), s) for i in ids for s in ('package', 'prune', 'restyle')]
+        rooms = {s: max(o_room((ROOT / '.claude/skills' / s / 'SKILL.md').read_text()), FLOOR) for s in ('finish', 'package')}
+        jobs = [(GAPS_PY, (i,), 'finish') for i in ids] + [(PLAN_PY, ('show', '--skill', 'package', i), 'package') for i in ids]
         t0 = time.monotonic()
         with real_facts(), concurrent.futures.ThreadPoolExecutor(8) as pool:
             results = list(pool.map(lambda j: self.run_py(j[0], *j[1], cwd=ROOT, role='maintainer'), jobs))

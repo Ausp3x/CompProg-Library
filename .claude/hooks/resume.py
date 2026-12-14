@@ -3,7 +3,8 @@
 namely this target's /finish ledger (its well-formed open rows), the git state and the package or batch brief, in that order of
 priority. The target is the argument of the session's last /package, /prune or /finish call, else the id in the branch
 or worktree name (gaps.py, target). At startup and after /clear (argument `startup` or `clear`) it injects the newest
-/pause handoff with the git state, and nothing when there is none. Before a compaction (argument `precompact`) it
+/pause handoff with the git state, and nothing when there is none; a handoff over 6,500 characters is cut there and ends
+with `... (cut at 6,500 of N characters; read <path>)`. Before a compaction (argument `precompact`) it
 prints instructions for the summary: the target, the skill to resume at its step, the ledger path and what to keep
 (CLAUDE.md, Compact Instructions). Plain stdout becomes context, or the summary's instructions; output over 10,000
 characters would be replaced by a file path or cut, so it stays below that. In a linked worktree it first links SHARED,
@@ -127,7 +128,10 @@ def handoff(root):
     others = f' Older handoffs: {", ".join(f.name for f in notes[1:])}.' if notes[1:] else ''
     head = (f'Loaded by .claude/hooks/resume.py: the newest /pause handoff, {notes[0].relative_to(root)} (written '
             f'{when:%Y-%m-%d %H:%M}). Continue from it with the skill it names; re-read a file before editing it.{others}')
-    return '\n\n'.join([head, notes[0].read_text().strip()[:CAP - 2500], git_state(root)])[:CAP]
+    body, room = notes[0].read_text().strip(), CAP - 2500
+    if len(body) > room:  # a cut is said, with where the rest is (D-enforcement 31)
+        body = body[:room] + f'\n... (cut at {room:,} of {len(body):,} characters; read {notes[0]})'
+    return '\n\n'.join([head, body, git_state(root)])[:CAP]
 
 
 def main():

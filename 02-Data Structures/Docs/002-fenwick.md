@@ -79,27 +79,6 @@ Package runs of 2026-11-12 (DS01 `/finish`; experiment `none`):
 | `python3 '96-Local Testing/02-integration.py'` | PASS: 190 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace; MEMORY peak 2722 MB |
 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `db6c279969dd130bc25caeebfd293428f9e09f13` (2026-11-12, seed 1, 4 lines changed since blob `b45ba978813a`): 30 mutants, 30 caught (9 by timeout), 0 survived, 0 untested.
-
-Stage seconds: quick 257. Earlier campaign: the whole-file campaign of 2026-11-11 (DS01; whole file, uniform sample of 543; 500 mutants, 475 caught, 25 survived after probes `add-past` and `timestamp-add-past` closed two). Its 25 survivors sit on lines the 2026-11-12 record did not cover and stay open: 15 equivalent and 10 untestable. The untestable ones need a vector of `INT_MAX` or more values, 2 GiB at one byte each and beyond the memory caps, or a UBSan probe build the runner does not have (user decision 2026-11-12, as for level ancestor on 2026-11-09). Line numbers are the current header's.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `MR 536` `std::move(a)` → `a`; `MR 537`, `MR 538` `std::move(x)` → `x` | 13, 63, 64 | equivalent: a copy instead of a move, same values |
-| `CR 50`, `COS 323`, `COS 324` (size assert removed, `<=` → `!=`, `<=` → `<`) | 14 | untestable: only a vector of at least `INT_MAX` values tells them apart; the assert stays |
-| `COS 328` `i < n` → `!=` | 15 | equivalent: `i` counts up from 0 by 1 and stops at `n` |
-| `COS 329` `i < n` → `<=` | 15 | untestable: below `n = INT_MAX` the extra step at `i = n` skips, since `n \| (n + 1) > n`; at `n = INT_MAX` (a 2 GiB vector) `n + 1` overflows |
-| `LOS 302`, `COS 343`, `COS 344` (`get`'s assert weakened) | 20 | untestable: `get` calls `sum(i, i + 1)`, which asserts `0 <= i` and `i + 1 <= n`, so each index the weakened assert admits still dies at a glibc assert before any read. The exception is `i = INT_MAX` (reachable for any `n` under `LOS 302` and `COS 343`, for `n = INT_MAX` under `COS 344`), where `i + 1` overflows first; in practice it wraps and `sum` still asserts. The original dies at `get`'s assert and the mutants at `sum`'s, which a death probe accepting any glibc assert cannot tell apart; only a UBSan probe build would see the overflow. |
-| `AOS 134`–`136` `n - 1` → `n + 1`, `n * 1`, `n / 1` | 24 | untestable: `values` starts at `n` or `n + 1`, where `i \| (i + 1) > n`, so below `n = INT_MAX - 1` the extra steps skip; at `n >= INT_MAX - 1` (a 2 GiB vector) `i + 1` or `n + 1` overflows |
-| `COS 383`, `413`, `438`, `458`, `508` `>` → `!=` | 37, 47, 58, 68, 96 | equivalent: `r` is asserted nonnegative and `r &= r - 1` keeps it so; `d` is a power of two halved down to 0 |
-| `COS 424` `i + d <= l` → `<` | 50 | equivalent: at `i + d == l`, `next` is `prefixSum(l)`, so `pred(next - pl)` is `pred(T(0))`, asserted true, and the same branch is taken |
-| `COS 444` `d < r - i` → `<=` | 59 | equivalent: at `i + d == r`, `pr - next` is `T(0)` and `pred(T(0))` holds, so the step is not taken either way |
-| `COS 447`, `COS 449` `x <= T(0)` → `==`, `<` | 63 | equivalent: point values are nonnegative by contract, so `descend` never moves for `x <= 0` and returns 0 as the early exit does |
-| `COS 494` `++cur == 0` → `<=` | 91 | equivalent: `cur` is unsigned |
-| `COS 516` `stamp == cur` → `>=` | 97 | equivalent: before a wrap no stamp exceeds `cur`; after it, a stamp above `cur` marks a cell last written before the wrap, which the wrap's fill zeroed, so it adds `T(0)` |
-
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/02-Data Structures/00-foundations_benchmark.py>) (raw log `96-Local Testing/02-Data Structures/00-foundations_benchmark.json`) compares the linear constructor with constructing zeros and applying n point additions; both are checked against an independent sum.
@@ -148,4 +127,5 @@ Search aliases (P263, grab --find): BIT (binary indexed tree), Fenwick tree; Lib
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-11: P006 DS01: `FenwickTimestamp` (`add`, `prefixSum`, `sum`, O(1) `clear`) added with its test groups and 9 probes, probe `add-past`; full on g++ and g++-14, stress, extraction and integration passed; first mutation campaign recorded (22 equivalent, 3 untestable survivors).
 - 2026-11-12: DS01 `/finish`: both `add` loops bounded for a negative index under `NDEBUG` (`uint(i) < uint(n)`), `clear` got its own complexity line, OI Wiki's timestamp section read to its end; ten survivors classified untestable (user decision); full on g++ and g++-14, stress, extraction and integration passed; changed-line mutation campaign recorded (no survivors).
+- 2026-11-12: mutation record (mewt 4.0.0, changed lines): 30 killed of 30; the whole-file campaign of 2026-11-11 killed 475 of 500, leaving 15 equivalent and 10 untestable survivors (user decision 2026-11-12); tests added: probes `add-past`, `timestamp-add-past`; full record: `git show 'bfa4ff3:02-Data Structures/Docs/002-fenwick.md'`.
 - 2026-11-27: P006 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); headers and tests unchanged.

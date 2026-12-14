@@ -108,25 +108,6 @@ Package runs of 2026-11-12 (P006 DS02; experiment none): GCC 16.2.1 20260810, GC
 
 References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `2d30f22296fc2e3c731e15973119e52ee10dc5a1` (2026-11-12, seed 20261112, 4 lines changed since blob `ce8997b8b9b1`): 29 mutants, 23 caught (0 by timeout), 6 survived, 0 untested.
-
-Stage seconds: quick 97, full on the optimized build 11, full on the checked and ASan-UBSan builds 343. Earlier campaign: the whole-file campaign of 2026-11-12 (uniform sample of 500 of 1700 mutants, 464 caught, 36 survived, several closed afterwards by `costCounts`, probes and the full-mode build). The six survivors on line 264 come from the current record; the rest come from the whole-file campaign and sit on lines the current record did not cover. Line numbers are the current header's.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `MR 1678`, `1679`, `1681`, `1685` `std::move(...)` removed | 15, 19, 200 | equivalent: a copy instead of a move, same values |
-| `AS 358`, `359`, `388`, `392`, `432`, `451`, `455`, `460`, `461`, `473` (arguments of `min` or `max` swapped) | 33, 34, 89, 102, 163, 202, 209, 217, 218, 278 | equivalent: symmetric functions of `int`s |
-| `COS 1205`, `1315`, `1395`, `1465`, `1470`, `1475`, `1495` `<` → `!=` | 43, 89, 135, 176, 182, 184, 188 | equivalent: each counter steps by 1 from at most its bound (`l` reaches `min(r, n)` exactly, as `stop <= min(r, n)`) |
-| `COS 1276` `l == start` → `<=`; `COS 1367` `n % width != 0` → `>`; `COS 1380` `it != e` → `<`; `COS 1605` `n < INT_MAX` → `!=`; `COS 1635` `bi + 1 < size` → `!=` | 75, 122, 129, 242, 258 | equivalent: `l >= start`, `n % width >= 0`, random-access iterators meet exactly, `n <= INT_MAX`, `bi < size` |
-| `COS 1246` `bi < blks.size()` → `<=` in `values` | 66 | untestable (as Fenwick's size asserts, user decision 2026-11-12): the extra block starts at `bi * m >= n` and its loop is empty unless `bi * m` overflows, which needs `n + m > INT_MAX`, about 2 GiB even for a one-byte `T` |
-| `AOS 1005`–`1008` (`bi + 1` → `bi - 1`, `* 1`, `/ 1`, `% 1`), `COS 1660`, `1661` (`<` → `!=`, `<=`) in `locate`'s loop bound (current record) | 264 | untestable (as `003-segmenttree.md`'s `COS 411`, user decision 2026-11-13): `locate` asserts `0 <= i < n`, so the remaining-index test stops the loop by the last block and every variant agrees. They differ only for `i` outside `[0, n)` with the assert compiled out, where some restore the unbounded walk `03-cpp.md` forbids, an input `05-testing.md` (Memory Safety) keeps from the `NDEBUG` build |
-| `CR 212` (push's early return removed) | 101 | equivalent: pushing identity tags rewrites each value as `1 * v + 0 = v` in a ring, in O(k), on the partial-block path that then loops and pulls in O(k) anyway |
-| `COS 1618` (`i > size` → `>=`: insert at a block boundary starts the next block), `COS 1623` (split at exactly `2k`), `COS 1641` (merge also when the pair holds exactly `k`) | 245, 248, 258 | equivalent under the contract (block shapes are unspecified beyond its invariants, user decision 2026-11-12): only the shapes change; the sequence, `at`, `size` and every stated invariant still hold |
-| `COS 1586` (`BlockList`'s size assert `<=` → `<`) | 233 | untestable within the full-mode time budget (user decision 2026-11-12): it differs only at exactly `INT_MAX` elements, a positive build of about 3 s and 522 MB on the checked build; a throwing move cannot shorten it below 2 GiB, since packed bools move without user code and any other element takes at least a byte. The assert stays. |
-| `COS 1295`, `1296` (`set`'s `i < n` → `!=`, `<=`) | 84 | untestable (as Fenwick's `LOS 302`, user decision 2026-11-12): `set` calls `assign(i, i + 1, x)`, whose assert rejects every index the weakened check admits before any write, which a death probe accepting any glibc assert cannot tell apart; at `i = INT_MAX` the `i + 1` overflow wraps on the checked build and still fails that assert |
-
 ## Limits and Handoffs
 
 None.
@@ -145,4 +126,5 @@ Search aliases (P263, grab --find): sqrt decomposition, block decomposition, blo
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS02 added `SortedBlocks` (with `get`, `values`, `countLeq`, `maxLess`, and `countGeq`, `countGreater`, `countEqual` adopted by user decision after the review), `BlockDecomp` and `BlockList`; five defects found by the new tests fixed. The independent review's findings (`NDEBUG`-bounded block loops, `BlockList` without default construction, `reshape` overflow) were fixed. The first mutation campaign's full-block operation counts and the probes `lazy-get-past-end` and `sorted-get-past-end` closed five gaps; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: P006 DS02 `/finish`: `BlockList::at` returns `vector<T>::reference` (`BlockList<bool>` no longer compiled and its const form dangled), `locate` bounded under `NDEBUG`, the `SortedBlocks` domain comment states that `+` preserves `<`; block shapes recorded as unspecified (user decision); the `generic-max-size` probe and the largest-size build closed `COS 1120` and `COS 1121`, and a `BlockList<bool>` case covers the proxies; changed-line mutation campaign recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-12: mutation record (mewt 4.0.0, changed lines): 23 killed of 29; the whole-file campaign of the same day killed 464 of 500; the open survivors equivalent or untestable (user decisions 2026-11-12, 2026-11-13); tests added: the full-block operation counts (`costCounts`), probes `lazy-get-past-end`, `sorted-get-past-end`, `generic-max-size`, the largest-size build; full record: `git show 'bfa4ff3:02-Data Structures/Docs/006-sqrt_decomposition.md'`.
 - 2026-11-27: P006 limits recheck: the scope boundaries and legacy notes moved from Limits and Handoffs to Contracts (Scope, Legacy Mapping); headers and tests unchanged.

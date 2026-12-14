@@ -79,31 +79,6 @@ python3 '96-Local Testing/02-integration.py'  # PASS, 190 standalone/aggregate h
 python3 '96-Local Testing/03-consistency.py'  # no errors
 ```
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `89a778c819607976e0cee332ca01e0d326ada071` (2026-11-14, seed 1, 1 lines changed since blob `3882fc5e4c46`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested.
-
-```bash
-python3 '96-Local Testing/04-mutation.py' run 07-Strings/003-stringhash.hpp
-```
-
-The record's one changed line is the complexity comment (line 135), where mewt generates no mutant. The open survivors come from two earlier campaigns of 2026-11-14: the header's first, whole-file campaign (500 mutants sampled uniformly from 874: 474 caught, 34 of them by timeout, 26 survived) and the diff-scoped campaign over the ST02 review fixes (35 mutants: 31 caught, 1 by timeout, 4 survived, all on line 142). Line numbers are the current header's.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `AS 230` `max(n, 1)` → `max(1, n)` (review-fix campaign) | 142 | Equivalent: `max` commutes. |
-| `AOS 450`, `AOS 451`, `AOS 452` (`2x - 1` → `2x + 1`, `2x * 1`, `2x / 1`; review-fix campaign) | 142 | Equivalent under the contract (user decision 2026-11-14: the exact table size stays unspecified within `4 * max(n, 1)` slots): the table at most doubles and stays within that bound, its load only falls and every answer is unchanged; only a test measuring the allocation could tell them apart. |
-| `COS 551`, `COS 556`, `COS 561`, `COS 576`, `COS 606`, `COS 621`, `COS 631`, `COS 646`, `COS 666`, `COS 686`, `COS 816` (`KIND == c` → `KIND <= c` in `if constexpr` chains) | 21, 22, 27, 34, 48, 53, 56, 59, 65, 72, 147 | Equivalent: `KIND` is 0, 1 or 2 (a `static_assert`), and each chain tests the smaller values first, so `KIND <= c` selects the same branch. |
-| `AS 195`, `AS 199`, `AS 205`, `AS 206`, `AS 211`, `AS 233` (operands of `multiply` or `add` swapped) | 79, 81, 91, 96, 110, 149 | Equivalent: field addition and multiplication commute, and both operands are normalized words. |
-| `AS 239` `min(n, m)` → `min(m, n)` | 163 | Equivalent: `min` commutes. |
-| `AAOS 510` `a[i] -= MOD[i]` → `a[i] %= MOD[i]` | 51 | Equivalent: the branch runs only for a sum in `[MOD, 2 * MOD)` (two normalized residues, below `2^32`), where both give `a - MOD`. |
-| `COS 673` `x >= P61` → `x > P61` | 69 | Equivalent: the fold gives `x ≡ a * b (mod p)` with `x < 2p`, so `x == p` needs `a * b ≡ 0`, which for normalized words means `a * b = 0` and so `x = 0`. |
-| `COS 680` `n < INT_MAX` → `n != INT_MAX`; `COS 690` `i < 2` → `i != 2` | 71, 73 | Equivalent: an `int` never exceeds `INT_MAX`, and `i` runs through 0 and 1. |
-| `COS 855` `lo < hi` → `lo != hi` | 165 | Recorded survivor (user decision 2026-11-12, `NDEBUG`-only mutants): inside the domain the binary search keeps `lo <= hi`, so results agree. A moved-from input under `NDEBUG` starts at `hi = -1`, where the mutant runs one probe at length 1 and returns the same `{0, 0, 0}`; with `a` moved-from that probe scans all of `b`, `O(m)` beyond the stated `O(max(n, 1))`. It stays bounded: the `/finish` reviewer's scratch copy at `-O2 -DNDEBUG` measured 144 ms against 0.0065 ms at `m = 2 * 10^7`. |
-| `CR 107` (table lookup in `power` removed) | 107 | Not equivalent; kept as a cost-only survivor (user decision 2026-11-14): binary powering returns the same `base^k` that `powers[k]` stores, but in `O(log(k))` instead of the documented `O(1)`. A timeout fixture would need seconds of extra `concat` calls in every full run to cross the harness's 60 s minimum. |
-| `COS 590` `s.size() < INT_MAX` → `!=` (`vector<uint>` constructor) | 39 | Untestable (the user decisions of 2026-11-12 on Fenwick and 2026-11-13 on Z about `INT_MAX` size asserts, applied here and confirmed by the user on 2026-11-14): sizes in `(INT_MAX, 2^32)` still assert in `build`, since `int(s.size())` is negative, so only a vector of at least `2^32` symbols, 16 GiB, tells them apart, beyond the memory caps; the assert stays. |
-| `COS 751` `s.size() < INT_MAX` → `<=` (`hashOf(vector<uint>)`) | 99 | Untestable (the same decisions, applied and confirmed as for `COS 590`): only a vector of exactly `INT_MAX` symbols, 8 GiB, tells them apart, beyond the memory caps, and its digest is still correct because the length fits `int`. A `vector<uint>` cannot reserve address space without memory as the byte probe `hashof-length` does; the assert stays. |
-
 ## Benchmarks
 
 [`003-stringhash_benchmark.py`](<../../96-Local Testing/07-Strings/003-stringhash_benchmark.py>) builds each hash and answers LCP queries; every warmup and timed answer is verified against direct scans. Run 2026-10-08 on the i9-11900H, GCC 16.2.1, `-O2 -DNDEBUG`, seed 20261008, one warmup and five rotating repetitions; local log `003-stringhash_benchmark.json` (git-ignored).
@@ -155,3 +130,4 @@ Search aliases (P263, grab --find): 字符串哈希, 滚动哈希, 多项式哈�
 - 2026-11-14: ST02 review (2 medium, 8 low findings fixed): `KIND` `static_assert` with a compile-time check, moved-from inputs asserted and bounded, the collision bound at length `min(n, m)`, the `naiveCommon` oracle validated, an `mmap` byte-view probe, the sweep record in `00-sources.md` and `00-notes.md`; a changed-lines mutation campaign recorded 5 cost-only or equivalent survivors; full passed on g++ and g++-14, stress, extraction, integration and the dependent row `08` passed.
 - 2026-11-14: ST02, user decision: `AOS 454` closed by a distinct-symbol fixture (caught by timeout) instead of being recorded as cost-only; the changed-lines campaign rerun records 4 survivors; full passed on g++ and g++-14, stress and the tester extraction passed.
 - 2026-11-14: ST02 `/finish` (review: 2 medium, 9 low findings and limits): row `07` suffix-array lengths cross-checked under the double-prime field (each `s`/`t` pair, planted, unary-cut and distinct-disjoint fixtures); complexity line gains the `O(n)` table term; moved-from, `max(n, 1)`, probe-count and survivor arguments corrected; user decisions 2026-11-14 on `CR 107` (cost-only survivor) and `AOS 450`–`452` (table size unspecified); `COS 855` a recorded survivor under the 2026-11-12 decision; changed-line campaign 0 mutants; full passed on g++ and g++-14, stress, extraction, integration and the dependent row `08` passed.
+- 2026-11-14: mutation record (mewt 4.0.0, 1 comment line): 0 mutants; earlier campaigns that day (whole file, 474 of 500; the ST02 review fixes, 31 of 35), the open survivors cost-only or equivalent; tests added: the 5 test additions of the first campaign and the distinct-symbol fixture closing `AOS 454`; full record: `git show 'bfa4ff3:07-Strings/Docs/003-stringhash.md'`.

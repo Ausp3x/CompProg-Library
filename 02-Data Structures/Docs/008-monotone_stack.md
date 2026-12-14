@@ -119,26 +119,6 @@ Package runs of 2026-11-12 (P006 DS02; experiment none): GCC 16.2.1 20260810, GC
 
 References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `73e39c51a2597cec8531648bdfb2e73ea33a27b1` (2026-11-12, seed 20261112, whole file, uniform sample of 1253): 500 mutants, 451 caught (4 by timeout), 49 survived, 0 untested.
-
-Stage seconds: first run quick 848, full on the optimized build 116, full on the checked and ASan-UBSan builds 2517 (53 survivors); survivor retest with the same workdir quick 917, 162, 4528, beside other campaigns. An earlier campaign of 2026-11-12, on the blob before the adopted operations, led to the default-`rightmost` window checks, the `value` -1 and 2 probes and the removal of a redundant last-row check. Tests added after the record closed further survivors (the tight `lll` bound, `legacy-short-row`, the 0..4 tie arrays, the half-length window, `next-smaller-max-size` and the largest admitted windows); the header is unchanged since, so the record stands. The open survivors:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `CR 144`, `AOS 396`, `400`, `401` (`ans.reserve(n - k + 1)` removed or resized) | 44 | equivalent under the contract (the capacity of a returned vector is unspecified, user decision 2026-11-12, `00-notes.md`): only the capacity changes, and every resized request stays nonnegative |
-| `COS 875`, `880`, `885`, `925`, `930`, `1110`, `1115` `<` → `!=` | 94, 102, 104, 126, 127, 195 | equivalent: each counter steps by 1 from at most its bound (`i + 1 <= n` on line 195) |
-| `IT 265` (`if (height)` → `if (true)`) | 75 | equivalent: a zero-height span has `below = 0` and area 0, which every consumer ignores (no area beats an empty record, `height > below` fails, `height == below` returns, the total adds `w(w + 1) / 2 * 0`) |
-| `AS 298`, `AS 333`, `AS 339` (arguments of `max` swapped) | 75, 162, 168 | equivalent: symmetric functions |
-| `COS 905`, `COS 1000`, `COS 1125` `>` → `!=`; `COS 1130` `<` → `!=` | 119, 157, 197 | equivalent: `v >= 0` for nonnegative inputs, `height >= below` (the stack is strictly increasing and `h <= height`), and `next[r] - next[l] <= r - l` |
-| `COS 958`, `983`, `1068` `area == ans.area` → `>=` | 139, 150, 178 | equivalent: the left disjunct already took `area > ans.area` |
-| `COS 986`, `1071` tie `<` → `<=` | 150, 178 | equivalent: equal areas with equal coordinates are the same record |
-| `AOS 462` `(i + j) & 1` → `(i - j) & 1` | 127 | equivalent: `i + j` and `i - j` have the same parity in two's complement |
-| `AS 313` (`x.bottom, x.right` swapped in the checkerboard tie) | 129 | equivalent: `x` and `y` come from opposite values of the transformed matrix, so two nonempty records never share their top-left cell and the first two keys decide; empty records are equal either way |
-| `COS 771`, `COS 860`, `861`, `991`, `1020` (size asserts `<=` → `<`, `!=`) | 8, 89, 154, 165 | untestable (as Fenwick's size asserts, user decision 2026-11-12): only `INT_MAX` or more elements, at least 2 GiB, tell them apart; the asserts stay |
-| `AOS 623`, `624`, `626`–`628`, `630`, `COS 1210`; `CR 238`, `AOS 660`, `661`, `667`, `669`, `COS 1220`, `1221` (the `(n + 1) * (m + 1) <= 2^32` asserts of the total and area-at-most counts weakened, tightened at equality or removed) | 229, 243 | untestable (as above): every variant agrees below about 2^31 cells, so telling them apart needs a row of 2^31 `int`s (8 GiB) or 2^32 empty rows (96 GiB) |
-
 ## Limits and Handoffs
 
 None.
@@ -157,4 +137,5 @@ Search aliases (P263, grab --find): 单调队列/单调栈优化, 单调栈, 单
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-12: P006 DS02 added `largestBinarySquare`, `countBinarySquares`, `maximalHistogramRectangles`, `maximalBinaryRectangles`, `countBinaryRectangles`, `countBinaryRectanglesTotal` (the histogram helper now reports each span's neighbour floor) and, adopted by user decision after the review, `countBinaryRectanglesAreaAtMost`, `largestCheckerboardSquare`, `largestCheckerboardRectangle`, `maxMinTimesSum`, `maxMinTimesSum2D`, `nextGreaterDistanceSum`. The tests found `maxMinTimesSum2D`'s assert-only locals breaking the `-DNDEBUG -Werror` build (fixed). Mutation campaigns on the pre-adoption and final blobs; gaps closed by tests and a redundant last-row check removed; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: P006 DS02 `/finish`, header unchanged: the half-length window check and the `next-smaller-max-size` probe closed `AOS 399` and `CR 128`, the largest admitted windows with a throwing comparator `COS 796` and `AOS 398`; DS02 sources recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
+- 2026-11-12: mutation record (mewt 4.0.0, whole file, uniform sample of 1253): 451 killed of 500, the open survivors equivalent or untestable (user decision 2026-11-12); tests added by it and an earlier campaign that day: the default-`rightmost` window checks, the `value` -1 and 2 probes, the tight `lll` bound, `legacy-short-row`, the 0..4 tie arrays, the half-length window, `next-smaller-max-size`, the largest admitted windows; full record: `git show 'bfa4ff3:02-Data Structures/Docs/008-monotone_stack.md'`.
 - 2026-11-27: P006 limits recheck: the scope boundary moved from Limits and Handoffs to Contracts (Scope), the legacy `maxZeroSubmatrix` sentence dropped as already stated there; headers and tests unchanged.

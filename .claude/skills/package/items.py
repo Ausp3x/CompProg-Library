@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Print one package's section of duplicates.md and the recorded decisions that name it, fitted to the room /prune's
-SKILL.md leaves its `!` line after a compaction (plan.fit; whole lines, then a pointer to duplicates.md)."""
+"""Print one package's section of duplicates.md and the recorded decisions that name it (/package step 4), fitted to the
+room /package's SKILL.md leaves each of its `!` lines after a compaction (plan.fit; whole lines, then a pointer to
+duplicates.md)."""
 import re
 import sys
 from pathlib import Path

@@ -89,32 +89,6 @@ Correctness: an improvement in pass n is reachable from a negative cycle, and ev
 | Preconditions | 27 assertion probes, including `source-past`, `zero-one-smaller` ({3, 2}), `finite-past`, `relax-to-past`, `path-small-graph`, `path-large-graph`, `relax-from-end`, `relax-from-past`, `zero-one` ({2, 3}), `zero-one-negative`, `voronoi-negative`, `voronoi-center`, `ego-negative-radius`, `ego-center`, `ego-negative`, `critical-undirected`, `dag-longest-undirected` | Expected assertion failure |
 | Default-constructed `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult` | One fixture | `acyclic` false, `length` 0 |
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `4a1947e8a46de660b7fd59667c38aeaaf86bad30` (2026-11-15, seed 1, whole file, uniform sample of 799): 500 mutants, 468 caught (11 by timeout), 32 survived, 0 untested. Stage seconds of the retest: quick 1,642, full on the optimized build 381, full on the checked and ASan-UBSan builds 2,682.
-
-/finish GR02 ran it whole-file (`--whole`) because the earlier record's workdir was gone. The 32 survivors are equivalent. A scratch differential checked the order-sensitive ones: a driver printing every output field (`dist`, `reachable`, `parent`, `parent_arc`, `negative`, the cycle witness, `center`) for 200,000 random digraphs (n 1–6, 0–12 arcs, one or two sources, weights in {0, 2}, [0, 4] or [−2, 3] by family, `std::mt19937_64` seed 12345), built with `-O2 -DNDEBUG` against the header and each mutant copy, on an earlier blob whose code at these lines is unchanged. The tie-parent and cycle-rotation mutants are equivalent by user decision 2026-11-15, because the contract leaves tie parents and the cycle's first vertex unspecified.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `COS 509`, `COS 663`, `COS 673`, `COS 684`, `COS 738`, `COS 744`, `!= -1` → `> -1`, `== -1` → `<= -1` | 36, 157, 158, 162, 257, 258 | Arc IDs, `u`, `a` and `last` are `-1` or nonnegative. |
-| `MR 790`, `MR 791`, `MR 793`, `MR 795`, a copy for `std::move` | 60, 180, 225 | Same values; one O(n) copy within each bound. |
-| `COS 560`, `c > 0` → `c >= 0` | 70 | `c` is 0 only while every arc so far weighs 0, and then `e.w == c` repeats `e.w == 0`. |
-| `COS 562`, `COS 652`, `COS 657`, `COS 692`, `<` → `!=` | 73, 154, 156, 233 | The counter steps by 1 from 0 to a nonnegative bound. |
-| `IF 239`, `COS 567`, `COS 569`, the `zeroOneBfs` stale check removed, `d < dist[u]` (never true), `d > dist[u]` | 76 | The deque stays nondecreasing, so a vertex's current entry is popped before its stale one, which then relaxes nothing; a vertex is pushed at most twice (d + c, then d), so the extra scans stay O(m). No output differed in the differential. |
-| `COS 573`, `e.w == 0` → `e.w <= 0` | 80 | Weights are nonnegative past the entry check. |
-| `IT 283`, `IT 284`, `if constexpr (bounded)` → `(true)` | 94, 97 | `dijkstra` would fill an `order` it never reads (O(n) within its bound) and test arcs its entry check already proved nonnegative. |
-| `COS 615`, `cell[u] == u` → `>=` | 128 | `cell[u]` is u or `-1` there. |
-| `COS 619`, `COS 624`, `!=` → `>` | 131 | Labels only decrease, so `d >= dist[u]`, and a stale entry at equal distance has a larger center. |
-| `COS 637`, `center < g.n` → `!=` | 143 | A center above n still aborts, in `ShortestPathResult(g.n, {center})` on the next line. |
-| `COS 653`, `i < g.n` → `<=` | 154 | Each round uses one vertex, so the extra round finds `u == -1` and stops. |
-| `COS 668`, `dist[v] < dist[u]` → `<=` | 157 | Equal distances settle the last vertex first: the same distances, another tight parent (681 of 66,667 differential graphs). Equivalent by the user decision. |
-| `COS 708`, `<` → `<=` | 239 | Assigns an equal value. |
-| `COS 720`, `==` → `>=` in the critical test | 242 | Slack is nonnegative, `latest[to] >= earliest[from] + w`. |
-| `COS 735`, `i == g.n - 1` → `>=` | 255 | `i < g.n`. |
-| `BL 406`, the last pass leaves `negative[e.to]` false | 256 | A vertex relaxed in pass n is reached from a negative cycle (otherwise its distance is final after n − 1 passes), and every reachable negative cycle relaxes one of its vertices in every pass (else summing its arcs' inequalities gives w(C) >= 0), so the closure from the last pass's vertices marks it again. No output differed in the differential. |
-| `COS 748`, n + 1 parent steps instead of n | 260 | Still on the cycle; the witness starts one vertex later (8,517 of 66,667 differential graphs). Equivalent by the user decision. |
-
 ## Commands and Results
 
 2026-11-15 (P010 GR02), Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
@@ -134,7 +108,6 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mo
 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode stress --seed 7
 python3 '96-Local Testing/05-extraction.py' ops --filter 005-shortest_path.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 005-shortest_path_tester
-python3 '96-Local Testing/04-mutation.py' run 04-Graphs/005-shortest_path.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
@@ -193,4 +166,5 @@ Search aliases (P263, grab --find): 0-1 BFS, 0-c BFS, single-source shortest pat
 - 2026-11-14: P010 GR02, `zeroOneBfs` widened to {0, c} weights; added `voronoiCells`, `egoGraphWeighted`, `criticalPath`, `dagLongestPath` and the `shortestPaths` dispatcher (user decision 2026-11-14); `dagShortestPaths(g, s, true)` became `dagLongestPathsFrom` (flag ruling); `dijkstra` shares a bounded engine with `egoGraphWeighted`; full suite passed on g++ and g++-14, stress passed, extraction passed; whole-file mutation campaign (sample of 500 of 791, 456 caught after a retest).
 - 2026-11-15: P010 GR02 review fixes: `criticalPath` takes `length` over out-degree 0 vertices (the virtual-sink rule, which differs from the maximum `earliest` once a duration is negative); `DagPathResult` and `DagLongestPathResult` fields initialised; the out-of-domain negative-arc `egoGraphWeighted` fixture removed; CSR sampling stated.
 - 2026-11-15: /finish GR02: `dijkstra` runs the engine's unbounded form, compiling out the radius bookkeeping (counter A/B); `findNegativeCycle` runs on every graph; two 0-1 BFS deque-order and two Voronoi stale-label adversaries, the `finite-past`, `relax-to-past` and `zero-one-smaller` probes and an equal-value `relax` check closed the order-changing and four other survivors; a new whole-file campaign; the benchmark gained an adversarial complete graph; user decisions recorded (tie parents and cycle start unspecified, the `relax` flag kept, the smallest-center Voronoi rule).
+- 2026-11-15: mutation record (mewt 4.0.0, whole file, uniform sample of 799): 468 killed of 500, 32 equivalent survivors (tie parents and cycle rotation by user decision 2026-11-15, the order-sensitive ones backed by a differential over 200,000 random digraphs); the 2026-11-14 whole-file campaign killed 456 of 500; tests added: two 0-1 BFS deque-order and two Voronoi stale-label adversaries, probes `finite-past`, `relax-to-past`, `zero-one-smaller`, the equal-value `relax` check; full record: `git show 'bfa4ff3:04-Graphs/Docs/005-shortest_path.md'`.
 - 2026-11-27: P010 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.

@@ -16,7 +16,7 @@ This session writes only the ledger.
 1. **Scope.** `python3 .claude/skills/omission-sweep/scope.py <session scratchpad>/omission-sweep $ARGUMENTS` (`CLAUDE.md`, Output economy) writes the chunk files and prints the manifest. A run starts about three agents per chunk and per folder swept whole; if that exceeds the session's workflow size setting, say so and sweep folder by folder.
 2. **Scan.** Call Workflow with `scriptPath: .claude/skills/omission-sweep/scan.js` and the manifest as `args`. It returns every candidate with a decision; relaunch with `resumeFromRunId` while `missingItems` is not empty.
 3. **Write.** Keep Recorded Decisions and replace earlier rows for the swept scope. Per owning package (`plan.py show Pxxx`) a section `## Pxxx — <label> (<status>)` with `| Id | Operation | Row | Purpose | Sources | Decision | Reason |`; proposed rows under `## New Rows` with `| Id | Proposed header | Tier | Operations | Sources | Owner | Decision | Reason |`, Owner being a batch of that folder whose package is `planned` and whose focus covers it, or `new`. Merge duplicates; list every `ask` under `## Open Questions` with the fact to decide.
-4. **Report** counts by folder and decision, every `ask`, failed fetches and `git add '00-Guidelines/23-Sweep Ledgers/omissions.md' && git commit -m "Omission sweep <scope>"`.
+4. **Report** counts by folder and decision, every `ask`, failed fetches with their URLs (also in the ledger; `01-principles.md`, Evidence), `git add '00-Guidelines/23-Sweep Ledgers/omissions.md' && git commit -m "Omission sweep <scope>"`, and last the two lists `01-principles.md` (Scope Discipline) ends every report with.
 
 List finished scopes under a temporary `## Sweep Progress` in the ledger as they finish; after a compaction (`CLAUDE.md`, Compact Instructions), resume from it.
 
@@ -28,4 +28,4 @@ List finished scopes under a temporary `## Sweep Progress` in the ledger as they
 4. **Omit:** one bullet per item, `- <operation> (<source keys>): <reason>.`, under `## Omission Sweep YYYY-MM-DD` in the folder's `Docs/00-notes.md`.
 5. **Sources:** `## Fetched YYYY-MM-DD (Omission Sweep)` in each touched `Docs/00-sources.md`, listing the fetched URLs behind steps 2–4; rows of the swept scope that have no source keys get the keys of the catalogs that showed their family, added to the library list (`09-sources.md`, Source Keys) when missing.
 6. **Ledger:** delete applied rows and empty sections.
-7. **Validate and report:** `plan.py check` and `96-Local Testing/03-consistency.py` print no errors; report the changes and end with `git add <every touched path> && git commit -m "Omission sweep: apply <scope>"`.
+7. **Validate and report:** `96-Local Testing/03-consistency.py` prints no errors; report the changes, `git add <every touched path> && git commit -m "Omission sweep: apply <scope>"`, and last the two lists `01-principles.md` (Scope Discipline) ends every report with.

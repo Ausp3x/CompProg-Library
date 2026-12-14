@@ -3,7 +3,8 @@
 
 TOOLS declares each tool once: what needs it (required, or the optional feature), its executables, its floor, and its
 Ubuntu 26.04 and Arch packages. Probes compile, link and run where a version proves nothing (sanitizers, static libc,
-the systemd memory cap, the arm64 emulator); ccache warns once its cache holds at least 90% of its limit (user decision
+the systemd memory cap, the arm64 emulator, clang's coverage build), and match versions that must agree (each g++ and its
+gcov, clang++ and llvm-cov and llvm-profdata); ccache warns once its cache holds at least 90% of its limit (user decision
 2026-11-12). A required failure exits 1; an optional one warns. Both print the install command for this distribution (the
 argument, else /etc/os-release), except for a probe that found configuration (CONFIGURED). --lint lists every executable a tracked Python script
 runs by a literal name (the first item of a subprocess command, or a shutil.which argument) that TOOLS does not declare,
@@ -51,6 +52,17 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('ldd', 'result cache', ('ldd',), None, 'libc-bin', 'glibc'),  # the shared libraries a test binary runs with, part of its digest
     Tool('objdump', 'mutation testing', ('objdump',), None, 'binutils', 'binutils'),  # the header lines a test build compiles, for a mutant's build order
     Tool('llvm-mca', 'speed comparison', ('llvm-mca',), None, 'llvm', 'llvm'),  # cycle-only wins on the judges' CPUs (05-testing.md, Other CPUs)
+    Tool('ld.lld', 'shuffled link', ('ld.lld',), None, 'lld', 'lld'),  # 06-compare.py run --shuffle: layouts of other links
+    Tool('gcov', None, ('gcov',), None, 'gcc-16 && mkdir -p ~/.local/bin && ln -sf /usr/bin/gcov-16 ~/.local/bin/gcov', 'gcc'),  # coverage lines: the gcov of each g++'s version (gcov_of; 05-testing.md, Coverage)
+    Tool('Clang', None, ('clang++',), None, 'clang', 'clang'),  # coverage branches: clang++ -O1 -fprofile-instr-generate -fcoverage-mapping
+    Tool('llvm-profdata', None, ('llvm-profdata',), None, 'llvm', 'llvm'),  # merges clang's raw profiles: clang's own version
+    Tool('llvm-cov', None, ('llvm-cov',), None, 'llvm', 'llvm'),  # reads the branches: clang's own version
+    Tool('mingw-w64 g++', 'Windows check', ('x86_64-w64-mingw32-g++',), None, 'g++-mingw-w64-x86-64', 'mingw-w64-gcc'),  # 02-integration.py: the Codeforces ABI
+    Tool('wine', 'Windows check', ('wine',), None, 'wine', 'wine'),  # runs the mingw builds (Arch: the multilib repository)
+    Tool('curl', None, ('curl',), None, 'curl', 'curl'),  # 09-sources.md, Judge Access: fetches and the fallback order
+    Tool('pdftotext', None, ('pdftotext',), None, 'poppler-utils', 'poppler'),  # exact text of PDF statements
+    Tool('iconv', None, ('iconv',), None, 'libc-bin', 'glibc'),  # pages in the charset they declare
+    Tool('Chromium', 'headless pages', ('chromium', 'chromium-browser'), None, 'chromium-browser', 'chromium'),  # pages only a browser renders
     Tool('Python', None, ('python3',), (3, 11), 'python3', 'python'),  # the scripts' floor: tomllib (07-judge.py)
     Tool('git', None, ('git',), None, 'git', 'git'),
     Tool('ripgrep', None, ('rg',), None, 'ripgrep', 'ripgrep'),
@@ -135,8 +147,37 @@ def compiles(cxx, flags, run=True, env=None):
     return None
 
 
+def major(text):
+    """The first number of a version in text (`gcov (GCC) 16.2.1`, `LLVM version 23.1.5`, `14`), or None."""
+    m = re.search(r'(?<![\w.])(\d+)\.\d+(?:\.\d+)?\b', text or '') or re.fullmatch(r'\s*(\d+)\s*', text or '')
+    return int(m[1]) if m else None
+
+
+def gcov_of(cxx):
+    """The gcov of cxx's own version, or None: the one cxx names (-print-prog-name), gcov-<major> (Ubuntu), then gcov.
+    A coverage record reads its .gcda files with it (05-testing.md, Coverage)."""
+    want = major(out([cxx, '-dumpversion'])[1])
+    named = out([cxx, '-print-prog-name=gcov'])[1] or ''
+    for exe in dict.fromkeys(e for e in (named if os.path.isabs(named) else shutil.which(named or 'gcov'), shutil.which(f'gcov-{want}'), shutil.which('gcov')) if e):
+        if want is not None and major(out([exe, '--version'])[1]) == want:
+            return exe
+    return None
+
+
 def probe(tool, exe):
     """Problems found beyond presence and floor (functional probes), as short strings."""
+    if exe == 'gcov':  # each installed GCC reads its coverage with its own version
+        return [f'{cxx}: no gcov of its version {major(out([cxx, "-dumpversion"])[1])}' for cxx in ('g++', 'g++-14', 'g++-15')
+                if shutil.which(cxx) and not gcov_of(cxx)]
+    if exe == 'clang++':  # an instrumented build runs and writes its profile
+        with tempfile.TemporaryDirectory(prefix='cp-setup-') as d:
+            why = compiles(exe, ['-O1', '-fprofile-instr-generate', '-fcoverage-mapping'], env=dict(os.environ, LLVM_PROFILE_FILE=f'{d}/p.profraw'))
+            return [f'coverage build {why}'] if why else [] if os.path.exists(f'{d}/p.profraw') else ['coverage build wrote no profile']
+    if exe in ('llvm-cov', 'llvm-profdata'):  # a profile is read only by the LLVM version that wrote it
+        if not shutil.which('clang++'):
+            return ['needs clang++ to compare versions']
+        have, want = major(out([exe, '--version'])[1]), major(out(['clang++', '-dumpversion'])[1])
+        return [] if have is not None and have == want else [f'{exe} {have or "of unknown version"}, clang++ {want or "of unknown version"}: install the same LLVM version']
     if tool.exes[0] in ('g++', 'g++-14'):
         return [f'{label} {why}' for label, flags in (('ASan/UBSan', ['-fsanitize=address,undefined']), ('static', ['-static']))
                 if (why := compiles(exe, flags))]

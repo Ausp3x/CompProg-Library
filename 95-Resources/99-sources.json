@@ -3067,6 +3067,20 @@
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "13-Papers/076-algorithm_competition_template-cirnonine9_2026.pdf",
+      "title": "算法竞赛模板 (ACM / ICPC Algorithm Notebook), CirnoNine9",
+      "source_page": "https://github.com/CirnoNine9/algorithm-competition-template",
+      "downloaded": "2026-12-14",
+      "bytes": 7323174,
+      "sha256": "b7f2638b30609bbb199eaa0b3d064209fb2bca420c398cb441454c9bb98f6814",
+      "cited_in": [
+        "00-Guidelines/10-decisions.md"
+      ],
+      "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

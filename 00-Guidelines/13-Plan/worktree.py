@@ -20,7 +20,9 @@ Usage: worktree.py [PATH] [--sync | --finish] [--integration] [--remove]
   --integration  also run the integration build after a sync.
   --remove       remove the worktree and delete its branch once it is DONE.
   --finish       --sync, then fast-forward master (the main checkout must have
-                 master checked out), then --remove.
+                 master checked out), then --remove. When the sync rebased the
+                 branch, it stops before the fast-forward: the landing checks
+                 ran on the old base, so rerun them and then --finish.
   --sync, --remove and --finish must run from outside the worktree (the main
   checkout); the report works from anywhere. /finish runs --finish after
   leaving the worktree, so its own session's lock is not reported as live.
@@ -214,6 +216,7 @@ def report(path, facts):
 
 
 def sync(path, facts, integration):
+    """Rebase the branch onto master as the docstring says; returns the number of master commits the rebase applied."""
     if facts['dirty']:
         raise SystemExit('sync needs a clean worktree')
     if not facts['behind']:
@@ -253,6 +256,7 @@ def sync(path, facts, integration):
         if run.returncode:
             raise SystemExit('integration build failed:\n' + (run.stdout + run.stderr)[-2000:])
         print('sync     integration build passed')
+    return len(facts['behind'])
 
 
 def remove(path, main_root, facts):
@@ -282,13 +286,16 @@ def main():
     inside = Path(os.getcwd()).resolve().is_relative_to(path)
     if (args.sync or args.finish or args.remove) and inside:
         raise SystemExit('--sync, --finish and --remove must run from outside the worktree, for example the main checkout')
-    facts = inspect(path)
+    facts, applied = inspect(path), 0
     if args.sync or args.finish:
-        sync(path, facts, args.integration)
+        applied = sync(path, facts, args.integration)
         facts = inspect(path)
         for line in overlaps(path, main_root):
             print('note     ' + line)
     if args.finish and not facts['merged']:
+        if applied:  # the checks before landing ran on the old base (/finish step 7)
+            raise SystemExit(f'master not fast-forwarded: the sync applied {applied} master commit(s), so the checks run before landing '
+                             'are stale; rerun them on the rebased branch (the validator and the target\'s quick suites), then --finish')
         if facts['dirty'] or facts['behind']:
             raise SystemExit('cannot fast-forward master: worktree dirty or still behind master')
         current = git('branch', '--show-current', cwd=main_root).stdout.strip()

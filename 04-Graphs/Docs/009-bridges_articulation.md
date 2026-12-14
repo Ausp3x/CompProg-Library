@@ -88,56 +88,6 @@ The originals of the removed adapters (bridge and articulation lowlink, not SCC)
 | `localBridges` (unweighted and weighted) | Triangles from explicit neighbour sets, spans by 128-bit Bellman–Ford on the graph minus `e`; unweighted (default argument, weights ignored) and weighted with weights 0..3 and near the 64-bit maximum, Graph and CSR; zero-weight square, triangle, parallel copies with a loop and bridge fixtures; a 1000×100 grid with a doubled edge and a loop (weighted spans to 1.2e19) plus a 100,000-vertex chain tail (quick: a 10×100 grid); a 200,000-vertex wheel with a pendant edge for the degree-ranked triangle test; 200,000 parallel copies of `0–1` closing one triangle (one scan per distinct pair); 200,000 copies of `0–1` beside the path `0–2–3–1` with no triangle (exact unweighted and weighted spans, one search per pair) |
 | Checked preconditions | Nine death probes: `stream-end`, `even-directed`, `local-directed`, `local-negative` (a negative weight with `weighted`), directed Graph and CSR passed to each free function, and an out-of-range entry in undirected lists through `Graph::fromAdjacency` (`adjacency-endpoint`). Unmirrored lists and a loop listed once are `001-graph_tester` probes. The `INT_MAX` block-count assertion bounds a count no test can allocate, so review checks it, not a runtime fixture. |
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `9906c19e536bee0b49b22c2c7df4a558cfaae02f` (2026-11-27, seed 1, 22 lines changed since blob `9f62e1d0e59f`, sample of 116: 9 high, 21 medium, 20 low): 50 mutants, 46 caught (2 by timeout), 4 survived, 0 untested. Stage seconds: quick 194, full on the optimized build 6, full on the checked and ASan-UBSan builds 255.
-
-This record covers the 2026-11-27 bridge-only lowlink of `BridgesStreaming::bridges`; its 4 survivors are equivalent (marked 2026-11-27 below). The earlier survivors come from the 2026-11-16 changed-line campaign on blob `9f62e1d0e59f` (43 lines changed since `94ecf79b50ad`: 202 mutants, 174 caught, 8 by timeout, 28 survived; stage seconds 419, 259 and 1032), which covered /finish GR03's rewrite of `evenOutdegreeOrientation` and `localBridges` (marked newer record), and from the whole-file campaign of 2026-11-16 (seed 1, uniform sample of 500 of 574; 442 caught, 12 by timeout, 58 survived) on lines neither covered. Line numbers are the current header's.
-
-Runtime only, each with identical spans, measured with `-O2 -DNDEBUG` on 2026-11-16 by a scratch driver that is not kept (best of three, identical checksums against the unmutated header):
-
-| Mutant | Line | Work argument and measured ratio |
-|---|---|---|
-| `COS 552`, `553`, `555`, `556`, the end that lists a pair's copies chosen by `==`, `!=`, `>` or `>=` instead of `<=` | 182 | The copies are the same edges from either end, but listing them from the higher-degree end costs that degree per pair, up to O(m * max degree) in all instead of O(m * sqrt(m)). On a star whose k leaves each hang on two parallel copies, `COS 555` and `556` take 4.4 → 792.2 and 794.4 ms at k = 20000 (about 180×); `COS 553` slows the same on that star and `COS 552` on the star with each pair's leaf end listed first (3.3 → 813.0 ms), the other order showing no change for each. |
-| `IT 197`, `COS 581`, the unweighted search run for every pair instead of only single edges | 195 | A pair with two copies has span 1 whatever the search finds, so only the work changes: an O(n + m) search per such pair, beyond the stated `b`. On the same star, 4.4 → 4872.8 ms at k = 20000 (about 1100×) and 1.1 → 296.9 ms at k = 5000. |
-| `IF 156`, the weighted search's settled check `if (done[u])` forced false | 190 | A stale queue entry rescans its vertex's arcs, whose relaxations all fail because `dist` is final; up to `deg(u)` stale entries per vertex can exceed the stated O((n + m) * log(n + m)) per search. On a hub relaxed k times with falling keys, holding k pendant leaves and reaching the far end only by a heavy edge, 11.0 → 45.2 ms at k = 300 (4.1×) and 228.9 → 1797.3 ms at k = 1000 (7.9×). |
-
-Equivalent, or accepted by user decision:
-
-| Mutant | Line | Why it is equivalent |
-|---|---|---|
-| `COS 296`, `361`, `376`, `386`, `441`, `471`, `481` `<` → `!=` | 30, 57, 61, 65, 138, 155, 158 | Each counter steps by 1 from at most its bound; `group` and `order` only grow, and the index stops at their final size. |
-| `COS 303`, `333`, `383`, `463` `!= -1` → `> -1`; `COS 317`, `352`, `367`, `392`, `457` `== -1` → `<= -1` | 31, 47, 62, 145, 40, 51, 58, 68, 144 | The operand is `-1` or an index or nonnegative distance, never below `-1`. |
-| `COS 281`, `282`, `306`, the block-count assertions loosened; `COS 421`, `count < INT_MAX` → `!=` | 24, 34, 101 | Unreachable: they bind only at `INT_MAX` blocks or added edges, and the assertions vanish under `NDEBUG`. |
-| `CR 89`, `COS 407`, `416`, `417`, `add`'s range assertion removed or loosened | 101 | `DSU::findSet` asserts the same range on both endpoints, so the checked build aborts on the same inputs (the `stream-end` probe), and under `NDEBUG` both assertions vanish, leaving the same code. |
-| `CR 107`, `localBridges`' direction assertion removed | 153 | `lowlink(g)` on the next line asserts it first. |
-| `BL 226`, `is_art.assign(n, false)` → `true` | 20 | The loop at line 59 assigns every entry. |
-| `COS 291`, `marked[v] != b` → `<` | 29 | `marked[v]` is `-1` or an earlier, smaller block. |
-| `COS 314`, `pos[u] == size` → `>=` | 38 | `pos[u]` never passes the degree. |
-| `LC 213`, `continue` → `break` on popping a root | 40 | A root is the bottom of `path`, so the stack is empty and the loop ends either way. |
-| `AS 199`, `200`, swapped `min` arguments | 42, 55 | `min` is symmetric. |
-| `COS 357`, `tin[v] < tin[u]` → `<=` | 54 | Equal times mean `v == u`, a loop the branch at line 48 already took. |
-| `MR 570`, `571`, `572`, `std::move` removed | 87, 88 | Only a copy is added. |
-| `AS 202`, `203`, swapped `uniteSets` arguments | 102 | The returned flag and the partition do not depend on the order, so the kept edges are the same. |
-| `COS 464`, `rev != -1` → `>= -1` | 145 | Accepted survivor (user decision 2026-11-16). A tree arc of an undirected graph joins two distinct vertices, so `rev` is never `-1` on valid input. The guard matters only for directed input under `NDEBUG`, past the violated precondition at line 133, where the mutant reads `arcs[-1]` out of bounds, so the `NDEBUG` exemption of `05-testing.md` (Mutation Testing) does not cover it. No tester may give an `NDEBUG` build such input (`05-testing.md`, Memory Safety), such guards are checked by review rather than by tests, and no `NDEBUG` probe package is planned; the scratch `NDEBUG` reproducer of the first review (2026-11-15) ran the guarded path in bounds. |
-| `COS 469`, `find(...) == end` → `>=` | 147 | `find` returns at most `end`. |
-| `COS 489`, `rank(y) >= rank(x)` → `>` | 163 | Ranks pair the degree with the vertex, so they tie only on a loop `y == x`, whose edge line 178 skips; the extra scan of `x`'s own list happens once per `x` (`scanned`), O(m) in all. |
-| `COS 491`, `scanned[y] != x` → `<` | 164 | `scanned[y]` is `-1` or an earlier, smaller `x`. |
-| `LC 221`, `break` → `continue` | 168 | Scanning the rest of the list finds the same `hit`, within the counted O(min degree) per pair. |
-| `COS 509`, `mark[z] == x` → `>=` | 168 | `mark[z]` is `-1` or an `x` not larger than the current one. |
-| `COS 450` `!= -1` → `> -1`; `COS 525`, `534`, `549`, `604`, `614`, `629`, `634`, an `== -1`, `!= -1` or `== -2` test loosened to the inequality (newer record) | 136, 172, 173, 180, 202, 203, 206 | The operand is `-1` (`span` also `-2`), an arc index, a distance, or a weight, never below its sentinel: weights are at least 0 (asserted at line 155; under `NDEBUG` past that precondition the loops still end within their bound). |
-| `COS 466`, `i >= 0` → `i > 0` (newer record) | 142 | `forest.order[0]` is the first root of `dfsForest`, with no parent arc, which the body skips. |
-| `COS 529`, `dist[v] <= d` → `<` (newer record) | 172 | An equal distance keeps `dist`; the unweighted search ignores the flag, and the weighted one pushes one more entry for that arc, which the settled check discards: at most one per arc, within the bound. |
-| `IT 188`, `COS 536`, every improved vertex appended to `seen` (newer record) | 173 | Breadth-first distances never improve, so the unweighted `seen` is unchanged; the weighted search appends one entry per improvement, at most one per arc, and uses `seen` only to reset `dist` and `done`. |
-| `COS 554`, `<=` → `<` (newer record) | 182 | Only ties change the listing end, and tied ends have the same degree; the copies are the same edges, and `lo`, `hi` and the spans do not depend on their order. |
-| `COS 579`, `copies.size() == 1` → `<= 1` (newer record) | 195 | `copies` holds at least `e` itself. |
-| `COS 583`, `584`, `i < seen.size()` → `!=` or `<=`; `COS 589`, `dist[t] == -1` → `<= -1` (newer record) | 196 | `i` steps by 1 from 0; a searched single edge is no bridge, so `t` is reached by another path and the loop stops on `dist[t]` before `i` reaches the end. |
-| `COS 609`, `619`, `w < lo` or `w < hi` → `<=` (newer record) | 202, 203 | On a tie the two least weights take the same values. |
-| `COS 624`, `== lo` → `<= lo` (newer record) | 205 | `lo` is the least copy weight, so no copy weighs less. |
-| `AS 222`, swapped `min` arguments (newer record) | 206 | `min` is symmetric. |
-| `COS 496`, `501`, `541` `<` → `!=` (2026-11-27) | 109, 113, 126 | Each counter steps by 1 from 0 to its bound. |
-| `IF 148`, the visited-root check `tin[r] != -1` forced false (2026-11-27) | 114 | A revisited root has exhausted its cursor, so the walk ends at once; it only rewrites `tin`, `low` and `up` of a finished component, which no later root reaches, and every bridge flag of that component is already set. |
-
 ## Commands and Results
 
 2026-11-27 (P011 limits recheck, the lean `BridgesStreaming::bridges`, experiment none). Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, the runner's optimized, checked and ASan/UBSan builds; GCC 16.2.1 unless stated, beside other worktree sessions. No timing benchmark is claimed; the `bridges()` memory measurement is under `BridgesStreaming`.
@@ -149,7 +99,7 @@ Equivalent, or accepted by user decision:
 | `009-bridges_articulation_tester.py --mode stress --seed 42` | PASS, 3 configurations, 49,945 cases and 27,228,147 checks per build; runs 12.62 s optimized, 136.43 s checked, 188.28 s ASan-UBSan; peak 1587 MB |
 | `05-extraction.py ops --filter 04-Graphs/009-bridges_articulation.hpp` | PASS, 8 operations in 8 distinct extractions on g++ and g++-14 |
 | `05-extraction.py testers --filter 009-bridges_articulation` | PASS, 1 quick run on the extracted build |
-| `04-mutation.py run 04-Graphs/009-bridges_articulation.hpp` (changed lines) | See Mutation Testing |
+| `04-mutation.py run 04-Graphs/009-bridges_articulation.hpp` (changed lines) | See History, 2026-11-27 |
 | `02-integration.py` | PASS: 192 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; peak 3452 MB |
 | `03-consistency.py` | No errors |
 
@@ -159,7 +109,6 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.p
 python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode stress --seed 42
 python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/009-bridges_articulation.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 009-bridges_articulation
-python3 '96-Local Testing/04-mutation.py' run 04-Graphs/009-bridges_articulation.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
@@ -198,3 +147,4 @@ Search aliases (P011 GR03, grab --find): streaming bridges, bridges in linear me
 - 2026-11-15: P011 GR03, added `BridgesStreaming`, `evenOutdegreeOrientation` and `localBridges` (user decision); independent review: 3 defects fixed (unbounded weighted search on a negative weight under `NDEBUG`, quadratic triangle scan on parallel bundles, out-of-bounds directed input under `NDEBUG`) and the `bridges()` bound corrected to O(n); full (seed 20261115) on g++ and g++-14, stress, extraction and integration passed after the fixes; whole-file mutation campaign (2026-11-16): 56 equivalent, one runtime-only survivor (measured) and one accepted by user decision.
 - 2026-11-16: P011 /finish GR03: review fixes: `evenOutdegreeOrientation` reuses `dfsForest` from `002-traversal.hpp`; `localBridges` searches each vertex pair once (copies listed from the lower-degree end, a breadth-first search only for single edges, spans from the two least copy weights) and its bound names the searched pairs; a bare parallel bundle beside a path joined the tests; `COS 464` accepted by user decision. Full (seed 20261116) on g++ and g++-14, stress (seed 20261117), extraction and integration passed; changed-line mutation campaign: 21 equivalent and 7 runtime-only survivors, measured.
 - 2026-11-27: P011 limits recheck: the ownership boundaries moved to Contracts (Scope), the source comparisons into the contracts they qualify; review finding fixed: `BridgesStreaming::bridges` runs its own bridge-only lowlink, cutting the peak at the LOJ #2788 bounds from 33 MB to 9 MB; full (seed 20261127) on g++ and g++-14, stress (seed 42), extraction and integration passed; changed-line mutation campaign.
+- 2026-11-27: mutation record (mewt 4.0.0, 22 changed lines): 46 killed of 50, 4 equivalent survivors; earlier campaigns 2026-11-16 (43 changed lines, 174 of 202; whole file, 442 of 500); the open survivors equivalent, runtime only with measured ratios, or accepted by user decision (`COS 464`, 2026-11-16); no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/009-bridges_articulation.md'`.

@@ -10,7 +10,7 @@ From the library root (scripts resolve paths independently of the working direct
 python3 '96-Local Testing/01-run.py' --mode quick                 # smoke subsets (table below), then integration and consistency
 python3 '96-Local Testing/01-run.py' --mode full                  # every operation and configuration; add CXX=g++-14 for the floor check
 python3 '96-Local Testing/01-run.py' --mode stress --seed 42 --rounds 3
-python3 '96-Local Testing/01-run.py' --mode full --filter 04-Graphs
+python3 '96-Local Testing/01-run.py' --mode full --filter 04-Graphs   # a filter implies --no-integration
 ulimit -c 0; CXX=aarch64-linux-gnu-g++ QEMU_LD_PREFIX=/usr/aarch64-linux-gnu python3 '96-Local Testing/01-run.py' --mode quick   # arm64 under qemu-user (binfmt); qemu writes guest cores to the working directory unless ulimit -c is 0
 python3 '96-Local Testing/<folder>/<NN-name>_tester.py' --mode full --seed 1
 python3 '96-Local Testing/02-integration.py' --sanitizers         # header-alone, aggregates, two translation units, scalar/AVX2, workspace
@@ -18,11 +18,11 @@ python3 '96-Local Testing/01-run.py' --mode full -j 1             # one suite at
 python3 '96-Local Testing/03-consistency.py'                      # records, links, plan, brace and comment rules
 python3 '96-Local Testing/03-consistency.py' --braces <files>     # brace rule and comment cap for arbitrary files
 python3 '96-Local Testing/03-consistency.py' --comments <files>   # the same with the comment shapes of converted headers in place of the cap
-python3 '96-Local Testing/04-mutation.py' run <header>            # optional mutation campaign (05-testing.md, Mutation Testing); check <header>... compares records, install fetches mewt
+python3 '96-Local Testing/04-mutation.py' sample <header>         # the mutation sample of 07-checks.py (05-testing.md, Mutation Testing); run <header> an optional campaign, check <header>... the sample lines, install fetches mewt
 python3 '96-Local Testing/05-extraction.py' --mode full           # every operation extracted alone and every C++ tester on its extracted build (05-testing.md, Extraction)
 python3 '96-Local Testing/06-compare.py' run '96-Local Testing/01-Core/<NN-name>_compare.cpp' --gate   # a header against its previous version (Docs/00-compare.md)
-python3 '96-Local Testing/07-checks.py' <Pxxx or batch id>          # a package's final checks side by side, each stage with its wall, compile and run seconds (--list shows them)
-python3 '96-Local Testing/_00_memory_cap.py' [--mb N] [--need N] -- <cmd>    # run any other program memory-capped, once the memory gate admits it
+python3 '96-Local Testing/07-checks.py' <Pxxx or batch id>          # a package's final checks side by side, each stage with its seconds, OVERHALF lines and memory peak (--list shows them; --headers PATH... for given headers, --coverage HEADER for the coverage run alone)
+python3 '96-Local Testing/_00_memory_cap.py' [--mb N] [--need N] [--time S] -- <cmd>    # run any other program memory-capped, once the memory gate admits it; 600 s limit unless it names a tester or driver (--time 0: none)
 python3 '96-Local Testing/00-Tools/01-contest_tester.py' --mode full
 python3 '96-Local Testing/00-Tools/02-online_tester.py'
 python3 '96-Local Testing/00-Tools/03-notebook_tester.py'
@@ -61,15 +61,15 @@ python3 '96-Local Testing/00-Tools/07-judge.py' --help             # Library Che
 |---|---|
 | `_00_cpp_test_runner.py` | Shared build helper (`Builder`: every C++ test build through ccache), architecture probes, per-build `TIMING` lines |
 | `_00_contest_runner.py` | The one driver of the `02`–`07` C++ suites; per-suite differences (`extra`, `timeout`, `checked`, oracle callbacks) are parameters |
-| `_00_memory_cap.py` | Memory-capped execution: `ensure()` for entry points, CLI `-- <command>` for ad-hoc programs. Rules: [05-testing.md](../00-Guidelines/05-testing.md), Memory Safety |
+| `_00_memory_cap.py` | Memory-capped execution: `ensure()` for entry points, CLI `-- <command>` for ad-hoc programs, under a time limit (`--time`) unless the command names an entry point. Rules: [05-testing.md](../00-Guidelines/05-testing.md), Memory Safety |
 | `_00_memory_gate.py` | Memory admission gate every capped run waits in (one reservations file per user under `$XDG_RUNTIME_DIR`, `CP_MEMORY_GATE`). Rules: [05-testing.md](../00-Guidelines/05-testing.md), Memory Safety |
-| `01-run.py` | Suite discovery, modes, `QUICK` registration set, parallel memory-bounded jobs; `.run-stats.json` (git-ignored) keeps each suite's peak and runtime, the maxima of its last three runs, for scheduling and the memory gate |
-| `02-integration.py` | Standalone, aggregate, multi-translation-unit, ISA and workspace builds as parallel jobs, through `ccache` when installed |
+| `01-run.py` | Suite discovery, modes, `QUICK` registration set, parallel memory-bounded jobs, integration and consistency after an unfiltered run; `.run-stats.json` (git-ignored) keeps each suite's peak and runtime, the maxima of its last three runs, for scheduling and the memory gate |
+| `02-integration.py` | Standalone, aggregate, multi-translation-unit, ISA and workspace builds as parallel jobs, through `ccache` when installed; the AVX2 pragma form of [03-cpp.md](../00-Guidelines/03-cpp.md) (Headers) on each installed compiler, and the Core full fixtures cross-built for Windows and run under `wine` where both are installed |
 | `03-consistency.py` | Repository record and style validator; imports `plan.py check` |
-| `04-mutation.py` | Mutation campaigns with the pinned mewt in scratch shards, record checks for `/finish` and `/merge-pr`, mewt install ([00-mutation.md](Docs/00-mutation.md)) |
+| `04-mutation.py` | The mutation sample of a package's final checks and optional campaigns with the pinned mewt in scratch shards, `Mutation sample` line checks for `/finish` and `/merge-pr`, mewt install ([00-mutation.md](Docs/00-mutation.md)) |
 | `05-extraction.py` | Extraction harness: every operation extracted alone and every C++ tester on its extracted build ([00-extraction.md](Docs/00-extraction.md)) |
-| `06-compare.py`, `00-perf.hpp` | A/B speed comparison of a Core full header against its previous version on the deciding and gate compilers, from a `<NN-name>_compare.cpp` rig with hardware counters ([00-compare.md](Docs/00-compare.md)) |
-| `07-checks.py` | The final checks of a package or batch, derived from its targets, the testers that include them and the files changed against HEAD, run side by side with one log and one line of seconds per stage ([00-parallel.md](Docs/00-parallel.md), Final checks) |
+| `06-compare.py`, `00-perf.hpp` | A/B speed comparison of a Core full header against its previous version on the deciding and gate compilers, from a `<NN-name>_compare.cpp` rig with hardware counters; `same`, the function-by-function machine-code comparison of every build of a header's tester and rig ([00-compare.md](Docs/00-compare.md)) |
+| `07-checks.py` | The final checks of a package or batch, derived from its targets and support targets, the headers changed against the merge base with master, the testers that include them and the files changed against HEAD, run side by side with one log and one line of seconds per stage, the coverage run and the mutation sample, and a hash check of every file they read ([00-parallel.md](Docs/00-parallel.md), Final checks) |
 | `Docs/` | Support-pass evidence ([00-memory-safety.md](Docs/00-memory-safety.md), P231; [00-parallel.md](Docs/00-parallel.md), P247; [00-judge.md](Docs/00-judge.md), the judge tool; [00-mutation.md](Docs/00-mutation.md), P251 and P252; [00-compare.md](Docs/00-compare.md), P005; [00-extraction.md](Docs/00-extraction.md), P253; [00-search.md](Docs/00-search.md), P263) |
 | `00-Tools/` | Regression fixtures for the contest tools, the online expander and workspace generator, the notebook, the header dependency graph, the parallel runner, the documentation site, the judge tool, the plan's roles and claims, the setup check, the hooks, `/merge-pr`, `04-mutation.py`, grab, the concept search, the model guard, `04-submit.py`, `/reap` and `06-compare.py` |
 | `00-Tools/07-judge.py` | Library Checker tool for `/speed-sweep`: fastest distinct submissions, sources and per-case times, test regeneration and judge-flag reproduction, per-case comparison; cache `.judge-cache/` (git-ignored) |

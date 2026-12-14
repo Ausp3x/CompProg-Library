@@ -32,19 +32,7 @@ Conditions (2026-11-17, P013 MI02 `/finish`, experiment: none): Intel Core i9-11
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/060-permutation_problems.hpp` | PASS, 1 operation in 1 extraction on g++ and g++-14, 0 failures |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 060-permutation_problems_tester` | PASS, quick run on the extracted build (1 name) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS on the final headers: 192 standalone and aggregate headers (the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp` included), scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/060-permutation_problems.hpp` | Record in Mutation Testing |
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `807abcd7db1b0863fe61d62b85844ca281e2fee3` (2026-11-17, seed 1, whole file): 91 mutants, 84 caught (0 by timeout), 7 survived, 0 untested.
-
-This first record tested every generated mutant; stage seconds: quick 43, full on the optimized build 8, full on the checked and ASan-UBSan builds 61. The 7 survivors are equivalent:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `AOS 34`, `AOS 35`, `COS 76` | 8 | The loop condition `k >= m - 1` becomes `k >= m` (`m * 1`, `m / 1`, `k > m - 1`), which differs only at `k == m - 1`. There the original places `m - 1`, leaves k = 0 and appends the rest ascending; the mutant leaves the loop and places `k = m - 1` and the rest ascending, the same permutation. |
-| `COS 68`, `COS 78`, `COS 83` | 8, 9, 10 | `!=` for `>` or `<`: `m` starts at n >= 0 and falls by one to at least 0, and `v` rises by one from 0 to `m`. |
-| `CR 11` | 6 | Dropping `p.reserve(n)` changes capacity only. |
+| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/060-permutation_problems.hpp` | 84 of 91 killed, record in History |
 
 ## Sources
 
@@ -64,3 +52,4 @@ Search aliases (grab --find): Inverse Inversions, permutation with k inversions,
 ## History
 
 - 2026-11-17: P013 MI02 `/finish` moved `permutationWithInversions` here from row 07 (user decision: a standalone one-problem algorithm is Esoteric) and moved and strengthened its tests (maximality at every size, the n = 65537 wide-k cases, the `inversions-large-wide` probe); full passed on g++ and g++-14, stress on g++; first whole-file mutation campaign.
+- 2026-11-17: mutation record (mewt 4.0.0, whole file, every mutant), the header's first: 84 killed of 91, 7 equivalent survivors; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/060-permutation_problems.md'`.

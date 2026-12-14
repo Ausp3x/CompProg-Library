@@ -126,7 +126,7 @@ Package run, 2026-11-27 (P009 follow-up, altitudes and medians, experiment none)
 | Stress, seed 42, optimized | PASS, 24,021,570 checks, 27.9 s run; peak 39 MB |
 | `05-extraction.py ops --filter 03-Geometry/009-triangle.hpp` | PASS, 43 operations in 38 extractions on g++ and g++-14 |
 | `05-extraction.py testers --filter 009-triangle` | PASS, 20 names, quick run on the extracted build |
-| `04-mutation.py run 03-Geometry/009-triangle.hpp` (changed lines) | See Mutation Testing |
+| `04-mutation.py run 03-Geometry/009-triangle.hpp` (changed lines) | See History, 2026-11-27 |
 | `02-integration.py` | PASS, 192 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace; peak 1,633 MB |
 | `03-consistency.py`; `--braces` on header and tester | No errors; no closing-brace, comment-cap or free-function violations |
 
@@ -136,29 +136,10 @@ CXX=g++-14 python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode 
 python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode stress --seed 42 --configuration optimized
 python3 '96-Local Testing/05-extraction.py' ops --filter 03-Geometry/009-triangle.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 009-triangle
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/009-triangle.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/009-triangle.hpp '96-Local Testing/03-Geometry/009-triangle_tester.cpp'
 python3 '96-Local Testing/03-consistency.py'
 ```
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `b7e7178b9a9736e0ec85879f77a54862ca3eb371` (2026-11-27, seed 1, 17 lines changed since blob `90a91bda96b8`, sample of 106: 5 high, 7 medium, 38 low): 50 mutants, 48 caught (0 by timeout), 2 survived, 0 untested.
-
-Stage times: quick 223 s, full optimized 34 s, full checked and ASan/UBSan 291 s, including the survivor retests after the non-dyadic altitude tests were added. This campaign covered the review's `hypot` forms. The altitude and median operations were first covered by a 2026-11-27 campaign on blob `90a91bda96b8` (50 of 228 changed-line mutants). The undated survivors come from the 2026-11-15 campaigns: a whole-file sample of 500 of 1,008 mutants, then 30 changed-line mutants, then 52 changed-line mutants with none surviving. Each survivor is equivalent, and line numbers are those of the current blob.
-
-| Mutant | Line | Why equivalent |
-|---|---|---|
-| `AS 215`, `AS 233`, `AS 235` | 32, 96 | `angleApprox` uses `abs(cross)` and `dot`, and `dot` is symmetric; swapping its arguments gives the same bits |
-| `AS 253` (2026-11-27) | 36 | `cross(p - u, e) == -cross(e, p - u)` exactly (the same two products, subtracted the other way), and only `abs(s)` uses it |
-| `COS 1118` (2026-11-27) | 42 | a zero `l` makes `d` and `t` NaN, which the next `isfinite(t)` assertion rejects, so the repeated-vertex probe still fails; under `NDEBUG` nothing else changes |
-| `CR 181` (2026-11-27, blob `90a91bda96b8`) | 115 | a repeated vertex makes one rotation's `e` zero, and `RationalPoint2` asserts its denominator `d = norm2(e) != 0`, so the `exact-altitude-feet-repeated-vertex` probe still fails; under `NDEBUG` nothing else changes |
-| `AS 226` | 70 | `cross(v, u) == -cross(u, v)` exactly; `s` is used through `s == 0`, `abs(s)` and `s / q * s`, all sign-blind |
-| `COS 928` | 131 | `d == 0` already returned false two lines earlier |
-| `AOS 789`, `AOS 793`, `AOS 797` | 136 | `o` is `1` or `-1` in that branch, so `* o` equals `/ o` |
-| `AS 251`, `AS 252`, `AS 253` | 144 | `swap(b, a)` is `swap(a, b)` |
-| `LOS 864`, `COS 980` | 152 | for finite sides with `gap > 0` every Kahan factor is positive; an overflowing factor reaches the final `isfinite(area)` assertion, which the `heron-factor-overflow` probe still trips |
 
 ## Sources
 
@@ -189,3 +170,4 @@ Search aliases (P263, grab --find): 海伦公式, 海龙公式, 三角形面积,
 - 2026-11-15: P009 re-audit, added `TriangleApprox::angles`, `transform`, `circumcircleApprox`, `incircleApprox` and `Triangle2::orient`, `locate`, `circumcenter`, `circumradius2`, `orthocenter` (user decisions 2026-11-14 and 2026-11-15); first mutation campaign; @reviewer found 2 wrong equivalence claims (COS 895, rounding pinned by the user; AS 221, signed zero), both closed by regressions, plus ledger and documentation fixes; 3 probes added; full suite passed on g++ and g++-14, stress and extraction passed.
 - 2026-11-15: /finish P009: excircle asserts a normal gap `g` (2 probes; the unrepresentable-exradius probe moved past it), `circumradius2` rejects integral `I` at compile time, the member-circle failure messages print both circles, a signed-zero regression, the circumcenter formula sign and the excircle accuracy and range claims fixed, row 09 grouped by struct; fixes in `001-point.hpp` and `002-line_segment.hpp` by user decision (their evidence); changed-lines mutation campaign caught all 52 mutants; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: P009 follow-ups: limits recheck (scope and the omitted approximate `locate` moved to Contracts, the P019 and row 14 handoffs filed as follow-ups on P019 and P037); added `TriangleApprox::altitudes`, `altitudeFeet`, `medians`, `medianFeet` and `Triangle2::altitudes2`, `altitudeFeet`, `medians2`, `medianFeet` (user decision 2026-11-27); @reviewer found no wrong answer, and its fixes gave the floating altitudes `hypot` forms (user decision 2026-11-27, row 02's gap filed on P007), a compile-time rejection of `Rational<lng>`, median tests on repeated vertices, bit-exact altitude tests and 2 overflow probes; changed-line campaigns 47 of 50 and 48 of 50 caught, survivors equivalent; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-27: mutation record (mewt 4.0.0, 17 changed lines): 48 killed of 50; earlier campaigns 2026-11-27 (50 of 228 changed-line mutants) and 2026-11-15 (whole file, a sample of 500 of 1,008; 30 changed-line mutants; 52 of 52); the open survivors equivalent; tests added: the non-dyadic altitude tests (2026-11-27) and the regressions for `COS 895` and `AS 221` (2026-11-15); full record: `git show 'bfa4ff3:03-Geometry/Docs/009-triangle.md'`.

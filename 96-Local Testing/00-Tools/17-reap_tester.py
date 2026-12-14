@@ -23,7 +23,7 @@ not enough without CLAUDE_PID; CP_REAP_KEEP never ended, even with an ended sess
 reparented and over an hour old; the notification click helper (no CP_REAP_KEEP) ended with --own and once its session
 ended, else reported -> test_classify;
 temporaries: grace, references by argument, live workers that may own cp-*, gcc and workdir items but not preambles,
-name patterns, the campaign lock, resumable and finished mutation workdirs -> test_temporaries;
+name patterns, the campaign lock, every idle mutation workdir whatever its header's record -> test_temporaries;
 a sibling checkout or scratch root whose path only starts with this project's is another project -> test_classify;
 --tmp deletion, --dry-run deleting nothing -> test_e2e_tmp; a CLAUDE_PID that is not a number owning nothing ->
 test_owner_text;
@@ -175,15 +175,9 @@ class Reap(unittest.TestCase):
 
     def test_temporaries(self):
         now = time.time()
-        co = self.tmp / 'checkout'
-        co.mkdir()
-        for h in 'h1', 'h2', 'h3':
-            (co / h).write_text(h)
-        blobs, recs = {'h1': 'b1', 'h2': 'b3', 'h3': 'b4'}, {'h3': ('b4', 0)}
-        mut = SimpleNamespace(current=lambda root, h: blobs[h], record=lambda root, h: recs.get(h))
-        def work(name, header, blob):
+        def work(name):
             p = self.item(name, folder=True)
-            (p / 'campaign.json').write_text(json.dumps(dict(header=header, blob=blob)))
+            (p / 'campaign.json').write_text(json.dumps(dict(header='h1', blob='b1')))
             os.utime(p / 'campaign.json', (1e9, 1e9))
             os.utime(p, (1e9, 1e9))
         self.item('cp-contest-aaaa1111', folder=True)
@@ -194,22 +188,21 @@ class Reap(unittest.TestCase):
         self.item('preamble-abc123.pch')
         self.item('cp-mutation.lock')
         self.item('other-file')
-        work('cp-mutation-x-abcdefgh', 'h1', 'b1')      # resumable: checkout at its blob, no record
-        work('cp-mutation-y-abcdefg2', 'h2', 'b2')      # the header moved on
-        work('cp-mutation-z-abcdefg3', 'h3', 'b4')      # complete record of its blob
+        work('cp-mutation-x-abcdefgh')  # idle past the grace: deleted, whatever a checkout holds of its header (campaigns are optional)
+        self.item('cp-mutation-fresh-abcdefg4', mtime=now, folder=True)  # within the grace
         user = P(1, 0, 'python3', now, [f'{self.tmp}/cp-contest-used5678/checked'])
-        got = {Path(p).name: k for k, p, _ in reap.temporaries(str(self.tmp), {1: user}, now, 60, [co], mut)}
+        got = {Path(p).name: k for k, p, _ in reap.temporaries(str(self.tmp), {1: user}, now, 60)}
         self.assertEqual(got, {'cp-contest-aaaa1111': 'cp', 'ccABCDEF.s': 'gcc', 'preamble-abc123.pch': 'pch',
-                               'cp-mutation-y-abcdefg2': 'workdir', 'cp-mutation-z-abcdefg3': 'workdir'})
-        sizes = {Path(p).name: n for _, p, n in reap.temporaries(str(self.tmp), {1: user}, now, 60, [co], mut)}
+                               'cp-mutation-x-abcdefgh': 'workdir'})
+        sizes = {Path(p).name: n for _, p, n in reap.temporaries(str(self.tmp), {1: user}, now, 60)}
         self.assertEqual((sizes['cp-contest-aaaa1111'], sizes['ccABCDEF.s']), (100, 100))
         worker = P(2, 0, 'cc1plus', 5e8)  # started before every item changed: it may own them
-        got = {Path(p).name for _, p, _ in reap.temporaries(str(self.tmp), {1: user, 2: worker}, now, 60, [co], mut)}
+        got = {Path(p).name for _, p, _ in reap.temporaries(str(self.tmp), {1: user, 2: worker}, now, 60)}
         self.assertEqual(got, {'preamble-abc123.pch'})
         claude = P(3, 0, 'claude', 5e8)  # claude itself is no worker
-        got = {Path(p).name for _, p, _ in reap.temporaries(str(self.tmp), {1: user, 3: claude}, now, 60, [co], mut)}
+        got = {Path(p).name for _, p, _ in reap.temporaries(str(self.tmp), {1: user, 3: claude}, now, 60)}
         self.assertIn('cp-contest-aaaa1111', got)
-        got = {Path(p).name for _, p, _ in reap.temporaries(str(self.tmp), {1: user}, now, 1e9, [co], mut)}
+        got = {Path(p).name for _, p, _ in reap.temporaries(str(self.tmp), {1: user}, now, 1e9)}
         self.assertEqual(got, set(), 'a grace longer than every age keeps everything')
 
     def pads(self, roots, home, mtime=1e9, deep=None):

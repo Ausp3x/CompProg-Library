@@ -1,6 +1,6 @@
 # Duplicates
 
-Same-context forms and second implementations under `00-Guidelines/03-cpp.md`, One API per Operation. `/duplicate-sweep` writes the package sections and `/prune Pxxx` consumes them. P275 re-classified every package section and kept entry under the 2026-11-08 rule on 2026-11-10 ([Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md)).
+Same-context forms and second implementations under `00-Guidelines/03-cpp.md`, One API per Operation. `/duplicate-sweep` writes the package sections and `/package Pxxx` applies them (`.claude/skills/package/duplicates.md`). P275 re-classified every package section and kept entry under the 2026-11-08 rule on 2026-11-10 ([Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md)).
 
 ## Recorded Decisions
 
@@ -28,7 +28,6 @@ Items a reader could mistake for duplicates.
 | Package | Item | Reason |
 |---|---|---|
 | all | Every type alias and the macros `fi`, `se`, `pb` (`FPS`, `ChthollyTree`, `FenwickSet`, `Barrett`, `Montgomery`, `ModFac`, ...) | Type aliases are kept |
-| P002 | `Debug::slice` inclusive `[l, r]` | Only form |
 | P002 | Bitset const `operator[]`, `flip(p)`, `debugString` | `std::bitset` spellings; Debug's extension point |
 | P004 | Barrett `reduce` | Named special case (the reducer's defining operation) |
 | P005 | `ModInt::sqrt` returning -1 | `tryX`/`X` pair with `trySqrt` |
@@ -87,7 +86,6 @@ Items a reader could mistake for duplicates.
 | P032 | `LiChaoTree` beside `LiChaoTreeCompressed` | Different domain |
 | P042 | `HLD::reorderArray` | Only producer of the segment-tree base array |
 | P067 | `Mo::operator<<` | Only form |
-| P051 | row 45 pair `edgeConnectivity`, `edgeDisjointPaths`, edge `mengerCut` | Graph connectivity operations |
 | P090 | Python maximum-subarray functions | Only maximum-subarray functions in their row (renamed, see Changes) |
 | P061, P181 | `productOfGeometricShifts` (row 22) beside `productOfLinearShifts` (row 37) | Row 22's is the product of f(r^k x), not a linear shift; renamed apart from row 37's (decided 2026-10-15) |
 | P179, P192 | `gramDeterminant` (row 35) beside `latticeDeterminant` (row 49) | Squared covolume from Gram–Schmidt versus the exact lattice determinant; renamed apart (decided 2026-10-15) |
@@ -347,7 +345,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | P062 | `nimWin` (row 25) | Named special case (ruling 1) |
 | P077 | `evaluateExpression` (row 37) | Named composition (OIW expression): calls `tokenize`, `shuntingYard`, `evaluatePostfix` |
 | P051 | `coreNumbers`, `degeneracyOrdering`, `kCore` (row 42) | Different results (cores, order) and a derived set (clarified rule) |
-| P051 | pair `edgeConnectivity`, `edgeDisjointPaths`, edge `mengerCut` (row 45) | Graph connectivity with unit capacities built inside (decided 2026-10-11) |
+| P051 | pair `edgeConnectivity`, `edgeDisjointPaths`, `minimumEdgeCut` (formerly edge `mengerCut`, row 45) | Graph connectivity with unit capacities built inside (decided 2026-10-11) |
 | P051 | global `edgeConnectivity` (rows 45, 43, 44) | Wrapper in row 45 (NetworkX `edge_connectivity`): `stoerWagnerSparse` undirected, `MaxFlow` directed (larger domain) |
 | P051 | `differenceConstraints` (rows 45, 43, 44) | Named composition (OIW difference constraints): calls `bellmanFord` |
 | P073 | `countBalanced` (row 53) | Larger domain: prefix completions and k bracket types (CSES 2187, CPALG, OIW); calls Mathematics `ballot`, `catalan` |
@@ -369,17 +367,15 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | P135 | `Voronoi::adjacency` (rows 21, 22, 32) | Wrapper on another type calling row 31 `Delaunay::adjacency` |
 | P132 | `Plane3::distanceApprox` (row 26) | A type's members are their own context (2026-11-08); calls the free `distanceApprox` |
 | P137 | `hull3SurfaceArea`, `hull3Volume` (row 37) | Computed from the hull itself (clarified rule) |
-| P090 | `countRange` (`_002_search` (`00-index.md:10`)) | Derived: the difference of two bisects (clarified rule) |
-| P090 | `longestIncreasingSubsequenceLength` (`_05` (:13)) | Different result: the length only (clarified rule) |
-| P090 | `binarySearchInt`; `argminUnimodal` (`_02`) | `binarySearchInt`: the endpoint-independent `binSearch(ok, ng, f)` C++ keeps beside `firstTrue`, renamed `binSearch`; `argminUnimodal`: Fibonacci search, renamed `fibSearch` |
+| P090 | `binSearch` (formerly `binarySearchInt`); `fibSearch` (formerly `argminUnimodal`) (`_002_search`) | `binSearch`: the endpoint-independent `binSearch(ok, ng, f)` C++ keeps beside `firstTrue`; `fibSearch`: Fibonacci search |
 | P091 | inlined `SegmentTreeMin`, `SegmentTreeMax`, `SegmentTreeSum`, `SparseTableGcd` (and `_29` range-add variants, P102) (`_08`, `_13`) | PyPy constant-factor variants (ruling 4) |
 | P092 | `dijkstraWitness` (`_09` (:17)) | Named composition (LC `shortest_path`): `dijkstra`, then `restorePath`; named `dijkstraWitness` |
 | P093 | `countOccurrences` (`_10` (:18)) | Derived count (clarified rule) |
 | P095 | `rodCutting` (`_12` (:20)) | Builder over lengths and prices (clarified rule) |
-| P098 | `rangeKthSmallest` (`_19` (:34)) | One-shot form of the persistent tree (clarified rule) |
 | P101 | `randomPermutation` (`_27` (:42)) | Derived: a sample of `range(n)` (clarified rule) |
 | P102 | `fold` (`_61` (:67)) | Mirrors the kept C++ `IntervalMap::fold` |
-| P094 | `farthestPair` (`_55` (:61)) | Composition (LC `furthest_pair`) mirroring C++ `farthestPair`: `convexHull`, then `convexDiameter` |
+| P094 | `farthestPair` (`_55` (:61)) | Composition (LC `furthest_pair`) mirroring C++ `farthestPair`: `convexHull`, then `ConvexCalipers.diameter` |
+| P090 | `inverseXgcd` (formerly `modInv`) (`_003`) | Mirrors C++ Mathematics row 09 `inverseXgcd`, -1 for a nonunit, which stdlib `pow(a, -1, m)` does not give (user decision 2026-11-10, P276 mirror rule) |
 | P110 | `nimSum` (`_58` (:64)) | Named special case (clarified rule) |
 | P230 | `maximumIndependentSet` (`_59` (:65)) | Separate operation (ruling 2) |
 | P115 | `RangeTree::count`, `prod` (row 43) | Wrapper in another row (43) calling row 16 `MergeSortTree::countRange` and row 15 `SegmentTree2DSparse::prod` (NYA abstract range tree) |
@@ -470,8 +466,8 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
-| `wordRoot` | row 27 | `prefixBorders`, `prefixPeriods`, `prefixPeriod(pi, true)`, `prefixOccurrences(pi)` over `prefixFunction(s)` | ask | row 27 wrapper of `prefixPeriod(pi, true)` (wrapper clause) or the same function listed twice (`omissions.md`, 2026-11-08: keep only the owner)? | — | `Docs/00-notes.md` (row 27 `wordRoot`) |
-| `borderOccurrenceCounts` | row 27 | `prefixBorders`, `prefixPeriods`, `prefixPeriod(pi, true)`, `prefixOccurrences(pi)` over `prefixFunction(s)` | ask | row 01 `prefixOccurrences(s, s)` gives the same result; the owner name would clash with the `(pi)` overload for `vector<int>` strings | — | `Docs/00-notes.md` (row 27 `primitiveRoot`) |
+| `wordRoot` | row 27 | `prefixBorders`, `prefixPeriods`, `prefixPeriod(pi, true)`, `prefixOccurrences(pi)` over `prefixFunction(s)` | ask | row 27 wrapper of `prefixPeriod(pi, true)` (wrapper clause) or the same function listed twice (`omissions.md`, 2026-11-08: keep only the owner)? | — | — |
+| `borderOccurrenceCounts` | row 27 | `prefixBorders`, `prefixPeriods`, `prefixPeriod(pi, true)`, `prefixOccurrences(pi)` over `prefixFunction(s)` | ask | row 01 `prefixOccurrences(s, s)` gives the same result; the owner name would clash with the `(pi)` overload for `vector<int>` strings | — | — |
 | `infeasible` | row 31 | `validPrefixFunction(pi, s)`, `zToPrefix` | remove (row only) | a result convention of row 31 (status), not an operation; it goes to the contracts | — | — |
 
 ## P089 — 07-Strings — multidimensional matching (planned)
@@ -492,14 +488,6 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 |---|---|---|---|---|---|---|
 | `dagShortestPaths(g, sources, longest)` flag; `006-mst.hpp` `maximum` flags of `kruskal`, `primSparse`, `boruvka`; `eulerianTrail(g, start, lexicographic)` flag | rows 05, 06, 10 | `dagLongestPathsFrom`; `kruskalMaximum`, `primSparseMaximum`, `boruvkaMaximum`; `eulerianTrailSmallest` (named mirrors, ruling 3) | remove (user decision 2026-11-14) | a flag choosing between operations is a removable form; `dagLongestPaths` stays retired (P275 guard), `KruskalReconstruction` keeps its constructor parameter; GR01 applied row 03 (`topologicalSortSmallest`), GR02 rows 05 and 06; row 10 waits for the run owning it | the flag cases | callers of the flags |
 
-## P042 — 04-Graphs — all pairs shortest path, shortest path advanced, tree algorithms, hld, levelancestor (in progress)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `HLD::addEdge`, `build` | `015-hld.hpp` (legacy) | `HLD(g, root)` | remove | legacy input format a builder converts (user decision 2026-11-09) | — | — |
-| `apspPath`; `apspDijkstra` | row 12 | `AllPairsResult::path`; `johnson` | remove | a member of the result, and a narrowing with identical results and cost (user decision 2026-11-09) | — | — |
-| `runFloydWarshall`; `SPFA::solve` | rows 12, 13 (legacy) | `floydWarshall(g)`; `spfa` | remove | legacy forms (user decision 2026-11-09) | — | — |
-
 ## P066 — 06-Miscellaneous — smalltolarge, hilbertorder, randomized algorithms, hash families, parallelbinarysearch, cdq (planned)
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
@@ -510,7 +498,7 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
-| `Mo::getHilOrd` | `023-range_query_offline.hpp:19` | Miscellaneous row 16 `hilbertIndex2D` | remove (row only) | second implementation once P066 adds `hilbertIndex2D` (Changes); pinned body stays until P067 rewrites Mo | none | `999-all.hpp:21` |
+| `Mo::getHilOrd` | `023-range_query_offline.hpp:19` | Miscellaneous row 16 `hilbertIndex2D` | remove (row only) | second implementation once P066 adds `hilbertIndex2D` (Changes); pinned body stays until P067 rewrites Mo | none | `999-all.hpp` |
 
 ## P076 — 06-Miscellaneous — state space search, game search (planned)
 
@@ -562,88 +550,6 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
 | `manhattanClosestPair` | rows 21, 22, 32 | the octant sweep; the largest `euclideanMst` edge; `primDense`; row 31 `Delaunay::adjacency` | remove (row only) | the least edge of `manhattanMstEdges` in the same row; no source names it | — | — |
-
-## P090 — 08-Python — io, search, number theory, combinatorics, sequences, pypy idioms (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `lowerBound`, `upperBound`, `bisectKey` | `_002_search` (`00-index.md:10`) | `bisect_left`, `bisect_right` with `key=` | remove (row only) | stdlib under another name | — | — |
-| `modPow`, `isqrt`, `floorDiv`, `floorMod`, `divModFloor` | `_03` (:11) | `pow(a, e, m)`, `math.isqrt`, `//`, `%`, `divmod` | remove (row only) | stdlib under another name | — | `Docs/00-notes.md`, Numeric policy |
-| `comb`, `perm`; `fibonacci` | `_04` (:12) | `math.comb`, `math.perm`; `fibonacciPair(n)[0]` | remove (row only) | stdlib; projection | — | — |
-| `prefixSums` | `_05` (:13) | `accumulate(a, initial=0)` | remove (row only) | stdlib under another name | — | — |
-| `inverseXgcd` (formerly `modInv`) | `_03` | `pow(a, -1, m)` | keep | mirrors C++ Mathematics row 09 `inverseXgcd`, -1 for a nonunit, which stdlib `pow(a, -1, m)` does not give (user decision 2026-11-10, P276 mirror rule) | — | `Docs/00-notes.md`, Legacy migration |
-
-## P091 — 08-Python — dsu, fenwick, segmenttree, sparsetable, heaps (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `heapMerge`, `nSmallest`, `nLargest` | `_52` (:23) | `heapq.merge`, `nsmallest`, `nlargest` | remove (row only) | stdlib under another name | — | — |
-
-## P096 — 08-Python — prime factor (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `primeFactors` | `_14` (:29) | `factorize` flattened | remove (row only) | projection | — | — |
-| `primePi` beside `primeCount` | `_14` | each other | remove | both would be Lucy (Meissel–Lehmer and Min_25 are omitted): a second implementation; the survivor takes the C++ name `primeCount` | — | — |
-
-## P097 — 08-Python — flow, matching (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `assignmentMin` | `_16` (:31) | `hungarian(a)` | remove (row only) | projection | — | — |
-
-## P098 — 08-Python — tree, rollback, persistent, bitset, wavelet matrix (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `popcount`, `highbit` | `_22` (:37) | `int.bit_count()`, `bit_length() - 1` | remove (row only) | stdlib | — | — |
-| `rangeFreq` | `_56` (:62) | `countRange` | remove (row only) | another name; `countRange` is the C++ Data Structures row 17 name (user decision 2026-11-10, P276) | — | — |
-
-## P100 — 08-Python — trie, aho, suffix, eertree, lyndon (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `suffixArrayInt` | `_25` (:40) | `suffixArray(s, upper=None)` | remove (row only) | input format | — | — |
-
-## P101 — 08-Python — offline, randomized, io advanced (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `Rng` | `_27` (:42) | `random.Random` | remove (row only) | stdlib under another name | — | — |
-| `FastReader`, `FastWriter`, `tokenizeBytes` | `_28` (:43) | `_01` `FastIO`; `bytes.split` | remove (row only) | second implementation; stdlib | — | — |
-| `weightedChoice` | `_27` | `rng.choices(pop, weights)[0]` | remove | stdlib `random.choices` | — | — |
-
-## P104 — 08-Python — twosat, lowlink, eulertrail (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `solve` | `_33` (:48) | `satisfiable` | remove (row only) | mirrors the C++ removal | — | — |
-| `setFalse(x)` | `_33` | `setValue(~x)` | remove (row only) | argument shape (`~x`) of `setValue`, which becomes `setValue(lit)` as in C++ | — | — |
-
-## P105 — 08-Python — shortest paths, mincostflow (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `floydPath` beside `restorePathAllPairs` | `_36` (:51) | each other | remove | same context and result as `restorePathAllPairs`; no source names it | — | — |
-
-## P106 — 08-Python — number theory advanced, rational (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `limitDenominator` | `_57` (:63) | `Fraction(x).limit_denominator(N)` | remove (row only) | stdlib | — | — |
-| `kthRootMod` beside `kthRootModPrime` | `_38` (:53) | each other | remove (row only) | two names for one operation: the module keeps one, `kthRootModPrime` (C++ 05 row 11) | — | — |
-
-## P109 — 08-Python — geometry float (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `norm`, `dotF`, `crossF` | `_41` (:56) | `math.hypot`; `_11` `dot`, `cross` | remove (row only) | stdlib; same formula | — | — |
-
-## P110 — 08-Python — dp advanced, game theory (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `mexOf` | `_58` (:64) | `_05` `mex` | remove (row only) | second implementation | — | — |
 
 ## P115 — 02-Data Structures — rangetree, kineticheap, persistentqueue, ordermaintenance (planned)
 
@@ -728,7 +634,7 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
-| `shortProduct` | row 52 | `013-convolution.hpp:282-287` `truncatedConvolution` | remove (row only) | same result | — | — |
+| `shortProduct` | row 52 | `013-convolution.hpp` `truncatedConvolution` | remove (row only) | same result | — | — |
 
 ## P200 — 05-Mathematics — tableau algorithms, convolution specialized, set power series (planned)
 
@@ -763,12 +669,6 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 | `deBruijnCyclic` | row 41 | `deBruijnSequence` | remove (row only) | another name | — | — |
 | `injectiveRenamingMatch` | row 40 | `parameterizedMatch` | remove (row only) | an injective renaming of the pattern alphabet into the window's is Baker's p-match: `parameterizedMatch` in the same row | — | — |
 
-## P222 — 08-Python — algebraic, combinatorial species (planned)
-
-| Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
-|---|---|---|---|---|---|---|
-| `necklaceCountColors` | `_48` (:77) | `necklaceCount` | remove | the same count as `necklaceCount` in the same module | — | — |
-
 ## P037 — 03-Geometry — segment union, minimumenclosingcircle, convex polygon query, lattice geometry, fixed radius queries (in progress)
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
@@ -777,7 +677,7 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 
 ## Open Questions
 
-Every remaining `ask` above, with the fact the user decides. `/package` and `/prune` put a package's `ask` rows to the user before changing anything (user decision 2026-11-10).
+Every remaining `ask` above, with the fact the user decides. `/package` puts a package's `ask` rows to the user before changing anything (user decision 2026-11-10).
 
 - **P022** GF(2) `-=`, `-`, unary `-`: must `BitMatrix` offer the full ring operator set for generic code?
 - **P020** `Matrix(vector<T>, bool axis)`: accept the empty-`v` shape change (0×0 against 1×0 or 0×1) and remove it, or keep it?
@@ -789,7 +689,6 @@ Every remaining `ask` above, with the fact the user decides. `/package` and `/pr
 - **P051** `complementShortestPath`: a weighted complement problem, or a path from `complementBfs`?
 - **P063** the CHT "bridges": one DP driver, two (monotone and Li Chao), or none?
 - **P089** `match2DCount`: does it count without building the occurrence list (`match2DCount`), or is it `match2D(...).size()`?
-- **P090** `modInv`: answered 2026-11-10 by the user's P276 mirror rule: `inverseXgcd`, -1 for a nonunit (row above).
 - **P115** `PersistentDeque`: which current source names it, and is it a `FingerTree` wrapper or its own algorithm?
 - **P158** `minimumCostCycle`: does it accept negative arcs without a negative cycle?
 - **P166** `minimumHamiltonianCycle`: does the graph form have a larger domain than `travelingSalesman`?

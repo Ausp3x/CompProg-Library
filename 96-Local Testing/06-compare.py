@@ -8,9 +8,12 @@ The builds are the scalar, ISA and layout flag sets on the deciding compiler, th
 scalar and ISA sets and an -O2 -march=native -mno-avx512f build on it, without the layout build (user decision 2026-12-02), and
 the scalar set on each further compiler --compilers names (by default none, user decision 2026-11-30). A rig includes the header under test and `00-perf.hpp`, prints one line
 `type|row|cycles|instructions|misses|checksum` per row and takes a comma-separated row filter. Each pass runs every
-binary once; a row's value is its minimum cycles over the passes: three, or with --gate two over every row and a third
-over the rows more than --recheck slower than --against in a build (user decision 2026-11-30: a disturbed measurement of
-a side shows as a loss and is timed again). The passes hold the memory gate's exclusive
+binary once; a row's value is its minimum cycles over the passes: three, or with --gate two and a third that runs whole
+every binary of a build in which a row is more than --recheck slower than --against (user decision 2026-11-30: a disturbed
+measurement of a side shows as a loss and is timed again; 2026-12-11: whole binaries, since a row whose cost depends on what
+ran before it in the process read another history under a filter of the losing rows). The log keeps a row's minimum and
+every cycle count it read, one a pass. --shuffle K adds, per judged build, K builds linked by ld.lld with their function
+sections shuffled under the seeds 1..K: placement, read like the layout build. The passes hold the memory gate's exclusive
 reservation (_00_memory_gate.py; user decision 2026-11-26): they wait until no other gated run runs, and other runs wait for
 them, while the builds before them share the machine. A checksum that differs between passes or sides fails the run. The log goes to <rig stem>.json beside the rig (git-ignored).
 Each row is written to <log>.part as it is timed: the same command continues a stopped run, and a row timed while the
@@ -19,6 +22,14 @@ run --gate --since <directory or git ref> times only the rows whose code differs
 lists, followed through the references between symbols to the function each row runs in, which the rig prints under the
 filter `--where` (differing, roots, affected). When a differing symbol is tied to no row, every row counts: the run is then
 the full gate, in one process per binary like it, and its `Comparison:` line a full gate's.
+same <header> compares the machine code of every build of the header's tester (sanitized builds included) and of the
+rig's judged builds between --base (a git ref, default HEAD, or a directory of 01-Core headers) and the working tree, function
+by function, on the deciding compiler (05-testing.md, Benchmarks: a change that only moves declarations). The tester runs in
+a copy of the tree with the compiler replaced by this script (`cxx`): each compile writes assembly digested per symbol as
+`changed` digests it, plus the sanitizers' location records and frame descriptions without their line numbers, debug
+options dropped, and leaves an object or a program that exits 0 printing nothing, so no test runs; a job of the tester that
+fails on that output ends alone (`HARNESS`). It prints IDENTICAL or DIFFER per build with the differing functions, and exits
+1 on a difference, a build made on one side only, or a tester that did not run to its end.
 show <log.json> prints the summary of a recorded run again; triage <log.json> groups its losing rows into families of
 operation and class of type and, with --previous, names the rows new, gone and grown since the gate before.
 changed <rig.cpp> --since <directory or git ref> names what a gate after a round must time again (05-testing.md, Benchmarks,
@@ -65,6 +76,7 @@ GATE = {'native': ['-O2', '-march=native', '-mno-avx512f']}  # with --gate on th
 COMPILERS = 'g++-15'  # the deciding compiler (03-cpp.md, Toolchain and Judges): speed is measured on it alone (05-testing.md, Benchmarks)
 BUILD_MB = 6800  # measured 2026-11-26: one -O2 build of the modint rig peaks at 6.4 GB (scalar) and 6.6 GB (ISA) on g++-15
 LAYOUT = ' layout'  # the build that only tells code placement from a real difference: no judged build
+SHUFFLE = ' shuffle'  # a judged build linked by ld.lld with its sections shuffled under a seed (--shuffle): placement, no judged build
 RECHECK = 100000  # bytes of one row filter: an argument stays below the kernel's limit of 131072
 
 
@@ -160,17 +172,20 @@ class Progress:
             self.path.unlink()
 
 
-def measure(binaries, passes, core, row_filter, timeout, best=None, sums=None, progress=None, label='pass', again=None):
+def measure(binaries, passes, core, row_filter, timeout, best=None, sums=None, progress=None, label='pass', again=None, trace=None):
     """{(side, build): {row: [cycles, instructions, misses]}} at the minimum-cycle pass; binaries run interleaved.
     `best` and `sums` (checksum per build and row) continue an earlier call over all or part of its rows. With `progress`
     each row is recorded as its line arrives under `label`, and a binary run it holds as finished is not run again.
-    A row during which the machine was suspended is left out and its name added to `again`."""
+    A row during which the machine was suspended is left out and its name added to `again`. `trace`, a dictionary, receives
+    every cycle count a row reads, in the order of the passes: {(side, build): {row: [cycles, ...]}}."""
     best, sums, seen = {k: {} for k in binaries} if best is None else best, {} if sums is None else sums, {k: set() for k in binaries}
 
     def fold(key, where, row, c, i, m, s):
         seen[key].add(row)
         if sums.setdefault((key[1], row), s) != s:
             raise Failure(f'checksum of {row} differs: {where} printed {s}, another run {sums[(key[1], row)]}')
+        if trace is not None:
+            trace.setdefault(key, {}).setdefault(row, []).append(c)
         if row not in best[key] or c < best[key][row][0]:
             best[key][row] = [c, i, m]
     for p in range(passes):
@@ -224,10 +239,15 @@ def filters_of(rows):
 
 
 def slower(best, against, bound):
-    """Row filters, each within RECHECK bytes, naming the rows more than `bound` slower than side `against` in some build."""
-    rows = {row for (side, build), found in best.items() if side != against
-            for row, value in found.items() if value[0] > (1 + bound) * best[(against, build)][row][0]}
-    return filters_of(rows), len(rows)
+    """(builds, rows): the builds in which a row runs more than `bound` slower than side `against`, and the number of such rows."""
+    hit = {(build, row) for (side, build), found in best.items() if side != against
+           for row, value in found.items() if value[0] > (1 + bound) * best[(against, build)][row][0]}
+    return sorted({b for b, _ in hit}), len({r for _, r in hit})
+
+
+def judged(build):
+    """Whether a build judges rows: every build but the layout build and the shuffled links, which show placement."""
+    return not build.endswith(LAYOUT) and SHUFFLE not in build
 
 
 def gm(values):
@@ -239,8 +259,9 @@ def summary(log, against, loss, top):
     compiler's scalar and layout builds disagree on."""
     data = {(s, b): rows for s, builds in log['rows'].items() for b, rows in builds.items()}
     builds = list(log['rows'][against])
-    judged = [b for b in builds if not b.endswith(LAYOUT)]
+    judging = [b for b in builds if judged(b)]
     pairs = [(b, b[:-len(' scalar')] + LAYOUT) for b in builds if b.endswith(' scalar') and b[:-len(' scalar')] + LAYOUT in builds]
+    pairs += [(b, o) for b in judging for o in builds if o.startswith(b + SHUFFLE)]
     lines, over = [], 0
     for side in log['rows']:
         if side == against:
@@ -252,7 +273,7 @@ def summary(log, against, loss, top):
             lines.append(f'  {b}: {len(x)} rows, geometric mean {gm(x):.3f}, {sum(v > 1 + loss for v in x)} over {loss:.0%} slower, '
                          f'{sum(v < 1 - loss for v in x)} over {loss:.0%} faster')
         rows = ratios[builds[0]]
-        losing = sorted(((w, r, builds) for r in rows if (w := max(ratios[b][r] for b in judged)) > 1 + loss), reverse=True)
+        losing = sorted(((w, r, builds) for r in rows if (w := max(ratios[b][r] for b in judging)) > 1 + loss), reverse=True)
         layout = sorted(((max(ratios[s][r], ratios[l][r]), r, (s, l)) for s, l in pairs for r in rows
                          if (ratios[s][r] > 1 + loss) != (ratios[l][r] > 1 + loss)), reverse=True)
         over += len(losing)
@@ -424,6 +445,252 @@ def changed(a):
     print(f'changed: {len(differ)} symbols since {a.since}, header blobs ' + ' '.join(f'{n} {git("hash-object", str(ROOT / CORE / n)).strip()[:12]}' for n in closure(rig, ROOT / CORE)))
 
 
+NUMBERED = re.compile(r'\.(?:LC|Lubsan_data|Lubsan_type|LASANLOC|LASAN)\d+(?!\w)')  # data labels GCC numbers in order of emission
+NUMBERED_DEF = re.compile(r'(\.(?:LC|Lubsan_data|Lubsan_type|LASANLOC|LASAN)\d+):')
+ANON = re.compile(r'(\._anon_|\.LASANPC)\d+')  # the number of a closure type in a sanitizer's type name, and of a function in ASan's frame records
+NEXT = re.compile(r'\s*\.(?:type|size)\s+\.L')  # the header of the next numbered record, which GCC writes before its label: none of this one's content
+FRAMES = re.compile(r'\b\d+ ([^\s:"]+):\d+')  # a variable in an ASan frame description: the length of `name:line`, the name and its line
+JOIN = re.compile(r'\.ascii(\s+)"((?:[^"\\\x00]|\\.)*)"\x00\s*\.(ascii|string)\s+"')  # a description GCC splits over several literals
+
+
+def normalized(text, sanitized):
+    """GCC's assembly of one unit without what moving declarations changes beyond symbols()'s normalization (P005, access
+    move of 2026-12-12): every numbered data label (.LC, .Lubsan_data, .Lubsan_type, .LASANLOC, .LASAN) stands for its
+    content, the line and column words of UBSan's and ASan's location records count as 0, ASan's frame descriptions lose
+    each variable's line (and the length written before it) after their literals are joined, the number of a closure type
+    and of ASan's function records goes, a record's content ends before the next record's header, and ASan's table of
+    globals counts as a set of records."""
+    lines = [ANON.sub(r'\1', l) for l in text.split('\n') if not re.match(r'# \d+ "[^"]*"( \d+)*$', l)]
+    body, span, i = {}, {}, 0
+    while i < len(lines):
+        if m := NUMBERED_DEF.match(lines[i]):
+            j = i + 1
+            while j < len(lines) and not ENDS.match(lines[j]):
+                j += 1
+            content = [l for l in lines[i + 1:j] if not NEXT.match(l)]
+            if any('._anon_' in l for l in content):  # ASan pads a type's name by its length, which the number set
+                content = [re.sub(r'(\.zero\s+)\d+', r'\g<1>0', l) for l in content]
+            if m[1].startswith(('.Lubsan_data', '.LASANLOC')):
+                content = [re.sub(r'(\.long\s+)\d+', r'\g<1>0', l) for l in content]
+            elif sanitized:
+                joined = '\x00'.join(content)
+                while (k := JOIN.subn(r'.\3\1"\2', joined))[1]:
+                    joined = k[0]
+                content = FRAMES.sub(r'L \1:N', joined).split('\x00')
+            body[m[1]], span[i], i = content, j, j
+        else:
+            i += 1
+    names, done = {}, {}
+
+    def resolved(label, depth):
+        if label not in done:
+            c = [NUMBERED.sub(lambda m: name(m[0], depth + 1), l) for l in body[label]]
+            if re.match(r'\.LASAN\d', label) and len(c) % 8 == 0:  # ASan's table of globals: records of eight words in emission order
+                c = [l for r in sorted(c[k:k + 8] for k in range(0, len(c), 8)) for l in r]
+            done[label] = c
+        return done[label]
+
+    def name(label, depth=0):
+        if label not in names:
+            if label not in body or depth > 50:
+                return label
+            names[label] = '.LC' + str(int(hashlib.sha1('\n'.join(resolved(label, depth)).encode()).hexdigest()[:15], 16))
+        return names[label]
+    out, i = [], 0
+    while i < len(lines):
+        if m := NUMBERED_DEF.match(lines[i]):
+            out += [name(m[1]) + ':', *resolved(m[1], 0)]
+            i = span[i]
+        else:
+            out.append(NUMBERED.sub(lambda m: name(m[0]), lines[i]))
+            i += 1
+    return '\n'.join(out) + '\n'
+
+
+VALUED = {'-o', '-I', '-isystem', '-iquote', '-idirafter', '-include', '-imacros', '-x', '-MF', '-MT', '-MQ', '-L', '-Xlinker',
+          '-Xassembler', '-Xpreprocessor', '-D', '-U', '-e', '-T', '-u', '-z', '--param', '-aux-info'}  # options whose value is the next word
+QUERY = {'-E', '-M', '-MM', '-fsyntax-only', '-v', '--version', '-###', '-'}  # no code: passed to the compiler as they are
+LINK = ('-l', '-L', '-Wl,', '-fuse-ld=')  # link options, left out of the assembly compile with -rdynamic and -s
+STUB = '#!/bin/sh\n# 06-compare.py same: a build that is compared, not run\nexit 0\n'
+UNIT = re.compile(r'[^-].*\.(?:cpp|cc|cxx|c\+\+|C|c|ii|i)')
+
+
+def cxx(args):
+    """`06-compare.py cxx ARGS`, the compiler of a tester under `same`: a query (no source, or -E, -fsyntax-only, a
+    version or -print-* option) runs CP_SAME_CXX as it is; a compile writes each source's assembly without debug and link
+    options, records its per-symbol digests under CP_SAME_OUT, and writes the object (-c, empty) or the program (STUB) the
+    tester expects; a failing compile records its status and exits with the compiler's code."""
+    real, record, tmp, tree = shlex.split(os.environ['CP_SAME_CXX']), Path(os.environ['CP_SAME_OUT']), os.environ['CP_SAME_TMP'], os.environ.get('CP_SAME_TREE', '')
+    if any(a in QUERY or a.startswith(('-print-', '-dump')) for a in args):
+        os.execvp(real[0], real + args)
+    mask = lambda text: re.sub(re.escape(tmp) + r'/[^/\s"]+', '<tmp>', text)
+    sources, options, output, compile_only, k = [], [], None, '-c' in args, 0
+    while k < len(args):
+        a = args[k]
+        if a in VALUED and k + 1 < len(args):
+            output = args[k + 1] if a == '-o' else output
+            options += [a, args[k + 1]] if a not in ('-o', '-L', '-Xlinker') else []
+            k += 2
+            continue
+        if UNIT.fullmatch(a):
+            sources.append(a)
+        elif not (a in ('-c', '-s', '-rdynamic') or a.startswith(('-g', *LINK)) or a.endswith(('.o', '.a', '.so'))):
+            options.append(a)
+        k += 1
+    if not sources and not output:
+        os.execvp(real[0], real + args)
+    for source in sources:
+        out = record / f'{os.getpid()}-{time.monotonic_ns()}'
+        r = subprocess.run([*real, *options, '-S', source, '-o', str(out.with_suffix('.s'))], capture_output=True, text=True)
+        key = json.dumps([mask(os.getcwd()), mask(source), [mask(o) for o in options]])
+        shown = [o for o in options if o.startswith('-') and not o.startswith(('-I', '-W', '-std', '-i', '-fmacro-prefix-map', '-ffile-prefix-map'))]
+        found = {}
+        if r.returncode == 0:
+            text = mask(out.with_suffix('.s').read_text(errors='replace'))
+            out.with_suffix('.n').write_text(normalized(text, any(o.startswith('-fsanitize') for o in options)))
+            out.with_suffix('.s').unlink()
+            found = symbols(out.with_suffix('.n'))
+            out.with_suffix('.n').unlink()
+        named = os.path.relpath(os.path.abspath(source), tree) if tree and os.path.abspath(source).startswith(tree + os.sep) else mask(source)
+        out.with_suffix('.json').write_text(json.dumps({'key': key, 'label': f'{named} {" ".join(shown)}', 'status': r.returncode, 'symbols': found}))
+        if r.returncode:
+            sys.stderr.write(r.stdout + r.stderr)
+            return r.returncode
+    target = Path(output or (Path(sources[0]).stem + '.o' if compile_only and sources else 'a.out'))
+    target.write_text('' if compile_only else STUB)
+    target.chmod(0o755)
+    return 0
+
+
+HARNESS = r'''import runpy, sys
+from pathlib import Path
+script = Path(sys.argv[1]).resolve()
+sys.path[:0] = [str(script.parent), str(next(p for p in script.parents if (p / "_00_cpp_test_runner.py").is_file()))]
+import _00_cpp_test_runner as runner
+runner._ccache_prefix = lambda compiler: ()  # every compile reaches the compiler: a cached object would hide its assembly
+plain = runner.Builder.concurrently
+def alone(job):
+    def run():
+        try:
+            job()
+        except Exception as error:  # a check of a program that prints nothing: the job's later builds are lost, the other jobs go on
+            print(f"SAME job ended: {type(error).__name__}: {str(error).strip().splitlines()[0][:200] if str(error).strip() else ''}", flush=True)
+    return run
+runner.Builder.concurrently = lambda self, jobs: plain(self, [(need, alone(job), *rest) for need, job, *rest in jobs])
+sys.argv = [str(script), *sys.argv[2:]]
+runpy.run_path(str(script), run_name="__main__")
+'''
+
+
+def same_builds(tree, script, args, compiler, record, label):
+    """Run `script` (a path under the tree copy) with `args` under HARNESS, every compile through `cxx` into `record`;
+    returns (exit code, its last lines)."""
+    tmp = tree.parent / 'tmp'
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    record.mkdir()
+    wrapper = tree.parent / 'cxx'
+    wrapper.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(Path(__file__).resolve()))} cxx "$@"\n')
+    wrapper.chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if k not in ('CP_TEST_FAIL_FAST', 'CP_TEST_TRACE', 'CP_TEST_FIRST')}
+    env.update(CXX=str(wrapper), CP_SAME_CXX=compiler, CP_SAME_OUT=str(record), CP_SAME_TMP=str(tmp), CP_SAME_TREE=str(tree), TMPDIR=str(tmp), CP_TEST_CACHE='0',
+               CCACHE_DISABLE='1', CP_MEMORY_CAPPED=os.environ.get('CP_MEMORY_CAPPED') or 'none')
+    print(f'{label}: {script.relative_to(tree)} {shlex.join(args)}', flush=True)
+    r = subprocess.run([sys.executable, '-c', HARNESS, str(script), *args], cwd=tree, env=env, capture_output=True, text=True)
+    lines = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
+    return r.returncode, lines[-3:]
+
+
+def same_records(record):
+    """{key: [(status, symbols, label), ...]} of a `cxx` record directory."""
+    found = {}
+    for f in sorted(record.glob('*.json')):
+        item = json.loads(f.read_text())
+        found.setdefault(item['key'], []).append((item['status'], item['symbols'], item['label']))
+    return found
+
+
+def same_lines(base, work, top):
+    """(lines, builds, differing builds, functions): one line per build, IDENTICAL with its function count or DIFFER with
+    the functions whose code differs (or a build made on one side only, or failing on one), from two `same_records`."""
+    lines, functions, bad = [], 0, 0
+    for key in sorted(base.keys() | work.keys(), key=lambda k: (work.get(k) or base.get(k))[0][2]):
+        b, w = base.get(key, []), work.get(key, [])
+        label = (w or b)[0][2]
+        state = lambda items: sorted((s, json.dumps(d, sort_keys=True)) for s, d, _ in items)
+        if state(b) == state(w):  # a compile failing alike on both sides is a rejection a tester checks: no code to compare
+            functions += len(w[0][1])
+            failed = sorted({s for s, _, _ in w if s})
+            lines.append(f'IDENTICAL {label}: ' + (f'the compile fails on both sides (exit {",".join(map(str, failed))})' if failed else f'{len(w[0][1])} functions')
+                         + (f', {len(w)} builds' if len(w) > 1 else ''))
+            continue
+        bad += 1
+        if len(b) != len(w) or {s for s, _, _ in b} != {s for s, _, _ in w} or any(s for s, _, _ in w):  # counts or exits differ
+            lines.append(f'DIFFER {label}: built {len(b)} times on base (exit {",".join(str(s) for s, _, _ in b) or "-"}), {len(w)} on work (exit {",".join(str(s) for s, _, _ in w) or "-"})')
+            continue
+        old, new = b[0][1], w[0][1]
+        names = sorted(n for n in old.keys() | new.keys() if old.get(n) != new.get(n))
+        lines.append(f'DIFFER {label}: {len(names)} of {len(new)} functions')
+        lines += [f'    {p[:300]}' + (' [base only]' if n not in new else ' [work only]' if n not in old else '') for p, n in zip(plain(names[:top]), names[:top])]
+        lines += [f'    ... {len(names) - top} more'] if len(names) > top else []
+    return lines, len(base.keys() | work.keys()), bad, functions
+
+
+def same(a):
+    """Compare every build of the header's tester and the rig's judged builds between --base and the working tree."""
+    header = Path(a.header) if Path(a.header).is_absolute() else ROOT / a.header
+    stem = header.stem
+    tester = ROOT / (a.tester or f'96-Local Testing/{CORE}/{stem}_tester.py')
+    rig = None if a.rig == 'none' else Path(a.rig).resolve() if a.rig else ROOT / f'96-Local Testing/{CORE}/{stem}_compare.cpp'
+    compiler = a.compilers.split(',')[0]
+    if shutil.which(shlex.split(compiler)[0]) is None:
+        raise Failure(f'missing tool: {compiler} (/setup-check prints the install commands)')
+    scripts = [tester, *(ROOT / s for s in a.also)]
+    if not header.is_file() or header.parent != ROOT / CORE or any(not s.is_file() or not s.is_relative_to(ROOT) for s in scripts):
+        raise Failure(f'same {a.header}: needs a header of {CORE} and its tester ({", ".join(str(s.relative_to(ROOT)) if s.is_relative_to(ROOT) else str(s) for s in scripts)})')
+    if a.rig not in (None, 'none') and not rig.is_file():
+        raise Failure(f'same: no rig {a.rig}')
+    rig = rig if rig and rig.is_file() else None
+    version = subprocess.run([*shlex.split(compiler), '-dumpfullversion'], capture_output=True, text=True).stdout.strip()
+    with tempfile.TemporaryDirectory(prefix='cp-compare-same-') as directory:
+        tmp = Path(directory)
+        tree, given = tmp / 'tree', Path(a.base).is_dir()
+        base_dir = Path(a.base).resolve() if given else tmp / 'base'
+        commit = str(base_dir) if given else export(a.base, base_dir)[:12]
+        folders = [d.name for d in ROOT.iterdir() if d.is_dir() and re.match(r'0[1-7]-', d.name)] + ['96-Local Testing']
+        for name in git('ls-files', '-z', '-co', '--exclude-standard', '--', *folders).split('\0'):
+            if name and (ROOT / name).is_file():
+                (tree / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / name, tree / name)
+        print(f'same {header.relative_to(ROOT)}: base {commit}, {compiler} {version}, {len(scripts)} scripts'
+              + (f', rig {rig.relative_to(ROOT) if rig.is_relative_to(ROOT) else rig}' if rig else ', no rig'), flush=True)
+        ended, records = [], {}
+        for side in ('work', 'base'):  # the same tree path on both sides: paths in the code are equal
+            if side == 'base':
+                for h in base_dir.glob('*.hpp'):
+                    shutil.copy2(h, tree / CORE / h.name)
+            for k, script in enumerate(scripts):
+                code, last = same_builds(tree, tree / script.relative_to(ROOT), ['--mode', a.mode] if k == 0 else [], compiler, tmp / f'{side}-{k}', f'{side} side')
+                if code:
+                    ended.append(f'NOTE {script.name} ended with exit {code} on {side}: builds after its last line are not compared\n' + ''.join(f'| {l[:300]}\n' for l in last))
+            records[side] = {f'{k} {key}': v for k in range(len(scripts)) for key, v in same_records(tmp / f'{side}-{k}').items()}
+        lines, builds, bad, functions = same_lines(records['base'], records['work'], a.top)
+        if rig:
+            a.since = str(base_dir)
+            (tmp / 'rig').mkdir()
+            differ, count = differing(a, rig, compiler, tmp / 'rig')
+            for build, n in count.items():
+                names = sorted(s for s, where in differ.items() if build in where)
+                builds, bad, functions = builds + 1, bad + bool(names), functions + n * (not names)
+                lines.append(f'{"DIFFER" if names else "IDENTICAL"} rig {build}: ' + (f'{len(names)} of {n} functions' if names else f'{n} functions'))
+                lines += [f'    {p[:300]}' for p in plain(names[:a.top])] + ([f'    ... {len(names) - a.top} more'] if len(names) > a.top else [])
+    print('\n'.join(lines + ended), flush=True)
+    blobs = ' '.join(f'{n} {git("hash-object", str(ROOT / CORE / n)).strip()[:12]}' for n in sorted({*closure(header, ROOT / CORE), header.name}))
+    verdict = 'DIFFERENT' if bad else 'INCOMPLETE' if ended or not builds else 'IDENTICAL'
+    print(f'same: {verdict}, {bad} of {builds} builds differ, {functions} functions identical, {compiler} {version}, base {commit}, header blobs {blobs}')
+    return 1 if verdict != 'IDENTICAL' else 0
+
+
 def plain(names):
     """The readable forms of mangled names, by c++filt where installed."""
     return subprocess.run(['c++filt'], input='\n'.join(names), capture_output=True, text=True).stdout.split('\n') if shutil.which('c++filt') and names else names
@@ -434,6 +701,15 @@ def cpu_model():
         return next(l.split(':', 1)[1].strip() for l in Path('/proc/cpuinfo').read_text().splitlines() if l.startswith('model name'))
     except (OSError, StopIteration):
         return platform.processor() or 'unknown'
+
+
+def builds_of(gate, seeds=()):
+    """{build: flags}: the scalar, ISA and layout builds, or for a gate the scalar, ISA and native builds (no layout build,
+    user decision 2026-12-02), and with seeds each judged build again per seed, linked by ld.lld with its function
+    sections shuffled (05-testing.md, Benchmarks: rule out layout effects)."""
+    builds = {b: f for b, f in FLAGS.items() if b != 'layout'} | GATE if gate else dict(FLAGS)
+    return builds | {f'{b}{SHUFFLE}{seed}': [*f, '-ffunction-sections', '-fuse-ld=lld', f'-Wl,--shuffle-sections=*={seed}']
+                     for b, f in builds.items() if b != 'layout' for seed in seeds}
 
 
 def run(a):
@@ -447,6 +723,10 @@ def run(a):
     if not a.gate:
         compilers = compilers[:1]
     passes, recheck = a.passes or (2 if a.gate else 3), 0
+    seeds = list(range(1, a.shuffle + 1))
+    if seeds and shutil.which('ld.lld') is None:
+        print('SKIP shuffled links: ld.lld not found (/setup-check prints the install command)', flush=True)
+        seeds = []
     out = a.out or rig.with_suffix('.json')
     with tempfile.TemporaryDirectory(prefix='cp-compare-') as directory:
         tmp = Path(directory)
@@ -459,7 +739,7 @@ def run(a):
             cxx = shlex.split(compiler)
             versions[compiler] = subprocess.run([*cxx, '-dumpfullversion'], capture_output=True, text=True).stdout.strip()
             builder, jobs = Builder(cxx, tmp, failure=Failure), []
-            for build, flags in ({b: f for b, f in FLAGS.items() if b != 'layout'} | GATE if a.gate else FLAGS).items():  # a gate judges: no layout build (user decision 2026-12-02)
+            for build, flags in builds_of(a.gate, seeds if k == 0 else []).items():
                 if k and build != 'scalar':
                     continue
                 for name, inc, macros in sides:
@@ -490,34 +770,37 @@ def run(a):
         conditions = {'rig': rel(rig), 'rig_blob': git('hash-object', str(rig)).strip(), 'base': commit,
                       'headers': {n: git('hash-object', str(ROOT / CORE / n)).strip() for n in closure(rig, ROOT / CORE)},
                       'compilers': versions, 'cpu': cpu_model(), 'passes': passes, 'filter': a.filter, 'core': a.core,
-                      'sides': {n: [rel(d) if n != 'base' else a.base, m] for n, d, m in sides}}
+                      'sides': {n: [rel(d) if n != 'base' else a.base, m] for n, d, m in sides}, 'shuffle': seeds}
         blobs = {n: {h: git('hash-object', str(d / h)).strip() for h in closure(rig, d)} for n, d, m in sides}
-        progress = Progress(out.with_name(out.name + '.part'), json.loads(json.dumps([conditions, blobs, a.gate, a.recheck, a.against, filters])))
+        progress = Progress(out.with_name(out.name + '.part'), json.loads(json.dumps([conditions, blobs, a.gate, a.recheck, a.against, filters, 'third pass: whole binaries'])))
         try:
             with _00_memory_gate.held(0, f'{rig.name} counters', sys.stdout, exclusive=True):  # timed alone (05-testing.md, Benchmarks)
-                best, sums, again = {k: {} for k in binaries}, {}, set()
+                best, sums, again, trace, rerun = {k: {} for k in binaries}, {}, set(), {}, []
                 for k, row_filter in enumerate(filters):
-                    measure(binaries, passes, a.core, row_filter, a.timeout, best, sums, progress, f'pass {k}', again)
-                if a.gate and a.recheck > 0:
-                    slow, recheck = slower(best, a.against, a.recheck)
-                    for k, row_filter in enumerate(slow):
-                        measure(binaries, 1, a.core, row_filter, a.timeout, best, sums, progress, f'recheck {k}', again)
+                    measure(binaries, passes, a.core, row_filter, a.timeout, best, sums, progress, f'pass {k}', again, trace)
+                if a.gate and a.recheck > 0:  # the third pass: each binary of a build with a slower row runs again whole, every row under the history of the first two
+                    rerun, _ = slower(best, a.against, a.recheck)
+                    for k, row_filter in enumerate(filters if rerun else []):
+                        measure({key: b for key, b in binaries.items() if key[1] in rerun}, 1, a.core, row_filter, a.timeout, best, sums, progress, f'recheck {k}', again, trace)
+                    recheck = len(best[next(key for key in binaries if key[1] in rerun)]) if rerun else 0
                 for turn in range(8):  # rows a suspend disturbed, until a turn passes without one
                     rows, again = again, set()
                     if not rows:
                         break
                     for k, row_filter in enumerate(filters_of(rows)):
-                        measure(binaries, 1, a.core, row_filter, a.timeout, best, sums, progress, f'suspend {turn} {k} {len(rows)}', again)
+                        measure(binaries, 1, a.core, row_filter, a.timeout, best, sums, progress, f'suspend {turn} {k} {len(rows)}', again, trace)
                 if again:
                     raise Failure(f'{len(again)} rows were timed across a suspend in each of 8 turns: keep the machine awake and run the command again')
         except BaseException:
             progress.close(False)
             raise
         progress.close(True)
-    rows = {}
+    rows, cycles = {}, {}
     for (side, build), found in best.items():
         rows.setdefault(side, {})[build] = found
-    log = {'conditions': {'date': datetime.date.today().isoformat(), **conditions, 'recheck': recheck, **({'since': since} if since else {})}, 'rows': rows}
+        cycles.setdefault(side, {})[build] = trace.get((side, build), {})
+    log = {'conditions': {'date': datetime.date.today().isoformat(), **conditions, 'recheck': recheck, 'recheck_builds': rerun, **({'since': since} if since else {})},
+           'rows': rows, 'cycles': cycles}
     out.write_text(json.dumps(log) + '\n')
     print('\n'.join(summary(log, a.against, a.loss, a.top)))
     print(f'log: {rel(out)}')
@@ -527,7 +810,7 @@ def triage(a):
     """Lines: the losing rows of a side as families, one per operation and class of type, largest loss first, and against
     --previous the rows that are new, gone and grown; with --headline the means the Mixed rows rule compares."""
     data = json.loads(a.log.read_text())['rows']
-    builds = [b for b in data[a.against] if not b.endswith(LAYOUT)]
+    builds = [b for b in data[a.against] if judged(b)]
     ratio = lambda rows, r, k=0: [rows[a.side][b][r][k] / max(rows[a.against][b][r][k], 1e-9) for b in builds]
     cls = lambda r: (r.split('|')[1], re.match(r'[A-Z]*\d*', r.split('|')[0])[0] or r.split('|')[0])
     losing = lambda rows: {r: max(ratio(rows, r)) for r in rows[a.against][builds[0]] if r in rows[a.side][builds[0]] and max(ratio(rows, r)) > 1 + a.loss}
@@ -572,10 +855,11 @@ def options():
     r.add_argument('--gate', action='store_true', help='also a -march=native build and the scalar build on each further compiler (the finished header)')
     r.add_argument('--filter', default='', help='comma-separated substrings of "type row"')
     r.add_argument('--passes', type=int, help='passes over every row (default 3, with --gate 2)')
-    r.add_argument('--recheck', type=float, default=0.02, help='with --gate: one more pass over the rows this much slower than --against in a build (default 0.02; 0: none)')
+    r.add_argument('--recheck', type=float, default=0.02, help='with --gate: a third pass, running whole each binary of a build in which a row is this much slower than --against (default 0.02; 0: none)')
     r.add_argument('--core', type=int, default=min(5, (os.cpu_count() or 1) - 1), help='the CPU the binaries are pinned to')
     r.add_argument('--out', type=Path, help='log file (default: <rig stem>.json beside the rig); <log>.part holds an unfinished run, which the same command continues')
     r.add_argument('--since', help='time only the rows whose code differs from this header (a directory of 01-Core headers or a git ref), as changed lists it')
+    r.add_argument('--shuffle', type=int, default=0, metavar='K', help='each judged build also linked by ld.lld with its function sections shuffled under seeds 1..K: layouts a row\'s loss must survive (SKIP without ld.lld)')
     s = sub.add_parser('show')
     s.add_argument('log', type=Path)
     t = sub.add_parser('triage')
@@ -586,7 +870,15 @@ def options():
     c = sub.add_parser('changed')
     c.add_argument('rig', type=Path, help='the rig source')
     c.add_argument('--since', required=True, help='the header the last gate timed: a directory of 01-Core headers or a git ref')
-    for p in (r, c):
+    m = sub.add_parser('same')
+    m.add_argument('header', help='the 01-Core header, such as 01-Core/05-modint.hpp')
+    m.add_argument('--base', default='HEAD', help='the previous header: a git ref (default HEAD) or a directory of 01-Core headers, laid over the working tree\'s')
+    m.add_argument('--mode', default='full', help='the tester\'s mode (default full: its sanitized builds too)')
+    m.add_argument('--tester', help=f'the tester, from the tree root (default 96-Local Testing/{CORE}/<header stem>_tester.py)')
+    m.add_argument('--rig', help=f'the rig (default 96-Local Testing/{CORE}/<header stem>_compare.cpp when it exists; none: no rig)')
+    m.add_argument('--also', action='append', default=[], metavar='SCRIPT', help='a further script whose builds count, from the tree root, run without arguments (a benchmark driver)')
+    m.add_argument('--top', type=int, default=40, help='differing functions listed per build')
+    for p in (r, c, m):
         p.add_argument('--compilers', default=os.environ.get('CP_COMPARE_COMPILERS', COMPILERS), help=f'deciding compiler first (default {COMPILERS})')
         p.add_argument('--build-mb', type=int, default=BUILD_MB, help=f'expected peak of one build in MB (default {BUILD_MB}, the modint rig): the memory gate admits each build by it')
         p.add_argument('--timeout', type=int, default=1800, help='seconds per build and per binary run')
@@ -601,6 +893,8 @@ def variant():
     """What a run's peak depends on, for its .run-stats.json key: the rig, the compilers and --gate (the builds run in
     scopes of their own, whatever the sides)."""
     a = options()
+    if a.command == 'same':
+        return f'same {a.header} --compilers {a.compilers} --mode {a.mode}'
     rig = a.rig.resolve()
     return f"{rig.relative_to(ROOT) if rig.is_relative_to(ROOT) else rig} --compilers {a.compilers}{' --gate' if getattr(a, 'gate', False) else ''}{' changed' if a.command == 'changed' else ''}"
 
@@ -612,6 +906,8 @@ def main():
             run(a)
         elif a.command == 'changed':
             changed(a)
+        elif a.command == 'same':
+            return same(a)
         elif a.command == 'triage':
             print('\n'.join(triage(a)))
         else:
@@ -623,5 +919,7 @@ def main():
 
 
 if __name__ == '__main__':
-    _00_memory_cap.ensure(mb=2 * BUILD_MB + 1024, need=None if sys.argv[1:2] in (['run'], ['changed']) else 0, variant=variant)  # the cap of a run whose builds stay inside (the gate or the scopes off: two at once, Builder admits by BUILD_MB); show and triage build nothing
+    if sys.argv[1:2] == ['cxx']:  # the compiler of a tester under `same`: inside the tester's cap
+        raise SystemExit(cxx(sys.argv[2:]))
+    _00_memory_cap.ensure(mb=2 * BUILD_MB + 1024, need=None if sys.argv[1:2] in (['run'], ['changed'], ['same']) else 0, variant=variant)  # the cap of a run whose builds stay inside (the gate or the scopes off: two at once, Builder admits by BUILD_MB); show and triage build nothing
     raise SystemExit(main())

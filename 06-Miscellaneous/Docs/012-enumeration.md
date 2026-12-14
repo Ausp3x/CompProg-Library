@@ -133,25 +133,7 @@ Conditions (2026-11-27, P015 MI15, experiment: none): Intel Core i9-11900H, Linu
 | 2026-11-27 | `python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 012-enumeration_tester` | PASS |
 | 2026-11-27 | `python3 '96-Local Testing/02-integration.py'` | PASS, 192 standalone and aggregate headers, multi-TU, workspace; peak 1604 MB |
 | 2026-11-27 | `python3 '96-Local Testing/06-Miscellaneous/012-enumeration_benchmark.py'` | PASS, 27 rows, every implementation emitted the same sequence; peak 303 MB (Benchmarks) |
-| 2026-11-27 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/012-enumeration.hpp` | See Mutation Testing |
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `a4acaa0da8efa0f1325cda93143f92f16c4e8486` (2026-11-27, seed 1, 90 lines changed since blob `97db4d1e043a`, sample of 572: 10 high, 25 medium, 15 low): 50 mutants, 48 caught (0 by timeout), 2 survived, 0 untested. Stage seconds: quick 380, full optimized 8, full checked and ASan-UBSan 180. The two earlier 2026-11-27 campaigns left the survivors marked as earlier below, on lines this record did not cover.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `CR 131`, `IF 242` (earlier) | 40 | Remove the loopless branch, so every call runs Algorithm R. Runtime only: the output is identical, and the work rises to `C(n,k-1)-1` climb iterations, 8.4 times slower at `(100, 98)` and 18 times at `(200, 199)` (Benchmarks). |
-| `AOS 574` (earlier) | 40 | `k > 3 + (n-k+1)` moves the threshold, so more rows run the loopless branch. Runtime only: the output is identical and stays within the stated bounds, since `n < 2k` there makes the setup `O(k)`. On the benchmark rows it moves, the mutant is 1.3–1.4 times slower (`(25, 15)`, `(30, 20)`). |
-| `AS 412` (earlier) | 46 | Swaps the arguments `-1, -1`, which leaves the code unchanged. Equivalent. |
-| `COS 1785` | 143 | `n >= 0` to `n == 0` in the assertion inside `compositions`' negative-argument guard. Equivalent: the guard holds only when `n < 0` or `k < 0`, which falsifies both forms of the assertion. |
-| `BL 498`, `RDV 1865` (earlier) | 201 | `return true` to `return false` in `forEachSupermask`'s outside-bits guard. Equivalent: the guard runs only under `NDEBUG` past the violated precondition, and both versions return at once. |
-| `IF 280` (earlier) | 264 | Drops `forEachGrayMask`'s `validWidth` guard. In a checked build `BitOps::lowMask` asserts the same width, so the probes `gray-mask-negative` and `gray-mask-large` abort either way. The difference appears only under `NDEBUG` past the violated precondition, where the mutant shifts by an out-of-range width and can loop about `2^63` times. No permitted test reaches that, since optimized builds stay inside the domain. Accepted as recorded by user decision 2026-11-27. |
-| `RDV 1855` (earlier) | 281 | `return true` to `return false` in `forEachIntegerPartition`'s negative-`n` guard. Equivalent: it differs only under `NDEBUG` past the violated precondition, and both versions return at once. |
-| `COS 2036` | 316 | `--j > 0` to `--j != 0` in `forEachIntegerPartitionParts`' fill loop. Equivalent: `j` enters at 2 or more and falls by one per step, so both forms stop at `j = 0`. |
-| `COS 1594` (earlier) | 348 | `a[i] >= k - 1` to `==` in the `k`-block scan. Equivalent: every value is at most `k-1`, because the completion writes at most `k-1` and an increment needs `a[i] < k-1`. |
-| `COS 1636` (earlier) | 356 | `n < INT_MAX` to `n > INT_MAX` in the assertion inside `forEachPairing`'s guard. Equivalent: the guard holds only when `n < 0` or `n == INT_MAX`, which falsifies both forms of the assertion. |
-| `RDV 1885` (earlier) | 356 | `return true` to `return false` in the same guard. Equivalent: it runs only under `NDEBUG` past the violated precondition, and both versions return at once. |
+| 2026-11-27 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/012-enumeration.hpp` | See History, 2026-11-27 |
 
 ## Benchmarks
 
@@ -219,3 +201,4 @@ Search aliases (P263, grab --find): binary set operations (OI Wiki: 二进制集
 - 2026-11-10: P274 (SUP25) moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
 - 2026-11-27: MI15 added `forEachSetBit`, `forEachCombinationSubmask`, `forEachSubmaskPair`, `forEachGrayCombination` (Algorithm R, with the loopless Bitner–Ehrlich–Reingold generator above `k > 3(n-k+1)`), `forEachPairing`, `forEachLabeledTree`, `forEachSetPartition` with exactly `k` blocks, and `grayCombinationRank`/`grayCombinationUnrank` (user decisions 2026-11-17 and 2026-11-26). Two reviews: their findings were fixed, including bounded `NDEBUG` behaviour for every violated precondition. Full suites passed on g++ and g++-14, and stress passed; mutation results are in Mutation Testing.
 - 2026-11-27: `/finish` MI15 added `forEachComposition`, `forEachWeakComposition`, `forEachIntegerPartitionParts` (Knuth's Algorithm H), `forEachCombinationMaskCoolLex`, `forEachCombinationCoolLex` and `combinationRankCoolLex` (Ruskey–Williams) by user decisions 2026-11-27. Two reviews of the additions were fixed. Full suites passed on g++ and g++-14, stress, extraction and integration passed, and the mutation campaign caught 48 of 50 mutants, leaving two equivalent survivors.
+- 2026-11-27: mutation record (mewt 4.0.0, 90 changed lines, a sample of 50 of 572): 48 killed of 50, 2 equivalent survivors; two earlier campaigns that day left the other open survivors; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/012-enumeration.md'`.

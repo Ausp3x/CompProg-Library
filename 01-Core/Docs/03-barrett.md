@@ -122,19 +122,6 @@ Rejected candidates ([measurements](<../../96-Local Testing/01-Core/03-reduction
 
 Shoup threshold (median AVX2 bulk/scalar ratio over `998244353`, `2^31-1`, `2^32-5`): 1.27 at 7, 0.45 at 8, 0.57 at 9 and 0.31 at 256 elements; 0.54 at 8 with assertions enabled. The eight-element dispatch stands.
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `43274aa94c8c5767c12d48801b536d4113df0bed` (2026-11-17, seed 1, whole file, severity high,medium): 132 mutants, 125 caught (0 by timeout), 7 survived, 0 untested. Stage seconds: quick 369, full 49 (all six configurations).
-
-The campaign, run by P005's speed stage after the constructors became `constexpr`, tested all 132 high- and medium-severity mutants of the 596 generated under the sample rule of 2026-11-17, so lines that carry only low-severity mutants (arithmetic and comparison operators) got none; P004's sweep reruns it under the current rule. The 7 survivors are equivalent:
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `CR 61`, `CR 92` | 26, 111 | `pow` no longer reduces its base first. `mul` takes any operand word, so every product stays exact and the result is canonical from the first `mul`; exponent 0 never reads the base. The statement is redundant, a removal candidate for P004's next pass. |
-| `CR 68`, `IF 106` | 38 | AVX2 builds only: the pointer `mul` skips the power-of-two kernel and the scalar loop masks through `divMod`. |
-| `CR 75`, `IF 109` | 62, 65 | AVX2 builds only: `Multiplier`'s pointer `mul` loses both kernels, or the Shoup kernel alone, and runs the scalar loop. |
-| `IT 121` | 65 | AVX2 builds only: the Shoup kernel also takes 4 to 7 elements; each lane computes what the scalar `mul` does, whatever the length. |
-
 ## Sources
 
 | Source inspected (2026-09-27) | Relevant result and limits |
@@ -166,5 +153,5 @@ Search aliases (P263, grab --find): 快速取模, 取模优化, 巴雷特约减,
 - 2026-11-07: P263 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-11-16: P005 speed stage (C03) made the two constructors `constexpr` with the user's yes, for the `constinit` reducer of the dynamic modular types; `constants` check added; full suite passed on g++ and g++-14 (seed 20261116).
-- 2026-11-17: first mutation record (132 sampled, 125 caught, 7 equivalent).
+- 2026-11-17: mutation record (mewt 4.0.0, the 132 high- and medium-severity mutants of 596): 125 killed of 132, 7 equivalent survivors; no tests added; full record: `git show 'bfa4ff3:01-Core/Docs/03-barrett.md'`.
 - 2026-11-22: quick mode passed as a consumer in P005's `/finish C03` chain.

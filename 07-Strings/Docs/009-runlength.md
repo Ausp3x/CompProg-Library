@@ -77,25 +77,6 @@ The stress ASan-UBSan time comes mostly from the 7-operation exhaustive encoder 
 
 2026-11-14 `/finish P016`: full on g++ and g++-14, stress, extraction and integration passed (counts not recorded).
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `f03b04a75d07a29a2c60996a10980b70043e6e81` (2026-11-14, seed 1, 3 lines changed since blob `88b0a9ebf6a8`): 0 mutants, 0 caught (0 by timeout), 0 survived, 0 untested.
-
-```bash
-python3 '96-Local Testing/04-mutation.py' run '07-Strings/009-runlength.hpp'
-```
-
-Earlier campaigns: a whole-file campaign on 2026-11-14 (seed 1; 242 mutants, 233 caught, 2 of them by timeout, 9 survived) and a changed-line campaign of the `/finish` fixes (9 mutants, 9 caught). The survivors below come from the whole-file campaign; their lines are unchanged since, so their arguments still stand.
-
-| Mutant | Line | Argument |
-|---|---|---|
-| `COS 171` (`==` → `>=`) | 15 | Equivalent: with `max_count >= 0` a count is incremented only after this test fails, so it never exceeds `max_count`; the two differ only for a negative cap, a violated precondition, and both still end within the linear bound (user decision 2026-11-12). |
-| `COS 173`, `COS 174` (`runs.size() <= INT_MAX` → `!=`, `<`) | 22 | Untestable under the `INT_MAX` size-assert decisions of 2026-11-12 and 2026-11-13: they differ only at `runs.size() >= INT_MAX`, a 32 GB vector no memory-capped test can build. |
-| `CR 45`, `CR 54` (`reserve` removed) | 36, 50 | Equivalent: only reallocation changes, not the contents or the amortized bound. |
-| `MR 238` (copy instead of move) | 41 | Equivalent: the same spans are assigned at the same O(r) cost. |
-| `COS 228` (`count > 0` → `!= 0`) | 74 | Equivalent: they differ only for a negative count, a violated precondition; under `NDEBUG` one iteration sets `count` to zero and the call ends (user decision 2026-11-12). |
-| `AS 93` (`min` operands swapped) | 75 | Equivalent: `min` commutes. |
-
 ## Benchmarks
 
 No benchmark: a direct linear scan with no specialization, dispatch threshold or speed claim. Large unary and alternating cases exercise both extreme output sizes.
@@ -128,3 +109,4 @@ Search aliases (P263, grab --find): 游程编码, 行程编码, 行程长度编�
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-11-14: ST19 added `RunLengthEncoder` (pushBack, popBack, length), returned into the row by P275; re-sweep found nothing missing; whole-file mutation campaign closed one gap (source size exactly `INT_MAX`), 9 equivalent survivors; review fixed 1 medium (space bound after `popBack`) and 4 low findings; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-14: `/finish P016`: audit found 2 medium and 3 low findings, all fixed; user decisions: `ctor (sequence)` with a deduction guide, `popBack` keeps its assert, the whole row widened to `std::equality_comparable` symbols, `length()` keeps its name; the diff review's 3 low findings fixed (copy constraint, constructor domain comment, aliasing test); changed-line mutation campaigns caught 9 of 9; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: mutation record (mewt 4.0.0, 3 changed lines): 0 mutants; earlier campaigns that day (whole file, 233 of 242, 9 equivalent survivors; the `/finish` fixes, 9 of 9); tests added: the source of size exactly `INT_MAX`; full record: `git show 'bfa4ff3:07-Strings/Docs/009-runlength.md'`.

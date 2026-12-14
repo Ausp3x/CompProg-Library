@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
-"""Standalone headers, aggregates, multiple-TU linkage, and optional sanitizer self-tests, built as parallel jobs."""
+"""Standalone headers, aggregates, multiple-TU linkage, and optional sanitizer self-tests, built as parallel jobs.
+
+The AVX2 pragma form of 03-cpp.md (Headers), `#pragma GCC target("avx2,bmi2,fma")` after <bits/stdc++.h> and before the
+library, compiles every aggregate with each installed compiler of PRAGMA_COMPILERS (a missing one is a SKIP line). Where
+x86_64-w64-mingw32-g++ and wine both exist, the fixtures of the Core full headers are cross-built in that form for the
+Codeforces ABI (Windows x86-64, its static link and stack) and run in quick mode under wine (decision 2026-12-11, Before
+the Freeze); otherwise a SKIP line, never a pass.
+"""
 import argparse
 import contextlib
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import os
+import re
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -35,6 +44,10 @@ _00_memory_cap.ensure(mb=8192, variant=variant)
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 LIGHT, HEAVY = 512, 1664  # MB reserved by a syntax check and by a linked build (measured peaks: Docs/00-parallel.md)
+PRAGMA = '#include <bits/stdc++.h>\n#pragma GCC target("avx2,bmi2,fma")\n'  # the user's form on a judge without -march=native (03-cpp.md, Headers)
+PRAGMA_COMPILERS = ('g++', 'g++-14', 'g++-15', 'clang++')  # the local compiler, the floor, the deciding compiler, clang (CLAUDE.md, Toolchain)
+MINGW = 'x86_64-w64-mingw32-g++'
+WINDOWS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codeforces links statically with a 256 MB stack; big objects need the COFF extension
 # MB a sanitized build of a static 05-modint fixture reserves, its inverse tables being built at compile time; its compile has 900 s.
 STATIC_MODINT = {'05-modint32_cases.cpp': 3584, '05-modint64_cases.cpp': 4864, '05-montmodint64_cases.cpp': 4864}
 
@@ -44,7 +57,7 @@ def label(command):
     sources = [Path(a).name for a in command if str(a).endswith('.cpp')]
     if sources:
         return sources[-1] + (' -DLOCAL' if '-DLOCAL' in command else '')
-    return f'link {Path(command[command.index("-o") + 1]).name}' if '-o' in command else f'run {Path(command[0]).name}'
+    return f'link {Path(command[command.index("-o") + 1]).name}' if '-o' in command else f'run {Path(command[command[0] == "wine"]).name}'
 
 
 def run(command, timeout=360):
@@ -94,6 +107,18 @@ def parallel(tasks, jobs, budget):
             for command in tasks[i][1]: run(*command)
 
 
+POSIX_ONLY = re.compile(r'#include <(unistd\.h|sys/[a-z]+\.h)>')
+
+
+def core_full_fixtures():
+    """{fixture: [its units]}: the fixtures of the Core full headers (01-Core without the minis, the template and debug), a
+    second translation unit `<stem>_tu.cpp` beside one when it exists."""
+    full = {h.name[:2] for h in (ROOT / '01-Core').glob('[0-9][0-9]-*.hpp') if not h.stem.endswith(('mini', '_lite')) and h.stem[3:] not in ('template', 'debug')}
+    core = HERE / '01-Core'
+    return {s: [s, *([t] if (t := s.with_name(s.stem + '_tu.cpp')).is_file() else [])]
+            for s in sorted([*core.glob('*_tester.cpp'), *core.glob('05-*_cases.cpp')]) if s.name[:2] in full}
+
+
 def main():
     args = options()
     workspace = ROOT/'99-Workspace/template.cpp'
@@ -105,14 +130,16 @@ def main():
     flags = ['-std=gnu++20']
     with tempfile.TemporaryDirectory(prefix='cp-integration-') as name, contextlib.chdir(name):
         build = Path(name)  # generated sources keep relative names, so their preprocessed text is the same every run
-        def linked(output, units, options, *runs, limit=360):
-            """Compile each unit to an object (ccache caches -c and -fsyntax-only, never a compile-and-link), link, then run.
+        def linked(output, units, options, *runs, limit=360, tools=None):
+            """Compile each unit to an object (ccache caches -c and -fsyntax-only, never a compile-and-link), link, then run;
+            `tools`, (cached compiler, plain compiler), for another compiler.
 
             Source bytes stand in for the build time when ordering the heavy tasks.
             """
+            cc, ld = tools or (compiler, cxx)
             objects = [f'{output}-{k}.o' for k in range(len(units))]
-            return (HEAVY, [([*compiler, *options, '-c', str(unit), '-o', o], limit) for unit, o in zip(units, objects)]
-                    + [([*cxx, *options, *objects, '-o', str(output)],), *runs], sum(u.stat().st_size for u in units))
+            return (HEAVY, [([*cc, *options, '-c', str(unit), '-o', o], limit) for unit, o in zip(units, objects)]
+                    + [([*ld, *options, *objects, '-o', str(output)],), *runs], sum(u.stat().st_size for u in units))
         tasks = []
         for header in headers:
             unit = Path(header.relative_to(ROOT).with_suffix('.cpp').as_posix().replace('/', '__').replace(' ', '_'))
@@ -129,6 +156,36 @@ def main():
             output = build/f'all-{label}'
             tasks.append(linked(output, [a, b], [*flags, *target], ([str(output)],)))
         for local in ([],['-DLOCAL']): tasks.append((LIGHT, [([*compiler,*flags,*local,'-fsyntax-only',str(workspace)],)]))
+        pragma = Path('pragma.cpp')
+        pragma.write_text(PRAGMA + includes + 'int main() {}\n')
+        for name in PRAGMA_COMPILERS:
+            if shutil.which(name) is None:
+                print(f'SKIP AVX2 pragma form on {name}: not installed (/setup-check prints the install command)')
+                continue
+            tasks.append((HEAVY, [([*cached([name]), *flags, '-O2', '-c', str(pragma), '-o', f'pragma-{name}.o'], 600)]))
+        if not (shutil.which(MINGW) and shutil.which('wine')):
+            print('SKIP Windows ABI: ' + ' and '.join(t for t in (MINGW, 'wine') if not shutil.which(t)) + ' not installed (/setup-check prints the install commands)')
+        else:
+            os.environ.setdefault('WINEDEBUG', '-all')  # wine's own notes would bury a fixture's output
+            runs = cpu_runs({'avx2', 'bmi2', 'fma'}, cxx)
+            if not runs:
+                print('SKIP Windows ABI runs: AVX2, BMI2 or FMA missing on this CPU; the fixtures are only built')
+            mingw = [MINGW]
+            for source, units in core_full_fixtures().items():
+                if posix := POSIX_ONLY.search(source.read_text()):  # a fixture built on POSIX calls tests its header alone here
+                    header = next((ROOT / '01-Core').glob(source.name[:3] + '*.hpp'))
+                    print(f'NOTE Windows ABI: {source.name} includes <{posix[1]}>; {header.name} is built and run alone instead')
+                    units = [Path(f'alone-{header.stem}.cpp')]
+                    units[0].write_text(f'#include "{header}"\nint main() {{}}\n')
+                wrapped = []
+                for unit in units:  # the pragma form: the fixture's own includes of the library come after the pragma
+                    wrapped.append(Path(f'windows-{unit.name}'))
+                    wrapped[-1].write_text(PRAGMA + f'#include "{unit}"\n')
+                output = build / f'windows-{source.stem}.exe'
+                static = STATIC_MODINT.get(source.name)
+                built = linked(output, wrapped, [*flags, '-O2', *WINDOWS], *([(['wine', str(output), '--mode', 'quick'], 600)] if runs else []),
+                               limit=900 if static else 600, tools=(cached(mingw), mingw))
+                tasks.append((static or HEAVY, *built[1:]))
         if args.sanitizers:
             core = HERE/'01-Core'
             for source in sorted([*core.glob('*_tester.cpp'), *core.glob('05-*_cases.cpp')]):
@@ -142,7 +199,8 @@ def main():
                 tasks.append((static or HEAVY, *built[1:]))
         cap = os.environ.get('CP_MEMORY_CAPPED', '')  # the cap in force, also under an outer cap or the pre-flight
         parallel(tasks, args.jobs, (int(cap) if cap.isdigit() else _00_memory_cap.MAIN_MB) - 512)
-        print(f'PASS: {len(headers)} standalone/aggregate headers, scalar/available AVX2 multi-TU, workspace'+(', sanitizer self-tests' if args.sanitizers else ''))
+        print(f'PASS: {len(headers)} standalone/aggregate headers, scalar/available AVX2 multi-TU, workspace, the AVX2 pragma form on installed compilers'
+              + (', Core full fixtures under the Windows ABI' if shutil.which(MINGW) and shutil.which('wine') else '') + (', sanitizer self-tests' if args.sanitizers else ''))
     return 0
 
 if __name__=='__main__':

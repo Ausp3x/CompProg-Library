@@ -51,7 +51,7 @@ Enumeration is Varol and Rotem's algorithm (Knuth, TAOCP 7.2.1.2, Algorithm V; u
 | Full, seed 20261127, `CXX=g++-14` | PASS, same counts; optimized 3.5 s, checked 21.3 s, ASan-UBSan 29.6 s; peak 1,178 MB |
 | Stress, seed 7 | PASS, all three builds, 89,130 cases and 34,937,011 checks per build; optimized 9.8 s, checked 67.0 s, ASan-UBSan 134.6 s; peak 1,616 MB |
 | `05-extraction.py ops --filter 04-Graphs/003-toposort.hpp`; `testers --filter 003-toposort_tester` | PASS on g++ and g++-14 (12 operations in 9 extractions); PASS |
-| `04-mutation.py run 04-Graphs/003-toposort.hpp` | See Mutation Testing |
+| `04-mutation.py run 04-Graphs/003-toposort.hpp` | See History, 2026-11-27 |
 | `02-integration.py` (192 standalone and aggregate headers, scalar and AVX2 multi-TU linkage, workspace) | PASS, peak 3,438 MB |
 | `03-consistency.py` | No errors |
 
@@ -61,34 +61,11 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode fu
 python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode stress --seed 7
 python3 '96-Local Testing/05-extraction.py' ops --filter '04-Graphs/003-toposort.hpp'
 python3 '96-Local Testing/05-extraction.py' testers --filter 003-toposort_tester
-python3 '96-Local Testing/04-mutation.py' run 04-Graphs/003-toposort.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `ec5d4619b5f69e2608b6b4d03f5ae439720a6e19` (2026-11-27, seed 1, 5 lines changed since blob `d2a41eee167f`): 35 mutants, 34 caught (0 by timeout), 1 survived, 0 untested. Stage seconds: quick 54, full on the optimized build 7, full on the checked and ASan-UBSan builds 93.
-
-The record covers the hashed arc test and its include: every mutant on those 5 lines, 35 of the 334 mewt generated for the file. The other survivors come from the 2026-11-14 campaigns: the Varol–Rotem rewrite (26 changed lines, 116 mutants, 11 survived) and, on lines 9–100, the whole-file campaign (295 mutants, 27 survived), on lines no newer record covered; those in the replaced predecessor lists are gone. Line numbers are the current header's.
-
-| Mutant | Line | Why it is equivalent |
-|---|---|---|
-| `BL 151`, `acyclic = true` → `false` | 9 | Every `TopologicalResult` is built by aggregate initialisation naming `acyclic`; the default is never read. |
-| `COS 184`, `order.size() != n` → `<` | 26 | Kahn and DFS orders hold each vertex at most once, so the size never exceeds `n`. |
-| `COS 189`, `204`, `214`, `219`, `229` `<` → `!=` | 28, 38, 54, 55, 100 | Each counter steps by 1 from 0 to a bound that is at least 0 (`order.size()` grows only ahead of `i`). |
-| `COS 195`, `pos[to] == pos[from] + 1` → `<=` | 30 | The order is a complete topological order, so `pos[to] > pos[from]` for every arc and `<=` holds only at equality. |
-| `COS 210`, `225` `--degree[v] == 0` → `<=` | 45, 58 | Each arc decrements its head once from its in-degree, so the count never goes below 0. |
-| `MR 290`–`295`, `std::move(x)` → `x` | 32, 59, 79, 86, 88, 94 | Copy instead of move; the moved-from local is not read again. |
-| `AS 149`, `150`, swapped `max` arguments | 97, 98 | `max` of two `int`s is symmetric. |
-| `COS 266`, `limit <= 0` → `limit == 0` | 109 | `NDEBUG` only (the checked build asserts `limit >= 0` first): a negative limit then outputs one order and stops at line 120, O(n + m) (user decision 2026-11-12). |
-| `COS 272`, `277`, `287` `<` → `!=` | 112, 114, 118 | Each counter steps by 1 from 0 to `n >= 0`. |
-| `COS 291`, `res.size() >= limit` → `==` | 120 | `limit >= 1` here (line 109), and `res.size()` grows by 1 from 1. |
-| `COS 308` (newest record), `j > 0` → `j != 0` | 125 | `j` is a position, at least 0. |
-| `COS 307`, `j < k` → `!=` | 128 | Every element above `k` is at home to its right, so `pos[k] <= k`. |
-| `COS 313`, `k < 0` → `k <= 0` | 130 | The loop breaks only after a move, and element 0 never moves: when the countdown reaches it, everything above is at home, so it sits at position 0. |
 
 ## Benchmarks
 
@@ -136,3 +113,4 @@ Search aliases (P263, grab --find): 拓扑排序, 有向无环图, 拓扑序, �
 - 2026-11-14: P010 GR01, flag ruling (user decision 2026-11-14): `topologicalSort(g, true)` became `topologicalSortSmallest`; added `topologicalSortLargest`, `topologicalSortEarliest`, `topologicalGenerations` and `allTopologicalSorts`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed; whole-file mutation campaign (the enumeration then stopped at `res.size() >= limit`; survivors equivalent).
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium: two bfs/dfs range-check mutants wrongly recorded equivalent; 11 low) fixed; `allTopologicalSorts` became Varol–Rotem enumeration with binary-searched predecessor lists (user decision 2026-11-14), O(n log n) per order instead of Θ(n + m); the direct `001-graph.hpp` include; an exact recursive oracle for `topologicalSortDfs` and dense tournament enumerations; full suite passed on g++ and g++-14, stress passed; mutation campaign on the changed lines (9 survivors equivalent, 2 runtime only). Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
 - 2026-11-27: P010 limits recheck (experiment none): the review found the stale reason for keeping binary search in `allTopologicalSorts`; a counter A/B on GCC 15 adopted a `HashSet` arc test (dense DAGs 9–17% fewer cycles, no row over 3% slower), O(n + m + limit * n) expected; batch prerequisite DS49 added; full suite passed on g++ and g++-14, stress passed, extraction passed, changed-line mutation campaign (1 equivalent survivor), integration passed.
+- 2026-11-27: mutation record (mewt 4.0.0, 5 changed lines): 34 killed of 35, 1 equivalent survivor; earlier campaigns 2026-11-14 (the Varol–Rotem rewrite, 105 of 116; whole file, 268 of 295); the open survivors equivalent; no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/003-toposort.md'`.

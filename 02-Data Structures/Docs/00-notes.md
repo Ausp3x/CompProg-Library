@@ -172,7 +172,7 @@ Candidates from the 2026-10-28 DS11 sweep ([00-sources.md](00-sources.md#fetched
 
 - Real x coordinates (cp-algorithms): `LiChaoTreeCompressed` takes any finite point set of `lng`; real points need a rank mapping inside `F::eval`, which a stored function cannot capture.
 - Line deletion: `undo` with row 63 `OfflineDeletion`. Node-pool reset (maspypy): a new object.
-- Rollback CHT with binary-search insertion (CF blog 51684 and its comments, CEOI 2009 Harbingers; both read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): `LiChaoTree` and `LiChaoTreeCompressed` with `UNDO` answer the same tree DP at O(log(C)) per operation.
+- Rollback CHT with binary-search insertion (CF blog 51684 and its comments, CEOI 2009 Harbingers; both read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): `LiChaoTree` and `LiChaoTreeCompressed` with `UNDO` answer the same tree DP at O(log(C)) per operation; pending P032's measurement against `LiChaoTreeCompressed` with `UNDO` (`23-Sweep Ledgers/omissions.md`, Open Questions).
 - `empty`, `size`, `clear` (ei1333, maspypy): the public deque, and a new object.
 - Max of `a x + b y` over points (maspypy `CHT_XY`, Nyaan `LineContainer2D`) and static envelope pieces (maspypy `line_min_function`): Geometry rows 20 and 41.
 
@@ -255,7 +255,7 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 - LSM-tree (WIKI): the logarithmic method over sorted runs, which row 69 `BinaryGrouping` provides; row 20 `BTree` is the in-memory index (One API per Operation).
 - Piece table (WIKI): a second editable sequence; row 19 `ImplicitTreap`, row 20 `ImplicitSplay` and `Rope`, and row 06 `BlockList` give its insert, erase and at at equal or better bounds (One API per Operation).
 
-Kept although their only gain is space (user decision 2026-11-27, a Priority exception recorded in `omissions.md`): `RRRBitVector`, `HybridBitVector` and `EliasFano` in row 40, `DirectlyAddressableCodes`, `CodedVector`, `SuccinctPermutation` and `SortedIntStack` in row 60, and `K2Tree` in row 43. A memory gain counts as more capable when a judge memory limit binds; each package keeps the structure's own query bounds as its contract and measures its space against the plain form it compresses.
+Kept as leaner (`01-principles.md`, Priority; user decision 2026-11-27, first recorded as an exception in `omissions.md`): `RRRBitVector`, `HybridBitVector` and `EliasFano` in row 40, `DirectlyAddressableCodes`, `CodedVector`, `SuccinctPermutation` and `SortedIntStack` in row 60, and `K2Tree` in row 43. Each package keeps the structure's own query bounds as its contract and measures its space against the plain form it compresses.
 
 ## Omission Sweep 2026-11-28
 
@@ -266,9 +266,9 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Dynamic perfect hashing (MEHTASAHNI): Same worst-case O(1) lookup and expected amortized O(1) updates as row 61 CuckooHashMap (One API per Operation); static FKS is Miscellaneous row 19 FksHash.
 - Chaining, quadratic probing, double hashing and Brent's method (MEHTASAHNI): Second implementations of row 61 HashTable (linear probing) with the same expected O(1) bounds and no faster form in practice (One API per Operation).
 - Low-height schemes and relaxed balance (MEHTASAHNI): Relaxed balance decouples rebalancing for concurrency and low-height schemes only tighten constants of the height; sequentially they are second implementations of row 20's trees with the same O(log n) bounds (One API per Operation).
-- Randomized finger search trees (MEHTASAHNI): Second implementations of FingerSearchTree (DS2-012) with the same expected O(log d) bounds (One API per Operation).
+- Randomized finger search trees (MEHTASAHNI): Second implementations of FingerSearchTree with the same expected O(log d) bounds (One API per Operation).
 - Topology trees (MEHTASAHNI): A second implementation of row 39 TopTree link, cut and path or subtree aggregates with the same O(log n) bounds (One API per Operation).
 - Concurrent data structures (MEHTASAHNI): 01-principles.md (Profiles) fixes single-threaded execution as the baseline, and sequentially these are second implementations of rows 25, 30, 61 and 20 with the same bounds (One API per Operation).
-- Most-specific-range matching (MEHTASAHNI): For nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of IntervalTree::stabMax (DS2-069) with priority minus length (03-cpp.md, One API per Operation).
+- Most-specific-range matching (MEHTASAHNI): For nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of IntervalTree::stabMax with priority minus length (03-cpp.md, One API per Operation).
 - LOUDS lowest common ancestor (NAVARRO): Slower (O(depth)) than row 41 BalancedParenthesesTree::lca and DFUDS lca in the same domain; Priority admits no slower second form here (01-principles.md, Priority).
 - Secondary-memory succinct structures (NAVARRO): Disk layouts of the in-memory rows 40, 60, 41, 43 and Strings 36 with the same operations and no better RAM-model bound (One API per Operation).

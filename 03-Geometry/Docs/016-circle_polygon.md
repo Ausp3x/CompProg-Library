@@ -87,7 +87,6 @@ Written independently. Sources of the completeness sweep are in [00-sources.md](
 - A region-valued disk intersected with a polygon (arcs plus segments) belongs to row 30 or a CGAL-style circle-segment boolean, not to this row.
 - Unions of circles belong to row 23.
 - The perimeter of a polygon inside a disk and the listing of circle–polygon intersection points are `006-circle` `circleSegmentIntersectionApprox` applied per edge.
-- The row is verified but holds no `04-mutation.py` record; P036's `/finish` adds one.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

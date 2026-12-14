@@ -54,7 +54,7 @@ Scope (P253, support batch SUP22): the symbol extractor [`10-grab.py`](<../../09
 
 ### Mini-First Checks
 
-- `final(root)`: the targets whose findings fail, meaning verified rows of verified packages that are not support targets of open batches whose focus cites 2026-11-05. The others go to `mini_first_pending`.
+- `final(root)`: the targets whose findings fail, meaning verified rows of verified packages that are not support targets of open batches whose focus cites 2026-11-05. The others go to `mini_first_pending`, which the validator prints as a count (`--lists` names them).
 - `core_full(root)`: the non-mini `01-Core` type headers that have a mini (a file or a Core inventory row, planned included), ISA code or a non-mini include; today 03, 04, 05, 07, 10, 12, 14, 16, 18 and 19. `09-rational.hpp`, which has none of these, counts as a mini.
 - The checks' parsing (`full_type_names`, `full_defaults`, `operation_names`, `mini_first_split`) lives in `05-extraction.py` beside `core_full` and `final`. `mini_first_split` sends a strict target's findings to the errors and the rest to `mini_first_pending`.
 - The checks:

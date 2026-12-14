@@ -48,7 +48,8 @@ quoted ids -> test_front_matter_alias;
 requestedModel fallback to the newest model attachment before the reply (synthetic and non-string skipped), blind
 requested warns without deny -> test_requested_fallback; synthetic newest reply skipped -> test_synthetic; subagent
 transcript via agent_id and agent_transcript_path, unknown agent_id, last.json thread -> test_subagent; Stop and
-SubagentStop systemMessage only, SessionStart message only for entrypoints other than cli -> test_stop_and_start; the
+SubagentStop (no longer registered), an absent or unknown event name each warned, UserPromptSubmit systemMessage only,
+SessionStart message only for entrypoints other than cli -> test_stop_and_start, test_unknown_event; the
 failing reply's tool calls (every record of the message, repo-relative file paths, outside-repo and `..` paths, no
 command or other input text, no listing for the in-flight request or a text-only reply) -> test_reply_calls,
 test_model_check, test_stop_and_start;
@@ -68,7 +69,7 @@ managed settings (managed-settings.json and .d, remote-settings.json, policy-lim
 project and local settings, allowManagedHooksOnly only when managed) -> test_managed;
 heartbeat (marker per tool_use_id, last.json fields, guard idle for a finished call without a marker, other sessions'
 markers, unfinished calls) -> test_heartbeat; --selftest PASS (process and in-process, hooks in any layer, empty
-matcher) -> test_selftest_pass; FAIL (no hooks, narrower matcher, no Stop or PreModelSwitch, another command, hooks off, no session,
+matcher) -> test_selftest_pass; FAIL (no hooks, narrower matcher, no UserPromptSubmit or PreModelSwitch, another command, hooks off, no session,
 missing or stale marker, no allowed model) -> test_selftest_fail;
 client version against audited_version, status JSON version first -> test_client_version;
 redaction of e-mail addresses, UUIDs, sk-ant tokens, msg_/req_/toolu_ ids and message text in every output (hook JSON,
@@ -84,8 +85,7 @@ makes the id unknown -> test_empty_slot_atis_is_none; review: a long hide-text w
 the hook timeout -> test_slow_hide_text_keeps_deny; deeply nested JSON -> test_deep_json_keeps_deny; a record over the
 tail hides the reply -> test_reply_behind_large_record; the client's legacy .config.json and suffixed names ->
 test_global_config_rule; a context suffix in the slot lookup -> test_slot_context_suffix; a dated snapshot ->
-test_dated_snapshot; heartbeat ids of another shape -> test_selftest_any_call_id; whether the final reply is on disk
-at Stop -> test_stop_record; /finish audit:
+test_dated_snapshot; heartbeat ids of another shape -> test_selftest_any_call_id; /finish audit:
 the previous turn's reply at the next prompt -> test_prompt_check; provider ids in harness.json -> test_provider_ids;
 the guard's own texts never read as hide-text -> test_guard_texts_not_hide; one state folder for a worktree and its
 main checkout -> test_main_checkout; the real settings.json registers every hook event, and (SUP32) PreCompact
@@ -93,7 +93,7 @@ resume.py precompact, Notification notify.py on permission_prompt|idle_prompt, S
 (timeout 10 to 60 s, never --scratchpads; run by bash on stub scripts, the project's own reap.py, else the main
 checkout's once a worktree under .claude/worktrees is gone), PreModelSwitch harness.py hook without matcher, worktree.baseRef head,
 enableArtifact false and the skillOverrides -> test_real_settings;
-a subagent's last reply, written after SubagentStop, checked from the main thread (the first check after a change included), refused once per reply, re-checked against the current set, the session from the transcript -> test_subagent_end; diff review: the Stop warning names the reply by position -> test_stop_wording; an unparseable global config -> test_unparseable_config.
+a subagent's last reply, written once it stopped, checked from the main thread (the first check after a change included), refused once per reply, re-checked against the current set, the session from the transcript -> test_subagent_end; diff review: the prompt warning names the previous turn's reply -> test_stop_wording; an unparseable global config -> test_unparseable_config.
 
 context integrity (SUP30): block shapes (harness, custom, role and one-word names), nesting, malformed, glued and
 quoted tags, documentation, markup, generics and regex groups, escaping final -> test_integrity_shapes; prose kinds and
@@ -235,6 +235,8 @@ def md(**kv):
     return '---\n' + ''.join(f'{k}: {v}\n' for k, v in kv.items() if v is not None) + '---\nBody.\n'
 
 
+UNHANDLED = "Harness: harness.py hook got the event '{}', which it does not handle"
+
 def settings(pre='*', stop=True, post='*', **extra):
     hooks = {}
     if pre is not None:
@@ -242,7 +244,7 @@ def settings(pre='*', stop=True, post='*', **extra):
     for e in ('PostToolUse', 'PostToolUseFailure') if post is not None else ():
         hooks[e] = [{'matcher': post, 'hooks': [{'type': 'command', 'command': HOOK, 'timeout': 10}]}]
     if stop:
-        for e in ('Stop', 'SubagentStop', 'UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
+        for e in ('UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
             hooks[e] = [{'hooks': [{'type': 'command', 'command': HOOK, 'timeout': 10}]}]
     return {'autoCompactWindow': 400000, **({'hooks': hooks} if hooks else {}), **extra}
 
@@ -422,7 +424,7 @@ class Fixture(unittest.TestCase):
     def event(self, name='PreToolUse', tid='toolu_9', path=None, session='s1', proc=True, **extra):
         payload = {'hook_event_name': name, 'session_id': session, 'transcript_path': str(path or self.path)}
         payload |= {'tool_name': 'Bash', 'tool_use_id': tid, 'tool_input': {'command': 'ls'}} if name == 'PreToolUse' else {}
-        payload |= {'source': 'startup'} if name == 'SessionStart' else {'stop_hook_active': False} if 'Stop' in name else {}
+        payload |= {'source': 'startup'} if name == 'SessionStart' else {}
         return self.hook(payload | extra, proc=proc)
 
     def status(self, raw=None, script=None, **over):
@@ -735,9 +737,6 @@ class Harness(Fixture):
         self.assertEqual(last(), 'main')
         self.assertNoDeny(self.event(agent_id='zz99', proc=False), 'no transcript for the agent: the main one')
         self.assertDeny(self.event(agent_transcript_path=str(sub), proc=False))
-        out = self.event('SubagentStop', agent_id='a1b2')
-        self.assertEqual(list(out), ['systemMessage'])
-        self.assertIn(f'served by {OLD}, requested {FABLE}', out['systemMessage'])
         self.records(*bad)
         self.records(*good, path=sub)
         self.assertNoDeny(self.event(agent_id='a1b2'))
@@ -745,15 +744,18 @@ class Harness(Fixture):
 
     def test_stop_and_start(self):
         self.records(request(), reply(FABLE, OPUS, tools=(), text='Done.'))
-        for ev in ('Stop', 'SubagentStop'):
+        for ev in ('Stop', 'SubagentStop'):  # no longer registered (user decision 2026-12-12): a stale registration is said
             out = self.event(ev)
             self.assertEqual(list(out), ['systemMessage'], ev)
-            self.assertTrue(out['systemMessage'].startswith(f'Model guard: a reply of this turn failed the model check: served by {FABLE}, requested {OPUS}.'), out)
-            self.assertNotIn('That reply called', out['systemMessage'], 'a text-only reply')
+            self.assertTrue(out['systemMessage'].startswith(UNHANDLED.format(ev)), out)
+        out = self.event('UserPromptSubmit', prompt='next')
+        self.assertEqual(list(out), ['systemMessage'])
+        self.assertTrue(out['systemMessage'].startswith(f"Model guard: the previous turn's last reply failed the model check: served by {FABLE}, requested {OPUS}."), out)
+        self.assertNotIn('That reply called', out['systemMessage'], 'a text-only reply')
         self.records(request(), reply(tools=(), text='Done.'))
-        self.assertIsNone(self.event('Stop'))
+        self.assertIsNone(self.event('UserPromptSubmit', prompt='next'))
         self.records(request(thinking={'type': 'enabled'}), reply(tools=()))
-        self.assertIsNone(self.event('Stop', proc=False), 'Stop reports only the model check')
+        self.assertIsNone(self.event('UserPromptSubmit', prompt='next', proc=False), 'the prompt check reports only the model check')
         self.records(request(), reply(version='2.1.400'))
         self.assertIsNone(self.event('SessionStart'), 'cli from the transcript')
         os.environ['CLAUDE_CODE_ENTRYPOINT'] = 'claude-vscode'
@@ -781,7 +783,7 @@ class Harness(Fixture):
                    'Write a file outside the repository. /rewind')
         deny = self.event()
         self.assertDeny(deny, f'served by {FABLE}, requested {OPUS}. The tool call was refused and the turn stopped. {listing}')
-        stop = self.event('Stop')
+        stop = self.event('UserPromptSubmit', prompt='next')
         self.assertIn(f'failed the model check: served by {FABLE}, requested {OPUS}. {listing}', stop['systemMessage'])
         hidden = ['BASH-COMMAND-SECRET', 'rm -rf', 'OLD-STRING-SECRET', 'NEW-STRING-SECRET', 'WRITE-CONTENT-SECRET', 'NB-SOURCE-SECRET',
                   'ESCAPE-SECRET', 'secret-place', 'escape.txt', str(self.tmp), 'old/read.md', 'Working on it.']
@@ -1057,7 +1059,7 @@ class Harness(Fixture):
             self.assertEqual((rc, err), (0, ''), out)
             lines = out.splitlines()
             self.assertEqual(lines[-1], 'selftest: PASS')
-            for line in ('ok   a PreToolUse hook for every tool runs harness.py hook', 'ok   a Stop hook runs harness.py hook',
+            for line in ('ok   a PreToolUse hook for every tool runs harness.py hook', 'ok   a UserPromptSubmit hook runs harness.py hook',
                          f'ok   allowed models: {FABLE}, {HAIKU}, {OPUS}'):
                 self.assertIn(line, lines)
             self.assertTrue(any(re.fullmatch(r'ok   guard heartbeat \d+ s ago \(at most 120 s\)', x) for x in lines), out)
@@ -1075,7 +1077,7 @@ class Harness(Fixture):
     def test_selftest_fail(self):
         self.records(request(), reply())
         self.event()
-        pre, stop = 'FAIL a PreToolUse hook for every tool runs harness.py hook', 'FAIL a Stop hook runs harness.py hook'
+        pre, stop = 'FAIL a PreToolUse hook for every tool runs harness.py hook', 'FAIL a UserPromptSubmit hook runs harness.py hook'
 
         def selftest(*args):
             rc, out = self.main_in('--selftest', *args)
@@ -1100,7 +1102,7 @@ class Harness(Fixture):
         self.wjson('.claude/settings.json', s)
         self.assertEqual([x for x in selftest('--session', 's1') if x.startswith('FAIL')],
                          ['FAIL a PostToolUseFailure hook for every tool runs harness.py hook (context integrity)'])
-        for e in ('Stop', 'SubagentStop', 'UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
+        for e in ('UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
             s = settings()
             del s['hooks'][e]
             self.wjson('.claude/settings.json', s)
@@ -1167,7 +1169,7 @@ class Harness(Fixture):
                          sessionId=sid, uuid=acct, version='2.1.400'), result(tool, f'{secret} {token} {email}'), path=path)
         payload = {'session_id': sid, 'transcript_path': str(path), 'tool_name': 'Edit', 'tool_use_id': call}
         transcript(FABLE)
-        outs = [self.hook(payload | {'hook_event_name': 'PreToolUse'}), self.hook(payload | {'hook_event_name': 'Stop'})]
+        outs = [self.hook(payload | {'hook_event_name': 'PreToolUse'}), self.hook(payload | {'hook_event_name': 'UserPromptSubmit'})]
         self.assertDeny(outs[0], 'That reply called Edit docs/<redacted>.md.')
         transcript(OPUS)
         outs.append(self.hook(payload | {'hook_event_name': 'PreToolUse', 'tool_use_id': 'toolu_02'}))
@@ -1211,7 +1213,7 @@ class Harness(Fixture):
                     {'transcript_path': ''}, {'session_id': ['s1']}, {'session_id': 7}, {'session_id': None}, {'tool_use_id': ['x']},
                     {'tool_use_id': 9}, {'agent_id': ['a']}, {'agent_id': 5}, {'agent_transcript_path': 5}, {'hook_event_name': ['PreToolUse']},
                     {'hook_event_name': 3}]
-        for ev in ('PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SubagentStop', 'UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
+        for ev in ('PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
             for v in variants:
                 out = self.hook(base | {'hook_event_name': ev} | v, proc=False)
                 self.assertTrue(out is None or set(out) <= {'systemMessage', 'continue', 'stopReason', 'hookSpecificOutput'}, (ev, v, out))
@@ -1223,7 +1225,7 @@ class Harness(Fixture):
         huge = json.dumps(reply(FABLE, OPUS, text='y' * (3 << 19))).encode()
         cases = {'missing': None, 'binary': garbage, 'truncated': b'{"type": "assistant", "mess\n{"type": "api-request", "params": {"model": ',
                  'non-dict': b'[1, 2]\n5\n"text"\nnull\ntrue\n', 'huge line': huge, 'huge line, newline': huge + b'\n'}
-        events = ('PreToolUse', 'Stop', 'SubagentStop', 'UserPromptSubmit', 'SessionStart')
+        events = ('PreToolUse', 'UserPromptSubmit', 'SessionStart')
         for name, content in cases.items():
             self.path.unlink(missing_ok=True)
             if content is not None:
@@ -1373,14 +1375,17 @@ class Harness(Fixture):
         os.utime(self.state / 's1/last.json', (time.time() - 600,) * 2)
         self.assertEqual(self.main_in('--selftest')[0], 1, 'a stale heartbeat')
 
-    def test_stop_record(self):
-        final = reply(mid='msg_02', ref='r2', tools=(), text='done')
-        self.records(request(), reply(), result('toolu_1'), request('r2'), final)
-        self.event('Stop', proc=False)
-        self.records(request(), reply(), result('toolu_1'), request('r2'))
-        self.event('SubagentStop', proc=False)
-        d = json.loads((self.state / 's1/stop.json').read_text())
-        self.assertEqual([(d[k]['reply_after_last_user'], d[k]['reply_tools']) for k in ('Stop', 'SubagentStop')], [(True, []), (False, ['Bash'])])
+    def test_unknown_event(self):
+        """A renamed or absent hook_event_name, or an event the hook does not handle, is said, never silently passed; nothing is
+        written for it."""
+        self.records(request(), reply(FABLE, OPUS))
+        base = {'session_id': 's1', 'transcript_path': str(self.path), 'tool_name': 'Bash', 'tool_use_id': 'toolu_9'}
+        for payload, shown in ((base, 'None'), (base | {'hookEventName': 'PreToolUse'}, 'None'), (base | {'hook_event_name': 'Stop'}, 'Stop'),
+                               (base | {'hook_event_name': 'PreToolCall'}, 'PreToolCall')):
+            for proc in (True, False):
+                self.assertEqual(self.hook(payload, proc=proc), {'systemMessage': UNHANDLED.format(shown) + '; the model guard did not '
+                                 'run. Check the hooks in .claude/settings.json and the hook input format.'}, payload)
+        self.assertFalse((self.state / 's1/stop.json').exists() or (self.state / 's1/last.json').exists(), 'no state for an unhandled event')
 
     def test_prompt_check(self):
         self.records(request(), reply(FABLE, OPUS, tools=(), text='done'))
@@ -1406,7 +1411,7 @@ class Harness(Fixture):
         self.gconf(slot(note=HIDE))
         self.records(request(model=OLD), reply(FABLE, OPUS, tools=(('toolu_1', 'Edit', {'file_path': str(self.repo / 'a.md')}),)))
         texts = [t for _, _, t in self.check()['issues']] + [self.mod.HOW, self.mod.UNDO, self.mod.REAUDIT]
-        out = [self.event(e, proc=False) for e in ('PreToolUse', 'Stop', 'UserPromptSubmit')]
+        out = [self.event(e, proc=False) for e in ('PreToolUse', 'UserPromptSubmit')]
         texts += [json.dumps(o) for o in out if o]
         self.assertTrue(any('hide-from-user text' in t for t in texts), 'premise: a hide-text issue is among them')
         self.assertEqual([t for t in texts if self.mod.HIDE.search(t)], [], 'no guard text matches HIDE')
@@ -1433,8 +1438,10 @@ class Harness(Fixture):
         ls = [('project settings', s)]
         self.assertTrue(self.mod.registered(ls, 'PreToolUse', every=True))
         self.assertTrue(self.mod.registered(ls, 'PostToolUse', every=True) and self.mod.registered(ls, 'PostToolUseFailure', every=True))
-        for e in ('Stop', 'SubagentStop', 'UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
+        for e in ('UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
             self.assertTrue(self.mod.registered(ls, e), e)
+        for e in ('Stop', 'SubagentStop'):  # dropped (user decision 2026-12-12)
+            self.assertFalse(self.mod.registered(ls, e), e)
         self.assertEqual(self.mod.hooks_off(ls), [])
         run = 'python3 "$CLAUDE_PROJECT_DIR/'
         entries = {e: [(g.get('matcher'), h.get('command'), h.get('timeout')) for g in s['hooks'].get(e, []) for h in g['hooks']]
@@ -1496,7 +1503,7 @@ class Harness(Fixture):
             self.assertFalse(any(t.startswith('subagent ') for t in model_of(r)), 'only the live main transcript with subagents=True')
         self.assertIn(f'served by {FABLE}', ''.join(model_of(self.check(path=sub))), "the subagent's own thread")
         self.assertIn(f'sub {FABLE[7:]}≠{OPUS[7:]}', self.warns(self.status()), 'the status line marks it as a subagent failure')
-        out = self.event('Stop', proc=False)
+        out = self.event('UserPromptSubmit', proc=False)
         self.assertTrue(out['systemMessage'].startswith(f'Model guard: a subagent reply failed the model check: {failed}.'), out)
         snap = state()
         self.assertDeny(self.event(tid='toolu_x', proc=False, agent_id='a1'), f'served by {FABLE}', msg="the subagent's own thread")
@@ -1526,11 +1533,10 @@ class Harness(Fixture):
     def test_stop_wording(self):
         prompt = {'type': 'user', 'message': {'role': 'user', 'content': 'next task'}}
         self.records(request(), reply(FABLE, OPUS, tools=(), text='Done.'), prompt)
-        for ev in ('Stop', 'UserPromptSubmit'):
-            out = self.event(ev, proc=False)
-            self.assertTrue(out['systemMessage'].startswith("Model guard: the previous turn's last reply failed"), (ev, out))
+        out = self.event('UserPromptSubmit', proc=False)
+        self.assertTrue(out['systemMessage'].startswith("Model guard: the previous turn's last reply failed"), out)
         self.records(request(), reply(FABLE, OPUS, tools=(), text='Done.'))
-        self.assertTrue(self.event('Stop', proc=False)['systemMessage'].startswith('Model guard: a reply of this turn failed'))
+        self.assertTrue(self.event('UserPromptSubmit', proc=False)['systemMessage'].startswith("Model guard: the previous turn's last reply failed"))
 
     def test_unparseable_config(self):
         self.records(request(), reply())

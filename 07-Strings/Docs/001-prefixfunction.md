@@ -110,25 +110,6 @@ python3 '96-Local Testing/03-consistency.py' --braces '07-Strings/001-prefixfunc
 - `02-integration.py`: PASS, 190 standalone and aggregate headers, the scalar and available AVX2 multiple-translation-unit builds and the workspace.
 - `03-consistency.py`: no errors. `--braces`: no violations.
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `a5b4f6e275f523ced68c67218459ef777e8b2417` (2026-11-13, seed 1, whole file, uniform sample of 626): 500 mutants, 462 caught (7 by timeout), 38 survived, 0 untested.
-
-```bash
-python3 '96-Local Testing/04-mutation.py' run 07-Strings/001-prefixfunction.hpp
-```
-
-Stage seconds (the header's first campaign, ST01 `/finish`): quick 698, full on the optimized build 15, full on the checked and ASan-UBSan builds 344; the survivor retest 756, 23 and 537.
-
-| Mutant | Line | Why it survives |
-|---|---|---|
-| `CR 93`, `COS 376` (line 18); `CR 105`, `COS 416`/`417` (line 50); `CR 111`, `AOS 236`–`238`, `COS 421`/`422` (line 57); `COS 496`/`497` (line 97); `CR 149`, `COS 521`/`522` (line 116); `COS 551`/`552` (line 126); `COS 556` (line 134); `COS 571`/`572` (line 144) | 18–144 | Untestable (user decision 2026-11-13, size asserts beyond the memory caps, as for Z and Fenwick): only a `vector<int>` of about `INT_MAX` entries (8 GiB), or a pattern the matcher copies into one, tells them apart. |
-| `COS 381`, `COS 491` (`i < n` → `!=`), `COS 501` (`i > 0` → `!=`), `COS 601` (`c < sigma` → `!=`) | 21, 91, 100, 150 | Equivalent: the index steps by 1 from its start to the bound. |
-| `CR 124` (empty-pattern early return removed) | 76 | Equivalent: with `m = 0` the step sets `state = next[0] = -1`, skips the loop and returns `++state == 0`, which is true with `state = 0`, as the early return does. |
-| `COS 474`, `COS 484` (`== m` → `>= m`) | 77, 79 | Equivalent: `state <= m` always (a prefix length, or `next` of one). |
-| `AS 208`, `AS 210` (`min` operands swapped) | 120, 138 | Equivalent: `min` commutes. |
-| `AOS 291`–`293`, `AOS 307`–`309` (`k - 1` → `k + 1`, `k * 1`, `k / 1` inside the `min`), `COS 541` (`0 < k` → `!=`), `COS 567` (`k < n` → `<=`) | 120, 138 | Untestable (user decision 2026-11-13, the invalid-`pi` guards): on a valid `pi`, `pi[k - 1] < k` makes the minimum `pi[k - 1]` and `k` never leaves `[0, len]` (`[0, n)`), so they differ only on an invalid `pi`, which no test may pass; the guards keep the loops bounded there (Contracts). |
-
 ## Benchmarks
 
 The algorithms are linear, with no backend choice or dispatch threshold; the contest profile requires no benchmark and no speed claim is made. Large adversaries check scalability.
@@ -164,3 +145,4 @@ Catalog aliases (ST01 sweep 2026-11-12): Knuth-Morris-Pratt, Morris-Pratt, failu
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-11-12: ST01 completeness re-sweep found nothing missing (catalog aliases added); header unchanged; full passed on g++ and g++-14.
 - 2026-11-13: ST01 `/finish`: `KmpMatcher::pushBack` added (emthrm `MorrisPratt::add`, user decision), `prefixBorders` and `prefixPeriods` bounded on invalid `pi`, invalid-`pi` limits recorded; review found a dangling-reference defect in `pushBack` (fixed with a by-value symbol and an aliasing test); full passed on g++ and g++-14, stress, extraction and integration passed; first mutation campaign.
+- 2026-11-13: mutation record (mewt 4.0.0, whole file, uniform sample of 626), the header's first: 462 killed of 500, 38 survivors argued; no tests added; full record: `git show 'bfa4ff3:07-Strings/Docs/001-prefixfunction.md'`.

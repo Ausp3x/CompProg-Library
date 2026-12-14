@@ -25,12 +25,17 @@ uncapped invocation becomes a small supervisor:
    ``.run-stats.json``, unless 01-run.py started it (CP_RUN_STATS_OWNER), which records its own runs, or the main scope
    wrote no peak (a run that took results from _00_cpp_test_runner.py's result cache).
 
-Ad-hoc probes and benchmarks: ``python3 _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] -- <command> [args...]``.
+Ad-hoc probes and benchmarks: ``python3 _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] [--time S] -- <command> [args...]``.
 ``--quiet`` prints nothing of its own unless the cap killed something, so a compiler run through it keeps its output
-(``_00_cpp_test_runner.Builder`` runs a heavy compile this way, outside its tester's cap).
+(``_00_cpp_test_runner.Builder`` runs a heavy compile this way, outside its tester's cap, with ``--time 0``, its caller timing it).
+A command none of whose words names a tester, a benchmark driver or another entry point (ENTRY_SUFFIXES, ENTRY_NAMES), such as
+a scratch binary, runs under a time limit of ``--time`` seconds (default TIME_LIMIT; 0 none, 05-testing.md, Memory Safety):
+past it the command and every process it started are killed, a FAIL line names the limit and the exit status is 124, as
+``timeout`` gives, so a looping probe cannot hold its reservation (an exclusive one under --alone) for ever.
 
 Environment: CP_TEST_MEMORY_MB (main cap, default 4096), CP_TEST_PREFLIGHT_MB (default 2048),
-CP_TEST_PREFLIGHT=0 skips the pre-flight, CP_MEMORY_CAPPED marks a process already inside a cap,
+CP_TEST_PREFLIGHT=0 skips the pre-flight, CP_TEST_COVERAGE=1 (07-checks.py --coverage, instrumented builds) doubles the
+main cap, which the run reserves whole and records no peak for, CP_MEMORY_CAPPED marks a process already inside a cap,
 CP_MEMORY_SUPERVISOR (the supervisor's pid) marks the scope's first process until lead() takes it, CP_MEMORY_PEAK the
 file its report() writes the peak to until ensure() takes it.
 Without a systemd user manager the run continues uncapped and says so.
@@ -56,6 +61,7 @@ MAIN_MB = int(os.environ.get('CP_TEST_MEMORY_MB', '4096'))
 PREFLIGHT_MB = int(os.environ.get('CP_TEST_PREFLIGHT_MB', '2048'))
 ENTRY_SUFFIXES = ('_tester.py', '_benchmark.py')
 ENTRY_NAMES = ('02-integration.py', '06-compare.py')  # entry points without a tester or benchmark suffix
+TIME_LIMIT = 600  # seconds of a command line run that names no entry point (--time; user decision 2026-11-29)
 _available = None
 PEAK_FILE = None  # where report() also writes the scope's peak for its supervisor (CP_MEMORY_PEAK)
 
@@ -192,19 +198,54 @@ def sigkill_note(code, peak='MEMORY unknown'):
     return 'killed by SIGKILL (the memory cap if a MEMORY line above shows oom_kills > 0, otherwise an external kill)' if code in (-9, 137) else 'failed'
 
 
-def forwarding(command, **kw):
-    """subprocess.run that passes SIGTERM and SIGHUP on to the child: sent to this supervisor alone, they would orphan it."""
+def descendants(pid):
+    """The pids of every living descendant of pid, from /proc (empty without it)."""
+    children = {}
+    for stat in Path('/proc').glob('[0-9]*/stat'):
+        with contextlib.suppress(OSError, ValueError, IndexError):
+            fields = stat.read_text().rsplit(')', 1)[1].split()
+            children.setdefault(int(fields[1]), []).append(int(stat.parent.name))
+    out, todo = [], list(children.get(pid, ()))
+    while todo:
+        out.append(todo.pop())
+        todo += children.get(out[-1], ())
+    return out
+
+
+def timed_out(p, command, limit):
+    """Kill p and every process it started, after a FAIL line naming the limit; the exit status of `timeout`."""
+    print(f'FAIL {Path(command[0]).name}: over its time limit of {limit:g} s, killed with every process it started '
+          '(_00_memory_cap.py --time SECONDS; 0 for none)', file=sys.stderr, flush=True)
+    for pid in [*descendants(p.pid), p.pid]:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+    return 124
+
+
+def forwarding(command, limit=0, **kw):
+    """subprocess.run that passes SIGTERM and SIGHUP on to the child: sent to this supervisor alone, they would orphan it.
+    A child still running after limit seconds (0: none) is killed with its descendants and the status is 124."""
     with subprocess.Popen(command, **kw) as p:
         old = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
         for s, h in old.items():
             if h is not signal.SIG_IGN:  # nohup keeps SIGHUP ignored
                 signal.signal(s, lambda sig, _: p.send_signal(sig))
+        code = None
         try:
-            out, err = p.communicate()
+            try:
+                out, err = p.communicate(timeout=limit or None)
+            except subprocess.TimeoutExpired:
+                code = timed_out(p, command, limit)
+                out, err = p.communicate()
         finally:
             for s, h in old.items():
                 signal.signal(s, h)
-        return subprocess.CompletedProcess(command, p.returncode, out, err)
+        return subprocess.CompletedProcess(command, p.returncode if code is None else code, out, err)
+
+
+def entry(command):
+    """Whether a word of the command names a tester, a benchmark driver or another entry point, which needs no time limit."""
+    return any(Path(a).name.endswith(ENTRY_SUFFIXES) or Path(a).name in ENTRY_NAMES for a in command)
 
 
 def supervise(command, mode=None, source='env', label=None, need=None, key=None, alone=False, quiet=False):
@@ -310,8 +351,11 @@ def ensure(force=False, mb=None, need=None, variant=None):
         return
     mode, source = mode_of(sys.argv[1:], honours_mode_env(main))
     sys.stdout.flush()
+    coverage = os.environ.get('CP_TEST_COVERAGE') == '1'  # instrumented builds (07-checks.py --coverage): twice the cap, reserved whole, no record
+    if coverage and 'CP_TEST_MEMORY_MB' not in os.environ:
+        MAIN_MB *= 2
     v = variant() if variant and need is None else None  # parsed before the cap: a bad option exits uncapped
-    key = _00_memory_gate.key(mode, main, v) if need is None and (main.name.endswith(ENTRY_SUFFIXES) or v) else None
+    key = _00_memory_gate.key(mode, main, v) if need is None and not coverage and (main.name.endswith(ENTRY_SUFFIXES) or v) else None
     need = need if need is not None else _00_memory_gate.recorded(mode, main, MAIN_MB, v) if key else MAIN_MB  # a record only under a key it writes
     raise SystemExit(supervise([sys.executable, str(main), *sys.argv[1:]], mode, source, main.name, need, key,
                                main.name.endswith('_benchmark.py')))
@@ -319,17 +363,19 @@ def ensure(force=False, mb=None, need=None, variant=None):
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] -- <command> [args...]'
-    need, alone, quiet = None, False, False
-    while args and (args[0] in ('--alone', '--quiet') or args[0].split('=', 1)[0] in ('--mb', '--need')):
+    usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] [--time S] -- <command> [args...]'
+    need, alone, quiet, limit = None, False, False, None
+    while args and (args[0] in ('--alone', '--quiet') or args[0].split('=', 1)[0] in ('--mb', '--need', '--time')):
         if args[0] in ('--alone', '--quiet'):
             alone, quiet, args = alone or args[0] == '--alone', quiet or args[0] == '--quiet', args[1:]
             continue
         flag, (value, args) = args[0].split('=', 1)[0], (args[0].split('=', 1)[1], args[1:]) if '=' in args[0] else ((args[1:2] or [''])[0], args[2:])
         if not value.isdigit() or (flag == '--mb' and int(value) < 16):
-            raise SystemExit(usage + '\n--mb needs an integer of at least 16, --need a nonnegative integer')
+            raise SystemExit(usage + '\n--mb needs an integer of at least 16, --need and --time a nonnegative integer')
         if flag == '--mb':
             MAIN_MB = int(value)
+        elif flag == '--time':
+            limit = int(value)
         else:
             need = int(value)
     if args[:1] == ['--']:
@@ -340,7 +386,8 @@ if __name__ == '__main__':
     os.environ.pop('CP_MEMORY_QUIET', None)
     if quiet:
         os.environ['CP_MEMORY_QUIET'] = '1'
+    limit = (0 if entry(args) else TIME_LIMIT) if limit is None else limit
     reporter = [sys.executable, '-c', 'import signal, subprocess, sys; signal.signal(signal.SIGINT, lambda *_: None); sys.path.insert(0, sys.argv[1]); '
-                'import _00_memory_cap as m; m.lead(); code = m.forwarding(sys.argv[2:]).returncode; m.report(); sys.exit(m.exit_code(code))',
-                str(Path(__file__).resolve().parent), *args]
+                'import _00_memory_cap as m; m.lead(); code = m.forwarding(sys.argv[3:], int(sys.argv[2])).returncode; m.report(); sys.exit(m.exit_code(code))',
+                str(Path(__file__).resolve().parent), str(limit), *args]
     raise SystemExit(supervise(reporter, None, 'env', Path(args[0]).name, need, alone=alone, quiet=quiet))

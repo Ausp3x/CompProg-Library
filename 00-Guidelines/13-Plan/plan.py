@@ -59,7 +59,7 @@ def cells(line):
 def inventories(root=ROOT):
     """Map each numbered inventory target to (row cells after the name, tier)."""
     rows = {}
-    for folder in sorted(p for p in root.iterdir() if p.is_dir() and re.match(r'0[1-8]-', p.name)):
+    for folder in sorted(p for p in root.iterdir() if re.match(r'0[1-8]-', p.name) and (p / '00-index.md').is_file()):
         tier = 'Core' if folder.name == '01-Core' else None
         for line in (folder / '00-index.md').read_text().splitlines():
             if line in ('## Basic', '## Advanced', '## Esoteric'):
@@ -349,13 +349,20 @@ def tests_for(root, target):
                   and re.sub(r'^_?\d+[-_]', '', p.name).startswith(row_stem(name))) if base.is_dir() else []
 
 
-def legacy_for(root, target):
+def legacy_rows(root, target):
+    """Cells of the 97-Legacy index rows that inform target's row: naming its stem, or its number (`Informs row 12`)."""
     folder, name = target.split('/')
     index = root / folder / '97-Legacy/00-index.md'
-    base = stem(name).lower()
+    base, n = stem(name).lower(), int(re.search(r'\d+', name)[0])
     keys = {base, base.replace('_', ''), base.replace('_', ' ')}
-    rows = [cells(l) for l in index.read_text().splitlines() if l.startswith('| [') and any(k in l.lower() for k in keys)] if index.exists() else []
-    return [' — '.join([re.sub(r'\[[^]]*\]\(<?([^)>]+)>?\)', rf'`{folder}/97-Legacy/\1`', r[0]), *r[1:]]) for r in rows]
+    informs = lambda l: n in {int(x) for m in re.findall(r'\brows? (\d+(?:(?:,? and |, )\d+)*)', l) for x in re.findall(r'\d+', m)}
+    return [cells(l) for l in index.read_text().splitlines()
+            if l.startswith('| [') and (any(k in l.lower() for k in keys) or informs(l))] if index.exists() else []
+
+
+def legacy_for(root, target):
+    folder = target.split('/')[0]
+    return [' — '.join([re.sub(r'\[[^]]*\]\(<?([^)>]+)>?\)', rf'`{folder}/97-Legacy/\1`', r[0]), *r[1:]]) for r in legacy_rows(root, target)]
 
 
 def docs_for(root, target):
@@ -438,13 +445,38 @@ CANDIDATES, VERDICTS = '### Optimization Candidates', ('adopted', 'rejected', 'o
 NO_SWEEP = ('01-Core/01-template.hpp', '01-Core/02-debug.hpp')  # boilerplate, not algorithms (01-principles.md, Profiles)
 
 
+def core_full(target):
+    """Whether target is a Core full header: a 01-Core header other than a mini, the template, debug and Debug Lite
+    (`*_lite.hpp`; 01-principles.md, Profiles)."""
+    return bool(re.fullmatch(r'01-Core/\d{2,3}-[^/]+\.hpp', target)) and not re.search(r'(mini|_lite)\.hpp$', target) and target not in NO_SWEEP
+
+
+def unverified_rows(root, p, bmap):
+    """`target: why` for each target row of package p that keeps it from `verified` (01-principles.md, Evidence): a row
+    not verified, unless it is partial and p, already verified, has an open follow-up naming each operation its `missing:`
+    item lists: one that joined the row after p was verified."""
+    inv, fu, out = inventories(root), '\n'.join(followups(p) if p['status'] == 'verified' else []), []
+    for t in [t for b in p['batches'] for t in bmap[b]['targets']]:
+        if t not in inv:
+            out.append(f'{t}: no inventory row')
+            continue
+        status, items = row_status(inv[t][0]), [x.strip() for x in inv[t][0][-1].split(';')]
+        missing = [m.strip() for x in items if x.startswith('missing:') for m in x[8:].split(',') if m.strip()]
+        loose = [m for m in missing if not re.search(rf'(?<![\w:]){re.escape(m)}(?!\w)', fu)]
+        if status == 'verified' or status == 'partial' and missing and not loose:
+            continue
+        out.append(f'{t}: row {status}' + (f', missing {", ".join(loose)}: no open follow-up of a verified {p["id"]} names it' if loose
+                                            else ' without a `missing:` item' if status == 'partial' else ''))
+    return out
+
+
 def sweeps(root=ROOT):
     """(pending, faults, named) for the verified Core full headers (05-testing.md, Benchmarks): those whose evidence
     lacks the candidates table, the faults of the tables that exist (shape, verdict words, undecided wording), and per
     header with a table the names its Operation column holds."""
     pending, faults, named = [], [], {}
     for target, (parts, _) in sorted(inventories(root).items()):
-        if not target.startswith('01-Core/') or target.endswith('mini.hpp') or target in NO_SWEEP or row_status(parts) != 'verified':
+        if not core_full(target) or row_status(parts) != 'verified':
             continue
         text = '\n'.join((root / d).read_text(encoding='utf-8') for d in docs_for(root, target))
         if CANDIDATES not in text:
@@ -763,11 +795,35 @@ def ready_text(root, limit):
     return '\n'.join(out)
 
 
+PROCESS_EVERY = 10  # packages verified between process batches (01-principles.md, Rule freeze)
+
+
+def reflect_time(root):
+    """The time of the last /reflect run, from the main checkout's .claude/reflect/last.json, or None without that record."""
+    common = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=root, capture_output=True, text=True).stdout.strip()
+    try:
+        return float(json.loads((Path(common).parent / '.claude/reflect/last.json').read_text())['time']) if common else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def process_batch(root):
+    """(packages, date) when at least PROCESS_EVERY packages have a `Pxxx: ... — verified` commit on master since the last
+    /reflect run (reflect_time); else None, also without its record."""
+    since = reflect_time(root)
+    if since is None:
+        return None
+    log = subprocess.run(['git', 'log', 'master', f'--since=@{int(since)}', '--format=%s'], cwd=root, capture_output=True, text=True).stdout
+    done = {m[1] for s in log.splitlines() if (m := re.match(r'(P\d{3}): .* — verified$', s))}
+    return (len(done), datetime.date.fromtimestamp(since).isoformat()) if len(done) >= PROCESS_EVERY else None
+
+
 def waiting(root):
     """What waits on this clone's user, then what waits on others, derived from git, gh and the skills' ledgers: the
     current branch's unpushed commits; open pull requests (the maintainer's `/merge-pr`, a contributor's next batch,
     `gh pr ready` once every batch has a `Pxxx: ... — verified` commit, requested changes); `ask` rows of /finish
-    ledgers; verified Core full headers without a candidates table (maintainer); /merge-pr checkouts."""
+    ledgers and their `unseen` ones, decided while the user was away; verified Core full headers without a candidates table
+    and a due process batch (maintainer); /merge-pr checkouts."""
     r, mine, others = role(root), [], []
     run = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True)
     branch, up = current(root), run('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}')
@@ -820,12 +876,18 @@ def waiting(root):
             else:
                 mine.append(f'`/package {nxt}`: {line}{prog}' if nxt else f'{line}: draft')
     for f in sorted((root / '.claude/finish').glob('*.txt')):
-        k = sum(l.rsplit('|', 1)[-1].strip() == 'ask' for l in f.read_text().splitlines())
-        if k:
-            mine.append(f'answer: `/finish {f.stem}` has {k} open question(s)')
+        states = collections.Counter(re.match(r'[a-z]*', l.rsplit('|', 1)[-1].strip().lower())[0] for l in f.read_text().splitlines() if '|' in l)
+        if states['ask']:
+            mine.append(f'answer: `/finish {f.stem}` has {states["ask"]} open question(s)')
+        if states['unseen']:
+            mine.append(f'review: `/finish {f.stem}` has {states["unseen"]} decision(s) made while you were away (`gaps.py --decided {f.stem}`)')
     pending = sweeps(root)[0]
     if pending and r == 'maintainer':
         mine.append('optimization sweep pending (05-testing.md, Benchmarks): ' + ', '.join(pending))
+    due = process_batch(root) if r == 'maintainer' else None
+    if due:
+        mine.append(f'process batch due: {due[0]} packages verified on master since /reflect last ran ({due[1]}): /reflect, then /tidy '
+                    '(01-principles.md, Rule freeze)')
     for f in sorted((root / '.claude/merge-pr').glob('*.json'), key=lambda f: (len(f.stem), f.stem)):
         try:
             wt = json.loads(f.read_text()).get('worktree')
@@ -889,6 +951,10 @@ def doctor(root=ROOT, fix=False):
                 todo[key].append(f'{tname}: tester not registered for quick mode in 96-Local Testing/01-run.py')
         if rstatus in ('verified', 'partial') and not re.search(r'\]\(', parts[-1]):
             todo[key].append(f'{name}: {rstatus} row has no evidence link')
+        for r in legacy_rows(root, t) if rstatus == 'verified' else []:  # 01-principles.md, Scope Discipline
+            link = re.search(r'\]\(<?([^)>]+)>?\)', r[0])
+            if link and (root / folder / '97-Legacy' / link[1]).is_file():
+                todo[key].append(f'{name}: row verified, so delete its excerpt {folder}/97-Legacy/{link[1]} (02-structure.md, Archive)')
     for p in packages['packages']:
         for e in p['evidence']:
             if not (root / e).exists():
@@ -905,7 +971,7 @@ def doctor_text(root, fix):
         return '\n'.join(out + ['doctor: no inconsistencies'])
     for key in sorted(todo):
         out += ['', f'## {key}'] + ['- ' + x for x in todo[key]]
-    out += ['', 'Resolve with /package Pxxx, /restyle Pxxx for pure style, or edit the row/plan; then rerun doctor.']
+    out += ['', 'Resolve with /package Pxxx or edit the row/plan; then rerun doctor.']
     return '\n'.join(out)
 
 
@@ -1003,6 +1069,10 @@ def main():
                 raise SystemExit(f'{a.id} not set verified: {len(left)} limit(s) without a `user decision <date>` (02-structure.md, Names). '
                                  'Fix each that the package can do, move what the algorithm or contract implies to Contracts, and '
                                  'ask the user about the rest:\n  ' + '\n  '.join(left))
+            if a.status == 'verified' and (left := unverified_rows(ROOT, p, bmap)):
+                raise SystemExit(f'{a.id} not set verified: {len(left)} target row(s) not verified (01-principles.md, Evidence). Finish each, '
+                                 'or mark it partial with `missing: <operations>` and file a follow-up naming them (plan.py follow-up):\n  '
+                                 + '\n  '.join(left))
             p['status'] = a.status
             p['evidence'] += [e for e in a.evidence if e not in p['evidence']]
             if a.note is not None:

@@ -151,7 +151,7 @@ Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14, GNU+
 | 2026-11-15 | same with `CXX=g++-14` | PASS, 2,427,921 checks per configuration, 39 assertion probes; pre-flight quick peak 788 MB; `MEMORY peak=949MB` |
 | 2026-11-15 | `05-extraction.py ops --filter 03-Geometry/002-line_segment.hpp` and `05-extraction.py testers --filter 002-line_segment` | PASS, 33 operations on g++ and g++-14; tester quick run on the extracted build |
 | 2026-11-15 | `02-integration.py` (190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace) | PASS; `MEMORY peak=3204MB` |
-| 2026-11-15 | `04-mutation.py run 03-Geometry/002-line_segment.hpp` (changed lines) | Record under Mutation Testing; `check` PASS |
+| 2026-11-15 | `04-mutation.py run 03-Geometry/002-line_segment.hpp` (changed lines) | 2 of 5 killed, record in History; `check` PASS |
 | 2026-11-12 (/finish P007, seed 42, the 18 `03-Geometry` suites in sequence) | `01-run.py --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration` | PASS, 5,590,814 checks per configuration; `MEMORY peak=650MB` |
 
 Build and run times of the P274 library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run; seconds as compile + run; every run passed):
@@ -166,7 +166,6 @@ Build and run times of the P274 library-wide runs (2026-11-10; seed 42, beside t
 ```bash
 python3 '96-Local Testing/03-Geometry/002-line_segment_tester.py' --mode full --seed 20261115
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/002-line_segment_tester.py' --mode full --seed 20261115
-python3 '96-Local Testing/04-mutation.py' run 03-Geometry/002-line_segment.hpp
 python3 '96-Local Testing/01-run.py' --mode stress --rounds 1 --filter 03-Geometry --seed 42 --no-integration
 python3 '96-Local Testing/05-extraction.py' ops --filter 03-Geometry/002-line_segment.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 002-line_segment
@@ -177,31 +176,6 @@ python3 '96-Local Testing/03-consistency.py'
 ## Benchmarks
 
 `segmentDistanceApprox` against `linearDistanceApprox` on random segment pairs, from the shared GE01 driver: [004-convexhull.md](004-convexhull.md#benchmarks) (2026-11-12: 16.2 to 18.5 times faster).
-
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `836066465aefb3e6cd243a0ac21f7b6aaff4b4cf` (2026-11-15, seed 1, 1 lines changed since blob `1998a54ac1b3`): 5 mutants, 2 caught (0 by timeout), 3 survived, 0 untested.
-
-Stage times: quick 12 s, full optimized 22 s, full checked and ASan/UBSan 62 s. This run covered the `RationalPoint2` gcd floor of 1 (/finish P009). The open survivors below include those of three earlier campaigns on lines this record did not cover: P007's whole-file campaign (2026-11-12, 500 of 1,153 mutants), its changed-lines campaign on the simplified `gcd` and crossing test (2026-11-12) and the /finish P007 changed-lines campaign (2026-11-12). Lines are those of the current blob.
-
-| Mutants | Line | Campaign | Why open |
-|---|---|---|---|
-| `AS 333` (`max`), `AS 334`, `AS 335` (`gcd`) | 14 | This record | Equivalent: swapped symmetric arguments; `gcd` does not depend on argument order. |
-| `IT 321`, `IT 322`, `COS 1088`, `COS 1089`, `COS 1099`, `COS 1101` | 122, 123 | /finish P007 | Equivalent: they add candidates to `linearDistance2`'s loop. For a line or ray, `z.a` and `z.b` lie on `z`, so their distance to `other` is at least the true distance and cannot lower the minimum; `<` and `<=` against `Line`, or `<=` and `>=` against `Segment`, are the same tests or always true by the `LinearKind` order. |
-| `AS 371`, `AS 373` | 122, 123 | /finish P007 | Equivalent: swapped symmetric `min` arguments. |
-| `COS 1114` (`q == 0` → `q <= 0`), `COS 1121` (`p > 0` → `p >= 0`) | 138 | /finish P007 | Equivalent: `q < 0` already covers the first, and the assertion excludes `p == q == 0`. |
-| `COS 1124` (`s < 0` → `s <= 0`) | 140 | /finish P007 | Equivalent: negating a zero step and its fixed coordinate leaves the symmetric box test unchanged. |
-| `AS 377`, `AS 379` | 141 | /finish P007 | Equivalent: swapped symmetric `max` and `min` arguments. |
-| `COS 1088`, `COS 1093` (one `orient` product `< 0` → `<= 0`), `RDV 1120` (`0` → `0.0`) | 209 | Crossing test | Equivalent: a zero product with the other negative puts the crossing at that endpoint, on the other segment, where the endpoint distances are 0 anyway; `0.0` is the same return value. |
-| `COS 762`, `COS 767` (`!= min` → `> min`) | 12 | Whole-file | Equivalent for every `lll`. |
-| `COS 823`, `COS 913`, `COS 916`, `COS 928`, `COS 946`, `COS 948`, `COS 977`, `COS 1001`, `COS 1016` | 47, 93–98, 111, 116 | Whole-file | Equivalent: `==` → `<=` or `>=` on `LinearKind` or `IntersectionKind`. `check` admits only the declared kinds, `Segment` and `Empty` are the least and `Line` the largest; in the endpoint branches a ray has `z.a < z.b` (or `>`), so `min` or `max` picks `z.a` as before. The one on the line now 123 was covered by the /finish P007 record. |
-| `AS 303`, `AS 304`, `AS 311`, `AS 313`, `AS 314`, `AS 315`, `AS 352`, `AS 353` | 60, 70, 71, 176, 178 | Whole-file | Equivalent: the swaps negate `orient`, a signed distance or `cross`, used only as zero tests or under `abs`. |
-| `AS 307`, `AS 320`, `AS 330`, `AS 334`, `AS 336`, `AS 341`, `AS 343`, `AS 346`, `AS 349`, `AS 356`, `AS 370`, `AS 371` | 61, 77, 95, 114, 117, 125, 163, 169, 189 | Whole-file | Equivalent: symmetric `dot`, `min`, `max`, a squared `cross`, the symmetric distance `linearDistance2(t, s)`, and segments built from swapped endpoints (the same set). Those on lines since rewritten (now 122 and 209) were covered by the later records. |
-| `COS 891` (`< 0` → `<= 0` in `ccw`) | 77 | Whole-file | Equivalent: `dot == 0` for a collinear `c` means `c == a`, which `contains` already returned. |
-| `COS 986`, `COS 998` (`n < 0` → `<=`, `n > d` → `>=` in `linearDistance2`) | 115, 116 | Whole-file | Equivalent: at `n == 0` (or `n == d`) the height `c^2 / d` equals the endpoint's squared distance exactly, the same `Rational`. |
-| `COS 1030`, `COS 1035`, `COS 1090` (`d > 0` → `d != 0`) | 168, 173, 202 | Whole-file | Equivalent: `d` is a squared norm, and `isfinite` rules out NaN. |
-| `LOS 737`, `COS 1050`, `COS 1053` (`angleBisectorApprox`'s nonzero assert weakened) | 185 | Whole-file | Equivalent: a zero norm reaches `x / s`, and `operator/=` asserts `k != 0` on the same inputs (probe `angle-bisector-singleton`). |
-| `AS 377`, `AS 379`, `AS 381` (`pointSegmentDistanceApprox` on a segment with swapped endpoints) | 210, 211 | Whole-file | Equivalent: identical bits for integral inputs, since every quantity before the square root is exact and the swap only exchanges which branch measures which endpoint (Contracts, pointSegmentDistanceApprox; a 20,000,000-input scratch search found no difference). |
 
 ## Sources
 
@@ -232,3 +206,4 @@ Aliases (P007): ccw, counterclockwise test, exact segment distance, squared segm
 - 2026-11-12: P007 re-audit (GE01, started 2026-11-11): added `ccw` (its first form checked coordinates only on the collinear path; it now checks all three points), `lineIntersectionApprox`, `linearDistance2` (Core `Rational<lll>` as `Q`, user decision 2026-11-11) and `linearDistanceApprox`; the header includes `01-Core/09-rational.hpp`; independent review: 4 findings fixed (`lineIntersectionApprox` finiteness assert with 3 probes, `linearDistanceApprox` forwarding `Q`, `segmentDistanceApprox` recorded as kept in `duplicates.md`, the probe count); first mutation campaign, whose survivors added 5 probes and 2 pinned-rounding regressions (user decision 2026-11-12) and removed the dead absolute values before `gcd` and the touching tests of `segmentDistanceApprox`; full, `CXX=g++-14` full, stress, extraction and `02-integration.py` passed.
 - 2026-11-12: /finish P007: added `lineFromEquation` by user decision (include of `05-Mathematics/001-mod_arithmetic.hpp`, batch prerequisite GE01 -> MA01); the `Q` contract names `toLongDouble`; `w` renamed; the `segmentDistanceApprox` keep measured (16.2 to 18.5 times faster); changed-lines mutation campaign; full suite passed on g++ and g++-14, stress passed.
 - 2026-11-15: /finish P009 (user decision 2026-11-15): the `RationalPoint2` constructor normalizes by `max(gcd, 1)`, so `(0, 0, 0)` past a violated assertion under `NDEBUG` no longer divides by zero; changed-lines mutation campaign; full suite passed on g++ and g++-14, extraction and `02-integration.py` passed.
+- 2026-11-15: mutation record (mewt 4.0.0, 1 changed line): 2 killed of 5, 3 equivalent survivors; earlier campaigns 2026-11-12 (whole file, a sample of 500 of 1,153; the simplified `gcd` and crossing test; `/finish P007`'s changed lines), their open survivors equivalent; tests added: 5 probes and 2 pinned-rounding regressions (2026-11-12); full record: `git show 'bfa4ff3:03-Geometry/Docs/002-line_segment.md'`.

@@ -67,16 +67,6 @@ Each aggregate table entry joins two consecutive blocks in order, so induction g
 | `maxStep` | Every enumerated map through n=4 and every random map: step-by-step walk oracle for every vertex, limits {0, 1, 2, n, 2n+3, `UINT64_MAX`}, nonnegative-sum thresholds {0, 1, 2, 5, n, 3n} and ordered string-prefix predicates (targets are walk folds of length 0, 1, n, 2n+3), so order errors are visible. The oracle stops after a step cap past which a still-true predicate means every further lap adds nothing, and then answers the limit. Large chain and full-range cycle fixtures. A mutation dropping the terminal-availability test was caught. |
 | Preconditions | 29 checked subprocess probes: invalid successors and vertices, empty queries, directed, outdegree and parallel-arc adapter requirements, label count, Floyd start and size, segment length and availability, and `maxStep` vertex and identity-predicate requirements. |
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `13a0db78c468ec5de3c4e74f04d077d52108bab9` (2026-11-27, seed 1, whole file, sample of 983: 10 high, 25 medium, 15 low): 50 mutants, 48 caught (0 by timeout), 2 survived, 0 untested.
-
-Stage times: quick 97 s, full optimized 11 s, full checked and ASan/UBSan 158 s. This is the header's first campaign, owed since P274 (user decision 2026-11-10).
-
-| Mutant | Line | Why it is equivalent |
-|---|---|---|
-| `CR 125`, the `functionalOrbit` size assertion removed; `COS 563`, its `<=` → `!=` | 11 | Unreachable: it binds only for a successor vector of more than `INT_MAX` entries (8 GiB), which no test can allocate, and the assertion vanishes under `NDEBUG`. |
-
 ## Commands and Results
 
 Intel Core i9-11900H, Linux x86-64, GNU++20. The 2026-11-10 rows are library-wide runs (P274, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times; their command limit is 1500 s instead of 720 s, since the ASan-UBSan stress run took 685 s beside the other suites.
@@ -132,3 +122,4 @@ Search aliases (P263, grab --find): 倍增, 基环树, 内向基环树, 函数�
 - 2026-11-07: P263 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound and a raised command limit of 1500 s; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed. Header edit for `-Werror` without demotions: `[[maybe_unused]]` on names only an `assert` uses; no logic changed; no mutation campaign in P274 (user decision 2026-11-10), its first campaign stays with its own package.
 - 2026-11-27: P011 limits recheck: the ownership boundaries moved to Contracts (Scope); the `functionalOrbit` correctness argument completed (termination, meeting time, entry after exactly the tail length), so it rests on no unread Floyd source; the O(1) `jump` handed to a follow-up on P011 (user decision); first mutation campaign, 2 unreachable-assertion survivors.
+- 2026-11-27: mutation record (mewt 4.0.0, whole file, a sample of 50 of 983), the header's first: 48 killed of 50, 2 equivalent survivors on unreachable assertions; no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/011-functionalgraph.md'`.

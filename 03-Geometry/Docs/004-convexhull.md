@@ -131,39 +131,6 @@ Medians in microseconds, strict policy unless noted:
 python3 '96-Local Testing/03-Geometry/00-foundations_benchmark.py' --seed 20260927
 ```
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `6f70f0fc01a4a5259462f8f96b363d0fd0dc4329` (2026-11-12, seed 1, 41 lines changed since blob `e1ed061aec3c`): 210 mutants, 192 caught (4 by timeout), 18 survived, 0 untested.
-
-Stage times, summed over two retests of the same workdir: quick 457 s, full optimized 23 s, full on the other builds 553 s. The open survivors below come from this record (C) and from two earlier campaigns of 2026-11-12 whose lines this record did not cover: a whole-file sample of 500 of 666 mutants (W), and a 3-line campaign after Melkman's redundant equal-neighbour test was removed (M). Line numbers are those of the current blob.
-
-| Mutants (record) | Line | Why they survive |
-|---|---|---|
-| `COS 433` (W; `q.size() <= 2` → `< 2`) | 7 | Two points are collinear, so the scan returns the same degenerate result. |
-| `AS 192`, `AS 193`, `AS 237`, `AS 238`, `AS 275`, `AS 276` (W); `AS 248`, `AS 249` (M) | 9, 70, 107, 144 | Swapped `orient` arguments where only `orient == 0` or a nonzero test is used: the swap negates the value. |
-| `COS 496`, `COS 497` (C); `CR 125`, `AOS 349`, `COS 522`, `COS 523`, `COS 602`, `COS 603` (W) | 13, 101, 134 | Size assertions (`n <= INT_MAX`, `INT_MAX / 2`): a distinguishing input needs over 10^9 points, beyond every memory cap. |
-| `COS 460`, `COS 520` (W; `s == 0` → `>= 0`) | 27, 76 | They follow `s > 0 \|\|`. |
-| `AOS 324`, `AOS 326`, `AOS 327`, `CR 116` (W); `CR 107` (C) | 32, 37, 72 | `reserve` changes capacity only. |
-| `MR 659`, `MR 663`, `MR 664` (W); `MR 738`, `MR 742` (C) | 53, 58, 90, 93, 130 | A copy in place of `std::move` gives the same values; cost only. |
-| `COS 545`, `COS 550`, `COS 567` (C; `<= 0` or `>= 0` → `== 0`, `== 0` → `<= 0` in `boundary`) | 43, 47 | Every tested point lies in the closed hull, where these orientations never have the excluded sign. |
-| `COS 556` (C; `hi - lo > 1` → `!=`) | 44 | `hi > lo` always. |
-| `AS 248` (C; `midpoint(hi, lo)`) | 45 | The midpoint still lies strictly between when `hi - lo >= 2`. |
-| `COS 564` (C; `> 0` → `>= 0`) | 46 | A point on the diagonal `h[0] h[mid]` keeps `lo = mid`, and the final edge test still finds it only at vertex `h[mid]`. |
-| `AS 251`, `AS 252` (C) | 47 | Argument swaps negating an `orient` compared with 0. |
-| `AS 235`, `AS 236`, `AS 256`, `AS 277`, `AS 280` to `AS 283` (W) | 67, 110, 144, 146 | Symmetric `dist2` and `dot`, and `swap`. |
-| `AS 292`, `AS 293` (C) | 109 | Symmetric `min`, `max`. |
-| `AS 310` (C) | 124 | Swaps two identical `false` arguments. |
-| `COS 490`, `COS 553`, `COS 628` (W) | 67, 110, 146 | Under a nonzero `s` or `orient`, or after `o < 0 \|\|`. |
-| `AOS 333`, `AOS 334` (W; `size() - 1` → `* 1`, `/ 1` in Graham) | 69 | `i` starts one higher, and the first test, `orient(o, p.back(), p.back()) == 0`, steps it back. |
-| `COS 497`, `COS 500` (W; `i > 1` → `!= 1`, `>= 1`) | 70 | Reaching `i == 1` needs every point after the pivot on one ray, the degenerate case returned earlier. |
-| `COS 528`, `COS 557` (W); `COS 529` (M); `COS 624` (C; `i == n` → `>=`) | 103, 106, 109, 114 | `n >= 0`; `i` steps by one up to `n`. |
-| `COS 565`, `COS 570` (W; `> 0` → `>= 0` in Melkman's skip test) | 116 | A point on an end edge's line that is processed instead of skipped leaves at most a collinear deque vertex, which the final chain pass removes; behind the last vertex the other end test fails by convexity, so it is processed either way. |
-| `AOS 380` to `AOS 383`, `AOS 389`, `AOS 390`, `COS 582`, `COS 585` (W) | 117, 119 | The deque-size guards of the pop loops never bind on a simple polyline (a point outside the hull never sees all its edges); they only bound the loops on non-simple input. |
-| `COS 592`, `COS 596` (W; wrap check `>= 3` → `!= 3`, `<= 0` → `== 0`) | 125 | The deque has positive area and is weakly convex, so the wrap orientation is never negative and the check never pops at 3 vertices. |
-| `IT 203` (C; `boundary` → `true` in Melkman's collection) | 129 | Output-equivalent: `convexHull(p, true)` of every point is the same hull; only the cost degrades from `O(n * log(out) + k * log(k))` to `O(n * log(n))`. The direct `boundary location` test pins the predicate itself. |
-| `COS 638` (W; `<` → `<=` in Jarvis's nearer-collinear rule) | 146 | Equal distance on the same ray means `c == b`, a duplicate. |
-| `COS 652`, `COS 653` (W; `h.size() < p.size()` → `!=`, `<=`) | 147 | In the domain the hull has at most `n` points and the march returns to the start first; the bound only stops overflowing inputs. |
-
 ## Sources
 
 The implementation was written independently from the algorithms below. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#p007-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#p007-completeness-decisions-2026-10-07). P007 re-audit sources: [00-sources.md](00-sources.md#p007-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#p007-re-audit-decisions-2026-11-11).
@@ -194,3 +161,4 @@ Aliases (P007): Melkman, Melkman algorithm, simple polygon hull, Jarvis march, g
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-12: P007 re-audit (GE01, started 2026-11-11): added `convexHullSorted`, `lowerHull`, `upperHull`, `lowerHullSorted`, `upperHullSorted`, `convexHullMelkman` and `convexHullJarvis`, with `hull_detail` reorganized (`dedupe`, `chain`, `cycle`, `side`); independent review: 4 findings fixed (the Sorted chain forms, Melkman `n <= INT_MAX / 2`, the Jarvis loop bound, the Melkman collinear-vertex argument); first mutation campaign, whose survivors added default-policy calls and removed Melkman's redundant equal-neighbour test; benchmark rerun with five algorithms and six distributions; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-12: `/finish P007`: added `lowerHullIndices`, `upperHullIndices` and Melkman `keep_collinear` by user decision; Melkman source entry; benchmark rerun on the final headers (Melkman `keep_collinear` slower than `convexHull(p, true)`); the tester's probe fallback, which passed the runner's death check, fixed and `hull_detail::boundary` tested directly; changed-lines mutation campaign; full on g++ and g++-14 and stress passed.
+- 2026-11-12: mutation record (mewt 4.0.0, 41 changed lines): 192 killed of 210; earlier campaigns that day (whole file, a sample of 500 of 666; 3 lines after Melkman's equal-neighbour test was removed); the open survivors equivalent or on size assertions; tests added: the default-policy calls; full record: `git show 'bfa4ff3:03-Geometry/Docs/004-convexhull.md'`.

@@ -66,10 +66,10 @@ def progress(message: str) -> None:
 
 
 def execute(command: list[str], label: str, timeout: int,
-            env: dict[str, str], expected_death: bool = False) -> str:
+            env: dict[str, str], expected_death: bool = False, cache: bool = False) -> str:
     try:
         result = timed_run(label, command, cwd="/tmp", env=env, text=True,
-                                  capture_output=True, timeout=timeout)
+                                  capture_output=True, timeout=timeout, cache=cache)
     except subprocess.TimeoutExpired as error:
         raise Failure(f"{label}: timeout={timeout}s\ncommand={shlex.join(command)}\n"
                       f"stdout={error.stdout!r}\nstderr={error.stderr!r}") from error
@@ -150,7 +150,7 @@ def main() -> int:
                     command = [executable, "--mode", run_mode, "--seed", str(seed)]
                     progress(label)
                     limit = 3600 if run_mode == "stress" or name.startswith("sanitized") else 1800
-                    output = execute(command, label, limit, env)
+                    output = execute(command, label, limit, env, cache=True)  # reads its arguments only; the clock is printed
                     if sys.stdout.isatty():
                         print("\r\033[K", end="")
                     for line in output.splitlines():

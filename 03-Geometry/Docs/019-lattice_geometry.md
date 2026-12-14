@@ -138,18 +138,6 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/019-lattice_geometry.hpp
 ```
 
-## Mutation Testing
-
-No mewt campaign has run on this header yet. The hand-made check of 2026-10-19 (quick and full modes, optimized and ASan/UBSan builds, each mutant on a private copy of the tree) caught every mutant except these:
-
-| Mutant | Why not caught |
-|---|---|
-| A popped run keeps one direction that no longer fits | Equivalent: one wasted refinement, after which the next walk takes no step and drops it |
-| `crossSign` returns 1 for 0 | Equivalent: zero arises only at a straight vertex, where both cone tests agree, and never at the lexicographically lowest vertex |
-| `floorSumWide` loses the carry of `b` | This suite rarely reaches that carry; Mathematics row 18's suite catches it |
-
-The steepness-stop mutant is caught only in full mode, by the timeout on the `n = 4 * 10^18` case; quick mode skips that case.
-
 ## Benchmarks
 
 `019-lattice_geometry_benchmark.py --seed 20260927` (2026-10-19; Intel Core i9-11900H, GCC 16.2.1 `-O2 -DNDEBUG`, one warmup, median of five, input generation excluded), run serially on the final code while other sessions kept the load average near 2.6 on the 8-core CPU. Both disk counts agree wherever the row scan runs. Rows with `r = 10^9` and `q = 7` are capped at `n = 4 * 10^18`, so their effective radius is about `2.9 * 10^8`.
@@ -199,6 +187,7 @@ Search aliases (P263, grab --find): 格点计数, 整点计数, 直线下整点�
 - 2026-10-18: first implementation (P037). Independent review: `isqrt` of a negative value looped under `NDEBUG` (now 0); the line-constant bound became `8 * 10^36`; `latticeInDiskFast` has its own complexity line; large-denominator cases were added; the comment share was reduced. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: P037 re-audit widened rational polygons to `V * D <= 4 * 10^18` (primitive directions, floored constants, 256-bit products, `floorSumWide`) with a Python `Fraction` oracle. Independent review: the edge sum overflowed `lll` on spirals (now modulo `2^128`, with a spiral regression), complexity comments fixed. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19 (round 3): unbounded halfplane sets return 0 or `-1` (Meyer's dichotomy, window-scan oracle); the hull-walk stack became `O(log(r))` runs with identical counts and fewer tests (at most 8 runs where the former stack reached 44,721 entries); Core `u256` replaced the private 256-bit helpers (+2–9% measured); the steepness-stop mutant is caught by the full-mode timeout; the unbounded probe became an out-of-domain bounded probe. Full suite passed on g++ and g++-14, stress passed, Mathematics row 20 full passed. Independent review: counts refreshed, the steepness-mutant growth figure corrected; strips with redundant parallel planes added to the unbounded tests. Final full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: hand mutation check (quick and full modes, optimized and ASan/UBSan builds): every mutant killed but 3, two equivalent and `floorSumWide`'s lost carry, which Mathematics row 18's suite kills; the steepness-stop mutant killed only by full mode's timeout on `n = 4 * 10^18`; no mewt campaign; full record: `git show 'bfa4ff3:03-Geometry/Docs/019-lattice_geometry.md'`.
 - 2026-11-07: P263 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: P274 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in P274 (user decision 2026-11-10); library-wide full, quick and stress passed.
 - 2026-11-10: P276 rename (`latticeInDiskFast` → `latticeInDiskHull`); full on g++ and g++-14, stress and extraction passed.

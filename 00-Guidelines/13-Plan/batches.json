@@ -8030,16 +8030,6 @@
       "tiers": []
     },
     {
-      "id": "SUP31",
-      "folder": "support",
-      "targets": [],
-      "support_targets": [],
-      "size": "M",
-      "focus": "Expected-assert death probes (user decisions 2026-11-13, from the P006 follow-ups). Today a death probe passes on any glibc \"Assertion `\" message (`96-Local Testing/_00_contest_runner.py`, `_00_foundation_runner.py`) and twelve Core death checks accept any 'assert' text, so a libstdc++ abort also passes (01-Core/03-barrett_tester.py:59, 04-montgomery_tester.py:75, _05_modint_test_runner.py:62, 06-modintmini_tester.py:63, 07-infint_tester.py:83, 08-infintmini_tester.py:72, 09-rational_tester.py:80, 16-poly_tester.py:77, 17-polymini_tester.py:93, 18-bitset_tester.py:69, 19-fastio_tester.py:99, _00_foundation_runner.py:53; folded in here instead of a Core package, user decision 2026-11-13). (1) Let every probe require the header's own assertion: glibc's message names the file and the asserted expression, so a probe names the expected header and expression (not a line number, which edits shift) and fails on any other abort; keep one declaration per probe in each tester's existing probe list. (2) Migrate every contest and Core tester, record the rule in `05-testing.md`, and keep `03-consistency.py` checking it. (3) Revisit the survivors recorded as masked by the any-assert probe, each checked against the mutant applied by hand: Fenwick `LOS 302`, `COS 343`, `COS 344` (`02-Data Structures/Docs/002-fenwick.md`), sparse table `COS 528` (`004-sparsetable.md`), sqrt decomposition `COS 1295`, `COS 1296` (`006-sqrt_decomposition.md`), ordered set `COS 403`, `COS 404` (`007-ordered_set.md`) and point `CR 212`, `COS 811` (`03-Geometry/Docs/001-point.md`, masked by libstdc++'s debug gcd assertion in the checked build); reclassify each in its evidence document, and keep the headers unchanged unless a probe finds a defect.",
-      "prerequisites": [],
-      "tiers": []
-    },
-    {
       "id": "SUP32",
       "folder": "support",
       "targets": [],
@@ -8964,7 +8954,7 @@
       "targets": [],
       "support_targets": [],
       "size": "XL",
-      "focus": "Comment shapes of 2026-12-04 on every contest header, mini and Python module not yet converted (user decision 2026-12-05; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes and 2026-12-05 Comment Shapes Everywhere; `03-cpp.md`, Comments and Complexity Comments; `04-python.md`). `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) are the model; P344 (SUP36) converts the other Core full headers, and each package since 2026-12-05 has converted the files it changed. (1) Every header of `02`-`07` and every `*mini.hpp` of `01-Core` changes in comments only: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters (`python3 '96-Local Testing/03-consistency.py' --comments <header>` lists what breaks the shapes); a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the `## Contracts` of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`. (2) The `08-Python` modules take the same shapes with `#`, without the namespace closer and without docstrings, the module's included: what a docstring held goes to the contract line or to the module's Contracts, the differences from the C++ counterpart included; the validator's checks are extended to modules. (3) Proof of no code change: for each header the comment-stripped text (`g++ -fpreprocessed -dD -E`) is identical before and after, and for each module the syntax tree without docstrings; `02-integration.py`, `03-workspace.py --check` and the notebook and site testers pass. (4) Mutation records: a record names its header's blob, so each verified header that holds one gets `04-mutation.py run` on its changed lines (comment lines yield no mutants) and the new record line. (5) Validator: each converted file joins `CONVERTED` of `03-consistency.py` when its folder is done. Whichever of P343 and P344 lands last deletes the list, applies its checks to every header and module, deletes the rule of 2026-12-01 from `03-cpp.md` (Comments, Complexity Comments) and `04-python.md` with the 8% share and its exemption, and holds the tools tester's cases complete. (6) Evidence: `96-Local Testing/Docs/00-comments.md` with the counts per folder, the commands and the comments shortened or cut by hand.",
+      "focus": "Comment shapes of 2026-12-04 on every contest header, mini and Python module not yet converted (user decision 2026-12-05; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes and 2026-12-05 Comment Shapes Everywhere; `03-cpp.md`, Comments and Complexity Comments; `04-python.md`). `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) are the model; P344 (SUP36) converts the other Core full headers, and each package since 2026-12-05 has converted the files it changed. (1) Every header of `02`-`07` and every `*mini.hpp` of `01-Core` changes in comments only: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters (`python3 '96-Local Testing/03-consistency.py' --comments <header>` lists what breaks the shapes); a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the `## Contracts` of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`. (2) The `08-Python` modules take the same shapes with `#`, without the namespace closer and without docstrings, the module's included: what a docstring held goes to the contract line or to the module's Contracts, the differences from the C++ counterpart included; the validator's checks are extended to modules. (3) Proof of no code change: for each header the comment-stripped text (`g++ -fpreprocessed -dD -E`) is identical before and after, and for each module the syntax tree without docstrings; `02-integration.py`, `03-workspace.py --check` and the notebook and site testers pass. (4) Mutation sample: the final checks run it on each converted header outside Core full (comment lines yield no mutants; 05-testing.md, Mutation Testing). (5) Validator: each converted file joins `CONVERTED` of `03-consistency.py` when its folder is done. Whichever of P343 and P344 lands last deletes the list, applies its checks to every header and module, deletes the rule of 2026-12-01 from `03-cpp.md` (Comments, Complexity Comments) and `04-python.md` with the 8% share and its exemption, and holds the tools tester's cases complete. (6) Evidence: `96-Local Testing/Docs/00-comments.md` with the counts per folder, the commands and the comments shortened or cut by hand.",
       "prerequisites": [],
       "tiers": []
     },
@@ -8974,8 +8964,86 @@
       "targets": [],
       "support_targets": [],
       "size": "L",
-      "focus": "Comment shapes of 2026-12-04 (`03-cpp.md`, Comments; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes) on the Core full headers other than `05-modint.hpp`: every non-mini header of `01-Core`; `02-debug.hpp` takes the shapes without complexity lines, and `01-template.hpp` keeps its motto line as its only comment (user decision 2026-12-05; `10-decisions.md`, 2026-12-05 Comment Shapes Everywhere). Each header changes in comments only, proven by identical comment-stripped text: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters; a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the Contracts of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`, with `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) as the model. Each converted header joins `CONVERTED` of `03-consistency.py`, which then checks it (`96-Local Testing/00-Tools/20-consistency_tester.py`), and its mutation record is refreshed. The evidence document `96-Local Testing/Docs/00-comments.md` (one section per package) is shared with P343; `CONVERTED` stays until the later of P343 and P344 lands (P343, item 5).",
+      "focus": "Comment shapes of 2026-12-04 (`03-cpp.md`, Comments; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes) on the Core full headers other than `05-modint.hpp`: every non-mini header of `01-Core` but the template and debug headers, which P343 (`01-template.hpp`, its motto line as its only comment) and P349 (`02-debug.hpp`, the shapes without complexity lines) convert on Opus (user decisions 2026-12-05 and 2026-12-12). Each header changes in comments only, proven by identical comment-stripped text: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters; a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the Contracts of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`, with `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) as the model. Each converted header joins `CONVERTED` of `03-consistency.py`, which then checks it (`96-Local Testing/00-Tools/20-consistency_tester.py`). The evidence document `96-Local Testing/Docs/00-comments.md` (one section per package) is shared with P343; `CONVERTED` stays until the later of P343 and P344 lands (P343, item 5).",
       "prerequisites": [],
+      "tiers": []
+    },
+    {
+      "id": "SUP37",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "XL",
+      "focus": "Restructure R2 (`00-Guidelines/10-decisions.md`, 2026-12-11 Library and Plan Restructure: One Kind of Package, One Work Order). Merge `packages.json` and `batches.json`; each batch becomes a package under its batch id and every tracked P-number reference is rewritten once (parsers: `plan.py`, `03-consistency.py`, `07-checks.py`, `merge_pr.py`, `gaps.py`, `.claude/skills/package/items.py`, the plan and hooks testers, both session agents and the skills), with one table in the plan's history decoding old commit messages; statuses per package; tracks (core, contest, support, research) in place of phases; `plan.py move` (the order is stable: `rank` only places new packages) and `plan.py impact` (the whole-tree search by area of `01-principles.md`, Scope Discipline, Impact); entries for steps other than `/package` (`/speed-sweep`, `/optimization-check`, `/judge-sources`, process batches, sweeps); `01-prompts.md` opens with the one next command and a short queue per track, rendered; the maintainer's git-ignored `99-Workspace/00-Order.md` is deleted once its ordering decisions, waits and steps are entries. Also the open decisions of the Blindspot Check left to tools: a list of the Core full types without a mini and of the allocation, alignment and page-size gains awaiting a judge (`05-testing.md`, Benchmarks), both in `plan.py waiting`.",
+      "prerequisites": [],
+      "tiers": []
+    },
+    {
+      "id": "SUP38",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "XL",
+      "focus": "Restructure R3 (`00-Guidelines/10-decisions.md`, 2026-12-11 Completeness over Contest Catalogs, Recheck of Reference-Only Rows; 2026-12-12 Blindspot Check: Capable forms stay, Sources of the scope research, Orphaned candidates). Act on the second research pass with the user's OK (maintainer's checkout: `.claude/pause/r3/pass2/SUMMARY.md`, `final.tsv`): sort its 416 special operations into capable forms (stay planned) and pure generalizations (backlog, the asked special case added where missing); write the matching rules of the research (`r3/pass2/BRIEF.md`, Verdicts and Rulings 1 to 6; `FIX.md`) into `09-sources.md` beside the sweeps once the user confirms them; mark each source key contest or reference in `09-sources.md` (lists in `r3/keys.txt`); the searchable backlog ledger under `23-Sweep Ledgers/` for reference-only candidates, with `grab --find` showing it and the validator rejecting a planned operation whose sources are all references; coverage reported per catalog; out-of-scope operations inside other rows; file the statement behind each kept or added operation (`95-Resources/00-index.md`, Filing); `05-Mathematics/043-rationalreconstruction.hpp` has no sources; the P275 one-problem candidates (NetworkX `is_aperiodic`, maspypy `other/`, composition with x+1, Schroeder numbers, transversals) into the backlog with their leads; mark the 2026-11-27 and 2026-11-28 catalog entries of `omissions.md` as replaced in part; the local index `.claude/pause/r3/index/` moves to a durable git-ignored path a tool rebuilds. The held omission sweeps (`/omission-sweep` on the kinetic heap, 3D geometry and dynamic convex hull, then `05`) run after it.",
+      "prerequisites": [
+        "SUP37"
+      ],
+      "tiers": []
+    },
+    {
+      "id": "SUP39",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "L",
+      "focus": "Restructure R4 (`00-Guidelines/10-decisions.md`, 2026-12-11 Topics). Every `00-index.md` of `01`-`08` groups its rows by topic, each row with a Tier column, so that the rows of one task sit together whatever their tier; the tier readers follow (`03-consistency.py`, `plan.py`, the aggregates, the site, the notebook, search, `researcher.md`, the omission and duplicate sweeps); a cross-folder topic index; the six names listed in two rows resolved (`03-cpp.md`, One API per Operation; one is `artGalleryGuards`, rows 018 and 077 of `03-Geometry`, a follow-up on P279). `02-structure.md` takes the topic and Tier rules when this lands.",
+      "prerequisites": [
+        "SUP38"
+      ],
+      "tiers": []
+    },
+    {
+      "id": "SUP40",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "M",
+      "focus": "Restructure R5 (`00-Guidelines/10-decisions.md`, 2026-12-11 Library and Plan Restructure: the user's `grab dijkstra` printed 175 lines). `09-Contest Testing/10-grab.py`: no empty namespace shells, pruned default types, real `--find` names with Lite forms first, helpers under `protected:` kept, `debugView` hooks kept and left out of every line count; a test of the 88-line Lite cap (`03-cpp.md`, Lite Forms; `05-testing.md`, Coverage); then measure which operations of Basic rows and of the notebook selection print more than 88 lines, C++ and `08-Python`, and file their Lite forms on the owning folders' conversion packages.",
+      "prerequisites": [],
+      "tiers": []
+    },
+    {
+      "id": "SUP41",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "L",
+      "focus": "Printable library types (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; protocol `03-cpp.md`, Printing; format `01-Core/Docs/00-notes.md`, Template and Debug). Rework `01-Core/02-debug.hpp` on Opus (Contest profile rules, untimed; `01-principles.md`, Profiles): debug knows protocols only (`<<`, `debugView(x, out)` with `out(value)`, `out(\"name\", value)`, `out.node(depth, label, value)`), the format, limits, `Debug::tree`, `Debug::dot`, `Debug::slice` half-open, `Debug::bin`, `Debug::hex`, `Debug::indexed`, `Debug::all`, `debugv`, colour off when stderr is no terminal (`isatty`, `03-cpp.md`, Toolchain and Judges), `std::cout` flushed first; its tester checks literal expected text. The notebook prints the hooks marked optional behind a builder switch, on by default (`07-notebook.md`), with its test. The per-folder conversions add each type's printing afterwards.",
+      "prerequisites": [],
+      "tiers": []
+    },
+    {
+      "id": "SUP42",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "M",
+      "focus": "Debug Lite (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `01-Core/Docs/00-notes.md`, Template and Debug): `01-Core/02-debug_lite.hpp`, a Lite form under the Contest profile on Opus (`03-cpp.md`, Lite Forms), printing the same text as `02-debug.hpp` for every value it handles, without trees, Graphviz and helper functions, in at most 88 lines as `grab` prints it; it calls the `debugView` hooks, printing `out.node` as a flat list, when that fits, else library types through `<<`; if it cannot fit, ask which features drop. Tested against `02-debug.hpp`'s output on shared values; in the notebook.",
+      "prerequisites": [
+        "SUP41"
+      ],
+      "tiers": []
+    },
+    {
+      "id": "SUP43",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "M",
+      "focus": "Python printing (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `04-python.md`): a small debug helper in `08-Python` following the format of `01-Core/Docs/00-notes.md` (Template and Debug) without trees and Graphviz, enabled by a `LOCAL` environment variable the local runner sets, exporting `INF` as `INF64`'s value and printing `INF` at or above it; the rule that every class gets `__repr__` with the same contents and names, applied by the per-folder conversions.",
+      "prerequisites": [
+        "SUP41"
+      ],
       "tiers": []
     }
   ]

@@ -8,10 +8,14 @@ while they live; a flaky suite fails iff it sees another marker. 01-run.py runs 
 discovers only the fake suites and keeps its .run-stats.json there.
 Every test queues in its own gate file (CP_MEMORY_GATE in its fixture, reserve 0), never the machine's.
 quick: output identity at -j 1 and -j 4, first-failure status, rerun alone, the jobs bound, parallel() budget and rerun,
-forwarding() handler restore, gate decide(), need_of()/recorded() and held().
+forwarding() handler restore, gate decide(), need_of()/recorded() and held(), --filter implying --no-integration, the
+coverage scaling of a heavy compile's gate and its untimed launcher (test_gated_coverage), _result_key() with reads, and the
+contest runner's state()/reads() (clock, random_device and file reads in the include closure; fixture hashes).
 full: every test, including a later task stopped after its result restarting without a NOTE, signals, real capped scopes, SIGTERM/SIGHUP sent to a supervisor pid alone (main run and
 pre-flight, and to the ad-hoc CLI's supervisor, each in a real scope; explicit SKIP without one), a supervisor's SIGKILL
-ending its whole scope (entry point or CLI reporter, and a grandchild), integration main() on a small fake repository, 2
+ending its whole scope (entry point or CLI reporter, and a grandchild), integration main() on a small fake repository (with the
+AVX2 pragma form on each installed compiler, its fixture cross-built for Windows and run under wine where both exist, SKIP
+lines for missing tools, a broken ccache probed once a compiler), 2
 seeded random runs (a task stopped as it finishes may restart without a NOTE), and the gate: decide() (FIFO by since then pid, running entries' remaining growth, the exact
 RESERVE boundary, free None, ancestors only and nothing else running admitted with their WARNING text, others running
 and short waiting, a small run past older waiters within its room (test_gate_small_decide), no queue inside a running ancestor's reservation, a waiter silent over STALE seconds holding no
@@ -26,7 +30,10 @@ named as an entry point ensure() caps, mode_of() (--mode first, CP_TEST_MODE and
 that reads it), the standalone 02-online, 03-notebook and 02-debug_compile testers reading it as the others do (ensure()
 on the real file, their own --mode rejecting a bad value, --help showing the exported default, a full run without pre-flight), two real processes on one gate
 (B prints WAIT, starts after A's END, then ADMIT), supervise()/ensure() passing need (given, main cap, recorded, 0) and
-the CLI's --need/--mb parsing in either order and with `=`, its validation messages and the need it reserves.
+the CLI's --need/--mb/--time parsing in either order and with `=`, its validation messages and the need it reserves,
+ensure() under CP_TEST_COVERAGE=1 (twice the cap unless CP_TEST_MEMORY_MB, no key), and the CLI's time limit
+(test_gate_cli_time: entry(), a copy with TIME_LIMIT 1 killing a non-entry command and its background child with status
+124 and the FAIL line, --time N, --time 0 and an entry point unlimited).
 SUP34 (full; the decide() parts also quick): a nested run's whole need beside its ancestors' reservations, the
 deadlock of two sessions' nests broken for the oldest queued nested run (decide() and two real nests), backfill by recorded
 seconds against shadow(), usage() less a scope's reclaimable page cache (tmpfs kept) and by PSS (RSS without smaps_rollup), a nested running
@@ -54,6 +61,7 @@ Feature map: 96-Local Testing/Docs/00-parallel.md (Feature-to-Test Map).
 import argparse
 import contextlib
 import errno
+import hashlib
 import importlib.util
 import io
 import json
@@ -82,7 +90,8 @@ LT = Path(__file__).resolve().parents[1]
 MODE, SEED, ROUNDS = 'full', 42, 6
 QUICK = {'test_order_identity', 'test_first_failure_status', 'test_retry_alone', 'test_jobs_bound',
          'test_parallel_budget', 'test_parallel_rerun_alone', 'test_forwarding_restores_handlers', 'test_gate_decide',
-         'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_small_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive'}
+         'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_small_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive',
+         'test_filter_skips_integration', 'test_gated_coverage', 'test_result_key_reads', 'test_contest_cache_state'}
 SUITE = r'''import json, os, signal, sys, time
 d, env = os.environ['RT_DIR'], os.environ
 if P.get('deaf'): signal.signal(signal.SIGINT, signal.SIG_IGN)
@@ -281,6 +290,15 @@ class Runner(Base):
         finally:
             if proc.poll() is None: os.killpg(proc.pid, signal.SIGKILL)
         self.assertEqual([r['t1'] is None for r in g.recs()], [False, False], 'SIGTERM: a 1 s cleanup finished in every capped suite')
+
+    def test_filter_skips_integration(self):
+        f = self.f
+        (a,) = f.add({})
+        f.suite('02-integration.py')
+        r = subprocess.run([sys.executable, f.root / '01-run.py', '--mode', 'full', '--memory-mb', '100000', '--filter', '01-A/'],
+                           capture_output=True, env=f.env(), timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr.decode())
+        self.assertEqual((len(f.recs(a)), f.recs('02-integration')), (1, []), '--filter implies --no-integration')
 
     def test_integration_stage_stopped(self):
         f = self.f
@@ -669,18 +687,21 @@ class Integration(Base):
             (root / rel).write_text(text)
         stub, log = self.root / 'bin/ccache', self.root / 'ccache.log'
         stub.parent.mkdir()
-        budgets = []
-        real = INTEGRATION.parallel
+        budgets, which = [], CPP.shutil.which
+        real = (*INTEGRATION.PRAGMA_COMPILERS, INTEGRATION.MINGW, 'wine')  # looked up for real: the pragma form and the Windows check run them
+        installed = [c for c in INTEGRATION.PRAGMA_COMPILERS if which(c)]
+        windows = bool(which(INTEGRATION.MINGW) and which('wine'))
+        parallel = INTEGRATION.parallel
         def run(*args, ccache=None, **env):
             stub.write_text(f'#!/bin/sh\necho "$PWD|$CCACHE_NOHASHDIR|$*" >> "{log}"\n' + ('exit 1\n' if ccache == 'broken' else 'exec "$@"\n'))
             stub.chmod(0o755)
             log.unlink(missing_ok=True)
             out = io.StringIO()
             with patch.object(INTEGRATION, 'ROOT', root), patch.object(INTEGRATION, 'HERE', here), \
-                 patch.object(INTEGRATION, 'parallel', lambda t, j, b: (budgets.append(b), real(t, j, b))), \
+                 patch.object(INTEGRATION, 'parallel', lambda t, j, b: (budgets.append(b), parallel(t, j, b))), \
                  patch.object(sys, 'argv', ['02-integration.py', *args]), contextlib.redirect_stdout(out), \
                  patch.dict(os.environ, {'PATH': f"{stub.parent}:{os.environ['PATH']}" if ccache else os.environ['PATH'], **env}), \
-                 patch.object(CPP.shutil, 'which', lambda name: str(stub) if ccache else None):
+                 patch.object(CPP.shutil, 'which', lambda name: (which(name) if name in real else str(stub)) if ccache else None):
                 CPP._ccache_prefix.cache_clear()
                 self.assertEqual(INTEGRATION.main(), 0)
             return out.getvalue(), log.read_text().splitlines() if log.exists() else []
@@ -692,11 +713,19 @@ class Integration(Base):
         self.assertTrue(all(' -c ' in a or '-fsyntax-only' in a for a in args), 'ccache never sees a link')
         self.assertIn('-fsyntax-only 02-Data_Structures__01-x.cpp', ' '.join(args), 'syntax units named by header path, relative')
         self.assertTrue(any(' -c a.cpp ' in a for a in args) and any('01-t_tester.cpp' in a and ' -c ' in a for a in args))
+        self.assertEqual(sorted(a.split()[0] for a in args if ' -c pragma.cpp ' in a), sorted(installed), 'the pragma form on each installed compiler')
+        self.assertEqual(any(a.startswith(INTEGRATION.MINGW + ' ') and ' -c windows-01-t_tester.cpp ' in a and '-static' in a for a in args), windows,
+                         'the Core full fixture cross-built for Windows where mingw and wine exist (01-a.hpp is a full header of the fake tree)')
+        self.assertEqual('SKIP Windows ABI:' in out, not windows)
         out, calls = run('-j', '2', ccache='broken')
         self.assertIn('SKIP ccache:', out)
-        self.assertEqual(len(calls), 1, 'a broken ccache is probed once, then bypassed')
+        probed = {tuple(CPP.compiler_command())} | {(c,) for c in installed} | ({(INTEGRATION.MINGW,)} if windows else set())
+        self.assertEqual(len(calls), len(probed), 'a broken ccache is probed once a compiler, then bypassed')
         out, calls = run('-j', '1')
         self.assertEqual((calls, 'PASS' in out), ([], True), 'without ccache the compiler runs directly')
+        self.assertEqual([l for l in out.splitlines() if l.startswith('SKIP AVX2 pragma') or l.startswith('SKIP Windows')],
+                         [f'SKIP AVX2 pragma form on {c}: not installed (/setup-check prints the install command)' for c in INTEGRATION.PRAGMA_COMPILERS]
+                         + [f'SKIP Windows ABI: {INTEGRATION.MINGW} and wine not installed (/setup-check prints the install commands)'], 'a missing tool is a SKIP, never a pass')
 
     def test_parallel_rerun_alone(self):
         out = io.StringIO()
@@ -1237,6 +1266,47 @@ int main(int argc, char **argv) {
     return 0; }
 """)
         return suite / '01-t_tester.py'
+
+    def test_gated_coverage(self):
+        """A heavy compile's launcher runs untimed (its caller times it); an instrumented one (CP_TEST_COVERAGE=1) declares 3/2
+        of its need under a cap of twice it plus 512 MB."""
+        builder = CPP.Builder([self.cxx], self.root)
+        for flag, want in (('0', ('2048', '2560')), ('1', ('3072', '4608'))):
+            with patch.dict(os.environ, CP_TEST_COVERAGE=flag):
+                command, env, state = builder._gated(['g++', '-c', 'x.cpp'], 2048)
+            self.assertEqual((command[1:], env['CP_BUILD_NEED'], env['CP_BUILD_MB']), (['g++', '-c', 'x.cpp'], *want), flag)
+        self.assertIn(' --quiet --time 0 --mb ', Path(command[0]).read_text())
+
+    def test_result_key_reads(self):
+        """reads joins the key: the same run with other fixture contents misses, and no reads is the key it always was."""
+        options = dict(capture_output=True, text=True, input='')
+        with patch.object(CPP, 'digest', lambda path: 'code'):
+            keys = [CPP._result_key(['b', 'x'], options, reads) for reads in (None, {}, {'F': 'sha256:1'}, {'F': 'sha256:2'}, {'F': 'sha256:1'})]
+        self.assertEqual((keys[0], keys[2]), (keys[1], keys[4]))
+        self.assertEqual(len(set(keys)), 3)
+
+    def test_contest_cache_state(self):
+        """state(): a self-test is cacheable unless its include closure reads a clock or random_device, or reads files no
+        environment variable names; reads(): a named file's content hash, else the value."""
+        spec = importlib.util.spec_from_file_location('contest_runner_under_test', LT / '_00_contest_runner.py')
+        contest = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(contest)
+        d = self.root / 'src'
+        (d / 'sub').mkdir(parents=True)
+        files = {'sub/clock.hpp': 'auto t = std::chrono::steady_clock::now();\n', 'sub/seed.hpp': 'std::random_device rd;\n',
+                 'plain.hpp': 'const char *s = "time(kth(t))"; int clock_rate(); int lifetime(int);\n',
+                 'a.cpp': '#include "sub/clock.hpp"\nint main() {}\n', 'b.cpp': ' # include "plain.hpp"\n#include "sub/seed.hpp"\n',
+                 'c.cpp': '#include "plain.hpp"\nstd::ifstream in(getenv("FIX")); auto x = getenv("OTHER");\n',
+                 'd.cpp': '#include "plain.hpp"\nFILE *f = fopen("data.txt", "r");\n', 'e.cpp': '#include "plain.hpp"\n#include "missing.hpp"\n',
+                 'f.cpp': 'long t = time(nullptr);\n'}
+        for name, text in files.items():
+            (d / name).write_text(text)
+        self.assertEqual([contest.state(d / f'{c}.cpp') for c in 'abcdef'],
+                         [(False, []), (False, []), (True, ['FIX', 'OTHER']), (False, []), (True, []), (False, [])])
+        fixture = d / 'fixture.txt'
+        fixture.write_text('1 2\n')
+        got = contest.reads(['FIX', 'OTHER', 'NONE'], {'FIX': str(fixture), 'OTHER': 'value'})
+        self.assertEqual(got, {'FIX': 'sha256:' + hashlib.sha256(b'1 2\n').hexdigest(), 'OTHER': 'value', 'NONE': None})
 
     def contest(self, tester, call, *args):
         tester.write_text('import sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\n'
@@ -2036,15 +2106,63 @@ class Gate(Base):
                                                  ('full', 0, None), ('full', 55, None))],
                          'the recorded need (11/10 of 1000 plus 64), the cap when unrecorded, or the given one; the key to record '
                          'under only with a recorded need')
+        for given, want in ((None, 6000), ('3000', 3000)):  # 07-checks.py --coverage: instrumented builds, twice the cap, reserved whole
+            with patch.dict(os.environ, CP_TEST_COVERAGE='1'), patch.object(sys.modules['__main__'], '__file__', str(main)), \
+                    patch.object(GATE, 'STATS', lt / '.run-stats.json'), patch.object(GATE, 'HERE', lt), patch.object(_00_memory_cap, 'MAIN_MB', 3000), \
+                    patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a) or 3), patch.object(sys, 'argv', [str(main), '--mode', 'full']):
+                os.environ.pop('CP_MEMORY_CAPPED', None)
+                os.environ.pop('CP_TEST_MEMORY_MB', None) if given is None else os.environ.update(CP_TEST_MEMORY_MB=given)
+                with self.assertRaises(SystemExit):
+                    _00_memory_cap.ensure()
+            self.assertEqual(calls.pop(), ([sys.executable, str(main), '--mode', 'full'], 'full', 'argv', 'x_tester.py', want, None, False),
+                             f'coverage with CP_TEST_MEMORY_MB={given}: the cap (doubled unless given), no record read or written')
+
+    def test_gate_cli_time(self):
+        """--time: a command naming no entry point runs under TIME_LIMIT seconds (a copy with 1 s here), killed past it with
+        every process it started, a FAIL line and status 124; an entry point, --time 0 or a longer --time run unlimited."""
+        self.assertEqual([_00_memory_cap.entry(c) for c in (['python3', 'a/01-x_tester.py', '--mode', 'full'], ['python3', '06-compare.py', 'run'],
+                                                            ['python3', 'b/x_benchmark.py'], ['./a.out', 'x_tester'], ['sleep', '9'])],
+                         [True, True, True, False, False])
+        self.assertEqual(_00_memory_cap.TIME_LIMIT, 600)
+        lt = self.root / 'lt'
+        lt.mkdir()
+        shutil.copy(LT / '_00_memory_gate.py', lt)
+        text = (LT / '_00_memory_cap.py').read_text()
+        self.assertEqual(text.count('\nTIME_LIMIT = 600 '), 1)
+        (lt / '_00_memory_cap.py').write_text(text.replace('\nTIME_LIMIT = 600 ', '\nTIME_LIMIT = 1 '))
+        env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_MEMORY_MB')}
+        cli = lambda *args: subprocess.run([sys.executable, lt / '_00_memory_cap.py', '--mb', '64', '--need', '0', *args], capture_output=True,
+                                           text=True, timeout=60, env=env)
+        def alive(pid):
+            with contextlib.suppress(OSError):
+                return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+            return False
+        for k, args in enumerate((['--'], ['--time', '2', '--'], ['--time=1', '--'])):
+            kid = self.root / f'kid{k}'
+            start = time.monotonic()
+            r = cli(*args, 'sh', '-c', f'sleep 30 & echo $! > {kid}; sleep 30; echo late')
+            self.assertEqual((r.returncode, r.stdout.count('late')), (124, 0), f'{args}: {r.stderr}')
+            self.assertLess(time.monotonic() - start, 25, args)
+            limit = 2 if '2' in args else 1
+            self.assertIn(f'FAIL sh: over its time limit of {limit} s, killed with every process it started '
+                          '(_00_memory_cap.py --time SECONDS; 0 for none)', r.stderr)
+            pid, deadline = int(kid.read_text()), time.monotonic() + 10
+            while alive(pid) and time.monotonic() < deadline: time.sleep(0.05)
+            self.assertFalse(alive(pid), f'{args}: the background child died with its parent')
+        for args in (['--time', '0', '--', 'sh', '-c', 'sleep 2; echo done'], ['--time', '5', '--', 'sh', '-c', 'sleep 2; echo done'],
+                     ['--', 'sh', '-c', 'sleep 2; echo done', 'x_tester.py']):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stdout.splitlines()[:1]), (0, ['done']), f'{args}: {r.stderr}')
 
     def test_gate_cli_need(self):
-        usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] -- <command> [args...]'
-        bad = usage + '\n--mb needs an integer of at least 16, --need a nonnegative integer'
+        usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] [--time S] -- <command> [args...]'
+        bad = usage + '\n--mb needs an integer of at least 16, --need and --time a nonnegative integer'
         env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_MEMORY_MB')}
         cli = lambda *args, **extra: subprocess.run([sys.executable, LT / '_00_memory_cap.py', *args], capture_output=True, text=True,
                                                     timeout=60, env=dict(env, **extra))
         for args in (['--need'], ['--need', '-1', '--', 'true'], ['--need=x', '--', 'true'], ['--need=', '--', 'true'],
-                     ['--mb', '64', '--need', '1.5', '--', 'true'], ['--need', '5', '--mb', '15', '--', 'true'], ['--mb=8', '--need=1', '--', 'true']):
+                     ['--mb', '64', '--need', '1.5', '--', 'true'], ['--need', '5', '--mb', '15', '--', 'true'], ['--mb=8', '--need=1', '--', 'true'],
+                     ['--time', '-1', '--', 'true'], ['--time=1.5', '--', 'true']):
             r = cli(*args)
             self.assertEqual((r.returncode, r.stderr.strip(), r.stdout), (1, bad, ''), args)
         r = cli('--need', '5', '--mb', '64')

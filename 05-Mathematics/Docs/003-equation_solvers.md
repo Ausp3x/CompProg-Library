@@ -101,28 +101,6 @@ Latest runs on 2026-11-14 (P012 MA01, experiment `none`), under the conditions a
 
 The header has no specialized arithmetic or threshold, so no benchmark is needed. Böcker and Lipták (2005) give the round robin Θ(k * m) time and know no other O(k * m) algorithm; Dijkstra with a binary heap (Nijenhuis) costs O(k * m * log(k * m)) and is kept only as the lighter alternative.
 
-## Mutation Testing
-
-Record: mewt 4.0.0 on blob `404e9ac3e392e91f4867ce86489f940697af8594` (2026-11-14, seed 1, 2 lines changed since blob `3441460708a8`): 8 mutants, 8 caught (1 by timeout), 0 survived, 0 untested.
-
-Stage times: quick 133 s (with the survivor's retest), full optimized 4 s, full rest 41 s. The open survivors come from the whole-file campaign of 2026-11-12 and the changed-lines campaigns of 2026-11-13 and 2026-11-14, at current line numbers. All are equivalent. The six marked NDEBUG differ only when `NDEBUG` removes an assertion a caller violates (`xl <= xr`, `yl <= yr`, or `a, b >= 1`) and stay within the operation's bound there, which counts as equivalent (`05-testing.md`, Mutation Testing; user decision 2026-11-12).
-
-| Mutant | Line | Why it is equivalent |
-|---|---|---|
-| `COS 398`, `m < 0` → `<=` | 16 | `m = b / g` is nonzero for `b != 0`. |
-| `CR 52`, `IF 92`, early return removed or never taken; `COS 419`, `COS 420`, `COS 424`, `COS 425` (NDEBUG), `xl == xr` / `yl == yr` → `>` / `>=`; `COS 426`, `COS 428`, `dimension < 0` → `== 0` / `<= 0` | 30 | A fast path: `xl <= xr`, `yl <= yr` are asserted and `dimension` is -1, 1 or 2. Without it, an empty box makes `restrict` fail or leave `l = r = 0`, the plane case multiplies by a zero width, and a no-solution result has `x = y = dx = dy = 0`, so both `restrict` calls take the `d == 0` branch and leave the zero range: count 0 and `l = r = 0` in every case. |
-| `COS 435`, `COS 475`, `dimension == 2` → `>=` | 31, 60 | No dimension exceeds 2. |
-| `AS 128`, `swap(u, v)` → `swap(v, u)`; `AS 131`, `AS 132`, `max`/`min` operands swapped | 37, 40 | Symmetric operations. |
-| `COS 453`, `d < 0` → `<=` | 37 | `d == 0` returned two lines above. |
-| `AS 149`, `gcd(m, s)` → `gcd(s, m)`; `AS 151`, `max` operands swapped | 72, 104 | Symmetric. |
-| `COS 502`, `r < m / len` → `!=` | 73 | `r` steps by 1 from 0 and `m / len >= 1`. |
-| `COS 507`, `COS 527`, `i < len` → `!=` | 75, 78 | `i` steps by 1 from 1 and `len >= 1`. |
-| `COS 508`, `COS 528`, `i < len` → `<=` | 75, 78 | One more step returns to the cycle's start, which is already the minimum (search) or cannot improve on the minimum it started from (relaxation, `d[last] + b > d[best]`). |
-| `COS 513`, `COS 533`, `u + s < m` → `<=` | 75, 79 | `u + s = m` would need `u = m - s`, the last element of class 0's cycle from 0, which neither walk steps out of (each makes `len - 1` steps from the start, and class 0 starts at `d[0] = 0`, its unique minimum). |
-| `COS 518`, `d[u] < d[best]` → `<=` | 75 | A later tied minimum is an equally valid start: one pass from any minimum of the cycle is final. |
-| `COS 525`, `COS 540`, `== INF` → `>=` | 76, 81 | No value exceeds `INF`. |
-| `AS 168`, `AS 169`, `gcd(a, b)` → `gcd(b, a)`; `COS 628`, `COS 643` (NDEBUG), `gcd(a, b) > 1` → `!= 1` | 120, 123 | `gcd` is symmetric, and for `a, b >= 1` it is at least 1, so `> 1` and `!= 1` agree; only `gcd(0, 0) = 0`, past the violated `a, b >= 1` under `NDEBUG`, tells them apart, and both forms return at once. |
-
 ## Sources
 
 Inspected on 2026-09-27 and in the P012 MA01 sweep of 2026-11-12 ([00-sources.md](00-sources.md)); implemented independently from the proofs, with no external code copied.
@@ -156,3 +134,4 @@ Search aliases (P263, grab --find): 线性同余方程, 同余方程, 一次不�
 - 2026-11-12: P012 MA01 added `solveDioMinLinear`, `residueShortestPath`, `frobeniusNumber` and `countRepresentable` after a `@researcher` sweep and removed the dead `y *= c / g` in `solveDioEq`; after two `@reviewer` passes, probes `mod-zero-nosolution` and `mod-negative-nosolution`; mutation campaigns ended with a whole-file campaign on the final blob; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
 - 2026-11-13: P012 MA01 reopened (user decisions 2026-11-12): added `countNonRepresentable`, `frobeniusNumberSylvester` and `countNonRepresentableSylvester`, with Sylvester and table-route checks against an exact Python oracle and probes `sylvester-zero`, `sylvester-negative`; the two-coin count went to row 18 (planned), since this row cannot include `018-floorsum.hpp`; a focused `@reviewer` pass fixed a contract heading; changed-lines mutation campaign; full on g++ and g++-14, stress (seed 2), extraction and integration passed.
 - 2026-11-14: `/finish MA01` (user decision 2026-11-13) added `residueShortestPathDijkstra` as a recorded Priority exception, checked against the knapsack DP, the pair tables and the round robin, with probes `dijkstra-empty`, `dijkstra-zero`, `dijkstra-negative`, `dijkstra-overflow`; the review's fix, a settled flag, bounds it under `NDEBUG` past the overflow assertion, and a stale-heap-entries case kills the skip's survivor; Böcker–Lipták fetched (COCOON 2005); changed-lines mutation campaigns; full on g++ and g++-14, stress (seed 2), extraction and integration passed.
+- 2026-11-14: mutation record (mewt 4.0.0, 2 changed lines): 8 killed of 8; earlier campaigns 2026-11-12 (whole file), 2026-11-13 and 2026-11-14 (changed lines), the open survivors equivalent; tests added: the stale-heap-entries case; full record: `git show 'bfa4ff3:05-Mathematics/Docs/003-equation_solvers.md'`.
