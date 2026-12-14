@@ -138,7 +138,7 @@ def main() -> int:
             report("PASS", "header-alone and 999-all aggregate compilation")
             progress(f"compile {len(variants)} configurations")
             compiled = builder.build_all([(name, f"compile {name} mode={args.mode} seed={args.seed}", [*flags, *options], [SOURCE, SECOND], str(Path(directory) / name), 1200,
-                                           1950 if name.startswith("sanitized") else 1400) for name, options in variants])
+                                           {"optimized": 1850, "checked": 2250, "sanitized": 3600}[name.split("-")[0]]) for name, options in variants])
             def one(name, options):
                 executable, mark = str(Path(directory) / name), builder.stopwatch()
                 label = f"{name} mode={args.mode} seed={args.seed}"

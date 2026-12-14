@@ -26,13 +26,16 @@ Folder-wide contracts, numeric policies and cross-folder ownership. Operation li
   - A 128-bit dividend for Barrett32 and an array `reduce`: no catalog has them; fold the high word or use Barrett64.
   - Lemire's 32-bit direct remainder: it takes only 32-bit dividends and the same two multiplies.
   - Montgomery `neg`, `one`, lazy equality and `square`: `sub(0, a)`, `init(1)`, a `normalize` comparison, and no squaring gain at word size.
-  - Residue inverses and batched powers: `05-modint.hpp` owns `inv`, the Montgomery power threshold and Miller–Rabin.
+  - Residue inverses and batched powers: `05-modint.hpp` owns `inv`, the Montgomery power threshold and the primality test (one strong test to a hashed base below `2^32`, Baillie–PSW from it).
   - 64-bit, AVX-512/IFMA and signed-Montgomery lanes: AVX2 has no 64x64 multiply, the ISA set is AVX2/FMA/BMI2, and the signed form is a Poly NTT kernel decision.
-- The minis lack, until P255 brings them to parity with the full type (`00-Guidelines/01-principles.md`, Profiles): `MontModInt64`, `DynMontModInt64`, `sqrt`/`trySqrt`, primality flags and detection, prime roots, batch inverse, decimal streams, integer casts, truthiness, ordering and increment/decrement; `val()` passes residues outward. `ModInt61` gets a mini alias (`ModInt61Mini`); its Mersenne reduction is a full-type internal. `!=` is rewritten from `==` in C++20, and mixed integer operands convert through the constructor.
+- The minis lack, until P255 brings them to parity with the full type (`00-Guidelines/01-principles.md`, Profiles): `MontModInt64`, `DynMontModInt64`, `sqrt`/`trySqrt`, `batchSqrt`, primality flags and detection, prime roots, batch inverse, decimal streams, integer casts, truthiness, ordering and increment/decrement; `val()` passes residues outward. `ModInt61` gets a mini alias (`ModInt61Mini`); its Mersenne reduction is a full-type internal. `!=` is rewritten from `==` in C++20, and mixed integer operands convert through the constructor.
 - Left out of the modular types, with reasons:
   - Extra aliases such as `modint1000000007`/`mint107`: one alias suffices, and `ModInt<1000000007>` is one token longer.
   - `umod()`: `mod()` already returns the unsigned word.
+  - `MOD` and `BIAS` on a dynamic type (user decision 2026-11-30): `mod()` is its modulus, and the two mirrors were two stores in every `setMod` that no kernel read. The static types keep both constants.
   - A `randgen` or random hash base on `ModInt61`: Strings `randomBase` owns it.
+  - Double factorial and inverse binomial caches: Mathematics `005-combinatorics.hpp` owns them.
+  - Fast-IO `rd`/`wt` overloads for residues: `19-fastio.hpp` owns its overloads and did not adopt them ([19-fastio.md](19-fastio.md#limits-and-handoffs)).
   - FPS constant-term hooks `log(mint)`/`exp(mint)`: Poly conventions, not residue arithmetic.
   - `ntt_info`, `can_ntt` and primitive-root descriptors: the Poly root cache and Mathematics own primitive roots.
   - `std::hash`, `to_string` and a `balanced()` signed representative: no catalog or no demonstrated need.
@@ -46,6 +49,7 @@ Folder-wide contracts, numeric policies and cross-folder ownership. Operation li
 - `03-barrett.hpp` and `04-montgomery.hpp` (P004) specify machine-word arithmetic only. `05-modint.hpp` owns modular integer types, primality and residue inverses; multiword truncated or folded Barrett, Montgomery–Svoboda, FastREDC and McLaughlin multiplication belong to `07-infint.hpp` and `16-poly.hpp` (MCA §§2.4.1–2.4.4 and §2.5, [00-sources.md](00-sources.md#previous-source-keys-and-audit-narrative)).
 - Backend choice: Barrett for even moduli, independent products and arbitrary wide dividends (no representation conversion); Montgomery for an odd modulus with many chained products (convert once, convert back); `Barrett32::Multiplier` or `Barrett64::Multiplier` for a repeated factor. Modulus one returns zero throughout, exponent zero included.
 - The modular types add one reducer of their own, `modint_detail::Reciprocal` (`05-modint.hpp`): the Möller–Granlund 2-by-1 division for products of canonical residues of 64-bit moduli, with one precomputed word and no representation conversion. It repeats the step that `infint_detail::invWord` and `div2by1` take on InfInt's limbs (`07-infint.hpp`) instead of sharing it, because Core order puts 05 before 07, InfInt includes only the template, and each copy is a few lines inside its own detail namespace (user decision 2026-11-17).
+- The modular types also carry their own branch-free Montgomery product (`modint_detail::mmul`) and power loops instead of calling `04-montgomery.hpp`: P004 has not swept that header, and the benchmarked product is this one (`Docs/05-modint.md`, Limits).
 - Special-prime, floating-point quotient, IFMA/AVX-512, GPU and residue-number-system variants need separate domain proofs and measured workloads. No floating-point exactness or constant-time behaviour is promised. Benchmarks: [03-barrett.md](03-barrett.md#benchmarks), [04-montgomery.md](04-montgomery.md#benchmarks).
 
 ## Integers

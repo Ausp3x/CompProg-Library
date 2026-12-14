@@ -270,8 +270,11 @@ def main() -> int:
             copies = standalone_sources(temp, header)
             a, b = cross_tu_sources(temp, header)
             builder = Builder(compiler, temp, env=env, failure=Failure)
+            # MB a compile of the fixture takes, the full type's static inverse tables being built at compile time: the peaks of GCC 14,
+            # 15 and 16 on 2026-12-04 (1,980 sanitized, 1,544 checked, 1,214 optimized) with a margin. Each waits outside the cap (Builder).
+            need = {"sanitized": 2100, "checked": 1650, "optimized": 1300}
             compiled = builder.build_all([(name, f"compile {context}/{name}", [*flags, *options], [entry.with_suffix('.cpp')], str(temp / name), 300,
-                                           800 if name.startswith("sanitized") else 600) for name, options in variants])
+                                           need[name.split("-")[0]]) for name, options in variants])
             def one(name, options):
                 binary, mark = str(temp / name), builder.stopwatch()
                 config = f"{context}/{name}"

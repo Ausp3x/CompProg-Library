@@ -37,6 +37,8 @@ template<class T> [[gnu::noinline, gnu::noipa]] void kInc(T *a, int n) { for (in
 template<class T> [[gnu::noinline, gnu::noipa]] void kDec(T *a, int n) { for (int i = 0; i < n; ++i) { --a[i]; } }
 // In place, as a loop over a container writes them: the vectorizer accepts some source forms of an operator and not others.
 template<class T> [[gnu::noinline, gnu::noipa]] void kNegIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] = -a[i]; } }
+template<class T> [[gnu::noinline, gnu::noipa]] void kScale(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] *= k; } }
+template<class T> [[gnu::noinline, gnu::noipa]] void kSquare(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] *= a[i]; } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kAddK(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] += k; } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kSubK(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] -= k; } }
 template<class T, class E> [[gnu::noinline, gnu::noipa]] void kPow(T *o, const T *a, const E *e, int n) { for (int i = 0; i < n; ++i) { o[i] = pow(a[i], e[i]); } }
@@ -45,9 +47,12 @@ template<class T> [[gnu::noinline, gnu::noipa]] void kPowLiteral(T *o, const T *
 template<class T> [[gnu::noinline, gnu::noipa]] void kInv(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = inv(a[i]); } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kInvChain(T *o, const T *a, int n) { T x = a[0]; for (int i = 0; i < n; ++i) { x = inv(x) * a[i]; o[i] = x; } }
 template<class T> [[gnu::noinline, gnu::noipa]] bool kBatch(const vector<T> &a, vector<T> &o) { return batchInv(a, o); }
+template<class T> [[gnu::noinline, gnu::noipa]] ulng kTrySqrt(T *o, const T *a, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += trySqrt(a[i], o[i]); } return c; }
+template<class T> [[gnu::noinline, gnu::noipa]] void kSqrtDep(T *o, const T *a, int n) { T r = a[0]; for (int i = 0; i < n; ++i) { o[i] = r = sqrt(r + a[i]); } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kSqrt(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = sqrt(a[i]); } }
 template<class T, class X> [[gnu::noinline, gnu::noipa]] void kCtor(T *o, const X *x, int n) { for (int i = 0; i < n; ++i) { o[i] = T(x[i]); } }
-template<class T> T put(typename T::Word w) { if constexpr (requires { T::from(w); }) { return T::from(w); } else { T r; r.n = w; return r; } } // a canonical word as a value of either form
+template<class T> struct Open : T { static T put(typename T::Word w) { if constexpr (requires { T::from(w); }) { return T::from(w); } else { T r; r.n = w; return r; } } };
+template<class T> T put(typename T::Word w) { return Open<T>::put(w); } // a canonical word as a value of either form, through the header's protected helper
 template<class T> [[gnu::noinline, gnu::noipa]] void kRed(T *o, const typename T::Wide *x, int n) { for (int i = 0; i < n; ++i) { o[i] = put<T>(T::red(x[i])); } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kFill(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = T(); } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kFillLiteral(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = 0; } }
@@ -55,6 +60,13 @@ template<class T> [[gnu::noinline, gnu::noipa]] void kAlloc(vector<T> &o, int n)
 template<class T> [[gnu::noinline, gnu::noipa]] void kFillOne(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = 1; } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kAffineLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * 3 + 1; } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kAffineMax(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * 3 + 4294967295u; } }
+template<class T> [[gnu::noinline, gnu::noipa]] void kAddLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + 5; } }
+template<class T> [[gnu::noinline, gnu::noipa]] void kSubLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] - 5; } }
+template<class T> [[gnu::noinline, gnu::noipa]] T kAddLiteralChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r += 5; r += a[i]; } return r; }
+template<class T> [[gnu::noinline, gnu::noipa]] T kSubLiteralChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r -= 5; r += a[i]; } return r; }
+template<class T> [[gnu::noinline, gnu::noipa]] void kAddLiteralIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] += 5; } }
+template<class T> [[gnu::noinline, gnu::noipa]] void kSubLiteralIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] -= 5; } }
+template<class T, class X> [[gnu::noinline, gnu::noipa]] T kCtorSum(const X *x, int n) { T r = 0; for (int i = 0; i < n; ++i) { r += T(x[i]); } return r; }
 template<class T> [[gnu::noinline, gnu::noipa]] void kCountOne(T *o, const T *a, int n) { int c = 0; for (int i = 0; i < n; ++i) { c += a[i] == 1; } o[0] = c; }
 template<class T> [[gnu::noinline, gnu::noipa]] void kRead(T *o, istream &is, int n) { for (int i = 0; i < n; ++i) { is >> o[i]; } }
 template<class T> [[gnu::noinline, gnu::noipa]] void kWrite(ostream &os, const T *a, int n) { for (int i = 0; i < n; ++i) { os << a[i] << ' '; } }
@@ -87,7 +99,16 @@ struct Chunks : std::streambuf {
 // 1024 cache lines, more than a 48 KB first-level cache holds: the call that follows finds its tables in the second level.
 static vector<unsigned char> spill(1 << 16, 1); static ulng spilled;
 [[gnu::always_inline]] inline void evict(int i, ulng &s) { for (int j = i & 63; j < 1 << 16; j += 64) { s += spill[j]; } }
+// Written before a cold row's kernel, untimed: 4 MB empty the first two cache levels, 64 MB all three, of every table and operand.
+static vector<unsigned char> flood(size_t(64) << 20, 1);
+[[gnu::noinline, gnu::noipa]] void chill(size_t bytes) { for (size_t i = 0; i < bytes; i += 64) { ++flood[i]; } }
+constexpr int FEW = 64; // calls of a cold row: few enough that each finds its table line unread since the flood
 template<class T> [[gnu::noinline, gnu::noipa]] void kEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = a[i]; } spilled = s; }
+// Each operand a value of [lo, lo + width) chosen by the inverse before it: the table's latency, not its throughput.
+template<class T> [[gnu::noinline, gnu::noipa]] void kInvDep(T *o, const T *a, int n, ulng lo, ulng width) {
+    ulng v = lo;
+    for (int i = 0; i < n; ++i) { T r = inv(T::raw(typename T::Word(v))); o[i] = r; v = lo + ((ulng(r.val()) + ulng(a[i].val())) & (width - 1)); }}
+template<class T> [[gnu::noinline, gnu::noipa]] ulng kTryInv(T *o, const T *a, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += tryInv(a[i], o[i]); } return c; }
 template<class T> [[gnu::noinline, gnu::noipa]] void kInvEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = inv(a[i]); } spilled = s; }
 template<class T> [[gnu::noinline, gnu::noipa]] void kWriteEvict(ostream &os, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); os << a[i] << ' '; } spilled = s; }
 template<class T> [[gnu::noinline, gnu::noipa]] void kSqrtEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = sqrt(a[i]); } spilled = s; }
@@ -113,7 +134,9 @@ template<class T> void suite(const string &type, bool prime) {
     auto first = [&] { return ulng(o[0].val()); };
     auto all = [&] { return digest(o); };
     auto self = [&] { return digest(a); };
-    auto row = [&](const string &name, auto g, auto f, auto c) { rows->run(type, name, N, g, f, c); };
+    // Each repetition starts from a zeroed output: a kernel that leaves entries unwritten (det3, a failed tryInv) digests no earlier row's values,
+    // so a row's checksum is the same under every filter.
+    auto row = [&](const string &name, auto g, auto f, auto c) { rows->run(type, name, N, [&] { o.assign(N, T()); g(); }, f, c); };
     row("add", gen, [&] { kAdd(a.data(), b.data(), N); }, self);
     row("sub", gen, [&] { kSub(a.data(), b.data(), N); }, self);
     row("axpy", gen, [&] { kAxpy(a.data(), b.data(), b[7], N); }, self);
@@ -135,6 +158,8 @@ template<class T> void suite(const string &type, bool prime) {
     row("decchain", gen, [&] { o[0] = kDecChain(a.data(), N); }, first);
     row("neg-inplace", gen, [&] { kNegIn(a.data(), N); }, self);
     row("neg-inplace-zeros", quarter(0), [&] { kNegIn(a.data(), N); }, self);
+    row("scale", gen, [&] { kScale(a.data(), b[7], N); }, self);
+    row("square", gen, [&] { kSquare(a.data(), N); }, self);
     row("addk", gen, [&] { kAddK(a.data(), b[7], N); }, self);
     row("subk", gen, [&] { kSubK(a.data(), b[7], N); }, self);
     row("inc", every(mod - 1), [&] { kInc(a.data(), N); }, self);
@@ -143,7 +168,7 @@ template<class T> void suite(const string &type, bool prime) {
     row("dec-rand", quarter(0), [&] { kDec(a.data(), N); }, self);
     auto power = [&](const string &name, auto exponent) {
         row("pow-" + name, [&] { gen(); for (int i = 0; i < N; ++i) { e[i] = exponent(i); } }, [&] { kPow(o.data(), a.data(), e.data(), N); }, all);};
-    for (ulng x : {3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 20, 31, 40, 63, 64, 100, 127, 128, 255, 256, 300, 511, 512, 1000, 1023, 1024, 2047, 2048, 3001, 4095, 65536, 100003, 10000019, 1000000005}) {
+    for (ulng x : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 20, 31, 40, 63, 64, 100, 127, 128, 255, 256, 300, 511, 512, 1000, 1023, 1024, 2047, 2048, 3001, 4095, 65536, 100003, 10000019, 1000000005}) {
         power(std::to_string(x), [&](int) { return x; });}
     power("fermat", [&](int) { return ulng(mod - 2); });
     power("golden", [&](int) { return 0x9E3779B97F4A7C15ULL; });
@@ -153,18 +178,56 @@ template<class T> void suite(const string &type, bool prime) {
     for (int bits : {6, 12, 20, 64}) { // each base the previous power plus an operand: one dependent chain through the calls
         row("pow-dep-rand" + std::to_string(bits), [&] { gen(); for (int i = 0; i < N; ++i) { e[i] = rng() >> (64 - bits); } }, [&] { kPowDep(o.data(), a.data(), e.data(), N); }, all);}
     row("pow-literal", gen, [&] { kPowLiteral(o.data(), a.data(), N); }, all);
+    { // pow as called with a signed exponent (never negative, always, half the time: units) and with a 128-bit one
+        vector<int> ei(N); vector<ulll> ew(N); auto units = [&] { for (T &x : a) { x = T::raw(unit()); } };
+        row("pow-int", [&] { gen(); for (int &x : ei) { x = int(rng() >> 34); } }, [&] { kPow(o.data(), a.data(), ei.data(), N); }, all);
+        row("pow-int-neg", [&] { units(); for (int &x : ei) { x = -int(rng() >> 34) - 1; } }, [&] { kPow(o.data(), a.data(), ei.data(), N); }, all);
+        row("pow-int-signs", [&] { units(); for (int &x : ei) { x = int(rng() >> 34); if (rng() & 1) { x = -x; } } }, [&] { kPow(o.data(), a.data(), ei.data(), N); }, all);
+        row("pow-u128", [&] { gen(); for (ulll &x : ew) { x = ulll(rng()) << 40 | rng() >> 24; } }, [&] { kPow(o.data(), a.data(), ew.data(), N); }, all);
+        row("pow-u128-same", [&] { gen(); for (ulll &x : ew) { x = ulll(0x9E3779B97F4A7C15ULL) << 40 | 0xC15; } }, [&] { kPow(o.data(), a.data(), ew.data(), N); }, all);
+        row("pow-u128-high", [&] { gen(); for (ulll &x : ew) { x = ulll(rng() >> 24) << 64 | 0x9E3779B97F4A7C15ULL; } }, [&] { kPow(o.data(), a.data(), ew.data(), N); }, all);}
     row("inv", [&] { for (T &x : a) { x = T::raw(unit()); } }, [&] { kInv(o.data(), a.data(), N); }, all); // a ring needs units only
     rows->net(type, "inv-evict", N, [&] { for (T &x : a) { x = T::raw(unit()); } }, [&] { kInvEvict(o.data(), a.data(), N); }, [&] { kEvict(o.data(), a.data(), N); }, all);
     row("inv-chain", [&] { for (T &x : a) { x = T::raw(unit()); } }, [&] { kInvChain(o.data(), a.data(), N); }, all); // each inverse waits for the one before it
     row("inv-small", [&] { for (T &x : a) { x = T::raw(below(100000)); } }, [&] { kInv(o.data(), a.data(), N); }, all);
     row("inv-tiny", [&] { for (T &x : a) { x = T::raw(below(15)); } }, [&] { kInv(o.data(), a.data(), N); }, all);
+    { // tryInv as called: units, zeros, the values as they come under a ring, and its non-units below 2048 (a field has zero alone)
+        ulng got = 0; auto count = [&] { return digest(o) + got; };
+        auto nonunit = [&] { W x; do { x = W(rng() % min<ulng>(mod, 2048)); } while (coprime(x) && mod != 1); return x; };
+        row("tryinv", [&] { for (T &x : a) { x = T::raw(unit()); } }, [&] { got = kTryInv(o.data(), a.data(), N); }, count);
+        row("tryinv-zero", [&] { for (T &x : a) { x = T(); } }, [&] { got = kTryInv(o.data(), a.data(), N); }, count);
+        if (!prime && mod > 16384) {
+            row("tryinv-any", gen, [&] { got = kTryInv(o.data(), a.data(), N); }, count);
+            row("tryinv-nonunit", [&] { for (T &x : a) { x = T::raw(nonunit()); } }, [&] { got = kTryInv(o.data(), a.data(), N); }, count);}}
+    if (mod > 16384 && mod % 2 == 1) { row("inv-neg-small", [&] { for (T &x : a) { x = T::raw(W(mod - below(2047))); } }, [&] { kInv(o.data(), a.data(), N); }, all); }
+    row("inv-repeat", [&] { T pool[64]; for (T &x : pool) { x = T::raw(unit()); } for (T &x : a) { x = pool[rng() % 64]; } }, [&] { kInv(o.data(), a.data(), N); }, all); // 64 values, each many times
     if (mod > 16384) { // units of [16, 256), [256, 2048) and [2048, 16384), the ranges a table could answer; the last two also with the first-level cache evicted
         auto span = [&](ulng lo, ulng hi) { return [&, lo, hi] { for (T &x : a) { W v; do { v = W(lo + rng() % (hi - lo)); } while (!coprime(v)); x = T::raw(v); } }; };
         row("inv-b8", span(16, 256), [&] { kInv(o.data(), a.data(), N); }, all);
         row("inv-b11", span(256, 2048), [&] { kInv(o.data(), a.data(), N); }, all);
         rows->net(type, "inv-b11-evict", N, span(256, 2048), [&] { kInvEvict(o.data(), a.data(), N); }, [&] { kEvict(o.data(), a.data(), N); }, all);
         row("inv-b14", span(2048, 16384), [&] { kInv(o.data(), a.data(), N); }, all);
-        rows->net(type, "inv-b14-evict", N, span(2048, 16384), [&] { kInvEvict(o.data(), a.data(), N); }, [&] { kEvict(o.data(), a.data(), N); }, all);}
+        rows->net(type, "inv-b14-evict", N, span(2048, 16384), [&] { kInvEvict(o.data(), a.data(), N); }, [&] { kEvict(o.data(), a.data(), N); }, all);
+        if (mod > 65536) {
+            row("inv-b16", span(16384, 65536), [&] { kInv(o.data(), a.data(), N); }, all);
+            rows->net(type, "inv-b16-evict", N, span(16384, 65536), [&] { kInvEvict(o.data(), a.data(), N); }, [&] { kEvict(o.data(), a.data(), N); }, all);}
+        // The same ranges as a dependent chain (a field: every value is a unit), and FEW calls after a flood of the caches.
+        auto few = [&] { ulng c = 0; for (int i = 0; i < FEW; ++i) { c = c * 0x100000001b3ULL + o[i].val(); } return c; };
+        if (mod > (ulng(1) << 21)) {
+            row("inv-b18", span(65536, 262144), [&] { kInv(o.data(), a.data(), N); }, all);
+            rows->net(type, "inv-b18-evict", N, span(65536, 262144), [&] { kInvEvict(o.data(), a.data(), N); }, [&] { kEvict(o.data(), a.data(), N); }, all);
+            row("inv-b20", span(262144, 1048576), [&] { kInv(o.data(), a.data(), N); }, all);
+            rows->net(type, "inv-b20-evict", N, span(262144, 1048576), [&] { kInvEvict(o.data(), a.data(), N); }, [&] { kEvict(o.data(), a.data(), N); }, all);}
+        for (auto [tag, lo, hi, width] : {tuple{"b11", 256, 2048, 1024}, tuple{"b14", 2048, 16384, 8192}, tuple{"b18", 65536, 262144, 131072}, tuple{"b20", 262144, 1048576, 524288}}) {
+            if (ulng(hi) * 2 > ulng(mod)) { continue; }
+            string name = string("inv-") + tag;
+            if (prime) { row(name + "-dep", gen, [&, lo, width] { kInvDep(o.data(), a.data(), N, lo, width); }, all); }
+            for (auto [level, bytes] : {pair{"-l3", size_t(4) << 20}, pair{"-cold", size_t(64) << 20}}) {
+                rows->run(type, name + level, FEW, [&, lo, hi, bytes] { span(lo, hi)(); chill(bytes); }, [&] { kInv(o.data(), a.data(), FEW); }, few);
+                if (prime) { rows->run(type, name + "-dep" + level, FEW, [&, bytes] { gen(); chill(bytes); }, [&, lo, width] { kInvDep(o.data(), a.data(), FEW, lo, width); }, few); }}}
+        for (auto [level, bytes] : {pair{"-l3", size_t(4) << 20}, pair{"-cold", size_t(64) << 20}}) {
+            rows->run(type, string("inv") + level, FEW, [&, bytes] { for (T &x : a) { x = T::raw(unit()); } chill(bytes); }, [&] { kInv(o.data(), a.data(), FEW); }, few);
+            rows->run(type, string("inv-chain") + level, FEW, [&, bytes] { for (T &x : a) { x = T::raw(unit()); } chill(bytes); }, [&] { kInvChain(o.data(), a.data(), FEW); }, few);}}
     if (prime) { row("sqrt", gen, [&] { kSqrt(o.data(), a.data(), N); }, all); }
     for (int k : {1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 1024, 2048, 4096}) {
         vector<vector<T>> u(N / k, vector<T>(k)); vector<T> r(k); // N / k vectors: one repeated vector teaches the predictor its inverse
@@ -189,6 +252,12 @@ template<class T> void suite(const string &type, bool prime) {
     ctor("u128-small", [&] { return ulll(rng() >> 34); });
     ctor("u128-mix", [&] { return wide() >> (rng() & 1 ? 70 : 20); });
     ctor("i128", [&] { return lll(wide()); });
+    auto ctorSum = [&](const string &name, auto value) { // construction inside a sum, which no loop vectorizes: the scalar code of each form
+        vector<decltype(value())> x(N);
+        row("sum-ctor-" + name, [&] { for (auto &v : x) { v = value(); } }, [&] { o[0] = kCtorSum<T>(x.data(), N); }, first);};
+    ctorSum("int", [&] { return int(rng()); });
+    ctorSum("lng", [&] { return lng(rng()); });
+    ctorSum("lng-pos", [&] { return lng(rng() >> 1); });
     vector<typename T::Wide> dw(N); // the reduction hook on a product of residues and on any double-width dividend
     row("red-product", [&] { for (auto &v : dw) { v = typename T::Wide(word()) * word(); } }, [&] { kRed(o.data(), dw.data(), N); }, all);
     row("red-any", [&] { for (auto &v : dw) { v = static_cast<typename T::Wide>(wide()); } }, [&] { kRed(o.data(), dw.data(), N); }, all);
@@ -198,6 +267,12 @@ template<class T> void suite(const string &type, bool prime) {
     row("fill-one", gen, [&] { kFillOne(o.data(), N); }, all); // literal operands: a dynamic modulus cannot fold them
     row("affine-literal", gen, [&] { kAffineLiteral(o.data(), a.data(), N); }, all);
     row("affine-max", gen, [&] { kAffineMax(o.data(), a.data(), N); }, all);
+    row("add-literal", gen, [&] { kAddLiteral(o.data(), a.data(), N); }, all);
+    row("sub-literal", gen, [&] { kSubLiteral(o.data(), a.data(), N); }, all);
+    row("add-literal-chain", gen, [&] { o[0] = kAddLiteralChain(a.data(), N); }, first);
+    row("sub-literal-chain", gen, [&] { o[0] = kSubLiteralChain(a.data(), N); }, first);
+    row("add-literal-inplace", gen, [&] { kAddLiteralIn(a.data(), N); }, self);
+    row("sub-literal-inplace", gen, [&] { kSubLiteralIn(a.data(), N); }, self);
     row("count-one", every(mod > 1), [&] { kCountOne(o.data(), a.data(), N); }, first);
     vector<W> words(N); ulng acc = 0;
     row("val", gen, [&] { acc = kVal(a.data(), N); }, [&] { return acc; });
@@ -212,9 +287,8 @@ template<class T> void suite(const string &type, bool prime) {
     for (int digits : {6, 9, 18, 30, 60}) { // one group of eight digits, two, a full chunk, a second chunk, a fold inside the token
         string text; std::istringstream is;
         row("read-" + std::to_string(digits), [&] { tokens(text, digits, 16); is.clear(); is.str(text); }, [&] { kRead(o.data(), is, N); }, all);}
-    // Tokens of nine digits by where the get area ends: chunks of 32, 256 and 4096 bytes, one line of 16 tokens or of one token (the area
-    // ends behind each line break), no area at all; a stream tied to an output stream, as cin is by default; and lines of four and of
-    // one token of three digits, whose last token starts fewer than eight bytes before the area's end.
+    // Tokens of nine digits by where the get area ends: chunks of 32, 256 and 4096 bytes, one line of 16 tokens or of one token (the area ends behind each line break), no
+    // area at all; a stream tied to an output stream, as cin is by default; and lines of four and of one token of three digits, whose last token starts fewer than eight bytes before the area's end.
     auto chunked = [&](const string &name, size_t chunk, int line, bool tied, int digits = 9) {
         Chunks in(chunk), out(64); string text; std::istream is(&in); std::ostream tie(&out);
         if (tied) { is.tie(&tie); }
@@ -247,6 +321,10 @@ template<class T> void roots(const string &type) {
     row("sqrt-mix", [&] { for (T &x : a) { x = T::raw(word()); } });
     row("sqrt-qr", [&] { for (T &x : a) { T r = T::raw(word()); x = r * r; } });
     row("sqrt-non", [&] { for (T &x : a) { do { x = T::raw(word()); } while (residue(x)); } });
+    { // trySqrt as called (a failure leaves its output), and each root waiting for the one before it
+        ulng got = 0;
+        rows->run(type, "trysqrt-mix", N, [&] { for (int i = 0; i < N; ++i) { a[i] = T::raw(word()); o[i] = T(); } }, [&] { got = kTrySqrt(o.data(), a.data(), N); }, [&] { return digest(o) + got; });
+        rows->run(type, "sqrt-dep", N, [&] { for (T &x : a) { x = T::raw(word()); } }, [&] { kSqrtDep(o.data(), a.data(), N); }, [&] { return digest(o); });}
     rows->net(type, "sqrt-qr-evict", N, [&] { for (T &x : a) { T r = T::raw(word()); x = r * r; } }, [&] { kSqrtEvict(o.data(), a.data(), N); },
               [&] { kEvict(o.data(), a.data(), N); }, [&] { return digest(o); });}
 
@@ -276,15 +354,15 @@ int main(int argc, char **argv) {
     Rows table(argc, argv); rows = &table;
     std::mt19937_64 &rng = table.rng;
     constexpr ulng P62 = (ulng(1) << 62) - 57, P64 = ulng(0) - 59, GOLD = 18446744069414584321ULL, J62 = 4611686018427388039ULL;
-    // Static 32-bit words: short and long GCC reciprocal sequences, a Mersenne prime, the top of the word, tiny, composite, a power of two.
+    // Static 32-bit words: short and long GCC reciprocal sequences, a Mersenne prime, the top of the word, tiny, composite, a power of two, 2^16 + 1.
     fixed32<998244353>("S32"); fixed32<1000000007>("S32b"); fixed32<469762049>("S32c"); fixed32<1000000009>("S32d"); fixed32<167772161>("S32e");
-    fixed32<2147483647>("S32f"); fixed32<4294967291U>("S32q"); fixed32<7>("S32tiny"); fixed32<1000000>("S32comp"); fixed32<1U << 30>("S32pow2");
-    // Static 64-bit words: moduli below 2^32, fold moduli (2^62 - 57, 2^64 - 59, Goldilocks), Mersenne61, general reciprocals, even moduli.
+    fixed32<2147483647>("S32f"); fixed32<4294967291U>("S32q"); fixed32<7>("S32tiny"); fixed32<1000000>("S32comp"); fixed32<999999999>("S32o"); fixed32<1U << 30>("S32pow2"); fixed32<65537>("S32u"); fixed32<10>("S32ten");
+    // Static 64-bit words: moduli below 2^32, fold moduli (2^62 - 57, 2^64 - 59, Goldilocks), Mersenne61, general reciprocals, even moduli, 2^16 + 1.
     fixed64<7>("S64tiny"); fixed64<998244353>("S64s"); fixed64<1000000007>("S64b"); fixed64<469762049>("S64c"); fixed64<1000000009>("S64d");
     fixed64<167772161>("S64e"); fixed64<2147483647>("S64f"); fixed64<3221225473>("S64n"); fixed64<4294967291>("S64q"); fixed64<1000003>("S64t");
     fixed64<999999999>("S64o"); fixed64<754974721>("S64v"); fixed64<2013265921>("S64w"); fixed64<4000000000ULL>("S64ev32");
     fixed64<1000000000039ULL>("S64g"); fixed64<P62>("S64m"); fixed64<J62>("S64j"); fixed64<(ulng(1) << 63) - 25>("S64k"); fixed64<(ulng(1) << 63) + 29>("S64h"); fixed64<P64>("S64l");
-    fixed64<Barrett64::MERSENNE61>("M61"); fixed64<GOLD>("S64gold"); fixed64<1000000000000000000ULL>("S64even"); fixed64<ulng(1) << 40>("S64pow2");
+    fixed64<Barrett64::MERSENNE61>("M61"); fixed64<GOLD>("S64gold"); fixed64<1000000000000000000ULL>("S64even"); fixed64<ulng(1) << 40>("S64pow2"); fixed64<65537>("S64u"); fixed64<10>("S64ten");
     // Runtime 32-bit words: the default, the top of the word, the worst correction rate, an even modulus, a power of two.
     runtime32("D32", 998244353); runtime32("D32b", 1000000007); runtime32("D32q", 4294967291U); runtime32("D32w", 4294902751U); runtime32("D32even", 156648748); runtime32("D32pow2", 1U << 30);
     // Runtime 64-bit words: below 2^32, general, both sides of 2^62 and 2^63, Mersenne61, Goldilocks, even moduli, powers of two.
@@ -317,22 +395,124 @@ int main(int argc, char **argv) {
     DynModInt64<1>::setMod(GOLD); roots<DynModInt64<1>>("D64-gold");
     // Bursts: b square roots after each change of the modulus, over 16 primes of one shape, whose exponents a branch predictor
     // learns, or (wide) over 4096, which it cannot.
-    auto burst = [&]<class T>(const string &type, int bits, int s, int b, T, int pool = 16) {
-        vector<ulng> ps = primes(bits, s, size_t(pool), pool > 16), xs(size_t(pool) * b); ulng acc = 0; int n = pool * b;
-        table.run(type, "burst-" + std::to_string(b) + (pool == 16 ? "" : "-wide"), double(n), [&] { for (int j = 0; j < n; ++j) { xs[j] = rng() % ps[j / b]; } }, [&] {
+    auto burstOn = [&]<class T>(const string &type, const vector<ulng> &ps, int b, T, bool wide = false) {
+        int n = int(ps.size()) * b; vector<ulng> xs = vector<ulng>(size_t(n)); ulng acc = 0;
+        table.run(type, "burst-" + std::to_string(b) + (wide ? "-wide" : ""), double(n), [&] { for (int j = 0; j < n; ++j) { xs[j] = rng() % ps[j / b]; } }, [&] {
             ulng c = 0;
             for (int j = 0; j < n; ++j) {
                 if (j % b == 0) { givenPrime<T>(ps[j / b]); }
                 c = c * 31 + sqrt(T::raw(typename T::Word(xs[j]))).val();}
             acc = c;}, [&] { return acc; });};
-    for (int b : {1, 16, 64, 100, 256, 1000, 4096}) {
+    auto burst = [&]<class T>(const string &type, int bits, int s, int b, T t, int pool = 16) { burstOn(type, primes(bits, s, size_t(pool), pool > 16), b, t, pool > 16); };
+    for (int b : {1, 5, 9, 16, 17, 24, 33, 49, 64, 65, 97, 100, 129, 256, 1000, 4096}) { // orders whose first table has windows of 6, 7 and 8 bits
+        burstOn("D32-s23", {377487361, 595591169, 880803841, 998244353}, b, DynModInt<2>()); burstOn("D32-s26", {469762049, 1811939329}, b, DynModInt<2>());
+        burstOn("D32-s27", {2013265921, 2281701377}, b, DynModInt<2>()); burst("D64-s48", 60, 48, b, DynModInt64<2>()); burst("D64-s52", 60, 52, b, DynModInt64<2>(), 4);
+        burstOn("D64-s57", {4179340454199820289ULL, 10232178353385766913ULL}, b, DynModInt64<2>()); burstOn("D32-s30", {3221225473u}, b, DynModInt<2>());}
+    for (int b : {1, 5, 9, 16, 17, 24, 33, 49, 64, 65, 97, 100, 256, 1000, 4096}) {
         burst("D32-s20", 29, 20, b, DynModInt<2>()); burst("D32-s6", 29, 6, b, DynModInt<2>());
         burst("D32-s2", 29, 2, b, DynModInt<2>()); burst("D32-s1", 29, 1, b, DynModInt<2>());
         burst("D64-s32", 60, 32, b, DynModInt64<2>()); burst("D64-s12", 60, 12, b, DynModInt64<2>());
-        burst("D64-s2", 60, 2, b, DynModInt64<2>()); burst("D64-s1", 60, 1, b, DynModInt64<2>());}
+        burst("D64-s2", 60, 2, b, DynModInt64<2>()); burst("D64-s1", 60, 1, b, DynModInt64<2>());
+        burst("D32-s12", 29, 12, b, DynModInt<2>()); burst("D32-s16", 29, 16, b, DynModInt<2>()); burst("D64-s16", 60, 16, b, DynModInt64<2>()); burst("D64-s40", 60, 40, b, DynModInt64<2>());}
+    for (int b : {3, 4}) { burst("D32-s20", 29, 20, b, DynModInt<2>()); burst("D64-s40", 60, 40, b, DynModInt64<2>()); burst("D64-s48", 60, 48, b, DynModInt64<2>()); }
+    for (int b : {129, 193, 257}) { for (int s : {6, 20}) { burst("D32-s" + std::to_string(s), 29, s, b, DynModInt<2>()); } for (int s : {12, 32}) { burst("D64-s" + std::to_string(s), 60, s, b, DynModInt64<2>()); } }
+    for (int b : {1, 5, 9, 16, 17, 33, 64, 65, 100, 129, 200, 256, 400, 1000, 4096}) { burst("D32-s8", 29, 8, b, DynModInt<2>()); burst("D64-s23", 60, 23, b, DynModInt64<2>()); } // 256 keys a window from call 65
+    for (int b : {129, 200, 400}) { // between the tables of 8 bits and of 9
+        for (int s : {12, 16}) { burst("D32-s" + std::to_string(s), 29, s, b, DynModInt<2>()); }
+        if (b != 129) { burstOn("D32-s23", {377487361, 595591169, 880803841, 998244353}, b, DynModInt<2>()); for (int s : {6, 20}) { burst("D32-s" + std::to_string(s), 29, s, b, DynModInt<2>()); } for (int s : {12, 32}) { burst("D64-s" + std::to_string(s), 60, s, b, DynModInt64<2>()); } }}
+    for (int b : {513, 1025, 2049, 4097, 8192, 16384, 32768, 65537, 131072, 262144}) { // past each stage of the wider tables; four primes from 32768
+        int pool = b < 32768 ? 16 : 4;
+        for (int s : {12, 16, 20}) { burst("D32-s" + std::to_string(s), 29, s, b, DynModInt<2>(), pool); }
+        for (int s : {12, 16, 32, 48}) { burst("D64-s" + std::to_string(s), 60, s, b, DynModInt64<2>(), pool); }}
+    { // b large inverses after each change of the modulus, over four primes just above 2^bits: values two bits below the prime, from a linear congruence
+        ulng acc = 0;
+        auto bursts = [&]<class T>(const string &type, const string &name, int bits, std::initializer_list<int> counts, T) {
+            vector<ulng> ps = primes(bits, 1, 4, false);
+            for (int b : counts) {
+                table.run(type, name + "-" + std::to_string(b), 4.0 * b, [] {}, [&] {
+                    ulng c = 0, x = 88172645463325252ULL;
+                    for (ulng p : ps) {
+                        givenPrime<T>(p);
+                        for (int j = 0; j < b; ++j) { x = x * 6364136223846793005ULL + 1442695040888963407ULL; c = c * 31 + inv(T::raw(typename T::Word((x >> (66 - bits)) | (1u << (bits - 2))))).val(); }}
+                    acc = c;}, [&] { return acc; });}};
+        bursts("D32", "invburst", 30, {30000, 50000, 65536, 100000, 131072, 200000, 262144, 400000, 524288, 1048576, 4194304}, DynModInt<2>());
+        bursts("D32", "invburst22", 22, {8192, 16384, 32768, 65536, 131072, 262144, 1048576, 4194304}, DynModInt<2>());
+        bursts("D32", "invburst32", 31, {100000, 262144, 524288, 1048576, 2097152, 4194304}, DynModInt<2>());
+        bursts("D32", "invburst20", 20, {8192, 32768, 131072, 524288, 4194304}, DynModInt<2>()); bursts("D32", "invburst21", 21, {8192, 32768, 131072, 524288, 4194304}, DynModInt<2>());
+        for (int bits : {20, 21}) { bursts("D32", "invlong" + std::to_string(bits), bits, {262144, 1048576, 4194304, 16777216}, DynModInt<2>()); }
+        for (int bits : {22, 23}) { bursts("D32", "invlong" + std::to_string(bits), bits, {262144, 1048576, 4194304}, DynModInt<2>()); }
+        auto wide = [&]<class T>(const string &type, T t) { // the 64-bit types: their builds cost more a word
+            bursts(type, "invburst", 30, {30000, 65536, 100000, 200000, 400000, 1048576, 4194304}, t); bursts(type, "invburst32", 31, {262144, 1048576}, t);
+            bursts(type, "invburst22", 22, {8192, 65536, 1048576}, t); bursts(type, "invlong20", 20, {1048576, 4194304}, t);
+            bursts(type, "invburst20", 20, {32768, 131072, 262144, 524288}, t); bursts(type, "invburst21", 21, {131072, 524288}, t);};
+        wide("D64", DynModInt64<2>()); wide("DM64", DynMontOr<2>());}
     for (int b : {1, 2, 4}) {
         for (int s : {1, 2, 6}) { burst("D32-s" + std::to_string(s), 29, s, b, DynModInt<2>(), 4096); }
         for (int s : {1, 2, 12, 32}) { burst("D64-s" + std::to_string(s), 60, s, b, DynModInt64<2>(), 4096); }}
+
+    { // batchSqrt: random primes by bits, short inputs, primes p = q 2^s + 1 by s, one prime throughout (also with values 0 and 1), small and Fermat primes
+        auto roots = [&](const auto &a, const auto &p) {
+            if constexpr (requires { batchSqrt(a, p); }) { return batchSqrt(a, p); }
+            else {
+                vector<uint> r(a.size());
+                for (size_t i = 0; i < a.size(); ++i) {
+                    if (DynModInt<4>::mod() != p[i]) { DynModInt<4>::setMod(p[i], 1); }
+                    DynModInt<4> x; r[i] = a[i] < 2 ? a[i] : trySqrt(DynModInt<4>::raw(a[i]), x) ? x.val() : ~uint(0);}
+                return r;}};
+        auto any = [&](int bits) { for (;;) { ulng c = (rng() >> (64 - bits)) | 1 | ulng(1) << (bits - 1); if (modint_detail::isPrime(c)) { return c; } } };
+        // A row's primes come from a generator seeded by its name, so that they, and its checksum, are the same under every filter.
+        auto fresh = [&](const string &name) { bool on = table.wanted("batch " + name); if (on) { rng.seed(std::hash<string>{}(name)); } return on; };
+        auto batch = [&](const string &name, int n, auto gen, int zeros = 0) { // zeros: one value in so many is 0 or 1
+            if (!fresh(name)) { return; }
+            vector<uint> a(n), p(n), r; ulng acc = 0; int reps = std::max(1, 8192 / n);
+            for (int i = 0; i < n; ++i) { p[i] = uint(gen(i)); }
+            table.run("batch", name, double(n) * reps, [&] { for (int i = 0; i < n; ++i) { a[i] = zeros && i % zeros == 0 ? uint(i / zeros % 2) : uint(rng() % p[i]); } },
+                      [&] { ulng c = 0; for (int k = 0; k < reps; ++k) { r = roots(a, p); c = c * 31 + r[k % n]; } acc = c; }, [&] { ulng c = acc; for (uint v : r) { c = c * 31 + v; } return c; });};
+        batch("bsqrt-any30", 4096, [&](int) { return any(30); }); batch("bsqrt-any32", 4096, [&](int) { return any(32); }); batch("bsqrt-any20", 4096, [&](int) { return any(20); });
+        for (int n : {1, 4, 5, 6, 7, 8, 9, 10, 12, 16, 17, 18, 19, 20, 22, 24, 32, 40, 48, 64, 100, 128, 256, 1024}) { batch("bsqrt-any30-n" + std::to_string(n), n, [&](int) { return any(30); }); }
+        for (auto [s, pool] : {pair{1, 4096}, {2, 4096}, {3, 4096}, {4, 4096}, {5, 4096}, {6, 4096}, {7, 4096}, {8, 4096}, {9, 4096}, {10, 4096}, {11, 2048}, {12, 2048}, {13, 1024}, {14, 1024}, {16, 512}, {18, 128}, {20, 64}, {23, 16}}) {
+            vector<ulng> ps = primes(29, s, size_t(pool)); batch("bsqrt-s" + std::to_string(s), 4096, [&](int i) { return ps[size_t(i) * 2654435761u % ps.size()]; });}
+        batch("bsqrt-same-mint", 4096, [&](int) { return 998244353; }); batch("bsqrt-same-3mod4", 4096, [&](int) { return 1000000007; });
+        batch("bsqrt-same-mint-zeros", 4096, [&](int) { return 998244353; }, 64); batch("bsqrt-same-3mod4-zeros", 4096, [&](int) { return 1000000007; }, 64);
+        batch("bsqrt-same-mint-65536", 65536, [&](int) { return 998244353; }); batch("bsqrt-same-mint-1048576", 1048576, [&](int) { return 998244353; });
+        for (int s : {1, 3, 8}) { vector<ulng> ps = primes(31, s, 4096); batch("bsqrt-wide-s" + std::to_string(s), 4096, [&](int i) { return ps[size_t(i) * 2654435761u % ps.size()]; }); }
+        { vector<ulng> ps; for (int s = 3; s <= 23; ++s) { for (ulng q : primes(29, s, 8)) { ps.push_back(q); } }
+          for (int n : {4096, 64, 16, 8}) { batch(n == 4096 ? string("bsqrt-smix") : "bsqrt-smix-n" + std::to_string(n), n, [&](int i) { return ps[size_t(i) * 2654435761u % ps.size()]; }); } }
+        batch("bsqrt-small17", 4096, [&](int) { return any(2 + int(rng() % 16)); });
+        for (int bits : {7, 8, 12, 16}) { batch("bsqrt-any" + std::to_string(bits), 4096, [&](int) { return any(bits); }); }
+        batch("bsqrt-fermat", 4096, [&](int) { return 65537; });
+        for (int n : {8, 16, 64}) { batch("bsqrt-any32-n" + std::to_string(n), n, [&](int) { return any(32); }); }
+        // Averages over many random batches of one length (8192 queries in all): a single batch costs what its largest 2-part does, so thresholds are set on these.
+        auto many = [&](const string &name, int n, auto gen) {
+            if (!fresh(name)) { return; }
+            int count = std::max(1, 8192 / n); vector<vector<uint>> as = vector<vector<uint>>(size_t(count), vector<uint>(size_t(n))), ps = as; vector<uint> r; ulng acc = 0;
+            for (auto &q : ps) { for (int i = 0; i < n; ++i) { q[size_t(i)] = uint(gen(i)); } }
+            table.run("batch", name, double(n) * count, [&] { for (int k = 0; k < count; ++k) { for (int i = 0; i < n; ++i) { as[size_t(k)][size_t(i)] = uint(rng() % ps[size_t(k)][size_t(i)]); } } },
+                      [&] { ulng c = 0; for (int k = 0; k < count; ++k) { r = roots(as[size_t(k)], ps[size_t(k)]); c = c * 31 + r[size_t(k % n)]; } acc = c; }, [&] { ulng c = acc; for (uint v : r) { c = c * 31 + v; } return c; });};
+        for (int n = 1; n <= 40; ++n) { many("bsqrt-avg30-n" + std::to_string(n), n, [&](int) { return any(30); }); }
+        for (int n : {48, 56, 64, 80, 100, 128, 256, 1024}) { many("bsqrt-avg30-n" + std::to_string(n), n, [&](int) { return any(30); }); }
+        for (int n : {4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 40, 48, 64, 100, 256}) { many("bsqrt-avgmix-n" + std::to_string(n), n, [&](int) { return any(18 + int(rng() % 15)); }); }
+        for (int n : {4, 6, 8, 12, 16, 24, 32, 64, 256}) { many("bsqrt-avgsm-n" + std::to_string(n), n, [&](int) { return any(7 + int(rng() % 10)); }); }
+        for (int n : {4, 8, 12, 16, 24, 32, 64}) { ulng q = 0; many("bsqrt-avgone-n" + std::to_string(n), n, [&](int i) { if (!i) { q = any(30); } return q; }); } // one prime a batch
+        for (int m : {0, 1, 3, 5}) { // m in 32 of the primes are 1 mod 8 (a random prime: 8 in 32)
+            for (int n : {256, 1024}) {
+                many("bsqrt-avgts" + std::to_string(m) + "-n" + std::to_string(n), n, [&](int) { bool ts = int(rng() % 32) < m; for (;;) { ulng q = any(30); if ((q % 8 == 1) == ts) { return q; } } });}}
+        // Primes 1 (mod 8): each query its own; one prime a batch and another in the next, random ones of 30 bits and by s; one in a run between two queries of other primes.
+        auto one8 = [&] { for (;;) { ulng q = any(30); if (q % 8 == 1) { return q; } } };
+        for (int n : {8, 16, 64, 256, 1024}) { many("bsqrt-avgts32-n" + std::to_string(n), n, [&](int) { return one8(); }); }
+        for (int n : {2, 4, 8, 12, 16, 24, 32, 64, 128, 256, 1024, 4096}) { ulng q = 0; many("bsqrt-avgone8-n" + std::to_string(n), n, [&](int i) { if (!i) { q = one8(); } return q; }); }
+        for (int s : {6, 8, 12, 16, 20, 23}) {
+            vector<ulng> ps = primes(29, s, 16); size_t at = 0; ulng q = 0; // each row starts at the first of the 16 primes
+            for (int n : {4, 6, 8, 16, 32, 48, 64, 100, 128, 192, 256, 384, 512, 1024, 2048, 4096}) { at = 0; many("bsqrt-avgone-s" + std::to_string(s) + "-n" + std::to_string(n), n, [&](int i) { if (!i) { q = ps[at++ % ps.size()]; } return q; }); }
+            for (int n : {6, 8, 12, 15}) { at = 0; many("bsqrt-avgin-s" + std::to_string(s) + "-n" + std::to_string(n), n, [&](int i) { if (!i) { q = ps[at++ % ps.size()]; } return i && i < n - 1 ? q : any(30); }); }}
+        for (int k : {2, 4, 8, 16, 64}) { // k primes 1 (mod 8) a batch: mixed, in k runs, and each query one of them or any prime
+            for (int n : {16, 32, 64, 128, 256, 1024, 4096}) {
+                if (n < k) { continue; }
+                vector<ulng> ps;
+                auto draw = [&] { ps.clear(); while (int(ps.size()) < k) { ps.push_back(one8()); } };
+                many("bsqrt-avgpool" + std::to_string(k) + "-n" + std::to_string(n), n, [&](int i) { if (!i) { draw(); } return ps[rng() % ps.size()]; });
+                many("bsqrt-avgruns" + std::to_string(k) + "-n" + std::to_string(n), n, [&](int i) { if (!i) { draw(); } return ps[size_t(i) * size_t(k) / size_t(n)]; });
+                many("bsqrt-avghalf" + std::to_string(k) + "-n" + std::to_string(n), n, [&](int i) { if (!i) { draw(); } return rng() % 2 ? ps[rng() % ps.size()] : any(30); });}}}
 
     // Primality by input class, and the per-query costs of a judge problem: one setMod, or one setMod and one square root.
     vector<ulng> p30, p61, p64, q(N); ulng count = 0;
@@ -369,6 +549,32 @@ int main(int argc, char **argv) {
     query("setmod-inv-tiny64", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(2 + i % 13))).val(); });
     query("setmod-inv-b11", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(257 + i % 1789))).val()); });
     query("setmod-inv-b1164", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(257 + i % 1789))).val(); });
+    query("setmod-inv-b6", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(16 + i % 47))).val()); });
+    query("setmod-inv-b664", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(16 + i % 47))).val(); });
+    query("setmod-inv-b7", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(64 + i % 61))).val()); });
+    query("setmod-inv-b764", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(64 + i % 61))).val(); });
+    query("setmod-inv-b8", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(128 + i % 127))).val()); });
+    query("setmod-inv-b864", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(128 + i % 127))).val(); });
+    query("setmod-inv-b9", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(256 + i % 251))).val()); });
+    query("setmod-inv-b964", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(256 + i % 251))).val(); });
+    query("setmod-inv-b10", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(512 + i % 509))).val()); });
+    query("setmod-inv-b1064", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(512 + i % 509))).val(); });
+    query("setmod-inv-large", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(p30[i] / 3 + i))).val()); });
+    query("setmod-inv-large64", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(p61[i] / 3 + i)).val(); });
+    query("setmod-mul64", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return (DynModInt64<3>::raw(p61[i] / 3 + i) * DynModInt64<3>::raw(p61[i] / 5 + i)).val(); });
+    query("setmod-pow64", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return pow(DynModInt64<3>::raw(p61[i] / 3 + i), p61[i] - 2).val(); });
+    query("setmod-pow64-small", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return pow(DynModInt64<3>::raw(p61[i] / 3 + i), 3 + i % 2).val(); });
+    query("setmod-sqrt64", [&](int i) { DynModInt64<3>::setMod(p61[i], 1); DynModInt64<3> r; return ulng(trySqrt(DynModInt64<3>::raw(p61[i] / 3 + i), r)) + r.val(); });
+    query("setmod-mulM", [&](int i) { DynMontOr<3>::setMod(p61[i], 0); return ulng((DynMontOr<3>::raw(p61[i] / 3 + i) * DynMontOr<3>::raw(p61[i] / 5 + i)).val()); });
+    query("setmod-inv-b14", [&](int i) { DynModInt<3>::setMod(uint(p30[i]), 0); return ulng(inv(DynModInt<3>::raw(uint(2048 + i * 7 % 14336))).val()); });
+    query("setmod-inv-b1464", [&](int i) { DynModInt64<3>::setMod(p61[i], 0); return inv(DynModInt64<3>::raw(ulng(2048 + i * 7 % 14336))).val(); });
+    // The same on the Montgomery-form type, whose setMod also builds the form's constants.
+    query("setmod-inv-tinyM", [&](int i) { DynMontOr<3>::setMod(p61[i], 0); return ulng(inv(DynMontOr<3>::raw(ulng(2 + i % 13))).val()); });
+    query("setmod-inv-b6M", [&](int i) { DynMontOr<3>::setMod(p61[i], 0); return ulng(inv(DynMontOr<3>::raw(ulng(16 + i % 47))).val()); });
+    query("setmod-inv-b9M", [&](int i) { DynMontOr<3>::setMod(p61[i], 0); return ulng(inv(DynMontOr<3>::raw(ulng(256 + i % 251))).val()); });
+    query("setmod-inv-b10M", [&](int i) { DynMontOr<3>::setMod(p61[i], 0); return ulng(inv(DynMontOr<3>::raw(ulng(512 + i % 509))).val()); });
+    query("setmod-inv-b11M", [&](int i) { DynMontOr<3>::setMod(p61[i], 0); return ulng(inv(DynMontOr<3>::raw(ulng(257 + i % 1789))).val()); });
+    query("setmod-inv-b14M", [&](int i) { DynMontOr<3>::setMod(p61[i], 0); return ulng(inv(DynMontOr<3>::raw(ulng(2048 + i * 7 % 14336))).val()); });
     vector<uint> y(N);
     table.run("query", "sqrtmod-p30", N, [&] { for (int i = 0; i < N; ++i) { y[i] = uint(rng() % p30[i]); } }, [&] {
         ulng c = 0;

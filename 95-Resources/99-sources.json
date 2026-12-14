@@ -2821,6 +2821,112 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "13-Papers/074-improved_division_by_invariant_integers-moller_2011.pdf",
+      "title": "Improved division by invariant integers",
+      "source_page": "https://gmplib.org/~tege/division-paper.pdf",
+      "download_url": "https://gmplib.org/~tege/division-paper.pdf",
+      "downloaded": "2026-11-29",
+      "bytes": 144884,
+      "pages": 10,
+      "sha256": "ac5ddc539c4a74a027dca7fb8bb2e9f241b4f255014f5e1063a497805b22db38",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "13-Papers/075-division_by_invariant_integers_using_multiplication-granlund_1994.pdf",
+      "title": "Division by invariant integers using multiplication",
+      "source_page": "https://gmplib.org/~tege/divcnst-pldi94.pdf",
+      "download_url": "https://gmplib.org/~tege/divcnst-pldi94.pdf",
+      "downloaded": "2026-11-29",
+      "bytes": 174386,
+      "pages": 12,
+      "sha256": "a1b65f03ad1f2bd8fe8b6cf3dc460eec8484851cbd82b729b9deb686fe2cb4b1",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/051-library_checker-langs.toml",
+      "title": "Library Checker judge: langs.toml (compilers and compile commands)",
+      "source_page": "https://github.com/yosupo06/library-checker-judge/blob/master/langs/langs.toml",
+      "download_url": "https://raw.githubusercontent.com/yosupo06/library-checker-judge/master/langs/langs.toml",
+      "downloaded": "2026-11-30",
+      "bytes": 5343,
+      "sha256": "cdc4bac6837bf4e670bd3b1d5025cc7eaf0e14fba498631f1bad48c54aa28539",
+      "cited_in": [
+        "00-Guidelines/03-cpp.md",
+        "00-Guidelines/10-decisions.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/052-atcoder-language_list.html",
+      "title": "AtCoder language update 2025-10: language list",
+      "source_page": "https://img.atcoder.jp/file/language-update/2025-10/language-list.html",
+      "download_url": "https://img.atcoder.jp/file/language-update/2025-10/language-list.html",
+      "downloaded": "2026-11-30",
+      "bytes": 324938,
+      "sha256": "781c93a73c58bc2a76ecd7b1ab6e200023a5426676a0f4a7ceb4fbc9bd358075",
+      "cited_in": [
+        "00-Guidelines/10-decisions.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/053-qoj-judging_environment.html",
+      "title": "Judging environment of QOJ (Qingyu, updated 2026)",
+      "source_page": "https://contest.ucup.ac/blog/qingyu/blog/221",
+      "download_url": "https://contest.ucup.ac/blog/qingyu/blog/221",
+      "downloaded": "2026-11-30",
+      "bytes": 27721,
+      "sha256": "bb3f737d08b46902914b266033d336ce01fcebfea89f18b57d972d84a237d9f8",
+      "cited_in": [
+        "00-Guidelines/10-decisions.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/054-cp_algorithms-integer_factorization.html",
+      "title": "cp-algorithms: Integer factorization",
+      "source_page": "https://cp-algorithms.com/algebra/factorization.html",
+      "downloaded": "2026-12-07",
+      "bytes": 196376,
+      "sha256": "266ed7d62503f6e12443869f20b689773b0dcc19b0aa0126c14ee7ccd8f5e542",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/055-wikipedia-carmichael_function.html",
+      "title": "Wikipedia: Carmichael function",
+      "source_page": "https://en.wikipedia.org/wiki/Carmichael_function",
+      "downloaded": "2026-12-07",
+      "bytes": 310349,
+      "sha256": "4544ff059e3222c4f10a46a42a3b8f0c207c8a2a729b473fce8066e4ef44dde2",
+      "cited_in": [
+        "01-Core/Docs/05-modint.md"
+      ],
+      "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

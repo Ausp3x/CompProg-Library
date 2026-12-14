@@ -45,9 +45,15 @@ import tempfile
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
+from concurrent.futures import ThreadPoolExecutor
 from _00_cpp_test_runner import Builder, cpu_runs, timed_run, x86, x86_only
 
-_00_memory_cap.ensure()
+# The static fixtures compile their inverse tables: one sanitized compile peaks at 4,478 MB and one checked compile of the quick pre-flight at 3,645 MB.
+# Such a compile runs in a scope of its own (Builder); these caps hold the runs, the lighter compiles and, in a mutant's test or with the memory
+# gate off, every compile: a stress run peaked at 7,086 MB on 2026-12-04, with twelve builds and up to eight sanitized runs at once.
+if "CP_TEST_PREFLIGHT_MB" not in os.environ:
+    _00_memory_cap.PREFLIGHT_MB = 6144
+_00_memory_cap.ensure(mb=8192)
 
 
 class Failure(RuntimeError):
@@ -65,12 +71,13 @@ def report(kind: str, message: str) -> None:
 
 
 def execute(command: list[str], label: str, env: dict[str, str], *, data: str | None = None,
-            death: bool = False, compile_fail: bool = False) -> str:
+            death: bool = False, compile_fail: bool = False, cache: bool = False) -> str:
+    """Run a command and return its output. ``cache``: a fixture run, which reads only its arguments and ``data`` (timed_run)."""
     if sys.stdout.isatty():
         print(f"\r\033[KRUN {label}", end="", flush=True)
     try:
         result = timed_run(label, command, cwd="/tmp", env=env, input=data, text=True,
-                                  capture_output=True, timeout=600)
+                           capture_output=True, timeout=600, cache=cache)
     except subprocess.TimeoutExpired as error:
         raise Failure(f"{label}: timeout=600s command={shlex.join(command)}\n"
                       f"stdout={error.stdout!r}\nstderr={error.stderr!r}") from error
@@ -186,14 +193,32 @@ def main(entry: Path) -> int:
         parser.error("seed must be in [0, 2^64)")
     if args.pseudoprimes:
         return pseudoprimes(entry, Path(args.pseudoprimes))
-    # The dynamic fixtures compile in a quarter of the static ones' time: first, so a broken header fails early (fail-fast mutant tests).
-    for kind, wide, dynamic in [("dynmodint32", False, True), ("dynmodint64", True, True), ("dynmontmodint64", True, True),
-                                ("modint32", False, False), ("modint64", True, False), ("montmodint64", True, False)]:
-        if args.type in ("all", kind):
-            result = run_suite(entry, args, kind=kind, wide=wide, dynamic=dynamic, form="mont" in kind)
-            if result:
-                return result
-    report("PASS", f"05-modint.hpp requested types={args.type} mode={args.mode} seed={args.seed}")
+    compiler = shlex.split(os.getenv("CXX", "g++"))
+    if not compiler or shutil.which(compiler[0]) is None:
+        report("FAIL", f"compiler unavailable: {compiler!r}")
+        return 1
+    env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1",
+               UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
+    started = time.monotonic()
+    try:
+        version = execute([*compiler, "-dumpversion"], "compiler version", env).strip()
+        if int(version.split('.')[0]) < 14:
+            raise Failure(f"GCC 14+ required, CXX version={version}")
+        with tempfile.TemporaryDirectory(prefix="cp-05-modint-tests-") as directory, ThreadPoolExecutor(1) as oracle:
+            builder = Builder(compiler, Path(directory), env=env, failure=Failure)
+            builds, jobs, compiled = [], [], {}
+            # The dynamic fixtures compile in a quarter of the static ones' time: first, so a broken header fails early (fail-fast mutant tests).
+            for kind, wide, dynamic in [("dynmodint32", False, True), ("dynmodint64", True, True), ("dynmontmodint64", True, True),
+                                        ("modint32", False, False), ("modint64", True, False), ("montmodint64", True, False)]:
+                if args.type in ("all", kind):
+                    suite(entry, args, builder, env, oracle, builds, jobs, compiled, kind=kind, wide=wide, dynamic=dynamic, form="mont" in kind)
+            # Every type's builds together, then every run and check together: as many at once as memory and the CPUs allow (Builder).
+            compiled.update(builder.build_all(builds))
+            builder.concurrently(jobs)
+    except (OSError, Failure, ValueError) as error:
+        report("FAIL", f"05-modint.hpp requested types={args.type} mode={args.mode} seed={args.seed}: {error}")
+        return 1
+    report("PASS", f"05-modint.hpp requested types={args.type} mode={args.mode} seed={args.seed} in {time.monotonic() - started:.2f}s")
     return 0
 
 
@@ -228,13 +253,17 @@ def pseudoprimes(entry: Path, path: Path) -> int:
     return 0
 
 
-def run_suite(entry: Path, args: argparse.Namespace, *, kind: str, wide: bool, dynamic: bool, form: bool = False) -> int:
-    compiler = shlex.split(os.getenv("CXX", "g++"))
-    if not compiler or shutil.which(compiler[0]) is None:
-        report("FAIL", f"compiler unavailable: {compiler!r}")
-        return 1
-    env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1",
-               UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
+LIMIT = 1200  # seconds a compile may take: the longest takes 240 s beside two others and more beside fifteen
+# MB the jobs reserve of the cap, from the peaks of a stress run on 2026-12-04 (GCC 16.2): a sanitized binary 696, any other 296 (most
+# below 100); the consumer build of the static 32-bit type 1,014, the portable build of a dynamic type 686, a rejected modulus 350.
+RUN_MB = {"sanitized": 900, "checked": 350, "optimized": 350}
+
+
+def suite(entry: Path, args: argparse.Namespace, builder: Builder, env: dict[str, str], oracle: ThreadPoolExecutor, builds: list, jobs: list,
+          compiled: dict[str, float], *, kind: str, wide: bool, dynamic: bool, form: bool = False) -> None:
+    """Add one type's builds to ``builds`` and its jobs to ``jobs``: its first lines, a run of each build, then the checks beside them.
+    ``oracle`` generates its Python cases meanwhile and ``compiled`` holds each build's seconds by the time a job runs."""
+    compiler = builder.compiler
     flags = ["-std=gnu++20", "-Wall", "-Wextra", "-Wshadow"]
     scalar = x86_only(["-march=x86-64", "-mno-avx", "-mno-avx2"], compiler)
     vector = x86_only(["-march=x86-64", "-mavx2"], compiler)
@@ -244,9 +273,6 @@ def run_suite(entry: Path, args: argparse.Namespace, *, kind: str, wide: bool, d
     if accelerated:
         variants += [("optimized-avx2", ["-O3", "-DNDEBUG", *vector]),
                      ("checked-avx2", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", *vector])]
-    else:
-        report("SKIP", "AVX2: " + ("--scalar-only requested" if args.scalar_only else "CPU unavailable" if x86(compiler)
-                                   else "target is not x86-64"))
     if args.mode != "quick":
         sanitizer = ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
                      "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
@@ -256,112 +282,115 @@ def run_suite(entry: Path, args: argparse.Namespace, *, kind: str, wide: bool, d
     deaths = ["raw", "inverse", "division", "negative-power", "root", "legacy-root", "narrow"]
     if dynamic:
         deaths += ["zero-modulus", "prime-flag", "unknown-root"] + (["even-modulus"] if form else [])
+        if not wide:
+            deaths += ["batch-root-sizes", "batch-root-range", "batch-root-even", "batch-root-range-many", "batch-root-even-many"]
     label = "05-" + kind
     fixture = entry.with_name(label + "_cases.cpp")
-    started = time.monotonic()
-    report("RUN", f"{label} mode={args.mode} seed={args.seed}; independent Python integer oracle")
-    try:
-        version = execute([*compiler, "-dumpversion"], "compiler version", env).strip()
-        if int(version.split('.')[0]) < 14:
-            raise Failure(f"GCC 14+ required, CXX version={version}")
+    temp = builder.directory / kind
+    temp.mkdir()
+
+    def generate() -> tuple[str, str, int]:  # as two texts: the lists of a stress run took 300 MB per type
         requests, expected = corpus(args.mode, args.seed, wide, dynamic, form)
-        data = "\n".join(requests) + "\n"
-        report("PASS", f"generated {len(requests)} exact Python oracle cases")
-        with tempfile.TemporaryDirectory(prefix=f"cp-{label}-tests-") as directory:
-            temp = Path(directory)
-            builder = Builder(compiler, temp, env=env, failure=Failure)
-            # MB a compile may take, by fixture and build: the peaks of GCC 14, 15 and 16 on 2026-11-19 (static 64-bit 2,152 sanitized, 1,494
-            # checked, 1,161 optimized; static 32-bit 1,613 and 1,197; dynamic 889 and 717) with a margin; two builds run at once within the cap.
-            need = dict(zip(("sanitized", "checked", "optimized"), (1000, 800, 600) if dynamic else (2300, 1600, 1300) if wide else (1750, 1300, 900)))
-            compiled = builder.build_all([(name, f"compile {label}/{name} mode={args.mode} seed={args.seed}", [*flags, "-Wconversion", "-Werror", *options], [fixture], str(temp / name), 600,
-                                           need[name.split("-")[0]]) for name, options in variants])
-            def one(name, options):
-                binary, mark = str(temp / name), builder.stopwatch()
-                config = f"{label}/{name} mode={args.mode} seed={args.seed}"
-                report("PASS", f"{name} compilation")
-                output = execute([binary, "--mode", args.mode, "--seed", str(args.seed)], config, env)
-                for line in output.splitlines():
-                    print(f"  [{name}] {line}", flush=True)
-                report("PASS", f"{name} C++ exhaustive/boundary/random feature fixtures")
-                actual = execute([binary, "--oracle"], config + " Python oracle", env, data=data).splitlines()
-                if len(actual) != len(expected):
-                    raise Failure(f"{config} oracle line count expected={len(expected)} actual={len(actual)}")
-                for i, (got, want) in enumerate(zip(actual, expected)):
-                    if got != want:
-                        raise Failure(f"{config} first failing independent case index={i}\n"
-                                      f"smallest known reproducer stdin={requests[i]!r}\nexpected={want}\nactual={got}\n"
-                                      f"command={shlex.join([binary, '--oracle'])}")
-                report("PASS", f"{name} Python big-integer oracle ({len(requests)} cases)")
-                if name.startswith("checked"):
-                    for case in deaths:
-                        execute([binary, "--death", case], config + " precondition " + case, env, death=True)
-                    report("PASS", f"{name} preconditions ({len(deaths)})")
-                builder.report(mark, f"{label} {name}", args.mode, compiled[name])
-            builder.concurrently([(1 << 40 if args.mode == "stress" else 500, functools.partial(one, name, options)) for name, options in variants])
-            if not dynamic and not wide and args.mode != "quick":
-                for name, target in [("scalar", scalar)] + ([("avx2", vector)] if accelerated else []):
-                    binary = str(temp / ("consumers-" + name))
-                    builder.build("Matrix/ModFac existing consumer smoke compile " + name, [*flags, "-O2", *target], [entry.with_name("05-modint_consumers.cpp")], binary, 600)
-                    execute([binary], "Matrix/ModFac existing consumer smoke execute " + name, env)
-                report("PASS", "existing Matrix/ModFac consumer smoke scalar/available AVX2")
-            if dynamic and args.mode != "quick":
-                root = entry.parents[2]
-                header = root / "01-Core" / "05-modint.hpp"
-                kind = "DynMontModInt64" if form else "DynModInt64" if wide else "DynModInt"
-                other_kind = "DynModInt" if wide else "DynModInt64"
-                includes = f'#include "{header}"\n'
-                a, b = temp / "a.cpp", temp / "b.cpp"
-                # Globals of both units construct from negatives, divide, take both power loops and a root before main: on the
-                # default context, on one both units share (ID 903), and on one set to a large modulus inside an initializer.
-                p, big = 998244353, 18446744073709551557 if wide else 4294967291
-                want_big = (-pow(3, -1, big) + 2 * pow(-2, 1000003, big)) % big
-                a.write_text(includes + f"using A={kind}<900>; using X={other_kind}<900>; using S={kind}<903>;\n"
-                             "A global_product=A(1000000)*A(1000000);\nA global_quotient=A(-1)/A(3);\n"
-                             "A global_power=pow(A(-2),1000003)+pow(A(-2),1000003);\nA global_root=sqrt(A(4));\n"
-                             "S global_shared=S(-7)*S(1000000);\nulng fromOther();\nulng bigFromOther();\nulng sharedFromOther();\n"
-                             "int main(){if(global_product.val()!=757402647)return 1;"
-                             f"if(global_quotient.val()!={-pow(3, -1, p) % p}||global_power.val()!={2 * pow(-2, 1000003, p) % p}||global_root.val()!=2)return 4;"
-                             f"if(global_shared.val()!={-7000000 % p}||sharedFromOther()!={pow(-3, 1000003, p)})return 5;"
-                             f"if(bigFromOther()!={want_big}ULL)return 6;"
-                             "A::setMod(17);X::setMod(12);if(A::mod()!=17||X::mod()!=12)return 2;"
-                             "if((A(1000000)*A(1000000)).val()!=13)return 3;"
-                             f"return fromOther()!=13||{kind}<901>::mod()!=17;}}\n")
-                b.write_text(includes + f"using B={kind}<901>; using C={kind}<902>; using S={kind}<903>;\n"
-                             "B global_custom=[] {B::setMod(17);return B(1000000)*B(1000000);}();\n"
-                             f"C global_big=[] {{C::setMod({big}ULL);return C(-1)/C(3)+pow(C(-2),1000003)+pow(C(-2),1000003);}}();\n"
-                             "S global_shared_power=pow(S(-3),1000003);\n"
-                             "ulng fromOther(){return global_custom.val();}\nulng bigFromOther(){return global_big.val();}\n"
-                             "ulng sharedFromOther(){return global_shared_power.val();}\n")
-                for first, second in [(a, b), (b, a)]:
-                    binary = str(temp / "cross-tu")
-                    builder.build("cross-TU globals and same-ID cross-width contexts compile", [*flags, "-O2"], [first, second], binary, 600)
-                    execute([binary], "cross-TU globals and same-ID cross-width contexts execute", env)
-                report("PASS", "cross-TU default/custom/shared global initialization (construction, division, powers, root), both link orders, width independence")
-                # The lookup of the stream's character classes that the header keeps for other standard libraries (its #else branch) is
-                # selected by no build here: a copy of the header with that branch chosen runs the whole fixture in quick mode.
-                text, lines = header.read_text(), fixture.read_text().splitlines()
-                if text.count("#ifdef __GLIBCXX__") != 1 or lines[0] != '#include "../../01-Core/05-modint.hpp"' or lines[-1] != '#include "05-modint_test_support.hpp"':
-                    raise Failure("portable build: 05-modint.hpp or the fixture no longer has the expected lines")
-                (temp / "05-modint.hpp").write_text(text.replace("#ifdef __GLIBCXX__", "#if 0"))
-                source = temp / "portable.cpp"
-                source.write_text("\n".join([f'#include "{temp / "05-modint.hpp"}"', "#define TEST_PORTABLE 1", *lines[1:-1],
-                                             f'#include "{entry.with_name("05-modint_test_support.hpp")}"']) + "\n")
-                binary = str(temp / "portable")
-                builder.build("portable classification lookup compile", [*flags, "-Wconversion", "-Werror", "-O2", f"-I{header.parent}"], [source], binary, 600)
-                execute([binary, "--mode", "quick", "--seed", str(args.seed)], "portable classification lookup execute", env)
-                report("PASS", "fixture on the header's classification lookup for other standard libraries (quick mode)")
-            # Invalid static moduli must be diagnosed even when assertions are removed.
-            if not dynamic:
-                source = temp / "bad.cpp"
-                header = entry.parents[2] / "01-Core" / "05-modint.hpp"
-                kind = "MontModInt64" if form else "ModInt64" if wide else "ModInt"
-                for bad in [0, 4] if form else [0]:
-                    source.write_text(f'#include "{header}"\n{kind}<{bad}> bad;\n')
-                    execute([*compiler, "-std=gnu++20", "-DNDEBUG", "-fsyntax-only", str(source)],
-                            f"compile-time rejection of the modulus {bad}", env, compile_fail=True)
-                report("PASS", "compile-time zero modulus rejection" + (" and even modulus rejection" if form else ""))
-    except (OSError, Failure, ValueError) as error:
-        report("FAIL", f"{label} mode={args.mode} seed={args.seed}: {error}")
-        return 1
-    report("PASS", f"{label} {len(variants)} configurations in {time.monotonic() - started:.2f}s")
-    return 0
+        return "\n".join(requests) + "\n", "\n".join(expected) + "\n", len(requests)
+    cases = oracle.submit(generate)
+    # MB a compile may take, by fixture and build: the peaks of GCC 14, 15 and 16 on 2026-11-26 (static 64-bit 4,478 sanitized, 3,645
+    # checked, 2,196 optimized; static 32-bit 2,985, 2,403 and 1,761; dynamic 1,300, 1,029 and 781, the last 919 on 2026-12-04) with a margin.
+    need = dict(zip(("sanitized", "checked", "optimized"), (1450, 1150, 1050) if dynamic else (4900, 4000, 2500) if wide else (3300, 2700, 2000)))
+    builds += [(f"{kind}/{name}", f"compile {label}/{name} mode={args.mode} seed={args.seed}", [*flags, "-Wconversion", "-Werror", *options], [fixture], str(temp / name), LIMIT,
+                need[name.split("-")[0]]) for name, options in variants]
+
+    def first() -> None:
+        report("RUN", f"{label} mode={args.mode} seed={args.seed}; independent Python integer oracle")
+        if not accelerated:
+            report("SKIP", "AVX2: " + ("--scalar-only requested" if args.scalar_only else "CPU unavailable" if x86(compiler) else "target is not x86-64"))
+        report("PASS", f"generated {cases.result()[2]} exact Python oracle cases")
+
+    def one(name: str) -> None:
+        data, expected, count = cases.result()
+        binary, mark = str(temp / name), builder.stopwatch()
+        config = f"{label}/{name} mode={args.mode} seed={args.seed}"
+        report("PASS", f"{name} compilation")
+        output = execute([binary, "--mode", args.mode, "--seed", str(args.seed)], config, env, cache=True)
+        for line in output.splitlines():
+            print(f"  [{name}] {line}", flush=True)
+        report("PASS", f"{name} C++ exhaustive/boundary/random feature fixtures")
+        actual = execute([binary, "--oracle"], config + " Python oracle", env, data=data, cache=True)
+        if actual != expected and (got := actual.splitlines()) != (want := expected.splitlines()):
+            if len(got) != len(want):
+                raise Failure(f"{config} oracle line count expected={len(want)} actual={len(got)}")
+            i = next(k for k in range(len(want)) if got[k] != want[k])
+            raise Failure(f"{config} first failing independent case index={i}\n"
+                          f"smallest known reproducer stdin={data.splitlines()[i]!r}\nexpected={want[i]}\nactual={got[i]}\n"
+                          f"command={shlex.join([binary, '--oracle'])}")
+        report("PASS", f"{name} Python big-integer oracle ({count} cases)")
+        if name.startswith("checked"):
+            for case in deaths:
+                execute([binary, "--death", case], config + " precondition " + case, env, death=True)
+            report("PASS", f"{name} preconditions ({len(deaths)})")
+        builder.report(mark, f"{label} {name}", args.mode, compiled[f"{kind}/{name}"])
+
+    def rest() -> None:
+        if not dynamic and not wide and args.mode != "quick":
+            for name, target in [("scalar", scalar)] + ([("avx2", vector)] if accelerated else []):
+                binary = str(temp / ("consumers-" + name))
+                builder.build("Matrix/ModFac existing consumer smoke compile " + name, [*flags, "-O2", *target], [entry.with_name("05-modint_consumers.cpp")], binary, 600)
+                execute([binary], "Matrix/ModFac existing consumer smoke execute " + name, env)
+            report("PASS", "existing Matrix/ModFac consumer smoke scalar/available AVX2")
+        if dynamic and args.mode != "quick":
+            root = entry.parents[2]
+            header = root / "01-Core" / "05-modint.hpp"
+            kind = "DynMontModInt64" if form else "DynModInt64" if wide else "DynModInt"
+            other_kind = "DynModInt" if wide else "DynModInt64"
+            includes = f'#include "{header}"\n'
+            a, b = temp / "a.cpp", temp / "b.cpp"
+            # Globals of both units construct from negatives, divide, take both power loops and a root before main: on the
+            # default context, on one both units share (ID 903), and on one set to a large modulus inside an initializer.
+            p, big = 998244353, 18446744073709551557 if wide else 4294967291
+            want_big = (-pow(3, -1, big) + 2 * pow(-2, 1000003, big)) % big
+            a.write_text(includes + f"using A={kind}<900>; using X={other_kind}<900>; using S={kind}<903>;\n"
+                         "A global_product=A(1000000)*A(1000000);\nA global_quotient=A(-1)/A(3);\n"
+                         "A global_power=pow(A(-2),1000003)+pow(A(-2),1000003);\nA global_root=sqrt(A(4));\n"
+                         "S global_shared=S(-7)*S(1000000);\nulng fromOther();\nulng bigFromOther();\nulng sharedFromOther();\n"
+                         "int main(){if(global_product.val()!=757402647)return 1;"
+                         f"if(global_quotient.val()!={-pow(3, -1, p) % p}||global_power.val()!={2 * pow(-2, 1000003, p) % p}||global_root.val()!=2)return 4;"
+                         f"if(global_shared.val()!={-7000000 % p}||sharedFromOther()!={pow(-3, 1000003, p)})return 5;"
+                         f"if(bigFromOther()!={want_big}ULL)return 6;"
+                         "A::setMod(17);X::setMod(12);if(A::mod()!=17||X::mod()!=12)return 2;"
+                         "if((A(1000000)*A(1000000)).val()!=13)return 3;"
+                         f"return fromOther()!=13||{kind}<901>::mod()!=17;}}\n")
+            b.write_text(includes + f"using B={kind}<901>; using C={kind}<902>; using S={kind}<903>;\n"
+                         "B global_custom=[] {B::setMod(17);return B(1000000)*B(1000000);}();\n"
+                         f"C global_big=[] {{C::setMod({big}ULL);return C(-1)/C(3)+pow(C(-2),1000003)+pow(C(-2),1000003);}}();\n"
+                         "S global_shared_power=pow(S(-3),1000003);\n"
+                         "ulng fromOther(){return global_custom.val();}\nulng bigFromOther(){return global_big.val();}\n"
+                         "ulng sharedFromOther(){return global_shared_power.val();}\n")
+            for first, second in [(a, b), (b, a)]:
+                binary = str(temp / "cross-tu")
+                builder.build(label + " cross-TU globals and same-ID cross-width contexts compile", [*flags, "-O2"], [first, second], binary, 600)
+                execute([binary], label + " cross-TU globals and same-ID cross-width contexts execute", env)
+            report("PASS", "cross-TU default/custom/shared global initialization (construction, division, powers, root), both link orders, width independence")
+            # The lookup of the stream's character classes that the header keeps for other standard libraries (its #else branch) is
+            # selected by no build here: a copy of the header with that branch chosen runs the whole fixture in quick mode.
+            text, lines = header.read_text(), fixture.read_text().splitlines()
+            if text.count("#ifdef __GLIBCXX__") != 1 or lines[0] != '#include "../../01-Core/05-modint.hpp"' or lines[-1] != '#include "05-modint_test_support.hpp"':
+                raise Failure(label + " portable build: 05-modint.hpp or the fixture no longer has the expected lines")
+            (temp / "05-modint.hpp").write_text(text.replace("#ifdef __GLIBCXX__", "#if 0"))
+            source = temp / "portable.cpp"
+            source.write_text("\n".join([f'#include "{temp / "05-modint.hpp"}"', "#define TEST_PORTABLE 1", *lines[1:-1],
+                                         f'#include "{entry.with_name("05-modint_test_support.hpp")}"']) + "\n")
+            binary = str(temp / "portable")
+            builder.build(label + " portable classification lookup compile", [*flags, "-Wconversion", "-Werror", "-O2", f"-I{header.parent}"], [source], binary, 600)
+            execute([binary, "--mode", "quick", "--seed", str(args.seed)], label + " portable classification lookup execute", env)
+            report("PASS", "fixture on the header's classification lookup for other standard libraries (quick mode)")
+        # Invalid static moduli must be diagnosed even when assertions are removed.
+        if not dynamic:
+            source = temp / "bad.cpp"
+            header = entry.parents[2] / "01-Core" / "05-modint.hpp"
+            kind = "MontModInt64" if form else "ModInt64" if wide else "ModInt"
+            for bad in [0, 4] if form else [0]:
+                source.write_text(f'#include "{header}"\n{kind}<{bad}> bad;\n')
+                execute([*compiler, "-std=gnu++20", "-DNDEBUG", "-fsyntax-only", str(source)],
+                        f"{label} compile-time rejection of the modulus {bad}", env, compile_fail=True)
+            report("PASS", "compile-time zero modulus rejection" + (" and even modulus rejection" if form else ""))
+        report("PASS", f"{label} {len(variants)} configurations")
+    jobs += [(1, first), *[(RUN_MB[name.split("-")[0]], functools.partial(one, name), [temp / name]) for name, _ in variants], (1200 if not dynamic and not wide else 800 if dynamic else 400, rest)]

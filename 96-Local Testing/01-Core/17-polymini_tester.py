@@ -174,7 +174,7 @@ def main() -> int:
             report("PASS", "header-alone, 998-basic, 999-all and extracted-copy builds")
             progress(f"compile {len(variants)} configurations")
             compiled = builder.build_all([(name, f"compile {name} mode={args.mode} seed={args.seed}", [*flags, *options], [SOURCE, SECOND], str(temp / name), 1200,
-                                           1800 if name.startswith("sanitized") else 1450) for name, options in variants])
+                                           {"optimized": 1750, "checked": 2200, "sanitized": 2500}[name.split("-")[0]]) for name, options in variants])
             def one(name, options):
                 executable, mark = str(temp / name), builder.stopwatch()
                 label = f"{name} mode={args.mode} seed={args.seed}"
