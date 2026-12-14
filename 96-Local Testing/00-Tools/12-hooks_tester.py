@@ -253,7 +253,7 @@ for root, arg in json.loads(sys.argv[2]):
 '''
 SH = os.path.realpath('/bin/sh')  # the notify runs' parent shell (a real file: a copy fakes an editor)
 NODE = shutil.which('node') or shutil.which('nodejs')  # runs the KWin script and the extension; their cases skip without it
-DEFAULT_TITLE = '${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}'  # VS Code 1.140, Linux
+DEFAULT_TITLE = '${dirty}${activeEditorShort}${separator}${rootName}${separator}${folderLocation}${separator}${profileName}${separator}${appName}'  # VS Code 1.148, Linux
 TOOLS = ('git', 'mv', 'ps', 'tr', 'sleep')  # what the fakes and notify.py run besides themselves, without the real code
 SESSION_VARS = {v: 'x' for v in ('CLAUDECODE', 'CLAUDE_PID', 'CP_USER', 'CP_REAP_KEEP', 'AI_AGENT', 'VSCODE_GIT_IPC_HANDLE',
                                  'VSCODE_IPC_HOOK_CLI')}
@@ -1488,7 +1488,7 @@ class Hooks(unittest.TestCase):
                     os.kill(int(Path(f'{log}.pid').read_text()), signal.SIGKILL)
 
     def test_notify_title_setting(self):
-        """The project's .vscode/settings.json sets window.title to VS Code 1.140's default with ${rootName} replaced by
+        """The project's .vscode/settings.json sets window.title to VS Code 1.148's default with ${rootName} replaced by
         ${rootPath} (the KWin match's full path), and git tracks it; the default is checked against the bundle of the
         VS Code whose launcher is on PATH, when there is one."""
         self.assertEqual(json.loads((ROOT / '.vscode/settings.json').read_text()), {'window.title': DEFAULT_TITLE.replace('${rootName}', '${rootPath}')})
@@ -1498,7 +1498,7 @@ class Hooks(unittest.TestCase):
         bundle = next((b for d in ([Path(os.path.realpath(code)).parents[1]] if code else []) + [Path('/usr/share/code'), Path('/opt/visual-studio-code')]
                        if (b := d / 'resources/app/out/vs/workbench/workbench.desktop.main.js').is_file()), None)
         if not bundle:
-            self.skipTest("no VS Code bundle: the default title is VS Code 1.140's as recorded")
+            self.skipTest("no VS Code bundle: the default title is VS Code 1.148's as recorded")
         self.assertIn(f'"{DEFAULT_TITLE}"', bundle.read_text(encoding='utf-8', errors='replace'), 'the default window.title of the installed VS Code')
 
     def test_notify_wsl_drive(self):

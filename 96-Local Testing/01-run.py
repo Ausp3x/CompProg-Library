@@ -162,7 +162,8 @@ def run(tasks, mode, jobs, budget, stats, slow=None, flagged=None):
                         peaks = re.findall(rb'MEMORY peak=(\d+)MB', text)
                         own = re.escape(tasks[i][2].name.encode())  # supervise()'s label; a nested run waits inside the reservation
                         queued = sum(map(int, re.findall(rb'^ADMIT ' + own + rb': after (\d+) s in the memory queue$', text, re.M)))
-                        stats[tasks[i][0]] = [max(map(int, peaks), default=0), round(max(0.0, time.monotonic() - start - queued), 1)]
+                        if not re.search(rb'^CACHE \d+ runs ', text, re.M):  # runs answered from the result cache: not the suite's peak and seconds
+                            stats[tasks[i][0]] = [max(map(int, peaks), default=0), round(max(0.0, time.monotonic() - start - queued), 1)]
                         if slow is not None:
                             slow += [(float(m[2]), m[1].decode()) for m in re.finditer(rb'^TIMING (.+?) mode=quick compile=[\d.]+s run=([\d.]+)s', log(i).read_bytes(), re.M)
                                      if float(m[2]) > QUICK_SECONDS]

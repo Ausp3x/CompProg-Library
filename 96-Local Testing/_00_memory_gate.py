@@ -55,6 +55,8 @@ PROC = Path('/proc')
 CGROUP = Path('/sys/fs/cgroup')
 POLL = 1.0
 STALE = 30  # seconds after which a waiter that stopped polling (stopped, hung) no longer holds its place
+SMALL_MB = 1024  # a run needing at most this starts past older waiters while measured memory covers it (decide)
+SMALL_ROOM_MB = 2048  # the MB such runs of other lineages may hold at once, so that the waiters they pass lose a bounded amount
 WALL = 1e9  # seconds: wall-clock times since 2001; a monotonic reading reaches it after 31 years of uptime
 LOCK_WAIT = 10.0  # seconds a lock may stay held before the run goes on without it: far above a locked section's time
 LOCK_POLL = 0.005
@@ -254,7 +256,10 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
     A waiter whose last poll is STALE seconds older than me's holds no place. A run inside a running reservation (its
     ancestor's) does not queue, since the waiters before it may wait for that very reservation, but must fit beside it,
     as a recorded peak covers only its own scope. Behind an older waiter, me starts only by backfill: it fits
-    now and its recorded seconds end before the oldest waiter is expected to fit (shadow())."""
+    now and its recorded seconds end before the oldest waiter is expected to fit (shadow()); or as a small run: it fits
+    now, needs at most SMALL_MB, the small runs of other lineages already running leave it room within SMALL_ROOM_MB,
+    and the oldest waiter does not fit now (one that does goes next), so that a short job never queues behind a chain of
+    heavy ones for memory that is free (user decision 2026-12-02)."""
     now = me.get('beat', me['since']) if now is None else now
     beat = lambda e: e.get('beat', e['since'])
     order = lambda e: (e['since'], e['pid'])
@@ -277,8 +282,10 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
         return True, f'{free} MB available, {me["need"]} MB needed and {RESERVE_MB} MB kept free; it runs alone now'
     if not inside and any(order(w) < order(me) for w in alone):
         return False, 'an exclusive (timed) run waits ahead of it'
-    if not inside and ahead and not (fits and spare is not None and me.get('secs', 0) > 0
-                                     and now + me['secs'] <= shadow(spare, min(ahead, key=order), running, grows, used, now)):
+    small = (me['need'] <= SMALL_MB and me['need'] + sum(e['need'] for e in others if e['need'] <= SMALL_MB) <= SMALL_ROOM_MB
+             and ahead and spare is not None and spare < min(ahead, key=order)['need'])
+    if not inside and ahead and not (fits and spare is not None and (small or me.get('secs', 0) > 0
+                                     and now + me['secs'] <= shadow(spare, min(ahead, key=order), running, grows, used, now))):
         return False, ''
     if fits:
         return True, ''

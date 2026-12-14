@@ -153,7 +153,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MUTATION_PY = ROOT / '96-Local Testing/04-mutation.py'
 MODE, SEED, ROUNDS = 'full', 42, 6
 FULL = {'test_e2e_campaign_and_resume', 'test_e2e_diff_scope', 'test_e2e_core_severity', 'test_e2e_sample', 'test_e2e_budget_stop',
-        'test_e2e_runaway_alone', 'test_e2e_timeout_alone', 'test_e2e_stage_failures', 'test_e2e_signals'}
+        'test_e2e_runaway_alone', 'test_e2e_timeout_alone', 'test_e2e_stage_failures', 'test_e2e_signals', 'test_e2e_identical_binaries'}
 STAGES3 = ['quick', 'full-optimized', 'full-rest']
 EMPTY_BLOB = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'
 
@@ -323,6 +323,30 @@ if a.mode == 'full':
         checks += [v[2] == 3, v[3] == 1]
 @EXTRA@
 sys.exit(0 if all(checks) else 'check failed')
+'''
+# toy on the shared Builder: its builds are traced, its runs go through the result cache, and each test logs what it ran
+SAME_TOY = ('#pragma once\ninline int twice(int x) { return x + x; }\ntemplate<class T> T spare(T x) {\n    return x + 1;}\n'
+            'inline int plus(int x) { return x + 0; }\ninline int clampHi(int x, int hi) {\n    if (x > hi) { return hi; }\n    return x;}\n'
+            'inline const char *file() { return __FILE__; }\n')
+SAME_TESTER = r'''import argparse, hashlib, json, pathlib, sys, tempfile
+here = pathlib.Path(__file__).resolve()
+sys.path.insert(0, str(here.parents[1]))
+import _00_cpp_test_runner as CPP
+p = argparse.ArgumentParser()
+p.add_argument('--mode', default='full')
+p.add_argument('--seed', type=int, default=1)
+a = p.parse_args()
+header = here.parents[2] / '@HEADER@'
+data = header.read_bytes()
+with tempfile.TemporaryDirectory() as d:
+    src, exe = pathlib.Path(d, 'main.cpp'), pathlib.Path(d, 'main')
+    src.write_text('#include "' + str(header) + '"\nvolatile int A = 3, B = 5, X = 5, H = 3, Y = 1;\n'
+                   'int main() { __builtin_printf("%d %d %d %d %s\\n", twice(A), plus(B), clampHi(X, H), clampHi(Y, H), file()); }\n')
+    CPP.Builder(['@CXX@'], pathlib.Path(d)).build('toy', ['-std=gnu++20', '-O0', '-g', '-Werror=return-type'], [src], exe, 120)
+    r = CPP.timed_run('toy', [str(exe), a.mode], timeout=60, capture_output=True, text=True, cache=True)
+with open('@LOG@', 'a') as log:
+    log.write(json.dumps(dict(blob=hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest(), mode=a.mode, cached=CPP.CACHED[0], shard=here.parents[2].name)) + '\n')
+sys.exit(0 if r.returncode == 0 and r.stdout == '6 5 3 1 ./@HEADER@\n' else 'check failed: ' + r.stdout)
 '''
 # runaway toy: bytes(2^29) is 64 MiB; the SOS mutant (<< 3) asks for 4 GiB and dies at its own 1024 MB scope
 RUNAWAY = '#pragma once\ninline long long bytes(int n) { return 1LL * n >> 3; }\n'
@@ -746,6 +770,83 @@ class Pure(Base):
             bad = [f'FAIL {h}: {w}' for h, w in sorted(want.items()) if w]
             self.eq((code, out.splitlines()), (int(bool(bad)), bad + [f'{"FAIL" if bad else "PASS"}: {len(want) - len(bad)} of {len(want)} '
                                                                       'mutation records current']), round=r, argv=argv)
+
+
+class Trace(Base):
+    """span, first, binaries and the `test` command against hand-made headers and trace files."""
+
+    def test_span(self):
+        for plain, mutated, want in ((b'a\nbb\nccc\n', b'a\nbX\nccc\n', [2]), (b'a\nbb\nccc\n', b'a\nZ\n', [2, 3]), (b'a\nbb\n', b'a\nbXb\n', [2]),
+                                     (b'x;\ny;\n', b'/* x; */\ny;\n', [1]), (b'x;\ny;\n', b'x;\ny;\nz', [3]), (b'a\nb\nc', b'a\nb\nd', [3]),
+                                     (b'if (a) {\n    b;\n}\nc;\n', b'if (false) {\n    b;\n}\nc;\n', [1]), (b'if (a) {\n    b;\n}\nc;\n', b'/* if (a) {\n    b;\n} */\nc;\n', [1, 2, 3])):
+            self.eq(list(M.span(plain, mutated)), want, plain=plain, mutated=mutated)
+
+    def test_first(self):
+        rec = lambda output, source, lines: dict(output=output, sources=[source], digest='d', lines=lines)
+        records = [rec('d/checked', 'f.cpp', [3, 4]), rec('d/optimized', 'f.cpp', None), rec('e/checked', 'g.cpp', [7]), rec('e/optimized', 'g.cpp', []), rec('x', 'h.cpp', None)]
+        for lines, want in (([4], ['d/checked', 'd/optimized']), ([7, 9], ['e/checked', 'e/optimized']), ([5], []), ([3, 7], ['d/checked', 'd/optimized', 'e/checked', 'e/optimized'])):
+            self.eq(M.first(records, lines), want, lines=lines)
+        self.eq(M.first([], [1]), [])
+
+    def test_binaries(self):
+        data, m = b'l1\nl2\nl3\n', dict(old_text='l2', new_text='XX', byte_offset=3)
+        mutated = b'l1\nXX\nl3\n'
+        rec = lambda output, digest, lines=None: dict(output=output, sources=['f.cpp'], digest=digest, lines=lines)
+        def put_trace(work, stage, base, mine):
+            (work / 'trace' / stage).mkdir(parents=True, exist_ok=True)
+            for content, records in ((data, base), (mutated, mine)):
+                if records is not None:
+                    (work / 'trace' / stage / o_blob(content)).write_text(''.join(json.dumps(r) + '\n' for r in records))
+        both = [rec('a', 'd1', [2]), rec('b', 'd2')]
+        cases = [({}, 'not traced'),
+                 ({'quick': (both, both[::-1])}, 'identical'),
+                 ({'quick': ([rec('a', 'd1', [1, 3]), rec('b', 'd2')], both)}, 'identical, line not compiled'),
+                 ({'quick': (both, [rec('a', 'd1'), rec('b', 'd9')])}, 'differ'),
+                 ({'quick': (both, [rec('a', 'd1')])}, 'differ'),
+                 ({'quick': (both, both), 'full': (both, [rec('a', 'd1'), rec('b', 'd3')])}, 'differ'),
+                 ({'quick': ([rec('a', 'd1', [1])], [rec('a', 'd1')]), 'full': (both, both)}, 'identical'),
+                 ({'quick': ([rec('a', None, [2])], [rec('a', None)])}, 'not traced'),
+                 ({'quick': (both, None)}, 'not traced'),
+                 ({'quick': (both, [])}, 'not traced'),
+                 ({'quick': ([], [])}, 'not traced'),
+                 ({'quick': ([rec('x', 'd1', [2]), rec('x', 'd2')], [rec('x', 'd2'), rec('x', 'd1')])}, 'identical'),
+                 ({'quick': ([rec('x', 'd1', [2]), rec('x', 'd2')], [rec('x', 'd1'), rec('x', 'd1')])}, 'differ')]
+        for k, (stages, want) in enumerate(cases):
+            work = self.tmp / f'w{k}'
+            work.mkdir()
+            for stage, (base, mine) in stages.items():
+                put_trace(work, stage, base, mine)
+            self.eq(M.binaries(work, data, m), want, case=k)
+        work = self.tmp / 'w1'
+        self.eq(M.binaries(work, data, dict(old_text='l2', new_text='XX')), 'not traced', what='a mutant record without its offset')
+        self.eq(M.binaries(work, data, dict(m, byte_offset=4)), 'not traced', what='the old text is not at the offset')
+
+    def test_one_cli(self):
+        work, shard, header = self.tmp / 'work', self.tmp / 'work/s1', 'lib/toy.hpp'
+        (shard / 'lib').mkdir(parents=True)
+        plain, mutated = b'a\nb\nc\nd\n', b'a\nb\nc\nX\n'
+        (work / 'header').write_bytes(plain)
+        show = [sys.executable, '-c', 'import json, os, sys; print(json.dumps([os.environ.get(k) for k in ("CP_TEST_TRACE", "CP_TEST_CACHE", "CP_TEST_TRACE_LINES", "CP_TEST_FIRST")] + sys.argv[1:]))',
+                '--mode', 'quick']
+        go = lambda *command, **env: subprocess.run([sys.executable, str(MUTATION_PY), 'test', str(work), header, 'quick', '--', *command], cwd=shard, capture_output=True, text=True,
+                                                    env=dict(os.environ, **env))
+        base, mine = work / 'trace/quick' / o_blob(plain), work / 'trace/quick' / o_blob(mutated)
+        (shard / header).write_bytes(plain)
+        base.parent.mkdir(parents=True)
+        base.write_text('left over\n')
+        r = go(*show)
+        self.eq((r.returncode, json.loads(r.stdout or 'null'), base.read_text()), (0, [None, None, None, None, '--mode', 'quick'], 'left over\n'), err=r.stderr,
+                what="mewt's own check of the unmutated header: no trace, and the cache may answer")
+        r = go(*show, CP_MUTATION_BASELINE='1')
+        self.eq((r.returncode, json.loads(r.stdout or 'null'), base.read_text()), (0, [str(base), 'fresh', 'toy.hpp', None, '--mode', 'quick'], ''), err=r.stderr,
+                what="the campaign's baseline: every binary runs, the lines of each build are recorded, the trace starts empty")
+        rec = lambda output, source, lines: json.dumps(dict(output=output, sources=[source], digest='d', lines=lines)) + '\n'
+        base.write_text(rec('d/checked', 'f.cpp', [3, 4]) + rec('d/optimized', 'f.cpp', None) + rec('e/checked', 'g.cpp', [1, 2]) + rec('e/optimized', 'g.cpp', None))
+        (shard / header).write_bytes(mutated)
+        r = go(*show)
+        self.eq((r.returncode, json.loads(r.stdout or 'null'), mine.read_text()), (0, [str(mine), None, None, 'd/checked:d/optimized', '--mode', 'quick'], ''), err=r.stderr,
+                what='a mutant of line 4: the builds that compile it first')
+        self.eq(go(sys.executable, '-c', 'import sys; sys.exit(7)').returncode, 7, what="the command's exit status")
 
 
 class Lines(Base):
@@ -1418,6 +1519,11 @@ class Fake(Base):
             tests = [c for c in map(json.loads, self.log.read_text().splitlines()) if c['argv'][0] == 'test']
             self.eq({c['ccache'] for c in tests}, {own_cache}, case=k, what="every mutant test compiles through the campaign's own cache")
             self.true(all(e['CCACHE_DIR'] == own_cache for e in self.baseline_envs), case=k, what='so does every baseline')
+            wrapper = [sys.executable, str(M.HERE / '04-mutation.py'), 'test', str(work), self.H, 'quick', '--']
+            self.true(all(cmd[7:14] == wrapper for _, _, _, cmd in runs) and all(c[7:12] == wrapper[:5] and c[12] in ('quick', 'full') and c[13] == '--' for c in self.baselines), runs=runs,
+                      baselines=self.baselines, case=k, what='baselines and mutants run through the test command, inside their scope')
+            self.eq(((work / 'header').read_text(), {e['CP_TEST_CACHE_DIR'] for e in self.baseline_envs} if seconds is not None else {own_cache + '/results'}),
+                    (TOY, {own_cache + '/results'}), case=k, what="the unmutated header for the test command; the runs' records beside the campaign's objects")
             if seconds is not None:
                 self.true(all(c[c.index('--mb') + 1] == str(own) and c[-4:] in (['--mode', 'quick', '--seed', '1'], ['--mode', 'full', '--seed', '1'])
                               for c in self.baselines) and self.baselines, baselines=self.baselines, case=k, what='baselines under the own cap')
@@ -1426,7 +1532,8 @@ class Fake(Base):
                 self.true(self.baseline_gates and all([(e['pid'], e['label'], e['need'], e['state']) for e in g] == [(os.getpid(), f'{s} baseline', own, 'run')]
                                                       for g, s in zip(self.baseline_gates, ('quick', 'full'))),
                           gates=self.baseline_gates, case=k, what='the baseline holds a reservation of its cap')
-                self.true(all(e['CCACHE_RECACHE'] == '1' for e in self.baseline_envs), case=k, what='a baseline pays a real compile, as each mutant does')
+                self.true(all(e['CCACHE_RECACHE'] == '1' and e['CP_MUTATION_BASELINE'] == '1' for e in self.baseline_envs), case=k,
+                          what='a baseline pays a real compile, as each mutant does, and is marked for the test command')
 
     def test_fake_sample(self):
         root, every = self.repo(), list(range(1, 21))
@@ -1781,6 +1888,21 @@ class Fake(Base):
                       and (not _00_memory_cap.available() or 'MEMORY peak=' in text), log=text, works=works, control=control)
 
 
+def o_same(line, slug, new):
+    """Kind of SAME_TOY's surviving mutant (None: caught), derived by hand; the tester prints twice(3) plus(5) clampHi(5, 3)
+    clampHi(1, 3) file() and expects `6 5 3 1 <path>`. ER names std, which the driver never declares: a compile error on
+    every line, the template's included. Line 2: % - and RDV give 0, * 9, / 1, CR misses the return (-Werror=return-type).
+    Line 4, in the template no test instantiates: every other mutant compiles (a missing return of a dependent type is not
+    diagnosed) and changes no binary. Line 5: x - 0 is x + 0, the same binary; * and RDV give 0, / and % divide by zero
+    (SIGFPE), CR misses the return. Line 7: as TOY's line 4, x >= hi is equivalent with another jump. Lines 8 and 9: CR
+    misses the return, RDV gives clampHi(1, 3) = 0 and a null path."""
+    if line == 4:
+        return None if slug == 'ER' else 'identical, line not compiled'
+    if line in (2, 5, 7, 8, 9):
+        return {(5, 'AOS', '-'): 'identical', (7, 'COS', '>='): 'differ'}.get((line, slug, new))
+    raise AssertionError(f'unexpected mutant on line {line}: {slug} {new!r}')
+
+
 class E2E(Base):
     def setUp(self):
         super().setUp()
@@ -1899,6 +2021,41 @@ class E2E(Base):
         self.eq({s for s, _, _ in self.statuses(work).values()}, {'TestFail'})
         for k in range(2):
             self.eq((work / f's{k}' / tpath).read_text(), (root / tpath).read_text(), what='tester re-synced', shard=k)
+
+    def test_e2e_identical_binaries(self):
+        """A tester on the shared Builder: the survivors' column says what their builds showed, a mutant whose binary equals
+        the unmutated header's is never run, and the digests agree between shards although the binary prints __FILE__."""
+        header, tpath, log = '02-Data Structures/01-toy.hpp', '96-Local Testing/02-Data Structures/01-toy_tester.py', self.tmp / 'tests.log'
+        tester = SAME_TESTER.replace('@HEADER@', header).replace('@CXX@', self.cxx).replace('@LOG@', str(log))
+        root = self.repo({header: SAME_TOY, '02-Data Structures/Docs/01-toy.md': '# toy\n', tpath: tester,
+                          **{f'96-Local Testing/{name}': (M.HERE / name).read_text() for name in ('_00_cpp_test_runner.py', '_00_memory_cap.py', '_00_memory_gate.py')}})
+        work = self.tmp / 'work'
+        code, out, err = self.campaign(root, header, work)
+        self.eq(code, 0, out=out, err=err)
+        meta, report = self.common(root, header, work, out)
+        seen, tests = self.statuses(work), [json.loads(line) for line in log.read_text().splitlines()]
+        want = {i: o_same(m['line_offset'] + 1, m['mutation_slug'], m['new_text']) for i, (_, m, _) in seen.items()}
+        self.eq({i: status for i, (status, _, _) in seen.items()}, {i: 'TestFail' if kind is None else 'Uncaught' for i, kind in want.items()},
+                mutants={i: m for i, (_, m, _) in seen.items()})
+        self.eq(report['binaries'], {str(i): kind for i, kind in want.items() if kind}, out=out)
+        self.eq(sorted(set(report['binaries'].values())), ['differ', 'identical', 'identical, line not compiled'], what='every kind occurs')
+        rows = {int(m[1]): m[2] for m in re.finditer(r'^\| `\w+ (\d+)` \(\w+\) \| \d+ \| .* \| ([^|]+) \|$', out, re.M)}
+        self.eq(rows, {i: kind for i, kind in want.items() if kind}, out=out)
+        same = sum(kind == 'identical' for kind in want.values())
+        self.true(f'\n{same} of the {len(rows)} survivors left every test binary identical on a line the tests compile: equal for every instantiation built, to be closed as' in out, out=out)
+        blob_of = lambda m: o_blob(SAME_TOY.encode()[:m['byte_offset']] + m['new_text'].encode() + SAME_TOY.encode()[m['byte_offset'] + len(m['old_text'].encode()):])
+        plain = o_blob(SAME_TOY.encode())
+        self.eq([(t['mode'], t['shard']) for t in tests if t['blob'] == plain and not t['cached']], [('quick', 's0'), ('full', 's0')],
+                what="only the campaign's baselines run the unmutated binary; mewt's check in each shard is answered from their records")
+        shards = set()
+        for i, kind in want.items():
+            mine = [(t['mode'], t['cached']) for t in tests if t['blob'] == blob_of(seen[i][1])]
+            if kind and kind.startswith('identical'):
+                self.eq(mine, [('quick', 1), ('full', 1)], mutant=seen[i][1], what='a binary identical to the unmutated one is not run')
+                shards |= {t['shard'] for t in tests if t['blob'] == blob_of(seen[i][1])}
+            elif kind == 'differ':
+                self.eq(mine, [('quick', 0), ('full', 0)], mutant=seen[i][1], what='a changed binary runs')
+        self.eq(shards, {'s0', 's1'}, what='identical binaries were recognized in the shard of the baseline and in the other')
 
     def test_e2e_diff_scope(self):
         header, doc = '02-Data Structures/01-toy.hpp', '02-Data Structures/Docs/01-toy.md'
@@ -2081,7 +2238,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
-    for case in (Pure, Lines, Repo, Install, Version, Stage, Unchanged, Run, Fake, E2E):
+    for case in (Pure, Trace, Lines, Repo, Install, Version, Stage, Unchanged, Run, Fake, E2E):
         suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n not in FULL)
     print(f"mutation checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else 2 if MODE == 'full' else 1} "
           f"tests={suite.countTestCases()}", flush=True)

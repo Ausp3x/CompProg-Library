@@ -211,7 +211,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
         member = parent is not None and units[parent]['kind'] == 'type'
         if c.kind == K.FRIEND_DECL:
             inner = next((x for x in c.get_children() if x.kind in (K.FUNCTION_DECL, K.FUNCTION_TEMPLATE)), None)
-            name = inner.spelling if inner is not None else ''
+            name = inner.spelling if inner is not None and inner.is_definition() else ''  # a declaration without a body grants access: it stays with its struct
         unit = {'name': name, 'qual': '::'.join([*qual, name]) if name else '', 'parent': parent, 'ext': ext(c),
                 'kind': 'leaf', 'refs': set(), 'names': set(), 'members': set(), 'always': False, 'attach': None,
                 'detail': any(q.endswith('_detail') for q in qual),
@@ -457,10 +457,16 @@ class Index:
         p = self.units[i]['parent']
         return p is None or self.units[p]['kind'] == 'ns'
 
+    def exports(self, i: int) -> bool:
+        """Whether unit i is a using-declaration (`using x_detail::f;`), which makes f a name of its own scope."""
+        u = self.units[i]
+        return u['attach'] == 'refs' and bool(re.match(r'using\s+(?!namespace\b)[^=;]*::', self.text(u['header'])[u['ext'][0] - 1][u['ext'][1] - 1:]))
+
     def public(self) -> dict[str, list[int]]:
-        """Simple name -> namespace-scope units outside detail namespaces: what a file's identifiers may name."""
+        """Simple name -> namespace-scope units outside detail namespaces: what a file's identifiers may name, the
+        using-declarations there among them."""
         return {n: [i for i in ids if self.toplevel(i) and not self.units[i]['detail'] and self.units[i]['kind'] != 'ns'
-                    and not self.units[i]['attach']] for n, ids in self.by_name.items()}
+                    and (not self.units[i]['attach'] or self.exports(i))] for n, ids in self.by_name.items()}
 
     def aliased(self, i: int) -> list[int]:
         """The types an alias unit names, through further aliases (ModInt -> modint_detail::Value)."""

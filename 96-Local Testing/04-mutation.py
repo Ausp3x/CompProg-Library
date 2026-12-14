@@ -21,6 +21,10 @@
                     --workdir (locked while a run uses it), and a rerun with the same --workdir tests what is untested and
                     retests the survivors with the current tester, even once the record names the current blob. SKIP
                     without mewt MEWT_VERSION. Exit 0 complete, 3 stopped by the budget, 1 failure, 130 interrupted.
+  test WORKDIR HEADER STAGE -- COMMAND
+                    what a campaign runs for a stage's baseline and for each of its mutants (one()): COMMAND with the
+                    builds traced, so that a mutant builds first what compiles its lines, runs no binary identical to
+                    a baseline's again, and a survivor's row says whether its test binaries differ (binaries()).
   check HEADER...   exit 1 unless each header's evidence document has a `## Mutation Testing` record naming the header's
                     current git blob with 0 untested mutants; --existing passes headers without a record (/prune,
                     /restyle); --changed adds every header changed against BASE (default master), committed, uncommitted
@@ -302,6 +306,65 @@ def capped(cmd, mb, need=None):
     return [sys.executable, str(HERE / '_00_memory_cap.py'), '--mb', str(mb), *(['--need', str(need)] if need is not None else []), '--', *cmd]
 
 
+def traced(path):
+    """The build records of a trace file (the test runner's CP_TEST_TRACE: output, sources, digest, lines), [] without one."""
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
+
+
+def span(plain, mutated):
+    """The 1-based lines of plain that mutated changes (the line an insertion lands on)."""
+    head = len(os.path.commonprefix([plain, mutated]))
+    back = len(os.path.commonprefix([plain[head:][::-1], mutated[head:][::-1]]))
+    return range(plain.count(b'\n', 0, head) + 1, plain.count(b'\n', 0, max(head, len(plain) - back - 1)) + 2)
+
+
+def first(records, lines):
+    """The outputs of a baseline trace that a mutant of ``lines`` builds first: those whose line table holds one of the lines,
+    and those without a table built from the sources of one that does (the optimized build beside the debug build)."""
+    hit = [r for r in records if r['lines'] and not set(lines).isdisjoint(r['lines'])]
+    return [r['output'] for r in records if r in hit or not r['lines'] and any(r['sources'] == h['sources'] for h in hit)]
+
+
+def one(a):
+    """`test WORKDIR HEADER STAGE -- COMMAND`, the command of a stage's baseline and of each of its mutants, run in a shard:
+    COMMAND with the test runner writing its builds to WORKDIR/trace/STAGE/<blob of the shard's header>. The campaign's
+    baseline (CP_MUTATION_BASELINE) also records which lines of the header each build compiles and runs every binary
+    (CP_TEST_CACHE=fresh: its time and memory set the mutants' limits). A mutant, whose header differs from WORKDIR/header,
+    builds first what compiles its lines (CP_TEST_FIRST), and a binary of it identical to a baseline's is not run again (the
+    result cache of _00_cpp_test_runner.py). mewt's own check of the unmutated header in each shard writes no trace."""
+    mutated, plain = Path(a.header).read_bytes(), (Path(a.workdir) / 'header').read_bytes()
+    folder, env = Path(a.workdir) / 'trace' / a.stage, dict(os.environ)
+    if mutated != plain or env.pop('CP_MUTATION_BASELINE', None):
+        folder.mkdir(parents=True, exist_ok=True)
+        env['CP_TEST_TRACE'] = str(folder / blob(mutated))
+        Path(env['CP_TEST_TRACE']).write_text('')
+        if mutated == plain:
+            env |= dict(CP_TEST_CACHE='fresh', CP_TEST_TRACE_LINES=Path(a.header).name)
+        else:
+            env['CP_TEST_FIRST'] = ':'.join(first(traced(folder / blob(plain)), span(plain, mutated)))
+    os.execvpe(a.command[0], a.command, env)
+
+
+def binaries(work, data, m):
+    """What the builds of a survivor's tests say: 'identical' when in every stage each build of the unmutated header was
+    made with the same digest and some build compiles a changed line (no instantiation the tests build can tell the two apart,
+    which says nothing of one they do not build: 05-testing.md, Mutation Testing),
+    'identical, line not compiled' when none does (code no test instantiates: a survivor like any other), 'differ', or
+    'not traced' (a tester that links without the shared Builder, a mutant record without its offset)."""
+    old, new, at = m['old_text'].encode(), m['new_text'].encode(), m.get('byte_offset')
+    if at is None or data[at:at + len(old)] != old:
+        return 'not traced'
+    mutated = data[:at] + new + data[at + len(old):]
+    lines, same, compiled, key = set(span(data, mutated)), True, False, lambda rs: sorted((r['output'], r['digest']) for r in rs)
+    folders = sorted((work / 'trace').glob('*'))
+    for folder in folders:
+        base, mine = traced(folder / blob(data)), traced(folder / blob(mutated))
+        if not base or not mine or not all(r['digest'] for r in base + mine):
+            return 'not traced'
+        same, compiled = same and key(base) == key(mine), compiled or any(lines & set(r['lines'] or ()) for r in base)
+    return 'not traced' if not folders else 'differ' if not same else 'identical' if compiled else 'identical, line not compiled'
+
+
 def interrupt(procs):
     """Stop mewt as Ctrl-C does (it restores the target), killing what still runs after 120 s."""
     for p in procs:
@@ -486,6 +549,8 @@ def campaign(a):
     if current(ROOT, header) != now:
         raise Failure(f'{header} changed while this run waited for the campaign lock: run it again')
     os.environ['CCACHE_DIR'] = str(ccache_dir(work))  # mutant objects, which only this campaign reuses, filled and evicted the shared cache
+    os.environ['CP_TEST_CACHE_DIR'] = os.environ['CCACHE_DIR'] + '/results'  # and so would their runs' records
+    (work / 'header').write_bytes(data)  # the unmutated header for one(), which runs in a shard
     budget = a.memory_mb or available_mb() - 2048
     own = tester_cap(ROOT / tester)
     shards = [work / f's{k}' for k in range(meta['jobs'] if meta else a.jobs)]
@@ -530,6 +595,7 @@ def campaign(a):
     order = random.Random(a.seed).sample(sorted(selected), len(selected))
     complete, stopped = True, None
     for name, cmd in stages:
+        cmd = [sys.executable, str(HERE / '04-mutation.py'), 'test', str(work), header, name, '--', *cmd]  # one()
         seen = outcomes(shards)
         pending = [i for i in order if i not in seen or seen[i][0] not in CAUGHT]
         if not pending and name not in meta['unconfirmed'].values():
@@ -540,7 +606,7 @@ def campaign(a):
         ran = None
         with gate.held(own, f'{name} baseline', until=deadline) as admitted:  # admitted here, so the time measured excludes the queue
             if admitted and time.monotonic() < deadline:
-                ran = measured(capped(cmd, own, 0), shards[0], dict(os.environ, CCACHE_RECACHE='1'))  # a mutant compiles, so its limits must cover a compile
+                ran = measured(capped(cmd, own, 0), shards[0], dict(os.environ, CCACHE_RECACHE='1', CP_MUTATION_BASELINE='1'))  # a mutant compiles, so its limits must cover a compile
         if ran is None:  # the budget ran out in the memory queue
             complete, stopped = False, name
             break
@@ -609,11 +675,15 @@ def report(meta, seen, stopped, work):
           + (f', other outcomes {other}' if other else '') + f'; stage seconds {meta["stages"]}')
     rank = severity_map(work / 's0')
     survivors = sorted((m['line_offset'] + 1, i, m) for i, (status, m) in seen.items() if status == 'Uncaught')
+    data = (work / 'header').read_bytes()
+    kinds = {i: binaries(work, data, m) for _, i, m in survivors}
     if survivors:
         cell = lambda t: '`' + re.sub(r'\s+', ' ', t).replace('|', '\\|').replace('`', "'")[:90] + '`'
-        print('\n| Mutant | Line | Change |\n|---|---|---|')
+        print('\n| Mutant | Line | Change | Test binaries |\n|---|---|---|---|')
         for line, i, m in survivors:
-            print(f'| `{m["mutation_slug"]} {i}` ({rank.get(m["mutation_slug"], "?")}) | {line} | {cell(m["old_text"])} → {cell(m["new_text"])} |')
+            print(f'| `{m["mutation_slug"]} {i}` ({rank.get(m["mutation_slug"], "?")}) | {line} | {cell(m["old_text"])} → {cell(m["new_text"])} | {kinds[i]} |')
+        if same := sum(kind == 'identical' for kind in kinds.values()):
+            print(f'\n{same} of the {len(survivors)} survivors left every test binary identical on a line the tests compile: equal for every instantiation built, to be closed as 05-testing.md (Mutation Testing) says')
     if complete:
         print(f'\nRecord: mewt {MEWT_VERSION} on blob `{meta["blob"]}` ({date.today().isoformat()}, seed {meta["seed"]}, {where}'
               + (f', {sample}' if sample else '') + f'): {len(meta["selected"])} mutants, {caught} caught ({timeouts} by timeout), '
@@ -623,7 +693,7 @@ def report(meta, seen, stopped, work):
               'to finish the campaign.')
     print(f'Workdir {work} (rerun with --workdir to continue or to retest survivors; delete it once recorded)', flush=True)
     (work / 'report.json').write_text(json.dumps(dict(header=meta['header'], blob=meta['blob'], complete=complete, counts=counts,
-                                                      untested=untested, survivors=[i for _, i, _ in survivors], stages=meta['stages'])) + '\n')
+                                                      untested=untested, survivors=[i for _, i, _ in survivors], binaries=kinds, stages=meta['stages'])) + '\n')
 
 
 def main(argv=None):
@@ -649,8 +719,15 @@ def main(argv=None):
     i = sub.add_parser('install', help=f'install mewt {MEWT_VERSION}')
     i.add_argument('--prefix', type=Path, default=Path.home() / '.local')
     i.add_argument('--source', action='store_true', help='build from the pinned source with cargo (the default on arm64)')
+    t = sub.add_parser('test', help='the command a campaign runs for its baselines and mutants')
+    t.add_argument('workdir')
+    t.add_argument('header')
+    t.add_argument('stage')
+    t.add_argument('command', nargs='+')
     a = p.parse_args(argv)
     try:
+        if a.cmd == 'test':
+            one(a)
         if a.cmd == 'install':
             build = a.source or platform.machine() in ('aarch64', 'arm64')
             install(a.prefix, *((MEWT_SOURCE_URL, MEWT_SOURCE_SHA256) if build else (MEWT_URL, MEWT_SHA256)), build)

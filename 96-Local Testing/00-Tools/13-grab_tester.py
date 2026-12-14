@@ -72,10 +72,12 @@ them -> test_using_declaration_members; no over-reach (an out-of-line member onl
 template parameter and an unqualified call in one detail namespace keeping no other namespace's function, while
 argument-dependent lookup and a using-directive still reach one) -> test_no_over_reach;
 lookup rules (enum ADL, out-of-line namespace members by their declaration and namespace, namespace aliases, `::name`,
-namespace-scope and block-scope using-declarations, out-of-line class members only with their in-class declaration,
-nested namespaces, `ns::template f`, explicit specializations in and out of their namespace and of class members,
+namespace-scope and block-scope using-declarations (the former also as a file's own name), out-of-line class members
+only with their in-class declaration, nested namespaces, `ns::template f`, explicit specializations in and out of their
+namespace and of class members,
 aliases per include closure and in chains, ADL in a type's innermost namespace only, no out-of-line definition as a
-command-line name, names in member access or trailing return types) and the harness's out-of-closure check -> test_lookup_rules;
+command-line name, names in member access or trailing return types, a pruned struct keeping a friend declaration without a
+body so that the function it names reaches a protected member) and the harness's out-of-closure check -> test_lookup_rules;
 harness: split (template brackets), operations (operators, operator()), rows, targets (bases, nested structs and enums,
 operators; test_targets_nested_enum_bases_operators), core_full (fixture and repository), final, full_only,
 full_only_cached (full_only's hand-written result on a miss and a hit, {key, result} stored by rename, no write on a hit;
@@ -1165,6 +1167,20 @@ LOOKUP2_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               '} // namespace fd_detail\n'
               'inline int usePeek() { return fd_detail::peek(fd_detail::Tok{6}); }\n'
               'inline int fd_detail::peek(Tok t) { return t.v + 1; }\n'
+              'namespace fp_detail {\n'
+              '    template<class F> int viaFriend(int x, F f);\n'
+              '    struct Safe {\n'
+              '        int open() const { return 1; }\n'
+              '    protected:\n'
+              '        template<class F> friend int viaFriend(int x, F f);\n'
+              '        friend int alsoFriend(int x);\n'
+              '        static int hidden(int x) { return x + 40; }\n'
+              '    };\n'
+              '    template<class F> int viaFriend(int x, F f) { return f(Safe::hidden(x)); }\n'
+              '    inline int alsoFriend(int x) { return Safe::hidden(x) - 1; }\n'
+              '} // namespace fp_detail\n'
+              'inline int useFriend() { return fp_detail::viaFriend(1, [](int y) { return y + 1; }); }\n'
+              'inline int useFriend2() { return fp_detail::alsoFriend(1); }\n'
               'namespace es_detail {\n'
               '    template<class T> int f(T) { return 1; }\n'
               '} // namespace es_detail\n'
@@ -1386,9 +1402,13 @@ class Extras(Base):
                 self.true('unused' not in out, out=out, what='an out-of-line member comes only when its in-class declaration does')
             if name == 'useOther':
                 self.true('take' not in out, out=out, what='an out-of-line member never comes with a type it takes')
-        for name, want in (('runA', 2), ('runC', 6), ('runD', 6), ('runFar', 5), ('usePeek', 7), ('useEs', 21), ('useEs2', 2)):
+        for name, want in (('runA', 2), ('runC', 6), ('runD', 6), ('runFar', 5), ('usePeek', 7), ('useEs', 21), ('useEs2', 2), ('useFriend', 42),
+                           ('useFriend2', 40)):
             out = G.grab([name], self.root, self.ix)
             self.run_with(out, f'int main() {{ printf("%d\\n", {name}()); }}\n', f'{want}\n')
+            if name == 'useFriend':
+                self.true('friend int viaFriend' in out and 'friend int alsoFriend' in out and 'int open()' not in out, out=out,
+                          what='a friend declaration without a body stays with its struct: it is what lets a function outside reach a protected member')
             if name == 'runFar':
                 self.true('x + 900' not in out, out=out, what='argument-dependent lookup looks only in a type\'s innermost namespace')
         self.eq([self.ix.units[i]['header'] for i in self.ix.resolve('twice') if self.ix.units[i]['header'] == self.LOOKUP2], [self.LOOKUP2],
@@ -1396,6 +1416,10 @@ class Extras(Base):
         out = G.grab_text('int main() { printf("%d\\n", twice(3)); }\n', self.root, self.ix)[0]
         self.true('Heavy' not in out and 'inline int twice(int x)' in out, out=out,
                   what='a global function and an out-of-line namespace member of one name are no overload set')
+        main = 'int main() { printf("%d %d\\n", uf(2), uf(7, 4)); }\n'
+        out = G.grab_text(main, self.root, self.ix)[0]
+        self.true('using ud_detail::uf;' in out, out=out, what='a file names what a namespace-scope using-declaration exports')
+        self.run_with(out, main, '6 3\n')
         text = 'struct Edge {\n    int u;\n    operator YT() const { return YT{u}; }\n};\nvoid solve() { Edge e{1}; printf("%d\\n", int(sizeof e) + YT(e).y); }\nint main() { solve(); }\n'
         self.eq(G.lines_of(self.ix, text)[1], ['YT'], what='a conversion operator or sizeof naming a library type declares nothing')
         self.eq(G.lines_of(self.ix, 'struct S { int twice() const { return 2; } };\nint main() { S s; printf("%d\\n", s.twice()); }\n')[1], [],

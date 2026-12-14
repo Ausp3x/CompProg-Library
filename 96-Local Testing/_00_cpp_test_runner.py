@@ -1,5 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor, wait
+import atexit
+import contextlib
 import functools
+import hashlib
+import json
 import os
 import platform
 import re
@@ -15,6 +19,12 @@ from pathlib import Path
 
 TEST_DIR = Path(__file__).resolve().parent
 ROOT = TEST_DIR.parent
+sys.path.insert(0, str(TEST_DIR))
+import _00_memory_cap  # noqa: E402
+import _00_memory_gate  # noqa: E402
+
+CPUS = os.cpu_count() or 4  # the builds and jobs of one process that run at once, memory allowing
+HEAVY_MB = 1024  # a compile declared at this peak or more runs outside its tester's cap, admitted by the machine's memory (Builder.outside)
 
 
 @functools.cache
@@ -121,21 +131,56 @@ class Builder:
 
     A unit inside ``directory`` (a generated source) compiles there under its relative name, any other from the tree root,
     so an unchanged unit hits in every run. A compile that must fail stays a plain command: ccache stores no failure.
+
+    A compile declared at ``HEAVY_MB`` or more (``need``) does not share the cap of this process: the compiler runs through
+    ``_00_memory_cap.py --quiet`` in a scope of its own, once the memory gate finds its peak free on the machine, so as many
+    heavy compiles run at once as measured memory allows, of this and of every other session, and the limit of a compile
+    leaves out its time in that queue. ccache starts the compiler through it (its prefix command), so a cached unit
+    reserves nothing. A mutant's test (``fail_fast``), a run with the gate or the scopes off and a build directory with a
+    space in its path keep the compile inside the cap, as a lighter compile always is.
     """
 
     def __init__(self, compiler: list[str], directory: str | Path, *, env: dict[str, str] | None = None,
                  failure: type[Exception] = TestFailure):
         self.compiler, self.directory, self.failure = compiler, Path(directory), failure
         self.prefix, self.env = cached(compiler), cache_env(env)
+        # __FILE__ without the checkout and the build directory: the same code gives the same binary in every copy of the tree (digest)
+        self.maps = [f"-fmacro-prefix-map={ROOT}=.", f"-fmacro-prefix-map={self.directory}=."]
         self.cond, self.running, self.used, self.local = threading.Condition(), 0, 0, threading.local()
         capped = os.environ.get("CP_MEMORY_CAPPED", "")
         self.budget = int(capped) - 400 if capped.isdigit() else 1 << 40
+        self.launcher, self.gated = None, 0
 
-    def _run(self, command: list[str], label: str, timeout: int, cwd: Path) -> None:
+    def outside(self, need: int | None) -> bool:
+        """Whether a compile of ``need`` MB runs in a scope of its own, admitted by the memory gate."""
+        return bool(need and need >= HEAVY_MB and not fail_fast() and " " not in str(self.directory)
+                    and _00_memory_gate.store() is not None and _00_memory_cap.available())
+
+    def _gated(self, command: list[str], need: int) -> tuple[list[str], dict[str, str], str]:
+        """``command`` with its compiler behind the gate, the environment for it and the file that reads ``wait`` while it queues."""
+        with self.cond:
+            self.gated += 1
+            state = str(self.directory / f".gate-{self.gated}")
+            if self.launcher is None:  # ccache splits its prefix command at spaces: a script whose path has none
+                self.launcher = self.directory / ".gate"
+                self.launcher.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(TEST_DIR / "_00_memory_cap.py"))} '
+                                         '--quiet --mb "$CP_BUILD_MB" --need "$CP_BUILD_NEED" -- "$@"\n')
+                self.launcher.chmod(0o755)
+        env = dict(self.env, CP_BUILD_MB=str(need + max(512, need // 4)), CP_BUILD_NEED=str(need), CP_MEMORY_GATE_STATE=state)
+        if Path(command[0]).name == "ccache":
+            return command, dict(env, CCACHE_PREFIX=str(self.launcher)), state
+        return [str(self.launcher), *command], env, state
+
+    def _run(self, command: list[str], label: str, timeout: int, cwd: Path, need: int | None = None) -> None:
         start = time.monotonic()
         try:
-            result = timed_run(label, command, cwd=cwd, env=self.env, text=True, capture_output=True, timeout=timeout,
-                               encoding="utf-8", errors="replace")
+            if self.outside(need):
+                command, env, state = self._gated(command, need)
+                result = timed_run(label, command, cwd=cwd, env=env, text=True, capture_output=True, timeout=timeout,
+                                   encoding="utf-8", errors="replace", queue=state)
+            else:
+                result = timed_run(label, command, cwd=cwd, env=self.env, text=True, capture_output=True, timeout=timeout,
+                                   encoding="utf-8", errors="replace")
         except subprocess.TimeoutExpired as error:
             raise self.failure(f"{label}: timeout={timeout}s\ncommand={shlex.join(command)}\n"
                                f"stdout={error.stdout!r}\nstderr={error.stderr!r}") from error
@@ -152,20 +197,31 @@ class Builder:
         path = Path(source)
         return (str(path.relative_to(self.directory)), self.directory) if path.is_relative_to(self.directory) else (str(path), ROOT)
 
-    def compile_unit(self, label: str, options: list[str], source: str | Path, obj: str | Path, timeout: int) -> None:
+    def compile_unit(self, label: str, options: list[str], source: str | Path, obj: str | Path, timeout: int, need: int | None = None) -> None:
         name, cwd = self._unit(source)
-        self._run([*self.prefix, *options, "-c", name, "-o", str(obj)], label, timeout, cwd)
+        self._run([*self.prefix, *self.maps, *options, "-c", name, "-o", str(obj)], label, timeout, cwd, need)
 
     def link(self, label: str, options: list[str], objects: list[str], output: str | Path, timeout: int) -> None:
         self._run([*self.compiler, *options, *objects, "-o", str(output)], label, timeout, ROOT)
 
-    def build(self, label: str, options: list[str], sources: list, output: str | Path, timeout: int) -> float:
-        """Compile and link ``sources`` into ``output``; returns the seconds taken."""
+    def build(self, label: str, options: list[str], sources: list, output: str | Path, timeout: int, need: int | None = None) -> float:
+        """Compile and link ``sources`` into ``output``; returns the seconds taken, the memory queue of a compile of ``need`` MB included."""
         start, objects = time.monotonic(), [f"{output}-{k}.o" for k in range(len(sources))]
         for source, obj in zip(sources, objects):
-            self.compile_unit(label, options, source, obj, timeout)
+            self.compile_unit(label, options, source, obj, timeout, need)
         self.link(label, options, objects, output, timeout)
+        for obj in objects:  # a build directory is often memory (tmpfs): a sanitized object is as large as its binary
+            Path(obj).unlink(missing_ok=True)
+        if trace := os.environ.get("CP_TEST_TRACE"):
+            record = dict(output=self.name(output), sources=[Path(source).name for source in sources], digest=digest(output),
+                          lines=lines_of(output, os.environ["CP_TEST_TRACE_LINES"]) if os.environ.get("CP_TEST_TRACE_LINES") else None)
+            with TRACE_LOCK, open(trace, "a") as sink:
+                sink.write(json.dumps(record) + "\n")
         return time.monotonic() - start
+
+    def name(self, output: str | Path) -> str:
+        """A build's name in a trace and in CP_TEST_FIRST: its output from the build directory, the same in every run."""
+        return str(Path(output).relative_to(self.directory)) if Path(output).is_relative_to(self.directory) else str(output)
 
     def syntax(self, label: str, options: list[str], source: str | Path, timeout: int) -> None:
         name, cwd = self._unit(source)
@@ -173,36 +229,40 @@ class Builder:
 
     def stopwatch(self) -> tuple[float, float]:
         """A mark for ``report``: the time now and the compile seconds so far."""
-        return time.monotonic(), self._spent()
+        return _clock(), self._spent()
 
     def report(self, mark: tuple[float, float], name: str, mode: str, compile_seconds: float = 0.0) -> None:
         """Print ``timing`` for the work since ``mark``, counting a build made during it as compile time."""
         spent = self._spent() - mark[1]
-        timing(name, mode, compile_seconds + spent, time.monotonic() - mark[0] - spent)
+        timing(name, mode, compile_seconds + spent, _clock() - mark[0] - spent)
 
     def admitted(self, need: int) -> "_Admission":
-        """Context manager holding one of at most three build slots and ``need`` MB of the cap in force (a lone build always starts)."""
+        """Context manager holding one of ``CPUS`` slots and ``need`` MB of the cap in force (a lone build always starts)."""
         return _Admission(self, need)
 
     def build_all(self, builds: list[tuple[str, str, list[str], list, str | Path, int, int]]) -> dict[str, float]:
-        """Run ``(name, label, options, sources, output, timeout, MB)`` builds, at most three at once within the cap; returns
-        the seconds per name and raises the first failure in ``builds`` order once all have ended. Fail-fast (``fail_fast``):
-        each build waits until ``ready`` meets its output, and its seconds count where it runs (``report``)."""
+        """Run ``(name, label, options, sources, output, timeout, MB)`` builds at once: those below ``HEAVY_MB`` within the cap
+        in force, the others as the machine's memory admits them (class docstring); returns the seconds per name and raises
+        the first failure in ``builds`` order once all have ended. Fail-fast (``fail_fast``): each build waits until
+        ``ready`` meets its output, and its seconds count where it runs (``report``)."""
         if fail_fast():
             for name, label, options, sources, output, timeout, _ in builds:
                 PENDING[str(output)] = functools.partial(self.build, label, options, sources, output, timeout)
             return {build[0]: 0.0 for build in builds}
         def one(name: str, label: str, options: list[str], sources: list, output: str | Path, timeout: int, need: int) -> float:
-            with self.admitted(need):
-                return self.build(label, options, sources, output, timeout)
+            with self.admitted(0 if self.outside(need) else need):
+                return self.build(label, options, sources, output, timeout, need)
         futures = _await(lambda pool: [pool.submit(one, *build) for build in builds])
         return {build[0]: future.result() for build, future in zip(builds, futures)}
 
-    def concurrently(self, jobs: list[tuple[int, object]]) -> None:
-        """Run ``(MB, function)`` jobs at most three at once within the cap in force; each job's printed lines appear together,
-        in job order. The first failure kills the processes of the jobs still running, skips those not started and is raised."""
-        if fail_fast():  # one at a time, in order: the first failure leaves the later jobs' builds unmade
-            for _, job in jobs:
+    def concurrently(self, jobs: list[tuple]) -> None:
+        """Run ``(MB, function)`` or ``(MB, function, outputs it runs)`` jobs at once within the cap in force, at most ``CPUS``;
+        each job's printed lines appear together, in job order. The first failure kills the processes of the jobs still running,
+        skips those not started and is raised. Fail-fast: one job at a time, so that the first failure leaves the later jobs'
+        builds unmade, those first that run an output CP_TEST_FIRST names (``04-mutation.py``: the builds holding a mutant's line)."""
+        if fail_fast():
+            first = set(os.environ.get("CP_TEST_FIRST", "").split(":"))
+            for _, job, *_ in sorted(jobs, key=lambda entry: not any(self.name(output) in first for output in (entry[2] if len(entry) > 2 else ()))):
                 job()
             return
         output, errors = _JobOutput(sys.stdout, len(jobs)), []
@@ -225,7 +285,7 @@ class Builder:
                 output.leave(k)
         sys.stdout = output
         try:
-            _await(lambda pool: [pool.submit(one, k, need, job) for k, (need, job) in enumerate(jobs)])
+            _await(lambda pool: [pool.submit(one, k, need, job) for k, (need, job, *_) in enumerate(jobs)])
         finally:
             sys.stdout = output.stream
         if errors:
@@ -255,14 +315,14 @@ STOPPING = [False]  # true once the main thread is interrupted: no further test 
 
 
 def _await(submit) -> list:
-    """Run ``submit(pool)`` on a three-thread pool and wait for the futures it returns. On SIGINT (Ctrl-C, ``01-run.py``),
+    """Run ``submit(pool)`` on a pool of ``CPUS`` threads and wait for the futures it returns. On SIGINT (Ctrl-C, ``01-run.py``),
     from before the first submission, start nothing more, kill what runs until every thread has ended, then raise
     KeyboardInterrupt; the handler only records the signal, so no exception lands inside the futures' locks."""
     hit, old = [], signal.getsignal(signal.SIGINT)
     own = threading.current_thread() is threading.main_thread() and old is signal.default_int_handler
     if own:
         signal.signal(signal.SIGINT, lambda *_: (hit.append(1), STOPPING.__setitem__(0, True)))
-    pool = ThreadPoolExecutor(max_workers=3)
+    pool = ThreadPoolExecutor(max_workers=CPUS)
     try:
         futures = submit(pool)
         while wait(futures, timeout=0.1).not_done:
@@ -338,7 +398,7 @@ class _Admission:
     def __enter__(self) -> None:
         b = self.builder
         with b.cond:
-            b.cond.wait_for(lambda: b.running == 0 or b.running < 3 and b.used + self.need <= b.budget)
+            b.cond.wait_for(lambda: b.running == 0 or b.running < CPUS and b.used + self.need <= b.budget)
             b.used += self.need
             b.running += 1
 
@@ -356,17 +416,137 @@ def over_half(label: str, seconds: float, limit: float) -> None:
         print(f"OVERHALF {label}: {seconds:.0f} s of its {limit:.0f} s limit\n", end="", flush=True)
 
 
-def timed_run(label: str, command: list[str], *, timeout: float, **options) -> subprocess.CompletedProcess:
-    """``subprocess.run`` under a limit, reporting a command over half of it; none starts after an interrupt (``STOPPING``)."""
+RESULTS = Path(os.environ.get("CP_TEST_CACHE_DIR") or Path.home() / ".cache/cp-results")
+CACHED = [0]  # runs this process took from the result cache
+SAVED = threading.local()  # .seconds: what the runs this thread took from the result cache had taken
+
+
+def _clock() -> float:
+    """The monotonic clock plus the seconds of this thread's cached runs: a build's TIMING line counts them as run."""
+    return time.monotonic() + getattr(SAVED, "seconds", 0.0)
+DIGESTS: dict[tuple, str | None] = {}
+
+
+def digest(binary: str | Path) -> str | None:
+    """SHA-256 of a linked binary without its symbols, debug sections, build id and compiler comment, and of the path, size
+    and modification time of each shared library the loader resolves for it: two builds with the same code and data agree,
+    whatever directory and line table they came from, until a library they run with changes. None without objcopy or for a
+    file it cannot read."""
+    stat = os.stat(binary)
+    key = (str(binary), stat.st_mtime_ns, stat.st_size)
+    if key not in DIGESTS:
+        with tempfile.NamedTemporaryFile(prefix="cp-digest-") as plain:
+            done = shutil.which("objcopy") and subprocess.run(["objcopy", "--strip-all", "--remove-section=.note.gnu.build-id", "--remove-section=.comment",
+                                                               str(binary), plain.name], capture_output=True).returncode == 0
+            listed = subprocess.run(["ldd", str(binary)], capture_output=True, text=True).stdout if done and shutil.which("ldd") else ""
+            libraries = sorted((path, os.stat(path).st_size, os.stat(path).st_mtime_ns) for path in set(re.findall(r"=> (/\S+)", listed)) if os.path.exists(path))
+            DIGESTS[key] = hashlib.sha256(plain.read() + json.dumps(libraries).encode()).hexdigest() if done else None
+    return DIGESTS[key]
+
+
+TRACE_LOCK = threading.Lock()
+
+
+def lines_of(binary: str | Path, name: str) -> list[int]:
+    """The lines of the source file ``name`` that hold instructions in ``binary``, from its line table; empty without one or
+    without objdump."""
+    found: set[int] = set()
+    if shutil.which("objdump"):
+        with subprocess.Popen(["objdump", "--dwarf=decodedline", str(binary)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
+            for row in process.stdout:
+                if row.startswith(name.encode()) and len(fields := row.split()) > 2 and fields[0] == name.encode() and fields[1].isdigit():
+                    found.add(int(fields[1]))
+    return sorted(found)
+
+
+def _result_key(command: list[str], options: dict) -> str | None:
+    """The cache key of a run, or None when it is not one the cache may answer: text in, text out, nothing else read."""
+    if os.environ.get("CP_TEST_CACHE") == "0" or not (options.get("capture_output") and options.get("text")) or options.keys() - {"capture_output", "text", "input", "env", "cwd", "encoding", "errors"}:
+        return None
+    code = digest(command[0])
+    env = options.get("env") or os.environ
+    return code and hashlib.sha256(json.dumps([code, command[1:], options.get("input"), [env.get(name) for name in ("ASAN_OPTIONS", "UBSAN_OPTIONS", "LSAN_OPTIONS")]]).encode()).hexdigest()
+
+
+def _report_cached() -> None:
+    if CACHED[0]:
+        print(f"CACHE {CACHED[0]} runs of binaries whose code, arguments and input had passed before were not repeated ({RESULTS}; CP_TEST_CACHE=0 repeats them)", flush=True)
+
+
+atexit.register(_report_cached)
+
+
+def timed_run(label: str, command: list[str], *, timeout: float, queue: str | None = None, cache: bool = False, **options) -> subprocess.CompletedProcess:
+    """``subprocess.run`` under a limit, reporting a command over half of it; none starts after an interrupt (``STOPPING``).
+    With ``queue`` (the file a memory gate below the command writes its state to, CP_MEMORY_GATE_STATE) the limit leaves out
+    the time the command waits there, and passing it ends the command's whole process group.
+    With ``cache`` a run that exits 0 is remembered under the digest of the binary's code and data (``digest``), its arguments,
+    its input text and the sanitizer options, and the same run is answered from that record: for a test binary that reads
+    nothing else and whose output depends on nothing else (user decision 2026-12-02; Docs/00-parallel.md, Result cache).
+    A remembered run still prints its over-half line and counts its seconds in ``Builder.report``, and a process that
+    took one records no peak or seconds in .run-stats.json (nor does 01-run.py for it). CP_TEST_CACHE=0 neither reads
+    nor writes records, CP_TEST_CACHE=fresh runs and writes (a campaign's baseline, whose time and memory set the
+    mutants' limits)."""
     if STOPPING[0]:
         raise KeyboardInterrupt
     ready(command[0])
+    key = _result_key(command, options) if cache else None
+    if key and os.environ.get("CP_TEST_CACHE") != "fresh":
+        try:
+            out, err, seconds = json.loads((RESULTS / key[:2] / key).read_text())
+            seconds = float(seconds)
+            os.utime(RESULTS / key[:2] / key)
+        except (OSError, ValueError, TypeError):  # no record, or not one this version wrote: run
+            pass
+        else:
+            SAVED.seconds = getattr(SAVED, "seconds", 0.0) + seconds
+            CACHED[0] += 1
+            _00_memory_cap.PEAK_FILE = None  # its peak is not the suite's: the supervisor records none (capped_run)
+            over_half(label, seconds, timeout)
+            return subprocess.CompletedProcess(command, 0, out, err)
     start = time.monotonic()
-    result = subprocess.run(command, timeout=timeout, **options)
+    if queue is None:
+        result = subprocess.run(command, timeout=timeout, **options)
+        spent = time.monotonic() - start
+    else:
+        spent, capture = 0.0, options.pop("capture_output", False)
+        pipes = dict(stdout=subprocess.PIPE, stderr=subprocess.PIPE) if capture else {}
+        with subprocess.Popen(command, start_new_session=True, **pipes, **options) as process:
+            while True:
+                last = time.monotonic()
+                try:
+                    out, err = process.communicate(timeout=0.25)
+                    break
+                except subprocess.TimeoutExpired:
+                    try:
+                        waiting = Path(queue).read_text() == "wait"
+                    except OSError:
+                        waiting = False
+                    spent += 0 if waiting else time.monotonic() - last
+                    if spent > timeout or STOPPING[0]:
+                        with contextlib.suppress(ProcessLookupError):
+                            os.killpg(process.pid, signal.SIGKILL)
+                        out, err = process.communicate()
+                        if STOPPING[0]:
+                            raise KeyboardInterrupt from None
+                        raise subprocess.TimeoutExpired(command, timeout, out, err) from None
+        spent += time.monotonic() - last
+        Path(queue).unlink(missing_ok=True)
+        result = subprocess.CompletedProcess(command, process.returncode, out, err)
     if result.returncode == -signal.SIGINT:  # Ctrl-C reached the command before the main thread's handler ran
         STOPPING[0] = True
         raise KeyboardInterrupt
-    over_half(label, time.monotonic() - start, timeout)
+    over_half(label, spent, timeout)
+    if key and result.returncode == 0:
+        with contextlib.suppress(OSError):
+            (RESULTS / key[:2]).mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile("w", dir=RESULTS / key[:2], delete=False) as record:
+                json.dump([result.stdout, result.stderr, spent], record)
+            os.replace(record.name, RESULTS / key[:2] / key)
+            if int(key[2:4], 16) == 0:  # one store in 256 clears the records no run has used for sixty days
+                for old in RESULTS.glob("*/*"):
+                    if time.time() - old.stat().st_mtime > 60 * 86400:
+                        old.unlink(missing_ok=True)
     return result
 
 

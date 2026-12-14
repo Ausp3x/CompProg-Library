@@ -14,7 +14,7 @@ pre-flight, and to the ad-hoc CLI's supervisor, each in a real scope; explicit S
 ending its whole scope (entry point or CLI reporter, and a grandchild), integration main() on a small fake repository, 2
 seeded random runs (a task stopped as it finishes may restart without a NOTE), and the gate: decide() (FIFO by since then pid, running entries' remaining growth, the exact
 RESERVE boundary, free None, ancestors only and nothing else running admitted with their WARNING text, others running
-and short waiting, no queue inside a running ancestor's reservation, a waiter silent over STALE seconds holding no
+and short waiting, a small run past older waiters within its room (test_gate_small_decide), no queue inside a running ancestor's reservation, a waiter silent over STALE seconds holding no
 place, its beat rewritten at every poll), need_of, recorded (hit, resolved path, zero/negative/malformed peak, miss, malformed or missing
 stats, a path outside the folder), store() defaults, load() (dead pid, reused pid by start time, malformed entries,
 non-list and unreadable files) with stat()/lineage() on a live child, children()/usage() on a fake /proc and cgroup
@@ -82,7 +82,7 @@ LT = Path(__file__).resolve().parents[1]
 MODE, SEED, ROUNDS = 'full', 42, 6
 QUICK = {'test_order_identity', 'test_first_failure_status', 'test_retry_alone', 'test_jobs_bound',
          'test_parallel_budget', 'test_parallel_rerun_alone', 'test_forwarding_restores_handlers', 'test_gate_decide',
-         'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive'}
+         'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_small_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive'}
 SUITE = r'''import json, os, signal, sys, time
 d, env = os.environ['RT_DIR'], os.environ
 if P.get('deaf'): signal.signal(signal.SIGINT, signal.SIG_IGN)
@@ -104,6 +104,7 @@ try:
     print(P['name'], 'mode', env.get('CP_TEST_MODE'), 'seed', env.get('CP_TEST_SEED'), flush=True)
     print(P['name'], 'stderr line', file=sys.stderr, flush=True)
     if P.get('mem'): print(f"MEMORY peak={P['mem']}MB", flush=True)
+    if P.get('cached'): print('CACHE 2 runs of binaries whose code, arguments and input had passed before were not repeated', flush=True)
     if P.get('queued'):  # its own wait, and a nested run's (another label) that waited inside its reservation
         time.sleep(P['queued']); print(f"ADMIT {os.path.basename(sys.argv[0])}: after {P['queued']} s in the memory queue", flush=True)
         print('ADMIT inner: after 9 s in the memory queue', flush=True)
@@ -452,6 +453,17 @@ class Runner(Base):
         self.assertEqual(r[0], 0, r)
         secs = json.loads(stats.read_text())['full 01-A/00-s_tester.py'][1]
         self.assertTrue(0.3 <= secs < 2, secs)
+
+    def test_stats_cached_left_out(self):
+        """01-run.py records nothing for a suite whose runs the result cache answered (its CACHE line): its peak and seconds
+        are not those of the suite, and its record stays."""
+        f, stats = self.f, self.f.root / '.run-stats.json'
+        f.add(dict(mem=7, cached=True), dict(mem=9, cached=True), dict(mem=5))
+        stats.write_text(json.dumps({'full 01-A/00-s_tester.py': [300, 60.0]}))
+        r = f.run('-j', '1')
+        self.assertEqual(r[0], 0, r)
+        got = json.loads(stats.read_text())
+        self.assertEqual(({k: v[:2] for k, v in got.items() if '02-s' not in k}, got['full 01-A/02-s_tester.py'][0]), ({'full 01-A/00-s_tester.py': [300, 60.0]}, 5))
 
     def test_stress_seeds_env(self):
         f = self.f
@@ -868,13 +880,196 @@ if '-c' in a:
     def builds(self, n, need=100):
         return [(f'b{k}', f'build {k}', [], [f'u{k}.cpp'], str(self.root / f'o{k}'), 60, need) for k in range(n)]
 
-    def test_build_all_three_at_once(self):
-        compiler, spans = self.fake_compiler(0.3)
+    def test_build_all_at_once(self):
+        compiler, spans = self.fake_compiler(0.5)
         with patch.object(CPP.shutil, 'which', lambda name: None), patch.dict(os.environ, {'CP_MEMORY_CAPPED': 'none'}):
             CPP._ccache_prefix.cache_clear()
             seconds = CPP.Builder(compiler, self.root).build_all(self.builds(7))
         self.assertEqual(sorted(seconds), [f'b{k}' for k in range(7)])
-        self.assertEqual(overlap(self.intervals(spans)), 3, 'exactly three of seven at once without a memory limit')
+        self.assertEqual(overlap(self.intervals(spans)), min(7, CPP.CPUS), 'all seven at once without a memory limit, CPUs allowing')
+        compiler, spans = self.fake_compiler_again(0.2)
+        with patch.object(CPP.shutil, 'which', lambda name: None), patch.dict(os.environ, {'CP_MEMORY_CAPPED': 'none'}), patch.object(CPP, 'CPUS', 2):
+            CPP._ccache_prefix.cache_clear()
+            CPP.Builder(compiler, self.root).build_all(self.builds(5))
+        self.assertEqual(overlap(self.intervals(spans)), 2, 'never more builds than CPUS')
+
+    def test_build_outside_the_cap(self):
+        """A compile declared at HEAVY_MB or more runs in a scope of its own behind the memory gate: directly, and as ccache's
+        prefix command, where the preprocessing stays inside and a cached unit starts no compiler at all."""
+        builder = CPP.Builder([self.cxx], self.root)
+        for env, directory, why in (({'CP_TEST_FAIL_FAST': '1'}, self.root, "a mutant's test"), ({'CP_MEMORY_GATE': '0'}, self.root, 'the gate off'),
+                                    ({}, self.root / 'a b', 'a space in the build directory')):
+            with patch.dict(os.environ, env):
+                self.assertFalse(CPP.Builder([self.cxx], directory).outside(CPP.HEAVY_MB), why)
+        self.assertFalse(builder.outside(CPP.HEAVY_MB - 1), 'a lighter compile')
+        self.assertFalse(builder.outside(None))
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
+        self.assertTrue(builder.outside(CPP.HEAVY_MB))
+        log, probe, own = self.root / 'cgroups', self.bin / 'g++', Path('/proc/self/cgroup').read_text().strip()
+        probe.write_text(f'#!/bin/sh\necho "${{CP_BUILD_MB:--}} ${{CP_BUILD_NEED:--}} $(cat /proc/self/cgroup)" >> {shlex.quote(str(log))}\nexec {shlex.quote(shutil.which(self.cxx))} "$@"\n')
+        probe.chmod(0o755)
+        (self.root / 'u.cpp').write_text('int main() { return 0; }\n')
+        where = lambda: [(l.split()[0], l.split()[1], l.split()[2] == own, l.split()[2] != own and bool(re.search(r'/run-[^/]+\.scope$', l))) for l in log.read_text().splitlines()]
+        with patch.object(CPP.shutil, 'which', lambda name: None):  # no ccache: the compile itself goes through the gate
+            CPP._ccache_prefix.cache_clear()
+            CPP.Builder([str(probe)], self.root).build('plain', ['-std=gnu++20'], [self.root / 'u.cpp'], self.root / 'plain', 120, need=CPP.HEAVY_MB)
+        CPP._ccache_prefix.cache_clear()
+        self.assertEqual(where()[0], (str(CPP.HEAVY_MB + 512), str(CPP.HEAVY_MB), False, True), 'the compile ran in a scope of its own, capped above its need')
+        self.assertEqual(where()[1:], [('-', '-', True, False)], 'the link stays inside')
+        self.assertEqual(subprocess.run([str(self.root / 'plain')]).returncode, 0)
+        if shutil.which('ccache') is None: self.skipTest('SKIP: no ccache for the prefix-command half')
+        log.unlink()
+        with patch.dict(os.environ, CCACHE_DIR=str(self.root / 'ccache')):
+            cached = CPP.Builder([str(probe)], self.root)
+            self.assertEqual(cached.prefix[0], 'ccache')
+            for k in range(2):
+                cached.build('cached', ['-std=gnu++20'], [self.root / 'u.cpp'], self.root / f'cached{k}', 120, need=4 * CPP.HEAVY_MB)
+                runs = where()
+                log.unlink()
+                compiles = [r for r in runs if r[3]]
+                self.assertEqual([r[:2] for r in compiles], [] if k else [(str(5 * CPP.HEAVY_MB), str(4 * CPP.HEAVY_MB))], f'run {k}: one compile outside on a miss, none on a hit: {runs}')
+                self.assertTrue(all(r[2] for r in runs if not r[3]), 'preprocessing and the link stay inside')
+        CPP._ccache_prefix.cache_clear()
+
+    def test_result_cache(self):
+        """timed_run(cache=True): a run that exits 0 is answered from its record when the binary's code and data, its arguments,
+        its input and the sanitizer options are the same, whatever its debug information and directory; anything else runs."""
+        count, source = self.root / 'count', self.root / 'p.cpp'
+        source.write_text('#include <cstdio>\n#include <cstdlib>\n#include <cstring>\nint main(int c, char **v) { FILE *f = fopen(getenv("COUNT_FILE"), "a"); fputc(SHIFT, f); fclose(f);\n'
+                          'char b[64] = ""; if (!fgets(b, 64, stdin)) b[0] = 0; printf("%s|%s", c > 1 ? v[1] : "", b); fputs("warn\\n", stderr); return c > 2 ? atoi(v[2]) : 0; }\n')
+        def build(name, *flags, where=None):
+            out = (where or self.root) / name
+            out.parent.mkdir(exist_ok=True)
+            subprocess.run([self.cxx, '-O1', *flags, str(source), '-o', str(out)], check=True, cwd=out.parent)
+            return str(out)
+        a, same, other = build('a', '-DSHIFT=65'), build('b', '-DSHIFT=65', '-g', where=self.root / 'elsewhere'), build('c', '-DSHIFT=66')
+        runs = lambda: len(count.read_bytes())
+        env = dict(os.environ, COUNT_FILE=str(count))
+        go = lambda binary, *args, text='in\n', env=env, **more: CPP.timed_run('p', [binary, *args], timeout=60, cache=True, **(dict(capture_output=True, text=True, input=text, env=env) | more))
+        with patch.object(CPP, 'RESULTS', self.root / 'results'), patch.object(CPP, 'CACHED', [0]):
+            self.assertEqual(CPP.digest(a), CPP.digest(same), 'debug information and the directory are no part of the digest')
+            self.assertNotEqual(CPP.digest(a), CPP.digest(other))
+            library = lambda value: subprocess.run([self.cxx, '-shared', '-fPIC', '-x', 'c++', '-', '-o', str(self.root / 'libdep.so')], input=f'int dep() {{ return {value}; }}\n', text=True, check=True)
+            library(1)
+            (self.root / 'u.cpp').write_text('int dep();\nint main() { return dep() - 1; }\n')
+            subprocess.run([self.cxx, str(self.root / 'u.cpp'), '-o', str(self.root / 'u'), f'-L{self.root}', '-ldep', f'-Wl,-rpath,{self.root}'], check=True)
+            before = CPP.digest(self.root / 'u')
+            time.sleep(0.01)
+            library(2)
+            CPP.DIGESTS.clear()
+            self.assertNotEqual(before, CPP.digest(self.root / 'u'), 'a shared library the binary runs with changed: its results are no longer its results')
+            first = go(a, 'x')
+            self.assertEqual((first.returncode, first.stdout, first.stderr, runs(), CPP.CACHED), (0, 'x|in\n', 'warn\n', 1, [0]))
+            for binary in (a, same):
+                again = go(binary, 'x')
+                self.assertEqual((again.returncode, again.stdout, again.stderr, again.args, runs()), (0, 'x|in\n', 'warn\n', [binary, 'x'], 1), 'answered from the record')
+            self.assertEqual(CPP.CACHED, [2])
+            expected = 1
+            for why, call in (('other code', lambda: go(other, 'x')), ('another argument', lambda: go(a, 'y')), ('another input', lambda: go(a, 'x', text='other\n')),
+                              ('a sanitizer option', lambda: go(a, 'x', env=dict(env, ASAN_OPTIONS='detect_leaks=0'))), ('no captured text', lambda: go(a, 'x', text=None, capture_output=False, input=None, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)),
+                              ('a failing run', lambda: go(a, 'x', '3')), ('a failing run is not remembered', lambda: go(a, 'x', '3'))):
+                call()
+                expected += 1
+                self.assertEqual((runs(), CPP.CACHED), (expected, [2]), why)
+            with patch.dict(os.environ, CP_TEST_CACHE='0'):
+                go(a, 'x')
+            self.assertEqual(runs(), expected + 1, 'CP_TEST_CACHE=0 repeats the run')
+            with patch.dict(os.environ, CP_TEST_CACHE='fresh'):
+                (self.root / 'results' / key[:2] / key).write_text('["stale", ""]') if (key := CPP._result_key([a, 'x'], dict(capture_output=True, text=True, input='in\n', env=env))) else self.fail('no key')
+                self.assertEqual(go(a, 'x').stdout, 'x|in\n', 'CP_TEST_CACHE=fresh runs')
+            self.assertEqual((go(a, 'x').stdout, runs(), CPP.CACHED), ('x|in\n', expected + 2, [3]), 'and writes the record again')
+            expected, CPP.CACHED[0] = expected + 1, 2
+            CPP.timed_run('p', [a, 'x'], timeout=60, capture_output=True, text=True, input='in\n', env=env)
+            self.assertEqual(runs(), expected + 2, 'without cache=True nothing is taken from the record')
+            record, expected = self.root / 'results' / key[:2] / key, runs()
+            for bad in ('{}', 'null', '7', '["x|in\\n", "warn\\n"]', '["x|in\\n", "warn\\n", "soon"]'):
+                record.write_text(bad)
+                expected += 1
+                self.assertEqual((go(a, 'x').stdout, runs(), CPP.CACHED), ('x|in\n', expected, [2]), f'a record this version did not write is run again: {bad}')
+            record.write_text(json.dumps(['x|in\n', 'warn\n', 40.0]))
+            builder = CPP.Builder([self.cxx], self.root)
+            with patch.object(_00_memory_cap, 'PEAK_FILE', 'peak'), contextlib.redirect_stdout(io.StringIO()) as out:
+                mark = builder.stopwatch()
+                again = go(a, 'x')
+                builder.report(mark, 'b', 'quick')
+                self.assertIsNone(_00_memory_cap.PEAK_FILE, 'a process that took a result from the cache reports no peak to its supervisor')
+            self.assertEqual((again.stdout, again.stderr, runs(), CPP.CACHED), ('x|in\n', 'warn\n', expected, [3]))
+            self.assertRegex(out.getvalue(), r'\AOVERHALF p: 40 s of its 60 s limit\nTIMING b mode=quick compile=0\.00s run=40\.\d\ds\n\Z', 'a remembered run keeps its over-half line and its seconds')
+            CPP.CACHED[0] = 2
+            with patch.object(CPP, 'DIGESTS', {}), patch.object(CPP.shutil, 'which', lambda name: None):
+                self.assertIsNone(CPP.digest(a))
+                go(a, 'x')
+            self.assertEqual((runs(), CPP.CACHED), (expected + 1, [2]), 'no objcopy: no digest, the run is made')
+            old = next((self.root / 'results').glob('*/*'))
+            os.utime(old, (0, 0))
+            key = CPP._result_key([a, 'x'], dict(capture_output=True, text=True, input='in\n', env=env))
+            with patch.object(CPP, '_result_key', lambda *x: '0000' + key[4:]):
+                go(a, 'x')
+            self.assertEqual((old.exists(), (self.root / 'results/00' / ('0000' + key[4:])).exists()), (False, True), 'a record unused for sixty days goes when a key in the first 256th is stored')
+        program = (self.root / 'elsewhere/b-0.o', self.root / 'x-0.o')
+        builder = CPP.Builder([self.cxx], self.root)
+        with patch.object(CPP.shutil, 'which', lambda name: None):
+            CPP._ccache_prefix.cache_clear()
+            builder.build('x', ['-O1', '-DSHIFT=65'], [source], self.root / 'x', 120)
+        CPP._ccache_prefix.cache_clear()
+        self.assertEqual(((self.root / 'x').exists(), program[1].exists()), (True, False), 'a build leaves its binary and no object')
+
+    def test_trace_and_first(self):
+        """A build under CP_TEST_TRACE appends its name, sources, digest and (CP_TEST_TRACE_LINES) the lines of that file with
+        instructions; the digest is the same in another copy of the tree and build directory, although the code prints __FILE__;
+        fail-fast runs first the jobs whose outputs CP_TEST_FIRST names, the others in their order."""
+        records = []
+        for copy in ('one', 'two'):
+            root, build, trace = self.root / copy / 'tree', self.root / copy / 'build', self.root / copy / 'trace'
+            (root / 'lib').mkdir(parents=True)
+            (build / 'sub').mkdir(parents=True)
+            (root / 'lib/h.hpp').write_text('#include <cstdio>\n\ninline int twice(int x) {\n    return 2 * x;}\ntemplate<class T> T unused(T x) {\n    return x + 1;}\n'
+                                            'inline void where() { std::puts(__FILE__); }\n')
+            (root / 'lib/t.cpp').write_text('#include "h.hpp"\nint main(int c, char **) { where(); return twice(c) - 2; }\n')
+            (build / 'g.cpp').write_text(f'#include "{root}/lib/h.hpp"\nint main() {{ std::puts(__FILE__); where(); return 0; }}\n')
+            with patch.object(CPP, 'ROOT', root), patch.object(CPP.shutil, 'which', lambda name, real=shutil.which: None if name == 'ccache' else real(name)), \
+                    patch.dict(os.environ, CP_TEST_TRACE=str(trace), CP_TEST_TRACE_LINES='h.hpp'):
+                CPP._ccache_prefix.cache_clear()
+                builder = CPP.Builder([self.cxx], build)
+                builder.build('t', ['-O0', '-g'], [root / 'lib/t.cpp'], build / 'sub/t', 120)
+                os.environ.pop('CP_TEST_TRACE_LINES')
+                builder.build('g', ['-O1'], [build / 'g.cpp'], build / 'g', 120)
+            records.append([json.loads(line) for line in trace.read_text().splitlines()])
+            printed = subprocess.run([build / 'g'], capture_output=True, text=True, check=True).stdout.split()
+            self.assertEqual(printed, ['g.cpp', './lib/h.hpp'], 'a unit of the build directory is compiled by its name there; the checkout is mapped out of __FILE__')
+        self.assertEqual(records[0], records[1], 'the same code in another tree and build directory: the same digests')
+        t, g = records[0]
+        self.assertEqual((t['output'], t['sources'], t['lines'], g['output'], g['sources'], g['lines']), ('sub/t', ['t.cpp'], [3, 4, 7], 'g', ['g.cpp'], None),
+                         'lines with instructions: the function called and where(), not the template never instantiated')
+        self.assertTrue(len(t['digest']) == len(g['digest']) == 64 and t['digest'] != g['digest'])
+        self.assertEqual(CPP.lines_of(self.root / 'one/build/g', 'h.hpp'), [], 'no line table')
+        ran, builder = [], CPP.Builder([self.cxx], self.root / 'one/build')
+        jobs = [(1, lambda: ran.append('a')), (1, lambda: ran.append('b'), [self.root / 'one/build/g']), (1, lambda: ran.append('c'), [self.root / 'one/build/sub/t']), (1, lambda: ran.append('d'), ['/elsewhere/x'])]
+        for first, order in (('sub/t', 'cabd'), ('sub/t:/elsewhere/x', 'cdab'), ('', 'abcd'), ('none', 'abcd')):
+            ran.clear()
+            with patch.dict(os.environ, CP_TEST_FAIL_FAST='1', CP_TEST_FIRST=first), contextlib.redirect_stdout(io.StringIO()):
+                builder.concurrently(jobs)
+            self.assertEqual(''.join(ran), order, first)
+        ran.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            builder.concurrently(jobs)
+        self.assertEqual(sorted(ran), list('abcd'), 'outside fail-fast the third field changes nothing')
+
+    def test_timed_run_leaves_out_the_queue(self):
+        """timed_run(queue=...): the seconds its state file reads `wait` do not count toward the limit; past the limit the whole process group dies."""
+        state, pidfile = self.root / 'state', self.root / 'pid'
+        queued = [sys.executable, '-c', f'import pathlib, time; s = pathlib.Path({str(state)!r}); s.write_text("wait"); time.sleep(1.0); s.write_text("run"); time.sleep(0.1); print("done")']
+        start = time.monotonic()
+        result = CPP.timed_run('queued', queued, timeout=0.6, queue=str(state), capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout), (0, 'done\n'))
+        self.assertGreater(time.monotonic() - start, 1.0)
+        self.assertFalse(state.exists(), 'the state file is removed')
+        busy = [sys.executable, '-c', f'import pathlib, subprocess, sys, time; p = subprocess.Popen(["sleep", "30"]); pathlib.Path({str(pidfile)!r}).write_text(str(p.pid)); print("started", flush=True); time.sleep(30)']
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            CPP.timed_run('busy', busy, timeout=0.6, queue=str(state), capture_output=True, text=True)
+        self.assertEqual(caught.exception.stdout, 'started\n', 'the output so far comes with the timeout')
+        time.sleep(0.2)
+        self.assertFalse(Path(f'/proc/{pidfile.read_text()}/cmdline').exists() and 'sleep' in Path(f'/proc/{pidfile.read_text()}/cmdline').read_text(), 'its child died with it')
 
     def test_build_all_within_the_cap(self):
         compiler, spans = self.fake_compiler(0.2)
@@ -890,12 +1085,12 @@ if '-c' in a:
         compiler, spans = self.fake_compiler_again(0.05)
         with patch.object(CPP.shutil, 'which', lambda name: None), patch.dict(os.environ, {'CP_MEMORY_CAPPED': '1000'}):
             CPP._ccache_prefix.cache_clear()
-            CPP.Builder(compiler, self.root).build_all(self.builds(2, 5000))
-        self.assertEqual(len(self.intervals(spans)), 2, 'a build larger than the budget still runs, alone')
+            CPP.Builder(compiler, self.root).build_all(self.builds(2, 900))
+        self.assertEqual((len(self.intervals(spans)), overlap(self.intervals(spans))), (2, 1), 'a build larger than the budget still runs, alone')
 
     def test_interrupt_stops_builds_and_jobs(self):
         """SIGINT during build_all or concurrently, to the process alone or as Ctrl-C twice to its group (the dying commands
-        race the main thread's handler): the three running commands die, no queued build or job starts a command, and
+        race the main thread's handler), with CPUS set to three: the three running commands die, no queued build or job starts a command, and
         KeyboardInterrupt ends the process at once."""
         starts = self.root / 'starts'
         fake = self.bin / 'slow'
@@ -905,6 +1100,7 @@ if '-c' in a:
 sys.path.insert(0, {str(Path(CPP.__file__).parent)!r})
 import _00_cpp_test_runner as CPP
 CPP.shutil.which = lambda name: None
+CPP.CPUS = 3
 b = CPP.Builder([{str(fake)!r}], {str(self.root)!r})
 def job(k):
     for step in range(3):
@@ -1160,7 +1356,7 @@ int main(int argc, char **argv) {
             time.sleep(0.1)  # the sibling's process exists
             raise RuntimeError('first failure')
         start = time.monotonic()
-        with self.assertRaisesRegex(RuntimeError, 'first failure'):
+        with self.assertRaisesRegex(RuntimeError, 'first failure'), patch.object(CPP, 'CPUS', 3):
             builder.concurrently([(1, long), (1, fail), (1, lambda: time.sleep(0.4)), (1, lambda: skipped.append(1))])
         self.assertLess(time.monotonic() - start, 20, 'the running sibling was killed')
         self.assertFalse(skipped, 'a job not yet started is skipped')
@@ -1842,7 +2038,7 @@ class Gate(Base):
                          'under only with a recorded need')
 
     def test_gate_cli_need(self):
-        usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] -- <command> [args...]'
+        usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] -- <command> [args...]'
         bad = usage + '\n--mb needs an integer of at least 16, --need a nonnegative integer'
         env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_MEMORY_MB')}
         cli = lambda *args, **extra: subprocess.run([sys.executable, LT / '_00_memory_cap.py', *args], capture_output=True, text=True,
@@ -1867,6 +2063,35 @@ class Gate(Base):
             self.assertEqual((r.returncode, r.stdout.splitlines()[:1]), (0, [json.dumps(want) if want != 'absent' else want]), f'{args}: {r.stderr}')
             if want != 'absent':
                 self.assertEqual(json.loads(gate.read_text()), [], 'released')
+        if _00_memory_cap.available():  # --quiet: the command's own output and nothing else, as a compiler behind the gate needs
+            say = [sys.executable, '-c', 'import sys; print("out"); print("err", file=sys.stderr); sys.exit(3)']
+            r = cli('--mb', '64', '--need', '7', '--', *say, CP_MEMORY_GATE=str(self.root / 'loud.json'))
+            self.assertEqual((r.returncode, r.stderr), (3, 'err\n'))
+            self.assertRegex(r.stdout, r'^out\nMEMORY peak=\d+MB cap=64MB oom_kills=0\n$')
+            for args in (['--quiet', '--mb', '64', '--need', '7', '--'], ['--mb=64', '--quiet', '--alone', '--']):
+                r = cli(*args, *say, CP_MEMORY_GATE=str(self.root / 'quiet.json'))
+                self.assertEqual((r.returncode, r.stdout, r.stderr), (3, 'out\n', 'err\n'), args)
+            r = cli('--quiet', '--mb', '64', '--', sys.executable, '-c', 'b = bytearray(200 << 20); b[::4096] = b"x" * len(b[::4096])', CP_MEMORY_GATE=str(self.root / 'quiet.json'))
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('killed at the 64 MB cap', r.stderr, 'a kill at the cap is still reported')
+
+    def test_gate_small_decide(self):
+        """A run of at most SMALL_MB starts past older waiters while measured memory covers it and the small runs of other
+        lineages hold at most SMALL_ROOM_MB with it; never past a waiting exclusive run (user decision 2026-12-02)."""
+        e = lambda pid, since, state='wait', need=0, grow=0, **more: dict(pid=pid, since=since, state=state, need=need, grow=grow, **more)
+        d = lambda spare, me, others, mine=(): GATE.decide(spare + GATE.RESERVE_MB + sum(x['grow'] for x in others if x['state'] == 'run'), me, [*others, me], lambda x: x['grow'], set(mine))
+        chain = [e(30, 1.0, 'run', 8000, 1000), e(20, 2.0, need=6000)]  # a heavy run and a heavy waiter older than me
+        for spare, need, want, why in ((500, 300, True, 'small and it fits'), (500, 600, False, 'small, but 500 MB are spare'), (5000, GATE.SMALL_MB, True, 'the largest small run'),
+                                       (5000, GATE.SMALL_MB + 1, False, 'not small: it queues, having no recorded seconds'), (0, 0, True, 'a run that needs nothing')):
+            self.assertEqual(d(spare, e(10, 5.0, need=need), chain), (want, ''), why)
+        small = [e(31, 1.5, 'run', 1000), e(32, 1.6, 'run', 1000)]
+        self.assertEqual(d(5000, e(10, 5.0, need=GATE.SMALL_ROOM_MB - 2000), chain + small), (True, ''), 'the room is exactly full')
+        self.assertEqual(d(5000, e(10, 5.0, need=GATE.SMALL_ROOM_MB - 1999), chain + small), (False, ''), 'two small runs hold 2000 MB: no room for more')
+        self.assertEqual(d(5000, e(10, 5.0, need=300), [*chain, e(21, 3.0, need=0, excl=True)]), (False, 'an exclusive (timed) run waits ahead of it'))
+        self.assertEqual(d(5000, e(10, 1.5, need=300), chain[:1]), (True, ''), 'no waiter ahead: as before')
+        self.assertEqual(d(6000, e(10, 5.0, need=300), chain), (False, ''), 'the waiter ahead fits now: it goes next')
+        self.assertEqual(d(5999, e(10, 5.0, need=300), chain), (True, ''), 'one MB short for it: the small run passes')
+        self.assertEqual(d(5000, e(10, 5.0, need=300, excl=True), chain), (False, ''), 'an exclusive run still waits for the running one')
 
     def test_gate_nested_decide(self):
         """SUP34: a run inside a running ancestor's reservation needs its whole need beside it (a recorded peak covers only
@@ -1988,6 +2213,9 @@ class Gate(Base):
         their remaining growth (5000 free, 1000 kept)."""
         e = lambda pid, since, state='wait', need=0, grow=0, use=0, **kw: dict(pid=pid, since=since, state=state, need=need, grow=grow, use=use, **kw)
         d = lambda free, me, others, now=120.0: GATE.decide(free, me, [*others, me], lambda x: x['grow'], set(), used=lambda x: x['use'], now=now)
+        small = patch.object(GATE, 'SMALL_MB', -1)  # the backfill rule alone: no run here counts as small (test_gate_small_decide)
+        small.start()
+        self.addCleanup(small.stop)
         head = e(20, 1.0, need=3000)
         r = e(30, 0.5, 'run', 3000, 1000, 2000, admit=100.0, secs=50)  # spare 5000 - 1000 - 1000 = 3000; the head is 0 short: fits
         self.assertEqual(d(5000, e(10, 5.0, need=500, secs=1), [head, r]), (False, ''), 'the head fits now: it goes next, nobody passes')
@@ -2189,9 +2417,13 @@ class Gate(Base):
         bench.write_text(tester.read_text().replace('os.environ.get("CP_TEST_MODE")\n', ''))
         r = subprocess.run([sys.executable, str(bench), '--n', '5'], env=env | {'CP_TEST_MODE': 'full'}, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
+        cached = lt / '00-Tools/c_tester.py'  # as timed_run() leaves a process that took a result from the cache
+        cached.write_text(tester.read_text() + '_00_memory_cap.PEAK_FILE = None\n')
+        r = subprocess.run([sys.executable, str(cached), '--mode', 'full'], env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
         got = json.loads((lt / '.run-stats.json').read_text())
         self.assertEqual(set(got), {'quick 00-Tools/x_tester.py', 'full 00-Tools/x_tester.py', 'run 00-Tools/x_benchmark.py'},
-                         'a run 01-run.py starts is recorded by it alone; a benchmark under `run`')
+                         'a run 01-run.py starts is recorded by it alone; a benchmark under `run`; a run that reports no main peak not at all')
         self.assertTrue(all(80 <= v[0] < 1024 and v[1] >= 0 for v in got.values()), got)
 
     def test_gate_nested_two_sessions(self):

@@ -35,6 +35,8 @@ _00_memory_cap.ensure(mb=8192, variant=variant)
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 LIGHT, HEAVY = 512, 1664  # MB reserved by a syntax check and by a linked build (measured peaks: Docs/00-parallel.md)
+# MB a sanitized build of a static 05-modint fixture reserves, its inverse tables being built at compile time; its compile has 900 s.
+STATIC_MODINT = {'05-modint32_cases.cpp': 3584, '05-modint64_cases.cpp': 4864, '05-montmodint64_cases.cpp': 4864}
 
 
 def label(command):
@@ -103,13 +105,13 @@ def main():
     flags = ['-std=gnu++20']
     with tempfile.TemporaryDirectory(prefix='cp-integration-') as name, contextlib.chdir(name):
         build = Path(name)  # generated sources keep relative names, so their preprocessed text is the same every run
-        def linked(output, units, options, *runs):
+        def linked(output, units, options, *runs, limit=360):
             """Compile each unit to an object (ccache caches -c and -fsyntax-only, never a compile-and-link), link, then run.
 
             Source bytes stand in for the build time when ordering the heavy tasks.
             """
             objects = [f'{output}-{k}.o' for k in range(len(units))]
-            return (HEAVY, [([*compiler, *options, '-c', str(unit), '-o', o],) for unit, o in zip(units, objects)]
+            return (HEAVY, [([*compiler, *options, '-c', str(unit), '-o', o], limit) for unit, o in zip(units, objects)]
                     + [([*cxx, *options, *objects, '-o', str(output)],), *runs], sum(u.stat().st_size for u in units))
         tasks = []
         for header in headers:
@@ -133,9 +135,11 @@ def main():
                 output=build/source.stem
                 second=source.with_name(source.stem+'_tu.cpp')
                 units=[source]+([second] if second.is_file() else [])
-                tasks.append(linked(output, units, [*flags,'-O1','-g','-fno-omit-frame-pointer','-fno-pie','-no-pie',
-                                                    '-fsanitize=address,undefined','-fno-sanitize-recover=all'],
-                                    ([str(output),'--mode','quick'],300)))
+                static = STATIC_MODINT.get(source.name)
+                built = linked(output, units, [*flags,'-O1','-g','-fno-omit-frame-pointer','-fno-pie','-no-pie',
+                                               '-fsanitize=address,undefined','-fno-sanitize-recover=all'],
+                               ([str(output),'--mode','quick'],300), limit=900 if static else 360)
+                tasks.append((static or HEAVY, *built[1:]))
         cap = os.environ.get('CP_MEMORY_CAPPED', '')  # the cap in force, also under an outer cap or the pre-flight
         parallel(tasks, args.jobs, (int(cap) if cap.isdigit() else _00_memory_cap.MAIN_MB) - 512)
         print(f'PASS: {len(headers)} standalone/aggregate headers, scalar/available AVX2 multi-TU, workspace'+(', sanitizer self-tests' if args.sanitizers else ''))

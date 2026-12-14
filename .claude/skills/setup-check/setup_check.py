@@ -45,6 +45,11 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('GCC 14', None, ('g++-14',), (14,), 'g++-14', 'AUR: gcc14 gcc14-libs'),
     Tool('GCC 15', 'speed comparison', ('g++-15',), (15,), 'g++-15', 'gcc15'),  # the deciding compiler of 06-compare.py (05-testing.md, Benchmarks)
     Tool('taskset', 'speed comparison', ('taskset',), None, 'util-linux', 'util-linux'),
+    Tool('c++filt', 'speed comparison', ('c++filt',), None, 'binutils', 'binutils'),  # readable names in 06-compare.py changed
+    Tool('nm', 'speed comparison', ('nm',), None, 'binutils', 'binutils'),  # the function a rig row runs in, for 06-compare.py run --since
+    Tool('objcopy', 'result cache', ('objcopy',), None, 'binutils', 'binutils'),  # a test binary's code and data without symbols, for its digest (_00_cpp_test_runner.py)
+    Tool('ldd', 'result cache', ('ldd',), None, 'libc-bin', 'glibc'),  # the shared libraries a test binary runs with, part of its digest
+    Tool('objdump', 'mutation testing', ('objdump',), None, 'binutils', 'binutils'),  # the header lines a test build compiles, for a mutant's build order
     Tool('llvm-mca', 'speed comparison', ('llvm-mca',), None, 'llvm', 'llvm'),  # cycle-only wins on the judges' CPUs (05-testing.md, Other CPUs)
     Tool('Python', None, ('python3',), (3, 11), 'python3', 'python'),  # the scripts' floor: tomllib (07-judge.py)
     Tool('git', None, ('git',), None, 'git', 'git'),

@@ -22,9 +22,12 @@ uncapped invocation becomes a small supervisor:
    (an exclusive reservation, user decision 2026-11-26), since a timing taken beside other runs is not evidence.
 6. After a passing run of a tester or benchmark that reserved its recorded peak, the supervisor records its peak (the largest of
    the pre-flight's and the main scope's, which the scope's first process writes to CP_MEMORY_PEAK) and seconds in
-   ``.run-stats.json``, unless 01-run.py started it (CP_RUN_STATS_OWNER), which records its own runs.
+   ``.run-stats.json``, unless 01-run.py started it (CP_RUN_STATS_OWNER), which records its own runs, or the main scope
+   wrote no peak (a run that took results from _00_cpp_test_runner.py's result cache).
 
-Ad-hoc probes and benchmarks: ``python3 _00_memory_cap.py [--mb N] [--need N] [--alone] -- <command> [args...]``.
+Ad-hoc probes and benchmarks: ``python3 _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] -- <command> [args...]``.
+``--quiet`` prints nothing of its own unless the cap killed something, so a compiler run through it keeps its output
+(``_00_cpp_test_runner.Builder`` runs a heavy compile this way, outside its tester's cap).
 
 Environment: CP_TEST_MEMORY_MB (main cap, default 4096), CP_TEST_PREFLIGHT_MB (default 2048),
 CP_TEST_PREFLIGHT=0 skips the pre-flight, CP_MEMORY_CAPPED marks a process already inside a cap,
@@ -140,10 +143,11 @@ def report():
     if PEAK_FILE:
         with contextlib.suppress(OSError):
             Path(PEAK_FILE).write_text(str(peak >> 20))
-    try:
-        print(f'MEMORY peak={peak >> 20}MB cap={cap}MB oom_kills={kills}', flush=True)
-    except OSError:
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    if os.environ.get('CP_MEMORY_QUIET') != '1':
+        try:
+            print(f'MEMORY peak={peak >> 20}MB cap={cap}MB oom_kills={kills}', flush=True)
+        except OSError:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     if kills:
         print(f'FAIL memory cap: {kills} process(es) killed at the {cap} MB cap; '
               'look for unbounded allocation or reduce the mode size', file=sys.stderr, flush=True)
@@ -203,16 +207,18 @@ def forwarding(command, **kw):
         return subprocess.CompletedProcess(command, p.returncode, out, err)
 
 
-def supervise(command, mode=None, source='env', label=None, need=None, key=None, alone=False):
+def supervise(command, mode=None, source='env', label=None, need=None, key=None, alone=False, quiet=False):
     """Run command under the pre-flight (when mode is full/stress) and main caps, once the memory gate admits need MB
     (default: the main cap; _00_memory_gate.py), alone when `alone` (an exclusive reservation); return its exit status. With key (its .run-stats.json key) a passing run
     adds its peak and seconds to its record (_00_memory_gate.remember()), unless 01-run.py started it (CP_RUN_STATS_OWNER), which
-    records its own runs."""
+    records its own runs. quiet keeps the gate's WAIT and ADMIT lines and the scope's MEMORY line unprinted."""
     label = label or Path(command[1] if len(command) > 1 else command[0]).name
     secs = _00_memory_gate.stats(key)[1]  # read before 01-run.py's mark drops the key, so its suites backfill too
     key = None if os.environ.pop('CP_RUN_STATS_OWNER', None) else key  # popped: entries this run starts record themselves
     peaks = [] if key else None
-    with _00_memory_gate.held(MAIN_MB if need is None else need, label, secs=secs, exclusive=alone):
+    with contextlib.ExitStack() as stack:
+        out = stack.enter_context(open(os.devnull, 'w')) if quiet else sys.stderr
+        stack.enter_context(_00_memory_gate.held(MAIN_MB if need is None else need, label, out=out, secs=secs, exclusive=alone))
         start = time.monotonic()
         code = capped_run(command, mode, source, label, peaks)
         seconds = round(time.monotonic() - start, 1)
@@ -262,8 +268,10 @@ def capped_run(command, mode, source, label, peaks=None):
     try:
         code = forwarding(capped(command, MAIN_MB), env=env, **bound).returncode
         if 'CP_MEMORY_PEAK' in env:
-            with contextlib.suppress(OSError, ValueError):
+            try:
                 peaks.append(int(Path(env['CP_MEMORY_PEAK']).read_text()))
+            except (OSError, ValueError):  # the main scope wrote none (a run answered from the result cache): no record
+                peaks.clear()
     finally:
         if 'CP_MEMORY_PEAK' in env:
             os.unlink(env['CP_MEMORY_PEAK'])
@@ -311,11 +319,11 @@ def ensure(force=False, mb=None, need=None, variant=None):
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] -- <command> [args...]'
-    need, alone = None, False
-    while args and (args[0] == '--alone' or args[0].split('=', 1)[0] in ('--mb', '--need')):
-        if args[0] == '--alone':
-            alone, args = True, args[1:]
+    usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] -- <command> [args...]'
+    need, alone, quiet = None, False, False
+    while args and (args[0] in ('--alone', '--quiet') or args[0].split('=', 1)[0] in ('--mb', '--need')):
+        if args[0] in ('--alone', '--quiet'):
+            alone, quiet, args = alone or args[0] == '--alone', quiet or args[0] == '--quiet', args[1:]
             continue
         flag, (value, args) = args[0].split('=', 1)[0], (args[0].split('=', 1)[1], args[1:]) if '=' in args[0] else ((args[1:2] or [''])[0], args[2:])
         if not value.isdigit() or (flag == '--mb' and int(value) < 16):
@@ -329,7 +337,10 @@ if __name__ == '__main__':
     if not args:
         raise SystemExit(usage)
     os.environ.pop('CP_MEMORY_CAPPED', None)
+    os.environ.pop('CP_MEMORY_QUIET', None)
+    if quiet:
+        os.environ['CP_MEMORY_QUIET'] = '1'
     reporter = [sys.executable, '-c', 'import signal, subprocess, sys; signal.signal(signal.SIGINT, lambda *_: None); sys.path.insert(0, sys.argv[1]); '
                 'import _00_memory_cap as m; m.lead(); code = m.forwarding(sys.argv[2:]).returncode; m.report(); sys.exit(m.exit_code(code))',
                 str(Path(__file__).resolve().parent), *args]
-    raise SystemExit(supervise(reporter, None, 'env', Path(args[0]).name, need, alone=alone))
+    raise SystemExit(supervise(reporter, None, 'env', Path(args[0]).name, need, alone=alone, quiet=quiet))

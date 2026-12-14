@@ -91,23 +91,258 @@ def brace_violations(path):
         out.append(f'Closing brace: {rel}:{stack[-1][0] + 1}: unclosed brace')
     return out
 
+CONVERTED = ('01-Core/05-modint.hpp',)  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
+
+def comment_of(line, mark='//'):
+    """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""
+    i, quote = 0, None
+    while i < len(line):
+        c = line[i]
+        if quote:
+            if c == '\\':
+                i += 1
+            elif c == quote:
+                quote = None
+        elif c == '"' or (c == "'" and not re.search(r"(?<![\w.])\.?\d[\w.']*$", line[:i])):  # not a digit separator: those stand inside a number
+            quote = c
+        elif line.startswith(mark, i):
+            return line[:i], line[i + 2:].strip()
+        i += 1
+    return line, None
+
+COMPONENT = re.compile(r'[TSUQM]: ')
+BOUND = re.compile(r'[TSUQM]\s*:(?!:)')  # a complexity line, well-formed or not; never a qualified name (M::mod())
+LABEL = re.compile(r' (?:amortized|expected|at compile time|per [^,;\[\]]+?|for [^;]+?)(?=$|[,;] (?:[TSUQM]: |O\(|NA\b)| (?:amortized|expected|at compile time|per |for ))')
+REFERENCE = re.compile(r'(?:^|; )([TSUQM]): as ([A-Za-z_]\w*)(?=$|; )')
+
+def complexity_error(text):
+    """None when a complexity comment follows 03-cpp.md (Complexity Comments), else what breaks it. Components separated by `; `, each `X: bound, bound`
+    or the reference `X: as name`; a bound is `O(expr)` or `NA`, then labels; in expr the operators `+ - * /` stand between spaces, `^` is attached, a
+    function takes parentheses."""
+    def expr(i):
+        i = term(i)
+        while text.startswith((' + ', ' - ', ' * ', ' / '), i):
+            i = term(i + 3)
+        return i
+    def term(i):
+        i = atom(i)
+        return atom(i + 1) if text.startswith('^', i) else i
+    def atom(i):
+        if text.startswith('(', i):
+            i = expr(i + 1)
+        elif m := re.compile(r'[A-Za-z_][\w.]*|\d+').match(text, i):
+            i = m.end()
+            if not text.startswith('(', i) or m[0][0].isdigit():
+                return i
+            if text.startswith('()', i):
+                return i + 2
+            i = expr(i + 1)
+            while text.startswith(', ', i):
+                i = expr(i + 2)
+        else:
+            raise ValueError(i)
+        if not text.startswith(')', i):
+            raise ValueError(i)
+        return i + 1
+    i = 0
+    while True:
+        if not (m := COMPONENT.match(text, i)):
+            return f'a component (`T: `, `S: `, `U: `, `Q: `, `M: `) expected at `{text[i:i + 24]}`'
+        i = m.end()
+        if m := re.compile(r'as [A-Za-z_]\w*').match(text, i):
+            i = m.end()
+            if i == len(text):
+                return None
+            if not (text.startswith('; ', i) and COMPONENT.match(text, i + 2)):
+                return f'`; ` and a component expected after a reference at `{text[i:i + 24]}`'
+            i += 2
+            continue
+        while True:
+            if text.startswith('NA', i):
+                i += 2
+            elif text.startswith('O(', i):
+                try:
+                    i = expr(i + 2)
+                except ValueError as e:
+                    return f'expression breaks at `{text[e.args[0]:e.args[0] + 24]}` (operators between spaces, `^` attached, functions with parentheses)'
+                if not text.startswith(')', i):
+                    return f'expression breaks at `{text[i:i + 24]}` (operators between spaces, `^` attached, functions with parentheses)'
+                i += 1
+            else:
+                return f'`O(...)` or `NA` expected at `{text[i:i + 24]}`'
+            while m := LABEL.match(text, i):
+                i = m.end()
+            if i == len(text):
+                return None
+            if text.startswith('; ', i) and COMPONENT.match(text, i + 2):
+                i += 2
+                break
+            if not text.startswith(', ', i) or COMPONENT.match(text, i + 2):
+                return f'`, ` and a bound, `; ` and a component or a label (amortized, expected, at compile time, per ..., for ...) expected at `{text[i:i + 24]}`'
+            i += 2
+
+def bounded(path, seen=None):
+    """(declaration, complexity line) of each declaration that carries one in a header and the headers it includes: for `as name`."""
+    seen = set() if seen is None else seen
+    if path in seen or not path.is_file():
+        return []
+    seen.add(path)
+    lines, out = path.read_text().splitlines(), []
+    for i, line in enumerate(lines):
+        if m := re.match(r'\s*#include "([^"]+)"', line):
+            out += bounded((path.parent / m[1]).resolve(), seen)
+        elif re.match(r'\s*// [TS]: ', line):
+            text, depth, decl = ' '.join(l.strip() for l in lines[i + 1:i + 12] if not l.strip().startswith('//')), 0, ''
+            for c in text:
+                if not depth and c in '{;':
+                    break
+                depth += (c == '(') - (c == ')')
+                decl += c
+            out.append((decl, line.strip()[3:]))
+    return out
+
+SCOPE = re.compile(r'(?:^|[>\s])(?:namespace|struct|class|union|enum)\b[^(){};=]*$')  # the text before a `{` that opens a namespace or a type
+NAMED = r'[A-Za-z_]\w*\*?(?:<\w+>)?(?:\.\w+)?(?:\[[^=]*?\])*(?: bit \w+)?'  # what a data line defines: a name, `PREFIX_*`, a member, an entry, a bit
+CLAUSE = re.compile(rf'{NAMED}(?:, {NAMED})* = ')
+
+def braces(text, stack, stmt):
+    """Follow the braces of ``text`` on ``stack`` (True for one that opens no namespace or type: a body or an initializer) and return the
+    statement left open after it, given the one open before it."""
+    for ch in text:
+        if ch == '{':
+            stack.append(not SCOPE.search(stmt))
+        elif ch == '}' and stack:
+            stack.pop()
+        stmt = '' if ch in ';{}' else stmt + ch
+    return stmt
+
+CONTINUES = re.compile(r'\?|:(?!:)|&&|\|\||[-+|^*/%&] |<=>|[<>]=? |<<|>>|==|!=')  # how a statement's continuation line starts (03-cpp.md, Style)
+LIST_OPENS = re.compile(r'(?:[=(,{:]|\breturn) ?$|[\w>\]]$')  # the code before the brace of a list of values; a block's brace follows `) `, a keyword or a name and a space
+CASE_OPENS = re.compile(r'\b(?:case\b[^;{}?]*|default\s*):\s?$')
+
+
+def list_depth(code, depth):
+    """The braces of a list of values still open after the line `code` (literals blanked), `depth` of them open before it."""
+    for k, ch in enumerate(code):
+        if ch == '{' and (depth or LIST_OPENS.search(code[:k]) and not CASE_OPENS.search(code[:k])):
+            depth += 1
+        elif ch == '}' and depth:
+            depth -= 1
+    return depth
+
+
+def comment_rule_violations(path):
+    """03-cpp.md (Comments, Complexity Comments; user decisions 2026-12-04) for a converted header. A comment is the trailing tag `// guard`, the
+    namespace closer, or one `//` line (never a block comment) directly above a declaration outside every function body: a complexity line in the strict notation, each reference `X: as name`
+    naming a declaration whose complexity line in the header or its includes holds the component X; a contract line of `; `-separated clauses labelled D, R, E, N in that
+    order, alone or directly below the complexity line; or a data line of `; `-separated equations `name = ...` whose first name the next line
+    declares (outside every parenthesis and function body: a parameter or a use is no declaration of it). A line holds at most 120 characters; contract and data lines write `^(-1)`, multiply with ` * ` and end without a full stop; no comment
+    names a date, a package or a file. The header's evidence document lists under `### Internals` what the comments no longer hold: each item names a
+    declaration or the start of a statement the header holds with a note after its colon, and tags and Guard items pair one to one.
+    A line that is no preprocessor line holds at most 135 characters without its indentation, a continuation of a statement (a line that starts
+    with a binary operator, `?` or `:`, or follows a line ending in a comma, an assignment or an open parenthesis, outside a list of values
+    wrapped over several lines) counted from the indentation of the statement's first line (03-cpp.md, Style; user decisions 2026-12-06 and
+    2026-12-12)."""
+    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+    lines = path.read_text().splitlines()
+    parts = [comment_of(l) for l in lines] + [('', None)]
+    out, decls, body, stack, stmt = [], None, [], [], ''
+    lead, before, listed = 0, '', 0  # the indentation of the statement in progress, the code line before, the open braces of a wrapped list of values
+    bare = strip_cpp('\n'.join(lines)).split('\n')[:len(lines)]
+    for line in bare:  # body[i]: the braces open at line i that open no namespace or type
+        body.append(sum(stack))
+        stmt = braces(line, stack, stmt + ' ')
+    for i, (code, text) in enumerate(parts[:-1]):
+        at, below = f'{rel}:{i + 1}', parts[i + 1]
+        if comment_of(code, '/*')[1] is not None:
+            out.append(f'Comment shape: {at}: a block comment: a comment is one `//` line')
+        if (now := code.strip()) and not now.startswith('#'):
+            own = len(lines[i]) - len(lines[i].lstrip())
+            if not (before and not listed and (CONTINUES.match(now) or before.endswith((',', '=', '(')))):
+                lead = own
+            listed = list_depth(bare[i].rstrip(), listed)
+            before, width = now, len(lines[i].rstrip()) - min(lead, own)
+            if width > 135:
+                out.append(f'Line length: {at}: {width} characters from the indentation of its statement (max 135); break the line (03-cpp.md, Style)')
+        if text is None:
+            continue
+        if m := re.search(r'\b\d{4}-\d{2}-\d{2}\b|\bP\d{3}\b|[\w-]+\.(?:md|hpp|py|cpp|json|pdf)\b', text):
+            out.append(f'Comment reference: {at}: `{m[0]}`: a comment names no date, package or file')
+        if code.strip():
+            if text != 'guard' and not (code.strip() == '}' and text.startswith('namespace ')):
+                out.append(f'Comment shape: {at}: the only trailing comment is `// guard`; a contract or data line stands above its declaration')
+            continue
+        if body[i]:
+            out.append(f'Comment shape: {at}: a function body holds no comment but the trailing `// guard`')
+        if len(text) + 3 > 120:
+            out.append(f'Comment length: {at}: {len(text) + 3} characters (max 120); shorten it or move the fact to the evidence document')
+        contract = lambda t: t is not None and re.match(r'[DREN]: ', t)
+        if below[0].strip()[:1] in ('', '}', '#') and not (BOUND.match(text) and contract(below[1])):
+            out.append(f'Comment shape: {at}: a comment stands directly above its declaration, a complexity line above it or its contract line')
+        if BOUND.match(text):
+            if why := complexity_error(text):
+                out.append(f'Complexity comment: {at}: {why}')
+            for part, name in REFERENCE.findall(text):
+                decls = bounded(path) if decls is None else decls
+                if not any(re.search(rf'\b(?:struct|class|union)\s+{name}\b|\b{name}\s*\(', d) and re.search(rf'(?:^|; ){part}: (?!as )', b) for d, b in decls):
+                    out.append(f'Complexity comment: {at}: `{part}: as {name}` names no declaration whose complexity line in this header or its includes holds {part}')
+            continue
+        clauses = text.split('; ')
+        if m := re.search(r'\^-|\b\d+ [a-z]\b|[\w)\]][*/][\w(]|\.$', text):
+            out.append(f'Comment shape: {at}: `{m[0]}`: the notation of complexity lines (`b^(-1)`, `2 * m`, `x / y`) and no full stop')
+        if contract(text):
+            labels = [c[0] for c in clauses if contract(c)]
+            if len(labels) != len(clauses) or labels != sorted(set(labels), key='DREN'.index):
+                out.append(f'Comment shape: {at}: a contract line is `D: ...; R: ...; E: ...; N: ...`, each clause once and in this order')
+        elif all(CLAUSE.match(c) for c in clauses):
+            name = re.match(r'\w+', text)[0]
+            def outside(at):
+                braces(below[0][:at], inner := [], '')
+                return not any(inner) and below[0].count('(', 0, at) == below[0].count(')', 0, at)
+            if not any(outside(m.start()) for m in re.finditer(rf'\b{name}' + r'\b' * (text[len(name)] != '*'), below[0])):
+                out.append(f'Comment shape: {at}: the next line does not declare `{name}`')
+        else:
+            out.append(f'Comment shape: {at}: neither a complexity line, a contract line (`D: `, `R: `, `E: `, `N: `) nor a data line (`name = ...`)')
+    # the notes the header's comments no longer hold: `### Internals` of the evidence document, each tag with its Guard item
+    doc, flat = path.parent / 'Docs' / (path.stem + '.md'), lambda t: ' '.join(t.split())
+    tagged = [(i + 1, flat(c)) for i, (c, t) in enumerate(parts[:-1]) if t == 'guard' and c.strip()]
+    section = re.search(r'^### Internals\n(.*?)^##', doc.read_text() + '\n## ', re.S | re.M) if doc.is_file() else None
+    if not section:
+        return out + ([f'Internals: {rel}: `### Internals` of Docs/{doc.name} gives each `// guard` its reason, and is missing'] if tagged else [])
+    code, guards = flat(' '.join(c for c, _ in parts)), []
+    for line in section[1].split('\n'):
+        if m := re.match(r'- `([^`]+)`', line):
+            out += [f'Internals: Docs/{doc.name}: `{m[1]}`: {rel} declares no `{n}`' for n in re.findall(r'[A-Za-z_]\w*', m[1]) if not re.search(rf'\b{n}\b', code)]
+        elif m := re.match(r'  - (Guard, )?`([^`]+)`(: \S)?', line):
+            if m[2] not in code:
+                out.append(f'Internals: Docs/{doc.name}: {rel} holds no statement `{m[2]}`')
+            elif m[1]:
+                guards.append(m[2])
+            if not m[3]:
+                out.append(f'Internals: Docs/{doc.name}: the item `{m[2]}` has no note after its colon')
+    count = lambda n, unit: f'{n or "no"} {unit}' + 's' * (n > 1)
+    out += [f'Internals: {rel}:{i}: this `// guard` has {count(n, "Guard item")} under `### Internals` of Docs/{doc.name}' for i, c in tagged if (n := sum(g in c for g in guards)) != 1]
+    out += [f'Internals: Docs/{doc.name}: the Guard item `{g}` is on {count(n, "line")} of {rel} tagged `// guard`' for g in dict.fromkeys(guards) if (n := sum(g in c for _, c in tagged)) != 1]
+    return out
+
 def comment_violations(path):
-    """03-cpp.md comment cap for verified headers: at most two consecutive comment-only lines and at most 8% comment-only lines beyond the required complexity lines (`// T:` or `// S:`, user decision 2026-11-14), but always one; the 8% share exempts 02-Data Structures/000-monoids.hpp."""
+    """03-cpp.md comment cap for verified headers: at most two consecutive comment-only lines, three where the first is a complexity line (`// T:` or `// S:`), and at most 8% counted comment-only lines, but always one; a complexity line and the comment line directly below one are not counted (user decisions 2026-11-14 and 2026-12-01); the 8% share exempts 02-Data Structures/000-monoids.hpp."""
     rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
     lines = path.read_text().splitlines()
     out, run, start = [], 0, 0
+    bound = [bool(re.match(r'\s*//\s*[TS]:', l)) for l in lines]
     for i, line in enumerate(lines + ['']):
         if re.match(r'\s*//', line):
             run += 1
             start = i if run == 1 else start
         else:
-            if run > 2:
-                out.append(f'Comment cap: {rel}:{start + 1}: {run} consecutive comment lines (max 2); move the contract to the evidence document')
+            if run > 2 and run > 2 + bound[start]:
+                out.append(f'Comment cap: {rel}:{start + 1}: {run} consecutive comment lines (max {2 + bound[start]}); move the contract to the evidence document')
             run = 0
-    comment = sum(bool(re.match(r'\s*//', l)) and not re.match(r'\s*//\s*[TS]:', l) for l in lines)
+    comment = sum(bool(re.match(r'\s*//', l)) and not bound[i] and not (i and bound[i - 1]) for i, l in enumerate(lines))
     nonblank = sum(bool(l.strip()) for l in lines)
     if nonblank and comment > max(1, 0.08 * nonblank) and rel != '02-Data Structures/000-monoids.hpp':
-        out.append(f'Comment cap: {rel}: {comment} comment-only lines beyond the complexity lines, of {nonblank} ({100 * comment // nonblank}%, max 8%)')
+        out.append(f'Comment cap: {rel}: {comment} counted comment-only lines, of {nonblank} ({100 * comment // nonblank}%, max 8%)')
     return out
 
 
@@ -204,8 +439,9 @@ def preprocessor_violations(path):
             out.append(f'Integer spelling: {rel}:{i}: `long` is 32-bit on Codeforces; use lng, ulng, lll or ulll')
     return out
 
-if len(sys.argv) > 1 and sys.argv[1] == '--braces':
-    found = [v for arg in sys.argv[2:] for f in (Path(arg).resolve(),) for v in brace_violations(f) + comment_violations(f) + preprocessor_violations(f) + (free_function_violations(f) if type_header(f) else [])]
+if len(sys.argv) > 1 and sys.argv[1] in ('--braces', '--comments'):  # --comments: also the rules of converted headers, on any file
+    found = [v for arg in sys.argv[2:] for f in (Path(arg).resolve(),) for v in brace_violations(f) + preprocessor_violations(f) + (free_function_violations(f) if type_header(f) else [])
+             + (comment_rule_violations if sys.argv[1] == '--comments' or str(f.relative_to(ROOT) if f.is_relative_to(ROOT) else f) in CONVERTED else comment_violations)(f)]
     print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling or free-function violations')
     raise SystemExit(bool(found))
 
@@ -251,6 +487,8 @@ require(len(support_targets) == len(set(support_targets)), 'Helper ownership mis
 for t in support_targets:
     require((ROOT / t).is_file(), 'Missing shared helper: ' + t)
 
+for target in CONVERTED:  # whatever its status: a converted header keeps the comment shapes, which replace the cap
+    errors.extend(comment_rule_violations(ROOT / target))
 # Closing-brace rule for headers whose inventory row and owning package are both verified, and their C++ testers.
 owner = {t: p['id'] for p in package_map['packages'] for b in p['batches'] for t in batches.get(b, {}).get('targets', [])}
 package_status = {p['id']: p['status'] for p in package_map['packages']}
@@ -258,7 +496,7 @@ brace_checked = 0
 for target, parts in inventories.items():
     if not target.endswith('.hpp') or not parts[-1].startswith('verified') or package_status.get(owner.get(target)) != 'verified':
         continue
-    errors.extend(comment_violations(ROOT / target))
+    errors.extend(comment_violations(ROOT / target) if target not in CONVERTED else [])
     if type_header(ROOT / target):
         errors.extend(free_function_violations(ROOT / target))
     for f in [ROOT / target, *(ROOT / t for t in plan.tests_for(ROOT, target) if t.endswith(('.cpp', '.hpp')))]:

@@ -1371,13 +1371,14 @@ class Cli(Base):
         code, whole = run(10 ** 6)
         lines = whole.rstrip('\n').split('\n')
         self.eq((code, asked, (pad / 'setup-check.txt').exists()), (1, [SETUP_PY.with_name('SKILL.md')], False), what='whole report, nothing spilled')
-        self.assertGreater(len(whole), 1500, 'fixture premise: the report overflows a room of 1,500')
-        code, out = run(1500)
+        keep = [l for l in lines if not l.startswith(('OK ', 'SKIP '))]
+        room = sum(plan.cost(l) + 1 for l in keep) + 300  # the lines that must stay and the closing line, whatever TOOLS holds
+        self.assertGreater(len(whole), room + 300, 'fixture premise: the report overflows the room')
+        code, out = run(room)
         got = out.rstrip('\n').split('\n')
-        self.assertLessEqual(len(out), 1500, out)
+        self.assertLessEqual(len(out), room, out)
         self.eq((pad / 'setup-check.txt').read_text(), whole, what='the whole report in the scratchpad')
         self.assertTrue(got[-1].startswith('... ') and got[-1].endswith(f': {pad / "setup-check.txt"} holds the whole result'), got[-1])
-        keep = [l for l in lines if not l.startswith(('OK ', 'SKIP '))]
         self.eq(got[:-1], [l for l in lines if l in got[:-1]], what='whole lines in their order')
         self.assertTrue(all(l in got for l in keep[1:]) and lines[-1] == FAIL_LINE, self.info(got=got, keep=keep, what='every FAIL, WARN and install line and the verdict'))
         (pad / 'setup-check.txt').unlink()
