@@ -147,6 +147,21 @@
       "note": ""
     },
     {
+      "id": "SUP46",
+      "label": "Python naming and style: the C++ scheme for 08-Python",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [],
+      "focus": "User decisions 2026-12-15 (asked in SUP40's session). Naming: `08-Python` modules take the C++ scheme (`02-structure.md`, Names): `005-name.py`, aggregates `998-basic.py` and `999-all.py`, Lite forms `005-name_lite.py`, evidence `Docs/005-name.md`; since `import 005-name` is a syntax error, aggregates, testers and tools load a module by path through importlib (`importlib.util.spec_from_file_location`, checked on CPython 3.14 and PyPy 8), and `02-structure.md` drops the importable-identifier rule for Python modules. Style (`04-python.md`): line length as C++ (135 code, 120 comments); a block header carries at most one simple statement after its colon and no `;`, other lines may join statements with `;`; blank lines grouped as in C++ (none inside a method group, one between groups and between top-level definitions); method order as C++, with dunder protocols among the operators and `_` helpers last. Update together: the `08-Python` inventory (every row) and its `Docs/`, the PY targets in `packages.json`, the backlog and duplicates ledgers, `00-Guidelines/23-Sweep Ledgers/00-scope-statements.md`, and every tool reading Python module names (`plan.py` TARGET, `03-consistency.py`, `07-checks.py` MODULE and tester glob, `_11_search.py` `bare()`, `98-Team Notebook/06-site.py`, `05-extraction.py` Lite glob) with their testers (06-site, 08-plan, 14-search with its corpus, 20-consistency, 13-grab); historical ledgers (`archive-map.json`, `path-updates.json`, `99-sources.json`) keep their history. Log both in `10-decisions.md`; end with the impact table (`01-principles.md`, Scope Discipline). Then the final review of restructure R1 to R5 (commits since a0b124d, SUP40 and this package) the user asked for on 2026-12-15, fixing every finding.",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "SUP45",
       "label": "Core renumber: each mini right after its full type",
       "folder": "support",
