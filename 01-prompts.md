@@ -4,7 +4,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package SUP39` in `claude --agent contest-session --effort high`: Restructure R4: topics with tiers.
+**Next:** `/package SUP40` in `claude --agent contest-session --effort high`: Restructure R5: grab output and Lite selection.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
@@ -23,7 +23,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-30 of 421 verified, 417 with work left; the first 8 in order (`plan.py status contest` lists all):
+30 of 420 verified, 416 with work left; the first 8 in order (`plan.py status contest` lists all):
 
 - [-] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 2 follow-up(s).
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
@@ -36,9 +36,8 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-25 of 44 verified, 40 with work left; the first 8 in order (`plan.py status support` lists all):
+26 of 44 verified, 39 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [ ] **SUP39** (opus, L): Restructure R4: topics with tiers.
 - [ ] **SUP40** (opus, M): Restructure R5: grab output and Lite selection.
 - [ ] **SUP45** (opus, XL): Core renumber: each mini right after its full type; waits for SUP40.
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
@@ -46,6 +45,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 2 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
+- [!] **SUP23** (opus, L): Completeness re-review of verified rows under the 2026-11-05 priority; 1 follow-up(s).
 
 ### Research
 

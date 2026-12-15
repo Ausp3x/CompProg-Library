@@ -18,6 +18,7 @@ python3 '96-Local Testing/01-run.py' --mode full -j 1             # one suite at
 python3 '96-Local Testing/03-consistency.py'                      # records, links, plan, brace and comment rules
 python3 '96-Local Testing/03-consistency.py' --braces <files>     # brace rule and comment cap for arbitrary files
 python3 '96-Local Testing/03-consistency.py' --comments <files>   # the same with the comment shapes of converted headers in place of the cap
+python3 '96-Local Testing/03-consistency.py' --inventory <folder> <file>  # a folder inventory's shape: topics, table head, tiers, prefixes
 python3 '96-Local Testing/04-mutation.py' sample <header>         # the mutation sample of 07-checks.py (05-testing.md, Mutation Testing); run <header> an optional campaign, check <header>... the sample lines, install fetches mewt
 python3 '96-Local Testing/05-extraction.py' --mode full           # every operation extracted alone and every C++ tester on its extracted build (05-testing.md, Extraction)
 python3 '96-Local Testing/06-compare.py' run '96-Local Testing/01-Core/<NN-name>_compare.cpp' --gate   # a header against its previous version (Docs/00-compare.md)
@@ -42,7 +43,7 @@ python3 '96-Local Testing/00-Tools/16-submit_tester.py' --mode full   # 97-Onlin
 python3 '96-Local Testing/00-Tools/17-reap_tester.py' --mode full     # /reap's reap.py on synthetic tables and fake sessions
 python3 '96-Local Testing/00-Tools/18-compare_tester.py' --mode full  # 06-compare.py and 00-perf.hpp
 python3 '96-Local Testing/00-Tools/19-sources_tester.py' --mode full  # 95-Resources/00-sources.py: filing, the Storage check, fetch and the private backup
-python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full  # 03-consistency.py's comment shapes for converted headers (03-cpp.md, Comments)
+python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full  # 03-consistency.py's comment shapes for converted headers (03-cpp.md, Comments) and inventory shape
 python3 '96-Local Testing/00-Tools/21-checks_tester.py' --mode full  # 07-checks.py
 python3 '96-Local Testing/00-Tools/22-catalogs_tester.py' --mode full  # 22-catalogs.py and its builders, offline
 python3 '96-Local Testing/00-Tools/07-judge.py' --help             # Library Checker fetch, reproduce and compare (/speed-sweep)

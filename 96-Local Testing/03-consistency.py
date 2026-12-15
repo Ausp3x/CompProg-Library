@@ -7,7 +7,9 @@
                                        labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
                                        alone (--comments: also the comment shapes of converted headers)
   03-consistency.py --sources SOURCES INVENTORY...   the source-key rules alone: each key's kind, and a contest key in every
-                                       planned row of the inventories (09-sources.md, Source Keys)"""
+                                       planned row of the inventories (09-sources.md, Source Keys)
+  03-consistency.py --inventory FOLDER INVENTORY   the shape rules of a folder's inventory alone: topics, table head,
+                                       tiers and prefixes (02-structure.md, Topics)"""
 import ast
 import collections
 import hashlib
@@ -683,6 +685,51 @@ def planned_source_errors(target, status, contest_keys):
                                             f'catalog (00-Guidelines/09-sources.md, Source Keys): {target}: {status}']
 
 
+TIERS = ('Basic', 'Advanced', 'Esoteric')
+
+
+def inventory_shape(name, text):
+    """([(target, cells)], errors) of a folder's 00-index.md: topic sections, each with one table whose head is the
+    folder's and whose rows have a tier and run Basic, Advanced, Esoteric, topics with Basic rows first (02-structure.md,
+    Topics; Inventory Contract), prefixes of the folder's width and unique (02-structure.md, Names)."""
+    core, topic, topics, tables, rows, out = name == '01-Core', None, [], [], [], []
+    head = '| Header | Basic | Operations | Status |' if core else f'| {"Module" if name == "08-Python" else "Header"} | Tier | Operations | Status |'
+    for line in text.splitlines():
+        if line.startswith('## '):
+            topic = line[3:]
+            out += [f'Repeated topic {topic} (02-structure.md, Topics): {name}'] * (topic in topics)
+            topics.append(topic)
+        if not line.startswith('|') or line.startswith('|---'):
+            continue
+        parts = cells(line)
+        if parts[0] in ('Header', 'Module'):
+            out += [f'Inventory table head must be {head} (02-structure.md, Inventory Contract): {name}: {topic}'] * (line != head)
+            out += [f'One table per topic (02-structure.md, Inventory Contract): {name}: {topic}'] * (topic in tables)
+            tables.append(topic)
+            continue
+        match = re.fullmatch(r'`((?:\d{2,3}-[^`]+\.hpp)|(?:_\d{2,3}_[^`]+\.py))`', parts[0])
+        if not match:
+            continue
+        target, number = f'{name}/{match[1]}', re.search(r'\d+', match[1])[0]
+        out += [f'Row outside a topic section (02-structure.md, Topics): {target}'] * (topic is None)
+        out += [f'Tier cell must be one of {", ".join(TIERS)}: {target}'] * (len(parts) != 4 or not core and parts[1] not in TIERS)
+        out += [f'Row prefix needs {2 if core else 3} digits (02-structure.md, Names): {target}'] * (len(number) != (2 if core else 3))
+        rows.append((target, parts, int(number), topic))
+    # Prefixes are stable IDs: unique within a folder; new rows take the next free number.
+    out += ['Repeated target prefix: ' + name] * (len({r[2] for r in rows}) != len(rows))
+    for t in dict.fromkeys(topics) if not core else ():
+        ranks = [TIERS.index(p[1]) for _, p, _, s in rows if s == t and len(p) == 4 and p[1] in TIERS]
+        out += [f'Tier order Basic, Advanced, Esoteric within topic {t}: {name}'] * (ranks != sorted(ranks))
+    basic = [any(s == t and p[1] == 'Basic' for _, p, _, s in rows) for t in dict.fromkeys(topics)]
+    out += [f'A topic with Basic rows comes before one without (02-structure.md, Topics): {name}'] * (not core and basic != sorted(basic, reverse=True))
+    return [(t, p) for t, p, _, _ in rows], out
+
+
+if len(sys.argv) > 3 and sys.argv[1] == '--inventory':  # the shape rules alone, on a folder name and an inventory file
+    found = inventory_shape(sys.argv[2], Path(sys.argv[3]).read_text())[1]
+    print('\n'.join(found) if found else 'no inventory shape violations')
+    raise SystemExit(bool(found))
+
 if len(sys.argv) > 2 and sys.argv[1] == '--sources':  # the source-key rules alone, on a 09-sources.md and inventory files
     keys, found = source_kinds(Path(sys.argv[2]).read_text())
     contest = {k for k, kind in keys if kind == 'contest'}
@@ -708,30 +755,11 @@ inventories = {}
 for folder in sorted(ROOT.iterdir()):
     if not re.match(r'0[1-8]-', folder.name) or not folder.is_dir():
         continue
-    tier = 'Core' if folder.name == '01-Core' else None
-    rows = []
-    for line in (folder / '00-index.md').read_text().splitlines():
-        if line in ('## Basic', '## Advanced', '## Esoteric'):
-            tier = line[3:]
-        if not line.startswith('|'):
-            continue
-        parts = cells(line)
-        match = re.fullmatch(r'`((?:\d{2,3}-[^`]+\.hpp)|(?:_\d{2,3}_[^`]+\.py))`', parts[0])
-        if not match:
-            continue
-        name = match[1]
-        target = folder.name + '/' + name
+    rows, found = inventory_shape(folder.name, (folder / '00-index.md').read_text())
+    errors.extend(found)
+    for target, parts in rows:
         require(target not in inventories, 'Repeated inventory target: ' + target)
         inventories[target] = parts
-        width = len(re.search(r'\d+', name)[0])  # Core keeps two digits, every other folder three (02-structure.md, Names)
-        require(width == (2 if folder.name == '01-Core' else 3),
-                f'Row prefix needs {2 if folder.name == "01-Core" else 3} digits (02-structure.md, Names): {target}')
-        rows.append((int(re.search(r'\d+', name)[0]), tier))
-    # Prefixes are stable IDs: unique within a folder; new rows take the next free number.
-    require(len({n for n, _ in rows}) == len(rows), 'Repeated target prefix: ' + folder.name)
-    if folder.name != '01-Core':
-        order = {'Basic': 0, 'Advanced': 1, 'Esoteric': 2}
-        require([order[t] for _, t in rows] == sorted(order[t] for _, t in rows), 'Tier order: ' + folder.name)
     counts[folder.name] = len(rows)
 
 # A header the backlog ledger names keeps its prefix: no other row of its folder takes it (02-structure.md, Names).

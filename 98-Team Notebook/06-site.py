@@ -673,7 +673,7 @@ def tracked(root: Path) -> set[str] | None:
 class Site:
     def __init__(self, root: Path = ROOT, repo: str | None = None):
         self.root, self.repo, self.graph = root, repo, DEPS.headers(root)
-        self.rows = PLAN.inventories(root)
+        self.rows, self.topics = PLAN.inventories(root), PLAN.inventories(root, topics=True)
         self.folders = list(dict.fromkeys(t.split("/")[0] for t in self.rows))
         self.pages = {t: f"{folder_slug(t.split('/')[0])}/{page_name(t)}.md" for t in self.rows if (root / t).is_file()}
         self.targets = {**self.pages, **{f"{t.split('/')[0]}/Docs/{page_name(t)}.md": p for t, p in self.pages.items()},
@@ -749,8 +749,8 @@ class Site:
 
     def table(self, folder: str, targets: list[str]) -> list[str]:
         """Inventory rows as written in `00-index.md`, the file cell made a link; relinked with the other copied text."""
-        head = ["| Header | Basic | Operations | Status |", "|---|---|---|---|"] if folder == "01-Core" else [
-            f"| {'Module' if targets[0].endswith('.py') else 'Header'} | Operations | Status |", "|---|---|---|"]
+        second = "Basic" if folder == "01-Core" else "Tier"
+        head = [f"| {'Module' if targets[0].endswith('.py') else 'Header'} | {second} | Operations | Status |", "|---|---|---|---|"]
         return head + ["| " + " | ".join([f"[`{t.split('/')[1]}`](<{t.split('/')[1]}>)", *self.rows[t][0]]) + " |"
                        for t in targets]
 
@@ -773,14 +773,14 @@ class Site:
             out.append(("## Include Chart\n\n" + (f"Arrows point from a header to the headers it includes; the template "
                         f"is left out.\n\n```mermaid\n{chart}\n```" if "-->" in chart else
                         "Every header of this folder includes only the template."), None, None))
-        tiers = {}
-        for t, (_, tier) in self.rows.items():
-            if t.startswith(folder + "/"):
-                tiers.setdefault(tier, []).append(t)
+        topics = {}
+        for t, topic in self.topics.items():
+            if topic and t.startswith(folder + "/"):  # a row outside a topic is the validator's error
+                topics.setdefault(topic, []).append(t)
         lines = index.split("\n")
-        for tier, targets in tiers.items():  # the tier heading's line, so its id maps like a copied document's
-            out.append(("\n".join(([] if tier == "Core" else [f"## {tier}", ""]) + self.table(folder, targets)),
-                        f"{folder}/00-index.md", None if tier == "Core" else lines.index(f"## {tier}")))
+        for topic, targets in topics.items():  # the topic heading's line, so its id maps like a copied document's
+            out.append(("\n".join([f"## {topic}", ""] + self.table(folder, targets)), f"{folder}/00-index.md",
+                        lines.index(f"## {topic}")))
         return out
 
     def header(self, target: str, dates: dict[str, str]) -> list[Fragment]:
@@ -789,7 +789,7 @@ class Site:
         evidence = f"{folder}/Docs/{name}.md"
         code = (self.root / target).read_text(encoding="utf-8").rstrip("\n")
         lines = DEPS.lines(self.root, target)
-        facts = [self.link(folder.replace("-", " ", 1), folder, page), tier] + (
+        facts = [self.link(folder.replace("-", " ", 1), folder, page), *filter(None, [self.topics[target]]), tier] + (
             [f"Basic: {cells[0]}"] if folder == "01-Core" else []) + [self.status(target), f"{lines} lines"] + (
             [f"last commit {dates[target]}"] if target in dates else [])
         github = [f"[{label}]({self.repo}/blob/{BRANCH}/{quote(p)})" for label, p in (("source", target), ("evidence", evidence))
@@ -836,11 +836,22 @@ class Site:
             targets = [t for t in self.rows if t.startswith(f + "/")]
             rows.append(f"| [{f.replace('-', ' ', 1)}]({folder_slug(f)}/index.md) | {len(targets)} | "
                         f"{sum(t in self.pages for t in targets)} | {sum(self.status(t) == 'verified' for t in targets)} |")
+        topics = {}  # each topic's rows by folder, linked to its section of the folder page
+        for f in self.folders:
+            text = "\n\n".join(t for t, _, _ in self.overview(f))
+            ids, lines = heading_ids(text), text.split("\n")
+            mine = [v for t, v in self.topics.items() if v and t.startswith(f + "/")]
+            for topic in dict.fromkeys(mine):
+                at = max(i for i, l in enumerate(lines) if l == f"## {topic}")  # the inventory's, after any article
+                topics.setdefault(topic, []).append(
+                    f"[{f.replace('-', ' ', 1)}]({folder_slug(f)}/index.md#{ids[at]}) {mine.count(topic)}")
+        table = ["| Topic | Rows |", "|---|---|"] + [f"| {t} | {', '.join(v)} |" for t, v in sorted(topics.items())]
         return [("# CompProg Library", None, None),
                 ("Generated from the library's inventories, evidence documents, include graph and sources by "
                  "`98-Team Notebook/06-site.py`. Each header page lists its operations, complexity, contracts, "
                  "dependencies in typing order, tests and source. Compile a header from the repository root with "
-                 "`g++ -std=gnu++20 -I.`, or type its typing order from the top.", None, None), ("\n".join(rows), None, None)]
+                 "`g++ -std=gnu++20 -I.`, or type its typing order from the top.", None, None), ("\n".join(rows), None, None),
+                ("## Topics\n\nEach task's rows in every folder, whatever their tier.\n\n" + "\n".join(table), None, None)]
 
     def map_ids(self, page: str, parts: list[Fragment]) -> None:
         """Record the page's heading ids and, for each copied document, which page id each of its own ids became."""
@@ -884,12 +895,12 @@ class Site:
             nav += [f"  - {json.dumps(f.replace('-', ' ', 1))}:", f"    - {folder_slug(f)}/index.md"]
             if f"{f}/Docs/00-notes.md" in self.targets:
                 nav.append(f"    - Notes: {folder_slug(f)}/notes.md")
-            tiers = {}
-            for t, (_, tier) in self.rows.items():
-                if t in self.pages and t.startswith(f + "/"):
-                    tiers.setdefault(tier, []).append(f"{json.dumps(t.split('/')[1])}: {self.pages[t]}")
-            for tier, items in tiers.items():
-                nav += [f"    - {i}" for i in items] if tier == "Core" else [f"    - {tier}:"] + [f"      - {i}" for i in items]
+            topics = {}
+            for t, topic in self.topics.items():
+                if topic and t in self.pages and t.startswith(f + "/"):
+                    topics.setdefault(topic, []).append(f"{json.dumps(t.split('/')[1])}: {self.pages[t]}")
+            for topic, items in topics.items():
+                nav += [f"    - {json.dumps(topic)}:"] + [f"      - {i}" for i in items]
         repo = f"repo_url: {json.dumps(self.repo)}\n" if self.repo else ""
         out["mkdocs.yml"] = CONFIG.format(repo=repo, nav="\n".join(nav))
         out["docs/javascripts/mathjax.js"] = MATHJAX

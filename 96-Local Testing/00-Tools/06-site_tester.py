@@ -96,6 +96,7 @@ FULL_ONLY = {"test_repo_strict_build_and_ids"}
 LINK = re.compile(r"\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)")
 LABELED = re.compile(r"\[((?:[^\[\]`\n]|`[^`\n]*`)+)\]\((?:<[^>\n]+>|[^\s)]+)\)")  # label without brackets, one line
 TIERS = ["Basic", "Advanced", "Esoteric"]
+TOPICS = ["Basic", "Trees", "Guide", "Half-Planes, and Hulls"]  # topic names, some an article's section names too
 
 
 def load(path: Path, name: str):
@@ -272,7 +273,6 @@ def body_range(text: str, title: bool) -> tuple[int, int]:
 
 
 SECTION_TITLES = ("Contracts", "Limits and Handoffs", "Sources")
-TIER_HEADS = ("## Basic", "## Advanced", "## Esoteric")
 
 
 def span(text: str) -> str:
@@ -709,9 +709,9 @@ def fixture(root: Path) -> None:
     thing = T + inc("01-template.hpp", "03-barrett.hpp") + "struct Thing {\n" + "  int f;\n" * 20 + "};\n"
     write(root, {
         "01-Core/00-index.md": "# 01 Core — inventory\n\nScope: fixture Core; contracts in [00-notes.md](Docs/00-notes.md), "
-        "sources in [00-sources.md](Docs/00-sources.md).\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n"
+        "sources in [00-sources.md](Docs/00-sources.md).\n\n## Arithmetic\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n"
         "| `01-template.hpp` | yes | macros: fi, se; chmin (a; b) | verified; [01-template.md](Docs/01-template.md) |\n"
-        "| `03-barrett.hpp` | no | Barrett: mul; reduce | verified |\n"
+        "| `03-barrett.hpp` | no | Barrett: mul; reduce | verified |\n\n## Things\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n"
         "| `05-thing.hpp` | no | Thing: f (x; y); g;; h | partial; missing h |\n"
         "| `06-thingmini.hpp` | yes | ThingMini: f | existing-unverified |\n"
         "| `07-planned.hpp` | no | Planned: q | planned |\n",
@@ -727,10 +727,10 @@ def fixture(root: Path) -> None:
         "[DSU contracts](../../02-Data%20Structures/Docs/001-dsu.md#dsu).\n\n## Sources\n\n- Original.\n",
         "02-Data Structures/00-index.md": "# 02 Data Structures — inventory\n\nScope: DS fixture; notes in "
         "[00-notes.md](Docs/00-notes.md), [sources](Docs/00-sources.md) and [Core](../01-Core/00-index.md).\n\n## Basic\n\n"
-        "| Header | Operations | Status |\n|---|---|---|\n"
-        "| `001-dsu.hpp` | DSU: findSet, uniteSets; groups (sorted; stable); makeSet | verified; [evidence](Docs/001-dsu.md) |\n"
-        "| `03-red.hpp` | Red: mul | verified |\n\n## Advanced\n\n| Header | Operations | Status |\n|---|---|---|\n"
-        "| `02-adv.hpp` | Adv: q | in-progress |\n| `04-missing.hpp` | M: r | planned |\n",
+        "| Header | Tier | Operations | Status |\n|---|---|---|---|\n"
+        "| `001-dsu.hpp` | Basic | DSU: findSet, uniteSets; groups (sorted; stable); makeSet | verified; [evidence](Docs/001-dsu.md) |\n"
+        "| `03-red.hpp` | Esoteric | Red: mul | verified |\n\n## Advanced\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n"
+        "| `02-adv.hpp` | Advanced | Adv: q | in-progress |\n| `04-missing.hpp` | Advanced | M: r | planned |\n",
         "02-Data Structures/001-dsu.hpp": T + inc("../01-Core/01-template.hpp") + "struct DSU {};\n",
         "02-Data Structures/02-adv.hpp": T + inc("001-dsu.hpp", "../01-Core/05-thing.hpp") + "struct Adv {};\n",
         "02-Data Structures/03-red.hpp": T + inc("../01-Core/01-template.hpp", "../01-Core/03-barrett.hpp")
@@ -742,11 +742,11 @@ def fixture(root: Path) -> None:
         "02-Data Structures/Docs/02-adv.md": "# 02-adv.hpp — evidence\n\n## Contracts\n\n- Adv uses [DSU](001-dsu.md#dsu).\n\n"
         "## Limits and Handoffs\n\n## Sources\n",
         "03-Geometry/00-index.md": "# 03 Geometry — inventory\n\nScope: geometry fixture.\n\n## Basic\n\n"
-        "| Header | Operations | Status |\n|---|---|---|\n| `001-point.hpp` | Point: dot; cross | verified |\n",
+        "| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `001-point.hpp` | Basic | Point: dot; cross | verified |\n",
         "03-Geometry/001-point.hpp": T + inc("../01-Core/01-template.hpp") + "struct Point {};\n",
         "08-Python/00-index.md": "# 08 Python — inventory\n\nScope: Python fixture.\n\n## Basic\n\n"
-        "| Module | Operations | Status |\n|---|---|---|\n| `_01_x.py` | readInts; Fast: read, write | planned; pyrival |\n"
-        "| `_02_y.py` | y | planned |\n",
+        "| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_01_x.py` | Basic | readInts; Fast: read, write | planned; pyrival |\n"
+        "| `_02_y.py` | Advanced | y | planned |\n",
         "08-Python/_01_x.py": 'DOC = """\n````\n"""\n\n   \ndef readInts():\n    return 1\n',
         "08-Python/Docs/01-x.md": "# _01_x.py — evidence\n\n## Contracts\n\n- readInts returns [ints](../_01_x.py).\n",
         "09-Contest Testing/10-grab.py": "",
@@ -1212,17 +1212,17 @@ class Fixture(Base):
         ds = ("# 02 Data Structures\n\nScope: DS fixture; notes in [00-notes.md](notes.md), sources and "
               "[Core](../01-core/index.md).\n\n[Folder notes](notes.md): contracts and ownership rules shared by the folder's "
               "headers.\n\n## Include Chart\n\nArrows point from a header to the headers it includes; the template is left "
-              f"out.\n\n```mermaid\n{chart}\n```\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n"
-              "| [`001-dsu.hpp`](001-dsu.md) | DSU: findSet, uniteSets; groups (sorted; stable); makeSet | verified; "
-              "[evidence](001-dsu.md) |\n| [`03-red.hpp`](03-red.md) | Red: mul | verified |\n\n## Advanced\n\n"
-              "| Header | Operations | Status |\n|---|---|---|\n| [`02-adv.hpp`](02-adv.md) | Adv: q | in-progress |\n"
-              "| `04-missing.hpp` | M: r | planned |\n")
+              f"out.\n\n```mermaid\n{chart}\n```\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n"
+              "| [`001-dsu.hpp`](001-dsu.md) | Basic | DSU: findSet, uniteSets; groups (sorted; stable); makeSet | verified; "
+              "[evidence](001-dsu.md) |\n| [`03-red.hpp`](03-red.md) | Esoteric | Red: mul | verified |\n\n## Advanced\n\n"
+              "| Header | Tier | Operations | Status |\n|---|---|---|---|\n| [`02-adv.hpp`](02-adv.md) | Advanced | Adv: q | in-progress |\n"
+              "| `04-missing.hpp` | Advanced | M: r | planned |\n")
         self.assertEqual(files["docs/02-data-structures/index.md"], ds)
         names = dict(re.findall(r'(n\d+)\["([^"]+)"\]', chart))
         edges = {(names[a], names[b]) for a, b in re.findall(r"(n\d+) --> (n\d+)", chart)}
         self.assertEqual(edges, {("02-adv.hpp", "001-dsu.hpp"), ("02-adv.hpp", "05-thing.hpp"), ("03-red.hpp", "03-barrett.hpp")})
         core = files["docs/01-core/index.md"]
-        self.assertIn("\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| [`01-template.hpp`](01-template.md) "
+        self.assertIn("\n\n## Arithmetic\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| [`01-template.hpp`](01-template.md) "
                       "| yes | macros: fi, se; chmin (a; b) | verified; [01-template.md](01-template.md) |\n", core)
         self.assertIn("| `07-planned.hpp` | no | Planned: q | planned |\n", core)
         self.assertIn(f"sources in [00-sources.md]({REPO}/blob/master/01-Core/Docs/00-sources.md).", core)
@@ -1234,8 +1234,8 @@ class Fixture(Base):
         self.assertNotIn("notes", geo.lower())
         py = files["docs/08-python/index.md"]
         self.assertNotIn("## Include Chart", py)
-        self.assertIn("## Basic\n\n| Module | Operations | Status |\n|---|---|---|\n| [`_01_x.py`](01-x.md) | readInts; Fast: "
-                      "read, write | planned; pyrival |\n| `_02_y.py` | y | planned |\n", py)
+        self.assertIn("## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| [`_01_x.py`](01-x.md) | Basic | readInts; "
+                      "Fast: read, write | planned; pyrival |\n| `_02_y.py` | Advanced | y | planned |\n", py)
         self.assertEqual(files["docs/02-data-structures/notes.md"], "# 02 Data Structures — notes\n\n## Rules\n\n- See "
                          "[dsu](001-dsu.md) and [core notes](../01-core/notes.md#shared).\n")
         self.assertIn("[DS](../02-data-structures/index.md#advanced)", files["docs/01-core/notes.md"])
@@ -1310,8 +1310,8 @@ class Fixture(Base):
             self.assertGreaterEqual(self.check_copied_links(pages, repo, self.root, list(PAGES), FOLDERS), 2)
 
     def test_inventory_anchor_beside_folder_article(self):
-        """Regression (SUP08): the inventory's tier headings carry their source line, so a link to `00-index.md#basic`
-        lands on the tier heading (page id `basic_1`), not on a folder-article heading `## Basic` (page id `basic`)."""
+        """Regression (SUP08): the inventory's topic headings carry their source line, so a link to `00-index.md#basic`
+        lands on the topic heading (page id `basic_1`), not on a folder-article heading `## Basic` (page id `basic`)."""
         write(self.root, {f"{ARTICLES}/02-Data Structures/00-index.md": "# Guide\n\n## Basic\n\nStart here.\n"})
         notes = self.root / "02-Data Structures/Docs/00-notes.md"
         notes.write_text(notes.read_text() + "- [tier](../00-index.md#basic), "
@@ -1343,7 +1343,7 @@ class Fixture(Base):
                                                    "[contracts](Docs/02-adv.md#contracts) |"))
         s = SITE.Site(self.root, None)
         first, second = s.files(), s.files()
-        self.assertIn("| [`02-adv.hpp`](02-adv.md) | Adv: q | in-progress; [contracts](02-adv.md#contracts) |\n",
+        self.assertIn("| [`02-adv.hpp`](02-adv.md) | Advanced | Adv: q | in-progress; [contracts](02-adv.md#contracts) |\n",
                       first["docs/02-data-structures/index.md"])
         self.assertEqual(first, second, "files() depends on an earlier call")
 
@@ -1352,7 +1352,7 @@ class Fixture(Base):
             s, files = self.site(repo)
             page = files["docs/02-data-structures/001-dsu.md"]
             gh = lambda p: f"{REPO}/blob/master/{quote(p)}"
-            facts = "[02 Data Structures](index.md) · Basic · verified · 3 lines" + (
+            facts = "[02 Data Structures](index.md) · Basic · Basic · verified · 3 lines" + (
                 f" · [source]({gh('02-Data Structures/001-dsu.hpp')}) · [evidence]({gh('02-Data Structures/Docs/001-dsu.md')})"
                 if repo else "")
             self.assertTrue(page.startswith(f'# 001-dsu.hpp\n\n{facts}\n\n```cpp\n#include "02-Data Structures/001-dsu.hpp"\n'
@@ -1392,7 +1392,7 @@ class Fixture(Base):
     def test_header_page_python(self):
         _, files = self.site()
         page = files["docs/08-python/01-x.md"]
-        self.assertTrue(page.startswith(f"# _01_x.py\n\n[08 Python](index.md) · Basic · planned · 7 lines · [source]({REPO}/"
+        self.assertTrue(page.startswith(f"# _01_x.py\n\n[08 Python](index.md) · Basic · Basic · planned · 7 lines · [source]({REPO}/"
                                         f"blob/master/08-Python/_01_x.py) · [evidence]({REPO}/blob/master/08-Python/Docs/01-x.md)"
                                         "\n\n## Operations\n\n- readInts\n- Fast: read, write\n\n## Contracts\n\n- readInts "
                                         "returns [ints](01-x.md).\n\n## Source\n\n"), page)
@@ -1411,7 +1411,7 @@ class Fixture(Base):
                  "08-python/01-x.md": ["Operations", "Contracts", "Source"]}
         for p, want in order.items():
             self.assertEqual(h2(files["docs/" + p]), want, p)
-        self.assertIn(f"[01 Core](index.md) · Core · Basic: no · partial · {count_lines(self.root / '01-Core/05-thing.hpp')} "
+        self.assertIn(f"[01 Core](index.md) · Things · Core · Basic: no · partial · {count_lines(self.root / '01-Core/05-thing.hpp')} "
                       "lines · [source]", files["docs/01-core/05-thing.md"])
         self.assertIn("· Basic: yes · existing-unverified · 3 lines ·", files["docs/01-core/06-thingmini.md"])
 
@@ -1449,12 +1449,20 @@ class Fixture(Base):
         self.assertNotIn("## Dependencies", files["docs/08-python/01-x.md"])
 
     def test_home_page(self):
+        """The folder table, then every topic once, sorted, with each folder's rows linked to its section (a folder
+        article's heading of the same name takes the plain id, so the link takes the suffixed one)."""
+        write(self.root, {f"{ARTICLES}/02-Data Structures/00-index.md": "# Guide\n\n## Advanced\n\nStart here.\n"})
         _, files = self.site()
         self.assertTrue(files["docs/index.md"].startswith("# CompProg Library\n\nGenerated from"))
         self.assertTrue(files["docs/index.md"].endswith(
             "| Folder | Rows | Pages | Verified |\n|---|---|---|---|\n| [01 Core](01-core/index.md) | 5 | 4 | 2 |\n"
             "| [02 Data Structures](02-data-structures/index.md) | 4 | 3 | 2 |\n| [03 Geometry](03-geometry/index.md) | 1 | 1 | 1 |\n"
-            "| [08 Python](08-python/index.md) | 2 | 1 | 0 |\n"))
+            "| [08 Python](08-python/index.md) | 2 | 1 | 0 |\n\n## Topics\n\nEach task's rows in every folder, whatever their tier.\n\n"
+            "| Topic | Rows |\n|---|---|\n| Advanced | [02 Data Structures](02-data-structures/index.md#advanced_1) 2 |\n"
+            "| Arithmetic | [01 Core](01-core/index.md#arithmetic) 2 |\n| Basic | [02 Data Structures](02-data-structures/index.md#basic) 2, "
+            "[03 Geometry](03-geometry/index.md#basic) 1, [08 Python](08-python/index.md#basic) 2 |\n"
+            "| Things | [01 Core](01-core/index.md#things) 3 |\n"), files["docs/index.md"])
+        self.assertIn("advanced_1", self.site()[0].anchors["02-data-structures/index.md"])
 
     def test_files_nav_yaml(self):
         for repo in (REPO, None):
@@ -1468,9 +1476,11 @@ class Fixture(Base):
                 self.skipTest("SKIP: no yaml module (system python or the MkDocs venv)")
             page = lambda t: {t.split("/")[1]: PAGES[t]}
             nav = [{"Home": "index.md"},
-                   {"01 Core": ["01-core/index.md", {"Notes": "01-core/notes.md"}] + [page(t) for t in PAGES if t.startswith("01-")]},
+                   {"01 Core": ["01-core/index.md", {"Notes": "01-core/notes.md"},
+                                {"Arithmetic": [page(t) for t in PAGES if t.startswith(("01-Core/01", "01-Core/03"))]},
+                                {"Things": [page(t) for t in PAGES if t.startswith(("01-Core/05", "01-Core/06"))]}]},
                    {"02 Data Structures": ["02-data-structures/index.md", {"Notes": "02-data-structures/notes.md"},
-                                           {"Basic": [page("02-Data Structures/001-dsu.hpp"), page("02-Data Structures/03-red.hpp")]},
+                                           {"Basic": [page("02-Data Structures/001-dsu.hpp"), page("02-Data Structures/03-red.hpp")]},  # topics
                                            {"Advanced": [page("02-Data Structures/02-adv.hpp")]}]},
                    {"03 Geometry": ["03-geometry/index.md", {"Basic": [page("03-Geometry/001-point.hpp")]}]},
                    {"08 Python": ["08-python/index.md", {"Basic": [page("08-Python/_01_x.py")]}]}]
@@ -1985,21 +1995,21 @@ class Tree:
                                                        rng.randint(1, 3))) + ["08-Python"] * (rng.random() < .6)
         self.rows, self.tables, self.exists, self.ops = {}, {}, set(), {}
         for f in self.folders:
-            tiers = ["Core"] if f == "01-Core" else sorted(rng.sample(TIERS, rng.randint(1, 3)), key=TIERS.index)
+            topics = rng.sample(TOPICS, rng.randint(1, 3))  # a topic's rows may have any tier
             names = ["01-template.hpp"] * (f == "01-Core")
             for i in range(rng.randint(1, 4)):
                 num = i + 1 + (f == "01-Core")
                 names.append(f"_{num:02d}_m{i}.py" if f == "08-Python" else f"{num:02d}-h{i}.hpp")
-            table = {t: [] for t in tiers}
-            for n in names:
+            table = {t: [] for t in topics}
+            for n in names:  # the template first, so that headers include only earlier ones (random include DAGs)
                 t = f"{f}/{n}"
-                table[rng.choice(tiers)].append(t)
+                table[topics[0] if n == "01-template.hpp" else rng.choice(topics)].append(t)
                 if n == "01-template.hpp" or rng.random() < .8:
                     self.exists.add(t)
             self.tables[f] = {k: v for k, v in table.items() if v}
-            for tier, ts in self.tables[f].items():
+            for topic, ts in self.tables[f].items():
                 for t in ts:
-                    self.rows[t] = tier
+                    self.rows[t] = topic
         self.order = [t for t in self.rows if t in self.exists]
         self.pages = {t: f"{fslug(t.split('/')[0])}/{pname(t)}.md" for t in self.order}
         self.notes = {f for f in self.folders if rng.random() < .5}
@@ -2125,17 +2135,18 @@ class Tree:
             src = f"{f}/00-index.md"
             out = [f"# {f} — inventory", "Scope: random " + self.link(src, True) + "."]
             core = f == "01-Core"
-            for tier, ts in self.tables[f].items():
-                if not core:
-                    out.append(f"## {tier}")
-                head = ["| Header | Basic | Operations | Status |", "|---|---|---|---|"] if core else [
-                    f"| {'Module' if f == '08-Python' else 'Header'} | Operations | Status |", "|---|---|---|"]
-                for t in ts:
+            for topic, ts in self.tables[f].items():
+                out.append(f"## {topic}")
+                head = [f"| {'Module' if f == '08-Python' else 'Header'} | {'Basic' if core else 'Tier'} | Operations | Status |",
+                        "|---|---|---|---|"]
+                tiers = sorted(rng.choice(TIERS) for _ in ts)  # Basic, Advanced, Esoteric within a topic
+                tiers.sort(key=TIERS.index)
+                for t, tier in zip(ts, tiers):
                     ops = [rng.choice(["Op: a, b", "f (x; y)", "g", "", "h (p; (q; r))", "r ([0, n); [l, r))", "s [a; b)"]) for _ in range(rng.randint(1, 4))]
                     self.ops[t] = [o for o in ops if o]
                     status = rng.choice(["verified", "partial", "planned", "existing-unverified"]) + (
                         "; " + self.link(src, True) if rng.random() < .3 else "")
-                    head.append(f"| `{t.split('/')[1]}` | " + (rng.choice(["yes", "no"]) + " | ") * core
+                    head.append(f"| `{t.split('/')[1]}` | " + (rng.choice(["yes", "no"]) if core else tier) + " | "
                                 + "; ".join(ops) + f" | {status} |")
                 out.append("\n".join(head))
             self.files[src] = "\n\n".join(out) + "\n"
@@ -2156,9 +2167,9 @@ class Tree:
                 self.files[src] = self.doc(src, "Article", [("Article " + rng.choice(WORDS[:5]), True)], True).replace(
                     "\n\n## Article", "\n\nMath $x^2$.\n\n## Article", 1)
         for f in self.folders:
-            if rng.random() < .3:  # its section may share an id with a tier heading or the include chart
+            if rng.random() < .3:  # its section may share an id with a topic heading or the include chart
                 src = f"{ARTICLES}/{f}/00-index.md"
-                self.files[src] = self.doc(src, "Folder guide", [(rng.choice(TIERS + ["Include chart", "Guide"]), True)], True)
+                self.files[src] = self.doc(src, "Folder guide", [(rng.choice(TOPICS + ["Include chart", "Guide"]), True)], True)
         for t in self.rows:
             if t not in self.exists and rng.random() < .1:
                 self.orphans.append(f"{ARTICLES}/{t.split('/')[0]}/{pname(t)}.md")
@@ -2223,10 +2234,10 @@ class Random(Base):
                 text = (root / d).read_text(encoding="utf-8") if (root / d).is_file() else ""
                 maps[d] = id_map(text, placement(text, ranges, pages[p], ctx + d + ": "), pages[p])
                 self.assertEqual(site.ids[p].get(d), maps[d], ctx + d)
-            for f in tree.folders:  # an inventory's own ids on its overview: the tier headings above the tables
+            for f in tree.folders:  # an inventory's own ids on its overview: the topic headings above the tables
                 d, p = f"{f}/00-index.md", f"{fslug(f)}/index.md"
                 doc, lines, pids = (root / d).read_text(encoding="utf-8").split("\n"), pages[p].split("\n"), line_ids(pages[p])
-                maps[d] = {a: pids[at[0]] for k, a in line_ids("\n".join(doc)).items() if doc[k] in TIER_HEADS and (at := [
+                maps[d] = {a: pids[at[0]] for k, a in line_ids("\n".join(doc)).items() if doc[k].startswith("## ") and (at := [
                     j for j in pids if lines[j] == doc[k] and lines[j + 2:j + 3] and lines[j + 2].startswith(("| Header |", "| Module |"))])}
                 self.assertEqual(site.ids[p].get(d), maps[d], ctx + d)
             self.check_copied_links(pages, repo, root, tree.order, tree.folders, ctx)

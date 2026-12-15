@@ -150,6 +150,7 @@ UNSET = ('XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')  # passed to systemd-run
 QUICK = {'test_merge3_exact', 'test_merge3_strict', 'test_order_exact', 'test_merge3_random', 'test_merge3_disjoint_random', 'test_merge3_same_field_random',
          'test_order_random', 'test_classify_exact', 'test_mb_of', 'test_sync_packages_conflict', 'test_sandbox_probe', 'test_narrowing'}
 BEGIN, END = '<!-- plan:begin -->', '<!-- plan:end -->'
+TOPICS = ('<!-- topics:begin -->', '<!-- topics:end -->')  # the root 00-index.md's generated topic index
 # sitecustomize for test_host_run_coverage: logs every file compiled, executed or run as a script, and every file opened for writing
 AUDIT = r'''import os, sys
 _log, _busy, _w = os.environ['MT_AUDIT_LOG'], [False], os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
@@ -401,9 +402,9 @@ def o_tests(root, target):
             and f.name.lstrip('_')[:len(nn)] == nn and f.name.lstrip('_')[len(nn):len(nn) + 1] in ('-', '_') and f.name.endswith('_tester.py')}
 
 
-def o_outside(text):
-    i, j = text.find(BEGIN), text.find(END)
-    return text[:i] + '\0' + text[j + len(END):] if i >= 0 and j >= 0 else text
+def o_outside(text, marks=(BEGIN, END)):
+    i, j = text.find(marks[0]), text.find(marks[1])
+    return text[:i] + '\0' + text[j + len(marks[1]):] if i >= 0 and j >= 0 else text
 
 
 def o_kind(mode):
@@ -473,7 +474,9 @@ def o_rows(base, head, prompts=('', '')):
         status = 'A' if om == '000000' else 'D' if nm == '000000' else 'T' if o_kind(om) != o_kind(nm) else 'M'
         why = ('symlink' if '120000' in (om, nm) else 'submodule' if '160000' in (om, nm) else
                '' if not any(o_hidden(c) for c in path.split('/')) and (o_library(path) or path == '01-prompts.md' and o_outside(prompts[0])
-                                                                       == o_outside(prompts[1])) else o_tag(path))
+                                                                       == o_outside(prompts[1]) or path == '00-index.md' and isinstance(oc or '', str)
+                                                                       and isinstance(nc or '', str) and o_outside(oc or '', TOPICS)
+                                                                       == o_outside(nc or '', TOPICS)) else o_tag(path))
         rows.append((status, path, why))
     return rows
 
@@ -641,8 +644,9 @@ MINI_PACKAGES = {'statuses': ['planned', 'in-progress', 'verified'],
                                   ('SUP17', 'support', [], [], 'opus', 'planned', ''), ('SUP18', 'support', [], [], 'opus', 'planned', ''),
                                   ('SUP19', 'support', [], [], 'opus', 'in-progress', 'n'))]}
 MINI_FILES = {
-    '01-Core/00-index.md': '# Core\n\n| Header | Operations | Status |\n|---|---|---|\n| `01-x.hpp` | ops | planned |\n',
-    '02-Data Structures/00-index.md': '# DS\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n| `01-d.hpp` | ops | planned |\n',
+    '01-Core/00-index.md': '# Core\n\n## Things\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| `01-x.hpp` | yes | ops | planned |\n',
+    '02-Data Structures/00-index.md': '# DS\n\n## Sets\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `01-d.hpp` | Basic | ops | planned |\n',
+    '00-index.md': '# Root\n\n<!-- topics:begin -->\n<!-- topics:end -->\n',
     '98-Team Notebook/05-dependencies.py': 'def scan(root):\n    return {}\n\n\ndef headers(root, found=None):\n    return {}\n',
     '96-Local Testing/01-run.py': "QUICK = {'01-x_tester.py'}\n",
     '01-prompts.md': f'Intro line\n\n{BEGIN}\n{END}\n\nTail line\n',
@@ -1200,6 +1204,14 @@ class Classify(Base):
         self.check({}, {'01-prompts.md': ('100644', block('', 'A'))}, ('', block('', 'A')))
         self.check({'01-prompts.md': ('100644', 'no markers\n')}, {'01-prompts.md': ('100644', 'no markers 2\n')}, ('no markers\n', 'no markers 2\n'))
         self.check({'01-prompts.md': ('100644', p0)}, {'01-prompts.md': ('120000', p0)}, (p0, p0))
+        topics = lambda intro, body: f'{intro}{TOPICS[0]}\n{body}\n{TOPICS[1]}\n'
+        i0 = topics('# Root\n', '| A | 1 |')
+        for head_text, why in ((topics('# Root\n', '| A | 2 |\n| B | 1 |'), ''), (topics('# Root 2\n', '| A | 1 |'), 'outside library code'),
+                               ('# Root\n| A | 2 |\n', 'outside library code')):  # only the topic block is generated
+            base, head = {'00-index.md': ('100644', i0)}, {'00-index.md': ('100644', head_text)}
+            self.check(base, head, case=head_text)
+            got = [r for r in self.changes(self.tree_commit(base), self.tree_commit(head, self.tree_commit(base))) if r[1] == '00-index.md']
+            self.assertEqual(got[0][2], why, head_text)
 
     def test_classify_random(self):
         rng = random.Random(f'{SEED}-classify')
@@ -1418,11 +1430,12 @@ class Sync(Base):
         self.assertEqual({k: v for k, v in pk.items() if k != 'packages'}, {k: v for k, v in want.items() if k != 'packages'}, info)
         self.assertEqual([p['id'] for p in pk['packages']], [p['id'] for p in want['packages']], f'{info} entry order')
         self.assertEqual((self.wt / '01-prompts.md').read_text(), PLAN.rendered_file(self.wt, pk), f'{info} plan block is not plan.py render')
+        self.assertEqual((self.wt / '00-index.md').read_text(), PLAN.topic_index(self.wt), f'{info} topic index is not plan.py render')
 
     def expect_abort(self, r, lines, head, **kw):
         info = self.info(stdout=r.stdout, stderr=r.stderr, **kw)
         self.assertNotEqual(r.returncode, 0, info)
-        self.assertIn('rebase stopped on conflicts outside the generated plan block and the packages.json and 99-sources.json entries; aborted', r.stderr, info)
+        self.assertIn('rebase stopped on conflicts outside the generated plan block and topic index and the packages.json and 99-sources.json entries; aborted', r.stderr, info)
         listed = [l.strip() for l in r.stderr.split('Resolve by hand in the worktree:', 1)[-1].splitlines() if l.strip()]
         if lines is not None:
             self.assertEqual(sorted(listed), sorted(lines), info)
@@ -1525,6 +1538,20 @@ class Sync(Base):
         rc, files = self.conflicts()
         self.assertEqual(files, ['01-prompts.md'], self.info(note='scenario must conflict only in 01-prompts.md'))
         self.expect_ok(self.sync(), self.edited({pa: {'label': 'master label'}, pb: {'label': 'branch label'}}))
+
+    def test_sync_topic_index(self):
+        """Rows added in two folders under one topic change one line of the root 00-index.md's topic index on each side;
+        sync re-renders it from the merged inventories."""
+        head = '| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+        for root, folder, row in ((self.main, '02-Data Structures', '001-a.hpp'), (self.wt, '07-Strings', '001-s.hpp')):
+            write(root, f'{folder}/00-index.md', f'# {folder}\n\n## Tries\n\n{head}| `{row}` | Basic | t | planned |\n')
+            REAL_RUN([sys.executable, str(root / PLAN_REL / 'plan.py'), 'render'], cwd=root, env=ISOLATED, check=True, capture_output=True)
+            commit(root, folder)
+        rc, files = self.conflicts()
+        self.assertEqual(files, ['00-index.md'], self.info(note='scenario must conflict only in the topic index'))
+        self.expect_ok(self.sync(), self.edited({}))
+        self.assertIn('| Tries | [02 Data Structures](<02-Data Structures/00-index.md#tries>) 1, [07 Strings](<07-Strings/00-index.md#tries>) 1 |',
+                      (self.wt / '00-index.md').read_text())
 
     def test_sync_prompts_outside_block(self):
         text = (self.main / '01-prompts.md').read_text()
@@ -1737,13 +1764,13 @@ class MergePR(Base):
         here line by line, and the body fenced with four backticks since it holds three; refused before files."""
         ds, doc, om = '02-Data Structures/00-index.md', '02-Data Structures/Docs/01-d.md', '00-Guidelines/23-Sweep Ledgers/omissions.md'
         tester = '96-Local Testing/02-Data Structures/01-d_tester.py'
-        head = '# DS\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
-        base = {ds: head + '| `01-d.hpp` | D: get, set; foo (x) | verified; [e](Docs/01-d.md) |\n| `02-e.hpp` | bar; baz | partial; [e](Docs/02-e.md); missing: baz |\n'
-                     '| `03-f.hpp` | qux | verified; [e](x) |\n| `04-g.hpp` | g | planned |\n| `05-h.hpp` | h | partial; [e](x) |\n',
+        head = '# DS\n\n## Sets\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+        base = {ds: head + '| `01-d.hpp` | Advanced | D: get, set; foo (x) | verified; [e](Docs/01-d.md) |\n| `02-e.hpp` | Advanced | bar; baz | partial; [e](Docs/02-e.md); missing: baz |\n'
+                     '| `03-f.hpp` | Advanced | qux | verified; [e](x) |\n| `04-g.hpp` | Advanced | g | planned |\n| `05-h.hpp` | Advanced | h | partial; [e](x) |\n',
                 doc: '# D\n\n## Contracts\n\n- get: a\n\n## Limits and Handoffs\n\n- one\n\n## History\n\n- h\n',
                 om: '# Omissions\n\n- old\n', tester: 'a\nb\nc\n'}
-        pr = {ds: head + '| `01-d.hpp` | D: get, put; foo (y) | verified; [e](Docs/01-d.md) |\n| `02-e.hpp` | bar; baz | partial; [e](Docs/02-e.md); missing: baz, bar |\n'
-                   '| `03-f.hpp` | qux | planned |\n| `05-h.hpp` | h | verified; [e](x) |\n',
+        pr = {ds: head + '| `01-d.hpp` | Advanced | D: get, put; foo (y) | verified; [e](Docs/01-d.md) |\n| `02-e.hpp` | Advanced | bar; baz | partial; [e](Docs/02-e.md); missing: baz, bar |\n'
+                   '| `03-f.hpp` | Advanced | qux | planned |\n| `05-h.hpp` | Advanced | h | verified; [e](x) |\n',
               doc: '# D\n\n## Contracts\n\n- get: b\n\n## Limits and Handoffs\n\n- one\n- two\n\n## History\n\n- h2\n',
               om: '# Omissions\n\n- old\n- new omission\n\n', tester: 'a\nc\n',
               '02-Data Structures/Docs/00-notes.md': 'Kept by user decision 2026-12-14.\nA contributor decision 2026-12-14 (bob).\n'}

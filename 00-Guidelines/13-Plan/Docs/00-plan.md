@@ -12,6 +12,7 @@ Scope: the manifest [packages.json](../packages.json) and the CLI [plan.py](../p
 - **Prerequisites.** Known ids, no cycle, and an open prerequisite before its open entry (`check`: `Prerequisite after its package`); every include between headers of different packages is a direct prerequisite (`include_edges`; `doctor --fix` adds the missing ones).
 - **Work left in plan order** (user decision 2026-12-14). An entry has work left while it is open or verified with open follow-ups; `next`, `ready` and `status` take such entries in plan order, so a verified package's follow-ups run where it sits (`ready`).
 - **Rendered queue.** `render` rewrites the block between the `plan:begin` and `plan:end` markers of `01-prompts.md`: the `**Next:**` command with its launch preset, the legend, then per track the verified count, the number with work left and the first `QUEUE` (8) of them; `status <track>` lists a whole track. `check` fails while the block is out of date.
+- **Topic index** (SUP39). `inventories()` reads each row's tier from its Tier cell (`Core` in `01-Core`) and, with `topics=True`, its topic, the `## ` section holding it. `render`, and every command that re-renders the queue, also rewrites the block between the `topics:begin` and `topics:end` markers of the root `00-index.md`: every topic once, sorted, with the folders holding its rows linked to their section and counted (`topic_index`; `02-structure.md`, Topics); `check` reports a stale block and `doctor --fix` re-renders it.
 - **Hand-offs.** A limit citing `follow-up on <id>` names one package; the id rewrite's slash groups in such citations were narrowed to the package that holds the follow-up.
 - **Targets of a session.** `gaps.py`'s `target()` takes the first whole-token id of the typed argument, else of the branch and worktree names; claim branches are `<id>-<user>` and `<id>-FU<yymmdd>-<user>`, the id and the follow-up part in any case (`CLAIM`, `claim_of`).
 - **waiting.** Besides pushes, pull requests and ledgers, the maintainer sees each Core full type with neither a mini (a row, or a Core entry whose label names it, such as `01-Core — rationalmini`) nor a `No mini (user decision <date>)` line in its evidence (`without_mini`; `03-cpp.md`, Headers) and each Optimization Candidates row marked `judge-unverified` (`unconfirmed`; `05-testing.md`, Benchmarks).
@@ -27,6 +28,7 @@ Scope: the manifest [packages.json](../packages.json) and the CLI [plan.py](../p
 | rendered queue, `status <track>` | `08-plan_tester.py` `test_render_text`, `test_syn_status_track`, `test_syn_show_next_and_status_text` |
 | show of a step and a package (prerequisites with WARNING, Step, Tests, Docs, Evidence, Note) | `08-plan_tester.py` `test_syn_show_brief`, `test_syn_show_*` |
 | `add` (next id, tiers, include-derived prerequisites, placement, eight refusals) | `08-plan_tester.py` `test_syn_add` |
+| topic index (render, stale check, doctor fix, text around the markers), tier and topic of a row | `08-plan_tester.py` `test_syn_topic_index` |
 | `move` (both directions, refusal before an open prerequisite, bad arguments) | `08-plan_tester.py` `test_syn_move`; `04-dependencies_tester.py` `test_plan_move_cli` |
 | `set` keeps the order | `04-dependencies_tester.py` `test_plan_set_keeps_order` |
 | `check`: fields, cycles, late prerequisites, include edges, conditional includes; `doctor --fix` | `04-dependencies_tester.py` `test_plan_check_*`, `test_plan_include_edges_*`, `test_plan_doctor_fix_restores_prerequisites` |
@@ -44,14 +46,14 @@ All rows ran on 2026-12-14, full mode, seed 1, each tester capping itself, excep
 
 | Command | Result |
 |---|---|
-| `python3 '96-Local Testing/00-Tools/08-plan_tester.py' --mode full --seed 1` | PASS, 95 tests, 769 s, peak 1,098 MB (the real-manifest tests run `gaps.py` and the validator over all 511 entries) |
-| `... 08-plan_tester.py --mode stress --seed 1` | PASS, 95 tests, 130 s, peak 300 MB |
-| `... 10-merge_tester.py --mode full --seed 1`; `--mode stress --seed 1` | PASS, 83 tests, 63 s; PASS, 83 tests, 66 s |
+| `python3 '96-Local Testing/00-Tools/08-plan_tester.py' --mode full --seed 1` | PASS, 96 tests, 803 s, peak 1,101 MB (the real-manifest tests run `gaps.py` and the validator over all 510 entries) |
+| `... 08-plan_tester.py --mode stress --seed 1` | PASS, 96 tests, 907 s, peak 1,091 MB |
+| `... 10-merge_tester.py --mode full --seed 1`; `--mode stress --seed 1` | PASS, 84 tests, 112 s; PASS, 84 tests, 86 s |
 | `... 04-dependencies_tester.py --mode full --seed 1` | PASS, 33 tests, 37 s |
 | `... 12-hooks_tester.py --mode full --seed 1` | PASS, 47 tests, 73 s |
-| `... 13-grab_tester.py --mode full --seed 1` | PASS, 75 tests, 46 s |
+| `... 13-grab_tester.py --mode full --seed 1` | PASS, 75 tests, 79 s |
 | `... 15-harness_tester.py --mode full --seed 1` | PASS, 96 tests, 19 s |
-| `... 20-consistency_tester.py --mode full --seed 1` | PASS, 18 tests, 18 s |
+| `... 20-consistency_tester.py --mode full --seed 1` | PASS, 20 tests, 64 s |
 | `... 05-runner_tester.py --mode full --seed 1` | PASS, 111 tests, 119 s |
 | `... 21-checks_tester.py`, `... 19-sources_tester.py`, `... 14-search_tester.py`, each `--mode full --seed 1` | PASS, 11, 8 and 50 tests |
 | `... 06-site_tester.py --mode full --seed 1` | FAIL, 62 tests in the quick pre-flight, two cases of `test_heading_pipeline_python_markdown` (Limits and Handoffs) |
@@ -66,3 +68,4 @@ All rows ran on 2026-12-14, full mode, seed 1, each tester capping itself, excep
 
 - 2026-12-14: restructure R2 (SUP37): `batches.json` merged into `packages.json` (520 batches became entries, 23 entries added for steps and the modint recheck), tracks, `add`, `move`, `impact` and the two `waiting` lists added, `rank` and phases removed, every tracked P-number rewritten once; the plan, merge, hooks, dependency and grab testers rewritten; four `impact` and claim defects the rewritten plan tester found fixed; `worktree.py --sync` no longer calls the removed `rank`.; the review's findings fixed (four follow-ups on their owners, unfinished rows refused by `check`, `retired` ids, 294 heading links remapped, re-audit owners, shared duplicates sections filtered, claim parsing) and `next` set to plan order (user decision 2026-12-14); every tool tester passed but the site tester's two Python-Markdown cases.
 - 2026-12-15: a Core entry whose label names a mini counts as that mini in `waiting` (`without_mini`), so a decided mini whose row its package adds later is not asked again (user decision 2026-12-15, a mini for every Core full type); `08-plan_tester.py` full passed (95 tests).
+- 2026-12-15: SUP39 (topics with a Tier column): `inventories()` reads the Tier cell and topics, `render` writes the topic index of the root `00-index.md`, `check` and `doctor --fix` keep it current; `08-plan_tester.py` (96 tests) quick and full passed.

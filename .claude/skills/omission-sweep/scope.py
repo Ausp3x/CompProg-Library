@@ -2,8 +2,8 @@
 """Write the omission-sweep scope as small chunk files and print a summary.
 
 usage: scope.py OUTDIR [folder prefixes | header or module paths]
-Chunks hold at most four rows of one folder; each file lists header, tier, status,
-owning package and operations, and families.md lists every folder swept whole.
+Chunks hold at most four rows of one folder in inventory order; each file lists header,
+topic, tier, status, owning package and operations, and families.md lists every folder swept whole.
 """
 import json
 import re
@@ -26,7 +26,7 @@ def main():
     if not wanted:
         prefixes = ['%02d' % i for i in range(1, 9)]
     owner = {t: p for p in plan.load(ROOT)['packages'] for t in p['targets']}
-    inv = plan.inventories(ROOT)
+    inv, topic = plan.inventories(ROOT), plan.inventories(ROOT, topics=True)
     rows = [t for t in inv if t[:2] in prefixes or t in paths]
     missing = [p for p in paths if p not in inv]
     if missing:
@@ -45,7 +45,7 @@ def main():
         for t in targets:
             cells, tier = inv[t]
             p = owner.get(t)
-            lines += [f'## `{t}`', f'- Tier: {tier}',
+            lines += [f'## `{t}`', f'- Topic: {topic[t]}', f'- Tier: {tier}',
                       f'- Owner: {p["id"]} ({p["status"]}) — {p["label"]}' if p else '- Owner: none',
                       f'- Status: {cells[-1]}', f'- Operations: {cells[-2] if len(cells) > 1 else ""}', '']
         (out / f'chunk-{n:03d}.md').write_text('\n'.join(lines))

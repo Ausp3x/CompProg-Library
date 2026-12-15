@@ -154,10 +154,11 @@ def write(files):
     return root
 
 
-def table(rows, cols=3):
-    head = '| Header | Basic | Operations | Status |\n|---|---|---|---|\n' if cols == 4 else \
-        '| Header | Operations | Status |\n|---|---|---|\n'
-    return head + ''.join(f'| {" | ".join(r)} |\n' for r in rows)
+def table(rows, tier='Basic'):
+    """An inventory table: Core's when its rows bring their own Basic cell, else every row of the given tier."""
+    head = '| Header | Basic | Operations | Status |\n|---|---|---|---|\n' if len(rows[0]) == 4 else \
+        '| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+    return head + ''.join(f'| {" | ".join(r if len(r) == 4 else (r[0], tier, *r[1:]))} |\n' for r in rows)
 
 
 # ---------------------------------------------------------------- oracles
@@ -377,22 +378,22 @@ DS = '02-Data Structures'
 ROWS_FX = {
     '01-Core/00-index.md': '# Core\n\n## Esoteric\n\n' + table([('`05-modint.hpp`', 'yes', 'ModInt<MOD>, mint (alias): ctor, pow',
                                                                 'verified; [05-modint.md](Docs/05-modint.md)'),
-                                                               ('`09-polyfull.hpp`', 'yes until mini exists', 'Poly: mul', 'verified')], 4)
+                                                               ('`09-polyfull.hpp`', 'yes until mini exists', 'Poly: mul', 'verified')])
                            + '\n## Basic\n\n' + table([('`07-infint.hpp`', 'no', 'InfInt, iint (alias): ctor, +=, abs',
-                                                          'partial; missing: sqrtRem')], 4),
+                                                          'partial; missing: sqrtRem')]),
     f'{DS}/00-index.md': '# DS\n\n## Basic\n\n' + table([
         ('`001-dsu.hpp`', 'DSU: ctor, unite, same', 'verified; [evidence](Docs/001-dsu.md)'),
         ('`024-interval_set.hpp`', 'IntervalSet<T>: insert, erase; required: covered, gaps', 'existing-unverified; note'),
-        ('`notes.txt`', 'x', 'verified')]) + 'Some text | `x.hpp` | not a row |\n\n## Advanced\n\n'
-        + table([('`30-heavy_light.hpp`', 'cartesianTree (cmp): parent, root', 'legacy-reference')])
-        + '\n## Esoteric\n\n' + table([('`40-odd_one.hpp`', 'A as B and C: x', 'planned; later'),
-                                       ('`41-skipped.hpp`', 'foo', 'verified')]),
+        ('`notes.txt`', 'x', 'verified')]) + 'Some text | `x.hpp` | not a row |\n\n## Esoteric\n\n'
+        + table([('`30-heavy_light.hpp`', 'cartesianTree (cmp): parent, root', 'legacy-reference')], 'Advanced')
+        + '\n## Basic\n\n' + table([('`40-odd_one.hpp`', 'A as B and C: x', 'planned; later'),
+                                       ('`41-skipped.hpp`', 'foo', 'verified')], 'Esoteric'),
     f'{DS}/Docs/001-dsu.md': '# DSU\n\nAliases: union find, disjoint set\n',
     f'{DS}/Docs/024-interval_set.md': '# Interval set\n\nPlain text mentions nothing.\n',
     f'{DS}/Docs/30-other.md': 'Aliases: hld\n',
     '03-Geometry/Docs/30-heavy_light.md': 'Aliases: hld\n',
-    '08-Python/00-index.md': '## Basic\n\n| Module | Operations | Status |\n|---|---|---|\n| `_006_dsu.py` | DSU: find, unite | planned; pyrival |\n'
-                             '| `_03_mod.py` | modPow | planned |\n',
+    '08-Python/00-index.md': '## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_006_dsu.py` | Basic | DSU: find, unite | planned; pyrival |\n'
+                             '| `_03_mod.py` | Basic | modPow | planned |\n',
     '08-Python/Docs/_03_mod.md': '# mod\n\nAliases: modular exponent\n',
     '09-Contest Testing/00-index.md': table([('`01-x.hpp`', 'foo', 'verified')]),
     '00-Guidelines/00-index.md': table([('`01-y.hpp`', 'foo', 'verified')]),
@@ -423,20 +424,20 @@ RANK_FX = {f'{DS}/00-index.md': '## Basic\n\n' + table([
     ('`18-forest.hpp`', 'grow (seg tree seg tree seg tree)', 'verified')])}
 
 TIE_FX = {
-    '01-Core/00-index.md': table([('`30-core.hpp`', 'no', 'zork', 'verified'), ('`31-corb.hpp`', 'yes', 'zork', 'partial; x')], 4),
+    '01-Core/00-index.md': table([('`30-core.hpp`', 'no', 'zork', 'verified'), ('`31-corb.hpp`', 'yes', 'zork', 'partial; x')]),
     f'{DS}/00-index.md': '## Basic\n\n' + table([('`20-aa.hpp`', 'zork', 'planned'), ('`21-ab.hpp`', 'zork', 'verified'),
                                                  ('`24-ae.hpp`', 'zork', 'verified'), ('`25-af.hpp`', 'other', 'verified'),
                                                  ('`26-ag.hpp`', 'zork', 'legacy-reference'),
                                                  ('`27-ah.hpp`', 'zork', 'existing-unverified; note')])
-                         + '## Advanced\n\n' + table([('`22-ac.hpp`', 'zork', 'verified')])
-                         + '## Esoteric\n\n' + table([('`23-ad.hpp`', 'zork', 'verified')])}
+                         + '## Esoteric\n\n' + table([('`22-ac.hpp`', 'zork', 'verified')], 'Advanced')  # topics named
+                         + '## Basic\n\n' + table([('`23-ad.hpp`', 'zork', 'verified')], 'Esoteric')}  # like other tiers
 TIE_ORDER = [f'{DS}/21-ab.hpp', f'{DS}/24-ae.hpp', '01-Core/31-corb.hpp', f'{DS}/27-ah.hpp', '01-Core/30-core.hpp',
              f'{DS}/22-ac.hpp', f'{DS}/23-ad.hpp',  # exact names: tier (30-core is Advanced), status, score, header
              f'{DS}/26-ag.hpp', f'{DS}/20-aa.hpp']  # legacy-reference and planned rows take no name class
 
 OWN_FX = {'04-Graphs/00-index.md': '## Basic\n\n' + table([('`01-mst.hpp`', 'kruskal; prim', 'verified'),
                                                      ('`03-forest.hpp`', 'kruskalForest', 'verified')])
-                               + '## Advanced\n\n' + table([('`10-kruskal.hpp`', 'reconstructionTree', 'verified')])}
+                               + '## Advanced\n\n' + table([('`10-kruskal.hpp`', 'reconstructionTree', 'verified')], 'Advanced')}
 
 GATE_FX = {f'{DS}/00-index.md': table([('`01-heap.hpp`', 'Heap: push (heap heap heap)', 'planned'),
                                        ('`02-pairing.hpp`', 'PairingHeap: meld', 'verified'),
@@ -448,7 +449,7 @@ CLASS_FX = {f'{DS}/00-index.md': '## Basic\n\n' + table([
     ('`03-bip_more.hpp`', 'bipartiteColor (bipartite bipartite)', 'verified'),
     ('`04-x.hpp`', 'foo (bipartite)', 'verified')]) + '## Advanced\n\n' + table([
     ('`02-match.hpp`', 'BipartiteMatching: run (bipartite bipartite bipartite bipartite)', 'verified'),
-    ('`05-y.hpp`', 'bar (bipartite bipartite bipartite)', 'verified')])}
+    ('`05-y.hpp`', 'bar (bipartite bipartite bipartite)', 'verified')], 'Advanced')}
 
 MA = '05-Mathematics'
 PRIOR_FX = {f'{MA}/00-index.md': table([('`01-a.hpp`', 'alpha (foo foo)', 'planned'), ('`02-b.hpp`', 'beta (foo)', 'verified')])}
@@ -493,11 +494,11 @@ STOPSEG_FX = {f'{GR}/00-index.md': table([('`01-meetinthemiddle.hpp`', 'split', 
                                           ('`03-words.hpp`', 'meet; middle', 'verified'), ('`04-intothe.hpp`', 'other', 'verified')])}
 
 TPL_FX = {'01-Core/00-index.md': table([('`01-template.hpp`', 'yes', 'macros: fi, se; chmin, chmax', 'verified'),
-                                            ('`02-debug.hpp`', 'yes', 'debug, trace (macros)', 'verified')], 4),
+                                            ('`02-debug.hpp`', 'yes', 'debug, trace (macros)', 'verified')]),
           f'{GR}/00-index.md': table([('`05-relax.hpp`', 'chminEdge', 'verified')])}
 
 STRIP_FX = {'06-Miscellaneous/00-index.md': '## Basic\n\n' + table([('`02-b.hpp`', 'zapAll', 'verified'), ('`03-c.hpp`', 'other', 'verified')])
-                                         + '## Advanced\n\n' + table([('`01-a.hpp`', 'zap', 'verified')]),
+                                         + '## Advanced\n\n' + table([('`01-a.hpp`', 'zap', 'verified')], 'Advanced'),
             '06-Miscellaneous/Docs/03-c.md': 'Aliases: zap\n'}
 
 NAME_FX = {'06-Miscellaneous/00-index.md': table([
@@ -544,7 +545,7 @@ ALIAS_FX = {f'{DS}/00-index.md': '## Basic\n\n' + table([
     ('`03-also.hpp`', 'Also: query', 'existing-unverified'),
     ('`04-later.hpp`', 'Later: query', 'planned'),
     ('`05-bitty.hpp`', 'BitOps: lowbit', 'verified'),
-    ('`06-heap.hpp`', 'Heap: push', 'verified')]) + '## Advanced\n\n' + table([('`07-adv.hpp`', 'Adv: build', 'verified')]),
+    ('`06-heap.hpp`', 'Heap: push', 'verified')]) + '## Advanced\n\n' + table([('`07-adv.hpp`', 'Adv: build', 'verified')], 'Advanced'),
     f'{DS}/Docs/01-heavy.md': 'Aliases: 线段树合并, 线段树分裂, 线段树套线段树, 线段树优化建图, 线段树上二分\n',
     f'{DS}/Docs/02-plain.md': 'Aliases: zkw tree (OI Wiki: 线段树)\n', f'{DS}/Docs/03-also.md': 'Aliases: 线段树\n',
     f'{DS}/Docs/04-later.md': 'Aliases: 线段树\n', f'{DS}/Docs/06-heap.md': 'Aliases: BIT, priority queue\n',
@@ -1294,7 +1295,7 @@ class Ranking(Fixtures):
         self.assertEqual([x.header for x in s.find('bit', 2)], [h('06-heap.hpp'), h('05-bitty.hpp')])
         self.assertEqual([x.header for x in s.find('plain', 2)], [h('02-plain.hpp'), h('07-adv.hpp')])  # an exact name first
         two = flat(self.tree({f'{DS}/00-index.md': '## Basic\n\n' + table([('`01-b.hpp`', 'B: other', 'verified')]) + '## Advanced\n\n'
-                              + table([('`02-a.hpp`', 'A: zork', 'verified')]), f'{DS}/Docs/01-b.md': 'Aliases: zork\n'}))
+                              + table([('`02-a.hpp`', 'A: zork', 'verified')], 'Advanced'), f'{DS}/Docs/01-b.md': 'Aliases: zork\n'}))
         self.assertEqual([x.header for x in two.find('zork', 2)], [h('02-a.hpp'), h('01-b.hpp')])  # exact name, then alias
         two = flat(self.tree({f'{DS}/00-index.md': table([('`01-c.hpp`', 'C: run', 'verified'), ('`02-d.hpp`', 'D: run', 'verified')]),
                               f'{DS}/Docs/01-c.md': 'Aliases: 序列\n', f'{DS}/Docs/02-d.md': 'Aliases: 串行\n'}))

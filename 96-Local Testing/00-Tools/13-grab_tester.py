@@ -1299,7 +1299,7 @@ class Extras(Base):
             src = work / 'fold.cpp'
             src.write_text(H.PRELUDE.format(root=self.root) + G.render(self.ix, G.select(self.ix, self.ix.resolve('Folder') + H.preset_roots(self.ix, fold))) + H.probe_text(fold))
             self.eq(H.compile_check(cxx[0], str(src)), None, what='the extraction carries the preset its probe names')
-            index = '| Header | Operations | Status |\n|---|---|---|\n| `08-folder.hpp` | Folder: fold | verified |\n| `05-wrap.hpp` | Base: ==, get2; Derived: get2; Kind: Odd | verified |\n'
+            index = '## Folds\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `08-folder.hpp` | Basic | Folder: fold | verified |\n| `05-wrap.hpp` | Esoteric | Base: ==, get2; Derived: get2; Kind: Odd | verified |\n'
             write_tree(self.root, {'02-Data Structures/00-index.md': index})
             out = io.StringIO()
             with patch.object(H, 'final', return_value=set()), patch.object(H, 'core_full', return_value=set()), contextlib.redirect_stdout(out):
@@ -1690,8 +1690,8 @@ class Harness(Base):
             '01-Core/00-index.md': '| Header | Mini | Operations | Status |\n|---|---|---|---|\n| `01-template.hpp` | no | aliases | verified |\n'
                                    '| `03-fast.hpp` | no | Fast: mul | verified; [evidence](Docs/03-fast.md) |\n'
                                    '| `04-pipe.hpp` | no | a \\| b, c | existing-unverified |\n',
-            '02-Data Structures/00-index.md': '# Data\n\n| Header | Operations | Status |\n|---|---|---|\n| `01-a.hpp` | x, y | verified |\n'
-                                              '| `02-missing.hpp` | z | verified |\n| `03-p.hpp` | w | planned |\n| not a row | q | verified |\n'})
+            '02-Data Structures/00-index.md': '# Data\n\n## Sets\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `01-a.hpp` | Basic | x, y | verified |\n'
+                                              '| `02-missing.hpp` | Advanced | z | verified |\n| `03-p.hpp` | Esoteric | w | planned |\n| not a row | Basic | q | verified |\n'})
 
     def test_harness_rows(self):
         root = self.index_tree()

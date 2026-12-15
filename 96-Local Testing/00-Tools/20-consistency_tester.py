@@ -447,6 +447,45 @@ class Run(unittest.TestCase):
                          [['`001-a.hpp`', 'planned; CLRS, BOOST'], ['`003-c.hpp`', 'planned; ZZ'], ['`004-d.hpp`', 'planned']])
         self.assertTrue(all(l.startswith('Planned row names no contest source key') for l in out[1:]), out)
 
+    def test_inventory_shape(self):
+        """--inventory: topic sections with the folder's table head (Core's Basic column, Python's Module), a tier per
+        row in Basic, Advanced, Esoteric order within its topic whatever the topic's place, prefixes of the folder's
+        width; each violation once, and the passing shapes."""
+        head = '| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+        good = ('# 02\n\nScope: x.\n\n## Trees\n\n' + head + '| `001-a.hpp` | Basic | a | planned |\n| `003-c.hpp` | Esoteric | c | planned |\n'
+                '\n## Sets\n\n' + head + '| `002-b.hpp` | Basic | b | planned |\n')
+        cases = [('02-Data Structures', good, []),
+                 ('01-Core', '## Mod\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| `03-x.hpp` | yes until mini exists | x | planned |\n', []),
+                 ('08-Python', '## Io\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_001_io.py` | Advanced | r | planned |\n', []),
+                 ('02-Data Structures', good.replace('| `003-c.hpp` | Esoteric', '| `003-c.hpp` | Rare'), ['Tier cell must be one of Basic, Advanced, Esoteric: 02-Data Structures/003-c.hpp']),
+                 ('02-Data Structures', good.replace('| `001-a.hpp` | Basic', '| `001-a.hpp` | Advanced').replace('| `003-c.hpp` | Esoteric', '| `003-c.hpp` | Basic'),
+                  ['Tier order Basic, Advanced, Esoteric within topic Trees: 02-Data Structures']),
+                 ('02-Data Structures', good.replace('## Sets', '## Trees'),
+                  ['Repeated topic Trees (02-structure.md, Topics): 02-Data Structures',
+                   'One table per topic (02-structure.md, Inventory Contract): 02-Data Structures: Trees',
+                   'Tier order Basic, Advanced, Esoteric within topic Trees: 02-Data Structures']),
+                 ('02-Data Structures', good.replace('## Trees\n\n', ''), ['Row outside a topic section (02-structure.md, Topics): 02-Data Structures/001-a.hpp',
+                                                                       'Row outside a topic section (02-structure.md, Topics): 02-Data Structures/003-c.hpp']),
+                 ('02-Data Structures', good.replace('| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `002',
+                                                     '| Header | Operations | Status |\n|---|---|---|\n| `002').replace('| `002-b.hpp` | Basic | b', '| `002-b.hpp` | b'),
+                  ['Inventory table head must be | Header | Tier | Operations | Status | (02-structure.md, Inventory Contract): 02-Data Structures: Sets',
+                   'Tier cell must be one of Basic, Advanced, Esoteric: 02-Data Structures/002-b.hpp']),
+                 ('08-Python', '## Io\n\n' + head + '| `_001_io.py` | Basic | r | planned |\n',
+                  ['Inventory table head must be | Module | Tier | Operations | Status | (02-structure.md, Inventory Contract): 08-Python: Io']),
+                 ('02-Data Structures', good.replace('| `002-b.hpp` | Basic', '| `002-b.hpp` | Advanced'), []),  # a topic without Basic rows last
+                 ('02-Data Structures', good.replace('| `001-a.hpp` | Basic', '| `001-a.hpp` | Advanced'),
+                  ['A topic with Basic rows comes before one without (02-structure.md, Topics): 02-Data Structures']),
+                 ('02-Data Structures', good + '\n' + head + '| `004-d.hpp` | Esoteric | d | planned |\n',
+                  ['One table per topic (02-structure.md, Inventory Contract): 02-Data Structures: Sets']),
+                 ('02-Data Structures', good.replace('`002-b.hpp`', '`02-b.hpp`').replace('`003-c.hpp`', '`001-c.hpp`'),
+                  ['Row prefix needs 3 digits (02-structure.md, Names): 02-Data Structures/02-b.hpp', 'Repeated target prefix: 02-Data Structures'])]
+        with tempfile.TemporaryDirectory(prefix='cp-consistency-inventory-') as d:
+            for folder, text, want in cases:
+                with self.subTest(folder=folder, text=text):
+                    (Path(d) / 'index.md').write_text(text)
+                    run = subprocess.run([sys.executable, str(VALIDATOR), '--inventory', folder, str(Path(d) / 'index.md')], capture_output=True, text=True)
+                    self.assertEqual((run.returncode, run.stdout.strip().splitlines()), (int(bool(want)), want or ['no inventory shape violations']), run.stderr)
+
     def test_run(self):
         """A whole run on this checkout (B3, B4): errors first, counts by default, lists with --lists, the Markdown of git's list."""
         root = VALIDATOR.parents[1]

@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = '00-Guidelines/13-Plan'
 BEGIN, END = '<!-- plan:begin -->', '<!-- plan:end -->'
+TOPICS = ('<!-- topics:begin -->', '<!-- topics:end -->')  # the root 00-index.md's topic index
 PREFIX = {'01-Core': 'C', '02-Data Structures': 'DS', '03-Geometry': 'GE', '04-Graphs': 'GR', '05-Mathematics': 'MA',
           '06-Miscellaneous': 'MI', '07-Strings': 'ST', '08-Python': 'PY', 'support': 'SUP', 'research': 'RE'}  # folder: id prefix
 ID = re.compile(r'\b(?:' + '|'.join(sorted(PREFIX.values(), key=len, reverse=True)) + r')\d{2,}\b')  # a package id
@@ -67,17 +68,19 @@ def cells(line):
     return [x.strip() for x in re.split(r'(?<!\\)\|', line.strip())[1:-1]]
 
 
-def inventories(root=ROOT):
-    """Map each numbered inventory target to (row cells after the name, tier)."""
+def inventories(root=ROOT, topics=False):
+    """Map each numbered inventory target to (row cells after the name, tier): the row's Tier cell, `Core` in 01-Core,
+    whose second cell is the aggregate's `Basic` (02-structure.md, Inventory Contract); with `topics`, to its topic, the
+    `## ` section holding it, in file order."""
     rows = {}
     for folder in sorted(p for p in root.iterdir() if re.match(r'0[1-8]-', p.name) and (p / '00-index.md').is_file()):
-        tier = 'Core' if folder.name == '01-Core' else None
+        topic = None
         for line in (folder / '00-index.md').read_text().splitlines():
-            if line in ('## Basic', '## Advanced', '## Esoteric'):
-                tier = line[3:]
-            match = TARGET.fullmatch(cells(line)[0]) if line.startswith('|') else None
-            if match:
-                rows.setdefault(folder.name + '/' + match[1], (cells(line)[1:], tier))
+            topic = line[3:] if line.startswith('## ') else topic
+            c = cells(line) if line.startswith('|') else []
+            if c and TARGET.fullmatch(c[0]) and len(c) == 4:
+                rows.setdefault(folder.name + '/' + TARGET.fullmatch(c[0])[1],
+                                topic if topics else (c[1:], 'Core' if folder.name == '01-Core' else c[1]))
     return rows
 
 
@@ -165,6 +168,29 @@ def rendered_file(root, data):
     if BEGIN in text and END in text:
         return text[:text.index(BEGIN)] + render_text(root, data) + text[text.index(END) + len(END):]
     return render_text(root, data) + '\n' + ('\n' + text if text.strip() else '')
+
+
+def topic_index(root):
+    """The root 00-index.md with its topic block rendered: every inventory topic, the folders holding its rows linked to
+    its section, with their row counts (02-structure.md, Topics)."""
+    found = {}
+    for t, topic in inventories(root, topics=True).items():
+        if topic:  # a row above the first topic is the validator's error (inventory_shape), never a crash here
+            found.setdefault(topic, collections.Counter())[t.split('/')[0]] += 1
+    slug = lambda t: re.sub(r'[^\w\- ]', '', t.lower()).replace(' ', '-')
+    block = [TOPICS[0], '', '| Topic | Rows |', '|---|---|'] + [
+        f'| {t} | ' + ', '.join(f'[{f.replace("-", " ", 1)}](<{f}/00-index.md#{slug(t)}>) {n}' for f, n in sorted(c.items())) + ' |'
+        for t, c in sorted(found.items())] + ['', TOPICS[1]]
+    text = (root / '00-index.md').read_text() if (root / '00-index.md').exists() else ''
+    if TOPICS[0] in text and TOPICS[1] in text:
+        return text[:text.index(TOPICS[0])] + '\n'.join(block) + text[text.index(TOPICS[1]) + len(TOPICS[1]):]
+    return text.rstrip('\n') + '\n\n## Topics\n\n' + '\n'.join(block) + '\n'
+
+
+def render(root, data):
+    """Write the plan block of 01-prompts.md and the topic block of the root 00-index.md."""
+    (root / '01-prompts.md').write_text(rendered_file(root, data))
+    (root / '00-index.md').write_text(topic_index(root))
 
 
 def gh(root, *args):
@@ -316,6 +342,8 @@ def check(root=ROOT):
             require(False, f'Verified {p["id"]} with an unfinished row: {row} (01-principles.md, Evidence)')
     require((root / '01-prompts.md').exists() and rendered_file(root, data) == (root / '01-prompts.md').read_text(),
             '01-prompts.md plan block out of sync; run plan.py render')
+    require((root / '00-index.md').exists() and topic_index(root) == (root / '00-index.md').read_text(),
+            '00-index.md topic block out of sync; run plan.py render')
     return errors
 
 
@@ -657,7 +685,7 @@ def show(root, ident):
     every = p['targets'] + p['support_targets']
     for t in every:
         out += [f'- `{t}` [{"exists" if (root / t).exists() else "missing"}{", support" if t not in p["targets"] else ""}]',
-                '  ' + ' — '.join(inv.get(t, (['(no inventory row)'],))[0])]
+                '  ' + ' — '.join(inv.get(t, (['(no inventory row)'],))[0][-2:])]
     tests = [x for t in every for x in tests_for(root, t)]
     docs = [x for t in every for x in docs_for(root, t)]
     legacy = [x for t in every for x in legacy_for(root, t)]
@@ -744,7 +772,8 @@ def ready_text(root, limit):
     busy = [p['id'] for p, _, b, _ in rows if b]
     out += [f'Live here (worktree or uncommitted files), folders reserved: {", ".join(busy)}.'] if busy else []
     out += ['', 'Shared files every session touches (expect small merges): 01-prompts.md, 00-Guidelines/13-Plan/packages.json, '
-            '96-Local Testing/00-index.md, 96-Local Testing/01-run.py. Same-folder packages also share 00-index.md and the 998/999 aggregates; run those sequentially.']
+            '96-Local Testing/00-index.md, 96-Local Testing/01-run.py. Same-folder packages also share 00-index.md and the 998/999 aggregates; run those sequentially. A new or moved row changes the '
+            'topic index of the root 00-index.md, which plan.py render rewrites.']
     return '\n'.join(out)
 
 
@@ -923,7 +952,7 @@ def doctor(root=ROOT, fix=False):
         fixed.append(f'Added {len(missing)} include-derived prerequisites: ' + ', '.join(f'{x} -> {d}' for x, d in sorted(missing)))
     for e in check(root):
         if 'out of sync' in e and fix:
-            (root / '01-prompts.md').write_text(rendered_file(root, data)); fixed.append('Re-rendered 01-prompts.md')
+            render(root, data); fixed.append('Re-rendered 01-prompts.md and the topic index of 00-index.md')
         else:
             todo['plan'].append(e)
     run = (root / '96-Local Testing/01-run.py').read_text()
@@ -1150,8 +1179,8 @@ def main():
         if a.note is not None:
             p['note'] = a.note
         save(ROOT, data)
-    (ROOT / '01-prompts.md').write_text(rendered_file(ROOT, data))
-    print(f'Rendered 01-prompts.md ({len(data["packages"])} entries)')
+    render(ROOT, data)
+    print(f'Rendered 01-prompts.md ({len(data["packages"])} entries) and the topic index of 00-index.md')
     return 0
 
 

@@ -41,7 +41,7 @@ import plan  # noqa: E402  beside this file
 
 PLAN_JSON = '00-Guidelines/13-Plan/packages.json'
 SOURCES_JSON = '95-Resources/99-sources.json'  # parallel worktrees file sources (user decision 2026-11-26)
-GENERATED = {'01-prompts.md', PLAN_JSON, SOURCES_JSON}
+GENERATED = {'01-prompts.md', '00-index.md', PLAN_JSON, SOURCES_JSON}  # 00-index.md: its topic block (plan.py render)
 MARKER = re.compile(r'^(<{7} |={7}$|>{7} )', re.M)
 MISSING = object()
 
@@ -236,12 +236,12 @@ def sync(path, facts, integration):
                 if resolved:
                     clashes = [c for f in (PLAN_JSON, SOURCES_JSON) if f in conflicts for c in merge_json(path, f)]
                     resolved, conflicts = not clashes, clashes or conflicts
-                if resolved:  # re-render the plan block from the merged manifest
+                if resolved:  # re-render the plan block and the topic index from the merged manifest and inventories
                     subprocess.run([sys.executable, str(path / '00-Guidelines/13-Plan/plan.py'), 'render'], cwd=path, check=True, capture_output=True)
                     conflicts = [f for f in conflicts if MARKER.search((path / f).read_text())]
                     resolved = not conflicts
                 if not resolved:
-                    raise SystemExit('rebase stopped on conflicts outside the generated plan block and the packages.json and 99-sources.json entries; aborted. Resolve by hand in the worktree:\n  '
+                    raise SystemExit('rebase stopped on conflicts outside the generated plan block and topic index and the packages.json and 99-sources.json entries; aborted. Resolve by hand in the worktree:\n  '
                                      + '\n  '.join(conflicts or [result.stderr.strip()]))
                 git('add', *(f for f in GENERATED if (path / f).exists()), cwd=path)
                 result = git('rebase', '--continue', cwd=path, check=False)

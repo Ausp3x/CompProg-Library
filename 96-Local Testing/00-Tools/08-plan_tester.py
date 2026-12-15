@@ -1761,8 +1761,8 @@ class Synthetic(Base):
         for f in ('02-Data Structures/02-x.hpp', '02-Data Structures/Docs/02-x.md', '96-Local Testing/02-Data Structures/02-x_tester.py'):
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text('x\n')
-        (self.root / '02-Data Structures/00-index.md').write_text('# 02\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
-                                                                  '| `02-x.hpp` | X: a | partial; missing: a |\n')
+        (self.root / '02-Data Structures/00-index.md').write_text('# 02\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                                                                  '| `02-x.hpp` | Basic | X: a | partial; missing: a |\n')
         self.assertEqual(self.show('DS02', 'maintainer')[3:], [
             'Prerequisites: none', '', 'Focus: f', '- `02-Data Structures/02-x.hpp` [exists]', '  X: a — partial; missing: a',
             'Tests:', '- `96-Local Testing/02-Data Structures/02-x_tester.py`', 'Docs:', '- `02-Data Structures/Docs/02-x.md`', '',
@@ -1910,7 +1910,7 @@ class Synthetic(Base):
         i = out.index('- `07-Strings/01-s.hpp` [missing, support]')
         self.assertEqual(out[i + 1], '  (no inventory row)')
         (self.root / '07-Strings').mkdir()
-        (self.root / '07-Strings/00-index.md').write_text('# 07\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n| `01-s.hpp` | op | verified |\n')
+        (self.root / '07-Strings/00-index.md').write_text('# 07\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `01-s.hpp` | Basic | op | verified |\n')
         self.assertIn('- `07-Strings/01-s.hpp` [missing, support]\n  op — verified', '\n'.join(self.show('SUP19', 'maintainer')))
         data = json.loads(self.manifest.read_text())
         with self.environ():
@@ -1928,7 +1928,7 @@ class Synthetic(Base):
         pkg = lambda pid: next(p for p in json.loads(self.manifest.read_text())['packages'] if p['id'] == pid)
         line = lambda pid: next((l for l in (self.root / '01-prompts.md').read_text().splitlines() if f'**{pid}**' in l), None)
         r = cli('ST01', '  limits   recheck\n of 01-s ')
-        self.assertEqual((r.returncode, r.stdout), (0, 'ST01: 1 open follow-up(s)\n1. limits recheck of 01-s\nRendered 01-prompts.md (12 entries)\n'), r.stderr)
+        self.assertEqual((r.returncode, r.stdout), (0, 'ST01: 1 open follow-up(s)\n1. limits recheck of 01-s\nRendered 01-prompts.md (12 entries) and the topic index of 00-index.md\n'), r.stderr)
         self.assertEqual((pkg('ST01')['followups'], pkg('ST01')['status']), (['limits recheck of 01-s'], 'verified'))
         self.assertEqual(line('ST01'), '- [!] **ST01** (opus, M): LST01; 1 follow-up(s).')
         for args, err in ((('ST01', 'limits recheck of 01-s'), 'already has this follow-up'), (('ST01', '  '), 'Empty follow-up'),
@@ -1957,8 +1957,8 @@ class Synthetic(Base):
         self.edit('ST01', followups=None)
         (self.root / '07-Strings/Docs').mkdir(parents=True, exist_ok=True)
         (self.root / '07-Strings/01-s.hpp').write_text('#pragma once\n')
-        (self.root / '07-Strings/00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
-                                                          '| `01-s.hpp` | s; t | partial missing: t; [evidence](Docs/01-s.md) |\n')
+        (self.root / '07-Strings/00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                                                          '| `01-s.hpp` | Basic | s; t | partial missing: t; [evidence](Docs/01-s.md) |\n')
         doctor = lambda: self.run_py(self.cli, 'doctor', cwd=self.root, role='maintainer')
         partial = lambda: [l for l in doctor().stdout.splitlines() if 'partial row inside' in l]
         self.assertEqual(len(partial()), 1, f'a partial row in a verified package without follow-ups: {doctor()}')
@@ -2044,15 +2044,15 @@ class Synthetic(Base):
         cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
         (self.root / '07-Strings/Docs').mkdir(parents=True)
         (self.root / '07-Strings/01-s.hpp').write_text('#pragma once\n')
-        (self.root / '07-Strings/00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
-                                                          '| `01-s.hpp` | s | verified; [evidence](Docs/01-s.md) |\n')
+        (self.root / '07-Strings/00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                                                          '| `01-s.hpp` | Basic | s | verified; [evidence](Docs/01-s.md) |\n')
         s = self.root / '07-Strings/Docs/01-s.md'
         s.write_text('# s\n\n## Limits and Handoffs\n\n- t belongs to DS02 (follow-up on DS02).\n')
         dsu = self.root / '02-Data Structures/Docs/001-dsu.md'
         dsu.parent.mkdir(parents=True)
         dsu.write_text('# DSU\n## Limits and Handoffs\n- u handed on (follow-up on DS02)\n')
-        (self.root / '02-Data Structures/00-index.md').write_text('# 02 Data Structures — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n'
-                                                                  '|---|---|---|\n| `001-dsu.hpp` | DSU | verified; [evidence](Docs/001-dsu.md) |\n')
+        (self.root / '02-Data Structures/00-index.md').write_text('# 02 Data Structures — Inventory\n\n## Basic\n\n| Header | Tier | Operations | Status |\n'
+                                                                  '|---|---|---|---|\n| `001-dsu.hpp` | Basic | DSU | verified; [evidence](Docs/001-dsu.md) |\n')
         limits = lambda: [l for l in cli('check').stdout.splitlines() if 'Undecided limits' in l]
         self.assertEqual(limits(), ['Undecided limits in verified ST01: 1, the first at 07-Strings/Docs/01-s.md:5 [no open follow-up on DS02]; '
                                     'file a follow-up (plan.py follow-up ST01 ...) or decide them (02-structure.md, Names)'])
@@ -2083,8 +2083,8 @@ class Synthetic(Base):
     def dsu_row(self, status):
         """DS01's one target row (02-Data Structures/001-dsu.hpp) with this status cell, or no row for an empty status."""
         (self.root / '02-Data Structures').mkdir(exist_ok=True)
-        (self.root / '02-Data Structures/00-index.md').write_text('# DS\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
-                                                                  + (f'| `001-dsu.hpp` | DSU: unite, find | {status} |\n' if status else ''))
+        (self.root / '02-Data Structures/00-index.md').write_text('# DS\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                                                                  + (f'| `001-dsu.hpp` | Basic | DSU: unite, find | {status} |\n' if status else ''))
 
     def test_syn_set_verified_rows(self):
         """`plan.py set <id> verified` (01-principles.md, Evidence) refuses while a target row is not verified, naming each,
@@ -2127,8 +2127,8 @@ class Synthetic(Base):
                                                  '| [02-other.cpp](02-other.cpp) | k | Informs rows 7 and 9. |\n| [03-gone.cpp](03-gone.cpp) | h | Informs row 1. |\n')
         for f in ('01-old.cpp', '02-other.cpp'):
             (g / '97-Legacy' / f).write_text('x\n')
-        index = lambda status: (g / '00-index.md').write_text('# 04\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
-                                                               f'| `01-g.hpp` | g | {status}; [e](Docs/01-g.md) |\n')
+        index = lambda status: (g / '00-index.md').write_text('# 04\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                                                               f'| `01-g.hpp` | Basic | g | {status}; [e](Docs/01-g.md) |\n')
         flagged = lambda: [l for l in self.run_py(self.cli, 'doctor', cwd=self.root, role='maintainer').stdout.splitlines() if '97-Legacy' in l]
         index('partial')
         self.assertEqual(flagged(), [])
@@ -2299,6 +2299,41 @@ class Synthetic(Base):
         (core / '00-index.md').write_text((core / '00-index.md').read_text() + '| `20-fastiomini.hpp` | yes | x | planned |\n')
         self.assertEqual(PLAN.without_mini(self.root), [], 'a mini row added')
 
+    def test_syn_topic_index(self):
+        """render writes the topic block of the root 00-index.md: each topic once, sorted, with the folders holding its
+        rows linked to its section and counted, the text around the markers kept; inventories() reads each row's tier from
+        its Tier cell and its topic from the section; check reports a stale block and doctor --fix re-renders it."""
+        self.tools()
+        head = '| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+        for f in ('07-Strings', '02-Data Structures'):
+            (self.root / f).mkdir(exist_ok=True)
+        (self.root / '07-Strings/00-index.md').write_text(
+            '# 07\n\n## Tries\n\n' + head + '| `01-s.hpp` | Basic | s | planned |\n| `02-t.hpp` | Esoteric | t | planned |\n'
+            '\n## Half-Planes, and Hulls\n\n' + head + '| `03-u.hpp` | Advanced | u | planned |\n')
+        (self.root / '02-Data Structures/00-index.md').write_text('# 02\n\n## Tries\n\n' + head + '| `001-dsu.hpp` | Basic | DSU | planned |\n')
+        (self.root / '00-index.md').write_text('# Root\n\nBefore.\n\n<!-- topics:begin -->\nold\n<!-- topics:end -->\n\nAfter.\n')
+        self.assertEqual(PLAN.inventories(self.root, topics=True), {'02-Data Structures/001-dsu.hpp': 'Tries',
+                         '07-Strings/01-s.hpp': 'Tries', '07-Strings/02-t.hpp': 'Tries', '07-Strings/03-u.hpp': 'Half-Planes, and Hulls'})
+        self.assertEqual({t: tier for t, (_, tier) in PLAN.inventories(self.root).items() if t.startswith('07')},
+                         {'07-Strings/01-s.hpp': 'Basic', '07-Strings/02-t.hpp': 'Esoteric', '07-Strings/03-u.hpp': 'Advanced'})
+        stale = lambda: [e for e in PLAN.check(self.root) if 'topic block' in e]
+        self.assertEqual(stale(), ['00-index.md topic block out of sync; run plan.py render'])
+        self.assertEqual(self.run_py(self.cli, 'render', cwd=self.root, role='maintainer').returncode, 0)
+        self.assertEqual((self.root / '00-index.md').read_text(), '# Root\n\nBefore.\n\n<!-- topics:begin -->\n\n| Topic | Rows |\n|---|---|\n'
+                         '| Half-Planes, and Hulls | [07 Strings](<07-Strings/00-index.md#half-planes-and-hulls>) 1 |\n'
+                         '| Tries | [02 Data Structures](<02-Data Structures/00-index.md#tries>) 1, [07 Strings](<07-Strings/00-index.md#tries>) 2 |\n'
+                         '\n<!-- topics:end -->\n\nAfter.\n')
+        self.assertEqual(stale(), [])
+        (self.root / '07-Strings/00-index.md').write_text((self.root / '07-Strings/00-index.md').read_text().replace('## Tries', '## Prefix Trees'))
+        self.assertEqual(stale(), ['00-index.md topic block out of sync; run plan.py render'])
+        self.run_py(self.cli, 'doctor', '--fix', cwd=self.root, role='maintainer')
+        self.assertEqual(stale(), [])
+        self.assertIn('| Prefix Trees | [07 Strings](<07-Strings/00-index.md#prefix-trees>) 2 |', (self.root / '00-index.md').read_text())
+        index = self.root / '07-Strings/00-index.md'  # a row above the first topic: the validator's error, no crash here
+        index.write_text(index.read_text().replace('# 07\n\n', '# 07\n\n' + head + '| `04-v.hpp` | Basic | v | planned |\n\n'))
+        self.assertEqual(PLAN.inventories(self.root, topics=True)['07-Strings/04-v.hpp'], None)
+        self.assertEqual(PLAN.topic_index(self.root), (self.root / '00-index.md').read_text())
+
     def test_syn_add(self):
         """plan.py add: the next id of the folder's prefix past live and retired ids, tiers from the inventory, the prerequisites given and those the
         targets' includes imply, placed after --after or else after the last entry of its track, after its prerequisites
@@ -2306,9 +2341,9 @@ class Synthetic(Base):
         self.tools()
         s = self.root / '07-Strings'
         s.mkdir()
-        (s / '00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n'
-                                       '| `01-s.hpp` | s | planned |\n| `02-t.hpp` | t | planned |\n\n## Advanced\n\n| Header | Operations | Status |\n'
-                                       '|---|---|---|\n| `03-u.hpp` | u | planned |\n')
+        (s / '00-index.md').write_text('# 07 Strings — Inventory\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                                       '| `01-s.hpp` | Basic | s | planned |\n| `02-t.hpp` | Basic | t | planned |\n\n## Advanced\n\n| Header | Tier | Operations | Status |\n'
+                                       '|---|---|---|---|\n| `03-u.hpp` | Advanced | u | planned |\n')
         (s / '02-t.hpp').write_text('#pragma once\n#include "../02-Data Structures/001-dsu.hpp"\n#include "01-s.hpp"\n')
         cli = lambda *a: self.run_py(self.cli, 'add', *a, cwd=self.root, role='maintainer')
         before = self.manifest.read_text()
@@ -2335,7 +2370,7 @@ class Synthetic(Base):
                  (('support', 'tool', '--size', 'S'), 'SUP24', 'SUP21')]
         for k, (args, pid, after) in enumerate(steps, 1):
             r = cli(*args)
-            self.assertEqual((r.returncode, r.stdout), (0, f'Added {pid}\nRendered 01-prompts.md ({12 + k} entries)\n'), (args, r.stderr))
+            self.assertEqual((r.returncode, r.stdout), (0, f'Added {pid}\nRendered 01-prompts.md ({12 + k} entries) and the topic index of 00-index.md\n'), (args, r.stderr))
             order = self.order()
             self.assertEqual(order[order.index(pid) - 1], after, (args, order))
         self.assertEqual(self.order(), ['ST01', 'SUP17', 'MA02', 'SUP18', 'SUP19', 'C07', 'C08', 'C09', 'DS01', 'DS02', 'MA03', 'GR01', 'MA01',
@@ -2364,7 +2399,7 @@ class Synthetic(Base):
         for args in (('SUP20', '--before', 'ST01'), ('SUP20', '--after', 'SUP21'), ('C08', '--before', 'C07'), ('ST01', '--after', 'MA01'),
                      ('SUP18', '--before', 'SUP17'), ('SUP21', '--after', 'C07')):
             r = cli(*args)
-            self.assertEqual((r.returncode, r.stdout), (0, 'Rendered 01-prompts.md (12 entries)\n'), (args, r.stderr))
+            self.assertEqual((r.returncode, r.stdout), (0, 'Rendered 01-prompts.md (12 entries) and the topic index of 00-index.md\n'), (args, r.stderr))
             order = moved(order, args[0], args[2], args[1] == '--after')
             self.assertEqual(self.order(), order, args)
         self.assertEqual(order, ['SUP18', 'SUP17', 'SUP19', 'C08', 'C07', 'SUP21', 'DS01', 'DS02', 'GR01', 'MA01', 'ST01', 'SUP21'][:0] or order)

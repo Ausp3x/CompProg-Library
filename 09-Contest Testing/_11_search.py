@@ -410,12 +410,12 @@ def rows(root=ROOT):
     tokens."""
     out, lines = [], []
     for index in sorted(root.glob('0[1-8]-*/00-index.md')):
-        folder, tier = index.parent.name, 'Basic'
+        folder = index.parent.name
         for line in index.read_text(encoding='utf-8').splitlines():
-            if line.startswith('## '):
-                tier = line[3:].strip()
             c = cells(line) if line.startswith('| `') else []
-            if len(c) >= 3 and re.match(r'`([^`]+\.(?:hpp|py))`', c[0]):
+            if len(c) == 4 and re.match(r'`([^`]+\.(?:hpp|py))`', c[0]):
+                # the Tier cell; in 01-Core the Basic cell gives Basic (`yes`, `yes until mini exists`) or Advanced
+                tier = ('Basic' if re.match(r'yes\b', c[1]) else 'Advanced') if folder == '01-Core' else c[1]
                 lines.append((index.parent, folder, tier, c, None))
     lines += [(root / folder, folder, tier, ['`' + file + '`', cell, 'backlog'], 'backlog') for folder, tier, file, cell in backlog(root)]
     for parent, folder, tier, c, kind in lines:
@@ -431,7 +431,7 @@ def rows(root=ROOT):
         items = {tuple(tokens(m[1])) for m in ITEM.finditer(unbounded(fold(fields['aliases']))) if not m[2]} - {()}
         # each alias's tokens; a piece before a colon labels the next (`OI Wiki: 线段树`), no alias
         runs = {simplified(x) for t in fields.values() for x in re.findall(f'[{HAN}]+', fold(t))}  # its Chinese runs
-        out.append(Row(header, folder, ('Basic' if re.match(r'yes\b', c[1]) else 'Advanced') if len(c) == 4 else tier,  # Basic: `yes until mini exists`
+        out.append(Row(header, folder, tier,
                        next((s for s in STATUSES if status.startswith(s)), status.split(';')[0]), offered, tokens(base),
                        {f: [stem(w.lower()) for w in t.split()] if f == 'ident' else tokens(t) for f, t in fields.items()},
                        notes(cell), items, runs))

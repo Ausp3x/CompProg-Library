@@ -48,12 +48,12 @@ const COMMON = `Read-only completeness scan of the CompProg Library; edit nothin
   `Revisit a recorded omission only with a concrete reason it fails, quoted in "recorded"; one recorded as dominated, subsumed or slower before 2026-11-05 is revisited against Priority. List the URLs you fetched and the failed fetches; invent none (Library Checker problems: github.com/yosupo06/library-checker-problems).`
 
 const research = item => item.kind === 'rows'
-  ? agent(`${COMMON}\n\nRead ${item.file} (rows with tier, owner, status, operations). For each row run the completeness sweep of 00-Guidelines/09-sources.md and report what the catalogs offer that the row lacks: ` +
+  ? agent(`${COMMON}\n\nRead ${item.file} (rows with topic, tier, owner, status, operations). For each row run the completeness sweep of 00-Guidelines/09-sources.md and report what the catalogs offer that the row lacks: ` +
       `"missing" belongs in the row, "misplaced" in another existing row (its path in "header"), "vague" names concrete operations for row wording that names none.`,
       { schema: CANDIDATES, agentType: 'researcher', effort: 'high', phase: 'Research', label: item.label })
   : agent(`${COMMON}\n\nFamily sweep for ${item.folder}; ${item.file} lists its rows. ` +
       `Sweep the category indexes of every contest catalog in 00-Guidelines/09-sources.md (Kind contest in Source Keys) for families in this folder's scope that no */00-index.md row covers, whether or not any library implements them; skip families the folder's section of 00-Guidelines/23-Sweep Ledgers/backlog.md holds unless a contest source now asks for exactly them. ` +
-      `Report each as kind "new-row", header "new: ${item.folder}/NN-stem.hpp" (_NN_stem.py for 08-Python, 00-Guidelines/02-structure.md naming), its operations in row format in "operation", and Basic, Advanced or Esoteric first in "purpose".`,
+      `Report each as kind "new-row", header "new: ${item.folder}/NN-stem.hpp" (_NN_stem.py for 08-Python, 00-Guidelines/02-structure.md naming), its operations in row format in "operation", and first in "purpose" its tier (Basic, Advanced or Esoteric) and its topic, a ## section of the folder's 00-index.md or a new one (00-Guidelines/02-structure.md, Topics).`,
       { schema: CANDIDATES, agentType: 'researcher', effort: 'high', phase: 'Research', label: item.label })
 
 const LENSES = [

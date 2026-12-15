@@ -48,7 +48,8 @@
     "MA66",
     "MA67",
     "MA68",
-    "MI43"
+    "MI43",
+    "GE68"
   ],
   "packages": [
     {
@@ -114,7 +115,7 @@
       "folder": "support",
       "size": "L",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [
         "SUP38"
       ],
@@ -122,7 +123,9 @@
       "targets": [],
       "support_targets": [],
       "focus": "Restructure R4 (`00-Guidelines/10-decisions.md`, 2026-12-11 Topics). Every `00-index.md` of `01`-`08` groups its rows by topic, each row with a Tier column, so that the rows of one task sit together whatever their tier; the tier readers follow (`03-consistency.py`, `plan.py`, the aggregates, the site, the notebook, search, `researcher.md`, the omission and duplicate sweeps); a cross-folder topic index; the six names listed in two rows resolved (`03-cpp.md`, One API per Operation; one is `artGalleryGuards`, rows 018 and 077 of `03-Geometry`, a follow-up on GE68). `02-structure.md` takes the topic and Tier rules when this lands.",
-      "evidence": [],
+      "evidence": [
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-topics.md"
+      ],
       "note": ""
     },
     {
@@ -3927,7 +3930,8 @@
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "06-site_tester.py fails three Renderer tests (test_emphasis_python_markdown, test_heading_pipeline_python_markdown, test_table_cell_links: the model of 98-Team Notebook/06-site.py against the installed renderer) since python-markdown went from 3.11.2 to 3.11.4 on 2026-12-01 19:58; the tester passed that morning, and neither the generator nor the tester changed since. Found by the final checks of C03 on 2026-12-05 (logs ~/.cache/cp-checks/C03/site.log and site_full.log); the model follows 3.11.4 or the cases are pinned to a version.",
-        "06-site_tester.py quick fails 2 cases of test_heading_pipeline_python_markdown on Python-Markdown 3.11.4 (SITE.anchors gives x-a-b-klzzwxh0000-c where Python-Markdown gives x-a-b_-y-c): a placeholder leaks into slug(); found by restructure R2 (SUP37) on 2026-12-14, site code unchanged since HEAD."
+        "06-site_tester.py quick fails 2 cases of test_heading_pipeline_python_markdown on Python-Markdown 3.11.4 (SITE.anchors gives x-a-b-klzzwxh0000-c where Python-Markdown gives x-a-b_-y-c): a placeholder leaks into slug(); found by restructure R2 (SUP37) on 2026-12-14, site code unchanged since HEAD.",
+        "96-Local Testing/00-Tools/06-site_tester.py: test_heading_pipeline_python_markdown and test_emphasis_python_markdown fail on Python-Markdown 3.11.4 (at HEAD 925ac72 too, found by SUP39 2026-12-15); the quick failure skips the full run"
       ]
     },
     {
@@ -10684,32 +10688,6 @@
       "focus": "Li Chao trees with lazy additive tags (CF 1120F) and the monotone hull over single-crossing functions.",
       "evidence": [],
       "note": "Created by the SUP26 re-review (2026-11-10)."
-    },
-    {
-      "id": "GE68",
-      "label": "03-Geometry — calipers triangulations",
-      "folder": "03-Geometry",
-      "size": "M",
-      "model": "opus",
-      "status": "planned",
-      "prerequisites": [
-        "C01",
-        "GE01",
-        "GE02"
-      ],
-      "tiers": [
-        "Esoteric"
-      ],
-      "targets": [
-        "03-Geometry/077-calipers_triangulations.hpp"
-      ],
-      "support_targets": [],
-      "focus": "Rotating-calipers triangulation and placement problems of Toussaint 1983 (Wikipedia, Rotating calipers): onion and spiral triangulations, quadrangulation, art gallery guarding and wedge placement; the completeness research fixes each contract and checks the rest of that list.",
-      "evidence": [],
-      "note": "Created by the SUP26 re-review (2026-11-10); GE68 added by GE02 (user decision 2026-11-27).",
-      "followups": [
-        "artGalleryGuards is planned in both 03-Geometry rows 018 (GE26, Fisk triangulation 3-colouring) and 077 (this package), one operation listed twice (03-cpp.md, One API per Operation): keep it in one row, with the user's yes if the rows differ."
-      ]
     },
     {
       "id": "GE60",

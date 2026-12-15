@@ -86,10 +86,13 @@ def git(*args, cwd=ROOT, check=True):
     return r.stdout.rstrip() if check else r
 
 
-def outside_block(rev):
-    """01-prompts.md at rev without its generated plan block."""
-    text = git('show', f'{rev}:01-prompts.md', check=False).stdout
-    return text[:text.index(plan.BEGIN)] + text[text.index(plan.END):] if plan.BEGIN in text and plan.END in text else text
+BLOCKS = {'01-prompts.md': (plan.BEGIN, plan.END), '00-index.md': plan.TOPICS}  # generated blocks (plan.py render)
+
+
+def outside_block(rev, path):
+    """A file of BLOCKS at rev without its generated block."""
+    text, (begin, end) = git('show', f'{rev}:{path}', check=False).stdout, BLOCKS[path]
+    return text[:text.index(begin)] + text[text.index(end):] if begin in text and end in text else text
 
 
 def changes(base, head):
@@ -99,7 +102,7 @@ def changes(base, head):
         old, new, *_, status = meta[1:].split(' ')
         modes = {old, new}
         library = not any(HIDDEN.fullmatch(c) for c in path.split('/')) and (
-            LIBRARY.fullmatch(path) or path == '01-prompts.md' and outside_block(base) == outside_block(head))
+            LIBRARY.fullmatch(path) or path in BLOCKS and outside_block(base, path) == outside_block(head, path))
         why = ('symlink' if '120000' in modes else 'submodule' if '160000' in modes else '' if library else 'outside library code'
                + ('; runs on the host at checkout' if HOST_RUN.fullmatch(path) else '; loaded by Claude Code' if AGENT.fullmatch(path) else ''))
         res.append((status, path, why))
