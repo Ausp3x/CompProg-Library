@@ -7,7 +7,9 @@ an `#ifdef __AVX2__` pair, a pruned struct with an unparsed `#ifdef` branch, a c
 template, friends and a dependent member call), `05-Mathematics/01-beta.hpp` (includes alpha and the debug header)
 and `05-Mathematics/02-unrelated.hpp` (a same-named `gammaF`, `boom` with a static_assert). Except in the Cache tests,
 fixture indexes are built with Index(build=False) plus 10-grab.index_header per stale header, so a defect in Index's own
-build step fails the Cache tests alone. Compiles and runs go through _00_memory_cap.capped.
+build step fails the Cache tests alone. Restructure and LiteHarness write fixtures of their own: headers for namespace
+blocks, member lookup, access labels, a debugView hook and Lite forms sharing a point type, and an inventory whose rows
+have Lite forms of 88, 89 and 88 lines plus a hook, two 08-Python modules and a notebook selection. Compiles and runs go through _00_memory_cap.capped.
 quick: every fixture test (units, selection table compiled and run on $CXX, rendering, resolve, CLI, token mode,
 --into, bundle, fallback, cache, harness functions), bellTable from the repository on $CXX, and 1 random library.
 full: quick on $CXX and g++-14 (deduplicated, SKIP when missing), plus the repository DSU and isPrime oracles, the
@@ -18,7 +20,7 @@ extraction compiled after the template; the fixture headers' own text for every 
 diagnostic's file:line; hand-listed units, groups and includes; a Bell triangle in Python (validated on its first
 terms), a relabelling union-find and trial division plus a Miller-Rabin cross-checked against a sieve; for random
 libraries a generator-side model (reachability, values mod 1000003, which names must be absent); hand-built inventory,
-plan and tester trees for the harness; for run_tester's timeout, a fake tester writing its queue state. Failures print seed, mode, fixture root, root names and compiler output.
+plan and tester trees for the harness, with hand-counted Lite and paste line counts; for run_tester's timeout, a fake tester writing its queue state. Failures print seed, mode, fixture root, root names and compiler output.
 
 Feature map:
 units and merge (namespace-scope functions, overloads, detail namespace, concept, alias, variable, class template and
@@ -64,8 +66,9 @@ serial jobs from an unregistered module and forked workers once registered in sy
 analysis constant and helper, system-header stamps stored and checked; main_checkout() and the default cache, the main
 checkout's in a linked worktree) -> test_cache_*;
 input types (a template default, inference from the members a template uses: own header first, base members counted,
-a type lacking one skipped; sequences, monoids, detail templates and non-templates none; kept whole by a whole template
-and pruned by a pruned one; undefaulted in the harness) -> test_input_types; file mode keeping members called on structs
+a type lacking one skipped; sequences, monoids, detail templates and non-templates none; pruned like dependency structs
+by a whole template (restructure R5) and by a pruned one, a command-line Type::member and in file mode the members the file
+names kept; undefaulted in the harness) -> test_input_types; file mode keeping members called on structs
 the file never names and no type the file declares, however reached (--into and --min; on the repository, dijkstra(...).path)
 -> test_into_called_members_and_own_types, test_repo_into_cli; a using-declaration of a dependent base's members keeping
 them -> test_using_declaration_members; no over-reach (an out-of-line member only with its class, `C::mul` through a
@@ -93,8 +96,24 @@ repository oracles: bellTable (n <= 60), DSU on random operations, isPrime, `--i
 test_repo_*;
 random libraries (functions, overloads, structs, class templates, template functions with dependent member and
 dependent free calls, same-named decoys outside the closure, kept when named on the command line or when a header
-holding kept code includes them (instantiation-time lookup); every reachable declaration kept, every unreachable
-function and method absent, values equal to the model, --lines runs equal the headers) -> test_random_libraries.
+holding kept code includes them (instantiation-time lookup); structs with a member and a hidden friend named like a free
+function: the member kept only for a dependent call inside a struct, the friend for any dependent call (restructure R5);
+every reachable declaration kept, every unreachable function and method absent, values equal to the model, --lines runs
+equal the headers) -> test_random_libraries;
+restructure R5 (namespace blocks no overload set; no blank line before a closing brace; an unqualified call outside a
+struct names no member, a hidden friend found by ADL, a call inside a member template and a qualified T::k naming
+members, an out-of-line member definition calling a member unqualified, a defaulted hidden friend named, on the repository dijkstra without
+ShortestPathResult::relax; access labels kept only above a kept member and
+all in a whole struct; debugView hooks kept with a pruned struct, uncounted by counted and the CLI's line count, with
+the member and label only a hook needs; a namespace-scope struct two Lite forms define alike printed once, in names,
+--into and bundles, with the members either copy keeps, and a free operator they share likewise; differing copies and
+non-Lite copies printed twice) -> test_namespace_blocks, test_member_lookup, test_repo_dijkstra_relax,
+test_access_labels, test_debug_view_hooks, test_lite_copies, test_lite_copies_operators, test_lite_copies_members;
+harness Lite forms (lite, lite_roots, check_ops compiling each form and failing above 88 counted lines: 88 passes, 89
+fails, a hook uncounted; Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic and notebook-selected implemented rows, template
+excluded, names declaring nothing left out; py_measure on hand-counted modules: comments, decorators, a class whole for
+Type::member, a module's own helpers and imports, blank lines; report_lite's lines) ->
+test_harness_lite_cap, test_harness_lite_measure.
 """
 from __future__ import annotations
 
@@ -1210,6 +1229,193 @@ GR_LINE = 'int operator[](int k) const { return at[k]; }'
 NET_LINES = ['void link(int v) { adj[n++] = v; }', 'int unusedNet() const { return 1; }', 'int operator[](int v) const { return adj[v]; }']
 
 
+# Restructure R5 fixtures (namespace blocks, member lookup, access labels, debugView hooks, shared Lite types, the
+# harness's Lite cap and its lite report)
+R5_DS, R5_GEO = '02-Data Structures', '03-Geometry'
+BLOCKS_HPP = """#pragma once
+#include "../01-Core/01-template.hpp"
+
+namespace blk_detail {
+    inline int one(int x) { return x + 1; }
+
+    inline int spare(int x) { return x * 9; }
+} // namespace blk_detail
+
+inline int useOne(int x) { return blk_detail::one(x); }
+
+namespace blk_detail {
+    inline int two(int x) { return x + 2; }
+} // namespace blk_detail
+
+inline int useTwo(int x) { return blk_detail::two(x); }
+
+struct Gap {
+    int a = 1;
+
+    int dropped() const { return 2; }
+};
+inline int useGap() { return Gap{}.a; }
+"""
+LOOK_HPP = """#pragma once
+#include "../01-Core/01-template.hpp"
+
+struct Sx {
+    int v;
+    int f() const { return v + 100; }
+    int h() const { return v + 300; }
+    static int k(int x) { return x + 400; }
+    friend int g(const Sx &s) { return s.v + 7; }
+    friend int g2(const Sx &s) { return s.v + 8; }
+    template<class F> int m(F fn) const { return fn(v) + 500; }
+};
+inline int f(int x) { return x + 1; }
+inline int h(int x) { return x + 3; }
+template<class T> int callF(T x) { Sx s{1}; return f(x) + s.v; }
+template<class T = Sx> int callG(T x) { return g(x); }
+struct Caller {
+    template<class T> int run(T x) const { Sx s{1}; return h(x) + s.v; }
+};
+template<class T = Sx> int callK(T x) { return T::k(x.v); }
+template<class T> int callM(T x) { Sx s{2}; return s.m([&](int y) { return y + int(x); }); }
+template<class T> struct Box {
+    T v;
+    template<class U> T add(U u) const { return v + T(u); }
+    T twice(int k) const;
+};
+template<class T> T Box<T>::twice(int k) const { return add(k) + add(k); }
+struct Eq {
+    int v;
+    friend bool operator==(const Eq &, const Eq &) = default;
+};
+"""
+ACC_HPP = """#pragma once
+#include "../01-Core/01-template.hpp"
+
+struct Acc {
+public:
+    int a = 1;
+    int used() const { return a + 1; }
+protected:
+    int hiddenOnly() const { return 5; }
+private:
+    int b = 2;
+public:
+    int unusedAcc() const { return 9 + b; }
+};
+inline int useAcc() { Acc x; return x.used(); }
+"""
+VIEW_HPP = """#pragma once
+#include "../01-Core/01-template.hpp"
+
+struct Dv {
+    int a = 1;
+    int unusedDv() const { return 0; }
+    // describes a
+    // for debug only
+    template<class O>
+    friend void debugView(const Dv &d, O &out) {
+        out("a", d.a);
+    }
+};
+inline int useDv() { return Dv{}.a; }
+struct Hk {
+    int a = 2;
+    int get() const { return a; }
+
+protected:
+    int values() const { return a * 3; }
+    template<class O>
+    friend void debugView(const Hk &h, O &out) {
+        out("v", h.values());
+    }
+};
+inline int useHk() { return Hk{}.get(); }
+"""
+POINT_LITE = """struct PointLite {
+    lng x, y;
+    PointLite operator-(PointLite o) const { return {x - o.x, y - o.y}; }
+    lng cross(PointLite o) const { return x * o.y - y * o.x; }
+    lng dot(PointLite o) const { return x * o.x + y * o.y; }
+};
+"""
+LITE_HEAD = '#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
+OP_LITE = """struct PtLite { lng x, y; };
+inline PtLite operator+(PtLite a, PtLite b) { return {a.x + b.x, a.y + b.y}; }
+"""
+R5_FILES = {
+    f'{R5_DS}/20-blocks.hpp': BLOCKS_HPP, f'{R5_DS}/21-look.hpp': LOOK_HPP, f'{R5_DS}/22-acc.hpp': ACC_HPP, f'{R5_DS}/23-view.hpp': VIEW_HPP,
+    f'{R5_GEO}/01-seg_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng segLite(PointLite a, PointLite b, PointLite c) { return (b - a).cross(c - a); }\n',
+    f'{R5_GEO}/02-hull_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng hullLite(PointLite a, PointLite b) { return (b - a).x + a.cross(b); }\n',
+    f'{R5_GEO}/03-dot_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng dotLite(PointLite a, PointLite b) { return a.dot(b); }\n',
+    f'{R5_GEO}/04-opa_lite.hpp': LITE_HEAD + OP_LITE + '\ninline lng opaLite(PtLite p, PtLite q) { return (p + q).x; }\n',
+    f'{R5_GEO}/05-opb_lite.hpp': LITE_HEAD + OP_LITE + '\ninline lng opbLite(PtLite p, PtLite q) { return (p + q).y; }\n',
+    f'{R5_GEO}/05-c_lite.hpp': LITE_HEAD + 'struct MarkLite { int m = 1; };\ninline int cLite() { return MarkLite{}.m; }\n',
+    f'{R5_GEO}/06-d_lite.hpp': LITE_HEAD + 'struct MarkLite { int m = 2; };\ninline int dLite() { return MarkLite{}.m; }\n',
+    f'{R5_GEO}/07-e.hpp': LITE_HEAD + 'struct SameT { int s = 3; };\ninline int eFn() { return SameT{}.s; }\n',
+    f'{R5_GEO}/08-f.hpp': LITE_HEAD + 'struct SameT { int s = 3; };\ninline int fFn() { return SameT{}.s; }\n'}
+
+
+def lite_lines(stem, k):
+    """k one-line functions: grab prints a form of them alone in exactly k lines."""
+    return ''.join(f'inline int {stem}Lite{j}(int x) {{ return x + {j}; }}\n' for j in range(k))
+
+
+HOOK = '    // describes x\n    template<class O>\n    friend void debugView(const {t} &p, O &out) {{\n        out("x", p.x);\n    }}\n'
+PY_MAIN = """import functools
+from math import gcd
+
+LIMIT = 10
+
+
+def _twice(x):
+    return 2 * x
+
+
+# scale doubles
+# and adds a gcd
+def scale(x):
+    return _twice(x) + gcd(x, LIMIT)
+
+
+def unused(x):
+    return x
+
+
+# a point
+@functools.total_ordering
+class Pt:
+    def __init__(self, x):
+        self.x = x
+
+    def norm(self):
+        return scale(self.x)
+
+    def __lt__(self, o):
+        return self.x < o.x
+"""
+LONG_FN = 'inline int longFn(int x) {\n' + '    x += 1;\n' * 88 + '    return x;\n}\n'  # 91 lines
+HARN_FILES = {
+    '01-Core/00-index.md': '## Basic\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| `01-template.hpp` | yes | chmin | verified |\n',
+    f'{R5_DS}/00-index.md': '## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                            '| `20-cap.hpp` | Basic | capFn; ghostName | verified |\n| `23-plan.hpp` | Basic | planFn | planned |\n'
+                            '| `24-long.hpp` | Basic | longFn | verified |\n\n'
+                            '## Advanced\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
+                            '| `21-big.hpp` | Advanced | bigFn | verified |\n| `22-hook.hpp` | Advanced | HookPt: ctor | verified |\n',
+    f'{R5_DS}/20-cap.hpp': LITE_HEAD + '// adds one\ninline int capHelp(int x) { return x + 1; }\n\ninline int capFn(int x) { return capHelp(x) * 2; }\n',
+    f'{R5_DS}/20-cap_lite.hpp': LITE_HEAD + lite_lines('cap', 88),
+    f'{R5_DS}/21-big.hpp': LITE_HEAD + 'inline int bigFn(int x) { return x; }\n',
+    f'{R5_DS}/21-big_lite.hpp': LITE_HEAD + lite_lines('big', 89),
+    f'{R5_DS}/22-hook.hpp': LITE_HEAD + 'struct HookPt {\n    int x = 0;\n    HookPt(int v) : x(v) {}\n' + HOOK.format(t='HookPt') + '};\n',
+    f'{R5_DS}/22-hook_lite.hpp': LITE_HEAD + 'struct HookPtLite {\n    int x = 0;\n' + HOOK.format(t='HookPtLite') + '};\n' + lite_lines('hook', 85),
+    f'{R5_DS}/23-plan.hpp': LITE_HEAD + 'inline int planFn() { return 0; }\n',
+    f'{R5_DS}/24-long.hpp': LITE_HEAD + LONG_FN,
+    '08-Python/00-index.md': '## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_01_py.py` | Basic | scale; Pt::norm | verified |\n',
+    '08-Python/_01_py.py': PY_MAIN, '08-Python/_01_py_lite.py': 'def scaleLite(x):\n    return x\n',
+    '08-Python/_02_fit_lite.py': 'x = 0\n' * 88, '08-Python/_03_over_lite.py': 'x = 0\n' * 89 + '\n',
+    '01-Core/02-debug_lite.hpp': '#pragma once\n#define trace(...) 0\n' + '// x\n' * 87,
+    '98-Team Notebook/02-selection.json': json.dumps({'selected': ['01-Core/01-template.hpp', f'{R5_DS}/22-hook.hpp']}) + '\n'}
+
+
 class Extras(Base):
     """Aliases, unparsed-branch references, --into placement, bundles (aggregates, directives between includes),
     dependent lookup across kept headers, harness targets and probes, and the CLI's index error, on a fixture of their own."""
@@ -1367,11 +1573,18 @@ class Extras(Base):
         for names in (['netSize', 'netFirst', 'Walker'], ['netSize'], ['netFirst'], ['Walker']):
             out = G.grab(names, self.root, self.ix)
             lines = stripped(out)
-            self.true(all(l in lines for l in NET_LINES) and 'struct NetLike { int n = 0; };' not in lines and GR_LINE not in lines, names=names, out=out,
-                      what='a whole template keeps its input type whole, and only the type its members need')
+            self.true(NET_LINES[2] in lines and 'int n = 0, adj[4] = {};' in lines and not any(l in lines for l in NET_LINES[:2])
+                      and 'struct NetLike { int n = 0; };' not in lines and GR_LINE not in lines, names=names, out=out,
+                      what='a whole template keeps its input type pruned like a dependency struct (fields, operators; link and '
+                           'unusedNet named by nothing dropped), and only the type its members need')
         out = G.grab(['netLast'], self.root, self.ix)
         self.true(GR_LINE in out and NET_LINES[1] not in out, out=out, what='netLast brings Gr')
-        self.run_with(G.grab(['netSize', 'netFirst', 'netLast', 'Walker', 'derivedSum'], self.root, self.ix), main, '2 5 4 2 3\n')
+        out = G.grab(['netSize', 'netFirst', 'netLast', 'Walker', 'derivedSum', 'Net::link'], self.root, self.ix)
+        self.true(NET_LINES[0] in out and NET_LINES[1] not in out, out=out, what='a member named on the command line joins the pruned input')
+        self.run_with(out, main, '2 5 4 2 3\n')
+        out = G.grab_text(main, self.root, self.ix)[0]
+        self.true(NET_LINES[0] in out and NET_LINES[1] not in out, out=out, what='file mode keeps the members the file names (g.link)')
+        self.run_with(out, main, '2 5 4 2 3\n')
         pruned = G.render(self.ix, G.select(self.ix, self.ix.resolve('netSize'), set()))
         self.true('int unusedNet() const { return 1; }' not in pruned and 'struct Net {' in pruned, out=pruned, what='a pruned root keeps its input pruned')
         self.eq(sorted(H.undefaulted(self.ix, [self.NET, self.NET_USE])),
@@ -1459,6 +1672,195 @@ class Extras(Base):
         with patch.object(G, 'Index', side_effect=G.GrabError('x.hpp: libclang cannot parse it: e')), contextlib.redirect_stderr(err):
             self.eq(G.main(['helperA', '--no-copy']), 1)
         self.eq(err.getvalue(), 'grab: x.hpp: libclang cannot parse it: e\n')
+
+
+class Restructure(Base):
+    """Restructure R5 rules on a fixture of their own: namespace blocks, member lookup, access labels, debugView hooks
+    and their line count, shared Lite types, and no blank line before a closing brace."""
+
+    def setUp(self):
+        super().setUp()
+        if not HAVE_CLANG:
+            self.skipTest('SKIP libclang: python3 cannot import clang.cindex')
+        self.root = write_tree(self.tmp / 'r5', {T: FILES[T], D: FILES[D], **R5_FILES})
+        self.ix = built(self.root)
+
+    def run_with(self, out, main, want):
+        for cxx in self.compilers():
+            self.eq(build_run(self.root.parent, prelude(self.root) + out + main, cxx), want, cxx=cxx, out=out)
+
+    def test_namespace_blocks(self):
+        for name, n in (('useOne', 'one(int x) { return x + 1; }'), ('useTwo', 'two(int x) { return x + 2; }')):
+            out = G.grab([name], self.root, self.ix)
+            self.eq(out, f'namespace blk_detail {{\n    inline int {n}\n}} // namespace blk_detail\n\n'
+                         f'inline int {name}(int x) {{ return blk_detail::{name[3:].lower()}(x); }}\n', name=name,
+                    what='a kept unit keeps only its own namespace block, no empty shell, no blank line before its closing brace')
+        self.run_with(G.grab(['useOne', 'useTwo'], self.root, self.ix), 'int main() { printf("%d %d\\n", useOne(1), useTwo(1)); }\n', '2 3\n')
+        out = G.grab(['useGap'], self.root, self.ix)
+        self.eq(out, 'struct Gap {\n    int a = 1;\n};\ninline int useGap() { return Gap{}.a; }\n',
+                what='a skip across a blank line inserts no blank line before a closing brace')
+        self.run_with(out, 'int main() { printf("%d\\n", useGap()); }\n', '1\n')
+
+    def test_member_lookup(self):
+        out = G.grab(['callF'], self.root, self.ix)
+        self.eq(out, 'struct Sx {\n    int v;\n};\ninline int f(int x) { return x + 1; }\n'
+                     'template<class T> int callF(T x) { Sx s{1}; return f(x) + s.v; }\n',
+                what="an unqualified call at namespace scope keeps the free f, never the member Sx::f of a kept Sx")
+        self.run_with(out, 'int main() { printf("%d\\n", callF(2)); }\n', '4\n')
+        out = G.grab(['callG'], self.root, self.ix)
+        self.eq(out, 'struct Sx {\n    int v;\n    friend int g(const Sx &s) { return s.v + 7; }\n};\n'
+                     'template<class T = Sx> int callG(T x) { return g(x); }\n',
+                what='a hidden friend is found by ADL: kept; another hidden friend and the members dropped (the input type pruned)')
+        self.run_with(out, 'int main() { printf("%d\\n", callG(Sx{5})); }\n', '12\n')
+        out = G.grab(['Caller'], self.root, self.ix)
+        self.true('int h() const { return v + 300; }' in out and 'inline int h(int x) { return x + 3; }' in out
+                  and 'int f() const' not in out, out=out, what='an unqualified call inside a struct may name a member: Sx::h kept')
+        self.run_with(out, 'int main() { printf("%d\\n", Caller{}.run(2)); }\n', '6\n')
+        out = G.grab(['callK'], self.root, self.ix)
+        self.eq(out, 'struct Sx {\n    int v;\n    static int k(int x) { return x + 400; }\n};\n'
+                     'template<class T = Sx> int callK(T x) { return T::k(x.v); }\n', what='a qualified T::k still names a member')
+        self.run_with(out, 'int main() { printf("%d\\n", callK(Sx{4})); }\n', '404\n')
+        out = G.grab(['callM'], self.root, self.ix)
+        self.eq(out, 'struct Sx {\n    int v;\n    template<class F> int m(F fn) const { return fn(v) + 500; }\n};\n'
+                     'template<class T> int callM(T x) { Sx s{2}; return s.m([&](int y) { return y + int(x); }); }\n',
+                what='a member template called on an object (an overloaded name to libclang) still names a member')
+        self.run_with(out, 'int main() { printf("%d\\n", callM(3)); }\n', '505\n')
+        out = G.grab(['Box::twice'], self.root, self.ix)
+        self.true('T add(U u) const' in out, out=out, what='an out-of-line member definition calling a member unqualified keeps it')
+        self.run_with(out, 'int main() { Box<lng> b{1}; printf("%lld\\n", b.twice(2)); }\n', '6\n')
+        eq = [i for i in self.ix.by_name.get('operator==', ()) if self.ix.units[self.ix.units[i]['parent']]['name'] == 'Eq']
+        self.eq(len(eq), 1, what='a defaulted hidden friend is a named unit, so `ops` resolves `Eq: ==`')
+
+    def test_access_labels(self):
+        acc = R5_FILES[f'{R5_DS}/22-acc.hpp'].split('\n')
+        self.eq(sorted(self.ix.units[i]['ext'][0] for i in self.ix.labels if self.ix.units[i]['header'] == f'{R5_DS}/22-acc.hpp'), [i for i, l in enumerate(acc, 1) if l.rstrip().endswith(':')],
+                what='every access label line is a label unit')
+        out = G.grab(['useAcc'], self.root, self.ix)
+        self.eq(out, 'struct Acc {\npublic:\n    int a = 1;\n    int used() const { return a + 1; }\nprivate:\n    int b = 2;\n};\n'
+                     'inline int useAcc() { Acc x; return x.used(); }\n',
+                what='a pruned struct keeps a label only above a kept member, before the next label')
+        self.run_with(out, 'int main() { printf("%d\\n", useAcc()); }\n', '2\n')
+        out = G.grab(['Acc'], self.root, self.ix)
+        self.eq(out, '\n'.join(acc[3:14]) + '\n', what='a whole struct keeps every label')
+
+    def test_debug_view_hooks(self):
+        out = G.grab(['useDv'], self.root, self.ix)
+        hook = ['    // describes a', '    // for debug only', '    template<class O>', '    friend void debugView(const Dv &d, O &out) {',
+                '        out("a", d.a);', '    }']
+        self.eq(out.split('\n'), ['struct Dv {', '    int a = 1;', *hook, '};', 'inline int useDv() { return Dv{}.a; }', ''],
+                what='a pruned struct keeps its debugView hook with the comment lines above it')
+        self.eq((G.counted(self.ix, *G.roots_for(self.ix, ['useDv'], self.root)), len(out.splitlines())), (4, 10),
+                what='the hook and its comments count in no line count')
+        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useOne'], self.root)), 5, what='no hook: every printed line counts')
+        out2 = G.grab(['useHk'], self.root, self.ix)
+        self.true('int values() const' in out2 and 'protected:' in out2, out=out2, what='a hook keeps the member it calls, under its label')
+        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useHk'], self.root)), 5, out=out2,
+                what='a member and a label kept only for the hook count nothing either')
+        self.run_with(out2, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
+                            'int main() { O o; debugView(Hk{}, o); printf("%d\\n", useHk()); }\n', 'v=6\n2\n')
+        self.run_with(out, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
+                           'int main() { O o; debugView(Dv{}, o); printf("%d\\n", useDv()); }\n', 'a=1\n1\n')
+        bin_dir = self.tmp / 'bin'
+        bin_dir.mkdir()
+        res, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(res), contextlib.redirect_stderr(err), patch.object(G, 'Index', lambda *a, **k: self.ix), \
+                patch.object(G, 'ROOT', self.root), patch.dict(os.environ, {'PATH': str(bin_dir)}):
+            code = G.main(['useDv'])
+        self.eq((code, res.getvalue(), err.getvalue()), (0, out, 'grab: 4 lines, not copied (no wl-copy, xclip, xsel or pbcopy)\n'),
+                what='the CLI reports the counted lines')
+
+    def test_lite_copies(self):
+        first = R5_FILES[f'{R5_GEO}/01-seg_lite.hpp'].split('\n')
+        want = '\n'.join(first[3:7]) + '\n};\n\n' + first[10] + '\n\n' + R5_FILES[f'{R5_GEO}/02-hull_lite.hpp'].split('\n')[10] + '\n'
+        main = 'int main() { PointLite a{0, 0}, b{2, 0}, c{1, 3}; printf("%lld %lld\\n", segLite(a, b, c), hullLite(a, b)); }\n'
+        for names in (['segLite', 'hullLite'], ['hullLite', 'segLite']):
+            out = G.grab(names, self.root, self.ix)
+            self.eq(out, want, names=names, what='one PointLite, the first in typing order, with the members either copy keeps')
+        self.run_with(want, main, '6 2\n')
+        for names, struct in ((['cLite', 'dLite'], 'struct MarkLite {'), (['eFn', 'fFn'], 'struct SameT {')):
+            out = G.grab(names, self.root, self.ix)
+            self.eq(out.count(struct), 2, names=names, out=out, what='copies that differ, and copies outside Lite forms, both print')
+        f = self.tmp / 'lite.cpp'
+        f.write_text('#include <cstdio>\nvoid solve(int t) { PointLite a{0, 0}, b{2, 0}, c{1, 3}; printf("%lld %lld\\n", segLite(a, b, c) + t, hullLite(a, b)); }\n'
+                     'int main() { solve(0); }\n')
+        self.true({'segLite', 'hullLite'} <= set(G.into(f, self.root, self.ix)))
+        text = f.read_text()
+        self.eq(text.count('struct PointLite {'), 1, text=text, what='--into prints one copy')
+        self.run_with(text, '', '6 2\n')
+        src = self.root / '97-Online Testing/src/j/lite.cpp'
+        write_tree(self.root, {src.relative_to(self.root).as_posix(): '#include "../../../01-Core/01-template.hpp"\n'
+                               '#include "../../../03-Geometry/01-seg_lite.hpp"\n#include "../../../03-Geometry/02-hull_lite.hpp"\n' + main})
+        out = G.bundle(src, self.root, self.ix)
+        self.eq(out.count('struct PointLite {'), 1, out=out, what='a bundle prints one copy')
+        for cxx in self.compilers():
+            self.eq(build_run(self.tmp, out, cxx), '6 2\n', cxx=cxx, out=out)
+
+    def test_lite_copies_operators(self):
+        out = G.grab(['opaLite', 'opbLite'], self.root, self.ix)
+        self.eq((out.count('struct PtLite {'), out.count('operator+')), (1, 1), out=out, what='a shared free operator prints once too')
+        self.run_with(out, 'int main() { PtLite p{1, 2}, q{3, 4}; printf("%lld %lld\\n", opaLite(p, q), opbLite(p, q)); }\n', '4 6\n')
+
+    def test_lite_copies_members(self):
+        out = G.grab(['segLite', 'dotLite'], self.root, self.ix)
+        self.eq(out.count('struct PointLite {'), 1, out=out)
+        self.run_with(out, 'int main() { PointLite a{0, 0}, b{2, 0}, c{1, 3}; printf("%lld %lld\\n", segLite(a, b, c), dotLite(b, c)); }\n',
+                      '6 2\n')  # the one copy printed keeps the members the dropped copy kept (dot)
+
+
+class LiteHarness(Base):
+    """05-extraction.py's Lite form checks (lite, lite_roots, the cap in check_ops) and its lite report (measure,
+    py_measure, report_lite) on a fixture inventory with hand-counted lines."""
+
+    def setUp(self):
+        super().setUp()
+        if not HAVE_CLANG:
+            self.skipTest('SKIP libclang: python3 cannot import clang.cindex')
+        self.root = write_tree(self.tmp / 'harn', {T: FILES[T], D: FILES[D], **HARN_FILES})
+        self.ix = built(self.root)
+
+    def test_harness_lite_cap(self):
+        self.eq([H.lite(f'{R5_DS}/20-cap.hpp'), H.lite('08-Python/_01_py.py')], [f'{R5_DS}/20-cap_lite.hpp', '08-Python/_01_py_lite.py'])
+        form = f'{R5_DS}/22-hook_lite.hpp'
+        roots = H.lite_roots(self.ix, form)
+        self.eq(sorted(self.ix.units[i]['qual'] for i in roots), sorted(['HookPtLite'] + [f'hookLite{j}' for j in range(85)]),
+                what='the public namespace-scope units of the form')
+        self.eq((len(G.render(self.ix, G.select(self.ix, roots)).splitlines()), G.counted(self.ix, roots)), (93, 88),
+                what='3 struct lines + 85 functions count; the hook and its comment (5 lines) do not')
+        for stem, k in (('20-cap', 88), ('21-big', 89)):
+            self.eq(G.counted(self.ix, H.lite_roots(self.ix, f'{R5_DS}/{stem}_lite.hpp')), k, stem=stem)
+        work = self.tmp / 'work'
+        work.mkdir()
+        out = io.StringIO()
+        with patch.object(H, 'ROOT', self.root), patch.object(H, 'final', return_value=set()), patch.object(H, 'core_full', return_value=set()), \
+                contextlib.redirect_stdout(out):
+            failures = H.check_ops(self.ix, argparse.Namespace(filter='', mode='full', seed=1, sample=8, jobs=2, verbose=True), work)
+        text = re.sub(r'\x1b\[[0-9;]*m', '', out.getvalue())
+        fails = [l for l in text.splitlines() if l.startswith('FAIL')]
+        self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: grab prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
+                                        'FAIL 01-Core/02-debug_lite.hpp: 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
+                                        'FAIL 08-Python/_03_over_lite.py: 89 lines, above the Lite cap of 88 (04-python.md)']),
+                out=text, what='88 lines pass, 89 fail, a debugView hook counts nothing; Python forms whole, a trailing blank line apart')
+        self.true('ops: 4 rows, 7 operations in 7 distinct extractions' in text, out=text,
+                  what='each Lite form compiles like an operation: capFn, longFn, bigFn, HookPt ctor and three forms')
+
+    def test_harness_lite_measure(self):
+        # scale: lines 1-2 (imports), blank, 4 (LIMIT), blank, 7-8 (_twice), blank, 11-14 (two comments, def) = 12;
+        # Pt::norm: scale's 12, a blank, the class whole with its decorator and comment (21-31, 11 lines): 24
+        self.eq([H.py_measure(self.root, '_01_py.py', n) for n in ('scale', 'Pt::norm', 'Pt', 'unused', 'missing')], [12, 24, 24, 5, 0])
+        # unused: the two imports (1-2), a blank, lines 17-18; missing: nothing
+        found = H.measure(self.ix, self.root)
+        self.eq(sorted(found), sorted([(f'{R5_DS}/20-cap.hpp', 'capFn', 4, f'{R5_DS}/20-cap_lite.hpp'),  # comment, capHelp, blank, capFn
+                                       (f'{R5_DS}/24-long.hpp', 'longFn', 91, None),
+                                       (f'{R5_DS}/22-hook.hpp', 'HookPt', 4, f'{R5_DS}/22-hook_lite.hpp'),  # selected; hook not counted
+                                       ('08-Python/_01_py.py', 'scale', 12, '08-Python/_01_py_lite.py'),
+                                       ('08-Python/_01_py.py', 'Pt::norm', 24, '08-Python/_01_py_lite.py')]),
+                what='Basic or selected implemented rows, template excluded, ghostName (declares nothing) left out')
+        self.eq(len(G.grab(['HookPt'], self.root, self.ix).splitlines()), 9, what='HookPt prints its 5-line hook')
+        out = io.StringIO()
+        with patch.object(H, 'ROOT', self.root), contextlib.redirect_stdout(out):
+            self.eq(H.report_lite(self.ix), 0)
+        self.eq(out.getvalue(), f'OVER    91 {R5_DS}/24-long.hpp: longFn\nlite: 4 rows, 5 names measured; 1 names in 1 rows print '
+                                'more than 88 lines, 1 of those rows without a Lite form\n')
 
 
 class Fallback(FixtureBase):
@@ -2022,6 +2424,13 @@ class Repo(Base):
             bad = [(n, g) for n, g in zip(nums, got.split()) if g != str(int(o_is_prime(n)))]
             self.eq((len(got.split()), bad[:5]), (len(nums), []), cxx=cxx)
 
+    def test_repo_dijkstra_relax(self):  # restructure R5: an unqualified call outside a struct names no member
+        lines = stripped(G.grab(['dijkstra'], ROOT, self.ix))
+        self.true('inline bool relax(ShortestPathResult &r, const GraphArc &e, int a, bool longest = false) {' in lines
+                  and 'bool relax(const GraphArc &e, int a, bool longest = false);' not in lines
+                  and not any(l.startswith('inline bool ShortestPathResult::relax(') for l in lines), lines=sorted(l for l in lines if 'relax' in l),
+                  what='shortest_path_detail::relax kept, ShortestPathResult::relax not')
+
     def test_repo_monoids_whole(self):  # user decision 2026-11-22: a monoid type comes whole however it is reached
         h = '02-Data Structures/000-monoids.hpp'
         lines = (ROOT / h).read_text().split('\n')
@@ -2158,9 +2567,19 @@ class Library:
         name = f'S{n}'
         ms, defs = self.methods(h, name, 'lng')
         lines = [f'struct {name} {{', '    lng d;', f'    {name}(lng v) : d(v % {P}) {{}}', '    lng size() const { return d; }',
-                 f'    friend {name} operator+({name} p, {name} q) {{ return {name}(p.d + q.d); }}'] + ['    ' + defs[m]['marker'] for m in ms] + ['};']
-        self.body[h].append('\n'.join(lines))
-        self.ents[name] = dict(kind='struct', header=h, methods=ms, defs=defs, marker=f'struct {name} {{')
+                 f'    friend {name} operator+({name} p, {name} q) {{ return {name}(p.d + q.d); }}'] + ['    ' + defs[m]['marker'] for m in ms]
+        called = {c[1] for m in ms for c in defs[m]['calls']}
+        free = [f for f in self.visible(h, {'fn'}) if f not in called]  # its own methods call none of these names
+        extras = {}  # a member and a hidden friend named like a free function a template may call unqualified
+        if free and self.rng.random() < 0.8:
+            f = self.rng.choice(free)
+            extras[f] = ('member', f'lng {f}() const {{ return d + {self.rng.randint(1, 999)}; }}')
+        rest = [f for f in free if f not in extras]
+        if rest and self.rng.random() < 0.5:
+            f = self.rng.choice(rest)
+            extras[f] = ('friend', f'friend lng {f}({name} p) {{ return p.d + {self.rng.randint(1, 999)}; }}')
+        self.body[h].append('\n'.join(lines + ['    ' + mk for _, mk in extras.values()] + ['};']))
+        self.ents[name] = dict(kind='struct', header=h, methods=ms, defs=defs, extras=extras, marker=f'struct {name} {{')
 
     def make_tstruct(self, h, n):
         name = f'B{n}'
@@ -2178,12 +2597,15 @@ class Library:
         bs = self.rng.choice(self.visible(h, {'tstruct'}))
         m = self.rng.choice(self.ents[bs]['methods'])
         fns = self.visible(h, {'fn'})
-        f = self.rng.choice(fns) if fns and self.rng.random() < 0.7 else None
+        hosts = {f: s for s in self.visible(h, {'struct'}) for f in self.ents[s]['extras']}  # structs with a same-named extra
+        pool = [f for f in fns if f in hosts] if hosts and self.rng.random() < 0.8 else fns
+        f = self.rng.choice(pool) if pool and self.rng.random() < 0.7 else None
         if f:
             self.ents[f]['dependent_users'].append(h)
-        marker = f'T {name}(T x) {{ {bs}<T> s(x); return (s.{m}()' + (f' + {f}(x)' if f else '') + f') % {P}; }}'
+        host = hosts.get(f) if f and self.rng.random() < 0.7 else None  # reached with the call: its extra named f is decided
+        marker = f'T {name}(T x) {{ {bs}<T> s(x); return (s.{m}()' + (f' + {f}(x)' if f else '') + (f' + {host}(x).size()' if host else '') + f') % {P}; }}'
         self.body[h].append(f'template<class T>\n{marker}')
-        self.ents[name] = dict(kind='tfn', header=h, bs=bs, m=m, f=f, marker=marker)
+        self.ents[name] = dict(kind='tfn', header=h, bs=bs, m=m, f=f, host=host, marker=marker)
 
     def files(self):
         out = {T: '#pragma once\n#include <cstdint>\n#include <cstdio>\nusing lng = int64_t;\n'}
@@ -2217,12 +2639,15 @@ class Library:
 
     def tfn(self, name, x):
         e = self.ents[name]
-        return (self.method(e['bs'], e['m'], x) + (self.fn(e['f'], x) if e['f'] else 0)) % P
+        return (self.method(e['bs'], e['m'], x) + (self.fn(e['f'], x) if e['f'] else 0) + (x % P if e['host'] else 0)) % P
 
     def reach(self, roots):
         """(entities, methods {struct: set}) reachable from roots: names, or (struct, method). A dependent call's name also
-        reaches a same-named decoy in the include closure of any header holding reached code (instantiation-time lookup)."""
-        ents, methods, work, deps = set(), {}, list(roots), set()
+        reaches a same-named decoy in the include closure of any header holding reached code (instantiation-time lookup),
+        a same-named hidden friend of a reached struct (argument-dependent lookup), and a same-named member of a reached
+        struct only when a call spelling it lies inside a struct (a class template's method; restructure R5). A root
+        struct keeps its extras too."""
+        ents, methods, work, deps, inner = set(), {}, list(roots), set(), set()
         for w in roots:  # a root struct is whole even when another root reaches it first
             if not isinstance(w, tuple) and self.ents[w]['kind'] in ('struct', 'tstruct'):
                 work += [(w, m) for m in self.ents[w]['methods']]
@@ -2238,6 +2663,7 @@ class Library:
                 ents.add(s)
                 if self.ents[s]['kind'] == 'tstruct':
                     deps.update(c[1] for c in self.ents[s]['defs'][m]['calls'] if c[1])
+                    inner.update(c[1] for c in self.ents[s]['defs'][m]['calls'] if c[1])
                 work.extend(target(c, s) for c in self.ents[s]['defs'][m]['calls'])
         while work:
             w = work.pop()
@@ -2251,9 +2677,15 @@ class Library:
                 work.extend(target(c, None) for c in e.get('calls', ()))
                 if e['kind'] == 'tfn':
                     work.append((e['bs'], e['m']))
+                    if e['host']:
+                        work.append(e['host'])
                     if e['f']:
                         work.append(e['f'])
                         deps.add(e['f'])
+        for s in ents:
+            for f, (how, _) in self.ents[s].get('extras', {}).items():
+                if s in roots or f in (inner if how == 'member' else deps):
+                    methods[s].add(f)
         while True:
             seen = set().union(*(self.closure[self.ents[e]['header']] for e in ents))
             new = {f'decoy_{n}' for n in deps if f'decoy_{n}' in self.ents and self.ents[f'decoy_{n}']['header'] in seen} - ents
@@ -2308,8 +2740,7 @@ class Stress(Base):
                     for mk in [e['marker']] + ([e['marker2']] if 'marker2' in e else []):
                         if (mk.strip() in lines) != want:
                             (missing if want else extra).append(mk.strip())
-                    for m in e.get('methods', ()):
-                        mk = e['defs'][m]['marker']
+                    for m, mk in [(m, e['defs'][m]['marker']) for m in e.get('methods', ())] + [(f, x[1]) for f, x in e.get('extras', {}).items()]:
                         if (mk in lines) != (m in methods.get(n, ())):
                             (missing if m in methods.get(n, ()) else extra).append(mk)
                 self.eq((missing, extra), ([], []), what='reachable kept, unreachable absent', out=out, **ctx)
@@ -2330,7 +2761,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
-    for case in (Units, Selection, Render, Resolve, Cli, Tokens, Into, Bundle, Extras, Fallback, Cache, Shared, Harness, HarnessIndex, Repo, Stress):
+    for case in (Units, Selection, Render, Resolve, Cli, Tokens, Into, Bundle, Extras, Restructure, LiteHarness, Fallback, Cache, Shared, Harness, HarnessIndex, Repo, Stress):
         suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n not in FULL)
     print(f"grab checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else 3 if MODE == 'full' else 1} "
           f"CXX={CXX} libclang={'yes' if HAVE_CLANG else 'SKIP'} tests={suite.countTestCases()}", flush=True)

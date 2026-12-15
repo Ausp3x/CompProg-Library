@@ -67,7 +67,8 @@ bonus (the adjacent alternatives at their factors, adjacent within a Chinese run
 hits even when their name equals or contains the query) -> test_python_modules; name classes (own stem, exact
 name, alias, word run) only for verified, partial and existing-unverified rows, each ordered by tier, status, then score, the concept class by score whatever the
 tier -> test_class_gate_and_order; display name (also a qualifier match,
-an alias-only match showing the header, the own-stem exception, the joined stem tiebreak) -> test_display_name; absent
+an alias-only match or a row no name of which shares a query word showing its first name, a row without names its
+header, the own-stem exception, the joined stem tiebreak) -> test_display_name; absent
 rows -> test_tie_order, test_typo; show (`  Python`, `  in template`) -> test_show; shortened names in the word-run
 class (one-word queries of 3-letter pieces only) -> test_shortened_class; Chinese ranking (alias pairs without regional
 pairs, a query's regional pairs reaching mainland aliases without doubling a mainland word, the regional phrases a run of a
@@ -77,9 +78,12 @@ words, phrase bonus over pairs and lone characters, the prefix range past the BM
 (an item equal to the query or its regional reading, after exact names and before word runs, gated, simplest first)
 -> test_alias_class;
 CLI --find (one or more words), no match, default 10 rows, -n, argument errors, no Index, `in template` marker ->
-test_cli_find; unknown-name rows (the marker, libclang stub, no inventories, no-libclang fallback over all the names) ->
+test_cli_find; Lite forms (`<prefix>-<stem>_lite.hpp` or `_lite.py` beside a row's header: a hit of the same tier, status
+and score before the row's own, named `<first component>Lite` when the form defines it, else its first `...Lite` name no
+other Lite form of its folder defines, else its first, else the hit's own name; none without a form, none for backlog rows; the
+--find output order and -n K counting library rows) -> test_lite_hits, test_cli_find_lite; unknown-name rows (the marker, libclang stub, no inventories, no-libclang fallback over all the names) ->
 test_cli_unknown_name;
-repository rows, own stems (top 3, rank 1 unless another C++ row shares the stem tokens), the user's examples (bipartite, binary search, hash, debug),
+repository rows, ranked by rank (Lite and backlog hits apart), own stems (top 3, rank 1 unless another C++ row shares the stem tokens), the user's examples (bipartite, binary search, hash, debug),
 Traditional and Simplified query pairs (Taiwan words, also in shared characters: the same first row), the regional
 phrases the documents hold (pinned and scanned), canonical rows first for their Chinese names, Taiwan 演算法 queries,
 corpus metrics and generated typos ->
@@ -504,11 +508,54 @@ STRIP_FX = {'06-Miscellaneous/00-index.md': '## Basic\n\n' + table([('`02-b.hpp`
 NAME_FX = {'06-Miscellaneous/00-index.md': table([
     ('`01-seg_tree.hpp`', 'queryAll (x); segtreeBuild (x)', 'verified'),
     ('`05-prime.hpp`', 'isPrime (deterministic Miller-Rabin); factor (pollard)', 'verified'),
-    ('`008-sequence_algorithms.hpp`', 'maxSubarray; lis', 'verified'),
-    ('`09-mst.hpp`', 'kruskal; prim', 'verified')]),
-    '06-Miscellaneous/Docs/008-sequence_algorithms.md': 'Aliases: kadane\n'}
+    ('`008-sequence_algorithms.hpp`', 'SubarraySum: query; maxSubarray; lis', 'verified'),
+    ('`09-mst.hpp`', 'kruskal; prim', 'verified'),
+    ('`10-wrap.hpp`', 'Wrapper: run; Other', 'verified')]),
+    '06-Miscellaneous/Docs/008-sequence_algorithms.md': 'Aliases: kadane\n', '06-Miscellaneous/Docs/10-wrap.md': 'Aliases: zebra\n'}
 
 MANY_FX = {'06-Miscellaneous/00-index.md': table([(f'`{k:02}-z{k}.hpp`', 'zork', 'verified') for k in range(1, 13)])}
+
+GEO = '03-Geometry'
+LITE_POINT = 'struct PointLite {\n    int x, y;\n    PointLite(int a = 0, int b = 0) : x(a), y(b) {}\n};\n'
+LITE_FX = {f'{GEO}/00-index.md': '## Basic\n\n' + table([
+    ('`01-segments.hpp`', 'segIntersect (geometry); segDist', 'verified'),
+    ('`02-hull.hpp`', 'convexHull (geometry)', 'verified'),
+    ('`03-polygon.hpp`', 'polygonArea (geometry)', 'verified'),  # no Lite form
+    ('`05-points.hpp`', 'Point: dist (geometry)', 'partial; x'),
+    ('`06-circle.hpp`', 'circleArea (geometry)', 'verified'),  # a Lite form defining no ...Lite name (as Debug Lite)
+    ('`07-vec.hpp`', 'vecCross (geometry)', 'existing-unverified')]),
+    f'{GEO}/01-segments_lite.hpp': LITE_POINT + 'inline bool segIntersectLite(PointLite a, PointLite b) { return a.x == b.x; }\n'
+                                   'inline int segDistLite(PointLite a, PointLite b) { return a.x - b.x; }\n',
+    f'{GEO}/02-hull_lite.hpp': LITE_POINT + 'inline vector<PointLite> hullLite(vector<PointLite> p) { return p; }\n',
+    f'{GEO}/05-points_lite.hpp': LITE_POINT, f'{GEO}/07-vec_lite.hpp': LITE_POINT,
+    f'{GEO}/06-circle_lite.hpp': 'inline double area(double r) { return r * r; }\n',
+    '08-Python/00-index.md': '## Basic\n\n' + table([('`_05_kappa.py`', 'kappaFn (geometry)', 'verified')]),
+    '08-Python/_05_kappa_lite.py': 'def helperLite(x):\n    return x\n\n\ndef kappaFnLite(x):\n    return helperLite(x)\n',
+    '00-Guidelines/23-Sweep Ledgers/backlog.md': f'# Backlog\n\n## {GEO}\n\n| Header | Tier | Operations | Sources |\n|---|---|---|---|\n'
+                                                 '| `08-far.hpp` | Esoteric | farthestPair (geometry) | X |\n',
+    f'{GEO}/08-far_lite.hpp': 'inline int farthestPairLite(int x) { return x; }\n'}  # a backlog row: never a Lite hit
+LITE_OF = {  # (hit header, hit name) -> (Lite form, name), derived by hand from LITE_FX
+    (f'{GEO}/01-segments.hpp', 'segIntersect'): (f'{GEO}/01-segments_lite.hpp', 'segIntersectLite'),  # its own <name>Lite
+    (f'{GEO}/01-segments.hpp', 'segDist'): (f'{GEO}/01-segments_lite.hpp', 'segDistLite'),  # also when not its first
+    (f'{GEO}/02-hull.hpp', 'convexHull'): (f'{GEO}/02-hull_lite.hpp', 'hullLite'),  # no convexHullLite: PointLite is shared
+    (f'{GEO}/05-points.hpp', 'Point::dist'): (f'{GEO}/05-points_lite.hpp', 'PointLite'),  # Point::dist -> PointLite
+    (f'{GEO}/07-vec.hpp', 'vecCross'): (f'{GEO}/07-vec_lite.hpp', 'PointLite'),  # only shared names: its first
+    (f'{GEO}/06-circle.hpp', 'circleArea'): (f'{GEO}/06-circle_lite.hpp', 'circleArea'),  # no ...Lite name: the hit's own
+    ('08-Python/_05_kappa.py', 'kappaFn'): ('08-Python/_05_kappa_lite.py', 'kappaFnLite')}
+NO_LITE = {f'{GEO}/03-polygon.hpp'}
+
+
+def o_with_lite(ranked):
+    """The library hits of find: each ranked hit after its Lite hit from LITE_OF."""
+    out = []
+    for x in ranked:
+        assert (x.header, x.name) in LITE_OF or x.header in NO_LITE, x
+        if (x.header, x.name) in LITE_OF:
+            form, name = LITE_OF[x.header, x.name]
+            out.append(M.Hit(name, form, x.tier, x.status, x.score))
+        out.append(x)
+    return out
+
 
 CLI_FX = {f'{GR}/00-index.md': '## Basic\n\n' + table([
     ('`005-shortest_path.hpp`', 'dijkstra; bellmanFord', 'verified'),
@@ -977,7 +1024,7 @@ class Ranking(Fixtures):
         for q, order, names in [('sum', ['01-fenwick.hpp', '03-prefix.hpp', '02-sum_sum.hpp'], ['Fenwick::sum', 'rangeSum', 'total']),
                                 ('bit', ['04-bit_ops.hpp', '05-bit_bit_tricks.hpp'], ['BitOps', 'lowbit']),
                                 ('segtree', ['07-segtree.hpp', '06-segtree_beats.hpp', '14-segtree_segtree_segtree.hpp',
-                                             '17-seg_tree.hpp'], ['build', 'SegTreeBeats', 'walk', f'{DS}/17-seg_tree.hpp']),  # 17: ident only; no name shares it
+                                             '17-seg_tree.hpp'], ['build', 'SegTreeBeats', 'walk', 'build']),  # 17: ident only; no name shares it: its first name
                                 ('sam', ['09-samples.hpp', '08-dsu.hpp'], ['draw', 'DSU::same']),
                                 ('same', ['08-dsu.hpp'], ['DSU::same']), ('FENWICK', ['01-fenwick.hpp'], ['Fenwick'])]:
             hits = s.find(q, 20)
@@ -1198,7 +1245,8 @@ class Ranking(Fixtures):
         name = lambda q, n: self.hit(s.find(q, 20), f'06-Miscellaneous/{n}').name
         self.assertEqual(name('x', '01-seg_tree.hpp'), 'segtreeBuild')  # equal weight: the joined stem `segtree` decides
         self.assertEqual(name('miller rabin', '05-prime.hpp'), 'isPrime')  # only its qualifier matches
-        self.assertEqual(name('kadane', '008-sequence_algorithms.hpp'), '06-Miscellaneous/008-sequence_algorithms.hpp')  # alias
+        self.assertEqual(name('kadane', '008-sequence_algorithms.hpp'), 'maxSubarray')  # alias only: its first free function
+        self.assertEqual(name('zebra', '10-wrap.hpp'), 'Wrapper')  # alias only and no free function: its first name
         self.assertEqual(name('mst', '09-mst.hpp'), 'kruskal')  # own stem: a name although none shares a query word
 
     def test_shortened_class(self):
@@ -1276,6 +1324,21 @@ class Ranking(Fixtures):
         bonus = 0.8 * (P * o_lone(fields, '线') + P * o_lone(fields, '段')) / 2  # 线段 then 段树, each at its lone factor
         self.assertLess(abs(b[hd[0]] - a[hd[0]] - bonus), 3e-9)
 
+    def test_lite_hits(self):
+        s = flat(self.tree(LITE_FX))
+        self.assertEqual([(x.name, x.header) for x in s.find('seg dist', 10)],
+                         [('segDistLite', f'{GEO}/01-segments_lite.hpp'), ('segDist', f'{GEO}/01-segments.hpp'),
+                          ('PointLite', f'{GEO}/05-points_lite.hpp'), ('Point::dist', f'{GEO}/05-points.hpp')])
+        for q, n in (('geometry', 10), ('geometry', 3), ('seg dist', 10), ('dist', 1), ('kappa', 10)):
+            lib, hits = s.rank(q, n), s.find(q, n)
+            want = o_with_lite(lib)
+            self.assertEqual(hits[:len(want)], want, q)
+            back = hits[len(want):]
+            self.assertTrue(all(x.status == 'backlog' and not x.header.endswith(('_lite.hpp', '_lite.py')) for x in back), (q, back))
+            self.assertEqual(len(back), q == 'geometry', (q, back))  # the backlog row has a Lite file beside it, but no Lite hit
+        self.assertIn(('kappaFnLite', '08-Python/_05_kappa_lite.py'), [(x.name, x.header) for x in s.find('kappa', 10)])
+        self.assertEqual(sum(x.header.endswith('_lite.hpp') for x in s.find('geometry', 10)), 5)  # 01, 02, 05, 06, 07; not 03
+
     def test_alias_class(self):
         s = flat(self.tree(ALIAS_FX))
         h = lambda n: f'{DS}/{n}'
@@ -1285,7 +1348,9 @@ class Ranking(Fixtures):
         rest = sorted((h('01-heavy.hpp'), h('04-later.hpp')), key=lambda x: -o('线段树', hd.index(x)))
         for q in ('线段树', '線段樹'):  # an alias equal to the query: Basic before Advanced, verified first; planned: no class
             hits = s.find(q, 10)
-            self.assertEqual([(x.header, x.name) for x in hits], [(x, x) for x in [h('02-plain.hpp'), h('03-also.hpp'), h('07-adv.hpp')] + rest], q)
+            first = {h('01-heavy.hpp'): 'Heavy', h('02-plain.hpp'): 'Plain', h('03-also.hpp'): 'Also', h('04-later.hpp'): 'Later', h('07-adv.hpp'): 'Adv'}
+            self.assertEqual([(x.header, x.name) for x in hits], [(x, first[x]) for x in [h('02-plain.hpp'), h('03-also.hpp'), h('07-adv.hpp')] + rest], q)
+            # no name shares a query word: each row shows its first name
             score = {x.header: x.score for x in hits}
             self.assertTrue(all(score[h('01-heavy.hpp')] > score[x] for x in (h('02-plain.hpp'), h('03-also.hpp'), h('07-adv.hpp'))), score)
         for q, first in (('zkw tree', '02-plain.hpp'), ('ZKW Trees', '02-plain.hpp'),  # several words, stemmed
@@ -1319,21 +1384,21 @@ class Cli(Fixtures):
 
     def test_cli_find(self):
         root = self.tree(CLI_FX)
-        want = M.show(M.Search(root).find('dijkstra', 10), G.EXCLUDED)
+        want = M.show(M.Search(root).find('dijkstra', 10), G.TEMPLATE)
         self.assertEqual(len(want), 5)  # four library rows, then the backlog row
         self.assertEqual(want[0].split()[:4], o_show('dijkstra', f'{GR}/005-shortest_path.hpp', 'Basic', 'verified').split())
         self.assertEqual(want[4].split()[-2:], ['Esoteric', 'backlog'])
         self.assertEqual(self.run_main(['--find', 'dijkstra'], root), (0, '\n'.join(want) + '\n', ''))
-        two = M.show(M.Search(root).find('dijkstra', 2), G.EXCLUDED)  # -n K counts library rows; the backlog row follows
+        two = M.show(M.Search(root).find('dijkstra', 2), G.TEMPLATE)  # -n K counts library rows; the backlog row follows
         self.assertEqual([l.split()[:2] for l in two], [l.split()[:2] for l in want[:2] + want[4:]])
         self.assertEqual(self.run_main(['--find', 'dijkstra', '-n', '2'], root), (0, '\n'.join(two) + '\n', ''))
         self.assertEqual(self.run_main(['--find', 'zzzzqq'], root), (0, 'no match\n', ''))
-        two = M.show(M.Search(root).find('shortest path', 10), G.EXCLUDED)
+        two = M.show(M.Search(root).find('shortest path', 10), G.TEMPLATE)
         self.assertTrue(two and two[0].split()[:4] == o_show('dijkstra', f'{GR}/005-shortest_path.hpp', 'Basic', 'verified').split(), two)
         self.assertEqual(self.run_main(['--find', 'shortest', 'path'], root), (0, '\n'.join(two) + '\n', ''))
         tpl = self.tree(TPL_FX)
-        marked = M.show(M.Search(tpl).find('chmin', 10), G.EXCLUDED)
-        self.assertIn(o_show('chmin', '01-Core/01-template.hpp', 'Basic', 'verified', G.EXCLUDED).split(), [l.split() for l in marked])
+        marked = M.show(M.Search(tpl).find('chmin', 10), G.TEMPLATE)
+        self.assertIn(o_show('chmin', '01-Core/01-template.hpp', 'Basic', 'verified', G.TEMPLATE).split(), [l.split() for l in marked])
         self.assertEqual([l.endswith('  in template') for l in marked], [l.startswith('chmin ') for l in marked])
         self.assertEqual(self.run_main(['--find', 'chmin'], tpl), (0, '\n'.join(marked) + '\n', ''))
         many = self.tree(MANY_FX)
@@ -1347,10 +1412,21 @@ class Cli(Fixtures):
             self.assertEqual((code, out), (2, ''), argv)
             self.assertIn(msg, err, argv)
 
+    def test_cli_find_lite(self):
+        root = self.tree(LITE_FX)
+        s = M.Search(root)
+        for argv, n in ((['--find', 'geometry'], 10), (['--find', 'geometry', '-n', '2'], 2), (['--find', 'seg', 'dist'], 10)):
+            q = ' '.join(argv[1:argv.index('-n')] if '-n' in argv else argv[1:])
+            want = o_with_lite(s.rank(q, n)) + (s.backlog.rank(q, min(n, M.BACKLOG_HITS)) if s.backlog else [])
+            w = tuple(max(len(h[k]) for h in want) for k in range(4))
+            lines = [o_show(*h[:4], G.TEMPLATE, w) for h in want]
+            self.assertEqual(self.run_main(argv, root), (0, '\n'.join(lines) + '\n', ''), argv)
+            self.assertEqual(len(lines), {10: 14, 2: 5}[n] if q == 'geometry' else 4, argv)  # 7 rows, 6 Lite forms, the backlog; -n 2: two rows and theirs
+
     def test_cli_unknown_name(self):
         root = self.tree(CLI_FX)
         stub = types.SimpleNamespace(ci=object(), resolve=lambda n: [], units=[], toplevel=lambda i: True, graph={})
-        rows = M.show(M.Search(root).rank('dijkstar', 3), G.EXCLUDED)
+        rows = M.show(M.Search(root).rank('dijkstar', 3), G.TEMPLATE)
         self.assertEqual(M.Search(root).find('dijkstar', 3)[3:][0].status, 'backlog')
         block = '\n  closest rows (name, header, tier, status):' + ''.join('\n  ' + l for l in rows)
         self.assertEqual(len(rows), 3)
@@ -1362,15 +1438,15 @@ class Cli(Fixtures):
             self.assertTrue(msg.startswith(head) and msg.endswith(block), msg)
             self.assertEqual(msg.count('\n'), 4, msg)
             if ix.ci is None:  # the fallback searches all the names: only the second matches a row
-                two = M.show(M.Search(root).rank('qqqzz dijkstar', 3), G.EXCLUDED)
+                two = M.show(M.Search(root).rank('qqqzz dijkstar', 3), G.TEMPLATE)
                 self.assertTrue(two and two[0].split()[:2] == rows[0].split()[:2], two)
                 with self.assertRaises(G.GrabError) as cm:
                     G.grab(['qqqzz', 'dijkstar'], root, ix)
                 self.assertEqual(str(cm.exception), 'no header defines qqqzz, dijkstar\n  closest rows (name, header, tier, status):'
                                  + ''.join('\n  ' + l for l in two))
             tpl = self.tree(TPL_FX)
-            marked = M.show(M.Search(tpl).find('chmn', 3), G.EXCLUDED)
-            self.assertIn(o_show('chmin', '01-Core/01-template.hpp', 'Basic', 'verified', G.EXCLUDED).split(), [l.split() for l in marked])
+            marked = M.show(M.Search(tpl).find('chmn', 3), G.TEMPLATE)
+            self.assertIn(o_show('chmin', '01-Core/01-template.hpp', 'Basic', 'verified', G.TEMPLATE).split(), [l.split() for l in marked])
             with self.assertRaises(G.GrabError) as cm:
                 G.grab(['chmn'], tpl, ix)
             self.assertTrue(str(cm.exception).endswith(''.join('\n  ' + l for l in marked)) and 'in template' in str(cm.exception))
@@ -1456,34 +1532,34 @@ class Real(unittest.TestCase):
                 continue
             n += 1
             q = re.sub(r'^\d{2,3}-', '', Path(r.header).stem)
-            top = [h.header for h in self.s.find(q, 3)]
+            top = [h.header for h in self.s.rank(q, 3)]
             if r.header not in top or (top[0] != r.header and sum(not h.endswith('.py') for h in same[tuple(r.key)]) == 1):
                 bad.append(f'{q!r}: want {r.header}, top 3 {top}')
         self.assertGreater(n, 100)
         self.assertEqual(bad, [], '\n'.join(bad))
 
     def test_repo_examples(self):
-        first = lambda q, k=1: [(x.header, x.tier, x.status) for x in self.s.find(q, k)]
+        first = lambda q, k=1: [(x.header, x.tier, x.status) for x in self.s.rank(q, k)]
         self.assertEqual(first('bipartite')[0][0], '04-Graphs/002-traversal.hpp')
         self.assertEqual(first('binary search')[0][0], '05-Mathematics/002-search_algorithms.hpp')
-        top = first('hash', 3)[:3]  # the user's example: Basic rows, the most finished first (whatever their statuses now); backlog hits follow
+        top = first('hash', 3)  # the user's example: Basic rows, the most finished first (whatever their statuses now)
         self.assertEqual([(x[1], M.STATUSES.index(x[2])) for x in top],
                          sorted([('Basic', M.STATUSES.index(x[2])) for x in top], key=lambda y: y[1]), top)
         self.assertEqual(first('debug')[0][0], '01-Core/02-debug.hpp')
 
     def test_repo_chinese(self):  # metamorphic: one query in Simplified and in Traditional (Taiwan words) ranks alike
         for t, s in (('線段樹', '线段树'), ('最短路徑', '最短路径'), ('並查集', '并查集'), ('後綴自動機', '后缀自动机')):
-            hits = self.s.find(s, 10)
+            hits = self.s.rank(s, 10)
             self.assertTrue(hits, s)
-            self.assertEqual(self.s.find(t, 10), hits, (t, s))  # the same words: the same tokens
+            self.assertEqual(self.s.rank(t, 10), hits, (t, s))  # the same words: the same tokens
         for t, s in (('樹狀陣列', '树状数组'), ('後綴陣列', '后缀数组'), ('雜湊表', '哈希表'), ('遞迴', '递归')):
-            hits = self.s.find(s, 1)
+            hits = self.s.rank(s, 1)
             self.assertTrue(hits, s)
-            self.assertEqual(self.s.find(t, 1)[0].header, hits[0].header, (t, s))  # the regional pairs reach the mainland words
+            self.assertEqual(self.s.rank(t, 1)[0].header, hits[0].header, (t, s))  # the regional pairs reach the mainland words
         for t, s in (('字尾', '后缀'), ('字首', '前缀'), ('函式', '函数'), ('字元', '字符'), ('字串匹配', '字符串匹配')):
-            hits = self.s.find(s, 1)  # Taiwan words in characters both scripts share: read as mainland text, then regionally
+            hits = self.s.rank(s, 1)  # Taiwan words in characters both scripts share: read as mainland text, then regionally
             self.assertTrue(hits, s)
-            self.assertEqual(self.s.find(t, 1)[0].header, hits[0].header, (t, s))
+            self.assertEqual(self.s.rank(t, 1)[0].header, hits[0].header, (t, s))
         docs = [M.aliases(d.read_text(encoding='utf-8')) for d in sorted(ROOT.glob('0[1-8]-*/Docs/*.md'))]
         held = {o_simplified(k) for k in o_held(docs)}  # the regional phrases the documents hold, read as mainland words:
         self.assertEqual(held, {M.simplified(k) for k in set(M.tables()[0]['rp'][0]) - set(self.s.regional[0])})
@@ -1494,7 +1570,7 @@ class Real(unittest.TestCase):
                         ('樹狀陣列', '02-Data Structures/002-fenwick.hpp'), ('稀疏表', '02-Data Structures/004-sparsetable.hpp'),
                         ('KMP 演算法', '07-Strings/001-prefixfunction.hpp'), ('Dijkstra 演算法', '04-Graphs/005-shortest_path.hpp'),
                         ('最长公共子序列', '07-Strings/019-lcs.hpp')):  # canonical rows by their alias; Taiwan words in no alias
-            self.assertEqual(self.s.find(q, 1)[0].header, want, q)
+            self.assertEqual(self.s.rank(q, 1)[0].header, want, q)
         self.assertEqual(M.words('最长公共子序列', regional=self.s.regional), M.words('最长公共子序列'))  # no 子串 from 子串行
 
     def test_repo_corpus(self):
@@ -1503,7 +1579,7 @@ class Real(unittest.TestCase):
         self.assertEqual(missing, [], 'corpus targets that are not inventory rows')
         stats, misses = {}, []
         for src, q, targets in queries:
-            top = [h.header for h in self.s.find(q, 10)]
+            top = [h.header for h in self.s.rank(q, 10)]
             rank = next((k + 1 for k, h in enumerate(top) if h in targets), None)
             st = stats.setdefault(src, [0, 0, 0.0])
             st[0] += 1
@@ -1574,7 +1650,7 @@ def tune_ranks(task):
     M.TOLERANCE, M.PREFIX_MIN, M.PART = c['TOLERANCE'], c['PREFIX_MIN'], c['PART']  # globals: each evaluation sets them
     s = M.Search(ROOT, weights=c['WEIGHTS'], b=c['B'], k1=c['K1'], typo=c['TYPO'], prefix=c['PREFIX'], phrase=c['PHRASE'],
                  standing=c['STANDING'], level=c['LEVEL'])
-    return [(src, next((k + 1 for k, h in enumerate(s.find(q, 10)) if h.header in t), 0)) for src, q, t in queries]
+    return [(src, next((k + 1 for k, h in enumerate(s.rank(q, 10)) if h.header in t), 0)) for src, q, t in queries]
 
 
 def tune_stats(pool, cands, queries, k=3):

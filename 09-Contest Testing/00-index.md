@@ -61,11 +61,11 @@ python3 10-grab.py bellTable DSU          # print and copy the declarations thes
 python3 10-grab.py ModInt::sqrt           # one member, its struct pruned to what it needs
 python3 10-grab.py --into a.cpp           # one block between "// grab begin:" and "// grab end" above the first use
 python3 10-grab.py --into a.cpp --min     # the same, each struct cut to the members a.cpp calls
-python3 10-grab.py --find shortest path   # the 10 closest inventory rows: name to grab, header, tier, status (-n K)
+python3 10-grab.py --find shortest path   # the 10 closest inventory rows: name to grab, header, tier, status (-n K); a row's Lite form first
 ```
 
 - `--into` reads the identifiers of `a.cpp` outside the block, `#define` bodies included, and takes the library names among them. It skips the names `a.cpp` declares or `#define`s itself and those it uses only as locals, parameters or members, so a local `rng` stays local. It then rewrites the block with what `grab` prints for those names, so rerun it after using another library name. `--min` keeps only the members `a.cpp` calls; rerun it after calling another member too.
-- A function such as `dijkstra(g, ...)` brings the type it takes (`Graph`) whole.
+- A function such as `dijkstra(g, ...)` brings the type it takes (`Graph`) with the members it uses; name the members that build it too (`grab dijkstra Graph::addEdge`), or let `--into` keep those the file calls. A struct keeps its `protected:` label above a member it keeps and its `debugView` hook, and `grab: N lines` counts no hook.
 - An unknown name lists the closest names grab accepts (`DUS`: did you mean `DSU`?) and the three closest inventory rows.
 - `--find` takes a name, a concept, an abbreviation (`lca`, `scc`, `crt`), a typo (`dijkstar`) or Chinese, Simplified or Traditional, in Taiwan or Hong Kong usage too (`最短路`, `線段樹`, `樹狀陣列`). It reads only the folders' inventories and the evidence documents' aliases, so it needs neither libclang nor the index, and it also lists planned rows and `08-Python` modules, marked by their status and `Python`.
 - Extraction needs libclang (`/setup-check` prints the install command). The first run indexes the library in a few minutes into the git-ignored `.grab-cache`, and later runs take under a second. Without libclang grab prints SKIP and inlines whole headers.

@@ -7,11 +7,17 @@
            instantiate each template it reaches with the first candidate arguments compiling after the whole header;
            identical extractions compile once; an extraction keeping code outside its header's include closure
            fails (no root needs what its header cannot see); a public 02-07 function template whose type parameter grab must
-           infer fails (03-cpp.md, Headers: it takes a default), and -v lists templates no candidate instantiates
+           infer fails (03-cpp.md, Headers: it takes a default), and -v lists templates no candidate instantiates; a row's
+           Lite form (<prefix>-<stem>_lite.hpp) is extracted and compiled whole and fails above 88 lines as grab prints
+           it, debugView hooks not counted (03-cpp.md, Lite Forms); Debug Lite and an 08-Python Lite form (_lite.py), pasted
+           whole, fail above 88 file lines
   testers  every C++ tester's quick mode on its extracted build: a scratch tree where every library header except the
            template and debug headers is replaced by the declarations the tester's files name (grab's --into --min rule), so
            C++ the tester writes itself extracts too
   both     (default) ops, then testers
+  lite     report only: each name grab accepts of a Basic row or a notebook-selected one, C++ and 08-Python, that prints
+           more than 88 lines (Python: the module code it reaches, its imports included), and whether its row has a
+           Lite form (03-cpp.md, Lite Forms; restructure R5)
 
 --mode quick samples --sample rows and testers with --seed; --mode full takes them all. Each compile and each tester
 runs memory-capped (the testers cap themselves, and --timeout leaves out a tester's time in the memory queue); a tester that fails beside others is rerun alone, and only a failure
@@ -53,6 +59,7 @@ PRELUDE = '#include "{root}/01-Core/01-template.hpp"\n#include "{root}/01-Core/0
 MONOIDS = '02-Data Structures/000-monoids.hpp'  # its presets are candidate arguments of monoid templates
 PRESETS = ('Sum', 'RangeAddRangeSum')
 INTS = {'int', 'unsigned', 'uint', 'lng', 'ulng', 'size_t', 'char', 'unsigned char', 'long long', 'auto'}
+SELECTION = '98-Team Notebook/02-selection.json'
 
 
 def rows(root, status=False):
@@ -66,6 +73,16 @@ def rows(root, status=False):
             if h and (root / h).is_file() and h not in grab.EXCLUDED and not c[-1].startswith('planned'):
                 out.append((h, c[-1] if status else c[-2]))
     return out
+
+
+def lite(header):
+    """The Lite form beside a row's header or module (`005-shortest_path_lite.hpp`), whether or not it exists."""
+    return re.sub(r'(\.hpp|\.py)$', r'_lite\1', header)
+
+
+def lite_roots(ix, header):
+    """The public namespace-scope units of a Lite form: the form whole, as grab prints it."""
+    return sorted(i for ids in ix.public().values() for i in ids if ix.units[i]['header'] == header)
 
 
 def bases(ix, k):
@@ -344,6 +361,20 @@ def check_ops(ix, a, work):
                 unresolved.append(f'{header}: {op}')
             else:
                 entries.append((header, f'{header}: {"::".join(types[:1] + [op]) if types else op}', roots))
+    failures = 0
+    for header in sorted({h for h, _ in found if lite(h) in ix.graph}):
+        roots, form = lite_roots(ix, lite(header)), lite(header)
+        size = grab.counted(ix, roots)
+        entries.append((form, f'{form}: Lite form ({size} lines)', roots))
+        if size > grab.LITE_CAP:
+            failures += 1
+            print(f'{RED}FAIL{RESET} {form}: grab prints {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
+    whole = [h for h in grab.EXCLUDED if h.endswith('_lite.hpp') and (ROOT / h).is_file()]  # Debug Lite: macros, pasted whole
+    for form in sorted([*whole, *(f.relative_to(ROOT).as_posix() for f in ROOT.glob('08-Python/*_lite.py'))]):
+        size = len((ROOT / form).read_text(encoding='utf-8').rstrip('\n').split('\n'))
+        if a.filter in form and size > grab.LITE_CAP:  # a Python Lite form is pasted whole too (04-python.md)
+            failures += 1
+            print(f'{RED}FAIL{RESET} {form}: {size} lines, above the Lite cap of {grab.LITE_CAP} ({"04-python.md" if form.endswith(".py") else "03-cpp.md, Lite Forms"})')
     compilers = [c for c in dict.fromkeys([os.environ.get('CXX', 'g++'), 'g++-14']) if shutil.which((shlex.split(c) or [''])[0])]
     for c in {os.environ.get('CXX', 'g++'), 'g++-14'} - set(compilers):
         print(f'SKIP {c}: not installed')
@@ -362,7 +393,6 @@ def check_ops(ix, a, work):
         if '#include "' in text:
             tasks.append((None, names, 'extraction keeps a quoted include', None))
         tasks += [(cxx, names, None, str(path)) for cxx in compilers]
-    failures = 0
     for header, label, roots in entries:
         far = beyond(ix, header, roots)
         if far:
@@ -516,10 +546,81 @@ def check_testers(ix, a, work):
     return failures
 
 
+def py_measure(root, module, name, memo=None):
+    """Lines a paste of name from an 08-Python module holds (04-python.md: a module imports only the standard library): the
+    top-level definitions it reaches through the module's names (a class whole for `Type::member`), with their decorators
+    and the comment lines above each, and the module's imports, rendered as grab renders (a blank line where a skip
+    crossed one)."""
+    memo = {} if memo is None else memo
+    if module not in memo:
+        text = (root / '08-Python' / module).read_text(encoding='utf-8')
+        defs, imports = {}, set()
+        for n in ast.parse(text).body:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defs[n.name] = n
+            elif isinstance(n, (ast.Assign, ast.AnnAssign)):
+                defs.update((x.id, n) for t in (n.targets if isinstance(n, ast.Assign) else [n.target])
+                            for x in ast.walk(t) if isinstance(x, ast.Name))
+            elif isinstance(n, (ast.Import, ast.ImportFrom)):
+                imports.update(range(n.lineno, n.end_lineno + 1))
+        memo[module] = (text.split('\n'), defs, imports)
+    lines, defs, imports = memo[module]
+    keep, work = set(), [name.split('::')[0]]
+    while work:
+        node = defs.get(work.pop())
+        if node is None or node.lineno in keep:
+            continue
+        start = min([node.lineno] + [d.lineno for d in getattr(node, 'decorator_list', [])])
+        while start > 1 and lines[start - 2].lstrip().startswith('#'):
+            start -= 1
+        keep.update(range(start, node.end_lineno + 1))
+        work += [x.id for x in ast.walk(node) if isinstance(x, ast.Name)]
+    out, prev = [], None
+    for l in sorted(keep | imports if keep else ()):
+        if out and out[-1] != '' and any(not lines[k - 1].strip() for k in range(prev + 1, l)):
+            out.append('')
+        out.append(lines[l - 1])
+        prev = l
+    return len(out)
+
+
+def measure(ix, root):
+    """(header, name, lines, Lite form or None) for each name grab accepts (SEARCH.names) of an implemented Basic row or
+    a notebook-selected one, C++ (grab's extraction of the row's own declarations, hooks not counted) and 08-Python (py_measure); names that declare
+    nothing in their header are left out."""
+    chosen = set(json.loads((root / SELECTION).read_text(encoding='utf-8')).get('selected', []))
+    out, memo = [], {}
+    for r in grab.SEARCH.rows(root):
+        if not (root / r.header).is_file() or r.status in ('planned', 'backlog') or r.header in grab.EXCLUDED or not (
+                r.tier == 'Basic' or r.header in chosen):
+            continue
+        form = lite(r.header) if (root / lite(r.header)).is_file() else None
+        for n in r.names:
+            if r.header.endswith('.py'):
+                size = py_measure(root, Path(r.header).name, n, memo)
+            elif own := [i for i in ix.resolve(n) if ix.units[i]['header'] == r.header]:
+                size = grab.counted(ix, own)  # the row's own declarations: `naive` names those of other rows too
+            else:
+                continue
+            out.append((r.header, n, size, form))
+    return out
+
+
+def report_lite(ix):
+    found = measure(ix, ROOT)
+    over = [x for x in found if x[2] > grab.LITE_CAP]
+    for header, name, size, form in over:
+        print(f'OVER {size:5d} {header}: {name}' + (f' (Lite form {form})' if form else ''))
+    rows_over = {h for h, *_ in over}
+    print(f'lite: {len({h for h, *_ in found})} rows, {len(found)} names measured; {len(over)} names in {len(rows_over)} rows print '
+          f'more than {grab.LITE_CAP} lines, {len({h for h, _, _, f in over if not f})} of those rows without a Lite form')
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0], formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog='\n'.join(__doc__.splitlines()[1:]))
-    p.add_argument('part', nargs='?', choices=['ops', 'testers', 'both'], default='both')
+    p.add_argument('part', nargs='?', choices=['ops', 'testers', 'both', 'lite'], default='both')
     p.add_argument('--mode', choices=['quick', 'full'], default='full')
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--sample', type=int, default=8, help='rows and testers sampled in quick mode (default 8)')
@@ -534,6 +635,8 @@ def main(argv=None):
     if ix.ci is None:
         print('SKIP extraction: python3 cannot import clang.cindex (libclang); see /setup-check')
         return 0
+    if a.part == 'lite':
+        return report_lite(ix)
     with tempfile.TemporaryDirectory(prefix='cp-extraction-') as work:
         failures = (check_ops(ix, a, Path(work)) if a.part in ('ops', 'both') else 0)
         failures += (check_testers(ix, a, Path(work)) if a.part in ('testers', 'both') else 0)

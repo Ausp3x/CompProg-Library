@@ -45,9 +45,13 @@ def main_checkout(root: Path) -> Path:
 
 CACHE = main_checkout(ROOT) / Path(__file__).resolve().parent.name / '.grab-cache'
 VERSION = 8  # bump when the cached record format changes (the analysis code and libclang's version are hashed in)
-EXCLUDED = ('01-Core/01-template.hpp', '01-Core/02-debug.hpp')  # the contest template already holds both
+EXCLUDED = ('01-Core/01-template.hpp', '01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp')  # macro headers, copied whole
+TEMPLATE = EXCLUDED[:2]  # what the contest template already holds (Debug Lite replaces debug in a pasted file)
 CONFIGS = {'scalar': [], 'isa': ['-mavx2', '-mfma', '-mbmi', '-mbmi2', '-mpclmul', '-mpopcnt', '-mlzcnt']}
 PROTOCOL = {'begin', 'end', 'rbegin', 'rend', 'cbegin', 'cend', 'size', 'empty', 'data', 'swap', 'get', 'hash'}
+HOOK = 'debugView'  # the printing hook (03-cpp.md, Printing): kept with its struct, counted in no line count
+ACCESS = re.compile(r'\s*(?:public|protected|private)\s*:(?!:)')
+LITE_CAP = 88  # lines grab prints for a Lite form at most, and above which an operation gets one (03-cpp.md, Lite Forms)
 BEGIN, END = '// grab begin: ', '// grab end'
 DIRECTIVE = re.compile(r'\s*#\s*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b')
 SYSTEM_INCLUDE = re.compile(r'\s*#\s*include\s*<')
@@ -184,8 +188,19 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
                 name, after = t.spelling, False
         return name
 
-    def references(c, unit, inner):
-        """Collect references inside c into unit, skipping children that are units of their own (inner)."""
+    def qualified(c, spelling):
+        """Whether reference c spells its name after `::`, `.` or `->` (`T::f`, `ns::template f<3>`)."""
+        prev = ''
+        for t in c.get_tokens():
+            if t.spelling == spelling:
+                return prev in ('::', '.', '->')
+            if t.spelling != 'template':
+                prev = t.spelling
+        return False
+
+    def references(c, unit, inner, inside):
+        """Collect references inside c into unit, skipping children that are units of their own (inner); an unresolved
+        unqualified name counts as a member name only inside a struct (inside), since elsewhere it names none."""
         for ch in c.get_children():
             if ch.hash in inner:
                 continue
@@ -196,22 +211,26 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
                 spelling = ch.spelling or last(ch)
                 if kind == K.OVERLOADED_DECL_REF or (r is not None and r.kind == K.OVERLOADED_DECL_REF):
                     unit['names'].add(spelling)
+                    if spelling and (inside or qualified(ch, spelling)):  # `x.f(...)` of a member template or overload set
+                        unit['members'].add(spelling)
                 elif f is None:
                     if kind == K.MEMBER_REF_EXPR and spelling:
                         unit['members'].add(spelling)
                     elif kind in (K.DECL_REF_EXPR, K.CALL_EXPR) and spelling:
                         unit['names'].add(spelling)
-                        unit['members'].add(spelling)
+                        if inside or qualified(ch, spelling):
+                            unit['members'].add(spelling)
                 elif f in lib:
                     unit['refs'].add((str(Path(f).relative_to(root)), r.location.line, r.location.column))
-            references(ch, unit, inner)
+            references(ch, unit, inner, inside)
 
     def add(c, parent, depth, qual):
         name = c.spelling
         member = parent is not None and units[parent]['kind'] == 'type'
         if c.kind == K.FRIEND_DECL:
             inner = next((x for x in c.get_children() if x.kind in (K.FUNCTION_DECL, K.FUNCTION_TEMPLATE)), None)
-            name = inner.spelling if inner is not None and inner.is_definition() else ''  # a declaration without a body grants access: it stays with its struct
+            defined = inner is not None and (inner.is_definition() or [t.spelling for t in c.get_tokens()][-2:] == ['=', 'default'])
+            name = inner.spelling if defined else ''  # a declaration without a body grants access: it stays with its struct
         unit = {'name': name, 'qual': '::'.join([*qual, name]) if name else '', 'parent': parent, 'ext': ext(c),
                 'kind': 'leaf', 'refs': set(), 'names': set(), 'members': set(), 'always': False, 'attach': None,
                 'detail': any(q.endswith('_detail') for q in qual),
@@ -226,7 +245,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
             func = c.kind in (K.CXX_METHOD, K.FUNCTION_TEMPLATE, K.FRIEND_DECL)
             unit['always'] = ctor or not func or not name or name.startswith('operator') or name in PROTOCOL
         elif sem is not None and sem.kind in TYPES and c.kind not in TYPES:
-            unit['attach'] = 'owner'  # out-of-line member definition: kept with its class
+            unit['attach'], unit['method'] = 'owner', True  # out-of-line member definition: kept with its class
         elif name.startswith('operator') or 'std' in qual or (sem is not None and sem.spelling == 'std'):
             unit['attach'] = 'refs'  # free operator or std specialization: kept with a library type it names
         elif c.kind in (K.STATIC_ASSERT, K.USING_DIRECTIVE, K.USING_DECLARATION) or name.startswith('<deduction'):
@@ -248,7 +267,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
         units.append(unit)
         me = len(units) - 1
         if unit['kind'] == 'leaf':
-            references(c, unit, set())
+            references(c, unit, set(), member or unit.get('method', False))
             if unit['attach'] == 'owner':  # it needs its class and declaration; only the declaration brings it
                 unit['owner'] = []
                 here = lambda d: (d.location.file.name if d.location.file else None, d.location.line, d.location.column)
@@ -264,7 +283,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
         children = [x for x in c.get_children() if x.location.file and x.location.file.name == path and x.kind not in SKIP]
         for x in children:
             add(x, me, depth + 1, [*qual, name])
-        references(c, unit, {x.hash for x in children})
+        references(c, unit, {x.hash for x in children}, unit['kind'] == 'type')
 
     for c in tu.cursor.get_children():
         if c.location.file and c.location.file.name == path and c.kind not in SKIP:
@@ -388,6 +407,8 @@ class Index:
                 self.by_name.setdefault(u['name'], []).append(i)
         self.closures = {h: set(closure(self.graph, h)) for h in self.graph}
         self.attached = [i for i, u in enumerate(self.units) if u['attach'] and u['kind'] != 'ns']
+        self.labels = {i for i, u in enumerate(self.units) if u['kind'] == 'leaf' and not u['name'] and u['parent'] is not None
+                       and self.units[u['parent']]['kind'] == 'type' and ACCESS.match(self.line(i))}  # `protected:`
         self._lines: dict[str, dict[int, list[int]]] = {}
         self._targets: dict[int, list[int]] = {}
         self._aliases: dict[str, dict[str, str]] | None = None
@@ -447,6 +468,20 @@ class Index:
         """Lines unit i keeps of its own code: a leaf's extent, a container's head and closing line."""
         u = self.units[i]
         return list(range(u['ext'][0], u['ext'][2] + 1)) if u['kind'] == 'leaf' else [*range(u['ext'][0], u['head'][1] + 1), u['ext'][2]]
+
+    def line(self, i: int) -> str:
+        """The first line of unit i from its first column (libclang columns count bytes)."""
+        u = self.units[i]
+        return self.text(u['header'])[u['ext'][0] - 1].encode()[u['ext'][1] - 1:].decode(errors='replace')
+
+    def inside(self, i: int) -> bool:
+        """Whether unit i lies in a struct or defines a member out of line (an unqualified name there may be a member)."""
+        if self.units[i].get('method'):
+            return True
+        p = self.units[i]['parent']
+        while p is not None and self.units[p]['kind'] != 'type':
+            p = self.units[p]['parent']
+        return p is not None
 
     def text(self, header: str) -> list[str]:
         if header not in self._text:
@@ -670,13 +705,16 @@ def findable(ix: Index, j: int, name: str, callers: set, kept: set[int]) -> bool
 
 
 def select(ix: Index, roots: list[int], member_names: set[str] | None = None, visible: set[str] = frozenset(),
-           partial: list[int] = (), whole_roots: bool | None = None, exclude: set[str] = frozenset()) -> dict[str, set[int]]:
+           partial: list[int] = (), whole_roots: bool | None = None, exclude: set[str] = frozenset(),
+           hooks: bool = True) -> dict[str, set[int]]:
     """Header -> kept lines for roots and everything they reach. member_names (a file's identifiers) keeps the members
-    they name of every struct kept, and prunes the roots like dependency structs (data, special members, operators and
-    protocol names, plus the members something names) unless whole_roots; without it roots are kept whole. A whole
-    function template keeps its input types whole (inputs). No global-namespace type or alias named in exclude (a
+    they name of every struct kept, and prunes the roots like dependency structs (data, special members, operators,
+    protocol names and debugView hooks, plus the members something names, each under its access label) unless
+    whole_roots; without it roots are kept whole. A whole function template keeps its input types (inputs), pruned like
+    dependency structs (restructure R5). No global-namespace type or alias named in exclude (a
     file's own, which would be redefined) is kept; namespaced ones and functions of those names stay. partial units
-    are kept like dependencies (an alias a member was named through, its type pruned). Dependent names are looked up in the include closures of every header
+    are kept like dependencies (an alias a member was named through, its type pruned). Without hooks no debugView hook
+    is kept, nor what only a hook needs (counted). Dependent names are looked up in the include closures of every header
     with kept code and in visible (the headers a bundled source includes), as ADL at instantiation would."""
     U = ix.units
     whole, kept = set(), set()
@@ -686,7 +724,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
 
     def keep(i, entire=False):
         entire = entire or (i is not None and U[i]['kind'] == 'type' and U[i]['header'] in WHOLE_TYPES)
-        if i is None or (i in kept and (not entire or i in whole)) or (
+        if i is None or (i in kept and (not entire or i in whole)) or (not hooks and U[i]['name'] == HOOK) or (
                 U[i]['qual'] in exclude and (U[i]['kind'] == 'type' or U[i].get('alias'))):  # a global-namespace type
             return
         kept.add(i)
@@ -700,9 +738,9 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
             keep(u['parent'])
         if u['kind'] != 'leaf':
             for c in u['children']:
-                if i in whole or U[c]['always']:
+                if i in whole or (U[c]['always'] and c not in ix.labels) or U[c]['name'] == HOOK:
                     keep(c, i in whole)
-        for j in ix.by_name.get(u['name'], ()):
+        for j in ix.by_name.get(u['name'], ()) if u['kind'] != 'ns' else ():  # namespace blocks are no overload set
             if j != i and U[j]['kind'] == u['kind'] and home(ix, j) == home(ix, i) and (home(ix, i)[0] == 'in' or U[j]['header'] in ix.closures[u['header']] or u['header'] in ix.closures[U[j]['header']]):
                 keep(j, i in whole)  # overload set or specialization
         for t in ix.targets(i):
@@ -714,7 +752,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                     keep(j)
         if i in whole:
             for t in inputs(ix, i):
-                keep(t, True)
+                keep(t)
         if u['kind'] == 'leaf' and u['parent'] is not None and U[u['parent']]['kind'] == 'type':
             text = DEPS.strip_cpp(' '.join(ix.text(u['header'])[u['ext'][0] - 1:u['ext'][2]]))
             m = re.match(r'\s*using\s+(?!namespace\b)([^=;]*::[^=;]*);', text)  # using B::add, B::prefix; (a dependent base)
@@ -731,8 +769,8 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                 if j in kept:
                     continue
                 p = U[j]['parent']
-                if p is not None and U[p]['kind'] == 'type':
-                    if p in kept:
+                if p is not None and U[p]['kind'] == 'type':  # a member: named unqualified only inside a struct, or a
+                    if p in kept and (friend(ix, j) or any(c is None or ix.inside(c) for c in callers)):  # hidden friend by ADL
                         keep(j)
                 elif U[j]['attach'] != 'owner' and U[j]['header'] in seen and findable(ix, j, n, callers, kept):
                     keep(j, True)
@@ -745,6 +783,15 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
             if j not in kept and any(t in kept for t in ix.anchors(j)):  # not a parameter type: relax(GraphArc) is no Graph code
                 keep(j, U[j]['kind'] == 'type')
 
+    def label():  # a pruned struct keeps the access label above each member it keeps
+        for t in {U[k]['parent'] for k in kept} - whole - {None}:
+            at = None
+            for c in sorted(U[t]['children'], key=lambda c: U[c]['ext'][:2]) if U[t]['kind'] == 'type' else ():
+                if c in ix.labels:
+                    at = c
+                elif c in kept and at is not None:
+                    kept.add(at)
+
     for r in roots:
         keep(r, member_names is None if whole_roots is None else whole_roots)
     for r in partial:
@@ -756,7 +803,13 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                 process(work.pop())
             lookup()
         unseen: dict[str, set[int]] = {}
-        out = expand(ix, kept, whole, unseen)
+        label()
+        dup = copies(ix, kept)
+        for d, c in dup.items():
+            keep(c, d in whole)
+        if work:
+            continue  # the first copy keeps what the second kept
+        out = expand(ix, kept - set(dup), whole, unseen)
         new = {(n, h) for h, ls in unseen.items() for l in ls for n in IDENT.findall(DEPS.strip_cpp(ix.text(h)[l - 1]))} - looked
         if not new:
             return out
@@ -767,6 +820,42 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
         lookup()
         if not work:
             return out
+
+
+def friend(ix: Index, j: int) -> bool:
+    """Whether member unit j is a friend function defined in its struct (a hidden friend, which ADL finds)."""
+    sl, _, el, _ = ix.units[j]['ext']
+    return bool(re.search(r'\bfriend\b', DEPS.strip_cpp('\n'.join(ix.text(ix.units[j]['header'])[sl - 1:el])).split('(')[0]))
+
+
+def copies(ix: Index, kept: set[int]) -> dict[int, int]:
+    """Kept unit -> its counterpart in the first copy, for each namespace-scope declaration (a struct, a free operator, a
+    function) a Lite form defines byte for byte as an earlier Lite form in typing order does (the shared point type of a
+    folder's forms and its operators; 03-cpp.md, Lite Forms): the second copy and its kept members, whose counterparts
+    the caller keeps instead."""
+    U, first, out = ix.units, {}, {}
+    lite = {U[k]['header'] for k in kept if U[k]['header'].endswith('_lite.hpp')}
+    for h in topo(ix, sorted(lite)):
+        for k in sorted(k for k in kept if U[k]['header'] == h and U[k]['kind'] != 'ns' and ix.toplevel(k)):
+            body = (U[k]['qual'], '\n'.join(ix.text(h)[U[k]['ext'][0] - 1:U[k]['ext'][2]]))
+            c = first.setdefault(body, k)
+            work = [(k, c)] if c != k else []
+            while work:  # identical text: the members pair up in order
+                d, c = work.pop()
+                out[d] = c
+                work += [pair for pair in zip(U[d]['children'], U[c]['children']) if pair[0] in kept]
+    return out
+
+
+def counted(ix: Index, roots: list[int], partial: list[int] = ()) -> int:
+    """How many lines grab prints for roots, debugView hooks, the comments above them and what only they need not
+    counted (03-cpp.md, Printing; the Lite cap and trigger, Lite Forms)."""
+    lines, hooks = select(ix, roots, partial=partial, hooks=False), {}
+    for i in ix.by_name.get(HOOK, ()):
+        h = ix.units[i]['header']
+        sl, el = own_lines(ix, i, ix.text(h))
+        hooks.setdefault(h, set()).update(range(sl, el + 1))
+    return len(render(ix, {h: ls - hooks.get(h, set()) for h, ls in lines.items()}).splitlines())
 
 
 def own_lines(ix: Index, i: int, text: list[str]) -> tuple[int, int]:
@@ -820,7 +909,8 @@ def expand(ix: Index, kept: set[int], whole: set[int], unseen: dict[str, set[int
 
 
 def render(ix: Index, lines: dict[str, set[int]], directives: bool = False) -> str:
-    """Kept lines in typing order of their headers, one blank line where code was skipped across a blank line."""
+    """Kept lines in typing order of their headers, one blank line where code was skipped across a blank line (none
+    before a closing brace)."""
     order = topo(ix, list(lines))
     out = []
     for h in order:
@@ -828,7 +918,8 @@ def render(ix: Index, lines: dict[str, set[int]], directives: bool = False) -> s
         prev = None
         for l in sorted(lines[h]):
             if prev is None or l != prev + 1:
-                if out and out[-1] != '' and (prev is None or any(not text[k - 1].strip() for k in range(prev + 1, l))):
+                if out and out[-1] != '' and not text[l - 1].lstrip().startswith('}') and (
+                        prev is None or any(not text[k - 1].strip() for k in range(prev + 1, l))):  # none before a closing brace
                     out.append('')
                 if directives:
                     out.append(f'#line {l} "{h}"')
@@ -1051,6 +1142,17 @@ def grab(names: list[str], root: Path = ROOT, ix: Index | None = None, directive
         if not hits:
             raise GrabError('no header defines ' + ', '.join(names) + concepts(root, ' '.join(names)))
         return whole(root, ix.graph, hits, directives)
+    return render(ix, extract(ix, names, root), directives)
+
+
+def extract(ix: Index, names: list[str], root: Path = ROOT) -> dict[str, set[int]]:
+    """Header -> kept lines for command-line names (libclang only; raises GrabError for an unknown name)."""
+    roots, via = roots_for(ix, names, root)
+    return select(ix, roots, partial=via)
+
+
+def roots_for(ix: Index, names: list[str], root: Path = ROOT) -> tuple[list[int], list[int]]:
+    """The units command-line names resolve to, and the aliases a `Alias::member` name spells (kept pruned)."""
     roots, via = [], []
     for n in names:
         found = ix.resolve(n)
@@ -1060,7 +1162,7 @@ def grab(names: list[str], root: Path = ROOT, ix: Index | None = None, directive
         roots += found
         if '::' in n:  # Alias::member: the alias the code will spell comes too
             via += [a for a in ix.resolve(n.rsplit('::', 1)[0]) if ix.units[a].get('alias')]
-    return render(ix, select(ix, roots, partial=via), directives)
+    return roots, via
 
 
 def lines_of(ix: Index, text: str, allowed: set[str] | None = None, raw: bool = False,
@@ -1200,7 +1302,7 @@ def suggest(ix: Index, name: str) -> list[str]:
 
 def concepts(root: Path, text: str) -> str:
     """The inventory rows closest to text, one indented line each after a heading line, or '' when none matches."""
-    rows = SEARCH.show(SEARCH.Search(root).rank(text, CONCEPTS), EXCLUDED)  # library rows only: grab copies no backlog row
+    rows = SEARCH.show(SEARCH.Search(root).rank(text, CONCEPTS), TEMPLATE)  # library rows only: grab copies no backlog row
     return ''.join(f'\n  {l}' for l in ['closest rows (name, header, tier, status):'] + rows) if rows else ''
 
 
@@ -1235,7 +1337,7 @@ def main(argv: list[str] | None = None) -> int:
         p.error('-n K needs --find and K >= 1')
     try:
         if a.find is not None:
-            print('\n'.join(SEARCH.show(SEARCH.Search(ROOT).find(' '.join(a.find), a.n or 10), EXCLUDED)) or 'no match')
+            print('\n'.join(SEARCH.show(SEARCH.Search(ROOT).find(' '.join(a.find), a.n or 10), TEMPLATE)) or 'no match')
             return 0
         ix = Index()
         if ix.ci is None:
@@ -1245,13 +1347,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f'{a.into}: block holds ' + (', '.join(names) if names else 'nothing (no library names used)'), file=sys.stderr)
             return 0
         out = grab(a.names, ROOT, ix, a.lines)
+        size = counted(ix, *roots_for(ix, a.names)) if ix.ci else len(out.splitlines())
     except (GrabError, OSError) as e:
         print(f'grab: {e}', file=sys.stderr)
         return 1
     sys.stdout.write(out)
     if not a.no_copy:
         tool = copy(out)
-        print(f'grab: {len(out.splitlines())} lines, ' + (f'copied ({tool})' if tool else 'not copied (no wl-copy, xclip, xsel or pbcopy)'), file=sys.stderr)
+        print(f'grab: {size} lines, ' + (f'copied ({tool})' if tool else 'not copied (no wl-copy, xclip, xsel or pbcopy)'), file=sys.stderr)
     return 0
 
 

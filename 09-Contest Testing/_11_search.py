@@ -444,6 +444,7 @@ class Search:
 
     def __init__(self, root=ROOT, weights=None, b=B, k1=K1, typo=None, prefix=PREFIX, phrase=PHRASE, standing=None,
                  level=None, docs=None):
+        self.root = root
         every = rows(root) if docs is None else docs
         lib = [r for r in every if r.status != 'backlog']
         back = [r for r in every if r.status == 'backlog']  # an index of their own: library ranks stay as without them
@@ -545,9 +546,25 @@ class Search:
         return out
 
     def find(self, text, n=10):
-        """The n best library rows for text (rank), then up to BACKLOG_HITS of the backlog rows ranked alike in their
-        own index, so a backlog row never displaces a library row."""
-        return self.rank(text, n) + (self.backlog.rank(text, min(n, BACKLOG_HITS)) if self.backlog else [])
+        """The n best library rows for text (rank), each after its Lite form when it has one (lite), then up to
+        BACKLOG_HITS of the backlog rows ranked alike in their own index, so a backlog row never displaces a library row."""
+        return [x for h in self.rank(text, n) for x in (*self.lite(h), h)] + (self.backlog.rank(text, min(n, BACKLOG_HITS)) if self.backlog else [])
+
+    def lite(self, h):
+        """[the Lite form of hit h's row as a hit] when `<prefix>-<stem>_lite.hpp` (`_lite.py`) sits beside its header
+        (03-cpp.md, Lite Forms), named `<name>Lite` for the hit's name (`dijkstraLite`, `SegmentTreeLite` for
+        `SegmentTree::prod`) when it defines it, else the first `...Lite` name it defines that no other Lite form of its
+        folder defines (a shared type such as a point is no operation of its own), else the hit's own name (Debug Lite
+        keeps debug's names); [] without one."""
+        path = self.root / re.sub(r'(\.hpp|\.py)$', r'_lite\1', h.header)
+        if not path.is_file():
+            return []
+        defined = lambda f: re.findall(r'(?:\b(?:struct|class|union|def)\s+|[\w>&*]\s+)([A-Za-z_]\w*Lite)\s*[({<:]', f.read_text(encoding='utf-8'))
+        own = list(dict.fromkeys(defined(path)))
+        shared = {x for f in path.parent.glob('*_lite' + path.suffix) if f != path for x in defined(f)}
+        want = h.name.split('::')[0] + 'Lite'
+        name = want if want in own else next((x for x in own if x not in shared), own[0] if own else h.name)
+        return [h._replace(name=name, header=path.relative_to(self.root).as_posix())]
 
     def rank(self, text, n=10):
         """The n best rows for text, best first: rows whose header stem has the tokens of text, then rows with a name
@@ -558,7 +575,8 @@ class Search:
         always hold 08-Python modules and planned or legacy-reference rows. The name classes order by tier, status, then
         score, the others by score times the status and tier factors. Each row comes with the name to grab: the name
         equal to text, else the shortest containing it, else the name sharing the most query weight, then the most
-        header-stem words (the first on a tie)."""
+        header-stem words (the first on a tie), else its first free function (`kadane` shows `maximumSubarray`, not the
+        struct `SubarraySum` before it), else its first name (its header when it has none)."""
         groups, adjacent = self.terms(text)
         score = self.scores(groups, adjacent)
         q, joined, typed = unbounded(fold(text)).strip().lower(), ''.join(words(text, ())), tokens(text)
@@ -577,7 +595,8 @@ class Search:
             shared = lambda k: sum(max((f * self.idf[t] for t, f in g if t in k), default=0) for g in groups)
             near = set(r.fields['stem']) | {self.joined[i]}
             top = max(zip(r.names, self.name_words[i]), key=lambda p: (shared(p[1]), len(p[1] & near)), default=None)
-            best = (exact or within or [top[0] if top and (shared(top[1]) or own) else r.header])[0]  # no name shares a word
+            first = next((x for x in r.names if '::' not in x and x[:1].islower()), r.names[0]) if r.names else r.header
+            best = (exact or within or [top[0] if top and (shared(top[1]) or own) else first])[0]  # no name shares a word
             cls = 0 if r.header.endswith('.py') or r.status not in STATUSES[:3] else -4 if own else -3 if exact else -2 if alias else -1 if within else 0
             # a module, a planned or a legacy-reference row has nothing grab can copy, so it takes no name class
             plain = (TIERS.index(r.tier) if r.tier in TIERS else len(TIERS),
