@@ -14,6 +14,7 @@ SUP23 re-ran the completeness sweep of `02`–`07` under `01-principles.md` (Pri
   - Batches DS54–56, GE52–58, GR77–79, MA55–58, MI36 and ST42–44, with packages DS55, DS54, GE55/GE56, GE52, GE53/GE57/GE58, GR77, MA55, MA58, MI36, ST42, for the new rows.
   - 19 omissions and handoff notes under `## Omission Sweep 2026-11-08` in each folder's `Docs/00-notes.md`.
   - The fetched URLs under `## Fetched 2026-11-08 (Omission Sweep)` in each `Docs/00-sources.md`.
+- **Provenance.** The per-candidate trail (686 decisions with their purposes and reasons, and 108 renames) stayed in the session's scratch directory and was not kept. The repository keeps the outcome: rows, package notes, omission bullets and fetched URLs.
 - **Rule changes** (user, 2026-11-08):
   - One API per operation now applies per context (`03-cpp.md`).
   - One-problem algorithms that a catalog names are operations (`01-principles.md`, Completeness), placed in Esoteric (`02-structure.md`, Tiers and Core Order).
@@ -32,7 +33,7 @@ SUP23 re-ran the completeness sweep of `02`–`07` under `01-principles.md` (Pri
   - Miscellaneous row 10 adopts `offlineRangeSum`.
   - Labelled and unlabelled constructions are separate contexts.
   - `duplicates.md` items from before 2026-11-08 wait for SUP26.
-  - The brace and type-header checks stay keyed on row and package.
+  - The brace and type-header checks stay keyed on row and package, so a reopened package's headers skip them until it is verified again.
   - A row without an evidence link carries source keys; rows with one, the 49 reopened rows included, need none.
   - A struct member may reuse a name from `01-template.hpp`.
   - Data Structures rows 05 and 06 list their braced-list builds as `ctor (initializer_list)`.
@@ -42,57 +43,52 @@ SUP23 re-ran the completeness sweep of `02`–`07` under `01-principles.md` (Pri
 - **Status cells** start with a status word. Every other entry must be one of:
   - a link;
   - a `missing:` operation;
-  - a `legacy:` path (one with a `/` or a file extension);
+  - a `legacy:` path naming a file git tracks, with an optional `:<lines>` range and parenthesized detail;
   - a key from `09-sources.md` (Source Keys), optionally followed by a parenthesized detail with no nested parentheses.
-  Anything else is an error. A row with neither a link nor a key or path goes to `unsourced_rows`.
+  Anything else is an error, and so is a row with neither a link nor a key or path (`02-structure.md`, Inventory Contract; user decision 2026-12-19, replacing the `unsourced_rows` report).
 - **Names** are checked over the `01`–`07` header rows, parsed by `09-Contest Testing/_11_search.py` (`entries`):
-  - A type name (capitalized, or a Core alias such as `mint`) in two rows is an error, and so is a name from `01-template.hpp` reused in another row.
-  - A lower-case name in two contest rows goes to `name_collisions`.
-  - Core rows contribute type names only: their functions are members or hidden friends, and mini rows repeat their full rows' names.
+  - A type name (capitalized, or a Core alias such as `mint`) in two rows is an error, and so is a name from `01-template.hpp` or one of the debug row's ungrouped names (the macros `debug` and `trace`, the hook `debugString`) reused in another row, since every contest file includes both headers. The debug row's `formatted kinds` are descriptions, not names.
+  - A lower-case name in two contest rows goes to `name_collisions`, a report, never an error (`02-structure.md`, Operation Names).
+  - Other Core rows contribute type names only: their functions are members or hidden friends, and mini rows repeat their full rows' names.
+  - Across rows, members are not compared, since a member may reuse a template name (`AddChminChmax::chmin`) and collides at no namespace scope. Neither are the entries under a function head (`cartesianTree: parent, leftChild, ...`; `staticRangeLIS: strict, reconstruct`): `_11_search.py` reads them as the function's result fields or variants, part of its qualifier, never names of their own.
+  - Within one row, a name listed twice with the same qualifier is an error, members included (`repeated_operations`); a group head counts once beside its `ctor` entries, which name its type too, so a repeated constructor fails.
+  - `--rows SOURCES INVENTORY...` runs the status-cell and repeated-operation rules alone on any inventory file.
 
 ## Feature-to-Test Map
 
 | Feature | Test | Oracle |
 |---|---|---|
-| Source keys and status grammar | Probe faults: an unknown key; an old lower-case key; a `sources:` label; `planned, YC` (no `;`); a key after a link; a key inside a `legacy:` list; a detail followed by more text | Each fault reported; the clean tree gives 0 errors |
-| Type and template names | Probe faults: `Interval` in Mathematics 62; `lll` in Mathematics 35; `chmin` and `InfIntMini` in Data Structures 05; `mint`, `u256`, `iint`, `lng` and `Fenwick` in Mathematics 45 | Each reported as an error |
-| `name_collisions` | Probe fault: `mex` in Mathematics 25 and 45 | Listed. The clean tree lists 4: `canonicalForm`, `distanceApprox` and `minimalPolynomial` on different argument types, and `primitiveRoot`, whose two meanings SUP27 settles |
-| `unsourced_rows` | `03-consistency.py` on the tree | Mathematics 43 and 56, keyless since before SUP23 |
+| Source keys and status grammar (2026-11-08) | Probe faults: an unknown key; an old lower-case key; a `sources:` label; `planned, YC` (no `;`); a key after a link; a key inside a `legacy:` list; a detail followed by more text | Each fault reported; the clean tree gives 0 errors |
+| Status cells, sources and `legacy:` paths | `20-consistency_tester.py` `test_rows` (`--rows` on a fixture): a wrong status word, only `missing:`, an unknown key with a detail, `` legacy: `OLD/nope.cpp` ``, `legacy: ../../etc/hostname`. Controls: a link; a key; `` legacy: `OLD/algorithms.cpp:31–574` (Mo, x), OLD/algorithms.cpp ``. Probes on the real tree: Data Structures 001 as `partial; missing: foo`; `OLD/nope.cpp`; the bare `algsbetter.cpp`; the git-ignored `OLD/Team Notebook/src/algs.exe`; `../../../../etc/hostname`; the same control | Each fault named once; the controls pass |
+| Operation listed twice | `test_rows`: `ctor (size)` twice under `Fenwick`; `f; g; f (x); f`. Controls: `DSU: ctor, find, size`; `A as B and C: ctor`. Probes: `size` again under `DSU` in Data Structures 001; `primDense` again in Graphs 006; `ctor (vector)` twice in Data Structures 001. Control: one more `ctor (vector)` | Each fault named once; the controls pass; the clean tree gives none |
+| Type, template and debug names | Probes: `Interval` in Mathematics 062; `lll` in Mathematics 035; `chmin` and `InfIntMini` in Data Structures 005; `mint`, `u256`, `iint`, `lng` and `Fenwick` in Mathematics 001; `trace` in Mathematics 001; `debugString` in Miscellaneous 008 | Each reported as an error |
+| `name_collisions` | Probe fault: `mex` in Mathematics 001 | Listed with its other rows. The clean tree lists 2, both on different argument types: `distanceApprox` (2D and 3D points) and `longestCommonSubstringHash` (two strings and k strings) |
 | Plan and inventories | `plan.py check`, `03-consistency.py` | No errors |
 
-The probes run the two blocks exactly as they appear in `03-consistency.py`, on the real inventories with the faults injected in memory, so no file changes. The scripts were not kept; the faults listed here are enough to rebuild them.
+The probes run `03-consistency.py` unchanged on the real inventories, with the faults injected in memory after the inventories are read, so no file changes. The probe scripts were not kept; the faults listed here are enough to rebuild them. `test_rows` keeps the new checks under test.
 
-## Commands and Results (2026-11-08)
+## Commands and Results (2026-12-19)
 
-- `python3 '96-Local Testing/03-consistency.py'`: errors [], `name_collisions` 4, `unsourced_rows` 2.
-- `python3 '00-Guidelines/13-Plan/plan.py' check`: ok.
-- `plan.py doctor`: 32 row findings in 19 packages, each a reopened package that keeps other verified rows. The user's 2026-11-08 answer keeps the brace and type-header checks keyed on row and package, so the findings stand until each package is verified again.
-- `96-Local Testing/00-Tools/` testers, all PASS:
-  - `14-search_tester.py` (50 tests)
-  - `08-plan_tester.py` (40 tests)
-  - `12-hooks_tester.py` (15 tests)
-  - `06-site_tester.py` (63 tests, 4 skipped)
-  - `03-notebook_tester.py` (12 tests)
-- Injected-fault probes: status grammar and names 12 of 12 reported; Core aliases, template names, a type and a collision 7 of 7.
+- `python3 '96-Local Testing/03-consistency.py'`: errors [], `name_collisions` 2.
+- `python3 '00-Guidelines/13-Plan/plan.py' check`: ok. `plan.py doctor`: no inconsistencies.
+- Injected-fault probes: 15 faults reported, 2 controls passing, the clean tree clean (Feature-to-Test Map).
+- `96-Local Testing/00-Tools/` testers:
+  - `20-consistency_tester.py`: 24 tests, PASS. An earlier run failed `test_run` once, because another session rebuilt the grab index between its two validator runs and `mini_first_pending` moved.
+  - `08-plan_tester.py`: 99 tests, PASS.
+  - `12-hooks_tester.py`: 47 tests, PASS.
+  - `14-search_tester.py`: PASS.
+  - `03-notebook_tester.py`: 13 tests, PASS.
+  - `06-site_tester.py`: 65 tests, 3 skipped and 2 failures in `test_heading_pipeline_python_markdown` on Python-Markdown 3.11.4, a site-renderer case this run does not touch; follow-up on SUP08 (its follow-ups 2 to 4).
 
 ## Sources
 
 Each folder's `Docs/00-sources.md`, section Fetched 2026-11-08 (Omission Sweep).
 
-## Limits
+## Limits and Handoffs
 
-- The per-candidate trail stayed in the session's scratch directory and was not kept. It held 686 decisions with their purposes and reasons, and 108 renames. The repository keeps the outcome: rows, package notes, omission bullets and fetched URLs.
-- Failed fetches were logged per folder (03: 39, 04: 67, 05: 80, 06: 24, 07: 25; 02 not logged), but the logs were not kept. Some catalog index pages (maspypy, Nyaan, ei1333, hitonanode) were read only in part, and some Fetched rows cite an index URL rather than the operation's own page.
-- Gaps in the name check:
-  - It skips Core lower-case names.
-  - It skips the variants listed under a camelCase function head.
-  - It skips members, which may reuse template names (`AddChminChmax::chmin`, the chmin presets of Data Structures 14).
-  - It collects a row's names as a set, so two same-signature forms in one row pass (Graphs 41 had `isCactus` twice; it is now `isVertexCactus`).
-  - `name_collisions` and `unsourced_rows` are only reports; nothing fails on them.
-- The `legacy:` check reads shape only: a `/` or a file extension passes without the file existing, as the bare sibling names (`algsbetter.cpp`, `test.cpp`) in Graphs rows 12–15 do.
-- The sweep added names that break the vocabulary, listed in SUP27's note for its renames: `RangeParallelDSU::getSize`, `reportIntersectionsBrute`, `SparseTableLCA::getLCA`, names with the variant word first (`offlineRangeSum` and others), and `phiTrial`.
-- Reopened packages keep other verified rows. Doctor reports them, and the brace and type-header checks skip their headers until each package is verified again.
+- Failed fetches were logged per folder (03: 39, 04: 67, 05: 80, 06: 24, 07: 25; 02 not logged), but the logs were not kept. The maspypy, Nyaan, ei1333 and hitonanode index pages were read only in part, and some Fetched rows cite an index URL rather than the operation's own page. RE05 re-reads those four indexes in full against `02`–`07` and re-cites those rows (user decision 2026-12-19).
 
 ## History
 
 - 2026-11-08: sweep 02–07 applied, rule follow-ups made, /finish SUP23 (review: 12 defects fixed, 8 decisions asked; diff review: 8 fixed, 3 decisions asked).
+- 2026-12-19: Limits recheck (follow-up 1): the old limits done, moved to Contracts or deleted as done elsewhere, the name, status-cell and `legacy:` checks tightened with `--rows` and `test_rows`, index re-reads handed to RE05; review: 8 findings fixed, 3 decisions asked.

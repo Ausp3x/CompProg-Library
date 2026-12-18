@@ -8,6 +8,8 @@
                                        alone (--comments: also the comment shapes of converted headers)
   03-consistency.py --sources SOURCES INVENTORY...   the source-key rules alone: each key's kind, and a contest key in every
                                        planned row of the inventories (09-sources.md, Source Keys)
+  03-consistency.py --rows SOURCES INVENTORY...   the status-cell rules (status word, entries, a source, tracked legacy:
+                                       paths) and the repeated-operation rule alone, on inventory rows (02-structure.md)
   03-consistency.py --inventory FOLDER INVENTORY   the shape rules of a folder's inventory alone: topics, table head,
                                        tiers and prefixes (02-structure.md, Topics)
   03-consistency.py --backlog BACKLOG INVENTORY...   the backlog prefix rule alone: no row of an inventory (its folder the
@@ -783,6 +785,49 @@ def aggregate_errors(folder):
     return out
 
 
+STATUSES = ('planned', 'partial', 'existing-unverified', 'legacy-reference', 'verified')
+
+
+def status_errors(target, cell, source_keys, tracked):
+    """02-structure.md (Inventory Contract): a status word, then entries that are each a link, a `missing:` operation, a
+    `legacy:` path naming a file git tracks (an optional `:<lines>` range and parenthesized detail) or a source key with an
+    optional parenthesized detail; at least one entry is not `missing:`."""
+    items, out = extraction.split(cell, ';'), []
+    if not items or items[0] not in STATUSES:
+        out.append(f'Status cell must start with a status word: {target}: {cell}')
+    if all(item.startswith('missing:') for item in items[1:]):
+        out.append(f'Status cell names no evidence link, source key or legacy: path (02-structure.md, Inventory Contract): {target}')
+    for item in (x for x in items[1:] if not x.startswith('missing:')):
+        for entry in extraction.split(item, ','):
+            if item.startswith('legacy:'):
+                if re.sub(r':[\d–-]+$', '', re.sub(r'^legacy:\s*| \(.*\)$', '', entry).strip('` ')) not in tracked:
+                    out.append(f'Status legacy: entry names no tracked file: {target}: {entry}')
+            elif not re.fullmatch(r'(?:see )?\[[^\]]*\]\([^)]*\)', entry) and not (
+                    (m := re.fullmatch(r'([A-Z][A-Z0-9]*)(?: \([^()]*\))?', entry)) and m[1] in source_keys):
+                out.append(f'Unknown source key (00-Guidelines/09-sources.md, Source Keys): {target}: {entry}')
+    return out
+
+
+def repeated_operations(cell):
+    """The names an Operations cell lists twice with the same qualifier (03-cpp.md, One API per Operation). A group head
+    counts once beside its `ctor` entries, which name its type too."""
+    search = extraction.grab.SEARCH
+    heads = [e for head, _ in search.groups(cell) if head for e in search.entries(head + ': zz') if not e[0].endswith('zz')]
+    return [n for (n, q), c in (collections.Counter(search.entries(cell)) - collections.Counter(heads)).items() if c > 1]
+
+
+if len(sys.argv) > 2 and sys.argv[1] == '--rows':  # the status-cell and repeated-operation rules alone, on a 09-sources.md and inventories
+    keys, found = source_kinds(Path(sys.argv[2]).read_text())
+    tracked = set(listed())
+    for f in sys.argv[3:]:
+        for line in Path(f).read_text().splitlines():
+            if line.startswith('| `') and len(parts := cells(line)) >= 3:
+                found += status_errors(f'{f}: {parts[0]}', parts[-1], {k for k, _ in keys}, tracked)
+                found += [f'Operation listed twice in one row (03-cpp.md, One API per Operation): {f}: {parts[0]}: {n}'
+                          for n in repeated_operations(parts[-2])]
+    print('\n'.join(found) if found else 'no status-cell or repeated-operation violations')
+    raise SystemExit(bool(found))
+
 if len(sys.argv) > 2 and sys.argv[1] == '--aggregates':  # the aggregate rule alone, on 02-07 folder directories
     found = [e for f in sys.argv[2:] for e in aggregate_errors(Path(f))]
     print('\n'.join(found) if found else 'no aggregate violations')
@@ -895,45 +940,34 @@ for target, parts in inventories.items():
     if lacking:
         mini_first(target, f'Mini row lacks operations of {full} (list them, after internals: or missing:): {target}: ' + ', '.join(lacking))
 
-# Status cells (02-structure.md, Inventory Contract) start with a status word; every other entry is a link, a `missing:`
-# operation, a `legacy:` path or one of the library's source keys (00-Guidelines/09-sources.md, Source Keys) with an
-# optional parenthesized detail. A row with neither a link nor a key or path is reported in unsourced_rows. Each key is a
-# contest catalog or a reference; a planned row names a contest key or a legacy path, since a candidate only references
-# show waits in the backlog ledger (01-principles.md, Completeness).
+# Status cells (status_errors). Each key is a contest catalog or a reference; a planned row names a contest key or a legacy
+# path, since a candidate only references show waits in the backlog ledger (01-principles.md, Completeness).
 key_rows, kind_errors = source_kinds((ROOT / '00-Guidelines/09-sources.md').read_text())
 source_keys = {k for k, _ in key_rows}
 contest_keys = {k for k, kind in key_rows if kind == 'contest'}
 errors += kind_errors
-unsourced_rows = []
+tracked = set(listed())
 for target, parts in inventories.items():
-    items = extraction.split(parts[-1], ';')
-    if all(item.startswith('missing:') for item in items[1:]):
-        unsourced_rows.append(target)
-    errors += planned_source_errors(target, parts[-1], contest_keys)
-    require(bool(items) and items[0] in ('planned', 'partial', 'existing-unverified', 'legacy-reference', 'verified'),
-            f'Status cell must start with a status word: {target}: {parts[-1]}')
-    for item in items[1:]:
-        if item.startswith('missing:'):
-            continue
-        legacy = item.startswith('legacy:')
-        for entry in extraction.split(item, ','):
-            if legacy:
-                require(bool(re.search(r'/|\.\w+`?$', re.sub(r' \(.*\)$', '', entry))), f'Status legacy: entry is not a path: {target}: {entry}')
-            elif not re.fullmatch(r'(?:see )?\[[^\]]*\]\([^)]*\)', entry):
-                m = re.fullmatch(r'([A-Z][A-Z0-9]*)(?: \([^()]*\))?', entry)
-                require(bool(m) and m[1] in source_keys, f'Unknown source key (00-Guidelines/09-sources.md, Source Keys): {target}: {entry}')
+    errors += planned_source_errors(target, parts[-1], contest_keys) + status_errors(target, parts[-1], source_keys, tracked)
 
-# Operation names (02-structure.md): a type name, or a name of the template every header includes, in two rows is an
-# error; a free function in two rows is reported in name_collisions. Core functions are members or hidden friends, and a
-# mini row repeats its full row's operation names, so Core rows give only their type names (`mint (alias ...)` included).
+# Operation names (02-structure.md): a type name, or a name of the template or debug header every contest file includes,
+# in two rows is an error; a free function in two rows is reported in name_collisions. Core functions are members or hidden
+# friends, and a mini row repeats its full row's operation names, so Core rows give only their type names (`mint (alias
+# ...)` included), but for the template's names and the debug row's ungrouped ones (its macros and printing hook; the
+# `formatted kinds` it lists are no names). A name listed twice in one row is an error (repeated_operations).
+GLOBAL_ROWS = {'01-Core/01-template.hpp', '01-Core/02-debug.hpp'}
 name_rows, type_names = collections.defaultdict(set), set()
 for target, parts in inventories.items():
     if re.match(r'0[1-7]-', target) and target.endswith('.hpp'):
+        twice = repeated_operations(parts[-2])
+        require(not twice, f'Operation listed twice in one row (03-cpp.md, One API per Operation): {target}: ' + ', '.join(twice))
+        top = {n for head, ops in extraction.grab.SEARCH.groups(parts[-2]) if not head
+               for n, _ in extraction.grab.SEARCH.entries('; '.join(ops))} if target == '01-Core/02-debug.hpp' else None
         for n, q in extraction.grab.SEARCH.entries(parts[-2]):
             if n[0].isupper() or q.startswith('alias'):
                 type_names.add(n)
             if '::' not in n and n != 'ctor' and not n.startswith('operator') and (
-                    n in type_names or not target.startswith('01-Core/') or target == '01-Core/01-template.hpp'):
+                    n in type_names or not target.startswith('01-Core/') or target == '01-Core/01-template.hpp' or top and n in top):
                 name_rows[n].add(target)
 py_type_rows = collections.defaultdict(set)  # an 08-Python type mirrors a C++ row and belongs to one module
 for target, parts in inventories.items():
@@ -945,8 +979,8 @@ for n, rows in sorted(py_type_rows.items()):
     require(len(rows) == 1, f'Python type name in two modules (02-structure.md, Operation Names): {n}: ' + ', '.join(sorted(rows)))
 name_collisions = []
 for n, rows in sorted(name_rows.items()):
-    if len(rows) > 1 and (n in type_names or '01-Core/01-template.hpp' in rows):
-        require(False, f'Type or template name in two inventory rows (02-structure.md, Operation Names): {n}: ' + ', '.join(sorted(rows)))
+    if len(rows) > 1 and (n in type_names or rows & GLOBAL_ROWS):
+        require(False, f'Type, template or debug name in two inventory rows (02-structure.md, Operation Names): {n}: ' + ', '.join(sorted(rows)))
     elif len(rows) > 1:
         name_collisions.append(f'{n}: ' + ', '.join(sorted(rows)))
 
@@ -1172,7 +1206,7 @@ for path in tracked:
 # Errors, warnings and counts by default; --lists prints the reported lists in full (mini_first_pending alone runs to about 46 KB).
 full = '--lists' in sys.argv[1:]
 shown = {name: v if full else len(v) for name, v in (('optimization_sweep_pending', sweep_pending), ('mini_first_pending', mini_first_pending),
-                                                     ('name_collisions', name_collisions), ('unsourced_rows', unsourced_rows))}
+                                                     ('name_collisions', name_collisions))}
 print(json.dumps({'errors': errors, 'skill_reattach': skill_reattach, **shown, 'targets': counts, 'total_targets': len(inventories),
                   'entries': dict(collections.Counter(plan.track(p) for p in package_map['packages'])),
                   'package_status': dict(collections.Counter(p['status'] for p in package_map['packages'])), 'judge_families': len(coverage['records']),

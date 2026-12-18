@@ -40,7 +40,9 @@ a whole run: errors and skill_reattach first, the reported lists as counts, `--l
 tracks or would track, the exit code -> test_run;
 source keys (`--sources`): a kind other than contest or reference, a planned row with only reference keys, an unknown key or none, and
 the passing forms (a contest key among references or with a detail, a legacy path, another status), a link alone failing ->
-test_sources. --backlog: a backlog header's or module's prefix reused by another row of its folder -> test_backlog_prefix.
+test_sources. --rows: a status cell with a wrong status word, only `missing:`, an unknown key, a legacy: path git does not
+track (missing or outside the tree), a repeated operation and a repeated constructor, and the passing forms (a type head
+beside its ctor, a tracked legacy: path with a range and a detail, `A as B and C`) -> test_rows. --backlog: a backlog header's or module's prefix reused by another row of its folder -> test_backlog_prefix.
 --aggregates: a Basic header missing from 998-basic.hpp, an Advanced one in it, a header missing from 999-all.hpp, an aggregate,
 a Lite form and a repeated include in either, a planned row without a file -> test_aggregates. --inventory: topics without
 a table, a row before its table head, Core's Basic cell -> test_inventory_shape. --row-of: a Lite form, C++ or Python,
@@ -454,6 +456,32 @@ class Run(unittest.TestCase):
                           ['`006-f.hpp`', 'planned; [evidence](Docs/f.md)']])
         self.assertTrue(all(l.startswith('Planned row names no contest source key') for l in out[1:]), out)
 
+    def test_rows(self):
+        """--rows: each status-cell fault and each repeated operation named once; the passing forms give nothing."""
+        src = '# Sources\n\n## Source Keys\n\n| Key | Kind | Source |\n|---|---|---|\n| LC | contest | Library Checker |\n'
+        rows = [('`001-a.hpp`', 'DSU: ctor, find, size', 'verified; [evidence](Docs/a.md)'),
+                ('`002-b.hpp`', 'Fenwick: ctor (size), ctor (size), add', 'verified; LC'), ('`003-c.hpp`', 'f; g; f (x); f', 'planned; LC'),
+                ('`004-d.hpp`', 'op', 'partial; missing: y'), ('`005-e.hpp`', 'op', 'planned; legacy: `OLD/nope.cpp`'),
+                ('`006-f.hpp`', 'op', 'planned; legacy: `OLD/algorithms.cpp:31–574` (Mo, x), OLD/algorithms.cpp'),
+                ('`007-g.hpp`', 'op', 'done; LC'), ('`008-h.hpp`', 'op', 'verified; XX (detail)'),
+                ('`009-i.hpp`', 'A as B and C: ctor', 'verified; LC'), ('`010-j.hpp`', 'op', 'planned; legacy: ../../etc/hostname')]
+        inv = '## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n' + ''.join(f'| {h} | {o} | {s} |\n' for h, o, s in rows)
+        with tempfile.TemporaryDirectory(prefix='cp-consistency-rows-') as d:
+            (Path(d) / 'sources.md').write_text(src)
+            (Path(d) / 'index.md').write_text(inv)
+            run = subprocess.run([sys.executable, str(VALIDATOR), '--rows', str(Path(d) / 'sources.md'), str(Path(d) / 'index.md')],
+                                 capture_output=True, text=True)
+            out = [l.replace(str(Path(d) / 'index.md') + ': ', '') for l in run.stdout.strip().splitlines()]
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertEqual(out, [
+            'Operation listed twice in one row (03-cpp.md, One API per Operation): `002-b.hpp`: Fenwick',
+            'Operation listed twice in one row (03-cpp.md, One API per Operation): `003-c.hpp`: f',
+            'Status cell names no evidence link, source key or legacy: path (02-structure.md, Inventory Contract): `004-d.hpp`',
+            'Status legacy: entry names no tracked file: `005-e.hpp`: legacy: `OLD/nope.cpp`',
+            'Status cell must start with a status word: `007-g.hpp`: done; LC',
+            'Unknown source key (00-Guidelines/09-sources.md, Source Keys): `008-h.hpp`: XX (detail)',
+            'Status legacy: entry names no tracked file: `010-j.hpp`: legacy: ../../etc/hostname'])
+
     def test_aggregates(self):
         """--aggregates: 998-basic.hpp includes the headers of the Basic rows that exist, 999-all.hpp every header that
         exists (a planned row's absent file, a Lite form and the aggregates apart), each once; each fault named."""
@@ -566,7 +594,7 @@ class Run(unittest.TestCase):
         short, full = (json.JSONDecoder().raw_decode(r.stdout)[0] for r in runs)  # a capped caller adds a MEMORY line after it
         self.assertEqual(list(short)[:2], ['errors', 'skill_reattach'])
         self.assertEqual([r.returncode for r in runs], [int(bool(short['errors']))] * 2)
-        for key in ('optimization_sweep_pending', 'mini_first_pending', 'name_collisions', 'unsourced_rows'):
+        for key in ('optimization_sweep_pending', 'mini_first_pending', 'name_collisions'):
             self.assertIsInstance(short[key], int, key)
             self.assertEqual(len(full[key]), short[key], key)
         self.assertEqual({k: v for k, v in full.items() if not isinstance(v, list) or k in ('errors', 'skill_reattach')},
