@@ -18,7 +18,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; waits for C17.
 - [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP41, SUP42.
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/07-infint.hpp 01-Core/19-fastio.hpp`.
-- [!] **C04** (fable, XL): 01-Core — infint; 4 follow-up(s).
+- [!] **C04** (fable, XL): 01-Core — infint; 6 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22, SUP45.
 
 ### Contest

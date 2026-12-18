@@ -175,6 +175,72 @@ Judge flags (`g++ -O2 -std=c++23 -DEVAL -DONLINE_JUDGE -march=native`), GCC 16.2
 
 These are shared-host observations, not timing gates. The whole-stream reader pays its `fstat` and mapping on tiny inputs (about 3 µs); it is within 8% of the 64 KiB buffer from 20,000 values and within 5% at 500,000, where it is faster on doubles and full-width integers. At 500,000 values integers run 3.2–4.2 times and doubles 4.7 times as fast as `fscanf`/`fprintf`.
 
+### Optimality Gap
+
+Speed sweep of 2026-12-18 (`/speed-sweep C04`, scout; the first for this header, commit 26df039, `9202a3e985b6ad53`). Local side: i9-11900H, GCC 16.2.1 with the judge's flags (`g++ -O2 -std=c++23 -DEVAL -DONLINE_JUDGE -march=native`), tests regenerated from `library-checker-problems` 6a94d97, the minimum of fifteen wall times per case on the two A + B problems and of five on `convolution_mod` (`J reproduce`), leaders rerun under bwrap (`--untrusted`). Judge side: GCC 15.2 on Zen 3; the lists are `J fastest` of 2026-12-18. The header has no judge source on an I/O-bound problem, so "ours" on the A + B problems is a scratch driver in the header's plain idiom (`FastInput<0> in; FastOutput<> out; in.read(a, b); out.print(a + b);`, `ulng` or `lll`), timed locally only; its judge figure is the local time × 1.3. The instruction and cycle counts are `perf stat` in user mode on the same binaries. The analysis (`@speedscout`) read the cached sources; it ran nothing, so the splits of our time below are the main session's counts and its instruction counts of the leaders are static readings.
+
+| Problem | Ours | #1 judge | Fastest entry that converts to binary | max: ours local, leaders local / judge | sum: ours local, leaders local / judge | Cases with a local gap above 1.5 |
+|---|---|---|---|---|---|---|
+| `many_aplusb` | no submission; 35.5 local, about 46 on the judge (the slowest listed entry is 34) | 17 (422506, Rust; 419475) | 402646 (23, #6) | 35.5; 419475 13.2 / 17, 423665 12.1 / 18, 402646 20.4 / 23 | 216; 69 / 93, 74 / 107, 115 / 134 | every case but `example_00`: random 2.9–3.2, max_random 2.9, digit_random 2.9, `all_max_00` 4.3, `all_zero_00` 9.0 (14 against 2; against 402646: 1.7–2.0, and 3.5 on `all_zero_00`) |
+| `many_aplusb_128bit` | no submission; 34.3 local, about 45 on the judge (about #18 of the list) | 19 (422505, Rust; 413835) | 400962 (29, #4) | 34.3; 413835 16.5 / 19, 400962 24.6 / 29 | 254; 120 / 148, 179 / 222 | random 1.8–2.1, max_random 1.9–2.0, digit_random 2.6–2.7, `all_max_abs_00` 2.1, `carry_up_00` 2.4; `all_zero_00` 1.4 is below |
+| `convolution_mod` (the sample of the 48 polynomial and number-theory sources) | 70 (#417048): below the list (the slowest listed entry is 43) | 12 (409465) | — | 50.8 / 70; 409465 12.7 / 12 | 1016 / 1384; 269 / 276 | on the judge 28 of 42 cases: random, max_random and fft_killer 4.8–5.8, small_and_large 6.9–7.0, all_same 6.6–9.5; FastIO's part is below |
+| `aplusb` | no submission | 0 (all thirty) | — | — | — | one sum per run: not informative |
+| the six `big_integer` problems | [07-infint.md](07-infint.md#optimality-gap) | | | | | hex addition `small_00` (4.70 against 3.21 ms locally) is this header's token path |
+
+FastIO's share of the other judge sources. A probe that parses every token of a case's input and prints every token of its answer through this header (a scratch file, not kept in the repository; parse of the input, plus parse-and-print of the answer, less parse of the answer and one process start of 0.64 ms; output to `/dev/null`, minimum of five) against the driver's time on the same case: on `convolution_mod` `max_random_01` 19.9 of 48.6 ms (41%; 43% of the sum over all cases, 57% on `fft_killer_07`), which is more than the #1's whole run. On the slowest case of the other 47 sources the share is 29%, 23%, 20%, 15% and 10% on the sparse `log`, `exp`, `inv`, `pow` and `sqrt` of formal power series, 15% on `polynomial_taylor_shift`, 14% on `convolution_mod_large` (658 of 4681 ms), 13% on `convolution_mod_1000000007`, 11% on `convolution_mod_2_64`, 4–8% on fourteen further sources and at most 3% on the rest (both number-theory sources below 1%). The leaders of these 47 sources were not fetched or timed: their gaps are mostly the transform code's, and the sample stands for them (user decision 2026-12-18).
+
+Where our time goes (measured, per line or value):
+
+| Workload | Instructions | Cycles | Branch misses |
+|---|---|---|---|
+| parse of two tokens, 18 digits each (`max_random_00`) | 131 | 62 | — |
+| parse of two tokens, one digit each (`all_zero_00`) | 131 | 54 | — |
+| print of a 19-digit sum | 127 | 66 | — |
+| print of `0` | 38 | 5 | — |
+| print of sums of mixed length (`digit_random_00`) | 100 | 69 | 0.45 |
+| parse of one residue below 998244353 (`convolution_mod`) | 75 | 29 | — |
+| print of one such residue | 95 | 59 | 0.13 |
+
+A token costs 27–31 cycles to find and convert whatever its length, and a value of two or more digits about 60 cycles to print at 1.6 instructions per cycle, with no store-forwarding block (31 events per million values); the reason for that low rate was not determined. `FastInput<65536>` is within 10% of `FastInput<0>` on both problems (147 against 134 instructions per parsed line before the process start is subtracted, and no more cycles), and 149 page faults per run rule out memory.
+
+Leaders (`96-Local Testing/.judge-cache/sources/<id>.cpp`, `.rs` for Rust). No leader validates digits in its fast path, so each is exact on valid input only; their separator tests (`< '0'` or `<= ' '`) silently take other bytes as digits or separators.
+
+| Leader (judge ms) | Kernel | Exact |
+|---|---|---|
+| 419475 `many_aplusb` 17 (sadtreap) | no conversion to binary: the two decimal strings are added bytewise in hand-written AVX2 assembly, two lines per iteration, the head digits by table; constant text for a pair of 19-digit tokens, an all-18-digit path, eight single-digit cases per 32 bytes; runtime AVX-512 paths, which ran here on digit_random, random and `all_zero_00` and cannot run on the judge's Zen 3; `mmap` with `MAP_POPULATE`, 256 KiB buffers | valid input with A, B ≤ 10^18 only |
+| 422506 = 422505 (Miyashita, Rust) 17 and 19; 413835 `many_aplusb_128bit` 19 (learningstud, the original of that design) | decimal addition in AVX2 on digit bytes, lines last to first, a three-stage pipeline; the 128-bit form adds 40 digit lanes with a nines' complement for signs; `read` chunks of 128 KiB, vectored writes | valid input only; 413835 ignores T |
+| 423665 `many_aplusb` 18, 423666 `convolution_mod` 18 (Ajayreddy_17) | separator positions indexed first, then decimal addition backwards; for residues two tokens per `ymm` and a canonical variable-width print of eight values per step; `mmap` with `MAP_POPULATE`. 423666 does not build here | valid input only |
+| 409103 `many_aplusb` 18, 409465 `convolution_mod` 12 (Aiyiyi); 418534 `many_aplusb` 19; 424067 `convolution_mod` 14 (sounansya) and 423711 18 (adamant), which bundle Aiyiyi's reader and formatter | a 64-byte separator mask computed once, one bit cleared per token, so that consecutive reads do not wait on each other; decimal addition in inline assembly (57 instructions per line, author's claim); residues read eight nine-digit tokens per 80 bytes or four streams in lockstep, straight into the transform array, and printed sixteen per step with vector divisions; lazy `mmap`, 64 KiB or 250 KB blocks to `write` | valid input only; the residue output is right-aligned in nine columns, which only a token checker accepts |
+| 402646 `many_aplusb` 23 (nandhagk) | the fastest that converts to binary: the cached separator mask, a pair kernel decoding two tokens in one `ymm`, a 10^4 digit table, answers in batches of eight; about 105–110 instructions per line (static count) | valid input only; `fstat` and `mmap` unchecked |
+| 400962 `many_aplusb_128bit` 29 (Rohan_Kapri), 392686 31 (QgQ), 357182 33 (IceKylin); 406388 `convolution_mod` 23 | binary `u128` from staged 16-byte loads at the token start, a 10^4 output table with four reciprocal divisions, sums printed in blocks; 406388 a two-digit pair table, one token at a time | valid input only (`fastio_unsafe`) |
+| 423603 `many_aplusb_128bit` 25, 423818 `convolution_mod` 18 (toomer, Rust) | binary with a cached separator mask; bulk decimal rows and AVX2 printing (minified, read in extracts) | not determined |
+
+Causes, ranked by the time they explain:
+
+1. Output conversion of values of two or more digits (`writeDec`, through `intText`): 59 cycles and 95 instructions per residue, 66 and 127 per 19-digit sum, against 5 and 38 for `0`. It is about half of the `many_aplusb` bulk cases and about two thirds of FastIO's 19.9 ms on `convolution_mod` (61.6M of 91.7M cycles). A nine-digit residue misses the eight-digit path and runs the whole 64-bit one (the remainder by 10^16, `decLen`, `dec8Chars` of a zero top group and `dec16Chars`; static reading). Candidates: a path for types of at most four bytes (two digits by table and `dec8Chars`), a four-digit kernel for the top group, a table formatter (402646, 409103); the low instruction rate is to be explained first. The leaders' author claims 2.7 ns for a table formatter against 5.9 for a SWAR one on `uint32` (Zen 3), and 2.4–2.5 ns per value in bulk.
+2. Token scan (`readToken`): one 32-byte load and scan per token, whose result the next token's address waits on; 27–31 cycles per token at every length, where the leaders compute a 64-byte separator mask once and take one bit per token (409103 lines 612–635, 402646 lines 843–853, 423665 lines 157–172). It explains `all_zero_00` (14 against 4 ms for 402646), every short-token case, the reads of the polynomial sources and hex addition `small_00`. A cached mask keeps the exact six-byte class of `spaceMask` and every status; it needs two words of state that `get`, `readChar`, `readLine` and refills invalidate, and a SWAR twin. Design Measurements rejected "three vector variants" on `cc200`, a long-token workload where such a mask cannot help; that record does not name them.
+3. Ranges read and written one element at a time (`read` and `writeValue` of a range): the leaders' bulk kernels are claimed at about 1 ns per token read and 2.5 ns per value written (author's figures, Zen 3) against our 29 and 59 cycles. Validation can stay: a bulk kernel accumulates the digit, length and overflow flags of a chunk and re-reads a flagged chunk token by token, as 409465 does for shape (lines 824–831). The polynomial drivers would read into a range instead of per token.
+4. 128-bit tokens and sums: tokens of 20–38 digits leave the inline path for `intRest`, tokens of 31 bytes or more leave the first load, and `writeDec(ulll)` branches on the high word and the size classes; `digit_random_00` is our slowest 128-bit case (34 ms on 20.5 MB of input against 31 on the 38 MB `max_random_00`). Candidates: two windows converted inline for every length of a 128-bit target; the output as in cause 1 (estimates: 3–6 ms and 2–3 ms).
+5. A pair kernel behind the variadic `read(a, b)` (402646 lines 622–656): about ten instructions per line (estimate); together with cause 2 it is the one-load line scan of the hex addition #1.
+6. System calls, below 1 ms and unverified on the judge: `drain` writes through `fwrite`; `MAP_POPULATE` costs 0.8 ms per 40 MB against a lazy mapping (author's claim; 419475 and 423665 populate too).
+
+Not adoptable: the decimal-domain addition (four of the five `many_aplusb` leaders and both 128-bit leaders; a driver kernel for one problem, built on unvalidated digits); unvalidated reads; the padded fixed-width output, which changes `print`'s bytes; strides and closed forms keyed to the generators. Outside this header: about two thirds of the local `convolution_mod` gap is the transform and the polynomial layers (`16-poly.hpp`; estimate resting on the author's claim that reading and writing are 65% of the 12 ms run).
+
+Targets (local ms per case of the fastest entry that converts to binary, ours in parentheses; the decimal-domain #1s are the outer bound):
+
+| Problem | Reference | Target per case (ours local) |
+|---|---|---|
+| `many_aplusb` | 402646 (binary, 23 on the judge); 419475 (#1 in C++) | 402646: random 7 / 9 (14 / 16); max_random 19 / 19 (35 / 35); digit_random 19 / 20 (33 / 33); `all_max_00` 18 (34); `all_zero_00` 4 (14). 419475: 5 / 6; 13 / 13; 11 / 11; 8; 2 |
+| `many_aplusb_128bit` | 400962 (binary, 29); 413835 (#1 in C++) | 400962: random 17 / 20 (25 / 30); max_random 24 / 22 (31 / 32); digit_random 24 / 25 (34 / 30); `all_max_abs_00` 17 (28); `all_zero_00` 7 (9); `carry_up_00` 22 (34). 413835: 12 / 16; 16 / 16; 13 / 12; 14; 6; 14 |
+| `convolution_mod` and the other polynomial sources | 409465's reader and formatter | parse and print of `max_random_01` (1,048,578 tokens in, 1,048,575 out) from 19.9 ms toward the leader's about 2.5 ms (author's claim: 7.8 ms of its run is the floor of start, mapping and `write`); causes 1 and 2 alone are estimated at 6–8 ms |
+
+Candidate problems without a judge source of ours: `many_aplusb`, `many_aplusb_128bit` and `aplusb`.
+
+Verify runs (`/speed-sweep C04 verify` appends one row per problem):
+
+| Date | Commit | Problem | Local max ms | Judge max ms | Rank | Best leader ms |
+|---|---|---|---|---|---|---|
+
 ## Sources
 
 - Completeness sweep 2026-11-01 (`@researcher`, row 19): [00-sources.md](00-sources.md#fetched-2026-11-01-c04-stage-4-fast-io); left-out forms with reasons in [00-notes.md](00-notes.md#fast-io). Earlier sweeps (2026-09-27, 2026-10-07) of the 06 header: [06 sources](../../06-Miscellaneous/Docs/00-sources.md), rows `03` and `17`.
@@ -209,3 +275,4 @@ Search aliases (SUP24, grab --find): 读入、输出优化, 快读, 快写, 读�
 - 2026-11-02: C04 `/finish` (Opus 5.5 at xhigh): the kernel renames `dec8`, `dec8Chars` and `dec16Chars` (identical machine code), Limits for the room gap of InfInt's out-of-line conversion and for the text types `readText` reads but `writeText` cannot print, Sources records for the man pages and Möller–Granlund; quick, full and stress suites passed on GCC 16 and full on GCC 14, sanitized integration, the six drivers and the judge reproduction passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-18: speed sweep (scout), the first for this header: no judge source on an I/O-bound problem; a plain driver runs `many_aplusb` in 35.5 ms and `many_aplusb_128bit` in 34.3 ms locally against 12.1–13.2 and 16.5 for the fastest C++ entries (20.4 and 24.6 for the fastest that convert to binary; #1 at 17 and 19 on the judge), and the header's parse and print are 19.9 of the 48.6 ms of `convolution_mod`'s slowest case; nine A + B leaders and four `convolution_mod` leaders rerun under bwrap; causes (multi-digit output, the per-token scan, element-wise ranges) and targets in Optimality Gap.
