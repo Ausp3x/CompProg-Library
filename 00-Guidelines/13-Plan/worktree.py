@@ -74,15 +74,15 @@ def ident(lists):
 def merge3(base, ours, theirs, where, clashes):
     """Three-way merge of JSON values (MISSING: absent), compared as canonical JSON: a change on one side wins over the
     unchanged other; objects merge per key and lists of objects per entry, named by a string `id` or `file` (ident());
-    a package's `followups` merge as sets, keeping what either side added and dropping what either closed (user decision
-    2026-11-26); any other value both sides changed differently, or such a list repeating a name, is a clash, appended to
+    a package's `followups` and the manifest's `retired` ids merge as sets, keeping what either side added and dropping what
+    either closed (user decision 2026-11-26); any other value both sides changed differently, or such a list repeating a name, is a clash, appended to
     `clashes` as its path."""
     b, o, t = canon(base), canon(ours), canon(theirs)
     if o == t or t == b:
         return ours
     if o == b:
         return theirs
-    if where.endswith('.followups') and all(x is MISSING or isinstance(x, list) for x in (base, ours, theirs)):
+    if (where.endswith('.followups') or where == 'packages.json.retired') and all(x is MISSING or isinstance(x, list) for x in (base, ours, theirs)):
         b, o, t = ([] if x is MISSING else x for x in (base, ours, theirs))
         merged = [x for x in o if x in t or x not in b] + [x for x in t if x not in o and x not in b]
         return merged or MISSING
@@ -140,8 +140,8 @@ def inspect(path):
     facts['ahead'] = git('log', '--oneline', 'master..HEAD', cwd=path).stdout.strip().splitlines()
     facts['behind'] = git('log', '--oneline', 'HEAD..master', cwd=path).stdout.strip().splitlines()
     facts['merged'] = git('merge-base', '--is-ancestor', 'HEAD', 'master', cwd=path, check=False).returncode == 0
-    match = plan.ID.search(facts['branch'].upper()) or plan.ID.search(path.name.upper())  # ids in any case, as claim branches
-    facts['package'] = match.group(0) if match else None
+    facts['package'] = next((t for name in (facts['branch'], path.name) for t in re.split(r'[^A-Z0-9]+', name.upper())
+                             if plan.ID.fullmatch(t)), None)  # ids in any case and joined by any separator, as gaps.target reads them
     facts['status'] = None
     facts['note'] = ''
     if facts['package']:

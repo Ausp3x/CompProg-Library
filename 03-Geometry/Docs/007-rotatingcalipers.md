@@ -53,7 +53,7 @@ Correctness:
 
 ### Ownership
 
-Other rows own convex polygon queries (row 15, GE05), two-polygon distance, separation and farthest pair (row 17, GE25) and hull bridges (row 53); row 17 owns the inner and outer common tangents and the widest separating strip, and row 76 the Grenander distance ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
+Other rows own convex polygon queries (row 15, GE05), two-polygon distance, separation and farthest pair (row 17, GE25) and hull bridges (row 53); row 17 owns the inner and outer common tangents and the widest separating strip, and the Grenander distance (`076-polygon_distance_advanced.hpp`) is in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since SUP38 (2026-12-15) ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
 
 ## Feature-to-Test Map
 

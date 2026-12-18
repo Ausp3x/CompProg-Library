@@ -20,7 +20,9 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N | run N [--mb MB
             runs `plan check`). The checks of the changed library headers and modules are one run of 07-checks.py
             --headers on their coverage, mutation sample (C++ outside Core full), stress, extraction ops and includers'
             quick stages. When only evidence documents (0[1-8]-*/Docs/*.md) changed since the suites, checks and
-            integration passed, over the same master, those three carry over and the other gates run.
+            integration passed, over the same master, those three carry over and the other gates run, with
+            `04-mutation.py check` on the changed C++ headers outside Core full in place of the mutation stage.
+            A suite runs quick on g++-14 for a Core full header (05-testing.md, Package Checks).
   run       one command sandboxed and capped the same way, for @reviewer and for checks of fixes.
   land      once the gates passed on the current head over the current master and the pull request still has that
             head: worktree.py --finish (fast-forward master, remove the worktree), then print the push and close
@@ -58,7 +60,7 @@ HOST_RUN = re.compile(r'(96-Local Testing|00-Guidelines/13-Plan)/([^/]+\.(py|pyc
                       r'|09-Contest Testing/(10-grab|_11_search)\.py|98-Team Notebook/(01-notebook|05-dependencies)\.py'
                       r'|\.claude/skills/setup-check/setup_check\.py|95-Resources/00-sources\.py')
 AGENT = re.compile(r'(.+/)?\.claude/.+|(.+/)?(CLAUDE[^/]*\.md|AGENTS\.md)|\.mcp\.json')  # ... and those Claude Code loads in the worktree
-HEADER = re.compile(r'0[1-8]-[^/]+/(\d{2,3}-[^/]+\.hpp|_\d{2,3}_[^/]+\.py)')  # an inventory target
+HEADER = re.compile(r'0[1-8]-[^/]+/\d{2,3}-[^/]+\.(?:hpp|py)')  # an inventory target
 DOCS = re.compile(r'0[1-8]-[^/]+/Docs/[^/]+\.md')  # read by the gates that always run, by no suite or sanitizer build
 # a line that records someone's decision: the user's, or one dated (`decided 2026-11-05`, `(user, 2026-11-05)`)
 DECISION = re.compile(r'\buser\b.{0,40}\bdeci(?:d|sion)|\bdeci(?:d|sion)\w*.{0,40}\buser\b|\bdecided\s+\d{4}-\d{2}-\d{2}|\(user,?\s+\d{4}-', re.I)
@@ -441,6 +443,13 @@ def suites(wt, st):
             sorted(t for t in {t for x in own for t in plan.tests_for(ROOT, x)} | set(changed) if tester(t) and not (wt / t).is_file()))
 
 
+def owner(wt, s):
+    """The library file of suite s's folder whose testers (plan.tests_for) list s, headers before their Lite forms, else None."""
+    folder, prefix = Path(s).parent.name, re.match(r'_?(\d+)', Path(s).name)
+    files = sorted((wt / folder).glob(prefix[1] + '-*'), key=lambda f: (f.stem.endswith('_lite'), f.name)) if prefix else []
+    return next((f'{folder}/{f.name}' for f in files if s in plan.tests_for(wt, f'{folder}/{f.name}')), None)
+
+
 def gates(n):
     st, wt = checked_out(n)
     if git('symbolic-ref', '--short', 'HEAD') != 'master' or git('status', '--porcelain'):
@@ -471,8 +480,13 @@ def gates(n):
     gate('consistency', [py, TESTS + '03-consistency.py'])
     master_doctor = subprocess.run([py, str(ROOT / plan.PLAN / 'plan.py'), 'doctor'], cwd=ROOT, capture_output=True, text=True).stdout
     gate('plan doctor', [py, plan.PLAN + '/plan.py', 'doctor'], known=doctor_lines(master_doctor))
+    changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
+    headers = sorted(p for p in changed if HEADER.fullmatch(p) and not re.search(r'/99[89]-', p) and (wt / p).is_file())
+    sampled = [h for h in headers if h.endswith('.hpp') and not plan.core_full(h)]
     if carry:
         print(f'suites, checks and integration: carried over from {passed_at[0][:12]}, only evidence documents changed since')
+        if sampled:  # the mutation stage reads the evidence's sample line, which the carried-over commits may have changed
+            gate('mutation records', [py, TESTS + '04-mutation.py', 'check', *sampled])
     else:
         found, deleted = suites(wt, st)
         for t in deleted:
@@ -481,13 +495,12 @@ def gates(n):
         print(f'suites: {", ".join(Path(s).name for s in found)}' if found else 'suites: none (no package targets and no changed tester)')
         for s in found:
             if gate(f'{s} quick', [py, s, '--mode', 'quick', '--seed', '1'], cap.PREFLIGHT_MB, slow=True):
-                for cxx in ('g++', 'g++-14'):
-                    gate(f'{s} full {cxx}', [py, s, '--mode', 'full', '--seed', '1'], mb_of(wt, s), {'CXX': cxx}, slow=True)
+                tested = owner(wt, s) or re.sub(r'_tester\.py$', '.hpp', s.removeprefix(TESTS))  # else the header its name gives
+                for cxx, mode in (('g++', 'full'), ('g++-14', 'quick' if plan.core_full(tested) else 'full')):
+                    gate(f'{s} {mode} {cxx}', [py, s, '--mode', mode, '--seed', '1'], mb_of(wt, s), {'CXX': cxx}, slow=True)
             else:
                 print(f'SKIP {s} full runs: the quick pre-flight failed')
-        changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
-        headers = sorted(p for p in changed if HEADER.fullmatch(p) and not re.search(r'/99[89]-', p) and (wt / p).is_file())
-        sample = '|'.join(re.escape(Path(h).stem) for h in headers if h.endswith('.hpp') and not plan.core_full(h))
+        sample = '|'.join(dict.fromkeys(re.escape(Path(h).stem.removesuffix('_lite')) for h in sampled))  # a Lite form runs in its header's stages
         only = r' (coverage|stress|quick)$|^extraction ops ' + (f'|^({sample}) mutation$' if sample else '')
         if headers:  # 05-testing.md, Package Checks; the gates rerun what the contributor's records claim
             gate('checks', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', only, '--jobs', '1', '--logs', '/tmp/checks'],

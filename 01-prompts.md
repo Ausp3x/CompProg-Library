@@ -4,7 +4,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package SUP46` in `claude --agent contest-session --effort high`: Python naming and style: the C++ scheme for 08-Python.
+**Next:** `/package SUP45` in `claude --agent contest-session --effort high`: Core renumber: each mini right after its full type.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-27 of 45 verified, 39 with work left; the first 8 in order (`plan.py status support` lists all):
+28 of 45 verified, 38 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [ ] **SUP46** (opus, L): Python naming and style: the C++ scheme for 08-Python.
 - [ ] **SUP45** (opus, XL): Core renumber: each mini right after its full type.
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
-- [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
+- [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 2 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 1 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
 - [!] **SUP23** (opus, L): Completeness re-review of verified rows under the 2026-11-05 priority; 1 follow-up(s).
+- [!] **SUP25** (opus, L): Test speed: build cache, shared runner, quick bound; 1 follow-up(s).
 
 ### Research
 

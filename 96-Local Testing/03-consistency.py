@@ -9,7 +9,11 @@
   03-consistency.py --sources SOURCES INVENTORY...   the source-key rules alone: each key's kind, and a contest key in every
                                        planned row of the inventories (09-sources.md, Source Keys)
   03-consistency.py --inventory FOLDER INVENTORY   the shape rules of a folder's inventory alone: topics, table head,
-                                       tiers and prefixes (02-structure.md, Topics)"""
+                                       tiers and prefixes (02-structure.md, Topics)
+  03-consistency.py --backlog BACKLOG INVENTORY...   the backlog prefix rule alone: no row of an inventory (its folder the
+                                       file's directory name) takes the prefix of a header or module the backlog names
+  03-consistency.py --aggregates FOLDER...   the aggregate rule alone on 02-07 folders (02-structure.md, Aggregates)
+  03-consistency.py --row-of PATH...   the inventory target each library source counts against (a Lite form: its header's or module's)"""
 import ast
 import collections
 import hashlib
@@ -678,7 +682,7 @@ def planned_source_errors(target, status, contest_keys):
     """A planned row's status cell names a contest key, a legacy path or a link; a row is the unit, so a partial row's missing
     entries carry no keys of their own (00-Guidelines/09-sources.md, Source Keys)."""
     items = extraction.split(status, ';')
-    if not items or items[0] != 'planned' or any(item.startswith(('legacy:', '[', 'see [')) for item in items[1:]):
+    if not items or items[0] != 'planned' or any(item.startswith('legacy:') for item in items[1:]):
         return []
     named = {m[1] for item in items[1:] for e in extraction.split(item, ',') if (m := re.match(r'([A-Z][A-Z0-9]*)\b', e))}
     return [] if named & contest_keys else [f'Planned row names no contest source key; move it to the backlog ledger or cite a contest '
@@ -688,10 +692,14 @@ def planned_source_errors(target, status, contest_keys):
 TIERS = ('Basic', 'Advanced', 'Esoteric')
 
 
+CORE_BASIC = ('yes', 'no', 'yes when implemented', 'yes until mini exists')  # 01-Core's Basic cell
+
+
 def inventory_shape(name, text):
     """([(target, cells)], errors) of a folder's 00-index.md: topic sections, each with one table whose head is the
-    folder's and whose rows have a tier and run Basic, Advanced, Esoteric, topics with Basic rows first (02-structure.md,
-    Topics; Inventory Contract), prefixes of the folder's width and unique (02-structure.md, Names)."""
+    folder's and stands above its rows, whose rows have a tier (Core: a Basic cell of CORE_BASIC) and run Basic, Advanced,
+    Esoteric, topics with Basic rows first (02-structure.md, Topics; Inventory Contract), prefixes of the folder's width and
+    unique (02-structure.md, Names)."""
     core, topic, topics, tables, rows, out = name == '01-Core', None, [], [], [], []
     head = '| Header | Basic | Operations | Status |' if core else f'| {"Module" if name == "08-Python" else "Header"} | Tier | Operations | Status |'
     for line in text.splitlines():
@@ -707,14 +715,18 @@ def inventory_shape(name, text):
             out += [f'One table per topic (02-structure.md, Inventory Contract): {name}: {topic}'] * (topic in tables)
             tables.append(topic)
             continue
-        match = re.fullmatch(r'`((?:\d{2,3}-[^`]+\.hpp)|(?:_\d{2,3}_[^`]+\.py))`', parts[0])
+        match = re.fullmatch(r'`(\d{2,3}-[^`]+\.(?:hpp|py))`', parts[0])
         if not match:
             continue
         target, number = f'{name}/{match[1]}', re.search(r'\d+', match[1])[0]
         out += [f'Row outside a topic section (02-structure.md, Topics): {target}'] * (topic is None)
+        out += [f'Row before its table head (02-structure.md, Inventory Contract): {target}'] * (topic is not None and topic not in tables)
         out += [f'Tier cell must be one of {", ".join(TIERS)}: {target}'] * (len(parts) != 4 or not core and parts[1] not in TIERS)
+        out += [f'Basic cell must be one of {", ".join(CORE_BASIC)} (02-structure.md, Inventory Contract): {target}'] * (
+            core and len(parts) == 4 and parts[1] not in CORE_BASIC)
         out += [f'Row prefix needs {2 if core else 3} digits (02-structure.md, Names): {target}'] * (len(number) != (2 if core else 3))
         rows.append((target, parts, int(number), topic))
+    out += [f'Topic without a table (02-structure.md, Inventory Contract): {name}: {s}' for s in dict.fromkeys(topics) if s not in tables]
     # Prefixes are stable IDs: unique within a folder; new rows take the next free number.
     out += ['Repeated target prefix: ' + name] * (len({r[2] for r in rows}) != len(rows))
     for t in dict.fromkeys(topics) if not core else ():
@@ -728,6 +740,58 @@ def inventory_shape(name, text):
 if len(sys.argv) > 3 and sys.argv[1] == '--inventory':  # the shape rules alone, on a folder name and an inventory file
     found = inventory_shape(sys.argv[2], Path(sys.argv[3]).read_text())[1]
     print('\n'.join(found) if found else 'no inventory shape violations')
+    raise SystemExit(bool(found))
+
+
+def row_of(target):
+    """The inventory target a library source counts against: a Lite form its header's or module's (03-cpp.md, Lite Forms)."""
+    stem, dot, suffix = target.rpartition('.')
+    return stem.removesuffix('_lite') + dot + suffix
+
+
+if len(sys.argv) > 2 and sys.argv[1] == '--row-of':
+    print('\n'.join(map(row_of, sys.argv[2:])))
+    raise SystemExit
+
+
+def backlog_prefix_errors(backlog, targets):
+    """02-structure.md (Names): a header or module the backlog ledger names keeps its prefix, so no other row of its folder
+    (among `targets`, paths from the root) takes it."""
+    out, section = [], None
+    for line in backlog.splitlines():
+        section = line[3:].strip() if line.startswith('## ') else section
+        if section and (match := re.match(r'\| `(\d{3})-[^`]+\.(?:hpp|py)`', line)):
+            name = line[3:line.index('`', 3)]
+            if taken := [t for t in targets if t.startswith(f'{section}/{match[1]}-') and t != f'{section}/{name}']:
+                out.append(f'Prefix of a backlog header reused (02-structure.md, Names): {section}/{name}: {", ".join(taken)}')
+    return out
+
+
+def aggregate_errors(folder):
+    """02-structure.md (Aggregates): the quoted includes of a 02-07 folder's 998-basic.hpp are the headers of its Basic
+    rows that exist, those of its 999-all.hpp every header that exists, each once, never an aggregate or a Lite form."""
+    index = (folder / '00-index.md').read_text(encoding='utf-8') if (folder / '00-index.md').is_file() else ''
+    tiers = dict(re.findall(r'^\| `(\d{3}-[^`]+\.hpp)` \| (\w+) \|', index, re.M))
+    files = {p.name for p in folder.glob('*.hpp') if not p.name.startswith(('998-', '999-')) and not p.name.endswith('_lite.hpp')}
+    out = []
+    for name, want in (('998-basic.hpp', {f for f in files if tiers.get(f) == 'Basic'}), ('999-all.hpp', files)):
+        path = folder / name
+        incs = re.findall(r'^#include "([^"\n]+)"', path.read_text(encoding='utf-8'), re.M) if path.is_file() else []
+        out += [f'Aggregate {folder.name}/{name} lacks {f} (02-structure.md, Aggregates)' for f in sorted(want - set(incs))]
+        out += [f'Aggregate {folder.name}/{name} includes {f}, which it must not (02-structure.md, Aggregates)' for f in sorted(set(incs) - want)]
+        out += [f'Aggregate {folder.name}/{name} includes {f} twice (02-structure.md, Aggregates)' for f in sorted({x for x in incs if incs.count(x) > 1})]
+    return out
+
+
+if len(sys.argv) > 2 and sys.argv[1] == '--aggregates':  # the aggregate rule alone, on 02-07 folder directories
+    found = [e for f in sys.argv[2:] for e in aggregate_errors(Path(f))]
+    print('\n'.join(found) if found else 'no aggregate violations')
+    raise SystemExit(bool(found))
+
+if len(sys.argv) > 2 and sys.argv[1] == '--backlog':  # the backlog prefix rule alone, on a backlog.md and inventories <folder>/00-index.md
+    found = backlog_prefix_errors(Path(sys.argv[2]).read_text(), [f'{Path(f).parent.name}/{cells(l)[0].strip("`")}' for f in sys.argv[3:]
+                                                                  for l in Path(f).read_text().splitlines() if l.startswith('| `')])
+    print('\n'.join(found) if found else 'no backlog prefix violations')
     raise SystemExit(bool(found))
 
 if len(sys.argv) > 2 and sys.argv[1] == '--sources':  # the source-key rules alone, on a 09-sources.md and inventory files
@@ -762,14 +826,7 @@ for folder in sorted(ROOT.iterdir()):
         inventories[target] = parts
     counts[folder.name] = len(rows)
 
-# A header the backlog ledger names keeps its prefix: no other row of its folder takes it (02-structure.md, Names).
-section = None
-for line in (ROOT / '00-Guidelines/23-Sweep Ledgers/backlog.md').read_text().splitlines():
-    section = line[3:].strip() if line.startswith('## ') else section
-    if section and (match := re.match(r'\| `(\d{3})-[^`]+\.hpp`', line)):
-        name = line[3:line.index('`', 3)]
-        taken = [t for t in inventories if t.startswith(f'{section}/{match[1]}-') and t != f'{section}/{name}']
-        require(not taken, f'Prefix of a backlog header reused (02-structure.md, Names): {section}/{name}: {", ".join(taken)}')
+errors.extend(backlog_prefix_errors((ROOT / '00-Guidelines/23-Sweep Ledgers/backlog.md').read_text(), inventories))
 
 errors.extend(plan.check(ROOT))
 package_map = plan.load(ROOT)
@@ -990,11 +1047,10 @@ for target in listed(*(f'{folder}/*' for folder in counts if (ROOT / folder).is_
         continue
     if p.suffix == '.hpp':  # access labels and the profile of its place, whatever its status (03-cpp.md, API Contracts and Lite Forms)
         errors.extend(header_violations(p))
-    if p.name.endswith('_lite.hpp'):  # a Lite form shares its header's row (03-cpp.md, Lite Forms); a missing header is its own error
-        sibling = target.replace('_lite.hpp', '.hpp')
+    if (sibling := row_of(target)) != target:  # a Lite form shares its header's or module's row; a missing one is its own error
         require(target not in inventories and (sibling in inventories or not (ROOT / sibling).is_file()),
                 f'Lite form with a row of its own or beside an uninventoried header (03-cpp.md, Lite Forms): {target}')
-    elif not (p.name.startswith(('998-', '999-', '_998_', '_999_')) or p.name == '__init__.py'):
+    elif not (p.name.startswith(('998-', '999-')) or p.name == '__init__.py'):
         require(target in inventories or target in support_targets, 'Uninventoried active source: ' + target)
     if p.suffix == '.hpp':
         for inc in re.findall(r'^#include "([^"]+)"', p.read_text(), re.M):
@@ -1035,6 +1091,9 @@ require(set(all_includes) == core_headers and len(all_includes) == len(set(all_i
 for name in ('998-basic.hpp', '999-all.hpp'):
     incs = re.findall(r'^#include "([^"\n]+)"', (ROOT / '01-Core' / name).read_text(), re.M)
     require({'05-modint.hpp', '06-modintmini.hpp'} <= set(incs), 'Missing modular family in Core aggregate: ' + name)
+for folder in sorted(ROOT.glob('0[2-7]-*')):
+    for message in aggregate_errors(folder):
+        require(False, message)
 
 # Moved suites must remain discoverable with one Python entry per verified header.
 runner = ast.parse((ROOT / '96-Local Testing/01-run.py').read_text())

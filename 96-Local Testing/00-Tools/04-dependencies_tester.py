@@ -19,7 +19,7 @@ test_repo_mm_closure, test_repo_typing_order, test_random_dags; lines -> test_li
 strip_cpp/includes -> test_strip_cpp_*, test_includes_*; scan/headers(found) -> test_headers_conditional_*;
 describe -> test_describe_text, test_repo_describe, test_random_dags (stress: on disk); chart -> test_chart_*; CLI -> test_cli_*;
 plan.py include_edges -> test_plan_include_edges_*; set keeps the order -> test_plan_set_keeps_order; check (undeclared edges,
-late prerequisites, cycles, and each refusal on a mutated manifest) -> test_plan_check_*; doctor -> test_plan_doctor_fix_*; move -> test_plan_move_cli. The notebook page's JS tick handler is
+late prerequisites, cycles, and each refusal on a mutated manifest, an entry without a string id and a target outside its folder among them) -> test_plan_check_*; doctor -> test_plan_doctor_fix_*; move -> test_plan_move_cli. The notebook page's JS tick handler is
 run under node in 03-notebook_tester.py (explicit SKIP when node is absent).
 """
 from __future__ import annotations
@@ -836,6 +836,10 @@ class PlanRules(Base):
             ("Bad retired", lambda d: d.__setitem__("retired", [d["packages"][0]["id"]])),
             ("Bad fields", add_field),
             ("Bad fields", lambda d: entry(d, verified).pop("note")),
+            ("Bad fields", lambda d: entry(d, verified).pop("id")),
+            ("Bad id or folder", lambda d: entry(d, verified).__setitem__("id", 7)),
+            ("Target outside its package's folder", lambda d: entry(d, lambda p: p["folder"] == "02-Data Structures" and p["targets"])["targets"].__setitem__(
+                0, next(t for p in d["packages"] for t in p["targets"] if t.startswith("05-Mathematics/")))),
             ("Bad id or folder", lambda d: entry(d, lambda p: p["folder"] == "02-Data Structures").__setitem__("id", "GE999")),
             ("Bad id or folder", lambda d: entry(d, planned).__setitem__("folder", "10-Nowhere")),
             ("A step owns no targets", lambda d: entry(d, step).__setitem__("targets", ["01-Core/01-template.hpp"])),

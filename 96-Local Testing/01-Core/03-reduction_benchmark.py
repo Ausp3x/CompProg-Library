@@ -50,7 +50,7 @@ def main():
           "setup": "excluded for kernels/chains; setup-and-pow includes one context and conversions for each exponentiation",
           "memory": "contexts O(1); bulk arrays O(n) words, no kernel allocation or scratch; inputs precomputed",
           "barrier": "compiler memory barrier per iteration and volatile sink prevent dead-code elimination/hoisting"})
-    with tempfile.TemporaryDirectory(prefix="p004-reduction-bench-") as temp:
+    with tempfile.TemporaryDirectory(prefix="c02-reduction-bench-") as temp:
         isa_flags = {"scalar": x86_only(["-mno-avx2", "-mno-bmi2"], cxx),
                      "avx2": x86_only(["-mavx2", "-mbmi2", "-mno-avx512f"], cxx)}
         for config in ("scalar", "avx2", "scalar-asserts", "avx2-asserts"):

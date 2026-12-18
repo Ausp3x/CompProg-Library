@@ -9,14 +9,14 @@ The user decided these since 2026-10-10. They are binding, and only the user cha
 ### Changes
 
 - **GR01/GR02** flags choosing between operations become named mirrors (user decision 2026-11-14): `topologicalSort(g, true)` → `topologicalSortSmallest` (GR01, done), `dagShortestPaths(g, s, true)` → `dagLongestPathsFrom` (`dagLongestPaths` stays retired; GR02, done), `kruskal`/`primSparse`/`boruvka(g, true)` → `kruskalMaximum`/`primSparseMaximum`/`boruvkaMaximum` (GR02, done), `eulerianTrail(g, start, true)` → `eulerianTrailSmallest`; `KruskalReconstruction(g, maximum)` keeps its constructor parameter. Kept as well (user decision 2026-11-15): `ShortestPathResult::relax(e, a, longest)`, a member helper for hand-written relaxation loops whose caller already fixes the direction, and `primDense`'s `DenseGraph::maximum` view, which already chose each pair's minimum or maximum parallel arc. Row 03's lexicographically smallest inverse permutation is `topologicalSortEarliest`.
-- **MA01/MA02** Mathematics row 01 `divMod` is named `divModFloor`, as Core's flooring `InfInt::divModFloor`, since Core's `divMod` truncates; this reverses SUP26's `divModFloor` → `divMod` rename (`Docs/00-duplicate-rereview.md`) (user decision 2026-11-12).
-- **PY01** `08-Python` row `_005_sequences`: `kadane` and `kadaneCircular` are named `maximumSubarray` and `circularMaximumSubarray`, as in C++ (`04-python.md` naming).
-- **GR13/GR27/GR32** row 35 `triangleAggregate` is named `triangleProductSum` (decided 2026-10-29).
+- **MA01** Mathematics row 01 `divMod` is named `divModFloor`, as Core's flooring `InfInt::divModFloor`, since Core's `divMod` truncates; this reverses SUP26's `divModFloor` → `divMod` rename (`Docs/00-duplicate-rereview.md`) (user decision 2026-11-12).
+- **PY01** `08-Python` row `005-sequences`: `kadane` and `kadaneCircular` are named `maximumSubarray` and `circularMaximumSubarray`, as in C++ (`04-python.md` naming).
+- **GR32** row 35 `triangleAggregate` is named `triangleProductSum` (decided 2026-10-29).
 - **C04** `06-Miscellaneous/03-fastio.hpp` moves to `01-Core/19-fastio.hpp`, a Core full header with no forwarding header in 06, and absorbs MI04/MI05/MI06's planned row 17: `MmapInput` is `FastInput<0>` (a mapped regular file under Linux, else fread), `SyscallOutput` is `FastOutput` (decided 2026-11-01).
 - **MA11, GR19** Mathematics row 23 owns the matrix-tree counts (`countSpanningTrees`, `countArborescences`, `countRootedForests`, `eulerianCircuitCountBest`); Graphs row 53 drops `countSpanningTrees`, `countArborescences`, `countSpanningForests` and `countEulerianCircuits` (decided 2026-11-08).
-- **DS07/DS08/DS26** row 14 `RangeChminChmaxAddAssignRangeSumMinMax` stays a BeatsMonoid preset with no builder operations; `SegTreeBeats` keeps chmin, chmax, add and set (decided 2026-11-08).
-- **DS40/DS41** row 54 `LinearRMQ` takes bitmask microblocks instead of Cartesian (Farach-Colton–Bender) ones: the same bound and results with less code (decided 2026-11-08).
-- **GR03/GR26, SUP27** Graphs row 07 `getKthAncestor` (clamped negative `k`) merges into `kthAncestor`, which asserts `k >= 0` (user decision 2026-11-10).
+- **DS07** row 14 `RangeChminChmaxAddAssignRangeSumMinMax` stays a BeatsMonoid preset with no builder operations; `SegTreeBeats` keeps chmin, chmax, add and set (decided 2026-11-08).
+- **DS40** row 54 `LinearRMQ` takes bitmask microblocks instead of Cartesian (Farach-Colton–Bender) ones: the same bound and results with less code (decided 2026-11-08).
+- **GR03, SUP27** Graphs row 07 `getKthAncestor` (clamped negative `k`) merges into `kthAncestor`, which asserts `k >= 0` (user decision 2026-11-10).
 - **SUP27** `08-Python` mirrors C++ (user decision 2026-11-10, `04-python.md` Style): `_56` drops its public `BitVector` (C++ row 32 keeps it internal; `_45` `SuccinctBitVector` is the public type); `_25` drops the free `numberOfSubstrings` beside `SuffixAutomaton::distinctSubstrings`; `_38` `crtGeneral` folds into `crt`, which takes noncoprime moduli; `_15` `BoundedFlow` becomes the free `feasibleFlow` and `maxFlowWithLowerBounds` of Graphs row 30; `_18` `ParityDSU` drops `findSet` and `isSameSet`, which C++ lacks (`parity(u, v) >= 0` is the same test); `_43` `digitDp` and `digitDpRange` fold into `DigitDP::count` (closed interval).
 - **08-Python** (`/tidy` 2026-11-22; user decision 2026-11-22 to remove standard-library duplicates and doubled operations and to take the C++ names; these items are Claude's own reading of it): `countRange`, `longestIncreasingSubsequenceLength`, `rangeKthSmallest`, `convexHullCollinear`, `SortedList.lt`, `Doubling.jump` and `isBipartite` leave their modules, and the separate `_01` readers and writers merge. The full list of removals with their survivors: `08-Python/Docs/00-notes.md` (Names).
 - **DS12** `02-Data Structures/023-range_query_offline.hpp` (pinned): `Mo::getHilOrd` leaves row 23 (decided 2026-10-11); Mo orders queries with Miscellaneous row 16 `hilbertIndex2D` (MI04/MI05/MI06, a prerequisite).
@@ -74,9 +74,9 @@ Items a reader could mistake for duplicates.
 | ST34 | `countDistinctSubsequences` (`019-lcs.hpp`) | Different domain from ST08/ST20/ST23's member |
 | MA07 | `polynomial_detail::inverses`, `factorials` | Internal helpers |
 | ST08/ST20/ST23 | `bwt(s, sentinel)`, `dfaSearch(pattern, text, sigma)` | Headline operation; only form taking a `char` pattern |
-| ST21/ST09 | `longestCommonSuffix` (row 22) | Decided 2026-10-16: kept as `BidirectionalSuffixArray::longestCommonSuffix`, which owns the forward and reversed suffix arrays (the backward query beside `SuffixArray::substringLce`) |
-| ST21/ST09 | `SequenceHash::get`, `reverseGet` (row 23) | Decided 2026-10-16: the typed `Digest` (length, base) compares soundly with `StringHash` and `PointUpdateHash` digests and across lengths; the raw `prod` value does neither |
-| ST21/ST09 | `distinctSubstringsPerPrefix` (row 22) | Decided 2026-10-16: larger domain (integer sequences through `SuffixArray<T>`) beside `distinctSubstringsOnline(string_view)` |
+| ST09 | `longestCommonSuffix` (row 22) | Decided 2026-10-16: kept as `BidirectionalSuffixArray::longestCommonSuffix`, which owns the forward and reversed suffix arrays (the backward query beside `SuffixArray::substringLce`) |
+| ST09 | `SequenceHash::get`, `reverseGet` (row 23) | Decided 2026-10-16: the typed `Digest` (length, base) compares soundly with `StringHash` and `PointUpdateHash` digests and across lengths; the raw `prod` value does neither |
+| ST09 | `distinctSubstringsPerPrefix` (row 22) | Decided 2026-10-16: larger domain (integer sequences through `SuffixArray<T>`) beside `distinctSubstringsOnline(string_view)` |
 | GE03/GE24/GE25 | `polygon_distance_detail::touch`, `nearest` | Internal helpers |
 | DS09/DS10/DS48 | `WaveletMatrix::countEqual`, `kth`/`kthMax`, inclusive `maxLeq`/`minGeq` | Named special case; mirrors (ruling 3); decided 2026-10-13: the only predecessor/successor forms |
 | DS09/DS10/DS48 | `rectangleCount`, `rectangleSum` (point sets) | Decided 2026-10-13: larger domain (arbitrary signed x with duplicates, weights), non-legacy builder |
@@ -91,39 +91,39 @@ Items a reader could mistake for duplicates.
 | MA24, MA33 | `gramDeterminant` (row 35) beside `latticeDeterminant` (row 49) | Squared covolume from Gram–Schmidt versus the exact lattice determinant; renamed apart (decided 2026-10-15) |
 | MA05 | `legendreSymbol` (row 11) beside `kroneckerSymbol` | Decided 2026-10-16: Euler's criterion, a different algorithm |
 | DS30/DS31/DS03/DS51 | `PersistentArray` (row 35) beside row 18 `PersistentSegmentTree` get/set | Decided 2026-10-17: k-ary path copying, a different time and memory tradeoff from the binary tree |
-| GR69/GR12/GR28 | `bridgeTree` (row 27) beside `simplify(contract(g, low.component, k))` | Decided 2026-10-18: a dedicated builder |
+| GR12 | `bridgeTree` (row 27) beside `simplify(contract(g, low.component, k))` | Decided 2026-10-18: a dedicated builder |
 | GR69/GR12/GR28 | `dagMinimumChainCover` (row 31) beside `dagMinimumPathCover` on row 40 `transitiveClosure` | Decided 2026-10-18: bitset closure and bitset matching in O(n^2/64) memory, no closure Graph |
-| GR69/GR12/GR28 | `connectedAfterRemovingVertex`, `connectedAfterRemovingEdge` (row 27) beside `lowlink` `cut_components[x] <= 1`, `roots.size() + is_bridge[e] == 1` | Decided 2026-10-18: pair queries (u, v after deleting x or e), not the whole-graph fields |
-| MA26/MA41/MA52 | `stirling1Row`, `stirling2Row`, `eulerianRow`, `partitionCount` (row 12) beside Core Poly `stirling1Row`, `stirling2Row`, `eulerianRow`, `partitionNumbers` | Decided 2026-10-19: intended Mathematics duplicates (inventory scope note) |
-| MA26/MA41/MA52 | `tetrationMod` (row 30) beside `iteratedPowerMod` | Decided 2026-10-19: named special case (top exponent 1) |
+| GR12 | `connectedAfterRemovingVertex`, `connectedAfterRemovingEdge` (row 27) beside `lowlink` `cut_components[x] <= 1`, `roots.size() + is_bridge[e] == 1` | Decided 2026-10-18: pair queries (u, v after deleting x or e), not the whole-graph fields |
+| MA26 | `stirling1Row`, `stirling2Row`, `eulerianRow`, `partitionCount` (row 12) beside Core Poly `stirling1Row`, `stirling2Row`, `eulerianRow`, `partitionNumbers` | Decided 2026-10-19: intended Mathematics duplicates (inventory scope note) |
+| MA41 | `tetrationMod` (row 30) beside `iteratedPowerMod` | Decided 2026-10-19: named special case (top exponent 1) |
 | MA26/MA41/MA52 | `dyckPaths`, `pathsBelowDiagonal` (row 67) beside row 05 `catalan`, `ballot` | Decided 2026-10-19: general endpoints |
 | MA26/MA41/MA52 | `inclusionExclusion` (row 12) beside row 24 `subsetMobius` | Decided 2026-10-19: pruned search over items, a different algorithm |
-| MA26/MA41/MA52 | `BinomialSmallPrimeTable` (row 12) beside `binomialLucas` | Decided 2026-10-19: O(N) p-free factorial table with O(1) queries for n <= N, kept for its constant factor |
+| MA26 | `BinomialSmallPrimeTable` (row 12) beside `binomialLucas` | Decided 2026-10-19: O(N) p-free factorial table with O(1) queries for n <= N, kept for its constant factor |
 | GE05/GE27/GE44 | `segmentUnionLength`, `orthogonalIntersectionCount` (row 13) beside `intervalUnionMeasure`, row 33 `OfflineRectangleSweep` | Decided 2026-10-18: geometry entry points; the union length also takes floating endpoints, the count needs no point and rectangle builder |
-| GE05/GE27/GE44 | `latticeUnderLine` (row 19) beside `floorSum` | Decided 2026-10-18: lattice points under a segment with rational endpoints |
-| GE05/GE27/GE44 | `latticeInHalfplanePolygon` (row 19) beside `latticeInRationalPolygon(halfplaneIntersection(h).vertices)` | Decided 2026-10-18: larger domain; it counts from the integral line equations, while the composition overflows on vertex denominators up to 8 * 10^18 |
+| GE27 | `latticeUnderLine` (row 19) beside `floorSum` | Decided 2026-10-18: lattice points under a segment with rational endpoints |
+| GE27 | `latticeInHalfplanePolygon` (row 19) beside `latticeInRationalPolygon(halfplaneIntersection(h).vertices)` | Decided 2026-10-18: larger domain; it counts from the integral line equations, while the composition overflows on vertex denominators up to 8 * 10^18 |
 | GE05/GE27/GE44 | `latticeInDisk`, `latticeInDiskHull` (row 19) beside `gaussCircleCount`, row 55 `gaussCircleCountHull` | Decided 2026-10-18: larger domain, a rational centre and squared radius |
-| GE05/GE27/GE44 | `convexIntersection`, `cut`, `batchedLocate` (row 15) beside `clipConvex`, `polygonCutApprox`, `contains` | Decided 2026-10-18: better bounds, O(n + m), O(log(n) + out) and O(q log(2 + n / q)) for angle-sorted queries (galloping since round 3) |
+| GE05 | `convexIntersection`, `cut`, `batchedLocate` (row 15) beside `clipConvex`, `polygonCutApprox`, `contains` | Decided 2026-10-18: better bounds, O(n + m), O(log(n) + out) and O(q log(2 + n / q)) for angle-sorted queries (galloping since round 3) |
 | GE05/GE27/GE44 | `maxPointsInDisk` (row 54) beside row 23 `maxDiskDepth` | Decided 2026-10-18: named special case, equal radii |
-| GE05/GE27/GE44 | `maxAreaInscribedKgonSmawk`, `maxPerimeterInscribedKgonSmawkApprox` (row 15) beside `maxAreaInscribedKgon`, `maxPerimeterInscribedKgonApprox` | Decided 2026-10-19: different algorithm (SMAWK layers, O(k n + n log n)); both kept even where one is faster |
-| GE05/GE27/GE44 | `rectangleUnionBoundaryGuting` (row 13) beside `rectangleUnionBoundary` | Decided 2026-10-19: different algorithm (Güting's divide and conquer, O(n log n + out)) |
+| GE05 | `maxAreaInscribedKgonSmawk`, `maxPerimeterInscribedKgonSmawkApprox` (row 15) beside `maxAreaInscribedKgon`, `maxPerimeterInscribedKgonApprox` | Decided 2026-10-19: different algorithm (SMAWK layers, O(k n + n log n)); both kept even where one is faster |
+| GE05 | `rectangleUnionBoundaryGuting` (row 13) beside `rectangleUnionBoundary` | Decided 2026-10-19: different algorithm (Güting's divide and conquer, O(n log n + out)) |
 | GE05/GE27/GE44 | Mathematics `floorSumWide` (row 18) beside `floorSum` | Decided 2026-10-19: larger domain, a 128-bit modulus |
-| GE05/GE27/GE44 | `minimumEnclosingCircleApprox` (row 14) beside `minimumEnclosingCircle` | Decided 2026-10-19: larger domain (floating inputs) |
-| GE05/GE27/GE44 | `SortedGrid` (row 54) beside `GridHash` | Decided 2026-10-19 by the user: deterministic variant (radix-sorted cells), a different algorithm |
-| GE05/GE27/GE44 | `maxAreaInscribedTriangle`, `maxAreaInscribedQuadrilateral` (row 15) beside `maxAreaInscribedKgon` | Decided 2026-10-19: named special cases with a linear bound, different algorithms |
+| GE05 | `minimumEnclosingCircleApprox` (row 14) beside `minimumEnclosingCircle` | Decided 2026-10-19: larger domain (floating inputs) |
+| GE44 | `SortedGrid` (row 54) beside `GridHash` | Decided 2026-10-19 by the user: deterministic variant (radix-sorted cells), a different algorithm |
+| GE05 | `maxAreaInscribedTriangle`, `maxAreaInscribedQuadrilateral` (row 15) beside `maxAreaInscribedKgon` | Decided 2026-10-19: named special cases with a linear bound, different algorithms |
 | GE05/GE27/GE44 | `pointDistance2`, `areaLeftOfLine2` (row 15) beside their `Approx` forms | Exact and approximate variants (03-cpp.md, API Contracts) |
-| GE05/GE27/GE44 | `rectangleUnionContours` (row 13) beside `rectangleUnionBoundary` | Decided 2026-10-19 by the user: a derived result (closed rings, cycle structure and orientation) that the pieces do not give |
-| DS25/DS32/DS52 | `SparseDSU` (row 65) beside `HashMap<K, int>` plus `DSU::makeSet` | Decided 2026-10-23 by the user: larger key domain (hashable keys) |
-| DS25/DS32/DS52 | `ParityDSU` (row 29) beside `WeightedDSU` over Z/2 | Decided 2026-10-23 by the user: a different algorithm, a 2n-node DSU |
-| DS25/DS32/DS52 | `MergeHistoryForest` (row 65) beside `KruskalReconstruction` weighted by union index and `PartiallyPersistentDSU::uniteTime` | Decided 2026-10-23 by the user: a separate builder from a union sequence, with no graph or sort |
+| GE05 | `rectangleUnionContours` (row 13) beside `rectangleUnionBoundary` | Decided 2026-10-19 by the user: a derived result (closed rings, cycle structure and orientation) that the pieces do not give |
+| DS52 | `SparseDSU` (row 65) beside `HashMap<K, int>` plus `DSU::makeSet` | Decided 2026-10-23 by the user: larger key domain (hashable keys) |
+| DS25 | `ParityDSU` (row 29) beside `WeightedDSU` over Z/2 | Decided 2026-10-23 by the user: a different algorithm, a 2n-node DSU |
+| DS52 | `MergeHistoryForest` (row 65) beside `KruskalReconstruction` weighted by union index and `PartiallyPersistentDSU::uniteTime` | Decided 2026-10-23 by the user: a separate builder from a union sequence, with no graph or sort |
 | MA08 | `nullspace` (`016-linear_algebra.hpp`) beside the basis of `solveLinear(A, 0)` | Decided 2026-10-28 by the user: a standalone kernel basis without a right-hand side; `gaussJordan` left row 16 for `rref` the same day |
-| GR13/GR27/GR32 | `countTriangles` (row 35) beside an `enumerateTriangles` counting callback, `Σ countC3C4PerVertex(g).first / 3` and `Σ countTrianglesPerEdge(g) / 3` | Decided 2026-10-29 by the user: a different algorithm on dense graphs, popcount of oriented-adjacency bitsets in O(m n / 64), and one pass with no per-vertex or per-edge arrays |
-| GR13/GR27/GR32 | `triangleProductSum` (row 35, formerly `triangleAggregate`) beside `enumerateTriangles` summing `x[a] * x[b] * x[c]` | Decided 2026-10-29 by the user: the named vertex-weighted triangle sum (Library Checker enumerate_triangles) |
-| GR13/GR27/GR32 | `countC4` (row 35) beside `countC4PerEdge` summed over the edges of `simplify(g)` and `Σ countC3C4PerVertex(g).second`, each divided by 4 | Decided 2026-10-29 by the user: one counting pass with no per-edge or per-vertex accumulation, kept for its constant factor |
-| GR13/GR27/GR32 | `countK4` and `enumerateK4` (row 35) beside each other, `countC4` beside an `enumerateC4` counting callback | Decided 2026-10-29 by the user: the counts take O(m · d^2 / w) and O(m · d) without the output term; the enumerations report each subgraph |
-| GR13/GR27/GR32 | `enumerateTriangleEdges` beside `enumerateTriangles` (row 35) | Decided 2026-10-29 by the user: multigraph semantics with edge IDs, every combination of parallel copies, against one report per vertex triangle |
-| GR13/GR27/GR32 | `localClustering`, `squareClustering`, `transitivity` and `generalizedDegree` (row 35) beside `countC3C4PerVertex`, `countTriangles` and `countTrianglesPerEdge` with degrees | Decided 2026-10-29 by the user: NetworkX `cluster.py` measures with fixed denominators and zero conventions (`squareClustering` needs P3 and the 4-cycles through v; `generalizedDegree` counts per simple pair) |
-| GR13/GR27/GR32 | `averageClustering` (row 35) beside the mean of `localClustering` or `directedClustering` | Decided 2026-10-29 by the user: NetworkX `average_clustering` with `count_zeros`, dispatching on `g.directed` |
+| GR32 | `countTriangles` (row 35) beside an `enumerateTriangles` counting callback, `Σ countC3C4PerVertex(g).first / 3` and `Σ countTrianglesPerEdge(g) / 3` | Decided 2026-10-29 by the user: a different algorithm on dense graphs, popcount of oriented-adjacency bitsets in O(m n / 64), and one pass with no per-vertex or per-edge arrays |
+| GR32 | `triangleProductSum` (row 35, formerly `triangleAggregate`) beside `enumerateTriangles` summing `x[a] * x[b] * x[c]` | Decided 2026-10-29 by the user: the named vertex-weighted triangle sum (Library Checker enumerate_triangles) |
+| GR32 | `countC4` (row 35) beside `countC4PerEdge` summed over the edges of `simplify(g)` and `Σ countC3C4PerVertex(g).second`, each divided by 4 | Decided 2026-10-29 by the user: one counting pass with no per-edge or per-vertex accumulation, kept for its constant factor |
+| GR32 | `countK4` and `enumerateK4` (row 35) beside each other, `countC4` beside an `enumerateC4` counting callback | Decided 2026-10-29 by the user: the counts take O(m · d^2 / w) and O(m · d) without the output term; the enumerations report each subgraph |
+| GR32 | `enumerateTriangleEdges` beside `enumerateTriangles` (row 35) | Decided 2026-10-29 by the user: multigraph semantics with edge IDs, every combination of parallel copies, against one report per vertex triangle |
+| GR32 | `localClustering`, `squareClustering`, `transitivity` and `generalizedDegree` (row 35) beside `countC3C4PerVertex`, `countTriangles` and `countTrianglesPerEdge` with degrees | Decided 2026-10-29 by the user: NetworkX `cluster.py` measures with fixed denominators and zero conventions (`squareClustering` needs P3 and the 4-cycles through v; `generalizedDegree` counts per simple pair) |
+| GR32 | `averageClustering` (row 35) beside the mean of `localClustering` or `directedClustering` | Decided 2026-10-29 by the user: NetworkX `average_clustering` with `count_zeros`, dispatching on `g.directed` |
 | MI34 | `kSmallestSubsetSums` (`054-kbest_enumeration.hpp`) beside `kSmallestSortedListSums` over lists `{min(0, a_i), max(0, a_i)}` | Decided 2026-10-23 by the user: named special case (subset witnesses, no list construction) |
 | MA09 | `isqrt` beside `isqrt128` (row 21) | Decided 2026-11-03 (`/merge-pr 3`): larger domain, a 128-bit argument; `isqrt` keeps the one-`sqrt` 64-bit path |
 | DS40/DS41 | `PlusMinusOneRMQ` (row 54) beside the `EulerLCA` kernel (Graphs row 07) | Decided 2026-11-08 by the user (SUP23 omission sweep): row 54 keeps it public and `EulerLCA` calls it instead of a copy of its own |
@@ -135,7 +135,7 @@ Items a reader could mistake for duplicates.
 | MA22 | `determinantPolynomialMatrix` (row 44) beside row 51 `PolyMatrix::det` | Decided 2026-11-08 by the user (SUP23 omission sweep): a wrapper in another row, calling row 51 |
 | MI01/MI02 | `permutationLehmerNaive`, `permutationFromLehmerNaive`, `permutationRankModNaive` (row 07) beside the Fenwick `permutationLehmer`, `permutationFromLehmer`, `permutationRankMod` | Decided 2026-11-16 by the user: O(n^2) scans without the Fenwick dependency, kept as lighter (`01-principles.md`, Priority; `omissions.md`, 2026-11-16) |
 | MI02 | `compressCounting`, `stableRanksCounting` (row 04) beside `CoordinateCompression::encode` and `stableRanks` | Decided 2026-11-17 by the user: O(n + V) counting builds for `lng` keys, kept as faster below a measured crossover (span up to about 16n; `06-Miscellaneous/Docs/004-compression.md`, Benchmarks) |
-| MI01/MI02 | `argsort` beside `stableRanks` (row 04); `HashedEncounterCompression` beside `EncounterCompression` (row 04); `permute` beside `permutationCompose` (row 07) | Decided 2026-11-17 by the user: `argsort` is the inverse permutation of `stableRanks`, a different result; the hashed dictionary is another algorithm (expected O(1), equality instead of comparator equivalence); `permute` takes any element type, a larger domain |
+| MI02 | `argsort` beside `stableRanks` (row 04); `HashedEncounterCompression` beside `EncounterCompression` (row 04); `permute` beside `permutationCompose` (row 07) | Decided 2026-11-17 by the user: `argsort` is the inverse permutation of `stableRanks`, a different result; the hashed dictionary is another algorithm (expected O(1), equality instead of comparator equivalence); `permute` takes any element type, a larger domain |
 
 ### Rulings
 
@@ -160,20 +160,20 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | MI15 | `forEachCombinationCoolLex(n,k)` beside `forEachCombinationMaskCoolLex<U>(n,k)` (`012-enumeration.hpp`) | Different algorithm and domain: Ruskey–Williams `Loopless(s,t)` on a byte vector for any `n`, against `Word(s,t)` arithmetic on one word with `n` up to its width; both added by user decision 2026-11-27 |
 | GR04 | `radius`, `diameter`, `center`, `periphery` (`012-all_pairs_shortest_path.hpp`) | Fields of the `Eccentricities` result: derived formulas (clarified rule) |
 | GR04 | `floydWarshall` beside `johnson` (`012-all_pairs_shortest_path.hpp`) | Different algorithm: O(n^3) dense matrix against SCC Bellman–Ford plus n Dijkstras, same results |
-| GR04/GR05/GR70 | `minimaxFloydWarshall` (row 12) beside `minimaxPath`, `widestPath` (row 13) | Different algorithm and result: bitset closure for every pair against one bottleneck Dijkstra with parents per source set |
+| GR04 | `minimaxFloydWarshall` (row 12) beside `minimaxPath`, `widestPath` (row 13) | Different algorithm and result: bitset closure for every pair against one bottleneck Dijkstra with parents per source set |
 | GR04/GR05/GR70 | `spfa`, `desopoPape`, `negativeSsspScaling` (row 13) beside `bellmanFord` (row 05) | Different algorithms: FIFO and deque label correcting, Goldberg bit scaling |
 | GR04/GR05/GR70 | `dialDijkstra`, `radixHeapDijkstra`, `aStar`, `bidirectionalDijkstra` (row 13) beside `dijkstra` (row 05) | Different algorithms: bucket and radix queues; s–t searches with a heuristic or from both ends |
 | GR04/GR05/GR70 | `LevelAncestor::query` (row 85) beside `LCA::kthAncestor` (row 07) and `HLD::kthAncestor` (row 15) | Different algorithm (clarified rule): ladders with leaf jump pointers, O(1) query |
-| GR04/GR05/GR70 | `levelAncestorOffline` (row 85) beside `LevelAncestor::query` | Batch form (clarified rule), O(n + q) without jump tables |
+| GR70 | `levelAncestorOffline` (row 85) beside `LevelAncestor::query` | Batch form (clarified rule), O(n + q) without jump tables |
 | DS11/DS27/DS28/DS50 | `MonotoneCHT::query` beside `queryMonotone` | Different algorithm: binary search in O(log(n)) against a pointer walk, amortized O(1) for monotone x; same results for `lng` (tie rule, user decision 2026-10-28) |
-| DS11/DS27/DS28/DS50 | `MonotoneCHT`, `LineContainer` (row 22) beside `LiChaoTree` (row 21) | Different algorithms and domains: an amortized O(1) deque hull for extreme slopes, a breakpoint multiset for any slope and any x, a segment tree over an x range that also takes segments and single-crossing functions |
+| DS11 | `MonotoneCHT`, `LineContainer` (row 22) beside `LiChaoTree` (row 21) | Different algorithms and domains: an amortized O(1) deque hull for extreme slopes, a breakpoint multiset for any slope and any x, a segment tree over an x range that also takes segments and single-crossing functions |
 | DS11/DS27/DS28/DS50 | `PerLiChaoTree` beside `LiChaoTree` | Different domain: immutable versions by path copying, O(log(C)) nodes per line against O(1) |
-| DS11/DS27/DS28/DS50 | `PersistentRangeMex` beside `rangeMex` (row 32) | Decided by the user 2026-11-02: online persistent versions in O(n * log(n)) memory against an offline sweep in O(n) |
-| DS11/DS27/DS28/DS50 | `RangeMajority` beside `RangeThresholdFrequency::frequent` with `t = (r - l) / 2 + 1` (row 32) | Decided by the user 2026-11-02: a Boyer–Moore segment tree with verification in O(n) memory against wavelet rank sampling |
+| DS28 | `PersistentRangeMex` beside `rangeMex` (row 32) | Decided by the user 2026-11-02: online persistent versions in O(n * log(n)) memory against an offline sweep in O(n) |
+| DS28 | `RangeMajority` beside `RangeThresholdFrequency::frequent` with `t = (r - l) / 2 + 1` (row 32) | Decided by the user 2026-11-02: a Boyer–Moore segment tree with verification in O(n) memory against wavelet rank sampling |
 | DS11/DS27/DS28/DS50 | `XorBasis::rank(x)` beside `size()`; `XorBasis::intersection` beside Core `BitMatrix` `intersectSpace` (row 62) | Decided by the user 2026-11-02: `rank(x)` is the order index of `x` among the span values (the inverse of `kth`), not the dimension; `intersection` is a 64-bit word basis in O(64^2) against packed matrices. `countRepresentable` (`1ull << size()`), `reducedEchelon` (the stored basis is kept reduced) and `min` (`reduce(x)`; the smallest nonzero span value is `kth(1)`) left the row |
 | DS50 | `XorBasis::contains` (`062-xorbasis.hpp`) | Named special case of `reduce` (ruling 1) |
-| DS11/DS27/DS28/DS50 | `XorBasis::merge` beside `insert` over `o.b` (row 62) | Batch form (clarified rule) |
-| DS11/DS27/DS28/DS50 | `PrefixXorBasis::rangeMax`, `rangeContains` beside `XorBasisCompanion::rangeXorBasisQuery` followed by `max` or `contains` (row 62) | Different algorithm and domain: online queries in O(B) over O(n * B) memory against an offline sweep in O(n + q) memory |
+| DS50 | `XorBasis::merge` beside `insert` over `o.b` (row 62) | Batch form (clarified rule) |
+| DS50 | `PrefixXorBasis::rangeMax`, `rangeContains` beside `XorBasisCompanion::rangeXorBasisQuery` followed by `max` or `contains` (row 62) | Different algorithm and domain: online queries in O(B) over O(n * B) memory against an offline sweep in O(n + q) memory |
 | DS50 | `XorBasis<false>` beside `XorBasis<true>` (row 62) | One template: the flag drops the insert masks and `represent`, which Graphs row 28 does not use (they cost 18–41% there, [062-xorbasis.md](<../../02-Data Structures/Docs/062-xorbasis.md#benchmarks>)) |
 | C15 | `rangeMask(bits, l, r)` (`18-bitset.hpp`) | Builder: construction plus `setRange` (clarified rule) |
 | C15 | `findNext(p)` (`18-bitset.hpp`) | Accepts `p == n`, which `findFrom` rejects (clarified rule) |
@@ -187,7 +187,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | DS02 | `PrefixSum` beside `PrefixProduct<Sum<T>>` (`005-prefix_sum.hpp`) | Named special case: the same results for an additive group, taken as a plain `T` with `+` and `-` instead of a group struct, with `prefixSum` and the braced-list constructor; `PrefixProduct` serves noncommutative groups (DS02 review, 2026-11-12) |
 | DS02 | `PrefixSum`, `PrefixSum2D`, `PrefixSum3D`, `DifferenceArray`, `DifferenceArray2D`, `DifferenceArray3D` beside `PrefixSumND`, `DifferenceArrayND` (`005-prefix_sum.hpp`) | Named special cases: the same results at k = 1, 2, 3, with nested-vector input and output, fixed-arity O(1) queries and updates without vector arguments, the braced-list constructors and `addArithmetic` in 1D (DS02 follow-up, 2026-11-27) |
 | DS01/DS02 | Braced-list constructors (`002-fenwick.hpp`, `003-segmenttree.hpp`, `005-prefix_sum.hpp`, `006-sqrt_decomposition.hpp`) | Without them `Fenwick<lng> f{7}` picks the size constructor (`Docs/00-notes.md`, Common Foundation Contracts) |
-| DS02 | `CoordinateCompression::decode` (`007-ordered_set.hpp`) | Named inverse of `encode`; replaces MI01/MI02's `value` |
+| DS02 | `CoordinateCompression::decode` (`007-ordered_set.hpp`) | Named inverse of `encode`; replaces MI02's `value` |
 | DS02 | `previousGreater`, `nextGreater`, `slidingMaximum` (`008-monotone_stack.hpp`) | Named special cases |
 | GE01 | `signedAreaApprox` (`003-polygon.hpp`) | Another scale: half the doubled area (clarified rule) |
 | GE01 | `polygonContains`, `PolygonLocation` (`003-polygon.hpp`) | Derived classification of the winding number (clarified rule) |
@@ -306,8 +306,8 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | MI34 | `kSmallestPairSums` (`054-kbest_enumeration.hpp`) beside `kSmallestSortedListSums({a, b})` | Named special case (clarified rule): two sorted arrays, `(sum, i, j)` tie order and index pairs, as `kSmallestSubsetSums` (Keeps) |
 | MI18 | `boundedKnapsackMonotoneQueue`, `smallWeightKnapsack` (`029-knapsack_advanced.hpp`) beside `KnapsackDP::exact` (`013-knapsack.hpp`) | Different algorithms: monotone-queue O((n + 1) * (W + 1)) and SMAWK over D distinct weights O(n log n + (D + 1) * (W + 1)) against binary splitting O((W + 1) * (n + 1 + sum(log(c_i + 1)))) |
 | MI18 | `knapsackCountsFps` (`029-knapsack_advanced.hpp`) beside `KnapsackCounts<ModInt>` (`013-knapsack.hpp`) | Different algorithm: power-series log/exp O((t + 1) * log(t + 2) + n) against the O((n + 1) * (W + 1)) counting DP, same counts modulo a prime above t |
-| GR13/GR27/GR32 | `cycleSpaceDimension`, `isIndependentF2` (row 28) beside `m - n + connectedComponents(g).count` and `BitMatrix` rank | Derived formula; bool form (ruling 1) |
-| GR13/GR27/GR32 | `eulerCharacteristic` (row 29) beside `n - m + faces().size()` | Derived formula (clarified rule) |
+| GR13 | `cycleSpaceDimension`, `isIndependentF2` (row 28) beside `m - n + connectedComponents(g).count` and `BitMatrix` rank | Derived formula; bool form (ruling 1) |
+| GR13 | `eulerCharacteristic` (row 29) beside `n - m + faces().size()` | Derived formula (clarified rule) |
 | DS28 | `StaticRangeFrequency::count` (`032-static_range_queries.hpp`) beside `PointSetRangeFrequency(a).count`, `MergeSortTree::countEqual`, `WaveletMatrix::countEqual`, `PersistentValueTree::countEqual` | Constant-factor variant (ruling 4): sorted (value, position) pairs, O(n) words, needs only `<` |
 | MA09 | `bisectionRoot` (row 17) beside `binSearchRealBracket` | Root finding with a predicate derived from f (clarified rule) |
 | MA09 | `isqrtRemainder` (row 21) beside `isqrt` | Derived formula (clarified rule) |
@@ -322,37 +322,37 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | C07 | `rref<opt>` (`10-matrix.hpp:768`) | Only row-echelon form (`rnk`) |
 | C07 | row 10: `StaticMatrix<T, N, M>` (row 10) | Own type (compile-time shape, fixed storage); a copy of `Matrix` code needs its reason in `01-Core/Docs/00-notes.md` |
 | C07 | row 10: `rowSpace`, `colSpace` (also BitMatrix) (row 10) | Compositions SymPy names (`rowspace`, `columnspace`); call `rref` |
-| C09/C10 | row 12: `solveAll` (row 12) | Batch form: one elimination for both (clarified rule) |
+| C09 | row 12: `solveAll` (row 12) | Batch form: one elimination for both (clarified rule) |
 | C09 | `size()` (`12-bitmatrix.hpp:84`) | Accessor of a public data member |
 | C13 | `polyMulMod(a, b, c)` (`14-sparsematrix.hpp:108`) | Accepts L = 0 and non-field T, which `PolyModulus` rejects (clarified rule) |
 | C13 | `size()` (`14-sparsematrix.hpp:45`) | Accessor of a public data member |
 | GR25 | `perfectMatchingExists` (row 22) | Named special case (ruling 1) |
-| ST11/ST25 | `borders`, `periods` (row 27) | Wrappers in another row (27 beside 01), calling `prefixBorders`, `prefixPeriods` over `prefixFunction(s)`; MAS `periods` |
-| ST11/ST25 | `isPrimitive` (row 27) | Bool test (ruling 1); calls `prefixPeriod` |
-| ST11/ST25 | `stringFromPrefixFunction`, `stringFromZ` (row 31) | Wrappers in row 31 calling `validPrefixFunction` (and `zToPrefix`), or a minimum-alphabet witness: kept either way; MAS `inverse_z_algorithm` |
+| ST11 | `borders`, `periods` (row 27) | Wrappers in another row (27 beside 01), calling `prefixBorders`, `prefixPeriods` over `prefixFunction(s)`; MAS `periods` |
+| ST11 | `isPrimitive` (row 27) | Bool test (ruling 1); calls `prefixPeriod` |
+| ST25 | `stringFromPrefixFunction`, `stringFromZ` (row 31) | Wrappers in row 31 calling `validPrefixFunction` (and `zToPrefix`), or a minimum-alphabet witness: kept either way; MAS `inverse_z_algorithm` |
 | GR35/GR36/GR37/GR38 | `blockTree`, `isCactus` (row 41) | `blockTree` wraps row 27 `blockCutTree` for cacti (OIW block forest); `isCactus` is a bool test (ruling 1; MAS `is_cactus`) |
 | MA11 | `multipointEvaluateGeometric` (row 22) | Wrapper in another row: row 22 owns the general chirp-z (LC `multipoint_evaluation_on_geometric_sequence`); row 65 `bluesteinTransform` calls it with a = 1 |
 | MI08 | `exactCover` (row 25) | Batch builder over `DancingLinks` (clarified rule) |
-| GR04/GR05/GR70 | `TreeEccentricities` fields `radius`, `center` (row 14) | Derived formulas of the eccentricities (no `treeRadius`, `treeCenter` functions exist) |
+| GR05 | `TreeEccentricities` fields `radius`, `center` (row 14) | Derived formulas of the eccentricities (no `treeRadius`, `treeCenter` functions exist) |
 | GR04/GR05/GR70 | `HLD::lca`, `distance`, `kthAncestor` (row 15) beside `LCA`, `EulerLCA` (row 07) (GR04/GR05/GR70 rows) | Different algorithm: heavy-path climbing in O(log(n)) with O(n) memory against binary lifting and Euler RMQ (contributor proposal) |
 | GR04/GR05/GR70 | `TreeMonoid::pathFold` (row 15) beside `LCAFold::pathFold` (row 07) (GR04/GR05/GR70 rows) | Larger domain: point updates and path or subtree actions; `LCAFold` is static (contributor proposal) |
-| GR04/GR05/GR70 | `EulerTour` (row 14) beside `lca_detail::Forest` (GR04/GR05/GR70 rows) | Public static Euler tour with half-open ranges; `Forest` is a detail helper (contributor proposal) |
-| MI04/MI05/MI06 | `vectorHash` (row 19) | Different algorithm: random-base polynomial hash (clarified rule) |
-| MI04/MI05/MI06 | `pairHash` (row 19) | Different algorithm: random-base polynomial hash (MAS `hash_pair`), not `CustomHash` splitmix mixing |
+| GR05 | `EulerTour` (row 14) beside `lca_detail::Forest` (GR05 rows) | Public static Euler tour with half-open ranges; `Forest` is a detail helper (contributor proposal) |
+| MI05 | `vectorHash` (row 19) | Different algorithm: random-base polynomial hash (clarified rule) |
+| MI05 | `pairHash` (row 19) | Different algorithm: random-base polynomial hash (MAS `hash_pair`), not `CustomHash` splitmix mixing |
 | MI04/MI05/MI06 | `kWayMerge` (rows 15, 44) | Heap merge, O(N log k), a larger domain than a two-way merge (ALG external sorting); row 44 `externalMergeSort` calls it |
-| MI04/MI05/MI06 | `hilbertIndex2D` (row 16) | Row 16 owns Hilbert order (`Docs/00-notes.md`, Advanced and Esoteric Contracts); see DS12 |
+| MI04 | `hilbertIndex2D` (row 16) | Row 16 owns Hilbert order (`Docs/00-notes.md`, Advanced and Esoteric Contracts); see DS12 |
 | MA13 | `grundySum` (row 25) | Composition over whole games (`grundy`, then `nimSum`) returning a winning component move; NYA, CPALG |
 | MA13 | `nimWin` (row 25) | Named special case (ruling 1) |
 | MI26 | `evaluateExpression` (row 37) | Named composition (OIW expression): calls `tokenize`, `shuntingYard`, `evaluatePostfix` |
-| GR39/GR58/GR60/GR65 | `coreNumbers`, `degeneracyOrdering`, `kCore` (row 42) | Different results (cores, order) and a derived set (clarified rule) |
-| GR39/GR58/GR60/GR65 | pair `edgeConnectivity`, `edgeDisjointPaths`, `minimumEdgeCut` (formerly edge `mengerCut`, row 45) | Graph connectivity with unit capacities built inside (decided 2026-10-11) |
+| GR39 | `coreNumbers`, `degeneracyOrdering`, `kCore` (row 42) | Different results (cores, order) and a derived set (clarified rule) |
+| GR65 | pair `edgeConnectivity`, `edgeDisjointPaths`, `minimumEdgeCut` (formerly edge `mengerCut`, row 45) | Graph connectivity with unit capacities built inside (decided 2026-10-11) |
 | GR39/GR58/GR60/GR65 | global `edgeConnectivity` (rows 45, 43, 44) | Wrapper in row 45 (NetworkX `edge_connectivity`): `stoerWagnerSparse` undirected, `MaxFlow` directed (larger domain) |
 | GR39/GR58/GR60/GR65 | `differenceConstraints` (rows 45, 43, 44) | Named composition (OIW difference constraints): calls `bellmanFord` |
-| MI19/MI20/MI21/MI22/MI33 | `countBalanced` (row 53) | Larger domain: prefix completions and k bracket types (CSES 2187, CPALG, OIW); calls Mathematics `ballot`, `catalan` |
-| MI19/MI20/MI21/MI22/MI33 | `setPartitionDP` (row 32) | Named composition (EDPC U "Grouping"): calls `submaskTransitionDP`, `restoreMask` |
-| GE10/GE30/GE18 | `diskIntersectionArea` (row 23) | Named special case (k = n) of `diskCoverageArea` with its own convex O(n log n) algorithm |
+| MI33 | `countBalanced` (row 53) | Larger domain: prefix completions and k bracket types (CSES 2187, CPALG, OIW); calls Mathematics `ballot`, `catalan` |
+| MI21 | `setPartitionDP` (row 32) | Named composition (EDPC U "Grouping"): calls `submaskTransitionDP`, `restoreMask` |
+| GE10 | `diskIntersectionArea` (row 23) | Named special case (k = n) of `diskCoverageArea` with its own convex O(n log n) algorithm |
 | GE10/GE30/GE18 | unweighted beside weighted forms (row 25 (and row 48, GE38)) | Named special case (unit weights); the weighted forms have the larger domain |
-| GE10/GE30/GE18 | `greatCircleDistanceApprox` (row 27) | Wrapper on `Point3` calling `angleApprox`, and another formula for angle inputs (KACTL `sphericalDistance`) |
+| GE18 | `greatCircleDistanceApprox` (row 27) | Wrapper on `Point3` calling `angleApprox`, and another formula for angle inputs (KACTL `sphericalDistance`) |
 | MA29 | `newtonPolish` (row 29) | Larger domain: complex polynomial roots after Aberth; row 17 `newtonRoot` is real only |
 | MI10 | `daysBetween`, `addDays`, `dayOfYear` (row 27) | Named compositions (Python `datetime`): call `daysFromCivil`, `civilFromDays` |
 | GE28 | `DynamicUpperHull` (row 20) | Separate operation: fixed universe with active flags, upper hull only (MAS `dynamic_upper_hull`) |
@@ -360,14 +360,14 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | GE11 | `orient2d` `lll` overload (row 36, formerly `orient2dInt`) | Larger domain: exact past about 2^62, where row 01 `orient` overflows (SHEWCHUK) |
 | GE04 | `countIntersections` (row 12) | `Count` variant, cheaper than the pair list (ruling 4; CPALG, CGAL) |
 | GE26 | `triangulatePolygon`; `trapezoidalDecomposition` (row 18) | `triangulatePolygon` (formerly `triangulateSimple`, renamed SUP27): named composition of `monotonePartition`, `triangulateMonotone` (MAS); `trapezoidalDecomposition`: row 18 wrapper of row 34 `TrapezoidalMap::build` |
-| GE29/GE16/GE34 | `tangentCircles(point, point, r)`; point and line cases of `apolloniusCircles` (row 24) | Wrappers in row 24 calling `circleCentersApprox`, `circumcircleApprox`, `incircleApprox` and the excircles (HIT `problem_of_apollonius`) |
-| GE09/GE08 | `manhattanMst`; `manhattanFarthestPair` (row 21) | Builders over the edges and the Chebyshev transform (clarified rule) |
+| GE29 | `tangentCircles(point, point, r)`; point and line cases of `apolloniusCircles` (row 24) | Wrappers in row 24 calling `circleCentersApprox`, `circumcircleApprox`, `incircleApprox` and the excircles (HIT `problem_of_apollonius`) |
+| GE09 | `manhattanMst`; `manhattanFarthestPair` (row 21) | Builders over the edges and the Chebyshev transform (clarified rule) |
 | GE09/GE08 | `euclideanBottleneck` (rows 21, 22, 32) | Separate operation: unit-disk components at a threshold, composed over `euclideanMst` |
 | GE09/GE08 | `euclideanMstQuadratic` (rows 21, 22, 32) | Lighter O(n^2) Prim (Priority); formerly `euclideanMstDense`, renamed SUP27 |
 | GE09/GE08 | `Voronoi::adjacency` (rows 21, 22, 32) | Wrapper on another type calling row 31 `Delaunay::adjacency` |
 | GE31 | `Plane3::distanceApprox` (row 26) | A type's members are their own context (2026-11-08); calls the free `distanceApprox` |
 | GE12 | `hull3SurfaceArea`, `hull3Volume` (row 37) | Computed from the hull itself (clarified rule) |
-| PY01 | `binSearch` (formerly `binarySearchInt`); `fibSearch` (formerly `argminUnimodal`) (`_002_search`) | `binSearch`: the endpoint-independent `binSearch(ok, ng, f)` C++ keeps beside `firstTrue`; `fibSearch`: Fibonacci search |
+| PY01 | `binSearch` (formerly `binarySearchInt`); `fibSearch` (formerly `argminUnimodal`) (`002-search`) | `binSearch`: the endpoint-independent `binSearch(ok, ng, f)` C++ keeps beside `firstTrue`; `fibSearch`: Fibonacci search |
 | PY02/PY20/PY41 | inlined `SegmentTreeMin`, `SegmentTreeMax`, `SegmentTreeSum`, `SparseTableGcd` (and `_29` range-add variants, PY12/PY21/PY48) (`_08`, `_13`) | PyPy constant-factor variants (ruling 4) |
 | PY03 | `dijkstraWitness` (`_09` (:17)) | Named composition (LC `shortest_path`): `dijkstra`, then `restorePath`; named `dijkstraWitness` |
 | PY17 | `countOccurrences` (`_10` (:18)) | Derived count (clarified rule) |
@@ -380,25 +380,25 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | PY47 | `maximumIndependentSet` (`_59` (:65)) | Separate operation (ruling 2) |
 | DS22/DS20/DS33/DS53 | `RangeTree::count`, `prod` (row 43) | Wrapper in another row (43) calling row 16 `MergeSortTree::countRange` and row 15 `SegmentTree2DSparse::prod` (NYA abstract range tree) |
 | GE13 | `feasiblePoint3` (row 38) | Wrapper in row 38 calling row 42 `seidelLp` (CGAL `halfspace_intersection_interior_point_3`); named `halfspaceInteriorPoint3` |
-| GE14/GE19/GE20 | `upperEnvelope` (row 41) | Named special case (ruling 3) |
-| GE14/GE19/GE20 | `lowerEnvelope` (row 41) | Returns the envelope itself; DS `MonotoneCHT` and `LineContainer` answer queries only (MAS `line_min_function`, CGAL Envelope_2) |
+| GE20 | `upperEnvelope` (row 41) | Named special case (ruling 3) |
+| GE20 | `lowerEnvelope` (row 41) | Returns the envelope itself; DS `MonotoneCHT` and `LineContainer` answer queries only (MAS `line_min_function`, CGAL Envelope_2) |
 | GE14/GE19/GE20 | `geodesicPath` (row 39) | Named composition (alubiw CS860): row 18 triangulation, then `funnel` |
-| GE14/GE19/GE20 | `shortestPathAmongObstacles` (row 39) | Only form (irrational lengths; Graph weights are `lng`) |
+| GE14 | `shortestPathAmongObstacles` (row 39) | Only form (irrational lengths; Graph weights are `lng`) |
 | GE15 | `minimumEnclosingBall` (d = 2) (row 42) | Floating, any d, beside row 14's exact circle (CGAL Bounding_volumes) |
 | GE36 | `l1Voronoi` (row 46) | Builder: the Chebyshev transform (clarified rule) |
-| GE40 | `alphaShape2` (row 50) | Named composition: filters `alphaComplex2` by alpha (CGAL Alpha_shapes_2) |
+| GE40 | `alphaShape2` (row 50) | Named composition: filters `alphaComplex2` by alpha (CGAL Alpha_shapes_2); moved to the backlog with its row (SUP38, 2026-12-15) |
 | GE41 | `convexPolyhedronIntersection` (row 51) | Composition in row 51 calling row 38 `clipPolyhedronByPlane` |
 | GE42 | `continuousFrechet` (row 52) | Distance only, cheaper than the matching (ruling 4); the matching is renamed `continuousFrechetWitness` (SUP27) |
-| GR14/GR16/GR23 | exact `minimumVertexCover`; `cliqueCover` (row 49) | Separate operations (ruling 2) |
+| GR16 | exact `minimumVertexCover`; `cliqueCover` (row 49) | Separate operations (ruling 2) |
 | GR15 | `matroidUnion` beside `matroidPartition`; row 42 `forestDecomposition` (rows 48, 42) | Named compositions (HIT `matroid_union`): `matroidPartition` calls `matroidUnion`, which calls `matroidIntersection`; `forestDecomposition` calls `matroidPartition` on graphic matroids (Wikipedia, Arboricity) |
 | GR18/GR21/GR24 | `DynamicForest` (`link`, `cut`, `connected`, `lca`, `pathFold`, `pathApply`, `evert`) (row 51) | Wrapper in Graphs row 51 over DS row 37 `LinkCutTree` (KACTL, MAS, TKO); it calls it, never copies it |
-| GR18/GR21/GR24 | `secondBestMst`, `mstForcedEdge`, `mstForbiddenEdge`, `isMstUnique` (row 52) | Named special cases and bool tests (ruling 1) over `mstEdgeSensitivity` (CPALG `second_best_mst`, CF 160D, OIW) |
-| GR41/GR48/GR49/GR71 | `bipolarOrientation` (row 60) | Derived orientation (clarified rule) |
+| GR18 | `secondBestMst`, `mstForcedEdge`, `mstForbiddenEdge`, `isMstUnique` (row 52) | Named special cases and bool tests (ruling 1) over `mstEdgeSensitivity` (CPALG `second_best_mst`, CF 160D, OIW) |
+| GR41 | `bipolarOrientation` (row 60) | Derived orientation (clarified rule) |
 | GR41/GR48/GR49/GR71 | `earDecomposition` (rows 60, 68) | Named composition (NetworkX chains): calls `chainDecomposition` |
 | GR45 | minimum and maximum perfect matching pair; `maximumWeightMatching` dense and sparse; row 58 `maximumWeightMatchingGabow` (GR22) (rows 64, 58) | The min/max pair is a sign mirror (ruling 3), dense and sparse are different algorithms, Gabow is a third; names to `maximumWeightMatching`, `maximumWeightMatchingDense`, `maximumWeightMatchingGabow` (SUP27) |
-| GR50/GR53/GR54 | `cycleBasisWeight` (row 72) | Derived sum (clarified rule) |
-| GR50/GR53/GR54 | `eulerize` (row 69) | Named composition (NetworkX `eulerize`): calls `minimumTJoin` |
-| GR63/GR64/GR67 | `globalMinCutExtremeSets` (row 83) | Derived minimum (clarified rule) |
+| GR53 | `cycleBasisWeight` (row 72) | Derived sum (clarified rule); moved to the backlog with its row (SUP38, 2026-12-15) |
+| GR50 | `eulerize` (row 69) | Named composition (NetworkX `eulerize`): calls `minimumTJoin` |
+| GR67 | `globalMinCutExtremeSets` (row 83) | Derived minimum (clarified rule) |
 | GR68 | `dynamicDiameter` (row 84) | Wrapper in another folder over DS row 39 `TopTree` with its `Diameter` preset (CEOI 2019 "Dynamic Diameter") |
 | MA16 | `dirichletConvolutionPrefix`, `dirichletInversePrefix` (row 32) | Free functions calling `DirichletSeries::mul`, `inv`, another context (user decision 2026-11-10) |
 | MA19 | `pFreeFactorialModPrime` (row 37) | Separate operation: the unit part of n! mod a large prime by Wilson blocks, not row 12 `factorialValuation` (CPALG, OIW) |
@@ -414,14 +414,14 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | GR19 | `countWalks` (row 53) | Named composition (CPALG fixed-length paths): calls Core `Matrix::pow` or Mathematics `matrixPowerVector`; row 53 owns it |
 | MA33 | `latticeDeterminant` (row 49) | The only listing now: row 35 lists `gramDeterminant` |
 | MA34 | `MultivariateFps::mul` beside `multivariateConvolution (truncated)` (row 50) | Total-degree against per-coordinate truncation; annotate "(per-coordinate bounds)" |
-| MA36/MA37 | `maxPlusConvolutionConcave*` (row 53) | Named special case (ruling 3) |
+| MA37 | `maxPlusConvolutionConcave*` (row 53) | Named special case (ruling 3) |
 | MA40 | `locatorBerlekampMassey` (row 56) | Member of another type and a different algorithm beside `locatorEuclidean`; errors only call row 15 `berlekampMassey` |
 | MA45/MA50/MA51 | `SetPowerSeries::mul` (row 66) | Wrapper on another type (LC `subset_convolution`) calling row 24 `subsetConvolution` |
 | MA46 | `composedSumExact`, `composedProductExact` (row 61) | Exact over Z (see MA30) |
 | MA49 | `burnsideOrbitCount` (row 64) | One-shot form from a group; `burnsideCount` takes the counts (clarified rule) |
 | ST12 | `isSubstring` (row 33) | Named special case (ruling 1) |
 | ST14 | `BidirectionalFmIndex::count` (row 36) | Wrapper on another type calling `FmIndex::count`, or its own synchronized-interval search if it holds no `FmIndex` |
-| ST17/ST18/ST38/ST39 | `deBruijnLinear` (row 41) | Different result: the linear sequence (clarified rule) |
+| ST17 | `deBruijnLinear` (row 41) | Different result: the linear sequence (clarified rule) |
 | ST29 | `RIndex::count` (row 46) | Wrapper on another type calling `RlFmIndex::count` (r-index, count and locate) |
 | ST31 | `prefixSubstringLcs` (row 48) | Named composition (LC `prefix_substring_lcs`): `SemiLocalLcs` build, then `prefixSubstring` |
 | ST32 | `forwardDawg` (row 49) | Different result: occurrences, not matching statistics (clarified rule) |
@@ -575,7 +575,7 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 |---|---|---|---|---|---|---|
 | `lp2d`, `lp3d` | row 42 | `seidelLp` at d = 2, 3; row 14 `minimumEnclosingCircle` | remove (row only) | narrowings of `seidelLp` unless a measured specialization beats it (ruling 4); row 10 `chebyshevCenterLpApprox` calls `seidelLp` | — | — |
 
-## GE40 — 03-Geometry — alphashape (planned)
+## GE40 — 03-Geometry — alphashape (moved to the backlog with row 50, SUP38, 2026-12-15)
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
@@ -605,7 +605,7 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 |---|---|---|---|---|---|---|
 | `offlineFallback` | row 63 | row 26 `OfflineDynamicConnectivity` | remove (row only) | another name; row 26 owns it and no source names it | — | — |
 
-## GR50/GR53/GR54 — 04-Graphs — tjoin, minimumcyclebasis, hamiltonian (planned)
+## GR50/GR54 — 04-Graphs — tjoin, hamiltonian (planned)
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
@@ -643,7 +643,7 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 | `connectedComponentsBySubset` | row 66 | `SetPowerSeries::log` | remove (row only) | the row defines it so | — | — |
 | `spsComposition` | row 66 | `024-transform_algorithms.hpp` `subsetConvolution`; `spsPolynomialComposite` | remove (row only) | the same task as `spsPolynomialComposite` (LC `composition_sps`), which keeps its name | — | — |
 
-## MI12 — 06-Miscellaneous — probabilistic sketches, streaming algorithms, derandomization (planned)
+## MI12 — 06-Miscellaneous — probabilistic sketches, streaming algorithms (planned)
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
@@ -685,13 +685,13 @@ Every remaining `ask` above, with the fact the user decides. `/package` puts a p
 - **ST11/ST25** row 27 `wordRoot`: a wrapper of row 01 `prefixPeriod` (keep) or the same function listed twice (owner only)? (The name clash with Mathematics row 11 `primitiveRoot` ended with the SUP27 rename.) `borderOccurrenceCounts`: a row 27 wrapper, or dropped in favour of row 01 `prefixOccurrences(s, s)`?
 - **MI28/MI29** `huffmanCost`: is a constant-factor gain over `huffmanTree` measured (keep), or does it fold in?
 - **MI07** `BitsetDP::shiftOr` stays (user decision 2026-11-10): which name other than bitap's `shiftOr`?
-- **MI24/MI25** `minimax`: does row 36 support non-zero-sum evaluation?
+- **MI25** `minimax`: does row 36 support non-zero-sum evaluation?
 - **GR39/GR58/GR60/GR65** `complementShortestPath`: a weighted complement problem, or a path from `complementBfs`?
 - **MA14** the CHT "bridges": one DP driver, two (monotone and Li Chao), or none?
 - **ST26** `match2DCount`: does it count without building the occurrence list (`match2DCount`), or is it `match2D(...).size()`?
 - **DS22/DS20/DS33/DS53** `PersistentDeque`: which current source names it, and is it a `FingerTree` wrapper or its own algorithm?
 - **GR41/GR48/GR49/GR71** `minimumCostCycle`: does it accept negative arcs without a negative cycle?
-- **GR50/GR53/GR54** `minimumHamiltonianCycle`: does the graph form have a larger domain than `travelingSalesman`?
+- **GR50/GR54** `minimumHamiltonianCycle`: does the graph form have a larger domain than `travelingSalesman`?
 - **GR52** `mstWeightChange`: independent single-change queries or cumulative changes?
 - **MA19** `wilsonBlock`: which quantity does it return?
 - **MA25** the `std::` special functions: which forms differ enough to keep?

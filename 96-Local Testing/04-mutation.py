@@ -6,6 +6,8 @@
                     that is the current blob, else since the header at the merge base with master (sample_scope(); the whole
                     file for a header master lacks). It prints the line the evidence document keeps,
                     `Mutation sample (YYYY-MM-DD, header blob `<12 hex>`): <killed> of <total> killed[; equivalent: <id> <note>; ...]`
+                    (`lite blob` for a Lite form, whose sample follows its header's in a workdir of its own, with the
+                    header's tester and evidence document)
                     (ids are mewt's, notes hold no `;`), and exits 0 only when that document holds the line for the current
                     blob with this run's counts and every survivor named as equivalent, or when no line changed. A Core full
                     header (a non-mini 01-Core header but the template, debug and Debug Lite headers) takes no sample: PASS.
@@ -80,9 +82,10 @@ MEWT_SOURCE_URL = f'https://github.com/trailofbits/mewt/releases/download/v{MEWT
 MEWT_SOURCE_SHA256 = 'a18b9c7d56e65f426c3d0013a51199ed42eced6d745de537b01825ee9400e3d7'
 RUST_FLOOR = (1, 85)  # mewt 4.0.0 is edition 2024
 HEADER = re.compile(r'0[1-7]-[^/]+/(?!99[89]-)\d{2,3}-[^/]+\.hpp')  # library headers, aggregates excluded
-SKIPPED = ('OLD/', '95-Resources/')  # never included by a tester; the rest of the working tree is copied
+UNCOPIED = ('OLD/', '95-Resources/')  # never included by a tester; the rest of the working tree is copied
 RECORD = re.compile(r'blob `([0-9a-f]{40})`')
-SAMPLE = re.compile(r'^Mutation sample \((\d{4}-\d{2}-\d{2}), header blob `([0-9a-f]{12})`\): (\d+) of (\d+) killed((?:; equivalent: .+)?)$', re.M)
+SAMPLE = re.compile(r'^Mutation sample \((\d{4}-\d{2}-\d{2}), (header|lite) blob `([0-9a-f]{12})`\): (\d+) of (\d+) killed((?:; equivalent: .+)?)$', re.M)
+LITE = re.compile(r'_lite(?=\.hpp$)')
 SAMPLE_SIZE = 50  # mutants of a sample (user decision 2026-11-26)
 CAUGHT = ('TestFail', 'Timeout')
 SEVERITIES = ('high', 'medium', 'low')
@@ -104,8 +107,8 @@ def current(root, header):
 
 
 def evidence(header):
-    """'02-Data Structures/001-dsu.hpp' -> '02-Data Structures/Docs/001-dsu.md'."""
-    folder, name = header.split('/', 1)
+    """'02-Data Structures/001-dsu.hpp' -> '02-Data Structures/Docs/001-dsu.md'; a Lite form shares its header's."""
+    folder, name = LITE.sub('', header).split('/', 1)
     return f'{folder}/Docs/{Path(name).stem}.md'
 
 
@@ -135,21 +138,26 @@ def core_full(header):
             and not name.endswith('_lite.hpp') and name not in ('01-template.hpp', '02-debug.hpp'))
 
 
+def kind(header):
+    """The word a sample line names a blob with: `lite` for a Lite form, which shares its header's document, else `header`."""
+    return 'lite' if LITE.search(header) else 'header'
+
+
 def sample_line(root, header):
-    """The `Mutation sample` line of the header's evidence document as dict(date, blob, killed, total, equivalent={id: note}),
-    or None; ValueError names a line that starts so but does not parse."""
+    """The `Mutation sample` line of the header's evidence document (its `lite blob` line for a Lite form) as dict(date, blob,
+    killed, total, equivalent={id: note}), or None; ValueError names a line that starts so but does not parse."""
     doc = Path(root) / evidence(header)
     text = doc.read_text(errors='replace') if doc.is_file() else ''
-    m = SAMPLE.search(text)
+    bad = next((x for x in re.findall(r'^Mutation sample\b.*$', text, re.M) if not SAMPLE.fullmatch(x)), None)
+    if bad:
+        raise ValueError(f'{evidence(header)}: a `Mutation sample` line that does not parse: {bad[:120]}')
+    m = next((m for m in SAMPLE.finditer(text) if m[2] == kind(header)), None)
     if m is None:
-        bad = re.search(r'^Mutation sample\b.*$', text, re.M)
-        if bad:
-            raise ValueError(f'{evidence(header)}: a `Mutation sample` line that does not parse: {bad[0][:120]}')
         return None
-    items = [x.split(' ', 1) for x in m[5].removeprefix('; equivalent: ').split('; ')] if m[5] else []
+    items = [x.split(' ', 1) for x in m[6].removeprefix('; equivalent: ').split('; ')] if m[6] else []
     if any(len(x) != 2 or not x[0].isdigit() or not x[1].strip() or ';' in x[1] for x in items):
         raise ValueError(f'{evidence(header)}: each equivalent survivor is `<mewt id> <note>`: {m[0][:120]}')
-    return dict(date=m[1], blob=m[2], killed=int(m[3]), total=int(m[4]), equivalent={int(i): note for i, note in items})
+    return dict(date=m[1], blob=m[3], killed=int(m[4]), total=int(m[5]), equivalent={int(i): note for i, note in items})
 
 
 def stale(root, headers, existing=False):
@@ -306,10 +314,10 @@ def tail(text, n=40):
 
 
 def sync(root, shard):
-    """Copy the working tree's tracked and untracked, not ignored files (outside SKIPPED) into shard."""
+    """Copy the working tree's tracked and untracked, not ignored files (outside UNCOPIED) into shard."""
     for p in dict.fromkeys(git(root, 'ls-files', '-co', '--exclude-standard', '-z')):
         src, dst = root / p, shard / p
-        if p.startswith(SKIPPED) or not (src.is_file() or src.is_symlink()):
+        if p.startswith(UNCOPIED) or not (src.is_file() or src.is_symlink()):
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.is_symlink() or dst.exists():
@@ -557,7 +565,7 @@ def campaign(a):
     if not HEADER.fullmatch(header) or not (ROOT / header).is_file():
         raise Failure(f'{a.header}: not a library header (0N-<folder>/<NN-name>.hpp, aggregates excluded)')
     folder, stem = header.split('/')[0], Path(header).stem
-    tester = f'96-Local Testing/{folder}/{stem}_tester.py'
+    tester = f'96-Local Testing/{folder}/{stem.removesuffix("_lite")}_tester.py'  # a Lite form's is its header's
     if not (ROOT / tester).is_file():
         raise Failure(f'{tester} does not exist: a header without its tester cannot be mutation-tested')
     version = mewt_version()
@@ -724,7 +732,21 @@ def campaign(a):
 
 
 def sample(a):
-    """`sample HEADER` (module docstring): the campaign of a package's mutation sample and the check of its evidence line."""
+    """`sample HEADER` (module docstring): the header's sample, then its Lite form's in a workdir of its own (05-testing.md,
+    Coverage: a form is sampled within its header's stage); the worse exit status."""
+    header = library_path(a.header)
+    form = header if LITE.search(header) else header[:-4] + '_lite.hpp'
+    if form == header or not (ROOT / form).is_file():
+        return sample_one(a)
+    code = 0
+    for path in (header, form):
+        print(f'\nSAMPLE {path}', flush=True)
+        code = max(code, sample_one(argparse.Namespace(**dict(vars(a), header=path, workdir=a.workdir and str(Path(a.workdir) / Path(path).stem)))))
+    return code
+
+
+def sample_one(a):
+    """The campaign of one file's mutation sample and the check of its evidence line."""
     header = library_path(a.header)
     if not HEADER.fullmatch(header) or not (ROOT / header).is_file():
         raise Failure(f'{a.header}: not a library header (0N-<folder>/<NN-name>.hpp, aggregates excluded)')
@@ -747,7 +769,7 @@ def sample(a):
         shutil.rmtree(work)
         prior = None
     a.scope = None if prior else sample_scope(ROOT, header, data, now)
-    line = lambda killed, total, survivors: (f'Mutation sample ({date.today().isoformat()}, header blob `{now[:12]}`): {killed} of {total} killed'
+    line = lambda killed, total, survivors: (f'Mutation sample ({date.today().isoformat()}, {kind(header)} blob `{now[:12]}`): {killed} of {total} killed'
                                              + (f'; equivalent: ' + '; '.join(f'{i} <note>' for i in survivors) if survivors else ''))
     try:
         found = sample_line(ROOT, header)

@@ -38,7 +38,8 @@ record ((blob, untested) from the first token line of the section; count on anot
 ignored; no count) -> test_record_cases;
 core_full (mini, template, debug, Debug Lite, aggregates and other folders are not) -> test_core_full;
 sample_line (no document or line, counts, equivalent ids and notes, the first line wins, malformed lines and items, a
-note holding `;`, a 40-hex blob) -> test_sample_line_cases;
+note holding `;`, a 40-hex blob, a Lite form's `lite blob` line beside its header's) -> test_sample_line_cases;
+sample of a header with a Lite form (both, each in its own workdir, the worse status) -> test_sample_lite_form;
 stale and check CLI on sample lines (missing, malformed, another blob, survivors not all named, a campaign Record is no
 sample, a Core full header passes, --existing, current line, absolute paths, sorted dedup, summary line, exit code,
 non-header and missing arguments, random fixtures with and without --existing, minis among them) -> test_stale_*, test_check_*;
@@ -107,7 +108,8 @@ within --severity, with candidates/selected/strata in campaign.json and `sample 
 c low` in the Record; 0 or at least the candidates: all and no sample wording; No record names stage quick on a stop
 before it) -> test_fake_sample; the shares, a class too small for its share and the spare passed on and back ->
 test_stratified; a diff scope is sampled too -> test_fake_resume_recorded; the SKIPPED types (Move Removal) are no
-candidates unless --mutations names them -> test_fake_skipped_types;
+candidates unless --mutations names them -> test_fake_skipped_types; a shard copies every tracked and untracked, not
+ignored file but OLD/ and 95-Resources/ -> test_sync_uncopied;
 timeouts retested (same timeout; a repeat timeout stays caught, a pass alone survives that
 stage and escalates, a fail alone is caught; in quick and in full; unconfirmed emptied) -> test_fake_timeouts_alone;
 retests side by side as far as each test keeps its own cores (shards divided by a test's concurrent builds) -> test_fake_retest_width;
@@ -601,7 +603,8 @@ class Pure(Base):
     def test_evidence_path(self):
         for h, d in (('02-Data Structures/001-dsu.hpp', '02-Data Structures/Docs/001-dsu.md'),
                      ('01-Core/07-infint.hpp', '01-Core/Docs/07-infint.md'),
-                     ('07-Strings/12-suffix.array.hpp', '07-Strings/Docs/12-suffix.array.md')):
+                     ('07-Strings/12-suffix.array.hpp', '07-Strings/Docs/12-suffix.array.md'),
+                     ('04-Graphs/005-dijkstra_lite.hpp', '04-Graphs/Docs/005-dijkstra.md')):
             self.eq(M.evidence(h), d, header=h)
 
     def test_memory_helpers(self):
@@ -745,6 +748,22 @@ class Pure(Base):
                     M.sample_line(self.tmp, h)
             else:
                 self.eq(M.sample_line(self.tmp, h), want, doc=text)
+        lite = line('3 of 3 killed') + line('1 of 2 killed; equivalent: 5 same').replace('header blob', 'lite blob')
+        put(self.tmp, {'04-Graphs/Docs/03-x.md': lite})
+        self.eq(M.sample_line(self.tmp, h)['killed'], 3, what='the header keeps its own line beside the form\'s')
+        self.eq(M.sample_line(self.tmp, '04-Graphs/03-x_lite.hpp'), dict(date='2026-12-14', blob=a[:12], killed=1, total=2, equivalent={5: 'same'}))
+        put(self.tmp, {'04-Graphs/Docs/03-x.md': line('3 of 3 killed')})
+        self.eq(M.sample_line(self.tmp, '04-Graphs/03-x_lite.hpp'), None, what='a header line is no sample of its form')
+
+    def test_sample_lite_form(self):
+        put(self.tmp, {'04-Graphs/03-x.hpp': b'h\n', '04-Graphs/03-x_lite.hpp': b'l\n', '04-Graphs/04-y.hpp': b'y\n'})
+        calls, old = [], (M.ROOT, M.sample_one)
+        self.addCleanup(lambda: (setattr(M, 'ROOT', old[0]), setattr(M, 'sample_one', old[1])))
+        M.ROOT, M.sample_one = self.tmp, lambda a: calls.append((a.header, a.workdir)) or len(calls) - 1
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = [M.sample(argparse.Namespace(header=h, workdir=w)) for h, w in (('04-Graphs/03-x.hpp', '/w'), ('04-Graphs/04-y.hpp', None))]
+        self.eq((got, calls), ([1, 2], [('04-Graphs/03-x.hpp', '/w/03-x'), ('04-Graphs/03-x_lite.hpp', '/w/03-x_lite'), ('04-Graphs/04-y.hpp', None)]),
+                what='a header with a Lite form samples both, each in its own workdir, worse status; one without samples itself')
 
     def test_stale_reasons(self):
         h1, h2, h3 = '02-Data Structures/01-a.hpp', '02-Data Structures/02-b.hpp', '02-Data Structures/03-c.hpp'
@@ -934,6 +953,17 @@ class Lines(Base):
 
 
 class Repo(Base):
+    def test_sync_uncopied(self):
+        """A shard gets the tracked and untracked, not ignored files, never OLD/ or 95-Resources/."""
+        root, shard = init_repo(self.tmp / 'repo'), self.tmp / 'shard'
+        put(root, {'02-Data Structures/01-a.hpp': 'a', 'OLD/x.cpp': 'o', '95-Resources/y.pdf': 'r', '.gitignore': 'z.log\n',
+                   'z.log': 'ignored', 'new.md': 'untracked'})
+        commit(root)
+        put(root, {'untracked.txt': 'u'})
+        M.sync(root, shard)
+        self.eq(sorted(str(q.relative_to(shard)) for q in shard.rglob('*') if q.is_file()),
+                ['.gitignore', '02-Data Structures/01-a.hpp', 'new.md', 'untracked.txt'])
+
     def test_changed_sets(self):
         A, B, C, D = '02-Data Structures/01-a.hpp', '02-Data Structures/02-b.hpp', '04-Graphs/03-c.hpp', '05-Mathematics/04-d.hpp'
         Mh, N, U, I = '02-Data Structures/06-m.hpp', '07-Strings/01-new.hpp', '06-Miscellaneous/02-u.hpp', '04-Graphs/09-ignored.hpp'

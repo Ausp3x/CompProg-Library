@@ -154,11 +154,13 @@
       "support_targets": [],
       "size": "L",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "tiers": [],
       "prerequisites": [],
       "focus": "User decisions 2026-12-15 (asked in SUP40's session). Naming: `08-Python` modules take the C++ scheme (`02-structure.md`, Names): `005-name.py`, aggregates `998-basic.py` and `999-all.py`, Lite forms `005-name_lite.py`, evidence `Docs/005-name.md`; since `import 005-name` is a syntax error, aggregates, testers and tools load a module by path through importlib (`importlib.util.spec_from_file_location`, checked on CPython 3.14 and PyPy 8), and `02-structure.md` drops the importable-identifier rule for Python modules. Style (`04-python.md`): line length as C++ (135 code, 120 comments); a block header carries at most one simple statement after its colon and no `;`, other lines may join statements with `;`; blank lines grouped as in C++ (none inside a method group, one between groups and between top-level definitions); method order as C++, with dunder protocols among the operators and `_` helpers last. Update together: the `08-Python` inventory (every row) and its `Docs/`, the PY targets in `packages.json`, the backlog and duplicates ledgers, `00-Guidelines/23-Sweep Ledgers/00-scope-statements.md`, and every tool reading Python module names (`plan.py` TARGET, `03-consistency.py`, `07-checks.py` MODULE and tester glob, `_11_search.py` `bare()`, `98-Team Notebook/06-site.py`, `05-extraction.py` Lite glob) with their testers (06-site, 08-plan, 14-search with its corpus, 20-consistency, 13-grab); historical ledgers (`archive-map.json`, `path-updates.json`, `99-sources.json`) keep their history. Log both in `10-decisions.md`; end with the impact table (`01-principles.md`, Scope Discipline). Then the final review of restructure R1 to R5 (commits since a0b124d, SUP40 and this package) the user asked for on 2026-12-15, fixing every finding.",
-      "evidence": [],
+      "evidence": [
+        "00-Guidelines/10-decisions.md"
+      ],
       "note": ""
     },
     {
@@ -324,7 +326,7 @@
         "02-Data Structures/Docs/003-segmenttree.md",
         "02-Data Structures/Docs/004-sparsetable.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to P288 (dropped by user decision 2026-12-11); the harness tester's load-only failure to SUP02."
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02."
     },
     {
       "id": "DS02",
@@ -354,7 +356,7 @@
         "02-Data Structures/Docs/007-ordered_set.md",
         "02-Data Structures/Docs/008-monotone_stack.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to P288 (dropped by user decision 2026-12-11); the harness tester's load-only failure to SUP02. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety)."
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety)."
     },
     {
       "id": "GE01",
@@ -542,7 +544,7 @@
         "05-Mathematics/Docs/002-search_algorithms.md",
         "05-Mathematics/Docs/003-equation_solvers.md"
       ],
-      "note": "Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57 and P288 (dropped by user decision 2026-12-11).",
+      "note": "Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57; the mutation follow-ups went to a package dropped by user decision 2026-12-11 (no entry).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "Omission sweep 2026-11-27: implement interpolationSearch in `002-search_algorithms.hpp`."
@@ -576,7 +578,7 @@
         "05-Mathematics/Docs/005-combinatorics.md",
         "05-Mathematics/Docs/006-segmentedsieve.md"
       ],
-      "note": "MA02 finished 2026-11-14 by /finish: rows 04 and 05 verified. The user decisions of 2026-11-14 are recorded in 05-Mathematics/Docs/00-notes.md (MA02): every sweep omission implemented (combiNonAdjacent, multiFactorial, multiFactorialExact, the large log forms, SieveOfErathSpf, FieldCombinatorics), OddBitSieve beside the byte SieveOfErath, the Kahan-compensated LogCombinatorics table, circularPermutation composing permuNR, and runtime-only mutants (00-Guidelines/05-testing.md). Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57 and P288 (dropped by user decision 2026-12-11). The PrimeCombinatorics M = mint default stays for C20/MA54. The next run rechecks the probe passes of row 06 that predate the 2026-11-12 runner fix.",
+      "note": "MA02 finished 2026-11-14 by /finish: rows 04 and 05 verified. The user decisions of 2026-11-14 are recorded in 05-Mathematics/Docs/00-notes.md (MA02): every sweep omission implemented (combiNonAdjacent, multiFactorial, multiFactorialExact, the large log forms, SieveOfErathSpf, FieldCombinatorics), OddBitSieve beside the byte SieveOfErath, the Kahan-compensated LogCombinatorics table, circularPermutation composing permuNR, and runtime-only mutants (00-Guidelines/05-testing.md). Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57; the mutation follow-ups went to a package dropped by user decision 2026-12-11 (no entry). The PrimeCombinatorics M = mint default stays for C20/MA54. The next run rechecks the probe passes of row 06 that predate the 2026-11-12 runner fix.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "Omission sweep 2026-11-27: implement SieveOfAtkin in `004-sieve_algorithms.hpp`; implement primeTupletCount in `006-segmentedsieve.hpp`; measure Oliveira e Silva's bucket sieve for the large sieving primes of `SegmentedSieve` in `006-segmentedsieve.hpp` and keep the faster correct form."
@@ -945,7 +947,8 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "Contributor flow end-to-end dry run (10-decisions.md, Contributors Keep More; user decision 2026-12-18, filed from SUP46's R1 review F7): against a local bare remote, claim a package with plan.py, work on a <id>-<user> branch with a draft pull request, run a contributor /finish that stops before landing with its report in the pull-request body, then merge_pr.py files, narrowing, checkout, gates and land; record the run in 00-Guidelines/13-Plan/Docs/00-contribution.md (replacing 'The contributor flow has no end-to-end run')."
       ]
     },
     {
@@ -1304,13 +1307,13 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_000_template.py",
-        "08-Python/_001_io.py"
+        "08-Python/000-template.py",
+        "08-Python/001-io.py"
       ],
       "support_targets": [
         "97-Online Testing/03-workspace.py"
       ],
-      "focus": "Python template (user decision 2026-12-14; `00-Guidelines/10-decisions.md`, 2026-12-14 Python Template): `_000_template.py`, the counterpart of `01-Core/01-template.hpp` (`INF`, the `solve`/`main` test-case driver), and `_001_io.py` (with the low-allocation readers and interactive safeguards merged from `_28_io_advanced`), each reader and writer measured on PyPy and CPython so the template takes the fastest: whole-input token reading for token input, the PyRival-style `FastIO` for line and interactive input (the form of the user's `99-Workspace/CSES` solutions). `97-Online Testing/03-workspace.py` also generates `99-Workspace/template.py` from them, with `--check`, and the hooks protect it as they do `template.cpp` (`.claude/hooks/guard.py`, `shell.py`); `04-python.md` and `02-structure.md` describe it. Python debug stays SUP43's, which adds its helper to the template.",
+      "focus": "Python template (user decision 2026-12-14; `00-Guidelines/10-decisions.md`, 2026-12-14 Python Template): `000-template.py`, the counterpart of `01-Core/01-template.hpp` (`INF`, the `solve`/`main` test-case driver), and `001-io.py` (with the low-allocation readers and interactive safeguards merged from `_28_io_advanced`), each reader and writer measured on PyPy and CPython so the template takes the fastest: whole-input token reading for token input, the PyRival-style `FastIO` for line and interactive input (the form of the user's `99-Workspace/CSES` solutions). `97-Online Testing/03-workspace.py` also generates `99-Workspace/template.py` from them, with `--check`, and the hooks protect it as they do `template.cpp` (`.claude/hooks/guard.py`, `shell.py`); `04-python.md` and `02-structure.md` describe it. Python debug stays SUP43's, which adds its helper to the template.",
       "evidence": [],
       "note": ""
     },
@@ -1328,7 +1331,7 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Python printing (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `04-python.md`): a small debug helper in `08-Python` following the format of `01-Core/Docs/00-notes.md` (Template and Debug) without trees and Graphviz, enabled by a `LOCAL` environment variable the local runner sets, added as operations of the Python template's row (`08-Python/_000_template.py`, PY49) and printing `INF` at or above the template's `INF` (`INF64`'s value); the rule that every class gets `__repr__` with the same contents and names, applied by the per-folder conversions.",
+      "focus": "Python printing (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `04-python.md`): a small debug helper in `08-Python` following the format of `01-Core/Docs/00-notes.md` (Template and Debug) without trees and Graphviz, enabled by a `LOCAL` environment variable the local runner sets, added as operations of the Python template's row (`08-Python/000-template.py`, PY49) and printing `INF` at or above the template's `INF` (`INF64`'s value); the rule that every class gets `__repr__` with the same contents and names, applied by the per-folder conversions.",
       "evidence": [],
       "note": ""
     },
@@ -2947,7 +2950,7 @@
         "03-Geometry/Docs/010-halfplaneintersection.md",
         "03-Geometry/Docs/011-minkowskisum.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement halfplaneIntersectionSorted, chebyshevCenterLpApprox in `010-halfplaneintersection.hpp`. SUP26 re-review 2026-11-10: implement minkowskiSumReducedConvolution in `011-minkowskisum.hpp`; widestSeparatingStripApprox, commonTangents, polygonsIntersect (rings) in `017-polygon_distance.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. At /finish, add a mewt record for verified row 16; partial rows 10, 11 and 17 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement HalfplaneSet in `010-halfplaneintersection.hpp`; implement minimumClearanceApprox in `017-polygon_distance.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): HalfplaneSet (`010-halfplaneintersection.hpp`); minkowskiSumReducedConvolution (`011-minkowskisum.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): widestSeparatingStripApprox, commonTangents, minimumClearanceApprox (`017-polygon_distance.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement halfplaneIntersectionSorted, chebyshevCenterLpApprox in `010-halfplaneintersection.hpp`. SUP26 re-review 2026-11-10: implement minkowskiSumReducedConvolution in `011-minkowskisum.hpp`; widestSeparatingStripApprox, commonTangents, polygonsIntersect (rings) in `017-polygon_distance.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. Partial rows 10, 11 and 17 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement HalfplaneSet in `010-halfplaneintersection.hpp`; implement minimumClearanceApprox in `017-polygon_distance.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): HalfplaneSet (`010-halfplaneintersection.hpp`); minkowskiSumReducedConvolution (`011-minkowskisum.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): widestSeparatingStripApprox, commonTangents, minimumClearanceApprox (`017-polygon_distance.hpp`)."
     },
     {
       "id": "GE24",
@@ -2975,7 +2978,7 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item of this package's evidence done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by restructure R2 (SUP37) when this batch became a package of its own, its limits having been covered until then by the open work of GE03/GE24/GE25.",
-        "Open work from the note of GE03/GE24/GE25, whose batch this was until restructure R2 (SUP37) made it a package of its own: At /finish, add a mewt record for verified row 16; partial rows 10, 11 and 17 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix."
+        "Open work from the note of GE03/GE24/GE25, whose batch this was until restructure R2 (SUP37) made it a package of its own: Partial rows 10, 11 and 17 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix."
       ]
     },
     {
@@ -3002,7 +3005,7 @@
       "evidence": [
         "03-Geometry/Docs/017-polygon_distance.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement minkowskiSumReducedConvolution in `011-minkowskisum.hpp`; widestSeparatingStripApprox, commonTangents, polygonsIntersect (rings) in `017-polygon_distance.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. At /finish, add a mewt record for verified row 16; partial rows 10, 11 and 17 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement HalfplaneSet in `010-halfplaneintersection.hpp`; implement minimumClearanceApprox in `017-polygon_distance.hpp`. Omission sweep 2026-11-28: implement penetrationDepth in `017-polygon_distance.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): widestSeparatingStripApprox, commonTangents, polygonsIntersect, minimumClearanceApprox (`017-polygon_distance.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): minkowskiSumReducedConvolution (`011-minkowskisum.hpp`)."
+      "note": "SUP26 re-review 2026-11-10: implement minkowskiSumReducedConvolution in `011-minkowskisum.hpp`; widestSeparatingStripApprox, commonTangents, polygonsIntersect (rings) in `017-polygon_distance.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. Partial rows 10, 11 and 17 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 10, 11, 16, 17 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement HalfplaneSet in `010-halfplaneintersection.hpp`; implement minimumClearanceApprox in `017-polygon_distance.hpp`. Omission sweep 2026-11-28: implement penetrationDepth in `017-polygon_distance.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): widestSeparatingStripApprox, commonTangents, polygonsIntersect, minimumClearanceApprox (`017-polygon_distance.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): minkowskiSumReducedConvolution (`011-minkowskisum.hpp`)."
     },
     {
       "id": "DS09",
@@ -3076,7 +3079,7 @@
       "evidence": [
         "02-Data Structures/Docs/025-heap_deque.md"
       ],
-      "note": "Sparse ids (user decision 2026-11-04): DAryHeap takes ids [0, n) for decreaseKey and erase. Record in 025-heap_deque.md: map keys to ids with row 61 HashMap and n sized by the number of distinct keys pushed, or use ErasableHeap (lazy deletion, any key) or a lazy-deleted heap with stale-entry skips (Dijkstra). Omission sweep 2026-11-08 (user decision): reopened only for the sparse-id documentation above; rows stay verified. SUP26 re-review 2026-11-10: implement WaveletMatrix::rangeList, WaveletMatrix::rangeMinK, WaveletMatrix::rangeMaxK, WaveletMatrix::topK, WaveletMatrix::intersect, WaveletMatrix::sumRange, WaveletMatrix::kthMaxSum, WaveletMatrix::maxRight, WaveletMatrix::minLeft in `017-waveletmatrix.hpp`; Treap::prev, Treap::count, Treap::splitAt, Treap::intersect, ImplicitTreap::rotate, ImplicitTreap::apply (point), ImplicitTreap::allProd, ImplicitTreap::pushFront, ImplicitTreap::pushBack, ImplicitTreap::popFront, ImplicitTreap::popBack in `019-treap.hpp`; DAryHeap::chmin, LeftistHeap::applyAffine, SkewHeap::applyAffine in `025-heap_deque.hpp`. Omission sweep 2026-11-27: implement RunningMedian (the C++ form of `08-Python` `_052_heaps.py` `RunningMedian`) in `025-heap_deque.hpp`; measure thin heaps (Kaplan–Tarjan) against `FibonacciHeap` in `025-heap_deque.hpp` and keep the faster correct form. Omission sweep 2026-11-28: implement WaveletMatrix::leftmostPoint, WaveletMatrix::dominatingPoints in `017-waveletmatrix.hpp`; implement MeldableDoubleEndedPriorityQueue, DoubleEndedPriorityQueue::reportOutside in `025-heap_deque.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): DAryHeap::chmin, MeldableDoubleEndedPriorityQueue, DoubleEndedPriorityQueue::reportOutside (`025-heap_deque.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): WaveletMatrix::rangeList, WaveletMatrix::rangeMinK, WaveletMatrix::rangeMaxK, WaveletMatrix::intersect, WaveletMatrix::leftmostPoint, WaveletMatrix::dominatingPoints (`017-waveletmatrix.hpp`); Treap::intersect (`019-treap.hpp`)."
+      "note": "Sparse ids (user decision 2026-11-04): DAryHeap takes ids [0, n) for decreaseKey and erase. Record in 025-heap_deque.md: map keys to ids with row 61 HashMap and n sized by the number of distinct keys pushed, or use ErasableHeap (lazy deletion, any key) or a lazy-deleted heap with stale-entry skips (Dijkstra). Omission sweep 2026-11-08 (user decision): reopened only for the sparse-id documentation above; rows stay verified. SUP26 re-review 2026-11-10: implement WaveletMatrix::rangeList, WaveletMatrix::rangeMinK, WaveletMatrix::rangeMaxK, WaveletMatrix::topK, WaveletMatrix::intersect, WaveletMatrix::sumRange, WaveletMatrix::kthMaxSum, WaveletMatrix::maxRight, WaveletMatrix::minLeft in `017-waveletmatrix.hpp`; Treap::prev, Treap::count, Treap::splitAt, Treap::intersect, ImplicitTreap::rotate, ImplicitTreap::apply (point), ImplicitTreap::allProd, ImplicitTreap::pushFront, ImplicitTreap::pushBack, ImplicitTreap::popFront, ImplicitTreap::popBack in `019-treap.hpp`; DAryHeap::chmin, LeftistHeap::applyAffine, SkewHeap::applyAffine in `025-heap_deque.hpp`. Omission sweep 2026-11-27: implement RunningMedian (the C++ form of `08-Python` `052-heaps.py` `RunningMedian`) in `025-heap_deque.hpp`; measure thin heaps (Kaplan–Tarjan) against `FibonacciHeap` in `025-heap_deque.hpp` and keep the faster correct form. Omission sweep 2026-11-28: implement WaveletMatrix::leftmostPoint, WaveletMatrix::dominatingPoints in `017-waveletmatrix.hpp`; implement MeldableDoubleEndedPriorityQueue, DoubleEndedPriorityQueue::reportOutside in `025-heap_deque.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): DAryHeap::chmin, MeldableDoubleEndedPriorityQueue, DoubleEndedPriorityQueue::reportOutside (`025-heap_deque.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): WaveletMatrix::rangeList, WaveletMatrix::rangeMinK, WaveletMatrix::rangeMaxK, WaveletMatrix::intersect, WaveletMatrix::leftmostPoint, WaveletMatrix::dominatingPoints (`017-waveletmatrix.hpp`); Treap::intersect (`019-treap.hpp`)."
     },
     {
       "id": "GR09",
@@ -3477,7 +3480,7 @@
         "03-Geometry/Docs/015-convex_polygon_query.md",
         "05-Mathematics/Docs/018-floorsum.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement maxAreaInscribedTriangleQuadratic in `015-convex_polygon_query.hpp`; latticePolynomialSumInHalfplanePolygon in `019-lattice_geometry.hpp`. SUP26 re-review 2026-11-10: implement IncrementalRectangleUnion in `013-segment_union.hpp`. At /finish, add mewt records for verified rows 14 and 54; partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: implement ConvexPolygonQuery::intersects in `015-convex_polygon_query.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): ConvexPolygonQuery::intersects (`015-convex_polygon_query.hpp`).",
+      "note": "Omission sweep 2026-11-08: implement maxAreaInscribedTriangleQuadratic in `015-convex_polygon_query.hpp`; latticePolynomialSumInHalfplanePolygon in `019-lattice_geometry.hpp`. SUP26 re-review 2026-11-10: implement IncrementalRectangleUnion in `013-segment_union.hpp`. Partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: implement ConvexPolygonQuery::intersects in `015-convex_polygon_query.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): ConvexPolygonQuery::intersects (`015-convex_polygon_query.hpp`).",
       "followups": [
         "Row 14 EnclosingCircle::center and radius2 repeat the three-point formulas of 009-triangle.hpp Triangle2::circumcenter and circumradius2 and could call them (duplicates.md item named in the GE23 note); filed by GE23 limits recheck 2026-11-27"
       ]
@@ -3508,7 +3511,7 @@
         "03-Geometry/Docs/019-lattice_geometry.md",
         "05-Mathematics/Docs/018-floorsum.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement maxAreaInscribedTriangleQuadratic in `015-convex_polygon_query.hpp`; latticePolynomialSumInHalfplanePolygon in `019-lattice_geometry.hpp`. At /finish, add mewt records for verified rows 14 and 54; partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix."
+      "note": "Omission sweep 2026-11-08: implement maxAreaInscribedTriangleQuadratic in `015-convex_polygon_query.hpp`; latticePolynomialSumInHalfplanePolygon in `019-lattice_geometry.hpp`. Partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix."
     },
     {
       "id": "GE44",
@@ -3538,7 +3541,7 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item of this package's evidence done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by restructure R2 (SUP37) when this batch became a package of its own, its limits having been covered until then by the open work of GE05/GE27/GE44.",
-        "Open work from the note of GE05/GE27/GE44, whose batch this was until restructure R2 (SUP37) made it a package of its own: At /finish, add mewt records for verified rows 14 and 54; partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix."
+        "Open work from the note of GE05/GE27/GE44, whose batch this was until restructure R2 (SUP37) made it a package of its own: Partial rows 13 (IncrementalRectangleUnion missing), 15 and 19 get the mutation sample of their final checks when completed (05-testing.md, Mutation Testing). The next run rechecks the probe passes of rows 13, 14, 15, 19, 54 that predate the 2026-11-12 runner fix."
       ]
     },
     {
@@ -5476,7 +5479,7 @@
       "support_targets": [],
       "focus": "geometric median. Complete all selected inventory contracts and variants.",
       "evidence": [],
-      "note": "SUP26 re-review 2026-11-10: implement minimumThreeDistanceSumApprox in `025-geometric_median.hpp`."
+      "note": "SUP26 re-review 2026-11-10: implement minimumThreeDistanceSumApprox in `025-geometric_median.hpp`. SUP46 (2026-12-18): settle fermatPoint (three points, 120-degree cases), a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
     },
     {
       "id": "GE18",
@@ -6152,15 +6155,15 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_002_search.py",
-        "08-Python/_003_number_theory.py",
-        "08-Python/_004_combinatorics.py",
-        "08-Python/_005_sequences.py"
+        "08-Python/002-search.py",
+        "08-Python/003-number_theory.py",
+        "08-Python/004-combinatorics.py",
+        "08-Python/005-sequences.py"
       ],
       "support_targets": [],
       "focus": "Search, number theory, combinatorics and sequences (the I/O module moved to PY49, user decision 2026-12-14). PY28 owns CRT/floor sums/Lucas; numerical roots use built-ins where appropriate.",
       "evidence": [],
-      "note": ""
+      "note": "SUP46 (2026-12-18): settle ballotExact, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
     },
     {
       "id": "PY40",
@@ -6174,7 +6177,7 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_051_pypy_idioms.py"
+        "08-Python/051-pypy_idioms.py"
       ],
       "support_targets": [],
       "focus": "PyPy performance idioms: generator trampoline, big-stack runner, pair packing, anti-hash key shielding, guarded 64-bit modmul, order/radix sort by key.",
@@ -6195,9 +6198,9 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_006_dsu.py",
-        "08-Python/_007_fenwick.py",
-        "08-Python/_008_segmenttree.py"
+        "08-Python/006-dsu.py",
+        "08-Python/007-fenwick.py",
+        "08-Python/008-segmenttree.py"
       ],
       "support_targets": [],
       "focus": "Python DSU, Fenwick and segment tree.",
@@ -6218,7 +6221,7 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_013_sparsetable.py"
+        "08-Python/013-sparsetable.py"
       ],
       "support_targets": [],
       "focus": "sparsetable. Complete all selected inventory contracts and variants.",
@@ -6239,7 +6242,7 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_052_heaps.py"
+        "08-Python/052-heaps.py"
       ],
       "support_targets": [],
       "focus": "heapq wrappers the standard library lacks: removable heap, max heap, running median, double-ended heap, decrease-key heap.",
@@ -6260,7 +6263,7 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_009_graph.py"
+        "08-Python/009-graph.py"
       ],
       "support_targets": [],
       "focus": "Python graph algorithms with iterative traversals, bipartite coloring/odd-cycle certificates and path/cycle witnesses.",
@@ -6281,12 +6284,12 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_010_strings.py"
+        "08-Python/010-strings.py"
       ],
       "support_targets": [],
       "focus": "Python Basic strings: KMP/Z/Manacher/minimum rotation/simple hash. Suffix array belongs to PY07.",
       "evidence": [],
-      "note": "SUP26 re-review 2026-11-10: implement rabinKarp in `_010_strings.py`."
+      "note": "SUP26 re-review 2026-11-10: implement rabinKarp in `010-strings.py`."
     },
     {
       "id": "PY19",
@@ -6302,7 +6305,7 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_012_dp.py"
+        "08-Python/012-dp.py"
       ],
       "support_targets": [],
       "focus": "Python Basic DP: knapsack, sequence/grid recurrences, LCS length/witness and Levenshtein alignment with practical memory tradeoffs. Interval/game and advanced state designs belong to PY33.",
@@ -6325,7 +6328,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_017_tree.py"
+        "08-Python/017-tree.py"
       ],
       "support_targets": [],
       "focus": "Python tree algorithms: LCA/HLD/virtual tree/rerooting; PY02–PY03. Rollback and persistence are separately owned.",
@@ -6346,8 +6349,8 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_018_rollback.py",
-        "08-Python/_019_persistent.py"
+        "08-Python/018-rollback.py",
+        "08-Python/019-persistent.py"
       ],
       "support_targets": [],
       "focus": "rollback; persistent. Complete all selected inventory contracts and variants.",
@@ -6368,7 +6371,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_022_bitset.py"
+        "08-Python/022-bitset.py"
       ],
       "support_targets": [],
       "focus": "bitset. Complete all selected inventory contracts and variants.",
@@ -6389,7 +6392,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_056_wavelet_matrix.py"
+        "08-Python/056-wavelet_matrix.py"
       ],
       "support_targets": [],
       "focus": "Wavelet matrix over int lists with a compact bit vector: access/rank/select/kth/countLess/countRange/prev/next/rangeFreq.",
@@ -6411,7 +6414,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_029_lazysegmenttree.py"
+        "08-Python/029-lazysegmenttree.py"
       ],
       "support_targets": [],
       "focus": "Python lazy segment tree: monoid actions, composition and searches; PY02. DP optimizations separately owned.",
@@ -6433,7 +6436,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_031_ordered_multiset.py"
+        "08-Python/031-ordered_multiset.py"
       ],
       "support_targets": [],
       "focus": "ordered multiset. Complete all selected inventory contracts and variants.",
@@ -6455,8 +6458,8 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_060_sqrt_decomposition.py",
-        "08-Python/_061_interval_map.py"
+        "08-Python/060-sqrt_decomposition.py",
+        "08-Python/061-interval_map.py"
       ],
       "support_targets": [],
       "focus": "Sqrt decomposition with block rebuild, range mode/distinct via blocks, and interval map (ODT) assign/split/fold.",
@@ -6477,7 +6480,7 @@
         "Basic"
       ],
       "targets": [
-        "08-Python/_011_geometry.py"
+        "08-Python/011-geometry.py"
       ],
       "support_targets": [],
       "focus": "Python exact integer geometry and Fraction intersections.",
@@ -6499,7 +6502,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_055_geometry_advanced.py"
+        "08-Python/055-geometry_advanced.py"
       ],
       "support_targets": [],
       "focus": "Exact integer convex geometry beyond the hull: rotating calipers, closest pair, Minkowski sum, convex cut, half-plane intersection, segment/rectangle union measures.",
@@ -6520,7 +6523,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_014_prime_factor.py"
+        "08-Python/014-prime_factor.py"
       ],
       "support_targets": [],
       "focus": "Python primality/factorization with explicit bounded deterministic domains and seeded randomized retries.",
@@ -6541,7 +6544,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_015_flow.py"
+        "08-Python/015-flow.py"
       ],
       "support_targets": [],
       "focus": "flow. Complete all selected inventory contracts and variants.",
@@ -6562,7 +6565,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_016_matching.py"
+        "08-Python/016-matching.py"
       ],
       "support_targets": [],
       "focus": "matching. Complete all selected inventory contracts and variants.",
@@ -6583,9 +6586,9 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_023_trie.py",
-        "08-Python/_024_aho.py",
-        "08-Python/_025_suffix.py"
+        "08-Python/023-trie.py",
+        "08-Python/024-aho.py",
+        "08-Python/025-suffix.py"
       ],
       "support_targets": [],
       "focus": "Tries, Aho, suffix array/LCP and suffix automaton; longest common substring returns matching spans. PY19 owns LCS subsequence DP.",
@@ -6606,8 +6609,8 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_053_eertree.py",
-        "08-Python/_054_lyndon.py"
+        "08-Python/053-eertree.py",
+        "08-Python/054-lyndon.py"
       ],
       "support_targets": [],
       "focus": "Palindromic tree and Lyndon tools: eertree with counts/occurrences, Duval factorization, Lyndon word generation, de Bruijn sequence.",
@@ -6628,7 +6631,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_020_polynomial.py"
+        "08-Python/020-polynomial.py"
       ],
       "support_targets": [],
       "focus": "Python polynomial/convolution and measured practical FPS subset; separate Matrix and int-bitset owners.",
@@ -6649,7 +6652,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_021_matrix.py"
+        "08-Python/021-matrix.py"
       ],
       "support_targets": [],
       "focus": "matrix. Complete all selected inventory contracts and variants.",
@@ -6670,8 +6673,8 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_026_offline.py",
-        "08-Python/_027_randomized.py"
+        "08-Python/026-offline.py",
+        "08-Python/027-randomized.py"
       ],
       "support_targets": [],
       "focus": "Offline and randomized algorithms. No RNG type: routines take a `random.Random`.",
@@ -6692,7 +6695,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_032_line_envelope.py"
+        "08-Python/032-line_envelope.py"
       ],
       "support_targets": [],
       "focus": "line envelope. Complete all selected inventory contracts and variants.",
@@ -6714,7 +6717,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_030_dp_optimization.py"
+        "08-Python/030-dp_optimization.py"
       ],
       "support_targets": [],
       "focus": "dp optimization. Complete all selected inventory contracts and variants.",
@@ -6736,7 +6739,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_033_twosat.py"
+        "08-Python/033-twosat.py"
       ],
       "support_targets": [],
       "focus": "twosat. Complete all selected inventory contracts and variants.",
@@ -6758,7 +6761,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_034_lowlink.py"
+        "08-Python/034-lowlink.py"
       ],
       "support_targets": [],
       "focus": "lowlink. Complete all selected inventory contracts and variants.",
@@ -6780,7 +6783,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_035_eulertrail.py"
+        "08-Python/035-eulertrail.py"
       ],
       "support_targets": [],
       "focus": "eulertrail. Complete all selected inventory contracts and variants.",
@@ -6802,7 +6805,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_036_shortest_paths.py"
+        "08-Python/036-shortest_paths.py"
       ],
       "support_targets": [],
       "focus": "shortest paths. Complete all selected inventory contracts and variants.",
@@ -6825,7 +6828,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_037_mincostflow.py"
+        "08-Python/037-mincostflow.py"
       ],
       "support_targets": [],
       "focus": "mincostflow. Complete all selected inventory contracts and variants. Flow/residual API from PY34; initialize valid potentials for the selected negative-cost domain.",
@@ -6847,7 +6850,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_038_number_theory_advanced.py"
+        "08-Python/038-number_theory_advanced.py"
       ],
       "support_targets": [],
       "focus": "number theory advanced. Complete all selected inventory contracts and variants.",
@@ -6868,7 +6871,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_057_rational.py"
+        "08-Python/057-rational.py"
       ],
       "support_targets": [],
       "focus": "Continued fractions, best rational approximation, Stern-Brocot encode/decode/lca/ancestor/range, Farey neighbors.",
@@ -6889,7 +6892,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_039_transform_algorithms.py"
+        "08-Python/039-transform_algorithms.py"
       ],
       "support_targets": [],
       "focus": "transform algorithms. Complete all selected inventory contracts and variants.",
@@ -6912,7 +6915,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_040_state_search.py"
+        "08-Python/040-state_search.py"
       ],
       "support_targets": [],
       "focus": "state search. Complete all selected inventory contracts and variants.",
@@ -6934,7 +6937,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_042_functionalgraph.py"
+        "08-Python/042-functionalgraph.py"
       ],
       "support_targets": [],
       "focus": "functionalgraph. Complete all selected inventory contracts and variants.",
@@ -6956,7 +6959,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_041_geometry_float.py"
+        "08-Python/041-geometry_float.py"
       ],
       "support_targets": [],
       "focus": "geometry float. Complete all selected inventory contracts and variants.",
@@ -6979,7 +6982,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_043_dp_advanced.py"
+        "08-Python/043-dp_advanced.py"
       ],
       "support_targets": [],
       "focus": "dp advanced. Complete all selected inventory contracts and variants. Reuse PY38 native-int bitset helpers where selected; polynomial/FPS is not a generic advanced-DP prerequisite.",
@@ -7000,7 +7003,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_058_game_theory.py"
+        "08-Python/058-game_theory.py"
       ],
       "support_targets": [],
       "focus": "Sprague-Grundy helpers: nim sum, mex, grundy memo/table, retrograde win/lose/draw on general graphs, staircase nim.",
@@ -7022,7 +7025,7 @@
         "Advanced"
       ],
       "targets": [
-        "08-Python/_059_graph_advanced.py"
+        "08-Python/059-graph_advanced.py"
       ],
       "support_targets": [],
       "focus": "Dominator tree, directed MST, bitmask max clique/independent set/chromatic number/maximal cliques, triangle enumeration, Steiner tree DP.",
@@ -7672,7 +7675,7 @@
       "support_targets": [],
       "focus": "Fast factorial and Bernoulli/polynomial-exponential sums; keep separate from another XL job.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement pFreeFactorialModPrime in `037-fastfactorial.hpp`; bernoulliTableSimple, bernoulliPolynomial, bernoulliDenominator, powerSumsAllExponents, eulerPolynomial in `038-bernoulli.hpp`. Omission sweep 2026-11-27: implement isRegularPrime in `038-bernoulli.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bernoulliPolynomial, eulerPolynomial, isRegularPrime (`038-bernoulli.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement pFreeFactorialModPrime in `037-fastfactorial.hpp`; bernoulliTableSimple, bernoulliPolynomial, bernoulliDenominator, powerSumsAllExponents, eulerPolynomial in `038-bernoulli.hpp`. Omission sweep 2026-11-27: implement isRegularPrime in `038-bernoulli.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bernoulliPolynomial, eulerPolynomial, isRegularPrime (`038-bernoulli.hpp`). SUP46 (2026-12-18): settle bernoulliDenominator, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
     },
     {
       "id": "MA28",
@@ -8411,7 +8414,7 @@
       "support_targets": [],
       "focus": "Maximum-density subgraph by parametric optimization.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement DynamicForest::findRoot, DynamicForest::pointSet, DynamicForest::pointGet, DynamicForest::subtreeFold, DynamicForest::subtreeApply in `051-lct.hpp`; replacementPaths, secondBestMst, kBestSpanningTrees in `052-sensitivity_analysis.hpp`; earliestArrival, fastestPath, shortestTemporalPath in `055-temporal_graph.hpp`; densestSubgraphPeeling in `057-maximumdensitysubgraph.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): kBestSpanningTrees (`052-sensitivity_analysis.hpp`); fastestPath, shortestTemporalPath (`055-temporal_graph.hpp`); densestSubgraphPeeling (`057-maximumdensitysubgraph.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement DynamicForest::findRoot, DynamicForest::pointSet, DynamicForest::pointGet, DynamicForest::subtreeFold, DynamicForest::subtreeApply in `051-lct.hpp`; replacementPaths, secondBestMst, kBestSpanningTrees in `052-sensitivity_analysis.hpp`; earliestArrival, fastestPath, shortestTemporalPath in `055-temporal_graph.hpp`; densestSubgraphPeeling in `057-maximumdensitysubgraph.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): kBestSpanningTrees (`052-sensitivity_analysis.hpp`); fastestPath, shortestTemporalPath (`055-temporal_graph.hpp`); densestSubgraphPeeling (`057-maximumdensitysubgraph.hpp`). SUP46 (2026-12-18): settle DensestResult::numerator and DensestResult::denominator, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
     },
     {
       "id": "GR20",
@@ -8929,7 +8932,7 @@
       "support_targets": [],
       "focus": "Skew-symmetric/bidirected flow and capacitated f-factor/b-matching; separate inspected special cases from general research.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-28: implement bEdgeCover, gfFactor, generalBMatchingWeighted in `082-skew_symmetric_flow.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bEdgeCover, gfFactor, generalBMatchingWeighted (`082-skew_symmetric_flow.hpp`)."
+      "note": "Omission sweep 2026-11-28: implement bEdgeCover, gfFactor, generalBMatchingWeighted in `082-skew_symmetric_flow.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bEdgeCover, gfFactor, generalBMatchingWeighted (`082-skew_symmetric_flow.hpp`). SUP46 (2026-12-18): settle fFactor (capacitated) and SkewFlowResult::ok, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
     },
     {
       "id": "GR68",
@@ -9023,7 +9026,7 @@
       "support_targets": [],
       "focus": "Special functions with numeric stability contract.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, erfi, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevT, chebyshevU, laguerreL, hermiteH, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU in `039-special_functions.hpp`. SUP26 re-review 2026-11-10: implement harmonicNumberApprox in `039-special_functions.hpp`. Omission sweep 2026-11-27: implement logIntegralInverse, riemannR, riemannRInverse in `039-special_functions.hpp`. Omission sweep 2026-11-28: implement riemannSiegelZ in `039-special_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevU, laguerreL, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU, logIntegralInverse, riemannR, riemannRInverse, riemannSiegelZ (`039-special_functions.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, erfi, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevT, chebyshevU, laguerreL, hermiteH, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU in `039-special_functions.hpp`. SUP26 re-review 2026-11-10: implement harmonicNumberApprox in `039-special_functions.hpp`. Omission sweep 2026-11-27: implement logIntegralInverse, riemannR, riemannRInverse in `039-special_functions.hpp`. Omission sweep 2026-11-28: implement riemannSiegelZ in `039-special_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevU, laguerreL, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU, logIntegralInverse, riemannR, riemannRInverse, riemannSiegelZ (`039-special_functions.hpp`). SUP46 (2026-12-18): settle chebyshevT, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
     },
     {
       "id": "MA20",
@@ -9569,7 +9572,7 @@
     },
     {
       "id": "MI12",
-      "label": "06-Miscellaneous — probabilistic sketches, streaming algorithms, derandomization",
+      "label": "06-Miscellaneous — probabilistic sketches, streaming algorithms",
       "folder": "06-Miscellaneous",
       "size": "L",
       "model": "opus",
@@ -9585,7 +9588,7 @@
         "06-Miscellaneous/046-streaming_algorithms.hpp"
       ],
       "support_targets": [],
-      "focus": "Sketches, streaming and derandomization, with error contracts.",
+      "focus": "Sketches and streaming, with error contracts.",
       "evidence": [],
       "note": "Omission sweep 2026-11-08: implement MinHashDistinct, KmvSketch, AmsSketch in `045-probabilistic_sketches.hpp`; pessimisticIndependentSet, colorCoding, PerfectHashFamily::build in `047-derandomization.hpp`. Decide the name of row 47 PerfectHashFamily: build when implementing it. Omission sweep 2026-11-27: implement CuckooFilter, QuotientFilter, XorFilter, BinaryFuseFilter, CountSketch, InvertibleBloomLookupTable in `045-probabilistic_sketches.hpp`. Omission sweep 2026-11-28: implement johnsonLindenstrauss, sketchedLeastSquares, L0Sampler, BottomKSample in `045-probabilistic_sketches.hpp`; implement agmGraphSketch, allDistancesSketch in `046-streaming_algorithms.hpp`; implement multilinearMonomialDetection, conditionalExpectationMaxSat in `047-derandomization.hpp`; measure blocked Bloom filters (one or g words per key) for `BloomFilter` in `045-probabilistic_sketches.hpp` at the documented false-positive rate and keep the faster correct form. SUP38 (R3, 2026-12-15) moved target 06-Miscellaneous/047-derandomization.hpp to the backlog (no contest source). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): MinHashDistinct, KmvSketch, AmsSketch, sketchedLeastSquares, L0Sampler, BottomKSample (`045-probabilistic_sketches.hpp`); agmGraphSketch, allDistancesSketch (`046-streaming_algorithms.hpp`); pessimisticIndependentSet, colorCoding, multilinearMonomialDetection, conditionalExpectationMaxSat (`047-derandomization.hpp`)."
     },
@@ -9700,7 +9703,7 @@
       "support_targets": [],
       "focus": "Advanced palindrome structures and range queries.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement ToggleAhoCorasick, OnlineAhoCorasick::countPatterns in `034-dynamicaho.hpp`; hammingDistances, kMismatch, approximateOccurrences in `038-approximate_matching.hpp`; shortestAbsentPalindromeInRange in `039-palindrome_advanced.hpp`. SUP26 re-review 2026-11-10: implement longestDoublePalindrome in `039-palindrome_advanced.hpp`. Omission sweep 2026-11-27: implement palindromeConstraintClasses in `039-palindrome_advanced.hpp`. Omission sweep 2026-11-28: implement partitionFilter, changLawlerFilter, KErrataTree, approximateOccurrencesIndexed, myersSublinearSearch in `038-approximate_matching.hpp`; implement kMismatchPalindromes, isEvenPalstar, isPalstar, gappedPalindromes in `039-palindrome_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): hammingDistances, approximateOccurrences, partitionFilter, changLawlerFilter, KErrataTree, approximateOccurrencesIndexed, myersSublinearSearch (`038-approximate_matching.hpp`); shortestAbsentPalindromeInRange, kMismatchPalindromes, isPalstar, gappedPalindromes (`039-palindrome_advanced.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement ToggleAhoCorasick, OnlineAhoCorasick::countPatterns in `034-dynamicaho.hpp`; hammingDistances, kMismatch, approximateOccurrences in `038-approximate_matching.hpp`; shortestAbsentPalindromeInRange in `039-palindrome_advanced.hpp`. SUP26 re-review 2026-11-10: implement longestDoublePalindrome in `039-palindrome_advanced.hpp`. Omission sweep 2026-11-27: implement palindromeConstraintClasses in `039-palindrome_advanced.hpp`. Omission sweep 2026-11-28: implement partitionFilter, changLawlerFilter, KErrataTree, approximateOccurrencesIndexed, myersSublinearSearch in `038-approximate_matching.hpp`; implement kMismatchPalindromes, isEvenPalstar, isPalstar, gappedPalindromes in `039-palindrome_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): hammingDistances, approximateOccurrences, partitionFilter, changLawlerFilter, KErrataTree, approximateOccurrencesIndexed, myersSublinearSearch (`038-approximate_matching.hpp`); shortestAbsentPalindromeInRange, kMismatchPalindromes, isPalstar, gappedPalindromes (`039-palindrome_advanced.hpp`). SUP46 (2026-12-18): settle isEvenPalstar, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
     },
     {
       "id": "ST36",
@@ -9969,7 +9972,7 @@
         "Esoteric"
       ],
       "targets": [
-        "08-Python/_044_exact_geometry.py"
+        "08-Python/044-exact_geometry.py"
       ],
       "support_targets": [],
       "focus": "Fraction-based exact geometry and growth limits.",
@@ -9990,7 +9993,7 @@
         "Esoteric"
       ],
       "targets": [
-        "08-Python/_045_succinct.py"
+        "08-Python/045-succinct.py"
       ],
       "support_targets": [],
       "focus": "Python rank/select and packed storage.",
@@ -10013,7 +10016,7 @@
         "Esoteric"
       ],
       "targets": [
-        "08-Python/_046_fmindex.py"
+        "08-Python/046-fmindex.py"
       ],
       "support_targets": [],
       "focus": "FM-index and sampled locate reuse suffix/rank helpers.",
@@ -10034,8 +10037,8 @@
         "Esoteric"
       ],
       "targets": [
-        "08-Python/_047_algebraic.py",
-        "08-Python/_048_combinatorial_species.py"
+        "08-Python/047-algebraic.py",
+        "08-Python/048-combinatorial_species.py"
       ],
       "support_targets": [],
       "focus": "Algebraic recurrences and combinatorial species.",
@@ -10056,8 +10059,8 @@
         "Esoteric"
       ],
       "targets": [
-        "08-Python/_049_sat.py",
-        "08-Python/_062_exactcover.py"
+        "08-Python/049-sat.py",
+        "08-Python/062-exactcover.py"
       ],
       "support_targets": [],
       "focus": "Python SAT solver and exact cover (DancingLinks) after a concrete use case.",
@@ -10078,8 +10081,8 @@
         "Esoteric"
       ],
       "targets": [
-        "08-Python/_050_approximation.py",
-        "08-Python/_063_probabilistic_sketches.py"
+        "08-Python/050-approximation.py",
+        "08-Python/063-probabilistic_sketches.py"
       ],
       "support_targets": [],
       "focus": "Numerical integration and root finding with error estimates; Bloom filter and count-min sketch.",

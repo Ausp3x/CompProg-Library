@@ -40,7 +40,7 @@ Rows 05–08 (`005-closestpair.hpp`, `006-circle.hpp`, `007-rotatingcalipers.hpp
 - `042-randomizedlp.hpp` stays in Geometry because Seidel's fixed-dimension LP is the feasibility engine of rows 38 and 49; general LP is Mathematics `028-simplex.hpp`.
 - `044-algebraic_geometry.hpp` stays in Geometry for conic, arc and Bézier intersections only; polynomial root isolation itself is Mathematics.
 - Chan's output-sensitive hull is a named variant in row 41, not a requirement of `004-convexhull.hpp`.
-- Python mirrors are documented reductions: `08-Python/_011_geometry.py` (rows 01–04, 15), `_041_geometry_float.py` (01, 02, 06, 08, 14), `_044_exact_geometry.py` (12) and `_055_geometry_advanced.py` (05, 07, 10, 11, 13, 15).
+- Python mirrors are documented reductions: `08-Python/011-geometry.py` (rows 01–04, 15), `041-geometry_float.py` (01, 02, 06, 08, 14), `044-exact_geometry.py` (12) and `055-geometry_advanced.py` (05, 07, 10, 11, 13, 15).
 
 ## Legacy Obligations
 

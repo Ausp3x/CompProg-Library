@@ -4,6 +4,8 @@
 usage: scope.py OUTDIR [folder prefixes | header or module paths]
 Chunks hold at most four rows of one folder in inventory order; each file lists header,
 topic, tier, status, owning package and operations, and families.md lists every folder swept whole.
+OUTDIR lies outside the repository (the session scratchpad) or under its .claude/; a run replaces only the
+chunk-*.md, families.md and manifest.json an earlier run wrote there.
 """
 import json
 import re
@@ -20,7 +22,9 @@ CHUNK = 4
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    out, wanted = Path(sys.argv[1]), sys.argv[2:]
+    out, wanted = Path(sys.argv[1]).resolve(), sys.argv[2:]
+    if out.is_relative_to(ROOT) and not out.is_relative_to(ROOT / '.claude'):
+        sys.exit(f'OUTDIR {out} lies in the repository outside .claude/: give the session scratchpad first')
     prefixes = [w for w in wanted if re.fullmatch(r'0[1-8]', w)]
     paths = [w for w in wanted if w not in prefixes]
     if not wanted:
@@ -32,8 +36,8 @@ def main():
     if missing:
         sys.exit(f'not an inventory target: {missing}')
     out.mkdir(parents=True, exist_ok=True)
-    for f in out.glob('*.md'):
-        f.unlink()
+    for f in [*out.glob('chunk-*.md'), out / 'families.md', out / 'manifest.json']:
+        f.unlink(missing_ok=True)
     chunks, by_folder = [], {}
     for t in rows:
         by_folder.setdefault(t.split('/')[0], []).append(t)

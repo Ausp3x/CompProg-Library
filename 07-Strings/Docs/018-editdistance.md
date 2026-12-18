@@ -105,7 +105,7 @@ No benchmark is required: there is no dispatch threshold and no Barrett or Montg
 | G. Myers, “A fast bit-vector algorithm for approximate string matching based on dynamic programming”, J. ACM 1999 (as summarized in [curiouscoding.nl](https://curiouscoding.nl/posts/approximate-string-matching/) and the bitap page; the paper was not re-read) | Bit-vector recurrence and the block hand-off of horizontal deltas. |
 | maspypy `edit_distance.hpp`, ei1333 `dp/edit-distance.hpp` | API survey only (plain `O(nm)` DP). |
 
-The code was written independently; no source code was copied. The Python subset in `08-Python` (`_012_dp.py`) keeps its own documented reduction.
+The code was written independently; no source code was copied. The Python subset in `08-Python` (`012-dp.py`) keeps its own documented reduction.
 
 ## Limits and Handoffs
 

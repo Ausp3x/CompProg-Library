@@ -26,7 +26,7 @@ def archive():
             p += 1
         notes.append(f'{slug} {got_any}')
     f, n = fx.write_tsv('NOWCODER-archive', rows)
-    open(f'{fx.DATA}/manifest/_ncarch_note.txt', 'w', encoding='utf-8').write('; '.join(notes))
+    fx.save(f'{fx.DATA}/manifest/_ncarch_note.txt', '; '.join(notes))
 
 
 BUILD = {'NOWCODER': archive}

@@ -29,7 +29,8 @@ version (the -dumpfullversion and -c PY_VERSION commands, major.minor prefix, un
 check (floors of GCC 16, GCC 14 major 14, Python, PyPy; unknown version; not found; first present alternative; probe
 problems joined and probe skipped below the floor) -> test_check_*;
 probe (compiler build failure and nonzero run with flags and the 256 MB cap, real compilers; systemd-run exact
-memory.max; gh auth exit code; ccache --print-stats against its limit (below, at and over 90% by exact fractions, unlimited,
+memory.max; gh auth exit code; the PyYAML and libclang imports (passing, failing with its last error line, not run);
+ccache --print-stats against its limit (below, at and over 90% by exact fractions, unlimited,
 garbled, partial or empty stats, an unrunnable or failing ccache, CONFIGURED); site engine; fonts; TeX packages through kpsewhich; qemu without and with a cross
 compiler and QEMU_LD_PREFIX; bwrap overlay probe (exact command in a /var/tmp/cp-setup- scratch directory removed afterwards,
 the file in the upper layer only, a failing or silent bwrap, the real bwrap); mewt exact pin from 04-mutation.py (match,
@@ -567,6 +568,17 @@ class Probe(Base):
             with patch.object(S, 'out', return_value=result) as out:
                 self.eq(S.probe(TOOL['GitHub CLI'], 'gh'), want, out=result)
             self.eq(out.call_args[0][0], ['gh', 'auth', 'status'])
+
+    def test_probe_python_modules(self):
+        for name, code, what in (('PyYAML', 'import yaml', 'yaml'), ('libclang', 'import clang.cindex as c; c.Index.create()', 'clang.cindex')):
+            for result, want in (((0, ''), []), ((1, 'Traceback\nModuleNotFoundError: no module'), [f'python3 cannot import {what}: ModuleNotFoundError: no module']),
+                                 ((None, ''), [f'python3 cannot import {what}: failed'])):
+                with patch.object(S, 'out', return_value=result) as out:
+                    got = S.probe(TOOL[name], 'python3')
+                if name == 'libclang' and want:
+                    want = [w.replace('cannot import', 'cannot load') for w in want]
+                self.eq(got, want, tool=name, out=result)
+                self.eq(out.call_args[0][0], ['python3', '-c', code])
 
     def test_probe_ccache(self):
         want = {'roomy': [], 'at90': [f'9.0 of 10.0 GiB used: {CACHE_HINT}'], 'below90': [], 'over': [f'5.1 of 5.0 GiB used: {CACHE_HINT}'],
@@ -1755,7 +1767,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
-    for case in (Tools, Version, Probe, Platform, Role, Hook, Distro, Install, Lint, Cli, Isa):
+    for case in (Tools, Version, Probe, Platform, Role, Hook, Distro, Install, Lint, Cli, Isa, Alias, Focus):
         suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n not in FULL)
     print(f"setup checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else 2 if MODE == 'full' else '-'} "
           f"tests={suite.countTestCases()}", flush=True)

@@ -25,7 +25,10 @@ The validator's `name_collisions` lists a free function two rows name (`02-struc
 
 | Contract | Tests |
 |---|---|
-| shape rules: table head (Core, Python), Tier cell, tier order in a topic, one table per topic, topics with Basic rows first, repeated topic, row outside a topic, prefix width and repeats | `20-consistency_tester.py` `test_inventory_shape` |
+| shape rules: table head (Core, Python), Tier cell, tier order in a topic, one table per topic, topics with Basic rows first, repeated topic, row outside a topic, prefix width and repeats, a row before its table head, a topic without a table, Core's Basic cell | `20-consistency_tester.py` `test_inventory_shape` |
+| aggregates of `02`–`07`: `998-basic.hpp` the existing headers of the Basic rows, `999-all.hpp` every existing header, each once, never an aggregate or a Lite form | `20-consistency_tester.py` `test_aggregates` |
+| a backlog header's or module's prefix taken by another row of its folder | `20-consistency_tester.py` `test_backlog_prefix` |
+| a Lite form, C++ or Python, counted against its header's or module's row | `20-consistency_tester.py` `test_row_of` |
 | the eight inventories pass | `03-consistency.py`; `20-consistency_tester.py` `test_run` |
 | tier from the Tier cell, topic of a row, topic index rendered, stale, fixed, text around the markers kept | `08-plan_tester.py` `test_syn_topic_index`, `test_syn_add` (tiers of a new entry) |
 | search tiers from the Tier cell and Core's Basic cell | `14-search_tester.py` `test_rows_fixture`, `test_repo_rows` |

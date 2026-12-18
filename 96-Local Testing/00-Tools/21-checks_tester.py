@@ -10,23 +10,29 @@ core_full (mini, template, debug, *_lite, aggregates and other folders are not) 
 changed files against the merge base with master and HEAD, untracked included, and the changed library headers (aggregates
 and deleted headers apart) in a temporary repository -> test_changed;
 the stages and their order: full on both compilers (quick on g++-14 for a Core full target) and a stress round waiting for
-the g++ run, a coverage stage per target and a mutation stage per C++ target outside Core full, extraction per C++ target,
+the g++ run, a coverage stage per target and a mutation stage per C++ target outside Core full, extraction per C++ target
+and extraction ops once per 08-Python module with or without its Lite form,
 integration with --sanitizers for a Core target only, quick mode of the other testers whose C++ files reach a target
 through includes (none for a header nothing includes) or whose Python text names a header that does (a path, a bare
 name of the tester's own folder, a name in a `_NN_*.py` module it names; another folder's header of that name does not
 count), full mode of a changed tester and of a tool tester whose
 docstring names a changed script (a name in its code alone does not count), the three closing stages (braces on the C++
-targets only), a Python target's full and stress stages and its coverage without mutation or extraction, --also stages,
+targets only), a Python target's full and stress stages and its coverage without mutation or extraction, no coverage for a tool script
+target, a Lite form's coverage and mutation in its header's stages, once beside the header, --also stages,
 a malformed --also and two stages of one name -> test_stages;
 a run: one line and one log per stage, compile and run seconds summed over its TIMING lines, each distinct OVERHALF line
 and the largest MEMORY peak after a stage's line (none without them), a stage after the one it
 waits for, at most --jobs at once, a failing stage named with exit status 1 while the others still run, the stage's
 environment -> test_run;
 the hash check: the watched files (targets and their include closure, the testers' same-number files and imports, every
-library header beside integration) and a stage that edits one, one that deletes one, and a run that leaves them -> test_hash;
+library header beside integration, no absolute path, no file git ignores) and a stage that edits one, one that deletes one, and a run that leaves them -> test_hash;
 the coverage stage on fixtures with the real g++, gcov, clang++ and llvm-cov (SKIP without them): a line never executed and a
 branch never true listed in the log and the listing, the commands printed; a tester clang cannot build: SKIP with clang's
-message and gcov arcs instead; a failing run: exit 1; a Python module under trace: its unreached line -> test_coverage_*;
+message and gcov arcs instead; a tester building with -O1 -D_GLIBCXX_DEBUG -Werror, where g++ --coverage warns falsely inside
+libstdc++, still covered; a failing run: exit 1; a Python module under trace: its unreached line, and with two testers
+the lines either reaches; an inline function no test calls listed by its lines, an uninstantiated template and member by
+their bodies, a Lite form's lines and branches in its header's run -> test_coverage_*; the function bodies found
+(requires expressions apart, braced initializers, trailing requires-clauses, literals and comments) -> test_bodies;
 the command line on this tree: --list with --only and --also, an --only that matches no stage, a bad --jobs, --headers, a key
 beside --headers or neither, a missing --headers path, and `C17 --list` (a support batch) -> test_cli.
 """
@@ -158,8 +164,23 @@ class Checks(unittest.TestCase):
         (self.root / '08-Python').mkdir()
         (self.root / '08-Python/001-m.py').write_text('')
         self.assertEqual([s[0] for s in CHECKS.stages(self.root, ['08-Python/001-m.py'], [], (), logs)],
-                         ['001-m full', '001-m stress', '001-m coverage', 'integration', 'workspace', 'consistency'],
-                         'a Python module: no compiler, mutation, extraction or braces stage')
+                         ['001-m full', '001-m stress', '001-m coverage', 'extraction ops 001-m', 'integration', 'workspace', 'consistency'],
+                         'a Python module: no compiler, mutation, extraction testers or braces stage; extraction ops for its Lite form\'s cap')
+        self.assertEqual([s[0] for s in CHECKS.stages(self.root, ['08-Python/001-m_lite.py', '08-Python/001-m.py'], [], (), logs)].count(
+            'extraction ops 001-m'), 1, 'a module and its Lite form: one cap stage')
+        self.assertEqual([s[0] for s in CHECKS.stages(self.root, ['97-Online Testing/03-workspace.py'], [], (), logs)],
+                         ['integration', 'workspace', 'consistency'], 'a support target that is a tool script: no coverage stage')
+        (self.root / '02-Data Structures/002-w_lite.hpp').write_text('#pragma once\n')
+        lite = [s[0] for s in CHECKS.stages(self.root, ['02-Data Structures/002-w_lite.hpp'], [], (), logs)]
+        self.assertEqual(lite[3:5], ['002-w coverage', '002-w mutation'], 'a Lite form in its header\'s stages')
+        both = [s[0] for s in CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp'], [], (), logs)]
+        self.assertEqual([n for n in both if n.endswith(('coverage', 'mutation'))], ['002-w coverage', '002-w mutation'], 'once for both')
+        for targets in (['02-Data Structures/002-w_lite.hpp'], ['02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp']):
+            ext = [(s[0], s[1][-1]) for s in CHECKS.stages(self.root, targets, [], (), logs) if s[0].startswith('extraction')]
+            self.assertEqual(ext, [('extraction ops 002-w', '002-w'), ('extraction testers 002-w', '002-w')],
+                             f'{targets}: its header\'s row, where ops checks the form\'s cap')
+        py_ops = [s[1] for s in CHECKS.stages(self.root, ['08-Python/001-m.py'], [], (), logs) if s[0] == 'extraction ops 001-m']
+        self.assertEqual([c[-1] for c in py_ops], ['08-Python/001-m'], 'filtered to the module path, never a C++ row of the same stem')
         for also, message in ((['=x'], 'NAME=COMMAND'), (['x'], 'NAME=COMMAND'), (['x='], 'NAME=COMMAND'), (['braces=true'], "share a name: \\['braces'\\]")):
             with self.assertRaisesRegex(SystemExit, message):
                 CHECKS.stages(self.root, ['01-Core/05-x.hpp'], [], also)
@@ -215,6 +236,12 @@ class Checks(unittest.TestCase):
                   T + '02-Data Structures/004-u_tester.py', T + '_00_r.py'):
             self.assertIn(f, files, 'targets, includers, every library header beside integration, testers, their files and imports')
         self.assertNotIn(T + '00-Tools/03-c_tester.py', files, 'a tool tester no stage runs')
+        self.assertFalse([f for f in files if Path(f).is_absolute()], 'no interpreter path')
+        (self.root / (T + '01-Core/05-x_benchmark.jsonl')).write_text('{}\n')
+        (self.root / '.gitignore').write_text('*.jsonl\n')
+        self.assertIn(T + '01-Core/05-x_benchmark.jsonl', CHECKS.watched(self.root, plan, [target]), 'outside git nothing is ignored')
+        subprocess.run(['git', 'init', '-q'], cwd=self.root, check=True)
+        self.assertNotIn(T + '01-Core/05-x_benchmark.jsonl', CHECKS.watched(self.root, plan, [target]), 'a log git ignores')
         watched = CHECKS.watched(self.root, [p for p in plan if p[0] != 'integration'], [target])
         self.assertNotIn('02-Data Structures/002-w.hpp', watched, 'without integration, a header no stage reaches')
         self.assertIn('02-Data Structures/001-z.hpp', watched, 'its tester includes it')
@@ -243,7 +270,7 @@ class Checks(unittest.TestCase):
                                    'm = importlib.util.module_from_spec(s); s.loader.exec_module(m); from pathlib import Path; '
                                    'sys.exit(m.Coverage(Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4])).run())',
                                    str(TOOL), str(self.root), target, str(self.root / 'logs')], stdout=sink, stderr=subprocess.STDOUT, env=env, timeout=600).returncode
-        return code, out.read_text(), (self.root / 'logs' / f'coverage-{Path(target).stem}.txt')
+        return code, out.read_text(), (self.root / 'logs' / f'coverage-{Path(CHECKS.header_of(target)).stem}.txt')
 
     TOY = '#pragma once\ninline int f(int x) {\n    if (x > 100) {\n        return -x;\n    }\n    return x + 1;\n}\n'
     TOY_TESTER = ('import os, shlex, subprocess, sys, tempfile\nfrom pathlib import Path\nhere = Path(__file__).resolve().parent\n'
@@ -272,6 +299,51 @@ class Checks(unittest.TestCase):
             self.assertIn(want, text)
             self.assertIn(want, log, 'the log holds the listing too')
         self.assertIn('ran b 0', log)
+        self.assertRegex(text, r'(?m)^UNEMITTED g\+\+ [\d.]+: 0 function bodies of 02-Data Structures/005-t.hpp ')
+
+    def test_bodies(self):
+        src = ('template<class T> concept C = requires (T a) {\n    a + a;\n};\n'
+               'template<class T> requires requires (T a) { a * a; }\nT sq(T a) {\n    return a * a;\n}\n'
+               'struct M {\n    int v, w;\n    M(int n) : v{n}, w(n) {\n        v += 1;\n    }\n'
+               '    int inv() const requires (sizeof(int) == 4) {\n        return v;\n    }\n'
+               '    template<class U> U adj(U u) const requires C<U> {\n        return u;\n    }\n'
+               '    auto f() -> int requires true {\n        return 1;\n    }\n'
+               '    int g() { return "{"[0] + /* } */ 0; } // {\n};\n')
+        self.assertEqual(CHECKS.bodies(src), [(5, 7), (10, 12), (13, 15), (16, 18), (19, 21), (22, 22)],
+                         'requires expressions apart; initializers in braces, trailing requires-clauses with and without parentheses, '
+                         'literals and comments skipped')
+
+    def test_coverage_werror(self):
+        self.tools()
+        header = ('#pragma once\n#include <numeric>\n#include <vector>\nstruct D {\n    std::vector<int> p;\n'
+                  '    explicit D(int n) : p(n) { std::iota(p.begin(), p.end(), 0); }\n'
+                  '    int find(int x) { while (p[x] != x) { x = p[x] = p[p[x]]; } return x; }\n};\n')
+        cases = ('#include "../../02-Data Structures/005-t.hpp"\n'
+                 'int main() { D d(5); std::vector<D> all; all.push_back(d); all.emplace_back(3); return d.find(4) + int(all.size()) - 6; }\n')
+        tester = self.TOY_TESTER.replace('("a", ["-O2", "-Werror"])', '("a", ["-O1", "-g", "-D_GLIBCXX_DEBUG", "-Wall", "-Wextra", "-Wconversion", "-Werror"])')
+        code, log, listing = self.coverage({'02-Data Structures/005-t.hpp': header, T + '02-Data Structures/005-t_tester.py': tester,
+                                            T + '02-Data Structures/005-t_cases.cpp': cases}, '02-Data Structures/005-t.hpp')
+        self.assertEqual(code, 0, log)  # g++ warns falsely inside libstdc++ under --coverage at -O1 with _GLIBCXX_DEBUG: no error there
+        self.assertIn('ran a 0', log)
+
+    def test_coverage_unused(self):
+        self.tools()
+        header = self.TOY + ('inline int g(int x) {\n    return x * 3;\n}\ntemplate<class T> T h(T a) {\n    return a * 2;\n}\n'
+                             'template<class T> struct S {\n    T v;\n    T used() const { return v; }\n    T unused() const {\n        return v + 1;\n    }\n};\n')
+        lite = '#pragma once\ninline int fLite(int x) {\n    if (x > 100) return -x;\n    return x + 1;\n}\ninline int gLite(int x) {\n    return x;\n}\n'
+        cases = ('#include "../../02-Data Structures/005-t.hpp"\n#include "../../02-Data Structures/005-t_lite.hpp"\n'
+                 'int main() { S<int> s{1}; return f(1) + fLite(2) + s.used() == 6 ? 0 : 1; }\n')
+        code, log, listing = self.coverage({'02-Data Structures/005-t.hpp': header, '02-Data Structures/005-t_lite.hpp': lite,
+                                            T + '02-Data Structures/005-t_tester.py': self.TOY_TESTER, T + '02-Data Structures/005-t_cases.cpp': cases},
+                                           '02-Data Structures/005-t_lite.hpp')
+        self.assertEqual(code, 0, log)
+        text = listing.read_text()
+        self.assertRegex(text, r'(?m)^COVERAGE 02-Data Structures/005-t.hpp blob \w+, 02-Data Structures/005-t_lite.hpp blob \w+ ')
+        self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t.hpp with a counter in 2 builds, 3 never executed\n  4: return -x;\n  8: inline int g\(int x\) \{\n  9: return x \* 3;$',
+                         'an inline function no test calls keeps its counters')
+        self.assertRegex(text, r'(?m)^UNEMITTED .*: 2 function bodies of 02-Data Structures/005-t.hpp .*\n  11-13: template<class T> T h\(T a\) \{\n  17-19: T unused\(\) const \{$')
+        self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t_lite.hpp with a counter in 2 builds, 2 never executed\n  6: inline int gLite')
+        self.assertRegex(text, r'(?m)^BRANCHES clang\+\+ .* of 02-Data Structures/005-t_lite.hpp in 2 binaries, 1 with an outcome never taken$')
 
     def test_coverage_clang_only(self):
         self.tools()
@@ -308,6 +380,10 @@ class Checks(unittest.TestCase):
         text = listing.read_text()
         self.assertRegex(text, r'(?m)^LINES CPython [\d.]+ trace: 1 lines of 08-Python/001-m.py never reached\n  3: return -x$')
         self.assertIn("-m trace --count --missing", text)
+        second = tester.replace('assert m.f(1) == 2', 'assert m.f(101) == -101')
+        code, log, listing = self.coverage({T + '08-Python/001-m_b_tester.py': second}, '08-Python/001-m.py')
+        self.assertEqual(code, 0, log)
+        self.assertRegex(listing.read_text(), r'(?m)^LINES CPython [\d.]+ trace: 0 lines of 08-Python/001-m.py never reached$', 'the counts of both testers add up')
 
     def test_cli(self):
         cli = lambda *args: subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=120)

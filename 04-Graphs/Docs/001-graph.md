@@ -177,7 +177,7 @@ The completeness sweep sources are in [00-sources.md](00-sources.md#pages-fetche
 
 ## Limits and Handoffs
 
-None.
+- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `unfoldTree`, `Graph::fromGraph6` and `Graph::toGraph6` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
 
 ## Aliases
 

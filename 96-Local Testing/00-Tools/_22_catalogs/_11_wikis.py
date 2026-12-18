@@ -11,7 +11,7 @@ def content(repo, path):
     return None if s is None else base64.b64decode(s).decode('utf-8', 'replace')
 
 def out(key, lines, status, note):
-    open(f'{fx.DATA}/wikis/{key}.txt', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+    fx.save(f'{fx.DATA}/wikis/{key}.txt', '\n'.join(lines) + '\n')
     n = sum(1 for l in lines if l and not l.startswith('# '))
     fx.manifest(key, f'wikis/{key}.txt', n, status, note)
 

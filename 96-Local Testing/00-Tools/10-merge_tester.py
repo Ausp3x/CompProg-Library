@@ -38,12 +38,15 @@ reproducer.
 Feature map:
 merge3 (one-sided change, equal changes, MISSING add/delete, dict per key, deletion vs unchanged deletes, deletion vs
 modification clashes, id lists per entry and `file` lists (99-sources.json) per file, a package's follow-ups as sets
-(each side's additions stay, an item either side closed goes, none left drops the field), other lists and scalars clash
+(each side's additions stay, an item either side closed goes, none left drops the field) and the manifest's retired ids
+as sets, other lists and scalars clash
 with the path, no input mutated; values compare
 as canonical JSON so 1, 1.0 and true differ and key order does not; id lists need a string `id` (or `file`) on every element; a
 repeated id on any side clashes as `<where> (repeated id)` unless ours == theirs or theirs == base) ->
 test_merge3_exact, test_merge3_strict, test_merge3_random (with duplicated entries), test_merge3_disjoint_random,
 test_merge3_same_field_random;
+worktree.py inspect (the package id of a worktree's branch or directory name, in any case and joined by `-` or `_`, or
+none) -> test_inspect_package;
 order (ours unless only theirs reordered, new ids after their predecessor or first, deleted ids kept for merge3) ->
 test_order_exact, test_order_random;
 merge_json and the sync loop (packages.json merged entry by entry, keeping the order of the side that moved an entry,
@@ -89,7 +92,7 @@ directory removed after, 0111 directories and symlinks to directories included; 
 without XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS, cgroup memory.max and pids.max, cap kill, exit status, TIMEOUT
 -> 124, missing bwrap, a worktree under /tmp; `run N --mb MB -- CMD` with MB clamped to MAX_MB, the command only after
 `--`; run, gates and land refuse before checkout; run leaves the worktree as it was) -> test_sandbox_*, test_run_cli, test_run_cli_mb_after_n, test_run_overlay;
-gates (all PASS with tested/master, a re-gate that carries the suites, checks and integration over when only regular evidence documents changed since they passed over the same master, and runs everything otherwise, gate order, caps and CXX per gate, CXX not leaked, failing gate, plan doctor passing on lines master's doctor reports and failing on a new line or a crash, failed pre-flight
+gates (all PASS with tested/master, a re-gate that carries the suites, checks and integration over when only regular evidence documents changed since they passed over the same master, and runs everything otherwise, gate order, caps and CXX per gate, a Core full header's tester quick on g++-14, CXX not leaked, the carried gates' `04-mutation.py check` on the changed C++ headers outside Core full and its failure on a bad sample line, failing gate, plan doctor passing on lines master's doctor reports and failing on a new line or a crash, failed pre-flight
 skips full runs, one CXX failing, gates and testers writing into the tree still pass and leave it unchanged, a deleted
 tester of the package fails, dirty or unbased worktree refused; no `plan check` gate (03-consistency.py runs it); the
 checks gate: the inventory targets the pull request adds or modifies (o_checked: not 998-/999- aggregates, nested,
@@ -109,6 +112,7 @@ lands and removes the worktree and branch) -> test_finish_after_rebase;
 suites (found: the package's targets in master's plan at ROOT, changed inventory
 targets, changed testers; deleted: master's testers of the package's targets and changed testers missing from the worktree, renames ignored),
 HEADER, o_checked, CORE_FULL as plan.core_full (o_core_full: minis, Lite forms, the template and debug are not), mb_of (MAX_MB clamp, non-UTF-8 files) -> test_gates_*,
+the library file a suite tests, which decides its g++-14 mode (a debug tester with a suffix is no Core full one) -> test_suite_owner,
 test_suites, test_mb_of.
 """
 import argparse
@@ -352,14 +356,13 @@ def o_tag(path):
 
 
 def o_header(p):
-    """An inventory target: <0N-folder>/<NN-name>.hpp or <0N-folder>/_<NN>_<name>.py, with two or three digits."""
+    """An inventory target: <0N-folder>/<NN-name>.hpp or <0N-folder>/<NN-name>.py, with two or three digits."""
     parts = p.split('/')
     if len(parts) != 2 or not o_numbered(parts[0]):
         return False
-    n = parts[1]
-    k, j = o_lead(n), o_lead(n[1:])
-    return (k in (2, 3) and n[k:k + 1] == '-' and n.endswith('.hpp') and len(n) > k + 5) or (
-        n[:1] == '_' and j in (2, 3) and n[j + 1:j + 2] == '_' and n.endswith('.py') and len(n) > j + 5)
+    n, k = parts[1], o_lead(parts[1])
+    ext = next((e for e in ('.hpp', '.py') if n.endswith(e)), None)
+    return k in (2, 3) and n[k:k + 1] == '-' and ext is not None and len(n) > k + 1 + len(ext)
 
 
 def o_lead(n):
@@ -853,7 +856,8 @@ class Units(Base):
         self.assertEqual(clashes, ['packages.json.packages[A].note'])
         F = lambda *fu: {'packages': [A(followups=list(fu)) if fu else A()]}
         R = lambda *fs: {'resources': [{'file': f, 'sha256': h} for f, h in fs]}
-        more = [((F(), F('x'), F('y')), F('x', 'y'), [], 'packages.json'), ((F('x', 'y'), F('y'), F('x', 'y', 'z')), F('y', 'z'), [], 'packages.json'),
+        X = lambda *ids: {'retired': list(ids)}
+        more = [((X('M'), X('M', 'D'), X('M', 'G')), X('M', 'D', 'G'), [], 'packages.json'), ((X(), X('D'), X()), X('D'), [], 'packages.json'),((F(), F('x'), F('y')), F('x', 'y'), [], 'packages.json'), ((F('x', 'y'), F('y'), F('x', 'y', 'z')), F('y', 'z'), [], 'packages.json'),
                 ((F('x', 'y'), F('y'), F('x')), F(), [], 'packages.json'), ((F('x'), F(), F('x', 'y')), F('y'), [], 'packages.json'),
                 ((F('x'), F('x', 'y'), F('y', 'x')), F('x', 'y'), [], 'packages.json'), ((F(), F('x'), F('x')), F('x'), [], 'packages.json'),
                 ((F('x'), {'packages': [A(followups='s')]}, F('y')), {'packages': [A(followups='s')]}, ['packages.json.packages[A].followups'], 'packages.json'),
@@ -864,7 +868,7 @@ class Units(Base):
                 ((R(('a', 1)), R(('a', 1), ('a', 2)), R(('a', 1), ('c', 3))), R(('a', 1), ('a', 2)), ['99-sources.json.resources (repeated id)'], '99-sources.json'),
                 (({'r': [{'file': 'a'}]}, {'r': [{'file': 'a'}, {'id': 'b'}]}, {'r': [{'file': 'a'}, {'file': 'c'}]}), {'r': [{'file': 'a'}, {'id': 'b'}]},
                  ['99-sources.json.r'], '99-sources.json')]
-        for (b, o, t), want, wclash, where in more:  # follow-ups merge as sets (user decision 2026-11-26), resources per file
+        for (b, o, t), want, wclash, where in more:  # follow-ups and retired ids merge as sets (user decision 2026-11-26), resources per file
             r, clashes = self.m3(b, o, t, where)
             info = f'merge3({b!r}, {o!r}, {t!r}, {where!r})'
             self.assertEqual(sorted(clashes), sorted(wclash), info)
@@ -1161,7 +1165,7 @@ class Classify(Base):
                          ('symlink', 'submodule', 'symlink', 'submodule', '', 'outside library code; loaded by Claude Code', ''))
         hidden = ['02-Data Structures/CLAUDE.md', '02-Data Structures/.gitignore', '96-Local Testing/02-Data Structures/.claude/x',
                   '01-Core/AGENTS.md', '01-Core/CLAUDE.local.md', '07-Strings/.hidden/a.hpp', '00-Guidelines/Ledgers/.x', '97-Online Testing/src/.y',
-                  '08-Python/__pycache__/_05_x.cpython-314.pyc', '08-Python/_05_x.pyc', '08-Python/_05_x.cpython-314-x86_64-linux-gnu.so',
+                  '08-Python/__pycache__/05-x.cpython-314.pyc', '08-Python/05-x.pyc', '08-Python/05-x.cpython-314-x86_64-linux-gnu.so',
                   '96-Local Testing/08-Python/a.so']
         shown = ['08-Python/x__pycache__/a.py', '08-Python/a.pyc.py', '08-Python/a.sox', '01-Core/xCLAUDE.md', '01-Core/AGENTS.md.bak', '01-Core/CLAUDE.mdx', '01-Core/CLAUDE.m', '02-Data Structures/a.CLAUDE.md']
         for p in hidden + shown:
@@ -1341,6 +1345,18 @@ class Classify(Base):
         self.assertEqual(r.returncode, 0, info)
         self.assertIn(PLAN_REL + '/plan.py', ran, info)
         self.assertEqual(sorted(p for p in ran if not MP.HOST_RUN.fullmatch(p)), [], info)
+
+
+class Inspect(Base):
+    """worktree.py inspect: the package a linked worktree works on, read from its branch or directory name."""
+
+    def test_inspect_package(self):
+        main = make_repo(self.tmp / 'main')
+        for name, branch, want in (('WA', 'fix_ds01', 'DS01'), ('WB', 'DS01_retry', 'DS01'), ('WC', 'c01-bob', 'C01'), ('fix_sup19', 'misc', 'SUP19'),
+                                   ('WD', 'notes', None), ('WE', 'C01-FU261126-zed', 'C01')):
+            wt = add_worktree(main, name, branch)
+            with patch.object(WT.subprocess, 'run', REAL_RUN):
+                self.assertEqual(WT.inspect(wt)['package'], want, (name, branch))
 
 
 class Sync(Base):
@@ -2497,7 +2513,7 @@ class Gates(Base):
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         suites = [X_TESTER, D_TESTER]
-        names = ['consistency', 'plan doctor', *(f'{s} {k}' for s in suites for k in ('quick', 'full g++', 'full g++-14')),
+        names = ['consistency', 'plan doctor', *(f'{s} {k}' for s in suites for k in ('quick', 'full g++', 'quick g++-14' if s == X_TESTER else 'full g++-14')),
                  'integration sanitizers', 'workspace check']
         self.assertEqual(result, [('PASS', n) for n in names], info)
         self.assertEqual(r.returncode, 0, info)
@@ -2508,7 +2524,7 @@ class Gates(Base):
         main_cap, pre = self.caps()
         want = [('d', 'full', 'g++', main_cap, ['--mode', 'full', '--seed', '1']), ('d', 'full', 'g++-14', main_cap, ['--mode', 'full', '--seed', '1']),
                 ('d', 'quick', 'None', pre, ['--mode', 'quick', '--seed', '1']),
-                ('x', 'full', 'g++', 16384 << 20, ['--mode', 'full', '--seed', '1']), ('x', 'full', 'g++-14', 16384 << 20, ['--mode', 'full', '--seed', '1']),
+                ('x', 'full', 'g++', 16384 << 20, ['--mode', 'full', '--seed', '1']), ('x', 'quick', 'g++-14', 16384 << 20, ['--mode', 'quick', '--seed', '1']),  # a Core full header's tester
                 ('x', 'quick', 'None', pre, ['--mode', 'quick', '--seed', '1']),
                 ('integration', '-', 'None', 6144 << 20, ['--sanitizers']), ('workspace', '-', 'None', main_cap, ['--check'])]
         got = sorted((g['name'], g['mode'], g['cxx'], int(g['mem']), g['args']) for g in runs)
@@ -2576,14 +2592,25 @@ class Gates(Base):
             self.assertEqual(sorted(p.name for p in (self.main / '.claude/merge-pr/7').glob('*_tester*.log')), logs, info)
 
     def test_gates_docs_only_carries_checks(self):
-        """The checks of changed headers read code, not documents: a document fix carries them over with the suites."""
+        """A document fix carries the checks of changed headers over with the suites, but their mutation stage read the
+        evidence's sample line, so `04-mutation.py check` reruns on the C++ headers outside Core full and fails on a bad line."""
         self.header_pr()
         self.state('C01')
         first = self.gates()[1]
         self.assertIn(('PASS', 'checks'), first)
+        write(self.wt, '96-Local Testing/04-mutation.py', gate_stub('mutation', ''))
+        commit(self.wt, 'a stub of the record check')
+        self.gates()
         result, info, code, _ = self.rerun(self.DOC)
-        self.assertEqual((code, self.names(result)), (0, self.FAST), info)
+        names = self.FAST[:2] + ['mutation records'] + self.FAST[2:]
+        self.assertEqual((code, self.names(result)), (0, names), info)
         self.assertIn('suites, checks and integration: carried over from', info, info)
+        runs = [json.loads(l[5:]) for l in (self.main / '.claude/merge-pr/7/mutation_records.log').read_text().splitlines() if l.startswith('GATE ')]
+        self.assertEqual(runs[0]['args'], ['check', '01-Core/04-zmini.hpp', '02-Data Structures/05-x.hpp', '03-Geometry/07-y.hpp'], info)
+        self.control({'fail': ['mutation']})
+        self.gates()
+        result, info, code, _ = self.rerun('02-Data Structures/Docs/05-x.md', 'Mutation sample (bad)\n')
+        self.assertEqual((code, [n for s, n in result if s == 'FAIL']), (1, ['mutation records']), info)
 
     def test_gates_docs_only_after_a_fast_failure(self):
         """The suites passed but a gate that reads the documents failed: fixing the document does not cost the suites again."""
@@ -2785,13 +2812,13 @@ class Gates(Base):
         edits = {'02-Data Structures/05-x.hpp': '#pragma once\n// pr\n', '03-Geometry/07-y.hpp': '#pragma once\n',
                  '02-Data Structures/998-basic.hpp': '#pragma once\n#include "05-x.hpp"\n', '03-Geometry/999-all.hpp': '#pragma once\n',
                  '03-Geometry/Docs/07-y.hpp': '#pragma once\n', '01-Core/03-z.hpp': '#pragma once\n', '01-Core/04-zmini.hpp': '#pragma once\n',
-                 '07-Strings/_04_s.py': 'x = 1\n'}
+                 '07-Strings/04-s.py': 'x = 1\n'}
         for rel, text in edits.items():
             write(self.wt, rel, text)
         (self.wt / '04-Graphs/03-gone.hpp').unlink()
         commit(self.wt, 'pr headers')
         want = sorted(p for p in edits if o_checked(p))
-        self.assertEqual(want, ['01-Core/03-z.hpp', '01-Core/04-zmini.hpp', '02-Data Structures/05-x.hpp', '03-Geometry/07-y.hpp', '07-Strings/_04_s.py'])
+        self.assertEqual(want, ['01-Core/03-z.hpp', '01-Core/04-zmini.hpp', '02-Data Structures/05-x.hpp', '03-Geometry/07-y.hpp', '07-Strings/04-s.py'])
         return want
 
     def expect_checks(self, r, result, runs, want, cap, info, status='PASS'):
@@ -2929,7 +2956,7 @@ class Gates(Base):
         write(self.wt, '96-Local Testing/01-Core/02-other_tester.py', 'x\n')
         write(self.wt, '09-Contest Testing/a_tester.py', 'x\n')
         write(self.wt, '05-Mathematics/03-m.hpp', '#pragma once\n')
-        write(self.wt, '07-Strings/_04_s.py', 'x\n')
+        write(self.wt, '07-Strings/04-s.py', 'x\n')
         write(self.wt, '06-Miscellaneous/Docs/02-q.md', 'not a target\n')
         pk = packages(self.wt)
         next(p for p in pk['packages'] if p['id'] == 'C01')['targets'] = []
@@ -2961,17 +2988,33 @@ class Gates(Base):
             with patch.dict(os.environ, ISOLATED, clear=True), patch.object(MP, 'ROOT', self.main):
                 got, deleted = MP.suites(self.wt, {'package': package})
             self.assertEqual((deleted, X_TESTER in got), (want, False), f'package {package}')
-        for p in ('01-Core/01-x.hpp', '07-Strings/_04_s.py', '05-Mathematics/12-a-b.hpp'):
+        for p in ('01-Core/01-x.hpp', '07-Strings/04-s.py', '05-Mathematics/12-a-b.hpp'):
             self.assertTrue(o_header(p) and MP.HEADER.fullmatch(p), p)
-        for p in ('01-Core/x.hpp', '01-Core/1-x.hpp', '09-x/01-a.hpp', '01-Core/Docs/01-x.hpp', '07-Strings/_4_s.py', '07-Strings/04-s.py',
+        for p in ('01-Core/x.hpp', '01-Core/1-x.hpp', '09-x/01-a.hpp', '01-Core/Docs/01-x.hpp', '07-Strings/_04_s.py', '07-Strings/4-s.py',
                   '01-Core/01-x.hpp.bak'):
             self.assertFalse(o_header(p) or MP.HEADER.fullmatch(p), p)
         for p in ('01-Core/01-x.hpp', '01-Core/03-x.hpp', '01-Core/123-x.hpp', '01-Core/06-modintmini.hpp', '01-Core/Docs/01-x.hpp',
                   '02-Data Structures/01-d.hpp', '01-Core/17-polymini2.hpp', '01-Core/x.hpp', '01-Core/01-template.hpp', '01-Core/02-debug.hpp',
                   '01-Core/02-debug_lite.hpp', '01-Core/07-infint.hpp', '01-Core/1-x.hpp', '01-Core/01-.hpp', '01-Core/1234-x.hpp'):
             self.assertEqual(o_core_full(p), MP.plan.core_full(p), p)
-        for p in ('01-Core/01-x.hpp', '07-Strings/_04_s.py', '02-Data Structures/998-basic.hpp', '03-Geometry/999-all.hpp', '01-Core/Docs/01-x.hpp'):
+        for p in ('01-Core/01-x.hpp', '07-Strings/04-s.py', '02-Data Structures/998-basic.hpp', '03-Geometry/999-all.hpp', '01-Core/Docs/01-x.hpp'):
             self.assertEqual(o_checked(p), bool(MP.HEADER.fullmatch(p)) and not re.search(r'/99[89]-', p), p)
+
+    def test_suite_owner(self):
+        root = self.tmp / 'owner'
+        for f in ('01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp', '01-Core/05-modint.hpp', '01-Core/06-modintmini.hpp',
+                  '04-Graphs/005-shortest_path.hpp', '04-Graphs/005-shortest_path_lite.hpp'):
+            (root / f).parent.mkdir(parents=True, exist_ok=True)
+            (root / f).write_text('#pragma once\n')
+        for s, want, quick in (('01-Core/02-debug_compile_tester.py', '01-Core/02-debug.hpp', False),
+                               ('01-Core/05-modint_tester.py', '01-Core/05-modint.hpp', True),
+                               ('01-Core/06-modintmini_tester.py', '01-Core/06-modintmini.hpp', False),
+                               ('04-Graphs/005-shortest_path_tester.py', '04-Graphs/005-shortest_path.hpp', False),
+                               ('04-Graphs/009-none_tester.py', None, False)):
+            (root / MP.TESTS / s).parent.mkdir(parents=True, exist_ok=True)
+            (root / MP.TESTS / s).write_text('')
+            got = MP.owner(root, MP.TESTS + s)
+            self.assertEqual((got, MP.plan.core_full(got or '')), (want, quick), s)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -2981,7 +3024,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
-    for case in (Units, Classify, Sync, MergePR, Sandbox, Gates):
+    for case in (Units, Classify, Inspect, Sync, MergePR, Sandbox, Gates):
         suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n in QUICK)
     print(f"merge-pr checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
     result = unittest.TextTestRunner(verbosity=2).run(suite)

@@ -110,10 +110,10 @@ None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-
 
 - The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `CycleBasis::inCycleSpace`, `CycleBasis::cycleSpaceCoordinates` and `CycleBasis::enumerateCycleSpace` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Design calls confirmed by the user (user decision 2026-10-28): the BFS forest, cycles as chord-first edge walks, `XorWalk` over walks with `ulng(w)` patterns and `count` as `ulll`, and a one-sided Monte Carlo `CutSpaceHash`.
-- The dynamic fundamental cut is planned row 90 (GR74/GR75).
+- The dynamic fundamental cut is planned row 90 (GR75).
 - Explicit cycles and cuts cost their output size, up to O(n · m). For path XOR or parity queries use `XorWalk` or the forest fields.
 - `XorWalk` and `CutSpaceHash` use Data Structures row 62 `XorBasis<false>` (migrated by DS50 on 2026-11-03, user decision 2026-10-28); the private `cycle_basis_detail::insert` and `reduce` are gone.
-- Minimum-weight cycle bases are row 72; cycle enumeration is row 68; general GF(2) linear algebra is Core 12 and Data Structures 62.
+- Minimum-weight cycle bases (`072-minimumcyclebasis.hpp`) are in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since restructure R3 (SUP38, 2026-12-15); cycle enumeration is row 68; general GF(2) linear algebra is Core 12 and Data Structures 62.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - There is no mutation record yet.
 

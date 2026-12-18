@@ -39,7 +39,12 @@ file -> test_python;
 a whole run: errors and skill_reattach first, the reported lists as counts, `--lists` printing them in full, the Markdown files exactly those git
 tracks or would track, the exit code -> test_run;
 source keys (`--sources`): a kind other than contest or reference, a planned row with only reference keys, an unknown key or none, and
-the passing forms (a contest key among references or with a detail, a legacy path, a link, another status) -> test_sources.
+the passing forms (a contest key among references or with a detail, a legacy path, another status), a link alone failing ->
+test_sources. --backlog: a backlog header's or module's prefix reused by another row of its folder -> test_backlog_prefix.
+--aggregates: a Basic header missing from 998-basic.hpp, an Advanced one in it, a header missing from 999-all.hpp, an aggregate,
+a Lite form and a repeated include in either, a planned row without a file -> test_aggregates. --inventory: topics without
+a table, a row before its table head, Core's Basic cell -> test_inventory_shape. --row-of: a Lite form, C++ or Python,
+counts against its header's or module's row -> test_row_of.
 """
 import argparse
 import json
@@ -418,7 +423,7 @@ class Headers(unittest.TestCase):
         self.one('01-Core/02-debug_lite.hpp', debug, 'no 02-debug.hpp beside it')
 
     def test_python(self):
-        for rel in ('08-Python/_01_x.py', '09-Contest Testing/11-x.py'):
+        for rel in ('08-Python/01-x.py', '09-Contest Testing/11-x.py'):
             self.assertEqual(self.check(rel, 'match 3:\n    case 3:\n        x = {1: (2, 3)}\n'), (0, []), 'Python 3.10 syntax; no C++ rule')
             self.one(rel, 'type Pair = tuple[int, int]\n', 'Python beyond 3.10')
             self.one(rel, 'try:\n    pass\nexcept* ValueError:\n    pass\n', 'Python beyond 3.10')
@@ -428,11 +433,12 @@ class Headers(unittest.TestCase):
 class Run(unittest.TestCase):
     def test_sources(self):
         """--sources: a kind other than contest or reference; a planned row with only reference keys, an unknown key or none, and
-        the rows that pass (a contest key among references, a detail after the key, a legacy path, a link, a non-planned status)."""
+        the rows that pass (a contest key among references, a detail after the key, a legacy path, a non-planned status); a link
+        alone names no source."""
         src = ('# Sources\n\n## Source Keys\n\n| Key | Kind | Source |\n|---|---|---|\n| LC | contest | Library Checker |\n'
                '| CLRS | reference | Cormen et al. |\n| BOOST | reference | Boost |\n| ODD | catalog | a wrong kind |\n\n## Other\n\n| ZZ | contest | after the table |\n')
         rows = [('`001-a.hpp`', 'planned; CLRS, BOOST'), ('`002-b.hpp`', 'planned; CLRS, LC (problem x)'), ('`003-c.hpp`', 'planned; ZZ'),
-                ('`004-d.hpp`', 'planned'), ('`005-e.hpp`', 'planned; legacy: `OLD/x.cpp`'), ('`006-f.hpp`', 'planned; [evidence](Docs/f.md)'),
+                ('`004-d.hpp`', 'planned'), ('`005-e.hpp`', 'planned; legacy: `OLD/x.cpp`'), ('`006-f.hpp`', 'planned; [evidence](Docs/f.md)'), ('`010-j.hpp`', 'planned; see [x](y.md); LC'),
                 ('`007-g.hpp`', 'partial; [evidence](Docs/g.md); missing: y'), ('`008-h.hpp`', 'verified; CLRS'), ('`009-i.hpp`', 'planned; LC')]
         inv = '## Basic\n\n| Header | Operations | Status |\n|---|---|---|\n' + ''.join(f'| {h} | op | {s} |\n' for h, s in rows)
         with tempfile.TemporaryDirectory(prefix='cp-consistency-sources-') as d:
@@ -444,19 +450,77 @@ class Run(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stderr)
         self.assertEqual(out[0], 'Source key kind must be contest or reference (00-Guidelines/09-sources.md, Source Keys): ODD: catalog')
         self.assertEqual([l.rsplit(': ', 2)[-2:] for l in out[1:]],
-                         [['`001-a.hpp`', 'planned; CLRS, BOOST'], ['`003-c.hpp`', 'planned; ZZ'], ['`004-d.hpp`', 'planned']])
+                         [['`001-a.hpp`', 'planned; CLRS, BOOST'], ['`003-c.hpp`', 'planned; ZZ'], ['`004-d.hpp`', 'planned'],
+                          ['`006-f.hpp`', 'planned; [evidence](Docs/f.md)']])
         self.assertTrue(all(l.startswith('Planned row names no contest source key') for l in out[1:]), out)
 
+    def test_aggregates(self):
+        """--aggregates: 998-basic.hpp includes the headers of the Basic rows that exist, 999-all.hpp every header that
+        exists (a planned row's absent file, a Lite form and the aggregates apart), each once; each fault named."""
+        index = ('## T\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `001-a.hpp` | Basic | a | verified |\n'
+                 '| `002-b.hpp` | Advanced | b | verified |\n| `003-c.hpp` | Basic | c | planned |\n')
+        inc = lambda *names: '#pragma once\n' + ''.join(f'#include "{n}"\n' for n in names)
+        A = 'Aggregate 02-Data Structures/'
+        cases = [(inc('001-a.hpp'), inc('001-a.hpp', '002-b.hpp'), []),
+                 (inc(), inc('001-a.hpp', '002-b.hpp'), [A + '998-basic.hpp lacks 001-a.hpp (02-structure.md, Aggregates)']),
+                 (inc('001-a.hpp', '002-b.hpp'), inc('998-basic.hpp', '002-b.hpp'),
+                  [A + '998-basic.hpp includes 002-b.hpp, which it must not (02-structure.md, Aggregates)',
+                   A + '999-all.hpp lacks 001-a.hpp (02-structure.md, Aggregates)',
+                   A + '999-all.hpp includes 998-basic.hpp, which it must not (02-structure.md, Aggregates)']),
+                 (inc('001-a.hpp', '001-a.hpp'), inc('001-a.hpp', '002-b.hpp', '002-b_lite.hpp'),
+                  [A + '998-basic.hpp includes 001-a.hpp twice (02-structure.md, Aggregates)',
+                   A + '999-all.hpp includes 002-b_lite.hpp, which it must not (02-structure.md, Aggregates)'])]
+        with tempfile.TemporaryDirectory(prefix='cp-consistency-aggregates-') as d:
+            folder = Path(d) / '02-Data Structures'
+            folder.mkdir()
+            (folder / '00-index.md').write_text(index)
+            for n in ('001-a.hpp', '002-b.hpp', '002-b_lite.hpp'):
+                (folder / n).write_text('#pragma once\n')
+            for basic, everything, want in cases:
+                with self.subTest(basic=basic, everything=everything):
+                    (folder / '998-basic.hpp').write_text(basic)
+                    (folder / '999-all.hpp').write_text(everything)
+                    run = subprocess.run([sys.executable, str(VALIDATOR), '--aggregates', str(folder)], capture_output=True, text=True)
+                    self.assertEqual((run.returncode, run.stdout.strip().splitlines()), (int(bool(want)), want or ['no aggregate violations']), run.stderr)
+
+    def test_backlog_prefix(self):
+        """--backlog: a backlog header's or module's prefix taken by another row of its folder fails; the row itself, another
+        folder's row of that prefix and a free prefix pass."""
+        backlog = ('# Backlog\n\n## 02-Data Structures\n\n| Header | Operations |\n|---|---|\n| `045-kinetic.hpp` | k |\n| `050-free.hpp` | f |\n'
+                   '\n## 08-Python\n\n| Module | Operations |\n|---|---|\n| `045-succinct.py` | s |\n')
+        with tempfile.TemporaryDirectory(prefix='cp-consistency-backlog-') as d:
+            for folder, rows in (('02-Data Structures', ['045-other.hpp', '046-x.hpp']), ('08-Python', ['045-succinct.py', '046-y.py']),
+                                 ('03-Geometry', ['050-z.hpp'])):
+                (Path(d) / folder).mkdir()
+                (Path(d) / folder / '00-index.md').write_text('| Header | Operations | Status |\n|---|---|---|\n' + ''.join(f'| `{r}` | op | planned |\n' for r in rows))
+            (Path(d) / 'backlog.md').write_text(backlog)
+            run = lambda *folders: subprocess.run([sys.executable, str(VALIDATOR), '--backlog', str(Path(d) / 'backlog.md'),
+                                                   *(str(Path(d) / f / '00-index.md') for f in folders)], capture_output=True, text=True)
+            r = run('02-Data Structures', '08-Python', '03-Geometry')
+            self.assertEqual((r.returncode, r.stdout.splitlines()),
+                             (1, ['Prefix of a backlog header reused (02-structure.md, Names): 02-Data Structures/045-kinetic.hpp: 02-Data Structures/045-other.hpp']))
+            (Path(d) / '08-Python/00-index.md').write_text('| Module | Operations | Status |\n|---|---|---|\n| `045-other.py` | op | planned |\n')
+            r = run('08-Python', '03-Geometry')
+            self.assertEqual((r.returncode, r.stdout.splitlines()),
+                             (1, ['Prefix of a backlog header reused (02-structure.md, Names): 08-Python/045-succinct.py: 08-Python/045-other.py']), 'a module too')
+
+    def test_row_of(self):
+        paths = ['08-Python/005-x_lite.py', '04-Graphs/005-y_lite.hpp', '08-Python/005-x.py', '01-Core/02-debug_lite.hpp', '07-Strings/001-a_lite_b.hpp']
+        run = subprocess.run([sys.executable, str(VALIDATOR), '--row-of', *paths], capture_output=True, text=True)
+        self.assertEqual((run.returncode, run.stdout.split()),
+                         (0, ['08-Python/005-x.py', '04-Graphs/005-y.hpp', '08-Python/005-x.py', '01-Core/02-debug.hpp', '07-Strings/001-a_lite_b.hpp']),
+                         run.stderr)
+
     def test_inventory_shape(self):
-        """--inventory: topic sections with the folder's table head (Core's Basic column, Python's Module), a tier per
-        row in Basic, Advanced, Esoteric order within its topic whatever the topic's place, prefixes of the folder's
-        width; each violation once, and the passing shapes."""
+        """--inventory: topic sections each with a table, its head the folder's (Core's Basic column, Python's Module)
+        above its rows, a tier per row in Basic, Advanced, Esoteric order within its topic whatever the topic's place
+        (Core: one of the four Basic values), prefixes of the folder's width; each violation once, and the passing shapes."""
         head = '| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
         good = ('# 02\n\nScope: x.\n\n## Trees\n\n' + head + '| `001-a.hpp` | Basic | a | planned |\n| `003-c.hpp` | Esoteric | c | planned |\n'
                 '\n## Sets\n\n' + head + '| `002-b.hpp` | Basic | b | planned |\n')
         cases = [('02-Data Structures', good, []),
                  ('01-Core', '## Mod\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| `03-x.hpp` | yes until mini exists | x | planned |\n', []),
-                 ('08-Python', '## Io\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_001_io.py` | Advanced | r | planned |\n', []),
+                 ('08-Python', '## Io\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `001-io.py` | Advanced | r | planned |\n', []),
                  ('02-Data Structures', good.replace('| `003-c.hpp` | Esoteric', '| `003-c.hpp` | Rare'), ['Tier cell must be one of Basic, Advanced, Esoteric: 02-Data Structures/003-c.hpp']),
                  ('02-Data Structures', good.replace('| `001-a.hpp` | Basic', '| `001-a.hpp` | Advanced').replace('| `003-c.hpp` | Esoteric', '| `003-c.hpp` | Basic'),
                   ['Tier order Basic, Advanced, Esoteric within topic Trees: 02-Data Structures']),
@@ -470,7 +534,7 @@ class Run(unittest.TestCase):
                                                      '| Header | Operations | Status |\n|---|---|---|\n| `002').replace('| `002-b.hpp` | Basic | b', '| `002-b.hpp` | b'),
                   ['Inventory table head must be | Header | Tier | Operations | Status | (02-structure.md, Inventory Contract): 02-Data Structures: Sets',
                    'Tier cell must be one of Basic, Advanced, Esoteric: 02-Data Structures/002-b.hpp']),
-                 ('08-Python', '## Io\n\n' + head + '| `_001_io.py` | Basic | r | planned |\n',
+                 ('08-Python', '## Io\n\n' + head + '| `001-io.py` | Basic | r | planned |\n',
                   ['Inventory table head must be | Module | Tier | Operations | Status | (02-structure.md, Inventory Contract): 08-Python: Io']),
                  ('02-Data Structures', good.replace('| `002-b.hpp` | Basic', '| `002-b.hpp` | Advanced'), []),  # a topic without Basic rows last
                  ('02-Data Structures', good.replace('| `001-a.hpp` | Basic', '| `001-a.hpp` | Advanced'),
@@ -478,7 +542,16 @@ class Run(unittest.TestCase):
                  ('02-Data Structures', good + '\n' + head + '| `004-d.hpp` | Esoteric | d | planned |\n',
                   ['One table per topic (02-structure.md, Inventory Contract): 02-Data Structures: Sets']),
                  ('02-Data Structures', good.replace('`002-b.hpp`', '`02-b.hpp`').replace('`003-c.hpp`', '`001-c.hpp`'),
-                  ['Row prefix needs 3 digits (02-structure.md, Names): 02-Data Structures/02-b.hpp', 'Repeated target prefix: 02-Data Structures'])]
+                  ['Row prefix needs 3 digits (02-structure.md, Names): 02-Data Structures/02-b.hpp', 'Repeated target prefix: 02-Data Structures']),
+                 ('02-Data Structures', good + '\n## Notes\n\nProse.\n\n## Empty Topic\n',
+                  ['Topic without a table (02-structure.md, Inventory Contract): 02-Data Structures: Notes',
+                   'Topic without a table (02-structure.md, Inventory Contract): 02-Data Structures: Empty Topic']),
+                 ('02-Data Structures', good.replace('## Sets\n\n' + head, '## Sets\n\n'),
+                  ['Row before its table head (02-structure.md, Inventory Contract): 02-Data Structures/002-b.hpp',
+                   'Topic without a table (02-structure.md, Inventory Contract): 02-Data Structures: Sets']),
+                 ('01-Core', '## Mod\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| `03-x.hpp` | maybe | x | planned |\n'
+                  '| `04-y.hpp` | yes when implemented | y | planned |\n| `05-z.hpp` | no | z | planned |\n| `06-w.hpp` | yes | w | planned |\n',
+                  ['Basic cell must be one of yes, no, yes when implemented, yes until mini exists (02-structure.md, Inventory Contract): 01-Core/03-x.hpp'])]
         with tempfile.TemporaryDirectory(prefix='cp-consistency-inventory-') as d:
             for folder, text, want in cases:
                 with self.subTest(folder=folder, text=text):

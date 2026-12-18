@@ -546,35 +546,61 @@ def check_testers(ix, a, work):
     return failures
 
 
+def base(target):
+    """The module-level name a store target binds or stores into (`x`, `TABLE` of `TABLE[0]` or `TABLE.y`), else None."""
+    while isinstance(target, (ast.Subscript, ast.Attribute)):
+        target = target.value
+    return target.id if isinstance(target, ast.Name) else None
+
+
+def statements(node):
+    """The statements a module-level statement runs at module level: itself, or those of the blocks of an if, try, for,
+    while or with, never the bodies of a function or class."""
+    if not isinstance(node, (ast.If, ast.Try, ast.For, ast.While, ast.With)):
+        yield node
+        return
+    for block in (node.body, getattr(node, 'orelse', []), *(h.body for h in getattr(node, 'handlers', [])), getattr(node, 'finalbody', [])):
+        for n in block:
+            yield from statements(n)
+
+
 def py_measure(root, module, name, memo=None):
     """Lines a paste of name from an 08-Python module holds (04-python.md: a module imports only the standard library): the
-    top-level definitions it reaches through the module's names (a class whole for `Type::member`), with their decorators
-    and the comment lines above each, and the module's imports, rendered as grab renders (a blank line where a skip
-    crossed one)."""
+    top-level definitions it reaches through the module's names (a class whole for `Type::member`; every top-level
+    statement binding or storing into a name, `TABLE[0] = 1` beside `TABLE = ...`; a whole top-level if, try, for, while
+    or with that binds one), with their decorators and the comment lines above each, and the module's imports, rendered
+    as grab renders (a blank line where a skip crossed one)."""
     memo = {} if memo is None else memo
     if module not in memo:
         text = (root / '08-Python' / module).read_text(encoding='utf-8')
-        defs, imports = {}, set()
-        for n in ast.parse(text).body:
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                defs[n.name] = n
-            elif isinstance(n, (ast.Assign, ast.AnnAssign)):
-                defs.update((x.id, n) for t in (n.targets if isinstance(n, ast.Assign) else [n.target])
-                            for x in ast.walk(t) if isinstance(x, ast.Name))
-            elif isinstance(n, (ast.Import, ast.ImportFrom)):
-                imports.update(range(n.lineno, n.end_lineno + 1))
+        defs, imports = {}, set()  # name -> the top-level statements binding or storing into it, in source order
+        for top in ast.parse(text).body:
+            if isinstance(top, (ast.Import, ast.ImportFrom)):
+                imports.update(range(top.lineno, top.end_lineno + 1))
+                continue
+            for n in statements(top):  # a binding inside a top-level if, try, for, while or with keeps that whole statement
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    bound = [n.name]
+                elif isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                    bound = [base(x) for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) for x in ast.walk(t)
+                             if isinstance(x, (ast.Name, ast.Subscript, ast.Attribute)) and isinstance(x.ctx, ast.Store)]
+                else:
+                    continue
+                for x in filter(None, bound):
+                    if top not in defs.setdefault(x, []):
+                        defs[x].append(top)
         memo[module] = (text.split('\n'), defs, imports)
     lines, defs, imports = memo[module]
     keep, work = set(), [name.split('::')[0]]
     while work:
-        node = defs.get(work.pop())
-        if node is None or node.lineno in keep:
-            continue
-        start = min([node.lineno] + [d.lineno for d in getattr(node, 'decorator_list', [])])
-        while start > 1 and lines[start - 2].lstrip().startswith('#'):
-            start -= 1
-        keep.update(range(start, node.end_lineno + 1))
-        work += [x.id for x in ast.walk(node) if isinstance(x, ast.Name)]
+        for node in defs.get(work.pop(), ()):
+            if node.lineno in keep:
+                continue
+            start = min([node.lineno] + [d.lineno for d in getattr(node, 'decorator_list', [])])
+            while start > 1 and lines[start - 2].lstrip().startswith('#'):
+                start -= 1
+            keep.update(range(start, node.end_lineno + 1))
+            work += [x.id for x in ast.walk(node) if isinstance(x, ast.Name)]
     out, prev = [], None
     for l in sorted(keep | imports if keep else ()):
         if out and out[-1] != '' and any(not lines[k - 1].strip() for k in range(prev + 1, l)):

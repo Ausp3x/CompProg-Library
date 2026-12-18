@@ -3845,8 +3845,8 @@
       "classification": "algorithm-reference",
       "targets": [
         "05-Mathematics/010-crt.hpp",
-        "08-Python/_003_number_theory.py",
-        "08-Python/_038_number_theory_advanced.py"
+        "08-Python/003-number_theory.py",
+        "08-Python/038-number_theory_advanced.py"
       ],
       "read_scope": "Class/free-function declaration catalog and filename/family cross-check; Core full and Poly/Moly public-method catalogs additionally inspected. Body correctness not audited.",
       "reason": "Legacy inv helper maps to Basic number theory; findMinX CRT maps to Advanced number theory. Coprime-domain limitations must be audited."
@@ -4057,7 +4057,7 @@
       "classification": "algorithm-reference",
       "targets": [
         "07-Strings/019-lcs.hpp",
-        "08-Python/_012_dp.py"
+        "08-Python/012-dp.py"
       ],
       "read_scope": "Class/free-function declaration catalog and filename/family cross-check; Core full and Poly/Moly public-method catalogs additionally inspected. Body correctness not audited.",
       "reason": "Longest common subsequence length/witness DP, prints result and runs a demo on import; future module must separate computation/I/O."
@@ -4071,7 +4071,7 @@
       "classification": "algorithm-reference",
       "targets": [
         "07-Strings/028-multiple_string.hpp",
-        "08-Python/_025_suffix.py"
+        "08-Python/025-suffix.py"
       ],
       "read_scope": "Class/free-function declaration catalog and filename/family cross-check; Core full and Poly/Moly public-method catalogs additionally inspected. Body correctness not audited.",
       "reason": "Longest common substring DP; standalone trailing call references undefined X/Y/m/n, retained as legacy rather than executable module."

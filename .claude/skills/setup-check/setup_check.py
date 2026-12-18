@@ -73,7 +73,7 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('systemd user manager', None, ('systemd-run',), None, 'systemd', 'systemd'),
     Tool('lscpu', None, ('lscpu',), None, 'util-linux', 'util-linux'),
     Tool('GitHub CLI', None, ('gh',), None, 'gh', 'github-cli'),
-    Tool('mewt', None, ('mewt',), None, f'python3 && python3 {MUTATION!r} install', f'python && python3 {MUTATION!r} install'),  # verifying a package that changes a header needs a campaign (05-testing.md)
+    Tool('mewt', None, ('mewt',), None, f'python3 && python3 {MUTATION!r} install', f'python && python3 {MUTATION!r} install'),  # a package that changes a C++ header outside Core full runs its mutation sample (05-testing.md)
     Tool('LuaLaTeX', 'notebook PDF', ('lualatex',), None, 'texlive-luatex texlive-latex-recommended',
          'texlive-luatex texlive-latexrecommended texlive-fontsrecommended'),
     Tool('kpathsea', 'notebook PDF', ('kpsewhich',), None, 'texlive-binaries', 'texlive-bin'),

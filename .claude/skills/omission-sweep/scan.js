@@ -14,7 +14,7 @@ const CANDIDATES = {
     candidates: { type: 'array', items: { type: 'object', required: ['id', 'header', 'operation', 'purpose', 'sources', 'kind', 'recorded'],
       properties: {
         id: { type: 'string', description: 'stem:n, unique within this list' },
-        header: { type: 'string', description: 'existing inventory path, or "new: <folder>/NN-stem.hpp" (or _NN_stem.py) for a proposed row' },
+        header: { type: 'string', description: 'existing inventory path, or "new: <folder>/NN-stem.hpp" (or NN-stem.py) for a proposed row' },
         operation: { type: 'string', description: 'usual name in the library naming style, with a parenthesised qualifier only when it changes the algorithm' },
         purpose: { type: 'string', description: 'one line, with the complexity when a source states it' },
         sources: { type: 'array', items: { type: 'string' }, description: 'URLs actually fetched that show the operation' },
@@ -53,7 +53,7 @@ const research = item => item.kind === 'rows'
       { schema: CANDIDATES, agentType: 'researcher', effort: 'high', phase: 'Research', label: item.label })
   : agent(`${COMMON}\n\nFamily sweep for ${item.folder}; ${item.file} lists its rows. ` +
       `Sweep the category indexes of every contest catalog in 00-Guidelines/09-sources.md (Kind contest in Source Keys) for families in this folder's scope that no */00-index.md row covers, whether or not any library implements them; skip families the folder's section of 00-Guidelines/23-Sweep Ledgers/backlog.md holds unless a contest source now asks for exactly them. ` +
-      `Report each as kind "new-row", header "new: ${item.folder}/NN-stem.hpp" (_NN_stem.py for 08-Python, 00-Guidelines/02-structure.md naming), its operations in row format in "operation", and first in "purpose" its tier (Basic, Advanced or Esoteric) and its topic, a ## section of the folder's 00-index.md or a new one (00-Guidelines/02-structure.md, Topics).`,
+      `Report each as kind "new-row", header "new: ${item.folder}/NN-stem.hpp" (NN-stem.py for 08-Python, 00-Guidelines/02-structure.md naming), its operations in row format in "operation", and first in "purpose" its tier (Basic, Advanced or Esoteric) and its topic, a ## section of the folder's 00-index.md or a new one (00-Guidelines/02-structure.md, Topics).`,
       { schema: CANDIDATES, agentType: 'researcher', effort: 'high', phase: 'Research', label: item.label })
 
 const LENSES = [

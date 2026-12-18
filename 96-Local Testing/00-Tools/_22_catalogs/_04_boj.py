@@ -29,7 +29,7 @@ def BOJ():
         done_tags += 1
     rows = [(i, title[i], ', '.join(ptags.get(i, [])), f'{B}/problem/{i}') for i in sorted(title, key=int)]
     f, n = fx.write_tsv('BOJ', rows)
-    open(f'{fx.DATA}/judges/BOJ-tags.tsv', 'w', encoding='utf-8').write(''.join(f'{tid}\t{ko}\t{en}\t{cnt}\t{B}/problem/tag/{tid}\n' for tid, ko, en, cnt in tags))
+    fx.save(f'{fx.DATA}/judges/BOJ-tags.tsv', ''.join(f'{tid}\t{ko}\t{en}\t{cnt}\t{B}/problem/tag/{tid}\n' for tid, ko, en, cnt in tags))
     fx.manifest('BOJ', f, n, 'partial', f'acmicpc.net problemset pages 1..{last} (titles); tags attached only for the {done_tags} solved.ac tags with <=400 problems (generic big tags skipped; tag list in judges/BOJ-tags.tsv); solved.ac API v3 retired (410), v4 needs client credentials')
 
 

@@ -12,7 +12,8 @@ The index lives in the git-ignored 96-Local Testing/.catalog-index of the main c
 (one row per key) and MANIFEST.tsv (key, file, entries, status ok, partial or unavailable, note), and cache/ with every
 page fetched. The builders are the modules of _22_catalogs/, run in the order of their names so that a key built from
 other judges' files (_17_derived.py) runs after them. Fetching is polite (_00_fetch.py): one request per host per second
-or slower, each URL once; --offline rebuilds from the cache alone, --retry fetches again URLs that failed transiently.
+or slower (GitHub's API and raw files: two per second), each URL once; --offline rebuilds from the cache alone, --retry
+fetches again URLs that failed transiently.
 A builder that raises leaves its key's previous row and files as they were and makes the run exit 1.
 Tester: 00-Tools/22-catalogs_tester.py.
 """
@@ -53,11 +54,15 @@ def build(keys):
         if keys and key not in keys:
             continue
         print(f'{key}: {mod}.{name(fn)}', flush=True)
+        fx.UNDO.clear()
         try:
             fn()
         except Exception:
             traceback.print_exc()
             failed.append(key)
+            for path, text in fx.UNDO.items():  # the files it wrote before raising
+                if text is None: Path(path).unlink(missing_ok=True)
+                else: Path(path).write_text(text, encoding='utf-8')
             continue
         row = Path(fx.DATA, 'manifest', f'{key}.tsv')
         if row.exists():

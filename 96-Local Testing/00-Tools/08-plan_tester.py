@@ -86,7 +86,7 @@ test_syn_no_json_skip, test_real_ready_text*;
 add (the next id of the folder's prefix past the highest live or retired number, tiers from the inventory, include-derived
 prerequisites, placement after the last entry of its track, after --after, after its prerequisites in any case, at the
 end for an empty track; a step with --command and --model; refusals: unknown folder, size, model or --after, a target
-owned or not in an inventory, a step with targets, an unknown prerequisite, the manifest unchanged; re-rendered) ->
+owned, not in an inventory or outside the package's folder, a step with targets, an unknown prerequisite, the manifest unchanged; re-rendered) ->
 test_syn_add;
 move (--before and --after, every other entry in its order, refused with the manifest unchanged when an open package
 would come before an open prerequisite, allowed once the prerequisite is verified; unknown ids, self, both or neither
@@ -103,7 +103,8 @@ sweeps (verified Core full headers without a candidates table are pending; minis
 debug are not; a table's shape, verdict words, empty evidence and undecided wording are faults; the Operation column's
 names; the maintainer's waiting line) -> test_syn_sweeps;
 impact (rg over files git does not ignore, one row per area in order, matches of any term, work in flight: /finish
-ledgers and /pause handoffs, a linked worktree's changes, open pull requests whose diff adds or removes a match, a gh
+ledgers and /pause handoffs, a linked worktree's own ledgers and changes since its fork point, untracked included, open
+pull requests whose diff adds or removes a match, terms in ripgrep syntax throughout, a gh
 SKIP; rg missing refused; the CLI) -> test_syn_impact; regressions: 01-prompts.md a root document, not under folders
 01–07; no in-flight search without .claude/finish and .claude/pause; gh output that is not JSON a SKIP ->
 test_syn_impact_root_prompts, test_syn_impact_no_flight_dirs, test_syn_impact_gh_junk;
@@ -141,13 +142,15 @@ WARNING with the first 10 line numbers then ' ...' and the <key>.lab.tsv path, '
 rows) and the head's brief lines (its first line and every WARNING or STOP line, printed before the facts pointer; a
 contributor's STOP line on a maintainer-only package) -> test_gaps_facts, test_gaps_head_brief;
 gaps.py Coverage records (each changed library header or module, committed or uncommitted, needs a `Coverage run` line
-naming its current blob, a C++ header outside Core full a `Mutation sample` line too; aggregates and Lite forms left
-out; missing and stale lines with the 07-checks.py command) -> test_gaps_coverage; Rule changes (guidelines 0*.md,
-CLAUDE.md, .claude/ but finish/ and pause/, each needing a 10-decisions.md entry dated in the branch's span that names
-it beside a user decision: basename, /skill, skill/SKILL.md, @agent; none after /reflect in the span) ->
+naming its current blob, a C++ header outside Core full a `Mutation sample` line too, a Lite form the `lite blob` lines
+of its header's document; aggregates left out; missing and stale lines with the 07-checks.py command) -> test_gaps_coverage; Rule changes (guidelines 0*.md,
+CLAUDE.md, .claude/ but finish/ and pause/, each needing a 10-decisions.md entry dated in the work's span (from the earlier of the package's start record and
+its first branch commit) that names it beside a user decision: basename, /skill, skill/SKILL.md, @agent; none after /reflect in the span) ->
 test_gaps_rule_changes; Name collisions (the validator's entries naming a target, its report cached by the
 inventories' and scripts' hash, rerun after an index change, a message for a missing report, no section without the
 validator) -> test_gaps_collisions;
+sweep_rows (an own section whole, a shared one's rows of the package's targets or naming it, lines naming it elsewhere,
+no settled section) -> test_gaps_sweep_rows;
 section (empty -> (none), the 400-line cap and its own cap) -> test_gaps_section;
 emit (the facts file .claude/finish/<key>.facts.txt in full in the order sections were added, never .facts.md; the
 'Full facts:' line with its length; printed sections by ORDER, ledger first, brief last, unknown titles after it; at
@@ -165,7 +168,9 @@ lines first, whole lines in order, the numbered pointer; seeded random lists aga
 session's scratchpad, else claude-<uid>, None when unwritable) -> test_fit_spill; `plan.py show --skill` (fitted to that
 skill's SKILL.md with its first, WARNING and STOP lines, whole when it fits, an unknown skill) -> test_syn_show_skill;
 package's items.py (.claude/skills/package/items.py; a package id required, whole, fitted with its headings and the
-pointer to duplicates.md, every real section within the real room) -> test_items_room; gaps.py's Recorded limits (each
+pointer to duplicates.md, every real section within the real room) -> test_items_room; omission-sweep's scope.py (an
+OUTDIR in the repository outside .claude/ refused with nothing deleted, a scratch OUTDIR's chunk files replaced alone)
+-> test_scope_outdir; gaps.py's Recorded limits (each
 limit heading's section in full, nested headings, the facts file past 400 lines and 160 characters, the printed cap) ->
 test_gaps_limits, test_gaps_limits_facts; gaps.py --start (once per key, an unknown id, a package without targets
 leaving out unchanged files uncommitted at the start, covering a new file and one changed since, other work changed
@@ -534,11 +539,11 @@ def sections_of(text):
 
 
 def o_ready(data, skip):
-    """The first package in plan order that is open or verified with follow-ups, not skipped, whose prerequisites are
-    verified; an unknown prerequisite is never verified."""
+    """The first package in plan order that is open or verified with follow-ups, not skipped, no step the user runs by hand
+    (a command not starting with `/`), whose prerequisites are verified; an unknown prerequisite is never verified."""
     status = {p['id']: p['status'] for p in data['packages']}
     for p in data['packages']:
-        if ((p['status'] != 'verified' or p.get('followups')) and p['id'] not in skip
+        if ((p['status'] != 'verified' or p.get('followups')) and p['id'] not in skip and p.get('command', '/')[:1] == '/'
                 and all(status.get(d) == 'verified' for d in p['prerequisites'])):
             return p['id']
     return None
@@ -1683,6 +1688,39 @@ class Synthetic(Base):
             self.assertTrue(r.returncode == 0 and len(r.stdout) <= room and not r.stdout.startswith('No package section'),
                             (pid, len(r.stdout), room, r.stderr))
 
+    def test_scope_outdir(self):
+        """.claude/skills/omission-sweep/scope.py on a copy beside a synthetic inventory: an OUTDIR in the repository outside
+        .claude/ (a folder given first by mistake) is refused and nothing is deleted; a scratch OUTDIR gets its chunks,
+        families.md and manifest.json, and a rerun replaces only those, keeping any other file there."""
+        tree = self.tmp / 'sc'
+        scope = tree / '.claude/skills/omission-sweep/scope.py'
+        for src, dst in ((ROOT / '.claude/skills/omission-sweep/scope.py', scope), (PLAN_PY, tree / '00-Guidelines/13-Plan/plan.py')):
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(src, dst)
+        (tree / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps({'packages': [
+            {'id': 'GE01', 'label': 'g', 'status': 'planned', 'targets': ['03-Geometry/001-a.hpp']}]}))
+        index = '## Points\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n' + ''.join(
+            f'| `00{i}-{c}.hpp` | Basic | {c} | planned |\n' for i, c in enumerate('abcde', 1))
+        (tree / '03-Geometry').mkdir()
+        (tree / '03-Geometry/00-index.md').write_text(index)
+        (tree / '03-Geometry/Docs').mkdir()
+        (tree / '03-Geometry/Docs/00-notes.md').write_text('notes\n')
+        run = lambda *a: REAL_SUBPROCESS_RUN([sys.executable, str(scope), *map(str, a)], capture_output=True, text=True, timeout=60, cwd=tree)
+        for bad in ('03-Geometry', tree / '03-Geometry/Docs', tree):
+            r = run(bad, '03')
+            self.assertEqual(r.returncode, 1, (bad, r.stdout, r.stderr))
+            self.assertIn('lies in the repository outside .claude/', r.stderr, bad)
+        self.assertEqual(((tree / '03-Geometry/00-index.md').read_text(), (tree / '03-Geometry/Docs/00-notes.md').read_text()), (index, 'notes\n'))
+        out = self.tmp / 'scratch/omission-sweep'
+        r = run(out, '03')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(f.name for f in out.iterdir()), ['chunk-000.md', 'chunk-001.md', 'families.md', 'manifest.json'])
+        (out / 'keep.md').write_text('mine\n')
+        (out / 'chunk-009.md').write_text('stale\n')
+        self.assertEqual(run(out, '03-Geometry/001-a.hpp').returncode, 0)
+        self.assertEqual(sorted(f.name for f in out.iterdir()), ['chunk-000.md', 'families.md', 'keep.md', 'manifest.json'])
+        self.assertEqual(run(tree / '.claude/finish/sweep', '03').returncode, 0, 'under .claude/: allowed')
+
     def show_cfg(self, ident, cfg):
         with self.environ('contributor', cfg=cfg):
             return PLAN.show(self.root, ident).split('\n')
@@ -1747,12 +1785,25 @@ class Synthetic(Base):
 
     def test_syn_show_brief(self):
         """The body of a brief: prerequisites with their status and a WARNING for each open one, the focus, a step's Step
-        line, each target with its inventory row, tests, docs and evidence links."""
+        line, each target with its inventory row, tests, docs and evidence links; a step the user runs by hand: no launch
+        preset, its own Step line, no Next slot, a `waiting` line for the maintainer once its prerequisites are verified."""
         self.assertEqual(self.show('SUP21', 'maintainer'), [
             f'SUP21 — LSUP21 | support | S | planned | model: opus (claude-opus-5-5) | launch: {NO_PRESET}', 'Role: maintainer; claims: 3 open', '',
             'Prerequisites:', '- C07 (planned) — LC07', 'WARNING: prerequisite C07 is planned; its APIs may be missing or unstable.', '',
             'Focus: f', 'Step: run `/speed-sweep C07 verify` in a fresh session of the launch preset, then `plan.py set SUP21 verified`.',
             'Tests: none', 'Docs: none', '', 'Evidence: none'])  # a step gets no hint to create docs
+        self.edit('SUP21', command='submit by hand')
+        self.assertEqual(self.show('SUP21', 'maintainer')[0], 'SUP21 — LSUP21 | support | S | planned | model: opus (claude-opus-5-5) | launch: none (the user runs this step by hand)')
+        self.assertIn('Step: the user runs `submit by hand` by hand, never Claude, then `plan.py set SUP21 verified`.', self.show('SUP21', 'maintainer'))
+        self.edit('C07', status='verified')
+        self.prs([])
+        data = json.loads(self.manifest.read_text())
+        self.assertNotEqual(PLAN.ready(data), next(p for p in data['packages'] if p['id'] == 'SUP21'), 'a hand step takes no Next slot')
+        self.assertIn('- run by hand: SUP21 (LSUP21): `submit by hand`, then `plan.py set SUP21 verified`', self.waiting_lines('maintainer'))
+        self.assertNotIn('run by hand', ' '.join(self.waiting_lines('contributor')))
+        self.edit('C07', status='planned')
+        self.edit('SUP21', command='/speed-sweep C07 verify')
+        self.prs(SYN_PRS)
         self.assertEqual(self.show('SUP18', 'maintainer'), [
             f'SUP18 — LSUP18 | support | S | planned | model: opus (claude-opus-5-5) | launch: {NO_PRESET}', 'Role: maintainer; claims: 3 open', '',
             'Prerequisites:', '- SUP17 (verified) — LSUP17', '', 'Focus: f', 'Tests: none', 'Docs: none (create Docs/<NN-name>.md)', '',
@@ -1817,6 +1868,10 @@ class Synthetic(Base):
             self.prs(prs)
             r = self.run_py(self.cli, 'next', cwd=self.tmp, role=role)
             self.assertEqual((r.returncode, r.stdout), (code, out), r.stderr)
+            with self.environ(role):
+                key, pkg, _ = GAPS.target(self.root, 'next')
+                self.assertEqual((PLAN.resolve(self.root, 'next'), pkg and key), (out.strip(), out.strip() or None),
+                                 '`next` resolves as plan.py next prints, in gaps.py (and so in items.py, resume.py and pause.py) too')
             if code:
                 r = self.run_py(self.cli, 'show', 'next', cwd=self.tmp, role=role)
                 self.assertEqual((r.returncode, r.stdout, r.stderr.strip()), (1, '', 'No package is ready'))
@@ -2289,12 +2344,14 @@ class Synthetic(Base):
                 + ', '.join(lone), '- submit to a judge to confirm (05-testing.md, Benchmarks; judge-unverified): ' + '; '.join(gains)])
         with self.environ('contributor'):
             self.assertEqual(PLAN.waiting(self.root).split('\n'), ['Role: contributor', 'Waiting on you: nothing'])
-        (core / 'Docs/03-barrett.md').write_text('no MINI (User Decision 2026-12-14)\n')
         plan = self.root / '00-Guidelines/13-Plan'
         plan.mkdir(parents=True, exist_ok=True)
         (plan / 'packages.json').write_text(json.dumps({'packages': [
             {'folder': '01-Core', 'label': '01-Core — fastiomini'}, {'folder': 'support', 'label': 'barrettmini notes'}]}))
-        self.assertEqual(PLAN.without_mini(self.root), [], 'the line in any case; a mini entry by label')
+        self.assertEqual(PLAN.without_mini(self.root), ['01-Core/03-barrett.hpp'],
+                         'a Core entry names a mini by its label; a support entry does not')
+        (core / 'Docs/03-barrett.md').write_text('no MINI (User Decision 2026-12-14)\n')
+        self.assertEqual(PLAN.without_mini(self.root), [], 'the line in any case')
         (plan / 'packages.json').unlink()
         (core / '00-index.md').write_text((core / '00-index.md').read_text() + '| `20-fastiomini.hpp` | yes | x | planned |\n')
         self.assertEqual(PLAN.without_mini(self.root), [], 'a mini row added')
@@ -2350,14 +2407,15 @@ class Synthetic(Base):
         for args, why in ((('nonsense', 'x', '--size', 'S'), 'Folder one of'), (('support', 'x', '--size', 'XXL'), 'Folder one of'),
                           (('support', 'x', '--size', 'S', '--model', 'gpt'), 'Folder one of'),
                           (('support', 'x', '--size', 'S', '--after', 'NOPE01'), 'Folder one of'),
-                          (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/01-s.hpp'), 'Targets must be inventory rows no package owns'),
+                          (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/01-s.hpp'), 'no package owns'),
                           (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/09-none.hpp'), 'Targets must be inventory rows'),
+                          (('02-Data Structures', 'x', '--size', 'S', '--targets', '07-Strings/03-u.hpp'), "rows of the package's folder"),
                           (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/02-t.hpp', '--command', '/x'), 'a step owns none'),
                           (('support', 'x', '--size', 'S', '--prerequisites', 'NOPE01'), 'prerequisites must exist')):
             r = cli(*args)
             self.assertEqual((r.returncode, why in r.stderr), (1, True), (args, r.stderr))
             self.assertEqual(self.manifest.read_text(), before, args)
-        r = cli('support', 'x', cwd=None) if False else self.run_py(self.cli, 'add', 'support', 'x', cwd=self.root, role='maintainer')
+        r = self.run_py(self.cli, 'add', 'support', 'x', cwd=self.root, role='maintainer')
         self.assertEqual(r.returncode, 2, '--size is required')
         m = json.loads(self.manifest.read_text())
         self.manifest.write_text(json.dumps({**m, 'retired': ['SUP22', 'SUP23']}, indent=2) + '\n')  # deleted ids are never reused
@@ -2402,7 +2460,7 @@ class Synthetic(Base):
             self.assertEqual((r.returncode, r.stdout), (0, 'Rendered 01-prompts.md (12 entries) and the topic index of 00-index.md\n'), (args, r.stderr))
             order = moved(order, args[0], args[2], args[1] == '--after')
             self.assertEqual(self.order(), order, args)
-        self.assertEqual(order, ['SUP18', 'SUP17', 'SUP19', 'C08', 'C07', 'SUP21', 'DS01', 'DS02', 'GR01', 'MA01', 'ST01', 'SUP21'][:0] or order)
+        self.assertEqual(order, ['SUP18', 'SUP17', 'SUP19', 'C08', 'C07', 'SUP21', 'DS01', 'DS02', 'GR01', 'MA01', 'ST01', 'SUP20'], 'by hand from SYN_ORDER')
         for args, bad in ((('GR01', '--before', 'DS01'), 'GR01 -> DS01'), (('DS01', '--after', 'GR01'), 'GR01 -> DS01'),
                           (('SUP19', '--before', 'SUP18'), 'SUP19 -> SUP18'), (('SUP21', '--before', 'C07'), 'SUP21 -> C07')):
             before = self.manifest.read_bytes()
@@ -2418,7 +2476,7 @@ class Synthetic(Base):
         self.assertEqual(cli('GR01', '--before', 'DS01').returncode, 0, 'a verified prerequisite may come later')
         self.assertEqual(self.order(), moved(order, 'GR01', 'DS01', False))
 
-    IMPACT_FILES = {'07-Strings/a.hpp': 'zork', '04-Graphs/b.hpp': 'graue', '08-Python/_001_x.py': 'zork', '96-Local Testing/t.py': 'zork',
+    IMPACT_FILES = {'07-Strings/a.hpp': 'zork', '04-Graphs/b.hpp': 'graue', '08-Python/001-x.py': 'zork', '96-Local Testing/t.py': 'zork',
                     '09-Contest Testing/c.py': 'zork', '97-Online Testing/o.cpp': 'zork', '98-Team Notebook/n.tex': 'zork',
                     '99-Workspace/template.cpp': 'zork', '00-Guidelines/13-Plan/Docs/x.md': 'zork', '00-Guidelines/05-testing.md': 'zork',
                     '.claude/skills/x/SKILL.md': 'zork', '.github/workflows/c.yml': 'zork', '95-Resources/00-index.md': 'zork',
@@ -2442,7 +2500,7 @@ class Synthetic(Base):
                 (self.root / f).write_text(text + '\n')
         git(self.root, 'add', '-A')
         git(self.root, 'commit', '-q', '--allow-empty', '-m', 'tree')
-        closed = lambda *a, **k: REAL_SUBPROCESS_RUN(*a, **{'stdin': subprocess.DEVNULL, **k})  # stdin closed unless the call sets it
+        closed = lambda *a, **k: REAL_SUBPROCESS_RUN(*a, **({} if 'input' in k else {'stdin': subprocess.DEVNULL}) | k)  # stdin closed unless the call sets it
         with self.environ('maintainer', gh=gh), patch.object(PLAN.subprocess, 'run', closed):
             text = PLAN.impact(self.root, terms)
         lines = text.split('\n')
@@ -2457,8 +2515,9 @@ class Synthetic(Base):
 
     def test_syn_impact(self):
         """plan.py impact (01-principles.md, Scope Discipline, Impact): the files git does not ignore matching any term,
-        one row per area; then the work in flight: /finish ledgers, /pause handoffs, a linked worktree's changes against
-        master, and open pull requests whose diff adds or removes a match; a gh SKIP noted; rg missing refused."""
+        one row per area; then the work in flight: /finish ledgers, /pause handoffs, a linked worktree's own ledgers and
+        its changes since it left master (untracked files included, a change only master made not), and open pull requests
+        whose diff adds or removes a match, all in ripgrep syntax; a gh SKIP noted; rg missing refused."""
         if not shutil.which('rg'):
             self.skipTest('SKIP: ripgrep (rg) is not installed')
         wt = self.tmp / 'wts/w1'
@@ -2470,9 +2529,13 @@ class Synthetic(Base):
         for f, text in files.items():
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text(text + '\n')
+        (self.root / 'keep.md').write_text('zork\n')
         git(self.root, 'add', '-A')
         git(self.root, 'commit', '-q', '-m', 'base')
         git(self.root, 'worktree', 'add', '-q', '-b', 'DS02-alice', str(wt), 'master')
+        (self.root / 'keep.md').write_text('zork, changed on master only\n')
+        (wt / '.claude/finish').mkdir(parents=True)
+        (wt / '.claude/finish/DS02.txt').write_text('a zork row\n')
         (wt / 'w.md').write_text('zork\n')
         git(wt, 'add', 'w.md')
         git(wt, 'commit', '-q', '-m', 'w')
@@ -2481,14 +2544,15 @@ class Synthetic(Base):
         (wt / 'new.txt').write_text('zork, untracked\n')
         (self.root / 'untracked.md').write_text('zork\n')
         rows = self.impact(['zork', 'gr[a]ue'])
-        want = {'folders 01–07': ['04-Graphs/b.hpp', '07-Strings/a.hpp'], '08-Python': ['08-Python/_001_x.py'], '96-Local Testing': ['96-Local Testing/t.py'],
+        want = {'folders 01–07': ['04-Graphs/b.hpp', '07-Strings/a.hpp'], '08-Python': ['08-Python/001-x.py'], '96-Local Testing': ['96-Local Testing/t.py'],
                 '09-Contest Testing': ['09-Contest Testing/c.py'], '97-Online Testing': ['97-Online Testing/o.cpp'],
                 '98-Team Notebook and the site': ['98-Team Notebook/n.tex'], '99-Workspace': ['99-Workspace/template.cpp'],
                 'the plan': ['00-Guidelines/13-Plan/Docs/x.md'], 'guides and sweep ledgers': ['00-Guidelines/05-testing.md'],
                 '.claude': ['.claude/skills/x/SKILL.md'], '.github': ['.github/workflows/c.yml'], '95-Resources': ['95-Resources/00-index.md'],
-                'root documents': ['AGENTS.md', 'CLAUDE.md'], 'every other tracked file': ['LICENSE', 'untracked.md']}
+                'root documents': ['AGENTS.md', 'CLAUDE.md'], 'every other tracked file': ['LICENSE', 'keep.md', 'untracked.md']}
         self.assertEqual({a: names for a, (names, _) in rows.items() if a != 'work in flight'}, want)
-        flight = {'.claude/finish/K.txt', '.claude/pause/h.md', f'{wt}: notes.txt', f'{wt}: w.md', 'pull request #4', 'pull request #7'}
+        flight = {'.claude/finish/K.txt', '.claude/pause/h.md', f'{wt}: notes.txt', f'{wt}: w.md', f'{wt}: new.txt', f'{wt}: .claude/finish/DS02.txt',
+                  'pull request #4', 'pull request #7'}  # untracked files and ledgers of the worktree; not keep.md, which only master changed
         self.assertEqual(set(rows['work in flight'][0]), flight)
         self.assertEqual(rows['work in flight'][0][-2:], ['pull request #4', 'pull request #7'], 'pull requests last, in number order')
         self.assertEqual([c for c in self.calls() if c[:2] == ['pr', 'diff']], [['pr', 'diff', str(n), '--repo', REPO] for n in (4, 6, 7)])
@@ -2496,6 +2560,8 @@ class Synthetic(Base):
         self.assertEqual(rows['folders 01–07'][0], ['07-Strings/a.hpp'])
         self.assertTrue(rows['work in flight'][1].endswith(' (pull requests: SKIP, gh not installed)'), rows['work in flight'])
         self.assertEqual(set(rows['work in flight'][0]), flight - {'pull request #4', 'pull request #7'})
+        self.assertEqual(set(self.impact([r'\p{Lu}ORK|\bzo\p{Ll}k'], gh=False)['work in flight'][0]), flight - {'pull request #4', 'pull request #7'},
+                         'terms in ripgrep syntax, as in the main checkout')
         rows = self.impact(['no such term'])
         self.assertEqual({a: cell for a, (_, cell) in rows.items() if a != 'work in flight'}, {a: 'none' for a in self.AREAS if a != 'work in flight'})
         self.prs([])
@@ -2642,31 +2708,37 @@ class Synthetic(Base):
     def test_gaps_coverage(self):
         """gaps.py's Coverage records (05-testing.md, Coverage and Mutation Testing): each changed library header or module,
         committed on the branch or uncommitted, needs a `Coverage run` line naming its current blob, and a C++ header outside
-        Core full also a `Mutation sample` line; aggregates and Lite forms are left out, and another blob's line is stale."""
+        Core full also a `Mutation sample` line; a Lite form needs the `lite blob` lines of its header's document (a header line
+        does not count for it), aggregates are left out, and another blob's line is stale."""
         head = 'Coverage records of changed headers'
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
         self.gaps('ST01', role='maintainer', branch='feature')
         self.assertEqual(facts(), ['(none)'])
-        files = {'07-Strings/01-s.hpp': True, '01-Core/10-matrix.hpp': False, '01-Core/11-matrixmini.hpp': True, '08-Python/_01_p.py': False,
-                 '07-Strings/998-basic.hpp': None, '07-Strings/01-s_lite.hpp': None}  # True: a mutation sample too; None: no record
+        files = {'07-Strings/01-s.hpp': True, '01-Core/10-matrix.hpp': False, '01-Core/11-matrixmini.hpp': True, '08-Python/01-p.py': False,
+                 '07-Strings/998-basic.hpp': None, '07-Strings/01-s_lite.hpp': True}  # True: a mutation sample too; None: no record
         for f in files:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text(f'// {f}\n')
         git(self.root, 'add', '07-Strings/01-s.hpp')
         git(self.root, 'commit', '-q', '-m', 'branch header')
         blob = lambda f: git(self.root, 'hash-object', f).strip()[:12]
-        doc = lambda f: self.root / GAPS.evidence_doc(f)
-        stem = lambda f: Path(f).stem
+        doc = lambda f: self.root / GAPS.evidence_doc(f.replace('_lite', ''))
+        stem = lambda f: Path(f).stem.removesuffix('_lite')
+        word = lambda f: 'lite' if '_lite' in f else 'header'
         self.gaps('ST01', role='maintainer')
-        want = [f"{f}: no {kind} line (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} {stage}' and record it"
+        want = [f"{f}: no {kind} line ({word(f)} blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} {stage}' and record it"
                 for f, sample in sorted(files.items()) if sample is not None
                 for kind, stage in (('Coverage run', 'coverage'), *((('Mutation sample', 'mutation'),) if sample else ()))]
         self.assertEqual(facts(), want)
+        lite = '07-Strings/01-s_lite.hpp'
         for f, sample in files.items():
-            if sample is not None:
+            if sample is not None and f != lite:
                 doc(f).parent.mkdir(parents=True, exist_ok=True)
                 doc(f).write_text(f'Coverage run (2026-12-14, {"module" if f.endswith(".py") else "header"} blob `{blob(f)}`, test support blob `abc`).\n'
                                   + (f'Mutation sample (2026-12-14, header blob `{blob(f)}`): 49 of 50 killed; equivalent: CR 3 a guard.\n' if sample else ''))
+        self.gaps('ST01', role='maintainer')
+        self.assertEqual(facts(), [l for l in want if l.startswith(lite)], 'the header\'s lines are no records of its Lite form')
+        doc(lite).write_text(doc(lite).read_text() + f'Coverage run (2026-12-14, lite blob `{blob(lite)}`).\nMutation sample (2026-12-14, lite blob `{blob(lite)}`): 3 of 3 killed\n')
         self.gaps('ST01', role='maintainer')
         self.assertEqual(facts(), ['(none)'])
         (self.root / '07-Strings/01-s.hpp').write_text('// changed since\n')
@@ -2678,10 +2750,29 @@ class Synthetic(Base):
                                    f"{f}: the coverage run of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} coverage' and record it",
                                    f"{f}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} mutation' and record it"])
 
+    def test_gaps_sweep_rows(self):
+        """gaps.py sweep_rows on a synthetic duplicates.md: a package's own section whole (table header and rule rows apart), of
+        a section it shares only the rows locating an item in its targets or naming it, elsewhere the lines naming it, and
+        nothing from the settled sections (Recorded Decisions, Kept by the Sweep, Conventions)."""
+        lines = ['# Duplicates', '', '## DS23 Own', '', '| Item | Location |', '|---|---|', '| `a` | `005-x.hpp:3` |', '- a note', '',
+                 '## GE05/DS24/GE44 Shared', '', '- shared prose', '| Item | Location |', '|---|---|', '| `b` | `005-x.hpp:3` |', '| `c` | `007-y.hpp:9` |',
+                 '| `d` | for DS24 |', '', '## Kept by the Sweep', '', '| `e` | DS24 `005-x.hpp:1` |', '', '## Open Questions', '', '- DS24 decides x',
+                 '- GE05 decides y', '- DS23 decides z']
+        f = self.tmp / 'ledgers/duplicates.md'
+        f.parent.mkdir(parents=True)
+        f.write_text('\n'.join(lines) + '\n')
+        at = lambda text: f'ledgers/duplicates.md:{lines.index(text) + 1}: {text}'
+        keep = lambda pid, prefixes: lambda line: pid in line or bool(PLAN.row_refs(line) & prefixes)  # as main() builds it, names aside
+        self.assertEqual(GAPS.sweep_rows(f, {'id': 'DS24'}, self.tmp, keep('DS24', {5})),
+                         [at('| `b` | `005-x.hpp:3` |'), at('| `d` | for DS24 |'), at('- DS24 decides x')])
+        self.assertEqual(GAPS.sweep_rows(f, {'id': 'DS23'}, self.tmp, keep('DS23', {1})),
+                         [at('| `a` | `005-x.hpp:3` |'), at('- a note'), at('- DS23 decides z')])
+        self.assertEqual(GAPS.sweep_rows(self.tmp / 'none.md', {'id': 'DS23'}, self.tmp, keep('DS23', set())), [])
+
     def test_gaps_rule_changes(self):
         """gaps.py's Rule changes (01-principles.md, Rule freeze): a changed guideline 0*.md, CLAUDE.md or file under .claude/
-        (the /finish ledgers and /pause handoffs aside) needs an entry of 10-decisions.md dated from the branch's first commit
-        to today that names it beside a user decision; none while /reflect ran in that span (a process batch)."""
+        (the /finish ledgers and /pause handoffs aside) needs an entry of 10-decisions.md dated from the earlier of the package's
+        start record and the branch's first commit to today that names it beside a user decision; none while /reflect ran in that span (a process batch)."""
         head = 'Rule changes without a user decision'
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
         self.gaps('ST01', role='maintainer', branch='feature')
@@ -2704,6 +2795,12 @@ class Synthetic(Base):
         log.write_text(log.read_text() + f'\n## {today} Later\n\nThe user decided: @reviewer reads `shell.py` (user decision {today}).\n')
         self.gaps('ST01', role='maintainer')
         self.assertEqual(facts(), [line('CLAUDE.md')])
+        begun = self.root / f'.claude/finish/{self.key}.start.json'
+        begun.write_text('{"files": {}}')
+        os.utime(begun, (datetime.datetime(2020, 1, 1, 12).timestamp(),) * 2)
+        self.gaps('ST01', role='maintainer')
+        self.assertEqual(facts(), ['(none)'], 'the span starts at the package start record, before its first commit (on master, the only start)')
+        begun.unlink()
         reflect = self.root / '.claude/reflect/last.json'
         reflect.parent.mkdir(parents=True)
         reflect.write_text(json.dumps({'time': datetime.datetime.now().timestamp()}))

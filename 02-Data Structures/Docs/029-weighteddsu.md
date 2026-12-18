@@ -109,6 +109,7 @@ Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
+- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `WeightedDSU::makeSet` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
 - Left out with reasons in [00-notes.md](00-notes.md#ds25ds32ds52-omissions): a persistent weighted DSU.
 - Row 09 owns the generic undo substrate, row 63 drives rollback structures for offline deletion, and Graphs `026-dynamic_connectivity.hpp` owns bipartiteness under deletions. Component-wide actions with point reads are row 65 `DualDSU`.
 

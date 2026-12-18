@@ -39,7 +39,7 @@ The inventory lists operations; this file holds the rules every row follows. Eac
 - Mathematics `013-convolution.hpp` (batch MA06) owns convolution, which `21` and `38` require. Mathematics generating functions own necklace and Lyndon counting (Pólya–Burnside).
 - Miscellaneous owns Huffman and optimal prefix coding (`040-optimal_merge.hpp`), digit DP (`031-digitdp.hpp`; `24` only supplies automata to it) and expression parsing (`037-expression_parser.hpp`).
 - Graphs `007-lca.hpp` and `010-euleriantrail.hpp` serve `27` `BorderTree` and `41` as engines or oracles.
-- [08-Python](../../08-Python/00-index.md) owns the Python subsets of this folder (`_010_strings.py`, `_012_dp.py`, `_023_trie.py`, `_024_aho.py`, `_025_suffix.py`, `_053_eertree.py`, `_054_lyndon.py`).
+- [08-Python](../../08-Python/00-index.md) owns the Python subsets of this folder (`010-strings.py`, `012-dp.py`, `023-trie.py`, `024-aho.py`, `025-suffix.py`, `053-eertree.py`, `054-lyndon.py`).
 
 ## Verification Policy
 

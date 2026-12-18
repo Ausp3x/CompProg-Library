@@ -13,11 +13,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# Files the validator reads (fnmatch: `*` also crosses `/`): Markdown, the plan, headers, library and contest Python, and the tool
-# scripts, ledgers and source manifest it loads or checks (user decision 2026-12-12).
+# Files the validator reads (fnmatch: `*` also crosses `/`): Markdown, the plan, headers, library and contest Python, the tool
+# scripts, ledgers and source manifest it loads or checks (user decision 2026-12-12), the C++ testers, fixtures and rigs whose
+# includes and braces it checks, the judge sources with their expansion record and the workspace.
 PATTERNS = ('*.md', '*.hpp', '00-Guidelines/13-Plan/*', '00-Guidelines/Ledgers/*.json', '08-Python/*.py', '09-Contest Testing/*.py',
-            '96-Local Testing/*.py', '98-Team Notebook/*.py', '98-Team Notebook/02-selection.json', '95-Resources/*.py',
-            '95-Resources/99-sources.json', '.claude/*.py')
+            '96-Local Testing/*.py', '96-Local Testing/*.cpp', '97-Online Testing/src/*', '97-Online Testing/02-expansion.json', '99-Workspace/template.cpp',
+            '98-Team Notebook/*.py', '98-Team Notebook/02-selection.json', '95-Resources/*.py', '95-Resources/99-sources.json', '.claude/*.py')
 STATE = ROOT / '.claude/hooks/.state'
 
 

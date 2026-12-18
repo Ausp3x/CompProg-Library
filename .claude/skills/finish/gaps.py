@@ -158,9 +158,10 @@ def plan_data(root):
 
 
 def target(root, arg=''):
-    """(key, package, warning): the package id in arg, else in the branch and worktree names; with neither, the key is
-    the branch."""
+    """(key, package, warning): the package id in arg (`next`: the one `plan.py next` prints), else in the branch and
+    worktree names; with neither, the key is the branch."""
     ids = {p['id']: p for p in plan_data(root)}
+    arg = plan.resolve(root, arg.strip()) or arg if arg.strip() == 'next' else arg
     branch = git('branch', '--show-current', cwd=root)
     find = lambda *names: next((ids[t] for n in names for t in map(str.upper, re.split(r'[^A-Za-z0-9]+', n)) if t in ids), None)  # whole tokens
     pkg = find(arg)
@@ -262,8 +263,7 @@ def sweep_rows(path, pkg, root, keep):
 
 def evidence_doc(target_path):
     folder, name = target_path.split('/', 1)
-    stem = re.sub(r'^(\d+)_', r'\1-', Path(name).stem.lstrip('_'))
-    return f'{folder}/Docs/{stem}.md'
+    return f'{folder}/Docs/{Path(name).stem}.md'
 
 
 BOOKKEEPING = ('01-prompts.md', '00-Guidelines/13-Plan/packages.json', '00-Guidelines/13-Plan/finish-log.tsv')  # plan.py rewrites these after the review (/package step 11)
@@ -329,26 +329,28 @@ def comparison(doc, root):
     return f'{name}: comparison of {date} ' + ('is current' if not changed else 'is STALE, rerun it: ' + ', '.join(changed)) + gate
 
 
-LIBRARY = re.compile(r'0[1-8]-[^/]+/(?!99[89]-)(\d{2,3}-[^/]+(?<!_lite)\.hpp|_\d{2,3}_[^/]+\.py)')  # a library header or module, Lite forms aside
-COVERAGE = re.compile(r'Coverage run \((\d{4}-\d\d-\d\d), (?:header|module) blob `([0-9a-f]{12})`')
-MUTATION = re.compile(r'Mutation sample \((\d{4}-\d\d-\d\d), header blob `([0-9a-f]{12})`\): \d+ of \d+ killed')
+LIBRARY = re.compile(r'0[1-8]-[^/]+/(?!99[89]-)\d{2,3}-[^/]+\.(?:hpp|py)')  # a library header or module or a Lite form
+COVERAGE = re.compile(r'Coverage run \((\d{4}-\d\d-\d\d), (header|module|lite) blob `([0-9a-f]{12})`')
+MUTATION = re.compile(r'Mutation sample \((\d{4}-\d\d-\d\d), (header|lite) blob `([0-9a-f]{12})`\): \d+ of \d+ killed')
 
 
 def coverage(root, headers):
     """For each library header or module the work changed (05-testing.md, Coverage and Mutation Testing): its evidence
     document's `Coverage run` line naming the header's current blob and, for a C++ header outside Core full, its `Mutation
-    sample` line naming it; one line per record missing or stale. A Lite form shares its header's records."""
+    sample` line naming it; one line per record missing or stale. A Lite form's records are the `lite blob` lines of its
+    header's document, made by its header's stages."""
     out = []
     for h in headers:
-        doc, now = root / evidence_doc(h), git('hash-object', '--', h, cwd=root)[:12]
+        header = re.sub(r'_lite(?=\.(?:hpp|py)$)', '', h)
+        doc, now, lite = root / evidence_doc(header), git('hash-object', '--', h, cwd=root)[:12], header != h
         text = doc.read_text(errors='replace') if doc.is_file() else ''
-        stem = Path(h).stem
+        stem = Path(header).stem
         for kind, pattern, stage, needed in (('Coverage run', COVERAGE, 'coverage', True),
                                              ('Mutation sample', MUTATION, 'mutation', h.endswith('.hpp') and not plan.core_full(h))):
-            blobs = {b: d for d, b in pattern.findall(text)}
+            blobs = {b: d for d, k, b in pattern.findall(text) if (k == 'lite') == lite}
             if needed and now not in blobs:
                 out.append(f'{h}: ' + (f'the {kind.lower()} of {max(blobs.values())} names another blob' if blobs else f'no {kind} line')
-                           + f' (header blob now {now}): run 96-Local Testing/07-checks.py --headers \'{h}\' --only \'{stem} {stage}\' and record it')
+                           + f' ({"lite" if lite else "header"} blob now {now}): run 96-Local Testing/07-checks.py --headers \'{h}\' --only \'{stem} {stage}\' and record it')
     return out
 
 
@@ -381,16 +383,17 @@ def optimization(root, targets):
 RULES = re.compile(r'00-Guidelines/0[^/]*\.md|CLAUDE\.md|\.claude/(?!finish/|pause/).+')  # 01-principles.md, Rule freeze
 
 
-def rule_changes(root, changed):
+def rule_changes(root, changed, key):
     """Each rule file the work changed (guidelines 0*.md, CLAUDE.md, .claude/ but the ledgers and handoffs) that no entry
-    of 00-Guidelines/10-decisions.md dated within the branch's span names beside a user decision, unless /reflect ran in
-    that span (a process batch; 01-principles.md, Rule freeze)."""
+    of 00-Guidelines/10-decisions.md dated within the work's span names beside a user decision, unless /reflect ran in
+    that span (a process batch; 01-principles.md, Rule freeze). The span starts at the earlier of the package's start record
+    (--start, written once) and its first commit on the branch, else today: on master the work has no commit of its own."""
     rules = [f for f in changed if RULES.fullmatch(f)]
     if not rules:
         return []
-    today = datetime.date.today().isoformat()
-    start = (git('log', '--reverse', '--format=%cs', 'master..HEAD', cwd=root).split('\n')[0] or today) if git(
-        'rev-parse', '--verify', '--quiet', 'master', cwd=root) else today
+    today, begun = datetime.date.today().isoformat(), root / '.claude/finish' / f'{key}.start.json'
+    first = git('log', '--reverse', '--format=%cs', 'master..HEAD', cwd=root).split('\n')[0] if git('rev-parse', '--verify', '--quiet', 'master', cwd=root) else ''
+    start = min(filter(None, (first, begun.is_file() and datetime.date.fromtimestamp(begun.stat().st_mtime).isoformat())), default=today)
     reflect = plan.reflect_time(root)
     if reflect and start <= datetime.date.fromtimestamp(reflect).isoformat():
         return []
@@ -509,7 +512,7 @@ def main():
         head += [line for k, line in enumerate(brief.splitlines()) if not k or re.match(r'(WARNING|STOP)\b', line)]  # step 1 acts on these
         targets = pkg['targets'] + pkg['support_targets']
         docs = sorted({root / evidence_doc(t) for t in targets} | (set() if targets else {root / d for d in pkg['evidence']}))
-        bare = {re.sub(r'^\d+[-_]', '', Path(t).stem.lstrip('_')).lower() for t in targets}
+        bare = {re.sub(r'^\d+-', '', Path(t).stem).lower() for t in targets}
         names = bare | {n.replace('_', '') for n in bare}  # file stems and struct names, any case
         tiny = [re.escape(n) for n in names if len(n) <= 3]  # `io`, `dp`: whole words only
         short = re.compile(r'\b(' + '|'.join(tiny) + r')\b', re.I) if tiny else None
@@ -549,7 +552,7 @@ def main():
         section(f'Packages filed by {pkg["id"]}', [f'{p["id"]} ({p["status"]}): {p["label"]}' for p in packages
                                                    if re.search(rf'Filed by {pkg["id"]}\b', p['note'] or '')])
         sweeps = root / '00-Guidelines/23-Sweep Ledgers'
-        prefixes = {int(m.group(1)) for t in targets for m in [re.match(r'_?(\d+)', Path(t).name)] if m}
+        prefixes = {int(m.group(1)) for t in targets for m in [re.match(r'(\d+)', Path(t).name)] if m}
         mine = lambda line: mentions(line, key) or bool(plan.row_refs(line) & prefixes)
         section('Open sweep ledger rows', [hit for f in ('duplicates.md', 'omissions.md') for hit in sweep_rows(sweeps / f, pkg, root, mine)])
 
@@ -557,7 +560,7 @@ def main():
             + [f'uncommitted {code} {path}' for code, path in work], 60)
     section('Coverage records of changed headers (05-testing.md, Coverage and Mutation Testing)',
             coverage(root, [f for f in changed if LIBRARY.fullmatch(f) and (root / f).is_file()]))
-    section('Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)', rule_changes(root, changed))
+    section('Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)', rule_changes(root, changed, key))
     script = root / '95-Resources/00-sources.py'
     if script.is_file():  # every source the work used is filed and backed up (95-Resources/00-index.md, Storage)
         spec = importlib.util.spec_from_file_location('finish_sources', script)

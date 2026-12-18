@@ -93,7 +93,7 @@ def lib(key):
             notes.append(f'pages {u}: no titles parsed')
     if not lines:
         fx.manifest(key, '', 0, 'unavailable', '; '.join(notes)); return
-    open(f'{fx.DATA}/libs/{key}.txt', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+    fx.save(f'{fx.DATA}/libs/{key}.txt', '\n'.join(lines) + '\n')
     fx.manifest(key, f'libs/{key}.txt', n, status, '; '.join(notes))
 
 

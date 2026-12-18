@@ -45,7 +45,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 LIGHT, HEAVY = 512, 1664  # MB reserved by a syntax check and by a linked build (measured peaks: Docs/00-parallel.md)
 PRAGMA = '#include <bits/stdc++.h>\n#pragma GCC target("avx2,bmi2,fma")\n'  # the user's form on a judge without -march=native (03-cpp.md, Headers)
-PRAGMA_COMPILERS = ('g++', 'g++-14', 'g++-15', 'clang++')  # the local compiler, the floor, the deciding compiler, clang (CLAUDE.md, Toolchain)
+PRAGMA_COMPILERS = ('g++', 'g++-14', 'g++-15')  # local, floor, deciding compiler; clang ignores the pragma
 MINGW = 'x86_64-w64-mingw32-g++'
 WINDOWS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codeforces links statically with a 256 MB stack; big objects need the COFF extension
 # MB a sanitized build of a static 05-modint fixture reserves, its inverse tables being built at compile time; its compile has 900 s.

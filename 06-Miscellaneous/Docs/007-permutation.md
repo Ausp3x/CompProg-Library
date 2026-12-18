@@ -144,7 +144,7 @@ Inspected 2026-09-28 (Asia/Manila) unless dated otherwise. The algorithms are im
 
 ## Limits and Handoffs
 
-- Not adopted (user decisions 2026-11-17 in `omissions.md`): k-th roots of permutations and permutation groups (Mathematics `64`), the inversion count (`008-sequence_algorithms.hpp`), dynamic cycle decomposition under swaps (Data Structures row 75, package DS62).
+- Not adopted (user decisions 2026-11-17 in `omissions.md`): k-th roots of permutations and permutation groups (Mathematics `64`), the inversion count (`008-sequence_algorithms.hpp`), dynamic cycle decomposition under swaps (Data Structures `075-dynamic_permutation.hpp`, in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since SUP38, 2026-12-15).
 - Handed off: Third Permutation (CSES 3422) to row 57 (MI37/MI38); the Mahonian count (CSES 2229) and the multiset k-permutation count to MA26/MA41/MA52. The Trotter–Johnson order is row 59 and `permutationWithInversions` row 60 (moved 2026-11-17, user decision).
 - Scalar distinct ranks need n ≤ 20; Lehmer digits and `kthNextPermutation` scale to any n; multiset ranks need the multinomial to fit `ulng`; `permutationOrder` reports overflow, and `permutationOrderMod` reduces into the caller's type.
 

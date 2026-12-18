@@ -396,9 +396,9 @@ ROWS_FX = {
     f'{DS}/Docs/024-interval_set.md': '# Interval set\n\nPlain text mentions nothing.\n',
     f'{DS}/Docs/30-other.md': 'Aliases: hld\n',
     '03-Geometry/Docs/30-heavy_light.md': 'Aliases: hld\n',
-    '08-Python/00-index.md': '## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_006_dsu.py` | Basic | DSU: find, unite | planned; pyrival |\n'
-                             '| `_03_mod.py` | Basic | modPow | planned |\n',
-    '08-Python/Docs/_03_mod.md': '# mod\n\nAliases: modular exponent\n',
+    '08-Python/00-index.md': '## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `006-dsu.py` | Basic | DSU: find, unite | planned; pyrival |\n'
+                             '| `03-mod.py` | Basic | modPow | planned |\n',
+    '08-Python/Docs/03-mod.md': '# mod\n\nAliases: modular exponent\n',
     '09-Contest Testing/00-index.md': table([('`01-x.hpp`', 'foo', 'verified')]),
     '00-Guidelines/00-index.md': table([('`01-y.hpp`', 'foo', 'verified')]),
     '00-Guidelines/23-Sweep Ledgers/backlog.md': f'# Backlog\n\n## {DS}\n\n| Header | Tier | Operations | Sources |\n|---|---|---|---|\n'
@@ -474,11 +474,11 @@ BM25_FIELDS = [  # hand-derived from the fixture: stem, ident (names lower-cased
      'aliases': [], 'folder': MATH}]
 
 PY_FX = {f'{MA}/00-index.md': table([('`05-kappa.hpp`', 'kappaFn', 'verified')]),
-         '08-Python/00-index.md': '## Basic\n\n' + table([('`_05_kappa.py`', 'kappaFn', 'verified')])}
+         '08-Python/00-index.md': '## Basic\n\n' + table([('`05-kappa.py`', 'kappaFn', 'verified')])}
 
 PY2_FX = {f'{MA}/00-index.md': table([('`06-lam.hpp`', 'lamb (lambda fn)', 'verified'), ('`07-nu.hpp`', 'solveAll (omega omega)', 'verified'),
                                      ('`08-lambda_fn.hpp`', 'build', 'verified'), ('`09-omega.hpp`', 'build', 'verified')]),
-          '08-Python/00-index.md': table([('`_06_lam.py`', 'lambdaFn', 'verified'), ('`_07_nu.py`', 'omegaSolve', 'verified')])}
+          '08-Python/00-index.md': table([('`06-lam.py`', 'lambdaFn', 'verified'), ('`07-nu.py`', 'omegaSolve', 'verified')])}
 
 PHRASE_FX = {f'{MA}/00-index.md': table([('`01-a.hpp`', 'omega; zeta', 'verified'), ('`02-b.hpp`', 'omega', 'verified'),
                                          ('`03-c.hpp`', 'omega', 'verified'), ('`04-d.hpp`', 'omelet', 'verified')])}
@@ -510,8 +510,12 @@ NAME_FX = {'06-Miscellaneous/00-index.md': table([
     ('`05-prime.hpp`', 'isPrime (deterministic Miller-Rabin); factor (pollard)', 'verified'),
     ('`008-sequence_algorithms.hpp`', 'SubarraySum: query; maxSubarray; lis', 'verified'),
     ('`09-mst.hpp`', 'kruskal; prim', 'verified'),
-    ('`10-wrap.hpp`', 'Wrapper: run; Other', 'verified')]),
-    '06-Miscellaneous/Docs/008-sequence_algorithms.md': 'Aliases: kadane\n', '06-Miscellaneous/Docs/10-wrap.md': 'Aliases: zebra\n'}
+    ('`10-wrap.hpp`', 'Wrapper: run; Other', 'verified'),
+    ('`11-runs.hpp`', 'RunSum: query; shortestUncommon; longestRun; required: fastRun', 'partial; missing: shortestUncommon'),
+    ('`12-req.hpp`', 'required: zeta; req', 'existing-unverified')]),
+    '06-Miscellaneous/Docs/008-sequence_algorithms.md': 'Aliases: kadane\n', '06-Miscellaneous/Docs/10-wrap.md': 'Aliases: zebra\n',
+    '06-Miscellaneous/Docs/11-runs.md': 'Aliases: LR (longest run), 最长连续段, wombat (fast run)\n',
+    '06-Miscellaneous/Docs/12-req.md': 'Aliases: quux\n'}
 
 MANY_FX = {'06-Miscellaneous/00-index.md': table([(f'`{k:02}-z{k}.hpp`', 'zork', 'verified') for k in range(1, 13)])}
 
@@ -529,8 +533,8 @@ LITE_FX = {f'{GEO}/00-index.md': '## Basic\n\n' + table([
     f'{GEO}/02-hull_lite.hpp': LITE_POINT + 'inline vector<PointLite> hullLite(vector<PointLite> p) { return p; }\n',
     f'{GEO}/05-points_lite.hpp': LITE_POINT, f'{GEO}/07-vec_lite.hpp': LITE_POINT,
     f'{GEO}/06-circle_lite.hpp': 'inline double area(double r) { return r * r; }\n',
-    '08-Python/00-index.md': '## Basic\n\n' + table([('`_05_kappa.py`', 'kappaFn (geometry)', 'verified')]),
-    '08-Python/_05_kappa_lite.py': 'def helperLite(x):\n    return x\n\n\ndef kappaFnLite(x):\n    return helperLite(x)\n',
+    '08-Python/00-index.md': '## Basic\n\n' + table([('`05-kappa.py`', 'kappaFn (geometry)', 'verified')]),
+    '08-Python/05-kappa_lite.py': 'def helperLite(x):\n    return x\n\n\ndef kappaFnLite(x):\n    return helperLite(x)\n',
     '00-Guidelines/23-Sweep Ledgers/backlog.md': f'# Backlog\n\n## {GEO}\n\n| Header | Tier | Operations | Sources |\n|---|---|---|---|\n'
                                                  '| `08-far.hpp` | Esoteric | farthestPair (geometry) | X |\n',
     f'{GEO}/08-far_lite.hpp': 'inline int farthestPairLite(int x) { return x; }\n'}  # a backlog row: never a Lite hit
@@ -541,7 +545,7 @@ LITE_OF = {  # (hit header, hit name) -> (Lite form, name), derived by hand from
     (f'{GEO}/05-points.hpp', 'Point::dist'): (f'{GEO}/05-points_lite.hpp', 'PointLite'),  # Point::dist -> PointLite
     (f'{GEO}/07-vec.hpp', 'vecCross'): (f'{GEO}/07-vec_lite.hpp', 'PointLite'),  # only shared names: its first
     (f'{GEO}/06-circle.hpp', 'circleArea'): (f'{GEO}/06-circle_lite.hpp', 'circleArea'),  # no ...Lite name: the hit's own
-    ('08-Python/_05_kappa.py', 'kappaFn'): ('08-Python/_05_kappa_lite.py', 'kappaFnLite')}
+    ('08-Python/05-kappa.py', 'kappaFn'): ('08-Python/05-kappa_lite.py', 'kappaFnLite')}
 NO_LITE = {f'{GEO}/03-polygon.hpp'}
 
 
@@ -677,8 +681,8 @@ class Units(Fixtures):
             (f'{DS}/30-heavy_light.hpp', DS, 'Advanced', 'legacy-reference', ['cartesianTree'], ['heavy', 'light']),
             (f'{DS}/40-odd_one.hpp', DS, 'Esoteric', 'planned', ['A', 'B', 'C', 'A::x'], ['odd', 'one']),
             (f'{DS}/41-skipped.hpp', DS, 'Esoteric', 'verified', ['foo'], ['skipped']),
-            ('08-Python/_006_dsu.py', '08-Python', 'Basic', 'planned', ['DSU', 'DSU::find', 'DSU::unite'], ['dsu']),
-            ('08-Python/_03_mod.py', '08-Python', 'Basic', 'planned', ['modPow'], ['mod']),
+            ('08-Python/006-dsu.py', '08-Python', 'Basic', 'planned', ['DSU', 'DSU::find', 'DSU::unite'], ['dsu']),
+            ('08-Python/03-mod.py', '08-Python', 'Basic', 'planned', ['modPow'], ['mod']),
             (f'{DS}/068-stab_tree.hpp', DS, 'Advanced', 'backlog', ['StabTree', 'StabTree::insert', 'StabTree::stab'], ['stab', 'tree']),
             (f'{DS}/-', DS, 'Esoteric', 'backlog', ['unownedCandidate'], [])]  # a candidate no row owns yet
         self.assertEqual(got, want)  # a backlog row comes last, without aliases; a line of other than four cells is none
@@ -690,12 +694,12 @@ class Units(Fixtures):
         self.assertEqual(f[f'{DS}/068-stab_tree.hpp']['aliases'], [])
         self.assertEqual(f[f'{DS}/001-dsu.hpp']['aliases'], ['union', 'find', 'disjoint', 'set'])  # the label is dropped
         self.assertEqual({r.header: r.items for r in M.rows(root) if r.items},
-                         {f'{DS}/001-dsu.hpp': {('union', 'find'), ('disjoint', 'set')}, '08-Python/_03_mod.py': {('modular', 'exponent')}})
+                         {f'{DS}/001-dsu.hpp': {('union', 'find'), ('disjoint', 'set')}, '08-Python/03-mod.py': {('modular', 'exponent')}})
         self.assertEqual([f[h]['aliases'] for h in (f'{DS}/024-interval_set.hpp', f'{DS}/30-heavy_light.hpp')], [[], []])
         self.assertEqual(f[f'{DS}/024-interval_set.hpp']['stem'], ['interval', 'set'])
         self.assertEqual(f[f'{DS}/024-interval_set.hpp']['folder'], ['data', 'structur'])  # Porter2 step 5: e in R2
-        self.assertEqual((f['08-Python/_006_dsu.py']['stem'], f['08-Python/_006_dsu.py']['folder']), (['dsu'], ['python']))
-        self.assertEqual((f['08-Python/_03_mod.py']['aliases'], f['08-Python/_006_dsu.py']['aliases']), (['modular', 'exponent'], []))
+        self.assertEqual((f['08-Python/006-dsu.py']['stem'], f['08-Python/006-dsu.py']['folder']), (['dsu'], ['python']))
+        self.assertEqual((f['08-Python/03-mod.py']['aliases'], f['08-Python/006-dsu.py']['aliases']), (['modular', 'exponent'], []))
         self.assertEqual(M.rows(self.tree({})), [])
 
     def test_aliases(self):
@@ -982,7 +986,7 @@ class Units(Fixtures):
 
     def test_show(self):
         hits = [M.Hit('Fenwick::sum', f'{DS}/01-fenwick.hpp', 'Basic', 'verified', 1.5),
-                M.Hit('x' * 40, '08-Python/_006_dsu.py', 'Esoteric', 'planned', 0.1)]
+                M.Hit('x' * 40, '08-Python/006-dsu.py', 'Esoteric', 'planned', 0.1)]
         w = (40, len(hits[0].header), 8, 8)
         self.assertEqual(M.show(hits), [o_show(*h[:4], w=w) for h in hits])
         self.assertTrue(M.show(hits)[1].endswith('planned   Python'))
@@ -995,7 +999,7 @@ class Units(Fixtures):
         path = M.Hit(wide.header, wide.header, 'Advanced', 'verified', 0.5)
         self.assertEqual(M.show([path]), [o_show(*path[:4], w=(1, len(path.header), 8, 8))])
         self.assertTrue(M.show([path])[0].startswith('- ' + wide.header))
-        held = ('01-Core/01-template.hpp', '08-Python/_006_dsu.py')
+        held = ('01-Core/01-template.hpp', '08-Python/006-dsu.py')
         hits.append(M.Hit('chmin', '01-Core/01-template.hpp', 'Basic', 'verified', 2.0))
         self.assertEqual(M.show(hits, held), [o_show(*h[:4], held, w) for h in hits])
         self.assertEqual([l.endswith('planned   Python  in template') for l in M.show(hits, held)], [False, True, False])
@@ -1213,23 +1217,23 @@ class Ranking(Fixtures):
         root = self.tree(PY_FX)  # a module identical to its header scores the same and takes no name class
         for q in ('kappaFn', 'fn', 'kappa'):  # exact name, word run, own stem
             hits = flat(root).find(q, 10)
-            self.assertEqual([x.header for x in hits], [f'{MA}/05-kappa.hpp', '08-Python/_05_kappa.py'], q)
+            self.assertEqual([x.header for x in hits], [f'{MA}/05-kappa.hpp', '08-Python/05-kappa.py'], q)
             self.assertEqual(hits[0].score, hits[1].score, q)
         hits = M.Search(root).find('kapa', 10)  # both concept hits: equal scores, then the header
-        self.assertEqual([x.header for x in hits], [f'{MA}/05-kappa.hpp', '08-Python/_05_kappa.py'])
+        self.assertEqual([x.header for x in hits], [f'{MA}/05-kappa.hpp', '08-Python/05-kappa.py'])
         self.assertEqual(hits[0].score, hits[1].score)
         self.assertTrue(M.show(hits)[1].endswith('  Python') and not M.show(hits)[0].endswith('Python'))
         root = self.tree(PY2_FX)
         s = flat(root, weights={**M.WEIGHTS, 'qual': 4.0})
         hits = s.find('lambdaFn', 10)  # the module's name equals the query: it still ranks by score among the concept hits
-        lam = self.hit(hits, '08-Python/_06_lam.py')
+        lam = self.hit(hits, '08-Python/06-lam.py')
         self.assertEqual(lam.name, 'lambdaFn')
         self.assertEqual(hits[0].header, f'{MA}/08-lambda_fn.hpp')  # own stem: the name class comes first
         self.assertGreater(lam.score, hits[0].score)
         self.assertEqual([x.score for x in hits[1:]], sorted((x.score for x in hits[1:]), reverse=True))
         hits = s.find('omega', 10)  # a word run in the module's name lifts it above no header
         self.assertEqual([(x.header, x.name) for x in hits], [(f'{MA}/09-omega.hpp', 'build'), (f'{MA}/07-nu.hpp', 'solveAll'),
-                                                              ('08-Python/_07_nu.py', 'omegaSolve')])
+                                                              ('08-Python/07-nu.py', 'omegaSolve')])
         self.assertGreater(hits[1].score, hits[2].score)
 
     def test_display_name(self):
@@ -1248,6 +1252,11 @@ class Ranking(Fixtures):
         self.assertEqual(name('kadane', '008-sequence_algorithms.hpp'), 'maxSubarray')  # alias only: its first free function
         self.assertEqual(name('zebra', '10-wrap.hpp'), 'Wrapper')  # alias only and no free function: its first name
         self.assertEqual(name('mst', '09-mst.hpp'), 'kruskal')  # own stem: a name although none shares a query word
+        self.assertEqual(name('lr', '11-runs.hpp'), 'longestRun')  # alias only: the name sharing its entry's words
+        self.assertEqual(name('最长连续段', '11-runs.hpp'), 'longestRun')  # no shared word: the first free function grab copies,
+        self.assertEqual(name('wombat', '11-runs.hpp'), 'RunSum')  # never one after `missing:` or `required:` (fastRun), the first on a tie
+        self.assertEqual(name('shortestUncommon', '11-runs.hpp'), 'longestRun')
+        self.assertEqual(name('quux', '12-req.hpp'), 'req')
 
     def test_shortened_class(self):
         s = flat(self.tree(SHORT_FX), weights={**M.WEIGHTS, 'qual': 4.0})  # heavy qualifiers: the walk row scores highest
@@ -1336,7 +1345,7 @@ class Ranking(Fixtures):
             back = hits[len(want):]
             self.assertTrue(all(x.status == 'backlog' and not x.header.endswith(('_lite.hpp', '_lite.py')) for x in back), (q, back))
             self.assertEqual(len(back), q == 'geometry', (q, back))  # the backlog row has a Lite file beside it, but no Lite hit
-        self.assertIn(('kappaFnLite', '08-Python/_05_kappa_lite.py'), [(x.name, x.header) for x in s.find('kappa', 10)])
+        self.assertIn(('kappaFnLite', '08-Python/05-kappa_lite.py'), [(x.name, x.header) for x in s.find('kappa', 10)])
         self.assertEqual(sum(x.header.endswith('_lite.hpp') for x in s.find('geometry', 10)), 5)  # 01, 02, 05, 06, 07; not 03
 
     def test_alias_class(self):

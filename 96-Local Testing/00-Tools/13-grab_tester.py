@@ -107,12 +107,15 @@ ShortestPathResult::relax; access labels kept only above a kept member and
 all in a whole struct; debugView hooks kept with a pruned struct, uncounted by counted and the CLI's line count, with
 the member and label only a hook needs; a namespace-scope struct two Lite forms define alike printed once, in names,
 --into and bundles, with the members either copy keeps, and a free operator they share likewise; differing copies and
-non-Lite copies printed twice) -> test_namespace_blocks, test_member_lookup, test_repo_dijkstra_relax,
-test_access_labels, test_debug_view_hooks, test_lite_copies, test_lite_copies_operators, test_lite_copies_members;
+non-Lite copies printed twice; a type the forms share inside a namespace block printed in one block, no empty shell,
+counted alike; a qualified ns::f keeping f's block, never the empty nearest earlier block) -> test_namespace_blocks,
+test_member_lookup, test_repo_dijkstra_relax, test_access_labels, test_debug_view_hooks, test_lite_copies,
+test_lite_copies_namespaced, test_lite_copies_operators, test_lite_copies_members;
 harness Lite forms (lite, lite_roots, check_ops compiling each form and failing above 88 counted lines: 88 passes, 89
 fails, a hook uncounted; Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic and notebook-selected implemented rows, template
 excluded, names declaring nothing left out; py_measure on hand-counted modules: comments, decorators, a class whole for
-Type::member, a module's own helpers and imports, blank lines; report_lite's lines) ->
+Type::member, a module's own helpers and imports, blank lines, a store into a name beside its binding, a binding inside
+a top-level if; report_lite's lines) ->
 test_harness_lite_cap, test_harness_lite_measure.
 """
 from __future__ import annotations
@@ -1255,6 +1258,16 @@ struct Gap {
     int dropped() const { return 2; }
 };
 inline int useGap() { return Gap{}.a; }
+
+namespace qq_detail {
+    inline int three(int x) { return x + 3; }
+} // namespace qq_detail
+
+namespace qq_detail {
+    inline int other(int x) { return x * 7; }
+} // namespace qq_detail
+
+inline int useThree(int x) { return qq_detail::three(x); }
 """
 LOOK_HPP = """#pragma once
 #include "../01-Core/01-template.hpp"
@@ -1342,6 +1355,7 @@ LITE_HEAD = '#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
 OP_LITE = """struct PtLite { lng x, y; };
 inline PtLite operator+(PtLite a, PtLite b) { return {a.x + b.x, a.y + b.y}; }
 """
+NS_LITE = 'namespace geo_lite {\n    struct PtNLite { lng x, y; };\n} // namespace geo_lite\n'
 R5_FILES = {
     f'{R5_DS}/20-blocks.hpp': BLOCKS_HPP, f'{R5_DS}/21-look.hpp': LOOK_HPP, f'{R5_DS}/22-acc.hpp': ACC_HPP, f'{R5_DS}/23-view.hpp': VIEW_HPP,
     f'{R5_GEO}/01-seg_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng segLite(PointLite a, PointLite b, PointLite c) { return (b - a).cross(c - a); }\n',
@@ -1352,7 +1366,9 @@ R5_FILES = {
     f'{R5_GEO}/05-c_lite.hpp': LITE_HEAD + 'struct MarkLite { int m = 1; };\ninline int cLite() { return MarkLite{}.m; }\n',
     f'{R5_GEO}/06-d_lite.hpp': LITE_HEAD + 'struct MarkLite { int m = 2; };\ninline int dLite() { return MarkLite{}.m; }\n',
     f'{R5_GEO}/07-e.hpp': LITE_HEAD + 'struct SameT { int s = 3; };\ninline int eFn() { return SameT{}.s; }\n',
-    f'{R5_GEO}/08-f.hpp': LITE_HEAD + 'struct SameT { int s = 3; };\ninline int fFn() { return SameT{}.s; }\n'}
+    f'{R5_GEO}/08-f.hpp': LITE_HEAD + 'struct SameT { int s = 3; };\ninline int fFn() { return SameT{}.s; }\n',
+    f'{R5_GEO}/09-na_lite.hpp': LITE_HEAD + NS_LITE + '\ninline lng naLite(geo_lite::PtNLite p) { return p.x; }\n',
+    f'{R5_GEO}/10-nb_lite.hpp': LITE_HEAD + NS_LITE + '\ninline lng nbLite(geo_lite::PtNLite p) { return p.y; }\n'}
 
 
 def lite_lines(stem, k):
@@ -1409,9 +1425,9 @@ HARN_FILES = {
     f'{R5_DS}/22-hook_lite.hpp': LITE_HEAD + 'struct HookPtLite {\n    int x = 0;\n' + HOOK.format(t='HookPtLite') + '};\n' + lite_lines('hook', 85),
     f'{R5_DS}/23-plan.hpp': LITE_HEAD + 'inline int planFn() { return 0; }\n',
     f'{R5_DS}/24-long.hpp': LITE_HEAD + LONG_FN,
-    '08-Python/00-index.md': '## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_01_py.py` | Basic | scale; Pt::norm | verified |\n',
-    '08-Python/_01_py.py': PY_MAIN, '08-Python/_01_py_lite.py': 'def scaleLite(x):\n    return x\n',
-    '08-Python/_02_fit_lite.py': 'x = 0\n' * 88, '08-Python/_03_over_lite.py': 'x = 0\n' * 89 + '\n',
+    '08-Python/00-index.md': '## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `01-py.py` | Basic | scale; Pt::norm | verified |\n',
+    '08-Python/01-py.py': PY_MAIN, '08-Python/01-py_lite.py': 'def scaleLite(x):\n    return x\n',
+    '08-Python/02-fit_lite.py': 'x = 0\n' * 88, '08-Python/03-over_lite.py': 'x = 0\n' * 89 + '\n',
     '01-Core/02-debug_lite.hpp': '#pragma once\n#define trace(...) 0\n' + '// x\n' * 87,
     '98-Team Notebook/02-selection.json': json.dumps({'selected': ['01-Core/01-template.hpp', f'{R5_DS}/22-hook.hpp']}) + '\n'}
 
@@ -1700,6 +1716,11 @@ class Restructure(Base):
         self.eq(out, 'struct Gap {\n    int a = 1;\n};\ninline int useGap() { return Gap{}.a; }\n',
                 what='a skip across a blank line inserts no blank line before a closing brace')
         self.run_with(out, 'int main() { printf("%d\\n", useGap()); }\n', '1\n')
+        out = G.grab(['useThree'], self.root, self.ix)
+        self.eq(out, 'namespace qq_detail {\n    inline int three(int x) { return x + 3; }\n} // namespace qq_detail\n\n'
+                     'inline int useThree(int x) { return qq_detail::three(x); }\n',
+                what='a qualified call qq_detail::three keeps the block of three, never the empty shell of the nearest earlier block')
+        self.run_with(out, 'int main() { printf("%d\\n", useThree(1)); }\n', '4\n')
 
     def test_member_lookup(self):
         out = G.grab(['callF'], self.root, self.ix)
@@ -1795,6 +1816,13 @@ class Restructure(Base):
         for cxx in self.compilers():
             self.eq(build_run(self.tmp, out, cxx), '6 2\n', cxx=cxx, out=out)
 
+    def test_lite_copies_namespaced(self):
+        out = G.grab(['naLite', 'nbLite'], self.root, self.ix)
+        self.eq((out.count('namespace geo_lite {'), out.count('struct PtNLite')), (1, 1), out=out,
+                what='a type two Lite forms share inside a namespace block: one block, no empty shell of the second')
+        self.eq(G.counted(self.ix, [self.ix.resolve('naLite')[0], self.ix.resolve('nbLite')[0]]), len(out.splitlines()), out=out)
+        self.run_with(out, 'int main() { geo_lite::PtNLite p{1, 2}; printf("%lld %lld\\n", naLite(p), nbLite(p)); }\n', '1 2\n')
+
     def test_lite_copies_operators(self):
         out = G.grab(['opaLite', 'opbLite'], self.root, self.ix)
         self.eq((out.count('struct PtLite {'), out.count('operator+')), (1, 1), out=out, what='a shared free operator prints once too')
@@ -1819,7 +1847,7 @@ class LiteHarness(Base):
         self.ix = built(self.root)
 
     def test_harness_lite_cap(self):
-        self.eq([H.lite(f'{R5_DS}/20-cap.hpp'), H.lite('08-Python/_01_py.py')], [f'{R5_DS}/20-cap_lite.hpp', '08-Python/_01_py_lite.py'])
+        self.eq([H.lite(f'{R5_DS}/20-cap.hpp'), H.lite('08-Python/01-py.py')], [f'{R5_DS}/20-cap_lite.hpp', '08-Python/01-py_lite.py'])
         form = f'{R5_DS}/22-hook_lite.hpp'
         roots = H.lite_roots(self.ix, form)
         self.eq(sorted(self.ix.units[i]['qual'] for i in roots), sorted(['HookPtLite'] + [f'hookLite{j}' for j in range(85)]),
@@ -1838,7 +1866,7 @@ class LiteHarness(Base):
         fails = [l for l in text.splitlines() if l.startswith('FAIL')]
         self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: grab prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
                                         'FAIL 01-Core/02-debug_lite.hpp: 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
-                                        'FAIL 08-Python/_03_over_lite.py: 89 lines, above the Lite cap of 88 (04-python.md)']),
+                                        'FAIL 08-Python/03-over_lite.py: 89 lines, above the Lite cap of 88 (04-python.md)']),
                 out=text, what='88 lines pass, 89 fail, a debugView hook counts nothing; Python forms whole, a trailing blank line apart')
         self.true('ops: 4 rows, 7 operations in 7 distinct extractions' in text, out=text,
                   what='each Lite form compiles like an operation: capFn, longFn, bigFn, HookPt ctor and three forms')
@@ -1846,14 +1874,19 @@ class LiteHarness(Base):
     def test_harness_lite_measure(self):
         # scale: lines 1-2 (imports), blank, 4 (LIMIT), blank, 7-8 (_twice), blank, 11-14 (two comments, def) = 12;
         # Pt::norm: scale's 12, a blank, the class whole with its decorator and comment (21-31, 11 lines): 24
-        self.eq([H.py_measure(self.root, '_01_py.py', n) for n in ('scale', 'Pt::norm', 'Pt', 'unused', 'missing')], [12, 24, 24, 5, 0])
+        self.eq([H.py_measure(self.root, '01-py.py', n) for n in ('scale', 'Pt::norm', 'Pt', 'unused', 'missing')], [12, 24, 24, 5, 0])
         # unused: the two imports (1-2), a blank, lines 17-18; missing: nothing
+        (self.root / '08-Python/02-stores.py').write_text('import sys\n\nTABLE = [0] * 10\nTABLE[0] = 1\n\ndef f(x):\n    return TABLE[x]\n\n'
+                                                       'if sys.maxsize > 2:\n    def g(x):\n        return f(x)\n')
+        # f: import, blank, both TABLE statements (the first binds it, the second stores into it), blank, f = 7;
+        # g: f's 7, a blank, the whole top-level if that binds it (9-11) = 11
+        self.eq([H.py_measure(self.root, '02-stores.py', n) for n in ('f', 'g')], [7, 11])
         found = H.measure(self.ix, self.root)
         self.eq(sorted(found), sorted([(f'{R5_DS}/20-cap.hpp', 'capFn', 4, f'{R5_DS}/20-cap_lite.hpp'),  # comment, capHelp, blank, capFn
                                        (f'{R5_DS}/24-long.hpp', 'longFn', 91, None),
                                        (f'{R5_DS}/22-hook.hpp', 'HookPt', 4, f'{R5_DS}/22-hook_lite.hpp'),  # selected; hook not counted
-                                       ('08-Python/_01_py.py', 'scale', 12, '08-Python/_01_py_lite.py'),
-                                       ('08-Python/_01_py.py', 'Pt::norm', 24, '08-Python/_01_py_lite.py')]),
+                                       ('08-Python/01-py.py', 'scale', 12, '08-Python/01-py_lite.py'),
+                                       ('08-Python/01-py.py', 'Pt::norm', 24, '08-Python/01-py_lite.py')]),
                 what='Basic or selected implemented rows, template excluded, ghostName (declares nothing) left out')
         self.eq(len(G.grab(['HookPt'], self.root, self.ix).splitlines()), 9, what='HookPt prints its 5-line hook')
         out = io.StringIO()

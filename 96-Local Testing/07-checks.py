@@ -10,9 +10,11 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
 - each target's Python testers in full mode on g++ and on g++-14 (CXX; quick mode on g++-14 for a Core full header, a
   non-mini 01-Core header other than 01-template, 02-debug and a *_lite header), then one stress round once the g++
   run has ended, whose builds it shares;
-- `<stem> coverage` per target (--coverage below) and `<stem> mutation` per C++ target that is no Core full header:
-  04-mutation.py sample, at most 50 mutants of the lines changed since the blob its evidence names, else since master;
-- 05-extraction.py ops and testers, filtered to each C++ target's stem;
+- `<stem> coverage` per library header or module target (--coverage below) and `<stem> mutation` per library header
+  target that is no Core full header: 04-mutation.py sample, at most 50 mutants of the lines changed since the blob its
+  evidence names, else since master; a Lite form target runs in its header's two stages, which take the form too;
+- 05-extraction.py ops and testers, filtered to each C++ target's stem, and ops alone for each 08-Python module target
+  (its Lite form's 88-line cap);
 - 02-integration.py, with --sanitizers when a target lies in 01-Core;
 - quick mode of every other unchanged tester one of whose C++ files includes a target, directly or through other headers,
   or whose Python text (its own, or a `_NN_*.py` module's it names) names a header that does, for a source it generates;
@@ -26,17 +28,18 @@ and ends with a line `PASS|FAIL <stage> exit=<code> wall=<s>s compile=<s>s run=<
 over its TIMING lines, followed by each distinct `  OVERHALF ...` line of its log and `  MEMORY peak=<MB>MB`, the
 largest MEMORY peak it printed; the totals follow. Every file the stages build or read (the targets, the testers'
 C++ files and the include closure of both, every library header when integration runs, the testers and the scripts
-the stages run with the test modules they import) is hashed before and after the run: a changed file prints
+the stages run with the test modules they import), as far as git tracks or would track it, is hashed before and after the run: a changed file prints
 `FAIL changed during the run: <file>` and exit 1, so no result mixes two versions. --only reruns the stages whose
 name matches; --list prints the commands and runs nothing. Exit 1 when a stage fails or --only matches none.
 
 --coverage HEADER (05-testing.md, Coverage): each of the header's testers in full mode (seed 1), built twice through
-compiler wrappers this command writes: `g++ --coverage` read by the gcov of the same version for lines never executed,
+compiler wrappers this command writes: `g++ --coverage -fkeep-inline-functions` read by the gcov of the same version for
+lines never executed and for function bodies with no counter in any build (a template or member no test instantiates),
 and `clang++ -O1 -fprofile-instr-generate -fcoverage-mapping` (no -g, sanitizers or -Werror) merged by llvm-profdata
 and read by llvm-cov of clang's version for branches with an outcome never taken, both restricted to the header's own
-lines. A tester clang cannot build (a compile g++ passed) prints `SKIP ... clang++ could not build` with clang's errors,
-and gcov's branch arcs stand in. A Python module (08-Python) runs its testers under `python3 -m trace --count --missing`
-(CPython) for its lines never reached. The listing and every command go to the log and to <logs>/coverage-<stem>.txt;
+lines and its Lite form's, each listed apart. A tester clang cannot build (a compile g++ passed) prints `SKIP ... clang++ could not build` with clang's errors,
+and gcov's branch arcs stand in. A Python module (08-Python) runs its testers under `python3 -m trace --count --missing --file`
+(CPython; --file sums the testers' counts) for its lines never reached. The listing and every command go to the log and to <logs>/coverage-<stem>.txt;
 exit 1 when a tool is missing or a build or run fails. Tester: 00-Tools/21-checks_tester.py; evidence: Docs/00-parallel.md.
 """
 import argparse
@@ -69,6 +72,8 @@ TIMING = re.compile(r'^TIMING .* compile=([\d.]+)s run=([\d.]+)s', re.M)
 OVERHALF = re.compile(r'^OVERHALF .+$', re.M)
 PEAK = re.compile(r'^MEMORY peak=(\d+)MB', re.M)
 LIBRARY = re.compile(r'0[1-7]-[^/]+/(?!99[89]-)[^/]+\.hpp')  # library headers, aggregates apart
+MODULE_PATH = re.compile(r'08-Python/(?!99[89]-)\d{3}-[^/]+\.py')  # library modules, aggregates apart
+LITE = re.compile(r'_lite(?=\.(?:hpp|py)$)')
 VERSION = re.compile(r'\b(\d+\.\d+(?:\.\d+)?)\b')
 sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
 
@@ -78,6 +83,16 @@ def core_full(target):
     folder, _, name = target.partition('/')
     return (folder == '01-Core' and bool(re.fullmatch(r'\d{2}-[^/]+\.hpp', name)) and 'mini' not in name
             and not name.endswith('_lite.hpp') and name not in ('01-template.hpp', '02-debug.hpp'))
+
+
+def header_of(target):
+    """The header or module a Lite form belongs to (03-cpp.md, Lite Forms); any other target itself."""
+    return LITE.sub('', target)
+
+
+def form_of(target):
+    """The path a header's or module's Lite form takes."""
+    return re.sub(r'(?=\.(?:hpp|py)$)', '_lite', header_of(target), count=1)
 
 
 def targets_of(root, key):
@@ -159,13 +174,16 @@ def stages(root, targets, changed, also=(), logs=Path('logs')):
         add(f'{short(t)} full g++', [py, t, '--mode', 'full', '--seed', '1'], {'CXX': 'g++'})
         add(f'{short(t)} {floor} g++-14', [py, t, '--mode', floor, '--seed', '1'], {'CXX': 'g++-14'})
         add(f'{short(t)} stress', [py, t, '--mode', 'stress', '--seed', '1'], {'CXX': 'g++'}, f'{short(t)} full g++')
-    for x in targets:
-        add(f'{Path(x).stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)])
-        if x in cpp and not core_full(x):
+    for x in dict.fromkeys(map(header_of, targets)):  # a Lite form is covered and sampled in its header's stages
+        if LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x):
+            add(f'{Path(x).stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)])
+        if LIBRARY.fullmatch(x) and not core_full(x):
             add(f'{Path(x).stem} mutation', [py, TESTS + '04-mutation.py', 'sample', x, '--workdir', str(logs / f'mutation-{Path(x).stem}')])
-    for x in cpp:
+    for x in dict.fromkeys(map(header_of, cpp)):  # a Lite form's cap is checked with its header's row
         for part in ('ops', 'testers'):
             add(f'extraction {part} {Path(x).stem}', [py, TESTS + '05-extraction.py', part, '--mode', 'full', '--filter', Path(x).stem])
+    for x in dict.fromkeys(x for x in map(header_of, targets) if MODULE_PATH.fullmatch(x)):  # the 88-line cap of its Lite form
+        add(f'extraction ops {Path(x).stem}', [py, TESTS + '05-extraction.py', 'ops', '--mode', 'full', '--filter', x.removesuffix('.py')])
     add('integration', [py, TESTS + '02-integration.py', *(['--sanitizers'] if any(x.startswith('01-Core/') for x in targets) else [])])
     tester = lambda p: next((str(q.relative_to(root)) for q in sorted((root / p).parent.glob(re.match(r'_?\d+', Path(p).name)[0].lstrip('_') + '-*_tester.py'))), None)
     scripts = [re.compile(rf'(?<![\w-]){re.escape(Path(p).stem)}(?![\w-])') for p in changed if p.endswith('.py') and not p.endswith('_tester.py')]
@@ -194,9 +212,10 @@ def stages(root, targets, changed, also=(), logs=Path('logs')):
 
 
 def watched(root, plan_, targets):
-    """The paths from the root of every file the stages build or read (docstring), for the hash check."""
+    """The paths from the root of every file the stages build or read (docstring), for the hash check: files git tracks or
+    would track, so the interpreter and the logs a benchmark writes beside its tester are not watched."""
     commands = [a for _, command, _, _ in plan_ for a in command]
-    files = {a for a in commands if (root / a).is_file()} | {x for x in targets if (root / x).is_file()}
+    files = {a for a in commands if not Path(a).is_absolute() and (root / a).is_file()} | {x for x in targets if (root / x).is_file()}
     if any(name == 'integration' for name, *_ in plan_):
         files |= {str(p.relative_to(root)) for p in root.glob('0[1-7]-*/*.hpp')}
     python, todo = set(), [root / p for p in files if p.endswith('.py')]
@@ -210,10 +229,11 @@ def watched(root, plan_, targets):
         if p.name.endswith('_tester.py') and (number := re.match(r'_?(\d+)[-_]', p.name)):
             files |= {str(q.relative_to(root)) for q in p.parent.iterdir() if q.is_file() and re.match(rf'_?{number[1]}[-_]', q.name)}
             if p.parent.parent == root / TESTS.rstrip('/') and p.parent.name[:2].isdigit():
-                files |= {n for name in HEADER.findall(text) for n in (name if '/' in name else f'{p.parent.parent.parent.name}/{name}',
-                                                                          f'{p.parent.name}/{name}') if (root / n).is_file()}
+                files |= {n for name in HEADER.findall(text) if (root / (n := name if '/' in name else f'{p.parent.name}/{name}')).is_file()}
     files |= {str(p.relative_to(root)) for p in python if p.is_relative_to(root)}
-    return sorted(closure(root, files) | files)
+    files |= closure(root, files)
+    r = subprocess.run(['git', 'check-ignore', '--stdin', '-z'], cwd=root, input='\0'.join(sorted(files)), capture_output=True, text=True)
+    return sorted(files - set(r.stdout.split('\0')))
 
 
 def fingerprint(root, paths):
@@ -302,11 +322,13 @@ def matching(names, want, flag='--version'):
 
 
 GCC_WRAPPER = '''#!/bin/bash
-# covg++ (07-checks.py --coverage): g++ --coverage; after a build its notes files (.gcno) are copied under $GCOV_PREFIX
+# covg++ (07-checks.py --coverage): g++ --coverage -fkeep-inline-functions (an inline function no test calls keeps its
+# counters) and -Wno-error last (the instrumentation makes GCC warn falsely inside libstdc++, -Wuninitialized at -O1 under
+# _GLIBCXX_DEBUG; the testers' own builds keep -Werror); after a build its notes files (.gcno) are copied under $GCOV_PREFIX
 # beside the counts (.gcda) its binaries write, since the tester deletes its build directory.
 out=; prev=
 for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
-{gxx} --coverage "$@"
+{gxx} --coverage -fkeep-inline-functions "$@" -Wno-error
 code=$?
 if [ $code = 0 ] && [ -n "$out" ] && [ -n "$GCOV_PREFIX" ]; then
     src=$(dirname "$(realpath -m "$out")")
@@ -338,13 +360,41 @@ exit $code
 '''
 
 
+QUALS = r'(?:\s*(?:const|volatile|noexcept|override|final|mutable|&&?|->[^;{}]*))*'
+
+
+def bodies(text):
+    """(first, last) lines of each function body outside another one: a `{` at namespace or class scope that follows a
+    parameter list's `)` (with qualifiers, a trailing return type, a trailing requires-clause or a member initializer
+    list between, its initializers in parentheses or braces), a requires expression's apart; comments, literals and
+    preprocessor lines are skipped."""
+    blank = lambda m: re.sub(r'[^\n]', ' ', m[0])
+    code = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', blank, text, flags=re.S)
+    code = re.sub(r'(?m)^[ \t]*#(?:.*\\\n)*.*', blank, code)
+    out, stack = [], []  # the offset of an open function body, else None
+    for m in re.finditer(r'[{}]', code):
+        if m[0] == '{':
+            before = code[:m.start()].rstrip()
+            outer = not any(x is not None for x in stack)
+            head = (re.search(r'\)' + QUALS + '$', before) and not re.search(r'\brequires\s*\([^()]*\)$', before)  # a requires expression
+                    or re.search(r'\)' + QUALS + r'\s*requires\s+(?!requires\b)[^;{}]*$', before)  # a trailing requires-clause
+                    or re.search(r'\)' + QUALS + r'\s*:\s*(?:[\w:<>]+\s*(?:\([^;{}]*\)|\{[^;{}]*\})\s*,?\s*)+$', before))  # initializers
+            stack.append(m.start() if outer and head else None)
+        elif stack and (start := stack.pop()) is not None:
+            out.append((code.count('\n', 0, start) + 1, code.count('\n', 0, m.start()) + 1))
+    return out
+
+
 class Coverage:
-    """The coverage run of one header or module (module docstring, --coverage); ``say`` prints to the log and keeps the line for the listing."""
+    """The coverage run of one header or module with its Lite form (module docstring, --coverage); ``say`` prints to the
+    log and keeps the line for the listing."""
 
     def __init__(self, root, target, logs):
-        self.root, self.target, self.logs = root, target, logs
-        self.path, self.stem, self.lines = (root / target).resolve(), Path(target).stem, []
-        self.source = self.path.read_text(errors='replace').split('\n') if self.path.is_file() else []
+        self.root, self.target, self.logs, self.lines = root, header_of(target), logs, []
+        self.path, self.stem = (root / self.target).resolve(), Path(self.target).stem
+        self.files = [self.target] + [f for f in (form_of(self.target),) if (root / f).is_file()]
+        self.paths = {str((root / f).resolve()): f for f in self.files}
+        self.source = {f: (root / f).read_text(errors='replace').split('\n') if (root / f).is_file() else [] for f in self.files}
 
     def say(self, line=''):
         print(line, flush=True)
@@ -355,11 +405,13 @@ class Coverage:
             self.say(row)
 
     def ours(self, name, cwd):
-        """Whether a file name a tool reports (relative to cwd, the compile's directory, when not absolute) is the target."""
-        return os.path.realpath(os.path.join(cwd, name)) == str(self.path)
+        """The file of this run (the header or its Lite form) that a file name a tool reports is (relative to cwd, the
+        compile's directory, when not absolute), or None."""
+        return self.paths.get(os.path.realpath(os.path.join(cwd, name)))
 
-    def text(self, line, start=1, end=None):
-        row = self.source[line - 1] if 0 < line <= len(self.source) else ''
+    def text(self, f, line, start=1, end=None):
+        source = self.source[f]
+        row = source[line - 1] if 0 < line <= len(source) else ''
         return ((row[start - 1:end - 1] if end else row[start - 1:]).strip() or row.strip())[:110]  # a macro's branch spans no text of its own
 
     def tester(self, tester, env, label):
@@ -392,7 +444,7 @@ class Coverage:
         for name, text in (('covg++', GCC_WRAPPER.format(gxx=shlex.quote(gxx))), ('covclang++', CLANG_WRAPPER.format(gxx=shlex.quote(gxx), clang=shlex.quote(clang)))):
             (bin_ / name).write_text(text)
             (bin_ / name).chmod(0o755)
-        self.say(f'NOTE covg++ runs `{gxx} --coverage` (g++ {full}); covclang++ runs `{clang} -fprofile-instr-generate -fcoverage-mapping '
+        self.say(f'NOTE covg++ runs `{gxx} --coverage -fkeep-inline-functions` (g++ {full}); covclang++ runs `{clang} -fprofile-instr-generate -fcoverage-mapping '
                  f'-fconstexpr-steps=2000000000 -w -Qunused-arguments` at -O1 without -g, sanitizers or -Werror (clang {cv}); both are in {bin_}')
         data, prof, bins, fails = work / 'gcda', work / 'prof', work / 'clbin', work / 'clang-failures.txt'
         for d in (data, prof, bins):
@@ -414,27 +466,33 @@ class Coverage:
             for doc in r.stdout.splitlines():
                 record = json.loads(doc)
                 for f in record['files']:
-                    if not self.ours(f['file'], record.get('current_working_directory', '')):
+                    if not (mine := self.ours(f['file'], record.get('current_working_directory', ''))):
                         continue
                     for line in f['lines']:
                         n = line['line_number']
-                        counts[n] = counts.get(n, 0) + line['count']
+                        counts[mine, n] = counts.get((mine, n), 0) + line['count']
                         arcs = [b for b in line['branches'] if not b.get('throw')]
                         if arcs:
-                            key = (n, ' '.join(f"{b.get('source_block_id')}>{b.get('destination_block_id')}" for b in arcs))
+                            key = (mine, n, ' '.join(f"{b.get('source_block_id')}>{b.get('destination_block_id')}" for b in arcs))
                             shapes[key] = [x + b['count'] for x, b in zip(shapes.get(key, [0] * len(arcs)), arcs)]
-        self.say(f'COMMAND lines: cd <each counts directory under {data}> && {gcov} -b -c --json-format --stdout <counts file>  (per line of {self.target}, summed over the builds)')
-        never = sorted(n for n, c in counts.items() if c == 0)
-        self.say(f'LINES g++ {full} --coverage, gcov {full}: {len(counts)} lines of {self.target} with a counter in {builds} builds, {len(never)} never executed')
-        self.rows([f'  {n}: {self.text(n)}' for n in never])
+        self.say(f'COMMAND lines: cd <each counts directory under {data}> && {gcov} -b -c --json-format --stdout <counts file>  (per line of {" and ".join(self.files)}, summed over the builds)')
+        for f in self.files:
+            never = sorted(n for g, n in counts if g == f and counts[g, n] == 0)
+            self.say(f'LINES g++ {full} --coverage, gcov {full}: {sum(g == f for g, _ in counts)} lines of {f} with a counter in {builds} builds, {len(never)} never executed')
+            self.rows([f'  {n}: {self.text(f, n)}' for n in never])
+            dark = [(a, b) for a, b in bodies('\n'.join(self.source[f])) if not any((f, n) in counts for n in range(a, b + 1))]
+            self.say(f'UNEMITTED g++ {full}: {len(dark)} function bodies of {f} with no counter in any build (no test calls or instantiates them, '
+                     f'or they run only in constant evaluation)')
+            self.rows([f'  {a}-{b}: {self.text(f, a)}' for a, b in dark])
         if skipped:
             reason = fails.read_text(errors='replace').strip().splitlines()
             self.say(f'SKIP branches clang++ {cv}: clang++ could not build a tester g++ builds (a clang-only reason, 03-cpp.md, Language); '
                      f'gcov branch arcs stand in. clang said:')
             self.rows([f'  | {line}' for line in reason[:40]])
-            one_sided = sorted((n, shape, c) for (n, shape), c in shapes.items() if 0 in c)
-            self.say(f'BRANCHES gcov {full} arcs (stand-in): {len(shapes)} branch shapes of {self.target}, {len(one_sided)} with an arc never taken')
-            self.rows([f'  {n}: arcs {" ".join(map(str, c))} ({shape})  {self.text(n)}' for n, shape, c in one_sided])
+            for f in self.files:
+                one_sided = sorted((n, shape, c) for (g, n, shape), c in shapes.items() if g == f and 0 in c)
+                self.say(f'BRANCHES gcov {full} arcs (stand-in): {sum(k[0] == f for k in shapes)} branch shapes of {f}, {len(one_sided)} with an arc never taken')
+                self.rows([f'  {n}: arcs {" ".join(map(str, c))} ({shape})  {self.text(f, n)}' for n, shape, c in one_sided])
             return ok
         raws = sorted(prof.glob('*.profraw'))
         merged = work / 'merged.profdata'
@@ -444,7 +502,7 @@ class Coverage:
             self.say(f'FAIL llvm-profdata: {r.stderr[-300:]}')
             return False
         branches, binaries = {}, sorted(p for p in bins.glob('*/*') if p.is_file())
-        self.say(f'COMMAND branches: {llvmcov} export <each of the {len(binaries)} binaries under {bins}> -instr-profile={merged}  (per branch of {self.target}, summed)')
+        self.say(f'COMMAND branches: {llvmcov} export <each of the {len(binaries)} binaries under {bins}> -instr-profile={merged}  (per branch of {" and ".join(self.files)}, summed)')
         for b in binaries:
             r = subprocess.run([llvmcov, 'export', str(b), f'-instr-profile={merged}'], capture_output=True, text=True)
             if r.returncode:
@@ -453,17 +511,18 @@ class Coverage:
                 continue
             mine = {}  # summed over the instantiations of this binary; the merged profile already sums the binaries' runs, so binaries take the maximum
             for f in json.loads(r.stdout)['data'][0]['files']:
-                if self.ours(f['filename'], str(self.root)):
+                if g := self.ours(f['filename'], str(self.root)):
                     for ls, cs, le, ce, t, fl, *_ in f['branches']:
-                        v = mine.setdefault((ls, cs, le, ce), [0, 0])
+                        v = mine.setdefault((g, ls, cs, le, ce), [0, 0])
                         v[0], v[1] = v[0] + t, v[1] + fl
             for k, (t, fl) in mine.items():
                 v = branches.setdefault(k, [0, 0])
                 v[0], v[1] = max(v[0], t), max(v[1], fl)
-        one_sided = [(k, v) for k, v in sorted(branches.items()) if not v[0] or not v[1]]
-        self.say(f'BRANCHES clang++ {cv} -O1 source-based coverage, llvm-cov {cv}: {len(branches)} branches of {self.target} in {len(binaries)} binaries, '
-                 f'{len(one_sided)} with an outcome never taken')
-        self.rows([f'  {ls}:{cs} true={t} false={f}  {self.text(ls, cs, ce if ls == le else None)}' for (ls, cs, le, ce), (t, f) in one_sided])
+        for f in self.files:
+            one_sided = [(k, v) for k, v in sorted(branches.items()) if k[0] == f and (not v[0] or not v[1])]
+            self.say(f'BRANCHES clang++ {cv} -O1 source-based coverage, llvm-cov {cv}: {sum(k[0] == f for k in branches)} branches of {f} in {len(binaries)} binaries, '
+                     f'{len(one_sided)} with an outcome never taken')
+            self.rows([f'  {ls}:{cs} true={t} false={fl}  {self.text(f, ls, cs, ce if ls == le else None)}' for (_, ls, cs, le, ce), (t, fl) in one_sided])
         return ok
 
     def python(self, testers, work):
@@ -471,26 +530,27 @@ class Coverage:
         stdlib = sorted({sysconfig.get_paths()[k] for k in ('stdlib', 'platstdlib', 'purelib', 'platlib')})
         ok, trace = True, work / 'trace'
         for t in testers:
-            command = [python, TESTS + '_00_memory_cap.py', '--', python, '-m', 'trace', '--count', '--missing', '--coverdir', str(trace),
+            command = [python, TESTS + '_00_memory_cap.py', '--', python, '-m', 'trace', '--count', '--missing', '--coverdir', str(trace), '--file', str(work / 'trace.counts'),
                        *(f'--ignore-dir={d}' for d in stdlib), t, '--mode', 'full', '--seed', '1']
             self.say(f'COMMAND lines CPython {platform.python_version()} trace: {shlex.join(command)}')
             code = subprocess.run(command, cwd=self.root, stdin=subprocess.DEVNULL).returncode
             self.say(f'{"PASS" if code == 0 else "FAIL"} lines {t} exit={code}')
             ok = ok and code == 0
-        covers = sorted(trace.glob(f'*{self.stem}.cover'))
-        if ok and not covers:
-            self.say(f'FAIL trace wrote no counts of {self.target}: does no tester import it in-process?')
-            return False
-        never = [k + 1 for k, row in enumerate(covers[0].read_text(errors='replace').split('\n')) if row.startswith('>>>>>> ')] if covers else []
-        self.say(f'LINES CPython {platform.python_version()} trace: {len(never)} lines of {self.target} never reached')
-        self.rows([f'  {n}: {self.text(n)}' for n in never])
+        for f in self.files:  # --file sums the runs' counts, so the last report holds every tester's
+            covers = sorted(trace.glob(f'*{Path(f).stem}.cover'))
+            if ok and not covers:
+                self.say(f'FAIL trace wrote no counts of {f}: does no tester import it in-process?')
+                return False
+            never = [k + 1 for k, row in enumerate(covers[0].read_text(errors='replace').split('\n')) if row.startswith('>>>>>> ')] if covers else []
+            self.say(f'LINES CPython {platform.python_version()} trace: {len(never)} lines of {f} never reached')
+            self.rows([f'  {n}: {self.text(f, n)}' for n in never])
         return ok
 
     def run(self):
         import plan
         testers = [t for t in plan.tests_for(self.root, self.target) if t.endswith('_tester.py')]
-        blob = subprocess.run(['git', 'hash-object', '--', self.target], cwd=self.root, capture_output=True, text=True).stdout.strip()
-        self.say(f'COVERAGE {self.target} blob {blob[:12]} {date.today().isoformat()} testers {", ".join(testers) or "none"}')
+        blob = lambda f: subprocess.run(['git', 'hash-object', '--', f], cwd=self.root, capture_output=True, text=True).stdout.strip()[:12]
+        self.say(f'COVERAGE {", ".join(f"{f} blob {blob(f)}" for f in self.files)} {date.today().isoformat()} testers {", ".join(testers) or "none"}')
         if not self.path.is_file() or not testers:
             self.say(f'FAIL coverage {self.target}: {"no such file" if not self.path.is_file() else "no tester"}')
             return 1

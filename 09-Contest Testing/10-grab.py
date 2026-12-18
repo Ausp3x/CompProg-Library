@@ -809,7 +809,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
             keep(c, d in whole)
         if work:
             continue  # the first copy keeps what the second kept
-        out = expand(ix, kept - set(dup), whole, unseen)
+        out = expand(ix, printed(ix, kept - set(dup)), whole, unseen)
         new = {(n, h) for h, ls in unseen.items() for l in ls for n in IDENT.findall(DEPS.strip_cpp(ix.text(h)[l - 1]))} - looked
         if not new:
             return out
@@ -820,6 +820,14 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
         lookup()
         if not work:
             return out
+
+
+def printed(ix: Index, kept: set[int]) -> set[int]:
+    """kept without the namespace blocks that would print empty: a block none of whose kept descendants is code (one
+    kept only as the target of a qualified name `ns::f`, or whose members a first Lite copy replaced)."""
+    U = ix.units
+    live = lambda i: any(c in kept and (U[c]['kind'] != 'ns' or live(c)) for c in U[i]['children'])
+    return {i for i in kept if U[i]['kind'] != 'ns' or live(i)}
 
 
 def friend(ix: Index, j: int) -> bool:

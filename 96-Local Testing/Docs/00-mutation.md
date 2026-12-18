@@ -23,7 +23,7 @@ Installation (user decision 2026-11-03): `python3 '96-Local Testing/04-mutation.
 
 ## Sample (`04-mutation.py sample <header>`)
 
-1. Target: a C++ header outside Core full (a Core full header, a non-mini `01-Core` header but the template, debug and Debug Lite headers, prints PASS without work; `core_full()`). It needs mewt 4.0.0 (a missing or other version fails with the `install` command) and runs in a memory-capped scope with `CP_TEST_PREFLIGHT=0`.
+1. Target: a C++ header outside Core full (a Core full header, a non-mini `01-Core` header but the template, debug and Debug Lite headers, prints PASS without work; `core_full()`). A header with a Lite form beside it is sampled first, then the form in a workdir of its own (`<workdir>/<stem>`), each printed under `SAMPLE <path>`, and the worse exit status counts; the form's line names its `lite blob` and stands in its header's evidence document (`05-testing.md`, Coverage); a Lite form named alone is sampled alone with its header's tester. It needs mewt 4.0.0 (a missing or other version fails with the `install` command) and runs in a memory-capped scope with `CP_TEST_PREFLIGHT=0`.
 2. Scope (`sample_scope()`): the lines changed since the blob the header's `Mutation sample` line names, when that is not the current blob and git still holds it; else since the header at the merge base with `master`; the whole file when `master` lacks the header or there is no merge base (a NOTE says which). No changed line prints PASS without a campaign.
 3. Campaign: the steps of Procedure below with `--sample 50`, seed 1 and the default timeout, on those lines; `--workdir` keeps it, so a rerun on the same blob retests only what changed (a workdir of another header or blob is emptied first), and without it a temporary workdir is deleted afterwards.
 4. Output: the line the evidence document keeps, `Mutation sample (YYYY-MM-DD, header blob `<12 hex>`): <killed> of <total> killed[; equivalent: <id> <note>; ...]`, with `<note>` placeholders for the survivors (ids are mewt's; a note holds no `;`). The stage passes only when the document holds a line for the current blob with this run's counts and names every survivor, and no other id, as equivalent; otherwise it fails naming the missing line, the differing counts, the unnamed survivors or the named ids that were killed or not sampled. `sample_line()` rejects a malformed line, so a hand edit that breaks the format fails loudly rather than passing.
@@ -49,7 +49,8 @@ Installation (user decision 2026-11-03): `python3 '96-Local Testing/04-mutation.
 | Feature | Test |
 |---|---|
 | `blob`, `current` (line-ending attributes), `evidence`, `record`, `recorded`, `library_path`, `stale` (incomplete records, `--existing`), `check` (absolute paths, `--existing`), `changed`, `changed_lines`, `scope` (a current record of an unstaged edit, a current but incomplete record) | `00-Tools/11-mutation_tester.py`: `test_blob_*`, `test_current_line_endings`, `test_evidence_path`, `test_recorded_cases`, `test_record_cases`, `test_library_path`, `test_stale_reasons`, `test_check_*`, `test_changed_sets`, `test_lines_*`, `test_scope_cases`, `test_run_record_current`, `test_fake_incomplete_record` |
-| The sample: `core_full`, `sample_line` (well-formed lines, equivalence items, malformed lines, a `;` in a note), `sample_scope` (the line's blob, a current or unknown blob, the merge base, a header master lacks), refusals (Core full, missing mewt), the command end to end with a fake mewt (the printed line, a missing line, other counts, unnamed survivors, ids named but killed, PASS once pasted, no changed line) | `test_core_full`, `test_sample_line_cases`, `test_sample_scope`, `test_sample_refusals`, `test_fake_sample_command` |
+| The sample: `core_full`, `sample_line` (well-formed lines, equivalence items, malformed lines, a `;` in a note), `sample_scope` (the line's blob, a current or unknown blob, the merge base, a header master lacks), refusals (Core full, missing mewt), the command end to end with a fake mewt (the printed line, a missing line, other counts, unnamed survivors, ids named but killed, PASS once pasted, no changed line), a header then its Lite form in workdirs of their own with the worse status | `test_core_full`, `test_sample_line_cases`, `test_sample_scope`, `test_sample_refusals`, `test_fake_sample_command`, `test_sample_lite_form` |
+| `sync`: a shard gets the tracked and untracked, not ignored files, never `OLD/` or `95-Resources/` | `test_sync_uncopied` |
 | `install` (layout, digest, missing executable, traversal names, prefix, `PATH` warning) and `mewt_version` | `test_install_*`, `test_version_cases` |
 | `install` source build (arm64 or `--source` choice, cargo floor, cargo failure, unsafe archive members, built layout) | `test_install_cli_build_choice`, `test_install_build_cargo_floor`, `test_install_build_cargo_fails`, `test_install_build_archive_refusals`, `test_install_build_layout` |
 | `stage`, `outcomes`, `interrupt`, `unchanged`, `tester_cap`, `capped`, `available_mb` (fake mewt: argv, ids files, every nonempty shard at once, deadline SIGINT, a passed deadline launching nothing, failure log; latest outcome over shards, malformed times) | `test_stage_*`, `test_outcomes_latest`, `test_interrupt_kill`, `test_unchanged_cases`, `test_memory_helpers` |
@@ -69,8 +70,8 @@ Installation (user decision 2026-11-03): `python3 '96-Local Testing/04-mutation.
 | `_00_memory_cap` forwarding of SIGTERM and SIGHUP (supervisor, pre-flight, CLI reporter, nohup) | `00-Tools/05-runner_tester.py`: `test_forward_*`, `test_forwarding_restores_handlers` |
 | `/setup-check` mewt row: required, exact pin, other or missing version, each distribution's install line | `00-Tools/09-setup_tester.py`: `test_probe_mewt`, `test_tools_required_set`, `test_install_mewt`, `test_cli_mewt_required`, `test_cli_fake_path`, `test_cli_random` |
 | `/setup-check` optional Rust row (cargo floor from `04-mutation.py`, older or unknown version, install lines) | `00-Tools/09-setup_tester.py`: `test_tools_rust`, `test_probe_cargo`, `test_cli_fake_required_pass` |
-| `/merge-pr` gate `mutation records`: changed headers only (aggregates, deleted and master-only headers excluded), sorted, default cap, failure; a header changed only by `/prune` or `/restyle` commits (per-header subjects, empty subjects strict) or listed only by other packages' evidence gets `--existing`; its header pattern equals `04-mutation.py`'s | `00-Tools/10-merge_tester.py`: `test_gates_mutation_records`, `test_gates_mutation_failing`, `test_gates_mutation_master_only`, `test_gates_mutation_subjects`, `test_gates_mutation_owners`, `test_suites` |
-| `/finish` facts section Mutation records (`gaps.py`) | run by hand: `gaps.py SUP21` prints `(none)` (no header changed) |
+| `/merge-pr` gate `checks`: the changed headers (aggregates, deleted and master-only headers excluded) through `07-checks.py --headers`, with the mutation sample of each C++ header outside Core full | `00-Tools/10-merge_tester.py`: `test_gates_checks`, `test_gates_checks_failing`, `test_gates_checks_master_only` |
+| `/finish` facts section Coverage records of changed headers (`gaps.py`), which holds the sample line beside the coverage line | `00-Tools/08-plan_tester.py`: `test_gaps_coverage` |
 
 ## Campaigns (2026-11-03/04; 001-dsu 2026-11-10)
 
@@ -78,13 +79,13 @@ Machine: Intel Core i9-11900H (8 cores, 16 threads), 31 GB RAM of which 5–10 G
 
 | Header | Lines | Mutants (sampled) | Shards | Stage: tested → survived, wall | Result |
 |---|---|---|---|---|---|
-| [`02-Data Structures/001-dsu.hpp`](../../02-Data%20Structures/001-dsu.hpp) | 47 | 140 (all) | 6, 5, 6, 6 | in [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md#mutation-testing) | Complete in 350 s with a warm build cache and 436 s cold (2026-11-10); per-mutant caps 1,095 and 1,554 MB, campaign scope peaks 182 and 194 MB; the record and the six equivalent survivors are in its evidence document |
+| [`02-Data Structures/001-dsu.hpp`](../../02-Data%20Structures/001-dsu.hpp) | 47 | 140 (all) | 6, 5, 6, 6 | in [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md) | Complete in 350 s with a warm build cache and 436 s cold (2026-11-10); per-mutant caps 1,095 and 1,554 MB, campaign scope peaks 182 and 194 MB; the record and the six equivalent survivors are in its evidence document |
 | [`05-Mathematics/014-polynomial_algorithms.hpp`](../../05-Mathematics/014-polynomial_algorithms.hpp) | 661 | 3,268 (all) | 3 | quick 260 → 50, 2,372 s | Stopped by a 40-minute budget: 260 tested (8%), 210 caught (2 by timeout, 3 at their 2,277 MB cap), campaign scope peak 151 MB |
 | [`01-Core/07-infint.hpp`](../../01-Core/07-infint.hpp) | 3,416 | 26,200 (5,651 high or medium) | 3 | quick 122 → 16, 3,460 s | Stopped by a 60-minute budget: 122 tested (2.2%), 106 caught (7 by timeout) |
 
 The 014-polynomial_algorithms run used the per-mutant scopes of step 4 (then shard `k` owned the ids congruent to `k`); the 07-infint run used the first design's single 4096 MB cap shared by all shards (campaign peak 2,914 MB, no kill). The survivors of both stopped runs are quick-mode survivors still to escalate, not test gaps, and stay unclassified (Handoff).
 
-SUP20's `001-dsu.hpp` campaign closed three test gaps in [`001-dsu_tester.cpp`](../02-Data%20Structures/001-dsu_tester.cpp): `checkDepths` with two 65,536-vertex stars for union by size, probe `find-past` (`DSU(2).findSet(3)`) and probe `makeset-full` (`n = INT_MAX`). The six survivors are equivalent; their arguments and the record are in [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md#mutation-testing) (user decision 2026-11-04).
+SUP20's `001-dsu.hpp` campaign closed three test gaps in [`001-dsu_tester.cpp`](../02-Data%20Structures/001-dsu_tester.cpp): `checkDepths` with two 65,536-vertex stars for union by size, probe `find-past` (`DSU(2).findSet(3)`) and probe `makeset-full` (`n = INT_MAX`). The six survivors are equivalent; their arguments and the record are in [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md) (user decision 2026-11-04).
 
 ### Cost per Header
 
@@ -100,11 +101,11 @@ Stage split (2026-11-12, beside other sessions' campaigns at load 8–22). Quick
 
 | Campaign | Quick | Full-optimized | Full-rest |
 |---|---|---|---|
-| [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md#mutation-testing) | 11 | 3 | 50 |
-| [003-segmenttree.md](../../02-Data%20Structures/Docs/003-segmenttree.md#mutation-testing) | 170 | 15 | 105 |
-| [004-convexhull.md](../../03-Geometry/Docs/004-convexhull.md#mutation-testing), two records | 20; 746 | 3; 20 | 41; 510 |
-| [001-point.md](../../03-Geometry/Docs/001-point.md#mutation-testing), two records | 46; 913 | 4; 31 | 70; 576 |
-| [002-line_segment.md](../../03-Geometry/Docs/002-line_segment.md#mutation-testing), three records | 330; 58; 627 | 58; 29; 241 | 146; 62; 627 |
+| [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md) | 11 | 3 | 50 |
+| [003-segmenttree.md](../../02-Data%20Structures/Docs/003-segmenttree.md) | 170 | 15 | 105 |
+| [004-convexhull.md](../../03-Geometry/Docs/004-convexhull.md), two records | 20; 746 | 3; 20 | 41; 510 |
+| [001-point.md](../../03-Geometry/Docs/001-point.md), two records | 46; 913 | 4; 31 | 70; 576 |
+| [002-line_segment.md](../../03-Geometry/Docs/002-line_segment.md), three records | 330; 58; 627 | 58; 29; 241 | 146; 62; 627 |
 | ST01's first whole-file `002-z` campaign (494 mutants, 6 shards) | 1,128 | 422 | 2,467 |
 
 The last stage held 27–78% of each campaign's wall time and the quick stage 17–62%. In 002-z's last stage, by the newest outcome per mutant in the shard databases, a survivor's test took a median 109 s (50 survivors) and a kill 20 s (39 kills), against 13.6 s per quick kill: a survivor costs the full suite on two builds. Its survivor retest kept 5 shards busy throughout (52 tests, 5,788 test-seconds in 1,235 s). In the first run the shards' last recorded tests ended between 1,164 and 2,328 s into the stage, a lower bound since the retest overwrote the rows of mutants dealt to the same shard.

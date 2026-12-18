@@ -42,7 +42,7 @@ def main():
 
     try:
         flags = ["-std=gnu++20", "-O2", "-Wall", "-Wextra", "-Werror"]
-        with tempfile.TemporaryDirectory(prefix="p002-c01-link-") as temp:
+        with tempfile.TemporaryDirectory(prefix="c01-link-") as temp:
             temp = Path(temp)
             builder = Builder(compiler, temp, failure=RuntimeError)
             for local, header in itertools.product((False, True), ("01-template.hpp", "02-debug.hpp")):

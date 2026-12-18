@@ -47,7 +47,7 @@ IRREGULAR = {'vertices': 'vertex', 'indices': 'index', 'matrices': 'matrix', 'se
 # irregular plurals, and words the rules would mangle or merge (unite and unit)
 BOUND = re.compile(r'(?<![^\W_])[OoΘΩ]\(')  # where a complexity expression may start (after no letter or digit)
 ITEM = re.compile(r'((?:`[^`\n]*`|[^,;:()|\n、])+)(:?)')  # an alias item (a code span whole), the colon after a label (folded text)
-Row = namedtuple('Row', 'header folder tier status names key fields notes items runs')
+Row = namedtuple('Row', 'header folder tier status names key fields notes items runs entries shown')
 Hit = namedtuple('Hit', 'name header tier status score')
 
 
@@ -387,8 +387,8 @@ def aliases(text):
 
 
 def bare(file):
-    """A header's or module's file stem without its numeric prefix (`001-`, `_001_`, Core `05-`)."""
-    return re.sub(r'^(?:\d{2,3}-|_\d{2,3}_)', '', Path(file).stem)
+    """A header's or module's file stem without its numeric prefix (`001-`, Core `05-`)."""
+    return re.sub(r'^\d{2,3}-', '', Path(file).stem)
 
 
 def backlog(root=ROOT):
@@ -430,11 +430,21 @@ def rows(root=ROOT):
                   'folder': re.sub(r'^\d{2}-', '', folder)}
         items = {tuple(tokens(m[1])) for m in ITEM.finditer(unbounded(fold(fields['aliases']))) if not m[2]} - {()}
         # each alias's tokens; a piece before a colon labels the next (`OI Wiki: 线段树`), no alias
+        entries = {}  # alias -> the tokens of its whole entry, the alias beside its parenthesized reading (`LIS (longest ...)`)
+        for part in re.split(r'[;、\n]', unbounded(fold(fields['aliases']))):
+            for e in split(part, ','):
+                e = e.rsplit(':', 1)[-1] if re.match(r'[^():]*:', e) else e  # without a label
+                for it in ITEM.finditer(e):
+                    if not it[2] and tokens(it[1]):
+                        entries.setdefault(tuple(tokens(it[1])), set()).update(tokens(e))
+        absent = set(names(', '.join(o for head, ops in groups(cell) if head.strip() == 'required' for o in ops)))
+        if m2 := re.search(r'\bmissing:\s*(.*)', c[-1]) if not kind else None:
+            absent |= {name(x) for x in split(m2[1].split(';')[0], ',')}
         runs = {simplified(x) for t in fields.values() for x in re.findall(f'[{HAN}]+', fold(t))}  # its Chinese runs
         out.append(Row(header, folder, tier,
                        next((s for s in STATUSES if status.startswith(s)), status.split(';')[0]), offered, tokens(base),
                        {f: [stem(w.lower()) for w in t.split()] if f == 'ident' else tokens(t) for f, t in fields.items()},
-                       notes(cell), items, runs))
+                       notes(cell), items, runs, entries, tuple(x for x in offered if x not in absent)))
     return out
 
 
@@ -575,8 +585,9 @@ class Search:
         always hold 08-Python modules and planned or legacy-reference rows. The name classes order by tier, status, then
         score, the others by score times the status and tier factors. Each row comes with the name to grab: the name
         equal to text, else the shortest containing it, else the name sharing the most query weight, then the most
-        header-stem words (the first on a tie), else its first free function (`kadane` shows `maximumSubarray`, not the
-        struct `SubarraySum` before it), else its first name (its header when it has none)."""
+        header-stem words (the first on a tie), else the name sharing the most words of the alias entries text matched
+        (`lis` shows `longestIncreasingSubsequence`), else its first free function, else its first name (its header when it
+        has none); never a name listed after `missing:` or `required:`, which grab cannot copy."""
         groups, adjacent = self.terms(text)
         score = self.scores(groups, adjacent)
         q, joined, typed = unbounded(fold(text)).strip().lower(), ''.join(words(text, ())), tokens(text)
@@ -584,19 +595,25 @@ class Search:
         one = len(q.split()) == 1  # words with spaces describe a concept, not part of a name
         ranked = []
         for i, r in enumerate(self.rows):
-            exact = [x for x in r.names if q in (x.lower(), x.lower().split('::')[-1])]
-            within = sorted((x for x, runs, ws in zip(r.names, self.runs[i], self.parts[i]) if joined in runs or shortened(joined, ws)),
+            ok = set(r.shown)  # a name listed after `missing:` or `required:` is nothing grab can copy
+            exact = [x for x in r.names if x in ok and q in (x.lower(), x.lower().split('::')[-1])]
+            within = sorted((x for x, runs, ws in zip(r.names, self.runs[i], self.parts[i]) if x in ok and (joined in runs or shortened(joined, ws))),
                             key=len) if one else []
             s = round(score[i] * self.standing.get(r.status, 1) * self.level.get(r.tier, 1), 9)
             own = typed and typed == r.key  # the header stem names its row too
-            alias = not read.isdisjoint(r.items)
+            matched = read & r.items
+            alias = bool(matched)
             if not (exact or within or own or alias or s > 0):
                 continue
             shared = lambda k: sum(max((f * self.idf[t] for t, f in g if t in k), default=0) for g in groups)
             near = set(r.fields['stem']) | {self.joined[i]}
-            top = max(zip(r.names, self.name_words[i]), key=lambda p: (shared(p[1]), len(p[1] & near)), default=None)
-            first = next((x for x in r.names if '::' not in x and x[:1].islower()), r.names[0]) if r.names else r.header
-            best = (exact or within or [top[0] if top and (shared(top[1]) or own) else first])[0]  # no name shares a word
+            pool = [(x, w) for x, w in zip(r.names, self.name_words[i]) if x in ok]
+            top = max(pool, key=lambda p: (shared(p[1]), len(p[1] & near)), default=None)
+            entry = set().union(*(r.entries.get(t, ()) for t in matched))  # the words of the alias entries the text matched
+            told = max(pool, key=lambda p: len(p[1] & entry), default=None) if entry else None
+            first = next((x for x in r.shown if '::' not in x and x[:1].islower()), r.shown[0]) if r.shown else r.header
+            best = (exact or within or [top[0] if top and (shared(top[1]) or own) else told[0] if told and told[1] & entry
+                                        else first])[0]  # no name shares a word
             cls = 0 if r.header.endswith('.py') or r.status not in STATUSES[:3] else -4 if own else -3 if exact else -2 if alias else -1 if within else 0
             # a module, a planned or a legacy-reference row has nothing grab can copy, so it takes no name class
             plain = (TIERS.index(r.tier) if r.tier in TIERS else len(TIERS),

@@ -97,7 +97,7 @@ Legacy: `OLD/algorithms.cpp:4641-4700` (recursive Kosaraju with `addClause(a, na
 
 - The row is `partial`: `TwoSat::addNand` is missing.
 - Incremental 2-SAT, the lexicographically smallest assignment, solution counting (#P-hard) and Horn-SAT stay out of this row ([00-notes.md](00-notes.md#gr07gr10gr11-omissions)).
-- The Python twin `08-Python/_033_twosat.py` is a separate row.
+- The Python twin `08-Python/033-twosat.py` is a separate row.
 - There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

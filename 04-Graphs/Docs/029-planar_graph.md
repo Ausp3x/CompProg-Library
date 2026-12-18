@@ -120,8 +120,9 @@ Luogu P7916 (CSP-S 2021 交通规划), read on 2026-11-22 ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
+- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `PlanarEmbedding::insertEdge`, `eraseEdge`, `splitVertex` and `contractEdge`, `homotopic`, `shortestNonContractibleCycle` and `shortestNonSeparatingCycle` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
 - Design calls confirmed by the user (user decision 2026-10-28): rotation `g[v]` counter-clockwise with faces on the left, an empty face per isolated vertex, `outer` −1 unless built by `fromDrawing`, `commonFace` returns the smallest face, per-arc capacities with the Hassin flow witness, greedy ID-order `treeCotree`, and clamping of negative or missized capacities under `NDEBUG`.
-- Planar separators are planned row 89 (GR74/GR75).
+- Planar separators (`089-planarseparator.hpp`) are in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since restructure R3 (SUP38, 2026-12-15).
 - `planarMinCutDual` needs `s` and `t` on a common face. General s–t pairs in plane graphs (Reif, Italiano et al.) are not covered; use row 19 `MaxFlow`.
 - Embedding edits, augmentation to biconnected or maximal planar, and canonical orderings are not provided.
 - Planarity testing and embedding construction are row 62; Geometry owns arrangements and point location.

@@ -175,7 +175,7 @@ The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.m
 - `intersection`'s result masks refer to inserts into the result object, so they say nothing about `a` or `o`; the tester checks only their shape.
 - `PrefixXorBasis<64>` memory: built from a vector (reserved), n = 3 · 10^5 needs about 231 MB; built by `push` alone, vector doubling peaked at 334 MB at n = 262,145 (review measurement), so reserve `v` and `p` first or pass the vector. Beyond that, use a smaller B or the offline sweep.
 - The `NDEBUG` claims (Violated Preconditions) rest on the loop bounds; no tester group runs violating inputs in optimized builds (`05-testing.md`, Memory Safety).
-- Python `_022_bitset.py` keeps its own `XorBasis` (`02-Data Structures/Docs/00-notes.md`, Ownership Boundaries); its `witness` corresponds to `represent`.
+- Python `022-bitset.py` keeps its own `XorBasis` (`02-Data Structures/Docs/00-notes.md`, Ownership Boundaries); its `witness` corresponds to `represent`.
 
 ## History
 

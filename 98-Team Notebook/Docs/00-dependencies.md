@@ -55,7 +55,7 @@ Graph on 2026-10-24: 177 headers (14 aggregates) and 580 include edges (162 into
 
 - The tick handler is tested under `node` with a small DOM shim (`test_page_script_ticks_dependencies_under_node`), not in a browser; without `node` the test prints SKIP (`nodejs` installed by the user, decision 2026-10-24).
 - `.cpp` and Python sources are not followed: `01`–`07` hold only headers, and Python imports belong to the Python contest layer.
-- Three schedule inversions between verified packages remain (MI03/MI14 and ST03 in Foundations Re-audit include headers of DS04/DS05/DS06/DS47 and ST04/ST06/ST33 in Contest Core); they are allowed because each pair has a verified package (2026-10-24).
+- A prerequisite may stand after its package in plan order only when one of the two is verified (`plan.py check`, `Prerequisite after its package`); 42 such pairs stand in the plan on 2026-12-18.
 - The notebook selects real includes: a printed header is the whole file; extracting only what a name needs is `10-grab.py`'s job.
 
 ## History

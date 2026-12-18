@@ -424,11 +424,7 @@ def post_order(graph: dict[str, list[str]], h: str, order=None) -> list[str]:
 
 
 def pname(target: str) -> str:
-    name = target.split("/")[1]
-    if name.startswith("_"):
-        number, rest = name[1:].split("_", 1)
-        return f"{number}-{rest[:-3]}"
-    return name[:-4]
+    return target.split("/")[1].rsplit(".", 1)[0]
 
 
 def fslug(folder: str) -> str:
@@ -745,10 +741,10 @@ def fixture(root: Path) -> None:
         "| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `001-point.hpp` | Basic | Point: dot; cross | verified |\n",
         "03-Geometry/001-point.hpp": T + inc("../01-Core/01-template.hpp") + "struct Point {};\n",
         "08-Python/00-index.md": "# 08 Python — inventory\n\nScope: Python fixture.\n\n## Basic\n\n"
-        "| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `_01_x.py` | Basic | readInts; Fast: read, write | planned; pyrival |\n"
-        "| `_02_y.py` | Advanced | y | planned |\n",
-        "08-Python/_01_x.py": 'DOC = """\n````\n"""\n\n   \ndef readInts():\n    return 1\n',
-        "08-Python/Docs/01-x.md": "# _01_x.py — evidence\n\n## Contracts\n\n- readInts returns [ints](../_01_x.py).\n",
+        "| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `01-x.py` | Basic | readInts; Fast: read, write | planned; pyrival |\n"
+        "| `02-y.py` | Advanced | y | planned |\n",
+        "08-Python/01-x.py": 'DOC = """\n````\n"""\n\n   \ndef readInts():\n    return 1\n',
+        "08-Python/Docs/01-x.md": "# 01-x.py — evidence\n\n## Contracts\n\n- readInts returns [ints](../01-x.py).\n",
         "09-Contest Testing/10-grab.py": "",
         "96-Local Testing/02-Data Structures/001-dsu_tester.py": "",
         "96-Local Testing/02-Data Structures/001-dsu_tester.cpp": "",
@@ -763,7 +759,7 @@ PAGES = {"01-Core/01-template.hpp": "01-core/01-template.md", "01-Core/03-barret
          "02-Data Structures/001-dsu.hpp": "02-data-structures/001-dsu.md",
          "02-Data Structures/03-red.hpp": "02-data-structures/03-red.md",
          "02-Data Structures/02-adv.hpp": "02-data-structures/02-adv.md", "03-Geometry/001-point.hpp": "03-geometry/001-point.md",
-         "08-Python/_01_x.py": "08-python/01-x.md"}
+         "08-Python/01-x.py": "08-python/01-x.md"}
 NOTES = {"01-Core": "01-core/notes.md", "02-Data Structures": "02-data-structures/notes.md"}
 FOLDERS = ["01-Core", "02-Data Structures", "03-Geometry", "08-Python"]
 
@@ -959,8 +955,8 @@ class Units(Base):
                 self.assertEqual(SITE.items(cell), want)
 
     def test_names(self):
-        for target, want in [("02-Data Structures/001-dsu.hpp", "001-dsu"), ("08-Python/_001_io.py", "001-io"),
-                             ("08-Python/_003_number_theory.py", "003-number_theory"), ("01-Core/16-poly.hpp", "16-poly"),
+        for target, want in [("02-Data Structures/001-dsu.hpp", "001-dsu"), ("08-Python/001-io.py", "001-io"),
+                             ("08-Python/003-number_theory.py", "003-number_theory"), ("01-Core/16-poly.hpp", "16-poly"),
                              ("05-Mathematics/012-combinatorics_advanced.hpp", "012-combinatorics_advanced")]:
             self.assertEqual(SITE.page_name(target), want)
             self.assertEqual(pname(target), want)
@@ -986,13 +982,13 @@ class Units(Base):
     def test_changed_dates(self):
         self.assertEqual(SITE.changed(self.root), {})
         write(self.root, {"01-Core/a.hpp": "a\n", "02-Data Structures/b c.hpp": "b\n", "README.md": "r\n",
-                          "09-Contest Testing/x.py": "x\n", "08-Python/_01_x.py": "p\n"})
+                          "09-Contest Testing/x.py": "x\n", "08-Python/01-x.py": "p\n"})
         git(self.root, "init", "-q")
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "-m", "one", date="2020-01-02T03:04:05+00:00")
         write(self.root, {"01-Core/a.hpp": "a2\n", "README.md": "r2\n"})
         git(self.root, "commit", "-q", "-am", "two", date="2021-03-04T05:06:07+00:00")
-        want = {"01-Core/a.hpp": "2021-03-04", "02-Data Structures/b c.hpp": "2020-01-02", "08-Python/_01_x.py": "2020-01-02"}
+        want = {"01-Core/a.hpp": "2021-03-04", "02-Data Structures/b c.hpp": "2020-01-02", "08-Python/01-x.py": "2020-01-02"}
         self.assertEqual(SITE.changed(self.root), want)
         for p, d in want.items():
             self.assertEqual(git(self.root, "log", "-1", "--format=%cs", "--", p).strip(), d)
@@ -1234,8 +1230,8 @@ class Fixture(Base):
         self.assertNotIn("notes", geo.lower())
         py = files["docs/08-python/index.md"]
         self.assertNotIn("## Include Chart", py)
-        self.assertIn("## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| [`_01_x.py`](01-x.md) | Basic | readInts; "
-                      "Fast: read, write | planned; pyrival |\n| `_02_y.py` | Advanced | y | planned |\n", py)
+        self.assertIn("## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| [`01-x.py`](01-x.md) | Basic | readInts; "
+                      "Fast: read, write | planned; pyrival |\n| `02-y.py` | Advanced | y | planned |\n", py)
         self.assertEqual(files["docs/02-data-structures/notes.md"], "# 02 Data Structures — notes\n\n## Rules\n\n- See "
                          "[dsu](001-dsu.md) and [core notes](../01-core/notes.md#shared).\n")
         self.assertIn("[DS](../02-data-structures/index.md#advanced)", files["docs/01-core/notes.md"])
@@ -1286,7 +1282,7 @@ class Fixture(Base):
         write(self.root, {f"{art}/00-index.md": "# Data structures guide\n\nStart with [the DSU](<../../../02-Data Structures/001-dsu.hpp>)"
                           " and [usage](#usage).\n\n## Usage\n\nPick by [contracts](<../../../02-Data Structures/Docs/001-dsu.md#contracts>);"
                           " ![fig](fig.png).\n", f"{art}/fig.png": "PNG",
-                          f"{ARTICLES}/08-Python/00-index.md": "# Python guide\n\n## Python usage\n\nSee [x](../../../08-Python/_01_x.py).\n",
+                          f"{ARTICLES}/08-Python/00-index.md": "# Python guide\n\n## Python usage\n\nSee [x](../../../08-Python/01-x.py).\n",
                           f"{ARTICLES}/03-Geometry/00-index.md": "# Only a title\n"})
         notes = self.root / "02-Data Structures/Docs/00-notes.md"
         notes.write_text(notes.read_text() + "- [guide](<../../98-Team Notebook/Articles/02-Data Structures/00-index.md#usage>), "
@@ -1327,7 +1323,7 @@ class Fixture(Base):
         write(self.root, {"02-Data Structures/02-adv.hpp": T + inc("001-dsu.hpp", "../01-Core/05-thing.hpp") +
                           "// S: O(n), Q: O(1), M: O(n)\n// q in [0, n).\nstruct Adv {\n    // T: O(log(n))\n    int q(int i,\n"
                           "          int d = {}) const { return i; }\n};\n",
-                          "08-Python/_01_x.py": 'S = """\n// T: O(1)\nint f() {}\n"""\n'})
+                          "08-Python/01-x.py": 'S = """\n// T: O(1)\nint f() {}\n"""\n'})
         _, files = self.site()
         adv = files["docs/02-data-structures/02-adv.md"]
         self.assertIn("\n\n## Operations\n\n- Adv: q\n\n## Complexity\n\n- `struct Adv`: `S: O(n), Q: O(1), M: O(n)`\n"
@@ -1392,14 +1388,14 @@ class Fixture(Base):
     def test_header_page_python(self):
         _, files = self.site()
         page = files["docs/08-python/01-x.md"]
-        self.assertTrue(page.startswith(f"# _01_x.py\n\n[08 Python](index.md) · Basic · Basic · planned · 7 lines · [source]({REPO}/"
-                                        f"blob/master/08-Python/_01_x.py) · [evidence]({REPO}/blob/master/08-Python/Docs/01-x.md)"
+        self.assertTrue(page.startswith(f"# 01-x.py\n\n[08 Python](index.md) · Basic · Basic · planned · 7 lines · [source]({REPO}/"
+                                        f"blob/master/08-Python/01-x.py) · [evidence]({REPO}/blob/master/08-Python/Docs/01-x.md)"
                                         "\n\n## Operations\n\n- readInts\n- Fast: read, write\n\n## Contracts\n\n- readInts "
                                         "returns [ints](01-x.md).\n\n## Source\n\n"), page)
         self.assertNotIn("#include", page)
-        self.assertTrue(page.endswith('??? abstract "_01_x.py, 7 lines"\n\n    `````python\n    DOC = """\n    ````\n    """\n'
+        self.assertTrue(page.endswith('??? abstract "01-x.py, 7 lines"\n\n    `````python\n    DOC = """\n    ````\n    """\n'
                                       '\n\n    def readInts():\n        return 1\n    `````\n'), page[-300:])
-        self.assertEqual(count_lines(self.root / "08-Python/_01_x.py"), 7)
+        self.assertEqual(count_lines(self.root / "08-Python/01-x.py"), 7)
 
     def test_header_section_order(self):
         _, files = self.site()
@@ -1483,7 +1479,7 @@ class Fixture(Base):
                                            {"Basic": [page("02-Data Structures/001-dsu.hpp"), page("02-Data Structures/03-red.hpp")]},  # topics
                                            {"Advanced": [page("02-Data Structures/02-adv.hpp")]}]},
                    {"03 Geometry": ["03-geometry/index.md", {"Basic": [page("03-Geometry/001-point.hpp")]}]},
-                   {"08 Python": ["08-python/index.md", {"Basic": [page("08-Python/_01_x.py")]}]}]
+                   {"08 Python": ["08-python/index.md", {"Basic": [page("08-Python/01-x.py")]}]}]
             self.assertEqual(data["nav"], nav)
             flat = []
             walk = lambda x: [walk(v) for v in x] if isinstance(x, list) else [walk(v) for v in x.values()] if isinstance(
@@ -1813,7 +1809,7 @@ class Repository(Base):
         cls.graph = scan(ROOT)
         cls.rows = {}
         for index in sorted(ROOT.glob("0[1-8]-*/00-index.md")):
-            for m in re.finditer(r"^\| `((?:\d{2,3}-[^`]+\.hpp)|(?:_\d{2,3}_[^`]+\.py))` \|", index.read_text(encoding="utf-8"), re.M):
+            for m in re.finditer(r"^\| `(\d{2,3}-[^`]+\.(?:hpp|py))` \|", index.read_text(encoding="utf-8"), re.M):
                 cls.rows.setdefault(f"{index.parent.name}/{m[1]}", None)
 
     @classmethod
@@ -1999,7 +1995,7 @@ class Tree:
             names = ["01-template.hpp"] * (f == "01-Core")
             for i in range(rng.randint(1, 4)):
                 num = i + 1 + (f == "01-Core")
-                names.append(f"_{num:02d}_m{i}.py" if f == "08-Python" else f"{num:02d}-h{i}.hpp")
+                names.append(f"{num:02d}-m{i}.py" if f == "08-Python" else f"{num:02d}-h{i}.hpp")
             table = {t: [] for t in topics}
             for n in names:  # the template first, so that headers include only earlier ones (random include DAGs)
                 t = f"{f}/{n}"
@@ -2321,7 +2317,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
-    for case in (Units, Renderer, Fixture, Engines, Cli, Build, Repository, Random):
+    for case in (Units, Renderer, Fixture, Engines, Cli, Build, BuildRetry, Repository, Random):
         names = [n for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != "quick" or n not in FULL_ONLY]
         suite.addTests(case(n) for n in names)
     found = ", ".join(f"{e}={x}" + (" (unusable)" if why else "") for e, x, why in engines()) or "none"

@@ -51,7 +51,8 @@ absolute path, a restore, an unchanged value even when off, or an old two-elemen
 first and this one after it, the validator context beside) -> test_hooks_path;
 state (no snapshot -> nothing, malformed input and unknown mode exit 0 silently, snapshot removed after post, separate
 tool_use_id files, stale snapshots pruned on pre) -> test_state;
-consistency.py PostToolBatch entry (one run per batch with an Edit or Write call on a watched path, relative or absolute;
+consistency.py PostToolBatch entry (one run per batch with an Edit or Write call on a watched path, relative or absolute,
+C++ testers, judge sources, the expansion record and workspace files included, a benchmark log not;
 other tools, other paths, paths outside the root (also through ..) and malformed calls run nothing; input without a
 tool_calls list, a PostToolUse payload included, gets a notice and no run; unreadable input is silent; failure as
 additionalContext; skill_reattach warnings after it only for a batch that edited a .claude/skills/.../SKILL.md, alone
@@ -182,7 +183,7 @@ MODE, SEED, ROUNDS = 'full', 42, 300
 TEMPLATE = '99-Workspace/template.cpp'
 FILES = {'OLD/00-index.md': 'old index\n', 'OLD/a.cpp': 'old a\n', '97-Legacy/00-index.md': 'top legacy\n', '97-Legacy/t.cpp': 'top\n',
          '05-M/97-Legacy/00-index.md': 'legacy index\n', '05-M/97-Legacy/x.cpp': 'legacy x\n', TEMPLATE: 'generated\n',
-         '05-M/00-index.md': 'rows\n', '05-M/01-a.hpp': '#pragma once\n', '08-Python/_01_a.py': 'a = 1\n', 'tools/t.py': 't\n',
+         '05-M/00-index.md': 'rows\n', '05-M/01-a.hpp': '#pragma once\n', '08-Python/01-a.py': 'a = 1\n', 'tools/t.py': 't\n',
          '00-Guidelines/13-Plan/packages.json': '{}\n', 'notes.txt': 'n\n', '.gitignore': '__pycache__/\n.claude/hooks/.state/\n'}
 VALIDATOR = '''import json, os, sys
 open(os.environ['HOOK_LOG'], 'a').write('validate\\n')
@@ -277,7 +278,8 @@ def git(root, *args):
 def o_watched(p):
     return (p.endswith(('.md', '.hpp')) or p.startswith('00-Guidelines/13-Plan/') or p.startswith('00-Guidelines/Ledgers/') and p.endswith('.json')
             or p.endswith('.py') and p.startswith(('08-Python/', '09-Contest Testing/', '96-Local Testing/', '98-Team Notebook/', '95-Resources/', '.claude/'))
-            or p in ('98-Team Notebook/02-selection.json', '95-Resources/99-sources.json'))
+            or p.endswith('.cpp') and p.startswith('96-Local Testing/') or p.startswith('97-Online Testing/src/')
+            or p in ('99-Workspace/template.cpp', '98-Team Notebook/02-selection.json', '95-Resources/99-sources.json', '97-Online Testing/02-expansion.json'))
 
 
 def o_blocked(p, after, base):
@@ -384,13 +386,13 @@ class Hooks(unittest.TestCase):
 
     def test_template(self):
         self.assertIn(TEMPLATE, self.blocked(self.command(self.edit(TEMPLATE, 'hand\n'))[0]))
-        self.assertEqual(self.command(self.edit(TEMPLATE, 'generated\n')), (None, False), 'regenerated')
+        self.assertEqual(self.command(self.edit(TEMPLATE, 'generated\n')), (None, True), 'regenerated, then validated (a workspace file)')
         self.write(TEMPLATE, 'stale\n')
-        self.assertEqual(self.command(self.edit(TEMPLATE, 'generated\n')), (None, False), 'regenerated over a stale copy')
+        self.assertEqual(self.command(self.edit(TEMPLATE, 'generated\n')), (None, True), 'regenerated over a stale copy')
         self.assertIn(TEMPLATE, self.blocked(self.command(self.delete(TEMPLATE))[0]))
 
     def test_validator(self):
-        for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/_01_a.py', 'docs/new.md',
+        for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/01-a.py', 'docs/new.md',
                     '00-Guidelines/13-Plan/plan.py', '96-Local Testing/07-checks.py', '96-Local Testing/00-Tools/20-x_tester.py',
                     '.claude/hooks/x.py', '.claude/skills/a/b.py', '09-Contest Testing/10-grab.py', '98-Team Notebook/01-notebook.py',
                     '95-Resources/00-sources.py', '95-Resources/99-sources.json', '00-Guidelines/Ledgers/archive-map.json',
@@ -542,7 +544,11 @@ class Hooks(unittest.TestCase):
             return self.log.read_text().count('validate') if self.log.exists() else 0
         outside, escaping = str(self.tmp / 'outside.md'), str(self.repo / '..' / 'outside.md')  # the second leaves the root only once resolved
         for calls, n in (((('Edit', '05-M/00-index.md'),), 1), ((('Write', '05-M/01-a.hpp'),), 1),
-                         ((('Edit', '00-Guidelines/13-Plan/packages.json'),), 1), ((('Write', '08-Python/_01_a.py'),), 1),
+                         ((('Edit', '00-Guidelines/13-Plan/packages.json'),), 1), ((('Write', '08-Python/01-a.py'),), 1),
+                         *(((('Edit', p),), 1) for p in ('96-Local Testing/02-D/001-a_tester.cpp', '97-Online Testing/src/lc/x.cpp',
+                                                        '97-Online Testing/02-expansion.json', '99-Workspace/template.cpp')),
+                         ((('Edit', '96-Local Testing/02-D/001-a_benchmark.jsonl'), ('Edit', '97-Online Testing/01-x.json'),
+                           ('Write', '99-Workspace/CSES/a.cpp')), 0),
                          ((('Edit', 'notes.txt'), ('Write', 'tools/t.py'), ('Edit', outside), ('Write', escaping)), 0),
                          ((('Read', '05-M/00-index.md'), ('NotebookEdit', '05-M/00-index.md'), ('Bash', '05-M/01-a.hpp')), 0),
                          ((('Edit', 'notes.txt'), ('Edit', '05-M/00-index.md'), ('Write', '05-M/02-b.md'), ('Edit', '05-M/01-a.hpp')), 1)):
@@ -2180,7 +2186,7 @@ class Hooks(unittest.TestCase):
         git(self.repo, 'rm', '-q', '--cached', TEMPLATE)
         self.refused(self.commit(), TEMPLATE)  # deleted from the index while the working copy stays
         git(self.repo, 'reset', '-q', '--', TEMPLATE)
-        for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/_01_a.py', 'docs/new.md'):
+        for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/01-a.py', 'docs/new.md'):
             self.assertEqual(self.stage((rel, 'v1\n')), (0, '', True), rel)
         for rel in ('tools/t.py', 'notes.txt', '05-M/x.cpp'):
             self.assertEqual(self.stage((rel, 'v2\n')), (0, '', False), rel)

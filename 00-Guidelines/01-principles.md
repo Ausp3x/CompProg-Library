@@ -19,7 +19,7 @@ Core full puts Optimality before Completeness: a family keeps only its fastest a
 - more capable: it offers what the faster one lacks (online updates, the whole table, reconstruction); or
 - leaner: it uses asymptotically less memory (user decision 2026-12-11).
 
-Any other slower algorithm, in any profile, stays out unless the maintainer, or a contributor in a pull request the maintainer lands, records an exception under Recorded Decisions in `00-Guidelines/23-Sweep Ledgers/omissions.md`. Every kept algorithm is implemented as efficiently as its own bound allows.
+A Priority reason keeps a slower algorithm only for an operation a contest source asks for exactly (`09-sources.md`, Scope Matching), which applies first (user decision 2026-12-18). Any other slower algorithm, in any profile, stays out unless the maintainer, or a contributor in a pull request the maintainer lands, records an exception under Recorded Decisions in `00-Guidelines/23-Sweep Ledgers/omissions.md`. Every kept algorithm is implemented as efficiently as its own bound allows.
 
 ## Profiles
 

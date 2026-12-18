@@ -143,7 +143,7 @@ Names in the fetched libraries:
 - Not adopted (reasons in [00-notes.md](00-notes.md), MI23 Package Record (MI23)): meldable-heap merge; domain, clamp and convolution operations on the unit heaps; breakpoint iteration; `slopeAt`; `clear`; a floating-point weighted variant; `DualSlopeTrick::evaluate`.
 - `WeightedSlopeTrick` needs a signed integral `T`; `SlopeTrick<double>` covers real positions.
 - `DualSlopeTrick::slide` costs `b - a` heap insertions; use `WeightedSlopeTrick` for wide windows.
-- 08-Python `_030_dp_optimization.py` plans a SlopeTrick reduction named `addLeft`/`addRight`; its owner should adopt `addAMinusX`/`addXMinusA`.
+- 08-Python `030-dp_optimization.py` plans a SlopeTrick reduction named `addLeft`/`addRight`; its owner should adopt `addAMinusX`/`addXMinusA`.
 - Mathematics `27` owns Monge/Knuth/Aliens and does not re-implement slope trick; array min-plus convolution stays with Mathematics `53`.
 - No legacy excerpt or `OLD` implementation exists for this row.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

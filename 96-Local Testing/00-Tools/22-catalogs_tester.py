@@ -17,19 +17,25 @@ every contest key of 09-sources.md has a builder or is unavailable in the real M
 test_key_coverage;
 the fetcher: cache path per host (misc without one) and per request body, charset from Content-Type before <meta>,
 the aliases, utf-8 by default, decode through the saved .ct and its fallback for an unknown charset, an offline get
-answering from the cache and None for an uncached or failed URL, use() moving every path -> test_fetch_*;
+answering from the cache and None for an uncached or failed URL, FX_RETRY fetching again a recorded HTTP 5xx or curl
+6, 28 or 56 failure and never a 404, 403 or empty record, use() moving every path -> test_fetch_*;
+a derived key (UCUP) built from fixture QOJ files by category and source badge, unavailable without them; a HAND key
+(LRJ) unavailable without its file and counted from it, never rewritten -> test_derived_and_hand;
 no module names an absolute path or this checkout's path -> test_no_absolute_path;
 the command line: list (every key with its module and function), keys refused beside list and check, an unknown key
 refused before any fetch, an offline build of AOJ from a cached GitHub reply written into a fixture index (rows,
-manifest row, MANIFEST.tsv, check), a builder that raises (no cache offline) exiting 1 with its old row kept ->
-test_cli_*;
+manifest row, MANIFEST.tsv, check), a builder that raises (no cache offline) exiting 1 with its old row kept, one
+that raises after writing its file, its row and a new file leaving the first two as they were and the third removed while
+the next builder still runs -> test_cli_*;
 check on the real index in 96-Local Testing/.catalog-index (SKIP when absent, as on a fresh clone) -> test_real_index.
 """
 import argparse
 import ast
 import base64
+import contextlib
 import hashlib
 import importlib.util
+import io
 import os
 from pathlib import Path
 import shutil
@@ -185,6 +191,30 @@ class Catalogs(unittest.TestCase):
         self.assertIsNone(fx.gh('repos/x/y/readme'))
         self.assertFalse((self.tmp / 'cache/log.tsv').exists(), 'nothing fetched')
 
+    def test_fetch_retry(self):
+        fx.use(self.tmp)
+        bin_ = self.tmp / 'bin'
+        bin_.mkdir()
+        curl = bin_ / 'curl'  # writes the body to the -o path and prints the -w line, as curl does on a 200
+        curl.write_text('#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\nprintf fresh > "$2"\nprintf \'200\\ttext/plain\'\n')
+        curl.chmod(0o755)
+        self.addCleanup(os.environ.__setitem__, 'PATH', os.environ['PATH'])
+        os.environ['PATH'] = f'{bin_}{os.pathsep}{os.environ["PATH"]}'
+        errs = {'503 22 curl: (22) error: 503': True, '000 28 curl: (28) Operation timed out': True,
+                '000 6 curl: (6) Could not resolve host': True, '000 56 curl: (56) Recv failure': True,
+                '404 22 curl: (22) error: 404': False, '403 22 curl: (22) error: 403': False, '': False}
+        urls = {}
+        for i, (text, transient) in enumerate(errs.items()):
+            url = f'https://h{i}.example/x'  # one host each: no pacing wait between them
+            Path(fx.path_for(url)).parent.mkdir(parents=True)
+            Path(fx.path_for(url) + '.err').write_text(text + '\n' if text else '')
+            urls[url] = transient
+        for url in urls:
+            self.assertIsNone(fx.get(url, gap=0), f'{url}: a recorded failure is final without FX_RETRY')
+        os.environ['FX_RETRY'] = '1'
+        for url, transient in urls.items():
+            self.assertEqual(fx.get(url, gap=0), 'fresh' if transient else None, f'{url} {fx.err(url)!r}')
+
     def test_no_absolute_path(self):
         files = sorted((HERE / '_22_catalogs').glob('*.py')) + [DRIVER, Path(__file__)]
         self.assertGreater(len(files), 15)
@@ -236,6 +266,59 @@ class Catalogs(unittest.TestCase):
         self.assertIn('FAILED builders: LC', r.stdout)
         self.assertFalse((self.tmp / 'manifest/LC.tsv').exists())
         self.assertEqual((self.tmp / 'manifest/AOJ.tsv').read_text(encoding='utf-8').split('\t')[2], '2', 'kept')
+
+    def test_cli_build_restores(self):
+        fx.use(self.tmp)
+        fx.write_tsv('AOJ', [('A', 'old', '', 'u')])
+        fx.manifest('AOJ', 'judges/AOJ.tsv', 1, 'partial', 'old')
+        before = {f: (self.tmp / f).read_text(encoding='utf-8') for f in ('judges/AOJ.tsv', 'manifest/AOJ.tsv')}
+
+        def broken():
+            fx.write_tsv('AOJ', [('B', 'new', '', 'u'), ('C', 'new', '', 'u')])
+            fx.manifest('AOJ', 'judges/AOJ.tsv', 2, 'ok', 'new')
+            fx.save(f'{fx.DATA}/judges/AOJ-side.tsv', 'x\n')
+            raise RuntimeError('fetch failed midway')
+
+        def good():
+            fx.write_tsv('IOI', [('I', 'ioi', '', 'u')])
+        builders = CAT.builders
+        CAT.builders = lambda: [('AOJ', '_02_archives', broken), ('IOI', '_02_archives', good)]
+        self.addCleanup(setattr, CAT, 'builders', builders)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(CAT.build([]), 1)
+        for f, text in before.items():
+            self.assertEqual((self.tmp / f).read_text(encoding='utf-8'), text, f'{f} restored')
+        self.assertFalse((self.tmp / 'judges/AOJ-side.tsv').exists(), 'a file the failed builder created is removed')
+        self.assertEqual((self.tmp / 'judges/IOI.tsv').read_text(encoding='utf-8'), 'I\tioi\t\tu\n', 'the next builder runs')
+
+    def test_derived_and_hand(self):
+        fx.use(self.tmp)
+        os.environ['FX_OFFLINE'] = '1'
+        rows = {'QOJ': [('1', 'A', 'The 3rd Universal Cup, Stage 1', 'u1'), ('2', 'B', 'Petrozavodsk Camp', 'u2'),
+                        ('3', 'Universal Cup in the title only', 'ICPC', 'u3')],
+                'QOJ-contests': [('10', 'Stage 1: Kyiv', 'Universal Cup Season 3', 'c10'), ('11', 'Camp day', 'Training Camps', 'c11')]}
+        for key, rs in rows.items():
+            fx.write_tsv(key, rs)
+        derived = importlib.import_module('_22_catalogs._17_derived')
+        manual = importlib.import_module('_22_catalogs._16_manual')
+        derived.UCUP()
+        self.assertEqual((self.tmp / 'judges/UCUP.tsv').read_text(encoding='utf-8'),
+                         '10\tStage 1: Kyiv\t[QOJ contest] Universal Cup Season 3\tc10\n'
+                         '1\tA\t[QOJ problem] The 3rd Universal Cup, Stage 1\tu1\n', 'category and source badge, never the title')
+        row = (self.tmp / 'manifest/UCUP.tsv').read_text(encoding='utf-8').rstrip('\n').split('\t')
+        self.assertEqual(row[:4], ['UCUP', 'judges/UCUP.tsv', '2', 'partial'])
+        self.assertTrue(row[4].endswith('| QOJ contest: 1, QOJ problem: 1'), row[4])
+        (self.tmp / 'judges/QOJ.tsv').unlink()
+        (self.tmp / 'judges/QOJ-contests.tsv').unlink()
+        derived.UCUP()
+        self.assertEqual((self.tmp / 'manifest/UCUP.tsv').read_text(encoding='utf-8').split('\t')[2:4], ['0', 'unavailable'],
+                         'no source files: unavailable')
+        manual.hand('LRJ')
+        self.assertEqual((self.tmp / 'manifest/LRJ.tsv').read_text(encoding='utf-8').split('\t')[1:4], ['', '0', 'unavailable'])
+        (self.tmp / 'wikis/LRJ.txt').write_text('# Book\nChapter 1\tu\nChapter 2\tu\n', encoding='utf-8')
+        manual.hand('LRJ')
+        self.assertEqual((self.tmp / 'manifest/LRJ.tsv').read_text(encoding='utf-8').split('\t')[1:4], ['wikis/LRJ.txt', '2', 'ok'])
+        self.assertEqual((self.tmp / 'wikis/LRJ.txt').read_text(encoding='utf-8'), '# Book\nChapter 1\tu\nChapter 2\tu\n', 'never rebuilt')
 
     def test_real_index(self):
         if not (fx.DEFAULT / 'MANIFEST.tsv').exists():

@@ -137,16 +137,21 @@ def anchors(s, base):
         yield urllib.parse.urljoin(base, html.unescape(m.group(1))), clean(m.group(2))
 
 def manifest(key, file, entries, status, note):
-    open(f'{DATA}/manifest/{key}.tsv', 'w', encoding='utf-8').write(f'{key}\t{file}\t{entries}\t{status}\t{note}\n')
+    save(f'{DATA}/manifest/{key}.tsv', f'{key}\t{file}\t{entries}\t{status}\t{note}\n')
 
 def write_tsv(key, rows, sub='judges'):
     """rows: (id, title, tags, url); tabs/newlines removed."""
     f = f'{DATA}/{sub}/{key}.tsv'
-    seen = set(); n = 0
-    with open(f, 'w', encoding='utf-8') as o:
-        for r in rows:
-            r = tuple(re.sub(r'[\t\r\n]+', ' ', str(x)).strip() for x in r)
-            if r in seen: continue
-            seen.add(r); n += 1
-            o.write('\t'.join(r) + '\n')
-    return f'{sub}/{key}.tsv', n
+    seen = {}
+    for r in rows:
+        seen.setdefault(tuple(re.sub(r'[\t\r\n]+', ' ', str(x)).strip() for x in r))
+    save(f, ''.join('\t'.join(r) + '\n' for r in seen))
+    return f'{sub}/{key}.tsv', len(seen)
+
+UNDO = {}  # path -> its content before the running builder wrote it (None: it did not exist); build() clears it
+
+def save(path, text):
+    """Write text to path, keeping its previous content in UNDO so that build() can restore it when the builder raises."""
+    if path not in UNDO:
+        UNDO[path] = Path(path).read_text(encoding='utf-8') if os.path.exists(path) else None
+    Path(path).write_text(text, encoding='utf-8')

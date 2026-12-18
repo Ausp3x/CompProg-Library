@@ -79,7 +79,7 @@ def igor():
     lines = ['# repo igor\'s code archive https://naverniouk.com/tools/ : file<TAB>url<TAB>description; functions']
     for f, d in zip(files, descr):
         lines.append(f'{f}\t{u}{f}\t{fx.clean(d)}; {", ".join(funcs.get(f, []))}')
-    open(f'{fx.DATA}/libs/IGOR.txt', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+    fx.save(f'{fx.DATA}/libs/IGOR.txt', '\n'.join(lines) + '\n')
     fx.manifest('IGOR', 'libs/IGOR.txt', len(files), 'ok', 'file list from the page script (files, descriptions, functions)')
 def saad():
     repo = 'mostafa-saad/MyCompetitiveProgramming'; paths, tr = fx.tree(repo)

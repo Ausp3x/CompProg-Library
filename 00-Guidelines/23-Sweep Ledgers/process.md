@@ -6,7 +6,7 @@ Line format: `- YYYY-MM-DD | package | idea | the rule text it replaces, or why 
 
 ## Open
 
-- 2026-12-14 | SUP37 | `03-consistency.py` also checks the `#fragment` of each local Markdown link against the target's headings | none: the link check covers files only | R2's id rewrite broke 294 heading fragments the validator did not see (SUP37 review); three in `96-Local Testing/Docs/00-mutation.md` predate it
+- 2026-12-14 | SUP37 | `03-consistency.py` also checks the `#fragment` of each local Markdown link against the target's headings | none: the link check covers files only | R2's id rewrite broke 294 heading fragments the validator did not see (SUP37 review); eight `#mutation-testing` fragments (seven in `96-Local Testing/Docs/00-mutation.md`, one in `00-parallel.md`) were broken by R1, which dropped those sections (SUP46 dropped the fragments)
 
 ## Recorded Decisions
 

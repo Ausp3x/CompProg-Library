@@ -136,6 +136,7 @@ The code was written independently from these algorithms; no source code was cop
 
 ## Limits and Handoffs
 
+- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `maximalPairs` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - `weightedAncestor` is `O(log(n + 1))` online; `weightedAncestors` is the offline batch, and `O(1)`-query weighted-ancestor structures belong to `51` (GLN14, BKPR21).
 - The `lca` range minimum is an inline `O(n)` structure because Data Structures `54` LinearRMQ is still planned; once `54` is verified, it may replace the inline structure if it is not slower.
