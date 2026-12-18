@@ -705,7 +705,7 @@ class Integration(Base):
             log.unlink(missing_ok=True)
             out = io.StringIO()
             with patch.object(INTEGRATION, 'ROOT', root), patch.object(INTEGRATION, 'HERE', here), \
-                 patch.object(INTEGRATION, 'STATIC_MODINT', {}), \
+                 patch.object(INTEGRATION, 'STATIC_MODINT', ()), \
                  patch.object(INTEGRATION, 'parallel', lambda t, j, b: (budgets.append(b), parallel(t, j, b))), \
                  patch.object(sys, 'argv', ['02-integration.py', *args]), contextlib.redirect_stdout(out), \
                  patch.dict(os.environ, {'PATH': f"{stub.parent}:{os.environ['PATH']}" if ccache else os.environ['PATH'], **env}), \
@@ -725,6 +725,18 @@ class Integration(Base):
         self.assertEqual(any(a.startswith(INTEGRATION.MINGW + ' ') and ' -c windows-01-t_tester.cpp ' in a and '-static' in a for a in args), windows,
                          'the Core full fixture cross-built for Windows where mingw and wine exist (01-a.hpp is a full header of the fake tree)')
         self.assertEqual('SKIP Windows ABI:' in out, not windows)
+        (here / '01-Core/01-t_cases.cpp').write_text('int main() {}\n')
+        with patch.object(INTEGRATION, 'HERE', here), patch.object(INTEGRATION, 'STATIC_MODINT', ('01-t_cases.cpp',)):
+            self.assertEqual([s.name for s in INTEGRATION.core_sources()], ['01-t_cases.cpp', '01-t_tester.cpp'], 'case fixtures of any prefix')
+        with patch.object(INTEGRATION, 'HERE', here), patch.object(INTEGRATION, 'STATIC_MODINT', ('07-gone_cases.cpp',)), \
+             self.assertRaisesRegex(SystemExit, r'no fixture 07-gone_cases\.cpp'):
+            INTEGRATION.core_sources()  # a renamed static fixture fails the run instead of leaving it
+        (here / '01-Core/01-t_cases.cpp').unlink()
+        self.assertTrue(set(INTEGRATION.STATIC_MODINT) <= set(INTEGRATION.SANITIZED) & set(INTEGRATION.WINDOWS), 'a static fixture reserves its measured peak')
+        self.assertTrue(all(INTEGRATION.HEAVY < mb < 8192 - 512 for d in (INTEGRATION.SANITIZED, INTEGRATION.WINDOWS) for mb in d.values()),
+                        'each measured reservation exceeds HEAVY and fits the budget of the 8192 MB cap')
+        real = {s.name for s in INTEGRATION.core_sources()}
+        self.assertTrue(set(INTEGRATION.SANITIZED) | set(INTEGRATION.WINDOWS) <= real, 'every reservation names a real fixture')
         out, calls = run('-j', '2', ccache='broken')
         self.assertIn('SKIP ccache:', out)
         probed = {tuple(CPP.compiler_command())} | {(c,) for c in installed} | ({(INTEGRATION.MINGW,)} if windows else set())

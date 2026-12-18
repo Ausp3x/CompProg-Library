@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-29 of 46 verified, 34 with work left; the first 8 in order (`plan.py status support` lists all):
+29 of 46 verified, 35 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 3 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
+- [!] **SUP25** (opus, L): Test speed: build cache, shared runner, quick bound; 1 follow-up(s).
 - [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
 - [!] **SUP27** (opus, L): Operation-name renames under the 2026-11-08 vocabulary; 1 follow-up(s).
 - [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 2 follow-up(s).
-- [!] **SUP29** (opus, L): Harness audit: weekly scan (/harness-audit); 1 follow-up(s).
 
 ### Research
 

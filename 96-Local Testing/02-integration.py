@@ -47,9 +47,14 @@ LIGHT, HEAVY = 512, 1664  # MB reserved by a syntax check and by a linked build 
 PRAGMA = '#include <bits/stdc++.h>\n#pragma GCC target("avx2,bmi2,fma")\n'  # the user's form on a judge without -march=native (03-cpp.md, Headers)
 PRAGMA_COMPILERS = ('g++', 'g++-14', 'g++-15')  # local, floor, deciding compiler; clang ignores the pragma
 MINGW = 'x86_64-w64-mingw32-g++'
-WINDOWS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codeforces links statically with a 256 MB stack; big objects need the COFF extension
-# MB a sanitized build of a static 07-modint fixture reserves, its inverse tables being built at compile time; its compile has 900 s.
-STATIC_MODINT = {'07-modint32_cases.cpp': 3584, '07-modint64_cases.cpp': 4864, '07-montmodint64_cases.cpp': 4864}
+WINDOWS_FLAGS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codeforces links statically with a 256 MB stack; big objects need the COFF extension
+# MB a sanitized or Windows build reserves where HEAVY is too little: its compile's scope peak alone, the assembly file in /tmp
+# included (2026-12-19, GCC 16.2.1, mingw-w64 GCC 16.2.0; Docs/00-parallel.md, Contracts), plus about 10%.
+SANITIZED = {'07-modint64_cases.cpp': 6912, '07-montmodint64_cases.cpp': 4736, '07-modint32_cases.cpp': 3968, '19-poly_tester.cpp': 3072,
+             '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2176, '07-dynmodint64_cases.cpp': 1792}
+WINDOWS = {'07-modint64_cases.cpp': 3456, '07-montmodint64_cases.cpp': 2304, '07-modint32_cases.cpp': 2048, '19-poly_tester.cpp': 1920}
+# The static 07-modint fixtures, which build inverse tables at compile time: their compiles have 900 s.
+STATIC_MODINT = ('07-modint32_cases.cpp', '07-modint64_cases.cpp', '07-montmodint64_cases.cpp')
 
 
 def label(command):
@@ -114,9 +119,16 @@ def core_full_fixtures():
     """{fixture: [its units]}: the fixtures of the Core full headers (01-Core without the minis, the template and debug), a
     second translation unit `<stem>_tu.cpp` beside one when it exists."""
     full = {h.name[:2] for h in (ROOT / '01-Core').glob('[0-9][0-9]-*.hpp') if not h.stem.endswith(('mini', '_lite')) and h.stem[3:] not in ('template', 'debug')}
-    core = HERE / '01-Core'
-    return {s: [s, *([t] if (t := s.with_name(s.stem + '_tu.cpp')).is_file() else [])]
-            for s in sorted([*core.glob('*_tester.cpp'), *core.glob('05-*_cases.cpp')]) if s.name[:2] in full}
+    return {s: [s, *([t] if (t := s.with_name(s.stem + '_tu.cpp')).is_file() else [])] for s in core_sources() if s.name[:2] in full}
+
+
+def core_sources():
+    """The Core testers and case fixtures, sorted; exits when a STATIC_MODINT fixture is missing, so that a renamed fixture
+    fails the run instead of leaving it."""
+    sources = sorted([*(HERE / '01-Core').glob('*_tester.cpp'), *(HERE / '01-Core').glob('*_cases.cpp')])
+    if missing := sorted(set(STATIC_MODINT) - {s.name for s in sources}):
+        raise SystemExit(f'FAIL 02-integration.py: no fixture {", ".join(missing)} in 01-Core (STATIC_MODINT)')
+    return sources
 
 
 def main():
@@ -182,21 +194,18 @@ def main():
                     wrapped.append(Path(f'windows-{unit.name}'))
                     wrapped[-1].write_text(PRAGMA + f'#include "{unit}"\n')
                 output = build / f'windows-{source.stem}.exe'
-                static = STATIC_MODINT.get(source.name)
-                built = linked(output, wrapped, [*flags, '-O2', *WINDOWS], *([(['wine', str(output), '--mode', 'quick'], 600)] if runs else []),
-                               limit=900 if static else 600, tools=(cached(mingw), mingw))
-                tasks.append((static or HEAVY, *built[1:]))
+                built = linked(output, wrapped, [*flags, '-O2', *WINDOWS_FLAGS], *([(['wine', str(output), '--mode', 'quick'], 600)] if runs else []),
+                               limit=900 if source.name in STATIC_MODINT else 600, tools=(cached(mingw), mingw))
+                tasks.append((WINDOWS.get(source.name, HEAVY), *built[1:]))
         if args.sanitizers:
-            core = HERE/'01-Core'
-            for source in sorted([*core.glob('*_tester.cpp'), *core.glob('05-*_cases.cpp')]):
+            for source in core_sources():
                 output=build/source.stem
                 second=source.with_name(source.stem+'_tu.cpp')
                 units=[source]+([second] if second.is_file() else [])
-                static = STATIC_MODINT.get(source.name)
                 built = linked(output, units, [*flags,'-O1','-g','-fno-omit-frame-pointer','-fno-pie','-no-pie',
                                                '-fsanitize=address,undefined','-fno-sanitize-recover=all'],
-                               ([str(output),'--mode','quick'],300), limit=900 if static else 360)
-                tasks.append((static or HEAVY, *built[1:]))
+                               ([str(output),'--mode','quick'],300), limit=900 if source.name in STATIC_MODINT else 360)
+                tasks.append((SANITIZED.get(source.name, HEAVY), *built[1:]))
         cap = os.environ.get('CP_MEMORY_CAPPED', '')  # the cap in force, also under an outer cap or the pre-flight
         parallel(tasks, args.jobs, (int(cap) if cap.isdigit() else _00_memory_cap.MAIN_MB) - 512)
         print(f'PASS: {len(headers)} standalone/aggregate headers, scalar/available AVX2 multi-TU, workspace, the AVX2 pragma form on installed compilers'
