@@ -20,7 +20,7 @@ strip_cpp/includes -> test_strip_cpp_*, test_includes_*; scan/headers(found) -> 
 describe -> test_describe_text, test_repo_describe, test_random_dags (stress: on disk); chart -> test_chart_*; CLI -> test_cli_*;
 plan.py include_edges -> test_plan_include_edges_*; set keeps the order -> test_plan_set_keeps_order; check (undeclared edges,
 late prerequisites, cycles, and each refusal on a mutated manifest, an entry without a string id and a target outside its folder among them) -> test_plan_check_*; doctor -> test_plan_doctor_fix_*; move -> test_plan_move_cli. The notebook page's JS tick handler is
-run under node in 03-notebook_tester.py (explicit SKIP when node is absent).
+run under node and in headless Chromium in 03-notebook_tester.py (explicit SKIP when either is absent).
 """
 from __future__ import annotations
 

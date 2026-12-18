@@ -7,9 +7,12 @@ quick, full and stress run the same checks. Modes/seeds also come from CP_TEST_M
 from __future__ import annotations
 
 import argparse
+import base64
+import html as html_lib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -127,6 +130,8 @@ for (const [action, value] of data.steps) {
   } else if (action === 'up' || action === 'down') {
     const li = ordered.children.find(x => x.dataset.id === value);
     fire(ordered, 'click', li.descendants().find(x => x.dataset.move === action));
+  } else if (action === 'silent') {
+    box(value).checked = !box(value).checked;
   } else if (action === 'submit') {
     fire(form, 'submit', form);
   } else throw new Error('shim: unknown step ' + action);
@@ -135,6 +140,34 @@ for (const [action, value] of data.steps) {
 out.push(form.children.filter(x => x.type === 'hidden').map(x => [x.name, x.value]));
 process.stdout.write(JSON.stringify(out));
 """
+
+# Appended to the real page for Chromium: takes SHIM's steps with real clicks and writes the same states into the DOM.
+BROWSER_DRIVER = r"""(() => {
+  const form = document.querySelector('form'), ordered = document.getElementById('selected-order');
+  const boxes = () => [...form.querySelectorAll('input[name="selected"]')];
+  form.addEventListener('submit', event => event.preventDefault());  // after the page's handler: no navigation
+  let out = [];
+  try {
+    for (const [action, value] of STEPS) {
+      if (action === 'tick' || action === 'untick') {
+        const c = boxes().find(c => c.value === value);
+        if (c.checked === (action === 'tick')) throw new Error('box already in state: ' + value);
+        c.click();
+      } else if (action === 'up' || action === 'down') {
+        [...ordered.children].find(li => li.dataset.id === value).querySelector(`button[data-move="${action}"]`).click();
+      } else if (action === 'silent') {
+        const c = boxes().find(c => c.value === value);
+        c.checked = !c.checked;
+      } else if (action === 'submit') {
+        form.requestSubmit();
+      } else throw new Error('unknown step ' + action);
+      out.push({rows: [...ordered.children].map(li => li.dataset.id), checked: boxes().filter(c => c.checked).map(c => c.value)});
+    }
+    out.push([...form.querySelectorAll('input[name="order_enabled"],input[name="ordered_selected"]')].map(x => [x.name, x.value]));
+  } catch (e) { out = 'driver error: ' + e; }
+  const pre = document.createElement('pre');
+  pre.id = 'cp-result'; pre.textContent = JSON.stringify(out); document.body.append(pre);
+})();"""
 
 
 class NotebookTests(unittest.TestCase):
@@ -256,7 +289,7 @@ class NotebookTests(unittest.TestCase):
         self.assertIn("../01-Core/a.hpp", (self.here / "04-notebook.tex").read_text())
         self.assertEqual(run.call_args.kwargs["cwd"], self.here)
 
-    TEMPLATE, MODINT, BARRETT = "01-Core/01-template.hpp", "01-Core/07-modint.hpp", "01-Core/03-barrett.hpp"
+    TEMPLATE, MODINT, BARRETT = "01-Core/01-template.hpp", "01-Core/07-modint.hpp", "01-Core/09-barrett.hpp"
     A, B, C = "05-Mathematics/01-mod_a.hpp", "05-Mathematics/02-b.hpp", "05-Mathematics/03-c.hpp"
 
     def dependency_fixture(self) -> None:
@@ -264,10 +297,10 @@ class NotebookTests(unittest.TestCase):
         inc = lambda *names: "".join(f'#include "{n}"\n' for n in names)
         self.source(self.TEMPLATE, "#pragma once\n")
         self.source(self.BARRETT, inc("01-template.hpp"))
-        self.source(self.MODINT, inc("01-template.hpp", "03-barrett.hpp"))
+        self.source(self.MODINT, inc("01-template.hpp", "09-barrett.hpp"))
         self.source(self.A, inc("../01-Core/01-template.hpp", "../01-Core/07-modint.hpp"))
         self.source(self.B, inc("../01-Core/01-template.hpp", "01-mod_a.hpp"))
-        self.source(self.C, inc("../01-Core/01-template.hpp", "../01-Core/03-barrett.hpp")
+        self.source(self.C, inc("../01-Core/01-template.hpp", "../01-Core/09-barrett.hpp")
                     + "inline int mulCompact(int a) { return a; }\n")
         self.source("05-Mathematics/97-Legacy/04-old.hpp", inc("../02-b.hpp"))
         self.source("08-Python/x.py", "print(1)\n")
@@ -331,7 +364,7 @@ class NotebookTests(unittest.TestCase):
                 self.assertTrue(lines[i + 1].startswith(r"\lstinputlisting"), lines[i + 1])
         prefix, suffix = r"{\footnotesize\textcolor{muted}{Needs: ", r"}\par}"
         self.assertEqual(needs, {
-            self.C: prefix + r"01-Core/03-barrett.hpp" + suffix,
+            self.C: prefix + r"01-Core/09-barrett.hpp" + suffix,
             self.B: prefix + r"05-Mathematics/01-mod\_a.hpp (not selected)" + suffix,
         })
         self.assertNotIn("Compact", tex)
@@ -354,28 +387,63 @@ class NotebookTests(unittest.TestCase):
         self.assertIn("JSON.parse(event.target.dataset.deps)", html)
         self.assertIn("if (dep && !dep.checked) { dep.checked = true; addRow(id); }", html)
 
+    def tick_script_case(self) -> tuple[str, list[list[str]], list[list[str]]]:
+        """The page with only the template ticked, the steps the shim and browser tests take, and the rows after each.
+
+        Barrett sorts after modint, so typing order differs from path order; `silent` toggles a box without events, as a
+        browser restoring a page does, and the submits after it must resync the rows and replace the hidden inputs."""
+        self.dependency_fixture()
+        t, m, r, a, b, c, x = self.TEMPLATE, self.MODINT, self.BARRETT, self.A, self.B, self.C, "08-Python/x.py"
+        html = NOTEBOOK.page(self.config([t]), NOTEBOOK.sources(), "token")
+        self.assertEqual(Page(html).rows, [t])
+        steps = [["tick", b], ["untick", m], ["untick", b], ["tick", x], ["tick", c], ["up", c], ["down", t], ["up", r],
+                 ["down", x], ["silent", x], ["submit", ""], ["submit", ""]]
+        rows = [[t, r, m, a, b], [t, r, a, b], [t, r, a], [t, r, a, x], [t, r, a, x, c], [t, r, a, c, x],
+                [r, t, a, c, x], [r, t, a, c, x], [r, t, a, c, x], [r, t, a, c, x], [r, t, a, c], [r, t, a, c]]
+        return html, steps, rows
+
+    def check_tick_states(self, steps: list[list[str]], states: list, rows: list[list[str]]) -> None:
+        self.assertEqual(len(states), len(steps) + 1, states)
+        silent = set()  # boxes toggled without events and not yet resynced by a submit
+        for step, state, want in zip(steps, states, rows):
+            silent = silent ^ {step[1]} if step[0] == "silent" else set() if step[0] == "submit" else silent
+            with self.subTest(step=step):
+                self.assertEqual(state["rows"], want)  # deps first, then the header; an unticked dep stays out
+                self.assertEqual(set(state["checked"]), set(want) ^ silent)
+        self.assertEqual(states[-1], [["order_enabled", "1"]] + [["ordered_selected", i] for i in rows[-1]])
+
     def test_page_script_ticks_dependencies_under_node(self) -> None:
         node = shutil.which("node") or shutil.which("nodejs")
         if not node:
             print("\nSKIP node: not installed; the page's JS tick handler was not executed", flush=True)
             self.skipTest("SKIP node not installed")
-        self.dependency_fixture()
-        t, m, r, a, b, c, x = self.TEMPLATE, self.MODINT, self.BARRETT, self.A, self.B, self.C, "08-Python/x.py"
-        parsed = Page(NOTEBOOK.page(self.config([t]), NOTEBOOK.sources(), "token"))
-        self.assertEqual(parsed.rows, [t])
-        steps = [["tick", b], ["untick", m], ["tick", x], ["tick", c], ["up", c], ["down", t], ["submit", ""]]
+        html, steps, rows = self.tick_script_case()
+        parsed = Page(html)
         data = {"boxes": [[k, v[0], v[2]] for k, v in parsed.found.items()], "rows": parsed.rows,
                 "script": parsed.script, "steps": steps}
         run = subprocess.run([node, "-e", SHIM], input=json.dumps(data), capture_output=True, text=True, timeout=60)
         self.assertEqual(run.returncode, 0, f"node shim failed:\n{run.stderr}")
-        states = json.loads(run.stdout)
-        rows = [[t, r, m, a, b], [t, r, a, b], [t, r, a, b, x], [t, r, a, b, x, c], [t, r, a, b, c, x],
-                [r, t, a, b, c, x], [r, t, a, b, c, x]]
-        for step, state, want in zip(steps, states, rows):
-            with self.subTest(step=step):
-                self.assertEqual(state["rows"], want)  # deps first, then the header; an unticked dep stays out
-                self.assertEqual(set(state["checked"]), set(want))
-        self.assertEqual(states[-1], [["order_enabled", "1"]] + [["ordered_selected", i] for i in rows[-1]])
+        self.check_tick_states(steps, json.loads(run.stdout), rows)
+
+    def test_page_script_ticks_dependencies_in_chromium(self) -> None:
+        """The same steps on the generated page in headless Chromium: the browser's DOM, events and form submission."""
+        chromium = shutil.which("chromium") or shutil.which("chromium-browser")
+        if not chromium:
+            print("\nSKIP chromium: not installed; the page was not run in a browser", flush=True)
+            self.skipTest("SKIP chromium not installed")
+        html, steps, rows = self.tick_script_case()
+        driver = BROWSER_DRIVER.replace("STEPS", json.dumps(steps))
+        self.assertEqual(html.count("</body>"), 1)
+        page = html.replace("</body>", f"<script>{driver}</script></body>").encode("utf-8")
+        url = "data:text/html;charset=utf-8;base64," + base64.b64encode(page).decode("ascii")  # no file a sandbox hides
+        run = subprocess.run([chromium, "--headless", "--disable-gpu", f"--user-data-dir={self.root / 'profile'}",
+                              "--dump-dom", url], capture_output=True, text=True, timeout=60,
+                             env={**os.environ, "TMPDIR": str(self.root)})  # Chromium's own temporaries
+        found = re.search(r'<pre id="cp-result">(.*?)</pre>', run.stdout, re.S)
+        self.assertTrue(found, f"chromium exit {run.returncode}, no result:\n{run.stderr[-2000:]}")
+        states = json.loads(html_lib.unescape(found.group(1)))
+        self.assertNotIsInstance(states, str, states)  # the driver's caught error
+        self.check_tick_states(steps, states, rows)
 
     def test_unselectable_dependency_errors_and_warns(self) -> None:
         self.dependency_fixture()
