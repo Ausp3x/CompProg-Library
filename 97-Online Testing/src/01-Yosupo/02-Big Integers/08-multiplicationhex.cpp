@@ -1,5 +1,5 @@
 // PROBLEM: https://judge.yosupo.jp/problem/multiplication_of_hex_big_integers
-// Status: locally compiled and run against the regenerated judge tests (stage 4, library fast I/O, 2026-11-01); the pre-review stage-4 revision (header 77395952c8b8bd11) was accepted online (#414385, cpp GCC 15.2, 2026-10-31).
+// Status: accepted online (#425129, cpp, 2026-12-17 UTC, 18 ms; the expanded bundle of commit a752d62+dirty, SHA-256 e24a854ee1dc7ae2); locally compiled and run against the regenerated judge tests (stage 4, library fast I/O, 2026-11-01); the pre-review stage-4 revision (header 77395952c8b8bd11) was accepted online (#414385, cpp GCC 15.2, 2026-10-31).
 // Library driver (01-Core/19-fastio.hpp): FastInput<0> over the whole stdin (mapped on Linux), a 128-bit path when both tokens parse as lll (at most 32 digits) and the product fits, else InfInt read in base 16, *=, print<16>.
 #include "../../../../01-Core/07-infint.hpp"
 #include "../../../../01-Core/19-fastio.hpp"

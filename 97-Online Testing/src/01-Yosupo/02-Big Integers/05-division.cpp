@@ -1,5 +1,5 @@
 // PROBLEM: https://judge.yosupo.jp/problem/division_of_big_integers
-// Status: locally compiled and run against the regenerated judge tests (stage 4, library fast I/O, 2026-11-01); the pre-review stage-4 revision (header 77395952c8b8bd11) was accepted online (#414372, cpp GCC 15.2, 2026-10-31).
+// Status: accepted online (#425119, cpp, 2026-12-17 UTC, 256 ms; the expanded bundle of commit a752d62+dirty, SHA-256 5f868a1fbc752cc3); locally compiled and run against the regenerated judge tests (stage 4, library fast I/O, 2026-11-01); the pre-review stage-4 revision (header 77395952c8b8bd11) was accepted online (#414372, cpp GCC 15.2, 2026-10-31).
 // Library driver (01-Core/19-fastio.hpp): FastInput<0> over the whole stdin (mapped on Linux), a 64-bit path when both tokens parse as ulng (at most 19 digits; A >= 0 and B >= 1), else InfInt read, divMod, print.
 #include "../../../../01-Core/07-infint.hpp"
 #include "../../../../01-Core/19-fastio.hpp"
