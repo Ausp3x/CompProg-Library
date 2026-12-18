@@ -14,10 +14,10 @@ This file holds the folder-wide contracts, the ownership boundaries, the notes o
 
 ## Ownership Boundaries
 
-- Core `16-poly.hpp` owns full composition and compositional inverse; `14` keeps scalar duplicates and `40` Lagrange inversion as coefficient extraction.
-- Core `10-matrix.hpp` owns the characteristic and minimal polynomials and the Frobenius and Jordan forms; `44` keeps the scalar Hessenberg, Berkowitz and black-box algorithms.
-- Core `14-sparsematrix.hpp` keeps its fixed-iteration `steadyState`; `26` owns the stationary distributions that test irreducibility.
-- The XOR linear basis is Data Structures `062-xorbasis.hpp`; Core `12-bitmatrix.hpp` owns packed GF(2) subspaces.
+- Core `19-poly.hpp` owns full composition and compositional inverse; `14` keeps scalar duplicates and `40` Lagrange inversion as coefficient extraction.
+- Core `13-matrix.hpp` owns the characteristic and minimal polynomials and the Frobenius and Jordan forms; `44` keeps the scalar Hessenberg, Berkowitz and black-box algorithms.
+- Core `17-sparsematrix.hpp` keeps its fixed-iteration `steadyState`; `26` owns the stationary distributions that test irreducibility.
+- The XOR linear basis is Data Structures `062-xorbasis.hpp`; Core `15-bitmatrix.hpp` owns packed GF(2) subspaces.
 - Lattice counts inside polygons belong to Geometry `019-lattice_geometry.hpp`; `34` and `55` own only the arithmetic circle and curve counts.
 - `27` owns the Monge, Knuth and Aliens DP optimizations. Miscellaneous `034-slope_trick.hpp` owns slope trick, and Data Structures `021-lichao.hpp` and `022-convexhulltrick.hpp` own the line containers `27` bridges to.
 - Graph-facing counting (LGV, Tutte) is Graphs `053-graph_counting.hpp`. `23` owns the matrix-tree counts, BEST included (user decision 2026-11-08); the kernels stay in `23`, `48` and `67`.
@@ -58,7 +58,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `040-generating_functions.hpp`: eulerTransform: multiset construction (MSET; `unlabelledMultiset` removed 2026-11-08 as its alias); logarithmicTransform: connected structures; burnsideCount: orbits from fixed-point counts; polyaEnumeration: cycle index evaluation; lagrangeInversion: coefficient of the compositional inverse; coefficientExtraction: nth coefficient of a rational function, wrapping row 15 `bostanMori` (user decision 2026-11-08); rookPolynomial: board; fpsComposeExp: f(e^(cx)), while the e^x - 1 case stays row 12 `stirlingTransform`; simplePermutationTable: its own online-convolution algorithm (maspypy `simple_permutations`).
 - `041-padic_arithmetic.hpp`: lte: lifting the exponent.
 - `042-finite_fields.hpp`: findIrreducible: random, degree d; fieldIsomorphism: embedding between representations; GF2k::carrylessMultiply wraps row 65 `carrylessMultiply` (user decision 2026-11-08).
-- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; rationalReconstructVector: common denominator; crtReconstructRational: from modular images; errorTolerantReconstruct: k wrong residues. `rationalInterpolate` (Cauchy) is not this row's: Core `16-poly.hpp` provides it (SUP38).
+- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; rationalReconstructVector: common denominator; crtReconstructRational: from modular images; errorTolerantReconstruct: k wrong residues. `rationalInterpolate` (Cauchy) is not this row's: Core `19-poly.hpp` provides it (SUP38).
 - `044-determinant_advanced.hpp`: hessenbergReduce: similarity; charPolyHessenberg: O(n^3); determinantAPlusXB: polynomial determinant; wiedemannDeterminant: black box, Monte Carlo; vandermondeDeterminant: product of differences; determinantPolynomialMatrix wraps row 51 `PolyMatrix::det`, which owns the evaluation-and-interpolation algorithm (user decision 2026-11-08).
 - `046-polynomial_factorization.hpp`: equalDegreeFactor: randomized; rootsModPrime: all roots, randomized splitting.
 - `047-nimber.hpp`: nimMulTable: small width precomputed; nimSolveQuadratic: x^2 + a x + b = 0; nimToField: basis conversion to GF(2^(2^k)) polynomial basis.
@@ -97,7 +97,7 @@ Adopted into row 02 after `@reviewer`: `binSearchRealBits`, bisection on the ord
 
 Left out:
 
-- `modMulLongDouble` (KACTL `ModMulLL`): a floating-point Barrett reduction (`01-principles.md`, Profiles: the 20% benchmark rule outside Core), valid only for `m < 2^63` with an 80-bit `long double`; Core `03-barrett.hpp` and `04-montgomery.hpp` own fast fixed-modulus products.
+- `modMulLongDouble` (KACTL `ModMulLL`): a floating-point Barrett reduction (`01-principles.md`, Profiles: the 20% benchmark rule outside Core), valid only for `m < 2^63` with an 80-bit `long double`; Core `03-barrett.hpp` and `05-montgomery.hpp` own fast fixed-modulus products.
 - Cubic interpolation of values and derivatives (Davidon; NR 10.3 discusses and rejects it, with no routine): not lighter, wider or more capable than `brentSearchRealBracketDerivative`, and no measured crossover.
 - maspypy `binary_search_real_abs_rel` (mixed absolute and relative tolerance): `binSearchRealGeometric` with a `denorm_min` endpoint and `abs_tol` covers it.
 

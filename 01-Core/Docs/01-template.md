@@ -1,6 +1,6 @@
 # 01-template.hpp — Evidence
 
-`01-template.hpp` (C01, package C01 with `02-debug.hpp` and `18-bitset.hpp`; see [02-debug.md](02-debug.md)) is the contest preamble: standard and PBDS includes, exact-width aliases, legacy macros, PBDS order-statistics aliases, finite sentinels and `chmin`/`chmax`. The rest of Core uses its width aliases.
+`01-template.hpp` (C01, package C01 with `02-debug.hpp` and `21-bitset.hpp`; see [02-debug.md](02-debug.md)) is the contest preamble: standard and PBDS includes, exact-width aliases, legacy macros, PBDS order-statistics aliases, finite sentinels and `chmin`/`chmax`. The rest of Core uses its width aliases.
 
 ## Contracts
 
@@ -51,7 +51,7 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 Restyle checks of 2026-10-08, the latest run of each:
 
 ```bash
-python3 '96-Local Testing/03-consistency.py' --braces 01-Core/01-template.hpp 01-Core/02-debug.hpp 01-Core/18-bitset.hpp
+python3 '96-Local Testing/03-consistency.py' --braces 01-Core/01-template.hpp 01-Core/02-debug.hpp 01-Core/21-bitset.hpp
 python3 '96-Local Testing/01-Core/01-template_tester.py' --mode full --seed 20261008
 CXX=g++-14 python3 '96-Local Testing/01-Core/01-template_tester.py' --mode full --seed 20261008
 python3 '96-Local Testing/02-integration.py'
@@ -84,7 +84,7 @@ Search aliases (SUP24, grab --find): 平衡树, 缺省源, 万能头文件, 平�
 - 2026-09-27: post-migration namespace review, header unchanged, quick suite, consistency and workspace check passed.
 - 2026-10-06: re-audit, 2 findings fixed (Windows contract, tester braces), `indexed_map` added, full and stress passed on g++.
 - 2026-10-06: re-audit, full (seed 335597) and stress (seed 1) passed on g++, closing-brace check and workspace check passed.
-- 2026-10-06: closing-brace checker built in `03-consistency.py` and calibrated (the eight C15 files report nothing after normalization, 160 true positives before; a probe file reports exactly its four real violations); the bitset review's edge cases fixed ([18-bitset.md](18-bitset.md)).
+- 2026-10-06: closing-brace checker built in `03-consistency.py` and calibrated (the eight C15 files report nothing after normalization, 160 true positives before; a probe file reports exactly its four real violations); the bitset review's edge cases fixed ([21-bitset.md](21-bitset.md)).
 - 2026-10-08: restyle, full suite (seed 20261008) passed on g++ and g++-14, integration, consistency and workspace check passed.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.

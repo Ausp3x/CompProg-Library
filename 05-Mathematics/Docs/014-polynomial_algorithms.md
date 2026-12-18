@@ -2,7 +2,7 @@
 
 `014-polynomial_algorithms.hpp` is the contest polynomial and formal-power-series family: arithmetic, Euclidean algorithms (half-GCD, resultant, discriminant) and modular arithmetic; dense and sparse power-series elementary functions; compositions; and classic constructions (Taylor shift, product trees, the EGF product, cyclotomic polynomials, power sums, prefix sums). Its functions are free and generic over a Core modint `M`; a polynomial is a plain `vector<M>` with coefficient `i` of `x^i`.
 
-It depends on Core `01-template.hpp` and `05-modint.hpp` and on `013-convolution.hpp`, and uses no Barrett/Montgomery and no ISA-specific code. Core `16-poly.hpp` owns the accelerated `Poly<T>` type, so this row's operations are `poly*` and `fps*` free functions rather than a struct (`03-cpp.md`, API Contracts).
+It depends on Core `01-template.hpp` and `07-modint.hpp` and on `013-convolution.hpp`, and uses no Barrett/Montgomery and no ISA-specific code. Core `19-poly.hpp` owns the accelerated `Poly<T>` type, so this row's operations are `poly*` and `fps*` free functions rather than a struct (`03-cpp.md`, API Contracts).
 
 ## Contracts
 

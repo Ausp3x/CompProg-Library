@@ -1,6 +1,6 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../01-Core/05-modint.hpp"
+#include "../01-Core/07-modint.hpp"
 #include "004-sieve_algorithms.hpp"
 
 // T: O(n), M: O(n); D_0..D_n in any ring T, no inverses.

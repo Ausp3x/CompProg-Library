@@ -1,6 +1,6 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../01-Core/05-modint.hpp"
+#include "../01-Core/07-modint.hpp"
 #include "013-convolution.hpp"
 
 template<typename M> vector<M> fpsInverse(const vector<M> &a, int n);

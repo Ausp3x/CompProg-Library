@@ -234,7 +234,7 @@ class Comments(unittest.TestCase):
         self.assertEqual(self.check(FIXTURE.replace('S: O(1); Q: O(1); M: O(1)', 'S: O(1); Q: O(1); M: as tryInv'))[0], 0)
 
     def test_names(self):
-        for new in ('R: r mod m, since 2026-12-04', 'R: r mod m, as C03 measured', 'R: r mod m, see 05-modint.md'):
+        for new in ('R: r mod m, since 2026-12-04', 'R: r mod m, as C03 measured', 'R: r mod m, see 07-modint.md'):
             self.rejects('R: r mod m', new, 'Comment reference')
 
     def test_internals(self):
@@ -378,9 +378,9 @@ class Headers(unittest.TestCase):
                 self.one(rel, text, message, **others)
         for line, _ in bad:
             self.assertEqual(self.check('01-Core/05-x.hpp', clean + line + '\n'), (0, []), 'a Core full header: ' + line)
-        mini = '#pragma once\n#include "01-template.hpp"\n#include "../01-Core/06-modintmini.hpp"\n#include "17-polymini.hpp"\n'
+        mini = '#pragma once\n#include "01-template.hpp"\n#include "../01-Core/08-modintmini.hpp"\n#include "20-polymini.hpp"\n'
         self.assertEqual(self.check('01-Core/08-xmini.hpp', mini), (0, []))
-        for inc in ('05-modint.hpp', '../02-Data Structures/001-dsu.hpp', '03-barrett.hpp'):
+        for inc in ('07-modint.hpp', '../02-Data Structures/001-dsu.hpp', '03-barrett.hpp'):
             self.one('01-Core/08-xmini.hpp', mini + f'#include "{inc}"\n', f'Mini include: ')
         aggregate = '#pragma once\n#include "001-dsu.hpp"\n'
         for name in ('998-basic.hpp', '999-all.hpp'):
@@ -419,7 +419,7 @@ class Headers(unittest.TestCase):
         self.assertEqual(self.check('01-Core/02-debug_lite.hpp', debug, **beside), (0, []), "Debug Lite keeps debug's names and isatty")
         self.one('01-Core/02-debug_lite.hpp', debug + '#include <sys/mman.h>\n', 'Portability', **beside)
         self.one('01-Core/02-debug_lite.hpp', debug + '#include <immintrin.h>\n', 'Profile', **beside)
-        self.one('01-Core/02-debug_lite.hpp', debug + '#include "05-modint.hpp"\n', 'a Lite form includes only 01-template.hpp', **beside)
+        self.one('01-Core/02-debug_lite.hpp', debug + '#include "07-modint.hpp"\n', 'a Lite form includes only 01-template.hpp', **beside)
         self.one('01-Core/02-debug_lite.hpp', debug, 'no 02-debug.hpp beside it')
 
     def test_python(self):

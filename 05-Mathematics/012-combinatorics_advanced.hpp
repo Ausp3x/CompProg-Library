@@ -1,7 +1,7 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../01-Core/05-modint.hpp"
-#include "../01-Core/16-poly.hpp"
+#include "../01-Core/07-modint.hpp"
+#include "../01-Core/19-poly.hpp"
 #include "001-mod_arithmetic.hpp"
 #include "005-combinatorics.hpp"
 #include "007-primality_factorization.hpp"

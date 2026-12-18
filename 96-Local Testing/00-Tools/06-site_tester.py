@@ -956,7 +956,7 @@ class Units(Base):
 
     def test_names(self):
         for target, want in [("02-Data Structures/001-dsu.hpp", "001-dsu"), ("08-Python/001-io.py", "001-io"),
-                             ("08-Python/003-number_theory.py", "003-number_theory"), ("01-Core/16-poly.hpp", "16-poly"),
+                             ("08-Python/003-number_theory.py", "003-number_theory"), ("01-Core/19-poly.hpp", "19-poly"),
                              ("05-Mathematics/012-combinatorics_advanced.hpp", "012-combinatorics_advanced")]:
             self.assertEqual(SITE.page_name(target), want)
             self.assertEqual(pname(target), want)

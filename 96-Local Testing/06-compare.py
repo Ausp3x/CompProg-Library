@@ -871,7 +871,7 @@ def options():
     c.add_argument('rig', type=Path, help='the rig source')
     c.add_argument('--since', required=True, help='the header the last gate timed: a directory of 01-Core headers or a git ref')
     m = sub.add_parser('same')
-    m.add_argument('header', help='the 01-Core header, such as 01-Core/05-modint.hpp')
+    m.add_argument('header', help='the 01-Core header, such as 01-Core/07-modint.hpp')
     m.add_argument('--base', default='HEAD', help='the previous header: a git ref (default HEAD) or a directory of 01-Core headers, laid over the working tree\'s')
     m.add_argument('--mode', default='full', help='the tester\'s mode (default full: its sanitized builds too)')
     m.add_argument('--tester', help=f'the tester, from the tree root (default 96-Local Testing/{CORE}/<header stem>_tester.py)')

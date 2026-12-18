@@ -81,21 +81,21 @@ Machine: Intel Core i9-11900H (8 cores, 16 threads), 31 GB RAM of which 5–10 G
 |---|---|---|---|---|---|
 | [`02-Data Structures/001-dsu.hpp`](../../02-Data%20Structures/001-dsu.hpp) | 47 | 140 (all) | 6, 5, 6, 6 | in [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md) | Complete in 350 s with a warm build cache and 436 s cold (2026-11-10); per-mutant caps 1,095 and 1,554 MB, campaign scope peaks 182 and 194 MB; the record and the six equivalent survivors are in its evidence document |
 | [`05-Mathematics/014-polynomial_algorithms.hpp`](../../05-Mathematics/014-polynomial_algorithms.hpp) | 661 | 3,268 (all) | 3 | quick 260 → 50, 2,372 s | Stopped by a 40-minute budget: 260 tested (8%), 210 caught (2 by timeout, 3 at their 2,277 MB cap), campaign scope peak 151 MB |
-| [`01-Core/07-infint.hpp`](../../01-Core/07-infint.hpp) | 3,416 | 26,200 (5,651 high or medium) | 3 | quick 122 → 16, 3,460 s | Stopped by a 60-minute budget: 122 tested (2.2%), 106 caught (7 by timeout) |
+| [`01-Core/09-infint.hpp`](../../01-Core/09-infint.hpp) | 3,416 | 26,200 (5,651 high or medium) | 3 | quick 122 → 16, 3,460 s | Stopped by a 60-minute budget: 122 tested (2.2%), 106 caught (7 by timeout) |
 
-The 014-polynomial_algorithms run used the per-mutant scopes of step 4 (then shard `k` owned the ids congruent to `k`); the 07-infint run used the first design's single 4096 MB cap shared by all shards (campaign peak 2,914 MB, no kill). The survivors of both stopped runs are quick-mode survivors still to escalate, not test gaps, and stay unclassified (Handoff).
+The 014-polynomial_algorithms run used the per-mutant scopes of step 4 (then shard `k` owned the ids congruent to `k`); the 09-infint run used the first design's single 4096 MB cap shared by all shards (campaign peak 2,914 MB, no kill). The survivors of both stopped runs are quick-mode survivors still to escalate, not test gaps, and stay unclassified (Handoff).
 
 SUP20's `001-dsu.hpp` campaign closed three test gaps in [`001-dsu_tester.cpp`](../02-Data%20Structures/001-dsu_tester.cpp): `checkDepths` with two 65,536-vertex stars for union by size, probe `find-past` (`DSU(2).findSet(3)`) and probe `makeset-full` (`n = INT_MAX`). The six survivors are equivalent; their arguments and the record are in [001-dsu.md](../../02-Data%20Structures/Docs/001-dsu.md) (user decision 2026-11-04).
 
 ### Cost per Header
 
-Measured before the sample rules of 2026-11-20 and 2026-11-26; the next campaign on this machine recomputes it for the sample of 50. A mutant's test costs about one tester run: mostly compilation in the quick stage, mostly the full-mode runs for a survivor of the last stage (Stage split below). Quick-mode tests average less than the baseline because many mutants fail early. Baselines (alone, 2026-11-03/04): 014-polynomial_algorithms 29.2 s quick, 63.7 s full on the optimized build and 210.0 s on all builds (peaks 737, 736 and 1,257 MB); 07-infint 136 s quick and 1,355 s full in 5 configurations (peaks 888 and 2,867 MB). Shard-seconds per quick-mode mutant: dsu 9.2 (2026-11-03, before the alone retests: 214 s × 6 / 140), 8.9 warm and 11.0 cold through the build cache (2026-11-10, retests included: 207 s and 256 s × 6 / 140); 014-polynomial_algorithms 27.4 (2,372 s × 3 / 260); 07-infint 85 (3,460 s × 3 / 122). Estimate: mutants × (quick per mutant + quick survival × later baselines), plus a fixed cost per campaign of (1 + width) baselines per stage (once alone, once per shard inside `mewt test`).
+Measured before the sample rules of 2026-11-20 and 2026-11-26; the next campaign on this machine recomputes it for the sample of 50. A mutant's test costs about one tester run: mostly compilation in the quick stage, mostly the full-mode runs for a survivor of the last stage (Stage split below). Quick-mode tests average less than the baseline because many mutants fail early. Baselines (alone, 2026-11-03/04): 014-polynomial_algorithms 29.2 s quick, 63.7 s full on the optimized build and 210.0 s on all builds (peaks 737, 736 and 1,257 MB); 09-infint 136 s quick and 1,355 s full in 5 configurations (peaks 888 and 2,867 MB). Shard-seconds per quick-mode mutant: dsu 9.2 (2026-11-03, before the alone retests: 214 s × 6 / 140), 8.9 warm and 11.0 cold through the build cache (2026-11-10, retests included: 207 s and 256 s × 6 / 140); 014-polynomial_algorithms 27.4 (2,372 s × 3 / 260); 09-infint 85 (3,460 s × 3 / 122). Estimate: mutants × (quick per mutant + quick survival × later baselines), plus a fixed cost per campaign of (1 + width) baselines per stage (once alone, once per shard inside `mewt test`).
 
 | Header | Quick survival | Width (5–10 GB free) | Sampled whole-file campaign (500 uniform, the sample before 2026-11-20) | Whole file, unsampled | Per changed line (all severities) | Fixed per campaign |
 |---|---|---|---|---|---|---|
 | 001-dsu (140 mutants) | 21% | 6 | Measured: 350 s wall warm, 436 s cold (2026-11-10), about 0.6 and 0.7 shard-hours with the retests (140 < 500) | same | 3 mutants, 0.8 shard-minutes | about 4 shard-minutes |
 | 014-polynomial_algorithms (3,268) | 19% | 1–3 (caps 2,277, 2,208 and 3,771 MB; the 2026-11-03 run had 3) | 3.8 + at most 7.2 = 11 shard-hours, 4–11 h wall | at most 72 shard-hours | 4.9 mutants, 6.5 shard-minutes | about 20 shard-minutes |
-| 07-infint, high and medium (5,651) | 13% | quick 1–3 (cap 2,664 MB), full 1–2 (cap 4,096 MB) | 11.8 + 24.5 = 36 shard-hours, about 16–36 h wall | 410 shard-hours | 7.7 mutants, 34 shard-minutes | about 75 shard-minutes |
+| 09-infint, high and medium (5,651) | 13% | quick 1–3 (cap 2,664 MB), full 1–2 (cap 4,096 MB) | 11.8 + 24.5 = 36 shard-hours, about 16–36 h wall | 410 shard-hours | 7.7 mutants, 34 shard-minutes | about 75 shard-minutes |
 
 Stage split (2026-11-12, beside other sessions' campaigns at load 8–22). Quick, full-optimized and full-rest seconds of every single-run record (records summed over retests left out):
 
@@ -118,7 +118,7 @@ Two speedups were measured and not adopted (user decision 2026-11-12): the last 
 S=<session scratch directory>
 python3 '96-Local Testing/04-mutation.py' run '02-Data Structures/001-dsu.hpp' --whole --workdir $S/mut-dsu4 --jobs 6
 python3 '96-Local Testing/04-mutation.py' run '05-Mathematics/014-polynomial_algorithms.hpp' --workdir $S/mut-pa2 --jobs 6 --budget 40
-python3 '96-Local Testing/04-mutation.py' run '01-Core/07-infint.hpp' --workdir $S/mut-infint --jobs 6 --budget 60
+python3 '96-Local Testing/04-mutation.py' run '01-Core/09-infint.hpp' --workdir $S/mut-infint --jobs 6 --budget 60
 CP_TEST_PREFLIGHT=0 python3 '96-Local Testing/05-Mathematics/014-polynomial_algorithms_tester.py' --mode full --seed 1 --configuration optimized   # and all; quick with optimized
 python3 '96-Local Testing/00-Tools/11-mutation_tester.py' --mode full --seed 1
 python3 '96-Local Testing/00-Tools/11-mutation_tester.py' --mode stress --seed 1 --rounds 3
@@ -129,13 +129,13 @@ python3 '96-Local Testing/03-consistency.py'
 | Run | Result |
 |---|---|
 | `001-dsu.hpp` campaign, 2026-11-10 (SUP25 `/finish`, final code, a `CCACHE_DIR` of its own, emptied before the first run) | Exit 0 in 436.4 s cold and 350.2 s warm (build-cache counts in [00-parallel.md](00-parallel.md)); each 140 mutants, 134 caught (5 by timeout), 6 survived (the same six as the 2026-11-04 campaign), 0 untested |
-| `014-polynomial_algorithms.hpp` and `07-infint.hpp` campaigns, 2026-11-03 | Exit 3 (stopped by the budget), as in Campaigns; the polynomial baselines as in Cost per Header (2026-11-04) |
-| `11-mutation_tester.py`, 2026-11-22 (C03 `/finish`, with no mode argument, [05-modint.md](../../01-Core/Docs/05-modint.md)) | PASS, 63 tests, 169 s |
+| `014-polynomial_algorithms.hpp` and `09-infint.hpp` campaigns, 2026-11-03 | Exit 3 (stopped by the budget), as in Campaigns; the polynomial baselines as in Cost per Header (2026-11-04) |
+| `11-mutation_tester.py`, 2026-11-22 (C03 `/finish`, with no mode argument, [07-modint.md](../../01-Core/Docs/07-modint.md)) | PASS, 63 tests, 169 s |
 | `11-mutation_tester.py --mode full --seed 1`, 2026-11-26 (the sample of 50; again with the Move Removal type left out) | PASS, 64 tests in 153 s; PASS, 65 tests, real mewt included |
 | `11-mutation_tester.py`, 2026-11-12: full mode on python3 and with `CXX=g++-14`, stress seeds 1 and 2 | PASS, 61 tests, real mewt included |
 | `setup_check.py --lint`, `03-consistency.py`, 2026-11-04 | clean |
 
-The tools' other testers record their latest runs with the change that ran them: `05-runner_tester.py` (64 tests) and `09-setup_tester.py` (78 tests) on 2026-11-22 in [05-modint.md](../../01-Core/Docs/05-modint.md), `10-merge_tester.py` full (81 tests) on 2026-11-12 in [00-harness-audit.md](../../00-Guidelines/13-Plan/Docs/00-harness-audit.md). No library header changed in SUP20 or SUP21, so the `CXX=g++-14` floor run and `02-integration.py` do not apply; the tool testers do not read `CXX`.
+The tools' other testers record their latest runs with the change that ran them: `05-runner_tester.py` (64 tests) and `09-setup_tester.py` (78 tests) on 2026-11-22 in [07-modint.md](../../01-Core/Docs/07-modint.md), `10-merge_tester.py` full (81 tests) on 2026-11-12 in [00-harness-audit.md](../../00-Guidelines/13-Plan/Docs/00-harness-audit.md). No library header changed in SUP20 or SUP21, so the `CXX=g++-14` floor run and `02-integration.py` do not apply; the tool testers do not read `CXX`.
 
 ## Limits
 
@@ -154,7 +154,7 @@ The tools' other testers record their latest runs with the change that ran them:
 
 ## Handoff
 
-- The survivors of the two stopped campaigns (014-polynomial_algorithms, 07-infint) are unclassified quick-mode survivors; their packages run the sampled campaign at their next `/package`.
+- The survivors of the two stopped campaigns (014-polynomial_algorithms, 09-infint) are unclassified quick-mode survivors; their packages run the sampled campaign at their next `/package`.
 - Survivor skip: the user decided on 2026-12-02 that a surviving mutant skips the builds that never execute its line, after a syntax-only pass. It is not built, because neither coverage nor a line table sees a line evaluated at compile time, whose mutant changes binaries that never execute it; skipping them would report a survivor the skipped builds catch. Built in its place: the order of step 5 and the result cache. The choice between that, an `-O0` identity probe per build (measured on 2026-12-04 for the static 64-bit modint fixture: 100 s against 186 s for the real build, sanitized 157 s) and the skip as decided was asked at C03/C16's `/finish`: the order alone stays, and every build of a survivor is made (user decision 2026-12-05).
 - Only the modint runner passes `cache=True` and its jobs' outputs; another runner takes them once its binaries are known to read nothing but their arguments and input (a `process.md` item).
 - The last stage's tail (user decision 2026-11-12): in the next campaign on this machine, compare each shard's last outcome time in that stage (its `mewt.sqlite`) with the stage's end, and read the `full-rest` and `full-rest-alone` lines (`N mutants on w of K shards`). They show whether the fixed split of the mutants across shards (`ids[k::w]` in `04-mutation.py`) or the alone retests at reduced width leave shards idle (Stage split). No stage changes before that.

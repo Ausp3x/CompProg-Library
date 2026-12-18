@@ -48,8 +48,8 @@ PRAGMA = '#include <bits/stdc++.h>\n#pragma GCC target("avx2,bmi2,fma")\n'  # th
 PRAGMA_COMPILERS = ('g++', 'g++-14', 'g++-15')  # local, floor, deciding compiler; clang ignores the pragma
 MINGW = 'x86_64-w64-mingw32-g++'
 WINDOWS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codeforces links statically with a 256 MB stack; big objects need the COFF extension
-# MB a sanitized build of a static 05-modint fixture reserves, its inverse tables being built at compile time; its compile has 900 s.
-STATIC_MODINT = {'05-modint32_cases.cpp': 3584, '05-modint64_cases.cpp': 4864, '05-montmodint64_cases.cpp': 4864}
+# MB a sanitized build of a static 07-modint fixture reserves, its inverse tables being built at compile time; its compile has 900 s.
+STATIC_MODINT = {'07-modint32_cases.cpp': 3584, '07-modint64_cases.cpp': 4864, '07-montmodint64_cases.cpp': 4864}
 
 
 def label(command):

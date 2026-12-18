@@ -1,6 +1,6 @@
 # 02-debug.hpp — Evidence
 
-`02-debug.hpp` (C01, package C01 with `01-template.hpp` and `18-bitset.hpp`; see [01-template.md](01-template.md)) is the `LOCAL`-only formatting and tracing layer. It claims no general C++ reflection.
+`02-debug.hpp` (C01, package C01 with `01-template.hpp` and `21-bitset.hpp`; see [01-template.md](01-template.md)) is the `LOCAL`-only formatting and tracing layer. It claims no general C++ reflection.
 
 ## Contracts
 
@@ -85,7 +85,7 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 Restyle checks of 2026-10-08 (slice comment reworded, behavior unchanged), the latest run of each:
 
 ```bash
-python3 '96-Local Testing/03-consistency.py' --braces 01-Core/01-template.hpp 01-Core/02-debug.hpp 01-Core/18-bitset.hpp
+python3 '96-Local Testing/03-consistency.py' --braces 01-Core/01-template.hpp 01-Core/02-debug.hpp 01-Core/21-bitset.hpp
 python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 20261008
 CXX=g++-14 python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 20261008
 python3 '96-Local Testing/02-integration.py'

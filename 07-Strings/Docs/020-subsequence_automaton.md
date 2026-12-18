@@ -69,7 +69,7 @@ python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode
 CXX=g++-14 python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode full --seed 2  # PASS, 3 configurations, 19,839,839 checks each, MEMORY peak 669 MB
 python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode stress --seed 3  # PASS, 3 configurations, 54,944,793 checks (optimized, ASan/UBSan), 23,734,911 (checked), MEMORY peak 660 MB
 python3 '96-Local Testing/02-integration.py'  # PASS, 129 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace
-python3 '96-Local Testing/02-integration.py' --sanitizers  # FAIL outside this package: the Core 16-poly_tester.cpp self-test is linked alone and misses its second translation unit (otherUnitConvolution); all earlier stages passed
+python3 '96-Local Testing/02-integration.py' --sanitizers  # FAIL outside this package: the Core 19-poly_tester.cpp self-test is linked alone and misses its second translation unit (otherUnitConvolution); all earlier stages passed
 python3 '96-Local Testing/03-consistency.py'  # PASS, errors: []
 ```
 

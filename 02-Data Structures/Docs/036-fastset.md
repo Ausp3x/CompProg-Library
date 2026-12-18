@@ -1,6 +1,6 @@
 # 036-fastset.hpp — Evidence
 
-Package DS32. New header. Both structures store plain `vector<ulng>` words and use `std::countr_zero`/`std::countl_zero`; neither depends on Core `18-bitset.hpp`, whose `findNext`/`findPrev` scan words linearly. `DecrementalSet` uses row 01 `DSU`. Without ISA code or thresholds the Contest profile requires no benchmark. Each call asserts its preconditions once.
+Package DS32. New header. Both structures store plain `vector<ulng>` words and use `std::countr_zero`/`std::countl_zero`; neither depends on Core `21-bitset.hpp`, whose `findNext`/`findPrev` scan words linearly. `DecrementalSet` uses row 01 `DSU`. Without ISA code or thresholds the Contest profile requires no benchmark. Each call asserts its preconditions once.
 
 ## Contracts
 

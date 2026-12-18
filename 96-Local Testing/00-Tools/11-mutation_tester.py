@@ -602,7 +602,7 @@ class Pure(Base):
 
     def test_evidence_path(self):
         for h, d in (('02-Data Structures/001-dsu.hpp', '02-Data Structures/Docs/001-dsu.md'),
-                     ('01-Core/07-infint.hpp', '01-Core/Docs/07-infint.md'),
+                     ('01-Core/09-infint.hpp', '01-Core/Docs/09-infint.md'),
                      ('07-Strings/12-suffix.array.hpp', '07-Strings/Docs/12-suffix.array.md'),
                      ('04-Graphs/005-dijkstra_lite.hpp', '04-Graphs/Docs/005-dijkstra.md')):
             self.eq(M.evidence(h), d, header=h)
@@ -724,7 +724,7 @@ class Pure(Base):
                 self.eq(M.library_path(arg), want, arg=arg)
 
     def test_core_full(self):
-        for h, want in (('01-Core/05-modint.hpp', True), ('01-Core/19-fastio.hpp', True), ('01-Core/06-modintmini.hpp', False), ('01-Core/01-template.hpp', False),
+        for h, want in (('01-Core/07-modint.hpp', True), ('01-Core/23-fastio.hpp', True), ('01-Core/08-modintmini.hpp', False), ('01-Core/01-template.hpp', False),
                         ('01-Core/02-debug.hpp', False), ('01-Core/02-debug_lite.hpp', False), ('01-Core/999-all.hpp', False), ('02-Data Structures/05-x.hpp', False)):
             self.eq(M.core_full(h), want, h=h)
 

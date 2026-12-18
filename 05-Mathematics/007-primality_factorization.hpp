@@ -1,6 +1,6 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../01-Core/04-montgomery.hpp"
+#include "../01-Core/05-montgomery.hpp"
 #include "004-sieve_algorithms.hpp"
 
 namespace primality_detail {

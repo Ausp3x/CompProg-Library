@@ -1,6 +1,6 @@
 #include "../../06-Miscellaneous/013-knapsack.hpp"
-#include "../../01-Core/05-modint.hpp"
-#include "../../01-Core/06-modintmini.hpp"
+#include "../../01-Core/07-modint.hpp"
+#include "../../01-Core/08-modintmini.hpp"
 
 // Test-only exact nonnegative integers. Production needs only +,-,*; Python
 // independently verifies large decimal outputs because Boost is unavailable.

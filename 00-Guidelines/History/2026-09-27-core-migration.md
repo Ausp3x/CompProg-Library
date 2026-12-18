@@ -12,7 +12,7 @@ The 2026-09-27 migration implements the approved namespace/co-location rules and
 
 Core 01–04 and aggregate names 98/99 are unchanged. Both aggregates expose full and mini modular families without alias collisions; Basic retains full types needed by current consumers. Four full-type C++ suites now run through one `05-modint_tester.py` entry. The mini family has one `06-modintmini_tester.py` entry. Later Core tester and benchmark filenames follow their header numbers.
 
-The [exact path map](../Ledgers/core-path-updates.json) records retired headers, moved artifacts and archived originals. The canonical [structure guide](../02-structure.md), [Core inventory](../../01-Core/00-index.md), batch manifest (`batches.json`, merged into [packages.json](../13-Plan/packages.json) on 2026-12-14), both machine scheduling maps, checklist, dependent includes, source/archive maps, judge-family map and generated outputs use the current layout. Detailed modular contracts and evidence remain in [full-family evidence](../../01-Core/Docs/05-modint.md) and [mini evidence](../../01-Core/Docs/06-modintmini.md).
+The [exact path map](../Ledgers/core-path-updates.json) records retired headers, moved artifacts and archived originals. The canonical [structure guide](../02-structure.md), [Core inventory](../../01-Core/00-index.md), batch manifest (`batches.json`, merged into [packages.json](../13-Plan/packages.json) on 2026-12-14), both machine scheduling maps, checklist, dependent includes, source/archive maps, judge-family map and generated outputs use the current layout. Detailed modular contracts and evidence remain in [full-family evidence](../../01-Core/Docs/07-modint.md) and [mini evidence](../../01-Core/Docs/08-modintmini.md).
 
 ## Style and Preservation
 

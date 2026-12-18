@@ -72,7 +72,7 @@ Scope (SUP24, support batch SUP24): `grab --find WORDS`, and the inventory rows 
   - Phrase bonus: for each two query tokens adjacent in the query's own reading or in its regional reading, the bonus of their best alternatives adjacent in some field of the row, `phrase · (f_a · idf_a + f_b · idf_b)/2`, where `f` is each alternative's factor (a typo, a prefix or a lone character's token counts at its factor, so a lone character's bonus rests on its own idf). `後綴陣列` reads `后缀 缀阵 阵列` and `后缀 缀数 数组`, so it earns the bonus `后缀数组` earns, and no pair across the two readings counts.
   - The sum is multiplied by the row's status factor and tier factor (`STANDING`, `LEVEL`), so finished and simpler rows rise (user request 2026-11-07).
 - Order, in classes:
-  1. Rows whose stem tokens equal the query's (`montgomery` lists `04-montgomery.hpp` before `ModInt`'s `Context::montgomery`).
+  1. Rows whose stem tokens equal the query's (`montgomery` lists `05-montgomery.hpp` before `ModInt`'s `Context::montgomery`).
   2. Rows with a name equal to the query, or whose last `::` part is, ignoring case, fullwidth forms, Latin diacritics and complexity expressions.
   3. Rows with an alias item whose tokens equal the query's or those of its regional reading (`线段树` and `線段樹` list `003-segmenttree.hpp`, `并查集` lists `001-dsu.hpp`, and `bit` lists `002-fenwick.hpp` before `BitOps`).
   4. For a one-word query, rows with a name holding it as a run of whole words (`bit` in `BitOps`, not `sam` in `same`) or as pieces of 3 letters or more beginning consecutive words of the name (`segtree` in `SegmentTree` and `SegTreeBeats`, `lazyseg` in `LazySegmentTree`). Words with spaces describe a concept, so `binary search` lifts no `parallelBinarySearch`.
@@ -346,7 +346,7 @@ with out.open('w', encoding='utf-8', newline='\n') as f:
 
 ## Limits and Handoffs
 
-- Rows without an evidence document have no aliases, so only their names, operations and stems find them, and only in English: 299 of the 466 rows on 2026-11-07, 292 planned and 7 `existing-unverified` (`01-Core/10-matrix.hpp`, `12-bitmatrix.hpp`, `14-sparsematrix.hpp`, `02-Data Structures/023-range_query_offline.hpp`, `04-Graphs/012-all_pairs_shortest_path.hpp`, `013-shortest_path_advanced.hpp`, `015-hld.hpp`). Each package adds them in its `/package` step 3 (user decision 2026-11-07).
+- Rows without an evidence document have no aliases, so only their names, operations and stems find them, and only in English: 299 of the 466 rows on 2026-11-07, 292 planned and 7 `existing-unverified` (`01-Core/13-matrix.hpp`, `15-bitmatrix.hpp`, `17-sparsematrix.hpp`, `02-Data Structures/023-range_query_offline.hpp`, `04-Graphs/012-all_pairs_shortest_path.hpp`, `013-shortest_path_advanced.hpp`, `015-hld.hpp`). Each package adds them in its `/package` step 3 (user decision 2026-11-07).
 
 ## History
 

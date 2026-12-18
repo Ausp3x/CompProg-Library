@@ -317,7 +317,7 @@
       "source": "OLD/algorithms.cpp",
       "start_line": 31,
       "end_line": 574,
-      "target": "01-Core/12-bitmatrix.hpp",
+      "target": "01-Core/15-bitmatrix.hpp",
       "symbols": [
         "BitMatrix"
       ],
@@ -334,7 +334,7 @@
       "source": "OLD/algorithms.cpp",
       "start_line": 576,
       "end_line": 854,
-      "target": "01-Core/14-sparsematrix.hpp",
+      "target": "01-Core/17-sparsematrix.hpp",
       "symbols": [
         "SparseMatrix"
       ],

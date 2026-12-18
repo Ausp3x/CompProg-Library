@@ -89,16 +89,16 @@ class Checks(unittest.TestCase):
             (self.root / name).write_text(text)
 
     def test_targets(self):
-        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C03'), ['01-Core/05-modint.hpp'])
-        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C16'), ['01-Core/06-modintmini.hpp'])
-        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C17'), ['01-Core/06-modintmini.hpp'], 'a package of support targets only')
+        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C03'), ['01-Core/07-modint.hpp'])
+        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C16'), ['01-Core/08-modintmini.hpp'])
+        self.assertEqual(CHECKS.targets_of(CHECKS.ROOT, 'C17'), ['01-Core/08-modintmini.hpp'], 'a package of support targets only')
         with self.assertRaisesRegex(SystemExit, 'P99999: no package of that id'):
             CHECKS.targets_of(CHECKS.ROOT, 'P99999')
 
     def test_core_full(self):
-        for name, want in (('01-Core/05-modint.hpp', True), ('01-Core/19-fastio.hpp', True), ('01-Core/06-modintmini.hpp', False),
+        for name, want in (('01-Core/07-modint.hpp', True), ('01-Core/23-fastio.hpp', True), ('01-Core/08-modintmini.hpp', False),
                            ('01-Core/01-template.hpp', False), ('01-Core/02-debug.hpp', False), ('01-Core/02-debug_lite.hpp', False),
-                           ('01-Core/999-all.hpp', False), ('02-Data Structures/01-dsu.hpp', False), ('01-Core/05-modint.py', False)):
+                           ('01-Core/999-all.hpp', False), ('02-Data Structures/01-dsu.hpp', False), ('01-Core/07-modint.py', False)):
             self.assertEqual(CHECKS.core_full(name), want, name)
 
     def test_changed(self):
@@ -389,15 +389,15 @@ class Checks(unittest.TestCase):
         cli = lambda *args: subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=120)
         r = cli('C03', '--list', '--only', 'full|cross|coverage', '--also', 'cross=echo hi', '--logs', str(self.root))
         self.assertEqual((r.returncode, r.stderr), (0, ''))
-        tester = f"{sys.executable} '96-Local Testing/01-Core/05-modint_tester.py' --mode full --seed 1"
-        self.assertEqual(r.stdout.splitlines(), [f'05-modint full g++: CXX=g++ {tester}',
-                                                 f"05-modint coverage: {sys.executable} '96-Local Testing/07-checks.py' --coverage 01-Core/05-modint.hpp --logs {self.root}",
+        tester = f"{sys.executable} '96-Local Testing/01-Core/07-modint_tester.py' --mode full --seed 1"
+        self.assertEqual(r.stdout.splitlines(), [f'07-modint full g++: CXX=g++ {tester}',
+                                                 f"07-modint coverage: {sys.executable} '96-Local Testing/07-checks.py' --coverage 01-Core/07-modint.hpp --logs {self.root}",
                                                  "cross: bash -c 'echo hi'"])
-        r = cli('C03', '--list', '--only', '^05-modint (stress|quick g\\+\\+-14)$')
-        self.assertTrue(r.stdout.startswith(f"05-modint quick g++-14: CXX=g++-14 {sys.executable} '96-Local Testing/01-Core/05-modint_tester.py' --mode quick"), r.stdout)
-        self.assertTrue(r.stdout.endswith('--mode stress --seed 1  (after 05-modint full g++)\n'), r.stdout)
+        r = cli('C03', '--list', '--only', '^07-modint (stress|quick g\\+\\+-14)$')
+        self.assertTrue(r.stdout.startswith(f"07-modint quick g++-14: CXX=g++-14 {sys.executable} '96-Local Testing/01-Core/07-modint_tester.py' --mode quick"), r.stdout)
+        self.assertTrue(r.stdout.endswith('--mode stress --seed 1  (after 07-modint full g++)\n'), r.stdout)
         r = cli('C17', '--list', '--only', 'mutation')
-        self.assertEqual((r.returncode, r.stdout.split(':')[0]), (0, '06-modintmini mutation'), r.stderr)
+        self.assertEqual((r.returncode, r.stdout.split(':')[0]), (0, '08-modintmini mutation'), r.stderr)
         r = cli('--headers', '02-Data Structures/001-dsu.hpp', '--list', '--only', '^001-dsu full g')
         self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 2), r.stderr)
         r = cli('C03', '--only', 'no such stage')

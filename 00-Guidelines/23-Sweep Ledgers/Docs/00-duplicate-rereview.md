@@ -207,8 +207,8 @@ What the refutation agents changed:
   - `name_collisions` lists 5. The four from SUP23 remain: `canonicalForm`, `distanceApprox` and `minimalPolynomial` on different argument types, and `primitiveRoot`, whose meanings SUP27 settles. The fifth is `polygonsIntersect`: row 17 takes polygons, row 30 takes a `MultiPolygon`.
   - `unsourced_rows` lists Mathematics 43 and 56, keyless since before SUP23.
 - Core defect probe, `g++ -std=c++20 -O2 -march=native`, with `ModInt<4294967291u>`:
-  - `Matrix` `+=`, `-=` and scalar `*=` abort at `01-Core/05-modint.hpp:106` (exit 134);
-  - the matrix product `*=` fails constant evaluation at `10-matrix.hpp:353`.
+  - `Matrix` `+=`, `-=` and scalar `*=` abort at `01-Core/07-modint.hpp:106` (exit 134);
+  - the matrix product `*=` fails constant evaluation at `13-matrix.hpp:353`.
 
 ## Sources
 
@@ -237,7 +237,7 @@ What the refutation agents changed:
 
 Each handoff below is also in its package's plan note.
 
-- **C07** (Core, Fable): `10-matrix.hpp` recovers MOD as `uint(int(T(-1))) + 1` at lines 127, 295, 306, 353 and 659. `is_mint32` admits any 32-bit ModInt, so MOD ≥ 2^31 fails as the probe shows.
+- **C07** (Core, Fable): `13-matrix.hpp` recovers MOD as `uint(int(T(-1))) + 1` at lines 127, 295, 306, 353 and 659. `is_mint32` admits any 32-bit ModInt, so MOD ≥ 2^31 fails as the probe shows.
 - **SUP27** (renames):
   - Its Core `invReal`, `rankReal` and `solveReal` items are now remove (row only) in C07's section.
   - New renames:
@@ -256,7 +256,7 @@ Each handoff below is also in its package's plan note.
     - the `08-Python` `_02` and `_48` names, and `_38` `bsgs`/`exBsgs`.
   - New word clashes: `primitiveRoot` (Strings 27 against Mathematics 11), `isSquareFree` and `incircle`.
 - **Stale records**, each in its owner's plan note:
-  - C04: `01-Core/Docs/07-infint.md` says `nextPrime`/`prevPrime` have no owner.
+  - C04: `01-Core/Docs/09-infint.md` says `nextPrime`/`prevPrime` have no owner.
   - C14: `SparseMatrixMini` lacks `det`, `solveLin` and `pow`.
   - MA34: Mathematics row 50 lacks the "(per-coordinate bounds)" note.
 - **Folder notes only:**

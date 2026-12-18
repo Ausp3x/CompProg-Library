@@ -1,7 +1,7 @@
 #include "../../05-Mathematics/005-combinatorics.hpp"
-#include "../../01-Core/07-infint.hpp"
-#include "../../01-Core/08-infintmini.hpp"
-#include "../../01-Core/09-rational.hpp"
+#include "../../01-Core/09-infint.hpp"
+#include "../../01-Core/10-infintmini.hpp"
+#include "../../01-Core/11-rational.hpp"
 
 void need(bool ok, const string &message) {
     if (!ok) { cerr << "FAIL " << message << '\n'; std::exit(1); }}

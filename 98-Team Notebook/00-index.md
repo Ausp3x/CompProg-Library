@@ -16,7 +16,7 @@ The same operations are available without a browser:
 
 ```bash
 python3 01-notebook.py list
-python3 01-notebook.py save --select '01-Core/01-template.hpp' --select '01-Core/05-modint.hpp' --pages 25 --paper a4 --columns 2
+python3 01-notebook.py save --select '01-Core/01-template.hpp' --select '01-Core/07-modint.hpp' --pages 25 --paper a4 --columns 2
 python3 01-notebook.py generate
 python3 01-notebook.py build
 ```

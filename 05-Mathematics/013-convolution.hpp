@@ -1,6 +1,6 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../01-Core/05-modint.hpp"
+#include "../01-Core/07-modint.hpp"
 
 // T: O(sqrt(c) + r * log(p)^2), M: O(1); c = odd part of p - 1, r = candidates tried (at most spf(p) for composite p).
 // Smallest primitive root of prime p, 0 when p is detected composite.

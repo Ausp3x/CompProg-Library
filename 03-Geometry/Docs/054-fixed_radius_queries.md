@@ -53,7 +53,7 @@ Some optimal disk has an input point `p` on its boundary. For each pivot `p`, ev
   - `K` is the difference of `c^2 D2 + t^2 X2 < 2^191` and `D1 D2 X1 < 2^190`, compared before subtracting, so `|K| < 2^191`; `K^2 < 2^382` and `L^2 M < 2^252 * 2^126 = 2^378`, so six-limb truncated products are exact.
   - On the same inputs the 384-bit path costs 1.2–1.8× the `lll` path (see Benchmarks).
   - The `lll` path's 128 × 128-bit product comparison (`compareProducts`, six lines) stays private too: Core `u256` took 4.7× longer on `10^7` random comparisons (615–636 ms against 132–135 ms).
-  - Core's `UInt<3>` and `UInt<6>` (`01-Core/07-infint.hpp`) were measured for this path and rejected: with them the 384-bit path was 1.6–2.6× slower end to end than with the private magnitudes (two interleaved runs, all ten workloads).
+  - Core's `UInt<3>` and `UInt<6>` (`01-Core/09-infint.hpp`) were measured for this path and rejected: with them the 384-bit path was 1.6–2.6× slower end to end than with the private magnitudes (two interleaved runs, all ten workloads).
 
 **Ties.** At equal angles, entries come before exits, which is the closed disk. Arcs whose exit sorts before their entry wrap through the starting direction `+x` and start counted.
 

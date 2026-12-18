@@ -88,7 +88,7 @@ python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode full --c
 python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode stress --seed 20261010  # PASS, 3 configurations, 17,096 cases and 1,248,763 checks each, MEMORY peak=953MB
 python3 '96-Local Testing/02-integration.py' --sanitizers  # PASS, 114 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak=2737MB
 python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 20261009 --no-integration  # PASS, 12 suites
-python3 '96-Local Testing/03-consistency.py'  # only a pre-existing error outside this package ('Renamed/new verified suites missing from quick discovery', 16-poly_tester.py, from SUP06)
+python3 '96-Local Testing/03-consistency.py'  # only a pre-existing error outside this package ('Renamed/new verified suites missing from quick discovery', 19-poly_tester.py, from SUP06)
 ```
 
 ## Benchmarks

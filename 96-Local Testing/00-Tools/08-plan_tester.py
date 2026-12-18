@@ -686,8 +686,8 @@ SYN_DATA = {'statuses': ['planned', 'in-progress', 'verified'], 'models': {'fabl
                          entry('SUP17', 'support', 'verified', size='S'),
                          entry('SUP18', 'support', size='S', prerequisites=['SUP17'], evidence=['notes/sup18.md']),
                          entry('SUP19', 'support', size='S', prerequisites=['SUP17', 'SUP18']),
-                         entry('C07', '01-Core', model='fable', targets=['01-Core/10-matrix.hpp']),
-                         entry('C08', '01-Core', targets=['01-Core/11-matrixmini.hpp']),
+                         entry('C07', '01-Core', model='fable', targets=['01-Core/13-matrix.hpp']),
+                         entry('C08', '01-Core', targets=['01-Core/14-matrixmini.hpp']),
                          entry('DS01', '02-Data Structures', 'in-progress', targets=['02-Data Structures/001-dsu.hpp']),
                          entry('DS02', '02-Data Structures', targets=['02-Data Structures/02-x.hpp']),
                          entry('GR01', '04-Graphs', targets=['04-Graphs/01-g.hpp'], prerequisites=['DS01']),
@@ -2320,21 +2320,21 @@ class Synthetic(Base):
         after its section or in a mini's evidence they do not count)."""
         core = self.root / '01-Core'
         (core / 'Docs').mkdir(parents=True)
-        names = ('01-template', '02-debug', '02-debug_lite', '03-barrett', '05-modint', '06-modintmini', '07-infint', '09-rational',
-                 '10-matrix', '11-matrixmini', '19-fastio')
+        names = ('01-template', '02-debug', '02-debug_lite', '03-barrett', '07-modint', '08-modintmini', '09-infint', '11-rational',
+                 '13-matrix', '14-matrixmini', '23-fastio')
         (core / '00-index.md').write_text('# 01 Core — inventory\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n'
                                           + ''.join(f'| `{n}.hpp` | yes | x | planned |\n' for n in names))
         table = '## Benchmarks\n\n### Optimization Candidates\n\n| Operation | Candidate | Verdict | Evidence |\n|---|---|---|---|\n'
-        docs = {'03-barrett': 'No mini yet; it is small.\n', '07-infint': '## Contracts\n\nNo mini (user decision 2026-12-12): the arena.\n',
-                '09-rational': 'Rational has no mini, user decision 2026-11-30.\n',
-                '05-modint': table + '| `pow` | aligned table | adopted | GCC 15: 0.9; judge-unverified |\n| `inv` | huge pages | adopted | GCC 15: 0.8 |\n'
+        docs = {'03-barrett': 'No mini yet; it is small.\n', '09-infint': '## Contracts\n\nNo mini (user decision 2026-12-12): the arena.\n',
+                '11-rational': 'Rational has no mini, user decision 2026-11-30.\n',
+                '07-modint': table + '| `pow` | aligned table | adopted | GCC 15: 0.9; judge-unverified |\n| `inv` | huge pages | adopted | GCC 15: 0.8 |\n'
                                      '\n## History\n\n- 2026-12-01: judge-unverified mentioned outside the table\n',
-                '06-modintmini': table + '| `pow` | mini table | adopted | GCC 15: 0.9; judge-unverified |\n',
-                '10-matrix': table + '| `mul` | page size | adopted | judge-unverified |\n\n### Optimality Gap\n\n| `mul` | after | x | judge-unverified |\n'}
+                '08-modintmini': table + '| `pow` | mini table | adopted | GCC 15: 0.9; judge-unverified |\n',
+                '13-matrix': table + '| `mul` | page size | adopted | judge-unverified |\n\n### Optimality Gap\n\n| `mul` | after | x | judge-unverified |\n'}
         for n, text in docs.items():
             (core / 'Docs' / f'{n}.md').write_text(text)
-        lone = ['01-Core/03-barrett.hpp', '01-Core/19-fastio.hpp']
-        gains = ['01-Core/Docs/05-modint.md: aligned table', '01-Core/Docs/10-matrix.md: page size']
+        lone = ['01-Core/03-barrett.hpp', '01-Core/23-fastio.hpp']
+        gains = ['01-Core/Docs/07-modint.md: aligned table', '01-Core/Docs/13-matrix.md: page size']
         self.assertEqual((PLAN.without_mini(self.root), PLAN.unconfirmed(self.root)), (lone, gains))
         self.prs([])
         with self.environ('maintainer'):
@@ -2353,7 +2353,7 @@ class Synthetic(Base):
         (core / 'Docs/03-barrett.md').write_text('no MINI (User Decision 2026-12-14)\n')
         self.assertEqual(PLAN.without_mini(self.root), [], 'the line in any case')
         (plan / 'packages.json').unlink()
-        (core / '00-index.md').write_text((core / '00-index.md').read_text() + '| `20-fastiomini.hpp` | yes | x | planned |\n')
+        (core / '00-index.md').write_text((core / '00-index.md').read_text() + '| `24-fastiomini.hpp` | yes | x | planned |\n')
         self.assertEqual(PLAN.without_mini(self.root), [], 'a mini row added')
 
     def test_syn_topic_index(self):
@@ -2714,7 +2714,7 @@ class Synthetic(Base):
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
         self.gaps('ST01', role='maintainer', branch='feature')
         self.assertEqual(facts(), ['(none)'])
-        files = {'07-Strings/01-s.hpp': True, '01-Core/10-matrix.hpp': False, '01-Core/11-matrixmini.hpp': True, '08-Python/01-p.py': False,
+        files = {'07-Strings/01-s.hpp': True, '01-Core/13-matrix.hpp': False, '01-Core/14-matrixmini.hpp': True, '08-Python/01-p.py': False,
                  '07-Strings/998-basic.hpp': None, '07-Strings/01-s_lite.hpp': True}  # True: a mutation sample too; None: no record
         for f in files:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
@@ -2742,7 +2742,7 @@ class Synthetic(Base):
         self.gaps('ST01', role='maintainer')
         self.assertEqual(facts(), ['(none)'])
         (self.root / '07-Strings/01-s.hpp').write_text('// changed since\n')
-        m = '01-Core/11-matrixmini.hpp'
+        m = '01-Core/14-matrixmini.hpp'
         doc(m).write_text(doc(m).read_text().replace(f'header blob `{blob(m)}`):', 'header blob `000000000000`):'))
         self.gaps('ST01', role='maintainer')
         f = '07-Strings/01-s.hpp'
@@ -2922,51 +2922,51 @@ class Synthetic(Base):
         r, _ = self.gaps('ST01', role='maintainer', branch='master')
         self.assertNotIn(record, r.stdout, 'a contest package has neither section')
         self.assertNotIn(undecided, r.stdout)
-        core, doc = self.root / '01-Core', self.root / '01-Core/Docs/10-matrix.md'
+        core, doc = self.root / '01-Core', self.root / '01-Core/Docs/13-matrix.md'
         doc.parent.mkdir(parents=True, exist_ok=True)
-        files = {'10-matrix.hpp': 'm\n', '01-template.hpp': 't\n'}
+        files = {'13-matrix.hpp': 'm\n', '01-template.hpp': 't\n'}
         for f, text in files.items():
             (core / f).write_text(text)
-        rig = self.root / '96-Local Testing/01-Core/10-matrix_compare.cpp'
+        rig = self.root / '96-Local Testing/01-Core/13-matrix_compare.cpp'
         rig.parent.mkdir(parents=True, exist_ok=True)
         rig.write_text('rig\n')
         doc.write_text('## Benchmarks\n\nThe window size was not tried.\n')
         r, _ = self.gaps('C07', role='maintainer')
-        self.assertEqual(part(r.stdout, undecided), ['01-Core/Docs/10-matrix.md:3: The window size was not tried.', '01-Core/Docs/10-matrix.md: no "### Optimization Candidates" table',
-                                                     '01-Core/Docs/10-matrix.md: no "Rounds: <n>" line under ## Benchmarks (05-testing.md, Rounds)'])
-        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: no Comparison line (96-Local Testing/06-compare.py)'])
+        self.assertEqual(part(r.stdout, undecided), ['01-Core/Docs/13-matrix.md:3: The window size was not tried.', '01-Core/Docs/13-matrix.md: no "### Optimization Candidates" table',
+                                                     '01-Core/Docs/13-matrix.md: no "Rounds: <n>" line under ## Benchmarks (05-testing.md, Rounds)'])
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: no Comparison line (96-Local Testing/06-compare.py)'])
         fake = self.bin / 'fakecxx'
         fake.write_text('#!/bin/sh\necho 15.3.0\n')
         fake.chmod(0o755)
         blob = lambda p: git(self.root, 'hash-object', str(p))[:12]
-        line = lambda version='15.3.0', extra='': (f'Comparison: 2026-11-17, rig 96-Local Testing/01-Core/10-matrix_compare.cpp {blob(rig)}, base {"b" * 12}, headers '
-                                                   f'01-template.hpp {blob(core / "01-template.hpp")} 10-matrix.hpp {blob(core / "10-matrix.hpp")}, fakecxx {version}, {extra}CPU Test, 3 passes, 4 rows, 0 losing over 3%.')
-        old = 'Comparison: 2026-11-01, rig gone.cpp aaaaaaaaaaaa, base bbbbbbbbbbbb, headers 10-matrix.hpp cccccccccccc, fakecxx 1.0.0, CPU Test, 3 passes, 4 rows, 0 losing over 3%.'
+        line = lambda version='15.3.0', extra='': (f'Comparison: 2026-11-17, rig 96-Local Testing/01-Core/13-matrix_compare.cpp {blob(rig)}, base {"b" * 12}, headers '
+                                                   f'01-template.hpp {blob(core / "01-template.hpp")} 13-matrix.hpp {blob(core / "13-matrix.hpp")}, fakecxx {version}, {extra}CPU Test, 3 passes, 4 rows, 0 losing over 3%.')
+        old = 'Comparison: 2026-11-01, rig gone.cpp aaaaaaaaaaaa, base bbbbbbbbbbbb, headers 13-matrix.hpp cccccccccccc, fakecxx 1.0.0, CPU Test, 3 passes, 4 rows, 0 losing over 3%.'
         doc.write_text(f'## Benchmarks\n\nRounds: 2 (05-testing.md)\n\n### Optimization Candidates\n\n| Operation | Candidate | Verdict | Evidence |\n\n{old}\n\n- {line()}\n')
         r, _ = self.gaps('C07', role='maintainer')
         self.assertEqual(part(r.stdout, undecided), ['(none)'])
         whole = doc.read_text()
-        gap = '01-Core/Docs/10-matrix.md: no "### Optimality Gap" section, though 10-matrix.hpp has a Library Checker problem: run /speed-sweep scout first'
+        gap = '01-Core/Docs/13-matrix.md: no "### Optimality Gap" section, though 13-matrix.hpp has a Library Checker problem: run /speed-sweep scout first'
         src = self.root / '97-Online Testing/src/01-Yosupo/01-Linear Algebra/det.cpp'
         src.parent.mkdir(parents=True)
-        for text, doc_text, want in (('// PROBLEM: https://judge.yosupo.jp/problem/matrix_det\n#include "10-matrix.hpp"\n', whole, [gap]),
-                                     ('// PROBLEM: https://codeforces.com/problemset/problem/1/A\n#include "10-matrix.hpp"\n', whole, ['(none)']),
-                                     ('// PROBLEM: https://judge.yosupo.jp/problem/x\n#include "11-matrixmini.hpp"\n', whole, ['(none)']),
+        for text, doc_text, want in (('// PROBLEM: https://judge.yosupo.jp/problem/matrix_det\n#include "13-matrix.hpp"\n', whole, [gap]),
+                                     ('// PROBLEM: https://codeforces.com/problemset/problem/1/A\n#include "13-matrix.hpp"\n', whole, ['(none)']),
+                                     ('// PROBLEM: https://judge.yosupo.jp/problem/x\n#include "14-matrixmini.hpp"\n', whole, ['(none)']),
                                      ('', whole + '\n## Library Checker\n', [gap]),
-                                     ('// PROBLEM: https://judge.yosupo.jp/problem/matrix_det\n#include "10-matrix.hpp"\n', whole + '\n### Optimality Gap\n\nx\n', ['(none)']),
-                                     ('', whole.replace('Rounds: 2', 'Rounds:'), ['01-Core/Docs/10-matrix.md: no "Rounds: <n>" line under ## Benchmarks (05-testing.md, Rounds)'])):
+                                     ('// PROBLEM: https://judge.yosupo.jp/problem/matrix_det\n#include "13-matrix.hpp"\n', whole + '\n### Optimality Gap\n\nx\n', ['(none)']),
+                                     ('', whole.replace('Rounds: 2', 'Rounds:'), ['01-Core/Docs/13-matrix.md: no "Rounds: <n>" line under ## Benchmarks (05-testing.md, Rounds)'])):
             src.write_text(text)
             doc.write_text(doc_text)
             r, _ = self.gaps('C07', role='maintainer')
             self.assertEqual(part(r.stdout, undecided), want, (text, doc_text[-40:]))
         shutil.rmtree(self.root / '97-Online Testing')
         doc.write_text(whole)
-        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-17 is current'], 'the newest line counts')
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-17 is current'], 'the newest line counts')
         whole = doc.read_text()
         for only in ('only the rows changed since b26/X', 'only the rows matching T|a'):  # a gate after a round, a decision run: neither is the gate of the verified header
             doc.write_text(whole + '\n' + line().replace('3 passes, ', f'2 passes and one more over 3 rows, {only}, ') + '\n')
             r, _ = self.gaps('C07', role='maintainer')
-            self.assertEqual(part(r.stdout, record), [f'01-Core/Docs/10-matrix.md: comparison of 2026-11-17 is current; NOT THE FULL GATE ({only}): run 06-compare.py run --gate without --since and --filter'])
+            self.assertEqual(part(r.stdout, record), [f'01-Core/Docs/13-matrix.md: comparison of 2026-11-17 is current; NOT THE FULL GATE ({only}): run 06-compare.py run --gate without --since and --filter'])
         # a gate on the changed rows after a correctness fix rests on the full gate when its base commit holds the headers the
         # full gate timed (05-testing.md, Gate loop), and on another such gate the same way back to a full one
         git(self.root, 'add', '-A')
@@ -2974,36 +2974,36 @@ class Synthetic(Base):
         first = git(self.root, 'rev-parse', '--short=12', 'HEAD').strip()
         since = lambda date, base: line().replace('2026-11-17', date).replace(f'base {"b" * 12}', f'base {base}').replace(
             '3 passes, ', '2 passes and one more over 1 rows, only the rows changed since x, ')
-        (core / '10-matrix.hpp').write_text('m fixed\n')
+        (core / '13-matrix.hpp').write_text('m fixed\n')
         doc.write_text(whole + '\n' + since('2026-11-18', first) + '\n')
         r, _ = self.gaps('C07', role='maintainer')
-        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-18 is current; rows changed since the full gate of 2026-11-17 timed again'])
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-18 is current; rows changed since the full gate of 2026-11-17 timed again'])
         git(self.root, 'add', '-A')
         git(self.root, 'commit', '-q', '-m', 'fixed header')
         second = git(self.root, 'rev-parse', '--short=12', 'HEAD').strip()
-        (core / '10-matrix.hpp').write_text('m fixed twice\n')
+        (core / '13-matrix.hpp').write_text('m fixed twice\n')
         doc.write_text(doc.read_text() + '\n' + since('2026-11-19', second) + '\n')
         r, _ = self.gaps('C07', role='maintainer')
-        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-19 is current; rows changed since the full gate of 2026-11-17 timed again'])
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-19 is current; rows changed since the full gate of 2026-11-17 timed again'])
         doc.write_text(whole + '\n' + since('2026-11-19', second) + '\n')  # its base holds the fixed header, not the gated one
         r, _ = self.gaps('C07', role='maintainer')
-        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-19 is current; NOT THE FULL GATE (only the rows changed since x): '
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-19 is current; NOT THE FULL GATE (only the rows changed since x): '
                                                   'run 06-compare.py run --gate without --since and --filter'])
-        (core / '10-matrix.hpp').write_text('m\n')
+        (core / '13-matrix.hpp').write_text('m\n')
         doc.write_text(whole)
         (core / '01-template.hpp').write_text('t2\n')
         rig.write_text('rig2\n')
         doc.write_text(doc.read_text().replace('fakecxx 15.3.0, ', 'fakecxx 15.2.0, no-such-cxx 9.1, '))
         r, _ = self.gaps('C07', role='maintainer')
-        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/10-matrix.md: comparison of 2026-11-17 is STALE, rerun it: the rig changed, 01-template.hpp changed, '
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-17 is STALE, rerun it: the rig changed, 01-template.hpp changed, '
                                                   'fakecxx 15.2.0 is now 15.3.0'], 'only the deciding compiler, the first listed, counts (user decision 2026-11-26)')
         doc.write_text(doc.read_text().replace('fakecxx 15.2.0, no-such-cxx 9.1, ', 'no-such-cxx 9.1, fakecxx 15.2.0, '))
         r, _ = self.gaps('C07', role='maintainer')
         self.assertIn('no-such-cxx 9.1 is now not installed', part(r.stdout, record)[0])
         self.assertNotIn('fakecxx', part(r.stdout, record)[0])
-        (core / '10-matrix.hpp').unlink()
+        (core / '13-matrix.hpp').unlink()
         r, _ = self.gaps('C07', role='maintainer')
-        self.assertIn('10-matrix.hpp changed', part(r.stdout, record)[0])
+        self.assertIn('13-matrix.hpp changed', part(r.stdout, record)[0])
 
     def test_gaps_facts(self):
         """gaps.py end to end: the ledger section from the ledger file, the facts file in full, the printed copy within the

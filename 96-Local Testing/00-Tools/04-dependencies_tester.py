@@ -51,11 +51,11 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "98-Team Notebook" / "05-dependencies.py"
 PLAN = ROOT / "00-Guidelines" / "13-Plan" / "plan.py"
 CXX = os.environ.get("CXX", "g++")
-COMPILE_MB = 1300  # one -fsyntax-only TU: the 05-Mathematics closure peaked at 1189 MB on g++-14 with C03's 05-modint.hpp (2026-11-27)
+COMPILE_MB = 1300  # one -fsyntax-only TU: the 05-Mathematics closure peaked at 1189 MB on g++-14 with C03's 07-modint.hpp (2026-11-27)
 MODE, SEED, ROUNDS = "full", 42, 1000
 SAMPLE = ["05-Mathematics/012-combinatorics_advanced.hpp", "03-Geometry/014-minimumenclosingcircle.hpp",
-          "05-Mathematics/007-primality_factorization.hpp", "01-Core/16-poly.hpp", "05-Mathematics/999-all.hpp",
-          "01-Core/01-template.hpp", "01-Core/05-modint.hpp", "01-Core/09-rational.hpp", "01-Core/999-all.hpp",
+          "05-Mathematics/007-primality_factorization.hpp", "01-Core/19-poly.hpp", "05-Mathematics/999-all.hpp",
+          "01-Core/01-template.hpp", "01-Core/07-modint.hpp", "01-Core/11-rational.hpp", "01-Core/999-all.hpp",
           "02-Data Structures/001-dsu.hpp", "02-Data Structures/999-all.hpp", "04-Graphs/999-all.hpp",
           "06-Miscellaneous/002-customhash.hpp", "07-Strings/999-all.hpp", "03-Geometry/998-basic.hpp"]
 QUICK_SKIP = {"test_repo_mm_closure_all", "test_repo_compile_closure_all"}
@@ -198,10 +198,10 @@ class Base(unittest.TestCase):
 
 CORE = {"01-Core/01-template.hpp": "#pragma once\n#include <bits/stdc++.h>\n",
         "01-Core/03-barrett.hpp": "#pragma once\n" + inc("01-template.hpp") + "struct B {};\n",
-        "01-Core/04-montgomery.hpp": "#pragma once\n" + inc("01-template.hpp", "03-barrett.hpp") + "struct M {};\n" * 3,
-        "01-Core/05-modint.hpp": "#pragma once\n" + inc("01-template.hpp", "03-barrett.hpp", "04-montgomery.hpp")
+        "01-Core/05-montgomery.hpp": "#pragma once\n" + inc("01-template.hpp", "03-barrett.hpp") + "struct M {};\n" * 3,
+        "01-Core/07-modint.hpp": "#pragma once\n" + inc("01-template.hpp", "03-barrett.hpp", "05-montgomery.hpp")
         + "// x\n" * 40,
-        "01-Core/06-modintmini.hpp": "#pragma once\n" + inc("01-template.hpp") + "// m\n" * 5}
+        "01-Core/08-modintmini.hpp": "#pragma once\n" + inc("01-template.hpp") + "// m\n" * 5}
 
 
 class Fixtures(Base):
@@ -210,7 +210,7 @@ class Fixtures(Base):
             **CORE,
             "02-Data Structures/01-a.hpp": inc("../01-Core/01-template.hpp", "./sub/../02-b.hpp") + "#include <vector>\n"
             + '  #include "indented.hpp"\n#  include <set>\n// #include "commented.hpp"\n#include "01-a.hpp"\n',
-            "02-Data Structures/02-b.hpp": inc("../01-Core/05-modint.hpp", "../01-Core/01-template.hpp"),
+            "02-Data Structures/02-b.hpp": inc("../01-Core/07-modint.hpp", "../01-Core/01-template.hpp"),
             "02-Data Structures/sub/deep/03-c.hpp": inc("../../../01-Core/01-template.hpp", "../../02-b.hpp", "../x.hpp"),
             "02-Data Structures/97-Legacy/04-old.hpp": inc("../01-a.hpp"),
             "03-Geometry/x/97-Legacy/05-old.hpp": inc("../../01-p.hpp"),
@@ -345,18 +345,18 @@ class Fixtures(Base):
         write(self.root, {
             **CORE,
             "05-Mathematics/01-x.hpp": inc("../01-Core/01-template.hpp", "../01-Core/03-barrett.hpp",
-                                           "../01-Core/04-montgomery.hpp") + "inline int mulCompact(int a) { return a; }\n",
+                                           "../01-Core/05-montgomery.hpp") + "inline int mulCompact(int a) { return a; }\n",
             "05-Mathematics/02-y.hpp": inc("../01-Core/01-template.hpp", "../01-Core/03-barrett.hpp",
-                                           "../01-Core/05-modint.hpp") + "struct YCompact {};\n",
+                                           "../01-Core/07-modint.hpp") + "struct YCompact {};\n",
             "05-Mathematics/03-z.hpp": inc("../01-Core/01-template.hpp", "../01-Core/03-barrett.hpp") + "struct Z {};\n",
             "05-Mathematics/04-w.hpp": inc("../01-Core/01-template.hpp", "01-x.hpp") + "struct WCompact {};\n",
-            "05-Mathematics/05-v.hpp": inc("../01-Core/01-template.hpp", "../01-Core/05-modint.hpp") + "// v\n",
+            "05-Mathematics/05-v.hpp": inc("../01-Core/01-template.hpp", "../01-Core/07-modint.hpp") + "// v\n",
         })
         return DEPS.headers(self.root)
 
     def test_describe_text(self):
         g = self.describe_fixture()
-        t, b, m, mi = "01-Core/01-template.hpp", "01-Core/03-barrett.hpp", "01-Core/04-montgomery.hpp", "01-Core/05-modint.hpp"
+        t, b, m, mi = "01-Core/01-template.hpp", "01-Core/03-barrett.hpp", "01-Core/05-montgomery.hpp", "01-Core/07-modint.hpp"
         for h, order in (("05-Mathematics/01-x.hpp", [t, b, m, "05-Mathematics/01-x.hpp"]),  # a `*Compact` twin skips nothing
                          ("05-Mathematics/04-w.hpp", [t, b, m, "05-Mathematics/01-x.hpp", "05-Mathematics/04-w.hpp"]),
                          ("05-Mathematics/05-v.hpp", [t, b, m, mi, "05-Mathematics/05-v.hpp"]),  # no mini note
@@ -369,7 +369,7 @@ class Fixtures(Base):
         write(self.root, {
             **CORE,
             "06-Miscellaneous/02-hash.hpp": inc("../01-Core/01-template.hpp"),
-            "03-Geometry/001-point.hpp": inc("../01-Core/01-template.hpp", "../01-Core/05-modint.hpp"),
+            "03-Geometry/001-point.hpp": inc("../01-Core/01-template.hpp", "../01-Core/07-modint.hpp"),
             "03-Geometry/02-line.hpp": inc("../01-Core/01-template.hpp", "001-point.hpp", "../06-Miscellaneous/02-hash.hpp"),
             "03-Geometry/03-alone.hpp": inc("../01-Core/01-template.hpp"),
             "03-Geometry/04-alone.hpp": "",
@@ -422,7 +422,7 @@ class Fixtures(Base):
         labels, _, edges, tail = self.parse_chart(DEPS.chart(g, "01-Core"))
         self.assertEqual(edges, {(h, d) for h in CORE for d in g[h] if d != DEPS.TEMPLATE})
         alone = set(CORE) - set(labels.values())
-        self.assertEqual(alone, {DEPS.TEMPLATE, "01-Core/06-modintmini.hpp"})
+        self.assertEqual(alone, {DEPS.TEMPLATE, "01-Core/08-modintmini.hpp"})
         self.assertEqual(tail, "%% 2 other headers in 01-Core include only the template")
 
     def run_cli(self, *args, root=None):
@@ -486,7 +486,7 @@ class Fixtures(Base):
     def random_disk(self, rng, case):
         """Random on-disk fixture: headers(), closure() and describe() against the oracles above."""
         base = self.root / f"r{case}"
-        names = ["01-Core/01-template.hpp", "01-Core/03-barrett.hpp", "01-Core/05-modint.hpp", "01-Core/06-modintmini.hpp"]
+        names = ["01-Core/01-template.hpp", "01-Core/03-barrett.hpp", "01-Core/07-modint.hpp", "01-Core/08-modintmini.hpp"]
         names += [f"0{rng.choice('2345')}-F/{i:02}-h.hpp" for i in range(10, 10 + rng.randint(1, 8))]
         files = {}
         for i, h in enumerate(names):

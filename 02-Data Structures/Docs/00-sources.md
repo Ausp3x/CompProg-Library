@@ -412,7 +412,7 @@ The dated sections above record what each sweep adopted or rejected on that day;
 - dual 2D dense segment tree variants beyond row 15, mo_3d naming (MAS): covered by the operations of rows 15 and 23. Offline set intersection (MAS): Miscellaneous row 22.
 - light forward list, linked list, stream (NOSHI, HIT, TKO): no operation beyond the standard library. The xor linked list, whose O(1) whole-list reverse `std::list` lacks, joined row 76 `XorLinkedList` on 2026-11-27.
 - randomized queue, ternary treap (NOSHI): no contest family; ternary search tries were adopted on 2026-11-08 into a new Strings Esoteric row as `TernarySearchTree`.
-- dynamic/static bitset utilities (NYA, SUI, HIT, MAS bit_array): Core `18-bitset.hpp`.
+- dynamic/static bitset utilities (NYA, SUI, HIT, MAS bit_array): Core `21-bitset.hpp`.
 - fenwick-tree-on-wavelet-matrix as a separate header (NYA): folded into row 17 as WaveletMatrixMonoid.
 - hash-map-variable-length (NYA): row 61 covers resizing; the fixed-capacity variant is HashMapFixed.
 

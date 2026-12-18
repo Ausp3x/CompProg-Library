@@ -120,7 +120,7 @@ def brace_violations(path):
         out.append(f'Closing brace: {rel}:{stack[-1][0] + 1}: unclosed brace')
     return out
 
-CONVERTED = ('01-Core/05-modint.hpp',)  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
+CONVERTED = ('01-Core/07-modint.hpp',)  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""
@@ -454,7 +454,7 @@ def type_header(path):
 # Macros a header's conditional may test: compiler- and platform-defined names and the two the judges and the
 # local build define. SWITCHES lists the recorded test-build hooks; a measurement switch is never one of them.
 PLATFORM_MACRO = re.compile(r'__\w+|_WIN32|_WIN64|_MSC_VER|LOCAL|NDEBUG|ONLINE_JUDGE')
-SWITCHES = {('01-Core/07-infint.hpp', 'INFINT_SCRATCH_HEAP')}
+SWITCHES = {('01-Core/09-infint.hpp', 'INFINT_SCRATCH_HEAP')}
 
 def preprocessor_violations(path):
     """03-cpp.md (Toolchain, Headers; user decision 2026-11-18): a conditional tests only compiler and platform macros, so no
@@ -1090,7 +1090,7 @@ all_includes = re.findall(r'^#include "([^"\n]+)"', all_text, re.M)
 require(set(all_includes) == core_headers and len(all_includes) == len(set(all_includes)), 'Core All aggregate coverage/duplicates')
 for name in ('998-basic.hpp', '999-all.hpp'):
     incs = re.findall(r'^#include "([^"\n]+)"', (ROOT / '01-Core' / name).read_text(), re.M)
-    require({'05-modint.hpp', '06-modintmini.hpp'} <= set(incs), 'Missing modular family in Core aggregate: ' + name)
+    require({'07-modint.hpp', '08-modintmini.hpp'} <= set(incs), 'Missing modular family in Core aggregate: ' + name)
 for folder in sorted(ROOT.glob('0[2-7]-*')):
     for message in aggregate_errors(folder):
         require(False, message)
@@ -1098,7 +1098,7 @@ for folder in sorted(ROOT.glob('0[2-7]-*')):
 # Moved suites must remain discoverable with one Python entry per verified header.
 runner = ast.parse((ROOT / '96-Local Testing/01-run.py').read_text())
 quick = next(ast.literal_eval(n.value) for n in runner.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'QUICK' for t in n.targets))
-expected = {'01-template_tester.py', '02-debug_tester.py', '03-barrett_tester.py', '04-montgomery_tester.py', '05-modint_tester.py', '06-modintmini_tester.py', '16-poly_tester.py', '18-bitset_tester.py'}
+expected = {'01-template_tester.py', '02-debug_tester.py', '03-barrett_tester.py', '05-montgomery_tester.py', '07-modint_tester.py', '08-modintmini_tester.py', '19-poly_tester.py', '21-bitset_tester.py'}
 require(expected <= quick, 'Renamed/new verified suites missing from quick discovery')
 for entry in quick:
     require((ROOT / '96-Local Testing/01-Core' / entry).is_file(), 'Quick entry missing: ' + entry)

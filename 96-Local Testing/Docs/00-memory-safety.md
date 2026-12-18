@@ -6,7 +6,7 @@ Scope: memory-capped execution of every test entry point and its consistency che
 
 [`_00_memory_cap.py`](../_00_memory_cap.py) provides `ensure()`. When a tester, benchmark driver or `02-integration.py` starts, `ensure()` turns the uncapped process into a small supervisor:
 
-1. **Pre-flight.** In `full` or `stress` mode it reruns the same entry point in quick mode under a 2048 MB cap and skips the long run if quick fails or is killed. The mode is read from `--mode` (an argparse abbreviation such as `--mo` and `--mode=` included), from `CP_TEST_MODE`, or from the runners' default `full` when the entry point or its runner reads `CP_TEST_MODE`. The heaviest quick suite, `01-Core/16-poly`, peaked at 1267 MB in the 2026-10-09 run of 79 suites. The pre-flight's output is captured, and only its tail is shown on failure.
+1. **Pre-flight.** In `full` or `stress` mode it reruns the same entry point in quick mode under a 2048 MB cap and skips the long run if quick fails or is killed. The mode is read from `--mode` (an argparse abbreviation such as `--mo` and `--mode=` included), from `CP_TEST_MODE`, or from the runners' default `full` when the entry point or its runner reads `CP_TEST_MODE`. The heaviest quick suite, `01-Core/19-poly`, peaked at 1267 MB in the 2026-10-09 run of 79 suites. The pre-flight's output is captured, and only its tail is shown on failure.
 2. **Main run.** It reruns the command inside a transient systemd user scope with `MemoryMax` at the cap (4096 MB default), `MemorySwapMax=0`, `OOMPolicy=continue`, and `--expand-environment=no` so that `$` in arguments stays literal. The kernel kills only the process that exceeds the cap (exit -9). The runner survives and reports a FAIL, and nothing outside the scope is touched. Without `OOMPolicy=continue`, systemd would stop the whole scope with SIGTERM and the runner could not report.
 3. **Report.** Inside the scope an `atexit` hook prints `MEMORY peak=... cap=... oom_kills=...` from the scope's cgroup (`memory.peak`, `memory.events`), plus a FAIL line when the cap killed anything.
 4. **Admission** (SUP33, after the out-of-memory kills of 2026-11-17 and 2026-11-18). Before the pre-flight, `supervise()` waits in [`_00_memory_gate.py`](../_00_memory_gate.py) until the machine's free memory covers the run's expected peak beside the gated runs of every session; the contracts and tests are in [00-harness-review.md](../../00-Guidelines/13-Plan/Docs/00-harness-review.md), Memory Admission Gate.
@@ -20,7 +20,7 @@ Signals and supervisor death:
 - **`/reap`** ([`reap.py`](../../.claude/skills/reap/reap.py), tester [`17-reap_tester.py`](../00-Tools/17-reap_tester.py), feature map in its docstring) ends what still escapes, by the `CLAUDE_PID` every session's processes carry, and deletes the temporaries killed runs leave in `/tmp` (on 2026-11-16, 597 `cp-contest-*` directories, 164 gcc intermediates and 50 clangd preambles held 3.5 GB, 2.4 GB of it stale). `--scratchpads [HOURS]`, which `/package` and `/finish` pass, deletes ended sessions' scratchpads idle for 24 hours (user decision 2026-11-16; rules in `reap.py`'s docstring). The detached harness audit scan carries `CP_REAP_KEEP=1`, and project paths match on directory boundaries, so a sibling checkout such as `CompProg Library2` is not taken for this project.
 - **Core dumps.** Capped runs set `RLIMIT_CORE=1`, so a killed mutant or death probe skips the piped `core_pattern` (SUP25, [00-parallel.md](00-parallel.md)).
 
-Wiring: `_00_contest_runner.py` and `01-Core/_05_modint_test_runner.py` call `ensure()` on import, which covers the testers that use them. Standalone testers, benchmark drivers and `02-integration.py` call it directly. `01-run.py` needs no change, because every suite it launches caps itself.
+Wiring: `_00_contest_runner.py` and `01-Core/_07_modint_test_runner.py` call `ensure()` on import, which covers the testers that use them. Standalone testers, benchmark drivers and `02-integration.py` call it directly. `01-run.py` needs no change, because every suite it launches caps itself.
 
 ## Rules
 
@@ -47,10 +47,10 @@ SUP06's rules are owned by [05-testing.md](../../00-Guidelines/05-testing.md) (M
 ## Commands and Results
 
 ```bash
-python3 '96-Local Testing/00-Tools/05-runner_tester.py'                         # 2026-11-22: PASS, 64 tests, 86 s (05-modint.md, C03 /finish)
+python3 '96-Local Testing/00-Tools/05-runner_tester.py'                         # 2026-11-22: PASS, 64 tests, 86 s (07-modint.md, C03 /finish)
 python3 '96-Local Testing/00-Tools/05-runner_tester.py' --mode full --seed 1    # 2026-11-16: PASS, 63 tests, test_supervisor_death_ends_scope included
 python3 '96-Local Testing/00-Tools/17-reap_tester.py' --mode full              # 2026-11-16: PASS, 10 tests, quick too; caught each of 25 seeded defects
-python3 '96-Local Testing/01-run.py' --mode quick --no-integration              # 2026-10-09: PASS, 79 suites, each self-capped: 79 MEMORY lines, oom_kills=0; largest peaks 1267 MB (01-Core/16-poly), 1027 MB (05-dynmodint64), 968 MB (011-sorting_selection)
+python3 '96-Local Testing/01-run.py' --mode quick --no-integration              # 2026-10-09: PASS, 79 suites, each self-capped: 79 MEMORY lines, oom_kills=0; largest peaks 1267 MB (01-Core/19-poly), 1027 MB (07-dynmodint64), 968 MB (011-sorting_selection)
 python3 '96-Local Testing/02-integration.py'                                    # 2026-10-09: PASS, 112 headers, self-capped, peak 654 MB
 python3 '96-Local Testing/03-consistency.py'                                    # 2026-10-09: no errors
 ```

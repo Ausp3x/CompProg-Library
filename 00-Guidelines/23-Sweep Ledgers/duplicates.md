@@ -12,7 +12,7 @@ The user decided these since 2026-10-10. They are binding, and only the user cha
 - **MA01** Mathematics row 01 `divMod` is named `divModFloor`, as Core's flooring `InfInt::divModFloor`, since Core's `divMod` truncates; this reverses SUP26's `divModFloor` → `divMod` rename (`Docs/00-duplicate-rereview.md`) (user decision 2026-11-12).
 - **PY01** `08-Python` row `005-sequences`: `kadane` and `kadaneCircular` are named `maximumSubarray` and `circularMaximumSubarray`, as in C++ (`04-python.md` naming).
 - **GR32** row 35 `triangleAggregate` is named `triangleProductSum` (decided 2026-10-29).
-- **C04** `06-Miscellaneous/03-fastio.hpp` moves to `01-Core/19-fastio.hpp`, a Core full header with no forwarding header in 06, and absorbs MI04/MI05/MI06's planned row 17: `MmapInput` is `FastInput<0>` (a mapped regular file under Linux, else fread), `SyscallOutput` is `FastOutput` (decided 2026-11-01).
+- **C04** `06-Miscellaneous/03-fastio.hpp` moves to `01-Core/23-fastio.hpp`, a Core full header with no forwarding header in 06, and absorbs MI04/MI05/MI06's planned row 17: `MmapInput` is `FastInput<0>` (a mapped regular file under Linux, else fread), `SyscallOutput` is `FastOutput` (decided 2026-11-01).
 - **MA11, GR19** Mathematics row 23 owns the matrix-tree counts (`countSpanningTrees`, `countArborescences`, `countRootedForests`, `eulerianCircuitCountBest`); Graphs row 53 drops `countSpanningTrees`, `countArborescences`, `countSpanningForests` and `countEulerianCircuits` (decided 2026-11-08).
 - **DS07** row 14 `RangeChminChmaxAddAssignRangeSumMinMax` stays a BeatsMonoid preset with no builder operations; `SegTreeBeats` keeps chmin, chmax, add and set (decided 2026-11-08).
 - **DS40** row 54 `LinearRMQ` takes bitmask microblocks instead of Cartesian (Farach-Colton–Bender) ones: the same bound and results with less code (decided 2026-11-08).
@@ -175,12 +175,12 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | DS50 | `XorBasis::merge` beside `insert` over `o.b` (row 62) | Batch form (clarified rule) |
 | DS50 | `PrefixXorBasis::rangeMax`, `rangeContains` beside `XorBasisCompanion::rangeXorBasisQuery` followed by `max` or `contains` (row 62) | Different algorithm and domain: online queries in O(B) over O(n * B) memory against an offline sweep in O(n + q) memory |
 | DS50 | `XorBasis<false>` beside `XorBasis<true>` (row 62) | One template: the flag drops the insert masks and `represent`, which Graphs row 28 does not use (they cost 18–41% there, [062-xorbasis.md](<../../02-Data Structures/Docs/062-xorbasis.md#benchmarks>)) |
-| C15 | `rangeMask(bits, l, r)` (`18-bitset.hpp`) | Builder: construction plus `setRange` (clarified rule) |
-| C15 | `findNext(p)` (`18-bitset.hpp`) | Accepts `p == n`, which `findFrom` rejects (clarified rule) |
-| C15 | `none()` (`18-bitset.hpp`) | Named special case (ruling 1) |
-| C15 | `combine<Op>` (`18-bitset.hpp`) | Helper of `combineShift`; dropped from the row 2026-10-12 |
-| C15 | `setRange(l, r, false)` (`18-bitset.hpp`) | The flag is the value written, as in `set(p, v)` |
-| C02 | `redc(x, lazy)` (`04-montgomery.hpp`) | Unchecked kernel public only because there is no `private` |
+| C15 | `rangeMask(bits, l, r)` (`21-bitset.hpp`) | Builder: construction plus `setRange` (clarified rule) |
+| C15 | `findNext(p)` (`21-bitset.hpp`) | Accepts `p == n`, which `findFrom` rejects (clarified rule) |
+| C15 | `none()` (`21-bitset.hpp`) | Named special case (ruling 1) |
+| C15 | `combine<Op>` (`21-bitset.hpp`) | Helper of `combineShift`; dropped from the row 2026-10-12 |
+| C15 | `setRange(l, r, false)` (`21-bitset.hpp`) | The flag is the value written, as in `set(p, v)` |
+| C02 | `redc(x, lazy)` (`05-montgomery.hpp`) | Unchecked kernel public only because there is no `private` |
 | DS01 | Fenwick `lowerBound`, `upperBound`, `descend` (`002-fenwick.hpp`) | Named special case; larger domain (`x <= 0`); 11% faster (`Docs/002-fenwick.md`) |
 | DS01 | `SegmentTree::apply` (`003-segmenttree.hpp`) | As the recorded keep `SqrtDecomp::apply` |
 | DS02 | `DifferenceArray(2D)::clear` (`005-prefix_sum.hpp`) | Named special case, in place |
@@ -223,16 +223,16 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | ST02 | `common(…, suffix)` (`003-stringhash.hpp`) | Helper; dropped from the row 2026-10-12 (flag form) |
 | ST02 | `Trie::search`, `Trie::empty` (`004-trie.hpp`) | Named special case (ruling 1) |
 | ST03 | `forbidden(u)` (`006-aho.hpp`) | Named special case (ruling 1) |
-| C11 | `mulHigh` (`16-poly.hpp`) | Derived: product then shift (clarified rule) |
-| C11 | `mulMod(a, b, m)` (`16-poly.hpp`) | Composition: product then remainder (clarified rule) |
-| C11 | `reverse(n)` parameter (`16-poly.hpp`) | The length-n reversal, a derived formula (clarified rule) |
-| C11 | `integ(a, c)` parameter (`16-poly.hpp`) | A general constant; `integ(a)` is its special case (clarified rule) |
-| C11 | `truncatedMul` (`16-poly.hpp`) | Cheaper projection (ruling 4) |
-| C11 | `square` (`16-poly.hpp`) | Named special case |
-| C11 | `relaxedMul`, `semiRelaxedMul` (`16-poly.hpp`) | Batch forms of an online algorithm |
-| C11 | `PolyCompanion::convolutionLng`, `convolution2p64`, `convolutionArbitraryMod` (`16-poly.hpp`) | Only forms of their algorithms; different domain (raw `ulng`, runtime modulus) |
-| C11 | `poly_detail::Mont`, `Mont8`; `composeBrentKung` (`16-poly.hpp`) | Different REDC variant without per-call asserts; larger domain (rings) |
-| C12 | `integ(a, c)` parameter (`17-polymini.hpp`) | A general constant; `integ(a)` is its special case (clarified rule) |
+| C11 | `mulHigh` (`19-poly.hpp`) | Derived: product then shift (clarified rule) |
+| C11 | `mulMod(a, b, m)` (`19-poly.hpp`) | Composition: product then remainder (clarified rule) |
+| C11 | `reverse(n)` parameter (`19-poly.hpp`) | The length-n reversal, a derived formula (clarified rule) |
+| C11 | `integ(a, c)` parameter (`19-poly.hpp`) | A general constant; `integ(a)` is its special case (clarified rule) |
+| C11 | `truncatedMul` (`19-poly.hpp`) | Cheaper projection (ruling 4) |
+| C11 | `square` (`19-poly.hpp`) | Named special case |
+| C11 | `relaxedMul`, `semiRelaxedMul` (`19-poly.hpp`) | Batch forms of an online algorithm |
+| C11 | `PolyCompanion::convolutionLng`, `convolution2p64`, `convolutionArbitraryMod` (`19-poly.hpp`) | Only forms of their algorithms; different domain (raw `ulng`, runtime modulus) |
+| C11 | `poly_detail::Mont`, `Mont8`; `composeBrentKung` (`19-poly.hpp`) | Different REDC variant without per-call asserts; larger domain (rings) |
+| C12 | `integ(a, c)` parameter (`20-polymini.hpp`) | A general constant; `integ(a)` is its special case (clarified rule) |
 | DS04 | `DualFenwick` (`011-fenwick_tree_advanced.hpp`) | Different purpose: range add and point get (clarified rule) |
 | DS47 | `IntervalMap::fold` (`024-interval_set.hpp`) | Derived accumulation over `enumerate` (clarified rule) |
 | DS47 | `IntervalSet::contains` (`024-interval_set.hpp`) | Named special case (ruling 1) |
@@ -271,14 +271,14 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | GE03 | `halfplane_detail::vertex`; `polygonKernel` (`010-halfplaneintersection.hpp`) | Detail helper; different algorithm, user decision 2026-10-10 (`Docs/00-notes.md`, GE03 completeness decisions) |
 | GE03 | `polygonKernelLinear` (`010-halfplaneintersection.hpp`) beside `polygonKernel` | Different algorithm (Lee–Preparata, `O(n)`), user decision 2026-10-10 (`Docs/00-notes.md`, GE03 completeness decisions) |
 | DS13 | `lcaRmqBridge` (`027-cartesiantree.hpp`) | An LCA–RMQ reduction, not a rename (clarified rule) |
-| C04 | `explicit operator bool` beside `isNil` (`07-infint.hpp`) | Decided 2026-10-16: both stay, `isNil` for Poly's `BigInt` concept and the modint-style truthiness |
-| C04 | `infint_detail` NTT, FFT and Montgomery kernels beside Poly's and `04-montgomery.hpp` | Decided 2026-10-16: InfInt keeps independent kernels and depends on `01-template.hpp` only |
+| C04 | `explicit operator bool` beside `isNil` (`09-infint.hpp`) | Decided 2026-10-16: both stay, `isNil` for Poly's `BigInt` concept and the modint-style truthiness |
+| C04 | `infint_detail` NTT, FFT and Montgomery kernels beside Poly's and `05-montgomery.hpp` | Decided 2026-10-16: InfInt keeps independent kernels and depends on `01-template.hpp` only |
 | C04 | `divModSlow` beside `divMod`; `isPerfectSquare` beside `isqrtRem`; `isProbablePrime` beside Mathematics `bpsw` | Knuth D as a separate algorithm; residue filters before the root; BPSW on arbitrary size (decided 2026-10-16) |
-| C04 | `schonhageStrassen` with `Fermat` beside `transformMul` (`07-infint.hpp`) | Tested, undispatched backend kept for completeness; user decision 2026-10-25 (`01-Core/Docs/07-infint.md`, Limits) |
-| C04 | `infint_detail::divKnuth` beside `divBasecase` (`07-infint.hpp`) | Decided 2026-11-01 by the user: the in-place Knuth D kernel and its copying entry point, both internal; `divRem` runs `divKnuth` on its own normalised copy, one dividend copy fewer |
-| C04 | `fastio_detail` input kernels `dec8`, `decWord`, `hexWord`, `hex8`, `dec19`, `hex16` and output kernels `dec8Chars`, `dec16Chars`, `dec19Chars`, `hex16Chars`, `writeDec` (64-bit: InfInt's `writeDec24`; 128-bit: `writeDec2`), `writeHex`, `DIGITS2`, `POW10` and `decLen` beside InfInt's statics (`19-fastio.hpp`, `07-infint.hpp`) | Decided 2026-11-01 by the user: `dec19` and `hex16` read a 32-byte window before the token's end, which needs the reader's padding, where InfInt's take an exact view and never read past it; the other kernels repeat so each header copies alone, and a change to one is measured and mirrored in the other. Names follow one scheme in both headers (user decision 2026-11-01): parsers `<base><digits>` (`dec8`, `hex8`, `hex16`, `hex32`, `dec19`), digit writers `<base><digits>Chars`, out-of-line tails `<operation>Rest` (`readRest`, `toCharsRest`, `divModRest`; fast I/O names the token kind: `tokenRest`, `intRest`, `textRest`) |
+| C04 | `schonhageStrassen` with `Fermat` beside `transformMul` (`09-infint.hpp`) | Tested, undispatched backend kept for completeness; user decision 2026-10-25 (`01-Core/Docs/09-infint.md`, Limits) |
+| C04 | `infint_detail::divKnuth` beside `divBasecase` (`09-infint.hpp`) | Decided 2026-11-01 by the user: the in-place Knuth D kernel and its copying entry point, both internal; `divRem` runs `divKnuth` on its own normalised copy, one dividend copy fewer |
+| C04 | `fastio_detail` input kernels `dec8`, `decWord`, `hexWord`, `hex8`, `dec19`, `hex16` and output kernels `dec8Chars`, `dec16Chars`, `dec19Chars`, `hex16Chars`, `writeDec` (64-bit: InfInt's `writeDec24`; 128-bit: `writeDec2`), `writeHex`, `DIGITS2`, `POW10` and `decLen` beside InfInt's statics (`23-fastio.hpp`, `09-infint.hpp`) | Decided 2026-11-01 by the user: `dec19` and `hex16` read a 32-byte window before the token's end, which needs the reader's padding, where InfInt's take an exact view and never read past it; the other kernels repeat so each header copies alone, and a change to one is measured and mirrored in the other. Names follow one scheme in both headers (user decision 2026-11-01): parsers `<base><digits>` (`dec8`, `hex8`, `hex16`, `hex32`, `dec19`), digit writers `<base><digits>Chars`, out-of-line tails `<operation>Rest` (`readRest`, `toCharsRest`, `divModRest`; fast I/O names the token kind: `tokenRest`, `intRest`, `textRest`) |
 | C04 | `FastInput` `readInt` beside `readToken` + `parseInt`, `readToken(string &)` beside `readToken(string_view &)`, `read<B>`, `readText<B>` beside `readToken` + the type's `read`; `FastOutput` `print` beside `writeValue`, `writeValue` beside the typed writers, `writeText<B>` beside `charsBound` + `toChars`, the `end` byte of `write`, `writeInt`, `writeDouble` | Decided 2026-11-01 by the user: the one-call form; an owned copy where the view borrows the buffer; dispatch over ranges, pairs and tuples (`writeValue` per value, `bool` as 0/1); short text tokens taken by assignment and long ones without a copy; one room check for a value and its separator, with one retry after a drain |
-| C04 | InfInt `writeDec` beside `writeDec24` (`07-infint.hpp`); `fastio_detail::hex16` beside `hex32` (`19-fastio.hpp`) | Decided 2026-11-01 by the user: `writeDec` stays inside the caller's bounds where `writeDec24` needs 24 bytes of room; `hex16` is the one-word path of 64-bit and narrower types, `hex32` the two-word path of 128-bit ones |
+| C04 | InfInt `writeDec` beside `writeDec24` (`09-infint.hpp`); `fastio_detail::hex16` beside `hex32` (`23-fastio.hpp`) | Decided 2026-11-01 by the user: `writeDec` stays inside the caller's bounds where `writeDec24` needs 24 bytes of room; `hex16` is the one-word path of 64-bit and narrower types, `hex32` the two-word path of 128-bit ones |
 | DS03 | `PartiallyPersistentDSU::uniteTime` (`010-persistentdsu.hpp`) beside row 65 `MergeHistoryForest::earliestConnectTime` | Different algorithm: a walk over attach times in the union-by-size forest, no merge forest or LCA (clarified rule) |
 | DS51 | `OfflineDeletion::insert`, `erase` beside `addInterval` (`063-offline_deletion.hpp`) | Larger domain: unpaired per-key events with multiplicities, paired through an ordered map and closed at `n` (clarified rule) |
 | GR12 | `blockOf` (`027-blockcuttree.hpp`) | Maps a vertex to its unique block, -1 at articulation points |
@@ -316,16 +316,16 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | MA09 | `isPerfectSquare` beside `isqrtRemainder` (row 21) | Named special case with a residue prefilter |
 | MA09 | `kahanSum` beside `neumaierSum` (row 17) | Different recurrence (Neumaier never worse) |
 | MA09 | `hornerDerivative` (row 17) beside row 14 `polyEval` | Different result: value and derivative in one pass, over any ring |
-| C07 | `/=(Matrix)`, `operator/` (`10-matrix.hpp:326,397`) | Composition MATLAB `mrdivide` names (B/A = B·inv(A)); calls `inv` and `*` |
-| C07 | row 10: `solveAll` (row 10) | Batch form: one elimination gives a solution and the kernel; calls `solveLin`, `ker` |
-| C07 | `size()` (`10-matrix.hpp:287`) | Accessor of a public data member |
-| C07 | `rref<opt>` (`10-matrix.hpp:768`) | Only row-echelon form (`rnk`) |
-| C07 | row 10: `StaticMatrix<T, N, M>` (row 10) | Own type (compile-time shape, fixed storage); a copy of `Matrix` code needs its reason in `01-Core/Docs/00-notes.md` |
-| C07 | row 10: `rowSpace`, `colSpace` (also BitMatrix) (row 10) | Compositions SymPy names (`rowspace`, `columnspace`); call `rref` |
-| C09 | row 12: `solveAll` (row 12) | Batch form: one elimination for both (clarified rule) |
-| C09 | `size()` (`12-bitmatrix.hpp:84`) | Accessor of a public data member |
-| C13 | `polyMulMod(a, b, c)` (`14-sparsematrix.hpp:108`) | Accepts L = 0 and non-field T, which `PolyModulus` rejects (clarified rule) |
-| C13 | `size()` (`14-sparsematrix.hpp:45`) | Accessor of a public data member |
+| C07 | `/=(Matrix)`, `operator/` (`13-matrix.hpp:326,397`) | Composition MATLAB `mrdivide` names (B/A = B·inv(A)); calls `inv` and `*` |
+| C07 | row 13: `solveAll` (row 13) | Batch form: one elimination gives a solution and the kernel; calls `solveLin`, `ker` |
+| C07 | `size()` (`13-matrix.hpp:287`) | Accessor of a public data member |
+| C07 | `rref<opt>` (`13-matrix.hpp:768`) | Only row-echelon form (`rnk`) |
+| C07 | row 13: `StaticMatrix<T, N, M>` (row 13) | Own type (compile-time shape, fixed storage); a copy of `Matrix` code needs its reason in `01-Core/Docs/00-notes.md` |
+| C07 | row 13: `rowSpace`, `colSpace` (also BitMatrix) (row 13) | Compositions SymPy names (`rowspace`, `columnspace`); call `rref` |
+| C09 | row 15: `solveAll` (row 15) | Batch form: one elimination for both (clarified rule) |
+| C09 | `size()` (`15-bitmatrix.hpp:84`) | Accessor of a public data member |
+| C13 | `polyMulMod(a, b, c)` (`17-sparsematrix.hpp:108`) | Accepts L = 0 and non-field T, which `PolyModulus` rejects (clarified rule) |
+| C13 | `size()` (`17-sparsematrix.hpp:45`) | Accessor of a public data member |
 | GR25 | `perfectMatchingExists` (row 22) | Named special case (ruling 1) |
 | ST11 | `borders`, `periods` (row 27) | Wrappers in another row (27 beside 01), calling `prefixBorders`, `prefixPeriods` over `prefixFunction(s)`; MAS `periods` |
 | ST11 | `isPrimitive` (row 27) | Bool test (ruling 1); calls `prefixPeriod` |
@@ -435,32 +435,32 @@ Locations are relative to the package's folder and tests to `96-Local Testing/<f
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
-| `Matrix(vector<T>, bool axis)` | `10-matrix.hpp:267` | `Matrix(1, n, v)`, `Matrix(n, 1, v)` | ask | an empty `v` gives 0×0 here and 1×0 or 0×1 from the replacements, so the results differ at the edge (`03-cpp.md` removes only a form with exactly its purpose and results): remove with the edge accepted, or keep | none | `10-matrix.hpp:345,346,421,549` |
-| `*=(vector)`, `vector * Matrix`, `Matrix * vector` | `10-matrix.hpp:318,345,346` | `a * Matrix(n, 1, b)`, `Matrix(1, n, b) * a` | remove | argument shape of `*` with a vector builder; same empty-vector fact as the axis constructor (SUP26) | none | none |
-| Gauss–Jordan loop in `det`, `solveLin`, `adj`, `ker`, `rref` | `10-matrix.hpp:448-467,492-524,551-584,723-749,770-797` | one shared elimination | remove | body-level ×5 | — | — |
-| `FastMatMul::addMatTo`, `subMatTo`; `getMod`, `getModInv` | `10-matrix.hpp:24,36,127,129` | `FastGaussian::addRow`, `subRow`; `T::mod()`; `Montgomery32(mod).inv` | remove | body-level second implementations | — | — |
-| 8-lane REDC in `mulRow`, `elimRow` | `10-matrix.hpp:161-179,201-222` | `Montgomery32` `mul8`, `red8` | remove | second implementation of `Montgomery32` `mul8`, `red8`; a copy stays only with a recorded benchmark (ruling 4) | — | — |
-| row 10: `matVec`, `vecMat`, `adjugate (singular rank n-1 case)` | row 10 | `*` with a vector builder; `adj` | remove (row only) | argument and result shape; another name | — | — |
-| row 10: `solveReal`, `invReal`, `rankReal` | row 10 | the floating branches of the exact names | remove (row only) | another name for the floating instantiation of the same templated `solveLin`, `inv`, `rnk`; `Real` names a real-valued domain beside a non-real default | — | — |
+| `Matrix(vector<T>, bool axis)` | `13-matrix.hpp:267` | `Matrix(1, n, v)`, `Matrix(n, 1, v)` | ask | an empty `v` gives 0×0 here and 1×0 or 0×1 from the replacements, so the results differ at the edge (`03-cpp.md` removes only a form with exactly its purpose and results): remove with the edge accepted, or keep | none | `13-matrix.hpp:345,346,421,549` |
+| `*=(vector)`, `vector * Matrix`, `Matrix * vector` | `13-matrix.hpp:318,345,346` | `a * Matrix(n, 1, b)`, `Matrix(1, n, b) * a` | remove | argument shape of `*` with a vector builder; same empty-vector fact as the axis constructor (SUP26) | none | none |
+| Gauss–Jordan loop in `det`, `solveLin`, `adj`, `ker`, `rref` | `13-matrix.hpp:448-467,492-524,551-584,723-749,770-797` | one shared elimination | remove | body-level ×5 | — | — |
+| `FastMatMul::addMatTo`, `subMatTo`; `getMod`, `getModInv` | `13-matrix.hpp:24,36,127,129` | `FastGaussian::addRow`, `subRow`; `T::mod()`; `Montgomery32(mod).inv` | remove | body-level second implementations | — | — |
+| 8-lane REDC in `mulRow`, `elimRow` | `13-matrix.hpp:161-179,201-222` | `Montgomery32` `mul8`, `red8` | remove | second implementation of `Montgomery32` `mul8`, `red8`; a copy stays only with a recorded benchmark (ruling 4) | — | — |
+| row 13: `matVec`, `vecMat`, `adjugate (singular rank n-1 case)` | row 13 | `*` with a vector builder; `adj` | remove (row only) | argument and result shape; another name | — | — |
+| row 13: `solveReal`, `invReal`, `rankReal` | row 13 | the floating branches of the exact names | remove (row only) | another name for the floating instantiation of the same templated `solveLin`, `inv`, `rnk`; `Real` names a real-valued domain beside a non-real default | — | — |
 
 ## C09/C10 — 01-Core — bitmatrix, bitmatrixmini (planned)
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
-| `BitMatrix(string, axis)` | `12-bitmatrix.hpp:31` | `BitMatrix(1, n, s)`, `BitMatrix(n, 1, s)` | remove (row only) | flag between shapes | none | none |
-| dead `tmp`, `mul` in `pow` | `12-bitmatrix.hpp:270-292` | `operator*` | remove (row only) | unused second copy | none | none |
-| elimination in `det`, `ref`, `rref`, `solveLin` | `12-bitmatrix.hpp:234-253,333-353,361-382,393-420` | one elimination | remove (row only) | body-level; C09 merges | — | — |
-| `-=`, binary `-`, unary `-` | `12-bitmatrix.hpp:109,129,145,151` | `+=`, `+`, unary `+` | ask | equal over GF(2); generic ring code may need them | — | — |
+| `BitMatrix(string, axis)` | `15-bitmatrix.hpp:31` | `BitMatrix(1, n, s)`, `BitMatrix(n, 1, s)` | remove (row only) | flag between shapes | none | none |
+| dead `tmp`, `mul` in `pow` | `15-bitmatrix.hpp:270-292` | `operator*` | remove (row only) | unused second copy | none | none |
+| elimination in `det`, `ref`, `rref`, `solveLin` | `15-bitmatrix.hpp:234-253,333-353,361-382,393-420` | one elimination | remove (row only) | body-level; C09 merges | — | — |
+| `-=`, binary `-`, unary `-` | `15-bitmatrix.hpp:109,129,145,151` | `+=`, `+`, unary `+` | ask | equal over GF(2); generic ring code may need them | — | — |
 
 ## C13 — 01-Core — sparsematrix (planned)
 
 | Item | Location | Provided by | Decision | Reason | Tests to move | Dependents |
 |---|---|---|---|---|---|---|
-| Krylov prologue in `det`, `solveLin`, `pow` | `14-sparsematrix.hpp:132-166,183-204,228-249` | planned `minPoly (Wiedemann)` | remove (row only) | body-level; one implementation | — | — |
-| row 14: `spmv`, `powVec` | row 14 | `operator*(vector)` (:50); `steadyState(a, v, k)` | remove (row only) | another name | — | — |
-| `berlekampMassey` | `14-sparsematrix.hpp:74` | Poly `findLinearRecurrence` | ask | floating T is numerically unsound for Wiedemann; over exact fields it copies Poly `findLinearRecurrence`, kept only with a recorded reason (no `16-poly.hpp` include) | none | `14-sparsematrix.hpp:132-249` |
-| row 14: `toCOO`, `toCSR` | row 14 | `entries`, triplet constructor | ask | conversions SciPy names (`tocoo`, `tocsr`, `tocsc`): kept as wrappers only if COO and CSC are distinct types | — | — |
-| `steadyState` | `14-sparsematrix.hpp:276` | `pow(a, k, v)` | ask | the binding keep ("fixed-iteration power method") does not match the code: k plain products with no normalization; rename `powNaive` or fold into `pow` as a small-k branch? | none | none |
+| Krylov prologue in `det`, `solveLin`, `pow` | `17-sparsematrix.hpp:132-166,183-204,228-249` | planned `minPoly (Wiedemann)` | remove (row only) | body-level; one implementation | — | — |
+| row 17: `spmv`, `powVec` | row 17 | `operator*(vector)` (:50); `steadyState(a, v, k)` | remove (row only) | another name | — | — |
+| `berlekampMassey` | `17-sparsematrix.hpp:74` | Poly `findLinearRecurrence` | ask | floating T is numerically unsound for Wiedemann; over exact fields it copies Poly `findLinearRecurrence`, kept only with a recorded reason (no `19-poly.hpp` include) | none | `17-sparsematrix.hpp:132-249` |
+| row 17: `toCOO`, `toCSR` | row 17 | `entries`, triplet constructor | ask | conversions SciPy names (`tocoo`, `tocsr`, `tocsc`): kept as wrappers only if COO and CSC are distinct types | — | — |
+| `steadyState` | `17-sparsematrix.hpp:276` | `pow(a, k, v)` | ask | the binding keep ("fixed-iteration power method") does not match the code: k plain products with no normalization; rename `powNaive` or fold into `pow` as a small-k branch? | none | none |
 
 ## ST11/ST25 — 07-Strings — string periodicity, multiple string, string reconstruction (planned)
 

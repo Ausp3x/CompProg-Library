@@ -39,7 +39,7 @@ Correctness: the maps multiply as homogeneous 3x3 affine matrices stored as six 
 
 ### Affine2
 
-`Affine2<R> { a, b, c, d, tx, ty }` represents `p -> [[a, b], [c, d]] * p + (tx, ty)` exactly over a field type `R`. The default `R = Rational<lll>` (`01-Core/09-rational.hpp`) asserts on overflow, as does `Rational<lng>` in 64 bits; `Rational<InfInt>` never overflows. Any type with field arithmetic, `==` and construction from `1` works. The default is the identity. Points and vectors are `array<R, 2>`. Every operation costs `O(1)` operations of `R`.
+`Affine2<R> { a, b, c, d, tx, ty }` represents `p -> [[a, b], [c, d]] * p + (tx, ty)` exactly over a field type `R`. The default `R = Rational<lll>` (`01-Core/11-rational.hpp`) asserts on overflow, as does `Rational<lng>` in 64 bits; `Rational<InfInt>` never overflows. Any type with field arithmetic, `==` and construction from `1` works. The default is the identity. Points and vectors are `array<R, 2>`. Every operation costs `O(1)` operations of `R`.
 
 - `applyPoint` adds the translation and `applyVector` does not. `determinant()` is `a d - b c`; its sign is the orientation, exactly.
 - `applyLinear` and `applyLine` are `Affine2Approx`'s, evaluated exactly: `applyLine` returns `false` exactly when the determinant is zero, and otherwise the exact image line with the same positive side. There is no exact unit direction; `applyVector` is the direction image.

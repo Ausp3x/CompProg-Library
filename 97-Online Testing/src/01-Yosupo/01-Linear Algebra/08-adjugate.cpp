@@ -1,7 +1,7 @@
 // PROBLEM: https://judge.yosupo.jp/problem/adjugate_matrix
 // Status: accepted online (#424057, cpp, 2026-12-14 UTC, 113 ms; the expanded bundle of commit 06881d6, SHA-256 30c19d5a720d6c63); migrated source.
-#include "../../../../01-Core/05-modint.hpp"
-#include "../../../../01-Core/10-matrix.hpp"
+#include "../../../../01-Core/07-modint.hpp"
+#include "../../../../01-Core/13-matrix.hpp"
 
 int main() {
     ios_base::sync_with_stdio(false);

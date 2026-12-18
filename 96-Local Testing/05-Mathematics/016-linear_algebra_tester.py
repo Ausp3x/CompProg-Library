@@ -44,7 +44,7 @@ from _00_cpp_test_runner import Builder, compiler_command
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 INCLUDES = (f'#include "{ROOT / "05-Mathematics" / "016-linear_algebra.hpp"}"\n'
-            f'#include "{ROOT / "01-Core" / "05-modint.hpp"}"\n')
+            f'#include "{ROOT / "01-Core" / "07-modint.hpp"}"\n')
 USE_ALL = r'''
 static int useAll() {
     Mat<mint> a{{1, 2}, {3, 4}}, e = a, x, ainv{{-2, 1}, {mint(3) / 2, mint(-1) / 2}};

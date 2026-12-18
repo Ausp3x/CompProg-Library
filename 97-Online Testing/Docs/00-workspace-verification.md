@@ -26,7 +26,7 @@ SUP05 owns the explicit refresh and verification of `99-Workspace/template.cpp`.
 
 ## Commands and Results
 
-Latest runs: `03-workspace.py --check` reported the snapshot current on 2026-11-22 ([05-modint.md](../../01-Core/Docs/05-modint.md), C03), and `02-online_tester.py` passed 5 checks on 2026-11-06/07 ([00-extraction.md](<../../96-Local Testing/Docs/00-extraction.md>)).
+Latest runs: `03-workspace.py --check` reported the snapshot current on 2026-11-22 ([07-modint.md](../../01-Core/Docs/07-modint.md), C03), and `02-online_tester.py` passed 5 checks on 2026-11-06/07 ([00-extraction.md](<../../96-Local Testing/Docs/00-extraction.md>)).
 
 The block below is the 2026-10-06 re-audit, on CPython 3.14, GCC 16.2.1 (`20260810`) and Linux x86-64, invoked from `/tmp`:
 

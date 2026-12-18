@@ -1900,7 +1900,7 @@ class MergePR(Base):
                 ('SUP19-bob', {'01-Core/05-y.hpp': 'y\n', '01-Core/06-zmini.hpp': 'z\n'}, 'SUP19', 'opus', None),
                 ('DS01-bob', {'01-Core/06-zmini.hpp': 'z\n', '01-Core/Docs/05-y.md': 'd\n', '01-Core/x.hpp': 'x\n',
                                    '02-Data Structures/01-d.hpp': 'd\n', '01-Core/sub/07-w.hpp': 'w\n'}, 'DS01', 'opus', None),
-                ('feature/core', {'01-Core/09-rational.hpp': 'r\n'}, None, None, None),
+                ('feature/core', {'01-Core/11-rational.hpp': 'r\n'}, None, None, None),
                 ('feature/ds', {'02-Data Structures/01-d.hpp': 'd\n'}, None, None, None)):
             with self.subTest(branch=branch):
                 if hasattr(self, 'main'):
@@ -2993,22 +2993,22 @@ class Gates(Base):
         for p in ('01-Core/x.hpp', '01-Core/1-x.hpp', '09-x/01-a.hpp', '01-Core/Docs/01-x.hpp', '07-Strings/_04_s.py', '07-Strings/4-s.py',
                   '01-Core/01-x.hpp.bak'):
             self.assertFalse(o_header(p) or MP.HEADER.fullmatch(p), p)
-        for p in ('01-Core/01-x.hpp', '01-Core/03-x.hpp', '01-Core/123-x.hpp', '01-Core/06-modintmini.hpp', '01-Core/Docs/01-x.hpp',
+        for p in ('01-Core/01-x.hpp', '01-Core/03-x.hpp', '01-Core/123-x.hpp', '01-Core/08-modintmini.hpp', '01-Core/Docs/01-x.hpp',
                   '02-Data Structures/01-d.hpp', '01-Core/17-polymini2.hpp', '01-Core/x.hpp', '01-Core/01-template.hpp', '01-Core/02-debug.hpp',
-                  '01-Core/02-debug_lite.hpp', '01-Core/07-infint.hpp', '01-Core/1-x.hpp', '01-Core/01-.hpp', '01-Core/1234-x.hpp'):
+                  '01-Core/02-debug_lite.hpp', '01-Core/09-infint.hpp', '01-Core/1-x.hpp', '01-Core/01-.hpp', '01-Core/1234-x.hpp'):
             self.assertEqual(o_core_full(p), MP.plan.core_full(p), p)
         for p in ('01-Core/01-x.hpp', '07-Strings/04-s.py', '02-Data Structures/998-basic.hpp', '03-Geometry/999-all.hpp', '01-Core/Docs/01-x.hpp'):
             self.assertEqual(o_checked(p), bool(MP.HEADER.fullmatch(p)) and not re.search(r'/99[89]-', p), p)
 
     def test_suite_owner(self):
         root = self.tmp / 'owner'
-        for f in ('01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp', '01-Core/05-modint.hpp', '01-Core/06-modintmini.hpp',
+        for f in ('01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp', '01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
                   '04-Graphs/005-shortest_path.hpp', '04-Graphs/005-shortest_path_lite.hpp'):
             (root / f).parent.mkdir(parents=True, exist_ok=True)
             (root / f).write_text('#pragma once\n')
         for s, want, quick in (('01-Core/02-debug_compile_tester.py', '01-Core/02-debug.hpp', False),
-                               ('01-Core/05-modint_tester.py', '01-Core/05-modint.hpp', True),
-                               ('01-Core/06-modintmini_tester.py', '01-Core/06-modintmini.hpp', False),
+                               ('01-Core/07-modint_tester.py', '01-Core/07-modint.hpp', True),
+                               ('01-Core/08-modintmini_tester.py', '01-Core/08-modintmini.hpp', False),
                                ('04-Graphs/005-shortest_path_tester.py', '04-Graphs/005-shortest_path.hpp', False),
                                ('04-Graphs/009-none_tester.py', None, False)):
             (root / MP.TESTS / s).parent.mkdir(parents=True, exist_ok=True)

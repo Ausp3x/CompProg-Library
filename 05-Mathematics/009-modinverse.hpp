@@ -1,6 +1,6 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../01-Core/05-modint.hpp"
+#include "../01-Core/07-modint.hpp"
 #include "001-mod_arithmetic.hpp"
 
 // T: O(log(m)), M: O(1); m >= 1 (prime for Fermat), all lng a, inverse in [0, m) or -1 for a nonunit (0 when m = 1).

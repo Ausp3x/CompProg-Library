@@ -256,7 +256,7 @@ class NotebookTests(unittest.TestCase):
         self.assertIn("../01-Core/a.hpp", (self.here / "04-notebook.tex").read_text())
         self.assertEqual(run.call_args.kwargs["cwd"], self.here)
 
-    TEMPLATE, MODINT, BARRETT = "01-Core/01-template.hpp", "01-Core/05-modint.hpp", "01-Core/03-barrett.hpp"
+    TEMPLATE, MODINT, BARRETT = "01-Core/01-template.hpp", "01-Core/07-modint.hpp", "01-Core/03-barrett.hpp"
     A, B, C = "05-Mathematics/01-mod_a.hpp", "05-Mathematics/02-b.hpp", "05-Mathematics/03-c.hpp"
 
     def dependency_fixture(self) -> None:
@@ -265,7 +265,7 @@ class NotebookTests(unittest.TestCase):
         self.source(self.TEMPLATE, "#pragma once\n")
         self.source(self.BARRETT, inc("01-template.hpp"))
         self.source(self.MODINT, inc("01-template.hpp", "03-barrett.hpp"))
-        self.source(self.A, inc("../01-Core/01-template.hpp", "../01-Core/05-modint.hpp"))
+        self.source(self.A, inc("../01-Core/01-template.hpp", "../01-Core/07-modint.hpp"))
         self.source(self.B, inc("../01-Core/01-template.hpp", "01-mod_a.hpp"))
         self.source(self.C, inc("../01-Core/01-template.hpp", "../01-Core/03-barrett.hpp")
                     + "inline int mulCompact(int a) { return a; }\n")

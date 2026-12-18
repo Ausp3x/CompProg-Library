@@ -2834,7 +2834,7 @@
       "pages": 10,
       "sha256": "ac5ddc539c4a74a027dca7fb8bb2e9f241b4f255014f5e1063a497805b22db38",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2850,7 +2850,7 @@
       "pages": 12,
       "sha256": "a1b65f03ad1f2bd8fe8b6cf3dc460eec8484851cbd82b729b9deb686fe2cb4b1",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2910,7 +2910,7 @@
       "bytes": 196376,
       "sha256": "266ed7d62503f6e12443869f20b689773b0dcc19b0aa0126c14ee7ccd8f5e542",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "user",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2924,7 +2924,7 @@
       "bytes": 310349,
       "sha256": "4544ff059e3222c4f10a46a42a3b8f0c207c8a2a729b473fce8066e4ef44dde2",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "user",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2938,7 +2938,7 @@
       "bytes": 94371840,
       "sha256": "40152c68d33931c0d850407a21419949f29803c0e2dff5c1952d58bd6a25776d",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2952,7 +2952,7 @@
       "bytes": 94371840,
       "sha256": "5bc274c2bd3eca290064d6fd55e7aa4f423571c289f0d7860d6910f69fd99381",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2966,7 +2966,7 @@
       "bytes": 94371840,
       "sha256": "e6d736f7a75e46e9342df30c30f59eb400447228bbb9fe09dfacf634e52b6c97",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2980,7 +2980,7 @@
       "bytes": 94371840,
       "sha256": "1fbe48194fd594363a4ce1fac20e6a3d325a44888133aebc59853447068385bd",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2994,7 +2994,7 @@
       "bytes": 94371840,
       "sha256": "3b7f2c49360e2638a13b956f7e1282c6c19e009609e3b4deedc7eff8c322e585",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -3008,7 +3008,7 @@
       "bytes": 94371840,
       "sha256": "d356840d0ce55f3b5963fac473d5c6f97267cdad2ec2596e9ee40dbeb0728322",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -3022,7 +3022,7 @@
       "bytes": 94371840,
       "sha256": "184a807d5321aee547aa2c042e88dcc17f13fe475155c802b20adca8bdc30eb9",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -3036,7 +3036,7 @@
       "bytes": 94371840,
       "sha256": "ae796cc6b489b37b7eb485e7183eca34b4213a607ec2190c779c8f306fcdd6bc",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -3050,7 +3050,7 @@
       "bytes": 94371840,
       "sha256": "df8fc3f1d54700951ed69e768f6d9f2950f55ccce790806d4ffa2544a811e8d2",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -3064,7 +3064,7 @@
       "bytes": 34158531,
       "sha256": "27b12700f671fd87ff1a1e17116ba50cfe50b99e601d5421ab3684e35b236484",
       "cited_in": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "provided_by": "session (downloaded 2026-11-17), split into parts by the user on 2026-12-14",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

@@ -6,16 +6,16 @@ The user supplied these copies on 2026-11-22. All but the ACL page are personal 
 
 | Source and local copy | SHA-256 | Read | Finding |
 |---|---|---|---|
-| H. Cohen, *A Course in Computational Algebraic Number Theory*, GTM 138, Springer, 1993, https://doi.org/10.1007/978-3-662-02945-9; `13-Papers/002-computational_algebraic_number_theory-cohen_1993.pdf` | `ea7e54f274ab59aa282de9bb8205baf8147c3a4454207154e3a610a513e27306` | pp. 139–142 (119–122): §3.3.2, Proposition 3.3.5, Algorithm 3.3.7 with its proof, the discriminant formula | Confirms `subresultants` and the ring paths of `resultant` and `discriminant`; details in [16-poly.md](16-poly.md#sources). |
-| Y. Kinoshita, B. Li, "Power Series Composition in Near-Linear Time", arXiv 2404.05177v2 (2024-09-22), https://arxiv.org/abs/2404.05177; `13-Papers/003-power_series_composition-kinoshita_2024.pdf` | `6ae924a2766d31e1a5f47d966e9e8225591c84c37b811b17e3f61ef871b508ef` | pp. 1, 6–10: Theorem 1, §3.1 (Algorithm 1, Theorem 6), §3.2 (Algorithm 2, proof of Theorem 1) | Confirms `powerProjection` and `compose`. The paper's bound for `\|f\| = m` is `O(M(n) log m + M(m))`; `compose` costs `O(M(N) log N)` with `N = max(n, m)`, larger when the two differ ([16-poly.md](16-poly.md#limits-and-handoffs)). |
-| A. Bostan, G. Lecerf, É. Schost, "Tellegen's principle into practice", ISSAC 2003, https://doi.org/10.1145/860854.860870; `13-Papers/004-tellegens_principle_into_practice-bostan_2003.pdf` | `c179b22688abc2ccf2deadc1fb5398ef9916e49f10688edc7a2a4b20a412e269` | pp. 6–8 (42–44): §6.1–6.3 (`UpTree`, `TUpTree`, evaluation, interpolation and their transposes), §7 | Confirms `evalMulti`'s tree path, `transposedEvalMulti` and `transposedInterpolate`; details in [16-poly.md](16-poly.md#sources). |
-| J. von zur Gathen, J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University Press, 2013, https://doi.org/10.1017/CBO9781139856065; `13-Papers/001-modern_computer_algebra-von_zur_gathen_2013.pdf` (whole book) | `46a61e5bd6f0d8cbb8ef984b121963deff7ba583b884c5ce84434d10002d1cbb` | pp. 329–342 and 343–348 (313–326 and 327–332): Chapter 11, Lemmas 11.1 and 11.3, Algorithms 11.4 and 11.6 with Theorems 11.5 and 11.7, Corollary 11.9, Lemma 11.15, Theorem 11.16, Corollaries 11.18 and 11.19 | Confirms the fast Euclidean algorithm of `16-poly.hpp` and its `O(M(n) log n)` bound. The general case the header follows is Algorithm 11.6; Algorithm 11.4, which the evidence named before, is its special case for normal degree sequences. Details in [16-poly.md](16-poly.md#sources). |
-| D. Lemire, O. Kaser, N. Kurz, "Faster remainder by direct computation", Software: Practice and Experience 49(6), 2019, https://doi.org/10.1002/spe.2689; `13-Papers/005-faster_remainder_by_direct_computation-lemire_2019.pdf` | `2f31ac9dbeb95adfb47e9aa5224d4b63b056406520d3f4f8bf27c7887e88d45b` | pp. 4–6 (956–958): §3, Lemma 1, Theorem 1, Lemma 2; p. 9 (961): §4, Figure 1 | Confirms the 32-bit construction remainder of `05-modint.hpp`; details in [05-modint.md](05-modint.md#sources). |
-| sslotin, "50x faster matrix multiplication in under 40 lines of C", Codeforces blog 101655, https://codeforces.com/blog/entry/101655; `14-Web Pages/004-codeforces_blog_101655-faster_matrix_multiplication.pdf` | `d049be7e7716cb57c85c29c7ab316bf20ddc09f18804c12b3305d47f015d3084` | pp. 1–3 (post and comments) | Backs no claim. The post links Algorithmica's floating-point matmul tutorial. One reply says the fastest Library Checker product modulo 998244353 used Strassen with vectorization, which agrees with the leaders in [05-modint.md](05-modint.md#optimality-gap). |
+| H. Cohen, *A Course in Computational Algebraic Number Theory*, GTM 138, Springer, 1993, https://doi.org/10.1007/978-3-662-02945-9; `13-Papers/002-computational_algebraic_number_theory-cohen_1993.pdf` | `ea7e54f274ab59aa282de9bb8205baf8147c3a4454207154e3a610a513e27306` | pp. 139–142 (119–122): §3.3.2, Proposition 3.3.5, Algorithm 3.3.7 with its proof, the discriminant formula | Confirms `subresultants` and the ring paths of `resultant` and `discriminant`; details in [19-poly.md](19-poly.md#sources). |
+| Y. Kinoshita, B. Li, "Power Series Composition in Near-Linear Time", arXiv 2404.05177v2 (2024-09-22), https://arxiv.org/abs/2404.05177; `13-Papers/003-power_series_composition-kinoshita_2024.pdf` | `6ae924a2766d31e1a5f47d966e9e8225591c84c37b811b17e3f61ef871b508ef` | pp. 1, 6–10: Theorem 1, §3.1 (Algorithm 1, Theorem 6), §3.2 (Algorithm 2, proof of Theorem 1) | Confirms `powerProjection` and `compose`. The paper's bound for `\|f\| = m` is `O(M(n) log m + M(m))`; `compose` costs `O(M(N) log N)` with `N = max(n, m)`, larger when the two differ ([19-poly.md](19-poly.md#limits-and-handoffs)). |
+| A. Bostan, G. Lecerf, É. Schost, "Tellegen's principle into practice", ISSAC 2003, https://doi.org/10.1145/860854.860870; `13-Papers/004-tellegens_principle_into_practice-bostan_2003.pdf` | `c179b22688abc2ccf2deadc1fb5398ef9916e49f10688edc7a2a4b20a412e269` | pp. 6–8 (42–44): §6.1–6.3 (`UpTree`, `TUpTree`, evaluation, interpolation and their transposes), §7 | Confirms `evalMulti`'s tree path, `transposedEvalMulti` and `transposedInterpolate`; details in [19-poly.md](19-poly.md#sources). |
+| J. von zur Gathen, J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University Press, 2013, https://doi.org/10.1017/CBO9781139856065; `13-Papers/001-modern_computer_algebra-von_zur_gathen_2013.pdf` (whole book) | `46a61e5bd6f0d8cbb8ef984b121963deff7ba583b884c5ce84434d10002d1cbb` | pp. 329–342 and 343–348 (313–326 and 327–332): Chapter 11, Lemmas 11.1 and 11.3, Algorithms 11.4 and 11.6 with Theorems 11.5 and 11.7, Corollary 11.9, Lemma 11.15, Theorem 11.16, Corollaries 11.18 and 11.19 | Confirms the fast Euclidean algorithm of `19-poly.hpp` and its `O(M(n) log n)` bound. The general case the header follows is Algorithm 11.6; Algorithm 11.4, which the evidence named before, is its special case for normal degree sequences. Details in [19-poly.md](19-poly.md#sources). |
+| D. Lemire, O. Kaser, N. Kurz, "Faster remainder by direct computation", Software: Practice and Experience 49(6), 2019, https://doi.org/10.1002/spe.2689; `13-Papers/005-faster_remainder_by_direct_computation-lemire_2019.pdf` | `2f31ac9dbeb95adfb47e9aa5224d4b63b056406520d3f4f8bf27c7887e88d45b` | pp. 4–6 (956–958): §3, Lemma 1, Theorem 1, Lemma 2; p. 9 (961): §4, Figure 1 | Confirms the 32-bit construction remainder of `07-modint.hpp`; details in [07-modint.md](07-modint.md#sources). |
+| sslotin, "50x faster matrix multiplication in under 40 lines of C", Codeforces blog 101655, https://codeforces.com/blog/entry/101655; `14-Web Pages/004-codeforces_blog_101655-faster_matrix_multiplication.pdf` | `d049be7e7716cb57c85c29c7ab316bf20ddc09f18804c12b3305d47f015d3084` | pp. 1–3 (post and comments) | Backs no claim. The post links Algorithmica's floating-point matmul tutorial. One reply says the fastest Library Checker product modulo 998244353 used Strassen with vectorization, which agrees with the leaders in [07-modint.md](07-modint.md#optimality-gap). |
 | neal, "Blowing up unordered_map, and how to stop getting hacked on it", Codeforces blog 62393, https://codeforces.com/blog/entry/62393/; `14-Web Pages/005-codeforces_blog_62393-blowing_up_unordered_map.pdf` | `15ed3e10e8bfde89add904abf88ff2410e2186d1c21c12b2f75e05741a44e39a` | pp. 1–3 (the post) | Backs no Core claim. Its `custom_hash` (splitmix64 of the key plus a clock seed, for `unordered_map` and `gp_hash_table`) is the custom-hash table that the template leaves to `06-Miscellaneous/002-customhash.hpp` ([00-notes.md](00-notes.md)). |
-| Qwerty1232, "Making NTT convolution 10x faster with avx2", Codeforces blog 142063, https://codeforces.com/blog/entry/142063; `14-Web Pages/004-codeforces_blog_142063-ntt_convolution_with_avx2.pdf` | `7fc655a51c7545cac6aee75d3937242ab245d024a4afb687bda9560556e23e13` | pp. 1–10 (post and comments) | Backs no claim. Most of its steps are already in `16-poly.hpp`'s Montgomery NTT ([16-poly.md](16-poly.md#optimization-scope)): no bit-reversal permutation (pp. 2–3), lazy Montgomery residues in `[0, 2p)` (p. 4), the even and odd lane products of `_mm256_mul_epu32` (p. 5) and radix-4 passes (pp. 5–6). Three of its steps are not decided in `16-poly.md`: twiddles recomputed on the fly from `O(log n)` stored ratios with `tzcnt` (p. 3); the bottom three levels replaced by products modulo `x^8 - w_i`, which also raises the length limit for 998244353 from 2^23 to 2^26 (pp. 6–7); and a recursive level order for cache use (pp. 7–8). They are candidates for C11's re-pass. |
-| simonlindholm, "Fast modular multiplication", Codeforces blog 78489, https://codeforces.com/blog/entry/78489; `14-Web Pages/004-codeforces_blog_78489-fast_modular_multiplication.pdf` | `7ebe9400ee039c8da00df3e94fe17252e38562a7d896af4ef8a2432012f44b7f` | p. 1 (the post and its one comment; pp. 2–3 are the site frame) | Backs no claim. The post summarizes the author's article `bincoef.pdf`, which is not stored. Each of its tips is decided in Core. The product `a - hi(floor((2^64 - 1) / m) · a) · m` in `[0, 2m)` is the dynamic 32-bit product of `05-modint.hpp` with one correction added ([05-modint.md](05-modint.md#optimization-candidates)). Montgomery keeps lazy forms, and Barrett leaves them out ([00-notes.md](00-notes.md#reduction-and-modular-types)). Montgomery with AVX2 is the bulk kernels of `04-montgomery.hpp`. The floating-point product for 64-bit words is the long-double quotient that `05-modint.md` rejects. |
-| Chi_Bach, "Fast matrix multiplication", Codeforces blog 22448, https://codeforces.com/blog/entry/22448; `14-Web Pages/004-codeforces_blog_22448-fast_matrix_multiplication.pdf` | `e59cb37d7b840a5999da37212c04e387510d71cdbc16a535dd335960bb3ca9bf` | pp. 1–3 (post and comments; the block diagrams and the final sums are images and were not read) | Backs no claim. It explains Strassen's seven block products, pads to a power of two and says, without measuring, that Strassen wins from `n > 100`. The `10-matrix.hpp` row already lists a `strassen` kernel; its crossover belongs to that package. |
+| Qwerty1232, "Making NTT convolution 10x faster with avx2", Codeforces blog 142063, https://codeforces.com/blog/entry/142063; `14-Web Pages/004-codeforces_blog_142063-ntt_convolution_with_avx2.pdf` | `7fc655a51c7545cac6aee75d3937242ab245d024a4afb687bda9560556e23e13` | pp. 1–10 (post and comments) | Backs no claim. Most of its steps are already in `19-poly.hpp`'s Montgomery NTT ([19-poly.md](19-poly.md#optimization-scope)): no bit-reversal permutation (pp. 2–3), lazy Montgomery residues in `[0, 2p)` (p. 4), the even and odd lane products of `_mm256_mul_epu32` (p. 5) and radix-4 passes (pp. 5–6). Three of its steps are not decided in `19-poly.md`: twiddles recomputed on the fly from `O(log n)` stored ratios with `tzcnt` (p. 3); the bottom three levels replaced by products modulo `x^8 - w_i`, which also raises the length limit for 998244353 from 2^23 to 2^26 (pp. 6–7); and a recursive level order for cache use (pp. 7–8). They are candidates for C11's re-pass. |
+| simonlindholm, "Fast modular multiplication", Codeforces blog 78489, https://codeforces.com/blog/entry/78489; `14-Web Pages/004-codeforces_blog_78489-fast_modular_multiplication.pdf` | `7ebe9400ee039c8da00df3e94fe17252e38562a7d896af4ef8a2432012f44b7f` | p. 1 (the post and its one comment; pp. 2–3 are the site frame) | Backs no claim. The post summarizes the author's article `bincoef.pdf`, which is not stored. Each of its tips is decided in Core. The product `a - hi(floor((2^64 - 1) / m) · a) · m` in `[0, 2m)` is the dynamic 32-bit product of `07-modint.hpp` with one correction added ([07-modint.md](07-modint.md#optimization-candidates)). Montgomery keeps lazy forms, and Barrett leaves them out ([00-notes.md](00-notes.md#reduction-and-modular-types)). Montgomery with AVX2 is the bulk kernels of `05-montgomery.hpp`. The floating-point product for 64-bit words is the long-double quotient that `07-modint.md` rejects. |
+| Chi_Bach, "Fast matrix multiplication", Codeforces blog 22448, https://codeforces.com/blog/entry/22448; `14-Web Pages/004-codeforces_blog_22448-fast_matrix_multiplication.pdf` | `e59cb37d7b840a5999da37212c04e387510d71cdbc16a535dd335960bb3ca9bf` | pp. 1–3 (post and comments; the block diagrams and the final sums are images and were not read) | Backs no claim. It explains Strassen's seven block products, pads to a power of two and says, without measuring, that Strassen wins from `n > 100`. The `13-matrix.hpp` row already lists a `strassen` kernel; its crossover belongs to that package. |
 | Anshul_Johri, "C++ Debug Template!", Codeforces blog 125435, https://codeforces.com/blog/entry/125435; `14-Web Pages/005-codeforces_blog_125435-cpp_debug_template.pdf` | `73cc0aea0f5a0b737df509676436299127eea4f15f99a83270144cf3e72c0139` | pp. 1–11 (post and comments; the template code sits in collapsed blocks that the copy does not show) | Agrees with the 2026-10-06 verdicts on the author's GitHub template (C01 Re-Audit Sweep below). Its features exist in `02-debug.hpp`: names and line number, nested STL containers, adaptors, tuples and a local-only guard. `debugArr(arr, n)` for a decayed pointer is the pointer-plus-length form left out, a member `print()` does what the ADL `debugString` hook does, and colour is left out. |
 | dcclyde, "My C++ template, incl. fancy colorized debug printouts", Codeforces blog 106195, https://codeforces.com/blog/entry/106195; `14-Web Pages/005-codeforces_blog_106195-cpp_template_with_debug_printouts.pdf` | `f2a97defd3744afdc51c3d77ceb236a83a9db5dd5e6a5c6e40ea488e16295509` | pp. 1–9 (post and comments) | Agrees with the 2026-10-06 verdicts on `dbg_demo.cpp` (C01/C15 Re-Audit Sweep below): colour variants and one entry per line are left out. Its other helpers need no new operation. A label first is a string-literal argument, `pdh(x, k)` is `slice`, and `pdhf` is a transformed view, which prints as a range. Its hash maps belong to `06-Miscellaneous/002-customhash.hpp`. |
 | rachitiitr, "C++ Trick — Easy Debugging / Logging", Codeforces blog 91347, https://codeforces.com/blog/entry/91347; `14-Web Pages/005-codeforces_blog_91347-easy_debugging_and_logging.pdf` | `dc513bef8882834b7c2ce4584d9f85e453892a2f3bd88a4705515252f8c287b8` | pp. 1–6 (post and comments) | Agrees with `02-debug.hpp`. The post's variadic `deb(...)` prints the argument text and the values, as `debug` does. The comments prefer standard error and a local-only macro, because leftover output can exceed the time limit. `debug` writes to `cerr` and expands to nothing without `LOCAL`. |
@@ -23,7 +23,7 @@ The user supplied these copies on 2026-11-22. All but the ACL page are personal 
 
 ## Fetched 2026-11-16 (Speed Sweep)
 
-`/speed-sweep C03` scout; standing, leaders, causes and targets in [05-modint.md](05-modint.md#optimality-gap).
+`/speed-sweep C03` scout; standing, leaders, causes and targets in [07-modint.md](07-modint.md#optimality-gap).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -38,7 +38,7 @@ The user supplied these copies on 2026-11-22. All but the ACL page are personal 
 
 ## Fetched 2026-12-14 (Speed Sweep)
 
-`/speed-sweep C03 verify`; standing, new leaders, causes and targets in [05-modint.md](05-modint.md#optimality-gap).
+`/speed-sweep C03 verify`; standing, new leaders, causes and targets in [07-modint.md](07-modint.md#optimality-gap).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -48,7 +48,7 @@ The user supplied these copies on 2026-11-22. All but the ACL page are personal 
 
 ## Fetched 2026-11-16 (C03/C16 Speed Stage Sweep)
 
-`/package C03` completeness sweep of the `05-modint.hpp` row: no missing operation. Aliases are in [05-modint.md](05-modint.md#aliases); the two backend candidates' measured verdicts are in [05-modint.md](05-modint.md#optimization-candidates).
+`/package C03` completeness sweep of the `07-modint.hpp` row: no missing operation. Aliases are in [07-modint.md](07-modint.md#aliases); the two backend candidates' measured verdicts are in [07-modint.md](07-modint.md#optimization-candidates).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -63,7 +63,7 @@ The user supplied these copies on 2026-11-22. All but the ACL page are personal 
 
 ## Fetched 2026-10-25 (C04 Schönhage–Strassen)
 
-User decision of 2026-10-25 to add the Fermat-ring product as a backend of `07-infint.hpp` ([07-infint.md](07-infint.md), kernels and Limits).
+User decision of 2026-10-25 to add the Fermat-ring product as a backend of `09-infint.hpp` ([09-infint.md](09-infint.md), kernels and Limits).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -72,7 +72,7 @@ User decision of 2026-10-25 to add the Fermat-ring product as a backend of `07-i
 
 ## Fetched 2026-10-26 (C04 Stage 1: Conversion and I/O)
 
-InfInt conversion and I/O sweep (C04 stage 1, `@researcher`). The four adopted items (`std::formatter`, the lowercase digit flag, `UInt` stream `>>`, `UInt<M>` to `UInt<N>` conversion; user decision 2026-10-26) are in row 07 and [07-infint.md](07-infint.md), the rejected ones in [00-notes.md](00-notes.md#integers), the fastio hooks in [19-fastio.md](19-fastio.md) and the `probablePrime` handoff in [07-infint.md](07-infint.md#dependent-owner-handoff).
+InfInt conversion and I/O sweep (C04 stage 1, `@researcher`). The four adopted items (`std::formatter`, the lowercase digit flag, `UInt` stream `>>`, `UInt<M>` to `UInt<N>` conversion; user decision 2026-10-26) are in row 09 and [09-infint.md](09-infint.md), the rejected ones in [00-notes.md](00-notes.md#integers), the fastio hooks in [23-fastio.md](23-fastio.md) and the `probablePrime` handoff in [09-infint.md](09-infint.md#dependent-owner-handoff).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -82,11 +82,11 @@ InfInt conversion and I/O sweep (C04 stage 1, `@researcher`). The four adopted i
 | Python `int` (format mini-language, `int.to_bytes`/`from_bytes`) | https://docs.python.org/3/library/stdtypes.html | yes | The formatter spec and its oracle (`format(int, spec)`); byte import/export rejected |
 | Java `BigInteger` (`probablePrime`, `toByteArray`) | https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigInteger.html | yes | `probablePrime(bits, rng)` handed to Mathematics rows 05/36 |
 | FLINT `fmpz` (`fmpz_addmul`, `fmpz_fmma`/`fmms`) | https://flintlib.org/doc/fmpz/index.html | yes | `addmul`/`fmma` rejected (`a += b * c` with arena temporaries) |
-| Library Checker `big_integer` generators and the judge's input format | https://github.com/yosupo06/library-checker-problems/tree/master/big_integer | yes | Fastio hooks, now in `19-fastio.hpp` |
+| Library Checker `big_integer` generators and the judge's input format | https://github.com/yosupo06/library-checker-problems/tree/master/big_integer | yes | Fastio hooks, now in `23-fastio.hpp` |
 
 ## Fetched 2026-10-26 (Speed Sweep)
 
-`/speed-sweep C04` scout; standing, leaders, causes and targets in [07-infint.md](07-infint.md#optimality-gap).
+`/speed-sweep C04` scout; standing, leaders, causes and targets in [09-infint.md](09-infint.md#optimality-gap).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -98,7 +98,7 @@ InfInt conversion and I/O sweep (C04 stage 1, `@researcher`). The four adopted i
 
 ## Fetched 2026-10-26 (C04 Stage 2: Transforms)
 
-Transform-multiplication sweep (C04 stage 2, `@researcher`): no operation adopted (the candidates are mpn-level kernel names, overlap rejected items or belong to stage 3; [00-notes.md](00-notes.md#integers)). The error analysis of the double FFT ([07-infint.md](07-infint.md#exactness)) rests on the two papers below, read locally from the saved PDFs with `pdftotext`.
+Transform-multiplication sweep (C04 stage 2, `@researcher`): no operation adopted (the candidates are mpn-level kernel names, overlap rejected items or belong to stage 3; [00-notes.md](00-notes.md#integers)). The error analysis of the double FFT ([09-infint.md](09-infint.md#exactness)) rests on the two papers below, read locally from the saved PDFs with `pdftotext`.
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -115,7 +115,7 @@ Transform-multiplication sweep (C04 stage 2, `@researcher`): no operation adopte
 
 ## Fetched 2026-10-31 (C04 Stage 3: Division, Modular and Gcd)
 
-Division, modular and gcd sweep (C04 stage 3, `@researcher`): nine candidates (M1–M9), none adopted; the decisions are in [00-notes.md](00-notes.md#integers), the Mathematics handoffs (big `sqrtMod`, big linear congruence) in [07-infint.md](07-infint.md). Every alias found maps to an existing name (`divModEuclid`/`Floor`/`Ceil`, `divMod` by scalar, `divExact`, `removeFactor`, `inv`, `powMod`, `exGcd`, radix text and digit vectors, `toLimbs`/`fromLimbs`).
+Division, modular and gcd sweep (C04 stage 3, `@researcher`): nine candidates (M1–M9), none adopted; the decisions are in [00-notes.md](00-notes.md#integers), the Mathematics handoffs (big `sqrtMod`, big linear congruence) in [09-infint.md](09-infint.md). Every alias found maps to an existing name (`divModEuclid`/`Floor`/`Ceil`, `divMod` by scalar, `divExact`, `removeFactor`, `inv`, `powMod`, `exGcd`, radix text and digit vectors, `toLimbs`/`fromLimbs`).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -129,7 +129,7 @@ Division, modular and gcd sweep (C04 stage 3, `@researcher`): nine candidates (M
 
 ## Fetched 2026-10-31 (Speed Sweep)
 
-`/speed-sweep C04` scout of the final stage-3 header; standing, leaders, causes and targets in [07-infint.md](07-infint.md#optimality-gap).
+`/speed-sweep C04` scout of the final stage-3 header; standing, leaders, causes and targets in [09-infint.md](09-infint.md#optimality-gap).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -143,7 +143,7 @@ Division, modular and gcd sweep (C04 stage 3, `@researcher`): nine candidates (M
 
 ## Fetched 2026-11-01 (C04 Stage 4: Fast I/O)
 
-Completeness sweep of row 19 (`@researcher`) after `06-Miscellaneous/03-fastio.hpp` moved to `19-fastio.hpp`. Adopted: pair and tuple `read`/`writeValue`, `bool` written as 0/1 and `float` reading (row 19); left out, with reasons: [00-notes.md](00-notes.md#fast-io). Earlier fast I/O sources: [06 sources](../../06-Miscellaneous/Docs/00-sources.md) (rows `03` and `17`).
+Completeness sweep of row 23 (`@researcher`) after `06-Miscellaneous/03-fastio.hpp` moved to `23-fastio.hpp`. Adopted: pair and tuple `read`/`writeValue`, `bool` written as 0/1 and `float` reading (row 23); left out, with reasons: [00-notes.md](00-notes.md#fast-io). Earlier fast I/O sources: [06 sources](../../06-Miscellaneous/Docs/00-sources.md) (rows `03` and `17`).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -161,7 +161,7 @@ Completeness sweep of row 19 (`@researcher`) after `06-Miscellaneous/03-fastio.h
 
 ## Fetched 2026-10-17 (C05/C06 InfIntMini and Rational Sweep)
 
-Completeness sweeps of rows 08 and 09 (`@researcher`): adopted items are in the rows, [08-infintmini.md](08-infintmini.md) and [09-rational.md](09-rational.md); rejected ones in those documents and [00-notes.md](00-notes.md#integers).
+Completeness sweeps of rows 10 and 11 (`@researcher`): adopted items are in the rows, [10-infintmini.md](10-infintmini.md) and [11-rational.md](11-rational.md); rejected ones in those documents and [00-notes.md](00-notes.md#integers).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -177,7 +177,7 @@ KACTL has no `Fraction.h` (HTTP 404), the judge.yosupo.jp pages render only with
 
 ## Fetched 2026-10-17
 
-InfInt completeness sweep (C04, `@researcher`): adopted items are in row 07 and [07-infint.md](07-infint.md), rejected ones in [00-notes.md](00-notes.md#integers).
+InfInt completeness sweep (C04, `@researcher`): adopted items are in row 09 and [09-infint.md](09-infint.md), rejected ones in [00-notes.md](00-notes.md#integers).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -205,7 +205,7 @@ InfInt completeness sweep (C04, `@researcher`): adopted items are in row 07 and 
 | tko919 library index | https://tko919.github.io/library/ | yes | FPS (halfgcd, resultant, factorize, findroots, compinv, powenum, interpolategeom, multievalgeom, prodofpolys, sumofRationals), Math (bigint, fraction, matrix, F2vector, bbla, charpoly, detaplusbx, hafnian, pfaffian, fastdiv) |
 | noshi91 library index | https://noshi91.github.io/Library/ | yes | modint and montgomery_modint only; no Core gaps |
 | GMP manual: Algorithms chapter (multiplication, division, GCD, powering, roots, radix conversion, other) and Integer Functions | https://gmplib.org/manual/Algorithms and https://gmplib.org/manual/Integer-Functions (section pages) | yes | InfInt backend worklist and threshold model (Toom-3/4, FFT, divide-and-conquer and block Barrett division, exact division, Lehmer/HGCD, Karatsuba square root, perfect power, subquadratic radix conversion); function families (tdiv/fdiv/cdiv, divexact, divisible, rootrem, perfect_square/power, jacobi, import/export, urandomb/urandomm, fits, hamdist, bit operations) |
-| D. J. Bernstein, "Scaled remainder trees" (draft of 2004-08-20) | https://cr.yp.to/arith/scaledmod-20040820.pdf | yes (pages 1–3, 2026-10-31 finish run) | InfInt print from `SCALED_TREE` words (`scaledBlocks`/`scaledTree`): nodes (U/P) mod 1 as fixed-point fractions, the divisions of the remainder tree replaced by products with the moduli (one reciprocal at the top); the paper keeps each node within (l + i) / (4 l P) of an integer, the header keeps two guard words plus the words of the powers below each level and settles a leaf by the block below it ([07-infint.md](07-infint.md), kernels) |
+| D. J. Bernstein, "Scaled remainder trees" (draft of 2004-08-20) | https://cr.yp.to/arith/scaledmod-20040820.pdf | yes (pages 1–3, 2026-10-31 finish run) | InfInt print from `SCALED_TREE` words (`scaledBlocks`/`scaledTree`): nodes (U/P) mod 1 as fixed-point fractions, the divisions of the remainder tree replaced by products with the moduli (one reciprocal at the top); the paper keeps each node within (l + i) / (4 l P) of an integer, the header keeps two guard words plus the words of the powers below each level and settles a leaf by the block below it ([09-infint.md](09-infint.md), kernels) |
 | FLINT documentation (index, fmpz, fmpq, nmod_poly, fmpz_poly, fmpz_mod_poly, nmod_poly_factor, fmpz_mat, nmod_mat, fmpq_mat, nmod_poly_mat, fmpz_poly_mat, double_extras, double_interval) | https://flintlib.org/doc/ | yes | Rational (canonicalise, cmp, pow, reconstruction), polynomial section lists (mulmid/mulhigh, Newton division, Taylor shift, modular composition, HGCD, power sums, series transcendental functions, Berlekamp–Massey, squarefree/factorisation), matrix section lists (Waksman/Strassen/multi-mod products, Bareiss/modular determinant, Berkowitz/Danilevsky charpoly, minpoly, nullspace, Dixon/Cramer solving, Cholesky, Kronecker product, permanent); no double-double module |
 | NTL module tour and module docs (ZZ, ZZ_p, zz_p, ZZX, ZZ_pX, zz_pX, GF2X, GF2, mat_ZZ, mat_ZZ_p, mat_GF2, ZZ_pE, xdouble, quad_float, RR) | https://libntl.org/doc/tour-modules.html, https://libntl.org/doc/ZZ.cpp.html, https://libntl.org/doc/ZZ_pX.cpp.html, https://libntl.org/doc/GF2X.cpp.html | yes | ZZ bit/number-theoretic API (NumBits, SetBit, Jacobi, SqrRoot, RandomBnd/RandomBits/RandomLen), polynomial modulus contexts (PowerMod, CompMod, ProjectPowers, MinPolyMod, pseudo-division, trunc products), GF2X packed polynomials, matrix kernel/image/solve, quad_float double-double caveats (FMA, x87) |
 
@@ -238,7 +238,7 @@ Not fetched in this sweep: Codeforces blog entries 62393, 125435, 106195 and 913
 | Algorithmica division and Montgomery pages | https://en.algorithmica.org/hpc/arithmetic/division/, https://en.algorithmica.org/hpc/number-theory/montgomery/ | yes | Lemire reduction rationale; 32-bit Montgomery with `[0, 2n)` outputs |
 | suisen `number/montogomery.hpp` | https://suisen-cp.github.io/cp-library-cpp/library/number/montogomery.hpp | yes | `add`/`sub`/`mul`/`pow`/`make`/`reduce` for Montgomery32/64 with full odd range N < R |
 | Nyaan `modint/vectorize-modint.hpp` and `modint/simd-montgomery.hpp` | https://nyaannyaan.github.io/library/modint/vectorize-modint.hpp, https://nyaannyaan.github.io/library/modint/simd-montgomery.hpp | yes | `[0, 2M)` lazy add/sub/mul butterflies (scalar `addLazy`/`subLazy` adopted; 8-lane add/sub stay inside Poly) |
-| Nyaan `montgomery-modint.hpp`, `arbitrary-montgomery-modint.hpp`, ei1333 `montgomery-mod-int.hpp`, maspypy `montgomery_modint.hpp`, noshi91 `montgomery_modint.cpp` | https://nyaannyaan.github.io/library/modint/montgomery-modint.hpp and the sibling pages | yes | Confirmed modulus caps (2^30/2^62, 2^31) against this header's full odd range; `inverse`/`neg`/`==` belong to `05-modint.hpp` |
+| Nyaan `montgomery-modint.hpp`, `arbitrary-montgomery-modint.hpp`, ei1333 `montgomery-mod-int.hpp`, maspypy `montgomery_modint.hpp`, noshi91 `montgomery_modint.cpp` | https://nyaannyaan.github.io/library/modint/montgomery-modint.hpp and the sibling pages | yes | Confirmed modulus caps (2^30/2^62, 2^31) against this header's full odd range; `inverse`/`neg`/`==` belong to `07-modint.hpp` |
 | cp-algorithms Montgomery multiplication | https://cp-algorithms.com/algebra/montgomery_multiplication.html | yes | add/sub in Montgomery form, `__uint128_t` for 64-bit moduli |
 
 ## Fetched 2026-10-07 (C03/C16 Re-Audit Sweep)
@@ -307,7 +307,7 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 
 ## Fetched 2026-12-17 (Speed Sweep)
 
-`/speed-sweep C04` scout of `07-infint.hpp` at commit 82bc6ef after the #1 author's new entries; standing, leaders, causes and targets in [07-infint.md](07-infint.md#optimality-gap). The repositories were read through `gh api`, so each row gives the repository and the paths read in it.
+`/speed-sweep C04` scout of `09-infint.hpp` at commit 82bc6ef after the #1 author's new entries; standing, leaders, causes and targets in [09-infint.md](09-infint.md#optimality-gap). The repositories were read through `gh api`, so each row gives the repository and the paths read in it.
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -322,7 +322,7 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 
 ## Fetched 2026-12-18 (Speed Sweep)
 
-`/speed-sweep C04` scout of `19-fastio.hpp` at commit 26df039; standing, leaders, causes and targets in [19-fastio.md](19-fastio.md#optimality-gap).
+`/speed-sweep C04` scout of `19-fastio.hpp` (now `23-fastio.hpp`) at commit 26df039; standing, leaders, causes and targets in [23-fastio.md](23-fastio.md#optimality-gap).
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 #include "../../05-Mathematics/034-quadratic_congruence.hpp"
-#include "../../01-Core/05-modint.hpp"
-#include "../../01-Core/07-infint.hpp"
+#include "../../01-Core/07-modint.hpp"
+#include "../../01-Core/09-infint.hpp"
 
 lng checks = 0;
 ulng seed = 1;

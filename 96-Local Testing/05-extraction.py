@@ -138,7 +138,7 @@ def mini_first_split(findings, strict):
 def core_full(root):
     """Core full headers other than scalar ones: a non-mini Core type header with a mini (a file or a Core inventory row,
     planned included), ISA code or a non-mini include
-    (03-cpp.md, Core type parameters: a full type without a mini, ISA code or other includes, today 09-rational, counts
+    (03-cpp.md, Core type parameters: a full type without a mini, ISA code or other includes, today 11-rational, counts
     as a mini)."""
     out, index = set(), root / '01-Core/00-index.md'
     rows = index.read_text(encoding='utf-8') if index.is_file() else ''

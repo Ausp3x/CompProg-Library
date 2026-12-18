@@ -2159,12 +2159,12 @@ class Harness(Base):
         self.eq(H.core_full(root), {'01-Core/03-fast.hpp', '01-Core/06-wide.hpp', '01-Core/08-sse.hpp', '01-Core/10-grid.hpp', '01-Core/12-box.hpp'},
                 what='a full type with a mini file or a planned mini row is full even when scalar')
         real = H.core_full(ROOT)
-        self.true('01-Core/09-rational.hpp' not in real and {'01-Core/05-modint.hpp', '01-Core/16-poly.hpp', '01-Core/12-bitmatrix.hpp',
-                                                              '01-Core/14-sparsematrix.hpp'} <= real
+        self.true('01-Core/11-rational.hpp' not in real and {'01-Core/07-modint.hpp', '01-Core/19-poly.hpp', '01-Core/15-bitmatrix.hpp',
+                                                              '01-Core/17-sparsematrix.hpp'} <= real
                   and not any('mini' in h for h in real), real=sorted(real))
 
     def test_harness_mini_checks(self):
-        names = {'ModInt': '05-modint.hpp', 'Poly': '16-poly.hpp'}
+        names = {'ModInt': '07-modint.hpp', 'Poly': '19-poly.hpp'}
         text = ('template<class T = ModInt<7>, typename U = typename Poly<T>::Cell, int K = 3>\nstruct A {};\n'
                 'template<class T = mintmini> T f(T x) { return x; } // template<class Z = ModInt<5>> in a comment\n')
         self.eq(H.full_defaults(text, names), ['ModInt', 'Poly'])

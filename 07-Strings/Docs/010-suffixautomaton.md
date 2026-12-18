@@ -68,7 +68,7 @@ CXX=g++-14 python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' -
 python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode stress --seed 20261010  # PASS, 3 configurations, 28,726 cases and 23,443,846 checks each, MEMORY peak=1101MB
 python3 '96-Local Testing/02-integration.py' --sanitizers  # PASS, 114 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak=2737MB
 python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 20261009 --no-integration  # PASS, 12 suites
-python3 '96-Local Testing/03-consistency.py'  # only the then-existing out-of-scope error on 16-poly_tester.py quick discovery (SUP06)
+python3 '96-Local Testing/03-consistency.py'  # only the then-existing out-of-scope error on 19-poly_tester.py quick discovery (SUP06)
 ```
 
 2026-10-19 ST03: full on g++ (before the final code-range cutoff) and quick on the final code passed (counts not recorded; see [007-suffixarray.md](007-suffixarray.md#commands-and-results)).

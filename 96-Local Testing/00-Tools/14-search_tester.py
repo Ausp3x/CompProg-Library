@@ -380,10 +380,10 @@ def flat(root, **kw):
 # ---------------------------------------------------------------- fixtures
 DS = '02-Data Structures'
 ROWS_FX = {
-    '01-Core/00-index.md': '# Core\n\n## Esoteric\n\n' + table([('`05-modint.hpp`', 'yes', 'ModInt<MOD>, mint (alias): ctor, pow',
-                                                                'verified; [05-modint.md](Docs/05-modint.md)'),
+    '01-Core/00-index.md': '# Core\n\n## Esoteric\n\n' + table([('`07-modint.hpp`', 'yes', 'ModInt<MOD>, mint (alias): ctor, pow',
+                                                                'verified; [07-modint.md](Docs/07-modint.md)'),
                                                                ('`09-polyfull.hpp`', 'yes until mini exists', 'Poly: mul', 'verified')])
-                           + '\n## Basic\n\n' + table([('`07-infint.hpp`', 'no', 'InfInt, iint (alias): ctor, +=, abs',
+                           + '\n## Basic\n\n' + table([('`09-infint.hpp`', 'no', 'InfInt, iint (alias): ctor, +=, abs',
                                                           'partial; missing: sqrtRem')]),
     f'{DS}/00-index.md': '# DS\n\n## Basic\n\n' + table([
         ('`001-dsu.hpp`', 'DSU: ctor, unite, same', 'verified; [evidence](Docs/001-dsu.md)'),
@@ -672,9 +672,9 @@ class Units(Fixtures):
         root = self.tree(ROWS_FX)
         got = [(r.header, r.folder, r.tier, r.status, r.names, r.key) for r in M.rows(root)]
         want = [
-            ('01-Core/05-modint.hpp', '01-Core', 'Basic', 'verified', ['ModInt', 'mint', 'ModInt::pow'], ['modint']),
+            ('01-Core/07-modint.hpp', '01-Core', 'Basic', 'verified', ['ModInt', 'mint', 'ModInt::pow'], ['modint']),
             ('01-Core/09-polyfull.hpp', '01-Core', 'Basic', 'verified', ['Poly', 'Poly::mul'], ['polyfull']),  # `yes until ...`
-            ('01-Core/07-infint.hpp', '01-Core', 'Advanced', 'partial', ['InfInt', 'iint', 'InfInt::operator+=', 'InfInt::abs'], ['infint']),
+            ('01-Core/09-infint.hpp', '01-Core', 'Advanced', 'partial', ['InfInt', 'iint', 'InfInt::operator+=', 'InfInt::abs'], ['infint']),
             (f'{DS}/001-dsu.hpp', DS, 'Basic', 'verified', ['DSU', 'DSU::unite', 'DSU::same'], ['dsu']),
             (f'{DS}/024-interval_set.hpp', DS, 'Basic', 'existing-unverified',
              ['IntervalSet', 'IntervalSet::insert', 'IntervalSet::erase', 'covered', 'gaps'], ['interval', 'set']),

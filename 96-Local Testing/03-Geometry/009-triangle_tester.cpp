@@ -1,5 +1,5 @@
 #include "../../03-Geometry/009-triangle.hpp"
-#include "../../01-Core/07-infint.hpp"
+#include "../../01-Core/09-infint.hpp"
 
 static ulng seed = 20260927;
 static lng checks = 0;

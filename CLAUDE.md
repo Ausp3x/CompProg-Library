@@ -42,7 +42,7 @@ Sessions auto-compact at 400k tokens (`autoCompactWindow` in `.claude/settings.j
 
 ```bash
 python3 '00-Guidelines/13-Plan/plan.py' show C04       # package brief
-python3 '00-Guidelines/13-Plan/plan.py' set C04 verified --evidence '01-Core/Docs/07-infint.md'
+python3 '00-Guidelines/13-Plan/plan.py' set C04 verified --evidence '01-Core/Docs/09-infint.md'
 python3 '00-Guidelines/13-Plan/plan.py' follow-up C04 '<text>'   # work filed on a package (it stays verified); --done <n> closes one
 python3 '96-Local Testing/01-run.py' --mode quick        # all suites, quick
 python3 '96-Local Testing/_00_memory_cap.py' [--time S] -- <cmd>   # any ad-hoc binary, probe or benchmark, memory-capped; 600 s limit unless it names a tester or driver (--time 0: none)

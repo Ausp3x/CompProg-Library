@@ -1,6 +1,6 @@
 #include "../../06-Miscellaneous/007-permutation.hpp"
-#include "../../01-Core/05-modint.hpp"
-#include "../../01-Core/06-modintmini.hpp"
+#include "../../01-Core/07-modint.hpp"
+#include "../../01-Core/08-modintmini.hpp"
 
 using small = ModInt<13>;
 using smallmini = ModIntMini<13>;

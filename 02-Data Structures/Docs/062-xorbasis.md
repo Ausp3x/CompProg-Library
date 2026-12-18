@@ -1,6 +1,6 @@
 # 062-xorbasis.hpp — Evidence
 
-Package DS50. New header: an incremental GF(2) basis of 64-bit words kept in fully reduced form (`XorBasis<MASK>`), its offline range sweep (`XorBasisCompanion::rangeXorBasisQuery`) and the online timestamped prefix basis (`PrefixXorBasis<B>`). The header depends only on `01-template.hpp`. The Contest profile requires no benchmark here (no ISA code or reduction); one is kept for the `MASK` choice ([Benchmarks](#benchmarks)). Wide GF(2) matrices and nullspaces are Core row 12 (`01-Core/Docs/00-notes.md`, Ownership Boundaries); this row's missing `XorBasis::orthogonalComplement` builds on Core `BitMatrix` `ker`.
+Package DS50. New header: an incremental GF(2) basis of 64-bit words kept in fully reduced form (`XorBasis<MASK>`), its offline range sweep (`XorBasisCompanion::rangeXorBasisQuery`) and the online timestamped prefix basis (`PrefixXorBasis<B>`). The header depends only on `01-template.hpp`. The Contest profile requires no benchmark here (no ISA code or reduction); one is kept for the `MASK` choice ([Benchmarks](#benchmarks)). Wide GF(2) matrices and nullspaces are Core row 15 (`01-Core/Docs/00-notes.md`, Ownership Boundaries); this row's missing `XorBasis::orthogonalComplement` builds on Core `BitMatrix` `ker`.
 
 ## Contracts
 

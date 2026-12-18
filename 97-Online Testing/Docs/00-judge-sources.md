@@ -1,18 +1,18 @@
 # SUP03 Judge Sources
 
-SUP03 adds judge solutions under `src/` and exercises the expander ([06-online.md](../../00-Guidelines/06-online.md)). This document records the 2026-11-15 slice. It covers the verified Core full headers `16-poly.hpp`, `18-bitset.hpp` and `09-rational.hpp`, and `03-barrett.hpp` and `04-montgomery.hpp` where a Mathematics operation uses them directly as its reducer. It lists every Library Checker problem whose bottleneck is one of those headers' operations, the source written for each, and the problems left out because no header in scope is the bottleneck.
+SUP03 adds judge solutions under `src/` and exercises the expander ([06-online.md](../../00-Guidelines/06-online.md)). This document records the 2026-11-15 slice. It covers the verified Core full headers `19-poly.hpp`, `21-bitset.hpp` and `11-rational.hpp`, and `03-barrett.hpp` and `05-montgomery.hpp` where a Mathematics operation uses them directly as its reducer. It lists every Library Checker problem whose bottleneck is one of those headers' operations, the source written for each, and the problems left out because no header in scope is the bottleneck.
 
 Every source here is **locally compiled/run** and **accepted online**. The maintainer submitted the 48 bundles of commit `5765edd` by hand on 2026-11-14 (UTC) as `Ausp3x`, the maintainer's judge account. `factorize` and `primality_test` were resubmitted later with `04-submit.py`, and the table cites the latest submission. Each accepted submission is byte-identical to its bundle.
 
 ## Selection
 
-Candidates came from `07-judge.py problems` (256 problems, Library Checker commit `73876f1cbcf0`). They were matched against the operations in the inventory rows and evidence documents of the headers in scope: [16-poly.md](../../01-Core/Docs/16-poly.md), [18-bitset.md](../../01-Core/Docs/18-bitset.md), [09-rational.md](../../01-Core/Docs/09-rational.md), [03-barrett.md](../../01-Core/Docs/03-barrett.md) and [04-montgomery.md](../../01-Core/Docs/04-montgomery.md). A source was written when the library operation it calls is the work the problem measures. The driver adds only a few lines: input, output and at most a series identity such as `B_n = n! [x^n] exp(e^x - 1)`.
+Candidates came from `07-judge.py problems` (256 problems, Library Checker commit `73876f1cbcf0`). They were matched against the operations in the inventory rows and evidence documents of the headers in scope: [19-poly.md](../../01-Core/Docs/19-poly.md), [21-bitset.md](../../01-Core/Docs/21-bitset.md), [11-rational.md](../../01-Core/Docs/11-rational.md), [03-barrett.md](../../01-Core/Docs/03-barrett.md) and [05-montgomery.md](../../01-Core/Docs/05-montgomery.md). A source was written when the library operation it calls is the work the problem measures. The driver adds only a few lines: input, output and at most a series identity such as `B_n = n! [x^n] exp(e^x - 1)`.
 
-- `16-poly.hpp`: 46 problems, all under `src/01-Yosupo/03-Polynomials/`.
-- `04-montgomery.hpp`: `primality_test` and `factorize`, both under `src/01-Yosupo/04-Number Theory/`. They call `isPrime` and `factorize` of [`007-primality_factorization.hpp`](../../05-Mathematics/007-primality_factorization.hpp), whose Miller–Rabin and Pollard–Brent rho run on `Montgomery64::redc` and `init`.
+- `19-poly.hpp`: 46 problems, all under `src/01-Yosupo/03-Polynomials/`.
+- `05-montgomery.hpp`: `primality_test` and `factorize`, both under `src/01-Yosupo/04-Number Theory/`. They call `isPrime` and `factorize` of [`007-primality_factorization.hpp`](../../05-Mathematics/007-primality_factorization.hpp), whose Miller–Rabin and Pollard–Brent rho run on `Montgomery64::redc` and `init`.
 - `03-barrett.hpp`: no problem. No Mathematics operation takes a Barrett reducer. Barrett64 only reduces the Garner output of `PolyCompanion::convolutionArbitraryMod` inside Poly and backs the runtime modulus of `DynModInt` inside modint; neither is a direct use.
-- `18-bitset.hpp`: no problem. The mod-2 matrix problems belong to `12-bitmatrix.hpp`, and no other Library Checker task is bound by bitset word operations.
-- `09-rational.hpp`: no problem. `rational_approximation`, `stern_brocot_tree`, `sum_of_floor_of_linear` and `min_of_mod_of_linear` are integer continued-fraction tasks: `bestRationalApproximation` and the floor-sum family use `lng` pairs, not `Rational`.
+- `21-bitset.hpp`: no problem. The mod-2 matrix problems belong to `15-bitmatrix.hpp`, and no other Library Checker task is bound by bitset word operations.
+- `11-rational.hpp`: no problem. `rational_approximation`, `stern_brocot_tree`, `sum_of_floor_of_linear` and `min_of_mod_of_linear` are integer continued-fraction tasks: `bestRationalApproximation` and the floor-sum family use `lng` pairs, not `Rational`.
 
 Problems left out because no header in scope is the bottleneck:
 
@@ -25,11 +25,11 @@ Problems left out because no header in scope is the bottleneck:
 | `number_of_increasing_sequences_between_two_sequences` | Divide-and-conquer lattice-path algorithm with no library header yet. |
 | `wildcard_pattern_matching` | `07-Strings/021-wildcardmatching.hpp` runs its own correlator rather than Core Poly. |
 | `exp_of_set_power_series`, `log_of_set_power_series`, `polynomial_composite_set_power_series`, `power_projection_of_set_power_series`, `subset_convolution`, the bitwise, gcd and lcm convolutions | Set power series and transforms, owned by Mathematics (`066-set_power_series.hpp` planned, `024-transform_algorithms.hpp`), not Poly. |
-| `matrix_*_mod_2`, `inverse_matrix_mod_2`, `system_of_linear_equations_mod_2` | `12-bitmatrix.hpp`, not Bitset (a later SUP03 slice). |
+| `matrix_*_mod_2`, `inverse_matrix_mod_2`, `system_of_linear_equations_mod_2` | `15-bitmatrix.hpp`, not Bitset (a later SUP03 slice). |
 
 ## Sources and Local Results
 
-Each source reads with `FastInput<0>` and writes with `FastOutput` (`19-fastio.hpp`) and uses the full type. It is built with the judge's flags, so the `__AVX2__`, `__FMA__` and `__PCLMUL__` paths are active. Every test of every problem is accepted by the problem's own checker. Local times are the minimum of three runs per test on the machine described under Commands and Results. Other sessions shared the machine, so the times show correctness and rough scale; they are not benchmarks.
+Each source reads with `FastInput<0>` and writes with `FastOutput` (`23-fastio.hpp`) and uses the full type. It is built with the judge's flags, so the `__AVX2__`, `__FMA__` and `__PCLMUL__` paths are active. Every test of every problem is accepted by the problem's own checker. Local times are the minimum of three runs per test on the machine described under Commands and Results. Other sessions shared the machine, so the times show correctness and rough scale; they are not benchmarks.
 
 | Source | Problem | Exercises | Tests AC | Local max (ms) | Judge (AC, ms) |
 |---|---|---|---|---|---|

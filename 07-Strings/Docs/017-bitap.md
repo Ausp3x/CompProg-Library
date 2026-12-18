@@ -74,7 +74,7 @@ python3 '96-Local Testing/07-Strings/017-bitap_tester.py' --mode full --seed 1  
 CXX=g++-14 python3 '96-Local Testing/07-Strings/017-bitap_tester.py' --mode full --seed 2  # PASS, 3 configurations, 7,526,189 checks each, MEMORY peak 721 MB
 python3 '96-Local Testing/07-Strings/017-bitap_tester.py' --mode stress --seed 3  # PASS, 3 configurations, 31,339,657 checks (optimized, ASan/UBSan), 7,578,493 (checked), MEMORY peak 845 MB
 python3 '96-Local Testing/02-integration.py'  # PASS, 129 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace
-python3 '96-Local Testing/02-integration.py' --sanitizers  # FAIL outside this package: the Core 16-poly_tester.cpp self-test is linked alone and misses its second translation unit (otherUnitConvolution); all earlier stages passed
+python3 '96-Local Testing/02-integration.py' --sanitizers  # FAIL outside this package: the Core 19-poly_tester.cpp self-test is linked alone and misses its second translation unit (otherUnitConvolution); all earlier stages passed
 python3 '96-Local Testing/03-consistency.py'  # PASS, errors: []
 ```
 

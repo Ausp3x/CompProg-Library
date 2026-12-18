@@ -85,7 +85,7 @@
       "focus": "Verify run of the modint speed sweep after C03 landed (05-testing.md, Benchmarks, Rounds); only the user starts it.",
       "command": "/speed-sweep C03 verify",
       "evidence": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
       "note": "Ran 2026-12-14 (commit 62166d9); its findings are C03's follow-up 2."
     },
@@ -171,14 +171,16 @@
       "support_targets": [],
       "size": "XL",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "tiers": [],
       "prerequisites": [
         "SUP40"
       ],
       "focus": "Scoped rename (02-structure.md, Names; user decision 2026-12-15, 10-decisions.md, 2026-12-15 Restructure R3, A Mini for Every Core Full Type): renumber 01-Core to 01 template, 02 debug, 03 barrett, 04 barrettmini, 05 montgomery, 06 montgomerymini, 07 modint, 08 modintmini, 09 infint, 10 infintmini, 11 rational, 12 rationalmini, 13 matrix, 14 matrixmini, 15 bitmatrix, 16 bitmatrixmini, 17 sparsematrix, 18 sparsematrixmini, 19 poly, 20 polymini, 21 bitset, 22 bitsetmini, 23 fastio, 24 fastiomini. Moves the headers, their Docs, testers, benchmarks, compare drivers and judge sources, and updates includes, imports, inventories, aggregates, notebook selection, the JSON maps, plan targets, guides and tools (expected files, number patterns) together; the planned mini rows move from 20, 21, 23 and 24, and 12 stays reserved for rationalmini. OLD and its index stay untouched; History documents keep the old numbers.",
-      "evidence": [],
-      "note": ""
+      "evidence": [
+        "01-Core/Docs/00-renumber.md"
+      ],
+      "note": "Handed to /finish SUP45: rerun 21-checks_tester.py on the committed rename; settle the Coverage and Mutation records gaps.py lists for the renamed headers (ledger S8, S9)."
     },
     {
       "id": "C16",
@@ -196,17 +198,17 @@
         "Core"
       ],
       "targets": [
-        "01-Core/06-modintmini.hpp"
+        "01-Core/08-modintmini.hpp"
       ],
       "support_targets": [],
       "focus": "Four independent copyable modular-integer mini structs; document reduced APIs and verify shared semantics against C03 and independent oracles.",
       "evidence": [
-        "01-Core/Docs/06-modintmini.md"
+        "01-Core/Docs/08-modintmini.md"
       ],
       "note": "The order of 2026-12-14 (user decision; C03's note): after the verify run of C03's speed sweep, this mini and its two follow-ups.",
       "followups": [
-        "06-modintmini.hpp: take the scalar wins 05-modint.hpp adopted from 2026-12-01 on, each measured there and kept where faster: the select on the sign of += and -=; the product folds of 2^k - 1 and 2^k + 1 with the borrow select; red through the class forms; two folds; exponent zero; 128-bit exponent tracking; the order reduction with its division-free forms; Carmichael's function with the largest-exponent offset and the in-line class; powMont on one word (01-Core/Docs/05-modint.md, Limits and Handoffs; user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
-        "06-modintmini.hpp, in one shared modintmini_detail namespace, takes the scalar wins the user chose on 2026-11-19 (products below 2^32 and large 64-bit products without the 128-bit division, the 32-bit dynamic product form, constructors without the 128-bit division with the bias for negative sources, -= as a borrow mask, unary minus without a branch, the pow loop in one register, the changed-exponent base-4 loop, Montgomery pow only after its gap is measured, the inverse on unsigned one-word coefficients if it wins); the scalar wins found after that list are offered to the user then (the binary inverse with its division step, the Newton steps by exponent, the quotient form and the inverse tables, the inline front of tryInv) (user decisions 2026-11-19 and 2026-11-21: C16 reopens after C03; moved from the package note by /finish C03 on 2026-12-14)"
+        "08-modintmini.hpp: take the scalar wins 07-modint.hpp adopted from 2026-12-01 on, each measured there and kept where faster: the select on the sign of += and -=; the product folds of 2^k - 1 and 2^k + 1 with the borrow select; red through the class forms; two folds; exponent zero; 128-bit exponent tracking; the order reduction with its division-free forms; Carmichael's function with the largest-exponent offset and the in-line class; powMont on one word (01-Core/Docs/07-modint.md, Limits and Handoffs; user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
+        "08-modintmini.hpp, in one shared modintmini_detail namespace, takes the scalar wins the user chose on 2026-11-19 (products below 2^32 and large 64-bit products without the 128-bit division, the 32-bit dynamic product form, constructors without the 128-bit division with the bias for negative sources, -= as a borrow mask, unary minus without a branch, the pow loop in one register, the changed-exponent base-4 loop, Montgomery pow only after its gap is measured, the inverse on unsigned one-word coefficients if it wins); the scalar wins found after that list are offered to the user then (the binary inverse with its division step, the Newton steps by exponent, the quotient form and the inverse tables, the inline front of tryInv) (user decisions 2026-11-19 and 2026-11-21: C16 reopens after C03; moved from the package note by /finish C03 on 2026-12-14)"
       ]
     },
     {
@@ -243,17 +245,17 @@
         "Core"
       ],
       "targets": [
-        "01-Core/05-modint.hpp"
+        "01-Core/07-modint.hpp"
       ],
       "support_targets": [],
       "focus": "Full static/dynamic 32/64-bit modular integers in one cohesive header.",
       "evidence": [
-        "01-Core/Docs/05-modint.md"
+        "01-Core/Docs/07-modint.md"
       ],
-      "note": "C03 verified on 2026-12-14 (/finish C03; 01-Core/Docs/05-modint.md, History). Order of the remaining work (user decision 2026-12-14): /speed-sweep C03 verify first (run 2026-12-14, C21), then the mini (C16) and its two follow-ups. Follow-up 1 here (the eight budget cells) is postponed for the foreseeable future (user decision 2026-12-14): /package C03 leaves it open and does not run it. When the sweep of C02 changes Barrett or Montgomery code, POW_MONT, POW_MONT63, BATCH_MONT, the own Montgomery product (against a branch-free redc), the AVX2 batchInv lanes and the setMod cost are re-measured.",
+      "note": "C03 verified on 2026-12-14 (/finish C03; 01-Core/Docs/07-modint.md, History). Order of the remaining work (user decision 2026-12-14): /speed-sweep C03 verify first (run 2026-12-14, C21), then the mini (C16) and its two follow-ups. Follow-up 1 here (the eight budget cells) is postponed for the foreseeable future (user decision 2026-12-14): /package C03 leaves it open and does not run it. When the sweep of C02 changes Barrett or Montgomery code, POW_MONT, POW_MONT63, BATCH_MONT, the own Montgomery product (against a branch-free redc), the AVX2 batchInv lanes and the setMod cost are re-measured.",
       "followups": [
-        "05-modint.hpp, Budgets of 2026-12-13 (01-Core/Docs/05-modint.md, Budgets): eight cells run more than 10% over their expected cost and were named after the rounds had ended; measure each and keep the faster correct form: ctor-u128 under a static modulus in [2^61, 2^62) with a long reciprocal (S64m 1.16, 32 instructions where the neighbouring classes run 29); an exponent bit of pow against a step of the product chain under 2^31 - 1 (S64f 1.26, S32f 1.11), 2^61 - 1 (1.13), the dynamic 32-bit modulus 4294902751 (1.14) and the Goldilocks form type (1.12); ctor-ulng under the dynamic 64-bit modulus 10^12 + 39 (1.11 in the loop that runs at 1.05-1.06 under three other moduli); mul under the dynamic modulus 2^61 - 1 (D64f 1.17, a fold of 14 instructions) (user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
-        "Judge sources on the type alone (01-Core/Docs/05-modint.md, Optimality Gap, candidate problems): none of the 57 judge sources that reach 05-modint.hpp runs one of its operations in a hot loop (the matrix and polynomial kernels compute on raw words), so the judge shows only its I/O and scalar fallbacks; write sources under 97-Online Testing/src for sqrt_mod (trySqrt and batchSqrt), montmort_number_mod and binomial_coefficient_prime_mod (products, inverses and tables under a dynamic modulus), check each with 07-judge.py reproduce, have the maintainer submit them, then run /speed-sweep scout on them; discrete_logarithm_mod, kth_root_mod and primitive_root follow if their time proves to be the header's and not their number-theory algorithm's (user decision 2026-12-07; filed by /speed-sweep C03 verify on 2026-12-14)",
+        "07-modint.hpp, Budgets of 2026-12-13 (01-Core/Docs/07-modint.md, Budgets): eight cells run more than 10% over their expected cost and were named after the rounds had ended; measure each and keep the faster correct form: ctor-u128 under a static modulus in [2^61, 2^62) with a long reciprocal (S64m 1.16, 32 instructions where the neighbouring classes run 29); an exponent bit of pow against a step of the product chain under 2^31 - 1 (S64f 1.26, S32f 1.11), 2^61 - 1 (1.13), the dynamic 32-bit modulus 4294902751 (1.14) and the Goldilocks form type (1.12); ctor-ulng under the dynamic 64-bit modulus 10^12 + 39 (1.11 in the loop that runs at 1.05-1.06 under three other moduli); mul under the dynamic modulus 2^61 - 1 (D64f 1.17, a fold of 14 instructions) (user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
+        "Judge sources on the type alone (01-Core/Docs/07-modint.md, Optimality Gap, candidate problems): none of the 57 judge sources that reach 07-modint.hpp runs one of its operations in a hot loop (the matrix and polynomial kernels compute on raw words), so the judge shows only its I/O and scalar fallbacks; write sources under 97-Online Testing/src for sqrt_mod (trySqrt and batchSqrt), montmort_number_mod and binomial_coefficient_prime_mod (products, inverses and tables under a dynamic modulus), check each with 07-judge.py reproduce, have the maintainer submit them, then run /speed-sweep scout on them; discrete_logarithm_mod, kth_root_mod and primitive_root follow if their time proves to be the header's and not their number-theory algorithm's (user decision 2026-12-07; filed by /speed-sweep C03 verify on 2026-12-14)",
         "Printing (user decision 2026-12-12; 03-cpp.md, Printing; 01-Core/Docs/00-notes.md, Template and Debug): a Modint's debug view shows a small fraction beside its value, such as 499122177 (1/2), through a debugView hook."
       ]
     },
@@ -272,9 +274,9 @@
       "tiers": [],
       "targets": [],
       "support_targets": [
-        "01-Core/06-modintmini.hpp"
+        "01-Core/08-modintmini.hpp"
       ],
-      "focus": "ModIntMini parity (`01-principles.md`, Profiles, 2026-11-05): every operation and domain of the `05-modint.hpp` row (is_prime, isPrime, trySqrt, sqrt, batchInv, streams, casts, ordering, MontModInt64, DynMontModInt64 and the rest), except backend internals named after `internals:`; the full type's complexity in scalar code; scaling and ratio benchmarks (`05-testing.md`, Benchmarks).",
+      "focus": "ModIntMini parity (`01-principles.md`, Profiles, 2026-11-05): every operation and domain of the `07-modint.hpp` row (is_prime, isPrime, trySqrt, sqrt, batchInv, streams, casts, ordering, MontModInt64, DynMontModInt64 and the rest), except backend internals named after `internals:`; the full type's complexity in scalar code; scaling and ratio benchmarks (`05-testing.md`, Benchmarks).",
       "evidence": [],
       "note": ""
     },
@@ -291,13 +293,13 @@
       "tiers": [],
       "targets": [],
       "support_targets": [
-        "01-Core/05-modint.hpp",
-        "01-Core/07-infint.hpp",
-        "01-Core/16-poly.hpp"
+        "01-Core/07-modint.hpp",
+        "01-Core/09-infint.hpp",
+        "01-Core/19-poly.hpp"
       ],
-      "focus": "Short aliases to minis (`03-cpp.md`, Headers, 2026-11-05): `mint`, `iint` and `FPS` move to `06-modintmini.hpp`, `08-infintmini.hpp` and `17-polymini.hpp`, replacing `mintmini` and `iintmini`; every use of a full alias becomes the struct name (`ModInt<998244353>`, `InfInt`, `Poly<T>`) in headers, testers, benchmarks, judge sources and documents, so no behavior changes. `05-modint.hpp` leaves Core Basic like the other full types with a mini (`998-basic.hpp`, the Basic column, the aggregate check in `03-consistency.py`).",
+      "focus": "Short aliases to minis (`03-cpp.md`, Headers, 2026-11-05): `mint`, `iint` and `FPS` move to `08-modintmini.hpp`, `10-infintmini.hpp` and `20-polymini.hpp`, replacing `mintmini` and `iintmini`; every use of a full alias becomes the struct name (`ModInt<998244353>`, `InfInt`, `Poly<T>`) in headers, testers, benchmarks, judge sources and documents, so no behavior changes. `07-modint.hpp` leaves Core Basic like the other full types with a mini (`998-basic.hpp`, the Basic column, the aggregate check in `03-consistency.py`).",
       "evidence": [],
-      "note": "SUP27 handoff 2026-11-10 (Core renames need Fable): `InfInt::getBaseId` -> `baseId` and `divModSlow` (Knuth D only) -> `divModQuadratic` or `divModKnuth`, with rows, testers and evidence mappings (`02-structure.md`, Operation Names). Also `Poly::sparseMul` puts the variant word first (`02-structure.md`, Operation Names; SUP27 decision 2026-11-10): rename it, as `mulSparse` for example. From C11: remove the diagnostic pragmas around `#include \"../../01-Core/07-infint.hpp\"` in `96-Local Testing/01-Core/16-poly_tester.cpp` (lines 2-7). Rational on Poly's row (user decision 2026-11-22): `Poly<Rational>` joins Poly's coefficient domains with Poly-suite tests, its row cell and `16-poly.md`/`09-rational.md` Limits updated; it lands before C11's re-pass, so the sweep measures the final row, and before C19, whose parity follows the row."
+      "note": "SUP27 handoff 2026-11-10 (Core renames need Fable): `InfInt::getBaseId` -> `baseId` and `divModSlow` (Knuth D only) -> `divModQuadratic` or `divModKnuth`, with rows, testers and evidence mappings (`02-structure.md`, Operation Names). Also `Poly::sparseMul` puts the variant word first (`02-structure.md`, Operation Names; SUP27 decision 2026-11-10): rename it, as `mulSparse` for example. From C11: remove the diagnostic pragmas around `#include \"../../01-Core/09-infint.hpp\"` in `96-Local Testing/01-Core/19-poly_tester.cpp` (lines 2-7). Rational on Poly's row (user decision 2026-11-22): `Poly<Rational>` joins Poly's coefficient domains with Poly-suite tests, its row cell and `19-poly.md`/`11-rational.md` Limits updated; it lands before C11's re-pass, so the sweep measures the final row, and before C19, whose parity follows the row."
     },
     {
       "id": "DS01",
@@ -685,7 +687,8 @@
       ],
       "note": "Follow-ups 1-4 done 2026-11-27/28 (/package, /finish GE02): Affine2Approx and Affine2 line images, map equality and exact factory predicates; closestPairSimple and the Freeman-Shapira quadratic rectangles kept as lighter forms (user decision 2026-11-27); closestPairApprox now a random-incremental grid from 1,024 points with the divide and conquer as fallback (adopted on the recorded benchmark).",
       "followups": [
-        "SUP38 restructure R3 (2026-12-15): implement bresenhamCircle (midpoint circle rasterization) in `006-circle.hpp`, the asked case of an operation R3 moved to the backlog (00-Guidelines/23-Sweep Ledgers/backlog.md)"
+        "SUP38 restructure R3 (2026-12-15): implement bresenhamCircle (midpoint circle rasterization) in `006-circle.hpp`, the asked case of an operation R3 moved to the backlog (00-Guidelines/23-Sweep Ledgers/backlog.md)",
+        "Record a Coverage run for 03-Geometry/008-coordinate_transform.hpp (07-checks.py --headers '03-Geometry/008-coordinate_transform.hpp' --only '008-coordinate_transform coverage'): SUP45 changed only its include and none was ever recorded; no pending package changes it (filed by /finish SUP45, user decision 2026-12-18)"
       ]
     },
     {
@@ -713,7 +716,10 @@
       "evidence": [
         "03-Geometry/Docs/009-triangle.md"
       ],
-      "note": "Follow-ups outside GE23: GE05/GE27/GE44 (EnclosingCircle three-point formulas should call Triangle2::circumcenter/circumradius2), C05/C06 (Rational<InfIntMini>::toLongDouble does not compile), GE01 (row 02 norm2 division on subnormal squares)."
+      "note": "Follow-ups outside GE23: GE05/GE27/GE44 (EnclosingCircle three-point formulas should call Triangle2::circumcenter/circumradius2), C05/C06 (Rational<InfIntMini>::toLongDouble does not compile), GE01 (row 02 norm2 division on subnormal squares).",
+      "followups": [
+        "Record a Coverage run for 03-Geometry/009-triangle.hpp (07-checks.py --headers '03-Geometry/009-triangle.hpp' --only '009-triangle coverage'): SUP45 changed only its include and none was ever recorded; no pending package changes it (filed by /finish SUP45, user decision 2026-12-18)"
+      ]
     },
     {
       "id": "MI15",
@@ -968,7 +974,7 @@
       ],
       "note": "Follow-ups outside SUP22: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, C17, C18, C19).",
       "followups": [
-        "grab drops a struct that is used only as the declared type of a variable template when it extracts part of a header: with `struct InvWide { uint v[N]; }; template<bool> inline constexpr InvWide INV_WIDE_STEP = [] { ... }();` in `01-Core/05-modint.hpp`, `10-grab.py ModInt::raw` and `05-extraction.py ops` and `testers` emitted the template without the struct (`InvWide does not name a type` on g++ and g++-14) while `10-grab.py mint` kept both; found by C03 on 2026-11-29, which avoided it by defining the struct inside the builder; reproduce by restoring that form in a scratch header (filed by C03, /finish C03)"
+        "grab drops a struct that is used only as the declared type of a variable template when it extracts part of a header: with `struct InvWide { uint v[N]; }; template<bool> inline constexpr InvWide INV_WIDE_STEP = [] { ... }();` in `01-Core/07-modint.hpp`, `10-grab.py ModInt::raw` and `05-extraction.py ops` and `testers` emitted the template without the struct (`InvWide does not name a type` on g++ and g++-14) while `10-grab.py mint` kept both; found by C03 on 2026-11-29, which avoided it by defining the struct inside the builder; reproduce by restoring that form in a scratch header (filed by C03, /finish C03)"
       ]
     },
     {
@@ -1031,7 +1037,7 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Test speed without weaker tests (user decisions 2026-11-08). Measured 2026-11-08 (i9-11900H, g++ 16.2): compiling is 81% of quick-mode time over the 154 contest suites (3,747 s compiling against 870 s running, 8 suites at a time) and exceeds running in 148 of them; about 90% of a slow build is GCC optimization and code generation of the testers' instantiations (`-ftime-report`: 55 s for `018-persistentsegmenttree`), parsing the headers about 2 s. So precompiled headers are ruled out, and so is changing the checked build's `-O0` (`-O1`/`-Og` were faster on `001-dsu` full, slower on `018-persistentsegmenttree` full and in quick mode). Work: (1) Build cache. One shared build helper in `96-Local Testing/_00_cpp_test_runner.py` compiles every translation unit with `-c` through ccache (probed as `02-integration.py` does, `CCACHE_NOHASHDIR=1`, a plain build reported once when ccache is absent or fails the probe) and links with `$CXX`, read with `shlex.split` everywhere; then a full run's pre-flight and main run, and repeated runs of an unchanged suite, compile each distinct build once (probe: a repeated build 4.2 s to 0.09 s, byte-identical binary; a contest tester's `/package` step 5 compiles about 17 times for about 6 distinct builds). Every C++ test build goes through it: the six folder `_00_runner.py` files merge into one shared contest runner whose per-folder differences (the `-D_GLIBCXX_ASSERTIONS` stems, oracle callbacks, `extra`, `timeout`) become parameters; the Core runners and self-building Core testers (`_00_foundation_runner.py`, `_05_modint_test_runner.py`, `run_cpp_suite`, `07-infint`, `08-infintmini`, `09-rational`, `16-poly`, `17-polymini`, `18-bitset`, `19-fastio` and any other); `05-extraction.py testers`, whose scratch tree gets stable relative paths so an unchanged extracted source hits; the compile oracles of `00-Tools/04-dependencies_tester.py` and the `05-extraction.py ops` syntax checks (about 2,400 extractions on each of two compilers), both `-fsyntax-only`, which ccache caches, given stable relative names; and the `04-mutation.py` stages, where hits across shards for one mutant's later stages are measured and enabled (ccache `base_dir` or stable shard paths) only if they provably reuse identical input. ccache joins `TOOLS` in `.claude/skills/setup-check/setup_check.py` as optional. Measure the cache footprint of a full library run on g++ and g++-14; if it exceeds the 5 GB default, raise `max_size` in the user's ccache config to it plus headroom (user decision) and record the value and reason. (2) Warnings. Every contest suite compiles with `-Wall -Wextra -Wconversion -Werror` (`05-testing.md`, Builds). 68 suites (03-Geometry, 05-Mathematics, 06-Miscellaneous and the five non-`strict` 04-Graphs suites) compile without warning flags today and showed 0 warnings on 2026-11-08 (`-fsyntax-only` on all 68, `-c -O2 -Werror` on four); the `strict` parameter retires. (3) Quick bound (user decision). Each build's quick run takes at most 10 s alone on this machine, written into `05-testing.md` (Layout and Modes) and met by every C++ suite, Core included: first a cheaper oracle with the same checks, then smaller quick-mode inputs; full and stress inputs and oracles stay unchanged, and a check that fits only in full moves there. Over 10 s on 2026-11-08: `16-poly` optimized 51 s (its `multivariateCyclic` oracle at `16-poly_tester.cpp:211` reaches N = 34^3 with two vector allocations per pair, about 40 s; the `convolutionLarge` checks at line 195 most of the rest); contest suites, optimized/checked seconds measured 8 at a time: 013-segment_union 1/58, 014-polynomial_algorithms 6/50, 035-subgraph_enumeration 36/36, 016-centroiddecomposition 1/33, 017-treeisomorphism 1/31, 017-numerical_methods 22/27, 017-bitap 1/26, 015-linear_recurrence 2/24, 012-sais 1/24, 012-combinatorics_advanced 2/19, 014-lyndon 0/17, 013-convolution 1/17, 029-planar_graph 0/16, 016-string_matching 1/16, 064-sortedlist 1/16, 029-knapsack_advanced 1/15, 031-radixheap 1/15, 017-waveletmatrix 1/13, 018-editdistance 1/13, 026-trie 1/12, 023-assignment 0/10, 020-continued_fraction 2/10. Remeasure every suite alone, the Core suites first. The shared runners print each build's compile and run seconds, and `01-run.py --mode quick` lists the builds over 10 s as a NOTE, never a failure (`05-testing.md`, Benchmarks: no fixed timing gates across machines). (4) Parallel builds (user decision). Core suites compile up to 3 builds at once, as `19-fastio` does, within their memory cap (a raise only with a recorded reason, `05-testing.md` Memory safety); contest suites stay sequential. (5) No duplicate quick runs (user decision). The pre-flight stays; `/package` step 5, `/finish` step 5, `/prune` and `/restyle` take a full run's `PREFLIGHT ... quick passed` line as the quick run and never run quick separately before full. (6) Mutation. The last stage runs only the configurations the earlier stages did not (contest testers: checked and ASan-UBSan after full optimized), so a survivor has still passed every configuration in full mode. (7) Timeouts. Every run stays within half its timeout under `01-run.py --mode full` load, by a cheaper oracle with the same checks or else a raised limit with its measured reason (035-subgraph_enumeration's ASan-UBSan full run took 311 s beside other work against 180 s; it is recorded timing out under load and passing rerun alone). (8) Validator. `03-consistency.py` runs after every watched edit and shell command and took 22 s idle (55-75 s loaded, SUP23) against the hook's 60 s; `strip_cpp` (76,892 calls, about half the time, mostly from grab's mini-first `full_only` through `select`) is memoized by input and other results that depend only on file contents are cached, keeping the JSON output byte-identical (compared before and after on this tree and the fixtures); target at most 10 s idle. (9) Tool suites over 10 s in quick (on 2026-11-06: 13-grab 121 s, 04-dependencies 48 s, 08-plan 38 s, 06-site 35 s, 11-mutation 30 s) are profiled and sped up only by exact means (caching, memoization, ccache); no test is removed. (10) Existing tests (user decision 2026-11-08). The work changes the existing testers and runners of other packages, verified ones included. Each changed tester's header evidence document records what changed: its feature-to-test map when a check moves from quick to full, and new latest-run lines (commands, times, peaks). Mutation records name header blobs and stay current; a check moved to full still runs in the full stages. A tester whose owning package is live when SUP25 reaches it (a worktree or uncommitted changes to its tests, as `plan.py ready` defines) is left until that package lands, then changed. Record before and after times, cold and warm cache, in `96-Local Testing/Docs/00-parallel.md` (its 'No ccache for the suites' limit retires): one contest and one Core tester's quick, full, g++-14 full and stress sequence; `01-run.py --mode quick` and `--mode full` twice each; `05-extraction.py testers`; a mutation campaign on `001-dsu.hpp`; the validator. `05-runner_tester.py`, `11-mutation_tester.py` and the other tool testers cover the shared helper, the cache fallback and the stage change; every suite passes quick, full and g++-14 full afterwards. Update `05-testing.md`, the skills, `00-memory-safety.md`, `00-mutation.md` and `00-extraction.md` where they describe what changed.",
+      "focus": "Test speed without weaker tests (user decisions 2026-11-08). Measured 2026-11-08 (i9-11900H, g++ 16.2): compiling is 81% of quick-mode time over the 154 contest suites (3,747 s compiling against 870 s running, 8 suites at a time) and exceeds running in 148 of them; about 90% of a slow build is GCC optimization and code generation of the testers' instantiations (`-ftime-report`: 55 s for `018-persistentsegmenttree`), parsing the headers about 2 s. So precompiled headers are ruled out, and so is changing the checked build's `-O0` (`-O1`/`-Og` were faster on `001-dsu` full, slower on `018-persistentsegmenttree` full and in quick mode). Work: (1) Build cache. One shared build helper in `96-Local Testing/_00_cpp_test_runner.py` compiles every translation unit with `-c` through ccache (probed as `02-integration.py` does, `CCACHE_NOHASHDIR=1`, a plain build reported once when ccache is absent or fails the probe) and links with `$CXX`, read with `shlex.split` everywhere; then a full run's pre-flight and main run, and repeated runs of an unchanged suite, compile each distinct build once (probe: a repeated build 4.2 s to 0.09 s, byte-identical binary; a contest tester's `/package` step 5 compiles about 17 times for about 6 distinct builds). Every C++ test build goes through it: the six folder `_00_runner.py` files merge into one shared contest runner whose per-folder differences (the `-D_GLIBCXX_ASSERTIONS` stems, oracle callbacks, `extra`, `timeout`) become parameters; the Core runners and self-building Core testers (`_00_foundation_runner.py`, `_07_modint_test_runner.py`, `run_cpp_suite`, `09-infint`, `10-infintmini`, `11-rational`, `19-poly`, `20-polymini`, `21-bitset`, `23-fastio` and any other); `05-extraction.py testers`, whose scratch tree gets stable relative paths so an unchanged extracted source hits; the compile oracles of `00-Tools/04-dependencies_tester.py` and the `05-extraction.py ops` syntax checks (about 2,400 extractions on each of two compilers), both `-fsyntax-only`, which ccache caches, given stable relative names; and the `04-mutation.py` stages, where hits across shards for one mutant's later stages are measured and enabled (ccache `base_dir` or stable shard paths) only if they provably reuse identical input. ccache joins `TOOLS` in `.claude/skills/setup-check/setup_check.py` as optional. Measure the cache footprint of a full library run on g++ and g++-14; if it exceeds the 5 GB default, raise `max_size` in the user's ccache config to it plus headroom (user decision) and record the value and reason. (2) Warnings. Every contest suite compiles with `-Wall -Wextra -Wconversion -Werror` (`05-testing.md`, Builds). 68 suites (03-Geometry, 05-Mathematics, 06-Miscellaneous and the five non-`strict` 04-Graphs suites) compile without warning flags today and showed 0 warnings on 2026-11-08 (`-fsyntax-only` on all 68, `-c -O2 -Werror` on four); the `strict` parameter retires. (3) Quick bound (user decision). Each build's quick run takes at most 10 s alone on this machine, written into `05-testing.md` (Layout and Modes) and met by every C++ suite, Core included: first a cheaper oracle with the same checks, then smaller quick-mode inputs; full and stress inputs and oracles stay unchanged, and a check that fits only in full moves there. Over 10 s on 2026-11-08: `19-poly` optimized 51 s (its `multivariateCyclic` oracle at `19-poly_tester.cpp:211` reaches N = 34^3 with two vector allocations per pair, about 40 s; the `convolutionLarge` checks at line 195 most of the rest); contest suites, optimized/checked seconds measured 8 at a time: 013-segment_union 1/58, 014-polynomial_algorithms 6/50, 035-subgraph_enumeration 36/36, 016-centroiddecomposition 1/33, 017-treeisomorphism 1/31, 017-numerical_methods 22/27, 017-bitap 1/26, 015-linear_recurrence 2/24, 012-sais 1/24, 012-combinatorics_advanced 2/19, 014-lyndon 0/17, 013-convolution 1/17, 029-planar_graph 0/16, 016-string_matching 1/16, 064-sortedlist 1/16, 029-knapsack_advanced 1/15, 031-radixheap 1/15, 017-waveletmatrix 1/13, 018-editdistance 1/13, 026-trie 1/12, 023-assignment 0/10, 020-continued_fraction 2/10. Remeasure every suite alone, the Core suites first. The shared runners print each build's compile and run seconds, and `01-run.py --mode quick` lists the builds over 10 s as a NOTE, never a failure (`05-testing.md`, Benchmarks: no fixed timing gates across machines). (4) Parallel builds (user decision). Core suites compile up to 3 builds at once, as `23-fastio` does, within their memory cap (a raise only with a recorded reason, `05-testing.md` Memory safety); contest suites stay sequential. (5) No duplicate quick runs (user decision). The pre-flight stays; `/package` step 5, `/finish` step 5, `/prune` and `/restyle` take a full run's `PREFLIGHT ... quick passed` line as the quick run and never run quick separately before full. (6) Mutation. The last stage runs only the configurations the earlier stages did not (contest testers: checked and ASan-UBSan after full optimized), so a survivor has still passed every configuration in full mode. (7) Timeouts. Every run stays within half its timeout under `01-run.py --mode full` load, by a cheaper oracle with the same checks or else a raised limit with its measured reason (035-subgraph_enumeration's ASan-UBSan full run took 311 s beside other work against 180 s; it is recorded timing out under load and passing rerun alone). (8) Validator. `03-consistency.py` runs after every watched edit and shell command and took 22 s idle (55-75 s loaded, SUP23) against the hook's 60 s; `strip_cpp` (76,892 calls, about half the time, mostly from grab's mini-first `full_only` through `select`) is memoized by input and other results that depend only on file contents are cached, keeping the JSON output byte-identical (compared before and after on this tree and the fixtures); target at most 10 s idle. (9) Tool suites over 10 s in quick (on 2026-11-06: 13-grab 121 s, 04-dependencies 48 s, 08-plan 38 s, 06-site 35 s, 11-mutation 30 s) are profiled and sped up only by exact means (caching, memoization, ccache); no test is removed. (10) Existing tests (user decision 2026-11-08). The work changes the existing testers and runners of other packages, verified ones included. Each changed tester's header evidence document records what changed: its feature-to-test map when a check moves from quick to full, and new latest-run lines (commands, times, peaks). Mutation records name header blobs and stay current; a check moved to full still runs in the full stages. A tester whose owning package is live when SUP25 reaches it (a worktree or uncommitted changes to its tests, as `plan.py ready` defines) is left until that package lands, then changed. Record before and after times, cold and warm cache, in `96-Local Testing/Docs/00-parallel.md` (its 'No ccache for the suites' limit retires): one contest and one Core tester's quick, full, g++-14 full and stress sequence; `01-run.py --mode quick` and `--mode full` twice each; `05-extraction.py testers`; a mutation campaign on `001-dsu.hpp`; the validator. `05-runner_tester.py`, `11-mutation_tester.py` and the other tool testers cover the shared helper, the cache fallback and the stage change; every suite passes quick, full and g++-14 full afterwards. Update `05-testing.md`, the skills, `00-memory-safety.md`, `00-mutation.md` and `00-extraction.md` where they describe what changed.",
       "evidence": [
         "96-Local Testing/Docs/00-parallel.md"
       ],
@@ -1348,8 +1354,8 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "No speed sweep first: the 2026-11-02 runs lead the three hex lists (07-infint.md, History). A kept candidate becomes C04's speed stage.",
-      "command": "/optimization-check C04 01-Core/07-infint.hpp 01-Core/19-fastio.hpp",
+      "focus": "No speed sweep first: the 2026-11-02 runs lead the three hex lists (09-infint.md, History). A kept candidate becomes C04's speed stage.",
+      "command": "/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp",
       "evidence": [],
       "note": ""
     },
@@ -1369,23 +1375,23 @@
         "Core"
       ],
       "targets": [
-        "01-Core/07-infint.hpp",
-        "01-Core/19-fastio.hpp"
+        "01-Core/09-infint.hpp",
+        "01-Core/23-fastio.hpp"
       ],
       "support_targets": [],
       "focus": "Full InfInt in multiplication, division/gcd, conversion/bitwise and sentinel stages; retain one header owner and separate checkpoints; the Core fast I/O header (moved from 06-Miscellaneous, 2026-11-01) with its InfInt hooks.",
       "evidence": [
-        "01-Core/Docs/07-infint.md",
-        "01-Core/Docs/19-fastio.md"
+        "01-Core/Docs/09-infint.md",
+        "01-Core/Docs/23-fastio.md"
       ],
-      "note": "Stages 1-4 and the Core fast I/O header verified (/finish 2026-11-02); HUGE_FROM back to 2 MiB after the judge (07-infint.md, Benchmarks); the judge results of the final revision are in 07-infint.md, Library Checker reproduction. SUP26 handoff 2026-11-10: `Docs/07-infint.md` still says `nextPrime`/`prevPrime` have no owner; Mathematics row 36 `nextPrimeBig`/`prevPrimeBig` and row 05 `primorial` own them now. Re-pass owed for `07-infint.hpp` and `19-fastio.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles).",
+      "note": "Stages 1-4 and the Core fast I/O header verified (/finish 2026-11-02); HUGE_FROM back to 2 MiB after the judge (09-infint.md, Benchmarks); the judge results of the final revision are in 09-infint.md, Library Checker reproduction. SUP26 handoff 2026-11-10: `Docs/09-infint.md` still says `nextPrime`/`prevPrime` have no owner; Mathematics row 36 `nextPrimeBig`/`prevPrimeBig` and row 05 `primorial` own them now. Re-pass owed for `09-infint.hpp` and `23-fastio.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Omission sweep 2026-11-28: measure the Stehlé–Zimmermann binary recursive gcd as a backend of `InfInt` `gcd` in `07-infint.hpp` and keep the faster correct form.",
-        "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfInt infinity prints INF or -INF through <<, lowercase only where the caller asks for lowercase digits (read already accepts any letter case); its tester and 96-Local Testing/01-Core/19-fastio_tester.cpp:949, which writes InfInt through FastIO, change with it.",
-        "Windows check (02-integration.py, restructure R1): 96-Local Testing/01-Core/19-fastio_tester.cpp includes <sys/mman.h> and <unistd.h> (pipes, fdopen, fmemopen, pread), so the mingw build under wine runs 19-fastio.hpp alone; put the POSIX fixtures behind __linux__ (or a second unit) so the tester itself runs under the Windows ABI, then drop the POSIX_ONLY fallback when no fixture needs it.",
-        "Speed sweep 2026-12-17 (user decision 2026-12-18; 01-Core/Docs/07-infint.md, Optimality Gap): InfInt hex judge gaps. Cause 2: break the power-of-two stream distances of `Fft::column` or block the column stage (57–74% of the excess last-level misses under the judge cache sizes on hex division length_ratio_integer_00–03; check with the cache simulation, then one judge submission). Cause 3: root tables built on demand or two-level instead of 8 MiB per process (1.42 ms per one-product run), with Φ re-derived. Causes 4 and 5: the 64-bit path of the hex addition driver, `Words` below HUGE_FROM, compile-time k in fftSplit and fftMerge, shared radix-5 root tables, the decimal zero_00 case, the quadratic conversions below RADIX blocks.",
-        "Speed sweep 2026-12-18 (user decision 2026-12-18; 01-Core/Docs/19-fastio.md, Optimality Gap): FastIO trails the fastest binary-converting entries 1.4–1.7x on many_aplusb and many_aplusb_128bit and costs 19.9 of 48.6 ms on convolution_mod. Cause 1: output of values of two or more digits (59 cycles per residue, 66 per 19-digit value; explain the low instruction rate, then a path for types of at most four bytes, a four-digit top group, a table formatter). Cause 2: a cached separator mask in the token scan. Cause 3: bulk range kernels for read and writeValue that keep validation. Causes 4–6: inline two-window 128-bit tokens and writeDec(ulll), a pair kernel behind read(a, b), drain and MAP_POPULATE. Also the 4 MiB temporary of textRest (07-infint.md, cause 5), and judge sources for many_aplusb and many_aplusb_128bit."
+        "Omission sweep 2026-11-28: measure the Stehlé–Zimmermann binary recursive gcd as a backend of `InfInt` `gcd` in `09-infint.hpp` and keep the faster correct form.",
+        "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfInt infinity prints INF or -INF through <<, lowercase only where the caller asks for lowercase digits (read already accepts any letter case); its tester and 96-Local Testing/01-Core/23-fastio_tester.cpp:949, which writes InfInt through FastIO, change with it.",
+        "Windows check (02-integration.py, restructure R1): 96-Local Testing/01-Core/23-fastio_tester.cpp includes <sys/mman.h> and <unistd.h> (pipes, fdopen, fmemopen, pread), so the mingw build under wine runs 23-fastio.hpp alone; put the POSIX fixtures behind __linux__ (or a second unit) so the tester itself runs under the Windows ABI, then drop the POSIX_ONLY fallback when no fixture needs it.",
+        "Speed sweep 2026-12-17 (user decision 2026-12-18; 01-Core/Docs/09-infint.md, Optimality Gap): InfInt hex judge gaps. Cause 2: break the power-of-two stream distances of `Fft::column` or block the column stage (57–74% of the excess last-level misses under the judge cache sizes on hex division length_ratio_integer_00–03; check with the cache simulation, then one judge submission). Cause 3: root tables built on demand or two-level instead of 8 MiB per process (1.42 ms per one-product run), with Φ re-derived. Causes 4 and 5: the 64-bit path of the hex addition driver, `Words` below HUGE_FROM, compile-time k in fftSplit and fftMerge, shared radix-5 root tables, the decimal zero_00 case, the quadratic conversions below RADIX blocks.",
+        "Speed sweep 2026-12-18 (user decision 2026-12-18; 01-Core/Docs/23-fastio.md, Optimality Gap): FastIO trails the fastest binary-converting entries 1.4–1.7x on many_aplusb and many_aplusb_128bit and costs 19.9 of 48.6 ms on convolution_mod. Cause 1: output of values of two or more digits (59 cycles per residue, 66 per 19-digit value; explain the low instruction rate, then a path for types of at most four bytes, a four-digit top group, a table formatter). Cause 2: a cached separator mask in the token scan. Cause 3: bulk range kernels for read and writeValue that keep validation. Causes 4–6: inline two-window 128-bit tokens and writeDec(ulll), a pair kernel behind read(a, b), drain and MAP_POPULATE. Also the 4 MiB temporary of textRest (09-infint.md, cause 5), and judge sources for many_aplusb and many_aplusb_128bit."
       ]
     },
     {
@@ -1407,7 +1413,7 @@
         "C22",
         "SUP45"
       ],
-      "focus": "Scalar counterpart of 19-fastio.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation of the full row under mini type names with SWAR kernels and fread input (a mini holds no POSIX-only call), the mapped file and AVX2 scan after internals:; the full row's Basic becomes no once the mini is verified.",
+      "focus": "Scalar counterpart of 23-fastio.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation of the full row under mini type names with SWAR kernels and fread input (a mini holds no POSIX-only call), the mapped file and AVX2 scan after internals:; the full row's Basic becomes no once the mini is verified.",
       "evidence": [],
       "note": ""
     },
@@ -1427,9 +1433,9 @@
       "tiers": [],
       "targets": [],
       "support_targets": [
-        "01-Core/08-infintmini.hpp"
+        "01-Core/10-infintmini.hpp"
       ],
-      "focus": "InfIntMini parity (`01-principles.md`, Profiles, 2026-11-05): every operation and domain of the `07-infint.hpp` row except backend internals (arena, ISA kernels and the multiplication, division, gcd and conversion backends its dispatch chooses among; the mini reaches the same bounds with backends of its own), with the full type's complexity (division, base conversion, gcd, roots); other minis allowed as dependencies.",
+      "focus": "InfIntMini parity (`01-principles.md`, Profiles, 2026-11-05): every operation and domain of the `09-infint.hpp` row except backend internals (arena, ISA kernels and the multiplication, division, gcd and conversion backends its dispatch chooses among; the mini reaches the same bounds with backends of its own), with the full type's complexity (division, base conversion, gcd, roots); other minis allowed as dependencies.",
       "evidence": [],
       "note": "SUP27 handoff 2026-11-10: `InfIntMini::getBaseId` -> `baseId` with its tester and evidence mapping, matching C20.",
       "followups": [
@@ -1467,8 +1473,8 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Starts from the candidates C03 handed over (01-Core/Docs/05-modint.md, Dependent-Owner Handoff). A kept candidate becomes C02's speed stage.",
-      "command": "/optimization-check C02 01-Core/03-barrett.hpp 01-Core/04-montgomery.hpp",
+      "focus": "Starts from the candidates C03 handed over (01-Core/Docs/07-modint.md, Dependent-Owner Handoff). A kept candidate becomes C02's speed stage.",
+      "command": "/optimization-check C02 01-Core/03-barrett.hpp 01-Core/05-montgomery.hpp",
       "evidence": [],
       "note": ""
     },
@@ -1487,18 +1493,18 @@
       ],
       "targets": [
         "01-Core/03-barrett.hpp",
-        "01-Core/04-montgomery.hpp"
+        "01-Core/05-montgomery.hpp"
       ],
       "support_targets": [],
       "focus": "Barrett/Montgomery backends; stabilize before modular types.",
       "evidence": [
         "01-Core/Docs/03-barrett.md",
-        "01-Core/Docs/04-montgomery.md"
+        "01-Core/Docs/05-montgomery.md"
       ],
-      "note": "Handed over by C03's sweep (2026-11-18, GCC 15): Montgomery32::mul8 (04-montgomery.hpp:81) carries no always_inline, so a caller's lane loop called a local clone of it once per lane group (dynamic 32-bit batchInv 2.0-4.5% slower at sizes 80-384, +3.65 instructions an element); with always_inline on mul8 alone 20 calls remained through red8 and red4. Candidate for C02's own sweep, to be measured on its rows: always_inline on mul8, red8, red4, load and store. 05-modint.hpp no longer depends on it (its lane product is inlined from its own side). User decision 2026-11-19: done in C02's sweep, not in C03's landing. Also handed over by C03 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; GCC 15, 2026-11-18 to 2026-11-21): Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains (a branch-free correction is the candidate; 05-modint.hpp carries its own branch-free product until then); Montgomery64 built from a known 2^128 mod m measured setmod-p30-given64 0.79-0.84. From 2026-11-16 (GCC 16): Barrett32::divMod's correction compiles to a branch that mispredicts on dividends near 2^63 and GCC stops inlining divMod into a larger caller; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents. From C03 (01-Core/Docs/05-modint.md cites this note): Barrett32::pow and Barrett64::pow reduce their base redundantly (equivalent mutants CR 61 and CR 92 at 03-barrett.hpp lines 26 and 111), a removal candidate. A change to Barrett or Montgomery code here triggers the C03 re-measurements its note lists.",
+      "note": "Handed over by C03's sweep (2026-11-18, GCC 15): Montgomery32::mul8 (05-montgomery.hpp:81) carries no always_inline, so a caller's lane loop called a local clone of it once per lane group (dynamic 32-bit batchInv 2.0-4.5% slower at sizes 80-384, +3.65 instructions an element); with always_inline on mul8 alone 20 calls remained through red8 and red4. Candidate for C02's own sweep, to be measured on its rows: always_inline on mul8, red8, red4, load and store. 07-modint.hpp no longer depends on it (its lane product is inlined from its own side). User decision 2026-11-19: done in C02's sweep, not in C03's landing. Also handed over by C03 (01-Core/Docs/07-modint.md, Dependent-Owner Handoff; GCC 15, 2026-11-18 to 2026-11-21): Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains (a branch-free correction is the candidate; 07-modint.hpp carries its own branch-free product until then); Montgomery64 built from a known 2^128 mod m measured setmod-p30-given64 0.79-0.84. From 2026-11-16 (GCC 16): Barrett32::divMod's correction compiles to a branch that mispredicts on dividends near 2^63 and GCC stops inlining divMod into a larger caller; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents. From C03 (01-Core/Docs/07-modint.md cites this note): Barrett32::pow and Barrett64::pow reduce their base redundantly (equivalent mutants CR 61 and CR 92 at 03-barrett.hpp lines 26 and 111), a removal candidate. A change to Barrett or Montgomery code here triggers the C03 re-measurements its note lists.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Speed findings C03 measured in 03-barrett.hpp and 04-montgomery.hpp and did not change (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): Barrett32::divMod's correction compiles to a mispredicted branch and stops being inlined into larger callers; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents; Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains; Montgomery64 built from a known 2^128 mod m measured 0.79-0.84 on setMod; Montgomery32::mul8, red8, red4, load and store lack always_inline; Barrett32::pow and Barrett64::pow reduce their base redundantly. Measure each and keep the faster correct form; when the hot code changes, C03 re-measures POW_MONT, POW_MONT63, BATCH_MONT, its own Montgomery product, the AVX2 batchInv lanes and the cost of setMod",
+        "Speed findings C03 measured in 03-barrett.hpp and 05-montgomery.hpp and did not change (01-Core/Docs/07-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): Barrett32::divMod's correction compiles to a mispredicted branch and stops being inlined into larger callers; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents; Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains; Montgomery64 built from a known 2^128 mod m measured 0.79-0.84 on setMod; Montgomery32::mul8, red8, red4, load and store lack always_inline; Barrett32::pow and Barrett64::pow reduce their base redundantly. Measure each and keep the faster correct form; when the hot code changes, C03 re-measures POW_MONT, POW_MONT63, BATCH_MONT, its own Montgomery product, the AVX2 batchInv lanes and the cost of setMod",
         "Re-rule redc(x, lazy) in 00-Guidelines/23-Sweep Ledgers/duplicates.md (Kept by the Sweep, the C02 row): its reason, that the unchecked kernel is public only because there is no private, is void since 03-cpp.md (API Contracts, Access, user decision 2026-12-11); move it under protected: or keep it public on another recorded ground."
       ]
     },
@@ -1507,8 +1513,8 @@
       "label": "01-Core — barrettmini, montgomerymini",
       "folder": "01-Core",
       "targets": [
-        "01-Core/20-barrettmini.hpp",
-        "01-Core/21-montgomerymini.hpp"
+        "01-Core/04-barrettmini.hpp",
+        "01-Core/06-montgomerymini.hpp"
       ],
       "support_targets": [],
       "size": "L",
@@ -1522,7 +1528,7 @@
         "C24",
         "SUP45"
       ],
-      "focus": "Scalar counterparts of 03-barrett.hpp and 04-montgomery.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation and the whole domain of the full rows under mini type names, the AVX2 kernels after internals:, starting from the reducers as C02 and its speed steps leave them.",
+      "focus": "Scalar counterparts of 03-barrett.hpp and 05-montgomery.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation and the whole domain of the full rows under mini type names, the AVX2 kernels after internals:, starting from the reducers as C02 and its speed steps leave them.",
       "evidence": [],
       "note": ""
     },
@@ -1539,7 +1545,7 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "After C02's follow-ups and speed stage: if they changed no header, add one History line to 01-Core/Docs/05-modint.md and commit. If they changed `Montgomery64` or `Montgomery32`, re-measure by 05-testing.md's A/B rule what that document's Dependent-Owner Handoff lists as tuned against C02 (`POW_MONT`, `POW_MONT63`, `BATCH_MONT`, the own Montgomery product against a branch-free `redc`, the AVX2 lanes of `batchInv`, the cost of `setMod`; the `Comparison:` line is then stale too). If none moves, a History line and commit; if one does, file C03's speed stage as a follow-up `C02 recheck: <what moved>`.",
+      "focus": "After C02's follow-ups and speed stage: if they changed no header, add one History line to 01-Core/Docs/07-modint.md and commit. If they changed `Montgomery64` or `Montgomery32`, re-measure by 05-testing.md's A/B rule what that document's Dependent-Owner Handoff lists as tuned against C02 (`POW_MONT`, `POW_MONT63`, `BATCH_MONT`, the own Montgomery product against a branch-free `redc`, the AVX2 lanes of `batchInv`, the cost of `setMod`; the `Comparison:` line is then stale too). If none moves, a History line and commit; if one does, file C03's speed stage as a follow-up `C02 recheck: <what moved>`.",
       "evidence": [],
       "note": ""
     },
@@ -1575,7 +1581,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "C11's plan note lists the candidates already named, Karatsuba for `convolution_F_2_64` (8.9 s against 10 s) first. A kept candidate becomes C11's speed stage.",
-      "command": "/optimization-check C11 01-Core/16-poly.hpp",
+      "command": "/optimization-check C11 01-Core/19-poly.hpp",
       "evidence": [],
       "note": ""
     },
@@ -1595,17 +1601,17 @@
         "Core"
       ],
       "targets": [
-        "01-Core/16-poly.hpp"
+        "01-Core/19-poly.hpp"
       ],
       "support_targets": [],
       "focus": "Full Poly/FPS engine in convolution/FPS, evaluation/composition and factorization stages; preserve the complete family backlog.",
       "evidence": [
-        "01-Core/Docs/16-poly.md"
+        "01-Core/Docs/19-poly.md"
       ],
-      "note": "Re-pass owed: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named so far: Karatsuba for `convolution_F_2_64` (8.9 s on judge submission #417051 against the 10 s limit; `97-Online Testing/Docs/00-judge-sources.md`), and from `16-poly.md` (Limits and Handoffs) the Lin–Chung–Han additive transform for `convolutionGF2k`, a polynomial-matrix `composeMod`, a half-gcd Berlekamp–Massey and baby-step giant-step distinct-degree factorization. Rational on Poly's row is C20's. Also from the 2026-11-22 source check: `compose` pads to N = max(n, |f|) and runs in O(M(N) log N), while Kinoshita–Li (Theorem 1) give O(M(n) log m + M(m)) for |f| = m; and from Codeforces blog 142063 (`95-Resources/14-Web Pages/004-codeforces_blog_142063-ntt_convolution_with_avx2.pdf`) on-the-fly twiddles from O(log n) stored ratios with `tzcnt` (p. 3), bottom levels as products modulo x^8 − w_i (pp. 6–7, which also lifts the 998244353 length limit from 2^23 to 2^26 and so touches the `nttMaxLength` contract) and a recursive, cache-friendly level order (pp. 7–8).",
+      "note": "Re-pass owed: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named so far: Karatsuba for `convolution_F_2_64` (8.9 s on judge submission #417051 against the 10 s limit; `97-Online Testing/Docs/00-judge-sources.md`), and from `19-poly.md` (Limits and Handoffs) the Lin–Chung–Han additive transform for `convolutionGF2k`, a polynomial-matrix `composeMod`, a half-gcd Berlekamp–Massey and baby-step giant-step distinct-degree factorization. Rational on Poly's row is C20's. Also from the 2026-11-22 source check: `compose` pads to N = max(n, |f|) and runs in O(M(N) log N), while Kinoshita–Li (Theorem 1) give O(M(n) log m + M(m)) for |f| = m; and from Codeforces blog 142063 (`95-Resources/14-Web Pages/004-codeforces_blog_142063-ntt_convolution_with_avx2.pdf`) on-the-fly twiddles from O(log n) stored ratios with `tzcnt` (p. 3), bottom levels as products modulo x^8 − w_i (pp. 6–7, which also lifts the 998244353 length limit from 2^23 to 2^26 and so touches the `nttMaxLength` contract) and a recursive, cache-friendly level order (pp. 7–8).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Speed sweep 2026-12-18 of 19-fastio.hpp (user decision 2026-12-18; 01-Core/Docs/19-fastio.md, Optimality Gap): convolution_mod runs 70 ms on the judge (#417048; 50.8 ms locally) against 12 ms for the #1 (409465; 12.7 locally), and about two thirds of the local gap is not input and output. 16-poly.md has no Optimality Gap section: run `/speed-sweep C11`."
+        "Speed sweep 2026-12-18 of 23-fastio.hpp (user decision 2026-12-18; 01-Core/Docs/23-fastio.md, Optimality Gap): convolution_mod runs 70 ms on the judge (#417048; 50.8 ms locally) against 12 ms for the #1 (409465; 12.7 locally), and about two thirds of the local gap is not input and output. 19-poly.md has no Optimality Gap section: run `/speed-sweep C11`."
       ]
     },
     {
@@ -1623,12 +1629,12 @@
         "Core"
       ],
       "targets": [
-        "01-Core/17-polymini.hpp"
+        "01-Core/20-polymini.hpp"
       ],
       "support_targets": [],
       "focus": "Independent PolyMini; compare shared semantics with C11.",
       "evidence": [
-        "01-Core/Docs/17-polymini.md"
+        "01-Core/Docs/20-polymini.md"
       ],
       "note": "",
       "followups": [
@@ -1653,9 +1659,9 @@
       "tiers": [],
       "targets": [],
       "support_targets": [
-        "01-Core/17-polymini.hpp"
+        "01-Core/20-polymini.hpp"
       ],
-      "focus": "PolyMini parity (`01-principles.md`, Profiles, 2026-11-05): every operation and coefficient domain of the `16-poly.hpp` row (double, complex, int, lng, ulng and InfIntMini included) except backend internals, with the full type's complexity; other minis allowed as dependencies.",
+      "focus": "PolyMini parity (`01-principles.md`, Profiles, 2026-11-05): every operation and coefficient domain of the `19-poly.hpp` row (double, complex, int, lng, ulng and InfIntMini included) except backend internals, with the full type's complexity; other minis allowed as dependencies.",
       "evidence": [],
       "note": ""
     },
@@ -1673,7 +1679,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "No speed sweep: no judge problem has bitset as its bottleneck (SUP03's evidence). A kept candidate becomes C15's speed stage.",
-      "command": "/optimization-check C15 01-Core/18-bitset.hpp",
+      "command": "/optimization-check C15 01-Core/21-bitset.hpp",
       "evidence": [],
       "note": ""
     },
@@ -1691,16 +1697,16 @@
         "Core"
       ],
       "targets": [
-        "01-Core/18-bitset.hpp"
+        "01-Core/21-bitset.hpp"
       ],
       "support_targets": [],
       "focus": "Dynamic packed bitset, fused operations, padding/aliasing rules and scalar/accelerated kernels.",
       "evidence": [
-        "01-Core/Docs/18-bitset.md"
+        "01-Core/Docs/21-bitset.md"
       ],
-      "note": "Re-pass owed for `18-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named in `18-bitset.md`: AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
+      "note": "Re-pass owed for `21-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named in `21-bitset.md`: AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
       "followups": [
-        "Omission sweep 2026-11-28: measure the Harley–Seal carry-save population count for `Bitset` `count` in `18-bitset.hpp` and keep the faster correct form."
+        "Omission sweep 2026-11-28: measure the Harley–Seal carry-save population count for `Bitset` `count` in `21-bitset.hpp` and keep the faster correct form."
       ]
     },
     {
@@ -1708,7 +1714,7 @@
       "label": "01-Core — bitsetmini",
       "folder": "01-Core",
       "targets": [
-        "01-Core/23-bitsetmini.hpp"
+        "01-Core/22-bitsetmini.hpp"
       ],
       "support_targets": [],
       "size": "L",
@@ -1722,7 +1728,7 @@
         "C28",
         "SUP45"
       ],
-      "focus": "Scalar counterpart of 18-bitset.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation of the full row under BitsetMini, the AVX2 paths after internals:; the full row's Basic becomes no once the mini is verified.",
+      "focus": "Scalar counterpart of 21-bitset.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): every operation of the full row under BitsetMini, the AVX2 paths after internals:; the full row's Basic becomes no once the mini is verified.",
       "evidence": [],
       "note": ""
     },
@@ -1740,7 +1746,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "Rational speed sweep",
-      "command": "/speed-sweep 01-Core/09-rational.hpp",
+      "command": "/speed-sweep 01-Core/11-rational.hpp",
       "evidence": [],
       "note": ""
     },
@@ -1758,7 +1764,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "Rational optimization check",
-      "command": "/optimization-check C06 01-Core/09-rational.hpp",
+      "command": "/optimization-check C06 01-Core/11-rational.hpp",
       "evidence": [],
       "note": ""
     },
@@ -1777,16 +1783,16 @@
         "Core"
       ],
       "targets": [
-        "01-Core/09-rational.hpp"
+        "01-Core/11-rational.hpp"
       ],
       "support_targets": [],
       "focus": "Canonical rational; C04 for arbitrary precision backend.",
       "evidence": [
-        "01-Core/Docs/09-rational.md"
+        "01-Core/Docs/11-rational.md"
       ],
-      "note": "Re-pass owed for `09-rational.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles).",
+      "note": "Re-pass owed for `11-rational.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles).",
       "followups": [
-        "Rational<InfIntMini>::toLongDouble does not compile (01-Core/09-rational.hpp:183, InfIntMini has no operator<<); blocks Triangle2::circumradius2<InfIntMini>().toLongDouble() (03-Geometry/Docs/009-triangle.md) and linearDistanceApprox<Rational<InfIntMini>> (03-Geometry/Docs/00-notes.md, GE01); filed by GE23 limits recheck 2026-11-27"
+        "Rational<InfIntMini>::toLongDouble does not compile (01-Core/11-rational.hpp:183, InfIntMini has no operator<<); blocks Triangle2::circumradius2<InfIntMini>().toLongDouble() (03-Geometry/Docs/009-triangle.md) and linearDistanceApprox<Rational<InfIntMini>> (03-Geometry/Docs/00-notes.md, GE01); filed by GE23 limits recheck 2026-11-27"
       ]
     },
     {
@@ -1804,12 +1810,12 @@
         "Core"
       ],
       "targets": [
-        "01-Core/08-infintmini.hpp"
+        "01-Core/10-infintmini.hpp"
       ],
       "support_targets": [],
       "focus": "Independent InfIntMini; compare shared semantics with C04 and account for legacy base conversion and sentinel behavior.",
       "evidence": [
-        "01-Core/Docs/08-infintmini.md"
+        "01-Core/Docs/10-infintmini.md"
       ],
       "note": "",
       "followups": [
@@ -1833,7 +1839,7 @@
         "C05",
         "SUP45"
       ],
-      "focus": "Scalar counterpart of 09-rational.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): add the row 12-rationalmini.hpp (RationalMini<T> over lng, lll and InfIntMini) to the Core inventory, implement every operation of the 09-rational.hpp row, and in the same change move the contest defaults that name Rational (03-Geometry 008-coordinate_transform.hpp and 009-triangle.hpp today) to the mini, since a mini row makes Rational a full type for the validator (05-extraction.py core_full). Then drop the 'today Rational counts as a mini' clause of 03-cpp.md.",
+      "focus": "Scalar counterpart of 11-rational.hpp (01-principles.md, Profiles, Core mini; user decision 2026-12-15): add the row 12-rationalmini.hpp (RationalMini<T> over lng, lll and InfIntMini) to the Core inventory, implement every operation of the 11-rational.hpp row, and in the same change move the contest defaults that name Rational (03-Geometry 008-coordinate_transform.hpp and 009-triangle.hpp today) to the mini, since a mini row makes Rational a full type for the validator (05-extraction.py core_full). Then drop the 'today Rational counts as a mini' clause of 03-cpp.md.",
       "evidence": [],
       "note": ""
     },
@@ -1853,15 +1859,15 @@
         "Core"
       ],
       "targets": [
-        "01-Core/10-matrix.hpp"
+        "01-Core/13-matrix.hpp"
       ],
       "support_targets": [],
       "focus": "Full dense Matrix in semiring/field/ring, structured-solve and exact/approximate decomposition stages; retain one header owner.",
       "evidence": [],
-      "note": "SUP26 handoff 2026-11-10: `Matrix<ModInt<MOD>>` with MOD >= 2^31 under AVX2 recovers MOD through the checked `int(T(-1))` (`10-matrix.hpp:127,295,306,353,659`): `+=`, `-=` and scalar `*=` abort at `05-modint.hpp:106`, the matrix product fails constant evaluation; `is_mint32` admits any 32-bit ModInt. SUP27 handoff 2026-11-10 (Core renames need Fable): SUP26 found `rref<1>` beside `BitMatrix::ref`; give it a conforming name or fold it, and the Core `invReal`, `rankReal`, `solveReal` stay this package's remove (row only) items. Omission sweep 2026-11-27: measure recursive block inversion through Schur complements and `strassen` for `Matrix::inv` in `10-matrix.hpp` and keep the faster correct form.",
+      "note": "SUP26 handoff 2026-11-10: `Matrix<ModInt<MOD>>` with MOD >= 2^31 under AVX2 recovers MOD through the checked `int(T(-1))` (`13-matrix.hpp:127,295,306,353,659`): `+=`, `-=` and scalar `*=` abort at `07-modint.hpp:106`, the matrix product fails constant evaluation; `is_mint32` admits any 32-bit ModInt. SUP27 handoff 2026-11-10 (Core renames need Fable): SUP26 found `rref<1>` beside `BitMatrix::ref`; give it a conforming name or fold it, and the Core `invReal`, `rankReal`, `solveReal` stay this package's remove (row only) items. Omission sweep 2026-11-27: measure recursive block inversion through Schur complements and `strassen` for `Matrix::inv` in `13-matrix.hpp` and keep the faster correct form.",
       "followups": [
-        "Handoff from C03 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): review full-width and 64-bit modular matrices and dynamic field classification before advertising them (FastGaussian::getMod, Matrix::isField/is_field and the is_mint32 paths derive the modulus through an int cast and classify fields at compile time; reproducer: using D = DynModInt<>; static_assert(Matrix<D>::is_field)), rebuild matrices and cached factors after a dynamic modulus change, and let the hafnian construct T from its 128-bit sum instead of reducing with % mod first",
-        "Findings of /speed-sweep C03 verify of 2026-12-14 (01-Core/Docs/05-modint.md, Optimality Gap: Matrix header 1 to 5, Targets, Verify of 2026-12-14): the eleven linear-algebra submissions #424050-#424060 run on the tree's 10-matrix.hpp, which lacks the matrix header of 2026-07-27 (cached only as submissions #388710-#388721: pow 229 against 115 ms, hafnian 1051 against 616, F2 3750 against 1223, adjugate 113 against 67, charpoly 156 against 110, system 41 against 25, arbitrary-modulus determinant 129 against 84); new leaders: hafnian 423422 at 99 ms (cycle DP over pair subsets with a set-power-series exponential, lazy 64-bit AVX2 sums; its references arXiv 1107.4466, reinsirk's hafnian.md and submission 422922 were not fetched) and arbitrary-modulus determinant 423086 at 25 ms (8-lane fixed-multiplicand row update for every modulus up to 2^31 in place of elimRow's scalar loop on an even modulus); hafnian reads .n and T::mod() instead of the asserting int cast; drivers read the input whole (filed by /speed-sweep C03 verify on 2026-12-14)",
+        "Handoff from C03 (01-Core/Docs/07-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): review full-width and 64-bit modular matrices and dynamic field classification before advertising them (FastGaussian::getMod, Matrix::isField/is_field and the is_mint32 paths derive the modulus through an int cast and classify fields at compile time; reproducer: using D = DynModInt<>; static_assert(Matrix<D>::is_field)), rebuild matrices and cached factors after a dynamic modulus change, and let the hafnian construct T from its 128-bit sum instead of reducing with % mod first",
+        "Findings of /speed-sweep C03 verify of 2026-12-14 (01-Core/Docs/07-modint.md, Optimality Gap: Matrix header 1 to 5, Targets, Verify of 2026-12-14): the eleven linear-algebra submissions #424050-#424060 run on the tree's 13-matrix.hpp, which lacks the matrix header of 2026-07-27 (cached only as submissions #388710-#388721: pow 229 against 115 ms, hafnian 1051 against 616, F2 3750 against 1223, adjugate 113 against 67, charpoly 156 against 110, system 41 against 25, arbitrary-modulus determinant 129 against 84); new leaders: hafnian 423422 at 99 ms (cycle DP over pair subsets with a set-power-series exponential, lazy 64-bit AVX2 sums; its references arXiv 1107.4466, reinsirk's hafnian.md and submission 422922 were not fetched) and arbitrary-modulus determinant 423086 at 25 ms (8-lane fixed-multiplicand row update for every modulus up to 2^31 in place of elimRow's scalar loop on an even modulus); hafnian reads .n and T::mod() instead of the asserting int cast; drivers read the input whole (filed by /speed-sweep C03 verify on 2026-12-14)",
         "Printing (user decision 2026-12-12; 03-cpp.md, Printing): Matrix << prints plain rows, one per line, in the Core conversion, with a debugView hook and a test of the literal text."
       ]
     },
@@ -1880,12 +1886,12 @@
         "Core"
       ],
       "targets": [
-        "01-Core/12-bitmatrix.hpp"
+        "01-Core/15-bitmatrix.hpp"
       ],
       "support_targets": [],
       "focus": "Full GF(2) BitMatrix with packed elimination.",
       "evidence": [],
-      "note": "Defects in the pinned 12-bitmatrix.hpp body, fix in the rewrite: operator*=(int) zeroes only for 0 (GF(2) needs o & 1, so a * 2 returns a); BitMatrix(string, axis) leaves fields uninitialised for an axis other than 0 or 1. Omission sweep 2026-11-28: measure the 64 × 64 recursive block-swap transpose for `BitMatrix` `trp` in `12-bitmatrix.hpp` and keep the faster correct form.",
+      "note": "Defects in the pinned 15-bitmatrix.hpp body, fix in the rewrite: operator*=(int) zeroes only for 0 (GF(2) needs o & 1, so a * 2 returns a); BitMatrix(string, axis) leaves fields uninitialised for an axis other than 0 or 1. Omission sweep 2026-11-28: measure the 64 × 64 recursive block-swap transpose for `BitMatrix` `trp` in `15-bitmatrix.hpp` and keep the faster correct form.",
       "followups": [
         "Printing (user decision 2026-12-12; 03-cpp.md, Printing): BitMatrix << prints plain rows, one per line, in the Core conversion, with a debugView hook and a test of the literal text."
       ]
@@ -1905,14 +1911,14 @@
         "Core"
       ],
       "targets": [
-        "01-Core/14-sparsematrix.hpp"
+        "01-Core/17-sparsematrix.hpp"
       ],
       "support_targets": [],
       "focus": "Full SparseMatrix in formats/products, exact black-box and approximate iterative stages; distinguish fixed iteration from stationary-state convergence.",
       "evidence": [],
       "note": "SUP27 handoff 2026-11-10 (Core renames need Fable): row `sparseGauss` puts the variant word first; rename it, as `gaussSparse` for example (`02-structure.md`, Operation Names; `10-decisions.md`, 2026-11-10 SUP27 Operation Renames).",
       "followups": [
-        "Handoff from C03 (01-Core/Docs/05-modint.md, Dependent-Owner Handoff; found by /speed-sweep C03 verify on 2026-12-14): 14-sparsematrix.hpp derives the modulus as uint32_t(int(T(-1))) at lines 135, 186 and 231 and detects a modular type by requires { int(T()); } at 134, 185 and 230; the full type's integral cast asserts that the value fits, so a 32-bit modulus above 2^31 aborts there, and the minis have no integral cast, so they are not detected; derive the modulus through T::mod() and detect through the type's own members (filed by /speed-sweep C03 verify on 2026-12-14)"
+        "Handoff from C03 (01-Core/Docs/07-modint.md, Dependent-Owner Handoff; found by /speed-sweep C03 verify on 2026-12-14): 17-sparsematrix.hpp derives the modulus as uint32_t(int(T(-1))) at lines 135, 186 and 231 and detects a modular type by requires { int(T()); } at 134, 185 and 230; the full type's integral cast asserts that the value fits, so a 32-bit modulus above 2^31 aborts there, and the minis have no integral cast, so they are not detected; derive the modulus through T::mod() and detect through the type's own members (filed by /speed-sweep C03 verify on 2026-12-14)"
       ]
     },
     {
@@ -1931,7 +1937,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "Matrix already has 11 sources; the Library Checker mod-2 problems matrix_product_mod_2, matrix_det_mod_2, matrix_rank_mod_2, inverse_matrix_mod_2 and system_of_linear_equations_mod_2 for bitmatrix and sparsematrix. The Core matrix part of SUP03.",
-      "command": "/judge-sources 01-Core/10-matrix.hpp 01-Core/12-bitmatrix.hpp 01-Core/14-sparsematrix.hpp",
+      "command": "/judge-sources 01-Core/13-matrix.hpp 01-Core/15-bitmatrix.hpp 01-Core/17-sparsematrix.hpp",
       "evidence": [],
       "note": ""
     },
@@ -1985,7 +1991,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "Matrix optimization check",
-      "command": "/optimization-check C07 01-Core/10-matrix.hpp",
+      "command": "/optimization-check C07 01-Core/13-matrix.hpp",
       "evidence": [],
       "note": ""
     },
@@ -2021,7 +2027,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "Bitmatrix optimization check",
-      "command": "/optimization-check C09 01-Core/12-bitmatrix.hpp",
+      "command": "/optimization-check C09 01-Core/15-bitmatrix.hpp",
       "evidence": [],
       "note": ""
     },
@@ -2057,7 +2063,7 @@
       "targets": [],
       "support_targets": [],
       "focus": "Sparsematrix optimization check",
-      "command": "/optimization-check C13 01-Core/14-sparsematrix.hpp",
+      "command": "/optimization-check C13 01-Core/17-sparsematrix.hpp",
       "evidence": [],
       "note": ""
     },
@@ -2076,7 +2082,7 @@
         "Core"
       ],
       "targets": [
-        "01-Core/11-matrixmini.hpp"
+        "01-Core/14-matrixmini.hpp"
       ],
       "support_targets": [],
       "focus": "Independent MatrixMini; compare shared semantics with C07. 2026-11-05 profile (`01-principles.md`, Profiles): every operation and domain of the full row except backend internals (named after `internals:`), with the full type's complexity in scalar code; widen the row at `/package` step 3.",
@@ -2098,7 +2104,7 @@
         "Core"
       ],
       "targets": [
-        "01-Core/13-bitmatrixmini.hpp"
+        "01-Core/16-bitmatrixmini.hpp"
       ],
       "support_targets": [],
       "focus": "Independent BitMatrixMini; compare shared semantics with C09. 2026-11-05 profile (`01-principles.md`, Profiles): every operation and domain of the full row except backend internals (named after `internals:`), with the full type's complexity in scalar code; widen the row at `/package` step 3.",
@@ -2120,7 +2126,7 @@
         "Core"
       ],
       "targets": [
-        "01-Core/15-sparsematrixmini.hpp"
+        "01-Core/18-sparsematrixmini.hpp"
       ],
       "support_targets": [],
       "focus": "Independent SparseMatrixMini; compare shared semantics with C13. 2026-11-05 profile (`01-principles.md`, Profiles): every operation and domain of the full row except backend internals (named after `internals:`), with the full type's complexity in scalar code; widen the row at `/package` step 3.",
@@ -2364,7 +2370,7 @@
       "evidence": [
         "05-Mathematics/Docs/007-primality_factorization.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement nextPrime, prevPrime in `007-primality_factorization.hpp`; phiTrial, phiTableSimple, dirichletConvolutionTableMultiplicative in `008-multiplicative_functions.hpp`; inverseO1 in `009-modinverse.hpp`. SUP26 re-review 2026-11-10: implement lcmMod, divisorProductMod, coprimeFactorization in `007-primality_factorization.hpp`; garnerExact in `010-crt.hpp`. Settle the twins isPrimeCompact, pollardRhoBrentCompact and factorizeCompact under Core type parameters (`10-decisions.md`, 2026-11-05 Mini-First, Completeness First, Extraction). The next run rechecks the probe passes of rows 07, 08, 09, 10 that predate the 2026-11-12 runner fix. Source check 2026-11-22: run row 07's seven-base Miller–Rabin path over Feitsma's list of base-2 pseudoprimes below 2^64, which Core fetched on 2026-11-17 (`01-Core/Docs/05-modint.md`), so its correctness above 2^32 stops resting on the appspot record alone. Omission sweep 2026-11-27: implement isPowerful, minNumberWithDivisorCount in `007-primality_factorization.hpp`; implement pillai, inverseTotient, inverseTotientCount in `008-multiplicative_functions.hpp`. Omission sweep 2026-11-28: implement randomPrime, isCarmichael in `007-primality_factorization.hpp`; implement crtBig, multiModReduce in `010-crt.hpp`; measure binary extended-gcd inversion against `inverseXgcd` in `009-modinverse.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): prevPrime, lcmMod, isPowerful, randomPrime (`007-primality_factorization.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): inverseTotientCount (`008-multiplicative_functions.hpp`); multiModReduce (`010-crt.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement nextPrime, prevPrime in `007-primality_factorization.hpp`; phiTrial, phiTableSimple, dirichletConvolutionTableMultiplicative in `008-multiplicative_functions.hpp`; inverseO1 in `009-modinverse.hpp`. SUP26 re-review 2026-11-10: implement lcmMod, divisorProductMod, coprimeFactorization in `007-primality_factorization.hpp`; garnerExact in `010-crt.hpp`. Settle the twins isPrimeCompact, pollardRhoBrentCompact and factorizeCompact under Core type parameters (`10-decisions.md`, 2026-11-05 Mini-First, Completeness First, Extraction). The next run rechecks the probe passes of rows 07, 08, 09, 10 that predate the 2026-11-12 runner fix. Source check 2026-11-22: run row 07's seven-base Miller–Rabin path over Feitsma's list of base-2 pseudoprimes below 2^64, which Core fetched on 2026-11-17 (`01-Core/Docs/07-modint.md`), so its correctness above 2^32 stops resting on the appspot record alone. Omission sweep 2026-11-27: implement isPowerful, minNumberWithDivisorCount in `007-primality_factorization.hpp`; implement pillai, inverseTotient, inverseTotientCount in `008-multiplicative_functions.hpp`. Omission sweep 2026-11-28: implement randomPrime, isCarmichael in `007-primality_factorization.hpp`; implement crtBig, multiModReduce in `010-crt.hpp`; measure binary extended-gcd inversion against `inverseXgcd` in `009-modinverse.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): prevPrime, lcmMod, isPowerful, randomPrime (`007-primality_factorization.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): inverseTotientCount (`008-multiplicative_functions.hpp`); multiModReduce (`010-crt.hpp`)."
     },
     {
       "id": "MA04",
@@ -4421,7 +4427,7 @@
         "03-Geometry/014-minimumenclosingcircle.hpp",
         "03-Geometry/019-lattice_geometry.hpp"
       ],
-      "focus": "Mini-first retrofit (`03-cpp.md`, Core type parameters, 2026-11-05): `014-minimumenclosingcircle.hpp` and `019-lattice_geometry.hpp` take the exact integer type as a parameter defaulting to `iint` (the mini after C20); a change to `09-rational.hpp` needs a Fable session, so prefer a fraction of the parameter type if `Rational` would need one.",
+      "focus": "Mini-first retrofit (`03-cpp.md`, Core type parameters, 2026-11-05): `014-minimumenclosingcircle.hpp` and `019-lattice_geometry.hpp` take the exact integer type as a parameter defaulting to `iint` (the mini after C20); a change to `11-rational.hpp` needs a Fable session, so prefer a fraction of the parameter type if `Rational` would need one.",
       "evidence": [],
       "note": ""
     },
@@ -9054,7 +9060,7 @@
       "evidence": [],
       "note": "SUP38 (R3, 2026-12-15) researched row 43 (05-Mathematics/Docs/00-sources.md, Fetched 2026-12-15): follow-up 1 holds its question on the Core duplicates; fetch the pages the research could read only in summary (Codeforces blogs 73629, 101628, 98386; BOJ 18617; QOJ 8699).",
       "followups": [
-        "SUP38 (R3, 2026-12-15): decide under One API per Operation whether 043 padeApproximant, sumOfRationals and partialFractionSimple stay beside Core 16-poly pade, sumOfRationals and partialFractions, and whether partial fractions with repeated linear factors (Nyaan, yukicoder 1510) join row 43"
+        "SUP38 (R3, 2026-12-15): decide under One API per Operation whether 043 padeApproximant, sumOfRationals and partialFractionSimple stay beside Core 19-poly pade, sumOfRationals and partialFractions, and whether partial fractions with repeated linear factors (Nyaan, yukicoder 1510) join row 43"
       ]
     },
     {
@@ -11882,16 +11888,16 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Comment shapes of 2026-12-04 on every contest header, mini and Python module not yet converted (user decision 2026-12-05; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes and 2026-12-05 Comment Shapes Everywhere; `03-cpp.md`, Comments and Complexity Comments; `04-python.md`). `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) are the model; SUP36 converts the other Core full headers, and each package since 2026-12-05 has converted the files it changed. (1) Every header of `02`-`07` and every `*mini.hpp` of `01-Core` changes in comments only: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters (`python3 '96-Local Testing/03-consistency.py' --comments <header>` lists what breaks the shapes); a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the `## Contracts` of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`. (2) The `08-Python` modules take the same shapes with `#`, without the namespace closer and without docstrings, the module's included: what a docstring held goes to the contract line or to the module's Contracts, the differences from the C++ counterpart included; the validator's checks are extended to modules. (3) Proof of no code change: for each header the comment-stripped text (`g++ -fpreprocessed -dD -E`) is identical before and after, and for each module the syntax tree without docstrings; `02-integration.py`, `03-workspace.py --check` and the notebook and site testers pass. (4) Mutation sample: the final checks run it on each converted header outside Core full (comment lines yield no mutants; 05-testing.md, Mutation Testing). (5) Validator: each converted file joins `CONVERTED` of `03-consistency.py` when its folder is done. Whichever of SUP35 and SUP36 lands last deletes the list, applies its checks to every header and module, deletes the rule of 2026-12-01 from `03-cpp.md` (Comments, Complexity Comments) and `04-python.md` with the 8% share and its exemption, and holds the tools tester's cases complete. (6) Evidence: `96-Local Testing/Docs/00-comments.md` with the counts per folder, the commands and the comments shortened or cut by hand.",
+      "focus": "Comment shapes of 2026-12-04 on every contest header, mini and Python module not yet converted (user decision 2026-12-05; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes and 2026-12-05 Comment Shapes Everywhere; `03-cpp.md`, Comments and Complexity Comments; `04-python.md`). `01-Core/07-modint.hpp` and its conversion (`01-Core/Docs/07-modint.md`, Contracts, Internals) are the model; SUP36 converts the other Core full headers, and each package since 2026-12-05 has converted the files it changed. (1) Every header of `02`-`07` and every `*mini.hpp` of `01-Core` changes in comments only: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters (`python3 '96-Local Testing/03-consistency.py' --comments <header>` lists what breaks the shapes); a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the `## Contracts` of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`. (2) The `08-Python` modules take the same shapes with `#`, without the namespace closer and without docstrings, the module's included: what a docstring held goes to the contract line or to the module's Contracts, the differences from the C++ counterpart included; the validator's checks are extended to modules. (3) Proof of no code change: for each header the comment-stripped text (`g++ -fpreprocessed -dD -E`) is identical before and after, and for each module the syntax tree without docstrings; `02-integration.py`, `03-workspace.py --check` and the notebook and site testers pass. (4) Mutation sample: the final checks run it on each converted header outside Core full (comment lines yield no mutants; 05-testing.md, Mutation Testing). (5) Validator: each converted file joins `CONVERTED` of `03-consistency.py` when its folder is done. Whichever of SUP35 and SUP36 lands last deletes the list, applies its checks to every header and module, deletes the rule of 2026-12-01 from `03-cpp.md` (Comments, Complexity Comments) and `04-python.md` with the 8% share and its exemption, and holds the tools tester's cases complete. (6) Evidence: `96-Local Testing/Docs/00-comments.md` with the counts per folder, the commands and the comments shortened or cut by hand.",
       "evidence": [],
-      "note": "User decision 2026-12-05 (asked in /finish C03; 10-decisions.md, 2026-12-05 Comment Shapes Everywhere): every header and Python module takes the comment shapes of 2026-12-04 (03-cpp.md, Comments; 04-python.md), which settles the decision left open here and replaces the four kinds of 2026-12-01; 02-debug.hpp without complexity lines, 01-template.hpp with its motto line only, Python with `#` and no docstrings. This package converts every contest header, mini and Python module not converted by then, SUP36 the other Core full headers, each in its own commits. The 8% share ends for each file as it is converted. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing). It converts `01-template.hpp` too; `02-debug.hpp` is converted by the debug rework package (SUP41), since the template, debug and Debug Lite follow the Contest profile on Opus (user decision 2026-12-12).",
+      "note": "User decision 2026-12-05 (asked in /finish C03; 10-decisions.md, 2026-12-05 Comment Shapes Everywhere): every header and Python module takes the comment shapes of 2026-12-04 (03-cpp.md, Comments; 04-python.md), which settles the decision left open here and replaces the four kinds of 2026-12-01; 02-debug.hpp without complexity lines, 01-template.hpp with its motto line only, Python with `#` and no docstrings. This package converts every contest header, mini and Python module not converted by then, SUP36 the other Core full headers, each in its own commits. The 8% share ends for each file as it is converted. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing). It converts `01-template.hpp` too; `02-debug.hpp` is converted by the debug rework package (SUP41), since the template, debug and Debug Lite follow the Contest profile on Opus (user decision 2026-12-12).",
       "followups": [
         "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 02-Data Structures `003-segmenttree.hpp` (1, 110), `007-ordered_set.hpp` (4, 90-110), `061-hashmap.hpp` (10, 97-164) (filed by SUP40)",
         "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 03-Geometry, one shared point type per 03-cpp.md: `001-point.hpp` (15, 89-102), `002-line_segment.hpp` (15, 89-409), `003-polygon.hpp` (7, 90-111), `004-convexhull.hpp` (12, 98-151), `005-closestpair.hpp` (9, 102-242), `006-circle.hpp` (6, 90-122), `007-rotatingcalipers.hpp` (14, 96-289), `008-coordinate_transform.hpp` (30, 96-254), `009-triangle.hpp` (23, 89-697) (filed by SUP40)",
         "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 04-Graphs: `001-graph.hpp` (1, 102), `003-toposort.hpp` (7, 118-297), `005-shortest_path.hpp` (6, 100-212; dijkstra alone 73), `006-mst.hpp` (5, 101-125), `007-lca.hpp` (12, 93-123), `008-scc.hpp` (1, 119), `009-bridges_articulation.hpp` (3, 103-147), `011-functionalgraph.hpp` (7, 93-152) (filed by SUP40)",
-        "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 05-Mathematics `005-combinatorics.hpp` (21, 1291-2144), which still includes the full 01-Core/05-modint.hpp; remeasure once its default is the mini (filed by SUP40)",
+        "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 05-Mathematics `005-combinatorics.hpp` (21, 1291-2144), which still includes the full 01-Core/07-modint.hpp; remeasure once its default is the mini (filed by SUP40)",
         "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 06-Miscellaneous `006-bit_operations.hpp` (1, 177), `007-permutation.hpp` (1, 90), `008-sequence_algorithms.hpp` (3, 93-114), `013-knapsack.hpp` (3, 91-94); 07-Strings `003-stringhash.hpp` (7, 89-129), `004-trie.hpp` (3, 107-108), `006-aho.hpp` (2, 91-194), `007-suffixarray.hpp` (15, 184-291) (filed by SUP40)",
-        "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 01-Core rows whose Basic cell says yes, Lite forms following the Contest profile on Opus: minis `08-infintmini.hpp` (32, 231-249), `17-polymini.hpp` (20, 101-188); full types `05-modint.hpp` (51, 133-2058; every name of 06-modintmini.hpp fits in 60), `10-matrix.hpp` (40, 102-811), `18-bitset.hpp` (69, 138-280), `19-fastio.hpp` (10, 123-366), the last three Basic until their minis exist (filed by SUP40)"
+        "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 01-Core rows whose Basic cell says yes, Lite forms following the Contest profile on Opus: minis `10-infintmini.hpp` (32, 231-249), `20-polymini.hpp` (20, 101-188); full types `07-modint.hpp` (51, 133-2058; every name of 08-modintmini.hpp fits in 60), `13-matrix.hpp` (40, 102-811), `21-bitset.hpp` (69, 138-280), `23-fastio.hpp` (10, 123-366), the last three Basic until their minis exist (filed by SUP40)"
       ]
     },
     {
@@ -11905,9 +11911,9 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Comment shapes of 2026-12-04 (`03-cpp.md`, Comments; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes) on the Core full headers other than `05-modint.hpp`: every non-mini header of `01-Core` but the template and debug headers, which SUP35 (`01-template.hpp`, its motto line as its only comment) and SUP41 (`02-debug.hpp`, the shapes without complexity lines) convert on Opus (user decisions 2026-12-05 and 2026-12-12). Each header changes in comments only, proven by identical comment-stripped text: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters; a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the Contracts of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`, with `01-Core/05-modint.hpp` and its conversion (`01-Core/Docs/05-modint.md`, Contracts, Internals) as the model. Each converted header joins `CONVERTED` of `03-consistency.py`, which then checks it (`96-Local Testing/00-Tools/20-consistency_tester.py`). The evidence document `96-Local Testing/Docs/00-comments.md` (one section per package) is shared with SUP35; `CONVERTED` stays until the later of SUP35 and SUP36 lands (SUP35, item 5).",
+      "focus": "Comment shapes of 2026-12-04 (`03-cpp.md`, Comments; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes) on the Core full headers other than `07-modint.hpp`: every non-mini header of `01-Core` but the template and debug headers, which SUP35 (`01-template.hpp`, its motto line as its only comment) and SUP41 (`02-debug.hpp`, the shapes without complexity lines) convert on Opus (user decisions 2026-12-05 and 2026-12-12). Each header changes in comments only, proven by identical comment-stripped text: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters; a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the Contracts of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`, with `01-Core/07-modint.hpp` and its conversion (`01-Core/Docs/07-modint.md`, Contracts, Internals) as the model. Each converted header joins `CONVERTED` of `03-consistency.py`, which then checks it (`96-Local Testing/00-Tools/20-consistency_tester.py`). The evidence document `96-Local Testing/Docs/00-comments.md` (one section per package) is shared with SUP35; `CONVERTED` stays until the later of SUP35 and SUP36 lands (SUP35, item 5).",
       "evidence": [],
-      "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 05-modint.hpp, on Fable; shares the evidence document with SUP35. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line; since 2026-12-12 both belong to Opus packages (01-template.hpp to SUP35, 02-debug.hpp to SUP41), not to this one. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/05-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing)."
+      "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 07-modint.hpp, on Fable; shares the evidence document with SUP35. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line; since 2026-12-12 both belong to Opus packages (01-template.hpp to SUP35, 02-debug.hpp to SUP41), not to this one. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing)."
     },
     {
       "id": "RE01",

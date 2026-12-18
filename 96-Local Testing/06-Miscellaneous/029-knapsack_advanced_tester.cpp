@@ -1,5 +1,5 @@
 #include "../../06-Miscellaneous/029-knapsack_advanced.hpp"
-#include "../../01-Core/05-modint.hpp"
+#include "../../01-Core/07-modint.hpp"
 
 #ifdef _GLIBCXX_DEBUG
 constexpr bool DEBUG_CONTAINERS = true;  // debug containers: large fixtures shrink and stress runs as full

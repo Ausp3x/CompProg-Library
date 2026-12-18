@@ -26,7 +26,7 @@ The cycle space of a directed graph is that of its underlying undirected graph. 
 
 ### isIndependentF2
 
-`isIndependentF2(g, sets)` returns whether the edge sets, read as GF(2) vectors over `[0, m)` (IDs asserted), are linearly independent. Repeated IDs inside a set cancel, so a set that cancels to empty makes the family dependent. No sets gives true, and more than `m` sets gives false. Each set is reduced in one ordered pass against the stored rows, since each row's pivot is absent from every later row. Time O(k · r · m / 64 + s) with `r = min(k, m)` and `s` the total set size. It uses packed words of its own rather than Core `BitMatrix` (row 12 is an unverified legacy excerpt); the duplicates ledger keeps it as the bool form.
+`isIndependentF2(g, sets)` returns whether the edge sets, read as GF(2) vectors over `[0, m)` (IDs asserted), are linearly independent. Repeated IDs inside a set cancel, so a set that cancels to empty makes the family dependent. No sets gives true, and more than `m` sets gives false. Each set is reduced in one ordered pass against the stored rows, since each row's pivot is absent from every later row. Time O(k · r · m / 64 + s) with `r = min(k, m)` and `s` the total set size. It uses packed words of its own rather than Core `BitMatrix` (row 15 is an unverified legacy excerpt); the duplicates ledger keeps it as the bool form.
 
 ### XorWalk
 
@@ -113,7 +113,7 @@ None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-
 - The dynamic fundamental cut is planned row 90 (GR75).
 - Explicit cycles and cuts cost their output size, up to O(n · m). For path XOR or parity queries use `XorWalk` or the forest fields.
 - `XorWalk` and `CutSpaceHash` use Data Structures row 62 `XorBasis<false>` (migrated by DS50 on 2026-11-03, user decision 2026-10-28); the private `cycle_basis_detail::insert` and `reduce` are gone.
-- Minimum-weight cycle bases (`072-minimumcyclebasis.hpp`) are in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since restructure R3 (SUP38, 2026-12-15); cycle enumeration is row 68; general GF(2) linear algebra is Core 12 and Data Structures 62.
+- Minimum-weight cycle bases (`072-minimumcyclebasis.hpp`) are in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since restructure R3 (SUP38, 2026-12-15); cycle enumeration is row 68; general GF(2) linear algebra is Core 15 and Data Structures 62.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - There is no mutation record yet.
 

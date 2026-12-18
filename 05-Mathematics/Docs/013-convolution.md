@@ -6,7 +6,7 @@
 - A complex FFT and an NTT over any static NTT-friendly prime modint, sharing one radix-2 kernel pair.
 - Exact products by CRT over one to six NTT primes (every 64-bit modulus and length), a block product beyond the transform length, a dispatcher, and wrappers: truncated, cross-correlation, middle product, cyclic, negacyclic, tensor and 2-D.
 
-It depends on Core `01-template.hpp` and `05-modint.hpp` only. There is no Barrett/Montgomery use and no ISA-specific code.
+It depends on Core `01-template.hpp` and `07-modint.hpp` only. There is no Barrett/Montgomery use and no ISA-specific code.
 
 ## Contracts
 

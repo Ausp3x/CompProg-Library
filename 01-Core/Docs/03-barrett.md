@@ -1,6 +1,6 @@
 # 03-barrett.hpp — Evidence
 
-`03-barrett.hpp` (C02, package C02 with `04-montgomery.hpp`; see [04-montgomery.md](04-montgomery.md)) provides machine-word Barrett reduction: the exact quotient and remainder of double-width dividends, products, powers and Shoup fixed multipliers. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the benchmark method shared with Montgomery is under [Benchmarks](#benchmarks).
+`03-barrett.hpp` (C02, package C02 with `05-montgomery.hpp`; see [05-montgomery.md](05-montgomery.md)) provides machine-word Barrett reduction: the exact quotient and remainder of double-width dividends, products, powers and Shoup fixed multipliers. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the benchmark method shared with Montgomery is under [Benchmarks](#benchmarks).
 
 ## Contracts
 
@@ -20,7 +20,7 @@ Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` w
 
 ### Barrett32, Barrett64
 
-The fields `mod`, `mu` and `mask` are immutable state. Both constructors are `constexpr` (2026-11-16, for C03 with the user's yes: the dynamic modular types of `05-modint.hpp` hold a `constinit` reducer and need no initialization guard). `mu = floor(2^(2w) / mod)` on the reciprocal path and zero on the power-of-two and Mersenne61 paths (`MERSENNE61 = 2305843009213693951`); `mask` flags a power-of-two modulus. `divMod` returns a quotient as wide as the dividend. With `mod = 1` every result is zero, even for exponent zero; for every other modulus `a^0 = 1`, including `a = 0`. `Barrett64::highProduct` is the exact high half of a 128 × 128-bit product. `Barrett64::fold61` is the one Mersenne-61 fold: `divMod` applies it twice to an arbitrary dividend, and the modular types' Mersenne paths call it.
+The fields `mod`, `mu` and `mask` are immutable state. Both constructors are `constexpr` (2026-11-16, for C03 with the user's yes: the dynamic modular types of `07-modint.hpp` hold a `constinit` reducer and need no initialization guard). `mu = floor(2^(2w) / mod)` on the reciprocal path and zero on the power-of-two and Mersenne61 paths (`MERSENNE61 = 2305843009213693951`); `mask` flags a power-of-two modulus. `divMod` returns a quotient as wide as the dividend. With `mod = 1` every result is zero, even for exponent zero; for every other modulus `a^0 = 1`, including `a = 0`. `Barrett64::highProduct` is the exact high half of a 128 × 128-bit product. `Barrett64::fold61` is the one Mersenne-61 fold: `divMod` applies it twice to an arbitrary dividend, and the modular types' Mersenne paths call it.
 
 ### Barrett32::Multiplier, Barrett64::Multiplier
 
@@ -69,7 +69,7 @@ python3 '96-Local Testing/01-Core/03-barrett_tester.py' --mode full --seed 20261
 CXX=g++-14 python3 '96-Local Testing/01-Core/03-barrett_tester.py' --mode full --seed 20261116   # PASS, 16.9 s, peak 1051 MB
 ```
 
-2026-11-22: quick mode (seed 1) passed as a consumer in C03's `/finish C03` chain on the committed tree ([05-modint.md](05-modint.md#commands-and-results)).
+2026-11-22: quick mode (seed 1) passed as a consumer in C03's `/finish C03` chain on the committed tree ([07-modint.md](07-modint.md#commands-and-results)).
 
 Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
@@ -83,7 +83,7 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 Prune checks of 2026-10-12 (`div` and `multiplier` removed, `fold61` added; the Montgomery exponent widened in the same change), the latest run of each:
 
 ```bash
-python3 '96-Local Testing/03-consistency.py' --braces 01-Core/03-barrett.hpp 01-Core/04-montgomery.hpp
+python3 '96-Local Testing/03-consistency.py' --braces 01-Core/03-barrett.hpp 01-Core/05-montgomery.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 python3 '96-Local Testing/01-Core/03-reduction_benchmark.py' --seed 20261012 --repetitions 5 --milliseconds 2 --output '96-Local Testing/01-Core/03-reduction_benchmark.jsonl'
@@ -110,7 +110,7 @@ Latest run, 2026-10-12 after the prune (seed 20261012, 2 ms warmup, five repetit
 | 256 quotient+remainder, 128-bit dividends, `m=2^63` | Native: 888 | `divMod`: 254 |
 | Eight powers including setup/conversions, `m=998244353` | Native `%`: 2,489 | 1,444 |
 
-Montgomery's figures for the shared power workloads are in [04-montgomery.md](04-montgomery.md#benchmarks).
+Montgomery's figures for the shared power workloads are in [05-montgomery.md](05-montgomery.md#benchmarks).
 
 General 64-bit Barrett is **not universally faster than native remainder**: modulo `2^64-59` and `2^64-1` it takes 737 and 746 ns against 571 and 574 for 256 reductions, and `divMod` 923 and 923 against 585 and 597. `divMod` wins on every other measured modulus (`2^32+15`: 914 against 1,133). Its value is a predictable, exact, precomputed backend over every modulus and dividend; use Montgomery for long odd-modulus chains, Shoup for repeated factors, and plain `%` when setup and reuse do not justify a context.
 
@@ -135,7 +135,7 @@ The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026
 ## Limits and Handoffs
 
 - The `Multiplier` has no quotient.
-- Signed-dividend reduction and residue inverses stay with `05-modint.hpp`.
+- Signed-dividend reduction and residue inverses stay with `07-modint.hpp`.
 - Lazy Barrett outputs, a divisibility test and the other left-out candidates are listed with reasons in [00-notes.md](00-notes.md#reduction-and-modular-types).
 
 ## Aliases

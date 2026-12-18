@@ -21,8 +21,8 @@
       "problem": "big_integer/addition_of_big_integers",
       "judge_url": "https://judge.yosupo.jp/problem/addition_of_big_integers",
       "targets": [
-        "01-Core/07-infint.hpp",
-        "01-Core/08-infintmini.hpp"
+        "01-Core/09-infint.hpp",
+        "01-Core/10-infintmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -33,8 +33,8 @@
       "problem": "big_integer/addition_of_hex_big_integers",
       "judge_url": "https://judge.yosupo.jp/problem/addition_of_hex_big_integers",
       "targets": [
-        "01-Core/07-infint.hpp",
-        "01-Core/08-infintmini.hpp"
+        "01-Core/09-infint.hpp",
+        "01-Core/10-infintmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -45,8 +45,8 @@
       "problem": "big_integer/division_of_big_integers",
       "judge_url": "https://judge.yosupo.jp/problem/division_of_big_integers",
       "targets": [
-        "01-Core/07-infint.hpp",
-        "01-Core/08-infintmini.hpp"
+        "01-Core/09-infint.hpp",
+        "01-Core/10-infintmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -57,8 +57,8 @@
       "problem": "big_integer/division_of_hex_big_integers",
       "judge_url": "https://judge.yosupo.jp/problem/division_of_hex_big_integers",
       "targets": [
-        "01-Core/07-infint.hpp",
-        "01-Core/08-infintmini.hpp"
+        "01-Core/09-infint.hpp",
+        "01-Core/10-infintmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -69,8 +69,8 @@
       "problem": "big_integer/multiplication_of_big_integers",
       "judge_url": "https://judge.yosupo.jp/problem/multiplication_of_big_integers",
       "targets": [
-        "01-Core/07-infint.hpp",
-        "01-Core/08-infintmini.hpp"
+        "01-Core/09-infint.hpp",
+        "01-Core/10-infintmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -81,8 +81,8 @@
       "problem": "big_integer/multiplication_of_hex_big_integers",
       "judge_url": "https://judge.yosupo.jp/problem/multiplication_of_hex_big_integers",
       "targets": [
-        "01-Core/07-infint.hpp",
-        "01-Core/08-infintmini.hpp"
+        "01-Core/09-infint.hpp",
+        "01-Core/10-infintmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -127,7 +127,7 @@
       "problem": "convolution/convolution_mod",
       "judge_url": "https://judge.yosupo.jp/problem/convolution_mod",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/013-convolution.hpp"
       ],
       "read_scopes": [
@@ -139,7 +139,7 @@
       "problem": "convolution/convolution_mod_1000000007",
       "judge_url": "https://judge.yosupo.jp/problem/convolution_mod_1000000007",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/013-convolution.hpp"
       ],
       "read_scopes": [
@@ -151,7 +151,7 @@
       "problem": "convolution/convolution_mod_2_64",
       "judge_url": "https://judge.yosupo.jp/problem/convolution_mod_2_64",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/065-convolution_specialized.hpp"
       ],
       "read_scopes": [
@@ -163,7 +163,7 @@
       "problem": "convolution/convolution_mod_large",
       "judge_url": "https://judge.yosupo.jp/problem/convolution_mod_large",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/013-convolution.hpp"
       ],
       "read_scopes": [
@@ -230,7 +230,7 @@
       "problem": "convolution/mul_mod2n_convolution",
       "judge_url": "https://judge.yosupo.jp/problem/mul_mod2n_convolution",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/065-convolution_specialized.hpp"
       ],
       "read_scopes": [
@@ -242,7 +242,7 @@
       "problem": "convolution/mul_modp_convolution",
       "judge_url": "https://judge.yosupo.jp/problem/mul_modp_convolution",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/065-convolution_specialized.hpp"
       ],
       "read_scopes": [
@@ -916,7 +916,7 @@
       "problem": "enumerative_combinatorics/sharp_p_subset_sum",
       "judge_url": "https://judge.yosupo.jp/problem/sharp_p_subset_sum",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp",
         "06-Miscellaneous/029-knapsack_advanced.hpp"
       ],
@@ -1528,7 +1528,7 @@
       "problem": "linear_algebra/adjugate_matrix",
       "judge_url": "https://judge.yosupo.jp/problem/adjugate_matrix",
       "targets": [
-        "01-Core/10-matrix.hpp",
+        "01-Core/13-matrix.hpp",
         "05-Mathematics/044-determinant_advanced.hpp"
       ],
       "read_scopes": [
@@ -1540,7 +1540,7 @@
       "problem": "linear_algebra/characteristic_polynomial",
       "judge_url": "https://judge.yosupo.jp/problem/characteristic_polynomial",
       "targets": [
-        "01-Core/10-matrix.hpp",
+        "01-Core/13-matrix.hpp",
         "05-Mathematics/044-determinant_advanced.hpp"
       ],
       "read_scopes": [
@@ -1563,8 +1563,8 @@
       "problem": "linear_algebra/intersection_of_f2_vector_spaces",
       "judge_url": "https://judge.yosupo.jp/problem/intersection_of_f2_vector_spaces",
       "targets": [
-        "01-Core/12-bitmatrix.hpp",
-        "01-Core/13-bitmatrixmini.hpp",
+        "01-Core/15-bitmatrix.hpp",
+        "01-Core/16-bitmatrixmini.hpp",
         "02-Data Structures/062-xorbasis.hpp"
       ],
       "read_scopes": [
@@ -1576,8 +1576,8 @@
       "problem": "linear_algebra/inverse_matrix",
       "judge_url": "https://judge.yosupo.jp/problem/inverse_matrix",
       "targets": [
-        "01-Core/10-matrix.hpp",
-        "01-Core/11-matrixmini.hpp",
+        "01-Core/13-matrix.hpp",
+        "01-Core/14-matrixmini.hpp",
         "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
@@ -1589,8 +1589,8 @@
       "problem": "linear_algebra/inverse_matrix_mod_2",
       "judge_url": "https://judge.yosupo.jp/problem/inverse_matrix_mod_2",
       "targets": [
-        "01-Core/12-bitmatrix.hpp",
-        "01-Core/13-bitmatrixmini.hpp"
+        "01-Core/15-bitmatrix.hpp",
+        "01-Core/16-bitmatrixmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1601,8 +1601,8 @@
       "problem": "linear_algebra/matrix_det",
       "judge_url": "https://judge.yosupo.jp/problem/matrix_det",
       "targets": [
-        "01-Core/10-matrix.hpp",
-        "01-Core/11-matrixmini.hpp",
+        "01-Core/13-matrix.hpp",
+        "01-Core/14-matrixmini.hpp",
         "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
@@ -1614,7 +1614,7 @@
       "problem": "linear_algebra/matrix_det_arbitrary_mod",
       "judge_url": "https://judge.yosupo.jp/problem/matrix_det_arbitrary_mod",
       "targets": [
-        "01-Core/10-matrix.hpp",
+        "01-Core/13-matrix.hpp",
         "05-Mathematics/044-determinant_advanced.hpp"
       ],
       "read_scopes": [
@@ -1626,8 +1626,8 @@
       "problem": "linear_algebra/matrix_det_mod_2",
       "judge_url": "https://judge.yosupo.jp/problem/matrix_det_mod_2",
       "targets": [
-        "01-Core/12-bitmatrix.hpp",
-        "01-Core/13-bitmatrixmini.hpp"
+        "01-Core/15-bitmatrix.hpp",
+        "01-Core/16-bitmatrixmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1638,8 +1638,8 @@
       "problem": "linear_algebra/matrix_product",
       "judge_url": "https://judge.yosupo.jp/problem/matrix_product",
       "targets": [
-        "01-Core/10-matrix.hpp",
-        "01-Core/11-matrixmini.hpp",
+        "01-Core/13-matrix.hpp",
+        "01-Core/14-matrixmini.hpp",
         "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
@@ -1651,8 +1651,8 @@
       "problem": "linear_algebra/matrix_product_mod_2",
       "judge_url": "https://judge.yosupo.jp/problem/matrix_product_mod_2",
       "targets": [
-        "01-Core/12-bitmatrix.hpp",
-        "01-Core/13-bitmatrixmini.hpp"
+        "01-Core/15-bitmatrix.hpp",
+        "01-Core/16-bitmatrixmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1663,8 +1663,8 @@
       "problem": "linear_algebra/matrix_rank",
       "judge_url": "https://judge.yosupo.jp/problem/matrix_rank",
       "targets": [
-        "01-Core/10-matrix.hpp",
-        "01-Core/11-matrixmini.hpp",
+        "01-Core/13-matrix.hpp",
+        "01-Core/14-matrixmini.hpp",
         "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
@@ -1676,8 +1676,8 @@
       "problem": "linear_algebra/matrix_rank_mod_2",
       "judge_url": "https://judge.yosupo.jp/problem/matrix_rank_mod_2",
       "targets": [
-        "01-Core/12-bitmatrix.hpp",
-        "01-Core/13-bitmatrixmini.hpp"
+        "01-Core/15-bitmatrix.hpp",
+        "01-Core/16-bitmatrixmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1699,8 +1699,8 @@
       "problem": "linear_algebra/pow_of_matrix",
       "judge_url": "https://judge.yosupo.jp/problem/pow_of_matrix",
       "targets": [
-        "01-Core/10-matrix.hpp",
-        "01-Core/11-matrixmini.hpp",
+        "01-Core/13-matrix.hpp",
+        "01-Core/14-matrixmini.hpp",
         "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
@@ -1712,7 +1712,7 @@
       "problem": "linear_algebra/sparse_matrix_det",
       "judge_url": "https://judge.yosupo.jp/problem/sparse_matrix_det",
       "targets": [
-        "01-Core/14-sparsematrix.hpp",
+        "01-Core/17-sparsematrix.hpp",
         "05-Mathematics/044-determinant_advanced.hpp"
       ],
       "read_scopes": [
@@ -1724,8 +1724,8 @@
       "problem": "linear_algebra/system_of_linear_equations",
       "judge_url": "https://judge.yosupo.jp/problem/system_of_linear_equations",
       "targets": [
-        "01-Core/10-matrix.hpp",
-        "01-Core/11-matrixmini.hpp",
+        "01-Core/13-matrix.hpp",
+        "01-Core/14-matrixmini.hpp",
         "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
@@ -1737,8 +1737,8 @@
       "problem": "linear_algebra/system_of_linear_equations_mod_2",
       "judge_url": "https://judge.yosupo.jp/problem/system_of_linear_equations_mod_2",
       "targets": [
-        "01-Core/12-bitmatrix.hpp",
-        "01-Core/13-bitmatrixmini.hpp"
+        "01-Core/15-bitmatrix.hpp",
+        "01-Core/16-bitmatrixmini.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -2116,7 +2116,7 @@
       "problem": "polynomial/composition_of_formal_power_series",
       "judge_url": "https://judge.yosupo.jp/problem/composition_of_formal_power_series",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/052-relaxed_convolution.hpp"
       ],
       "read_scopes": [
@@ -2128,7 +2128,7 @@
       "problem": "polynomial/composition_of_formal_power_series_large",
       "judge_url": "https://judge.yosupo.jp/problem/composition_of_formal_power_series_large",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/052-relaxed_convolution.hpp"
       ],
       "read_scopes": [
@@ -2140,7 +2140,7 @@
       "problem": "polynomial/compositional_inverse_of_formal_power_series",
       "judge_url": "https://judge.yosupo.jp/problem/compositional_inverse_of_formal_power_series",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/052-relaxed_convolution.hpp"
       ],
       "read_scopes": [
@@ -2152,7 +2152,7 @@
       "problem": "polynomial/compositional_inverse_of_formal_power_series_large",
       "judge_url": "https://judge.yosupo.jp/problem/compositional_inverse_of_formal_power_series_large",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/052-relaxed_convolution.hpp"
       ],
       "read_scopes": [
@@ -2164,7 +2164,7 @@
       "problem": "polynomial/conversion_from_monomial_basis_to_newton_basis",
       "judge_url": "https://judge.yosupo.jp/problem/conversion_from_monomial_basis_to_newton_basis",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/022-interpolation.hpp"
       ],
       "read_scopes": [
@@ -2176,7 +2176,7 @@
       "problem": "polynomial/division_of_polynomials",
       "judge_url": "https://judge.yosupo.jp/problem/division_of_polynomials",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2188,7 +2188,7 @@
       "problem": "polynomial/exp_of_formal_power_series",
       "judge_url": "https://judge.yosupo.jp/problem/exp_of_formal_power_series",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2200,7 +2200,7 @@
       "problem": "polynomial/exp_of_formal_power_series_sparse",
       "judge_url": "https://judge.yosupo.jp/problem/exp_of_formal_power_series_sparse",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2212,7 +2212,7 @@
       "problem": "polynomial/factorization_of_polynomials",
       "judge_url": "https://judge.yosupo.jp/problem/factorization_of_polynomials",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/046-polynomial_factorization.hpp"
       ],
       "read_scopes": [
@@ -2224,7 +2224,7 @@
       "problem": "polynomial/inv_of_formal_power_series",
       "judge_url": "https://judge.yosupo.jp/problem/inv_of_formal_power_series",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2236,7 +2236,7 @@
       "problem": "polynomial/inv_of_formal_power_series_2d",
       "judge_url": "https://judge.yosupo.jp/problem/inv_of_formal_power_series_2d",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/050-multivariate_polynomial.hpp"
       ],
       "read_scopes": [
@@ -2248,7 +2248,7 @@
       "problem": "polynomial/inv_of_formal_power_series_sparse",
       "judge_url": "https://judge.yosupo.jp/problem/inv_of_formal_power_series_sparse",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2260,7 +2260,7 @@
       "problem": "polynomial/inv_of_polynomials",
       "judge_url": "https://judge.yosupo.jp/problem/inv_of_polynomials",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2272,7 +2272,7 @@
       "problem": "polynomial/log_of_formal_power_series",
       "judge_url": "https://judge.yosupo.jp/problem/log_of_formal_power_series",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2284,7 +2284,7 @@
       "problem": "polynomial/log_of_formal_power_series_sparse",
       "judge_url": "https://judge.yosupo.jp/problem/log_of_formal_power_series_sparse",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2296,7 +2296,7 @@
       "problem": "polynomial/multipoint_evaluation",
       "judge_url": "https://judge.yosupo.jp/problem/multipoint_evaluation",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/022-interpolation.hpp"
       ],
       "read_scopes": [
@@ -2308,7 +2308,7 @@
       "problem": "polynomial/multipoint_evaluation_on_geometric_sequence",
       "judge_url": "https://judge.yosupo.jp/problem/multipoint_evaluation_on_geometric_sequence",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/022-interpolation.hpp"
       ],
       "read_scopes": [
@@ -2320,7 +2320,7 @@
       "problem": "polynomial/polynomial_interpolation",
       "judge_url": "https://judge.yosupo.jp/problem/polynomial_interpolation",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/022-interpolation.hpp"
       ],
       "read_scopes": [
@@ -2332,7 +2332,7 @@
       "problem": "polynomial/polynomial_interpolation_on_geometric_sequence",
       "judge_url": "https://judge.yosupo.jp/problem/polynomial_interpolation_on_geometric_sequence",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/022-interpolation.hpp"
       ],
       "read_scopes": [
@@ -2344,7 +2344,7 @@
       "problem": "polynomial/polynomial_root_finding",
       "judge_url": "https://judge.yosupo.jp/problem/polynomial_root_finding",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/046-polynomial_factorization.hpp"
       ],
       "read_scopes": [
@@ -2356,7 +2356,7 @@
       "problem": "polynomial/polynomial_taylor_shift",
       "judge_url": "https://judge.yosupo.jp/problem/polynomial_taylor_shift",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2368,7 +2368,7 @@
       "problem": "polynomial/pow_of_formal_power_series",
       "judge_url": "https://judge.yosupo.jp/problem/pow_of_formal_power_series",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2380,7 +2380,7 @@
       "problem": "polynomial/pow_of_formal_power_series_sparse",
       "judge_url": "https://judge.yosupo.jp/problem/pow_of_formal_power_series_sparse",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2392,7 +2392,7 @@
       "problem": "polynomial/prefix_sum_of_polynomial",
       "judge_url": "https://judge.yosupo.jp/problem/prefix_sum_of_polynomial",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/038-bernoulli.hpp"
       ],
       "read_scopes": [
@@ -2404,7 +2404,7 @@
       "problem": "polynomial/product_of_polynomial_sequence",
       "judge_url": "https://judge.yosupo.jp/problem/product_of_polynomial_sequence",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/037-fastfactorial.hpp",
         "05-Mathematics/051-polynomial_matrix.hpp"
       ],
@@ -2417,7 +2417,7 @@
       "problem": "polynomial/shift_of_sampling_points_of_polynomial",
       "judge_url": "https://judge.yosupo.jp/problem/shift_of_sampling_points_of_polynomial",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/022-interpolation.hpp"
       ],
       "read_scopes": [
@@ -2429,7 +2429,7 @@
       "problem": "polynomial/sqrt_of_formal_power_series",
       "judge_url": "https://judge.yosupo.jp/problem/sqrt_of_formal_power_series",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [
@@ -2441,7 +2441,7 @@
       "problem": "polynomial/sqrt_of_formal_power_series_sparse",
       "judge_url": "https://judge.yosupo.jp/problem/sqrt_of_formal_power_series_sparse",
       "targets": [
-        "01-Core/16-poly.hpp",
+        "01-Core/19-poly.hpp",
         "05-Mathematics/014-polynomial_algorithms.hpp"
       ],
       "read_scopes": [

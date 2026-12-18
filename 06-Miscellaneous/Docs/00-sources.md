@@ -1,6 +1,6 @@
 # 06 Miscellaneous — Sources
 
-Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/19-fastio.hpp` on 2026-11-01 (C04). The `03` uses below are historical; the fast I/O sources continue in [01-Core/Docs/00-sources.md](../../01-Core/Docs/00-sources.md).
+Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/23-fastio.hpp` on 2026-11-01 (C04). The `03` uses below are historical; the fast I/O sources continue in [01-Core/Docs/00-sources.md](../../01-Core/Docs/00-sources.md).
 
 ## Catalog Pages Fetched on 2026-10-06
 
@@ -232,7 +232,7 @@ Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission
 
 ## 2026-09 Audit
 
-The 2026-09 audit read OI Wiki pages for knapsack, digit DP, state DP, plug DP, dynamic DP, slope trick, IDA*, alpha-beta, job ordering, expression parsing, majority candidates, Garsia–Wachs and annealing, and compared cp-algorithms, CSES, Library Checker, OI Wiki navigation and the Japanese library catalogs. The Garsia–Wachs page has conflicting complexity wording (the `48` contract in [00-notes.md](00-notes.md)). Per-package source inspections, with dates, page revisions and read scopes, are in the evidence documents [001-random.md](001-random.md), [002-customhash.md](002-customhash.md), [19-fastio.md](../../01-Core/Docs/19-fastio.md) (row `03` until 2026-11-01), [004-compression.md](004-compression.md), [006-bit_operations.md](006-bit_operations.md), [007-permutation.md](007-permutation.md), [008-sequence_algorithms.md](008-sequence_algorithms.md), [009-interval_algorithms.md](009-interval_algorithms.md), [010-offline_queries.md](010-offline_queries.md), [011-sorting_selection.md](011-sorting_selection.md), [012-enumeration.md](012-enumeration.md), [013-knapsack.md](013-knapsack.md) and [014-cyclefinding.md](014-cyclefinding.md); machine-readable timestamps are in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json). Code in every verified header was written independently from the mathematical recurrences; no external source text was adapted.
+The 2026-09 audit read OI Wiki pages for knapsack, digit DP, state DP, plug DP, dynamic DP, slope trick, IDA*, alpha-beta, job ordering, expression parsing, majority candidates, Garsia–Wachs and annealing, and compared cp-algorithms, CSES, Library Checker, OI Wiki navigation and the Japanese library catalogs. The Garsia–Wachs page has conflicting complexity wording (the `48` contract in [00-notes.md](00-notes.md)). Per-package source inspections, with dates, page revisions and read scopes, are in the evidence documents [001-random.md](001-random.md), [002-customhash.md](002-customhash.md), [23-fastio.md](../../01-Core/Docs/23-fastio.md) (row `03` until 2026-11-01), [004-compression.md](004-compression.md), [006-bit_operations.md](006-bit_operations.md), [007-permutation.md](007-permutation.md), [008-sequence_algorithms.md](008-sequence_algorithms.md), [009-interval_algorithms.md](009-interval_algorithms.md), [010-offline_queries.md](010-offline_queries.md), [011-sorting_selection.md](011-sorting_selection.md), [012-enumeration.md](012-enumeration.md), [013-knapsack.md](013-knapsack.md) and [014-cyclefinding.md](014-cyclefinding.md); machine-readable timestamps are in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json). Code in every verified header was written independently from the mathematical recurrences; no external source text was adapted.
 
 ## Not Adopted
 
@@ -250,7 +250,7 @@ The 2026-09 audit read OI Wiki pages for knapsack, digit DP, state DP, plug DP, 
 - maspypy random_graph/random_polygon/random_matrix/random_monge: test generators for `09-Contest Testing`.
 - suisen project_selection_problem, k_project_selection_problem; hitonanode combinatorial_opt (matroids, simplex, assignment); tko919 projectselection: Graphs and Mathematics.
 - hitonanode tsp (Held–Karp, LKH): Graphs `073-hamiltonian.hpp`. hitonanode run_length_encoding, suisen run_length_encoder: Strings `09`.
-- Nyaan bitset-find-prev, noshi91 popcount/bit_width: Core `18-bitset` and `06` already cover scalar scans; noshi91 select64 was adopted on 2026-11-08 into row `06` as `BitOps::select`.
+- Nyaan bitset-find-prev, noshi91 popcount/bit_width: Core `21-bitset` and `06` already cover scalar scans; noshi91 select64 was adopted on 2026-11-08 into row `06` as `BitOps::select`.
 - Nyaan/ei1333 cumulative sums, 2D cumulative sums, suisen cumulative_sum: Data Structures `005-prefix_sum.hpp`.
 - noshi91 monoid/action adapters: Data Structures segment-tree policies.
 - Algorithmica SIMD argmin, prefix sum, matrix multiplication, Montgomery: Core full profile.

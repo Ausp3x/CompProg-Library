@@ -1,5 +1,5 @@
 #include "../../02-Data Structures/012-lazysegmenttree.hpp"
-#include "../../01-Core/05-modint.hpp"
+#include "../../01-Core/07-modint.hpp"
 
 namespace {
     ulng seed = 20261008;

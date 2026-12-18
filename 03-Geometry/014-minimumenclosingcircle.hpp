@@ -1,7 +1,7 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
-#include "../01-Core/07-infint.hpp"
-#include "../01-Core/09-rational.hpp"
+#include "../01-Core/09-infint.hpp"
+#include "../01-Core/11-rational.hpp"
 #include "../06-Miscellaneous/002-customhash.hpp"
 #include "001-point.hpp"
 #include "002-line_segment.hpp"
