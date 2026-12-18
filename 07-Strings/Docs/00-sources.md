@@ -312,3 +312,13 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | NAVARRO | Navarro, Compact Data Structures: A Practical Approach (2016) | https://doi.org/10.1017/CBO9781316588284 | `95-Resources/13-Papers/067-compact_data_structures-navarro_2016.pdf` | 15 |
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4A: Combinatorial Algorithms, Part 1 (2011) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/065-taocp_4a-knuth_2011.pdf` | 1 |
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4B: Combinatorial Algorithms, Part 2 (2022) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/066-taocp_4b-knuth_2022.pdf` | 1 |
+
+## Returned from the Backlog (User Decision 2026-12-18)
+
+The user returned these general forms from the backlog to their rows as planned operations, although no contest source asks for them exactly ([omissions.md](../../00-Guidelines/23-Sweep%20Ledgers/omissions.md), Recorded Decisions, 2026-12-18). The asked case and its source come from the removed backlog lead.
+
+| Row | Operation | Asked case and source |
+|---|---|---|
+| 028 | `overlapMatrix` (every ordered pair of k strings) | one pair, TopCoder 17863 https://archive.topcoder.com/SRM/ProblemStatement/pm/17863/index.html |
+| 028 | `GeneralizedSuffixArray::documentOf` | the owner of a suffix over two strings, CP4 sa_lcp.cpp https://github.com/stevenhalim/cpbook-code/blob/master/ch6/sa_lcp.cpp |
+| 022 | `occurrenceCountInRange` (any pattern per query) | one fixed pattern, Codeforces 1016B https://codeforces.com/contest/1016/problem/B |

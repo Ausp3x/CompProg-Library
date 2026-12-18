@@ -497,3 +497,12 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | CF | Blog 98386, partial fractions by residues (summary) | https://codeforces.com/blog/entry/98386 | partialFractionSimple |
 
 Backlog (references or special cases only): rationalReconstructUnique, rationalReconstructVector, errorTolerantReconstruct (arXiv 1303.2965, not fetched), rationalInterpolate (already Core `16-poly.hpp`).
+
+## Returned from the Backlog (User Decision 2026-12-18)
+
+The user returned these general forms from the backlog to their rows as planned operations, although no contest source asks for them exactly ([omissions.md](../../00-Guidelines/23-Sweep%20Ledgers/omissions.md), Recorded Decisions, 2026-12-18). The asked case and its source come from the removed backlog lead.
+
+| Row | Operation | Asked case and source |
+|---|---|---|
+| 030 | `infiniteTetrationMod` for any base | 2^2^2^... mod p only, NowCoder 212523 https://ac.nowcoder.com/acm/problem/212523 |
+| 007 | `lcmMod(values, m)` | lcm(1..n) mod 2^32 only, LightOJ 1289 https://lightoj.com/problem/lcm-from-1-to-n |

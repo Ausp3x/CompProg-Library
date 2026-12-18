@@ -668,3 +668,16 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | SPOJ | SPOJ problem tags, saved page | https://www.spoj.com/problems/tags/ | `95-Resources/14-Web Pages/045-spoj-tags.pdf` | 3 |
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4A: Combinatorial Algorithms, Part 1 (2011) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/065-taocp_4a-knuth_2011.pdf` | 2 |
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4B: Combinatorial Algorithms, Part 2 (2022) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/066-taocp_4b-knuth_2022.pdf` | 2 |
+
+## Returned from the Backlog (User Decision 2026-12-18)
+
+The user returned these general forms from the backlog to their rows as planned operations, although no contest source asks for them exactly ([omissions.md](../../00-Guidelines/23-Sweep%20Ledgers/omissions.md), Recorded Decisions, 2026-12-18). The asked case and its source come from the removed backlog lead.
+
+| Row | Operation | Asked case and source |
+|---|---|---|
+| 088 | `TreePathXorBasis::pathBasis`, `pathContains` | the path maximum subset xor, Luogu P3292 https://www.luogu.com.cn/problem/P3292 |
+| 019 | `MaxFlow::isMinCutUnique` on directed graphs | undirected edges only, ShahjalalShohag code-library |
+| 013 | `mandatoryOnShortestPaths` for edges | mandatory vertices only, CSES 1203 https://cses.fi/problemset/task/1203 |
+| 013 | `shortestPathLexicographic` with nonnegative weights | unit lengths only, UVa 1599 https://onlinejudge.org/external/15/1599.pdf |
+| 071 | `mstWeightChange` (any new weight) | raise-only or delete-only single-edge queries, HDU 4126 https://acm.hdu.edu.cn/showproblem.php?pid=4126 |
+| 041 | `cactusDiameter` with edge weights | unit-length cactus diameter, Luogu P4244 https://www.luogu.com.cn/problem/P4244 |

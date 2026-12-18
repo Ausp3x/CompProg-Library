@@ -505,3 +505,15 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | EOA | Kao (ed.), Encyclopedia of Algorithms, 2nd ed. (2016) | https://link.springer.com/referencework/10.1007/978-1-4939-2864-4 | `95-Resources/13-Papers/058-encyclopedia_of_algorithms-kao_2016.pdf` | 1 |
 | MEHTASAHNI | Mehta, Sahni (eds.), Handbook of Data Structures and Applications, 2nd ed. (2018) | https://www.routledge.com/Handbook-of-Data-Structures-and-Applications/Mehta-Sahni/p/book/9780367572006 | `95-Resources/13-Papers/064-handbook_of_data_structures-mehta_2018.pdf` | 30 |
 | NAVARRO | Navarro, Compact Data Structures: A Practical Approach (2016) | https://doi.org/10.1017/CBO9781316588284 | `95-Resources/13-Papers/067-compact_data_structures-navarro_2016.pdf` | 19 |
+
+## Returned from the Backlog (User Decision 2026-12-18)
+
+The user returned these general forms from the backlog to their rows as planned operations, although no contest source asks for them exactly ([omissions.md](../../00-Guidelines/23-Sweep%20Ledgers/omissions.md), Recorded Decisions, 2026-12-18). The asked case and its source come from the removed backlog lead.
+
+| Row | Operation | Asked case and source |
+|---|---|---|
+| 059 | `OnlineRangeInversions::count` with repeated values | online range inversions of a permutation, Luogu P5046 https://www.luogu.com.cn/problem/P5046 |
+| 065 | `MovableDSU`: uniteSets, move, findSet, size | the same operations plus set sums, UVa 11987 Almost Union-Find (superset) |
+| 015 | `DynamicSegmentTree2D` (any commutative monoid, online points) | point add and rectangle sum, Library Checker point_add_rectangle_sum https://judge.yosupo.jp/problem/point_add_rectangle_sum |
+| 013 | `DynamicLazySegmentTree::meld` (pending range actions) | meld without lazy tags, OI Wiki https://oi-wiki.org/ds/seg-merge-split |
+| 014 | `DynamicLazySegmentTreeBeats` | no contest source found |

@@ -405,3 +405,15 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4A: Combinatorial Algorithms, Part 1 (2011) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/065-taocp_4a-knuth_2011.pdf` | 46 |
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4B: Combinatorial Algorithms, Part 2 (2022) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/066-taocp_4b-knuth_2022.pdf` | 46 |
 | YUKI | yukicoder tag statistics, saved page (logged in) | https://yukicoder.me/statistics/tags | `95-Resources/14-Web Pages/047-yukicoder-tags.pdf` | 3 |
+
+## Returned from the Backlog (User Decision 2026-12-18)
+
+The user returned these general forms from the backlog to their rows as planned operations, although no contest source asks for them exactly ([omissions.md](../../00-Guidelines/23-Sweep%20Ledgers/omissions.md), Recorded Decisions, 2026-12-18). The asked case and its source come from the removed backlog lead.
+
+| Row | Operation | Asked case and source |
+|---|---|---|
+| 033 | `brokenProfileTiling` on boards with blocked cells | obstacle-free boards, CSES 2181 https://cses.fi/problemset/task/2181 |
+| 009 | `circularIntervalCover` with nested arcs | pairwise non-nested arcs, LOJ 2007 https://loj.ac/p/2007 |
+| 021 | `dynamicInversionCount` (insertions and deletions; replaces the deletions-only `inversionCountDeletions`) | deletions only, Luogu P3157 https://www.luogu.com.cn/problem/P3157 |
+| 025 | `DancingLinks::count` on any matrix | n-queens counting only, LeetCode 52 https://leetcode.com/problems/n-queens-ii/ |
+| 019 | `Zobrist::multisetHash` (sum) | no contest source found |
