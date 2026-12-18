@@ -10,10 +10,16 @@ Every test queues in its own gate file (CP_MEMORY_GATE in its fixture, reserve 0
 quick: output identity at -j 1 and -j 4, first-failure status, rerun alone, the jobs bound, parallel() budget and rerun,
 forwarding() handler restore, gate decide(), need_of()/recorded() and held(), --filter implying --no-integration, the
 coverage scaling of a heavy compile's gate and its untimed launcher (test_gated_coverage), _result_key() with reads, and the
-contest runner's state()/reads() (clock, random_device and file reads in the include closure; fixture hashes).
+contest runner's state()/reads() (clock, random_device and file reads in the include closure; fixture hashes), and sigkill_note()'s three wordings.
 full: every test, including a later task stopped after its result restarting without a NOTE, signals, real capped scopes, SIGTERM/SIGHUP sent to a supervisor pid alone (main run and
 pre-flight, and to the ad-hoc CLI's supervisor, each in a real scope; explicit SKIP without one), a supervisor's SIGKILL
-ending its whole scope (entry point or CLI reporter, and a grandchild), integration main() on a small fake repository (with the
+ending its whole scope (reporter, entry point or CLI command, and a grandchild), the scope's leftovers (a setsid grandchild)
+ending with a normal exit and past the CLI's time limit (test_scope_ends_leftovers), the cap killing an entry point itself still
+reported by its reporter (test_oom_of_entry_point_reported), available() refusing a scope without its memory.max and the
+uncapped fallback (test_scope_probe_and_fallback), the CLI's arguments kept literal (test_cli_keeps_arguments), the reporter's
+RLIMIT_CORE for entry points and CLI commands and ensure()'s own report in a scope capped() made alone
+(test_capped_process_skips_core_dumps), the OOM kill sparing the reporter (test_oom_spares_reporter), a SIGKILL to the
+supervisor's group ending the scope (test_group_kill_ends_scope), the pre-flight's INTERRUPTED (test_preflight_interrupted), integration main() on a small fake repository (with the
 AVX2 pragma form on each installed compiler, its fixture cross-built for Windows and run under wine where both exist, SKIP
 lines for missing tools, a broken ccache probed once a compiler), 2
 seeded random runs (a task stopped as it finishes may restart without a NOTE), and the gate: decide() (FIFO by since then pid, running entries' remaining growth, the exact
@@ -69,6 +75,7 @@ import os
 from pathlib import Path
 import random
 import re
+import resource
 import shlex
 import shutil
 import signal
@@ -91,7 +98,7 @@ MODE, SEED, ROUNDS = 'full', 42, 6
 QUICK = {'test_order_identity', 'test_first_failure_status', 'test_retry_alone', 'test_jobs_bound',
          'test_parallel_budget', 'test_parallel_rerun_alone', 'test_forwarding_restores_handlers', 'test_gate_decide',
          'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_small_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive',
-         'test_filter_skips_integration', 'test_gated_coverage', 'test_result_key_reads', 'test_contest_cache_state'}
+         'test_filter_skips_integration', 'test_gated_coverage', 'test_result_key_reads', 'test_contest_cache_state', 'test_sigkill_note'}
 SUITE = r'''import json, os, signal, sys, time
 d, env = os.environ['RT_DIR'], os.environ
 if P.get('deaf'): signal.signal(signal.SIGINT, signal.SIG_IGN)
@@ -698,6 +705,7 @@ class Integration(Base):
             log.unlink(missing_ok=True)
             out = io.StringIO()
             with patch.object(INTEGRATION, 'ROOT', root), patch.object(INTEGRATION, 'HERE', here), \
+                 patch.object(INTEGRATION, 'STATIC_MODINT', {}), \
                  patch.object(INTEGRATION, 'parallel', lambda t, j, b: (budgets.append(b), parallel(t, j, b))), \
                  patch.object(sys, 'argv', ['02-integration.py', *args]), contextlib.redirect_stdout(out), \
                  patch.dict(os.environ, {'PATH': f"{stub.parent}:{os.environ['PATH']}" if ccache else os.environ['PATH'], **env}), \
@@ -1017,11 +1025,12 @@ if '-c' in a:
                 self.assertEqual((go(a, 'x').stdout, runs(), CPP.CACHED), ('x|in\n', expected, [2]), f'a record this version did not write is run again: {bad}')
             record.write_text(json.dumps(['x|in\n', 'warn\n', 40.0]))
             builder = CPP.Builder([self.cxx], self.root)
-            with patch.object(_00_memory_cap, 'PEAK_FILE', 'peak'), contextlib.redirect_stdout(io.StringIO()) as out:
+            (peak := self.root / 'peak').write_text('')
+            with patch.object(_00_memory_cap, 'PEAK_FILE', str(peak)), contextlib.redirect_stdout(io.StringIO()) as out:
                 mark = builder.stopwatch()
                 again = go(a, 'x')
                 builder.report(mark, 'b', 'quick')
-                self.assertIsNone(_00_memory_cap.PEAK_FILE, 'a process that took a result from the cache reports no peak to its supervisor')
+                self.assertEqual((_00_memory_cap.PEAK_FILE, peak.read_text()), (None, 'none'), 'a process that took a result from the cache reports no peak to its supervisor')
             self.assertEqual((again.stdout, again.stderr, runs(), CPP.CACHED), ('x|in\n', 'warn\n', expected, [3]))
             self.assertRegex(out.getvalue(), r'\AOVERHALF p: 40 s of its 60 s limit\nTIMING b mode=quick compile=0\.00s run=40\.\d\ds\n\Z', 'a remembered run keeps its over-half line and its seconds')
             CPP.CACHED[0] = 2
@@ -1432,10 +1441,24 @@ int main(int argc, char **argv) {
         self.assertFalse(skipped, 'a job not yet started is skipped')
 
     def test_capped_process_skips_core_dumps(self):
-        code = (f'import resource, sys; sys.path.insert(0, {str(LT)!r}); import _00_memory_cap; _00_memory_cap.ensure(); '
-                'print(resource.getrlimit(resource.RLIMIT_CORE)[0])')
-        result = subprocess.run([sys.executable, '-c', code], env=dict(os.environ, CP_MEMORY_CAPPED='none'), capture_output=True, text=True, timeout=60)
-        self.assertEqual(result.stdout.strip(), '1', result.stderr)  # 1 makes the kernel skip a piped core_pattern; 0 would not
+        """The reporter around every capped command, an entry point's or the CLI's, sets RLIMIT_CORE to 1, which makes the
+        kernel skip a piped core_pattern (0 would not)."""
+        hard = resource.getrlimit(resource.RLIMIT_CORE)[1]
+        if hard != resource.RLIM_INFINITY and hard < 2: self.skipTest(f'SKIP: hard RLIMIT_CORE {hard} leaves nothing to lower')
+        raise_soft = lambda: resource.setrlimit(resource.RLIMIT_CORE, (hard, hard))  # undo an outer cap's limit, inherited
+        code = 'import resource; print(resource.getrlimit(resource.RLIMIT_CORE)[0])'
+        env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_PREFLIGHT')}
+        result = subprocess.run([sys.executable, LT / '_00_memory_cap.py', '--need', '0', '--', sys.executable, '-c', code],
+                                env=env, capture_output=True, text=True, timeout=60, preexec_fn=raise_soft)
+        self.assertEqual(result.stdout.splitlines()[:1], ['1'], result.stderr)
+        tester = self.root / 'core_tester.py'
+        tester.write_text(f'import resource, sys\nsys.path.insert(0, {str(LT)!r})\nimport _00_memory_cap\n_00_memory_cap.ensure()\n{code}\n')
+        result = subprocess.run([sys.executable, tester, '--mode', 'quick'], env=env, capture_output=True, text=True, timeout=60, preexec_fn=raise_soft)
+        self.assertEqual(result.stdout.splitlines()[:1], ['1'], result.stderr)
+        if not _00_memory_cap.available(): return
+        result = subprocess.run(_00_memory_cap.capped([sys.executable, tester], 256), env=env | {'CP_MEMORY_CAPPED': '256'},
+                                capture_output=True, text=True, timeout=60, preexec_fn=raise_soft)  # merge_pr.py's sandbox: a scope without a reporter
+        self.assertRegex(result.stdout, r'\A1\nMEMORY peak=\d+MB cap=256MB oom_kills=0\n\Z', 'ensure() reports and skips core dumps itself')
 
     def test_memory_cap_sees_the_shared_runner(self):
         d = self.root / 'lt/02-X'
@@ -1451,7 +1474,7 @@ class Forward(Base):
     """supervise() and the CLI reporter pass SIGTERM and SIGHUP sent to the supervisor pid alone on to the capped command."""
 
     def start(self, mode, sleep=60, hup=signal.SIG_DFL, cli=False, kid=False):
-        """The supervisor of sig_tester.py: its own ensure(), or with cli the ad-hoc CLI, whose scope runs a reporter."""
+        """The supervisor of sig_tester.py: its own ensure(), or with cli the ad-hoc CLI; each scope runs a reporter around it."""
         if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
         (self.root / 'sig_tester.py').write_text(SIG)
         for x in self.root.glob('quick.*'): x.unlink()
@@ -1468,8 +1491,8 @@ class Forward(Base):
         while not start.exists() and time.monotonic() < deadline and proc.poll() is None: time.sleep(0.02)
         self.assertTrue(start.exists(), f'fixture premise: the capped child started; exit {proc.poll()}')
         rec = json.loads(start.read_text())
-        scoped = int(Path(f"/proc/{rec['ppid']}/stat").read_text().rsplit(')', 1)[1].split()[1]) if cli else rec['ppid']
-        self.assertEqual(scoped, proc.pid, 'systemd-run --scope execs the command, so the capped process is the supervisor\'s own child')
+        scoped = int(Path(f"/proc/{rec['ppid']}/stat").read_text().rsplit(')', 1)[1].split()[1])
+        self.assertEqual(scoped, proc.pid, 'systemd-run --scope execs the reporter, so the capped command is the supervisor\'s grandchild')
         return proc, rec
 
     def reap(self, group):
@@ -1511,7 +1534,7 @@ class Forward(Base):
 
     def test_supervisor_death_ends_scope(self):
         """A supervisor killed outright (a caller's subprocess timeout sends SIGKILL, which cannot be forwarded) still takes
-        its whole scope down: the capped entry point or the CLI reporter, its command and a grandchild."""
+        its whole scope down: the reporter, the capped entry point or CLI command and a grandchild."""
         def alive(pid):
             with contextlib.suppress(OSError):
                 return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
@@ -1519,7 +1542,7 @@ class Forward(Base):
         for cli in False, True:
             with self.subTest(cli=cli):
                 proc, rec = self.start('quick', cli=cli, kid=True)
-                pids = {rec['pid'], rec['kid']} | ({rec['ppid']} if cli else set())
+                pids = {rec['pid'], rec['kid'], rec['ppid']}
                 self.assertTrue(all(map(alive, pids)), 'fixture premise: the scope runs')
                 os.kill(proc.pid, signal.SIGKILL)
                 proc.wait(30)
@@ -1527,6 +1550,135 @@ class Forward(Base):
                 while any(map(alive, pids)) and time.monotonic() < deadline: time.sleep(0.05)
                 self.assertEqual([p for p in sorted(pids) if alive(p)], [], f'cli={cli}: nothing of the scope outlives its supervisor')
                 self.assertFalse((self.root / 'quick.end').exists(), 'the capped child never finished its sleep')
+
+    def test_scope_ends_leftovers(self):
+        """What a capped command leaves in its scope, a grandchild that changed its session (setsid) included, is killed when
+        the command exits, normally (an entry point and a CLI command) or past the CLI's time limit (status 124)."""
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
+        daemon = ('import os, sys, time\nif os.fork() == 0:\n    os.setsid()\n    if os.fork() == 0:\n'
+                  '        open(sys.argv[1], "w").write(str(os.getpid())); time.sleep(60)\n    os._exit(0)\n'
+                  'os.wait()\nwhile not os.path.exists(sys.argv[1]): time.sleep(0.02)\ntime.sleep(float(sys.argv[2]))\n')
+        (self.root / 'daemon.py').write_text(daemon)
+        (self.root / 'd_tester.py').write_text(f'import sys\nsys.path.insert(0, {str(LT)!r})\nimport _00_memory_cap\n_00_memory_cap.ensure()\n'
+                                               f'sys.argv[1:] = sys.argv[3:]\nexec(open({str(self.root / "daemon.py")!r}).read())\n')
+        env = {k: v for k, v in os.environ.items() if not k.startswith('CP_TEST_') and k != 'CP_MEMORY_CAPPED'} | dict(CP_TEST_MEMORY_MB='256')
+        cli = [sys.executable, LT / '_00_memory_cap.py', '--mb', '256', '--need', '0']
+        def alive(pid):
+            with contextlib.suppress(OSError):
+                return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+            return False
+        for name, cmd, code in (('entry', [sys.executable, self.root / 'd_tester.py', '--mode', 'quick'], 0),
+                                ('cli', [*cli, '--', sys.executable, self.root / 'daemon.py'], 0),
+                                ('timeout', [*cli, '--time', '2', '--', sys.executable, self.root / 'daemon.py'], 124)):
+            with self.subTest(name=name):
+                pidfile = self.root / f'{name}.pid'
+                r = subprocess.run([*cmd, pidfile, '30' if code else '0'], env=env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, code, r.stderr)
+                pid, deadline = int(pidfile.read_text()), time.monotonic() + 10
+                while alive(pid) and time.monotonic() < deadline: time.sleep(0.05)
+                if alive(pid): os.kill(pid, signal.SIGKILL)
+                self.assertFalse(pid == 0 or alive(pid), f'{name}: the setsid grandchild ended with its scope')
+
+    def test_oom_of_entry_point_reported(self):
+        """The cap killing the entry point itself still leaves its MEMORY line with oom_kills and the FAIL lines: the reporter
+        around it survives."""
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
+        tester = self.root / 'oom_tester.py'
+        tester.write_text(f'import sys\nsys.path.insert(0, {str(LT)!r})\nimport _00_memory_cap\n_00_memory_cap.ensure()\n'
+                          'b = bytearray(400 << 20)\nb[::4096] = b"x" * len(b[::4096])\n')
+        env = {k: v for k, v in os.environ.items() if not k.startswith('CP_TEST_') and k != 'CP_MEMORY_CAPPED'} | dict(CP_TEST_MEMORY_MB='64')
+        r = subprocess.run([sys.executable, tester, '--mode', 'quick'], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 137, r.stderr)
+        self.assertRegex(r.stdout, r'(?m)^MEMORY peak=\d+MB cap=64MB oom_kills=[1-9]', r.stderr)
+        self.assertIn('FAIL memory cap: ', r.stderr)
+        self.assertIn('FAIL oom_tester.py: killed by SIGKILL', r.stderr)
+
+    def test_scope_probe_and_fallback(self):
+        """available() needs a probe scope whose memory.max holds its cap: a systemd-run that starts the command without
+        applying MemoryMax counts as none. Without scopes a tester runs uncapped with the WARNING, its pre-flight still
+        runs, no MEMORY line appears and nothing re-executes in a loop."""
+        fake = self.root / 'bin'
+        fake.mkdir()
+        (fake / 'systemd-run').write_text('#!/bin/sh\nwhile [ "${1#-}" != "$1" ] || [ "$1" = MemoryMax=64M ]; do shift; done\nexec "$@"\n')
+        (fake / 'systemd-run').chmod(0o755)
+        for name in ('sh', 'cat', 'true'):  # `true` too: the probe of 2026-12-18 ran it, which must not decide alone
+            (fake / name).symlink_to(shutil.which(name))
+        with patch.dict(os.environ, PATH=str(fake)), patch.object(_00_memory_cap, '_available', None):
+            self.assertFalse(_00_memory_cap.available(), 'MemoryMax ignored: no cap')
+        (fake / 'systemd-run').unlink()
+        tester = self.root / 'u_tester.py'
+        tester.write_text(f'import os, sys\nsys.path.insert(0, {str(LT)!r})\nimport _00_memory_cap\n_00_memory_cap.ensure()\n'
+                          'print("RAN", os.environ.get("CP_TEST_MODE"), os.environ.get("CP_MEMORY_CAPPED"))\n')
+        env = {k: v for k, v in os.environ.items() if not k.startswith('CP_TEST_') and k != 'CP_MEMORY_CAPPED'} | dict(PATH=str(fake))
+        r = subprocess.run([sys.executable, tester, '--mode', 'full'], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr.count('WARNING u_tester.py: no systemd user scope; running WITHOUT a memory cap'), 1, r.stderr)
+        self.assertRegex(r.stdout, r'^PREFLIGHT u_tester\.py: quick passed, MEMORY unknown\n', 'the pre-flight ran, without a MEMORY line')
+        self.assertEqual(r.stdout.count('RAN'), 1, r.stdout)
+        self.assertIn('RAN None none', r.stdout)
+        self.assertNotIn('MEMORY peak', r.stdout)
+
+    def test_cli_keeps_arguments(self):
+        """The CLI passes its command's arguments unchanged into the scope (--expand-environment=no: `$` stays literal) and
+        returns its status beside the MEMORY line; a module planted in the working directory (signal.py) is not imported by
+        the reporter (python -I)."""
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
+        env = {k: v for k, v in os.environ.items() if k != 'CP_MEMORY_CAPPED'}
+        (self.root / 'signal.py').write_text('raise SystemExit("SHADOWED")\n')
+        r = subprocess.run([sys.executable, LT / '_00_memory_cap.py', '--mb', '64', '--need', '0', '--', 'sh', '-c', 'echo "$1"; exit 3', 'x', 'hello $HOME'],
+                           env=env, capture_output=True, text=True, timeout=60, cwd=self.root)
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertRegex(r.stdout, r'\Ahello \$HOME\nMEMORY peak=\d+MB cap=64MB oom_kills=0\n\Z')
+
+    def test_oom_spares_reporter(self):
+        """The cap's OOM kill picks the command (oom_score_adj 1000), never the reporter, even beside a smaller command: the run
+        returns only after the command, with its MEMORY line."""
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
+        fill, marker = self.root / 'fill', self.root / 'marker'  # on /tmp: tmpfs pages count against the scope
+        env = {k: v for k, v in os.environ.items() if k != 'CP_MEMORY_CAPPED'}
+        r = subprocess.run([sys.executable, LT / '_00_memory_cap.py', '--mb', '64', '--need', '0', '--time', '60', '--', 'sh', '-c',
+                            f'dd if=/dev/zero of={fill} bs=8M count=25 2>/dev/null; rm -f {fill}; sleep 1; echo survived > {marker}'],
+                           env=env, capture_output=True, text=True, timeout=60)
+        self.assertRegex(r.stdout, r'(?m)^MEMORY peak=\d+MB cap=64MB oom_kills=[1-9]', r.stderr)
+        self.assertTrue(marker.exists(), 'the shell outlived dd\'s kill and finished before the run returned')
+
+    def test_group_kill_ends_scope(self):
+        """A SIGKILL to the supervisor's whole process group (01-run.py stopping a suite) spares the reporter, in a group of its
+        own, which ends the scope: a process the command moved into a session of its own dies too."""
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
+        kid = self.root / 'kid'
+        code = f'import subprocess, time; open({str(kid)!r}, "w").write(str(subprocess.Popen(["sleep", "40"], start_new_session=True).pid)); time.sleep(40)'
+        env = {k: v for k, v in os.environ.items() if k != 'CP_MEMORY_CAPPED'}
+        proc = subprocess.Popen([sys.executable, LT / '_00_memory_cap.py', '--mb', '64', '--need', '0', '--', sys.executable, '-c', code],
+                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        deadline = time.monotonic() + 30
+        while not (kid.exists() and kid.read_text()) and time.monotonic() < deadline: time.sleep(0.05)
+        pid = int(kid.read_text())
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait(30)
+        alive = lambda: Path(f'/proc/{pid}/stat').exists() and Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+        deadline = time.monotonic() + 10
+        while alive() and time.monotonic() < deadline: time.sleep(0.05)
+        if alive(): os.kill(pid, signal.SIGKILL)
+        self.assertFalse(alive(), 'the new-session sleep ended with its scope')
+
+    def test_preflight_interrupted(self):
+        """The terminal's SIGINT ending the pre-flight's command (the reporter exits 130 for it) prints INTERRUPTED, skips the long run and returns 130."""
+        child = 'import os, signal\nif os.environ["CP_TEST_MODE"] == "quick":\n    os.kill(0, signal.SIGINT)\nprint("FULL")\n'
+        driver = f'import sys\nsys.path.insert(0, {str(LT)!r})\nimport _00_memory_cap\nsys.exit(_00_memory_cap.supervise([sys.executable, "-c", {child!r}], "full"))\n'
+        env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_PREFLIGHT')}
+        r = subprocess.run([sys.executable, '-c', driver], env=dict(env, CP_TEST_MODE='full'), capture_output=True, text=True, timeout=120,
+                           start_new_session=True)
+        self.assertEqual(r.returncode, 130, r.stderr)
+        self.assertIn('INTERRUPTED -c: pre-flight quick run stopped by SIGINT; full run skipped', r.stderr)
+        self.assertNotIn('FULL', r.stdout)
+
+    def test_sigkill_note(self):
+        note = _00_memory_cap.sigkill_note
+        self.assertEqual(note(-9, 'MEMORY peak=64MB cap=64MB oom_kills=2'), 'killed at the memory cap')
+        external = 'killed by SIGKILL (the memory cap if a MEMORY line above shows oom_kills > 0, otherwise an external kill)'
+        self.assertEqual([note(-9), note(137), note(137, 'MEMORY peak=3MB cap=64MB oom_kills=0'), note(1), note(124)],
+                         [external, external, external, 'failed', 'failed'])
 
     def test_preflight_echoes_timing(self):
         """The PREFLIGHT line carries the quick run's TIMING and OVERHALF lines, so 01-run.py's NOTEs see them in a full run."""
@@ -2057,7 +2209,7 @@ class Gate(Base):
     def test_gate_supervise_and_ensure_need(self):
         seen = []
 
-        def capped_run(command, mode, source, label, peaks):
+        def capped_run(command, mode, source, label, peaks, limit=0):
             seen.append((label, [(e['need'], e['state'], e['label']) for e in GATE.load(self.path)]))
             return 5
         with patch.object(_00_memory_cap, 'capped_run', capped_run), patch.object(_00_memory_cap, 'MAIN_MB', 300):
@@ -2485,12 +2637,12 @@ class Gate(Base):
         """supervise() with a key records a passing run's largest peak and its seconds in .run-stats.json and reserves with
         its recorded seconds, adding a run to its record, whose smaller run does not lower it; a failing run, no key, or a run 01-run.py
         started (CP_RUN_STATS_OWNER, popped) records nothing, the last still reserving with its recorded seconds.
-        report() writes the peak to the file ensure() took from CP_MEMORY_PEAK. With systemd scopes, a tester run by hand
+        ensure() takes CP_MEMORY_PEAK from the environment; report() writes the peak to it unless unrecorded() marked it. With systemd scopes, a tester run by hand
         records its quick and full peaks, and one under CP_RUN_STATS_OWNER none."""
         stats, seen, code = self.root / 'stats.json', [], [0]
         stats.write_text(json.dumps({'full x': [100, 7.5], 'full z': [10, 4.0]}))
 
-        def capped_run(command, mode, source, label, peaks):
+        def capped_run(command, mode, source, label, peaks, limit=0):
             seen.append(([e.get('secs') for e in GATE.load(self.path)], peaks is not None, 'CP_RUN_STATS_OWNER' in os.environ))
             if peaks is not None:
                 peaks += [40, 90]
@@ -2513,10 +2665,17 @@ class Gate(Base):
         peak = self.root / 'peak'
         with patch.object(_00_memory_cap, 'cgroup_stats', lambda: ((123 << 20) + 5, 0)), patch.dict(os.environ, CP_MEMORY_CAPPED='500', CP_MEMORY_PEAK=str(peak)), \
                 patch.object(_00_memory_cap, 'PEAK_FILE', None), contextlib.redirect_stdout(io.StringIO()) as out:
+            peak.write_text('')
             _00_memory_cap.ensure()
-            self.assertNotIn('CP_MEMORY_PEAK', os.environ, 'taken: processes it starts do not write it')
+            self.assertEqual((_00_memory_cap.PEAK_FILE, 'CP_MEMORY_PEAK' in os.environ), (str(peak), False), 'taken: processes it starts do not write it')
             _00_memory_cap.report()
-        self.assertEqual((peak.read_text(), out.getvalue()), ('123', 'MEMORY peak=123MB cap=500MB oom_kills=0\n'))
+            self.assertEqual(peak.read_text(), '123')
+            peak.write_text('')
+            _00_memory_cap.unrecorded()
+            self.assertIsNone(_00_memory_cap.PEAK_FILE)
+            _00_memory_cap.PEAK_FILE = str(peak)
+            _00_memory_cap.report()
+        self.assertEqual((peak.read_text(), out.getvalue()), ('none', 'MEMORY peak=123MB cap=500MB oom_kills=0\n' * 2), 'a marked file keeps its mark')
         if not _00_memory_cap.available():
             print('SKIP test_supervise_records end to end: no systemd user scope', flush=True)
             return
@@ -2536,7 +2695,7 @@ class Gate(Base):
         r = subprocess.run([sys.executable, str(bench), '--n', '5'], env=env | {'CP_TEST_MODE': 'full'}, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
         cached = lt / '00-Tools/c_tester.py'  # as timed_run() leaves a process that took a result from the cache
-        cached.write_text(tester.read_text() + '_00_memory_cap.PEAK_FILE = None\n')
+        cached.write_text(tester.read_text() + '_00_memory_cap.unrecorded()\n')
         r = subprocess.run([sys.executable, str(cached), '--mode', 'full'], env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
         got = json.loads((lt / '.run-stats.json').read_text())

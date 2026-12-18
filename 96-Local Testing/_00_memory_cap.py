@@ -10,9 +10,10 @@ uncapped invocation becomes a small supervisor:
 2. It reruns the command inside a transient systemd user scope with ``MemoryMax`` set to the
    cap, swap disabled and ``OOMPolicy=continue``. A runaway process is killed alone (exit -9),
    the rest of the desktop is untouched, and the runner reports the failure.
-3. Inside the scope, the process prints ``MEMORY peak=... cap=... oom_kills=...`` at exit,
-   with a FAIL line when the cap killed anything.
-4. The scope's first process gets SIGUSR2 when the supervisor dies, however it dies (a SIGKILL from a caller's timeout
+3. The scope's first process is a reporter (run_lead()) running the command: once the command exits it prints
+   ``MEMORY peak=... cap=... oom_kills=...``, with a FAIL line when the cap killed anything (the command itself
+   included), and kills whatever the command left in the scope, a process that changed its session included.
+4. The reporter gets SIGUSR2 when the supervisor dies, however it dies (a SIGKILL from a caller's timeout
    included), and lead() turns that into the end of the whole scope, so nothing in it outlives its supervisor.
 
 5. Before any of it, the supervisor waits until ``_00_memory_gate.py`` admits the run's expected peak (the peak
@@ -36,8 +37,9 @@ past it the command and every process it started are killed, a FAIL line names t
 Environment: CP_TEST_MEMORY_MB (main cap, default 4096), CP_TEST_PREFLIGHT_MB (default 2048),
 CP_TEST_PREFLIGHT=0 skips the pre-flight, CP_TEST_COVERAGE=1 (07-checks.py --coverage, instrumented builds) doubles the
 main cap, which the run reserves whole and records no peak for, CP_MEMORY_CAPPED marks a process already inside a cap,
-CP_MEMORY_SUPERVISOR (the supervisor's pid) marks the scope's first process until lead() takes it, CP_MEMORY_PEAK the
-file its report() writes the peak to until ensure() takes it.
+CP_MEMORY_SUPERVISOR (the supervisor's pid) marks the scope's first process until lead() takes it, CP_MEMORY_OOM_ADJ the
+oom_score_adj the outermost reporter had, CP_MEMORY_REPORTED a reporter around the entry point (without it, as in a scope capped() makes alone, ensure() reports at exit), CP_MEMORY_PEAK the
+file the reporter writes the peak to unless the entry point marked it unrecorded() (ensure() takes it from the environment).
 Without a systemd user manager the run continues uncapped and says so.
 """
 import atexit
@@ -63,16 +65,18 @@ ENTRY_SUFFIXES = ('_tester.py', '_benchmark.py')
 ENTRY_NAMES = ('02-integration.py', '06-compare.py')  # entry points without a tester or benchmark suffix
 TIME_LIMIT = 600  # seconds of a command line run that names no entry point (--time; user decision 2026-11-29)
 _available = None
-PEAK_FILE = None  # where report() also writes the scope's peak for its supervisor (CP_MEMORY_PEAK)
+PEAK_FILE = None  # where report() writes the scope's peak for its supervisor (CP_MEMORY_PEAK), or unrecorded() 'none'
 
 
 def available():
-    """True when transient memory-capped user scopes work on this machine."""
+    """True when transient memory-capped user scopes work on this machine: a probe scope's own cgroup v2 memory.max holds
+    its cap (systemd starts a scope but drops MemoryMax silently where the memory controller is not delegated)."""
     global _available
     if _available is None:
+        probe = 'read -r l < /proc/self/cgroup && cat "/sys/fs/cgroup${l#0::}/memory.max"'
         _available = bool(shutil.which('systemd-run')) and subprocess.run(
-            ['systemd-run', '--user', '--scope', '--quiet', '-p', 'MemoryMax=64M', 'true'],
-            capture_output=True).returncode == 0
+            ['systemd-run', '--user', '--scope', '--quiet', '-p', 'MemoryMax=64M', 'sh', '-c', probe],
+            capture_output=True, text=True).stdout.strip() == str(64 << 20)
     return _available
 
 
@@ -103,25 +107,36 @@ def cgroup_stats():
         return None
 
 
+def scope_dir():
+    """This process's cgroup directory when it is a capped scope (run-*.scope), else None."""
+    path = cgroup_dir()
+    return path if path is not None and re.fullmatch(r'run-.+\.scope', path.name) else None
+
+
+def kill_others(path):
+    """SIGKILL every process of the scope at path but this one, again for what forked meanwhile."""
+    for _ in range(10):
+        with contextlib.suppress(OSError, ValueError):
+            others = [int(x) for x in (path / 'cgroup.procs').read_text().split() if int(x) != os.getpid()]
+            if not others:
+                return
+            for pid in others:
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(pid, signal.SIGKILL)
+
+
 def end_scope(*_):
     """SIGKILL every process of this capped scope, this one included: its supervisor is gone, so nothing else would."""
-    path = cgroup_dir()
-    if path is not None and re.fullmatch(r'run-.+\.scope', path.name):
+    path = scope_dir()
+    if path is not None:
         with contextlib.suppress(OSError):
             (path / 'cgroup.kill').write_text('1')  # Linux 5.14+
-        for _ in range(10):  # older kernels: one by one, again for what forked meanwhile
-            with contextlib.suppress(OSError, ValueError):
-                others = [int(x) for x in (path / 'cgroup.procs').read_text().split() if int(x) != os.getpid()]
-                if not others:
-                    break
-                for pid in others:
-                    with contextlib.suppress(ProcessLookupError):
-                        os.kill(pid, signal.SIGKILL)
+        kill_others(path)  # older kernels
     os._exit(128 + signal.SIGKILL)
 
 
 def lead():
-    """In a capped scope's first process: its supervisor's death (SIGUSR2, the parent-death signal supervise() sets)
+    """In a capped scope's reporter: its supervisor's death (SIGUSR2, the parent-death signal supervise() sets)
     ends the whole scope. Children do not inherit the role."""
     supervisor = os.environ.pop('CP_MEMORY_SUPERVISOR', None)
     if supervisor is None:
@@ -140,7 +155,17 @@ def parent_death(sig):
     return lambda: prctl(1, int(sig))
 
 
+def unrecorded():
+    """Called by an entry point whose run's peak is not its suite's (it took results from a cache): the supervisor records none."""
+    global PEAK_FILE
+    if PEAK_FILE:
+        with contextlib.suppress(OSError):
+            Path(PEAK_FILE).write_text('none')
+    PEAK_FILE = None
+
+
 def report():
+    """The scope's MEMORY line and, unless the entry point marked it unrecorded(), its peak in PEAK_FILE."""
     stats = cgroup_stats()
     cap = os.environ.get('CP_MEMORY_CAPPED', 'none')
     if stats is None or cap == 'none':
@@ -148,7 +173,8 @@ def report():
     peak, kills = stats
     if PEAK_FILE:
         with contextlib.suppress(OSError):
-            Path(PEAK_FILE).write_text(str(peak >> 20))
+            if not Path(PEAK_FILE).read_text():
+                Path(PEAK_FILE).write_text(str(peak >> 20))
     if os.environ.get('CP_MEMORY_QUIET') != '1':
         try:
             print(f'MEMORY peak={peak >> 20}MB cap={cap}MB oom_kills={kills}', flush=True)
@@ -243,13 +269,56 @@ def forwarding(command, limit=0, **kw):
         return subprocess.CompletedProcess(command, p.returncode if code is None else code, out, err)
 
 
+def run_lead():
+    """The reporter, a capped scope's first process: `python -c ... DIR LIMIT command...` (reporter()). It skips core dumps, ends
+    the scope when its supervisor dies (lead()), runs the command under the time limit, reports and ends what the command
+    left in the scope; its status is the command's."""
+    global PEAK_FILE
+    signal.signal(signal.SIGINT, lambda *_: None)  # the command's group gets the signal too: wait for its own cleanup
+    skip_core_dumps()
+    lead()
+    PEAK_FILE = os.environ.get('CP_MEMORY_PEAK')  # left for the entry point's ensure(), which may mark it unrecorded()
+    os.environ['CP_MEMORY_REPORTED'] = '1'
+    with contextlib.suppress(OSError, ValueError):  # an outer reporter's command raised it: back to the first reporter's value
+        adj = Path('/proc/self/oom_score_adj')
+        os.environ['CP_MEMORY_OOM_ADJ'] = base = os.environ.get('CP_MEMORY_OOM_ADJ') or str(int(adj.read_text()))
+        adj.write_text(base)
+    group = os.getpgid(0)
+    with contextlib.suppress(OSError):  # out of the supervisor's group: a SIGKILL to the group (01-run.py's stop) spares the reporter
+        os.setpgid(0, 0)
+    signal.signal(signal.SIGTTOU, signal.SIG_IGN)  # its MEMORY line under `stty tostop`, outside the foreground group
+    def command():
+        signal.signal(signal.SIGTTOU, signal.SIG_DFL)
+        with contextlib.suppress(OSError):
+            os.setpgid(0, group)  # back in the supervisor's group, for the terminal's SIGINT
+        with contextlib.suppress(OSError), open('/proc/self/oom_score_adj', 'w') as f:
+            f.write('1000')  # the cap's OOM kill picks the command and its children, never the reporter
+    code = forwarding(sys.argv[3:], int(sys.argv[2]), preexec_fn=command).returncode
+    report()
+    if os.environ.get('CP_MEMORY_CAPPED', 'none') != 'none' and (path := scope_dir()) is not None:  # its own scope, not an outer one
+        kill_others(path)
+    sys.exit(exit_code(code))
+
+
+def skip_core_dumps():
+    hard = resource.getrlimit(resource.RLIMIT_CORE)[1]
+    if hard == resource.RLIM_INFINITY or hard >= 1:  # at 1 the kernel skips a piped core_pattern: 190 ms per death probe under systemd-coredump
+        resource.setrlimit(resource.RLIMIT_CORE, (1, hard))
+
+
+def reporter(command, limit=0):
+    """command run by run_lead() with a time limit of limit seconds (0: none); -I keeps the working directory off sys.path."""
+    return [sys.executable, '-I', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import _00_memory_cap; _00_memory_cap.run_lead()',
+            str(Path(__file__).resolve().parent), str(limit), *command]
+
+
 def entry(command):
     """Whether a word of the command names a tester, a benchmark driver or another entry point, which needs no time limit."""
     return any(Path(a).name.endswith(ENTRY_SUFFIXES) or Path(a).name in ENTRY_NAMES for a in command)
 
 
-def supervise(command, mode=None, source='env', label=None, need=None, key=None, alone=False, quiet=False):
-    """Run command under the pre-flight (when mode is full/stress) and main caps, once the memory gate admits need MB
+def supervise(command, mode=None, source='env', label=None, need=None, key=None, alone=False, quiet=False, limit=0):
+    """Run command under the pre-flight (when mode is full/stress) and main caps and a time limit of limit seconds (0: none), once the memory gate admits need MB
     (default: the main cap; _00_memory_gate.py), alone when `alone` (an exclusive reservation); return its exit status. With key (its .run-stats.json key) a passing run
     adds its peak and seconds to its record (_00_memory_gate.remember()), unless 01-run.py started it (CP_RUN_STATS_OWNER), which
     records its own runs. quiet keeps the gate's WAIT and ADMIT lines and the scope's MEMORY line unprinted."""
@@ -261,7 +330,7 @@ def supervise(command, mode=None, source='env', label=None, need=None, key=None,
         out = stack.enter_context(open(os.devnull, 'w')) if quiet else sys.stderr
         stack.enter_context(_00_memory_gate.held(MAIN_MB if need is None else need, label, out=out, secs=secs, exclusive=alone))
         start = time.monotonic()
-        code = capped_run(command, mode, source, label, peaks)
+        code = capped_run(command, mode, source, label, peaks, limit)
         seconds = round(time.monotonic() - start, 1)
     if peaks and not code:
         try:
@@ -271,14 +340,15 @@ def supervise(command, mode=None, source='env', label=None, need=None, key=None,
     return code
 
 
-def capped_run(command, mode, source, label, peaks=None):
-    """The capped run of supervise(); peaks, when a list, gets the pre-flight's and the main scope's peaks in MB."""
+def capped_run(command, mode, source, label, peaks=None, limit=0):
+    """The capped run of supervise(), each scope's command run by a reporter(); peaks, when a list, gets the pre-flight's and
+    the main scope's peaks in MB."""
     signal.signal(signal.SIGINT, lambda *_: None)  # the child's group gets the signal too: wait for its own cleanup
     base, scope = dict(os.environ), available()
     if not scope:
         print(f'WARNING {label}: no systemd user scope; running WITHOUT a memory cap', file=sys.stderr, flush=True)
     mark = lambda mb: str(mb) if scope else 'none'
-    if scope:  # the scope's first process ends the scope when this supervisor dies (lead())
+    if scope:  # the reporter ends the scope when this supervisor dies (lead())
         base['CP_MEMORY_SUPERVISOR'] = str(os.getpid())
     bound = dict(preexec_fn=parent_death(signal.SIGUSR2)) if scope else {}
     if mode in ('full', 'stress') and os.environ.get('CP_TEST_PREFLIGHT', '1') != '0':
@@ -287,9 +357,9 @@ def capped_run(command, mode, source, label, peaks=None):
             quick = ['quick' if i and is_mode_flag(command[i - 1]) and '=' not in command[i - 1]
                      else command[i].split('=', 1)[0] + '=quick' if is_mode_flag(a) and '=' in a else a
                      for i, a in enumerate(command)]
-        result = forwarding(capped(quick, PREFLIGHT_MB), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **bound)
+        result = forwarding(capped(reporter(quick, limit), PREFLIGHT_MB), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **bound)
         peak = next((l for l in result.stdout.splitlines() if l.startswith('MEMORY ')), 'MEMORY unknown')
-        if result.returncode == -signal.SIGINT:  # the quick run itself died of the interrupt
+        if exit_code(result.returncode) == 128 + signal.SIGINT:  # the quick run itself died of the interrupt
             print(f'INTERRUPTED {label}: pre-flight quick run stopped by SIGINT; {mode} run skipped', file=sys.stderr, flush=True)
             return 128 + signal.SIGINT
         if result.returncode:
@@ -307,7 +377,7 @@ def capped_run(command, mode, source, label, peaks=None):
         fd, env['CP_MEMORY_PEAK'] = tempfile.mkstemp(prefix='cp-peak-')
         os.close(fd)
     try:
-        code = forwarding(capped(command, MAIN_MB), env=env, **bound).returncode
+        code = forwarding(capped(reporter(command, limit), MAIN_MB), env=env, **bound).returncode
         if 'CP_MEMORY_PEAK' in env:
             try:
                 peaks.append(int(Path(env['CP_MEMORY_PEAK']).read_text()))
@@ -333,14 +403,11 @@ def ensure(force=False, mb=None, need=None, variant=None):
     global MAIN_MB, PEAK_FILE
     if mb and 'CP_TEST_MEMORY_MB' not in os.environ:
         MAIN_MB = mb
-    if os.environ.get('CP_MEMORY_CAPPED'):
-        hard = resource.getrlimit(resource.RLIMIT_CORE)[1]
-        if hard == resource.RLIM_INFINITY or hard >= 1:  # at 1 the kernel skips a piped core_pattern: 190 ms per death probe under systemd-coredump
-            resource.setrlimit(resource.RLIMIT_CORE, (1, hard))
-        lead()
-        PEAK_FILE = os.environ.pop('CP_MEMORY_PEAK', None) or PEAK_FILE  # the scope's first process alone reports it
-        if os.environ['CP_MEMORY_CAPPED'] != 'none':
-            atexit.unregister(report)  # a second ensure() (an imported entry point) reports once
+    if os.environ.get('CP_MEMORY_CAPPED'):  # inside the cap
+        PEAK_FILE = os.environ.pop('CP_MEMORY_PEAK', None) or PEAK_FILE  # for unrecorded(); processes this one starts do not see it
+        if not os.environ.pop('CP_MEMORY_REPORTED', None) and os.environ['CP_MEMORY_CAPPED'] != 'none':
+            skip_core_dumps()  # a scope capped() made without a reporter (merge_pr.py's sandbox): this process reports
+            atexit.unregister(report)
             atexit.register(report)
         return
     main = getattr(sys.modules.get('__main__'), '__file__', None)
@@ -387,7 +454,4 @@ if __name__ == '__main__':
     if quiet:
         os.environ['CP_MEMORY_QUIET'] = '1'
     limit = (0 if entry(args) else TIME_LIMIT) if limit is None else limit
-    reporter = [sys.executable, '-c', 'import signal, subprocess, sys; signal.signal(signal.SIGINT, lambda *_: None); sys.path.insert(0, sys.argv[1]); '
-                'import _00_memory_cap as m; m.lead(); code = m.forwarding(sys.argv[3:], int(sys.argv[2])).returncode; m.report(); sys.exit(m.exit_code(code))',
-                str(Path(__file__).resolve().parent), str(limit), *args]
-    raise SystemExit(supervise(reporter, None, 'env', Path(args[0]).name, need, alone=alone, quiet=quiet))
+    raise SystemExit(supervise(args, None, 'env', Path(args[0]).name, need, alone=alone, quiet=quiet, limit=limit))

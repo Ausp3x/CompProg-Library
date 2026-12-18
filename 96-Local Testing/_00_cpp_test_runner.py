@@ -509,7 +509,7 @@ def timed_run(label: str, command: list[str], *, timeout: float, queue: str | No
         else:
             SAVED.seconds = getattr(SAVED, "seconds", 0.0) + seconds
             CACHED[0] += 1
-            _00_memory_cap.PEAK_FILE = None  # its peak is not the suite's: the supervisor records none (capped_run)
+            _00_memory_cap.unrecorded()  # its peak is not the suite's: the supervisor records none (capped_run)
             over_half(label, seconds, timeout)
             return subprocess.CompletedProcess(command, 0, out, err)
     start = time.monotonic()
