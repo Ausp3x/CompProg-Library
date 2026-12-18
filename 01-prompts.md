@@ -12,13 +12,13 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 11 of 42 verified, 41 with work left; the first 8 in order (`plan.py status core` lists all):
 
-- [!] **C16** (opus, L): 01-Core — modintmini; 2 follow-up(s).
+- [!] **C16** (opus, L): 01-Core — modintmini; 3 follow-up(s).
 - [!] **C03** (fable, L): 01-Core — modint; 3 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; waits for C17.
 - [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP41, SUP42.
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp`.
-- [!] **C04** (fable, XL): 01-Core — infint; 6 follow-up(s).
+- [!] **C04** (fable, XL): 01-Core — infint; 7 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22.
 
 ### Contest
@@ -36,25 +36,26 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-29 of 45 verified, 37 with work left; the first 8 in order (`plan.py status support` lists all):
+29 of 45 verified, 34 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 2 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 1 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
-- [!] **SUP23** (opus, L): Completeness re-review of verified rows under the 2026-11-05 priority; 1 follow-up(s).
 - [!] **SUP25** (opus, L): Test speed: build cache, shared runner, quick bound; 1 follow-up(s).
 - [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
+- [!] **SUP27** (opus, L): Operation-name renames under the 2026-11-08 vocabulary; 1 follow-up(s).
 
 ### Research
 
-0 of 4 verified, 4 with work left:
+0 of 5 verified, 5 with work left:
 
 - [ ] **RE01** (opus, M): Omission sweep of kinetic heap, 3D geometry and the dynamic convex hull: `/omission-sweep "02-Data Structures/045-kineticheap.hpp" "03-Geometry/026-geometry3d.hpp" "03-Geometry/053-dynamicconvexhull.hpp"`.
 - [ ] **RE02** (opus, S): Apply the RE01 omission sweep: `/omission-sweep apply`; waits for RE01.
 - [ ] **RE03** (opus, L): Omission sweep of 05-Mathematics: `/omission-sweep 05`; waits for RE02.
 - [ ] **RE04** (opus, S): Apply the RE03 omission sweep: `/omission-sweep apply`; waits for RE03.
+- [ ] **RE05** (opus, L): Full index re-read of the catalogs SUP23's 02-07 Fetched rows cite; waits for RE04.
 
 <!-- plan:end -->
 

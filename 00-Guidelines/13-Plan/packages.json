@@ -208,7 +208,8 @@
       "note": "The order of 2026-12-14 (user decision; C03's note): after the verify run of C03's speed sweep, this mini and its two follow-ups.",
       "followups": [
         "08-modintmini.hpp: take the scalar wins 07-modint.hpp adopted from 2026-12-01 on, each measured there and kept where faster: the select on the sign of += and -=; the product folds of 2^k - 1 and 2^k + 1 with the borrow select; red through the class forms; two folds; exponent zero; 128-bit exponent tracking; the order reduction with its division-free forms; Carmichael's function with the largest-exponent offset and the in-line class; powMont on one word (01-Core/Docs/07-modint.md, Limits and Handoffs; user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
-        "08-modintmini.hpp, in one shared modintmini_detail namespace, takes the scalar wins the user chose on 2026-11-19 (products below 2^32 and large 64-bit products without the 128-bit division, the 32-bit dynamic product form, constructors without the 128-bit division with the bias for negative sources, -= as a borrow mask, unary minus without a branch, the pow loop in one register, the changed-exponent base-4 loop, Montgomery pow only after its gap is measured, the inverse on unsigned one-word coefficients if it wins); the scalar wins found after that list are offered to the user then (the binary inverse with its division step, the Newton steps by exponent, the quotient form and the inverse tables, the inline front of tryInv) (user decisions 2026-11-19 and 2026-11-21: C16 reopens after C03; moved from the package note by /finish C03 on 2026-12-14)"
+        "08-modintmini.hpp, in one shared modintmini_detail namespace, takes the scalar wins the user chose on 2026-11-19 (products below 2^32 and large 64-bit products without the 128-bit division, the 32-bit dynamic product form, constructors without the 128-bit division with the bias for negative sources, -= as a borrow mask, unary minus without a branch, the pow loop in one register, the changed-exponent base-4 loop, Montgomery pow only after its gap is measured, the inverse on unsigned one-word coefficients if it wins); the scalar wins found after that list are offered to the user then (the binary inverse with its division step, the Newton steps by exponent, the quotient form and the inverse tables, the inline front of tryInv) (user decisions 2026-11-19 and 2026-11-21: C16 reopens after C03; moved from the package note by /finish C03 on 2026-12-14)",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 08-modintmini_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -1017,10 +1018,7 @@
       "evidence": [
         "00-Guidelines/23-Sweep Ledgers/Docs/00-omission-sweep.md"
       ],
-      "note": "Sweep 02–07 applied 2026-11-08: 243 row edits and 21 new rows (batches DS54–56, GE52–58, GR77–79, MA55–58, MI36, ST42–44; packages DS55, DS54, GE55/GE56, GE52, GE53/GE57/GE58, GR77, MA55, MA58, MI36, ST42), 48 verified rows reopened as partial and 29 packages reopened (DS04/DS05/DS06/DS47, DS07/DS08/DS26 partial; DS09/DS10/DS48, DS11/DS27/DS28/DS50 in-progress with rows verified for their doc-only notes; DS30/DS31/DS03/DS51, DS25/DS32/DS52 for those notes and their partial rows; DS13/DS29's reversed omission lands in DS04/DS05/DS06/DS47's row 11; DS22/DS20/DS33/DS53 widened; MI03/MI14 and ST03 moved to Contest Core); omissions in the folders' `Docs/00-notes.md` (Omission Sweep 2026-11-08), sources in `Docs/00-sources.md` (Fetched 2026-11-08). User follow-ups the same day (`10-decisions.md`, 2026-11-08 One API by Context, Operation Names, Source Keys): One API per context, wrappers, named compositions and catalogued one-problem algorithms; operation-name vocabulary and the collision check, with the clashes fixed; one library source key list. Re-review planned as SUP26, renames as SUP27. /finish SUP23 (2026-11-08): evidence in `00-Guidelines/23-Sweep Ledgers/Docs/00-omission-sweep.md`.",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
-      ]
+      "note": "Sweep 02–07 applied 2026-11-08: 243 row edits and 21 new rows (batches DS54–56, GE52–58, GR77–79, MA55–58, MI36, ST42–44; packages DS55, DS54, GE55/GE56, GE52, GE53/GE57/GE58, GR77, MA55, MA58, MI36, ST42), 48 verified rows reopened as partial and 29 packages reopened (DS04/DS05/DS06/DS47, DS07/DS08/DS26 partial; DS09/DS10/DS48, DS11/DS27/DS28/DS50 in-progress with rows verified for their doc-only notes; DS30/DS31/DS03/DS51, DS25/DS32/DS52 for those notes and their partial rows; DS13/DS29's reversed omission lands in DS04/DS05/DS06/DS47's row 11; DS22/DS20/DS33/DS53 widened; MI03/MI14 and ST03 moved to Contest Core); omissions in the folders' `Docs/00-notes.md` (Omission Sweep 2026-11-08), sources in `Docs/00-sources.md` (Fetched 2026-11-08). User follow-ups the same day (`10-decisions.md`, 2026-11-08 One API by Context, Operation Names, Source Keys): One API per context, wrappers, named compositions and catalogued one-problem algorithms; operation-name vocabulary and the collision check, with the clashes fixed; one library source key list. Re-review planned as SUP26, renames as SUP27. /finish SUP23 (2026-11-08): evidence in `00-Guidelines/23-Sweep Ledgers/Docs/00-omission-sweep.md`."
     },
     {
       "id": "SUP25",
@@ -1107,7 +1105,8 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "Harness audit 2026-12-18: new experiment ba9b33b1067dcd6b latched the Fable 5.2 main session of 2026-12-17 08:21-08:54 UTC (the user found it disruptive). Under it Fable 5.2 high averaged -58% thinking per main-thread reply (34 replies) and +89% output, +43% thinking per subagent reply (14) against no experiment; its slot adds finishing_work_guidance, timed_silent_turn_reminder, memory_guidance, thrifty_sonic, tengu_cozy_teapot, tool_loaded_text, artifact_design_cards and remove_prompt_strings (holding the Fable 5.2 accelerator-kernel note). Re-audit: confirm the status line showed exp ba9b33 in that session, and ask the user whether /package should warn or stop when a Fable package starts under an experiment id."
       ]
     },
     {
@@ -1193,7 +1192,8 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "Flaky gate tests (found by the SUP06 review, 2026-12-19): 05-runner_tester.py test_gate_deadline and test_gate_state_file failed in a full run and alone at load 26, because their 0.05 s deadline is shorter than the gate's first /proc scan (children() took 69 ms with 430 processes) and _00_memory_gate.py checks the deadline before printing WAIT (STOP without WAIT); they passed on 2026-12-19 at normal load. Stub children() in these tests or make their deadlines longer than one scan."
       ]
     },
     {
@@ -1391,7 +1391,8 @@
         "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfInt infinity prints INF or -INF through <<, lowercase only where the caller asks for lowercase digits (read already accepts any letter case); its tester and 96-Local Testing/01-Core/23-fastio_tester.cpp:949, which writes InfInt through FastIO, change with it.",
         "Windows check (02-integration.py, restructure R1): 96-Local Testing/01-Core/23-fastio_tester.cpp includes <sys/mman.h> and <unistd.h> (pipes, fdopen, fmemopen, pread), so the mingw build under wine runs 23-fastio.hpp alone; put the POSIX fixtures behind __linux__ (or a second unit) so the tester itself runs under the Windows ABI, then drop the POSIX_ONLY fallback when no fixture needs it.",
         "Speed sweep 2026-12-17 (user decision 2026-12-18; 01-Core/Docs/09-infint.md, Optimality Gap): InfInt hex judge gaps. Cause 2: break the power-of-two stream distances of `Fft::column` or block the column stage (57–74% of the excess last-level misses under the judge cache sizes on hex division length_ratio_integer_00–03; check with the cache simulation, then one judge submission). Cause 3: root tables built on demand or two-level instead of 8 MiB per process (1.42 ms per one-product run), with Φ re-derived. Causes 4 and 5: the 64-bit path of the hex addition driver, `Words` below HUGE_FROM, compile-time k in fftSplit and fftMerge, shared radix-5 root tables, the decimal zero_00 case, the quadratic conversions below RADIX blocks.",
-        "Speed sweep 2026-12-18 (user decision 2026-12-18; 01-Core/Docs/23-fastio.md, Optimality Gap): FastIO trails the fastest binary-converting entries 1.4–1.7x on many_aplusb and many_aplusb_128bit and costs 19.9 of 48.6 ms on convolution_mod. Cause 1: output of values of two or more digits (59 cycles per residue, 66 per 19-digit value; explain the low instruction rate, then a path for types of at most four bytes, a four-digit top group, a table formatter). Cause 2: a cached separator mask in the token scan. Cause 3: bulk range kernels for read and writeValue that keep validation. Causes 4–6: inline two-window 128-bit tokens and writeDec(ulll), a pair kernel behind read(a, b), drain and MAP_POPULATE. Also the 4 MiB temporary of textRest (09-infint.md, cause 5), and judge sources for many_aplusb and many_aplusb_128bit."
+        "Speed sweep 2026-12-18 (user decision 2026-12-18; 01-Core/Docs/23-fastio.md, Optimality Gap): FastIO trails the fastest binary-converting entries 1.4–1.7x on many_aplusb and many_aplusb_128bit and costs 19.9 of 48.6 ms on convolution_mod. Cause 1: output of values of two or more digits (59 cycles per residue, 66 per 19-digit value; explain the low instruction rate, then a path for types of at most four bytes, a four-digit top group, a table formatter). Cause 2: a cached separator mask in the token scan. Cause 3: bulk range kernels for read and writeValue that keep validation. Causes 4–6: inline two-window 128-bit tokens and writeDec(ulll), a pair kernel behind read(a, b), drain and MAP_POPULATE. Also the 4 MiB temporary of textRest (09-infint.md, cause 5), and judge sources for many_aplusb and many_aplusb_128bit.",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 09-infint_tester.py and 23-fastio_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -1505,7 +1506,8 @@
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "Speed findings C03 measured in 03-barrett.hpp and 05-montgomery.hpp and did not change (01-Core/Docs/07-modint.md, Dependent-Owner Handoff; filed by /finish C03 on 2026-11-29): Barrett32::divMod's correction compiles to a mispredicted branch and stops being inlined into larger callers; a branch-free multiplier select in Montgomery64::powMont measured 0.72-0.78 on random exponents; Montgomery64::redc's correction mispredicts 0.22 times a product in batch chains; Montgomery64 built from a known 2^128 mod m measured 0.79-0.84 on setMod; Montgomery32::mul8, red8, red4, load and store lack always_inline; Barrett32::pow and Barrett64::pow reduce their base redundantly. Measure each and keep the faster correct form; when the hot code changes, C03 re-measures POW_MONT, POW_MONT63, BATCH_MONT, its own Montgomery product, the AVX2 batchInv lanes and the cost of setMod",
-        "Re-rule redc(x, lazy) in 00-Guidelines/23-Sweep Ledgers/duplicates.md (Kept by the Sweep, the C02 row): its reason, that the unchecked kernel is public only because there is no private, is void since 03-cpp.md (API Contracts, Access, user decision 2026-12-11); move it under protected: or keep it public on another recorded ground."
+        "Re-rule redc(x, lazy) in 00-Guidelines/23-Sweep Ledgers/duplicates.md (Kept by the Sweep, the C02 row): its reason, that the unchecked kernel is public only because there is no private, is void since 03-cpp.md (API Contracts, Access, user decision 2026-12-11); move it under protected: or keep it public on another recorded ground.",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 03-barrett_tester.py and 05-montgomery_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -1611,7 +1613,8 @@
       "note": "Re-pass owed: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named so far: Karatsuba for `convolution_F_2_64` (8.9 s on judge submission #417051 against the 10 s limit; `97-Online Testing/Docs/00-judge-sources.md`), and from `19-poly.md` (Limits and Handoffs) the Lin–Chung–Han additive transform for `convolutionGF2k`, a polynomial-matrix `composeMod`, a half-gcd Berlekamp–Massey and baby-step giant-step distinct-degree factorization. Rational on Poly's row is C20's. Also from the 2026-11-22 source check: `compose` pads to N = max(n, |f|) and runs in O(M(N) log N), while Kinoshita–Li (Theorem 1) give O(M(n) log m + M(m)) for |f| = m; and from Codeforces blog 142063 (`95-Resources/14-Web Pages/004-codeforces_blog_142063-ntt_convolution_with_avx2.pdf`) on-the-fly twiddles from O(log n) stored ratios with `tzcnt` (p. 3), bottom levels as products modulo x^8 − w_i (pp. 6–7, which also lifts the 998244353 length limit from 2^23 to 2^26 and so touches the `nttMaxLength` contract) and a recursive, cache-friendly level order (pp. 7–8).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Speed sweep 2026-12-18 of 23-fastio.hpp (user decision 2026-12-18; 01-Core/Docs/23-fastio.md, Optimality Gap): convolution_mod runs 70 ms on the judge (#417048; 50.8 ms locally) against 12 ms for the #1 (409465; 12.7 locally), and about two thirds of the local gap is not input and output. 19-poly.md has no Optimality Gap section: run `/speed-sweep C11`."
+        "Speed sweep 2026-12-18 of 23-fastio.hpp (user decision 2026-12-18; 01-Core/Docs/23-fastio.md, Optimality Gap): convolution_mod runs 70 ms on the judge (#417048; 50.8 ms locally) against 12 ms for the #1 (409465; 12.7 locally), and about two thirds of the local gap is not input and output. 19-poly.md has no Optimality Gap section: run `/speed-sweep C11`.",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 19-poly_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -1638,7 +1641,8 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 20-polymini_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -1706,7 +1710,8 @@
       ],
       "note": "Re-pass owed for `21-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named in `21-bitset.md`: AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
       "followups": [
-        "Omission sweep 2026-11-28: measure the Harley–Seal carry-save population count for `Bitset` `count` in `21-bitset.hpp` and keep the faster correct form."
+        "Omission sweep 2026-11-28: measure the Harley–Seal carry-save population count for `Bitset` `count` in `21-bitset.hpp` and keep the faster correct form.",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 21-bitset_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -1792,7 +1797,8 @@
       ],
       "note": "Re-pass owed for `11-rational.hpp`: its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles).",
       "followups": [
-        "Rational<InfIntMini>::toLongDouble does not compile (01-Core/11-rational.hpp:183, InfIntMini has no operator<<); blocks Triangle2::circumradius2<InfIntMini>().toLongDouble() (03-Geometry/Docs/009-triangle.md) and linearDistanceApprox<Rational<InfIntMini>> (03-Geometry/Docs/00-notes.md, GE01); filed by GE23 limits recheck 2026-11-27"
+        "Rational<InfIntMini>::toLongDouble does not compile (01-Core/11-rational.hpp:183, InfIntMini has no operator<<); blocks Triangle2::circumradius2<InfIntMini>().toLongDouble() (03-Geometry/Docs/009-triangle.md) and linearDistanceApprox<Rational<InfIntMini>> (03-Geometry/Docs/00-notes.md, GE01); filed by GE23 limits recheck 2026-11-27",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 11-rational_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -1820,7 +1826,8 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfIntMini infinity prints INF or -INF through <<, as InfInt does (follow-up on C04), with its tester."
+        "Printing (user decision 2026-12-12; 01-Core/Docs/00-notes.md, Template and Debug): an InfIntMini infinity prints INF or -INF through <<, as InfInt does (follow-up on C04), with its tester.",
+        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 10-infintmini_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
       ]
     },
     {
@@ -2417,10 +2424,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-memory-safety.md"
       ],
-      "note": "",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
-      ]
+      "note": ""
     },
     {
       "id": "ST04",
@@ -3916,10 +3920,7 @@
       "evidence": [
         "98-Team Notebook/Docs/00-dependencies.md"
       ],
-      "note": "",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
-      ]
+      "note": ""
     },
     {
       "id": "SUP16",
@@ -11984,6 +11985,23 @@
       "support_targets": [],
       "focus": "Answer its questions, then its commit command.",
       "command": "/omission-sweep apply",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "RE05",
+      "label": "Full index re-read of the catalogs SUP23's 02-07 Fetched rows cite",
+      "folder": "research",
+      "targets": [],
+      "support_targets": [],
+      "size": "L",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [
+        "RE04"
+      ],
+      "focus": "Handed over by SUP23's Limits recheck (user decisions 2026-12-19): the 2026-11-08 omission sweep read catalog index pages in part, lost its failed-fetch logs (about 235 pages, which can no longer be named) and cites index URLs in 'Fetched 2026-11-08' rows of 02-07 Docs/00-sources.md: maspypy, Nyaan, ei1333, hitonanode, CSES (cses.fi/problemset), noshi91, suisen, tko919 and the OI Wiki section pages. Read each of those indexes in full against every 02-07 inventory, backlog.md and omissions.md under 09-sources.md (Scope Matching); the full reads stand in for the unknown failed pages. Re-cite each index-URL row with the operation's own page, and apply the verdicts as /omission-sweep apply does (Mathematics after RE03/RE04, so only what they missed).",
       "evidence": [],
       "note": ""
     },
