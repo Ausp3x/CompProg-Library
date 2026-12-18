@@ -90,7 +90,13 @@ store still answers), cpp_testers,
 scratch (per-header stubs under their quoted includes, copies, .run-stats.json when present, compiled use), run_tester (the
 memory queue's time outside --timeout and the seconds), own_names (prose excluded), aggregate
 closures, mini-first parsing (scope-aware full_type_names, wrapped full_defaults, mini_first_split strict and pending)
--> test_harness_*; probes (candidate arguments, control rounds, presets, a dropped member caught, check_ops end to end on
+-> test_harness_*; an uninstantiated variable template, at namespace scope and as a static member, keeping the type,
+constant and namespace it spells without the whole namespace or a same-named function its lambda's local shadows (libclang
+exposes no references in its pattern; follow-up 1 on SUP22): `.template f` on a pruned struct in file mode, an unnamed
+constrained parameter's concept, `int(K * NAME)` (no parameter declaration, also in a file), comments skipped ->
+test_variable_template_references; a namespace an unparsed branch names kept whole (its `using namespace` reaching
+an operator) -> test_unparsed_branch_namespace;
+probes (candidate arguments, control rounds, presets, a dropped member caught, check_ops end to end on
 a fixture inventory) -> test_ops_instantiation_oracle;
 repository oracles: bellTable (n <= 60), DSU on random operations, isPrime, `--into` through the real CLI ->
 test_repo_*;
@@ -1216,6 +1222,38 @@ SPEC_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
             'template<class T> struct Bx { int f() const { return 1; } };\n'
             'template<> inline int Bx<int>::f() const { return 2; }\n'
             'inline int f(int) { return 0; }\n')
+VARTPL_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n#include <utility>\n\n'
+              'namespace vt_detail {\n'
+              '    constexpr int VN = 4;\n'
+              '    struct Wide { int v[VN]; };\n'
+              '    inline int a(int) { return 0; }\n'
+              '    inline int helper() { return 0; }\n'
+              '    template<bool B> inline constexpr Wide WIDE = [] { // one helper row per entry.\n'
+              '        Wide s{}; for (int a = 0; a < VN; ++a) { s.v[a] = a * a + B; } return s;}();\n'
+              '    struct Box {\n'
+              '        int pad = 1;\n'
+              '        template<int M> constexpr int f() const { return M + pad; }\n'
+              '        int g() const { return 0; }\n'
+              '    };\n'
+              '    template<class T> inline constexpr int TF = T{}.template f<3>();\n'
+              '    template<class T> concept Small = sizeof(T) <= 8;\n'
+              '    template<Small> inline constexpr int SM = 4;\n'
+              '    inline std::pair<int, int> operator+(std::pair<int, int> x, std::pair<int, int> y) { return {x.first + y.first, x.second + y.second}; }\n'
+              '    inline int unusedOps() { return 0; }\n'
+              '} // namespace vt_detail\n'
+              'constexpr int VT_SCALE = 7;\n'
+              'template<int K> inline constexpr int SC = int(K * VT_SCALE);\n'
+              '#ifdef WANT_OPS\n'
+              'inline std::pair<int, int> doubled(std::pair<int, int> x) { using namespace vt_detail; return x + x; }\n'
+              '#else\n'
+              'inline std::pair<int, int> doubled(std::pair<int, int> x) { return x; }\n'
+              '#endif\n'
+              'template<int K> struct Steps {\n'
+              '    struct Cell { int x; };\n'
+              '    template<class T> static constexpr T scaled = T(vt_detail::WIDE<K % 2 == 1>.v[2]) * Cell{K}.x;\n'
+              '    static int at(int i) { return vt_detail::WIDE<K % 2 == 1>.v[i]; }\n'
+              '    int other() const { return 0; }\n'
+              '};\n')
 ALIAS_A_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'namespace aa_detail {\n'
               '    template<class T> T pick(T x) { return x + 1; }\n'
@@ -1442,6 +1480,7 @@ class Extras(Base):
     LOOKUP = '02-Data Structures/13-lookup.hpp'
     LOOKUP2, ALIAS_A, ALIAS_B = '02-Data Structures/14-lookup2.hpp', '02-Data Structures/15-alias_a.hpp', '02-Data Structures/16-alias_b.hpp'
     SPEC = '02-Data Structures/17-spec.hpp'
+    VARTPL = '02-Data Structures/18-vartpl.hpp'
 
     def setUp(self):
         super().setUp()
@@ -1453,12 +1492,38 @@ class Extras(Base):
                                                      self.NET: NET_HPP, self.NET_USE: NET_USE_HPP,
                                                      self.REACH: REACH_HPP, self.REACH_USE: REACH_USE_HPP, self.LOOKUP: LOOKUP_HPP,
                                                      self.LOOKUP2: LOOKUP2_HPP, self.ALIAS_A: ALIAS_A_HPP, self.ALIAS_B: ALIAS_B_HPP,
-                                                     self.SPEC: SPEC_HPP})
+                                                     self.SPEC: SPEC_HPP, self.VARTPL: VARTPL_HPP})
         self.ix = built(self.root)
 
     def run_with(self, out, main, want, flags=()):
         for cxx in self.compilers():
             self.eq(build_run(self.root.parent, prelude(self.root) + out + main, cxx, flags), want, cxx=cxx, out=out)
+
+    def test_variable_template_references(self):
+        cases = (('Steps::at', 'at(int i)', 'other()', 'Steps<3>::at(2)', '5'), ('Steps::scaled', 'scaled', 'at(int i)', 'Steps<3>::scaled<int>', '15'),
+                 ('vt_detail::SM', 'concept Small', 'Wide', 'vt_detail::SM<int>', '4'), ('SC', 'constexpr int VT_SCALE = 7;', 'Wide', 'SC<2>', '14'))
+        for name, kept, dropped, expr, want in cases:
+            out = G.grab([name], self.root, self.ix)
+            wide = name.startswith('Steps')
+            self.true(all(x in out for x in (kept, *(('struct Wide { int v[VN]; };', 'constexpr int VN = 4;') if wide else ())))
+                      and not any(x in out for x in ('inline int a(int)', 'inline int helper()', 'unusedOps', dropped)), name=name, out=out,
+                      what='an uninstantiated variable template (also a static member, kept like static data) keeps the types, '
+                           'constants and concepts it spells (an unnamed constrained parameter, `K * VT_SCALE` after a parenthesis, '
+                           'past a comment ending in a period), never its locals, comment words or the whole namespace')
+            self.run_with(out, f'int main() {{ printf("%d\\n", {expr}); }}\n', want + '\n')
+        main = 'int main() { int n = 3; printf("%d %d\\n", vt_detail::TF<vt_detail::Box>, int(n * VT_SCALE)); }\n'
+        out = G.grab_text(main, self.root, self.ix)[0]
+        self.true('template<int M> constexpr int f() const' in out and 'int g() const' not in out and 'VT_SCALE = 7' in out, out=out,
+                  what='file mode: `.template f` in a variable template keeps the member of a pruned struct; `n * VT_SCALE` in '
+                       'a call roots VT_SCALE')
+        self.run_with(out, main, '4 21\n')
+
+    def test_unparsed_branch_namespace(self):
+        out = G.grab(['doubled'], self.root, self.ix)
+        self.true('operator+(std::pair<int, int> x' in out, out=out,
+                  what='a namespace an unparsed branch names stays whole: its `using namespace` reaches an operator no name finds')
+        self.run_with(out, 'int main() { printf("%d\\n", doubled({1, 2}).second); }\n', '4\n', ('-DWANT_OPS',))
+        self.run_with(out, 'int main() { printf("%d\\n", doubled({1, 2}).second); }\n', '2\n')
 
     def test_alias_member_and_whole(self):
         self.eq([self.ix.units[i]['qual'] for i in self.ix.resolve('Wrap::sqrt')], ['wrap_detail::Value::sqrt'])
@@ -1991,7 +2056,8 @@ class Cache(Base):
         G._ANALYSIS.clear()
         base = G.key(self.fx, graph, A)
         for name, value in (('PROTOCOL', G.PROTOCOL | {'zz'}), ('EXCLUDED', G.EXCLUDED + ('x.hpp',)), ('CONFIGS', {'scalar': []}),
-                            ('DIRECTIVE', re.compile(r'\s*#\s*(if)\b')), ('SYSTEM_INCLUDE', re.compile(r'\s*#\s*import\b'))):
+                            ('DIRECTIVE', re.compile(r'\s*#\s*(if)\b')), ('SYSTEM_INCLUDE', re.compile(r'\s*#\s*import\b')),
+                            ('RESERVED', G.RESERVED | {'zz'}), ('KEYWORDS', G.KEYWORDS | {'zz'}), ('IDENT', re.compile(r'[A-Za-z]\w*'))):
             G._ANALYSIS.clear()
             with patch.object(G, name, value):
                 self.true(G.key(self.fx, graph, A) != base, name=name, what='an analysis input changes the key')

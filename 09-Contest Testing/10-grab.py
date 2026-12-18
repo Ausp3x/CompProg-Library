@@ -122,8 +122,8 @@ def analysis_id() -> str:
     if not _ANALYSIS:
         ci = cindex()
         version = str(ci._CXString.from_result(ci.conf.lib.clang_getClangVersion())) if ci else 'none'
-        consts = repr((sorted(PROTOCOL), EXCLUDED, CONFIGS, DIRECTIVE.pattern, SYSTEM_INCLUDE.pattern))
-        _ANALYSIS.append(version + consts + ''.join(inspect.getsource(f) for f in (analyze, scan_lines, merge, index_header, resource_dir, library, stamp, DEPS.headers, DEPS.closure)))
+        consts = repr((sorted(PROTOCOL), EXCLUDED, CONFIGS, DIRECTIVE.pattern, SYSTEM_INCLUDE.pattern, sorted(RESERVED), sorted(KEYWORDS), IDENT.pattern))
+        _ANALYSIS.append(version + consts + ''.join(inspect.getsource(f) for f in (analyze, unexposed, local_names, declarator, statement_start, head_end, split_top, scan_lines, merge, index_header, resource_dir, library, stamp, DEPS.headers, DEPS.closure)))
     return _ANALYSIS[0]
 
 
@@ -268,6 +268,11 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
         me = len(units) - 1
         if unit['kind'] == 'leaf':
             references(c, unit, set(), member or unit.get('method', False))
+            code = ' '.join(t.spelling for t in c.get_tokens() if t.kind != ci.TokenKind.COMMENT) if c.kind == K.UNEXPOSED_DECL else ''
+            if code.startswith('template'):  # a variable template (pattern unexposed)
+                names, members = unexposed(code, member or unit.get('method', False))
+                unit['names'] |= names
+                unit['members'] |= members
             if unit['attach'] == 'owner':  # it needs its class and declaration; only the declaration brings it
                 unit['owner'] = []
                 here = lambda d: (d.location.file.name if d.location.file else None, d.location.line, d.location.column)
@@ -294,6 +299,32 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
     inside = os.path.normpath(root) + os.sep
     system = sorted({os.path.normpath(i.include.name) for i in tu.get_includes() if i.include and not os.path.normpath(i.include.name).startswith(inside)})
     return units, system
+
+
+def unexposed(code: str, inside: bool) -> tuple[set[str], set[str]]:
+    """Names and member names a variable template spells (code: its tokens; inside: a struct member's), whose pattern
+    libclang leaves unexposed (no children; only an instantiation shows references), looked up like dependent names:
+    every identifier but keywords, its template parameters (an unnamed constrained one names its concept) and its
+    initializer's locals; one after `.`, `->` (`.template` too) or `::` is a member name, and every other one too in a
+    struct, as for references."""
+    m = re.match(r'template\s*<', code)
+    end = head_end(code, m.end()) if m else 0
+    own = RESERVED | local_names(code[end:])
+    for p in split_top(code[m.end():end - 1]) if m else ():
+        name = re.search(r'(?:[\w>*&]|\.\.\.)\s+([A-Za-z_]\w*)\s*$', p.split('=')[0])  # not `Big` or `ns :: Big`
+        own |= {name[1]} if name else set()
+    names, members = set(), set()
+    for t in IDENT.finditer(code):
+        before = re.sub(r'\btemplate$', '', code[max(0, t.start() - 16):t.start()].rstrip()).rstrip()
+        if t[0] in own:
+            continue
+        if before.endswith(('.', '->')):
+            members.add(t[0])
+            continue
+        names.add(t[0])
+        if inside or before.endswith('::'):
+            members.add(t[0])
+    return names, members
 
 
 def scan_lines(text: str) -> tuple[list[tuple[int, ...]], list[int]]:
@@ -773,7 +804,8 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                     if p in kept and (friend(ix, j) or any(c is None or ix.inside(c) for c in callers)):  # hidden friend by ADL
                         keep(j)
                 elif U[j]['attach'] != 'owner' and U[j]['header'] in seen and findable(ix, j, n, callers, kept):
-                    keep(j, True)
+                    keep(j, U[j]['kind'] != 'ns' or None in callers)  # a variable template's `ns::` needs no whole namespace;
+                    # an unparsed branch may use its operators or `using namespace` it, which no name finds
         for n in members:
             for j in ix.by_name.get(n, ()):
                 p = U[j]['parent']
@@ -1093,15 +1125,21 @@ def local_names(code: str) -> set[str]:
         if ch in '([{':
             stack.append(i)
 
+    def body(o):  # the body after the parenthesis opened at o, if one follows
+        return re.match(r'\s*(?:(?:const|noexcept|mutable|override)\b\s*|->[^{};]*?)*\{', code[match.get(o, len(code)) + 1:])
+
     def end(o):  # where a declaration directly inside the bracket opened at o goes out of scope
         c = match.get(o, len(code))
         if code[o] != '(':
             return c
-        body = re.match(r'\s*(?:(?:const|noexcept|mutable|override)\b\s*|->[^{};]*?)*\{', code[c + 1:])
-        if body:
-            return match.get(c + body.end(), len(code))
+        b = body(o)
+        if b:
+            return match.get(c + b.end(), len(code))
         semi = code.find(';', c)  # for (int i ...) statement; or a prototype
         return len(code) if semi < 0 else semi
+
+    def params(o):  # the parenthesis opened at o holds parameters: a body follows it and no if, while, for or switch precedes
+        return code[o] == '(' and bool(body(o)) and not re.search(r'\b(?:if|while|for|switch)\s*$', code[:o])
 
     scopes: dict[str, list[tuple[int, int]]] = {}
     for m in re.finditer(r'\b([A-Za-z_]\w*)(?=\s*(?:[;=({\[,)]|:(?!:)))', code):
@@ -1115,6 +1153,7 @@ def local_names(code: str) -> set[str]:
                 and not before[:word.start()].rstrip().endswith(('.', '->', '::')))
                 or re.search(r'\b[A-Za-z_][\w:]*\s*<[\w\s,:<>]*>$', before)
                 or re.fullmatch(r'\s*(?:const\s+)?[A-Za-z_][\w:]*(?:\s*<[\w\s,:<>*&]*>)?\s*(?:const\s*)?[*&]+\s*', stmt)
+                and (params(o) or re.match(r'\s*[=;]', code[m.end():]))  # `T *p = q;`, `(T &x) {`, never `max(n * K, 1)`
                 or code[o] == '{' and re.search(r',[\s*&]*$', before) and declarator(code, m.start(), set(scopes))):
             scopes.setdefault(m[1], []).append((m.start(), end(o)))
     uses: dict[str, list[int]] = {}

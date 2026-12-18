@@ -903,11 +903,11 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Contributor roles and claims: `git config compprog.role` (`contributor` by default; the owner sets `maintainer` once). A contributor's `/finish` commits to the package branch `Pxxx-<batch>-<user>` and stops before landing; the maintainer's lands on local `master` as now (CLAUDE.md, Git). A draft pull request on such a branch claims the package: `plan.py ready` and `show` read open pull requests through `gh` (SKIP without it) and skip claimed packages; Core full packages are maintainer-only. [decisions](../10-decisions.md), 2026-10-29 Contribution.",
+      "focus": "Contributor roles and claims: `git config compprog.role` (`contributor` by default; the owner sets `maintainer` once). A contributor's `/finish` commits to the claim branch `<id>-<user>` (`<id>-FU<yymmdd>-<user>` for a verified package's follow-ups) and stops before landing; the maintainer's lands on local `master` as now (CLAUDE.md, Git). A draft pull request on such a branch claims the package: `plan.py ready` and `show` read open pull requests through `gh` (SKIP without it) and skip claimed packages; Core full packages are maintainer-only. [decisions](../10-decisions.md), 2026-10-29 Contribution.",
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "",
+      "note": "Follow-up 1 (Limits recheck) worked 2026-12-19, uncommitted in the main checkout: next is /finish SUP17, whose step 2 owes one full audit (the reviews found wrong answers, all in the dropped automatic worktree retirement). Follow-up 1 closes (plan.py follow-up SUP17 --done 1) once SUP18's and SUP19's Limits rechecks decide their items in the shared 00-contribution.md. The git-side end-to-end script is kept for SUP19 follow-up 2 at .claude/finish/SUP19-proto/e2e-git-side.sh.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
       ]
@@ -955,7 +955,8 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Contributor flow end-to-end dry run (10-decisions.md, Contributors Keep More; user decision 2026-12-18, filed from SUP46's R1 review F7): against a local bare remote, claim a package with plan.py, work on a <id>-<user> branch with a draft pull request, run a contributor /finish that stops before landing with its report in the pull-request body, then merge_pr.py files, narrowing, checkout, gates and land; record the run in 00-Guidelines/13-Plan/Docs/00-contribution.md (replacing 'The contributor flow has no end-to-end run')."
+        "Contributor flow end-to-end dry run (10-decisions.md, Contributors Keep More; user decision 2026-12-18, filed from SUP46's R1 review F7): against a local bare remote, claim a package with plan.py, work on a <id>-<user> branch with a draft pull request, run a contributor /finish that stops before landing with its report in the pull-request body, then merge_pr.py files, narrowing, checkout, gates and land; record the run in 00-Guidelines/13-Plan/Docs/00-contribution.md (replacing the Limits item of Roles and Claims (SUP17) that hands the pull request and merge_pr.py side to this run; SUP17's git-side run of 2026-12-19 is recorded above it). Start from that run's script, kept at .claude/finish/SUP19-proto/e2e-git-side.sh (git-ignored; the user runs it with the package id, since it pushes to its local bare remote): extend it with the pull request and merge_pr.py stages.",
+        "Landing beside live sessions (found by SUP47, 2026-12-19): worktree.py --finish, which /merge-pr and maintainer worktree landings use, fast-forwards with git merge --ff-only in the main checkout, which git refuses while another session holds uncommitted edits to a file the branch changes (packages.json and 01-prompts.md in nearly every landing). Apply the rule of /finish step 7 (.claude/skills/finish/land.py, user decisions 2026-12-19): fast-forward master without writing those working copies, as land.py does (update-ref, then reset the landed paths' index entries), and notify the live sessions."
       ]
     },
     {
@@ -973,10 +974,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-extraction.md"
       ],
-      "note": "Follow-ups outside SUP22: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, C17, C18, C19).",
-      "followups": [
-        "grab drops a struct that is used only as the declared type of a variable template when it extracts part of a header: with `struct InvWide { uint v[N]; }; template<bool> inline constexpr InvWide INV_WIDE_STEP = [] { ... }();` in `01-Core/07-modint.hpp`, `10-grab.py ModInt::raw` and `05-extraction.py ops` and `testers` emitted the template without the struct (`InvWide does not name a type` on g++ and g++-14) while `10-grab.py mint` kept both; found by C03 on 2026-11-29, which avoided it by defining the struct inside the builder; reproduce by restoring that form in a scratch header (filed by C03, /finish C03)"
-      ]
+      "note": "Follow-ups outside SUP22: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, C17, C18, C19)."
     },
     {
       "id": "SUP24",
@@ -1039,10 +1037,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-parallel.md"
       ],
-      "note": "Decisions (confirmed by the user 2026-11-22): 96-Local Testing/Docs/00-parallel.md, Design (SUP25 choices).",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
-      ]
+      "note": "Decisions (confirmed by the user 2026-11-22): 96-Local Testing/Docs/00-parallel.md, Contracts (SUP25 choices)."
     },
     {
       "id": "SUP26",
@@ -1232,7 +1227,10 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-plan.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "plan.py waiting and impact trust the shape of the gh pr list JSON (found by SUP17's follow-up review, 2026-12-19): a fake gh printing {\"message\":\"rate limited\"} makes waiting crash with TypeError: string indices must be integers. claims now SKIPs JSON of another shape ('gh pr list printed JSON of another shape'); give waiting (plan.py around line 880) and impact (around line 965) the same check, and catch RecursionError beside ValueError as claims does (JSON nested past the parser's recursion; found by SUP17's /finish review), ideally one shared helper, with tests in 08-plan_tester.py."
+      ]
     },
     {
       "id": "SUP41",
@@ -12023,6 +12021,21 @@
       "support_targets": [],
       "focus": "About ten packages after restructure R5 (01-principles.md, Rule freeze), when `plan.py waiting` says a process batch is due: /reflect, a review of process.md, then /tidy, each in a fresh contest-session; answer their questions, then commit.",
       "command": "/reflect, a review of 00-Guidelines/23-Sweep Ledgers/process.md, then /tidy",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "SUP47",
+      "label": "Landing beside live sessions: complete shared plan entries and peer notices",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [],
+      "focus": "User decisions 2026-12-19 (exception to the rule freeze for this rule only): in the main checkout a landing session commits its own whole files at once; commits the shared plan files (packages.json, finish-log.tsv, and 01-prompts.md and the root 00-index.md topic block rendered from them) from a temporary worktree at master with its own entries plus every complete entry (another package's own changes once it has ended: no live session named for it, no /finish ledger, its last landing commit left packages.json out; every filing: a new follow-up line or package), fast-forwarding master and resetting only those index entries; and messages every other live session in the checkout. land.py does step 2; /finish step 7 states the rule.",
       "evidence": [],
       "note": ""
     }
