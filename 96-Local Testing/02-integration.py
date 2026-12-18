@@ -14,13 +14,14 @@ import os
 import re
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
 sys.path.insert(0, str(Path(__file__).resolve().parents[0]))
 import _00_memory_cap
-from _00_cpp_test_runner import cached, cache_env, compiler_command, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import _kill_children, cached, cache_env, compiler_command, cpu_runs, timed_run, x86, x86_only
 
 
 def options():
@@ -53,7 +54,11 @@ WINDOWS_FLAGS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codefor
 SANITIZED = {'07-modint64_cases.cpp': 6912, '07-montmodint64_cases.cpp': 4736, '07-modint32_cases.cpp': 3968, '19-poly_tester.cpp': 3072,
              '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2176, '07-dynmodint64_cases.cpp': 1792}
 WINDOWS = {'07-modint64_cases.cpp': 3456, '07-montmodint64_cases.cpp': 2304, '07-modint32_cases.cpp': 2048, '19-poly_tester.cpp': 1920}
-# The static 07-modint fixtures, which build inverse tables at compile time: their compiles have 900 s.
+SCRATCH = Path.home() / '.cache/cp-integration'  # on disk: in a RAM-backed /tmp the objects and GCC's temporary assembly count against the cap
+# The static 07-modint fixtures, which build inverse tables at compile time: their compiles have 1800 s, sanitized and Windows (uncached
+# beside the other builds on 2026-12-19 the sanitized 64-bit one passed 900 s, 352 s alone, and the Windows one took 610 of 900 s);
+# the other SANITIZED builds 720 s in place of 360 (08-modintmini_tester passed 360 s there and took 261 s alone; 19-poly_tester,
+# 20-polymini_tester and 07-dynmodint64_cases took 257, 248 and 192 s beside the others).
 STATIC_MODINT = ('07-modint32_cases.cpp', '07-modint64_cases.cpp', '07-montmodint64_cases.cpp')
 
 
@@ -102,7 +107,8 @@ def parallel(tasks, jobs, budget):
                     if errors[i] and i not in crowded:
                         pending = [k for k in pending if k < i]
         except BaseException:
-            stopping.set()  # the running commands got the signal too; their tasks start nothing more
+            stopping.set()  # their tasks start nothing more, and the running commands end: a signal may have reached this process alone
+            _kill_children()
             raise
     for i, error in sorted(errors.items()):
         if error and i not in crowded: raise error
@@ -131,6 +137,33 @@ def core_sources():
     return sources
 
 
+@contextlib.contextmanager
+def build_directory():
+    """A build directory under SCRATCH named after this run's pid and removed afterwards, also on SIGTERM or SIGHUP (07-checks.py
+    stops a stage with SIGTERM to its group), after removing those of runs that died before their own cleanup (SIGKILL)."""
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    for old in SCRATCH.glob('cp-integration-*-*'):
+        try:
+            alive = '02-integration' in Path(f'/proc/{old.name.split("-")[2]}/cmdline').read_text(errors='replace')
+        except OSError:
+            alive = False
+        if not alive:
+            shutil.rmtree(old, ignore_errors=True)
+    def stop(signum, frame):
+        raise SystemExit(128 + signum)
+    handlers = {}
+    if threading.current_thread() is threading.main_thread():
+        for s in (signal.SIGTERM, signal.SIGHUP):
+            if signal.getsignal(s) is signal.SIG_DFL:  # an ignored signal stays ignored (nohup)
+                handlers[s] = signal.signal(s, stop)
+    try:
+        with tempfile.TemporaryDirectory(prefix=f'cp-integration-{os.getpid()}-', dir=SCRATCH) as name:
+            yield name
+    finally:
+        for s, handler in handlers.items():
+            signal.signal(s, handler)
+
+
 def main():
     args = options()
     workspace = ROOT/'99-Workspace/template.cpp'
@@ -140,8 +173,9 @@ def main():
     cxx, compiler = compiler_command(), cached(compiler_command())
     headers = sorted(p for d in ROOT.iterdir() if d.is_dir() and d.name[:2] in ('01','02','03','04','05','06','07') for p in d.rglob('*.hpp'))
     flags = ['-std=gnu++20']
-    with tempfile.TemporaryDirectory(prefix='cp-integration-') as name, contextlib.chdir(name):
+    with build_directory() as name, contextlib.chdir(name):
         build = Path(name)  # generated sources keep relative names, so their preprocessed text is the same every run
+        os.environ['TMPDIR'] = name  # GCC's temporary files too, a killed compile's included, which the directory's removal ends
         def linked(output, units, options, *runs, limit=360, tools=None):
             """Compile each unit to an object (ccache caches -c and -fsyntax-only, never a compile-and-link), link, then run;
             `tools`, (cached compiler, plain compiler), for another compiler.
@@ -195,7 +229,7 @@ def main():
                     wrapped[-1].write_text(PRAGMA + f'#include "{unit}"\n')
                 output = build / f'windows-{source.stem}.exe'
                 built = linked(output, wrapped, [*flags, '-O2', *WINDOWS_FLAGS], *([(['wine', str(output), '--mode', 'quick'], 600)] if runs else []),
-                               limit=900 if source.name in STATIC_MODINT else 600, tools=(cached(mingw), mingw))
+                               limit=1800 if source.name in STATIC_MODINT else 600, tools=(cached(mingw), mingw))
                 tasks.append((WINDOWS.get(source.name, HEAVY), *built[1:]))
         if args.sanitizers:
             for source in core_sources():
@@ -204,7 +238,7 @@ def main():
                 units=[source]+([second] if second.is_file() else [])
                 built = linked(output, units, [*flags,'-O1','-g','-fno-omit-frame-pointer','-fno-pie','-no-pie',
                                                '-fsanitize=address,undefined','-fno-sanitize-recover=all'],
-                               ([str(output),'--mode','quick'],300), limit=900 if source.name in STATIC_MODINT else 360)
+                               ([str(output),'--mode','quick'],300), limit=1800 if source.name in STATIC_MODINT else 720 if source.name in SANITIZED else 360)
                 tasks.append((SANITIZED.get(source.name, HEAVY), *built[1:]))
         cap = os.environ.get('CP_MEMORY_CAPPED', '')  # the cap in force, also under an outer cap or the pre-flight
         parallel(tasks, args.jobs, (int(cap) if cap.isdigit() else _00_memory_cap.MAIN_MB) - 512)

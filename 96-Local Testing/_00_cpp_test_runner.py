@@ -341,8 +341,9 @@ def _await(submit) -> list:
     return futures
 
 
-def _kill_children() -> None:
-    """SIGKILL every descendant of this process (the running builds and test binaries of a failed ``concurrently``)."""
+def _kill_children(root: int | None = None) -> None:
+    """SIGKILL every descendant of ``root`` (default: this process, so the running builds and test binaries of a failed
+    ``concurrently``)."""
     def descendants(pid: int | str):
         for task in Path(f"/proc/{pid}/task").glob("*"):
             try:
@@ -352,11 +353,31 @@ def _kill_children() -> None:
             for child in children:
                 yield from descendants(child)
                 yield int(child)
-    for pid in list(descendants(os.getpid())):
+    for pid in list(descendants(os.getpid() if root is None else root)):
         try:
             os.kill(pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+
+
+def _run(command: list[str], timeout: float, input=None, capture_output: bool = False, **options) -> subprocess.CompletedProcess:
+    """``subprocess.run``, except that a timeout stops the command and kills its descendants before it: a compiler driver's
+    ``cc1plus`` would otherwise run on beside the next builds, outside every reservation, and leave its temporary files."""
+    if capture_output:
+        options.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if input is not None:
+        options["stdin"] = subprocess.PIPE
+    with subprocess.Popen(command, **options) as process:
+        try:
+            out, err = process.communicate(input, timeout=timeout)
+        except BaseException:  # a timeout (its output so far attached, as subprocess.run gives it) or an interrupt
+            if process.poll() is None:
+                process.send_signal(signal.SIGSTOP)  # it starts no further child while its descendants die
+                _kill_children(process.pid)
+            process.kill()
+            process.wait()  # not communicate(): a descendant outside its tree may still hold the pipes
+            raise
+    return subprocess.CompletedProcess(command, process.returncode, out, err)
 
 
 class _JobOutput:
@@ -514,7 +535,7 @@ def timed_run(label: str, command: list[str], *, timeout: float, queue: str | No
             return subprocess.CompletedProcess(command, 0, out, err)
     start = time.monotonic()
     if queue is None:
-        result = subprocess.run(command, timeout=timeout, **options)
+        result = _run(command, timeout, **options)
         spent = time.monotonic() - start
     else:
         spent, capture = 0.0, options.pop("capture_output", False)

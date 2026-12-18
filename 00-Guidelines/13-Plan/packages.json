@@ -1037,10 +1037,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-parallel.md"
       ],
-      "note": "Decisions (confirmed by the user 2026-11-22): 96-Local Testing/Docs/00-parallel.md, Contracts (SUP25 choices).",
-      "followups": [
-        "Integration under load: an uncached `02-integration.py --sanitizers` on 2026-12-19 timed out the sanitized `07-modint64_cases.cpp` compile at 900 s beside other builds, and its rerun alone was killed at the 8192 MB cap because the killed compile left its 1.2 GB `/tmp/cc*.s` charged to the scope; remove the temporary file (`-pipe`, measured) or bound it, set the reservations from the scope peaks that result and the compile limits from the time under load, then pass an uncached run (filed by the SUP25 follow-up 1 review)"
-      ]
+      "note": "Decisions (confirmed by the user 2026-11-22): 96-Local Testing/Docs/00-parallel.md, Contracts (SUP25 choices)."
     },
     {
       "id": "SUP26",

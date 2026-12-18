@@ -700,12 +700,13 @@ class Integration(Base):
         windows = bool(which(INTEGRATION.MINGW) and which('wine'))
         parallel = INTEGRATION.parallel
         def run(*args, ccache=None, **env):
-            stub.write_text(f'#!/bin/sh\necho "$PWD|$CCACHE_NOHASHDIR|$*" >> "{log}"\n' + ('exit 1\n' if ccache == 'broken' else 'exec "$@"\n'))
+            stub.write_text(f'#!/bin/sh\necho "$PWD|$CCACHE_NOHASHDIR|$*|$TMPDIR" >> "{log}"\n' + ('exit 1\n' if ccache == 'broken' else 'exec "$@"\n'))
             stub.chmod(0o755)
             log.unlink(missing_ok=True)
             out = io.StringIO()
             with patch.object(INTEGRATION, 'ROOT', root), patch.object(INTEGRATION, 'HERE', here), \
                  patch.object(INTEGRATION, 'STATIC_MODINT', ()), \
+                 patch.object(INTEGRATION, 'SCRATCH', self.root / 'scratch'), \
                  patch.object(INTEGRATION, 'parallel', lambda t, j, b: (budgets.append(b), parallel(t, j, b))), \
                  patch.object(sys, 'argv', ['02-integration.py', *args]), contextlib.redirect_stdout(out), \
                  patch.dict(os.environ, {'PATH': f"{stub.parent}:{os.environ['PATH']}" if ccache else os.environ['PATH'], **env}), \
@@ -714,9 +715,12 @@ class Integration(Base):
                 self.assertEqual(INTEGRATION.main(), 0)
             return out.getvalue(), log.read_text().splitlines() if log.exists() else []
         out, calls = run('--sanitizers', '-j', '4', ccache='ok', CP_MEMORY_CAPPED='3000')
+        self.assertEqual(list((self.root / 'scratch').iterdir()), [], 'the build directory on disk is removed')
+        self.assertEqual([c for c in calls if 'cp-ccache-probe-' not in c and not ((tmp := c.rsplit('|', 1)[1]).startswith(str(self.root / 'scratch/'))
+                          and c.split('|', 1)[0].startswith(tmp))], [], 'every compile but the ccache probe runs in it, TMPDIR naming it')
         self.assertIn('PASS: 3 standalone/aggregate headers', out)
         self.assertEqual(budgets[-1], 2488, 'the budget follows the cap in force')
-        args = [c.split('|', 2)[2] for c in calls]
+        args = [c.split('|', 2)[2].rsplit('|', 1)[0] for c in calls]
         self.assertTrue(calls and all(c.split('|')[1] == '1' for c in calls), 'CCACHE_NOHASHDIR set for every compile')
         self.assertTrue(all(' -c ' in a or '-fsyntax-only' in a for a in args), 'ccache never sees a link')
         self.assertIn('-fsyntax-only 02-Data_Structures__01-x.cpp', ' '.join(args), 'syntax units named by header path, relative')
@@ -746,6 +750,28 @@ class Integration(Base):
         self.assertEqual([l for l in out.splitlines() if l.startswith('SKIP AVX2 pragma') or l.startswith('SKIP Windows')],
                          [f'SKIP AVX2 pragma form on {c}: not installed (/setup-check prints the install command)' for c in INTEGRATION.PRAGMA_COMPILERS]
                          + [f'SKIP Windows ABI: {INTEGRATION.MINGW} and wine not installed (/setup-check prints the install commands)'], 'a missing tool is a SKIP, never a pass')
+
+    def test_build_directory(self):
+        """build_directory(): under SCRATCH, named with the pid, removed on SIGTERM as on a normal end; a directory whose run is
+        gone (killed before its cleanup) is removed at the next start, a live run's is kept."""
+        scratch = self.root / 'scratch'
+        (gone := scratch / 'cp-integration-999999999-x').mkdir(parents=True)
+        (gone / 'a.o').write_bytes(b'x')
+        live = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)', '02-integration'])
+        try:
+            (alive := scratch / f'cp-integration-{live.pid}-y').mkdir()
+            with patch.object(INTEGRATION, 'SCRATCH', scratch), self.assertRaises(SystemExit) as caught:
+                with INTEGRATION.build_directory() as name:
+                    self.assertTrue(Path(name).name.startswith(f'cp-integration-{os.getpid()}-'))
+                    self.assertEqual(signal.getsignal(signal.SIGTERM).__name__, 'stop')
+                    os.kill(os.getpid(), signal.SIGTERM)
+                    time.sleep(5)
+            self.assertEqual(caught.exception.code, 128 + signal.SIGTERM)
+            self.assertEqual(sorted(scratch.iterdir()), [alive], "its own and the dead run's directories removed, the live one kept")
+            self.assertIs(signal.getsignal(signal.SIGTERM), signal.SIG_DFL, 'the handler restored')
+        finally:
+            live.kill()
+            live.wait()
 
     def test_parallel_rerun_alone(self):
         out = io.StringIO()
@@ -1120,6 +1146,29 @@ if '-c' in a:
         self.assertEqual(caught.exception.stdout, 'started\n', 'the output so far comes with the timeout')
         time.sleep(0.2)
         self.assertFalse(Path(f'/proc/{pidfile.read_text()}/cmdline').exists() and 'sleep' in Path(f'/proc/{pidfile.read_text()}/cmdline').read_text(), 'its child died with it')
+
+    def test_timed_run_kills_descendants(self):
+        """timed_run without a queue: past the limit the command's descendants die with it, as a compiler driver's cc1plus must,
+        and the output so far comes with the timeout; input still reaches the command."""
+        pidfile = self.root / 'grandchild'
+        busy = [sys.executable, '-c', f'import pathlib, subprocess, time; p = subprocess.Popen(["sleep", "30"]); pathlib.Path({str(pidfile)!r}).write_text(str(p.pid)); print("started", flush=True); time.sleep(30)']
+        start = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            CPP.timed_run('busy', busy, timeout=3, capture_output=True, text=True)
+        self.assertLess(time.monotonic() - start, 10, 'no wait for a process outside its tree that holds the pipes')
+        self.assertEqual(caught.exception.stdout, b'started\n', 'the output so far comes with the timeout, in bytes as subprocess.run gives it')
+        def sleeping():
+            try:  # a killed process is gone, or a zombie whose cmdline is empty
+                return 'sleep' in Path(f'/proc/{pidfile.read_text()}/cmdline').read_text()
+            except OSError:
+                return False
+        self.assertFalse(sleeping(), 'its grandchild died with it')
+        start = time.monotonic()  # a process that left its tree (a daemon such as wineserver) still holding the pipes
+        with self.assertRaises(subprocess.TimeoutExpired):
+            CPP.timed_run('orphan', ['sh', '-c', '(sleep 8 &); echo started; sleep 100'], timeout=1, capture_output=True, text=True)
+        self.assertLess(time.monotonic() - start, 6, 'the timeout does not wait for an orphan holding the output pipes')
+        echo = CPP.timed_run('echo', [sys.executable, '-c', 'print(input()[::-1])'], timeout=60, capture_output=True, text=True, input='abc\n')
+        self.assertEqual((echo.returncode, echo.stdout), (0, 'cba\n'))
 
     def test_build_all_within_the_cap(self):
         compiler, spans = self.fake_compiler(0.2)
