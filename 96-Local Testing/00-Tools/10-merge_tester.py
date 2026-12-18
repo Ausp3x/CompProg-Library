@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks for the maintainer gate .claude/skills/merge-pr/merge_pr.py and the packages.json merge of
-00-Guidelines/13-Plan/worktree.py --sync (merge3, order, merge_json and the conflict loop of sync).
+00-Guidelines/13-Plan/worktree.py --sync (merge3, order, merge_json and the conflict loop of sync), and worktree.py's
+advice for a contributor's worktree.
 
 The real repository is only read. Synthetic repositories live in per-test temporary directories: under /tmp, except
 those whose worktree is sandboxed (Sandbox, Gates), which live under /var/tmp beside the gates' scratch directories
@@ -47,6 +48,9 @@ test_merge3_exact, test_merge3_strict, test_merge3_random (with duplicated entri
 test_merge3_same_field_random;
 worktree.py inspect (the package id of a worktree's branch or directory name, in any case and joined by `-` or `_`, or
 none) -> test_inspect_package;
+worktree.py advice (a contributor's rebased and landed branch stays NOT DONE, --remove deletes nothing and the report
+gives the hand removal, never a sync; --sync and --finish refuse a contributor's unmerged worktree and change nothing, and
+--finish removes a merged one; a maintainer keeps the sync and fast-forward advice) -> test_contributor_advice;
 order (ours unless only theirs reordered, new ids after their predecessor or first, deleted ids kept for merge3) ->
 test_order_exact, test_order_random;
 merge_json and the sync loop (packages.json merged entry by entry, keeping the order of the side that moved an entry,
@@ -1348,7 +1352,8 @@ class Classify(Base):
 
 
 class Inspect(Base):
-    """worktree.py inspect: the package a linked worktree works on, read from its branch or directory name."""
+    """worktree.py inspect: the package a linked worktree works on, read from its branch or directory name, and the
+    report's advice for a contributor."""
 
     def test_inspect_package(self):
         main = make_repo(self.tmp / 'main')
@@ -1358,6 +1363,58 @@ class Inspect(Base):
             with patch.object(WT.subprocess, 'run', REAL_RUN):
                 self.assertEqual(WT.inspect(wt)['package'], want, (name, branch))
 
+    def test_contributor_advice(self):
+        """A contributor's branch (empty claim commit, then work) that /merge-pr rebased onto master and landed stays NOT
+        DONE, since its tip is outside master, and --remove deletes nothing: a contributor (role unset) is told to remove it
+        by hand once landed, never to sync and fast-forward, and --sync and --finish refuse; a maintainer keeps the sync and
+        fast-forward advice."""
+        main = make_repo(self.tmp / 'main')
+        wt = add_worktree(main, 'C01-bob', 'C01-bob')
+        git(wt, 'commit', '-q', '--allow-empty', '-m', 'claim C01')
+        write(wt, 'work.txt', 'w\n')
+        commit(wt, 'work')
+        write(main, 'master.txt', 'm\n')
+        commit(main, 'master work')
+        git(main, 'switch', '-q', '-c', 'land', 'C01-bob')
+        git(main, 'rebase', '-q', 'master')
+        git(main, 'switch', '-q', 'master')
+        git(main, 'merge', '-q', '--ff-only', 'land')
+        git(main, 'branch', '-q', '-D', 'land')
+        run = lambda *a: REAL_RUN([sys.executable, str(main / PLAN_REL / 'worktree.py'), str(wt), *a], cwd=main,
+                                  capture_output=True, text=True, env=ISOLATED, timeout=600)
+        r = run('--remove')
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn('NOT DONE', r.stdout, info)
+        self.assertIn("not landed here: the maintainer lands it with /merge-pr, whose rebase leaves this branch outside master; once it "
+                      f"has landed, remove it by hand from the main checkout: `git worktree remove '{wt}' && git branch -D C01-bob`",
+                      r.stdout, info)
+        self.assertNotIn('--sync', r.stdout, info)
+        self.assertTrue(wt.exists(), info)
+        tip, master = git(wt, 'rev-parse', 'HEAD'), git(main, 'rev-parse', 'master')
+        for flag in ('--sync', '--finish'):  # a rebase and fast-forward would put a second copy of the claim commit on master
+            r = run(flag)
+            info = self.info(flag=flag, stdout=r.stdout, stderr=r.stderr)
+            self.assertEqual(r.returncode, 1, info)
+            self.assertIn('--sync and --finish are for the maintainer (git config compprog.role maintainer); not landed here:', r.stderr, info)
+            self.assertEqual((git(wt, 'rev-parse', 'HEAD'), git(main, 'rev-parse', 'master')), (tip, master), info)
+            self.assertTrue(wt.exists(), info)
+        merged = add_worktree(main, 'C03-bob', 'C03-bob')  # a contributor's merged worktree is DONE, and --finish removes it
+        r = REAL_RUN([sys.executable, str(main / PLAN_REL / 'worktree.py'), str(merged), '--finish'], cwd=main, capture_output=True,
+                     text=True, env=ISOLATED, timeout=600)
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 0, info)
+        self.assertIn('removed', r.stdout, info)
+        self.assertFalse(merged.exists(), info)
+        git(main, 'config', 'compprog.role', 'maintainer')
+        r = run()
+        self.assertIn('behind master: run `--sync`', r.stdout, 'a maintainer keeps the sync advice')
+        ahead = add_worktree(main, 'C02-al', 'C02-al')
+        git(ahead, 'commit', '-q', '--allow-empty', '-m', 'ahead')
+        r = REAL_RUN([sys.executable, str(main / PLAN_REL / 'worktree.py'), str(ahead)], cwd=main, capture_output=True, text=True,
+                     env=ISOLATED, timeout=600)
+        self.assertIn('master can fast-forward: `git merge --ff-only C02-al`', r.stdout, 'a maintainer\'s branch ahead of master')
+
 
 class Sync(Base):
     """worktree.py --sync on a synthetic main checkout with the real plan and a linked worktree branch `wsync`."""
@@ -1365,6 +1422,7 @@ class Sync(Base):
     def setUp(self):
         super().setUp()
         self.main = make_repo(self.tmp / 'main', real=True)
+        git(self.main, 'config', 'compprog.role', 'maintainer')  # --sync and --finish refuse a contributor
         self.wt = add_worktree(self.main, 'WSYNC', 'wsync')
         self.base = packages(self.main)
         self.bmap = {p['id']: p for p in self.base['packages']}
@@ -1695,6 +1753,7 @@ class Sync(Base):
         git(self.main, 'worktree', 'remove', '--force', str(self.wt))
         shutil.rmtree(self.main)
         self.main = make_repo(self.main, real=True)
+        git(self.main, 'config', 'compprog.role', 'maintainer')
         self.wt = add_worktree(self.main, 'WSYNC', 'wsync')
 
 

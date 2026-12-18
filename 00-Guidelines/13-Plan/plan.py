@@ -27,6 +27,7 @@ LEGEND = ('`[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with
           'label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.')
 TIER_RANK = {'Basic': 0, 'Core': 0, 'Advanced': 1, 'Esoteric': 2}
 REPO = 'Ausp3x/CompProg-Library'  # canonical repository; `git config compprog.repo` overrides it
+CLAIM_PAGE = 1000  # open pull requests `claims` reads; reaching it is a SKIP
 CLAIM = re.compile(r'([A-Za-z]+\d+)-(?:((?i:FU)\d{6})-)?(?!(?i:FU)\d+(?:-|$))(.+)')  # claim branch <id>-<user>, or <id>-FU<yymmdd>-<user> for follow-ups; a user part starting FU<digits>, a malformed follow-up part, is no claim
 LIMITS = re.compile(r'(#{2,3}) .*\b(Limits|Handoffs?)\b')  # an evidence document's limits sections (02-structure.md, Names)
 DECIDED = re.compile(r'\buser decisions? \d{4}-\d\d-\d\d')  # a limit the user decided (02-structure.md, Names)
@@ -184,9 +185,9 @@ def topic_index(root):
     for t, topic in inventories(root, topics=True).items():
         if topic:  # a row above the first topic is the validator's error (inventory_shape), never a crash here
             found.setdefault(topic, collections.Counter())[t.split('/')[0]] += 1
-    slug = lambda t: re.sub(r'[^\w\- ]', '', t.lower()).replace(' ', '-')
+    anchor = lambda t: re.sub(r'[^\w\- ]', '', t.lower()).replace(' ', '-')
     block = [TOPICS[0], '', '| Topic | Rows |', '|---|---|'] + [
-        f'| {t} | ' + ', '.join(f'[{f.replace("-", " ", 1)}](<{f}/00-index.md#{slug(t)}>) {n}' for f, n in sorted(c.items())) + ' |'
+        f'| {t} | ' + ', '.join(f'[{f.replace("-", " ", 1)}](<{f}/00-index.md#{anchor(t)}>) {n}' for f, n in sorted(c.items())) + ' |'
         for t, c in sorted(found.items())] + ['', TOPICS[1]]
     text = (root / '00-index.md').read_text() if (root / '00-index.md').exists() else ''
     if TOPICS[0] in text and TOPICS[1] in text:
@@ -225,10 +226,19 @@ def role(root):
     return r or 'contributor'
 
 
-def login(root, ask=True):
-    """The GitHub login through gh (only if `ask`), else `git config user.name`, as a branch-name slug."""
-    out = (ask and gh(root, 'api', 'user', '--jq', '.login')[0] or '').strip() or config(root, 'user.name')
-    return re.sub(r'[^A-Za-z0-9-]+', '-', out).strip('-') or 'user'
+def login(root, ask=True, why=False):
+    """The GitHub login through gh (only if `ask`), else `git config user.name`, as a branch-name slug; with `why`, also
+    the reason the gh lookup that was asked for gave no login ('' when it gave one or was not asked)."""
+    out, err = gh(root, 'api', 'user', '--jq', '.login') if ask else ('', '')
+    if ask and not err and not (out or '').strip():
+        err = 'gh api user printed no login'
+    me = slug((out or '').strip() or config(root, 'user.name')) or 'user'
+    return (me, err) if why else me
+
+
+def slug(s):
+    """s as a branch-name part: runs outside [A-Za-z0-9-] become `-`, outer ones dropped."""
+    return re.sub(r'[^A-Za-z0-9-]+', '-', s).strip('-')
 
 
 def claim_of(branch, ids):
@@ -239,32 +249,44 @@ def claim_of(branch, ids):
 
 def claims(root, data):
     """({package id: (author, branch, number, draft)}, SKIP reason): the open pull requests whose head branch is a claim
-    branch of a package (CLAIM) in the canonical repository (`REPO`); the reason is empty unless gh could not list them."""
-    out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', '1000', '--json', 'number,headRefName,isDraft,author')
-    try:
-        prs = json.loads(out) if out is not None else None
-    except ValueError:
-        prs, why = None, 'gh pr list printed no JSON'
-    if prs is None:
+    branch of a package (CLAIM) in the canonical repository (`REPO`); the reason is empty unless gh could not list them
+    or printed something other than a list of pull requests."""
+    out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', str(CLAIM_PAGE), '--json', 'number,headRefName,isDraft,author')
+    if out is None:
         return {}, why
     ids, res = {p['id'] for p in data['packages']}, {}
-    for pr in sorted(prs, key=lambda pr: pr['number']):
-        if c := claim_of(pr['headRefName'], ids):
-            res.setdefault(c[0], (pr['author']['login'], pr['headRefName'], pr['number'], pr['isDraft']))
+    try:
+        if not isinstance(prs := json.loads(out), list):
+            raise TypeError
+        if len(prs) >= CLAIM_PAGE:  # gh lists the newest first, so the oldest claims, which win, would be cut
+            return {}, f'gh pr list reached its limit of {CLAIM_PAGE} open pull requests'
+        for pr in sorted(prs, key=lambda pr: pr['number']):
+            a, b, n, d = pr['author']['login'], pr['headRefName'], pr['number'], pr['isDraft']
+            if not (isinstance(a, str) and isinstance(b, str) and type(n) is int and type(d) is bool):
+                raise TypeError
+            if c := claim_of(b, ids):
+                res.setdefault(c[0], (a, b, n, d))
+    except (ValueError, RecursionError):  # RecursionError: nesting deeper than json.loads recurses
+        return {}, 'gh pr list printed no JSON'
+    except (TypeError, KeyError, AttributeError):
+        return {}, 'gh pr list printed JSON of another shape'
     return res, ''
 
 
 def gate(root, data):
     """(role, login or '', claims, claims line, {package id: why this clone may not start it}): a package claimed by
     someone else's open pull request, and for a contributor a package on Fable, which is maintainer-only.
-    After a failed claim lookup the login skips gh, so the lookups take at most two gh timeouts."""
+    After a failed claim lookup the login skips gh, so the lookups take at most two gh timeouts; when gh gives no login
+    while claims are open, the line names the user.name (or default) fallback, since the user's own claim may then read as blocked."""
     r, (cl, why) = role(root), claims(root, data)
-    me = login(root, not why) if cl or r == 'contributor' else ''
+    me, lost = login(root, not why, why=True) if cl or r == 'contributor' else ('', '')
     block = {pid: f'claimed by @{a} in {"draft " if d else ""}pull request #{n} ({b})'
              for pid, (a, b, n, d) in cl.items() if a.lower() != me.lower()}
     if r == 'contributor':
         block.update({p['id']: 'maintainer-only (Fable)' for p in data['packages'] if p['model'] == 'fable' and p['id'] not in block})
-    line = f'Role: {r}; claims: ' + (f'SKIP ({why})' if why else f'{len(cl)} open' if cl else 'none open')
+    line = (f'Role: {r}; claims: ' + (f'SKIP ({why})' if why else f'{len(cl)} open' if cl else 'none open')
+            + (f'; login {me} ' + ('from git user.name' if slug(config(root, 'user.name')) else 'by default, git user.name giving no slug')
+               + f' ({lost})' if cl and lost else ''))
     return r, me, cl, line, block
 
 
@@ -653,12 +675,15 @@ def reattach(root):
 
 
 
-def resolve(root, ident):
-    """ident, or for `next` the id `plan.py next` prints (the first ready package this clone may start), else ''."""
+def resolve(root, ident, data=None, block=None):
+    """ident, or for `next` the id `plan.py next` prints (the first ready package this clone may start), else ''; a caller
+    that already ran the gate passes its plan and blocks, so the claims are looked up once."""
     if ident != 'next':
         return ident
-    data = load(root)
-    p = ready(data, gate(root, data)[4])
+    if data is None:
+        data = load(root)
+        block = gate(root, data)[4]
+    p = ready(data, block)
     return p['id'] if p else ''
 
 
@@ -666,7 +691,7 @@ def show(root, ident):
     data = load(root)
     pmap, inv = {p['id']: p for p in data['packages']}, inventories(root)
     r, me, cl, line, block = gate(root, data)
-    if ident == 'next' and not (ident := resolve(root, ident)):
+    if ident == 'next' and not (ident := resolve(root, ident, data, block)):
         raise SystemExit('No package is ready')
     if ident not in pmap:
         raise SystemExit(f'Unknown package: {ident}')
@@ -684,7 +709,7 @@ def show(root, ident):
                    + ('.' if current(root) == b else f'; work on it after `git fetch origin {b} && git switch {b}`.'))
     elif r == 'contributor':
         b, here = claim_branch(p, run, current(root), cl, me), current(root)
-        out.append(('Claims unknown: check the open pull requests, then claim' if 'SKIP' in line else 'Unclaimed: claim')
+        out.append(('Claims unknown: check the open pull requests, then claim' if line.startswith(f'Role: {r}; claims: SKIP (') else 'Unclaimed: claim')
                    + (' it on this branch: `' if here == b else f" it in the checkout the session will work in, from an up-to-date master: `git switch -c {b} && ")
                    + f"git commit --allow-empty -m '{p['id']}: claim{' ' + run if run else ''}' && CP_USER=1 git push -u origin {b} && gh pr create --draft --fill "
                    f"--repo {config(root, 'compprog.repo') or REPO}`.")
@@ -756,9 +781,14 @@ def live(root, data):
     return out
 
 
+def folders(p):
+    return sorted({p['folder']} | {t.split('/')[0] for t in p['targets']})
+
+
 def ready_list(root=ROOT):
     """Entries with work left whose prerequisites are all verified, in plan order: (package, folders, live here, claim or
-    block text), plus the `gate` claims line."""
+    block text); the `gate` claims line; the live packages in plan order and the folders that they and the claimed
+    packages reserve, ready or not."""
     data = load(root)
     status = {p['id']: p['status'] for p in data['packages']}
     busy, (_, _, cl, line, block) = live(root, data), gate(root, data)
@@ -769,17 +799,18 @@ def ready_list(root=ROOT):
         held = block.get(p['id'], '')
         if p['id'] in cl and not held.startswith('claimed'):
             held = '; '.join(filter(None, [held, f'claimed by you in pull request #{cl[p["id"]][2]}']))
-        out.append((p, sorted({p['folder']} | {t.split('/')[0] for t in p['targets']}), p['id'] in busy, held))
-    return out, line
+        out.append((p, folders(p), p['id'] in busy, held))
+    here = [p for p in data['packages'] if p['id'] in busy]
+    return out, line, [p['id'] for p in here], {x for p in here + [p for p in data['packages'] if p['id'] in cl] for x in folders(p)}
 
 
 def ready_text(root, limit):
-    """The ready list and a disjoint set: live and claimed packages reserve their folders, blocked ones are left out."""
-    rows, line = ready_list(root)
+    """The ready list and a disjoint set: live and claimed packages, ready or waiting, reserve their folders; blocked ones
+    are left out."""
+    rows, line, here, used = ready_list(root)
     out = [line, 'Ready packages (prerequisites satisfied), in order:']
     out += [f'- {p["id"]} [{p["status"]}{f", {len(followups(p))} follow-up(s)" if followups(p) else ""}, {p["model"]}, {p["size"]}] {", ".join(f)} — {p["label"]}'
             + (' — live here' if busy else '') + (f' — {held}' if held else '') for p, f, busy, held in rows]
-    used = {x for _, f, busy, held in rows if busy or 'claimed' in held for x in f}
     chosen = []
     for p, f, busy, held in rows:
         if len(chosen) == limit:
@@ -788,8 +819,7 @@ def ready_text(root, limit):
             chosen.append(p); used |= set(f)
     out += ['', f'Disjoint set for {limit} parallel sessions (one folder each; use `claude -w <name>` worktrees and merge after):']
     out += [f'- `{command(p)}` — {p["label"]}' for p in chosen]
-    busy = [p['id'] for p, _, b, _ in rows if b]
-    out += [f'Live here (worktree or uncommitted files), folders reserved: {", ".join(busy)}.'] if busy else []
+    out += [f'Live here (worktree or uncommitted files), folders reserved: {", ".join(here)}.'] if here else []
     out += ['', 'Shared files every session touches (expect small merges): 01-prompts.md, 00-Guidelines/13-Plan/packages.json, '
             '96-Local Testing/00-index.md, 96-Local Testing/01-run.py. Same-folder packages also share 00-index.md and the 998/999 aggregates; run those sequentially. A new or moved row changes the '
             'topic index of the root 00-index.md, which plan.py render rewrites.']

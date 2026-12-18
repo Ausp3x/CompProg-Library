@@ -157,11 +157,11 @@ def plan_data(root):
     return plan.load(root)['packages']
 
 
-def target(root, arg=''):
-    """(key, package, warning): the package id in arg (`next`: the one `plan.py next` prints), else in the branch and
-    worktree names; with neither, the key is the branch."""
+def target(root, arg='', data=None, block=None):
+    """(key, package, warning): the package id in arg (`next`: the one `plan.py next` prints, from the plan and blocks of
+    a gate already run, if given), else in the branch and worktree names; with neither, the key is the branch."""
     ids = {p['id']: p for p in plan_data(root)}
-    arg = plan.resolve(root, arg.strip()) or arg if arg.strip() == 'next' else arg
+    arg = plan.resolve(root, arg.strip(), data, block) or arg if arg.strip() == 'next' else arg
     branch = git('branch', '--show-current', cwd=root)
     find = lambda *names: next((ids[t] for n in names for t in map(str.upper, re.split(r'[^A-Za-z0-9]+', n)) if t in ids), None)  # whole tokens
     pkg = find(arg)
@@ -480,18 +480,19 @@ def main():
     worktrees = [l.split(' ', 1)[1] for l in git('worktree', 'list', '--porcelain', cwd=root).splitlines() if l.startswith('worktree ')]
     branch = git('branch', '--show-current', cwd=root)
     packages = plan_data(root)
-    key, pkg, warning = target(root, sys.argv[1] if len(sys.argv) > 1 else '')
+    arg, role, data = sys.argv[1] if len(sys.argv) > 1 else '', plan.role(root), plan.load(root)
+    gated = plan.gate(root, data) if role == 'contributor' or arg.strip() == 'next' else None  # the claims looked up once
+    key, pkg, warning = target(root, arg, data, gated and gated[4])
     has_master = bool(git('rev-parse', '--verify', '--quiet', 'master', cwd=root))
     position = (f'{git("rev-list", "--count", "master..HEAD", cwd=root)} ahead, {git("rev-list", "--count", "HEAD..master", cwd=root)} behind master'
                 if has_master else 'NO local master branch: branch changes and landing unavailable')
     head = [f'### Target\nkey {key} | package {pkg["id"] + " (" + pkg["status"] + ")" if pkg else "none: the branch changes are the scope"}'
           f' | branch {branch or "(detached)"} | {"worktree " + str(root) if Path(worktrees[0]) != root else "main checkout"}'
           f' | {position}' + (f'\nWARNING {warning}' if warning else '')]
-    role = plan.role(root)
     if role == 'maintainer':
         head.append('role maintainer: step 7 lands on master')
     else:
-        _, me, cl, _, _ = plan.gate(root, plan.load(root))
+        _, me, cl, _, _ = gated
         fu = f'FU{datetime.date.today():%y%m%d}' if pkg and pkg['status'] == 'verified' and plan.followups(pkg) else None
         claim = plan.claim_branch(pkg, fu, branch, cl, me) if pkg else branch
         own = cl.get(pkg['id']) if pkg else None

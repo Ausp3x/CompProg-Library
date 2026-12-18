@@ -53,9 +53,10 @@ malformed FU part (FU and other digit counts, no user part, a user part itself F
 unknown id, a prefix or slash before the id, a newline; a non-ASCII letter in the id) -> test_claim_of,
 test_claim_of_random, test_claim_of_ascii_id;
 claims (arguments, a claim of any known package, follow-up claims, lowest number, value, SKIP reason, non-JSON output ->
-'gh pr list printed no JSON') -> test_claims_fixture, test_claims_random, test_syn_no_json_skip;
+'gh pr list printed no JSON', JSON nested past the parser's recursion -> the same, valid JSON of another shape ->
+'gh pr list printed JSON of another shape', a full page of 1000 -> SKIP) -> test_claims_fixture, test_claims_random, test_syn_no_json_skip;
 gate (role, login only when needed and without gh after a SKIP, block texts, case-insensitive self, 'maintainer-only
-(Fable)', claims line) -> test_gate_*, test_gate_random;
+(Fable)', claims line, its user.name note, or default note without a user.name slug, when gh gives no login while claims are open) -> test_gate_*, test_gate_random;
 claim_branch (own claim, the current branch when it is a claim branch of the package in either form, else
 '<id>-<me>' or '<id>-FU<yymmdd>-<me>') -> test_claim_branch, test_claim_branch_random;
 render_text and rendered_file (the Next line with its command and launch preset or 'nothing ready', the LEGEND, per
@@ -78,7 +79,8 @@ status (the table of tracks by status with totals, the gate line and Next; `stat
 work left of that track, '<track>: nothing left', an unknown track refused) -> test_syn_status_track,
 test_syn_show_next_and_status_text;
 ready(skip) (prerequisites per package, unknown ones never verified, plan order, a verified package with follow-ups where it sits) ->
-test_ready_skip, test_ready_random; next/status/show next use the block set -> test_syn_next_cli,
+test_ready_skip, test_ready_random; next/status/show next use the block set, show next looking the claims up once and
+gaps.py next twice with its brief -> test_syn_next_cli,
 test_syn_show_next_and_status_text, test_real_next_status_show_next, test_real_next_random, test_real_all_claimed;
 ready_text (gate line, held texts including 'maintainer-only (Fable); claimed by you in pull request #n', folders,
 disjoint set, live and claimed packages reserve, maintainer-only alone does not) -> test_syn_ready_text_*,
@@ -346,9 +348,12 @@ def o_block(role, me, claims, data):
     return out
 
 
-def o_line(role, claims, why):
+def o_line(role, claims, why, me='', lost='', named=True):
+    """The claims line; while claims are open and gh gave no login (`lost`, its reason), it names the user.name slug `me`,
+    or the default `user` when user.name gives no slug (`named` false)."""
     tail = 'SKIP (' + why + ')' if why else (str(len(claims)) + ' open' if claims else 'none open')
-    return 'Role: ' + role + '; claims: ' + tail
+    src = ' from git user.name' if named else ' by default, git user.name giving no slug'
+    return 'Role: ' + role + '; claims: ' + tail + ('; login ' + me + src + ' (' + lost + ')' if claims and lost else '')
 
 
 def o_claim_branch(pid, fu, branch, claims, me):
@@ -571,12 +576,13 @@ def o_held(pid, block, claims):
     return held
 
 
-def o_disjoint(rows, held, busy, claims, limit):
-    """Live packages and packages claimed by anyone reserve their folders; held ones are never chosen."""
+def o_disjoint(rows, held, busy, claims, limit, data):
+    """Live packages and packages claimed by anyone, ready or waiting on a prerequisite, reserve their folders; held ones
+    are never chosen."""
     used = set()
-    for pid, fs in rows:
-        if pid in busy or pid in claims:
-            used |= fs
+    for p in data['packages']:
+        if p['id'] in busy or p['id'] in claims:
+            used |= {p['folder']} | {t.split('/')[0] for t in p['targets']}
     chosen = []
     for pid, fs in rows:
         if len(chosen) < limit and pid not in busy and not held[pid] and not fs & used:
@@ -790,7 +796,7 @@ class Base(unittest.TestCase):
         self.assertEqual([l[2:].split(' ')[0] for l in listing], [pid for pid, _ in rows], info)
         for l, (pid, fs) in zip(listing, rows):
             self.assertIn('] ' + ', '.join(sorted(fs)) + ' — ', l, f'{info} line={l!r}')
-        self.assertTrue(busy <= {pid for pid, _ in rows}, info)
+        self.assertTrue(busy <= {p['id'] for p in data['packages']}, info)
         if live is not None:
             self.assertEqual(busy, live, info)
         for l, (pid, _) in zip(listing, rows):
@@ -799,7 +805,7 @@ class Base(unittest.TestCase):
             else:
                 self.assertFalse(' — claimed by ' in l or 'maintainer-only' in l, f'{info} line={l!r}')
         cmd = {p['id']: p.get('command') or '/package ' + p['id'] for p in data['packages']}
-        want = o_disjoint(rows, held, busy, cl, limit)
+        want = o_disjoint(rows, held, busy, cl, limit, data)
         self.assertEqual(chosen, [cmd[pid] for pid in want], info)
         return want
 
@@ -1062,6 +1068,24 @@ class Units(Base):
             self.gh_set('prs', out=junk)
             with self.environ():
                 self.assertEqual(PLAN.claims(self.repo, self.PKGS), ({}, 'gh pr list printed no JSON'), repr(junk))
+        # JSON nested past the parser's recursion (how deep depends on the stack limit, so the parser is made to fail)
+        self.gh_set('prs', out='[[]]')
+        with self.environ(), patch.object(PLAN.json, 'loads', side_effect=RecursionError):
+            self.assertEqual(PLAN.claims(self.repo, self.PKGS), ({}, 'gh pr list printed no JSON'))
+        # Valid JSON of another shape, one bad entry among good ones included, is a SKIP, never a crash or no claims.
+        good = pr(1, 'C07-y', 'y')
+        for bad in ({}, {'number': 1}, 1, None, 'C07-y', {**good, 'number': '2'}, {**good, 'number': 2.0}, {**good, 'headRefName': 7},
+                    {**good, 'author': None}, {**good, 'author': {'login': 5}}, {**good, 'author': {}}, {k: v for k, v in good.items() if k != 'isDraft'},
+                    {k: v for k, v in pr(3, 'feature-x', 'y').items() if k != 'isDraft'}, {**pr(3, 'feature-x', 'y'), 'isDraft': 'yes'}):
+            for out in (json.dumps(bad), json.dumps([good, bad])):
+                self.gh_set('prs', out=out)
+                with self.environ():
+                    self.assertEqual(PLAN.claims(self.repo, self.PKGS), ({}, 'gh pr list printed JSON of another shape'), out)
+        # gh lists the newest first, so a full page may have cut the oldest claims, which win: SKIP.
+        for k, want in ((999, ({'C07': ('y', 'C07-y', 1, False)}, '')), (1000, ({}, 'gh pr list reached its limit of 1000 open pull requests'))):
+            self.prs([pr(n, 'C07-y' if n == 1 else f'feature-{n}', 'y') for n in range(k, 0, -1)])
+            with self.environ():
+                self.assertEqual(PLAN.claims(self.repo, self.PKGS), want, k)
 
     def test_claims_random(self):
         rng = random.Random(SEED + 1)
@@ -1087,6 +1111,17 @@ class Units(Base):
         block = {'SUP17': 'claimed by @bob in draft pull request #4 (SUP17-bob)', 'C07': 'claimed by @carol in pull request #7 (C07-carol)'}
         with self.environ('maintainer'):
             self.assertEqual(PLAN.gate(self.repo, self.PKGS), ('maintainer', 'alice', cl, 'Role: maintainer; claims: 3 open', block))
+        # gh gives no login while claims are open: the user.name fallback is named, since the own claim now reads as blocked.
+        for user, why in ((dict(fail='HTTP 401\n'), 'HTTP 401'), (dict(out=' \n'), 'gh api user printed no login')):
+            self.gh_set('user', **user)
+            with self.environ('maintainer'):
+                self.assertEqual(PLAN.gate(self.repo, self.PKGS),
+                                 ('maintainer', 'Repo-User', cl, f'Role: maintainer; claims: 3 open; login Repo-User from git user.name ({why})',
+                                  {**block, 'DS02': 'claimed by @ALICE in pull request #6 (DS02-alice)'}))
+            for name in ('', '!!'):  # no user.name slug: the login is the default `user`, and the line says so
+                with self.environ('maintainer', cfg={'user.name': name}):
+                    self.assertEqual(PLAN.gate(self.repo, self.PKGS)[1:4],
+                                     ('user', cl, o_line('maintainer', cl, '', 'user', why, named=False)), repr(name))
         self.gh_set('prs', fail='HTTP 502\n')
         with self.environ('maintainer'):
             self.assertEqual(PLAN.gate(self.repo, self.PKGS), ('maintainer', '', {}, 'Role: maintainer; claims: SKIP (HTTP 502)', {}))
@@ -1099,6 +1134,10 @@ class Units(Base):
             self.assertEqual(PLAN.gate(self.repo, self.PKGS),
                              ('contributor', 'alice', {}, 'Role: contributor; claims: none open', {'C07': mo, 'C04': mo}))
         self.assertEqual([c[:2] for c in self.calls()], [['pr', 'list'], ['api', 'user']], 'a contributor always resolves its login')
+        self.gh_set('user', fail='HTTP 401\n')
+        with self.environ('contributor'):
+            self.assertEqual(PLAN.gate(self.repo, self.PKGS)[3], 'Role: contributor; claims: none open', 'no login note without claims')
+        self.gh_set('user', out='alice')
         self.prs([pr(3, 'C07-bob', 'bob'), pr(5, 'C04-alice', 'Alice'), pr(6, 'DS02-alice', 'alice', True)])
         with self.environ('contributor'):
             r, me, cl, line, block = PLAN.gate(self.repo, self.PKGS)
@@ -1135,7 +1174,8 @@ class Units(Base):
                 asked = self.api_calls()
                 if asked != ([['api', 'user', '--jq', '.login']] if (cl or role == 'contributor') and not why else []):
                     return True
-                return got != (role, me, cl, o_line(role, cl, why), o_block(role, me, cl, data))
+                lost = '' if why or (user and user.strip()) else 'no auth' if user is None else 'gh api user printed no login'
+                return got != (role, me, cl, o_line(role, cl, why, me, lost), o_block(role, me, cl, data))
             if fails(prs):
                 self.fail(self.fail_info(round=r, role=role, user=user, why=why, packages=json.dumps(data),
                                          prs=json.dumps(shrink(prs, fails))))
@@ -1774,6 +1814,14 @@ class Synthetic(Base):
         out = self.show('DS02')
         self.assertEqual(out[1:3], ['Role: contributor; claims: SKIP (HTTP 503)', o_claim_line(True, 'DS02', None, 'DS02-Repo-User', REPO)])
         self.assertEqual(self.api_calls(), [], 'after a SKIP show does not ask gh for the login')
+        # The login note never reads as a SKIP, even when the user.name slug and gh's reason hold the word.
+        self.prs([pr(9, 'MA01-bob', 'bob')])
+        self.gh_set('user', fail='SKIP me\n')
+        with self.environ('contributor', cfg={'user.name': 'SKIPPY'}):
+            out = PLAN.show(self.root, 'DS02').split('\n')
+        self.assertEqual(out[1], 'Role: contributor; claims: 1 open; login SKIPPY from git user.name (SKIP me)')
+        self.assertTrue(out[2].startswith('Unclaimed: claim'), out[2])
+        self.gh_set('user', out='alice\n')
         self.prs(SYN_PRS)
         self.assertEqual(self.show('ST01')[2], o_claim_line(False, 'ST01', None, 'ST01-alice', REPO), 'a verified package gets the claim line too')
         self.assertEqual(self.show('ST01', 'maintainer')[2], '')
@@ -1826,7 +1874,9 @@ class Synthetic(Base):
             self.prs(prs)
             cl = o_claims(prs, SYN_DATA)
             self.assertEqual(o_ready(SYN_DATA, o_block(role, 'alice', cl, SYN_DATA)), want, 'oracle self-check')
+            self.calls()
             self.assertEqual(self.show('next', role)[0].split(' — ')[0], want, role)
+            self.assertEqual(sum(c[:2] == ['pr', 'list'] for c in self.calls()), 1, f'{role}: show next looks the claims up once')
             with self.environ(role):
                 tail = PLAN.status_text(self.root).split('\n')[-2:]
             self.assertEqual(tail, [o_line(role, cl, ''), f'Next: {want} — L{want}'])
@@ -1872,6 +1922,11 @@ class Synthetic(Base):
                 key, pkg, _ = GAPS.target(self.root, 'next')
                 self.assertEqual((PLAN.resolve(self.root, 'next'), pkg and key), (out.strip(), out.strip() or None),
                                  '`next` resolves as plan.py next prints, in gaps.py (and so in items.py, resume.py and pause.py) too')
+            if not code:  # gaps.py next looks the claims up once, its brief once more: at most four gh timeouts
+                self.calls()
+                r = self.run_py(GAPS_PY, 'next', cwd=self.root, role=role)
+                self.assertIn(f'key {out.strip()} |', r.stdout, r.stderr)
+                self.assertEqual(sum(c[:2] == ['pr', 'list'] for c in self.calls()), 2, f'{role}: gaps.py next')
             if code:
                 r = self.run_py(self.cli, 'show', 'next', cwd=self.tmp, role=role)
                 self.assertEqual((r.returncode, r.stdout, r.stderr.strip()), (1, '', 'No package is ready'))
@@ -1901,6 +1956,19 @@ class Synthetic(Base):
         self.assertEqual(listing[0], '- SUP18 [planned, opus, S] support — LSUP18 — live here')
         self.assertEqual(self.check_ready_text(self.root, 'contributor', 10, SYN_DATA, own, live={'SUP18'}), ['MA01'])
         self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, SYN_DATA, own, live={'SUP18'}), ['MA01'])
+
+    def test_syn_ready_text_waiting_reserve(self):
+        """A claimed or live package still waiting on a prerequisite reserves its folders: SUP19 (waiting on SUP18) keeps
+        the free SUP18 out of the disjoint set, and the live one is named in the Live here line."""
+        (self.root / 'notes/sup18.md').unlink()  # SUP18 is no longer live
+        self.prs([])
+        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, SYN_DATA, [], live=set()), ['SUP18', 'C07', 'DS01', 'MA01'])
+        self.prs([pr(4, 'SUP19-bob', 'bob')])
+        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, SYN_DATA, [pr(4, 'SUP19-bob', 'bob')], live=set()),
+                         ['C07', 'DS01', 'MA01'])
+        git(self.root, 'worktree', 'add', '-q', '-b', 'SUP19-alice', str(self.tmp / 'wts' / 'w'), 'master')
+        self.prs([])
+        self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, SYN_DATA, [], live={'SUP19'}), ['C07', 'DS01', 'MA01'])
 
     def test_syn_no_json_skip(self):
         self.gh_set('prs', out='Notice: update available\n')
@@ -3115,7 +3183,8 @@ class Synthetic(Base):
                                   ((), 'feature-x', 'feature-x'), ((), '', '(detached)')):
             r, line = self.gaps(*arg, branch=branch)
             self.assertEqual((r.returncode, line), (0, o_gaps_line(want, REPO, 1 if want == 'c08-dana-k' else None)), f'{arg} on {branch!r}: {r.stderr}')
-        for branch, key in (('SUP19-erin', 'SUP19'), ('sup19-fu261126-erin', 'SUP19'), ('feature-x', 'feature-x'), ('feat/a@b', 'feat_a_b')):
+        for branch, key in (('SUP19-erin', 'SUP19'), ('sup19-fu261126-erin', 'SUP19'), ('ZZ99-c07-bob', 'C07'), ('feature-x', 'feature-x'),
+                            ('feat/a@b', 'feat_a_b')):  # the first whole token naming a package, a claim-shaped one or not
             self.gaps(branch=branch)
             self.assertEqual(self.key, key, f'no argument on {branch}')
         r, line = self.gaps('nothing', branch='SUP19-erin')

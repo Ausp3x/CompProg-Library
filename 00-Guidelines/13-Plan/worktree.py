@@ -5,7 +5,10 @@ Usage: worktree.py [PATH] [--sync | --finish] [--integration] [--remove]
   PATH defaults to the current directory.
   (no flag)      report: clean? branch tip in master? package status on master?
                  A clean, merged worktree is DONE; an unverified package is
-                 only reported, since its work is already in master.
+                 only reported, since its work is already in master. In a
+                 contributor's clone an unlanded worktree is told to wait for
+                 /merge-pr and to be removed by hand once it has landed, and
+                 --sync and --finish refuse it (a merged one they remove).
   --sync         rebase the branch onto master. Only three conflicts are
                  resolved: packages.json, merged entry by entry and field by
                  field (a field both sides changed differently aborts; the
@@ -205,7 +208,9 @@ def report(path, facts):
         print(f'merge    NOT in master: {len(facts["ahead"])} commit(s) ahead, {len(facts["behind"])} behind')
         for line in facts['ahead'][:10]:
             print('           ' + line)
-        if facts['behind']:
+        if plan.role(path) == 'contributor':  # their branch lands through /merge-pr, never by a sync and fast-forward here
+            problems.append(contributor_advice(path, facts))
+        elif facts['behind']:
             problems.append('behind master: run `--sync` (rebase; generated plan file resolved automatically) or `--finish`')
         else:
             problems.append(f'master can fast-forward: `git merge --ff-only {facts["branch"]}` in the main checkout, or `--finish`')
@@ -274,6 +279,11 @@ def remove(path, main_root, facts):
     print(f'removed {path} and branch {facts["branch"]}')
 
 
+def contributor_advice(path, facts):
+    return (f"not landed here: the maintainer lands it with /merge-pr, whose rebase leaves this branch outside master; once it has "
+            f"landed, remove it by hand from the main checkout: `git worktree remove '{path}' && git branch -D {facts['branch'] or '<branch>'}`")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('path', nargs='?', default='.')
@@ -290,6 +300,8 @@ def main():
     if (args.sync or args.finish or args.remove) and inside:
         raise SystemExit('--sync, --finish and --remove must run from outside the worktree, for example the main checkout')
     facts, applied = inspect(path), 0
+    if (args.sync or args.finish) and not facts['merged'] and plan.role(path) == 'contributor':  # it would copy the pushed claim commit
+        raise SystemExit('--sync and --finish are for the maintainer (git config compprog.role maintainer); ' + contributor_advice(path, facts))
     if args.sync or args.finish:
         applied = sync(path, facts, args.integration)
         facts = inspect(path)

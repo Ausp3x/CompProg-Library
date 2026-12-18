@@ -907,7 +907,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "Follow-up 1 (Limits recheck) worked 2026-12-19, uncommitted in the main checkout: next is /finish SUP17, whose step 2 owes one full audit (the reviews found wrong answers, all in the dropped automatic worktree retirement). Follow-up 1 closes (plan.py follow-up SUP17 --done 1) once SUP18's and SUP19's Limits rechecks decide their items in the shared 00-contribution.md. The git-side end-to-end script is kept for SUP19 follow-up 2 at .claude/finish/SUP19-proto/e2e-git-side.sh.",
+      "note": "Follow-up 1 (Limits recheck) done for SUP17's own section by /finish SUP17 (2026-12-19): its one Limits item hands the pull-request and merge_pr.py side to SUP19 follow-up 2. It closes (plan.py follow-up SUP17 --done 1) once SUP18's and SUP19's Limits rechecks decide their items in the shared 00-contribution.md, which plan.py follow-up --done scans whole.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
       ]
