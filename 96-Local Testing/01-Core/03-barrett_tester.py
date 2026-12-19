@@ -26,7 +26,7 @@ import tempfile
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
 
 _00_memory_cap.ensure()
 
@@ -89,7 +89,7 @@ def main() -> int:
     else:
         report("SKIP", "AVX2 requested off" if args.scalar_only else "AVX2 unavailable on this CPU" if x86(compiler)
                else "AVX2 execution: target is not x86-64")
-    if args.mode != "quick":
+    if args.mode != "quick" and not coverage_run():
         sanitized = ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer",
                      "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-pie", "-no-pie"]
         variants.append(("sanitized-scalar", [*sanitized, *scalar]))

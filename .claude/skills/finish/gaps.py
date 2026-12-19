@@ -305,7 +305,8 @@ def comparison(doc, root):
     """The newest `Comparison:` line of 06-compare.py in an evidence document against the current rig, Core headers and
     deciding compiler, the first it lists (05-testing.md, Stale evidence; user decision 2026-11-26): one line saying it is
     current, or what changed, and that it is not the full gate when its run timed only some rows (--since, --filter) and
-    does not rest on one. A gate on the changed rows rests on the line before it when its base commit holds the headers
+    does not rest on one. A Core header whose `Machine code` line proves it identical to the blob timed (plan.alike) counts
+    as unchanged (05-testing.md, Benchmarks). A gate on the changed rows rests on the line before it when its base commit holds the headers
     that line timed, so a chain of such gates back to a full gate keeps the record current (05-testing.md, Gate loop)."""
     name = doc.relative_to(root)
     found = COMPARISON.findall(doc.read_text(errors='replace')) if doc.is_file() else []
@@ -313,8 +314,9 @@ def comparison(doc, root):
         return f'{name}: no Comparison line (96-Local Testing/06-compare.py)'
     date, rig, rig_blob, _, headers, compilers, only = found[-1]
     blob = lambda path: git('hash-object', '--', str(path), cwd=root)[:12] if path.is_file() else 'missing'
+    doc_of = lambda h: (d := root / evidence_doc(f'01-Core/{h}')).is_file() and d.read_text(errors='replace') or ''
     changed = [f'{label} changed' for label, path, old in [('the rig', root / rig, rig_blob), *((h, root / '01-Core' / h, b) for h, b in re.findall(r'(\S+) ([0-9a-f]{12})', headers))]
-               if blob(path) != old]
+               if blob(path) != old and (label == 'the rig' or blob(path) not in plan.alike(doc_of(label), {old}, ('identical',)))]
     for exe, version in re.findall(r'(\S+) ([\d.]+), ', compilers)[:1]:
         now = subprocess.run([exe, '-dumpfullversion'], capture_output=True, text=True).stdout.strip() if shutil.which(exe) else 'not installed'
         if now != version:
@@ -338,7 +340,9 @@ def coverage(root, headers):
     """For each library header or module the work changed (05-testing.md, Coverage and Mutation Testing): its evidence
     document's `Coverage run` line naming the header's current blob and, for a C++ header outside Core full, its `Mutation
     sample` line naming it; one line per record missing or stale. A Lite form's records are the `lite blob` lines of its
-    header's document, made by its header's stages."""
+    header's document, made by its header's stages. A header's `Machine code` line naming its current blob (06-compare.py
+    same: identical, or printing only) stands for both when its base blob has them (plan.alike; 05-testing.md, Coverage;
+    user decisions 2026-12-18, 2026-12-20)."""
     out = []
     for h in headers:
         header = re.sub(r'_lite(?=\.(?:hpp|py)$)', '', h)
@@ -348,7 +352,7 @@ def coverage(root, headers):
         for kind, pattern, stage, needed in (('Coverage run', COVERAGE, 'coverage', True),
                                              ('Mutation sample', MUTATION, 'mutation', h.endswith('.hpp') and not plan.core_full(h))):
             blobs = {b: d for d, k, b in pattern.findall(text) if (k == 'lite') == lite}
-            if needed and now not in blobs:
+            if needed and now not in (blobs if lite else plan.alike(text, blobs)):
                 out.append(f'{h}: ' + (f'the {kind.lower()} of {max(blobs.values())} names another blob' if blobs else f'no {kind} line')
                            + f' ({"lite" if lite else "header"} blob now {now}): run 96-Local Testing/07-checks.py --headers \'{h}\' --only \'{stem} {stage}\' and record it')
     return out

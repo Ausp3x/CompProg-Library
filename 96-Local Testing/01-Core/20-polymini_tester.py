@@ -29,7 +29,7 @@ import tempfile
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
 
 _00_memory_cap.ensure()
 
@@ -145,7 +145,7 @@ def main() -> int:
     else:
         reason = "requested --scalar-only" if args.scalar_only else "CPU lacks AVX2/FMA/BMI2/PCLMUL" if x86(compiler) else "target is not x86-64"
         report("SKIP", f"AVX2/FMA/BMI2/PCLMUL execution: {reason}")
-    if args.mode != "quick":
+    if args.mode != "quick" and not coverage_run():
         variants.append(("sanitized-scalar", ["-O2", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer",
                                               "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                                               "-no-pie", *scalar]))

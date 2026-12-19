@@ -4,7 +4,8 @@
 quick: the tool's functions on fixtures: row parsing, the include closure, side parsing, the export of a git ref, the
 interleaved measurement on fake binaries (shell scripts whose output changes per pass), its progress file and suspend
 check, the summary and triage of synthetic logs, the symbol digests and references of hand-written assembly and the choice of rows from them,
-the normalized assembly of a sanitized unit and the lines of same. full: quick plus end-to-end runs of 06-compare.py on a small rig built with the real compiler (CXX or g++) against
+the normalized assembly of a sanitized unit, the lines of same with and without the printing allowance, printing() and the
+tokens command. full: quick plus end-to-end runs of 06-compare.py on a small rig built with the real compiler (CXX or g++) against
 the real tree: base, work and a slowed side, shuffled links, the cxx wrapper and same on 03-barrett. stress: as full. Modes also come from CP_TEST_MODE.
 Oracle: the expected rows, minima, geometric means and row lists, computed by hand from the fixtures; in the
 end-to-end run the slowed side repeats its kernel eight times, so its row must be listed as losing in every build.
@@ -59,7 +60,11 @@ side only, a compile failing on one) ->
 test_same_lines; the cxx wrapper (assembly digests per compile, build directory masked, -g and link options dropped, stub
 object and program, a failing compile recorded with its code, queries passed through) -> test_cxx; end to end on 03-barrett:
 moved lines identical in every build of the tester (sanitized included) and of a rig, a changed constant differs, a script
-that stops early makes it incomplete, an unknown header fails -> test_e2e_same.
+that stops early makes it incomplete, an unknown header fails -> test_e2e_same; printing(): a stream operator<< or debugView
+and what only printing calls, never a shift operator, a helper another caller reaches or an uncalled function, and
+same_lines with the allowance printing PRINTING for a build whose differences are all printing -> test_same_printing;
+tokens: identical across comments, layout and split literals, DIFFER at the first changed token with its lines, and
+cpp_tokens on raw strings, prefixes, digit separators, three-character operators and line numbers -> test_tokens.
 """
 import argparse
 import contextlib
@@ -86,6 +91,8 @@ ROOT = TOOL.parents[1]
 spec = importlib.util.spec_from_file_location('compare', TOOL)
 CMP = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(CMP)
+sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+import plan as PLAN  # noqa: E402  the Machine code line the records accept
 MODE = 'full'
 
 RIG = r'''#include "01-template.hpp"
@@ -367,13 +374,59 @@ class Compare(unittest.TestCase):
                 'k6': [(0, f, 'one.cpp')]}
         work = {'k1': [(0, f, 'x.cpp -O2')], 'k2': [(0, {'f': '1', 'g': '3', '_Z1hv': '4'}, 'y.cpp -O1')], 'k3': [(1, {}, 'z.cpp')], 'k4': [(1, {}, 'bad.cpp')],
                 'k5': [(0, f, 'twice.cpp')] * 2, 'k7': [(0, f, 'new.cpp')]}
-        lines, builds, bad, functions = CMP.same_lines(base, work, 40)
-        self.assertEqual((builds, bad, functions), (7, 4, 4))
+        lines, builds, bad, functions, shown = CMP.same_lines(base, work, 40)
+        self.assertEqual((builds, bad, functions, shown), (7, 4, 4, 0))
         self.assertEqual(lines, ['IDENTICAL bad.cpp: the compile fails on both sides (exit 1)', 'DIFFER new.cpp: built 0 times on base (exit -), 1 on work (exit 0)',
                                  'DIFFER one.cpp: built 1 times on base (exit 0), 0 on work (exit -)', 'IDENTICAL twice.cpp: 2 functions, 2 builds',
                                  'IDENTICAL x.cpp -O2: 2 functions', 'DIFFER y.cpp -O1: 2 of 3 functions', '    h() [work only]', '    g',
                                  'DIFFER z.cpp: built 1 times on base (exit 0), 1 on work (exit 1)'])
         self.assertEqual(CMP.same_lines(base, work, 1)[0][6:8], ['    h() [work only]', '    ... 1 more'])
+
+    def test_same_printing(self):
+        """printing(): a stream operator<< or debugView and what only printing calls, never a shift operator, a function
+        another caller reaches, or one nothing calls; same_lines(allow) passes a build whose differing functions are all
+        printing code as PRINTING."""
+        out = '_ZlsRSoRK1W'  # operator<<(std::ostream&, W const&)
+        view = '_Z9debugViewI1OEvRK1WRT_'  # void debugView<O>(W const&, O&)
+        shift = '_ZNK1WlsEi'  # W::operator<<(int) const
+        helper, shared, lone = '_ZNK1W5shownEv', '_ZNK1W3getEv', '_ZNK1W4loneEv'
+        refs = {out: [helper], view: [helper, shared], 'main': [shared, shift]}
+        self.assertEqual(CMP.printing([out, view, shift, helper, shared, lone], [refs, {}]), {out, view, helper})
+        self.assertEqual(CMP.printing([helper], [{out: [helper], 'main': [helper]}, {}]), set(), 'a helper main calls too')
+        f = {'main': '1', out: '2', helper: '3', shared: '4'}
+        base = {'k': [(0, f, 'x.cpp -O2', refs)], 'j': [(0, f, 'y.cpp', refs)]}
+        work = {'k': [(0, dict(f, **{out: '5', helper: '6'}), 'x.cpp -O2', refs)], 'j': [(0, dict(f, **{shared: '7'}), 'y.cpp', refs)]}
+        lines, builds, bad, functions, shown = CMP.same_lines(base, work, 40, True)
+        self.assertEqual((lines[0], builds, bad, functions, shown), ('PRINTING x.cpp -O2: 2 of 4 functions differ, all printing code', 2, 1, 2, 2))
+        self.assertEqual(lines[1:], ['DIFFER y.cpp: 1 of 4 functions', '    W::get() const'])
+        self.assertEqual(CMP.same_lines(base, work, 40)[2], 2, 'without allow a printing difference differs')
+        twice = {'k': [(0, f, 'x.cpp -O2', refs)] * 2}
+        again = {'k': [(0, dict(f, **{out: '5'}), 'x.cpp -O2', refs), (0, dict(f, **{out: '5', shared: '7'}), 'x.cpp -O2', refs)]}
+        self.assertEqual(CMP.same_lines(twice, again, 40, True)[2], 1, 'a key built twice whose second build differs elsewhere differs')
+        again['k'][1] = again['k'][0]
+        self.assertEqual(CMP.same_lines(twice, again, 40, True)[2:], (0, 3, 1), 'a key built twice alike on each side is judged by its first')
+
+    def test_tokens(self):
+        """tokens: IDENTICAL across comments, layout and split string literals, DIFFER at the first changed token with its
+        lines, against a file or a git ref."""
+        a, b, c = self.tmp / 'a.hpp', self.tmp / 'b.hpp', self.tmp / 'c.hpp'
+        a.write_text('int f(int x) { return x + 1; } // one\nconst char *s = "ab";\n')
+        b.write_text('/* two */\nint f(int x) {\n    return x\n           + 1;}\nconst char *s = "a"\n                "b";\n')
+        c.write_text('int f(int x) { return x + 2; }\nconst char *s = "ab";\n')
+        r = subprocess.run([sys.executable, str(TOOL), 'tokens', str(b), str(a)], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (0, f'tokens: IDENTICAL {b} against {a}, 20 tokens\n'))
+        r = subprocess.run([sys.executable, str(TOOL), 'tokens', str(c), str(a)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(r.stdout.startswith(f'tokens: DIFFER {c} against {a} at token 10, base line 1 / new line 1: '), r.stdout)
+        toks = CMP.cpp_tokens('R"x(a // b)x" u8"c" \'d\' 1\'000 a->*b <=> c ... x <<= 1; // e\n#define Y 1\n')
+        self.assertEqual([t for t, *_ in toks], ['R"x(a // b)x"', 'u8"c"', "'d'", "1'000", 'a', '->*', 'b', '<=>', 'c', '...', 'x', '<<=', '1', ';', '#', 'define', 'Y', '1', '\n'])
+        self.assertEqual([l for _, l, _ in toks][-4:], [2, 2, 2, 2])
+        words = lambda text: [t for t, *_ in CMP.cpp_tokens(text)]
+        self.assertNotEqual(words('#define F(x) x\n'), words('#define F (x) x\n'), 'a function-like macro is no object-like one')
+        self.assertNotEqual(words('#define X 1\nint y;'), words('#define X 1 int\ny;'), 'a directive ends with its line')
+        self.assertEqual(words('#define X 1 \\\n 2\nint y;'), words('#define X 1 2\nint y;'), 'a line splice continues it')
+        self.assertNotEqual(words('"\\x1" "2"'), words('"\\x12"'), 'a hex escape the next literal would extend')
+        self.assertEqual(words('"\\\\1" "2"'), words('"\\\\12"'), 'an escaped backslash ends no escape')
 
     def test_summary_native(self):
         log = self.log()
@@ -754,9 +807,17 @@ class Compare(unittest.TestCase):
         r = self.run_tool('same', '01-Core/03-barrett.hpp', '--base', str(moved), '--rig', 'none', '--mode', 'quick', '--compilers', cxx, '--also', '96-Local Testing/06-compare.py')
         self.assertEqual(r.returncode, 1)
         self.assertTrue([x for x in r.stdout.splitlines() if not x.startswith('MEMORY ')][-1].startswith('same: INCOMPLETE, 0 of 4 builds differ'), r.stdout)
+        h = '02-Data Structures/004-sparsetable.hpp'
+        if CMP.git('status', '--porcelain', '--', h).strip():
+            self.skipTest(f'{h} has uncommitted changes')
+        r = self.run_tool('same', h, '--printing', '--base', 'HEAD', '--mode', 'quick', '--compilers', cxx)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        line = next((x for x in r.stdout.splitlines() if x.startswith('Machine code (')), '')
+        blob = CMP.git('rev-parse', f'HEAD:{h}').strip()[:12]
+        self.assertEqual(PLAN.MACHINE.findall(line), [(blob, blob, 'identical')], 'a git ref base, the tester of the base: the line the records accept')
         r = self.run_tool('same', '01-Core/no-such.hpp', '--compilers', cxx)
         self.assertEqual(r.returncode, 1)
-        self.assertIn('FAIL same 01-Core/no-such.hpp: needs a header of 01-Core and its tester', r.stdout)
+        self.assertIn('FAIL same 01-Core/no-such.hpp: needs a library header and its tester', r.stdout)
 
     def test_e2e_shuffle(self):
         """--shuffle K links each judged build again per seed with ld.lld, shuffled; without ld.lld it says SKIP and builds none."""

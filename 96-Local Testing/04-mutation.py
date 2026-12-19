@@ -2,7 +2,7 @@
 """Mutation sample and campaigns on one library header with mewt (rules: 05-testing.md, Mutation Testing; evidence: Docs/00-mutation.md).
 
   sample HEADER     the mutation sample of a package's final checks (07-checks.py stage `<stem> mutation`): a campaign of at most
-                    50 mutants (seed 1) on the lines changed since the blob the header's `Mutation sample` line names, unless
+                    50 mutants (seed 1) on the lines changed (changed_lines(): their comment-stripped tokens) since the blob the header's `Mutation sample` line names, unless
                     that is the current blob, else since the header at the merge base with master (sample_scope(); the whole
                     file for a header master lacks). It prints the line the evidence document keeps,
                     `Mutation sample (YYYY-MM-DD, header blob `<12 hex>`): <killed> of <total> killed[; equivalent: <id> <note>; ...]`
@@ -14,8 +14,9 @@
                     --workdir keeps the campaign, so a rerun on the same blob retests only the survivors; a workdir holding
                     another header or blob is emptied first. Without mewt MEWT_VERSION it fails with the install command.
   run HEADER        an optional whole-file or diff campaign: copy the working tree into scratch shards (mewt mutates its target in place), generate the header's
-                    mutants and select the sample: the lines changed since the blob the evidence record names (every line
-                    without a record, or with --whole), without the SKIPPED types; every campaign tests a seeded --sample
+                    mutants and select the sample: the lines whose tokens changed since the blob the evidence record names (every line
+                    without a record, or with --whole), without the SKIPPED types and the mutants turning < into != on a
+                    bounded loop counter (bounded_counter()); every campaign tests a seeded --sample
                     of them, a fifth of high severity, half medium and the rest low (stratified()). Each stage tests the sampled
                     mutants not yet caught: tester quick mode on the optimized build, then full mode on the optimized
                     build, then full mode on the builds not yet run in full (quick then full when the tester cannot select a build). A test
@@ -38,7 +39,8 @@
                     builds traced, so that a mutant builds first what compiles its lines, runs no binary identical to
                     a baseline's again, and a survivor's row says whether its test binaries differ (binaries()).
   check HEADER...   exit 1 unless each header's evidence document has a `Mutation sample` line naming the header's current
-                    blob whose survivors (total less killed) are each named as equivalent; a Core full header passes (no
+                    blob whose survivors (total less killed) are each named as equivalent, or a `Machine code` line naming
+                    it (06-compare.py same: identical, or printing only) against a sampled base blob; a Core full header passes (no
                     sample); --existing passes headers without a line (a pruning edit of /package); --changed adds every header changed against
                     BASE (default master), committed, uncommitted or untracked. /finish and /merge-pr call stale() on their
                     own lists of changed headers.
@@ -74,6 +76,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import _00_memory_cap  # noqa: E402
 import _00_memory_gate as gate  # noqa: E402
+from _00_cpp_test_runner import closing, cpp_tokens  # noqa: E402
+sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+from plan import alike  # noqa: E402
 
 MEWT_VERSION = '4.0.0'  # AGPL-3.0: installed outside the repository, never vendored
 MEWT_URL = f'https://github.com/trailofbits/mewt/releases/download/v{MEWT_VERSION}/mewt-x86_64-unknown-linux-gnu.tar.xz'
@@ -160,12 +165,24 @@ def sample_line(root, header):
     return dict(date=m[1], blob=m[3], killed=int(m[4]), total=int(m[5]), equivalent={int(i): note for i, note in items})
 
 
+def machine_line(root, header):
+    """Whether `Machine code` lines of the header's evidence document tie its current blob, which no sample names, to one a
+    `Mutation sample` line names (plan.alike)."""
+    doc = Path(root) / evidence(header)
+    text = doc.read_text(errors='replace') if doc.is_file() else ''
+    blob, sampled = current(root, header)[:12], {m[3] for m in SAMPLE.finditer(text) if m[2] == 'header'}
+    return blob not in sampled and blob in alike(text, sampled)
+
+
 def stale(root, headers, existing=False):
     """(header, reason) for every header outside Core full whose `Mutation sample` line is missing (unless existing),
-    malformed, names another blob or leaves a survivor not named as equivalent."""
+    malformed, names another blob or leaves a survivor not named as equivalent. A header whose evidence holds a `Machine
+    code` line naming its current blob (06-compare.py same: identical, or printing only) against a sampled base blob
+    (machine_line) needs no sample (05-testing.md,
+    Mutation Testing; user decision 2026-12-20)."""
     out = []
     for h in headers:
-        if core_full(h):
+        if core_full(h) or not LITE.search(h) and machine_line(root, h):
             continue
         try:
             found = sample_line(root, h)
@@ -229,15 +246,141 @@ def changed(root, base='master'):
 
 
 def changed_lines(old, new):
-    """1-based lines of new that differ from old; a pure deletion marks the lines on both sides of the gap."""
-    a, b = old.decode(errors='replace').splitlines(), new.decode(errors='replace').splitlines()
-    lines = set()
-    for tag, _, _, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+    """1-based lines of new holding a statement whose comment-stripped tokens changed (cpp_tokens): every line of each
+    statement (between `;`, `{` and `}`) that holds a changed token, and for a pure deletion those beside the gap, so a
+    rewrapped or recommented line counts as unchanged (user decision 2026-12-20)."""
+    a, b = cpp_tokens(old.decode(errors='replace')), cpp_tokens(new.decode(errors='replace'))
+    marked = set()
+    for tag, _, _, j1, j2 in difflib.SequenceMatcher(None, [t for t, *_ in a], [t for t, *_ in b], autojunk=False).get_opcodes():
         if tag in ('replace', 'insert'):
-            lines.update(range(j1 + 1, j2 + 1))
+            marked.update(range(j1, j2))
         elif tag == 'delete':
-            lines.update(x for x in (j1, j1 + 1) if 1 <= x <= len(b))
+            marked.update(x for x in (j1 - 1, j1) if 0 <= x < len(b))
+    lines, ends = set(), (';', '{', '}')
+    for k in marked:
+        s, e = k, k
+        while s > 0 and b[s - 1][0] not in ends:
+            s -= 1
+        while e < len(b) - 1 and b[e][0] not in ends:
+            e += 1
+        lines.update(range(b[s][1], b[e][1] + 1))
     return lines
+
+
+ZERO_ONE = re.compile(r'[01](?:[uU]?[lL]{0,2}|[lL]{1,2}[uU])')
+COUNT = re.compile(r'(?:size|ssize|length|len|count|cnt|num|sz|[nmNM]|\w*_(?:size|count|len|cnt|n))')
+INTEGRAL = {'int', 'uint', 'lng', 'ulng', 'size_t', 'unsigned', 'signed', 'long', 'short', 'int32_t', 'uint32_t', 'int64_t', 'uint64_t', 'ptrdiff_t'}
+READS = {'size', 'length', 'empty', 'count', 'find', 'at', 'begin', 'end', 'front', 'back', 'data'}  # members that change no size
+
+
+def size_of(bound):
+    """Whether tokens are evidently a size or count: a count name (COUNT) or member, `X.size()` (`length`, `count`),
+    `size(X)` or `sizeof(...)`, under any integral cast."""
+    while True:  # strip casts: int(x), (int)x, static_cast<int>(x)
+        if len(bound) > 3 and bound[0] in INTEGRAL and bound[1] == '(' and closing(bound, 1) == len(bound) - 1:
+            bound = bound[2:-1]
+        elif len(bound) > 3 and bound[0] == '(' and bound[1] in INTEGRAL and bound[2] == ')':
+            bound = bound[3:]
+        elif len(bound) > 5 and bound[:2] == ['static_cast', '<'] and bound[2] in INTEGRAL and bound[3:5] == ['>', '('] and closing(bound, 4) == len(bound) - 1:
+            bound = bound[5:-1]
+        else:
+            break
+    chain = lambda xs: len(xs) % 2 == 1 and all(re.fullmatch(r'[A-Za-z_]\w*', x) for x in xs[::2]) and all(x in ('.', '->') for x in xs[1::2])
+    if chain(bound) and COUNT.fullmatch(bound[-1]):
+        return True
+    if len(bound) >= 4 and bound[-2:] == ['(', ')'] and bound[-3] in ('size', 'length', 'count') and chain(bound[:-2]):
+        return True
+    call = bound[2:] if bound[:2] == ['std', '::'] else bound
+    return len(call) > 3 and call[0] in ('size', 'sizeof') and call[1] == '(' and closing(call, 1) == len(call) - 1
+
+
+def written(body, name):
+    """Whether tokens of a loop body may change name: assigned, stepped, read into (`>>`), its address taken, passed as an
+    argument or calling a member other than READS."""
+    writes = ('=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=', '++', '--')
+    return any(x == name and (q + 1 < len(body) and body[q + 1] in writes or q > 0 and body[q - 1] in ('++', '--', '&', '>>')
+                              or q > 0 and body[q - 1] in ('(', ',') and q + 1 < len(body) and body[q + 1] in (')', ',')
+                              or body[q + 1:q + 2] in (['.'], ['->']) and body[q + 3:q + 4] == ['('] and body[q + 2] not in READS)
+               for q, x in enumerate(body))
+
+
+def bounded_counter(data, line, before, after):
+    """Whether the mutant that rewrites `before`, line `line` of data as mewt prints it (indentation stripped), into `after`
+    turns `<` into `!=` in the condition of a for loop whose integral counter evidently starts at or below its bound (0
+    against a size or count, 0 or 1 against a literal at least the start, or a start the enclosing function asserts `<=`
+    the bound as a whole conjunct), steps by one and is not written in the body, nor the bound: then `!=` stops the loop
+    where `<` does, so the mutant is equivalent and skipped (user decision 2026-12-20)."""
+    c = next((k for k, (x, y) in enumerate(zip(before, after)) if x != y), None)
+    if c is None or before[c:c + 1] != '<' or before[c + 1:c + 2] in ('<', '=') or after[c:c + 2] != '!=' or before[c + 1:] != after[c + 2:]:
+        return False
+    text = data.decode(errors='replace')
+    lines = text.split('\n')
+    if not 1 <= line <= len(lines) or lines[line - 1].strip() != before.strip():
+        return False
+    at = sum(len(l) + 1 for l in lines[:line - 1]) + len(lines[line - 1]) - len(lines[line - 1].lstrip()) + c
+    toks = cpp_tokens(text)
+    t = [x for x, *_ in toks]
+    k = next((i for i, x in enumerate(toks) if x[2] == at), None)
+    if k is None or k < 2 or t[k] != '<':
+        return False
+    o = k  # the `(` opening the for's clauses
+    depth, semis = 0, []
+    while o > 0:
+        o -= 1
+        if t[o] in (')', ']'):
+            depth += 1
+        elif t[o] in ('(', '['):
+            if depth == 0:
+                break
+            depth -= 1
+        elif t[o] == ';' and depth == 0:
+            semis.append(o)
+    if t[o] != '(' or o == 0 or t[o - 1] != 'for' or len(semis) != 1:
+        return False
+    first, end = semis[0], closing(t, o)
+    second = next((i for i in range(k, end) if t[i] == ';'), None)
+    if second is None or k != first + 2:
+        return False
+    i, init, bound, step = t[first + 1], t[o + 1:first], t[k + 1:second], t[second + 1:end]
+    if not re.fullmatch(r'[A-Za-z_]\w*', i) or step not in (['++', i], [i, '++'], [i, '+=', '1']) or i not in init or not bound:
+        return False
+    kind, start = init[:init.index(i)], init[init.index(i) + 1:]
+    start = start[1:] if start[:1] == ['='] else start[1:-1] if start[:1] in (['{'], ['(']) and start[-1:] in (['}'], [')']) else None
+    if not start or ',' in start or not kind or not all(x in INTEGRAL or x in ('std', '::', 'auto') for x in kind):
+        return False
+    if 'auto' in kind and not (len(start) == 1 and re.fullmatch(r'\d+', start[0])):  # auto takes an int only from a literal
+        return False
+    literal = len(bound) == 1 and re.fullmatch(r'\d+[uUlL]*', bound[0])
+    zero_one = len(start) == 1 and ZERO_ONE.fullmatch(start[0])
+    counted = zero_one and (int(bound[0].rstrip('uUlL')) >= int(start[0][0]) if literal else start[0][0] == '0' and size_of(bound))
+    if not counted:  # an assertion before the loop in the enclosing blocks: assert(start <= bound) or assert(bound >= start)
+        j, depth, seen = o - 1, 0, []
+        while j >= 0:
+            if t[j] == '}':
+                depth += 1
+            elif t[j] == '{':
+                if depth == 0:
+                    if any(x in ('struct', 'class', 'union', 'namespace') for x in t[max(0, j - 12):j]) and ')' not in t[max(0, j - 3):j]:
+                        break
+                else:
+                    depth -= 1
+            elif depth == 0 and t[j] == 'assert' and j + 1 < len(t) and t[j + 1] == '(':
+                a = t[j + 2:closing(t, j + 1)]
+                if not {'||', '!', '?', 'or', 'not'} & set(a):
+                    parts, d, last = [], 0, 0
+                    for q, x in enumerate(a + ['&&']):
+                        d += (x in ('(', '[', '{')) - (x in (')', ']', '}'))
+                        if x in ('&&', 'and') and d == 0:
+                            parts.append(a[last:q])
+                            last = q + 1
+                    seen += parts
+            j -= 1
+        if not any(a in (start + ['<='] + bound, bound + ['>='] + start) for a in seen):
+            return False
+    body = (t[end + 1:closing(t, end + 1) + 1] if end + 1 < len(t) and t[end + 1] == '{'
+            else t[end + 1:next((q for q in range(end + 1, len(t)) if t[q] == ';'), len(t)) + 1])
+    names = {x for x in bound if re.fullmatch(r'[A-Za-z_]\w*', x) and x not in INTEGRAL and x not in READS | {'std', 'sizeof', 'static_cast'}}
+    return not any(written(body, x) for x in {i} | names)
 
 
 def install(prefix, url=MEWT_URL, digest=MEWT_SHA256, build=False):
@@ -652,6 +795,11 @@ def campaign(a):
         if len(found) != generated:
             raise Failure(f'parsed {len(found)} of the {generated} mutants mewt lists: the `print mutants` format changed')
         skip = set() if types else {i for i, _ in listing('--mutation-types', ','.join(SKIPPED))}
+        bounded = {int(m[1]) for m in re.finditer(r"^\s*\[COS (\d+)\] Line (\d+): '(.*)' -> '(.*)'$", mewt(shards[0], 'print', 'mutants'), re.M)
+                   if bounded_counter(data, int(m[2]), m[3], m[4])}
+        if bounded:
+            print(f'NOTE {len(bounded)} mutants turn < into != on a bounded loop counter, equivalent and skipped: {" ".join(map(str, sorted(bounded)))}', flush=True)
+        skip |= bounded
         classes = {s: [i for i, span in listing('--severity', s, *types) if i not in skip and (keep is None or keep.intersection(span))]
                    if not a.severity or s in a.severity.split(',') else [] for s in SEVERITIES}
         chosen = sorted(i for ids in classes.values() for i in ids)

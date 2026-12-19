@@ -111,15 +111,18 @@ struct names no member, a hidden friend found by ADL, a call inside a member tem
 members, an out-of-line member definition calling a member unqualified, a defaulted hidden friend named, on the repository dijkstra without
 ShortestPathResult::relax; access labels kept only above a kept member and
 all in a whole struct; debugView hooks kept with a pruned struct, uncounted by counted and the CLI's line count, with
-the member and label only a hook needs; a namespace-scope struct two Lite forms define alike printed once, in names,
+the member and label only a hook needs; a stream << with the protected helper only it names and their label uncounted, a
+shift << counted; a namespace-scope struct two Lite forms define alike printed once, in names,
 --into and bundles, with the members either copy keeps, and a free operator they share likewise; differing copies and
 non-Lite copies printed twice; a type the forms share inside a namespace block printed in one block, no empty shell,
 counted alike; a qualified ns::f keeping f's block, never the empty nearest earlier block) -> test_namespace_blocks,
 test_member_lookup, test_repo_dijkstra_relax, test_access_labels, test_debug_view_hooks, test_lite_copies,
 test_lite_copies_namespaced, test_lite_copies_operators, test_lite_copies_members;
 harness Lite forms (lite, lite_roots, check_ops compiling each form and failing above 88 counted lines: 88 passes, 89
-fails, a hook uncounted; Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic and notebook-selected implemented rows, template
-excluded, names declaring nothing left out; py_measure on hand-counted modules: comments, decorators, a class whole for
+fails, a hook uncounted; Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic,
+Advanced and notebook-selected implemented rows, template excluded, names declaring nothing left out; formed() by a
+`<name>Lite` of the Lite file, a member through its type's form, a Docs/00-notes.md line naming the header file and the
+operation and saying no Lite form, not one naming another operation or not saying it; report_lite with --check and --filter; py_measure on hand-counted modules: comments, decorators, a class whole for
 Type::member, a module's own helpers and imports, blank lines, a store into a name beside its binding, a binding inside
 a top-level if; report_lite's lines) ->
 test_harness_lite_cap, test_harness_lite_measure.
@@ -1382,6 +1385,21 @@ protected:
 };
 inline int useHk() { return Hk{}.get(); }
 """
+SP_HPP = """#pragma once
+#include <iostream>
+#include "../01-Core/01-template.hpp"
+
+struct Sp {
+    int a = 4;
+    int get() const { return a; }
+    Sp operator<<(int s) const { return Sp{a << s}; }
+    friend std::ostream &operator<<(std::ostream &os, const Sp &p) { return os << p.text(); }
+
+protected:
+    int text() const { return a * 5; }
+};
+inline int useSp() { return (Sp{} << 1).get(); }
+"""
 POINT_LITE = """struct PointLite {
     lng x, y;
     PointLite operator-(PointLite o) const { return {x - o.x, y - o.y}; }
@@ -1395,7 +1413,7 @@ inline PtLite operator+(PtLite a, PtLite b) { return {a.x + b.x, a.y + b.y}; }
 """
 NS_LITE = 'namespace geo_lite {\n    struct PtNLite { lng x, y; };\n} // namespace geo_lite\n'
 R5_FILES = {
-    f'{R5_DS}/20-blocks.hpp': BLOCKS_HPP, f'{R5_DS}/21-look.hpp': LOOK_HPP, f'{R5_DS}/22-acc.hpp': ACC_HPP, f'{R5_DS}/23-view.hpp': VIEW_HPP,
+    f'{R5_DS}/20-blocks.hpp': BLOCKS_HPP, f'{R5_DS}/21-look.hpp': LOOK_HPP, f'{R5_DS}/22-acc.hpp': ACC_HPP, f'{R5_DS}/23-view.hpp': VIEW_HPP, f'{R5_DS}/26-sp.hpp': SP_HPP,
     f'{R5_GEO}/01-seg_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng segLite(PointLite a, PointLite b, PointLite c) { return (b - a).cross(c - a); }\n',
     f'{R5_GEO}/02-hull_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng hullLite(PointLite a, PointLite b) { return (b - a).x + a.cross(b); }\n',
     f'{R5_GEO}/03-dot_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng dotLite(PointLite a, PointLite b) { return a.dot(b); }\n',
@@ -1444,6 +1462,9 @@ class Pt:
     def norm(self):
         return scale(self.x)
 
+    def __repr__(self):
+        return str(unused(self.x))
+
     def __lt__(self, o):
         return self.x < o.x
 """
@@ -1465,7 +1486,8 @@ HARN_FILES = {
     f'{R5_DS}/24-long.hpp': LITE_HEAD + LONG_FN,
     '08-Python/00-index.md': '## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| `01-py.py` | Basic | scale; Pt::norm | verified |\n',
     '08-Python/01-py.py': PY_MAIN, '08-Python/01-py_lite.py': 'def scaleLite(x):\n    return x\n',
-    '08-Python/02-fit_lite.py': 'x = 0\n' * 88, '08-Python/03-over_lite.py': 'x = 0\n' * 89 + '\n',
+    '08-Python/02-fit_lite.py': 'class FitLite:\n    def __init__(self):\n' + '        self.x = 0\n' * 86 + '\n    def __repr__(self):\n        return "x"\n',
+    '08-Python/03-over_lite.py': 'def overLite(x):\n' + '    x += 1\n' * 87 + '    return x\n\n',
     '01-Core/02-debug_lite.hpp': '#pragma once\n#define trace(...) 0\n' + '// x\n' * 87,
     '98-Team Notebook/02-selection.json': json.dumps({'selected': ['01-Core/01-template.hpp', f'{R5_DS}/22-hook.hpp']}) + '\n'}
 
@@ -1844,6 +1866,12 @@ class Restructure(Base):
                 what='a member and a label kept only for the hook count nothing either')
         self.run_with(out2, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
                             'int main() { O o; debugView(Hk{}, o); printf("%d\\n", useHk()); }\n', 'v=6\n2\n')
+        out3 = G.grab(['useSp'], self.root, self.ix)
+        printing = ['    friend std::ostream &operator<<(std::ostream &os, const Sp &p) { return os << p.text(); }', 'protected:', '    int text() const { return a * 5; }']
+        self.true(all(l in out3.split('\n') for l in printing) and 'Sp operator<<(int s)' in out3, out=out3, what='grab keeps the stream << and its helper')
+        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useSp'], self.root)), len(out3.splitlines()) - len(printing) - 1, out=out3,
+                what='a stream <<, a protected helper only it names and its label with the blank line above count nothing; the shift << counts')
+        self.run_with(out3, 'int main() { std::cout << Sp{} << "\\n"; printf("%d\\n", useSp()); }\n', '20\n8\n')
         self.run_with(out, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
                            'int main() { O o; debugView(Dv{}, o); printf("%d\\n", useDv()); }\n', 'a=1\n1\n')
         bin_dir = self.tmp / 'bin'
@@ -1931,14 +1959,15 @@ class LiteHarness(Base):
         fails = [l for l in text.splitlines() if l.startswith('FAIL')]
         self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: grab prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
                                         'FAIL 01-Core/02-debug_lite.hpp: 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
-                                        'FAIL 08-Python/03-over_lite.py: 89 lines, above the Lite cap of 88 (04-python.md)']),
-                out=text, what='88 lines pass, 89 fail, a debugView hook counts nothing; Python forms whole, a trailing blank line apart')
+                                        'FAIL 08-Python/03-over_lite.py: overLite prints 89 lines, above the Lite cap of 88 (04-python.md)']),
+                out=text, what='88 lines pass, 89 fail, a debugView hook or __repr__ counts nothing; each Python form with what it uses')
         self.true('ops: 4 rows, 7 operations in 7 distinct extractions' in text, out=text,
                   what='each Lite form compiles like an operation: capFn, longFn, bigFn, HookPt ctor and three forms')
 
     def test_harness_lite_measure(self):
         # scale: lines 1-2 (imports), blank, 4 (LIMIT), blank, 7-8 (_twice), blank, 11-14 (two comments, def) = 12;
-        # Pt::norm: scale's 12, a blank, the class whole with its decorator and comment (21-31, 11 lines): 24
+        # Pt::norm: scale's 12, a blank, the class whole with its decorator and comment (21-34, 14 lines) less __repr__ and the
+        # blank line above it (3 lines): 24; unused, which only __repr__ calls, is not kept
         self.eq([H.py_measure(self.root, '01-py.py', n) for n in ('scale', 'Pt::norm', 'Pt', 'unused', 'missing')], [12, 24, 24, 5, 0])
         # unused: the two imports (1-2), a blank, lines 17-18; missing: nothing
         (self.root / '08-Python/02-stores.py').write_text('import sys\n\nTABLE = [0] * 10\nTABLE[0] = 1\n\ndef f(x):\n    return TABLE[x]\n\n'
@@ -1955,17 +1984,34 @@ class LiteHarness(Base):
         self.eq(G.counted(self.ix, self.ix.resolve('longMini')) > 88, True, what='longMini would print past the cap')
         found = H.measure(self.ix, self.root)
         self.eq(sorted(found), sorted([(f'{R5_DS}/20-cap.hpp', 'capFn', 4, f'{R5_DS}/20-cap_lite.hpp'),  # comment, capHelp, blank, capFn
+                                       (f'{R5_DS}/21-big.hpp', 'bigFn', 1, f'{R5_DS}/21-big_lite.hpp'),  # an Advanced row (user decision 2026-12-20)
                                        (f'{R5_DS}/24-long.hpp', 'longFn', 91, None),
                                        (f'{R5_DS}/22-hook.hpp', 'HookPt', 4, f'{R5_DS}/22-hook_lite.hpp'),  # selected; hook not counted
                                        ('08-Python/01-py.py', 'scale', 12, '08-Python/01-py_lite.py'),
                                        ('08-Python/01-py.py', 'Pt::norm', 24, '08-Python/01-py_lite.py')]),
-                what='Basic or selected implemented rows, template excluded, ghostName (declares nothing) left out')
+                what='Basic, Advanced or selected implemented rows, template excluded, ghostName (declares nothing) left out')
         self.eq(len(G.grab(['HookPt'], self.root, self.ix).splitlines()), 9, what='HookPt prints its 5-line hook')
         out = io.StringIO()
         with patch.object(H, 'ROOT', self.root), contextlib.redirect_stdout(out):
             self.eq(H.report_lite(self.ix), 0)
-        self.eq(out.getvalue(), f'OVER    91 {R5_DS}/24-long.hpp: longFn\nlite: 4 rows, 5 names measured; 1 names in 1 rows print '
-                                'more than 88 lines, 1 of those rows without a Lite form\n')
+        self.eq(out.getvalue(), f'OVER    91 {R5_DS}/24-long.hpp: longFn (no Lite form)\nlite: 5 rows, 6 names measured; 1 names in 1 rows print '
+                                'more than 88 lines, 1 of those names without a Lite form or a note\n')
+        self.eq([H.formed(self.ix, self.root, f'{R5_DS}/{h}', n) for h, n in (('22-hook.hpp', 'HookPt'), ('22-hook.hpp', 'HookPt::x'), ('24-long.hpp', 'longFn'))],
+                [True, True, False], what='HookPtLite in its Lite file forms HookPt and its members; longFn has no form')
+        self.eq([H.formed(self.ix, self.root, '08-Python/01-py.py', n) for n in ('scale', 'Pt::norm')], [True, False],
+                what='a module: scaleLite at the top level of its Lite file; no PtLite')
+        for check, filter_, code, first in ((True, '', 1, 'FAIL'), (True, '20-cap', 0, None), (False, '', 0, 'OVER')):
+            out = io.StringIO()
+            with patch.object(H, 'ROOT', self.root), contextlib.redirect_stdout(out):
+                self.eq(H.report_lite(self.ix, filter_, check), code, check=check, filter=filter_)
+            self.eq(out.getvalue().split()[0], first or 'lite:', check=check, filter=filter_)
+        notes = self.root / R5_DS / 'Docs/00-notes.md'
+        notes.parent.mkdir(exist_ok=True)
+        for line, code in (('- `24-long.hpp` `longFn`: no Lite form fits, its loop is the algorithm.\n', 0),
+                           ('- `24-long.hpp` `longFnX`: no Lite form fits.\n', 1), ('- `24-long.hpp` `longFn`: fits nothing.\n', 1)):
+            notes.write_text(line)
+            with patch.object(H, 'ROOT', self.root), contextlib.redirect_stdout(io.StringIO()):
+                self.eq(H.report_lite(self.ix, '', True), code, note=line, what='a note names the header file and the operation and says no Lite form')
 
 
 class Fallback(FixtureBase):

@@ -1378,11 +1378,11 @@ int main(int argc, char **argv) {
         got = contest.reads(['FIX', 'OTHER', 'NONE'], {'FIX': str(fixture), 'OTHER': 'value'})
         self.assertEqual(got, {'FIX': 'sha256:' + hashlib.sha256(b'1 2\n').hexdigest(), 'OTHER': 'value', 'NONE': None})
 
-    def contest(self, tester, call, *args):
+    def contest(self, tester, call, *args, env=None):
         tester.write_text('import sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\n'
                           f'from _00_contest_runner import main\nraise SystemExit({call})\n')
         return subprocess.run([sys.executable, str(tester), *args], capture_output=True, text=True,
-                              env=dict(os.environ, CP_MEMORY_CAPPED='none', CCACHE_DIR=str(self.root / 'cache')))
+                              env=dict(os.environ, CP_MEMORY_CAPPED='none', CCACHE_DIR=str(self.root / 'cache'), **(env or {})))
 
     def test_contest_runner_parameters(self):
         tester = self.contest_tree()
@@ -1430,6 +1430,9 @@ int main(int argc, char **argv) {
             r = self.contest(tester, "main('01-t', [], native=True)", *args)
             self.assertEqual((r.returncode, ran(r)), (0, want + ['native'] if fma else want), (args, r.stderr))
             self.assertEqual('SKIP 01-t native' in r.stdout, not fma, args)
+        for call, want in (("main('01-t', [])", ['optimized', 'checked']), ("main('01-t', [], native=True)", ['optimized', 'checked'] + ['native'] * fma)):
+            r = self.contest(tester, call, '--mode', 'full', env={'CP_TEST_COVERAGE': '1'})
+            self.assertEqual((r.returncode, ran(r)), (0, want), ('the coverage run builds no sanitizer', r.stderr))
 
     def test_contest_runner_warnings_are_errors(self):
         tester = self.contest_tree()

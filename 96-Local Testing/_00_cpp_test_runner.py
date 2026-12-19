@@ -306,6 +306,121 @@ def fail_fast() -> bool:
     return os.environ.get("CP_TEST_FAIL_FAST") == "1"
 
 
+def coverage_run() -> bool:
+    """True under the coverage run (``07-checks.py --coverage`` sets ``CP_TEST_COVERAGE=1``): a tester builds no sanitized
+    configuration then, since those reach no line the checked build misses (05-testing.md, Coverage; user decision 2026-12-20)."""
+    return os.environ.get("CP_TEST_COVERAGE") == "1"
+
+
+TOKEN = re.compile(r'''(?P<skip>//[^\n]*|/\*.*?\*/|\\\n|\s+)|(?:u8|[uUL])?R"(?P<d>[^(\s]*)\(.*?\)(?P=d)"|(?:u8|[uUL])?"(?:\\.|[^"\\\n])*"'''
+                   r'''|(?:u8|[uUL])?'(?:\\.|[^'\\\n])+'|\.?\d(?:[eEpP][-+]|[\w.]|'(?=\w))*|\w+|::|->\*?|<=>|<<=|>>=|\.\.\.|\.\*'''
+                   r'''|[-+*/%&|^!=<>]=|&&|\|\||\+\+|--|<<|>>|##|.''', re.S)
+
+
+EOD = "\n"  # the token ending a preprocessor directive
+OPEN_ESCAPE = re.compile(r'(\\+)(?:x[0-9a-fA-F]+|[0-7]{1,2})"$')  # a hex or octal escape the next literal could extend
+
+
+def cpp_tokens(text: str) -> list[tuple[str, int, int]]:
+    """(token, 1-based line, offset) of C++ text without comments, whitespace and line splices, adjacent plain string
+    literals joined into one unless the first ends in an escape the second would extend, each preprocessor directive
+    closed by EOD and a function-like macro's name followed by "#(": two texts with equal token sequences differ only in
+    comments and layout (03-cpp.md, Style)."""
+    out, line, at, directive = [], 1, 0, False
+    for m in TOKEN.finditer(text):
+        line += text.count("\n", at, m.start())
+        at = m.start()
+        if m["skip"] is not None:
+            if directive and "\n" in m[0].replace("\\\n", "") and not m[0].startswith("/*"):
+                out.append((EOD, line, m.start()))
+                directive = False
+            continue
+        t = m[0]
+        if t == "#" and (not out or out[-1][0] == EOD or out[-1][1] < line):
+            directive = True
+        if directive and t == "(" and len(out) > 2 and out[-2][0] == "define" and out[-1][2] + len(out[-1][0]) == m.start():
+            out.append(("#(", line, m.start()))
+        elif out and t[0] == '"' and out[-1][0][0] == '"' and not ((e := OPEN_ESCAPE.search(out[-1][0])) and len(e[1]) % 2):
+            out[-1] = (out[-1][0][:-1] + t[1:], out[-1][1], out[-1][2])
+        else:
+            out.append((t, line, m.start()))
+    return out + [(EOD, line, len(text))] * directive
+
+
+def closing(tokens: list[str], k: int) -> int:
+    """Index of the bracket closing the one at k (or the last index)."""
+    pair, depth = {"(": ")", "{": "}", "[": "]"}[tokens[k]], 0
+    for j in range(k, len(tokens)):
+        depth += (tokens[j] == tokens[k]) - (tokens[j] == pair)
+        if depth == 0:
+            return j
+    return len(tokens) - 1
+
+
+def printing_tokens(tokens: list[str]) -> set[int]:
+    """Indices of the printing code among C++ tokens (03-cpp.md, Printing): each declaration or definition of a stream
+    `operator<<` (an `ostream` among its parameters) or of `debugView`, template head included, and each protected
+    member function that printing calls and no other code names."""
+    def spans(match):
+        """[(start, end)] of the declarations at namespace or class scope whose name token satisfies match."""
+        out, k = [], 0
+        while k < len(tokens):
+            if match(k) and outer[k]:
+                s = k
+                while s > 0 and tokens[s - 1] not in (";", "{", "}", EOD) and not (tokens[s - 1] == ":" and s > 1 and tokens[s - 2] in ("public", "protected", "private")):
+                    s -= 1
+                e = k + 1
+                while e < len(tokens) and tokens[e] not in (";", "{"):  # the head: brackets and requires expressions skipped whole
+                    if tokens[e] == "requires" and e + 1 < len(tokens) and tokens[e + 1] in ("(", "{"):
+                        e = closing(tokens, e + 1) + 1
+                        e = closing(tokens, e) + 1 if e < len(tokens) and tokens[e] == "{" and tokens[e - 1] == ")" else e
+                    else:
+                        e = closing(tokens, e) + 1 if tokens[e] in ("(", "[") else e + 1
+                e = closing(tokens, e) if e < len(tokens) and tokens[e] == "{" else e
+                out.append((s, e, k))
+                k = e
+            k += 1
+        return out
+    outer, scopes = [], []  # outer[k]: token k lies at namespace or class scope
+    for k, t in enumerate(tokens):
+        outer.append(all(scopes[-1:]))
+        if t == "{":
+            head = tokens[max(0, k - 12):k]
+            scopes.append(any(h in ("namespace", "struct", "class", "union") for h in head) and ")" not in head[-3:] or head[-1:] in (['"C"'], ['"C++"']))
+        elif t == "}" and scopes:
+            scopes.pop()
+    name = lambda k: (tokens[k] == "debugView" or tokens[k] == "<<" and k > 0 and tokens[k - 1] == "operator") and k + 1 < len(tokens) and tokens[k + 1] == "("
+    found = [(s, e) for s, e, k in spans(name) if tokens[k] == "debugView" or any("ostream" in t for t in tokens[k + 1:closing(tokens, k + 1)])]
+    access, stack, helpers = {}, [], {}  # access at each token inside a class; protected member functions by name
+    for k, t in enumerate(tokens):
+        if t == "{":
+            head = tokens[max(0, k - 12):k]
+            kind = next((h for h in reversed(head) if h in ("struct", "class", "union", ";", "{", "}", ")")), None)
+            stack.append(["public" if kind in ("struct", "union") else "private"] if kind in ("struct", "class", "union") and "enum" not in head[-3:] else None)
+        elif t == "}" and stack:
+            stack.pop()
+        elif t in ("public", "protected", "private") and k + 1 < len(tokens) and tokens[k + 1] == ":" and stack and stack[-1]:
+            stack[-1][0] = t
+        elif stack and stack[-1] and stack[-1][0] == "protected" and re.fullmatch(r"[A-Za-z_]\w*", t) and k + 1 < len(tokens) and tokens[k + 1] == "(" \
+                and t != "operator" and tokens[k - 1] not in (".", "->", "::", "=", "(", ",", "return", "operator"):
+            access[k] = t
+    for k, t in access.items():
+        for s, e, _ in spans(lambda j, k=k: j == k):
+            if e < len(tokens) and tokens[e] == "}":
+                helpers.setdefault(t, []).append((s, e))
+    inside = lambda k, ranges: any(s <= k <= e for s, e in ranges)
+    grew = True
+    while grew:
+        grew = False
+        for t, ranges in list(helpers.items()):
+            uses = [k for k, x in enumerate(tokens) if x == t and not inside(k, ranges)]
+            if uses and all(inside(k, found) for k in uses):
+                found += ranges
+                del helpers[t]
+                grew = True
+    return {k for s, e in found for k in range(s, e + 1)}
+
+
 def ready(path: str | Path) -> None:
     """Make the build of ``path`` if fail-fast left it pending. ``timed_run`` calls this for every command; a test that
     starts a binary any other way calls it first."""

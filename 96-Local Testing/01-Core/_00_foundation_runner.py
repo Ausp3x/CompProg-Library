@@ -11,7 +11,7 @@ import sys
 import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, compiler_command, scaled, timed_run
+from _00_cpp_test_runner import Builder, coverage_run, compiler_command, scaled, timed_run
 
 _00_memory_cap.ensure()
 
@@ -28,7 +28,7 @@ def run_suite(name, sources, compile_check=None):
     if not compiler or shutil.which(compiler[0]) is None:
         parser.error("CXX compiler not found")
     configs = [("optimized-NDEBUG", ["-O2", "-DNDEBUG"])]
-    if args.mode != "quick":
+    if args.mode != "quick" and not coverage_run():
         configs += [("checked", ["-O0", "-g", "-D_GLIBCXX_ASSERTIONS"]),
                     ("ASan-UBSan", ["-O1", "-g", "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie"])]
     env = dict(os.environ, CP_TEST_SEED=str(args.seed), CP_TEST_ITERATIONS=str({"quick": 500, "full": 5000, "stress": 30000}[args.mode]),

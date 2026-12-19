@@ -39,7 +39,7 @@ import threading
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
 
 _00_memory_cap.ensure()
 if hasattr(sys, "set_int_max_str_digits"):
@@ -434,7 +434,7 @@ def main() -> int:
         variants.append(("optimized-avx2", ["-O2", "-DNDEBUG", *quick, *vector], plain))
     else:
         report("SKIP", "AVX2 execution: " + ("requested --scalar-only" if args.scalar_only else "CPU lacks AVX2" if x86(compiler) else "target is not x86-64"))
-    if args.mode != "quick":
+    if args.mode != "quick" and not coverage_run():
         variants.append(("sanitized-scalar", [*sanitizer, *scalar], (1800, 1000)))
         if accelerated:
             variants.append(("sanitized-avx2", [*sanitizer, *vector], (1800, 1000)))

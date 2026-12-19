@@ -50,6 +50,7 @@ import bisect
 import datetime
 import functools
 import hashlib
+import io
 import json
 import math
 import os
@@ -60,6 +61,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -67,7 +69,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _00_memory_cap
 import _00_memory_gate
-from _00_cpp_test_runner import Builder, ready
+from _00_cpp_test_runner import Builder, cpp_tokens, ready
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = '01-Core'
@@ -521,6 +523,7 @@ def cxx(args):
     options, records its per-symbol digests under CP_SAME_OUT, and writes the object (-c, empty) or the program (STUB) the
     tester expects; a failing compile records its status and exits with the compiler's code."""
     real, record, tmp, tree = shlex.split(os.environ['CP_SAME_CXX']), Path(os.environ['CP_SAME_OUT']), os.environ['CP_SAME_TMP'], os.environ.get('CP_SAME_TREE', '')
+    alone = ['-fno-inline'] if os.environ.get('CP_SAME_NOINLINE') == '1' else []  # --printing: each function its own symbol
     if any(a in QUERY or a.startswith(('-print-', '-dump')) for a in args):
         os.execvp(real[0], real + args)
     mask = lambda text: re.sub(re.escape(tmp) + r'/[^/\s"]+', '<tmp>', text)
@@ -541,18 +544,20 @@ def cxx(args):
         os.execvp(real[0], real + args)
     for source in sources:
         out = record / f'{os.getpid()}-{time.monotonic_ns()}'
-        r = subprocess.run([*real, *options, '-S', source, '-o', str(out.with_suffix('.s'))], capture_output=True, text=True)
+        r = subprocess.run([*real, *options, *alone, '-S', source, '-o', str(out.with_suffix('.s'))], capture_output=True, text=True)
         key = json.dumps([mask(os.getcwd()), mask(source), [mask(o) for o in options]])
         shown = [o for o in options if o.startswith('-') and not o.startswith(('-I', '-W', '-std', '-i', '-fmacro-prefix-map', '-ffile-prefix-map'))]
-        found = {}
+        found, refs = {}, {}
         if r.returncode == 0:
             text = mask(out.with_suffix('.s').read_text(errors='replace'))
             out.with_suffix('.n').write_text(normalized(text, any(o.startswith('-fsanitize') for o in options)))
             out.with_suffix('.s').unlink()
-            found = symbols(out.with_suffix('.n'))
+            refs = {}
+            found = symbols(out.with_suffix('.n'), refs)
             out.with_suffix('.n').unlink()
         named = os.path.relpath(os.path.abspath(source), tree) if tree and os.path.abspath(source).startswith(tree + os.sep) else mask(source)
-        out.with_suffix('.json').write_text(json.dumps({'key': key, 'label': f'{named} {" ".join(shown)}', 'status': r.returncode, 'symbols': found}))
+        out.with_suffix('.json').write_text(json.dumps({'key': key, 'label': f'{named} {" ".join(shown)}', 'status': r.returncode, 'symbols': found,
+                                                      'refs': {k: sorted(v) for k, v in refs.items() if k != OBJECTS and v}}))
         if r.returncode:
             sys.stderr.write(r.stdout + r.stderr)
             return r.returncode
@@ -582,7 +587,7 @@ runpy.run_path(str(script), run_name="__main__")
 '''
 
 
-def same_builds(tree, script, args, compiler, record, label):
+def same_builds(tree, script, args, compiler, record, label, alone=False):
     """Run `script` (a path under the tree copy) with `args` under HARNESS, every compile through `cxx` into `record`;
     returns (exit code, its last lines)."""
     tmp = tree.parent / 'tmp'
@@ -594,7 +599,7 @@ def same_builds(tree, script, args, compiler, record, label):
     wrapper.chmod(0o755)
     env = {k: v for k, v in os.environ.items() if k not in ('CP_TEST_FAIL_FAST', 'CP_TEST_TRACE', 'CP_TEST_FIRST')}
     env.update(CXX=str(wrapper), CP_SAME_CXX=compiler, CP_SAME_OUT=str(record), CP_SAME_TMP=str(tmp), CP_SAME_TREE=str(tree), TMPDIR=str(tmp), CP_TEST_CACHE='0',
-               CCACHE_DISABLE='1', CP_MEMORY_CAPPED=os.environ.get('CP_MEMORY_CAPPED') or 'none')
+               CCACHE_DISABLE='1', CP_MEMORY_CAPPED=os.environ.get('CP_MEMORY_CAPPED') or 'none', CP_SAME_NOINLINE='1' if alone else '0')
     print(f'{label}: {script.relative_to(tree)} {shlex.join(args)}', flush=True)
     r = subprocess.run([sys.executable, '-c', HARNESS, str(script), *args], cwd=tree, env=env, capture_output=True, text=True)
     lines = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
@@ -606,77 +611,129 @@ def same_records(record):
     found = {}
     for f in sorted(record.glob('*.json')):
         item = json.loads(f.read_text())
-        found.setdefault(item['key'], []).append((item['status'], item['symbols'], item['label']))
+        found.setdefault(item['key'], []).append((item['status'], item['symbols'], item['label'], item.get('refs', {})))
     return found
 
 
-def same_lines(base, work, top):
-    """(lines, builds, differing builds, functions): one line per build, IDENTICAL with its function count or DIFFER with
-    the functions whose code differs (or a build made on one side only, or failing on one), from two `same_records`."""
-    lines, functions, bad = [], 0, 0
+PRINTING = re.compile(r'\boperator<<.*ostream|\bdebugView\b')  # a demangled printing function (03-cpp.md, Printing)
+
+
+def printing(names, refs):
+    """The symbols of names that are printing code: a stream operator<< or a debugView hook (their parts and lambdas
+    included), or a function every caller of which (refs: symbol -> the symbols it names, of both sides) is printing code."""
+    callers = {}
+    for side in refs:
+        for f, called in side.items():
+            for c in called:
+                callers.setdefault(c, set()).add(f)
+    shown, todo = {}, set(names)
+    while todo - shown.keys():  # demangle the names and every caller of theirs, transitively
+        batch = sorted(todo - shown.keys())
+        shown.update(zip(batch, plain(batch)))
+        todo |= {c for n in batch for c in callers.get(n, ())}
+    found, grew = {n for n, d in shown.items() if PRINTING.search(d)}, True
+    while grew:
+        more = {n for n in shown if n not in found and callers.get(n) and callers[n] <= found}
+        found, grew = found | more, bool(more)
+    return found & set(names)
+
+
+def same_lines(base, work, top, allow=False):
+    """(lines, builds, differing builds, functions, printing functions): one line per build, IDENTICAL with its function
+    count, PRINTING when (allow) every differing function is printing code (printing()) and a key's repeated builds agree on
+    each side, or DIFFER with the functions whose
+    code differs (or a build made on one side only, or failing on one), from two `same_records`."""
+    lines, functions, bad, shown = [], 0, 0, 0
     for key in sorted(base.keys() | work.keys(), key=lambda k: (work.get(k) or base.get(k))[0][2]):
         b, w = base.get(key, []), work.get(key, [])
         label = (w or b)[0][2]
-        state = lambda items: sorted((s, json.dumps(d, sort_keys=True)) for s, d, _ in items)
+        state = lambda items: sorted((s, json.dumps(d, sort_keys=True)) for s, d, *_ in items)
         if state(b) == state(w):  # a compile failing alike on both sides is a rejection a tester checks: no code to compare
             functions += len(w[0][1])
-            failed = sorted({s for s, _, _ in w if s})
+            failed = sorted({s for s, *_ in w if s})
             lines.append(f'IDENTICAL {label}: ' + (f'the compile fails on both sides (exit {",".join(map(str, failed))})' if failed else f'{len(w[0][1])} functions')
                          + (f', {len(w)} builds' if len(w) > 1 else ''))
             continue
-        bad += 1
-        if len(b) != len(w) or {s for s, _, _ in b} != {s for s, _, _ in w} or any(s for s, _, _ in w):  # counts or exits differ
-            lines.append(f'DIFFER {label}: built {len(b)} times on base (exit {",".join(str(s) for s, _, _ in b) or "-"}), {len(w)} on work (exit {",".join(str(s) for s, _, _ in w) or "-"})')
+        if len(b) != len(w) or {s for s, *_ in b} != {s for s, *_ in w} or any(s for s, *_ in w):  # counts or exits differ
+            bad += 1
+            lines.append(f'DIFFER {label}: built {len(b)} times on base (exit {",".join(str(s) for s, *_ in b) or "-"}), {len(w)} on work (exit {",".join(str(s) for s, *_ in w) or "-"})')
             continue
         old, new = b[0][1], w[0][1]
         names = sorted(n for n in old.keys() | new.keys() if old.get(n) != new.get(n))
+        uniform = all(x[1] == side[0][1] for side in (b, w) for x in side)  # repeated builds of one key alike: the first stands for all
+        if allow and uniform and len(printing(names, [b[0][3], w[0][3]])) == len(names):
+            functions, shown = functions + len(new) - len(names), shown + len(names)
+            lines.append(f'PRINTING {label}: {len(names)} of {len(new)} functions differ, all printing code')
+            continue
+        bad += 1
         lines.append(f'DIFFER {label}: {len(names)} of {len(new)} functions')
         lines += [f'    {p[:300]}' + (' [base only]' if n not in new else ' [work only]' if n not in old else '') for p, n in zip(plain(names[:top]), names[:top])]
         lines += [f'    ... {len(names) - top} more'] if len(names) > top else []
-    return lines, len(base.keys() | work.keys()), bad, functions
+    return lines, len(base.keys() | work.keys()), bad, functions, shown
+
+
+def export_tree(ref, tree, folders):
+    """Overlay the files git tracks under folders at ref onto tree (git archive); returns nothing."""
+    archive = subprocess.run(['git', 'archive', '--format=tar', ref, '--', *folders], cwd=ROOT, capture_output=True)
+    if archive.returncode:
+        raise Failure(f'git archive {ref}: {archive.stderr.decode(errors="replace").strip()}')
+    with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as files:
+        for m in files.getmembers():  # a copy keeps a read-only file's mode
+            if m.isfile():
+                (tree / m.name).unlink(missing_ok=True)
+        files.extractall(tree, filter='data')
 
 
 def same(a):
-    """Compare every build of the header's tester and the rig's judged builds between --base and the working tree."""
+    """Compare every build of the header's tester and the rig's judged builds between --base and the working tree; with
+    --printing, the tester of --base on both sides, printing code allowed to differ."""
     header = Path(a.header) if Path(a.header).is_absolute() else ROOT / a.header
-    stem = header.stem
-    tester = ROOT / (a.tester or f'96-Local Testing/{CORE}/{stem}_tester.py')
+    stem, folder = header.stem, header.parent.name
+    tester = ROOT / (a.tester or f'96-Local Testing/{folder}/{stem}_tester.py')
     rig = None if a.rig == 'none' else Path(a.rig).resolve() if a.rig else ROOT / f'96-Local Testing/{CORE}/{stem}_compare.cpp'
     compiler = a.compilers.split(',')[0]
     if shutil.which(shlex.split(compiler)[0]) is None:
         raise Failure(f'missing tool: {compiler} (/setup-check prints the install commands)')
     scripts = [tester, *(ROOT / s for s in a.also)]
-    if not header.is_file() or header.parent != ROOT / CORE or any(not s.is_file() or not s.is_relative_to(ROOT) for s in scripts):
-        raise Failure(f'same {a.header}: needs a header of {CORE} and its tester ({", ".join(str(s.relative_to(ROOT)) if s.is_relative_to(ROOT) else str(s) for s in scripts)})')
+    given = Path(a.base).is_dir()
+    if not header.is_file() or header.parent.parent != ROOT or not re.match(r'0[1-7]-', folder) or any(not s.is_file() or not s.is_relative_to(ROOT) for s in scripts):
+        raise Failure(f'same {a.header}: needs a library header and its tester ({", ".join(str(s.relative_to(ROOT)) if s.is_relative_to(ROOT) else str(s) for s in scripts)})')
+    if given and (folder != CORE or a.printing):
+        raise Failure('same: a directory --base holds 01-Core headers, for an 01-Core header without --printing; give a git ref')
     if a.rig not in (None, 'none') and not rig.is_file():
         raise Failure(f'same: no rig {a.rig}')
-    rig = rig if rig and rig.is_file() else None
+    rig = rig if rig and rig.is_file() and folder == CORE else None
     version = subprocess.run([*shlex.split(compiler), '-dumpfullversion'], capture_output=True, text=True).stdout.strip()
+    folders = [d.name for d in ROOT.iterdir() if d.is_dir() and re.match(r'0[1-7]-', d.name)]
     with tempfile.TemporaryDirectory(prefix='cp-compare-same-') as directory:
         tmp = Path(directory)
-        tree, given = tmp / 'tree', Path(a.base).is_dir()
+        tree = tmp / 'tree'
         base_dir = Path(a.base).resolve() if given else tmp / 'base'
-        commit = str(base_dir) if given else export(a.base, base_dir)[:12]
-        folders = [d.name for d in ROOT.iterdir() if d.is_dir() and re.match(r'0[1-7]-', d.name)] + ['96-Local Testing']
-        for name in git('ls-files', '-z', '-co', '--exclude-standard', '--', *folders).split('\0'):
+        for name in git('ls-files', '-z', '-co', '--exclude-standard', '--', *folders, '96-Local Testing').split('\0'):
             if name and (ROOT / name).is_file():
                 (tree / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / name, tree / name)
-        print(f'same {header.relative_to(ROOT)}: base {commit}, {compiler} {version}, {len(scripts)} scripts'
+        if a.printing:  # the base's tester on both sides: it compiles against both headers, the work tester's new printing test against one
+            export_tree(a.base, tree, ['96-Local Testing'])
+        commit = str(base_dir) if given else git('rev-parse', a.base).strip()[:12]
+        print(f'same {header.relative_to(ROOT)}: base {commit}, {compiler} {version}, {len(scripts)} scripts' + (', tester of the base, -fno-inline, printing allowed' if a.printing else '')
               + (f', rig {rig.relative_to(ROOT) if rig.is_relative_to(ROOT) else rig}' if rig else ', no rig'), flush=True)
         ended, records = [], {}
         for side in ('work', 'base'):  # the same tree path on both sides: paths in the code are equal
             if side == 'base':
-                for h in base_dir.glob('*.hpp'):
-                    shutil.copy2(h, tree / CORE / h.name)
+                if given:
+                    for h in base_dir.glob('*.hpp'):
+                        shutil.copy2(h, tree / CORE / h.name)
+                else:
+                    export_tree(a.base, tree, folders)
             for k, script in enumerate(scripts):
-                code, last = same_builds(tree, tree / script.relative_to(ROOT), ['--mode', a.mode] if k == 0 else [], compiler, tmp / f'{side}-{k}', f'{side} side')
+                code, last = same_builds(tree, tree / script.relative_to(ROOT), ['--mode', a.mode] if k == 0 else [], compiler, tmp / f'{side}-{k}', f'{side} side', a.printing)
                 if code:
                     ended.append(f'NOTE {script.name} ended with exit {code} on {side}: builds after its last line are not compared\n' + ''.join(f'| {l[:300]}\n' for l in last))
             records[side] = {f'{k} {key}': v for k in range(len(scripts)) for key, v in same_records(tmp / f'{side}-{k}').items()}
-        lines, builds, bad, functions = same_lines(records['base'], records['work'], a.top)
+        lines, builds, bad, functions, shown = same_lines(records['base'], records['work'], a.top, a.printing)
         if rig:
-            a.since = str(base_dir)
+            a.since = str(base_dir) if given else a.base
             (tmp / 'rig').mkdir()
             differ, count = differing(a, rig, compiler, tmp / 'rig')
             for build, n in count.items():
@@ -685,10 +742,32 @@ def same(a):
                 lines.append(f'{"DIFFER" if names else "IDENTICAL"} rig {build}: ' + (f'{len(names)} of {n} functions' if names else f'{n} functions'))
                 lines += [f'    {p[:300]}' for p in plain(names[:a.top])] + ([f'    ... {len(names) - a.top} more'] if len(names) > a.top else [])
     print('\n'.join(lines + ended), flush=True)
-    blobs = ' '.join(f'{n} {git("hash-object", str(ROOT / CORE / n)).strip()[:12]}' for n in sorted({*closure(header, ROOT / CORE), header.name}))
-    verdict = 'DIFFERENT' if bad else 'INCOMPLETE' if ended or not builds else 'IDENTICAL'
-    print(f'same: {verdict}, {bad} of {builds} builds differ, {functions} functions identical, {compiler} {version}, base {commit}, header blobs {blobs}')
-    return 1 if verdict != 'IDENTICAL' else 0
+    blobs = ' '.join(f'{n} {git("hash-object", str(ROOT / CORE / n)).strip()[:12]}' for n in sorted({*closure(header, ROOT / CORE), header.name})) if folder == CORE else ''
+    own = git('hash-object', str(header)).strip()[:12]
+    verdict = 'DIFFERENT' if bad else 'INCOMPLETE' if ended or not builds else 'PRINTING ONLY' if shown else 'IDENTICAL'
+    print(f'same: {verdict}, {bad} of {builds} builds differ, {functions} functions identical, {shown} printing functions differ, {compiler} {version}, base {commit}, '
+          f'header blob {own}' + (f', header blobs {blobs}' if blobs else ''))
+    if verdict in ('IDENTICAL', 'PRINTING ONLY') and not given:
+        was = git('rev-parse', f'{a.base}:{header.relative_to(ROOT).as_posix()}').strip()[:12]
+        print(f'Machine code ({datetime.date.today().isoformat()}, header blob `{own}`, base blob `{was}`): {verdict.lower()} against {commit}, {builds} builds, '
+              f'{functions} functions identical, {shown} printing functions differ, {compiler} {version}{" -fno-inline" if a.printing else ""}')
+    return 1 if verdict not in ('IDENTICAL', 'PRINTING ONLY') else 0
+
+
+def tokens(a):
+    """Compare the comment-stripped tokens of a file with those of a base (a git ref, default HEAD, or a file)."""
+    path = Path(a.file) if Path(a.file).is_absolute() else Path.cwd() / a.file
+    if not path.is_file():
+        raise Failure(f'tokens: no file {a.file}')
+    old = Path(a.base).read_text(errors='replace') if Path(a.base).is_file() else git('show', f'{a.base}:{path.resolve().relative_to(ROOT).as_posix()}')
+    x, y = cpp_tokens(old), cpp_tokens(path.read_text(errors='replace'))
+    if [t for t, *_ in x] == [t for t, *_ in y]:
+        print(f'tokens: IDENTICAL {a.file} against {a.base}, {len(y)} tokens')
+        return 0
+    i = next((k for k, (p, q) in enumerate(zip(x, y)) if p[0] != q[0]), min(len(x), len(y)))
+    at = lambda s: f'line {s[i][1]}' if i < len(s) else 'the end'
+    print(f'tokens: DIFFER {a.file} against {a.base} at token {i}, base {at(x)} / new {at(y)}: base {[t for t, *_ in x[max(0, i - 5):i + 5]]} / new {[t for t, *_ in y[max(0, i - 5):i + 5]]}')
+    return 1
 
 
 def plain(names):
@@ -870,11 +949,15 @@ def options():
     c = sub.add_parser('changed')
     c.add_argument('rig', type=Path, help='the rig source')
     c.add_argument('--since', required=True, help='the header the last gate timed: a directory of 01-Core headers or a git ref')
+    k = sub.add_parser('tokens')
+    k.add_argument('file', help='the C++ file, such as 02-Data Structures/005-prefix_sum.hpp')
+    k.add_argument('base', nargs='?', default='HEAD', help='a git ref (default HEAD) or a file')
     m = sub.add_parser('same')
-    m.add_argument('header', help='the 01-Core header, such as 01-Core/07-modint.hpp')
+    m.add_argument('header', help='the library header, such as 01-Core/07-modint.hpp')
+    m.add_argument('--printing', action='store_true', help='the tester of --base (a git ref) on both sides, every compile with -fno-inline, printing code (stream <<, debugView and what only they call) allowed to differ')
     m.add_argument('--base', default='HEAD', help='the previous header: a git ref (default HEAD) or a directory of 01-Core headers, laid over the working tree\'s')
     m.add_argument('--mode', default='full', help='the tester\'s mode (default full: its sanitized builds too)')
-    m.add_argument('--tester', help=f'the tester, from the tree root (default 96-Local Testing/{CORE}/<header stem>_tester.py)')
+    m.add_argument('--tester', help='the tester, from the tree root (default 96-Local Testing/<folder>/<header stem>_tester.py)')
     m.add_argument('--rig', help=f'the rig (default 96-Local Testing/{CORE}/<header stem>_compare.cpp when it exists; none: no rig)')
     m.add_argument('--also', action='append', default=[], metavar='SCRIPT', help='a further script whose builds count, from the tree root, run without arguments (a benchmark driver)')
     m.add_argument('--top', type=int, default=40, help='differing functions listed per build')
@@ -894,7 +977,7 @@ def variant():
     scopes of their own, whatever the sides)."""
     a = options()
     if a.command == 'same':
-        return f'same {a.header} --compilers {a.compilers} --mode {a.mode}'
+        return f'same {a.header} --compilers {a.compilers} --mode {a.mode}{" --printing" if a.printing else ""}'
     rig = a.rig.resolve()
     return f"{rig.relative_to(ROOT) if rig.is_relative_to(ROOT) else rig} --compilers {a.compilers}{' --gate' if getattr(a, 'gate', False) else ''}{' changed' if a.command == 'changed' else ''}"
 
@@ -908,6 +991,8 @@ def main():
             changed(a)
         elif a.command == 'same':
             return same(a)
+        elif a.command == 'tokens':
+            return tokens(a)
         elif a.command == 'triage':
             print('\n'.join(triage(a)))
         else:
@@ -921,5 +1006,7 @@ def main():
 if __name__ == '__main__':
     if sys.argv[1:2] == ['cxx']:  # the compiler of a tester under `same`: inside the tester's cap
         raise SystemExit(cxx(sys.argv[2:]))
+    if sys.argv[1:2] == ['tokens']:  # reads two texts and builds nothing: no cap
+        raise SystemExit(main())
     _00_memory_cap.ensure(mb=2 * BUILD_MB + 1024, need=None if sys.argv[1:2] in (['run'], ['changed'], ['same']) else 0, variant=variant)  # the cap of a run whose builds stay inside (the gate or the scopes off: two at once, Builder admits by BUILD_MB); show and triage build nothing
     raise SystemExit(main())

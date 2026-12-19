@@ -37,11 +37,11 @@ python3 '96-Local Testing/08-migration.py' --owner SUP35 --files
 python3 '96-Local Testing/00-Tools/24-migration_tester.py'
 ```
 
-2026-12-20, at the commit adding the tool: 194 files, 192 with conversion work left and none without an owner; SUP35 owns 84 (the template, the 16 aggregates and the 67 headers of verified rows of `02`–`07`, one of them, `02-Data Structures/004-sparsetable.hpp`, also with the spelling `operator<<` in its row; DS12's `023-range_query_offline.hpp` has the same spelling), SUP36 the 10 unconverted Core full headers, SUP41 `02-debug.hpp`, and each remaining file its own package. With `--lite`, 39 of SUP35's files name an operation over 88 lines without a Lite form, counted with printing. 13 files of partial rows are owned through their verified packages' follow-ups, each naming the file. The tester passed its 8 tests.
+2026-12-20, at the commit adding the tool: 194 files, 192 with conversion work left and none without an owner; SUP35 owns 84 (the template, the 16 aggregates and the 67 headers of verified rows of `02`–`07`, one of them, `02-Data Structures/004-sparsetable.hpp`, also with the spelling `operator<<` in its row; DS12's `023-range_query_offline.hpp` has the same spelling), SUP36 the 10 unconverted Core full headers, SUP41 `02-debug.hpp`, and each remaining file its own package. With `--lite`, 39 of SUP35's files name an operation over 88 lines without a Lite form, counted with printing; on 2026-12-20, after SUP48's follow-up 1 left printing out of grab's count, again 39 (ST34 1), 5 s. 13 files of partial rows are owned through their verified packages' follow-ups, each naming the file. The tester passed its 8 tests.
 
 ## Limits and Handoffs
 
-- `lite` counts printing until grab stops counting it, and a header whose only work left is a Lite form is held by the Lite check of `07-checks.py` rather than the validator: follow-up on SUP48 (its items 6 and 7).
+None.
 
 ## History
 

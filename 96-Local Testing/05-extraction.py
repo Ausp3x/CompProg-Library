@@ -15,9 +15,12 @@
            template and debug headers is replaced by the declarations the tester's files name (grab's --into --min rule), so
            C++ the tester writes itself extracts too
   both     (default) ops, then testers
-  lite     report only: each name grab accepts of a Basic row or a notebook-selected one outside 01-Core, C++ and 08-Python, that prints
-           more than 88 lines (Python: the module code it reaches, its imports included), and whether its row has a
-           Lite form (03-cpp.md, Lite Forms; restructure R5)
+  lite     each name grab accepts of a Basic or Advanced row or a notebook-selected one outside 01-Core, C++ and 08-Python,
+           whose header path holds --filter, that prints more than 88 lines, printing not counted (Python: the module
+           code it reaches, its imports included), and whether it has a Lite form, `<name>Lite` in its header's Lite file
+           (of a member, its type's), or a line of its folder's Docs/00-notes.md saying `no Lite form` that names the
+           header file and the operation in code spans (03-cpp.md, Lite Forms); --check exits 1 when one has neither
+           (07-checks.py, user decision 2026-12-20)
 
 --mode quick samples --sample rows and testers with --seed; --mode full takes them all. Each compile and each tester
 runs memory-capped (the testers cap themselves, and --timeout leaves out a tester's time in the memory queue); a tester that fails beside others is rerun alone, and only a failure
@@ -370,11 +373,17 @@ def check_ops(ix, a, work):
             failures += 1
             print(f'{RED}FAIL{RESET} {form}: grab prints {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
     whole = [h for h in grab.EXCLUDED if h.endswith('_lite.hpp') and (ROOT / h).is_file()]  # Debug Lite: macros, pasted whole
-    for form in sorted([*whole, *(f.relative_to(ROOT).as_posix() for f in ROOT.glob('08-Python/*_lite.py'))]):
+    for form in whole:
         size = len((ROOT / form).read_text(encoding='utf-8').rstrip('\n').split('\n'))
-        if a.filter in form and size > grab.LITE_CAP:  # a Python Lite form is pasted whole too (04-python.md)
+        if a.filter in form and size > grab.LITE_CAP:
             failures += 1
-            print(f'{RED}FAIL{RESET} {form}: {size} lines, above the Lite cap of {grab.LITE_CAP} ({"04-python.md" if form.endswith(".py") else "03-cpp.md, Lite Forms"})')
+            print(f'{RED}FAIL{RESET} {form}: {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
+    for f in sorted(ROOT.glob('08-Python/*_lite.py')):  # each form with what it uses, `__repr__` not counted (04-python.md)
+        names = [n for n in py_lite_names(f) if a.filter in f'08-Python/{f.name}']
+        for name, size in ((n, py_measure(ROOT, f.name, n)) for n in names):
+            if size > grab.LITE_CAP:
+                failures += 1
+                print(f'{RED}FAIL{RESET} 08-Python/{f.name}: {name} prints {size} lines, above the Lite cap of {grab.LITE_CAP} (04-python.md)')
     compilers = [c for c in dict.fromkeys([os.environ.get('CXX', 'g++'), 'g++-14']) if shutil.which((shlex.split(c) or [''])[0])]
     for c in {os.environ.get('CXX', 'g++'), 'g++-14'} - set(compilers):
         print(f'SKIP {c}: not installed')
@@ -569,7 +578,8 @@ def py_measure(root, module, name, memo=None):
     top-level definitions it reaches through the module's names (a class whole for `Type::member`; every top-level
     statement binding or storing into a name, `TABLE[0] = 1` beside `TABLE = ...`; a whole top-level if, try, for, while
     or with that binds one), with their decorators and the comment lines above each, and the module's imports, rendered
-    as grab renders (a blank line where a skip crossed one)."""
+    as grab renders (a blank line where a skip crossed one); a class's `__repr__`, its printing, is not counted and adds
+    nothing it alone uses (04-python.md)."""
     memo = {} if memo is None else memo
     if module not in memo:
         text = (root / '08-Python' / module).read_text(encoding='utf-8')
@@ -596,29 +606,35 @@ def py_measure(root, module, name, memo=None):
         for node in defs.get(work.pop(), ()):
             if node.lineno in keep:
                 continue
-            start = min([node.lineno] + [d.lineno for d in getattr(node, 'decorator_list', [])])
-            while start > 1 and lines[start - 2].lstrip().startswith('#'):
-                start -= 1
-            keep.update(range(start, node.end_lineno + 1))
-            work += [x.id for x in ast.walk(node) if isinstance(x, ast.Name)]
+            def span(n, blank=False):  # with its decorators and the comment lines (blank lines too) above it
+                start = min([n.lineno] + [d.lineno for d in getattr(n, 'decorator_list', [])])
+                while start > 1 and (lines[start - 2].lstrip().startswith('#') or blank and not lines[start - 2].strip()):
+                    start -= 1
+                return range(start, n.end_lineno + 1)
+            shown = [b for b in getattr(node, 'body', []) if isinstance(node, ast.ClassDef) and isinstance(b, ast.FunctionDef) and b.name == '__repr__']
+            keep.update(set(span(node)) - {k for b in shown for k in span(b, True)})
+            work += [x.id for x in ast.walk(node) if isinstance(x, ast.Name) and not any(b.lineno <= getattr(x, 'lineno', 0) <= b.end_lineno for b in shown)]
     out, prev = [], None
     for l in sorted(keep | imports if keep else ()):
         if out and out[-1] != '' and any(not lines[k - 1].strip() for k in range(prev + 1, l)):
             out.append('')
-        out.append(lines[l - 1])
+        if lines[l - 1].strip() or out[-1:] != ['']:  # one blank line where a dropped __repr__ stood
+            out.append(lines[l - 1])
         prev = l
     return len(out)
 
 
-def measure(ix, root):
-    """(header, name, lines, Lite form or None) for each name grab accepts (SEARCH.names) of an implemented Basic row or
-    a notebook-selected one outside 01-Core (03-cpp.md, Lite Forms), C++ (grab's extraction of the row's own declarations, hooks not counted) and 08-Python (py_measure); names that declare
+def measure(ix, root, filter_=''):
+    """(header, name, lines, Lite form or None) for each name grab accepts (SEARCH.names) of an implemented Basic or
+    Advanced row or a notebook-selected one outside 01-Core whose header path holds filter_ (03-cpp.md, Lite Forms), C++ (grab's extraction of the row's own declarations, hooks not counted) and 08-Python (py_measure); names that declare
     nothing in their header are left out."""
     chosen = set(json.loads((root / SELECTION).read_text(encoding='utf-8')).get('selected', []))
     out, memo = [], {}
     for r in grab.SEARCH.rows(root):
         if not (root / r.header).is_file() or r.status in ('planned', 'backlog') or r.header in grab.EXCLUDED or not (
-                r.tier == 'Basic' or r.header in chosen) or r.header.startswith('01-Core/'):  # a Core type's short form is its mini
+                r.tier in ('Basic', 'Advanced') or r.header in chosen) or r.header.startswith('01-Core/'):  # a Core type's short form is its mini
+            continue
+        if filter_ and filter_ not in r.header:
             continue
         form = lite(r.header) if (root / lite(r.header)).is_file() else None
         for n in r.names:
@@ -632,15 +648,37 @@ def measure(ix, root):
     return out
 
 
-def report_lite(ix):
-    found = measure(ix, ROOT)
+def py_lite_names(path):
+    """The top-level classes and functions of a Python Lite file whose names end in `Lite`."""
+    return [n.name for n in ast.parse(path.read_text(encoding='utf-8')).body
+            if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name.endswith('Lite')]
+
+
+def formed(ix, root, header, name):
+    """Whether an operation has a Lite form: `<name>Lite` (of a member, its type's) defined in its header's Lite file (a
+    module's: at its top level), or a line of the folder's Docs/00-notes.md saying `no Lite form` that names the header
+    file and the operation in code spans."""
+    form, want = root / lite(header), name.split('::')[0] + 'Lite'
+    if form.is_file() and (want in py_lite_names(form) if header.endswith('.py') else any(ix.units[i]['header'] == lite(header) for i in ix.resolve(want))):
+        return True
+    notes = root / Path(header).parent / 'Docs/00-notes.md'
+    spans = lambda line: set(re.findall(r'`([^`]+)`', line))
+    return notes.is_file() and any('no lite form' in line.lower() and {Path(header).name, name} <= spans(line)
+                                   for line in notes.read_text(encoding='utf-8').splitlines())
+
+
+def report_lite(ix, filter_='', check=False):
+    """Print the names over the cap; with check, exit 1 when one has no Lite form (formed())."""
+    found = measure(ix, ROOT, filter_)
     over = [x for x in found if x[2] > grab.LITE_CAP]
+    missing = [x for x in over if not formed(ix, ROOT, x[0], x[1])]
     for header, name, size, form in over:
-        print(f'OVER {size:5d} {header}: {name}' + (f' (Lite form {form})' if form else ''))
+        print(f'{"FAIL" if check and (header, name, size, form) in missing else "OVER"} {size:5d} {header}: {name}'
+              + (' (no Lite form)' if (header, name, size, form) in missing else f' (Lite form {lite(header)})' if form else ' (no Lite form: Docs/00-notes.md says why)'))
     rows_over = {h for h, *_ in over}
     print(f'lite: {len({h for h, *_ in found})} rows, {len(found)} names measured; {len(over)} names in {len(rows_over)} rows print '
-          f'more than {grab.LITE_CAP} lines, {len({h for h, _, _, f in over if not f})} of those rows without a Lite form')
-    return 0
+          f'more than {grab.LITE_CAP} lines, {len(missing)} of those names without a Lite form or a note')
+    return int(check and bool(missing))
 
 
 def main(argv=None):
@@ -653,6 +691,7 @@ def main(argv=None):
     p.add_argument('--filter', default='', help='substring of the header or tester path')
     p.add_argument('-j', '--jobs', type=int, default=min(6, os.cpu_count() or 1), help='parallel compiles and testers (default min(6, CPUs))')
     p.add_argument('--timeout', type=int, default=1800, help='seconds per tester, its time in the memory queue apart (default 1800)')
+    p.add_argument('--check', action='store_true', help='lite: exit 1 when a name over the cap has neither a Lite form nor a note (07-checks.py)')
     p.add_argument('-v', '--verbose', action='store_true', help='list the operation names that declare nothing')
     a = p.parse_args(argv)
     if a.jobs < 1 or a.sample < 1:
@@ -662,7 +701,7 @@ def main(argv=None):
         print('SKIP extraction: python3 cannot import clang.cindex (libclang); see /setup-check')
         return 0
     if a.part == 'lite':
-        return report_lite(ix)
+        return report_lite(ix, a.filter, a.check)
     with tempfile.TemporaryDirectory(prefix='cp-extraction-') as work:
         failures = (check_ops(ix, a, Path(work)) if a.part in ('ops', 'both') else 0)
         failures += (check_testers(ix, a, Path(work)) if a.part in ('testers', 'both') else 0)

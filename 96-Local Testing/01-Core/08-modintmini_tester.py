@@ -29,7 +29,7 @@ import tempfile
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, timed_run, x86_only
+from _00_cpp_test_runner import Builder, coverage_run, timed_run, x86_only
 
 _00_memory_cap.ensure()
 
@@ -238,12 +238,12 @@ def main() -> int:
                UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
     flags = ["-std=gnu++20", "-Wall", "-Wextra", "-Wshadow", "-Wconversion", *x86_only(["-march=x86-64", "-mno-avx", "-mno-avx2"], compiler)]
     # Under coverage (07-checks.py --coverage) the mini alone: see AGREE in the C++ tester; the agreement runs in every other mode.
-    coverage = os.environ.get("CP_TEST_COVERAGE") == "1"
+    coverage = coverage_run()
     if coverage:
         flags.append("-DMINI_ALONE")
     variants = [("optimized-scalar", ["-O3", "-DNDEBUG"]),
                 ("checked-scalar", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS"])]
-    if args.mode != "quick":
+    if args.mode != "quick" and not coverage_run():
         variants.append(("sanitized-scalar", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS",
                          "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
                          "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]))

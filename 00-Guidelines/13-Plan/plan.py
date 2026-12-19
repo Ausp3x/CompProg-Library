@@ -603,6 +603,18 @@ def core_full(target):
     return bool(re.fullmatch(r'01-Core/\d{2,3}-[^/]+\.hpp', target)) and not re.search(r'(mini|_lite)\.hpp$', target) and target not in NO_SWEEP
 
 
+MACHINE = re.compile(r'Machine code \(\d{4}-\d\d-\d\d, header blob `([0-9a-f]{12})`, base blob `([0-9a-f]{12})`\): (identical|printing only) against ')
+
+
+def alike(text, blobs, verdicts=('identical', 'printing only')):
+    """blobs and each header blob an evidence text's `Machine code` line of one of the verdicts (06-compare.py same) proves
+    alike to one of them, transitively: the blobs a record of the blobs given stands for (05-testing.md, Coverage)."""
+    found, pairs = set(blobs), [(x, y) for x, y, v in MACHINE.findall(text) if v in verdicts]
+    while more := {x for x, y in pairs if y in found} - found:
+        found |= more
+    return found
+
+
 def unverified_rows(root, p, inv=None):
     """`target: why` for each target row of package p that keeps it from `verified` (01-principles.md, Evidence): a row
     not verified, unless it is partial and p, already verified, has an open follow-up naming each operation its `missing:`

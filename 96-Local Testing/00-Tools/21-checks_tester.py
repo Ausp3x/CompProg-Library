@@ -153,9 +153,11 @@ class Checks(unittest.TestCase):
         two = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [], (), logs)
         self.assertEqual([s[0] for s in two], ['001-z full g++', '001-z full g++-14', '001-z stress', '002-w full g++', '002-w full g++-14', '002-w stress',
                                                '002-w coverage', '002-w mutation', '001-z coverage', '001-z mutation', 'extraction ops 002-w',
-                                               'extraction testers 002-w', 'extraction ops 001-z', 'extraction testers 001-z', 'integration', 'workspace', 'consistency', 'braces'])
+                                               'extraction testers 002-w', 'extraction ops 001-z', 'extraction testers 001-z', 'extraction lite 002-w',
+                                               'extraction lite 001-z', 'integration', 'workspace', 'consistency', 'braces'])
+        self.assertEqual(two[14][1], [py, T + '05-extraction.py', 'lite', '--check', '--filter', '02-Data Structures/002-w.hpp'], 'its row\'s Lite forms')
         self.assertEqual(two[7][1], [py, T + '04-mutation.py', 'sample', '02-Data Structures/002-w.hpp', '--workdir', str(logs / 'mutation-002-w')])
-        self.assertEqual(two[14][1][2:], [], 'no --sanitizers without a Core target')
+        self.assertEqual(two[16][1][2:], [], 'no --sanitizers without a Core target')
         self.assertEqual(two[-1][1][3:], ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'])
         mini = CHECKS.stages(self.root, ['01-Core/06-ymini.hpp'], [], (), logs)
         self.assertIn('06-ymini mutation', [s[0] for s in mini], 'a mini takes the sample')
@@ -164,7 +166,7 @@ class Checks(unittest.TestCase):
         (self.root / '08-Python').mkdir()
         (self.root / '08-Python/001-m.py').write_text('')
         self.assertEqual([s[0] for s in CHECKS.stages(self.root, ['08-Python/001-m.py'], [], (), logs)],
-                         ['001-m full', '001-m stress', '001-m coverage', 'extraction ops 001-m', 'integration', 'workspace', 'consistency'],
+                         ['001-m full', '001-m stress', '001-m coverage', 'extraction ops 001-m', 'extraction lite 001-m', 'integration', 'workspace', 'consistency'],
                          'a Python module: no compiler, mutation, extraction testers or braces stage; extraction ops for its Lite form\'s cap')
         self.assertEqual([s[0] for s in CHECKS.stages(self.root, ['08-Python/001-m_lite.py', '08-Python/001-m.py'], [], (), logs)].count(
             'extraction ops 001-m'), 1, 'a module and its Lite form: one cap stage')
@@ -177,7 +179,7 @@ class Checks(unittest.TestCase):
         self.assertEqual([n for n in both if n.endswith(('coverage', 'mutation'))], ['002-w coverage', '002-w mutation'], 'once for both')
         for targets in (['02-Data Structures/002-w_lite.hpp'], ['02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp']):
             ext = [(s[0], s[1][-1]) for s in CHECKS.stages(self.root, targets, [], (), logs) if s[0].startswith('extraction')]
-            self.assertEqual(ext, [('extraction ops 002-w', '002-w'), ('extraction testers 002-w', '002-w')],
+            self.assertEqual(ext, [('extraction ops 002-w', '002-w'), ('extraction testers 002-w', '002-w'), ('extraction lite 002-w', '02-Data Structures/002-w.hpp')],
                              f'{targets}: its header\'s row, where ops checks the form\'s cap')
         py_ops = [s[1] for s in CHECKS.stages(self.root, ['08-Python/001-m.py'], [], (), logs) if s[0] == 'extraction ops 001-m']
         self.assertEqual([c[-1] for c in py_ops], ['08-Python/001-m'], 'filtered to the module path, never a C++ row of the same stem')
@@ -224,6 +226,76 @@ class Checks(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as out:
             self.assertTrue(CHECKS.run(self.root, [stage('only', 0)], logs, 1))
         self.assertRegex(out.getvalue().splitlines()[-1], r'^PASS 1 of 1 stages passed in \d+s wall; stages together wall=\d+s compile=3s run=1s$')
+
+    def test_printing_base(self):
+        """printing_base: the newest commit whose header blob the evidence records (Coverage run and Mutation sample lines,
+        or Machine code lines tying it to such a blob) when the tokens outside printing code and access labels are unchanged
+        and the Lite form too, on master as on a branch; the stages then hold `<stem> printing` and skip coverage and
+        mutation when it passes."""
+        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, check=True,
+                                        env=dict(os.environ, GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null')).stdout.strip()
+        h, form = '02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp'
+        old = '#pragma once\nstruct W {\n    int a = 1;\n    int get() const { return a; }\n};\n'
+        (self.root / h).write_text(old)
+        git('init', '-q', '-b', 'master')
+        git('add', '-A')
+        commit = lambda m: git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-am', m)
+        commit('base')
+        base = git('rev-parse', 'HEAD')
+        doc, blob = self.root / '02-Data Structures/Docs/002-w.md', git('rev-parse', f'HEAD:{h}')[:12]
+        doc.parent.mkdir(exist_ok=True)
+        record = lambda b: f'Coverage run (2026-12-20, header blob `{b}`)\nMutation sample (2026-12-20, header blob `{b}`): 3 of 3 killed\n'
+        printing = ('#pragma once\nstruct W {\n    int a = 1;  // a comment\n    int get() const { return a; }\n'
+                    '    friend std::ostream &operator<<(std::ostream &os, const W &w) { return os << w.shown(); }\n\n'
+                    'protected:\n    int shown() const { return a; }\n    template<class O>\n    friend void debugView(const W &w, O &out) { out("a", w.a); }\n};\n')
+        cases = ((old, None, 'unchanged'), (printing, base, 'printing, a helper only it calls, an access label and a comment'),
+                 (printing.replace('return a; }\n    friend', 'return a + 1; }\n    friend'), None, 'another function changed'),
+                 (printing.replace('w.shown()', 'w.a') + 'inline int other(W w) { return w.shown(); }\n', None, 'a helper other code calls'),
+                 (printing.replace('std::ostream &os', 'int s').replace('return os << w.shown()', 'return w.a << s'), None, 'a shift operator is no printing'))
+        for text, want, what in cases:
+            (self.root / h).write_text(text)
+            self.assertIsNone(CHECKS.printing_base(self.root, h), f'{what}: no record names a blob')
+            doc.write_text(record(blob).split('\n')[0] + '\n')
+            self.assertIsNone(CHECKS.printing_base(self.root, h), f'{what}: a coverage run without a mutation sample')
+            doc.write_text(record(blob))
+            self.assertEqual(CHECKS.printing_base(self.root, h), want, what)
+            doc.unlink()
+        doc.write_text(record(blob))
+        (self.root / h).write_text(old.replace('return a;', 'return a + 1;'))
+        commit('a change on master')
+        (self.root / h).write_text(printing.replace('return a; }\n    friend', 'return a + 1; }\n    friend'))
+        self.assertIsNone(CHECKS.printing_base(self.root, h), 'on master: a committed change since the recorded blob is no printing')
+        now = git('rev-parse', f'HEAD:{h}')[:12]
+        doc.write_text(record(blob) + f'Machine code (2026-12-20, header blob `{now}`, base blob `{blob}`): identical against {base[:12]}, 2 builds\n')
+        self.assertEqual(CHECKS.printing_base(self.root, h), git('rev-parse', 'HEAD'), 'a Machine code line ties the committed blob to the record')
+        git('reset', '-q', '--hard', base)
+        doc.write_text(record(blob))
+        (self.root / h).write_text(printing)
+        got = {s[0]: s for s in CHECKS.stages(self.root, [h], [])}
+        self.assertEqual(got['002-w printing'][1][1:], [T + '06-compare.py', 'same', h, '--printing', '--base', base, '--tester', T + '02-Data Structures/002-w_tester.py'])
+        self.assertEqual((got['002-w coverage'][3], got['002-w mutation'][3]), (('002-w printing', True),) * 2)
+        (self.root / form).write_text('#pragma once\n')
+        self.assertIsNone(CHECKS.printing_base(self.root, h), 'a new Lite form is new code: both stages run')
+        self.assertNotIn('002-w printing', [s[0] for s in CHECKS.stages(self.root, [h], [])])
+        (self.root / form).unlink()
+        self.assertIsNone(CHECKS.printing_base(self.root, '02-Data Structures/001-z.hpp'), 'a header the base lacks')
+        self.assertIsNone(CHECKS.printing_base(self.root, '08-Python/001-m.py'), 'a module')
+
+    def test_run_printing(self):
+        """A stage after (printing stage, True) prints SKIP when that stage passed and runs when it failed, which prints NOTE
+        and fails nothing."""
+        marks, logs = self.root / 'marks', self.root / 'logs'
+        marks.mkdir()
+        stage = lambda n, code=0, after=None: (n, [sys.executable, '-c', self.fake(marks), n, '0', str(code)], {}, after)
+        for code in (0, 1):
+            plan = [stage('x printing', code), stage('x coverage', 0, ('x printing', True)), stage('x mutation', 0, ('x printing', True))]
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertTrue(CHECKS.run(self.root, plan, logs, 2), code)
+            lines = out.getvalue().splitlines()
+            self.assertEqual([l.split()[0] for l in lines[:3] if not l.startswith(' ')].count('SKIP'), 2 if code == 0 else 0, lines)
+            self.assertEqual(lines[0].split()[0], 'PASS' if code == 0 else 'NOTE', lines)
+            self.assertEqual((marks / 'x coverage.start').is_file(), code == 1, 'the coverage stage ran')
+            (marks / 'x coverage.start').unlink(missing_ok=True)
 
     def test_hash(self):
         marks, logs = self.root / 'marks', self.root / 'logs'

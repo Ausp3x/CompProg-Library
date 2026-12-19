@@ -42,12 +42,14 @@ note holding `;`, a 40-hex blob, a Lite form's `lite blob` line beside its heade
 sample of a header with a Lite form (both, each in its own workdir, the worse status) -> test_sample_lite_form;
 stale and check CLI on sample lines (missing, malformed, another blob, survivors not all named, a campaign Record is no
 sample, a Core full header passes, --existing, current line, absolute paths, sorted dedup, summary line, exit code,
-non-header and missing arguments, random fixtures with and without --existing, minis among them) -> test_stale_*, test_check_*;
+non-header and missing arguments, random fixtures with and without --existing, minis among them; a Machine code line of
+the current blob or of another) -> test_stale_*, test_check_*;
 library_path (absolute, ROOT-relative, cwd-relative, outside ROOT) -> test_library_path;
 changed and check --changed (merge-base committed, staged, unstaged, untracked, ignored, deleted, aggregates,
 non-library folders and nested paths, changes on base only, another base, bad base) -> test_changed_*;
-changed_lines (identical, append, edit, deletion neighbours, empty old/new, random subsequence and range) ->
-test_lines_*;
+changed_lines (identical, append, edit, deletion neighbours, empty old/new, random subsequence and range; a rewrap,
+a comment, joined string literals and a changed token marking its whole statement) -> test_lines_*; bounded_counter
+(each kind of loop accepted or refused, other operators) -> test_bounded_counter;
 scope (no record, --whole, record in the repo with its changed lines, current complete record of an uncommitted
 blob, record blob not in the repo, current record with untested mutants or no count: NOTE and whole file; exact
 output) -> test_scope_cases, test_fake_incomplete_record (run prints no PASS and runs a whole-file campaign);
@@ -782,6 +784,14 @@ class Pure(Base):
         self.eq(M.stale(self.tmp, [h1, h2, h3, h4, h5, h6, core]), [(h1, 'no `Mutation sample` line in 02-Data Structures/Docs/01-a.md')] + rest,
                 what='a campaign Record is no sample; a Core full header without a line passes')
         self.eq(M.stale(self.tmp, [h1, h2, h3, h4, h5, h6, core], existing=True), rest)
+        machine = lambda blob, base, verdict='printing only': (f'Machine code (2026-12-20, header blob `{blob[:12]}`, base blob `{base[:12]}`): '
+                                                                f'{verdict} against abc, 2 builds\n')
+        old, mid = o_blob(b'zero\n'), 'd' * 40
+        put(self.tmp, {'02-Data Structures/Docs/01-a.md': sample_doc(old) + machine(mid, old) + machine(o_blob(b'one\n'), mid),
+                       '02-Data Structures/Docs/02-b.md': machine(o_blob(b'two\n'), old, 'identical'),
+                       '02-Data Structures/Docs/04-d.md': machine('e' * 40, o_blob(b'four\n')) + sample_doc(o_blob(b'four\n'), 2, 3)})
+        self.eq(M.stale(self.tmp, [h1, h2, h4]), [(h2, 'no `Mutation sample` line in 02-Data Structures/Docs/02-b.md'), rest[1]],
+                what='Machine code lines tying the current blob to a sampled one stand for the sample; an unsampled base or another blob does not')
 
     def test_check_cli(self):
         h1, h2, core = '02-Data Structures/01-a.hpp', '04-Graphs/02-b.hpp', '01-Core/03-c.hpp'
@@ -925,27 +935,80 @@ class Lines(Base):
         return ('\n'.join(xs) + ('\n' if trailing and xs else '')).encode()
 
     def test_lines_fixed(self):
-        base = [f'line {i}' for i in range(10)]
+        base = [f'int v{i} = {i};' for i in range(10)]
         old = self.lines(base)
         self.eq(M.changed_lines(old, old), set())
         self.eq(M.changed_lines(old, self.lines(base, trailing=False)), set())
         for k in (1, 3):
-            self.eq(M.changed_lines(old, self.lines(base + [f'new {i}' for i in range(k)])), set(range(11, 11 + k)), k=k)
+            self.eq(M.changed_lines(old, self.lines(base + [f'int w{i};' for i in range(k)])), set(range(11, 11 + k)), k=k)
         for i in (0, 4, 9):
-            edited = base[:i] + ['edited'] + base[i + 1:]
+            edited = base[:i] + ['int edited = 7;'] + base[i + 1:]
             self.eq(M.changed_lines(old, self.lines(edited)), {i + 1}, edit=i)
-        self.eq(M.changed_lines(old, self.lines(base[:4] + base[5:])), {4, 5})
+        got = M.changed_lines(old, self.lines(base[:4] + base[5:]))
+        self.true(set() < got <= {4, 5}, what='a deleted statement marks a statement beside its gap', got=sorted(got))
         self.eq(M.changed_lines(old, self.lines(base[1:])), {1})
         self.eq(M.changed_lines(old, self.lines(base[:-1])), {9})
         self.eq(M.changed_lines(old, b''), set())
         self.eq(M.changed_lines(b'', old), set(range(1, 11)))
         self.eq(M.changed_lines(b'', b''), set())
 
+    def test_lines_tokens(self):
+        """Only a change of comment-stripped tokens counts, and it marks every line of its statement."""
+        old = self.lines(['int f(int a) {', '    int s = a + 1; // sum', '    return s;}'])
+        self.eq(M.changed_lines(old, self.lines(['int f(int a) {', '    int s =', '        a + 1;', '    return s;}'])), set())
+        self.eq(M.changed_lines(old, self.lines(['// f', 'int f(int a) {', '    int s = a + 1; /* x */', '', '    return s;}'])), set())
+        self.eq(M.changed_lines(old, self.lines(['int f(int a) {', '    int s =', '        a + 2;', '    return s;}'])), {2, 3})
+        self.eq(M.changed_lines(self.lines(['auto t = "ab" "cd";']), self.lines(['auto t = "abcd";'])), set())
+
+    def test_bounded_counter(self):
+        """`<` to `!=` on a counter from 0 or 1 against a size or count, or a start asserted `<=` the bound, stepping by
+        one and unassigned in the body, is skipped; every other loop and operator is not."""
+        body = ['int f(const vector<int> &a, int l, int r, int n, int k) {',
+                '    int s = 0;',
+                '    for (int i = 0; i < int(a.size()); ++i) { s += a[i]; }',  # 3: size
+                '    for (int i = 0; i < n - 1; ++i) { s++; }',  # 4: n - 1 may lie below 0
+                '    assert(0 <= l && l <= r);',
+                '    for (int i = l; i < r; i++) { s += i; }',  # 6: asserted start
+                '    for (int i = l; i < k; i++) { s += i; }',  # 7: unasserted start, no count
+                '    for (int i = 0; i < n; i += 2) { s++; }',  # 8: steps by two
+                '    for (int i = 0; i < n; ++i) { if (s) { i++; } }',  # 9: assigned in the body
+                '    for (int i = 1; i < 64; ++i) { s++; }',  # 10: literal bound above the start
+                '    for (int i = 1; i < 0; ++i) { s++; }',  # 11: literal bound below the start
+                '    for (int i = 2; i < n; ++i) { s++; }',  # 12: start 2
+                '    for (int i = 0; i < k; ++i) { s++; }',  # 13: k is no count
+                '    if (s < n) { s = 0; }',  # 14: no loop
+                '    for (int i = 1; i < n; ++i) { s++; }',  # 15: start 1 against a count that may be 0
+                '    for (double i = 0; i < n; ++i) { s++; }',  # 16: no integral counter
+                '    for (int i = 0; i < n; ++i) { cin >> i; }',  # 17: read into
+                '    for (int i = 0; i < n; ++i) { g(i); }',  # 18: passed as an argument
+                '    for (int i = 0; i < int(a.size()); ++i) { a.pop_back(); }',  # 19: the bound shrinks
+                '    for (auto i = 0; i < static_cast<int>(std::size(a)); i++) { s += a[i]; }',  # 20: auto from a literal, cast size
+                '    for (int i = 0; i < n; ++i) { n--; }',  # 21: the bound is written
+                '    for (int i = 0; i < a.n; ++i) { s += i; }',  # 22: a count member
+                '    for (int i = 0; i < n * k; ++i) { s++; }',  # 23: no whole count
+                '    return s;}',
+                'int h(int l, int r, int k) {',
+                '    assert(l <= r || k);',
+                '    for (int i = l; i < r; i++) { k++; }',  # 27: the assertion holds a ||
+                '    assert(l <= r + 1);',
+                '    for (int i = l; i < r; i++) { k++; }',  # 29: no whole conjunct l <= r
+                '    return k;}']
+        data = self.lines(body)
+        want = {3: True, 4: False, 6: True, 7: False, 8: False, 9: False, 10: True, 11: False, 12: False, 13: False, 14: False,
+                15: False, 16: False, 17: False, 18: False, 19: False, 20: True, 21: False, 22: True, 23: False, 27: False, 29: False}
+        for line, ok in want.items():
+            b = body[line - 1].strip()  # mewt prints a line without its indentation
+            c = b.index(' < ') + 1
+            self.eq(M.bounded_counter(data, line, b, b[:c] + '!=' + b[c + 1:]), ok, line=line)
+            self.eq(M.bounded_counter(data, line, b, b[:c] + '<=' + b[c + 1:]), False, line=line, op='<=')
+        b = body[2].strip()
+        self.eq(M.bounded_counter(data, 4, b, b.replace(' < ', ' != ', 1)), False, case='another line')
+
     def test_lines_random(self):
         for r in range(self.rounds()):
             for _ in range(400):
-                a = [self.rng.choice('xyz') for _ in range(self.rng.randint(0, 12))]
-                b = [self.rng.choice('xyz') for _ in range(self.rng.randint(0, 12))]
+                a = [self.rng.choice(('x;', 'y;', 'z;')) for _ in range(self.rng.randint(0, 12))]
+                b = [self.rng.choice(('x;', 'y;', 'z;')) for _ in range(self.rng.randint(0, 12))]
                 got = M.changed_lines(self.lines(a, self.rng.random() < 0.5), self.lines(b, self.rng.random() < 0.5))
                 kept = [line for j, line in enumerate(b, 1) if j not in got]
                 self.true(all(1 <= j <= len(b) for j in got) and o_subsequence(kept, a) and (a != b or not got),

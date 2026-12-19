@@ -12,9 +12,14 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
   run has ended, whose builds it shares;
 - `<stem> coverage` per library header or module target (--coverage below) and `<stem> mutation` per library header
   target that is no Core full header: 04-mutation.py sample, at most 50 mutants of the lines changed since the blob its
-  evidence names, else since master; a Lite form target runs in its header's two stages, which take the form too;
+  evidence names, else since master; a Lite form target runs in its header's two stages, which take the form too. A
+  header whose comment-stripped tokens differ only in printing code and access labels from the newest commit whose blob
+  its evidence covers (printing_base), with its Lite form unchanged, first runs `<stem> printing`, 06-compare.py same
+  --printing against that commit: when it passes (identical or printing only) both stages print SKIP and its `Machine
+  code` line goes into the evidence, and when it does not (a NOTE, no failure) they run (05-testing.md, Coverage; user decision 2026-12-20);
 - 05-extraction.py ops and testers, filtered to each C++ target's stem, and ops alone for each 08-Python module target
-  (its Lite form's 88-line cap);
+  (its Lite form's 88-line cap); 05-extraction.py lite --check on each 02-08 target's row: every Basic, Advanced or
+  notebook-selected operation grab prints in more than 88 lines, printing not counted, has a Lite form or a note;
 - 02-integration.py, with --sanitizers when a target lies in 01-Core;
 - quick mode of every other unchanged tester one of whose C++ files includes a target, directly or through other headers,
   or whose Python text (its own, or a `_NN_*.py` module's it names) names a header that does, for a source it generates;
@@ -32,7 +37,8 @@ the stages run with the test modules they import), as far as git tracks or would
 `FAIL changed during the run: <file>` and exit 1, so no result mixes two versions. --only reruns the stages whose
 name matches; --list prints the commands and runs nothing. Exit 1 when a stage fails or --only matches none.
 
---coverage HEADER (05-testing.md, Coverage): each of the header's testers in full mode (seed 1), built twice through
+--coverage HEADER (05-testing.md, Coverage): each of the header's testers in full mode (seed 1) without its sanitized
+builds (CP_TEST_COVERAGE=1, coverage_run() of _00_cpp_test_runner.py), built twice through
 compiler wrappers this command writes: `g++ --coverage -fkeep-inline-functions` read by the gcov of the same version for
 lines never executed and for function bodies with no counter in any build (a template or member no test instantiates),
 and `clang++ -O1 -fprofile-instr-generate -fcoverage-mapping` (no -g, sanitizers or -Werror) merged by llvm-profdata
@@ -76,6 +82,8 @@ MODULE_PATH = re.compile(r'08-Python/(?!99[89]-)\d{3}-[^/]+\.py')  # library mod
 LITE = re.compile(r'_lite(?=\.(?:hpp|py)$)')
 VERSION = re.compile(r'\b(\d+\.\d+(?:\.\d+)?)\b')
 sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+sys.path.insert(0, str(ROOT / TESTS))
+from _00_cpp_test_runner import cpp_tokens, printing_tokens  # noqa: E402
 
 
 def core_full(target):
@@ -156,8 +164,40 @@ def generating(root, reach):
     return found
 
 
+def printing_base(root, header):
+    """The newest commit of HEAD's history whose header blob the evidence covers (named by a `Coverage run` line and, outside
+    Core full, a `Mutation sample` line, or tied to such a blob by `Machine code` lines: plan.alike) when the working tree's
+    header differs from it only in printing code and access labels (comment-stripped tokens, printing_tokens) and its Lite
+    form is unchanged, else None: then `06-compare.py same --printing` decides whether its coverage and mutation stages
+    run (05-testing.md, Coverage; user decision 2026-12-20)."""
+    import plan
+    if not header.endswith('.hpp'):
+        return None
+    doc = root / header.split('/')[0] / 'Docs' / f'{Path(header).stem}.md'
+    text = doc.read_text(errors='replace') if doc.is_file() else ''
+    kinds = ['Coverage run', *['Mutation sample'] * (not core_full(header))]
+    covered = set.intersection(*(plan.alike(text, re.findall(rf'{k} \(\d{{4}}-\d\d-\d\d, header blob `([0-9a-f]{{12}})`', text)) for k in kinds))
+    git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True).stdout
+    commits = ['HEAD', *(f'{c}^' for c in git('rev-list', '-n', '50', 'HEAD', '--', header).decode().split())]  # each blob the header had
+    base = next((c for c in commits if git('rev-parse', '--verify', '--quiet', f'{c}:{header}').decode()[:12] in covered), None)
+    if base is None:
+        return None
+    base, form = git('rev-parse', base).decode().strip(), form_of(header)
+    then = subprocess.run(['git', 'show', f'{base}:{form}'], cwd=root, capture_output=True)
+    if (then.stdout if then.returncode == 0 else None) != ((root / form).read_bytes() if (root / form).is_file() else None):
+        return None
+
+    def rest(text):
+        t = [x for x, *_ in cpp_tokens(text)]
+        drop = printing_tokens(t) | {k + d for k in range(len(t) - 1) if t[k] in ('public', 'protected', 'private') and t[k + 1] == ':' for d in (0, 1)}
+        return [x for k, x in enumerate(t) if k not in drop]
+    old, now = git('show', f'{base}:{header}').decode(errors='replace'), (root / header).read_text(errors='replace')
+    return base if now != old and rest(now) == rest(old) else None
+
+
 def stages(root, targets, changed, also=(), logs=Path('logs')):
-    """[(name, command, environment, name of the stage it waits for or None)] in the order of the docstring."""
+    """[(name, command, environment, after)] in the order of the docstring: after is None, the name of the stage it waits
+    for, or (that name, True) for a stage skipped when that one passed."""
     import plan
     py, out = sys.executable, []
     add = lambda name, command, env=None, after=None: out.append((name, command, env or {}, after))
@@ -175,15 +215,22 @@ def stages(root, targets, changed, also=(), logs=Path('logs')):
         add(f'{short(t)} {floor} g++-14', [py, t, '--mode', floor, '--seed', '1'], {'CXX': 'g++-14'})
         add(f'{short(t)} stress', [py, t, '--mode', 'stress', '--seed', '1'], {'CXX': 'g++'}, f'{short(t)} full g++')
     for x in dict.fromkeys(map(header_of, targets)):  # a Lite form is covered and sampled in its header's stages
+        stem, unless = Path(x).stem, None
+        tester = f'{TESTS}{Path(x).parent.name}/{stem}_tester.py'
+        if LIBRARY.fullmatch(x) and (root / tester).is_file() and (base := printing_base(root, x)):  # printing only: proved, both stages skip
+            unless = (f'{stem} printing', True)
+            add(unless[0], [py, TESTS + '06-compare.py', 'same', x, '--printing', '--base', base, '--tester', tester])
         if LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x):
-            add(f'{Path(x).stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)])
+            add(f'{stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)], None, unless)
         if LIBRARY.fullmatch(x) and not core_full(x):
-            add(f'{Path(x).stem} mutation', [py, TESTS + '04-mutation.py', 'sample', x, '--workdir', str(logs / f'mutation-{Path(x).stem}')])
+            add(f'{stem} mutation', [py, TESTS + '04-mutation.py', 'sample', x, '--workdir', str(logs / f'mutation-{stem}')], None, unless)
     for x in dict.fromkeys(map(header_of, cpp)):  # a Lite form's cap is checked with its header's row
         for part in ('ops', 'testers'):
             add(f'extraction {part} {Path(x).stem}', [py, TESTS + '05-extraction.py', part, '--mode', 'full', '--filter', Path(x).stem])
     for x in dict.fromkeys(x for x in map(header_of, targets) if MODULE_PATH.fullmatch(x)):  # the 88-line cap of its Lite form
         add(f'extraction ops {Path(x).stem}', [py, TESTS + '05-extraction.py', 'ops', '--mode', 'full', '--filter', x.removesuffix('.py')])
+    for x in dict.fromkeys(x for x in map(header_of, targets) if re.match(r'0[2-8]-', x) and (LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x))):
+        add(f'extraction lite {Path(x).stem}', [py, TESTS + '05-extraction.py', 'lite', '--check', '--filter', x])  # its operations over 88 lines have forms
     add('integration', [py, TESTS + '02-integration.py', *(['--sanitizers'] if any(x.startswith('01-Core/') for x in targets) else [])])
     tester = lambda p: next((str(q.relative_to(root)) for q in sorted((root / p).parent.glob(re.match(r'_?\d+', Path(p).name)[0].lstrip('_') + '-*_tester.py'))), None)
     scripts = [re.compile(rf'(?<![\w-]){re.escape(Path(p).stem)}(?![\w-])') for p in changed if p.endswith('.py') and not p.endswith('_tester.py')]
@@ -253,9 +300,16 @@ def run(root, plan_, logs, jobs):
     ended, results, running, lock, begun = {name: threading.Event() for name, *_ in plan_}, {}, set(), threading.Lock(), time.monotonic()
 
     def one(name, command, env, after):
+        after, skip = after if isinstance(after, tuple) else (after, False)
         if after in ended:
             ended[after].wait()
         log, start = logs / (re.sub(r'[^\w.+-]+', '_', name) + '.log'), time.monotonic()
+        if skip and results.get(after, (1,))[0] == 0:
+            log.write_text(f'SKIP {name}: {after} passed, the change prints only; its Machine code line goes into the evidence\n')
+            results[name] = (0, 0.0, 0.0, 0.0)
+            print(f'SKIP {name}: {after} passed (printing only) log={log}', flush=True)
+            ended[name].set()
+            return
         with slots, open(log, 'wb') as sink:
             start = time.monotonic()
             process = subprocess.Popen(command, cwd=root, env=dict(os.environ, **env), stdout=sink, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
@@ -267,10 +321,11 @@ def run(root, plan_, logs, jobs):
         text = log.read_text(errors='replace')
         wall, times, peaks = time.monotonic() - start, TIMING.findall(text), [int(p) for p in PEAK.findall(text)]
         results[name] = (code, wall, sum(float(c) for c, _ in times), sum(float(r) for _, r in times))
-        print(f'{"PASS" if code == 0 else "FAIL"} {name} exit={code} wall={wall:.0f}s compile={results[name][2]:.0f}s run={results[name][3]:.0f}s log={log}'
+        print(f'{"PASS" if code == 0 else "NOTE" if name in deciding else "FAIL"} {name} exit={code} wall={wall:.0f}s compile={results[name][2]:.0f}s run={results[name][3]:.0f}s log={log}'
               + ''.join(f'\n  {line}' for line in dict.fromkeys(OVERHALF.findall(text))) + (f'\n  MEMORY peak={max(peaks)}MB' if peaks else ''), flush=True)
         ended[name].set()
 
+    deciding = {after[0] for *_, after in plan_ if isinstance(after, tuple)}  # a printing stage: its exit only chooses the stages that run
     slots = threading.BoundedSemaphore(jobs)
     try:
         with ThreadPoolExecutor(len(plan_) or 1) as pool:
@@ -285,7 +340,7 @@ def run(root, plan_, logs, jobs):
         for event in ended.values():
             event.set()
         raise
-    failed = [name for name, *_ in plan_ if results[name][0]]
+    failed = [name for name, *_ in plan_ if results[name][0] and name not in deciding]
     print(f'{"FAIL" if failed else "PASS"} {len(plan_) - len(failed)} of {len(plan_)} stages passed in {time.monotonic() - begun:.0f}s wall; '
           f'stages together wall={sum(r[1] for r in results.values()):.0f}s compile={sum(r[2] for r in results.values()):.0f}s run={sum(r[3] for r in results.values()):.0f}s'
           + (f'; failed: {", ".join(failed)}' if failed else ''), flush=True)
@@ -594,7 +649,8 @@ def main(argv=None):
         raise SystemExit(f'--only {a.only!r}: no stage matches')
     if a.list:
         for name, command, env, after in plan_:
-            print(f'{name}: {" ".join(f"{k}={v}" for k, v in env.items())}{" " if env else ""}{shlex.join(command)}' + (f'  (after {after})' if after else ''))
+            print(f'{name}: {" ".join(f"{k}={v}" for k, v in env.items())}{" " if env else ""}{shlex.join(command)}'
+                  + (f'  (skipped if {after[0]} passes)' if isinstance(after, tuple) else f'  (after {after})' if after else ''))
         return 0
     return 0 if checked(ROOT, plan_, targets, logs, a.jobs) else 1
 

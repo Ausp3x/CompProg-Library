@@ -2777,7 +2777,8 @@ class Synthetic(Base):
         """gaps.py's Coverage records (05-testing.md, Coverage and Mutation Testing): each changed library header or module,
         committed on the branch or uncommitted, needs a `Coverage run` line naming its current blob, and a C++ header outside
         Core full also a `Mutation sample` line; a Lite form needs the `lite blob` lines of its header's document (a header line
-        does not count for it), aggregates are left out, and another blob's line is stale."""
+        does not count for it), aggregates are left out, another blob's line is stale, and a header's `Machine code` line of its
+        current blob (identical or printing only, not another verdict) stands for both."""
         head = 'Coverage records of changed headers'
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
         self.gaps('ST01', role='maintainer', branch='feature')
@@ -2809,6 +2810,7 @@ class Synthetic(Base):
         doc(lite).write_text(doc(lite).read_text() + f'Coverage run (2026-12-14, lite blob `{blob(lite)}`).\nMutation sample (2026-12-14, lite blob `{blob(lite)}`): 3 of 3 killed\n')
         self.gaps('ST01', role='maintainer')
         self.assertEqual(facts(), ['(none)'])
+        was = blob('07-Strings/01-s.hpp')
         (self.root / '07-Strings/01-s.hpp').write_text('// changed since\n')
         m = '01-Core/14-matrixmini.hpp'
         doc(m).write_text(doc(m).read_text().replace(f'header blob `{blob(m)}`):', 'header blob `000000000000`):'))
@@ -2817,6 +2819,13 @@ class Synthetic(Base):
         self.assertEqual(facts(), [f"{m}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(m)}): run 96-Local Testing/07-checks.py --headers '{m}' --only '{stem(m)} mutation' and record it",
                                    f"{f}: the coverage run of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} coverage' and record it",
                                    f"{f}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} mutation' and record it"])
+        doc(f).write_text(doc(f).read_text() + f'Machine code (2026-12-20, header blob `{blob(f)}`, base blob `{was}`): printing only against abc, 2 builds\n')
+        doc(m).write_text(doc(m).read_text() + f'Machine code (2026-12-20, header blob `{blob(m)}`, base blob `{blob(m)}`): different against abc\n'
+                          + f'Machine code (2026-12-20, header blob `{blob(m)}`, base blob `ffffffffffff`): identical against abc\n')
+        self.gaps('ST01', role='maintainer')
+        self.assertEqual(facts(), [f"{m}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(m)}): run 96-Local Testing/07-checks.py --headers '{m}' --only '{stem(m)} mutation' and record it"],
+                         'a Machine code line of the current blob, identical or printing only, against a recorded base blob stands for both records; '
+                         'one against an unrecorded base does not')
 
     def test_gaps_sweep_rows(self):
         """gaps.py sweep_rows on a synthetic duplicates.md: a package's own section whole (table header and rule rows apart), of
@@ -3059,12 +3068,20 @@ class Synthetic(Base):
                                                   'run 06-compare.py run --gate without --since and --filter'])
         (core / '13-matrix.hpp').write_text('m\n')
         doc.write_text(whole)
+        t1 = blob(core / '01-template.hpp')
         (core / '01-template.hpp').write_text('t2\n')
         rig.write_text('rig2\n')
         doc.write_text(doc.read_text().replace('fakecxx 15.3.0, ', 'fakecxx 15.2.0, no-such-cxx 9.1, '))
         r, _ = self.gaps('C07', role='maintainer')
         self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-17 is STALE, rerun it: the rig changed, 01-template.hpp changed, '
                                                   'fakecxx 15.2.0 is now 15.3.0'], 'only the deciding compiler, the first listed, counts (user decision 2026-11-26)')
+        tdoc = self.root / '01-Core/Docs/01-template.md'
+        for verdict, want in (('printing only', '01-template.hpp changed, '), ('identical', '')):
+            tdoc.write_text(f'Machine code (2026-12-20, header blob `{blob(core / "01-template.hpp")}`, base blob `{t1}`): {verdict} against abc\n')
+            r, _ = self.gaps('C07', role='maintainer')
+            self.assertEqual(part(r.stdout, record), [f'01-Core/Docs/13-matrix.md: comparison of 2026-11-17 is STALE, rerun it: the rig changed, {want}'
+                                                      'fakecxx 15.2.0 is now 15.3.0'], f'a Machine code line, {verdict}, of the header timed')
+        tdoc.unlink()
         doc.write_text(doc.read_text().replace('fakecxx 15.2.0, no-such-cxx 9.1, ', 'no-such-cxx 9.1, fakecxx 15.2.0, '))
         r, _ = self.gaps('C07', role='maintainer')
         self.assertIn('no-such-cxx 9.1 is now not installed', part(r.stdout, record)[0])

@@ -443,6 +443,7 @@ class Index:
         self._lines: dict[str, dict[int, list[int]]] = {}
         self._targets: dict[int, list[int]] = {}
         self._aliases: dict[str, dict[str, str]] | None = None
+        self._printing: set[int] | None = None
 
     def covering(self, header: str) -> dict[int, list[int]]:
         """Line -> units of header whose extent covers it (built once per header)."""
@@ -744,8 +745,8 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
     whole_roots; without it roots are kept whole. A whole function template keeps its input types (inputs), pruned like
     dependency structs (restructure R5). No global-namespace type or alias named in exclude (a
     file's own, which would be redefined) is kept; namespaced ones and functions of those names stay. partial units
-    are kept like dependencies (an alias a member was named through, its type pruned). Without hooks no debugView hook
-    is kept, nor what only a hook needs (counted). Dependent names are looked up in the include closures of every header
+    are kept like dependencies (an alias a member was named through, its type pruned). Without hooks no printing unit
+    (printing(): hooks, stream <<, protected helpers only they name) is kept, nor what only they need (counted). Dependent names are looked up in the include closures of every header
     with kept code and in visible (the headers a bundled source includes), as ADL at instantiation would."""
     U = ix.units
     whole, kept = set(), set()
@@ -755,7 +756,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
 
     def keep(i, entire=False):
         entire = entire or (i is not None and U[i]['kind'] == 'type' and U[i]['header'] in WHOLE_TYPES)
-        if i is None or (i in kept and (not entire or i in whole)) or (not hooks and U[i]['name'] == HOOK) or (
+        if i is None or (i in kept and (not entire or i in whole)) or (not hooks and i in printing(ix)) or (
                 U[i]['qual'] in exclude and (U[i]['kind'] == 'type' or U[i].get('alias'))):  # a global-namespace type
             return
         kept.add(i)
@@ -887,15 +888,45 @@ def copies(ix: Index, kept: set[int]) -> dict[int, int]:
     return out
 
 
+def printing(ix: Index) -> set[int]:
+    """The printing units (03-cpp.md, Printing): debugView hooks, stream `operator<<` (an ostream named in its head) and
+    each member under `protected:` that printing names and no other unit names."""
+    if ix._printing is None:
+        U = ix.units
+        head = lambda i: ' '.join(ix.text(U[i]['header'])[U[i]['ext'][0] - 1:U[i]['ext'][2]]).split('{', 1)[0]
+        found = {i for i, u in enumerate(U) if u['name'] == HOOK or u['name'] == 'operator<<' and 'ostream' in head(i)}
+        helpers = set()
+        for t, u in enumerate(U):
+            label = None
+            for c in sorted(u['children'], key=lambda c: U[c]['ext'][:2]) if u['kind'] == 'type' else ():
+                if c in ix.labels:
+                    label = ix.line(c).strip()
+                elif label and label.startswith('protected') and U[c]['name'] and c not in found:
+                    helpers.add(c)
+        named, aimed = {}, {}
+        for j, v in enumerate(U):
+            for n in {*v['names'], *v['members']}:
+                named.setdefault(n, set()).add(j)
+            for t in ix.targets(j):
+                aimed.setdefault(t, set()).add(j)
+        users = {c: (named.get(U[c]['name'], set()) | aimed.get(c, set())) - {c} for c in helpers}
+        grew = True
+        while grew:
+            more = {c for c in helpers - found if users[c] and users[c] <= found}
+            found, grew = found | more, bool(more)
+        ix._printing = found
+    return ix._printing
+
+
 def counted(ix: Index, roots: list[int], partial: list[int] = ()) -> int:
-    """How many lines grab prints for roots, debugView hooks, the comments above them and what only they need not
-    counted (03-cpp.md, Printing; the Lite cap and trigger, Lite Forms)."""
-    lines, hooks = select(ix, roots, partial=partial, hooks=False), {}
-    for i in ix.by_name.get(HOOK, ()):
+    """How many lines grab prints for roots, printing units (printing()), the comments above them and what only they need
+    not counted (03-cpp.md, Printing; the Lite cap and trigger, Lite Forms)."""
+    lines, shown = select(ix, roots, partial=partial, hooks=False), {}
+    for i in printing(ix):
         h = ix.units[i]['header']
         sl, el = own_lines(ix, i, ix.text(h))
-        hooks.setdefault(h, set()).update(range(sl, el + 1))
-    return len(render(ix, {h: ls - hooks.get(h, set()) for h, ls in lines.items()}).splitlines())
+        shown.setdefault(h, set()).update(range(sl, el + 1))
+    return len(render(ix, {h: ls - shown.get(h, set()) for h, ls in lines.items()}).splitlines())
 
 
 def own_lines(ix: Index, i: int, text: list[str]) -> tuple[int, int]:

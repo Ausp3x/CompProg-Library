@@ -46,7 +46,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 from concurrent.futures import ThreadPoolExecutor
-from _00_cpp_test_runner import Builder, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
 
 # The static fixtures compile their inverse tables: one sanitized compile peaks at 4,478 MB and one checked compile of the quick pre-flight at 3,645 MB.
 # Such a compile runs in a scope of its own (Builder); these caps hold the runs, the lighter compiles and, in a mutant's test or with the memory
@@ -273,7 +273,7 @@ def suite(entry: Path, args: argparse.Namespace, builder: Builder, env: dict[str
     if accelerated:
         variants += [("optimized-avx2", ["-O3", "-DNDEBUG", *vector]),
                      ("checked-avx2", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", *vector])]
-    if args.mode != "quick":
+    if args.mode != "quick" and not coverage_run():
         sanitizer = ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
                      "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
         variants.append(("sanitized-scalar", [*sanitizer, *scalar]))

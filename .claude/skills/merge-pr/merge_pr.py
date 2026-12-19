@@ -18,8 +18,8 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N | run N [--mb MB
             worktree seen through a throwaway overlay, a private /tmp) inside a memory-capped systemd scope; logs in
             .claude/merge-pr/<N>/. `plan doctor` fails only on a line master's own doctor does not report (03-consistency.py
             runs `plan check`). The checks of the changed library headers and modules are one run of 07-checks.py
-            --headers on their coverage, mutation sample (C++ outside Core full), stress, extraction ops and includers'
-            quick stages. When only evidence documents (0[1-8]-*/Docs/*.md) changed since the suites, checks and
+            --headers on their coverage, printing comparison, mutation sample (C++ outside Core full), stress, extraction
+            ops and lite and includers' quick stages. When only evidence documents (0[1-8]-*/Docs/*.md) changed since the suites, checks and
             integration passed, over the same master, those three carry over and the other gates run, with
             `04-mutation.py check` on the changed C++ headers outside Core full in place of the mutation stage.
             A suite runs quick on g++-14 for a Core full header (05-testing.md, Package Checks).
@@ -501,7 +501,7 @@ def gates(n):
             else:
                 print(f'SKIP {s} full runs: the quick pre-flight failed')
         sample = '|'.join(dict.fromkeys(re.escape(Path(h).stem.removesuffix('_lite')) for h in sampled))  # a Lite form runs in its header's stages
-        only = r' (coverage|stress|quick)$|^extraction ops ' + (f'|^({sample}) mutation$' if sample else '')
+        only = r' (coverage|printing|stress|quick)$|^extraction (ops|lite) ' + (f'|^({sample}) mutation$' if sample else '')
         if headers:  # 05-testing.md, Package Checks; the gates rerun what the contributor's records claim
             gate('checks', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', only, '--jobs', '1', '--logs', '/tmp/checks'],
                  max([mb_of(wt, TESTS + '07-checks.py'), *(mb_of(wt, s) for s in found)]), slow=True)

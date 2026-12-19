@@ -98,7 +98,7 @@ paths:
     ```
   - a string literal that is too long splits into adjacent literals; a braced list of values follows Wrapped lists below.
 
-  The validator checks the cap on the headers in `CONVERTED` (Comments, Enforcement); a header takes the cap when it is converted (Comments, Conversion), with the unchanged token sequence (adjacent string literals joined) as its evidence.
+  The validator checks the cap on the headers in `CONVERTED` (Comments, Enforcement); a header takes the cap when it is converted (Comments, Conversion), with the unchanged token sequence (adjacent string literals joined; `06-compare.py tokens <header> [ref]` compares it) as its evidence.
 - Names: structs `CamelCase`; functions and methods `camelCase`; fields and locals short lowercase or `snake_case`; compile-time constants `ALL_CAPS`; `constexpr` functions stay `camelCase`. Protocol names, operators, aliases such as `mint` and `iint`, template parameters such as `T` and `MOD`, and constructor size parameters such as `N` and `M` are exceptions.
 - Use the same name for the same concept everywhere: `n` size, `m` second size or edge count, `l`/`r` range bounds, `i`/`j`/`k` indices, `u`/`v` vertices, `w` weight, `x`/`y` coordinates, `res` result.
 - Braces on every `if`, `else`, loop and similar statement; ternaries excepted. Single-line blocks have spaces inside: `if (ok) { work(); }`.
