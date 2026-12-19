@@ -12032,12 +12032,14 @@
       "support_targets": [],
       "size": "M",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "tiers": [],
       "prerequisites": [],
       "focus": "User decisions 2026-12-19 (exception to the rule freeze for this rule only): in the main checkout a landing session commits its own whole files at once; commits the shared plan files (packages.json, finish-log.tsv, and 01-prompts.md and the root 00-index.md topic block rendered from them) from a temporary worktree at master with its own entries plus every complete entry (another package's own changes once it has ended: no live session named for it, no /finish ledger, its last landing commit left packages.json out; every filing: a new follow-up line or package), fast-forwarding master and resetting only those index entries; and messages every other live session in the checkout. land.py does step 2; /finish step 7 states the rule.",
-      "evidence": [],
-      "note": ""
+      "evidence": [
+        "00-Guidelines/13-Plan/Docs/00-landing.md"
+      ],
+      "note": "Not landed: the user is away (ledger W1); landing waits for their return and their review of decisions A4-A15. To land: commit own files (land.py, 23-land_tester.py, plan.py, guard.py, shell.py, 12-hooks_tester.py, finish SKILL.md, 10-decisions.md, 00-landing.md, the Docs rows of 13-Plan/00-index.md and 96-Local Testing/00-index.md, the SUP47 line of process.md), append the finish-log line, then land.py SUP47 with --exclude for the review record's files of other sessions (01-Core, modintmini, polymini, extraction, 01-principles, 03-cpp, 05-testing, omissions). Ask the user: refuse a pure removal of an own finish-log line already on master?"
     }
   ]
 }
