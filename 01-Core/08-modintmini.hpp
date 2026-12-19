@@ -1,229 +1,154 @@
 #pragma once
 #include "01-template.hpp"
 
-// Four independently copyable structs; each needs only standard headers and the width aliases.
+namespace modintmini_detail {
+    template<typename T>
+    concept Integer = std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>;
+    // D: m >= 1; R: a mod m, in [0, m)
+    template<typename W, Integer T> constexpr W norm(T a, W m) {
+        if constexpr (std::is_same_v<T, ulll>) { return W(a % m); }
+        else if constexpr (std::is_same_v<T, lll>) { lll r = a % lll(m); return W(r < 0 ? r + m : r); }
+        else if constexpr (std::is_signed_v<T>) { ulng u = a < 0 ? 0 - ulng(a) : ulng(a); W r = W(u % m); return a < 0 && r ? m - r : r; }
+        else { return W(ulng(a) % m); }}
+    // D: a < m; R: out = a^(-1) mod m; N: false when gcd(a, m) != 1, out unchanged
+    template<typename W> constexpr bool inverse(W a, W m, W &out) {
+        using S = std::conditional_t<sizeof(W) == 4, lng, lll>;
+        W r = a, s = m; S x = 1, y = 0;
+        while (s) { W q = r / s; r = std::exchange(s, r % s); x = std::exchange(y, x - S(q) * y); }
+        if (r != 1) { return false; }
+        out = W(x < 0 ? x + m : x); return true;}
+    // D: m odd, m > 1, a < m; R: a^b mod m, by Montgomery products
+    inline ulng powMont(ulng a, auto b, ulng m) {
+        ulng ni = m, r = 1; for (int i = 0; i < 5; ++i) { ni *= 2 - m * ni; }
+        auto mul = [&](ulng x, ulng y) {
+            ulll z = ulll(x) * y; ulng h = ulng(z >> 64), l = ulng(ulll(ulng(z) * ni) * m >> 64); return h - l + (h < l ? m : 0);};
+        for (a = mul(a, ulng((0 - ulll(m)) % m)); b; b >>= 1, a = mul(a, a)) { if (b & 1) { r = mul(r, a); } }
+        return r;}
+    // D: e >= 0 or gcd(a, mod()) = 1; R: a^e, a^0 = 1
+    template<typename V, Integer T> constexpr V power(V a, T e) {
+        std::conditional_t<(sizeof(T) > 8), ulll, ulng> b = e;
+        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
+            if (e < 0) { a = inv(a); b = -b; }}
+        if (!std::is_constant_evaluated() && ulng(V::mod()) >> 32 && (V::mod() & 1) && b >> 3) { return V(powMont(a.n, b, V::mod())); }
+        V r = 1;
+        for (; b > 1; b >>= 1, a *= a) { if (b & 1) { r *= a; } }
+        return b ? r * a : r;}
+    // R: out = the residue modulo m of the next token, an optional sign and decimal digits; N: failbit, out unchanged
+    template<typename W> void read(istream &is, W m, W &out) {
+        string s; is >> s;
+        size_t i = s[0] == '-' || s[0] == '+'; ulll r = 0;
+        for (size_t j = i; j < s.size(); ++j) {
+            if (s[j] < '0' || s[j] > '9') { i = s.size(); break; }
+            r = 10 * r + (s[j] - '0'); if (r >> 120) { r %= m; }}
+        if (i == s.size()) { is.setstate(std::ios::failbit); return; }
+        r %= m; out = W(s[0] == '-' && r ? m - r : r);}
 
-// S: O(1), Q: O(1), M: O(1); inv O(log(mod())), pow O(1 + log(|e| + 1)) plus inv for e < 0.
-// Static modulus in [1, 2^32), constexpr; inv and division need a unit, tryInv returns false otherwise.
+    template<typename W, W MOD>
+    struct Static {
+        using Word = W;
+        Word n;
+
+        static constexpr Word mod() { return MOD; }
+
+        constexpr Static() : n(0) {}
+        template<Integer T> constexpr Static(T a) : n(norm(a, MOD)) {}
+        // D: a < mod(); R: the value a
+        static constexpr Static raw(Word a) { assert(a < mod()); Static r; r.n = a; return r; }
+        constexpr Word val() const { return n; }
+
+        constexpr Static &operator+=(Static a) { n = n >= MOD - a.n ? n - (MOD - a.n) : n + a.n; return *this; }
+        constexpr Static &operator-=(Static a) { n = n - a.n + (MOD & (Word(0) - (n < a.n))); return *this; }
+        constexpr Static &operator*=(Static a) { n = Word(std::conditional_t<sizeof(W) == 4, ulng, ulll>(n) * a.n % MOD); return *this; }
+        // T: as tryInv; M: O(1)
+        // D: gcd(a, mod()) = 1; R: *this * a^(-1)
+        constexpr Static &operator/=(Static a) { return *this *= inv(a); }
+
+        constexpr Static operator+() const { return *this; }
+        constexpr Static operator-() const { return raw(n ? MOD - n : 0); }
+        friend constexpr Static operator+(Static a, Static b) { return a += b; }
+        friend constexpr Static operator-(Static a, Static b) { return a -= b; }
+        friend constexpr Static operator*(Static a, Static b) { return a *= b; }
+        // T: as tryInv; M: O(1)
+        // D: gcd(b, mod()) = 1; R: a * b^(-1)
+        friend constexpr Static operator/(Static a, Static b) { return a /= b; }
+        friend constexpr bool operator==(Static a, Static b) { return a.n == b.n; }
+        friend ostream &operator<<(ostream &os, Static a) { return os << a.n; }
+        // E: a = the next token's residue; N: failbit and a unchanged for a token that is not a signed decimal integer
+        friend istream &operator>>(istream &is, Static &a) { read(is, MOD, a.n); return is; }
+
+        // T: O(log(mod())); M: O(1)
+        // R: out = a^(-1); N: false when gcd(a, mod()) != 1, out unchanged
+        friend constexpr bool tryInv(Static a, Static &out) { return inverse(a.n, MOD, out.n); }
+        // T: as tryInv; M: O(1)
+        // D: gcd(a, mod()) = 1; R: a^(-1)
+        friend constexpr Static inv(Static a) { Static r; bool ok = tryInv(a, r); assert(ok); (void)ok; return r; }
+        // T: O(1 + log(abs(e) + 1) + log(mod())), O(1 + log(e + 1)) for e >= 0; M: O(1)
+        template<Integer T> friend constexpr Static pow(Static a, T e) { return power(a, e); }
+    };
+
+    template<typename W, int ID>
+    struct Dynamic {
+        using Word = W;
+        static inline constinit Word modulus = 998244353;
+        // reciprocal = ceil(2^64 / mod()) mod 2^64, read by 32-bit words
+        static inline constinit ulng reciprocal = ~ulng(0) / 998244353 + 1;
+        Word n;
+
+        // D: m >= 1; E: mod() = m, earlier values stale
+        static void setMod(Word m) { assert(m); modulus = m; reciprocal = ~ulng(0) / m + 1; }
+        static Word mod() { return modulus; }
+
+        Dynamic() : n(0) {}
+        template<Integer T> Dynamic(T a) : n(norm(a, modulus)) {}
+        // D: a < mod(); R: the value a
+        static Dynamic raw(Word a) { assert(a < mod()); Dynamic r; r.n = a; return r; }
+        Word val() const { return n; }
+
+        Dynamic &operator+=(Dynamic a) { n = n >= modulus - a.n ? n - (modulus - a.n) : n + a.n; return *this; }
+        Dynamic &operator-=(Dynamic a) { n = n - a.n + (modulus & (Word(0) - (n < a.n))); return *this; }
+        Dynamic &operator*=(Dynamic a) { n = mul(n, a.n); return *this; }
+        // T: as tryInv; M: O(1)
+        // D: gcd(a, mod()) = 1; R: *this * a^(-1)
+        Dynamic &operator/=(Dynamic a) { return *this *= inv(a); }
+
+        Dynamic operator+() const { return *this; }
+        Dynamic operator-() const { return raw(n ? modulus - n : 0); }
+        friend Dynamic operator+(Dynamic a, Dynamic b) { return a += b; }
+        friend Dynamic operator-(Dynamic a, Dynamic b) { return a -= b; }
+        friend Dynamic operator*(Dynamic a, Dynamic b) { return a *= b; }
+        // T: as tryInv; M: O(1)
+        // D: gcd(b, mod()) = 1; R: a * b^(-1)
+        friend Dynamic operator/(Dynamic a, Dynamic b) { return a /= b; }
+        friend bool operator==(Dynamic a, Dynamic b) { return a.n == b.n; }
+        friend ostream &operator<<(ostream &os, Dynamic a) { return os << a.n; }
+        // E: a = the next token's residue; N: failbit and a unchanged for a token that is not a signed decimal integer
+        friend istream &operator>>(istream &is, Dynamic &a) { read(is, modulus, a.n); return is; }
+
+        // T: O(log(mod())); M: O(1)
+        // R: out = a^(-1); N: false when gcd(a, mod()) != 1, out unchanged
+        friend bool tryInv(Dynamic a, Dynamic &out) { return inverse(a.n, modulus, out.n); }
+        // T: as tryInv; M: O(1)
+        // D: gcd(a, mod()) = 1; R: a^(-1)
+        friend Dynamic inv(Dynamic a) { Dynamic r; bool ok = tryInv(a, r); assert(ok); (void)ok; return r; }
+        // T: O(1 + log(abs(e) + 1) + log(mod())), O(1 + log(e + 1)) for e >= 0; M: O(1)
+        template<Integer T> friend Dynamic pow(Dynamic a, T e) { return power(a, e); }
+
+    protected:
+        // D: a, b < mod(); R: a * b mod mod()
+        static Word mul(Word a, Word b) {
+            if constexpr (sizeof(Word) == 8) { return Word(ulll(a) * b % modulus); }
+            ulng x = ulng(a) * b, y = ulng(ulll(x) * reciprocal >> 64) * modulus;
+            return Word(x - y + (x < y ? modulus : 0));}
+    };
+} // namespace modintmini_detail
+
+// S: O(1); Q: O(1); M: O(1)
 template<uint MOD> requires (MOD > 0)
-struct ModIntMini {
-    using Word = uint;
-    Word n;
-
-    static constexpr Word mod() { return MOD; }
-
-    template<typename T = int> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    constexpr ModIntMini(T a = 0) {
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            lll r = lll(a) % lll(mod()); n = Word(r < 0 ? r + mod() : r);}
-        else { n = Word(ulll(a) % mod()); }}
-    static constexpr ModIntMini raw(Word a) { assert(a < mod()); ModIntMini r; r.n = a; return r; }
-    constexpr Word val() const { return n; }
-
-    constexpr ModIntMini &operator+=(ModIntMini a) { n = n >= mod() - a.n ? n - (mod() - a.n) : n + a.n; return *this; }
-    constexpr ModIntMini &operator-=(ModIntMini a) { n = n < a.n ? mod() - (a.n - n) : n - a.n; return *this; }
-    constexpr ModIntMini &operator*=(ModIntMini a) { n = Word(ulng(n) * a.n % MOD); return *this; }
-    constexpr ModIntMini &operator/=(ModIntMini a) { return *this *= inv(a); }
-
-    constexpr ModIntMini operator+() const { return *this; }
-    constexpr ModIntMini operator-() const { return raw(n ? mod() - n : 0); }
-    friend constexpr ModIntMini operator+(ModIntMini a, ModIntMini b) { return a += b; }
-    friend constexpr ModIntMini operator-(ModIntMini a, ModIntMini b) { return a -= b; }
-    friend constexpr ModIntMini operator*(ModIntMini a, ModIntMini b) { return a *= b; }
-    friend constexpr ModIntMini operator/(ModIntMini a, ModIntMini b) { return a /= b; }
-    friend constexpr bool operator==(ModIntMini a, ModIntMini b) { return a.n == b.n; }
-
-    friend constexpr bool tryInv(ModIntMini a, ModIntMini &out) {
-        Word r = a.n, s = mod(); lng x = 1, y = 0;
-        while (s) {
-            Word q = r / s; r = std::exchange(s, r % s);
-            x = std::exchange(y, x - lng(q) * y);}
-        if (r != 1) { return false; }
-        out = raw(Word(x < 0 ? x + mod() : x)); return true;}
-    friend constexpr ModIntMini inv(ModIntMini a) {
-        ModIntMini r; bool ok = tryInv(a, r); assert(ok); (void)ok; return r;}
-
-    template<typename T> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    friend constexpr ModIntMini pow(ModIntMini a, T e) {
-        if (mod() == 1) { return raw(0); }
-        ulll b = ulll(e);
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            if (e < 0) { a = inv(a); b = -b; }}
-        ModIntMini r = raw(1);
-        for (; b > 1; b >>= 1, a *= a) { if (b & 1) { r *= a; } }
-        return b ? r * a : r;}
-};
-
-// S: O(1), Q: O(1), M: O(1); inv O(log(mod())), pow O(1 + log(|e| + 1)) plus inv for e < 0.
-// Static modulus in [1, 2^64), constexpr; inv and division need a unit, tryInv returns false otherwise.
+using ModIntMini = modintmini_detail::Static<uint, MOD>;
 template<ulng MOD> requires (MOD > 0)
-struct ModInt64Mini {
-    using Word = ulng;
-    Word n;
-
-    static constexpr Word mod() { return MOD; }
-
-    template<typename T = int> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    constexpr ModInt64Mini(T a = 0) {
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            lll r = lll(a) % lll(mod()); n = Word(r < 0 ? r + mod() : r);}
-        else { n = Word(ulll(a) % mod()); }}
-    static constexpr ModInt64Mini raw(Word a) { assert(a < mod()); ModInt64Mini r; r.n = a; return r; }
-    constexpr Word val() const { return n; }
-
-    constexpr ModInt64Mini &operator+=(ModInt64Mini a) { n = n >= mod() - a.n ? n - (mod() - a.n) : n + a.n; return *this; }
-    constexpr ModInt64Mini &operator-=(ModInt64Mini a) { n = n < a.n ? mod() - (a.n - n) : n - a.n; return *this; }
-    constexpr ModInt64Mini &operator*=(ModInt64Mini a) { n = Word(ulll(n) * a.n % MOD); return *this; }
-    constexpr ModInt64Mini &operator/=(ModInt64Mini a) { return *this *= inv(a); }
-
-    constexpr ModInt64Mini operator+() const { return *this; }
-    constexpr ModInt64Mini operator-() const { return raw(n ? mod() - n : 0); }
-    friend constexpr ModInt64Mini operator+(ModInt64Mini a, ModInt64Mini b) { return a += b; }
-    friend constexpr ModInt64Mini operator-(ModInt64Mini a, ModInt64Mini b) { return a -= b; }
-    friend constexpr ModInt64Mini operator*(ModInt64Mini a, ModInt64Mini b) { return a *= b; }
-    friend constexpr ModInt64Mini operator/(ModInt64Mini a, ModInt64Mini b) { return a /= b; }
-    friend constexpr bool operator==(ModInt64Mini a, ModInt64Mini b) { return a.n == b.n; }
-
-    friend constexpr bool tryInv(ModInt64Mini a, ModInt64Mini &out) {
-        Word r = a.n, s = mod(); lll x = 1, y = 0;
-        while (s) {
-            Word q = r / s; r = std::exchange(s, r % s);
-            x = std::exchange(y, x - lll(q) * y);}
-        if (r != 1) { return false; }
-        out = raw(Word(x < 0 ? x + mod() : x)); return true;}
-    friend constexpr ModInt64Mini inv(ModInt64Mini a) {
-        ModInt64Mini r; bool ok = tryInv(a, r); assert(ok); (void)ok; return r;}
-
-    template<typename T> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    friend constexpr ModInt64Mini pow(ModInt64Mini a, T e) {
-        if (mod() == 1) { return raw(0); }
-        ulll b = ulll(e);
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            if (e < 0) { a = inv(a); b = -b; }}
-        ModInt64Mini r = raw(1);
-        for (; b > 1; b >>= 1, a *= a) { if (b & 1) { r *= a; } }
-        return b ? r * a : r;}
-};
-
-// S: O(1), Q: O(1), M: O(1); inv O(log(mod())), pow O(1 + log(|e| + 1)) plus inv for e < 0.
-// Runtime modulus in [1, 2^32) per ID, default 998244353; setMod stales all values; tryInv returns false on nonunits.
-template<int ID = 0>
-struct DynModIntMini {
-    using Word = uint;
-    static inline constinit Word modulus = 998244353;
-    static inline constinit ulng reciprocal = ~ulng(0) / 998244353 + 1;
-    Word n;
-
-    static void setMod(Word m) {
-        assert(m); reciprocal = ~ulng(0) / m + 1; modulus = m;}
-
-    // Internal product reduction: x < mod()^2, not an arbitrary wide dividend.
-    static Word red(ulng x) {
-        if ((modulus & (modulus - 1)) == 0) { return Word(x) & (modulus - 1); }
-        ulng q = ulng(ulll(x) * reciprocal >> 64), y = q * modulus;
-        return Word(x - y + (x < y ? modulus : 0));}
-    static Word mod() { return modulus; }
-
-    template<typename T = int> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    DynModIntMini(T a = 0) {
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            lll r = lll(a) % lll(mod()); n = Word(r < 0 ? r + mod() : r);}
-        else { n = Word(ulll(a) % mod()); }}
-    static DynModIntMini raw(Word a) { assert(a < mod()); DynModIntMini r; r.n = a; return r; }
-    Word val() const { return n; }
-
-    DynModIntMini &operator+=(DynModIntMini a) { n = n >= mod() - a.n ? n - (mod() - a.n) : n + a.n; return *this; }
-    DynModIntMini &operator-=(DynModIntMini a) { n = n < a.n ? mod() - (a.n - n) : n - a.n; return *this; }
-    DynModIntMini &operator*=(DynModIntMini a) { n = red(ulng(n) * a.n); return *this; }
-    DynModIntMini &operator/=(DynModIntMini a) { return *this *= inv(a); }
-
-    DynModIntMini operator+() const { return *this; }
-    DynModIntMini operator-() const { return raw(n ? mod() - n : 0); }
-    friend DynModIntMini operator+(DynModIntMini a, DynModIntMini b) { return a += b; }
-    friend DynModIntMini operator-(DynModIntMini a, DynModIntMini b) { return a -= b; }
-    friend DynModIntMini operator*(DynModIntMini a, DynModIntMini b) { return a *= b; }
-    friend DynModIntMini operator/(DynModIntMini a, DynModIntMini b) { return a /= b; }
-    friend bool operator==(DynModIntMini a, DynModIntMini b) { return a.n == b.n; }
-
-    friend bool tryInv(DynModIntMini a, DynModIntMini &out) {
-        Word r = a.n, s = mod(); lng x = 1, y = 0;
-        while (s) {
-            Word q = r / s; r = std::exchange(s, r % s);
-            x = std::exchange(y, x - lng(q) * y);}
-        if (r != 1) { return false; }
-        out = raw(Word(x < 0 ? x + mod() : x)); return true;}
-    friend DynModIntMini inv(DynModIntMini a) {
-        DynModIntMini r; bool ok = tryInv(a, r); assert(ok); (void)ok; return r;}
-
-    template<typename T> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    friend DynModIntMini pow(DynModIntMini a, T e) {
-        if (mod() == 1) { return raw(0); }
-        ulll b = ulll(e);
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            if (e < 0) { a = inv(a); b = -b; }}
-        DynModIntMini r = raw(1);
-        for (; b > 1; b >>= 1, a *= a) { if (b & 1) { r *= a; } }
-        return b ? r * a : r;}
-};
-
-// S: O(1), Q: O(1), M: O(1); inv O(log(mod())), pow O(1 + log(|e| + 1)) plus inv for e < 0.
-// Runtime modulus in [1, 2^64) per ID, default 998244353; setMod stales all values; tryInv returns false on nonunits.
-template<int ID = 0>
-struct DynModInt64Mini {
-    using Word = ulng;
-    static inline constinit Word modulus = 998244353;
-    Word n;
-
-    static void setMod(Word m) { assert(m); modulus = m; }
-
-    // Internal product reduction: x < mod()^2, not an arbitrary wide dividend.
-    static Word red(ulll x) {
-        if (std::has_single_bit(modulus)) { return Word(x) & (modulus - 1); }
-        if (modulus == 2305843009213693951ULL) {
-            Word r = Word(x >> 61) + (Word(x) & modulus); return r >= modulus ? r - modulus : r;}
-        return Word(x % modulus);}
-    static Word mod() { return modulus; }
-
-    template<typename T = int> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    DynModInt64Mini(T a = 0) {
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            lll r = lll(a) % lll(mod()); n = Word(r < 0 ? r + mod() : r);}
-        else { n = Word(ulll(a) % mod()); }}
-    static DynModInt64Mini raw(Word a) { assert(a < mod()); DynModInt64Mini r; r.n = a; return r; }
-    Word val() const { return n; }
-
-    DynModInt64Mini &operator+=(DynModInt64Mini a) { n = n >= mod() - a.n ? n - (mod() - a.n) : n + a.n; return *this; }
-    DynModInt64Mini &operator-=(DynModInt64Mini a) { n = n < a.n ? mod() - (a.n - n) : n - a.n; return *this; }
-    DynModInt64Mini &operator*=(DynModInt64Mini a) { n = red(ulll(n) * a.n); return *this; }
-    DynModInt64Mini &operator/=(DynModInt64Mini a) { return *this *= inv(a); }
-
-    DynModInt64Mini operator+() const { return *this; }
-    DynModInt64Mini operator-() const { return raw(n ? mod() - n : 0); }
-    friend DynModInt64Mini operator+(DynModInt64Mini a, DynModInt64Mini b) { return a += b; }
-    friend DynModInt64Mini operator-(DynModInt64Mini a, DynModInt64Mini b) { return a -= b; }
-    friend DynModInt64Mini operator*(DynModInt64Mini a, DynModInt64Mini b) { return a *= b; }
-    friend DynModInt64Mini operator/(DynModInt64Mini a, DynModInt64Mini b) { return a /= b; }
-    friend bool operator==(DynModInt64Mini a, DynModInt64Mini b) { return a.n == b.n; }
-
-    friend bool tryInv(DynModInt64Mini a, DynModInt64Mini &out) {
-        Word r = a.n, s = mod(); lll x = 1, y = 0;
-        while (s) {
-            Word q = r / s; r = std::exchange(s, r % s);
-            x = std::exchange(y, x - lll(q) * y);}
-        if (r != 1) { return false; }
-        out = raw(Word(x < 0 ? x + mod() : x)); return true;}
-    friend DynModInt64Mini inv(DynModInt64Mini a) {
-        DynModInt64Mini r; bool ok = tryInv(a, r); assert(ok); (void)ok; return r;}
-
-    template<typename T> requires (std::is_integral_v<T> || std::is_same_v<T, lll> || std::is_same_v<T, ulll>)
-    friend DynModInt64Mini pow(DynModInt64Mini a, T e) {
-        if (mod() == 1) { return raw(0); }
-        ulll b = ulll(e);
-        if constexpr (std::is_signed_v<T> || std::is_same_v<T, lll>) {
-            if (e < 0) { a = inv(a); b = -b; }}
-        DynModInt64Mini r = raw(1);
-        for (; b > 1; b >>= 1, a *= a) { if (b & 1) { r *= a; } }
-        return b ? r * a : r;}
-};
+using ModInt64Mini = modintmini_detail::Static<ulng, MOD>;
+// D: one modulus per ID and width, 998244353 before setMod, single-threaded
+template<int ID = 0> using DynModIntMini = modintmini_detail::Dynamic<uint, ID>;
+template<int ID = 0> using DynModInt64Mini = modintmini_detail::Dynamic<ulng, ID>;
 
 using mintmini = ModIntMini<998244353>;

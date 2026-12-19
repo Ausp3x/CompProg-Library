@@ -15,7 +15,7 @@
            template and debug headers is replaced by the declarations the tester's files name (grab's --into --min rule), so
            C++ the tester writes itself extracts too
   both     (default) ops, then testers
-  lite     report only: each name grab accepts of a Basic row or a notebook-selected one, C++ and 08-Python, that prints
+  lite     report only: each name grab accepts of a Basic row or a notebook-selected one outside 01-Core, C++ and 08-Python, that prints
            more than 88 lines (Python: the module code it reaches, its imports included), and whether its row has a
            Lite form (03-cpp.md, Lite Forms; restructure R5)
 
@@ -612,13 +612,13 @@ def py_measure(root, module, name, memo=None):
 
 def measure(ix, root):
     """(header, name, lines, Lite form or None) for each name grab accepts (SEARCH.names) of an implemented Basic row or
-    a notebook-selected one, C++ (grab's extraction of the row's own declarations, hooks not counted) and 08-Python (py_measure); names that declare
+    a notebook-selected one outside 01-Core (03-cpp.md, Lite Forms), C++ (grab's extraction of the row's own declarations, hooks not counted) and 08-Python (py_measure); names that declare
     nothing in their header are left out."""
     chosen = set(json.loads((root / SELECTION).read_text(encoding='utf-8')).get('selected', []))
     out, memo = [], {}
     for r in grab.SEARCH.rows(root):
         if not (root / r.header).is_file() or r.status in ('planned', 'backlog') or r.header in grab.EXCLUDED or not (
-                r.tier == 'Basic' or r.header in chosen):
+                r.tier == 'Basic' or r.header in chosen) or r.header.startswith('01-Core/'):  # a Core type's short form is its mini
             continue
         form = lite(r.header) if (root / lite(r.header)).is_file() else None
         for n in r.names:

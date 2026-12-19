@@ -41,6 +41,12 @@ template<typename W, typename D, W FIXED = 0> W nativePower(W a, ulll e, W m) {
         if (e & 1) { r = nativeProduct<W, D, FIXED>(r, a, m); }}
     return e ? nativeProduct<W, D, FIXED>(r, a, m) : r;}
 
+template<typename W, typename D> W nativeInverse(W a, W m) {
+    using S = std::make_signed_t<D>;
+    S x = 0, y = 1;
+    for (W u = m, v = a; v; ) { W q = u / v; u -= q * v; swap(u, v); x -= S(q) * y; swap(x, y); }
+    return W(x < 0 ? x + S(m) : x % S(m));}
+
 template<typename Mini, typename Full, typename W, typename D, W FIXED = 0>
 [[gnu::noinline]] void bench(W input) {
     constexpr bool STATIC = FIXED != 0;
@@ -48,25 +54,80 @@ template<typename Mini, typename Full, typename W, typename D, W FIXED = 0>
     W mod = FIXED;
     if constexpr (!STATIC) {
         mod = input; asm volatile("" : "+r"(mod)); Mini::setMod(mod); Full::setMod(mod, 0);}
+    auto uniform = [&]() { return W(rng() % mod); };
+    auto unit = [&]() { W b; do { b = uniform(); } while (gcd(b, mod) != 1); return b; };
+    // Element-wise rows: each method fills out, which must equal expected before it is timed.
+    auto rows = [&](const char *workload, const char *distribution, const vector<W> &expected, auto native, auto mini, auto full) {
+        int n = int(expected.size());
+        vector<W> out(n);
+        auto report = [&](const char *method, auto f) {
+            f(out);
+            if (out != expected) {
+                cerr << "FAIL " << workload << ' ' << BITS << ' ' << mod << ' ' << n << ' ' << method << '\n'; std::exit(1);}
+            emit(BITS, STATIC, mod, workload, distribution, n, 0, method,
+                 measure([&]() { f(out); asm volatile("" : : "g"(out.data()) : "memory"); }));};
+        report("native", native); report("mini", mini); report("full", full);};
     for (const char *distribution : {"uniform", "near-modulus"}) {
-        for (int n : {1, 8, 256, 4096}) {
-            vector<W> a(n), b(n), out(n), expected(n);
+        for (int n : {1, 8, 256, 1024, 2048, 4096}) {
+            vector<W> a(n), b(n), expected(n);
             for (int i = 0; i < n; ++i) {
-                a[i] = distribution[0] == 'u' ? W(rng() % mod) : W(mod - 1 - min<ulng>(mod - 1, rng() % 4));
-                b[i] = distribution[0] == 'u' ? W(rng() % mod) : W(mod - 1 - min<ulng>(mod - 1, rng() % 4));
+                a[i] = distribution[0] == 'u' ? uniform() : W(mod - 1 - min<ulng>(mod - 1, rng() % 4));
+                b[i] = distribution[0] == 'u' ? uniform() : W(mod - 1 - min<ulng>(mod - 1, rng() % 4));
                 expected[i] = W(D(a[i]) * b[i] % mod);}
-            auto report = [&] (const char *method, auto f) -> void {
-                f();
-                if (out != expected) {
-                    cerr << "FAIL product " << BITS << ' ' << mod << ' ' << n << ' ' << method << '\n'; std::exit(1);}
-                emit(BITS, STATIC, mod, "ordinary-products", distribution, n, 0, method,
-                     measure([&]() { f(); asm volatile("" : : "g"(out.data()) : "memory"); }));};
-            report("native", [&]() { for (int i = 0; i < n; ++i) { out[i] = nativeProduct<W, D, FIXED>(a[i], b[i], mod); } });
-            report("mini", [&]() { for (int i = 0; i < n; ++i) { out[i] = (Mini::raw(a[i]) * Mini::raw(b[i])).val(); } });
-            report("full", [&]() { for (int i = 0; i < n; ++i) { out[i] = (Full::raw(a[i]) * Full::raw(b[i])).val(); } });}}
-    for (int n : {8, 256}) {
+            rows("ordinary-products", distribution, expected,
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = nativeProduct<W, D, FIXED>(a[i], b[i], mod); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Mini::raw(a[i]) * Mini::raw(b[i])).val(); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Full::raw(a[i]) * Full::raw(b[i])).val(); } });
+            for (int i = 0; i < n; ++i) { expected[i] = W((D(a[i]) + b[i]) % mod); }
+            rows("sums", distribution, expected,
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = W((D(a[i]) + b[i]) % mod); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Mini::raw(a[i]) + Mini::raw(b[i])).val(); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Full::raw(a[i]) + Full::raw(b[i])).val(); } });
+            for (int i = 0; i < n; ++i) { expected[i] = W((D(a[i]) + mod - b[i]) % mod); }
+            rows("differences", distribution, expected,
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = W((D(a[i]) + mod - b[i]) % mod); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Mini::raw(a[i]) - Mini::raw(b[i])).val(); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Full::raw(a[i]) - Full::raw(b[i])).val(); } });}}
+    for (int n : {1024, 2048, 4096}) {
+        vector<lng> small(n), large(n);
+        vector<W> a(n), b(n), inverse(n), expected(n);
+        for (int i = 0; i < n; ++i) {
+            small[i] = lng(int(rng())); large[i] = lng(rng()); a[i] = uniform(); b[i] = unit();
+            inverse[i] = inv(Full::raw(b[i])).val();
+            if (D(inverse[i]) * b[i] % mod != 1 % mod) { cerr << "FAIL inverse oracle " << BITS << ' ' << mod << '\n'; std::exit(1); }}
+        for (auto [distribution, s] : {pair<const char *, vector<lng> *>{"int", &small}, {"lng", &large}}) {
+            auto &x = *s;
+            for (int i = 0; i < n; ++i) { lll r = lll(x[i]) % lll(mod); expected[i] = W(r < 0 ? r + mod : r); }
+            rows("construction", distribution, expected,
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { lll r = lll(x[i]) % lll(mod); out[i] = W(r < 0 ? r + mod : r); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = Mini(x[i]).val(); } },
+                 [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = Full(x[i]).val(); } });}
+        rows("inverses", "units", inverse,
+             [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = nativeInverse<W, D>(b[i], mod); } },
+             [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = inv(Mini::raw(b[i])).val(); } },
+             [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = inv(Full::raw(b[i])).val(); } });
+        for (int i = 0; i < n; ++i) { expected[i] = W(D(a[i]) * inverse[i] % mod); }
+        rows("divisions", "units", expected,
+             [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = W(D(a[i]) * inverse[i] % mod); } },
+             [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Mini::raw(a[i]) / Mini::raw(b[i])).val(); } },
+             [&](vector<W> &out) { for (int i = 0; i < n; ++i) { out[i] = (Full::raw(a[i]) / Full::raw(b[i])).val(); } });
+        string text;
+        for (W v : a) { text += std::to_string(v) + ' '; }
+        rows("stream-input", "uniform", a,
+             [&](vector<W> &out) { std::istringstream in(text); for (W &v : out) { in >> v; v %= mod; } },
+             [&](vector<W> &out) { std::istringstream in(text); Mini x; for (W &v : out) { in >> x; v = x.val(); } },
+             [&](vector<W> &out) { std::istringstream in(text); Full x; for (W &v : out) { in >> x; v = x.val(); } });
+        auto write = [&](const char *method, auto f) {
+            std::ostringstream out; f(out);
+            if (out.str() != text) { cerr << "FAIL stream-output " << BITS << ' ' << mod << ' ' << method << '\n'; std::exit(1); }
+            emit(BITS, STATIC, mod, "stream-output", "uniform", n, 0, method,
+                 measure([&]() { std::ostringstream o; f(o); sink = o.str().size(); }));};
+        write("native", [&](std::ostringstream &out) { for (W v : a) { out << v << ' '; } });
+        write("mini", [&](std::ostringstream &out) { for (W v : a) { out << Mini::raw(v) << ' '; } });
+        write("full", [&](std::ostringstream &out) { for (W v : a) { out << Full::raw(v) << ' '; } });}
+    for (int n : {8, 256, 1024, 2048, 4096}) {
         vector<W> factors(n);
-        for (W &a : factors) { do { a = W(rng() % mod); } while (gcd(a, mod) != 1); }
+        for (W &a : factors) { a = unit(); }
         W expected = W(mod != 1);
         for (W a : factors) { expected = W(D(expected) * a % mod); }
         auto report = [&] (const char *method, auto f) -> void {

@@ -63,9 +63,9 @@ def main():
             binary = Path(temp) / config
             options = ["-std=gnu++20", "-O3", "-DNDEBUG", "-Wall", "-Wextra", *isa]
             command = cxx + options + [str(source), "-o", str(binary)]
-            subprocess.run(command, check=True, timeout=240)
+            subprocess.run(command, check=True, timeout=900)
             run = [str(binary), str(args.seed), str(args.repetitions), str(args.milliseconds)]
-            result = subprocess.run(run, check=True, capture_output=True, text=True, timeout=240)
+            result = subprocess.run(run, check=True, capture_output=True, text=True, timeout=900)
             emit({"type": "configuration", "config": config, "flags": options,
                   "compile_command": shlex.join(command), "run_command": shlex.join(run), "verification": result.stderr.strip()})
             for line in result.stdout.splitlines():

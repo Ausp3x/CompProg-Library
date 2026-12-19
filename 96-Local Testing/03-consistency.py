@@ -122,7 +122,7 @@ def brace_violations(path):
         out.append(f'Closing brace: {rel}:{stack[-1][0] + 1}: unclosed brace')
     return out
 
-CONVERTED = ('01-Core/07-modint.hpp',)  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
+CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp')  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""

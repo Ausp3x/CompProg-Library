@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact verification of all four independently copyable modular-integer minis.
+"""Exact verification of the four modular-integer mini types and their streams.
 
 quick: static rings 1..16, dynamic rings 1..24, full-width boundaries, 64 random
 pairs/large modulus and 40 random runtime moduli/width, plus all public API,
@@ -7,9 +7,10 @@ precondition, standalone-copy and linkage fixtures; optimized NDEBUG and
 checked scalar builds. full: dynamic rings 1..48, 512 random pairs/large modulus
 and 300 random runtime moduli/width, plus ASan/UBSan. stress: dynamic rings 1..96,
 4096 random pairs/large modulus and 3000 random runtime moduli/width, the same
-build matrix. All modes compare against independent
-Python integers and additionally check the matching full types. Minis have no
-ISA-specific paths. Only Python's standard library and GCC 14+ are required.
+build matrix. All modes compare against independent Python integers and, except
+under coverage (MINI_ALONE), also check the matching full types, except on stream
+tokens and six static moduli.
+Minis have no ISA-specific paths. Only Python's standard library and GCC 14+ are required.
 """
 from __future__ import annotations
 
@@ -19,7 +20,6 @@ import math
 import os
 from pathlib import Path
 import random
-import re
 import shlex
 import shutil
 import signal
@@ -72,8 +72,8 @@ def execute(command: list[str], label: str, env: dict[str, str], *, data: str | 
 
 def corpus(mode: str, seed: int) -> tuple[list[str], list[str]]:
     rng = random.Random(seed)
-    boundary32 = [17, 97, 998244353, 2147483647, 2147483648, 4294967291, 4294967295]
-    boundary64 = [4294967296, 2305843009213693951, 9223372036854775807,
+    boundary32 = [17, 97, 257, 65537, 998244353, 1000000007, 2147483647, 2147483648, 2147483649, 4294967291, 4294967295]
+    boundary64 = [4294967296, 10**18, 10**18 + 3, 2305843009213693951, 9223372036854775807,
                   9223372036854775808, 18446744069414584321,
                   18446744073709551557, 18446744073709551615]
     count = {"quick": 64, "full": 512, "stress": 4096}[mode]
@@ -102,8 +102,20 @@ def corpus(mode: str, seed: int) -> tuple[list[str], list[str]]:
                         1 << 127, (1 << 128) - 1]
             for x in signed:
                 add(kind, "N", m, f"s {x}", x % m, x % m)
+                for token in (str(x), f"+{x}" if x >= 0 else f"-{-x}"):
+                    add(kind, "S", m, token, x % m)
+            for token, value in (("-0", 0), ("+0", 0), ("0007", 7), ("9" * 45, 10**45 - 1), ("-" + "9" * 45, -(10**45 - 1)),
+                                 ("1" + "0" * 30, 10**30)):
+                add(kind, "S", m, token, value % m)
+            for token in ("-", "+", "12a", "a12", "1-2", "--1", "+-1", "0x10", "1e3", "1.0"):
+                add(kind, "S", m, token, "F")
             for x in unsigned:
                 add(kind, "N", m, f"u {x}", x % m, x % m)
+            for code, lo, hi in (("i", -(1 << 31), (1 << 31) - 1), ("l", -(1 << 63), (1 << 63) - 1),
+                                 ("u", 0, (1 << 32) - 1), ("w", 0, (1 << 64) - 1)):
+                for x in sorted({lo, hi, -1, 0, 1, m - 1, m, m + 1, -m, -m - 1, rng.randint(lo, hi), rng.randint(lo, hi)}):
+                    if lo <= x <= hi:
+                        add(kind, "C", m, f"{code} {x}", x % m)
             if m <= limit:
                 for a in range(m):
                     for b in range(m):
@@ -122,11 +134,11 @@ def corpus(mode: str, seed: int) -> tuple[list[str], list[str]]:
                         add(kind, "N", m, f"s {x}", x % m, x % m)
                     else:
                         add(kind, "N", m, f"u {x}", x % m, x % m)
-            # Include Montgomery/Mersenne threshold neighbors in the shared domain.
+            # Exponent neighbours of the mini's Montgomery threshold (8) and of the full type's dispatch thresholds.
             signed_powers = [-(1 << 127), -(1 << 127) + 1, -(1 << 64), -(1 << 63),
                              -65537, -65536, -65535, -513, -512, -511, -2, -1,
-                             0, 1, 2, 63, 64, 65, 511, 512, 513, 65535, 65536,
-                             65537, 1 << 64, (1 << 127) - 1]
+                             0, 1, 2, 7, 8, 9, 63, 64, 65, 511, 512, 513, 65535, 65536,
+                             65537, m - 1, m, m + 1, 2 * m + 3, 1 << 64, (1 << 64) + m, (1 << 127) - 1]
             unsigned_powers = [0, (1 << 64) - 1, 1 << 127, (1 << 127) + 1, (1 << 128) - 1]
             bases = {0, 1 % m, m - 1}
             bases.update(rng.randrange(m) for _ in range(4 if mode == "quick" else 12))
@@ -150,33 +162,11 @@ def corpus(mode: str, seed: int) -> tuple[list[str], list[str]]:
     return requests, answers
 
 
-def extract_struct(source: str, kind: str) -> str:
-    # Ignore braces in comments/literals without changing source offsets.
-    masked = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',
-                    lambda match: " " * len(match.group()), source, flags=re.S)
-    declaration = re.search(r"\bstruct\s+" + re.escape(kind) + r"\b", masked)
-    if declaration is None:
-        raise Failure(f"standalone-copy fixture: missing struct {kind}")
-    start = masked.rfind("template<", 0, declaration.start())
-    brace = masked.find("{", declaration.end())
-    if start < 0 or brace < 0:
-        raise Failure(f"standalone-copy fixture: cannot extract {kind}")
-    depth = 1
-    for end in range(brace + 1, len(masked)):
-        depth += (masked[end] == "{") - (masked[end] == "}")
-        if depth == 0:
-            if masked[end + 1:end + 2] != ";":
-                raise Failure(f"standalone-copy fixture: unterminated {kind}")
-            return source[start:end + 2]
-    raise Failure(f"standalone-copy fixture: unbalanced {kind}")
-
-
 def standalone_sources(temp: Path, header: Path) -> list[Path]:
-    source = header.read_text()
-    preamble = ("#include <cassert>\n#include <bit>\n#include <cstdint>\n"
-                "#include <type_traits>\n#include <utility>\n"
-                "using uint = uint32_t; using lng = int64_t; using ulng = uint64_t;\n"
-                "using lll = __int128_t; using ulll = __uint128_t;\n")
+    """One program per type: the header's body, as a solution pastes it, after the template alone (grab's extraction of each
+    type is checked by 05-extraction.py ops)."""
+    template = header.parent / "01-template.hpp"
+    body = "".join(line for line in header.read_text().splitlines(True) if not line.startswith(("#pragma", "#include")))
     paths = []
     for kind in ["ModIntMini", "ModInt64Mini", "DynModIntMini", "DynModInt64Mini"]:
         dynamic, wide = kind.startswith("Dyn"), "64" in kind
@@ -200,7 +190,7 @@ int main() {{
     return 0; }}
 """
         path = temp / f"copy-{kind}.cpp"
-        path.write_text(preamble + extract_struct(source, kind) + program)
+        path.write_text(f'#include "{template}"\n' + body + program)
         paths.append(path)
     return paths
 
@@ -246,7 +236,11 @@ def main() -> int:
         return 1
     env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1",
                UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
-    flags = ["-std=gnu++20", "-Wall", "-Wextra", "-Wshadow", *x86_only(["-march=x86-64", "-mno-avx", "-mno-avx2"], compiler)]
+    flags = ["-std=gnu++20", "-Wall", "-Wextra", "-Wshadow", "-Wconversion", *x86_only(["-march=x86-64", "-mno-avx", "-mno-avx2"], compiler)]
+    # Under coverage (07-checks.py --coverage) the mini alone: see AGREE in the C++ tester; the agreement runs in every other mode.
+    coverage = os.environ.get("CP_TEST_COVERAGE") == "1"
+    if coverage:
+        flags.append("-DMINI_ALONE")
     variants = [("optimized-scalar", ["-O3", "-DNDEBUG"]),
                 ("checked-scalar", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS"])]
     if args.mode != "quick":
@@ -271,9 +265,10 @@ def main() -> int:
             a, b = cross_tu_sources(temp, header)
             builder = Builder(compiler, temp, env=env, failure=Failure)
             # MB a compile of the fixture takes, the full type's static inverse tables being built at compile time: the peaks of GCC 14,
-            # 15 and 16 on 2026-12-04 (1,980 sanitized, 1,544 checked, 1,214 optimized) with a margin. Each waits outside the cap (Builder).
-            need = {"sanitized": 2100, "checked": 1650, "optimized": 1300}
-            compiled = builder.build_all([(name, f"compile {context}/{name}", [*flags, *options], [entry.with_suffix('.cpp')], str(temp / name), 300,
+            # 15 and 16 on 2026-12-19 (2,032 sanitized, 1,652 checked, 1,290 optimized) with a margin. Each waits outside the cap (Builder).
+            # A sanitized compile took 290 s beside eight others and 441 s in 07-checks.py.
+            need = {"sanitized": 2200, "checked": 1800, "optimized": 1400}
+            compiled = builder.build_all([(name, f"compile {context}/{name}", [*flags, *options], [entry.with_suffix('.cpp')], str(temp / name), 1200,
                                            need[name.split("-")[0]]) for name, options in variants])
             def one(name, options):
                 binary, mark = str(temp / name), builder.stopwatch()
@@ -290,7 +285,7 @@ def main() -> int:
                         raise Failure(f"{config} first failing independent case index={i}\n"
                                       f"smallest known reproducer stdin={requests[i]!r}\nexpected={want}\nactual={got}\n"
                                       f"command={shlex.join([binary, '--oracle'])}")
-                report("PASS", f"{name} exact oracle and full/mini agreement ({len(requests)} cases)")
+                report("PASS", f"{name} exact oracle{'' if coverage else ' and full/mini agreement'} ({len(requests)} cases)")
                 if name == "checked-scalar":
                     for kind in range(4):
                         deaths = ["raw", "inverse", "division", "negative-power"]
@@ -301,16 +296,18 @@ def main() -> int:
                     report("PASS", "checked-scalar all 18 declared-precondition deaths")
                 for source in copies:
                     target = str(temp / f"{source.stem}-{name}")
-                    builder.build(config + " extracted-struct compile " + source.stem, [*flags, *options], [source], target, 300)
-                    execute([target], config + " extracted-struct execute " + source.stem, env)
-                report("PASS", f"{name} all four individually copied structs (standard headers/aliases only)")
+                    builder.build(config + " standalone compile " + source.stem, [*flags, *options], [source], target, 300)
+                    execute([target], config + " standalone execute " + source.stem, env)
+                report("PASS", f"{name} all four types from the header's body, compiled after the template alone")
                 for first, second in [(a, b), (b, a)]:
                     target = str(temp / f"cross-tu-{name}")
                     builder.build(config + " cross-TU compile " + first.name, [*flags, *options], [first, second], target, 300)
                     execute([target], config + " cross-TU execute " + first.name, env)
                 report("PASS", f"{name} default/custom globals in both link orders and width independence")
                 builder.report(mark, f"modintmini {name}", args.mode, compiled[name])
-            builder.concurrently([(1 << 40 if args.mode == "stress" else 800 if name.startswith("sanitized") else 600, functools.partial(one, name, options)) for name, options in variants])
+            # MB a job takes in every mode, measured in stress mode on 2026-12-19 (GCC 16.2): a compile of a standalone copy 375, an oracle
+            # run 80 sanitized and 15 otherwise, the oracle's output lines in this process about 150.
+            builder.concurrently([(800 if name.startswith("sanitized") else 600, functools.partial(one, name, options)) for name, options in variants])
             for kind in ["ModIntMini", "ModInt64Mini"]:
                 source = temp / "bad.cpp"
                 source.write_text(f'#include "{header}"\n{kind}<0> invalid;\n')

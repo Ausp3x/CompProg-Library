@@ -1946,6 +1946,13 @@ class LiteHarness(Base):
         # f: import, blank, both TABLE statements (the first binds it, the second stores into it), blank, f = 7;
         # g: f's 7, a blank, the whole top-level if that binds it (9-11) = 11
         self.eq([H.py_measure(self.root, '02-stores.py', n) for n in ('f', 'g')], [7, 11])
+        # a Basic 01-Core row past the cap is left out: a Core type's short form is its mini (03-cpp.md, Lite Forms)
+        (self.root / '01-Core/08-longmini.hpp').write_text('#pragma once\n#include "01-template.hpp"\ninline int longMini() {\n    int x = 0;\n'
+                                                           + '    x += 1;\n' * 95 + '    return x;}\n')
+        with open(self.root / '01-Core/00-index.md', 'a') as f:
+            f.write('| `08-longmini.hpp` | yes | longMini | verified |\n')
+        self.ix = built(self.root)
+        self.eq(G.counted(self.ix, self.ix.resolve('longMini')) > 88, True, what='longMini would print past the cap')
         found = H.measure(self.ix, self.root)
         self.eq(sorted(found), sorted([(f'{R5_DS}/20-cap.hpp', 'capFn', 4, f'{R5_DS}/20-cap_lite.hpp'),  # comment, capHelp, blank, capFn
                                        (f'{R5_DS}/24-long.hpp', 'longFn', 91, None),

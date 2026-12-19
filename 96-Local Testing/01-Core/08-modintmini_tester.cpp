@@ -24,13 +24,34 @@ void oracle(char operation) {
         else { ulll x = readUnsigned(s); a = T(x); b = x; f = x; }
         check(a.val() == f.val() && b == a, "normalization/full agreement and assignment");
         cout << a.val() << ' ' << b.val() << '\n'; return;}
+    if (operation == 'C') {
+        char type; string s; cin >> type >> s;
+        T a; F f;
+        if (type == 'i') { int x = int(readSigned(s)); a = x; f = x; }
+        else if (type == 'l') { lng x = lng(readSigned(s)); a = x; f = x; }
+        else if (type == 'u') { uint x = uint(readUnsigned(s)); a = x; f = x; }
+        else { ulng x = ulng(readUnsigned(s)); a = x; f = x; }
+        check(a.val() == f.val(), "native construction/full agreement");
+        cout << a.val() << '\n'; return;}
     if (operation == 'P') {
         ulng a; char sign; string s; cin >> a >> sign >> s;
         T r; F f;
-        if (sign == 's') { lll e = readSigned(s); r = pow(T(a), e); f = pow(F(a), e); }
-        else { ulll e = readUnsigned(s); r = pow(T(a), e); f = pow(F(a), e); }
-        check(r.val() == f.val(), "power/full agreement");
+        T again;
+        if (sign == 's') { lll e = readSigned(s); r = pow(T(a), e); again = pow(T(a), e); f = pow(F(a), e); }
+        else { ulll e = readUnsigned(s); r = pow(T(a), e); again = pow(T(a), e); f = pow(F(a), e); }
+        check(r.val() == f.val() && again == r, "power/full agreement, repeated exponent");
         cout << r.val() << '\n'; return;}
+    if (operation == 'S') {
+        string token; cin >> token;
+        T a = T::raw(T::mod() - 1), keep = a;
+        std::istringstream in(token + " 5");
+        bool ok = bool(in >> a);
+        if (!ok) { check(a == keep, "failed input leaves the value"); in.clear(); }
+        T next; check(bool(in >> next) && next == T(5), "input consumes exactly one token");
+        std::ostringstream out; out << a;
+        check(out.str() == std::to_string(a.val()), "stream output");
+        if (ok) { cout << a.val() << '\n'; } else { cout << "F\n"; }
+        return;}
     if (operation != 'A') { fail("unknown oracle operation"); }
     ulng av, bv; cin >> av >> bv;
     T a = T::raw(typename T::Word(av)), b = T::raw(typename T::Word(bv));
@@ -62,23 +83,37 @@ void oracle(char operation) {
     cout << sum.val() << ' ' << diff.val() << ' ' << product.val() << ' ' << (a == b) << ' '
          << negative.val() << ' ' << unit << ' ' << inverse.val() << ' ' << quotient.val() << '\n';}
 
+// The type an agreement case compares the mini with: the full type, or under coverage (MINI_ALONE, set by the Python tester)
+// the mini itself, so that no full type is instantiated: instrumenting every member of each of its instances takes over an hour.
+#ifdef MINI_ALONE
+#define AGREE(MINI, FULL) MINI
+#else
+#define AGREE(MINI, FULL) FULL
+#endif
+
 template<bool WIDE>
 void staticOracle(ulng m, char operation) {
-#define STATIC_CASE(M) case M: if constexpr (WIDE) { oracle<ModInt64Mini<M>, ModInt64<M>>(operation); } \
-    else { oracle<ModIntMini<M>, ModInt<M>>(operation); } break
-#define WIDE_CASE(M) case M: oracle<ModInt64Mini<M>, ModInt64<M>>(operation); break
+#define STATIC_CASE(M) case M: if constexpr (WIDE) { oracle<ModInt64Mini<M>, AGREE(ModInt64Mini<M>, ModInt64<M>)>(operation); } \
+    else { oracle<ModIntMini<M>, AGREE(ModIntMini<M>, ModInt<M>)>(operation); } break
+#define WIDE_CASE(M) case M: oracle<ModInt64Mini<M>, AGREE(ModInt64Mini<M>, ModInt64<M>)>(operation); break
+// Moduli checked against the Python oracle alone: the full type's compile-time tables for each would cost a build 600 MB.
+#define MINI_CASE(M) case M: if constexpr (WIDE) { oracle<ModInt64Mini<M>, ModInt64Mini<M>>(operation); } \
+    else { oracle<ModIntMini<M>, ModIntMini<M>>(operation); } break
+#define MINI_WIDE_CASE(M) case M: oracle<ModInt64Mini<M>, ModInt64Mini<M>>(operation); break
     switch (m) {
         STATIC_CASE(1); STATIC_CASE(2); STATIC_CASE(3); STATIC_CASE(4);
         STATIC_CASE(5); STATIC_CASE(6); STATIC_CASE(7); STATIC_CASE(8);
         STATIC_CASE(9); STATIC_CASE(10); STATIC_CASE(11); STATIC_CASE(12);
         STATIC_CASE(13); STATIC_CASE(14); STATIC_CASE(15); STATIC_CASE(16);
-        STATIC_CASE(17); STATIC_CASE(97); STATIC_CASE(998244353);
-        STATIC_CASE(2147483647); STATIC_CASE(2147483648);
+        STATIC_CASE(17); STATIC_CASE(97); MINI_CASE(257); MINI_CASE(65537);
+        STATIC_CASE(998244353); MINI_CASE(1000000007);
+        STATIC_CASE(2147483647); STATIC_CASE(2147483648); MINI_CASE(2147483649);
         STATIC_CASE(4294967291); STATIC_CASE(4294967295);
         default:
             if constexpr (WIDE) {
                 switch (m) {
-                    WIDE_CASE(4294967296ULL); WIDE_CASE(2305843009213693951ULL);
+                    WIDE_CASE(4294967296ULL); MINI_WIDE_CASE(1000000000000000000ULL); MINI_WIDE_CASE(1000000000000000003ULL);
+                    WIDE_CASE(2305843009213693951ULL);
                     WIDE_CASE(9223372036854775807ULL); WIDE_CASE(9223372036854775808ULL);
                     WIDE_CASE(18446744069414584321ULL); WIDE_CASE(18446744073709551557ULL);
                     WIDE_CASE(18446744073709551615ULL);
@@ -86,6 +121,8 @@ void staticOracle(ulng m, char operation) {
             else { fail("unsupported static oracle modulus"); }}}
 #undef STATIC_CASE
 #undef WIDE_CASE
+#undef MINI_CASE
+#undef MINI_WIDE_CASE
 
 template<typename T>
 constexpr bool constantFixture() {
@@ -104,6 +141,9 @@ static_assert((ModInt64Mini<18446744073709551615ULL>(-1) *
                ModInt64Mini<18446744073709551615ULL>(-1)).val() == 1);
 static_assert(inv(ModIntMini<1>(0)).val() == 0);
 static_assert(pow(ModInt64Mini<1>(0), 0).val() == 0);
+// The Montgomery power's moduli and exponents in constant evaluation, which takes the binary method; values from Python's pow.
+static_assert(pow(ModInt64Mini<18446744073709551557ULL>(3), 1000).val() == 7065975870997748610ULL);
+static_assert(pow(ModInt64Mini<9223372036854775837ULL>(3), 1000).val() == 1629112687807352944ULL);
 
 template<typename T, typename F, typename W>
 constexpr bool typeContract() {
@@ -118,12 +158,13 @@ constexpr bool typeContract() {
            !requires { T::isPrime(); } && !requires { T::is_prime; } &&
            !requires(T a) { sqrt(a); } && !requires(T a) { trySqrt(a, a); } &&
            !requires(vector<T> a) { batchInv(a, a); } &&
-           !requires(T a, istream &in) { in >> a; } &&
-           !requires(T a, ostream &out) { out << a; };}
+           requires(T a, istream &in, ostream &out) { { in >> a } -> std::same_as<istream &>; { out << a } -> std::same_as<ostream &>; };}
+#ifndef MINI_ALONE
 static_assert(typeContract<ModIntMini<17>, ModInt<17>, uint>());
 static_assert(typeContract<ModInt64Mini<17>, ModInt64<17>, ulng>());
 static_assert(typeContract<DynModIntMini<71>, DynModInt<71>, uint>());
 static_assert(typeContract<DynModInt64Mini<71>, DynModInt64<71>, ulng>());
+#endif
 static_assert(!std::is_constructible_v<ModIntMini<17>, ModIntMini<19>>);
 static_assert(!std::is_constructible_v<ModInt64Mini<17>, ModIntMini<17>>);
 static_assert(!std::is_constructible_v<DynModIntMini<71>, DynModIntMini<72>>);
@@ -137,6 +178,10 @@ void nativeFixture() {
     check(T(std::numeric_limits<int>::min()).val() == 8, "int signed minimum");
     check(T(std::numeric_limits<lng>::min()).val() == 8, "lng signed minimum");
     check(T(-lll(ulll(1) << 126) - lll(ulll(1) << 126)).val() == 8, "lll signed minimum");
+    std::ostringstream text; text << T(-1) << ' ' << T(5) << ' ' << T(0);
+    check(text.str() == "16 5 0", "printed text");
+    std::istringstream empty(""), blank(" \n\t "); T kept = 5;
+    check(!(empty >> kept) && kept == T(5) && !(blank >> kept) && kept == T(5), "input without a token");
     check(T(std::numeric_limits<uint>::max()).val() == 0 &&
           T(std::numeric_limits<ulng>::max()).val() == 0 && T(~ulll(0)).val() == 0, "unsigned maxima");
     check(pow(T(3), false).val() == 1 && pow(T(3), true).val() == 3, "bool exponents");
@@ -149,17 +194,49 @@ void nativeFixture() {
     check((a + 2).val() == 10 && (a - 2).val() == 6 && (a * 2).val() == 16 &&
           (a / 2).val() == 4, "right integer operands");}
 
+// Inverses of random and boundary operands: a unit's inverse is checked by a product, a non-unit leaves out unchanged.
+template<typename T>
+void inverseRun(ulng m, auto values) {
+    for (ulng v : values) {
+        T a(v), out(5), keep = out; bool ok = tryInv(a, out);
+        check(ok == (gcd(v % m, m) == 1), "inverse unit classification");
+        check(ok ? a * out == T(1) : out == keep, "inverse value");}}
+template<typename T>
+void inverseSample(ulng m, std::mt19937_64 &rng) {
+    vector<ulng> random(20000), small;
+    for (ulng &v : random) { v = rng() % m; }
+    for (ulng v = 0; v < 2048 && v < m; ++v) { small.push_back(v); small.push_back(m - 1 - v); }
+    inverseRun<T>(m, random);
+    for (int r = 0; r < 4; ++r) { inverseRun<T>(m, small); }}
+
+void inverses() {
+    std::mt19937_64 rng(20261219);
+    using D = DynModIntMini<76>; using W = DynModInt64Mini<76>;
+    for (ulng m : {998244353ULL, 1000003ULL, 4294967291ULL, 1000000ULL, 999999999ULL, 2147483648ULL}) {
+        D::setMod(uint(m)); W::setMod(m);
+        inverseSample<D>(m, rng); inverseSample<W>(m, rng);}
+    for (ulng m : {1000000000000000003ULL, 18446744073709551557ULL, 1ULL << 63, 1000000000000000000ULL}) {
+        W::setMod(m); inverseSample<W>(m, rng);}
+    inverseSample<ModIntMini<998244353>>(998244353, rng); inverseSample<ModInt64Mini<998244353>>(998244353, rng);
+    inverseSample<ModIntMini<2147483647>>(2147483647, rng); inverseSample<ModIntMini<4294967295U>>(4294967295U, rng);
+    inverseSample<ModInt64Mini<1000000000000000003ULL>>(1000000000000000003ULL, rng);
+    cout << "PASS inverses of random and boundary operands under static and dynamic moduli\n";}
+
 void fixtures() {
+    inverses();
     check(DynModIntMini<70>::mod() == 998244353 && DynModInt64Mini<70>::mod() == 998244353,
           "dynamic default modulus");
     DynModIntMini<71>::setMod(17); DynModInt64Mini<71>::setMod(17);
     nativeFixture<ModIntMini<17>>(); nativeFixture<ModInt64Mini<17>>();
     nativeFixture<DynModIntMini<71>>(); nativeFixture<DynModInt64Mini<71>>();
     DynModIntMini<72>::setMod(12); DynModInt64Mini<72>::setMod(19);
+    check(DynModIntMini<72>::mod() == 12 && DynModInt64Mini<72>::mod() == 19 &&
+          DynModIntMini<71>::mod() == 17 && DynModInt64Mini<71>::mod() == 17, "ID/width separation");
+#ifndef MINI_ALONE
     DynModInt<72>::setMod(23); DynModInt64<72>::setMod(29);
     check(DynModIntMini<72>::mod() == 12 && DynModInt64Mini<72>::mod() == 19 &&
-          DynModIntMini<71>::mod() == 17 && DynModInt64Mini<71>::mod() == 17 &&
-          DynModInt<72>::mod() == 23 && DynModInt64<72>::mod() == 29, "ID/width/full-mini separation");
+          DynModInt<72>::mod() == 23 && DynModInt64<72>::mod() == 29, "full-mini separation");
+#endif
     using A = DynModIntMini<73>; using B = DynModInt64Mini<73>;
     A old_a(13); B old_b(13);
     for (ulng m : {1ULL, 17ULL, 17ULL, 4294967295ULL, 2ULL, 998244353ULL}) {
@@ -187,11 +264,11 @@ int main(int argc, char **argv) {
             if (kind == 0) { staticOracle<false>(m, operation); }
             else if (kind == 1) { staticOracle<true>(m, operation); }
             else if (kind == 2) {
-                DynModIntMini<74>::setMod(uint(m)); DynModInt<74>::setMod(uint(m), 0);
-                oracle<DynModIntMini<74>, DynModInt<74>>(operation);}
+                DynModIntMini<74>::setMod(uint(m)); AGREE((void)0, DynModInt<74>::setMod(uint(m), 0));
+                oracle<DynModIntMini<74>, AGREE(DynModIntMini<74>, DynModInt<74>)>(operation);}
             else if (kind == 3) {
-                DynModInt64Mini<74>::setMod(m); DynModInt64<74>::setMod(m, 0);
-                oracle<DynModInt64Mini<74>, DynModInt64<74>>(operation);}
+                DynModInt64Mini<74>::setMod(m); AGREE((void)0, DynModInt64<74>::setMod(m, 0));
+                oracle<DynModInt64Mini<74>, AGREE(DynModInt64Mini<74>, DynModInt64<74>)>(operation);}
             else { fail("unknown oracle type"); }}
         return cin.eof() ? 0 : 2;}
     if (argc == 4 && string(argv[1]) == "--death") {

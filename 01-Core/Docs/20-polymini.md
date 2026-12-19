@@ -44,7 +44,7 @@ The NTT is the radix-2 decimation-in-frequency network with stage roots `w_{2len
 
 ### Independent Copy
 
-The struct needs `<bits/stdc++.h>`, `<cassert>` (GCC 16's `bits/stdc++.h` no longer pulls it in; `01-template.hpp` gets it through the PBDS headers), `using namespace std;` and the aliases `uint`, `lng`, `ulng`, plus a residue type. The tester extracts `PolyMini` and `ModIntMini` from the headers, compiles them with exactly that preamble (plus `lll`/`ulll` for `ModIntMini`) under `-Wall -Wextra -Wshadow -Wconversion -Werror`, and runs a fixed program over every operation.
+The struct needs `<bits/stdc++.h>`, `<cassert>` (GCC 16's `bits/stdc++.h` no longer pulls it in; `01-template.hpp` gets it through the PBDS headers), `using namespace std;` and the aliases `uint`, `lng`, `ulng`, plus a residue type. The tester extracts `PolyMini` from its header and takes the body of `08-modintmini.hpp` for `ModIntMini` (since 2026-12-19 an alias of `modintmini_detail::Static`; C16), compiles them with exactly that preamble (plus `lll`/`ulll` for the mini) under `-Wall -Wextra -Wshadow -Wconversion -Werror`, and runs a fixed program over every operation.
 
 ### Reductions against Poly<T>
 

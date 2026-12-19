@@ -52,7 +52,7 @@ WINDOWS_FLAGS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codefor
 # MB a sanitized or Windows build reserves where HEAVY is too little: its compile's scope peak alone, the assembly file in /tmp
 # included (2026-12-19, GCC 16.2.1, mingw-w64 GCC 16.2.0; Docs/00-parallel.md, Contracts), plus about 10%.
 SANITIZED = {'07-modint64_cases.cpp': 6912, '07-montmodint64_cases.cpp': 4736, '07-modint32_cases.cpp': 3968, '19-poly_tester.cpp': 3072,
-             '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2176, '07-dynmodint64_cases.cpp': 1792}
+             '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2624, '07-dynmodint64_cases.cpp': 1792}
 WINDOWS = {'07-modint64_cases.cpp': 3456, '07-montmodint64_cases.cpp': 2304, '07-modint32_cases.cpp': 2048, '19-poly_tester.cpp': 1920}
 SCRATCH = Path.home() / '.cache/cp-integration'  # on disk: in a RAM-backed /tmp the objects and GCC's temporary assembly count against the cap
 # The static 07-modint fixtures, which build inverse tables at compile time: their compiles have 1800 s, sanitized and Windows (uncached

@@ -2,7 +2,7 @@
 """PolyMini oracle suite: quick smoke, full feature coverage, extended seeded stress.
 
 Every mode compiles the header alone, inside 998-basic and 999-all, and as an
-extracted copy of PolyMini plus ModIntMini with only <bits/stdc++.h>, the
+extracted copy of PolyMini plus the body of 08-modintmini.hpp with only <bits/stdc++.h>, the
 namespace and the three width aliases; then builds and runs the optimized
 (-DNDEBUG) and checked scalar configurations, plus AVX2/FMA/BMI2 when the CPU
 has them (the mini has no ISA path, the build exercises the compared Poly
@@ -164,11 +164,13 @@ def main() -> int:
                 path.write_text(f'#include "{ROOT / "01-Core" / aggregate}"\n#include "{HEADER}"\n'
                                 'int main() { PolyMini<mint> a = {1, 2}; return int((a * a).size()) - 3; }\n')
                 builder.syntax(f"{aggregate} aggregate compile (unverified siblings are not warning-clean)", ["-std=gnu++20"], path, 180)
-            text = HEADER.read_text() + "\n" + (ROOT / "01-Core/08-modintmini.hpp").read_text()
+            text = HEADER.read_text()
             copy = temp / "copy.cpp"
             copy.write_text("#include <bits/stdc++.h>\n#include <cassert>\nusing namespace std;\nusing uint = uint32_t;\nusing lng = int64_t;\n"
                             "using ulng = uint64_t;\nusing lll = __int128_t;\nusing ulll = __uint128_t;\n"
-                            + extract_struct(text, "ModIntMini") + "\n" + extract_struct(text, "PolyMini") + COPY_PROGRAM)
+                            + "".join(l for l in (ROOT / "01-Core/08-modintmini.hpp").read_text().splitlines(True)
+                                      if not l.startswith(("#pragma", "#include")))
+                            + "\n" + extract_struct(text, "PolyMini") + COPY_PROGRAM)
             builder.build("extracted-copy compile", [*flags, "-O2"], [copy], str(temp / "copy"), 180)
             execute([str(temp / "copy")], "extracted-copy execute", 60, env)
             report("PASS", "header-alone, 998-basic, 999-all and extracted-copy builds")

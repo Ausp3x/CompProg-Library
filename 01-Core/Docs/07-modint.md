@@ -1,6 +1,6 @@
 # 07-modint.hpp — Evidence
 
-C03 owns `07-modint.hpp`, which declares the six full public types and their shared `modint_detail` implementation in one header. C16 separately owns the four independently copyable structs in `08-modintmini.hpp`; see [08-modintmini.md](08-modintmini.md). C01 and C02 are the verified prerequisites.
+C03 owns `07-modint.hpp`, which declares the six full public types and their shared `modint_detail` implementation in one header. C16 separately owns the compact mini types in `08-modintmini.hpp`; see [08-modintmini.md](08-modintmini.md). C01 and C02 are the verified prerequisites.
 
 ## Contracts
 
@@ -1328,7 +1328,6 @@ Legacy: the originals stay unchanged in `OLD/1-Core/03-modint.hpp` and `OLD/1-Co
 - `pow` reduces no exponent under a dynamic composite modulus (user decision 2026-12-07): `setMod` does not factor, and a lazy factoring inside `pow` was declined for its one-off pause and its hardware divisions. A static type of that modulus reduces (Contracts, pow).
 - `batchSqrt` takes primes below `2^32` only, in the one form the row names (user decision 2026-11-25 23:20); a form for 64-bit primes was not written or measured.
 - Under libstdc++ the reader classifies white space by the facet the stream caches, as the library's sentry does (user decision 2026-11-18). After `ios_base::imbue` on the base class, until the stream's own `imbue` refreshes the cache, the reader ends a token by the cached facet where the library's string extractor uses the new locale (Contracts, Streams). `streamModel` (mode 6) pins the reader's side against a stream that was not imbued; the library's side is the probe quoted in Contracts.
-- The mini (`08-modintmini.hpp`) has not taken the scalar wins this header adopted from 2026-12-01 on (follow-up on C16; user decision 2026-12-07): the select on the sign of `+=` and `-=`, to be measured there; the product folds of `2^k - 1` and `2^k + 1` with the borrow select; `red` through the class forms; two folds; exponent zero; 128-bit exponent tracking; the order reduction with its division-free forms; Carmichael's function with the largest-exponent offset and the in-line class; `powMont` on one word.
 - Eight cells of Budgets (Benchmarks) run more than 10% over their expected cost and were not measured further, the rounds having ended (follow-up on C03; user decision 2026-12-07; postponed for the foreseeable future by user decision 2026-12-14): `ctor-u128` under `2^62 - 57`, `ctor-ulng` under the dynamic 64-bit modulus `10^12 + 39`, `mul` under the dynamic modulus `2^61 - 1` and the cost of an exponent bit of `pow` under `2^31 - 1` on both words, `2^61 - 1`, the dynamic 32-bit modulus 4294902751 and the Goldilocks form type.
 
 ### Dependent-Owner Handoff
