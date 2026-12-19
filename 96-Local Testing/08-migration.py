@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""The migration tracker (user decision 2026-12-20): what each implemented library file still needs of the conversions
+decided since 2026-12-04, and which package owns that work (03-cpp.md, Comments, Conversion; Lite Forms; Printing).
+
+usage: 08-migration.py [--files] [--owner ID] [--lite]     the table of files with work left, by owner
+       08-migration.py --orphans                           only files with work left and no owner; exit 1 when any
+
+Items per file (a header or module of an inventory row that exists, its Lite form, which shares its row and owner, and
+Debug Lite):
+- convert: not in CONVERTED of 03-consistency.py (none once the list is deleted). A conversion is one unit: comment
+  shapes, the 135-character line length, helpers under `protected:`, printing with its test and the Contracts; the
+  validator checks the first two on converted files and @reviewer the rest, so with --files this tool counts what a
+  conversion still has to change (the findings of `03-consistency.py --comments`) and does not judge the rest;
+- spelling: its row writes `operator<<`, `operator>>`, `<< (inherited)`, or `<< (stream)` without a shift `<<`;
+- lite (with --lite, needs libclang): a name of a Basic, Advanced or notebook-selected row outside 01-Core that grab
+  prints in more than 88 lines while the header has no Lite form (grab's count as it stands).
+Owner: 01-template.hpp SUP35; 02-debug.hpp SUP41; Debug Lite SUP42; a Core full header SUP36; a header of a verified
+row in 02-07 SUP35; a mini or 08-Python module whose packages are all verified without an open follow-up SUP35. When
+none of these applies or the package named is verified: a package targeting the file (target or support target) that
+is not verified, else a verified one with an open follow-up naming the file or, on a partial row, one of its missing
+operations (01-principles.md, Evidence). A file with work left and no owner is an orphan, which the validator reports
+as an error. Evidence: Docs/00-migration.md; tester: 00-Tools/24-migration_tester.py.
+"""
+import argparse
+import ast
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ROW = re.compile(r'^\| `([^`]+\.(?:hpp|py))` \| ([^|]+) \| (.*) \| ([^|]*) \|\s*$')
+DIRECT = {'01-Core/01-template.hpp': 'SUP35', '01-Core/02-debug.hpp': 'SUP41', '01-Core/02-debug_lite.hpp': 'SUP42'}
+
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def entries(cell):
+    """The top-level `,`/`;`-separated entries of an Operations cell (separators inside brackets stay)."""
+    out, depth, cur = [], 0, ''
+    for ch in cell:
+        depth += (ch in '([{') - (ch in ')]}')
+        if ch in ',;' and depth == 0:
+            out.append(cur.strip())
+            cur = ''
+        else:
+            cur += ch
+    return [e for e in out + [cur.strip()] if e]
+
+
+def spelling(cell):
+    """The stream-operator spellings of a row that 03-cpp.md (Printing) does not allow."""
+    tails = [(e, re.search(r'(?:^|\s)(<<|>>)(?: \(([^()]*)\))?$', e)) for e in entries(cell)]
+    bad = [m[0] for e, _ in tails if (m := re.search(r'operator\s*(<<|>>)', e))] + [
+        t[0].strip() for _, t in tails if t and t[2] == 'inherited']
+    shift = any(t and t[1] == '<<' and t[2] not in ('stream', 'inherited') for _, t in tails)
+    return bad + ([] if shift else [t[0].strip() for _, t in tails if t and t[2] == 'stream'])
+
+
+def rows(root):
+    """{path: (tier, operations, status, missing names)} of every inventory row of 01-08 whose file exists."""
+    out = {}
+    for inv in sorted(root.glob('0[1-8]-*/00-index.md')):
+        for line in inv.read_text(encoding='utf-8').splitlines():
+            if (m := ROW.match(line)) and (root / inv.parent.name / m[1]).is_file():
+                miss = re.search(r'missing: ([^;]*)', m[4])
+                out[f'{inv.parent.name}/{m[1]}'] = (m[2].strip(), m[3], m[4].split(';')[0].strip(), [n for e in entries(miss[1]) for n in re.findall(r'\w+', e.split(' (')[0])[-1:] if n != 'ctor'] if miss else [])
+    return out
+
+
+def converted(root):
+    """CONVERTED of 03-consistency.py, read without running it; None once the list is gone (every file converted)."""
+    for node in ast.parse((root / '96-Local Testing/03-consistency.py').read_text(encoding='utf-8')).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'CONVERTED' for t in node.targets):
+            return set(ast.literal_eval(node.value))
+    return None
+
+
+def owner(path, row, packages, core_full):
+    """(package id or None, reason) for the migration work of one file."""
+    by_id = {p['id']: p for p in packages}
+    mine = [p for p in packages if path in p.get('targets', []) + p.get('support_targets', [])]
+    # a follow-up changes the file when it names it, or a missing operation of its partial row (01-principles.md, Evidence)
+    names = [Path(path).name] + (row[3] if row and row[2] == 'partial' else [])
+    open_fu = lambda p: any(re.search(rf'(?<![\w-]){re.escape(n)}(?!\w)', f) for f in p.get('followups') or [] for n in names)
+    if path in DIRECT:
+        fixed = DIRECT[path], 'named in 03-cpp.md'
+    elif core_full(path):
+        fixed = 'SUP36', 'Core full header'
+    elif re.match(r'0[2-7]-', path) and row and row[2] == 'verified':
+        fixed = 'SUP35', 'verified row'
+    elif (path.endswith('mini.hpp') or path.startswith('08-Python/')) and mine and all(
+            p['status'] == 'verified' and not p.get('followups') for p in mine):
+        fixed = 'SUP35', 'mini or module of a verified package'
+    else:
+        fixed = None
+    if fixed and by_id.get(fixed[0], {}).get('status', 'verified') != 'verified':
+        return fixed
+    live = [p for p in mine if p['status'] != 'verified'] or [p for p in mine if open_fu(p)]
+    if live:
+        return live[0]['id'], 'its package' if live[0]['status'] != 'verified' else 'its open follow-up'
+    return None, '; '.join(([f'{fixed[0]} is verified'] if fixed else []) + [
+        'no package works on it' if not mine else ', '.join(p['id'] for p in mine) + ' verified, no open follow-up on it'])
+
+
+def lite_needs(root, files):
+    """{header: [names over 88 lines]} of the rows 05-extraction.py `lite` would measure, Basic, Advanced or selected,
+    whose header has no Lite form; None without libclang."""
+    ext = module('library_extraction_migration', root / '96-Local Testing/05-extraction.py')
+    grab, ix = ext.grab, ext.grab.Index(root)
+    if ix.ci is None:
+        print('SKIP lite: python3 cannot import clang.cindex (libclang); see /setup-check', file=sys.stderr)
+        return None
+    chosen = set(json.loads((root / ext.SELECTION).read_text(encoding='utf-8')).get('selected', []))
+    out, memo = {}, {}
+    for r in grab.SEARCH.rows(root):
+        if r.header not in files or r.header.startswith('01-Core/') or r.header in grab.EXCLUDED or (
+                root / ext.lite(r.header)).is_file() or not (r.tier in ('Basic', 'Advanced') or r.header in chosen):
+            continue
+        for n in r.names:
+            if r.header.endswith('.py'):
+                size = ext.py_measure(root, Path(r.header).name, n, memo)
+            else:
+                own = [i for i in ix.resolve(n) if ix.units[i]['header'] == r.header]
+                size = grab.counted(ix, own) if own else 0
+            if size > grab.LITE_CAP:
+                out.setdefault(r.header, []).append(n)
+    return out
+
+
+def shape_counts(root, files):
+    """{file: findings} of `03-consistency.py --comments` (comment shapes and line length) on unconverted files."""
+    if not files:
+        return {}
+    r = subprocess.run([sys.executable, str(root / '96-Local Testing/03-consistency.py'), '--comments', *[str(root / f) for f in files]],
+                       capture_output=True, text=True, cwd=root)
+    counts = dict.fromkeys(files, 0)
+    for line in r.stdout.splitlines() + r.stderr.splitlines():
+        for f in files:
+            if f + ':' in line:
+                counts[f] += 1
+                break
+    return counts
+
+
+def survey(root=ROOT, lite=False, shapes=False):
+    """[(file, work items, owner, reason)] for every implemented library file."""
+    plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
+    packages, inv, done = plan.load(root)['packages'], rows(root), converted(root)
+    # a Lite form beside its header shares its row and so its owner (03-cpp.md, Lite Forms)
+    base = {f: f for f in inv if not re.search(r'/99[89]-', f)}
+    base |= {lf: f for f in list(base) if (root / (lf := re.sub(r'(\.hpp|\.py)$', r'_lite\1', f))).is_file()}
+    base |= {f: f for f in DIRECT if (root / f).is_file()}
+    files = sorted(base)
+    needs = lite_needs(root, set(files)) if lite else {}
+    todo = lambda f: done is not None and f not in done
+    counts = shape_counts(root, [f for f in files if todo(f) and f.endswith('.hpp')]) if shapes else {}
+    out = []
+    for f in files:
+        work = ([f'convert ({counts[f]} findings)' if f in counts else 'convert'] if todo(f) else []) + \
+               ([f'spelling {", ".join(s)}'] if f in inv and (s := spelling(inv[f][1])) else []) + \
+               ([f'lite {", ".join(needs[f])}'] if needs and f in needs else [])
+        who, why = owner(base[f], inv.get(base[f]), packages, plan.core_full)
+        out.append((f, work, who, why))
+    return out, needs
+
+
+def orphans(root=ROOT):
+    """The validator's messages: each file with convert or spelling work left and no owner (lite needs libclang)."""
+    return [f'Migration: {f} has {"; ".join(w)} left and no owner ({why}); file a follow-up on its package naming it '
+            f'(96-Local Testing/08-migration.py)' for f, w, who, why in survey(root)[0] if w and not who]
+
+
+def main(argv=None, root=ROOT):
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0], formatter_class=argparse.RawDescriptionHelpFormatter,
+                                epilog='\n'.join(__doc__.splitlines()[1:]))
+    p.add_argument('--files', action='store_true', help='one line per file with work left')
+    p.add_argument('--owner', help='only the files this package owns')
+    p.add_argument('--lite', action='store_true', help='also measure Lite forms (libclang, slow)')
+    p.add_argument('--orphans', action='store_true', help='only orphans; exit 1 when any')
+    a = p.parse_args(argv)
+    if a.orphans:
+        found = orphans(root)
+        print('\n'.join(found) or 'PASS: every file with migration work left has an owner')
+        return 1 if found else 0
+    every, needs = survey(root, lite=a.lite, shapes=a.files)
+    found = [x for x in every if x[1] and (not a.owner or x[2] == a.owner)]
+    total = None if a.owner else len(every)
+    by = {}
+    for f, work, who, why in found:
+        by.setdefault(who or 'ORPHAN', []).append((f, work, why))
+    for who in sorted(by, key=lambda k: (k != 'ORPHAN', k)):
+        items = by[who]
+        kinds = {k: sum(any(w.startswith(k) for w in work) for _, work, _ in items) for k in ('convert', 'spelling', 'lite')}
+        print(f'{who}: {len(items)} files (' + ', '.join(f'{k} {n}' for k, n in kinds.items() if n) + ')')
+        if a.files or who == 'ORPHAN':
+            for f, work, why in items:
+                print(f'  {f}: {"; ".join(work)} [{why}]')
+    print(f'migration: {len(found)} files with work left' + (f' of {total}' if total else '')
+          + f', {len(by.get("ORPHAN", []))} without an owner' + ('' if needs is not None and a.lite else '; Lite forms not measured' + ('' if a.lite else ' (--lite)')))
+    return 1 if by.get('ORPHAN') else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

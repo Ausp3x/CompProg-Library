@@ -1,0 +1,48 @@
+# Migration Tracker — Evidence (SUP44)
+
+Built in the process batch SUP44 (user decision 2026-12-20): one command that lists, for each implemented library file, what it still needs of the conversions decided since 2026-12-04 (`03-cpp.md`: Comments, Conversion; Lite Forms; Printing), and which package owns that work, so that no file is left with work and nobody to do it. Tool: [`08-migration.py`](../08-migration.py); tester: [`24-migration_tester.py`](../00-Tools/24-migration_tester.py).
+
+## Contracts
+
+### Files
+
+- Every file of an inventory row of `01-Core` … `08-Python` that exists, the aggregates (`998`, `999`) left out; the Lite form beside such a file, which shares its row and so its owner and is converted like any header it creates (`03-cpp.md`, Lite Forms; Comments, Conversion); and Debug Lite (`01-Core/02-debug_lite.hpp`), which has no row, once SUP42 creates it.
+
+### Items
+
+- `convert`: the file is not in `CONVERTED` of `03-consistency.py`, read with `ast` without running the validator; once the list is deleted (SUP35's focus), no file has this item. A conversion is one unit (`03-cpp.md`, Comments, Conversion): comment shapes, the 135-character line length, helpers under `protected:`, printing with its test and the Contracts. The validator checks the first two on converted files and `@reviewer` the rest, so the tracker does not judge those; with `--files` it counts the findings of `03-consistency.py --comments` on each unconverted header: comment shapes and line length, with the brace, access-label and other style findings that mode also reports.
+- `spelling`: the row's Operations cell writes `operator<<` or `operator>>`, `<< (inherited)`, or `<< (stream)`/`>> (stream)` in a row that names no shift `<<` (`03-cpp.md`, Printing). The cell is split at top-level `,` and `;`; `operator<<` is found anywhere in an entry, a qualifier is read from the entry's end, so a head such as `S (alias T):` or `Mo::Query:` changes nothing.
+- `lite` (`--lite` only; it needs libclang and takes from 10 s with a warm grab index to a minute without): a name of a `Basic` or `Advanced` row, or a notebook-selected one, outside `01-Core`, that grab prints in more than 88 lines while the header has no Lite form (`03-cpp.md`, Lite Forms). It counts as grab counts today; until SUP48's follow-up lands, grab still counts printing, so the list may name an operation whose count without printing fits.
+
+### Owners
+
+1. `01-Core/01-template.hpp` SUP35 (`03-cpp.md`, Comments, Conversion); `01-Core/02-debug.hpp` SUP41 (the same); Debug Lite SUP42, which creates it.
+2. A Core full header (`plan.core_full`) SUP36.
+3. A header of a `verified` row of `02`–`07` SUP35, whatever follow-ups its package holds (user decision 2026-12-20; 67 headers on 2026-12-19, and any row verified since).
+4. A mini or `08-Python` module whose packages (targets and support targets) are all `verified` without an open follow-up SUP35.
+
+When none of these applies, or the package it names is already `verified`:
+
+5. A package that targets the file, as target or support target, and is not `verified`.
+6. Else a `verified` package that targets the file and has an open follow-up naming the file or, on a `partial` row, one of the row's `missing:` operations: such an operation is an open follow-up on its package (`01-principles.md`, Evidence), whose work changes the file and so converts it.
+
+A file with work left and no owner is an orphan: `03-consistency.py` reports each as an error asking for a follow-up on its package that names the file, which rule 6 then reads, and `08-migration.py --orphans` lists them and exits 1. The validator reads `convert` and `spelling` only, since `lite` needs libclang; a header whose only work left is a Lite form is held by the Lite check of its package's final checks (SUP48's follow-up) instead.
+
+## Commands and Results
+
+```bash
+python3 '96-Local Testing/08-migration.py'                 # files with work left, by owner (0.2 s)
+python3 '96-Local Testing/08-migration.py' --files --lite  # each file with its findings and Lite names (10 s to a minute)
+python3 '96-Local Testing/08-migration.py' --owner SUP35 --files
+python3 '96-Local Testing/00-Tools/24-migration_tester.py'
+```
+
+2026-12-20, at the commit adding the tool: 178 files, 176 with conversion work left and none without an owner; SUP35 owns 68 (the template and the 67 headers of verified rows of `02`–`07`, one of them, `02-Data Structures/004-sparsetable.hpp`, also with the spelling `operator<<` in its row; DS12's `023-range_query_offline.hpp` has the same spelling), SUP36 the 10 unconverted Core full headers, SUP41 `02-debug.hpp`, and each remaining file its own package. With `--lite`, 39 of SUP35's files name an operation over 88 lines without a Lite form, counted with printing. 13 files of partial rows are owned through their verified packages' follow-ups, each naming the file. The tester passed its 7 tests.
+
+## Limits and Handoffs
+
+- none
+
+## History
+
+- 2026-12-20: built in SUP44, rechecked by an independent pass (two latent owner and list bugs, Lite forms, spelling heads fixed); tester 7 tests passed, validator clean, no orphans.
