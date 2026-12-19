@@ -8,11 +8,33 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BIG = 48 * 1024
+PLAN = '00-Guidelines/13-Plan/packages.json'
 
 
 def deny(reason):
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason': reason}}))
+
+
+def record(session, inp, path):
+    """Journal which package entries this Edit or Write of packages.json changes (plan.py journal(); land.py reads it):
+    the entries that differ between the file now and the file the call would leave. When either does not parse: the
+    entry the edited region starts in (its nearest preceding id), every id inside the region and every id the new text
+    names, and for a Write every id of both texts. shell.py journals what a Bash command changes in the file."""
+    sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+    import plan
+    text = path.read_text() if path.is_file() else ''
+    old, new = inp.get('old_string', ''), inp.get('content', inp.get('new_string', ''))
+    after = inp['content'] if 'content' in inp else text.replace(old, new) if inp.get('replace_all') else text.replace(old, new, 1)
+    try:
+        return plan.journal(ROOT, json.loads(text or '{}'), json.loads(after), session)
+    except ValueError:
+        pass
+    ids = re.compile(r'"id": "([^"]+)"')
+    at = [m.start() for m in re.finditer(re.escape(old), text)] if old else [0]
+    touched = ({m[-1] for k in at for m in [ids.findall(text[:k])] if m} | set(ids.findall(new))
+               | {i for k in at for i in ids.findall(text[k:k + len(old)])} | (set(ids.findall(text)) if 'content' in inp else set()))
+    plan.journal(ROOT, {'packages': [{'id': i} for i in touched]}, {}, session)
 
 
 def main():
@@ -35,6 +57,8 @@ def main():
             return deny('Archived material under OLD/ and 97-Legacy/ is immutable; account for its features in the inventory and notes instead.')
         if rel == '99-Workspace/template.cpp':
             return deny("template.cpp is generated: edit 01-Core/01-template.hpp or 02-debug.hpp, then run python3 '97-Online Testing/03-workspace.py'.")
+        if rel == PLAN and tool in ('Edit', 'Write'):
+            record(data.get('session_id') or '', inp, path)
         return
     if tool == 'Read':
         if rel.startswith('95-Resources/') and rel.endswith('.pdf') and not inp.get('pages'):

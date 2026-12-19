@@ -65,6 +65,7 @@ ROOT = consistency.ROOT
 STATE = ROOT / '.claude/hooks/.state'
 TEMPLATE = '99-Workspace/template.cpp'
 SUBMIT = '04-submit.py'
+PLAN = '00-Guidelines/13-Plan/packages.json'
 
 
 def git(*args):
@@ -95,6 +96,33 @@ def snapshot():
                          capture_output=True, timeout=20, check=True).stdout
     paths = {rel: [e[:2].decode(), blob(rel)] for e in out.split(b'\0') if e for rel in [e[3:].decode('utf-8', 'surrogateescape')]}
     return git('rev-parse', '-q', '--verify', 'HEAD').decode().strip(), paths
+
+
+def plan_entries():
+    """{package id: digest of its entry} of packages.json; when it does not parse, {'*': None} and None for each id its
+    text names: what a command changed in it goes to plan.py's journal (land.py; user decision 2026-12-19)."""
+    try:
+        text = (ROOT / PLAN).read_text()
+    except OSError:
+        return {}
+    try:
+        return {p['id']: hashlib.sha1(json.dumps(p, sort_keys=True).encode()).hexdigest() for p in json.loads(text)['packages']}
+    except (ValueError, KeyError, TypeError):
+        return {'*': None, **dict.fromkeys(re.findall(r'"id": "([^"]+)"', text))}
+
+
+def journal_plan(before, since, session):
+    """Journal the entries a Bash command changed, every id either side names when one does not parse, less the ids
+    other processes journaled since the command started (their own edits meanwhile). The line is marked unsure: an edit
+    another session made meanwhile can still fall into it, so land.py counts it against other sessions only."""
+    sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+    import plan
+    after = plan_entries()
+    if '*' in before or '*' in after:
+        before, after = dict.fromkeys((set(before) | set(after)) - {'*'}, 0), {}
+    side = lambda d: {'packages': [{'id': i, 'h': h} for i, h in d.items()]}
+    plan.journal(ROOT, side(before), side(after), session, plan.journaled_since(ROOT, since, session) if since else (),
+                 unsure=True)
 
 
 def hooks_path():
@@ -328,13 +356,14 @@ def pre(data):
     for old in STATE.glob('*.json'):  # snapshots of commands that never finished
         if old.stat().st_mtime < time.time() - 86400:
             old.unlink(missing_ok=True)
-    state_file(data).write_text(json.dumps([*snapshot(), hooks_path()]))
+    since = time.time()  # before the plan's digests, so no change between them escapes journaled_since
+    state_file(data).write_text(json.dumps([*snapshot(), hooks_path(), plan_entries(), since]))
 
 
 def post(data):
     f = state_file(data)
     try:
-        old, before, *hooks = json.loads(f.read_text())  # hooks: core.hooksPath before the command (SUP33)
+        old, before, *rest = json.loads(f.read_text())  # core.hooksPath before the command (SUP33), the plan's entries
     except (OSError, ValueError):
         return
     f.unlink(missing_ok=True)
@@ -345,6 +374,12 @@ def post(data):
     base = tree(old, paths)
     now = {p: blob(p) for p in paths}
     changed = sorted(p for p in paths if now[p] != (before[p][1] if p in before else base.get(p)))
+    hooks = rest[:1]
+    if PLAN in changed and len(rest) > 1:
+        try:
+            journal_plan(rest[1] or {}, rest[2] if len(rest) > 2 else None, data.get('session_id') or '')
+        except Exception:  # the journal never stops the checks below
+            pass
     bad = [p for p in changed if now[p] != base.get(p) and protected(p, now[p])]
     if TEMPLATE in changed and subprocess.run([sys.executable, '97-Online Testing/03-workspace.py', '--check'], cwd=ROOT,
                                               capture_output=True, timeout=60).returncode:

@@ -46,6 +46,7 @@ python3 '96-Local Testing/00-Tools/19-sources_tester.py' --mode full  # 95-Resou
 python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full  # 03-consistency.py's comment shapes for converted headers (03-cpp.md, Comments) and inventory shape
 python3 '96-Local Testing/00-Tools/21-checks_tester.py' --mode full  # 07-checks.py
 python3 '96-Local Testing/00-Tools/22-catalogs_tester.py' --mode full  # 22-catalogs.py and its builders, offline
+python3 '96-Local Testing/00-Tools/23-land_tester.py' --mode full  # .claude/skills/finish/land.py: landing beside live sessions
 python3 '96-Local Testing/00-Tools/07-judge.py' --help             # Library Checker fetch, reproduce and compare (/speed-sweep)
 python3 '96-Local Testing/00-Tools/22-catalogs.py' check          # the local catalog index against its MANIFEST.tsv (list: keys and builders; build [KEY...]: fetch)
 ```

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,7 +63,102 @@ def load(root=ROOT):
 
 
 def save(root, data):
+    try:
+        before = load(root)
+    except (OSError, ValueError):
+        before = {}
     (root / PLAN / 'packages.json').write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+    journal(root, before, data, os.environ.get('CLAUDE_CODE_SESSION_ID', ''))
+
+
+JOURNAL = '.claude/hooks/.state/plan-journal.jsonl'  # git-ignored, outside .claude/finish (whose files /reap reads); read by land.py
+PRUNE = 1 << 20  # bytes past which an append drops the lines of ended processes
+
+
+def proc_start(pid):
+    """The start time /proc gives for pid (field 22 of its stat), or None when it has ended."""
+    try:
+        stat = Path(f'/proc/{pid}/stat').read_text()
+    except OSError:
+        return None
+    return stat[stat.rindex(')') + 2:].split()[19]
+
+
+def claude_process(folder=None):
+    """[pid, start time] of the Claude Code process this one runs under: the nearest ancestor (this process included)
+    with a session record in folder (~/.claude/sessions); None outside Claude Code. It stays the same across /clear,
+    which gives the session a new id."""
+    folder, pid = Path(folder or Path.home() / '.claude/sessions'), os.getpid()
+    while pid > 1:
+        try:
+            stat = Path(f'/proc/{pid}/stat').read_text()
+        except OSError:
+            return None
+        fields = stat[stat.rindex(')') + 2:].split()
+        if (folder / f'{pid}.json').is_file():
+            return [pid, fields[19]]
+        pid = int(fields[1])
+    return None
+
+
+def journal(root, before, after, session, skip=(), unsure=False):
+    """Append to the journal which package entries a session changed (plan.py's own saves, Edit or Write calls through
+    .claude/hooks/guard.py and Bash commands through .claude/hooks/shell.py), so that land.py holds an ended package's
+    changes while the Claude Code process that edited them runs (user decision 2026-12-19). A line holds the session id,
+    the process ([pid, start time]), the ids and the time; ids in skip are left out, and `unsure` marks a line that may
+    name another session's change (a Bash command's), which counts against other sessions only. Past PRUNE bytes the
+    lines of processes that have ended, and of lines without one older than a week, are dropped, under the same lock
+    as appends. Without a session id or process, or when the journal is unwritable, nothing is recorded."""
+    B, A = ({p.get('id'): p for p in d.get('packages', []) if isinstance(p, dict)} for d in (before, after))
+    ids = sorted(i for i in B.keys() | A.keys() if isinstance(i, str) and B.get(i) != A.get(i) and i not in skip)
+    proc = claude_process()
+    if not ids or not (session or proc):
+        return
+    try:
+        import fcntl
+        (root / JOURNAL).parent.mkdir(parents=True, exist_ok=True)
+        with (root / JOURNAL).open('a+') as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.write(json.dumps({'session': session, 'proc': proc, 'ids': ids, 't': time.time(), **({'unsure': True} if unsure else {})})
+                    + '\n')
+            if f.tell() > PRUNE:
+                f.seek(0)
+                keep = [l for l in f.read().splitlines() if journal_alive(l)]
+                f.seek(0)
+                f.truncate()
+                f.write(''.join(l + '\n' for l in keep))
+    except (OSError, ImportError):
+        pass
+
+
+def journaled_since(root, since, session):
+    """The ids that other Claude Code processes (or, for a line without one, other sessions) journaled at or after the
+    time since: shell.py leaves them out of what a Bash command changed meanwhile."""
+    proc, out = claude_process(), set()
+    try:
+        import fcntl
+        with (root / JOURNAL).open() as f:
+            fcntl.flock(f, fcntl.LOCK_SH)  # never mid-prune
+            lines = f.read().splitlines()
+    except (OSError, ImportError):
+        return out
+    for l in lines:
+        try:
+            d = json.loads(l)
+            other = d['proc'] != proc if d.get('proc') and proc else d.get('session') != session
+            out |= set(d['ids']) if d.get('t', 0) >= since and other else set()
+        except (ValueError, KeyError, TypeError):
+            continue
+    return out
+
+
+def journal_alive(line):
+    """True when a journal line's process still runs, or, without one, when it is under a week old."""
+    try:
+        d = json.loads(line)
+        return proc_start(d['proc'][0]) == str(d['proc'][1]) if d.get('proc') else time.time() - d.get('t', 0) < 7 * 86400
+    except (ValueError, KeyError, TypeError, IndexError):
+        return False
 
 
 def cells(line):

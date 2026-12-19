@@ -423,7 +423,7 @@ class Hooks(unittest.TestCase):
                                           True), event)
 
     def test_hooks_path(self):
-        """pre stores core.hooksPath beside HEAD and paths; post blocks when the command changed it and git no longer runs
+        """pre stores core.hooksPath beside HEAD and paths, and the plan's entry digests and the start time after it (SUP47); post blocks when the command changed it and git no longer runs
         this checkout's .claude/githooks (setup_check.py, hook_check), naming the restore command, also beside a protected
         file's block; another spelling of the same absolute path, no change, and an old two-element state pass (SUP33)."""
         self.write('.claude/skills/setup-check/setup_check.py', (ROOT / '.claude/skills/setup-check/setup_check.py').read_text())
@@ -444,7 +444,8 @@ class Hooks(unittest.TestCase):
                 git(self.repo, 'config', key, value)
             self.hook('shell.py', 'pre', payload=payload)
             snap = json.loads(state.read_text())
-            self.assertEqual((len(snap), snap[0], snap[2]), (3, git(self.repo, 'rev-parse', 'HEAD').strip(), value), 'pre: [HEAD, paths, hooks]')
+            self.assertEqual((len(snap), snap[0], snap[2]), (5, git(self.repo, 'rev-parse', 'HEAD').strip(), value),
+                             'pre: [HEAD, paths, hooks, plan entries, start time]')
             self.assertIsNone(self.hook('shell.py', 'post', payload=payload))
         self.assertEqual(self.command(cfg('--unset', key)), (lost('not enabled'), False), 'unset')
         self.assertEqual(self.command(), (None, False), 'unchanged, though off')
