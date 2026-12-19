@@ -30761,6 +30761,34 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/058-loj_6727-henry_y_sequence.json",
+      "title": "LibreOJ 6727 「hyOI2020」henry_y 的数列 (statement, LOJ API)",
+      "source_page": "https://loj.ac/p/6727",
+      "downloaded": "2026-12-19",
+      "bytes": 4988,
+      "sha256": "424fea1b1eca2b5f946fc851faeba410c67e735ee5cd477af073120afba729fb",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/058-loj_2845-roi2018_innophone.json",
+      "title": "LibreOJ 2845 「ROI 2018 Day 1」Innophone (statement, LOJ API)",
+      "source_page": "https://loj.ac/p/2845",
+      "downloaded": "2026-12-19",
+      "bytes": 1866,
+      "sha256": "af75d172793067fcadef83608180dcf4b7c47817206d1f5514f0118c2b0b8e2e",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }
