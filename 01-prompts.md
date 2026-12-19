@@ -49,10 +49,9 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Research
 
-0 of 5 verified, 5 with work left:
+1 of 5 verified, 4 with work left:
 
-- [ ] **RE01** (opus, M): Omission sweep of kinetic heap, 3D geometry and the dynamic convex hull: `/omission-sweep "02-Data Structures/045-kineticheap.hpp" "03-Geometry/026-geometry3d.hpp" "03-Geometry/053-dynamicconvexhull.hpp"`.
-- [ ] **RE02** (opus, S): Apply the RE01 omission sweep: `/omission-sweep apply`; waits for RE01.
+- [ ] **RE02** (opus, S): Apply the RE01 omission sweep: `/omission-sweep apply`.
 - [ ] **RE03** (opus, L): Omission sweep of 05-Mathematics: `/omission-sweep 05`; waits for RE02.
 - [ ] **RE04** (opus, S): Apply the RE03 omission sweep: `/omission-sweep apply`; waits for RE03.
 - [ ] **RE05** (opus, L): Full index re-read of the catalogs SUP23's 02-07 Fetched rows cite; waits for RE04.

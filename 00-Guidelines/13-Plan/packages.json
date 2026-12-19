@@ -5504,7 +5504,7 @@
       "support_targets": [],
       "focus": "Spherical geometry and antipodal cases.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement circleUnionAreaPower in `023-circleunion.hpp`; toSphericalApprox, fromSphericalApprox, sphericalCircleIntersectionApprox in `027-spherical_geometry.hpp`."
+      "note": "Omission sweep 2026-11-08: implement circleUnionAreaPower in `023-circleunion.hpp`; toSphericalApprox, fromSphericalApprox, sphericalCircleIntersectionApprox in `027-spherical_geometry.hpp`. Omission sweep 2026-12-19: implement sphericalArcDistanceApprox, sphericalAngleApprox in `027-spherical_geometry.hpp`."
     },
     {
       "id": "GR33",
@@ -5864,7 +5864,7 @@
       "support_targets": [],
       "focus": "geometry3d. Complete all selected inventory contracts and variants.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement Line3, intersectLines3, sphereSphereIntersectionApprox, threeSphereIntersectionApprox in `026-geometry3d.hpp`. Row 26 gains the planned circumsphere3 (user decision 2026-11-22). Omission sweep 2026-11-27: implement cayleyMenger, cayleyMengerVolumeApprox in `026-geometry3d.hpp`. Omission sweep 2026-11-28: implement Line3::plucker, pluckerSide in `026-geometry3d.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): sphereSphereIntersectionApprox, threeSphereIntersectionApprox, Line3::plucker, pluckerSide (`026-geometry3d.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement Line3, intersectLines3, sphereSphereIntersectionApprox, threeSphereIntersectionApprox in `026-geometry3d.hpp`. Row 26 gains the planned circumsphere3 (user decision 2026-11-22). Omission sweep 2026-11-27: implement cayleyMenger, cayleyMengerVolumeApprox in `026-geometry3d.hpp`. Omission sweep 2026-11-28: implement Line3::plucker, pluckerSide in `026-geometry3d.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): sphereSphereIntersectionApprox, threeSphereIntersectionApprox, Line3::plucker, pluckerSide (`026-geometry3d.hpp`). Omission sweep 2026-12-19: implement Line3::reflect, Plane3::reflect, Plane3::translate, Plane3::shift, Sphere3 c and r, the new distanceApprox pairs, closestPointsApprox, intersectLinePlane (ray, segment), intersectPlanes (two and three planes), segmentSphereIntersects, parallel, orthogonal, angleApprox (lines and planes), perpendicularLine, perpendicularPlane, triangleContains3, Rotation3Approx (rename minRotation, whose name Strings uses), circumcircle3, reorientFaces, sphereCapAreaApprox, sphereCapBaseRadiusApprox, sphereOverlapAreaApprox, sphereTangentConeAngleApprox, the pyramid, cylinder and cone measures, intersectLines3 (ray-ray, segment-segment) in `026-geometry3d.hpp`."
     },
     {
       "id": "GE29",
@@ -6053,7 +6053,7 @@
       "support_targets": [],
       "focus": "3D convex hull and oriented adjacency; GE11.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement Hull3::extreme, convexHull3, convexHull3Quadratic, hulls3Intersect in `037-convexhull3d.hpp`. Omission sweep 2026-11-27: implement DobkinKirkpatrick in `037-convexhull3d.hpp`. Omission sweep 2026-11-28: implement convexHull3DivideConquer, convexHull3Jarvis, smallestShadow, aspectGraph in `037-convexhull3d.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): smallestShadow, aspectGraph (`037-convexhull3d.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement Hull3::extreme, convexHull3, convexHull3Quadratic, hulls3Intersect in `037-convexhull3d.hpp`. Omission sweep 2026-11-27: implement DobkinKirkpatrick in `037-convexhull3d.hpp`. Omission sweep 2026-11-28: implement convexHull3DivideConquer, convexHull3Jarvis, smallestShadow, aspectGraph in `037-convexhull3d.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): smallestShadow, aspectGraph (`037-convexhull3d.hpp`). Omission sweep 2026-12-19: implement hull3Centroid in `037-convexhull3d.hpp`."
     },
     {
       "id": "DS34",
@@ -7910,7 +7910,7 @@
       "support_targets": [],
       "focus": "Kinetic heap and event validity.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement RangeTreeK in `043-rangetree.hpp`; ParametricHeap, LinearAddMinSegmentTree, KineticMaxSubarray in `045-kineticheap.hpp`; PersistentJumpQueue in `047-persistentqueue.hpp`; OrderMaintenance::label, SingleLevelOrderMaintenance in `066-ordermaintenance.hpp`. Omission sweep 2026-11-27: implement K2Tree, K2Treap in `043-rangetree.hpp`; implement KineticRangeKth in `045-kineticheap.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): KineticRangeKth (`045-kineticheap.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement RangeTreeK in `043-rangetree.hpp`; ParametricHeap, LinearAddMinSegmentTree, KineticMaxSubarray in `045-kineticheap.hpp`; PersistentJumpQueue in `047-persistentqueue.hpp`; OrderMaintenance::label, SingleLevelOrderMaintenance in `066-ordermaintenance.hpp`. Omission sweep 2026-11-27: implement K2Tree, K2Treap in `043-rangetree.hpp`; implement KineticRangeKth in `045-kineticheap.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): KineticRangeKth (`045-kineticheap.hpp`). Omission sweep 2026-12-19: implement KineticSegmentTree generic over an s-alternating function type F with a crossing-time oracle, KineticSegmentTree::affine, LinearAddMinSegmentTree::max, LinearAddMinSqrt (kept only if at most half the lines of LinearAddMinSegmentTree with dependencies counted, else omitted with the counts), KineticMaxSubarray::chmax, QuadraticAddMinSegmentTree, bearAndBowling, innophone, awesomestVertex in `045-kineticheap.hpp`. Open: signed-add max subarray (Luogu P4118, P5073) waits for the statements the user places (`00-Guidelines/23-Sweep Ledgers/omissions.md`, Open Questions)."
     },
     {
       "id": "DS33",
@@ -8300,7 +8300,7 @@
       "support_targets": [],
       "focus": "dynamicconvexhull. Complete all selected inventory contracts and variants.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement DynamicHull::extreme, DynamicHull::neighbours, DynamicHull::intersectsLine, DynamicHull::vertices, DynamicHullLogarithmic, DynamicHullRebuild, DynamicHullBrodalJacob in `053-dynamicconvexhull.hpp`."
+      "note": "Omission sweep 2026-11-08: implement DynamicHull::extreme, DynamicHull::neighbours, DynamicHull::intersectsLine, DynamicHull::vertices, DynamicHullLogarithmic, DynamicHullRebuild, DynamicHullBrodalJacob in `053-dynamicconvexhull.hpp`. Omission sweep 2026-12-19: implement DynamicHull::isVertex in `053-dynamicconvexhull.hpp`."
     },
     {
       "id": "GR15",
@@ -10713,7 +10713,7 @@
       "support_targets": [],
       "focus": "Li Chao trees with lazy additive tags (CF 1120F) and the monotone hull over single-crossing functions.",
       "evidence": [],
-      "note": "Created by the SUP26 re-review (2026-11-10)."
+      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-12-19: implement EnvelopeInsertOnly (s-alternating functions) in `074-lichao_advanced.hpp`."
     },
     {
       "id": "GE60",
@@ -11915,7 +11915,7 @@
       "folder": "research",
       "size": "M",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [
         "SUP38"
       ],
@@ -11925,7 +11925,7 @@
       "focus": "Waits for restructure R3 (SUP38). Then its commit command.",
       "command": "/omission-sweep \"02-Data Structures/045-kineticheap.hpp\" \"03-Geometry/026-geometry3d.hpp\" \"03-Geometry/053-dynamicconvexhull.hpp\"",
       "evidence": [],
-      "note": ""
+      "note": "Swept 2026-12-19 (ledger 9bd5d13, applied 6d16256). Open in 00-Guidelines/23-Sweep Ledgers/omissions.md: kineticheap:10 and :11 (Luogu P4118, P5073) wait for the statements the user places; /omission-sweep apply settles them."
     },
     {
       "id": "RE02",
