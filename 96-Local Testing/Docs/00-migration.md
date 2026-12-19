@@ -6,7 +6,7 @@ Built in the process batch SUP44 (user decision 2026-12-20): one command that li
 
 ### Files
 
-- Every file of an inventory row of `01-Core` … `08-Python` that exists; the aggregates `998-basic` and `999-all` of each folder, which have no row but hold comments; the Lite form beside such a file, which shares its row and so its owner and is converted like any header it creates (`03-cpp.md`, Lite Forms; Comments, Conversion); and Debug Lite (`01-Core/02-debug_lite.hpp`), which has no row, once SUP42 creates it.
+- Every file of an inventory row of `01-Core` … `08-Python` that exists; the aggregates `998-basic` and `999-all` of each folder, which have no row but hold comments; the Lite form beside such a file, which shares its row and so its owner and is converted like any header it creates (`03-cpp.md`, Lite Forms; Comments, Conversion); Debug Lite (`01-Core/02-debug_lite.hpp`), which has no row, once SUP42 creates it; and any other file of `01`–`08` a package names as a support target without a row, which the validator accepts (none on 2026-12-20).
 
 ### Items
 
@@ -16,7 +16,7 @@ Built in the process batch SUP44 (user decision 2026-12-20): one command that li
 
 ### Owners
 
-1. `01-Core/01-template.hpp` SUP35 (`03-cpp.md`, Comments, Conversion); `01-Core/02-debug.hpp` SUP41 (the same); Debug Lite SUP42, which creates it; an aggregate SUP35 (decided by SUP44 on 2026-12-20: its one comment line breaks the shapes, and no row's package owns it).
+1. `01-Core/01-template.hpp` SUP35 (`03-cpp.md`, Comments, Conversion); `01-Core/02-debug.hpp` SUP41 (the same); Debug Lite SUP42, which creates it; an aggregate SUP35, Core's included (decided by SUP44 on 2026-12-20: its one comment line breaks the shapes, and no row's package owns it).
 2. A Core full header (`plan.core_full`) SUP36.
 3. A header of a `verified` row of `02`–`07` SUP35, whatever follow-ups its package holds (user decision 2026-12-20; 67 headers on 2026-12-19, and any row verified since).
 4. A mini or `08-Python` module whose packages (targets and support targets) are all `verified` without an open follow-up SUP35.
@@ -45,4 +45,4 @@ python3 '96-Local Testing/00-Tools/24-migration_tester.py'
 
 ## History
 
-- 2026-12-20: built in SUP44, rechecked by an independent pass (two latent owner and list bugs, Lite forms, spelling heads fixed); then a third (aggregates owned, hand-offs recorded); tester 8 tests passed, validator clean, no orphans.
+- 2026-12-20: built in SUP44, rechecked by an independent pass (two latent owner and list bugs, Lite forms, spelling heads fixed); then a third (aggregates owned, hand-offs recorded) and a fourth (SUP36's brief, support targets without a row, the tester's Lite and owner cases); tester 8 tests passed, validator clean, no orphans.

@@ -15,12 +15,12 @@ of verified packages, unverified package (targets or support targets), verified 
 file or a missing operation of its partial row, none; a verified fixed owner falls through to the package rules ->
 test_owner;
 survey on a fixture tree: aggregates under SUP35, a Lite form under its header's owner, Debug Lite only when present,
-shape_counts through --files, no convert item once CONVERTED is gone, an orphan reported by orphans() and by --orphans
+a support target without a row under its package, shape_counts through --files, no convert item once CONVERTED is gone, an orphan reported by orphans() and by --orphans
 (exit 1), --owner output -> test_survey_fixture;
-lite_needs: the libclang SKIP path, and on the real tree with libclang a Basic row over 88 lines without a Lite form
--> test_lite_skip, test_lite_real;
-the real tree: no file of CONVERTED has convert work, SUP35 owns the template and every verified row of 02-07, the
-validator's orphans() is empty and --orphans exits 0 -> test_real_tree.
+lite_needs: the libclang SKIP path; on a stub index names of 88 and 89 lines in Basic, Advanced, Esoteric, selected,
+01-Core and Lite-form rows, through survey and main --lite -> test_lite_skip, test_lite_stub;
+the real tree: no file of CONVERTED has convert work, SUP35 owns every verified row of 02-07 with work left, the
+validator's orphans() is empty and wired into 03-consistency.py, --orphans exits 0 -> test_real_tree.
 """
 import argparse
 import contextlib
@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
+os.environ.setdefault('CP_TEST_PREFLIGHT', '0')  # every mode runs the same tests (05-testing.md, Memory Safety)
 _00_memory_cap.ensure()
 
 HERE = Path(__file__).resolve().parent
@@ -96,6 +97,8 @@ class Migration(unittest.TestCase):
         self.assertEqual(o('04-X/999-all.hpp', None, []), 'SUP35')
         self.assertEqual(o('08-Python/001-m.py', None, [pkg('PY01', 'verified', ['08-Python/001-m.py'])]), 'SUP35')
         self.assertEqual(o('08-Python/001-m.py', None, [pkg('PY01', 'in-progress', ['08-Python/001-m.py'])]), 'PY01')
+        self.assertIsNone(o('08-Python/001-m.py', ver, [pkg('PY01', 'verified', ['08-Python/001-m.py'], followups=['other'])]))
+        self.assertIsNone(o('01-Core/08-modintmini.hpp', ver, [pkg('C01', 'verified', ['01-Core/08-modintmini.hpp'], followups=['other'])]))
         self.assertEqual(o('01-Core/07-modint.hpp', None, []), 'SUP36')
         self.assertEqual(o('02-X/001-a.hpp', ver, [pkg('DS01', 'verified', ['02-X/001-a.hpp'], followups=['x'])]), 'SUP35')
         self.assertEqual(o('01-Core/08-modintmini.hpp', None, [pkg('C01', 'verified', ['01-Core/08-modintmini.hpp'])]), 'SUP35')
@@ -134,7 +137,9 @@ class Migration(unittest.TestCase):
             "import json, re\ndef load(root):\n    return json.loads((root / '00-Guidelines/13-Plan/packages.json').read_text())\n"
             "def core_full(t):\n    return False\n")
         (root / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps({'packages': [
-            pkg('SUP35', sup35), pkg('DS01', 'verified', ['02-Data Structures/002-b.hpp'])]}))
+            pkg('SUP35', sup35), pkg('DS01', 'verified', ['02-Data Structures/002-b.hpp']),
+            pkg('DS02', 'planned', support=['02-Data Structures/050-helper.hpp'])]}))
+        (root / '02-Data Structures/050-helper.hpp').write_text('')
         return root
 
     def test_survey_fixture(self):
@@ -144,7 +149,8 @@ class Migration(unittest.TestCase):
             self.assertEqual(got, {'02-Data Structures/001-a.hpp': (['convert'], 'SUP35'),
                                    '02-Data Structures/001-a_lite.hpp': (['convert'], 'SUP35'),
                                    '02-Data Structures/002-b.hpp': (['spelling operator<<'], None),
-                                   '02-Data Structures/998-basic.hpp': (['convert'], 'SUP35')})
+                                   '02-Data Structures/998-basic.hpp': (['convert'], 'SUP35'),
+                                   '02-Data Structures/050-helper.hpp': (['convert'], 'DS02')})
             self.assertEqual(len(MIG.orphans(root)), 1)
             self.assertIn('02-Data Structures/002-b.hpp has spelling operator<< left and no owner', MIG.orphans(root)[0])
             (root / '01-Core').mkdir()
@@ -176,17 +182,36 @@ class Migration(unittest.TestCase):
             MIG.module = real
         self.assertIn('SKIP lite', err.getvalue())
 
-    def test_lite_real(self):
-        ext = MIG.module('library_extraction_migration_test', ROOT / '96-Local Testing/05-extraction.py')
-        if ext.grab.Index(ROOT).ci is None:
-            self.skipTest('libclang missing')
-        rows = MIG.rows(ROOT)
-        needs = MIG.lite_needs(ROOT, set(rows))
-        self.assertTrue(needs)
-        for header, names in needs.items():
-            self.assertFalse(header.startswith('01-Core/'), header)
-            self.assertFalse((ROOT / ext.lite(header)).is_file(), header)
-            self.assertTrue(names, header)
+    def test_lite_stub(self):
+        names = {'A::big': 89, 'A::fit': 88, 'B::big': 89, 'C::big': 89, 'D::big': 89, 'E::big': 89, 'F::big': 89}
+        rows = [('02-X/001-a.hpp', 'Basic', ['A::big', 'A::fit']), ('02-X/002-b.hpp', 'Advanced', ['B::big']),
+                ('02-X/003-c.hpp', 'Esoteric', ['C::big']), ('02-X/004-d.hpp', 'Esoteric', ['D::big']),
+                ('01-Core/05-e.hpp', 'Basic', ['E::big']), ('02-X/006-f.hpp', 'Basic', ['F::big'])]
+        units = [{'header': h} for h, _, ns in rows for _ in ns]
+        where = {n: i for i, n in enumerate(n for _, _, ns in rows for n in ns)}
+        Index = type('Index', (), {'ci': True, 'units': units, '__init__': lambda self, root: None,
+                                   'resolve': lambda self, n: [where[n]]})
+        Row = lambda h, t, ns: type('Row', (), {'header': h, 'tier': t, 'names': ns, 'status': 'verified'})
+        grab = type('Grab', (), {'Index': Index, 'LITE_CAP': 88, 'EXCLUDED': (),
+                                 'SEARCH': type('S', (), {'rows': staticmethod(lambda root: [Row(*r) for r in rows])}),
+                                 'counted': staticmethod(lambda ix, own: names[next(n for n, i in where.items() if i == own[0])])})
+        ext = type('Ext', (), {'grab': grab, 'SELECTION': 'sel.json', 'lite': staticmethod(lambda h: h.replace('.hpp', '_lite.hpp'))})
+        with tempfile.TemporaryDirectory() as d:
+            root = self.fixture(d)
+            (root / 'sel.json').write_text(json.dumps({'selected': ['02-X/004-d.hpp']}))
+            (root / '02-X').mkdir()
+            (root / '02-X/006-f_lite.hpp').write_text('')
+            real, MIG.module = MIG.module, lambda name, path: ext if 'extraction' in name else real(name, path)
+            try:
+                self.assertEqual(MIG.lite_needs(root, {h for h, _, _ in rows}),
+                                 {'02-X/001-a.hpp': ['A::big'], '02-X/002-b.hpp': ['B::big'], '02-X/004-d.hpp': ['D::big']})
+                self.assertEqual(MIG.survey(root, lite=True)[1], {})  # the fixture's rows are none of these
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    MIG.main(['--lite'], root)
+                self.assertNotIn('Lite forms not measured', out.getvalue())
+            finally:
+                MIG.module = real
 
     def test_real_tree(self):
         rows = MIG.rows(ROOT)
@@ -198,6 +223,7 @@ class Migration(unittest.TestCase):
             if status == 'verified' and f[:3] in ('02-', '03-', '04-', '05-', '06-', '07-') and f in found and found[f][0]:
                 self.assertEqual(found[f][1], 'SUP35', f)
         self.assertEqual(MIG.orphans(ROOT), [])
+        self.assertIn('errors.extend(migration.orphans(ROOT))', (ROOT / '96-Local Testing/03-consistency.py').read_text())
         r = subprocess.run([sys.executable, str(TOOL), '--orphans'], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 

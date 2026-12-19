@@ -6,7 +6,7 @@ usage: 08-migration.py [--files] [--owner ID] [--lite]     the table of files wi
        08-migration.py --orphans                           only files with work left and no owner; exit 1 when any
 
 Items per file (a header or module of an inventory row that exists, its Lite form, which shares its row and owner, the
-aggregates and Debug Lite):
+aggregates, Debug Lite and any other library file a package names as a support target):
 - convert: not in CONVERTED of 03-consistency.py (none once the list is deleted, when the validator checks every
   file). A conversion is one unit: comment shapes, the 135-character line length, helpers under `protected:`, printing
   with its test and the Contracts; the validator checks the first two on converted files and @reviewer the rest, so
@@ -166,6 +166,8 @@ def survey(root=ROOT, lite=False, shapes=False):
     base |= {lf: f for f in list(base) if (root / (lf := re.sub(r'(\.hpp|\.py)$', r'_lite\1', f))).is_file()}
     base |= {f: f for f in DIRECT if (root / f).is_file()}
     base |= {f: f for x in root.glob('0[1-8]-*/99[89]-*') if x.suffix in ('.hpp', '.py') for f in [str(x.relative_to(root))]}
+    base |= {t: t for p in packages for t in p.get('support_targets', []) if re.match(r'0[1-8]-', t) and t.endswith(
+        ('.hpp', '.py')) and t not in base and (root / t).is_file()}  # a library file without a row the validator accepts
     base = {f: b or f for f, b in base.items()}
     files = sorted(base)
     needs = lite_needs(root, set(files)) if lite else {}
