@@ -11932,7 +11932,7 @@
       "folder": "research",
       "size": "S",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [
         "RE01"
       ],
@@ -11942,7 +11942,7 @@
       "focus": "Answer its questions, then its commit command.",
       "command": "/omission-sweep apply",
       "evidence": [],
-      "note": ""
+      "note": "Applied 2026-12-19 in 6d16256 and f66870c (rows into 02 row 045 and 03 rows 026, 027, 037, 053; notes on DS20, DS61, GE31, GE18, GE12, GE43; Sphere3 contains and locate to the backlog); the ledger holds no sweep rows, and its Open Questions stay with their owning packages (user decision 2026-11-10)."
     },
     {
       "id": "RE03",
