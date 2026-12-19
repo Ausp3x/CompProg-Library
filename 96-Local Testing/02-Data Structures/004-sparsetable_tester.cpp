@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/004-sparsetable.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -63,24 +64,18 @@ namespace {
                     checkEqual(sum.associativeProd(l, r), total, "associative sum associativeProd" + range);}}}
         Table copied = t, moved = std::move(copied);
         if (n) { checkEqual(moved.prod(0, n), *std::min_element(a.begin(), a.end()), "copy/move"); }
-        else {
-            std::ostringstream s; s << t;
-            checkEqual(s.str(), string("[]"), "empty output");}
-        std::ostringstream got, want;
-        got << t;
-        if (!n) { want << "[]"; }
-        else {
-            want << "\n[\n";
-            for (int h = t.h - 1; h >= 0; --h) {
-                want << "  [";
-                for (int l = 0; l <= n - (1 << h); ++l) {
-                    lng low = a[l];
-                    for (int r = l + 1; r < l + (1 << h); ++r) { low = std::min(low, a[r]); }
-                    want << "[" << l << ", " << l + (1 << h) - 1 << "]: " << low
-                         << (l < n - (1 << h) ? ", " : "");}
-                want << "]" << (h ? ",\n" : "\n");}
-            want << "]\n";}
-        checkEqual(got.str(), want.str(), "legacy diagnostic output");}
+        std::ostringstream want, levels;
+        for (int l = 0; l < n; ++l) { want << (l ? " " : "") << a[l]; }
+        levels << '{';
+        for (int h = 0; h < t.h; ++h) {
+            levels << (h ? ", {" : "{");
+            for (int l = 0; l <= n - (1 << h); ++l) {
+                lng low = a[l];
+                for (int r = l + 1; r < l + (1 << h); ++r) { low = std::min(low, a[r]); }
+                levels << (l ? ", " : "") << low;}
+            levels << '}';}
+        levels << "}\n";
+        checkEqual(printOf(t), want.str(), "<<"); checkEqual(viewOf(t), levels.str(), "debugView levels");}
 
     // Sums run on a shifted to nonnegative values so sum thresholds are monotone; min/max thresholds run on a itself.
     void numericSearches(const vector<lng> &a, const vector<lng> &caps, const vector<lng> &limits) {
@@ -340,6 +335,19 @@ namespace {
         checkEqual(argGrid.prod(0, 0, 1, 2), 1, "2D stateful row"); checkEqual(argGrid.prod(0, 0, 2, 2), 3, "2D stateful grid");
         std::cout << "PASS 2D exhaustive grids n*m<=" << cells << ", seeded grids, boundaries and generic payloads\n";}
 
+    void printing() {
+        context = "printing";
+        Table t(vector<lng>{3, 1, 4});
+        checkEqual(printOf(t), string("3 1 4"), "<<"); checkEqual(viewOf(t), string("{{3, 1, 4}, {1, 1}}\n"), "debugView");
+        checkEqual(printOf(Table()), string(""), "<< empty"); checkEqual(viewOf(Table()), string("{}\n"), "debugView empty");
+        SparseTable2D<Minimum> g(vector<vector<lng>>{{1, 2, 5}, {3, 4, 6}});
+        checkEqual(printOf(g), string("1 2 5\n3 4 6"), "2D <<"); checkEqual(viewOf(g), string("{{1, 2, 5}, {3, 4, 6}}\n"), "2D debugView");
+        SparseTable2D<Minimum> narrow(vector<vector<lng>>(2));
+        checkEqual(printOf(narrow), string(""), "2D << zero columns"); checkEqual(viewOf(narrow), string("{{}, {}}\n"), "2D debugView zero columns");
+        checkEqual(printOf(SparseTable2D<Minimum>()), string(""), "2D << empty");
+        checkEqual(viewOf(SparseTable2D<Minimum>()), string("{}\n"), "2D debugView empty");
+        std::cout << "PASS printing\n";}
+
     void invalid(const string &name) {
         Table t(vector<lng>{3, 1, 2});
         if (name == "prod-empty") { (void)t.prod(1, 1); }
@@ -384,6 +392,6 @@ int main(int argc, char **argv) {
         std::cout << "sparsetable seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         std::mt19937_64 rng(seed);
-        exhaustive(); randomized(rng); noncommutative(rng); searchDiscipline(); opCount(rng); grids(rng);
+        exhaustive(); randomized(rng); noncommutative(rng); searchDiscipline(); opCount(rng); grids(rng); printing();
         std::cout << "PASS sparsetable checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL sparsetable seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

@@ -1,5 +1,7 @@
 #include "../../02-Data Structures/003-segmenttree.hpp"
+#include "../../02-Data Structures/003-segmenttree_lite.hpp"
 #include "../../02-Data Structures/000-monoids.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -19,6 +21,7 @@ namespace {
     struct Add { using S = lng; static S op(S a, S b) { return a + b; } static S e() { return 0; } };
     struct Join { string operator()(const string &a, const string &b) const { return a + b; } };
     using Tree = SegmentTree<Add>;
+    struct Open : Tree { using Tree::checkedSize; };
     // Runtime state through a member and through a capturing lambda.
     struct ModSum { lng mod; using S = lng; S op(S a, S b) const { return (a + b) % mod; } S e() const { return 0; } };
 
@@ -128,7 +131,7 @@ namespace {
                     o.apply(n - 1, true); checkEqual(bool(o.get(n - 1)), true, "or apply");
                     c.apply(0, false); checkEqual(bool(c.allProd()), false, "and apply");}}}
         context = "bool n=MAX_SIZE";
-        checkEqual(Tree::checkedSize(size_t(Tree::MAX_SIZE)), Tree::MAX_SIZE, "checkedSize(MAX_SIZE)");
+        checkEqual(Open::checkedSize(size_t(Tree::MAX_SIZE)), Tree::MAX_SIZE, "checkedSize(MAX_SIZE)");
         SegmentTree big(Tree::MAX_SIZE, Monoid{false, orf});
         checkEqual(big.allProd(), false, "MAX_SIZE allProd"); big.set(Tree::MAX_SIZE - 1, true);
         checkEqual(big.prod(Tree::MAX_SIZE - 2, Tree::MAX_SIZE), true, "MAX_SIZE prod"); checkEqual(big.maxRight(0, [](bool v) { return !v; }), Tree::MAX_SIZE - 1, "MAX_SIZE maxRight");
@@ -431,11 +434,136 @@ namespace {
         Tree none(0); none.setManySorted({}); checkEqual(none.allProd(), 0, "empty on n=0");
         std::cout << "PASS setManySorted stateful/lambda/bool/affine/Box payloads, values() copies, repeated calls\n";}
 
+    void printing() {
+        context = "printing";
+        Tree t(vector<lng>{3, -1, 4}); t.set(1, 5);
+        checkEqual(printOf(t), string("3 5 4"), "<<"); checkEqual(viewOf(t), string("{3, 5, 4}\n"), "debugView");
+        checkEqual(printOf(Tree()), string(""), "<< empty"); checkEqual(viewOf(Tree()), string("{}\n"), "debugView empty");
+        checkEqual(printOf(Tree(2)), string("0 0"), "<< identity-filled");
+        SegmentTree<Min<int>> mn(2); mn.set(1, 7);
+        checkEqual(printOf(mn), string("2147483647 7"), "<< Min identity"); checkEqual(viewOf(mn), string("{2147483647, 7}\n"), "debugView Min");
+        std::cout << "PASS printing\n";}
+
+    // SegmentTreeLite on the oracles of exhaustive, randomHistories, noncommutative, folds and printing.
+    void lite(std::mt19937_64 &rng) {
+        auto add = [](lng x, lng y) { return x + y; };
+        int limit = mode == "quick" ? 4 : mode == "full" ? 6 : 8;
+        for (int n = 0, count = 1; n <= limit; ++n, count *= 3) {
+            for (int code = 0; code < count; ++code) {
+                vector<lng> a(n); vector<bool> bits(n); int x = code;
+                for (int i = 0; i < n; ++i) { a[i] = x % 3; x /= 3; bits[i] = a[i] == 2; }
+                context = "lite array=" + show(a);
+                SegmentTreeLite t(a, add, 0);
+                SegmentTreeLite o(bits, [](bool u, bool v) { return u || v; }, false);
+                lng total = std::accumulate(a.begin(), a.end(), lng(0));
+                checkEqual(t.allProd(), total, "lite allProd"); checkEqual(t.values(), a, "lite values");
+                checkEqual(o.allProd(), std::ranges::find(bits, true) != bits.end(), "lite bool allProd");
+                for (int l = 0; l <= n; ++l) {
+                    lng sum = 0; bool any = false;
+                    for (int r = l; r <= n; ++r) {
+                        checkEqual(t.prod(l, r), sum, "lite prod(" + show(l) + "," + show(r) + ")");
+                        checkEqual(o.prod(l, r), any, "lite bool prod(" + show(l) + "," + show(r) + ")");
+                        if (r < n) { sum += a[r]; any = any || bits[r]; }}
+                    if (l < n) { checkEqual(t.get(l), a[l], "lite get(" + show(l) + ")"); checkEqual(o.get(l), bool(bits[l]), "lite bool get"); }}
+                for (lng cap = 0; cap <= total + 1; ++cap) {
+                    auto pred = [cap](lng y) { return y <= cap; };
+                    for (int l = 0; l <= n; ++l) {
+                        int r = l; lng sum = 0;
+                        while (r < n && sum + a[r] <= cap) { sum += a[r++]; }
+                        checkEqual(t.maxRight(l, pred), r, "lite maxRight(" + show(l) + ",cap=" + show(cap) + ")");}
+                    for (int r = 0; r <= n; ++r) {
+                        int l = r; lng sum = 0;
+                        while (l && a[l - 1] + sum <= cap) { sum += a[--l]; }
+                        checkEqual(t.minLeft(r, pred), l, "lite minLeft(" + show(r) + ",cap=" + show(cap) + ")");}}
+                if (n) {
+                    auto u = t; vector<lng> b = a;
+                    u.apply(n - 1, 5); b[n - 1] += 5; u.set(0, -17); b[0] = -17;
+                    checkEqual(u.values(), b, "lite apply/set");
+                    checkEqual(u.allProd(), std::accumulate(b.begin(), b.end(), lng(0)), "lite apply/set aggregate");
+                    checkEqual(t.get(0), a[0], "lite copy independence");}}}
+        int rounds = mode == "quick" ? 10 : mode == "full" ? 100 : 500;
+        for (int trial = 0; trial < rounds; ++trial) {
+            int n = 1 + int(rng() % 220);
+            vector<lng> a(n); for (lng &x : a) { x = lng(rng() % 100); }
+            SegmentTreeLite t(a, add, 0);
+            for (int step = 0; step < 250; ++step) {
+                context = "lite trial=" + show(trial) + " step=" + show(step);
+                int p = int(rng() % n); lng value = lng(rng() % 100);
+                if (step % 2) { t.set(p, value); a[p] = value; }
+                else { t.apply(p, value); a[p] += value; }
+                checkEqual(t.get(p), a[p], "lite set/apply/get(" + show(p) + ")");
+                int l = int(rng() % (n + 1)), r = int(rng() % (n + 1));
+                if (l > r) { std::swap(l, r); }
+                lng sum = 0; for (int i = l; i < r; ++i) { sum += a[i]; }
+                checkEqual(t.prod(l, r), sum, "lite random prod(" + show(l) + "," + show(r) + ")");
+                lng cap = lng(rng() % (100 * n + 1));
+                int calls = 0, bound = 3 * std::bit_width(uint(t.base)) + 1;
+                auto pred = [cap, &calls](lng x) { ++calls; return x <= cap; };
+                int right = l, left = r; sum = 0;
+                while (right < n && sum + a[right] <= cap) { sum += a[right++]; }
+                checkEqual(t.maxRight(l, pred), right, "lite random maxRight(" + show(l) + ",cap=" + show(cap) + ")");
+                checkEqual(calls <= bound, true, "lite random maxRight pred calls");
+                sum = 0; calls = 0;
+                while (left && a[left - 1] + sum <= cap) { sum += a[--left]; }
+                checkEqual(t.minLeft(r, pred), left, "lite random minLeft(" + show(r) + ",cap=" + show(cap) + ")");
+                checkEqual(calls <= bound, true, "lite random minLeft pred calls");
+                checkEqual(t.allProd(), std::accumulate(a.begin(), a.end(), lng(0)), "lite random allProd");}}
+        rounds = mode == "quick" ? 10 : mode == "full" ? 80 : 250;
+        for (int trial = 0; trial < rounds; ++trial) {
+            int n = int(rng() % 40);
+            vector<string> words(n); vector<Affine> affine(n); vector<Mat> mats(n);
+            auto draw = [&](int i) {
+                for (auto &row : mats[i]) { for (lng &x : row) { x = rng() % 4 ? lng(rng() % 19) - 9 : NONE; }}
+                affine[i] = {int(rng() % 97), int(rng() % 97)}; words[i] = string(1, char('a' + rng() % 3));};
+            for (int i = 0; i < n; ++i) { draw(i); }
+            SegmentTreeLite s(words, Join{}, string());
+            SegmentTreeLite t(affine, Compose{}, Affine{1, 0});
+            SegmentTreeLite mt(mats, [](const Mat &u, const Mat &v) { return MaxPlus::op(u, v); }, MaxPlus::e());
+            int bound = 2 * std::bit_width(unsigned(mt.base)), calls = 0;
+            auto row = [&](Vec v, const Mat &g) { ++calls; return rowTimes(v, g); };
+            auto pred = [](const string &x) { return x.find("ab") == string::npos; };
+            for (int step = 0; step < 3; ++step) {
+                context = "lite noncommutative trial=" + show(trial) + " step=" + show(step) + " strings=" + show(words);
+                for (int l = 0; l <= n; ++l) {
+                    string joined;
+                    for (int r = l; r <= n; ++r) {
+                        string at = "(" + show(l) + "," + show(r) + ")";
+                        checkEqual(s.prod(l, r), joined, "lite concatenation" + at);
+                        int x = int(rng() % 97), y = x;
+                        for (int i = l; i < r; ++i) { y = affine[i].eval(y); }
+                        checkEqual(t.prod(l, r).eval(x), y, "lite affine prod" + at);
+                        checkEqual(t.fold(l, r, x, [](int u, const Affine &f) { return f.eval(u); }), y, "lite point set range composite fold" + at);
+                        Vec v{lng(rng() % 7), NONE, lng(rng() % 7) - 3}, want = v;
+                        for (int i = l; i < r; ++i) { want = rowTimes(want, mats[i]); }
+                        calls = 0; checkEqual(mt.fold(l, r, v, row), want, "lite max-plus fold" + at);
+                        checkEqual(calls <= bound, true, "lite fold act calls" + at);
+                        if (r < n) { joined += words[r]; }}
+                    int right = l, left = l; joined.clear();
+                    while (right < n && pred(joined + words[right])) { joined += words[right++]; }
+                    checkEqual(s.maxRight(l, pred), right, "lite ordered maxRight(" + show(l) + ")");
+                    joined.clear();
+                    while (left && pred(words[left - 1] + joined)) { joined = words[--left] + joined; }
+                    checkEqual(s.minLeft(l, pred), left, "lite ordered minLeft(" + show(l) + ")");}
+                if (n) {
+                    int p = int(rng() % n), q = int(rng() % n); draw(p);
+                    s.set(p, words[p]); t.set(p, affine[p]); mt.set(p, mats[p]);
+                    string tail(1, char('a' + rng() % 3)); Affine g{int(rng() % 97), int(rng() % 97)}, old = affine[q];
+                    s.apply(q, tail); words[q] += tail; t.apply(q, g); affine[q] = t.get(q);
+                    for (int x = 0; x < 97; ++x) { checkEqual(affine[q].eval(x), g.eval(old.eval(x)), "lite affine apply order x=" + show(x)); }}}}
+        context = "lite printing";
+        SegmentTreeLite p(vector<lng>{3, -1, 4}, add, 0); p.set(1, 5);
+        SegmentTreeLite empty(vector<lng>{}, add, 0);
+        SegmentTreeLite mn(vector<int>(2, INT_MAX), [](int u, int v) { return min(u, v); }, INT_MAX); mn.set(1, 7);
+        checkEqual(printOf(p), string("3 5 4"), "lite <<"); checkEqual(viewOf(p), string("{3, 5, 4}\n"), "lite debugView");
+        checkEqual(printOf(empty), string(""), "lite << empty"); checkEqual(viewOf(empty), string("{}\n"), "lite debugView empty");
+        checkEqual(printOf(mn), string("2147483647 7"), "lite << Min identity"); checkEqual(viewOf(mn), string("{2147483647, 7}\n"), "lite debugView Min");
+        std::cout << "PASS lite: exhaustive and random sums and ORs, strings, affine and max-plus folds, searches, printing\n";}
+
     void invalid(const string &name) {
         Tree t(vector<lng>{1, 2, 3});
         if (name == "negative-size") { Tree x(-1); }
         else if (name == "oversize") { Tree x(Tree::MAX_SIZE + 1); }
-        else if (name == "vector-size") { (void)Tree::checkedSize(size_t(Tree::MAX_SIZE) + 1); }
+        else if (name == "vector-size") { (void)Open::checkedSize(size_t(Tree::MAX_SIZE) + 1); }
         else if (name == "get-negative") { (void)t.get(-1); }
         else if (name == "get-end") { (void)t.get(3); }
         else if (name == "set-end") { t.set(3, 1); }
@@ -462,6 +590,14 @@ namespace {
         else if (name == "prod-ids-reversed") { (void)t.prodIds(2, 1); }
         else if (name == "prod-ids-end") { (void)t.prodIds(0, 4); }
         else if (name == "set-many-empty-tree") { Tree x(0); x.setManySorted({{0, 1}}); }
+        else if (name == "lite-oversize") { SegmentTreeLite x(vector<bool>((1 << 29) + 1), std::logical_or<bool>(), false); }
+        else if (name == "lite-get-end") { (void)SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).get(3); }
+        else if (name == "lite-set-negative") { SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).set(-1, 1); }
+        else if (name == "lite-apply-end") { SegmentTreeLite(vector<lng>{1, 2}, std::plus<lng>(), 0).apply(2, 1); }
+        else if (name == "lite-prod-reversed") { (void)SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).prod(2, 1); }
+        else if (name == "lite-max-right-identity") { (void)SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).maxRight(0, [](lng) { return false; }); }
+        else if (name == "lite-min-left-index") { (void)SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).minLeft(4, [](lng) { return true; }); }
+        else if (name == "lite-fold-end") { (void)SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).fold(0, 4, lng(0), std::plus<lng>()); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
 } // namespace
@@ -480,6 +616,6 @@ int main(int argc, char **argv) {
         if (!probe.empty()) { invalid(probe); }
         std::mt19937_64 rng(seed);
         exhaustive(); booleans(); randomHistories(rng); stateful(rng); noncommutative(rng); folds(rng);
-        setManyExhaustive(); setManyRandom(rng); setManyPayloads(rng);
+        setManyExhaustive(); setManyRandom(rng); setManyPayloads(rng); printing(); lite(rng);
         std::cout << "PASS segmenttree checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL segmenttree seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

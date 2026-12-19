@@ -259,6 +259,12 @@ class Comments(unittest.TestCase):
                                doc=DOC.replace('  - Guard, `if (m > big)`: kept for the tester.\n', ''))
         self.assertEqual((code, out.count('\n')), (1, 1), 'three tags and two Guard items: ' + out)
         self.assertIn('the Guard item `for (int i = 0; i < 4; ++i)` is on 2 lines', out)
+        twin = FIXTURE.replace('constexpr unsigned inv(unsigned m) { return tryInv(m); }', 'constexpr unsigned inv(unsigned m) {\n'
+                               "        unsigned x = 0, big = 1'000;\n        if (m > big) { x += 0; } // guard\n        return tryInv(m) + x;}")
+        item = '- `fx_detail::inv`:\n  - Guard, `if (m > big)`: kept for the tester.\n'
+        self.assertEqual(self.check(twin, doc=DOC.replace('- `URL`:', item + '- `URL`:'))[0], 0, 'identical guards in two functions, one item each')
+        code, out = self.check(twin, doc=DOC)
+        self.assertEqual((code, out.count('this `// guard` has 1 Guard item')), (1, 2), 'two identical guards share one item: ' + out)
         self.doc.unlink()
         self.path.write_text(FIXTURE)
         r = subprocess.run([sys.executable, str(VALIDATOR), '--comments', str(self.path)], capture_output=True, text=True)

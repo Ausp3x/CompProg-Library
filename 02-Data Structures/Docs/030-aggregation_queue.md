@@ -12,13 +12,15 @@ Package DS26. New header; no legacy source. No indices are exposed; every struct
 
 `push(x)` appends at the back and `pop()` removes the front (asserts nonempty). `front()` and `back()` assert nonempty and return references valid until the next mutation. `allProd()` returns `op(oldest, ..., newest)`; `size()`, `empty()` and `clear()` complete the interface. The back stack keeps raw values and their running product `acc`; the front stack keeps pairs of a value and the product of it and every newer front element. When `pop` finds the front stack empty, it moves the back stack across in O(k) and resets `acc`. Each element moves at most once, so `pop` is O(1) amortized and every other operation O(1) worst case.
 
+Printing (`03-cpp.md`, Printing), the same for all three structures: `os << x` writes the elements in the order `allProd` multiplies them (here oldest to newest), apart by single spaces and each by `S`'s own `<<`, nothing when empty; the `debugView` hook records them as one sequence with `out(elements)`. Both take a `const` structure, leave it unchanged and cost O(n) time and memory. The queue's protected `elements()` lists them, the front stack from its top down and then the back values, and `aggregation_queue_detail::print` writes such a list.
+
 ### SWAGDeque<M>
 
-`pushFront`, `pushBack`, `popFront`, `popBack` (pops assert nonempty), `front`, `back`, `allProd` (front to back), `size`, `empty`, `clear`. Both sides store pairs of a value and the product toward the middle. A pop on an empty side rebuilds both sides from the other side and gives the side that ran out `ceil(k / 2)` elements (`(k + fr.empty()) / 2` to the front). With potential `|size(front) - size(back)|`, which is `k` when a rebuild of `k` elements happens, at most 1 after it, and changes by at most 1 per push or pop, every operation is O(1) amortized. Moving everything to one side instead would let alternating pops cost O(n) each.
+`pushFront`, `pushBack`, `popFront`, `popBack` (pops assert nonempty), `front`, `back`, `allProd` (front to back), `size`, `empty`, `clear`. Both sides store pairs of a value and the product toward the middle. A pop on an empty side rebuilds both sides from the other side and gives the side that ran out `ceil(k / 2)` elements (`(k + fr.empty()) / 2` to the front). With potential `|size(front) - size(back)|`, which is `k` when a rebuild of `k` elements happens, at most 1 after it, and changes by at most 1 per push or pop, every operation is O(1) amortized. Moving everything to one side instead would let alternating pops cost O(n) each. The protected helpers are `frProd()` and `bkProd()` (the product of each side toward the middle, `e()` when the side is empty), `elements()` (front to back, which printing writes) and `rebalance()`, which rebuilds both sides from `elements()`.
 
 ### SWAGStack<M>
 
-`push`, `pop` (asserts nonempty), `top`, `allProd` (bottom to top), `size`, `empty`, `clear`; all O(1) worst case.
+`push`, `pop` (asserts nonempty), `top`, `allProd` (bottom to top), `size`, `empty`, `clear`; all O(1) worst case. Printing writes the elements bottom to top; the protected `elements()` collects them.
 
 ### Violated Preconditions
 
@@ -41,6 +43,7 @@ Tester `96-Local Testing/02-Data Structures/030-aggregation_queue_tester.cpp`, e
 | SWAGStack `push`, `pop`, `top`, `allProd`, `size`, `empty`, `clear` | `stackRandom<Affine>`, `stackRandom<Concat>` | Same |
 | Amortized O(1) | `amortized` | Counts `op` calls on patterns that force rebuilds on alternating sides (alternate front/back pops of n elements, refill/drain on switching sides, queue with interleaved pops) and fails above `8 * operations + 8` |
 | Empty product, copy and move independence, reuse after `clear`, side switching on one element; pushes of a reference into the structure's own storage (`push(back())`, 200 times per structure); default members copy-list-initialized inside an aggregate; runtime monoid state | `edges` | Direct values; ordered affine composites modulo a member modulus (7 and 1000003) in all three structures over 300 mixed operations against a left fold |
+| `<<`, `debugView` of the three structures | `printing` | Literal text of `Concat` values after transfers and a deque rebuild, the empty structures, and a queue of affine pairs recorded as nested tuples |
 | Preconditions | `invalid` | Pops, `front`, `back` and `top` on empty structures |
 
 A hand mutation check on 2026-10-10 (quick mode, temporary copies) detected 5 of 5 injected faults: a reversed product order in the queue transfer, in deque `pushFront`, in queue `allProd` and in stack `push`, and a rebuild that gives the empty side nothing.

@@ -3,22 +3,24 @@
 #include "../01-Core/01-template.hpp"
 
 namespace lichao_detail {
-    // T: O(1), M: O(1)
+    // T: O(1); M: O(1)
     struct Line {
         lng m, b;
 
         lng eval(lng x) const { return m * x + b; }
+
+        friend ostream &operator<<(ostream &os, const Line &f) { return os << f.m << ' ' << f.b; }
+        friend istream &operator>>(istream &is, Line &f) { return is >> f.m >> f.b; }
+        template<class Out> friend void debugView(const Line &f, Out &out) { out("m", f.m); out("b", f.b); }
     };
 
     template<bool MAX, typename T>
     inline constexpr T NONE = MAX ? std::numeric_limits<T>::lowest() : std::numeric_limits<T>::max();
 
-    // T: O(1), M: O(1)
     template<bool MAX, typename T>
     bool better(const T &a, const T &b) { return MAX ? b < a : a < b; }
 
-    // T: O(log(C)) (C = r - l), M: O(1)
-    // Node v of a pointer tree is the offset of {function id, left child, right child} in t; -1 is none.
+    // R: the best value at x on the path down from node v over [l, r); N: NONE<MAX, T> when no function covers x
     template<bool MAX, typename F, typename T>
     T query(const vector<int> &t, const vector<F> &fs, int v, lng l, lng r, lng x) {
         T res = NONE<MAX, T>;
@@ -31,10 +33,25 @@ namespace lichao_detail {
             (x < md ? r : l) = md;
             v = t[v + c];}
         return res;}
+
+    // R: os after fs, separated by single spaces
+    template<typename F>
+    ostream &print(ostream &os, const vector<F> &fs) {
+        for (int i = 0; i < int(fs.size()); ++i) { os << (i ? " " : "") << fs[i]; }
+        return os;}
+
+    // E: records node v over [l, r) and its subtree below depth d, each node as its function id
+    template<class Out>
+    void view(const vector<int> &t, Out &out, int v, int d, lng l, lng r) {
+        if (v < 0) { return; }
+        out.node(d, "[" + std::to_string(l) + ", " + std::to_string(r) + ")", t[v]);
+        lng md = std::midpoint(l, r);
+        view(t, out, t[v + 1], d + 1, l, md);
+        view(t, out, t[v + 2], d + 1, md, r);}
 } // namespace lichao_detail
 
-// Integer x in [lo, hi); functions pairwise cross at most once there, values exact and strictly inside the sentinels; query returns NONE when nothing covers x.
-// S: O(1), U: O(log(C)) (C = hi - lo), Q: O(log(C)), M: O(n + s * log(C)) (s segments; UNDO adds O(log(C)) per line, O(log(C)^2) per segment)
+// S: O(1); U: O(log(C)); Q: O(log(C)); M: O(n + s * log(C)), O(n * log(C) + s * log(C)^2) for UNDO
+// D: x in [lo, hi), C = hi - lo, s = the segments, two functions cross at most once; N: NONE when none covers x
 template<bool MAX = false, bool UNDO = false, typename F = lichao_detail::Line>
 struct LiChaoTree {
     using Line = lichao_detail::Line;
@@ -42,12 +59,58 @@ struct LiChaoTree {
     static constexpr T NONE = lichao_detail::NONE<MAX, T>;
     lng lo, hi;
     vector<F> fs;
+    // t = {function id, left child, right child} per node, a child as its offset in t, -1 for none
     vector<int> t;
+    // his = (offset, old value) of each node write under UNDO
     vector<pair<int, int>> his;
+    // saves = {his size, t size, fs size} before each update under UNDO
     vector<array<int, 3>> saves;
 
     LiChaoTree(lng lo, lng hi) : lo(lo), hi(hi), t{-1, -1, -1} { assert(lo < hi); }
 
+    void addLine(const F &f) {
+        save();
+        fs.push_back(f);
+        descend(0, lo, hi, int(fs.size()) - 1);}
+
+    // U: O(log(C)^2)
+    // E: f covers [l, r) intersected with [lo, hi)
+    void addSegment(lng l, lng r, const F &f) {
+        save();
+        fs.push_back(f);
+        l = max(l, lo); r = min(r, hi);
+        if (l < r) { segment(0, lo, hi, l, r, int(fs.size()) - 1); }}
+
+    // U: O(k + d)
+    // D: o over the same [lo, hi), k = the nodes of o, d = the levels its functions move down; E: adds the functions of o
+    void merge(const LiChaoTree &o) {
+        assert(this != &o && lo == o.lo && hi == o.hi);
+        save();
+        absorb(0, o, 0, lo, hi);}
+
+    // U: O(k)
+    // D: k = the node writes of the reverted call; E: reverts the latest addLine, addSegment or merge
+    void undo() {
+        static_assert(UNDO, "LiChaoTree::undo needs UNDO = true");
+        assert(!saves.empty());
+        if (saves.empty()) { return; } // guard
+        auto [h, n, k] = saves.back();
+        saves.pop_back();
+        for (; int(his.size()) > h; his.pop_back()) { t[his.back().first] = his.back().second; }
+        t.resize(n);
+        fs.erase(fs.begin() + k, fs.end());}
+
+    T query(lng x) const {
+        assert(lo <= x && x < hi);
+        return lichao_detail::query<MAX, F, T>(t, fs, 0, lo, hi, x);}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const LiChaoTree &a) { return lichao_detail::print(os, a.fs); }
+    template<class Out> friend void debugView(const LiChaoTree &a, Out &out) {
+        out("functions", a.fs);
+        lichao_detail::view(a.t, out, 0, 0, a.lo, a.hi);}
+
+protected:
     int node(int f) {
         t.insert(t.end(), {f, -1, -1});
         return int(t.size()) - 3;}
@@ -61,7 +124,6 @@ struct LiChaoTree {
 
     bool better(int f, int g, lng x) const { return lichao_detail::better<MAX>(fs[f].eval(x), fs[g].eval(x)); }
 
-    // Each node keeps the better function at its midpoint; the loser can only win on one side.
     void descend(int v, lng l, lng r, int f) {
         while (true) {
             int g = t[v];
@@ -92,43 +154,10 @@ struct LiChaoTree {
             if (o.t[u + c] < 0) { continue; }
             if (t[v + c] < 0) { set(v + c, node(-1)); }
             absorb(t[v + c], o, o.t[u + c], c == 1 ? l : md, c == 1 ? md : r);}}
-
-    void addLine(const F &f) {
-        save();
-        fs.push_back(f);
-        descend(0, lo, hi, int(fs.size()) - 1);}
-
-    // U: O(log(C)^2); f covers [l, r) intersected with [lo, hi).
-    void addSegment(lng l, lng r, const F &f) {
-        save();
-        fs.push_back(f);
-        l = max(l, lo); r = min(r, hi);
-        if (l < r) { segment(0, lo, hi, l, r, int(fs.size()) - 1); }}
-
-    // U: O(nodes of o + levels its functions move down), each function moving at most log(C) levels in all; merge the smaller tree into the larger.
-    void merge(const LiChaoTree &o) {
-        assert(this != &o && lo == o.lo && hi == o.hi);
-        save();
-        absorb(0, o, 0, lo, hi);}
-
-    // U: O(changes of the reverted call); reverts the latest addLine, addSegment or merge.
-    void undo() {
-        static_assert(UNDO, "LiChaoTree::undo needs UNDO = true");
-        assert(!saves.empty());
-        if (saves.empty()) { return; }
-        auto [h, n, k] = saves.back();
-        saves.pop_back();
-        for (; int(his.size()) > h; his.pop_back()) { t[his.back().first] = his.back().second; }
-        t.resize(n);
-        fs.erase(fs.begin() + k, fs.end());}
-
-    T query(lng x) const {
-        assert(lo <= x && x < hi);
-        return lichao_detail::query<MAX, F, T>(t, fs, 0, lo, hi, x);}
 };
 
-// Versions from 0 (empty); every update returns a new version. Domain and sentinel as LiChaoTree.
-// S: O(1), U: O(log(C)) (C = hi - lo), Q: O(log(C)), M: O(n * log(C) + s * log(C)^2) (s segments)
+// S: O(1); U: O(log(C)); Q: O(log(C)); M: O(n * log(C) + s * log(C)^2)
+// D: as LiChaoTree; E: each update adds a version and returns its id, version 0 empty
 template<bool MAX = false, typename F = lichao_detail::Line>
 struct PerLiChaoTree {
     using Line = lichao_detail::Line;
@@ -136,12 +165,41 @@ struct PerLiChaoTree {
     static constexpr T NONE = lichao_detail::NONE<MAX, T>;
     lng lo, hi;
     vector<F> fs;
+    // t = as LiChaoTree's; roots = the root offset of each version, -1 for none
     vector<int> t, roots;
 
     PerLiChaoTree(lng lo, lng hi) : lo(lo), hi(hi), roots{-1} { assert(lo < hi); }
 
     void reserve(int nodes) { t.reserve(3 * size_t(nodes)); }
 
+    int addLine(int ver, const F &f) {
+        assert(0 <= ver && ver < int(roots.size()));
+        fs.push_back(f);
+        roots.push_back(descend(roots[ver], lo, hi, int(fs.size()) - 1));
+        return int(roots.size()) - 1;}
+
+    // U: O(log(C)^2)
+    // E: f covers [l, r) intersected with [lo, hi)
+    int addSegment(int ver, lng l, lng r, const F &f) {
+        assert(0 <= ver && ver < int(roots.size()));
+        fs.push_back(f);
+        l = max(l, lo); r = min(r, hi);
+        roots.push_back(l < r ? segment(roots[ver], lo, hi, l, r, int(fs.size()) - 1) : roots[ver]);
+        return int(roots.size()) - 1;}
+
+    T query(int ver, lng x) const {
+        assert(0 <= ver && ver < int(roots.size()) && lo <= x && x < hi);
+        return lichao_detail::query<MAX, F, T>(t, fs, roots[ver], lo, hi, x);}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const PerLiChaoTree &a) { return lichao_detail::print(os, a.fs); }
+    template<class Out> friend void debugView(const PerLiChaoTree &a, Out &out) {
+        out("functions", a.fs);
+        for (int i = 0; i < int(a.roots.size()); ++i) {
+            out.node(0, "version", i);
+            lichao_detail::view(a.t, out, a.roots[i], 1, a.lo, a.hi);}}
+
+protected:
     int copy(int v) {
         if (v < 0) { t.insert(t.end(), {-1, -1, -1}); }
         else { t.insert(t.end(), {t[v], t[v + 1], t[v + 2]}); }
@@ -171,37 +229,23 @@ struct PerLiChaoTree {
         if (a < md) { t[res + 1] = segment(t[res + 1], l, md, a, b, f); }
         if (md < b) { t[res + 2] = segment(t[res + 2], md, r, a, b, f); }
         return res;}
-
-    int addLine(int ver, const F &f) {
-        assert(0 <= ver && ver < int(roots.size()));
-        fs.push_back(f);
-        roots.push_back(descend(roots[ver], lo, hi, int(fs.size()) - 1));
-        return int(roots.size()) - 1;}
-
-    // U: O(log(C)^2); f covers [l, r) intersected with [lo, hi).
-    int addSegment(int ver, lng l, lng r, const F &f) {
-        assert(0 <= ver && ver < int(roots.size()));
-        fs.push_back(f);
-        l = max(l, lo); r = min(r, hi);
-        roots.push_back(l < r ? segment(roots[ver], lo, hi, l, r, int(fs.size()) - 1) : roots[ver]);
-        return int(roots.size()) - 1;}
-
-    T query(int ver, lng x) const {
-        assert(0 <= ver && ver < int(roots.size()) && lo <= x && x < hi);
-        return lichao_detail::query<MAX, F, T>(t, fs, roots[ver], lo, hi, x);}
 };
 
-// x among the constructor's points; functions cross at most once on them; query returns {value, line id (insertion index)}, {NONE, -1} when nothing covers x.
-// S: O(m * log(m)) (m points), U: O(log(m)), Q: O(log(m)), M: O(n + m) (UNDO adds O(log(m)) per line, O(log(m)^2) per segment)
+// S: O(m * log(m)); U: O(log(m)); Q: O(log(m)); M: O(k + m), O(k * log(m) + s * log(m)^2) for UNDO
+// D: x one of the m points, k = the functions, s = the segments; R: query gives {value, line id}; N: {NONE, -1}
 template<bool MAX = false, bool UNDO = false, typename F = lichao_detail::Line>
 struct LiChaoTreeCompressed {
     using Line = lichao_detail::Line;
     using T = decltype(std::declval<const F &>().eval(lng()));
     static constexpr T NONE = lichao_detail::NONE<MAX, T>;
+    // n = the distinct points; sz = the leaves, bit_ceil(max(n, 1))
     int n, sz;
+    // xs = the sorted distinct points, padded to sz with the largest
     vector<lng> xs;
     vector<F> fs;
+    // t[v] = the function id kept at heap node v, -1 for none
     vector<int> t;
+    // his = (node, old value) of each write under UNDO; saves = {his size, fs size} before each update under UNDO
     vector<pair<int, int>> his, saves;
 
     explicit LiChaoTreeCompressed(vector<lng> pts) : xs(std::move(pts)) {
@@ -212,6 +256,47 @@ struct LiChaoTreeCompressed {
         xs.resize(sz, n > 0 ? xs.back() : 0);
         t.assign(2 * sz, -1);}
 
+    void addLine(const F &f) {
+        if constexpr (UNDO) { saves.emplace_back(int(his.size()), int(fs.size())); }
+        fs.push_back(f);
+        if (n > 0) { descend(1, 0, sz, int(fs.size()) - 1); }}
+
+    // U: O(log(m)^2)
+    // E: f covers the points in [l, r)
+    void addSegment(lng l, lng r, const F &f) {
+        if constexpr (UNDO) { saves.emplace_back(int(his.size()), int(fs.size())); }
+        fs.push_back(f);
+        segment(1, 0, sz, index(l), index(r), int(fs.size()) - 1);}
+
+    // U: O(k)
+    // D: k = the node writes of the reverted call; E: reverts the latest addLine or addSegment
+    void undo() {
+        static_assert(UNDO, "LiChaoTreeCompressed::undo needs UNDO = true");
+        assert(!saves.empty());
+        if (saves.empty()) { return; } // guard
+        auto [h, k] = saves.back();
+        saves.pop_back();
+        for (; int(his.size()) > h; his.pop_back()) { t[his.back().first] = his.back().second; }
+        fs.erase(fs.begin() + k, fs.end());}
+
+    pair<T, int> query(lng x) const {
+        int p = index(x);
+        assert(p < n && xs[p] == x);
+        pair<T, int> res{NONE, -1};
+        for (int v = p + sz; v > 0; v /= 2) {
+            if (t[v] < 0) { continue; }
+            T y = fs[t[v]].eval(x);
+            if (lichao_detail::better<MAX>(y, res.first)) { res = {y, t[v]}; }}
+        return res;}
+
+    // T: O(k); M: O(1)
+    friend ostream &operator<<(ostream &os, const LiChaoTreeCompressed &a) { return lichao_detail::print(os, a.fs); }
+    template<class Out> friend void debugView(const LiChaoTreeCompressed &a, Out &out) {
+        out("points", vector<lng>(a.xs.begin(), a.xs.begin() + a.n));
+        out("functions", a.fs);
+        a.view(out, 1, 0, 0, a.sz);}
+
+protected:
     void set(int p, int x) {
         if constexpr (UNDO) { his.emplace_back(p, t[p]); }
         t[p] = x;}
@@ -238,34 +323,12 @@ struct LiChaoTreeCompressed {
 
     int index(lng x) const { return int(lower_bound(xs.begin(), xs.begin() + n, x) - xs.begin()); }
 
-    void addLine(const F &f) {
-        if constexpr (UNDO) { saves.emplace_back(int(his.size()), int(fs.size())); }
-        fs.push_back(f);
-        if (n > 0) { descend(1, 0, sz, int(fs.size()) - 1); }}
-
-    // U: O(log(m)^2); f covers the points in [l, r).
-    void addSegment(lng l, lng r, const F &f) {
-        if constexpr (UNDO) { saves.emplace_back(int(his.size()), int(fs.size())); }
-        fs.push_back(f);
-        segment(1, 0, sz, index(l), index(r), int(fs.size()) - 1);}
-
-    // U: O(changes of the reverted call); reverts the latest addLine or addSegment.
-    void undo() {
-        static_assert(UNDO, "LiChaoTreeCompressed::undo needs UNDO = true");
-        assert(!saves.empty());
-        if (saves.empty()) { return; }
-        auto [h, k] = saves.back();
-        saves.pop_back();
-        for (; int(his.size()) > h; his.pop_back()) { t[his.back().first] = his.back().second; }
-        fs.erase(fs.begin() + k, fs.end());}
-
-    pair<T, int> query(lng x) const {
-        int p = index(x);
-        assert(p < n && xs[p] == x);
-        pair<T, int> res{NONE, -1};
-        for (int v = p + sz; v > 0; v /= 2) {
-            if (t[v] < 0) { continue; }
-            T y = fs[t[v]].eval(x);
-            if (lichao_detail::better<MAX>(y, res.first)) { res = {y, t[v]}; }}
-        return res;}
+    // E: records heap node v over the points [l, r) and its subtree below depth d, each node as its function id
+    template<class Out>
+    void view(Out &out, int v, int d, int l, int r) const {
+        if (l >= n) { return; }
+        out.node(d, "[" + std::to_string(l) + ", " + std::to_string(min(r, n)) + ")", t[v]);
+        if (r - l == 1) { return; }
+        view(out, 2 * v, d + 1, l, (l + r) / 2);
+        view(out, 2 * v + 1, d + 1, (l + r) / 2, r);}
 };

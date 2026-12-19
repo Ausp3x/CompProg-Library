@@ -1,4 +1,10 @@
 #include "../../02-Data Structures/008-monotone_stack.hpp"
+// The recording out of 00-print.hpp prints a 128-bit area through this, as the debug header prints lll.
+std::ostream &operator<<(std::ostream &os, lll x) {
+    ulll v = x < 0 ? ulll(0) - ulll(x) : ulll(x); string s;
+    do { s += char('0' + int(v % 10)); v /= 10; } while (v);
+    return os << (x < 0 ? "-" : "") << string(s.rbegin(), s.rend());}
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -679,6 +685,20 @@ namespace {
         else if (name == "next-smaller-max-size") { (void)nextSmaller(vector<bool>(size_t(INT_MAX) + 1)); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
+
+    void printing() {
+        context = "printing";
+        checkEqual(printOf(HistogramRectangle()), string("0 -1 -1 0"), "<< empty");
+        checkEqual(viewOf(HistogramRectangle()), string("area: 0\nl: -1\nr: -1\nheight: 0\n"), "debugView empty");
+        HistogramRectangle wide = largestHistogramRectangle({LLONG_MAX, LLONG_MAX});
+        checkEqual(printOf(wide), string("18446744073709551614 0 2 9223372036854775807"), "<< 128-bit area");
+        checkEqual(viewOf(wide), string("area: 18446744073709551614\nl: 0\nr: 2\nheight: 9223372036854775807\n"), "debugView 128-bit area");
+        checkEqual(printOf(HistogramRectangle{-(lll(1) << 70), 1, 3, 2}), string("-1180591620717411303424 1 3 2"), "<< negative area");
+        checkEqual(printOf(BinaryRectangle()), string("0 -1 -1 -1 -1"), "<< empty");
+        BinaryRectangle two = largestBinaryRectangle({{1, 1}, {0, 1}});
+        checkEqual(printOf(two), string("2 0 0 1 2"), "<<");
+        checkEqual(viewOf(two), string("area: 2\ntop: 0\nleft: 0\nbottom: 1\nright: 2\n"), "debugView");
+        std::cout << "PASS monotone_stack printing\n";}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -696,6 +716,6 @@ int main(int argc, char **argv) {
         std::mt19937_64 rng(seed);
         exhaustive(); genericOrder(); randomized(rng);
         exhaustiveFamilies(); randomFamilies(rng); scale();
-        exhaustiveAdopted(); randomAdopted(rng); scaleAdopted(); sizeLimits();
+        exhaustiveAdopted(); randomAdopted(rng); scaleAdopted(); sizeLimits(); printing();
         std::cout << "PASS monotone_stack checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL monotone_stack seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

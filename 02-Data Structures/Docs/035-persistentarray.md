@@ -15,6 +15,8 @@ Package DS31. New header; no legacy source. A fully persistent array by 2^B-ary 
 - `set(v, p, x)`: branches from any version (full persistence). It copies the `h` internal nodes and the leaf chunk on `p`'s path, shared fill nodes included, so no other version changes, and returns the new id `versionCount() - 1`. Each set adds exactly `h * k` ids and `k` values. `x` is taken by value, so passing a reference from `get` is safe.
 - `toVector(v)` returns version `v` as a vector by DFS in O(n); `versionCount()` is the number of versions.
 - Pools hold fewer than 2^31 entries (int ids). Copies are independent snapshots.
+- `os << a` writes the latest version (`versionCount() - 1`) in index order, separated by single spaces (nothing for `n = 0`), in O(n) time and workspace through `toVector`. The `debugView` hook (`03-cpp.md`, Printing) records every version as a node `v: {values}` in version order, in O(n * versionCount()). Memory from a fill value is O(k * (s * log_k(n) + 1)) for s sets, against O(n + k * s * log_k(n)) from a vector.
+- The protected `clone(t, leaf)` appends a copy of node `t` (of leaf chunk `t` when `leaf`) to its pool and returns the copy's id; `set` clones the root-to-leaf path with it.
 
 Arity tradeoff: `get` costs `log_k(n)` reads and `set` copies `k * log_k(n)` words. Memory per set is smallest at `k = 2` or `4`, and reads get cheaper as `k` grows. The default `B = 3` is a time and memory compromise: fastest on the Library Checker-shaped DSU workload and the mixed array workload at 2 * 10^5, and within 30% of the fastest arity everywhere measured. `B = 4` is up to 23% faster on the 10^6-scale workloads but stores 1.4–1.7 times as much.
 
@@ -37,6 +39,7 @@ Tester `96-Local Testing/02-Data Structures/035-persistentarray_tester.cpp`, ent
 | Memory accounting | `branching` | `h` is minimal; the fill build holds exactly `k` ids and `k` values; each set adds exactly `h * k` ids and `k` values |
 | Long histories | `large<B>`: n = 10^5 with 2 * 10^5 sets (B = 3), 65536 (B = 1), 100003 (B = 4) in full; 10^6 sets on n = 10^6 (B = 3) and 5 * 10^5 on 2^20 (B = 2) in stress | Offline DFS over the version tree with one mutable array answers sampled `get`s |
 | Aliasing, copies, empty arrays, `n = INT_MAX` fill with B = 1, B = 8 | `edges` | Direct values |
+| `<<`, `debugView` | `printing` | Literal text of a 3-value array with three branching sets (the latest version, then every version), a fill build with one set, and the empty array |
 | Preconditions | `invalid` | Bad versions in `get`, `set`, `toVector`; out-of-range and negative positions; negative fill size |
 
 ## Commands and Results

@@ -124,10 +124,29 @@ def brace_violations(path):
         out.append(f'Closing brace: {rel}:{stack[-1][0] + 1}: unclosed brace')
     return out
 
-CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp', '03-Geometry/001-point.hpp', '03-Geometry/002-line_segment.hpp',
+CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
+             '02-Data Structures/001-dsu.hpp',
+             '02-Data Structures/002-fenwick.hpp',
+             '02-Data Structures/003-segmenttree.hpp',
+             '02-Data Structures/004-sparsetable.hpp',
+             '02-Data Structures/005-prefix_sum.hpp',
+             '02-Data Structures/006-sqrt_decomposition.hpp',
+             '02-Data Structures/007-ordered_set.hpp',
+             '02-Data Structures/008-monotone_stack.hpp',
+             '02-Data Structures/009-rollbackdsu.hpp',
+             '02-Data Structures/018-persistentsegmenttree.hpp',
+             '02-Data Structures/021-lichao.hpp',
+             '02-Data Structures/022-convexhulltrick.hpp',
+             '02-Data Structures/027-cartesiantree.hpp',
+             '02-Data Structures/029-weighteddsu.hpp',
+             '02-Data Structures/030-aggregation_queue.hpp',
+             '02-Data Structures/032-static_range_queries.hpp',
+             '02-Data Structures/035-persistentarray.hpp',
+             '03-Geometry/001-point.hpp', '03-Geometry/002-line_segment.hpp',
              '03-Geometry/003-polygon.hpp', '03-Geometry/004-convexhull.hpp', '03-Geometry/003-polygon_lite.hpp',
              '03-Geometry/004-convexhull_lite.hpp', '03-Geometry/001-point_lite.hpp',
-             '03-Geometry/002-line_segment_lite.hpp')  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
+             '03-Geometry/002-line_segment_lite.hpp',
+             )  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""
@@ -357,8 +376,10 @@ def comment_rule_violations(path):
             if not m[3]:
                 out.append(f'Internals: Docs/{doc.name}: the item `{m[2]}` has no note after its colon')
     count = lambda n, unit: f'{n or "no"} {unit}' + 's' * (n > 1)
-    out += [f'Internals: {rel}:{i}: this `// guard` has {count(n, "Guard item")} under `### Internals` of Docs/{doc.name}' for i, c in tagged if (n := sum(g in c for g in guards)) != 1]
-    out += [f'Internals: Docs/{doc.name}: the Guard item `{g}` is on {count(n, "line")} of {rel} tagged `// guard`' for g in dict.fromkeys(guards) if (n := sum(g in c for _, c in tagged)) != 1]
+    same = lambda c: sum(c == d for _, d in tagged)  # identical tagged lines (one guard in several functions) take one Guard item each
+    out += [f'Internals: {rel}:{i}: this `// guard` has {count(n, "Guard item")} under `### Internals` of Docs/{doc.name}' for i, c in tagged if (n := sum(g in c for g in guards)) != same(c)]
+    out += [f'Internals: Docs/{doc.name}: the Guard item `{g}` is on {count(n, "line")} of {rel} tagged `// guard`' for g in dict.fromkeys(guards)
+            if (n := sum(g in c for _, c in tagged)) == 0 or n > 1 and (n != guards.count(g) or len({c for _, c in tagged if g in c}) > 1)]
     return out
 
 def comment_violations(path):

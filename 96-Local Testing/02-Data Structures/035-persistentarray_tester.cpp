@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/035-persistentarray.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261017;
@@ -123,6 +124,17 @@ namespace {
         else if (name == "fill-negative") { PersistentArray<int> b(-1, 0); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
+    void printing() {
+        context = "printing";
+        PersistentArray<int> a(vector<int>{3, 1, 4});
+        int v1 = a.set(0, 1, 5); a.set(0, 2, -9); a.set(v1, 0, 7);
+        checkEqual(printOf(a), string("7 5 4"), "<< latest version");
+        checkEqual(viewOf(a), string("0: {3, 1, 4}\n1: {3, 5, 4}\n2: {3, 1, -9}\n3: {7, 5, 4}\n"), "debugView every version");
+        PersistentArray<int, 2> f(5, 6); f.set(0, 4, 0);
+        checkEqual(printOf(f), string("6 6 6 6 0"), "<< fill"); checkEqual(viewOf(f), string("0: {6, 6, 6, 6, 6}\n1: {6, 6, 6, 6, 0}\n"), "debugView fill");
+        PersistentArray<int> e(vector<int>{});
+        checkEqual(printOf(e), string(""), "<< empty"); checkEqual(viewOf(e), string("0: {}\n"), "debugView empty");
+        std::cout << "PASS printing\n";}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -149,5 +161,6 @@ int main(int argc, char **argv) {
             branching<int, 3>(rng, n, 200, false, "int"); branching<int, 4>(rng, n, 200, true, "int"); branching<int, 8>(rng, n, 100, false, "int");}
         if (mode != "quick") { large<3>(rng, 100000, 200000, 200000); large<1>(rng, 65536, 100000, 100000); large<4>(rng, 100003, 100000, 100000); }
         if (mode == "stress") { large<3>(rng, 1000000, 1000000, 1000000); large<2>(rng, 1 << 20, 500000, 500000); }
+        printing();
         std::cout << "PASS persistentarray checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL persistentarray seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

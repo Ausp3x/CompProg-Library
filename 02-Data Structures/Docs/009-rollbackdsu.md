@@ -17,6 +17,7 @@ Vertices are `[0, n)` with `0 <= n <= INT_MAX`. Union by size; on equal sizes th
 - `count()` is the number of components.
 - `groups()` runs in O(n) by a memoized walk; groups are ordered by smallest vertex and members ascend, as in row 01 `DSU::groups`.
 - Memory is O(n + q) for q live records.
+- `os << d` writes the representative of every vertex in order, separated by single spaces (nothing for `n = 0`), in O(n * log(n)) time and O(1) extra space. The `debugView` hook (`03-cpp.md`, Printing) records the same representatives as one sequence. No member is a helper: the row names every one.
 
 ### RollbackDSUAggregate<M>
 
@@ -28,6 +29,7 @@ Vertices are `[0, n)` with `0 <= n <= INT_MAX`. Union by size; on equal sizes th
 - `edgeCount(u)` is the number of live `uniteSets` records whose endpoints lie in `u`'s component, merging and redundant, self-loops included: the legacy `esz`. `edgeCount(u) - size(u) + 1` is the component's cycle rank, so `edgeCount(u) >= size(u)` exactly when the component has a cycle (multi-edges and self-loops count).
 - Each record saves the touched root's value and edge count, and `undo` restores them, so `M` needs no inverse. Memory is O(n + q) values of `S`.
 - `uniteSets` and `addValue` cost O(log(n)) plus one `op`; `undo` costs O(1) plus one copy of `S`. Edge counts are `int`: at most `INT_MAX` live records.
+- Printing: `os << g` is the inherited `RollbackDSU` output (each vertex's representative). The aggregate's own `debugView` hook records three sequences indexed by vertex: `leaders` (each representative), `values` (`componentValue`) and `edges` (`edgeCount`).
 
 ### Violated Preconditions
 
@@ -51,6 +53,7 @@ Tester `96-Local Testing/02-Data Structures/009-rollbackdsu_tester.cpp`, entry `
 | `componentValue`, `addValue`, `edgeCount`, aggregate `uniteSets`, `undo`, `rollback` | `aggregateHistories<SumMax>` (sum mod 1e9+7, maximum and its multiplicity), `<Or>` (`bool` storage); final `rollback(0)` | Brute force: per-component fold of initial values and `addValue` operands; edge counts from unite records |
 | Depth bound and large histories | `large`: n = 2 * 10^5 and 2^16 with up to 4 * 10^5 steps of unions and batch rollbacks (full); n = 10^6 with 3 * 10^6 steps (stress) | Checkpoints rebuild row 01's path-compressed `DSU` from the live edges (count, sizes, 2000 random pairs); maximum depth at most `floor(log2(n))` |
 | Empty structure, copies, self-loops, redundant counts, `bool` aggregate; runtime monoid state | `edges` | Direct values; component sums modulo a member modulus (5 and 10^9+7) through unions, `addValue` and `rollback` |
+| `<<`, `debugView` (both structs) | `printing` | Literal text of a 4-vertex value with two unions and after `undo`, the empty value; an aggregate of three `lng` values after a union, a redundant union and an `addValue`, after `rollback(0)`, and empty |
 | Preconditions | `invalid` | Out-of-range and negative vertices, empty `undo`, future and negative `rollback`, negative size, aggregate empty `undo`, future `rollback`, out-of-range `addValue` |
 
 ## Commands and Results

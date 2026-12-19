@@ -21,6 +21,8 @@ Vertices `[0, n)`, `0 <= n <= INT_MAX`. Union by size (on equal sizes the first 
 - `findSet`, `isSameSet`, `size`, `count`, `groups` as row 01 `DSU` (`groups` in O(n), groups and members ordered by smallest vertex).
 - A root's stored potential is always `e`. A union costs two `op` and one or two `inv`; compressing a node costs one `op`. Bounds: O(alpha(n)) amortized group operations per call, O(n) memory of `S`.
 - `Sum<T>` over a signed `T` needs every value and every sum along a chain of relations to be representable, and no value equal to the lowest `T` (negation).
+- Printing: `os << d` writes the leader of every vertex in order, separated by single spaces (nothing for `n = 0`), in O(n log(n)) time; it walks parents without compressing, so it takes a `const WeightedDSU`. The `debugView` hook (`03-cpp.md`, Printing) records `leaders`, `potentials` (`x_r^-1 x_u` for each vertex `u` and its leader `r`, which `S` must print) and `contradictions` (each vertex's set count), one sequence each, by the same walk.
+- Protected helpers: `root(u)`, the recursive find with path compression that `findSet` calls after its assertion, folding each bypassed parent's potential into the node; `climb(u)`, `{root, x_root^-1 x_u}` by one walk without compression, for printing.
 
 ### ParityDSU
 
@@ -30,6 +32,7 @@ Vertices `[0, n)`, `0 <= n <= INT_MAX / 2`. A row 01 `DSU` over `2n` nodes, wher
 - `parity(u, v)`: `0` when some chain of relations of even total parity links `u` and `v`, else `1` when an odd chain does, else `-1`. In a component that is not bipartite both exist, so the result is `0` for every pair there.
 - `isBipartite(u)`: no odd closed chain in `u`'s component.
 - O(alpha(n)) amortized per call, memory O(n).
+- Printing: `os << p` writes the inner `DSU`'s `<<`, the leader of each of the `2n` nodes (nodes `u + n` after the first `n`), in O(n log(n)) time; the hook forwards to the inner `DSU`'s, one sequence of the same leaders.
 - `WeightedDSU<Xor<bool>>` differs: it ignores and counts contradicting relations, so its potentials stay a valid 2-colouring of the accepted relations.
 
 ### RollbackWeightedDSU<G>
@@ -38,7 +41,8 @@ Vertices `[0, n)`, `0 <= n <= INT_MAX / 2`. A row 01 `DSU` over `2n` nodes, wher
 
 - It inherits `findSet`, `isSameSet`, `size`, `count`, `groups` and `snapshot`. It defines its own `uniteSets(u, v, w)`, `undo` and `rollback`, which keep the contradiction counts. Never call `RollbackDSU::uniteSets`, `undo` or `rollback` on it (qualified, or through a base reference).
 - History: as row 09, every `uniteSets` call is one record, merging, consistent-redundant or contradicting. `undo` reverts the latest record and restores its component's contradiction count; `rollback(t)` undoes down to `snapshot() == t`. Tokens are counts.
-- `climb(u)`: the root of `u` and `x_root^-1 x_u` in one walk. `potential(u)` is its second part, `diff(u, v)` asserts a common root and `contradictions(u)` reads the root.
+- `climb(u)` (protected): the root of `u` and `x_root^-1 x_u` in one walk, asserting `u` in range. `potential(u)` is its second part, `diff(u, v)` asserts a common root and `contradictions(u)` reads the root.
+- Printing: `os << d` writes every vertex's leader (`findSet`) as `WeightedDSU`'s does, and the hook records the same three sequences through `climb`, both in O(n log(n)) time.
 - A root's stored potential is never read, so `undo` leaves a separated root's stale value in place.
 
 ### Violated Preconditions
@@ -52,6 +56,13 @@ Under `NDEBUG`, an out-of-range vertex reads outside the arrays, `diff` across c
 - Catalog names: maspypy `get(v)` → `findSet` and `potential`; maspypy `get_path`, noshi91 `distance`, Nyaan and suisen `diff` → `diff`; ei1333 `weight` → `potential`; Nyaan and hitonanode `unite`/`merge` returning `false` on conflict → `isSameSet` and `diff` before `uniteSets`, or `contradictions`; ei1333 `BipartiteGraph` and cp-algorithms parity DSU → `ParityDSU`; OI Wiki extended-domain DSU (k copies, NOI2011 food chain) → `WeightedDSU` over Z/k (`Sum<ModInt>` or a runtime `ModAdd`); maspypy `time()`/`rollback(t)` → `snapshot`/`rollback`.
 - SUP27 rename, 2026-11-10: `getSize` → `size`.
 
+### Internals
+
+Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
+
+- `uniteSets`: of `WeightedDSU`.
+  - `S x = m.op(m.op(pot[u], w), m.inv(pot[v]));`: `x = x_ru^-1 x_rv`, the potential `rv` takes when it hangs below `ru` (inverted when the swap hangs `ru` below `rv`).
+
 ## Feature-to-Test Map
 
 Tester `96-Local Testing/02-Data Structures/029-weighteddsu_tester.cpp`, entry `029-weighteddsu_tester.py` (driver `_00_contest_runner.py`; three builds; 13 assertion probes). Groups: `Sum<lng>`, `Xor<bool>`, `Perm` (S5 under composition, non-commutative) and `ModAdd` (runtime modulus chosen by the seed from 7, 10^9+7 and 998244353). History groups run 300 rounds each in full mode (30 quick, 1000 stress; `ModAdd` and the rollback `Xor<bool>` half, the n <= 40 group a tenth).
@@ -62,6 +73,7 @@ Tester `96-Local Testing/02-Data Structures/029-weighteddsu_tester.cpp`, entry `
 | `ParityDSU` `uniteSets` (return value), `parity`, `isBipartite` | `parityHistories` (n <= 10, 40 steps, every pair after every step; relations true to hidden colours 5 times in 6) | Brute force: BFS over (vertex, parity) states using every relation |
 | `RollbackWeightedDSU` `uniteSets`, `undo`, `snapshot`, `rollback` (random targets and reused tokens), `climb` through `potential` and `diff`, `contradictions`, inherited queries | `rollbackHistories` over `Sum<lng>`, `Perm`, `Xor<bool>` (n <= 10, 50 steps) | The brute force rebuilt from the live record list after every operation; the `uniteSets` return value against the rebuilt brute force before the call |
 | Scale, depth bound | `large`: n = 2 * 10^5 and 2^16 with 4 * 10^5 and 3 * 10^5 operations (full); n = 10^6 with 3 * 10^6 (stress) | Hidden potentials `x` with wrong relations only inside components: `diff == x_v - x_u`; row 01 `DSU` (weighted) and row 09 `RollbackDSU` driven in parallel (rollback) for connectivity, sizes, counts and per-component contradiction counts from a replay of the live records; rollback depth at most `floor(log2(n))`; `ParityDSU` against hidden colours and per-component odd flags |
+| `<<`, `debugView` of the three structures | `printing` | Literal text: empty structures; a `WeightedDSU` with a two-level uncompressed path, a contradiction and a singleton, parents unchanged after printing; `Perm` potentials (nested); a `ParityDSU` relation; a `RollbackWeightedDSU` merge and contradiction |
 | Empty structures, self relations, copies, non-commutative composition and its swapped order, `undo` of a contradiction, runtime-modulus diffs, empty-group layout | `edges` | Direct values; `sizeof` against a mirror struct without `m` |
 | Preconditions | `invalid` | Out-of-range and negative vertices, negative size, `diff` across components, oversized and negative `ParityDSU`, out-of-range `parity` and `isBipartite`, empty `undo`, future `rollback`, rollback `diff` across components, out-of-range `potential` |
 

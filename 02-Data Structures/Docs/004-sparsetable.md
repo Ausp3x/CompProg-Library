@@ -11,12 +11,14 @@ An immutable sequence with `0 <= n <= INT_MAX`; empty construction is valid. `M`
 - `prod(l, r)` is O(1) on a nonempty `[l, r)` and also requires idempotence. Noncommutative idempotent operations (rectangular bands) are valid, because the two overlapping blocks are combined in order.
 - `associativeProd(l, r)` is O(log(n + 1)), needs only associativity, and combines disjoint blocks left to right.
 - `maxRight(l, pred)` (`0 <= l <= n`) returns the largest `r` in `[l, n]` with `r == l` or `pred(associativeProd(l, r))`; `minLeft(r, pred)` (`0 <= r <= n`) returns the smallest `l` in `[0, r]` with `l == r` or `pred(associativeProd(l, r))`. Both need only associativity. `pred` must be deterministic and stay false once a growing range fails it. It is never called on an empty range, so no identity is needed, and it is called at most `bit_width(n)` times, each time on a nonempty range starting at `l` (ending at `r`).
-- `operator<<` prints the legacy diagnostic format with inclusive block bounds in O(n * log(n + 1)).
+- `os << t` writes the values `a[0..n)` in order, separated by single spaces (nothing for `n = 0`), in O(n); it needs `os << S`. It replaced the earlier diagnostic layout of every level with inclusive block bounds, which the `debugView` hook (`03-cpp.md`, Printing) now covers: it records the levels `v` as one nested sequence, level `i` holding the folds of the blocks `[j, j + 2^i)`.
 - The public `v` holds only valid blocks: level `i` has `n - 2^i + 1` entries. The capacities of `v` and of its levels are unspecified, in both tables (user decision 2026-11-12).
 
 ### SparseTable2D
 
 A rectangular `rows x cols` grid (fields `rows`, `cols`; `m` is the stored monoid) with `rows * cols <= INT_MAX`. Equal row lengths are asserted once at build, before the empty-grid return, and the size product is checked before narrowing. Grids with zero rows or zero columns are valid and admit no query. `M::op` must be associative, commutative and idempotent (min, max, gcd, and, or), because a 2D rectangle has no canonical operand order and the four overlapping corner blocks repeat cells. `prod(x1, y1, x2, y2)` folds the nonempty half-open rectangle `[x1, x2) x [y1, y2)` in O(1) and asserts its bounds once. No identity or default-constructible `S` is needed. Level `(i, j)` stores the `2^i x 2^j` block folds for every valid top-left corner, row-major with width `cols - 2^j + 1`; total storage is at most `rows * cols * bit_width(rows) * bit_width(cols)` values. The input grid is copied.
+
+`os << g` writes the grid, each row's values separated by single spaces and rows separated by newlines, with no final newline (nothing when `rows` or `cols` is 0), in O(rows * cols). The `debugView` hook records the grid as one nested sequence of rows (`{{}, {}}` for two rows of no columns).
 
 ### Correctness and Cost
 
@@ -45,7 +47,8 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 
 | Operation | Test (`004-sparsetable_tester.cpp` group) | Oracle |
 |---|---|---|
-| `prod`, `associativeProd`, `operator<<` | `exhaustive` | Ternary arrays through length 7, all min/max/sum folds and exact diagnostic output |
+| `prod`, `associativeProd`, `<<`, `debugView` | `exhaustive` | Ternary arrays through length 7, all min/max/sum folds, the exact `<<` text and the levels the hook records against direct block minima |
+| `<<`, `debugView` (both tables) | `printing` | Literal text of a 3-value table, the empty table, a 2 x 3 grid, a grid of two rows and no columns, and the empty grid |
 | Random and sizes | `randomized` | 80 random arrays and powers of two ±1 through 129 |
 | Operand order, payloads, runtime state | `noncommutative` | Ordered concatenation and direct affine evaluation, noncommutative idempotent rectangular bands, nondefault elements, ownership, copy and move; a stateful `ArgminByKey{key}` (index of the leftmost smallest key in a runtime array) checked by `prod` and `associativeProd` on every range of 10 (quick) to 250 (stress) arrays; the semigroup structs have no `e` |
 | `maxRight`, `minLeft` | `exhaustive`, `randomized`, `noncommutative`, `searchDiscipline` | Every `l` and `r` of every ternary array through length 7 with `sum <= cap` and `sum < cap` for every cap on the nonnegative shift, `min >= t`, `max <= t`, always-false and always-true, against a direct outward scan with `op`; random arrays and powers of two ±1 through 129; string prefix and suffix targets, a range-tagged affine `Chain` that rejects nonadjacent operands and is not default-constructible, `Ends`, stateful `ArgminByKey`; a counting `pred` asserting at most `bit_width(n)` calls, each on a recorded nonempty fold from `l` (to `r`); 5 search probes |

@@ -2,8 +2,8 @@
 
 #include "../01-Core/01-template.hpp"
 
-// Vertices [0, n), n <= INT_MAX; representatives are arbitrary and may change after a union.
-// S: O(n), U: O(alpha(n)) amortized (alpha inverse Ackermann; O(log(n)) worst case), Q: O(alpha(n)) amortized, M: O(n)
+// S: O(n); U: O(alpha(n)) amortized; Q: O(alpha(n)) amortized; M: O(n)
+// D: N <= INT_MAX, alpha = the inverse Ackermann function
 struct DSU {
     int n, ncon;
     vector<int> par, siz;
@@ -26,18 +26,18 @@ struct DSU {
 
     int findSet(int u) {
         assert(0 <= u && u < n);
-        int r = u;
-        while (r != par[r]) { r = par[r]; }
+        int r = root(u);
         while (u != r) { int p = par[u]; par[u] = r; u = p; }
         return r;}
     int size(int u) { return siz[findSet(u)]; }
     bool isSameSet(int u, int v) { return findSet(u) == findSet(v); }
     int count() const { return ncon; }
-    // T: O(n), M: O(n); leaders()[u] is findSet(u); groups and members ordered by smallest vertex.
+    // T: O(n); M: O(n)
     vector<int> leaders() {
         vector<int> res(n);
         for (int u = 0; u < n; ++u) { res[u] = findSet(u); }
         return res;}
+    // T: O(n); M: O(n)
     vector<vector<int>> groups() {
         vector<int> id(n, -1);
         vector<vector<int>> res;
@@ -48,4 +48,18 @@ struct DSU {
                 id[r] = int(res.size()); res.emplace_back(); res.back().reserve(siz[r]);}
             res[id[r]].push_back(u);}
         return res;}
+
+    // T: O(n * log(n)); M: O(1)
+    friend ostream &operator<<(ostream &os, const DSU &a) {
+        for (int u = 0; u < a.n; ++u) { os << (u ? " " : "") << a.root(u); }
+        return os;}
+    template<class Out> friend void debugView(const DSU &a, Out &out) {
+        vector<int> res(a.n);
+        for (int u = 0; u < a.n; ++u) { res[u] = a.root(u); }
+        out(res);}
+
+protected:
+    int root(int u) const {
+        while (u != par[u]) { u = par[u]; }
+        return u;}
 };

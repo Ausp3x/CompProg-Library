@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/030-aggregation_queue.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261010;
@@ -148,6 +149,23 @@ namespace {
                 if (i % 5 == 4) { ss.pop(); rs.pop_back(); } else { ss.push(f); rs.push_back(f); }
                 checkEqual(sq.allProd(), naiveMod(rq), "stateful queue"); checkEqual(sd.allProd(), naiveMod(rd), "stateful deque"); checkEqual(ss.allProd(), naiveMod(rs), "stateful stack");}}}
 
+    void printing() {
+        context = "printing";
+        SWAGQueue<Concat> q; SWAGDeque<Concat> d; SWAGStack<Concat> s;
+        checkEqual(printOf(q), string(), "queue << empty"); checkEqual(viewOf(q), string("{}\n"), "queue debugView empty");
+        q.push("ab"); q.push("c"); q.pop(); q.push("d");
+        checkEqual(printOf(q), string("c d"), "queue <<"); checkEqual(viewOf(q), string("{c, d}\n"), "queue debugView");
+        d.pushFront("b"); d.pushFront("a"); d.pushBack("c");
+        checkEqual(printOf(d), string("a b c"), "deque <<"); checkEqual(viewOf(d), string("{a, b, c}\n"), "deque debugView");
+        d.popFront();
+        checkEqual(printOf(d), string("b c"), "deque << after rebuild"); checkEqual(printOf(SWAGDeque<Concat>()), string(), "deque << empty");
+        s.push("x"); s.push("y");
+        checkEqual(printOf(s), string("x y"), "stack <<"); checkEqual(viewOf(s), string("{x, y}\n"), "stack debugView");
+        checkEqual(printOf(SWAGStack<Concat>()), string(), "stack << empty");
+        SWAGQueue<Affine> a; a.push({1, 2}); a.push({3, 4}); a.pop(); a.push({5, 6});
+        checkEqual(viewOf(a), string("{(3, 4), (5, 6)}\n"), "queue debugView of pairs");
+        std::cout << "PASS aggregation_queue printing\n";}
+
     void invalid(const string &name) {
         SWAGQueue<Concat> q; SWAGDeque<Concat> d; SWAGStack<Concat> s;
         if (name == "queue-pop-empty") { q.pop(); }
@@ -181,6 +199,6 @@ int main(int argc, char **argv) {
         queueRandom<Affine>(rng, steps, "affine"); queueRandom<Concat>(rng, steps / 10, "concat");
         dequeRandom<Affine>(rng, steps, "affine"); dequeRandom<Concat>(rng, steps / 10, "concat");
         stackRandom<Affine>(rng, steps, "affine"); stackRandom<Concat>(rng, steps / 10, "concat");
-        amortized(mode == "quick" ? 2000 : mode == "full" ? 200000 : 1000000);
+        amortized(mode == "quick" ? 2000 : mode == "full" ? 200000 : 1000000); printing();
         std::cout << "PASS aggregation_queue checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL aggregation_queue seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

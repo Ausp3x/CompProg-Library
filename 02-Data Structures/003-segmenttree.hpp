@@ -2,8 +2,8 @@
 
 #include "../01-Core/01-template.hpp"
 
-// 0 <= n <= 2^29; M is a monoid (S, op associative, e two-sided identity); search predicates are true on e and stay false as the range grows; fold and foldRight take a right (act(x, s)) or left (act(s, x)) action of M.
-// S: O(n + 1), U: O(log(n + 1)), Q: O(log(n + 1)), M: O(n + 1)
+// S: O(n + 1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n + 1)
+// D: N <= 2^29, M a monoid
 template<typename M>
 struct SegmentTree {
     using S = typename M::S;
@@ -12,7 +12,6 @@ struct SegmentTree {
     int n, base;
     vector<S> tree;
 
-    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
     explicit SegmentTree(int N = 0, M mon = {}) : m(std::move(mon)), n(N), base(1) {
         assert(0 <= n && n <= MAX_SIZE);
         while (base < n) { base *= 2; }
@@ -22,10 +21,11 @@ struct SegmentTree {
         for (int i = base - 1; i; --i) { tree[i] = m.op(tree[2 * i], tree[2 * i + 1]); }}
     SegmentTree(std::initializer_list<S> a, M mon = {}) : SegmentTree(vector<S>(a), std::move(mon)) {}
 
-    // Q: O(1).
+    // T: O(1); M: O(1)
     typename vector<S>::const_reference get(int p) const { assert(0 <= p && p < n); return tree[base + p]; }
+    // T: O(1); M: O(1)
     typename vector<S>::const_reference allProd() const { return tree[1]; }
-    // T: O(n), M: O(n).
+    // T: O(n); M: O(n)
     vector<S> values() const { return vector<S>(tree.begin() + base, tree.begin() + base + n); }
 
     void set(int p, const S &x) {
@@ -33,7 +33,8 @@ struct SegmentTree {
         p += base; tree[p] = x;
         while ((p >>= 1) > 0) { tree[p] = m.op(tree[2 * p], tree[2 * p + 1]); }}
     void apply(int p, const S &x) { assert(0 <= p && p < n); set(p, m.op(tree[base + p], x)); }
-    // U: O(k + m * log(2 * n / m)) for k pairs (p, x), p nondecreasing over m distinct positions; a repeated p keeps its last x.
+    // T: O(k + d * log(2 * n / d)); M: O(k)
+    // D: k = a.size(), p nondecreasing over d distinct positions; E: a repeated p keeps its last x
     void setManySorted(const vector<pair<int, S>> &a) {
         assert(a.empty() || (0 <= a[0].first && a.back().first < n));
         assert(std::ranges::adjacent_find(a, [](const auto &x, const auto &y) { return x.first > y.first; }) == a.end());
@@ -61,6 +62,7 @@ struct SegmentTree {
             if (r & 1) { right.push_back(--r); }}
         res.insert(res.end(), right.rbegin(), right.rend());
         return res;}
+    // D: act(x, s) a right action of M
     template<typename X, typename G>
     X fold(int l, int r, X x, G act) const {
         assert(0 <= l && l <= r && r <= n);
@@ -70,6 +72,7 @@ struct SegmentTree {
             if (r & 1) { nodes[k++] = --r; }}
         while (k) { x = act(std::move(x), tree[nodes[--k]]); }
         return x;}
+    // D: act(s, x) a left action of M
     template<typename X, typename G>
     X foldRight(int l, int r, X x, G act) const {
         assert(0 <= l && l <= r && r <= n);
@@ -80,6 +83,7 @@ struct SegmentTree {
         while (k) { x = act(tree[nodes[--k]], std::move(x)); }
         return x;}
 
+    // D: pred(m.e()), pred false on every range holding a failing one
     template<typename G>
     int maxRight(int l, G pred) const {
         assert(0 <= l && l <= n && pred(m.e()));
@@ -95,6 +99,7 @@ struct SegmentTree {
                 return l - base;}
             acc = std::move(next); ++l;} while ((l & -l) != l);
         return n;}
+    // D: as maxRight
     template<typename G>
     int minLeft(int r, G pred) const {
         assert(0 <= r && r <= n && pred(m.e()));
@@ -111,4 +116,13 @@ struct SegmentTree {
                 return r + 1 - base;}
             acc = std::move(next);} while ((r & -r) != r);
         return 0;}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const SegmentTree &a) {
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.tree[a.base + i]; }
+        return os;}
+    template<class Out> friend void debugView(const SegmentTree &a, Out &out) { out(a.values()); }
+
+protected:
+    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
 };

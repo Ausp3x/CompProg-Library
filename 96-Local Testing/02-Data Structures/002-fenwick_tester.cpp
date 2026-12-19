@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/002-fenwick.hpp"
+#include "../00-print.hpp"
 
 ulng seed = 20260927;
 string mode = "quick", context;
@@ -318,6 +319,21 @@ void typeStamped() {
     FenwickTimestamp<lll> moved(std::move(copy)); moved.add(0,big); verifyStamped(moved,vector<lll>{big,0,0},2,true);
     copy = moved; moved.clear(); verifyStamped(copy,vector<lll>{big,0,0},2,true); verifyStamped(moved,vector<lll>(3),3,true);
     cout << "PASS FenwickTimestamp types/empty/copy/move\n";}
+void checkText(const string &actual, const string &expected, const string &op) {
+    if (actual != expected) { fail(op,expected,actual); }}
+void printing() {
+    context = "printing"; input.clear(); history.clear();
+    Fenwick<lng> f{3,-1,4,0}; f.add(1,6);
+    checkText(printOf(f),"3 5 4 0","<<"); checkText(viewOf(f),"{3, 5, 4, 0}\n","debugView");
+    checkText(printOf(Fenwick<lng>()),"","<< empty"); checkText(viewOf(Fenwick<lng>()),"{}\n","debugView empty");
+    checkText(printOf(Fenwick<lng>{-7}),"-7","<< singleton");
+    FenwickTimestamp<lng> t(3); t.add(1,5); t.add(2,-2);
+    checkText(printOf(t),"0 5 -2","timestamp <<"); checkText(viewOf(t),"{0, 5, -2}\n","timestamp debugView");
+    t.clear(); t.add(0,1);
+    checkText(printOf(t),"1 0 0","timestamp << after clear"); checkText(viewOf(t),"{1, 0, 0}\n","timestamp debugView after clear");
+    checkText(printOf(FenwickTimestamp<lng>()),"","timestamp << empty");
+    checkText(viewOf(FenwickTimestamp<lng>()),"{}\n","timestamp debugView empty");
+    cout << "PASS Fenwick printing\n";}
 int main(int argc, char **argv) {
     string invalid;
     for (int i = 1; i < argc; ++i) {
@@ -357,4 +373,4 @@ int main(int argc, char **argv) {
     if (mode != "quick" && mode != "full" && mode != "stress") { return 2; }
     cout << "Fenwick seed=" << seed << " mode=" << mode << '\n';
     exhaustive(); randomCases(); boundaries(); typeCases();
-    exhaustiveStamped(); randomStamped(); wrapStamped(); typeStamped();}
+    exhaustiveStamped(); randomStamped(); wrapStamped(); typeStamped(); printing();}

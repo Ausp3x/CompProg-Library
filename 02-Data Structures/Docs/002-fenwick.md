@@ -14,9 +14,13 @@ Package DS01 (rows 01–04; DS02 owns rows 05–08). The contracts common to row
 
 Costs count `T` operations as O(1). Vector, size and braced-list (`std::initializer_list<T>`) constructors exist; `Fenwick<lng> f{n}` holds one value.
 
+`os << f` writes the point values in index order, separated by single spaces (nothing for `n = 0`), in O(n) time and workspace through `values()`; it needs `os << T`. The `debugView` hook (`03-cpp.md`, Printing) records the same values as one sequence. The protected `descend(x, below)` is the shared top-down descent of `lowerBound` and `upperBound`: the largest `i` whose prefix sum stays `below` `x` cell by cell.
+
 ### FenwickTimestamp
 
 `0 <= n <= INT_MAX`; zero-based `add(i, x)`, `prefixSum(r)` over `[0, r)` and `sum(l, r)` over `[l, r)`, with the Fenwick algebra and asserts. `clear()` sets every value to `T(0)` in O(1). It serves many test cases on one size, or a sweep that resets between phases (CDQ), without the O(n) refill. The public `n`, `cur`, `v` and `stamp` must not be edited directly. Copies and moves keep the current values.
+
+`os << t` writes the current point values in index order, separated by single spaces (nothing for `n = 0`), each as `sum(i, i + 1)`, in O(n * log(n)) time and O(1) extra space; the `debugView` hook records them as one sequence. `clear` is O(1) except once in 2^32 calls, when `cur` wraps and it zeroes `v` in O(n).
 
 ### Correctness and Cost
 
@@ -50,6 +54,7 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 | Random histories | `randomCases` | 150 random signed and frequency histories with sampled predicate searches |
 | Sizes, linear build | `boundaries` | Powers of two ±1 through 65,537; linear-build operation count |
 | `FenwickTimestamp`: `add`, `prefixSum`, `sum`, `clear` | `exhaustiveStamped`, `randomStamped`, `wrapStamped`, `typeStamped` | Every history of `add(i, {-1, 2})` and `clear` on n <= 6 by iterative deepening (shortest failing history first), lengths capped by a leaf budget (full: 12, 12, 8, 6, 6, 5, 5 for n = 0..6), from `cur = 0` and `cur = UINT_MAX - 1`, each step against a plain vector and each cell against the Fenwick cell of that vector; 200 random histories of 400 steps on n <= 300 (n = 0, 1, 255–257, repeated clears); clears across the 2^32 wrap with stale cells; `lng`, wrapping `uint`, `lll`, copy and move; 9 `timestamp-*` probes |
+| `<<`, `debugView` (both structs) | `printing` | Literal text of a 4-value Fenwick after an update, the empty and singleton values; a 3-value FenwickTimestamp before and after `clear`, and the empty one |
 | Types, construction | `typeCases`, `boundaries` | Signed extrema, 128-bit (`set`, `upperBound`), unsigned modular, exact dyadic, braced singleton and list, argument aliasing, copy and move; 15 Fenwick probes |
 
 Quick mode uses n <= 4, 35 trials and boundaries through n <= 1,025, with timestamped histories on n <= 4 and 40 random trials. Stress uses 600 trials and boundaries through n <= 262,145, with timestamped histories on n <= 7 and 800 random trials. The suite reports named corpus groups instead of a scalar check count.

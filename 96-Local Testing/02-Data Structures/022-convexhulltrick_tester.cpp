@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/022-convexhulltrick.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261028;
@@ -696,6 +697,28 @@ namespace {
         else if (name == "container-float-slope-huge") { LineContainer<false, long double> f; f.addLine(1e1300L, 0); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
+
+    // << writes the envelope's lines as given (m b each); the hooks record them with the line id and pointer, or the breakpoint p.
+    void printing() {
+        context = "printing";
+        MonotoneCHT<> a;
+        checkEqual(printOf(a), string(""), "monotone << empty"); checkEqual(viewOf(a), string("lines: {}\nptr: 0\n"), "monotone debugView empty");
+        a.addLine(2, 0); a.addLine(0, 1); a.addLine(-2, 10);
+        checkEqual(a.queryMonotone(5), pair<lng, int>{0, 2}, "monotone pointer");
+        checkEqual(printOf(a), string("2 0 0 1 -2 10"), "monotone <<");
+        checkEqual(viewOf(a), string("lines: {(2, 0, 0), (0, 1, 1), (-2, 10, 2)}\nptr: 2\n"), "monotone debugView");
+        MonotoneCHT<true> b;
+        b.addLine(1, 2);
+        checkEqual(printOf(b), string("1 2"), "monotone max <<"); checkEqual(viewOf(b), string("lines: {(1, 2, 0)}\nptr: 0\n"), "monotone max debugView");
+        LineContainer<> c;
+        checkEqual(printOf(c), string(""), "container << empty"); checkEqual(viewOf(c), string("lines: {}\n"), "container debugView empty");
+        c.addLine(1, 0); c.addLine(-1, 4);
+        checkEqual(printOf(c), string("1 0 -1 4"), "container <<");
+        checkEqual(viewOf(c), string("lines: {(1, 0, 2), (-1, 4, 9223372036854775807)}\n"), "container debugView INF");
+        LineContainer<true, double> e;
+        e.addLine(1, 0);
+        checkEqual(printOf(e), string("1 0"), "container max double <<"); checkEqual(viewOf(e), string("lines: {(1, 0, inf)}\n"), "container debugView inf");
+        std::cout << "ok printing checks=" << checks << '\n';}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -711,6 +734,7 @@ int main(int argc, char **argv) {
         std::cout << "convexhulltrick seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         Rng rng(seed);
+        printing();
         bool quick = mode == "quick", full = mode == "full";
         // Stress keeps the checked debug build under the runner's former 180 s timeout; its exhaustive part uses a larger box at depth 3.
         int scale = quick ? 3000 : full ? 200000 : 300000, monoDepth = quick ? 3 : full ? 4 : 3, contDepth = quick ? 2 : 3;

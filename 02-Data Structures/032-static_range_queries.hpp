@@ -26,7 +26,7 @@ namespace static_range_queries_detail {
         return res;}
 } // namespace static_range_queries_detail
 
-// T: O((n + q) * log(n)), M: O(n + q)
+// T: O((n + q) * log(n)); M: O(n + q)
 template<typename T>
 vector<int> staticRangeCountDistinct(const vector<T> &a, const vector<pair<int, int>> &qs) {
     int n = int(a.size());
@@ -44,7 +44,7 @@ vector<int> staticRangeCountDistinct(const vector<T> &a, const vector<pair<int, 
         res[j] = fw.sum(l, r);}
     return res;}
 
-// S: O(n * log(n)), U: NA, Q: O(log(n)), M: O(n)
+// S: O(n * log(n)); U: NA; Q: O(log(n)); M: O(n)
 template<typename T>
 struct StaticRangeFrequency {
     int n;
@@ -52,14 +52,31 @@ struct StaticRangeFrequency {
 
     explicit StaticRangeFrequency(const vector<T> &a = {}) : n(int(a.size())), s(static_range_queries_detail::occurrences(a)) {}
 
-    int lowerIndex(const T &x, int i) const {
-        auto less = [](const pair<T, int> &p, const pair<T, int> &k) { return p.first < k.first || (!(k.first < p.first) && p.second < k.second); };
-        return int(lower_bound(s.begin(), s.end(), pair<T, int>{x, i}, less) - s.begin());}
     int count(int l, int r, const T &x) const { assert(0 <= l && l <= r && r <= n); return lowerIndex(x, r) - lowerIndex(x, l); }
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const StaticRangeFrequency &a) {
+        vector<T> v = a.values();
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << v[i]; }
+        return os;}
+    template<class Out> friend void debugView(const StaticRangeFrequency &a, Out &out) { out(a.values()); }
+
+protected:
+    int lowerIndex(const T &x, int i) const {
+        auto less = [](const pair<T, int> &p, const pair<T, int> &k) {
+            return p.first < k.first || (!(k.first < p.first) && p.second < k.second);};
+        return int(lower_bound(s.begin(), s.end(), pair<T, int>{x, i}, less) - s.begin());}
+    vector<T> values() const {
+        vector<const T *> at(n);
+        for (const auto &[x, i] : s) { at[i] = &x; }
+        vector<T> res;
+        res.reserve(n);
+        for (const T *x : at) { res.push_back(*x); }
+        return res;}
 };
 
-// T is a signed or unsigned integer type, not bool or a character type; values outside [0, n) never matter; n <= 2^29.
-// T: O((n + q) * log(n)), M: O(n + q)
+// T: O((n + q) * log(n)); M: O(n + q)
+// D: T an integer type other than bool and the character types, n <= 2^29
 template<typename T>
 vector<int> rangeMex(const vector<T> &a, const vector<pair<int, int>> &qs) {
     assert(a.size() <= size_t(1 << 29));
@@ -74,7 +91,7 @@ vector<int> rangeMex(const vector<T> &a, const vector<pair<int, int>> &qs) {
         res[j] = last.maxRight(0, [&](int x) { return x >= l; });}
     return res;}
 
-// S: O(n * log(n)), U: NA, Q: O(log(n)), M: O(n * log(n))
+// S: O(n * log(n)); U: NA; Q: O(log(n)); M: O(n * log(n))
 struct PersistentRangeMex {
     int n;
     PersistentSegmentTree<Min<int>> tree;
@@ -88,23 +105,30 @@ struct PersistentRangeMex {
         tree.reserve(int(std::count_if(a.begin(), a.end(), in) + 2) * (std::bit_width(uint(n)) + 1));
         for (int i = 0; i < n; ++i) { ver[i + 1] = in(a[i]) ? tree.set(ver[i], lng(a[i]), i) : ver[i]; }}
 
-    int mex(int l, int r) const { assert(0 <= l && l <= r && r <= n); return int(tree.maxRight(ver[r], 0, [&](int x) { return x >= l; })); }
+    int mex(int l, int r) const {
+        assert(0 <= l && l <= r && r <= n);
+        return int(tree.maxRight(ver[r], 0, [&](int x) { return x >= l; }));}
+
+    // T: O(n * log(n)); M: O(1)
+    friend ostream &operator<<(ostream &os, const PersistentRangeMex &a) {
+        for (int r = 1; r <= a.n; ++r) { os << (r > 1 ? " " : "") << a.mex(0, r); }
+        return os;}
+    template<class Out> friend void debugView(const PersistentRangeMex &a, Out &out) {
+        vector<int> res(a.n);
+        for (int r = 1; r <= a.n; ++r) { res[r - 1] = a.mex(0, r); }
+        out(res);}
 };
 
-// T is default-constructible, totally ordered by < and comparable by ==; 0 <= n <= 2^29; majority(l, r, res) is false when no value fills more than half of [l, r).
-// S: O(n * log(n)), U: NA, Q: O(log(n)), M: O(n)
+// S: O(n * log(n)); U: NA; Q: O(log(n)); M: O(n)
+// D: T default-constructible, totally ordered by < and comparable by ==, n <= 2^29
 template<typename T>
 struct RangeMajority {
     StaticRangeFrequency<T> freq;
     SegmentTree<MajorityVote<T>> votes;
 
     explicit RangeMajority(const vector<T> &a = {}) : freq(a), votes(leaves(a)) {}
-    static vector<typename MajorityVote<T>::S> leaves(const vector<T> &a) {
-        vector<typename MajorityVote<T>::S> res;
-        res.reserve(a.size());
-        for (const T &x : a) { res.push_back(MajorityVote<T>::leaf(x)); }
-        return res;}
 
+    // R: res = the value filling more than half of [l, r); N: false when there is none, res unchanged
     bool majority(int l, int r, T &res) const {
         assert(0 <= l && l <= r && r <= freq.n);
         if (l == r) { return false; }
@@ -112,16 +136,28 @@ struct RangeMajority {
         if (2 * freq.count(l, r, x) <= r - l) { return false; }
         res = std::move(x);
         return true;}
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const RangeMajority &a) { return os << a.freq; }
+    template<class Out> friend void debugView(const RangeMajority &a, Out &out) { debugView(a.freq, out); }
+
+protected:
+    static vector<typename MajorityVote<T>::S> leaves(const vector<T> &a) {
+        vector<typename MajorityVote<T>::S> res;
+        res.reserve(a.size());
+        for (const T &x : a) { res.push_back(MajorityVote<T>::leaf(x)); }
+        return res;}
 };
 
-// T is totally ordered by < and comparable by ==; 0 <= n < 2^31; frequent(l, r, t) lists (value, count) with count >= t >= 1 in [l, r), by increasing value.
-// S: O(n * log(n)), U: NA, Q: O((1 + len / t) * log(n)) for len = r - l, M: O(n * log(n))
+// S: O(n * log(n)); U: NA; Q: O((1 + len / t) * log(n)); M: O(n * log(n))
+// D: T totally ordered by < and comparable by ==, n < 2^31, len = r - l
 template<typename T>
 struct RangeThresholdFrequency {
     WaveletMatrix<T> wm;
 
     explicit RangeThresholdFrequency(const vector<T> &a = {}) : wm(a) {}
 
+    // D: t >= 1; R: each (value, count) of [l, r) with count >= t, by increasing value
     vector<pair<T, int>> frequent(int l, int r, int t) const {
         assert(0 <= l && l <= r && r <= wm.n && t >= 1);
         vector<pair<T, int>> res;
@@ -131,4 +167,13 @@ struct RangeThresholdFrequency {
             if (b - a >= t) { res.push_back({x, b - a}); }
             k = (lng(less) + (b - a) + t) / t * t - 1;}
         return res;}
+
+    // T: O(n * log(n)); M: O(1)
+    friend ostream &operator<<(ostream &os, const RangeThresholdFrequency &a) {
+        for (int i = 0; i < a.wm.n; ++i) { os << (i ? " " : "") << a.wm.access(i); }
+        return os;}
+    template<class Out> friend void debugView(const RangeThresholdFrequency &a, Out &out) {
+        vector<T> res;
+        for (int i = 0; i < a.wm.n; ++i) { res.push_back(a.wm.access(i)); }
+        out(res);}
 };

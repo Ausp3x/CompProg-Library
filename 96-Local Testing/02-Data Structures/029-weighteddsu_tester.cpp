@@ -1,5 +1,6 @@
 #include "../../02-Data Structures/029-weighteddsu.hpp"
 #include "../../02-Data Structures/000-monoids.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261023;
@@ -326,6 +327,33 @@ namespace {
         else if (name == "rollback-potential-range") { (void)r.potential(3); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
+
+    // << writes each vertex's leader; the hooks record leaders, potentials to the leader and the set's contradictions, without compressing.
+    void printing() {
+        context = "printing";
+        WeightedDSU<Sum<lng>> z;
+        checkEqual(printOf(z), string(""), "<< empty");
+        checkEqual(viewOf(z), string("leaders: {}\npotentials: {}\ncontradictions: {}\n"), "debugView empty");
+        WeightedDSU<Sum<lng>> w(5);
+        w.uniteSets(0, 1, 5); w.uniteSets(2, 3, 1); w.uniteSets(1, 3, 10); w.uniteSets(0, 0, 1);
+        checkEqual(w.par[3], 2, "depth 2 path");
+        checkEqual(printOf(w), string("0 0 0 0 4"), "<<");
+        checkEqual(viewOf(w), string("leaders: {0, 0, 0, 0, 4}\npotentials: {0, 5, 14, 15, 0}\ncontradictions: {1, 1, 1, 1, 0}\n"), "debugView");
+        checkEqual(w.par[3], 2, "<< and debugView leave paths as they were");
+        WeightedDSU<Perm> q(2);
+        q.uniteSets(0, 1, {1, 0, 2, 3, 4});
+        checkEqual(viewOf(q), string("leaders: {0, 0}\npotentials: {{0, 1, 2, 3, 4}, {1, 0, 2, 3, 4}}\ncontradictions: {0, 0}\n"), "debugView nested");
+        ParityDSU pz, p(2);
+        checkEqual(printOf(pz), string(""), "parity << empty"); checkEqual(viewOf(pz), string("{}\n"), "parity debugView empty");
+        p.uniteSets(0, 1, true);
+        checkEqual(printOf(p), string("0 2 2 0"), "parity <<"); checkEqual(viewOf(p), string("{0, 2, 2, 0}\n"), "parity debugView");
+        RollbackWeightedDSU<Sum<lng>> rz, r(3);
+        checkEqual(printOf(rz), string(""), "rollback << empty");
+        checkEqual(viewOf(rz), string("leaders: {}\npotentials: {}\ncontradictions: {}\n"), "rollback debugView empty");
+        r.uniteSets(0, 1, 4); r.uniteSets(1, 0, 1);
+        checkEqual(printOf(r), string("0 0 2"), "rollback <<");
+        checkEqual(viewOf(r), string("leaders: {0, 0, 2}\npotentials: {0, 4, 0}\ncontradictions: {1, 1, 0}\n"), "rollback debugView");
+        std::cout << "PASS weighteddsu printing\n";}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -341,7 +369,7 @@ int main(int argc, char **argv) {
         std::cout << "weighteddsu seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         Rng rng(seed);
-        edges();
+        edges(); printing();
         int rounds = mode == "quick" ? 30 : mode == "full" ? 300 : 1000;
         lng mod = std::array<lng, 3>{7, 1000000007, 998244353}[seed % 3];
         weightedHistories(rng, rounds, 12, 60, Sum<lng>{}, "Sum<lng>");

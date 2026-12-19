@@ -1,5 +1,6 @@
 #include "../../02-Data Structures/009-rollbackdsu.hpp"
 #include "../../02-Data Structures/001-dsu.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261017;
@@ -214,6 +215,21 @@ namespace {
             md.rollback(t);
             checkEqual(md.componentValue(0), 3 % mod, "stateful rollback");}}
 
+    struct Add { using S = lng; static S op(S a, S b) { return a + b; } };
+    void printing() {
+        context = "printing";
+        RollbackDSU d(4); d.uniteSets(1, 3); d.uniteSets(2, 3);
+        checkEqual(printOf(d), string("0 1 1 1"), "<<"); checkEqual(viewOf(d), string("{0, 1, 1, 1}\n"), "debugView");
+        d.undo(); checkEqual(printOf(d), string("0 1 2 1"), "<< after undo");
+        checkEqual(printOf(RollbackDSU()), string(""), "<< empty"); checkEqual(viewOf(RollbackDSU()), string("{}\n"), "debugView empty");
+        RollbackDSUAggregate<Add> a(vector<lng>{5, 7, 2}); a.uniteSets(0, 1); a.uniteSets(1, 0); a.addValue(2, 4);
+        checkEqual(printOf(a), string("0 0 2"), "aggregate <<");
+        checkEqual(viewOf(a), string("leaders: {0, 0, 2}\nvalues: {12, 12, 6}\nedges: {2, 2, 0}\n"), "aggregate debugView");
+        a.rollback(0);
+        checkEqual(viewOf(a), string("leaders: {0, 1, 2}\nvalues: {5, 7, 2}\nedges: {0, 0, 0}\n"), "aggregate debugView after rollback");
+        checkEqual(viewOf(RollbackDSUAggregate<Add>(vector<lng>{})), string("leaders: {}\nvalues: {}\nedges: {}\n"), "aggregate debugView empty");
+        std::cout << "PASS printing\n";}
+
     void invalid(const string &name) {
         RollbackDSU d(3);
         RollbackDSUAggregate<Or> o(vector<bool>{false, true});
@@ -251,5 +267,6 @@ int main(int argc, char **argv) {
         baseHistories(rng, rounds / 10, 60, 200);
         if (mode != "quick") { large(rng, 200000, 400000, 20); large(rng, 1 << 16, 300000, 20); }
         if (mode == "stress") { large(rng, 1000000, 3000000, 30); }
+        printing();
         std::cout << "PASS rollbackdsu checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL rollbackdsu seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

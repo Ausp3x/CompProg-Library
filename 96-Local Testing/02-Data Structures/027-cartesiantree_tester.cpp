@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/027-cartesiantree.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261014;
@@ -187,6 +188,16 @@ namespace {
         CartesianTree lc = cartesianTree(vector<int>{3, 1, 4, 1, 5, 9, 2, 6});
         checkEqual(lc.root, 1, "leftmost of equal minima"); checkEqual(lc.parent[3], 1, "equal minimum is right descendant");
         checkEqual(cartesianTree(vector<int>{3, 1, 4, 1, 5, 9, 2, 6}, std::less_equal<int>()).root, 3, "rightmost with less_equal");}
+    void printing() {
+        context = "printing";
+        CartesianTree t = cartesianTree(vector<int>{3, 1, 2});
+        checkEqual(printOf(t), string("1 -1 1"), "<<");
+        checkEqual(viewOf(t), string("root: 1\nparent: {1, -1, 1}\nleftChild: {-1, 0, -1}\nrightChild: {-1, 2, -1}\n"
+                                     "range: {(0, 1), (0, 3), (2, 3)}\n"), "debugView");
+        CartesianTree e = cartesianTree(vector<int>{});
+        checkEqual(printOf(e), string(""), "<< empty");
+        checkEqual(viewOf(e), string("root: -1\nparent: {}\nleftChild: {}\nrightChild: {}\nrange: {}\n"), "debugView empty");
+        std::cout << "PASS printing\n";}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -203,5 +214,6 @@ int main(int argc, char **argv) {
         exhaustive(mode == "quick" ? 5 : mode == "full" ? 8 : 9);
         randomSmall(rng, mode == "quick" ? 200 : mode == "full" ? 3000 : 8000);
         large(rng, mode == "quick" ? 5000 : mode == "full" ? 200000 : 500000);
+        printing();
         std::cout << "PASS cartesiantree checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL cartesiantree seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

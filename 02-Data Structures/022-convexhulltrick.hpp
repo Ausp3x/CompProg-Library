@@ -3,7 +3,7 @@
 #include "../01-Core/01-template.hpp"
 
 namespace cht_detail {
-    // T: O(1), M: O(1)
+    // R: abs(v) < 2^62 for integral T, else v = 0 or abs(v) in [2^(-E), 2^E] for E = max_exponent / 4
     template<typename T>
     bool inDomain(T v) {
         if constexpr (std::is_integral_v<T>) { return -(1LL << 62) < v && v < (1LL << 62); }
@@ -12,8 +12,8 @@ namespace cht_detail {
             return a == 0 || (1 / e <= a && a <= e);}}
 } // namespace cht_detail
 
-// T lng (|m|, |b| < 2^62, |m * x|, |m * x + b| < 2^63 - 1) or floating (|m|, |b| 0 or in [2^-E, 2^E], E = max_exponent / 4, approximate); slopes at either end; queries return {value, line id}.
-// S: O(1), U: amortized O(1), Q: O(log(n)) (queryMonotone amortized O(1) for monotone x and T = lng), M: O(n)
+// S: O(1); U: O(1) amortized; Q: O(log(n)); M: O(n)
+// D: m, b as inDomain, abs(m * x), abs(m * x + b) < 2^63 - 1 for lng; R: queries give {value, line id}; N: {NONE, -1}
 template<bool MAX = false, typename T = lng>
 struct MonotoneCHT {
     static_assert(std::is_same_v<T, lng> || std::is_floating_point_v<T>);
@@ -25,16 +25,12 @@ struct MonotoneCHT {
         T eval(T x) const { return m * x + b; }
     };
     static constexpr T NONE = MAX ? std::numeric_limits<T>::lowest() : std::numeric_limits<T>::max();
+    // d = the lower hull of the lines, negated for MAX, slopes strictly decreasing from front to back
     deque<Line> d;
+    // cnt = the lines added; ptr = the hull position queryMonotone starts from
     int cnt = 0, ptr = 0;
 
-    // Lower hull of the stored (negated when MAX) lines, slopes strictly decreasing from front to back; lines are compared through differences.
-    static bool bad(const Line &f, const Line &g, const Line &h) { return W(h.b - f.b) * W(f.m - g.m) <= W(g.b - f.b) * W(f.m - h.m); }
-
-    static bool notWorse(const Line &f, const Line &g, T x) { return W(f.m - g.m) * W(x) <= W(g.b - f.b); }
-
-    pair<T, int> result(const Line &f, T x) const { return {MAX ? -f.eval(x) : f.eval(x), f.id}; }
-
+    // D: m at least or at most every stored slope
     void addLine(T m, T b) {
         assert(cht_detail::inDomain(m) && cht_detail::inDomain(b));
         Line f{MAX ? -m : m, MAX ? -b : b, cnt++};
@@ -64,19 +60,40 @@ struct MonotoneCHT {
             else { l = md + 1; }}
         return result(d[l], x);}
 
+    // Q: O(n), O(1) amortized for T = lng and monotone x
     pair<T, int> queryMonotone(T x) {
         if (d.empty()) { return {NONE, -1}; }
         while (ptr + 1 < int(d.size()) && !notWorse(d[ptr], d[ptr + 1], x)) { ++ptr; }
         while (ptr > 0 && notWorse(d[ptr - 1], d[ptr], x)) { --ptr; }
         return result(d[ptr], x);}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const MonotoneCHT &a) {
+        int i = 0;
+        for (const Line &f : a.d) { os << (i++ ? " " : "") << (MAX ? -f.m : f.m) << ' ' << (MAX ? -f.b : f.b); }
+        return os;}
+    template<class Out> friend void debugView(const MonotoneCHT &a, Out &out) {
+        vector<tuple<T, T, int>> res;
+        for (const Line &f : a.d) { res.emplace_back(MAX ? -f.m : f.m, MAX ? -f.b : f.b, f.id); }
+        out("lines", res); out("ptr", a.ptr);}
+
+protected:
+    // R: g is nowhere strictly below both f and h
+    static bool bad(const Line &f, const Line &g, const Line &h) { return W(h.b - f.b) * W(f.m - g.m) <= W(g.b - f.b) * W(f.m - h.m); }
+
+    // R: f(x) <= g(x), by differences
+    static bool notWorse(const Line &f, const Line &g, T x) { return W(f.m - g.m) * W(x) <= W(g.b - f.b); }
+
+    pair<T, int> result(const Line &f, T x) const { return {MAX ? -f.eval(x) : f.eval(x), f.id}; }
 };
 
-// T lng (|m|, |b| < 2^62, |m * x|, |m * x + b| < 2^63 - 1) or floating (|m|, |b| 0 or in [2^-E, 2^E], E = max_exponent / 4, approximate); NONE when empty.
-// S: O(1), U: amortized O(log(n)), Q: O(log(n)), M: O(n)
+// S: O(1); U: O(log(n)) amortized; Q: O(log(n)); M: O(n)
+// D: as MonotoneCHT; N: NONE when empty
 template<bool MAX = false, typename T = lng>
 struct LineContainer {
     static_assert(std::is_same_v<T, lng> || std::is_floating_point_v<T>);
     struct Line {
+        // p = the last x where the line is optimal
         mutable T m, b, p;
 
         bool operator<(const Line &o) const { return m < o.m; }
@@ -84,19 +101,8 @@ struct LineContainer {
     };
     static constexpr T NONE = MAX ? std::numeric_limits<T>::lowest() : std::numeric_limits<T>::max();
     static constexpr T INF = std::numeric_limits<T>::has_infinity ? std::numeric_limits<T>::infinity() : std::numeric_limits<T>::max();
+    // s = the upper envelope of the lines, negated unless MAX, by slope
     multiset<Line, std::less<>> s;
-
-    static T div(T a, T b) {
-        if constexpr (std::is_integral_v<T>) { return a / b - ((a ^ b) < 0 && a % b != 0); }
-        else { return a / b; }}
-
-    // Upper envelope of the stored (negated when not MAX) lines; p is the last x where a line is optimal.
-    bool isect(multiset<Line, std::less<>>::iterator x, multiset<Line, std::less<>>::iterator y) {
-        if (y == s.end()) {
-            x->p = INF;
-            return false;}
-        x->p = x->m == y->m ? (x->b > y->b ? INF : -INF) : div(y->b - x->b, x->m - y->m);
-        return x->p >= y->p;}
 
     void addLine(T m, T b) {
         assert(cht_detail::inDomain(m) && cht_detail::inDomain(b));
@@ -110,4 +116,28 @@ struct LineContainer {
         auto it = s.lower_bound(max(x, -INF + 1));
         T y = it->m * x + it->b;
         return MAX ? y : -y;}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const LineContainer &a) {
+        int i = 0;
+        for (const Line &f : a.s) { os << (i++ ? " " : "") << (MAX ? f.m : -f.m) << ' ' << (MAX ? f.b : -f.b); }
+        return os;}
+    template<class Out> friend void debugView(const LineContainer &a, Out &out) {
+        vector<tuple<T, T, T>> res;
+        for (const Line &f : a.s) { res.emplace_back(MAX ? f.m : -f.m, MAX ? f.b : -f.b, f.p); }
+        out("lines", res);}
+
+protected:
+    // R: floor(a / b) for integral T, a / b otherwise
+    static T div(T a, T b) {
+        if constexpr (std::is_integral_v<T>) { return a / b - ((a ^ b) < 0 && a % b != 0); }
+        else { return a / b; }}
+
+    // R: y is not needed after x; E: sets x->p, INF when y is the end
+    bool isect(multiset<Line, std::less<>>::iterator x, multiset<Line, std::less<>>::iterator y) {
+        if (y == s.end()) {
+            x->p = INF;
+            return false;}
+        x->p = x->m == y->m ? (x->b > y->b ? INF : -INF) : div(y->b - x->b, x->m - y->m);
+        return x->p >= y->p;}
 };

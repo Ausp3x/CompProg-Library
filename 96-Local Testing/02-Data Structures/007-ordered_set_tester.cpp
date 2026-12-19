@@ -1,4 +1,6 @@
 #include "../../02-Data Structures/007-ordered_set.hpp"
+#include "../../02-Data Structures/007-ordered_set_lite.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -11,6 +13,8 @@ namespace {
         std::ostringstream s; s << '[';
         for (int i = 0; i < int(a.size()); ++i) { s << (i ? "," : "") << a[i]; }
         s << ']'; return s.str();}
+    // Reaches a protected helper of the header.
+    template<typename B> struct Open : B { using B::B; using B::pick; };
     struct Order {
         bool descending = false;
         lng width = 1;
@@ -99,8 +103,8 @@ namespace {
         staticCase(vector<lng>{LLONG_MIN,LLONG_MAX,0,LLONG_MIN}, vector<lng>{LLONG_MIN,LLONG_MAX,-1,0,1}, std::less<lng>{});
         context = "std::greater comparator";
         staticCase(vector<lng>{5,1,5,-3,LLONG_MIN}, vector<lng>{LLONG_MIN,-4,-3,0,1,2,5,6,LLONG_MAX}, std::greater<lng>{});
-        SortedVector<lng, std::greater<lng>> g(vector<lng>{5,1,5,-3});
-        CoordinateCompression<lng, std::greater<lng>> gc(vector<lng>{5,1,5,-3});
+        Open<SortedVector<lng, std::greater<lng>>> g(vector<lng>{5,1,5,-3});
+        Open<CoordinateCompression<lng, std::greater<lng>>> gc(vector<lng>{5,1,5,-3});
         lng r = 0;
         check(g.minGeq(2, r) && r == 1 && g.minGt(1, r) && r == -3 && g.maxLeq(2, r) && r == 5 && g.maxLt(1, r) && r == 5, "greater neighbours");
         check(!g.maxLt(5, r) && r == 5 && !g.minGt(-3, r) && r == 5 && !g.minGeq(-4, r) && !g.maxLeq(6, r) && r == 5, "greater neighbours absent");
@@ -358,7 +362,8 @@ namespace {
 
     using Offline = OrderedMultiSetOffline<lng, Order>;
     // Oracle: the live values in insertion order, scanned linearly; a query value equivalent to a universe key answers with that key's representative.
-    void verifyOffline(const Offline &s, const vector<lng> &live, const vector<lng> &universe, Order cmp) {
+    template<typename S>
+    void verifyOffline(const S &s, const vector<lng> &live, const vector<lng> &universe, Order cmp) {
         auto same = [&](lng a, lng b) { return !cmp(a, b) && !cmp(b, a); };
         vector<lng> want = live;
         std::stable_sort(want.begin(), want.end(), cmp);
@@ -381,14 +386,15 @@ namespace {
             check(ok == (less + eq > 0) && (ok ? same(res, want[less+eq-1]) : res == LLONG_MIN + 7), "offline prev x=" + std::to_string(x));
             lng alias = x;
             check(s.lowerBound(alias, alias) == (less < s.size()) && (less == s.size() ? alias == x : same(alias, want[less])), "offline aliased query and result");}}
-    void offlineHistories(const Offline &s, const vector<lng> &live, const vector<lng> &universe, Order cmp, int left, const string &history) {
-        context = "offline universe=" + repr(universe) + " history=" + history;
+    template<typename S>
+    void offlineHistories(const S &s, const vector<lng> &live, const vector<lng> &universe, Order cmp, int left, const string &history) {
+        context = string(std::is_same_v<S, Offline> ? "offline" : "lite") + " universe=" + repr(universe) + " history=" + history;
         verifyOffline(s, live, universe, cmp);
         if (!left) { return; }
         vector<lng> keys = universe;
         keys.push_back(-1); keys.push_back(4);
         for (int action = 0; action <= 2 * int(keys.size()); ++action) {
-            Offline next = s; vector<lng> a = live;
+            S next = s; vector<lng> a = live;
             if (action == 2 * int(keys.size())) { next.clear(); a.clear(); }
             else if (action % 2 == 0) {
                 lng x = keys[action / 2];
@@ -401,23 +407,27 @@ namespace {
                 if (want) { a.erase(it); }
                 check(next.eraseOne(x) == want, "offline eraseOne");}
             offlineHistories(next, a, universe, cmp, left - 1, history + char('a' + action));}}
-    void offlineTests(std::mt19937_64 &rng) {
+    // Runs the full type over every Order, and the Lite form (plain <) over Order{} alone; make(universe, cmp) builds a set.
+    template<template<typename...> class Set, typename Make>
+    void offlineTests(std::mt19937_64 &rng, Make make, bool lite) {
+        string tag = lite ? "lite" : "offline";
         int depth = mode == "quick" ? 2 : mode == "full" ? 3 : 4;
         for (int u = 0; u <= 3; ++u) {
             for (lng code = 0; code < lng(std::pow(4, u)); ++code) {
                 vector<lng> universe;
                 for (lng c = code, j = 0; j < u; ++j, c /= 4) { universe.push_back(c % 4); }
                 for (Order cmp : {Order{false,1}, Order{true,1}, Order{false,2}}) {
-                    if (u == 3 && cmp.width == 2 && code % 5) { continue; }
-                    offlineHistories(Offline(universe, cmp), {}, universe, cmp, depth, "");}}}
+                    if ((u == 3 && cmp.width == 2 && code % 5) || (lite && (cmp.descending || cmp.width != 1))) { continue; }
+                    offlineHistories(make(universe, cmp), {}, universe, cmp, depth, "");}}}
         int rounds = mode == "quick" ? 4 : mode == "full" ? 20 : 80, steps = mode == "quick" ? 80 : mode == "full" ? 300 : 800;
         for (int trial = 0; trial < rounds; ++trial) {
-            Order cmp{bool(rng() % 2), lng(1 + rng() % 4)};
+            Order cmp;
+            if (!lite) { cmp = Order{bool(rng() % 2), lng(1 + rng() % 4)}; }
             vector<lng> universe(rng() % 30);
             for (lng &x : universe) { x = lng(rng() % 41) - 20; }
-            Offline s(universe, cmp); vector<lng> live;
+            auto s = make(universe, cmp); vector<lng> live;
             for (int step = 0; step < steps; ++step) {
-                context = "offline random trial=" + std::to_string(trial) + " step=" + std::to_string(step) + " universe=" + repr(universe);
+                context = tag + " random trial=" + std::to_string(trial) + " step=" + std::to_string(step) + " universe=" + repr(universe);
                 lng x = lng(rng() % 45) - 22;
                 bool known = std::any_of(universe.begin(), universe.end(), [&](lng y) { return !cmp(x, y) && !cmp(y, x); });
                 if (rng() % 3 && known) { s.insert(x); live.push_back(x); }
@@ -429,27 +439,27 @@ namespace {
                     check(s.eraseOne(x) == want, "offline random eraseOne");}
                 if (step % 10 == 0) { verifyOffline(s, live, universe, cmp); }}
             verifyOffline(s, live, universe, cmp);
-            Offline copy = s;
+            auto copy = s;
             if (!universe.empty()) { copy.insert(universe[0]); check(copy.size() == s.size() + 1, "offline copy independence"); }
             else { check(s.empty() && !copy.eraseOne(0) && copy.rank(0) == 0, "offline empty universe"); }
-            Offline moved = std::move(s); verifyOffline(moved, live, universe, cmp);}
-        context = "offline strings";
-        OrderedMultiSetOffline<string> w(vector<string>{"dog", "", "cat", "cat"});
+            auto moved = std::move(s); verifyOffline(moved, live, universe, cmp);}
+        context = tag + " strings";
+        Set<string> w(vector<string>{"dog", "", "cat", "cat"});
         w.insert("cat"); w.insert(""); w.insert("cat"); w.insert("dog");
         string r;
         check(w.size() == 4 && w.count("cat") == 2 && w.rank("cat") == 1 && w.upperRank("cat") == 3 && w.findByOrder(3) == "dog", "offline string ranks/select");
         check(w.lowerBound("b", r) && r == "cat" && w.prev("b", r) && r == "" && !w.upperBound("dog", r) && !w.eraseOne("bird") && w.eraseOne("cat") && w.count("cat") == 1, "offline string bounds/erase");
-        context = "offline bool keys";
-        OrderedMultiSetOffline<bool> flags(vector<bool>{true, false, true});
+        context = tag + " bool keys";
+        Set<bool> flags(vector<bool>{true, false, true});
         flags.insert(true); flags.insert(false); flags.insert(true);
         bool b = false;
         check(flags.size() == 3 && flags.count(true) == 2 && flags.rank(true) == 1 && flags.findByOrder(0) == false && flags.findByOrder(2) == true, "offline bool ranks/select");
         check(flags.upperBound(false, b) && b && flags.eraseOne(false) && !flags.eraseOne(false) && !flags.prev(false, b) && b, "offline bool bounds/erase");
-        context = "offline extrema keys";
-        Offline e(vector<lng>{LLONG_MIN, LLONG_MAX, 0});
+        context = tag + " extrema keys";
+        auto e = make(vector<lng>{LLONG_MIN, LLONG_MAX, 0}, Order{});
         e.insert(LLONG_MAX); e.insert(LLONG_MIN);
         check(e.rank(LLONG_MAX) == 1 && e.upperRank(LLONG_MAX) == 2 && e.findByOrder(0) == LLONG_MIN && e.count(0) == 0, "offline signed extrema");
-        std::cout << "PASS offline multiset exhaustive universes and histories, random comparators, strings, copy/move and extrema\n";}
+        std::cout << "PASS " << tag << " multiset exhaustive universes and histories, " << (lite ? "plain <" : "random comparators") << ", strings, copy/move and extrema\n";}
 
     struct Reached : std::runtime_error {
         Reached() : std::runtime_error("comparator reached past the size assert") {}
@@ -598,6 +608,36 @@ namespace {
         for (double x : {0.5, -1.25, 3.0, 0.5}) { applyPair(d, dl, 2, x); verifyPairs(d, dl, "double"); }
         std::cout << "PASS consecutive pairs exhaustive histories, random insert/erase/toggle, width bound, gap aliasing, extrema, unsigned and double keys\n";}
 
+    void printing() {
+        context = "printing";
+        SortedVector<int> sv(vector<int>{3, 1, 3});
+        check(printOf(sv) == "1 3 3" && viewOf(sv) == "{1, 3, 3}\n", "SortedVector << and debugView");
+        check(printOf(SortedVector<int>()).empty() && viewOf(SortedVector<int>()) == "{}\n", "SortedVector empty");
+        CoordinateCompression<string> cc(vector<string>{"b", "a", "b"});
+        check(printOf(cc) == "a b" && viewOf(cc) == "{a, b}\n", "CoordinateCompression << and debugView");
+        OrderedMultiSet<int> ms(vector<int>{5, 2, 5});
+        check(printOf(ms) == "2 5 5" && viewOf(ms) == "{2, 5, 5}\n", "OrderedMultiSet << and debugView");
+        check(printOf(OrderedMultiSet<int>()).empty() && viewOf(OrderedMultiSet<int>()) == "{}\n", "OrderedMultiSet empty");
+        Offline o(vector<lng>{4, 1, 9}); o.insert(4); o.insert(1); o.insert(4);
+        check(printOf(o) == "1 4 4" && viewOf(o) == "{1, 4, 4}\n", "OrderedMultiSetOffline << and debugView");
+        check(printOf(Offline(vector<lng>{4})).empty() && viewOf(Offline(vector<lng>{4})) == "{}\n", "OrderedMultiSetOffline empty");
+        ConsecutivePairs<int> cp; cp.insert(1); cp.insert(6); cp.insert(4);
+        check(printOf(cp) == "1 4 6" && viewOf(cp) == "keys: {1, 4, 6}\ngaps: {2, 3}\n", "ConsecutivePairs << and debugView");
+        check(printOf(ConsecutivePairs<int>()).empty() && viewOf(ConsecutivePairs<int>()) == "keys: {}\ngaps: {}\n", "ConsecutivePairs empty");}
+
+    // The Lite form on the oracles and fixtures of OrderedMultiSetOffline, then its printing against the full type's text.
+    void lite(std::mt19937_64 &rng) {
+        offlineTests<OrderedMultiSetOfflineLite>(rng, [](const vector<lng> &u, Order) { return OrderedMultiSetOfflineLite<lng>(u); }, true);
+        context = "lite printing";
+        OrderedMultiSetOfflineLite<lng> o(vector<lng>{4, 1, 9}); o.insert(4); o.insert(1); o.insert(4);
+        Offline full(vector<lng>{4, 1, 9}); full.insert(4); full.insert(1); full.insert(4);
+        check(printOf(o) == "1 4 4" && viewOf(o) == "{1, 4, 4}\n" && printOf(o) == printOf(full) && viewOf(o) == viewOf(full), "OrderedMultiSetOfflineLite << and debugView");
+        OrderedMultiSetOfflineLite<lng> none(vector<lng>{4});
+        check(printOf(none).empty() && viewOf(none) == "{}\n", "OrderedMultiSetOfflineLite empty");
+        OrderedMultiSetOfflineLite<string> w(vector<string>{"b", "a"}); w.insert("b"); w.insert("a");
+        check(printOf(w) == "a b" && viewOf(w) == "{a, b}\n", "OrderedMultiSetOfflineLite strings");
+        std::cout << "PASS lite OrderedMultiSetOfflineLite oracles and printing\n";}
+
     void invalid(const string &name) {
         OrderedMultiSet<int> s;
         if (name == "id-exhaustion") { s.next_id = LLONG_MAX; s.insert(1); }
@@ -616,6 +656,10 @@ namespace {
         else if (name == "offline-kth-end") { Offline o(vector<lng>{1, 3}); o.insert(3); (void)o.findByOrder(1); }
         else if (name == "offline-size-limit") { Offline o(vector<lng>{1}); o.n = INT_MAX; o.insert(1); }
         else if (name == "offline-kth-negative") { Offline o(vector<lng>{1}); o.insert(1); (void)o.findByOrder(-1); }
+        else if (name == "lite-unknown-insert") { OrderedMultiSetOfflineLite<lng> o(vector<lng>{1, 3}); o.insert(2); }
+        else if (name == "lite-kth-end") { OrderedMultiSetOfflineLite<lng> o(vector<lng>{1, 3}); o.insert(3); (void)o.findByOrder(1); }
+        else if (name == "lite-size-limit") { OrderedMultiSetOfflineLite<lng> o(vector<lng>{1}); o.n = INT_MAX; o.insert(1); }
+        else if (name == "lite-kth-negative") { OrderedMultiSetOfflineLite<lng> o(vector<lng>{1}); o.insert(1); (void)o.findByOrder(-1); }
         // INT_MAX + 1 bools (256 MiB) pass the size asserts' mutants; the comparator throws at once instead of sorting or inserting them.
         else if (name == "sorted-max-size") { SortedVector<bool, Throwing> v(vector<bool>(size_t(INT_MAX) + 1)); }
         else if (name == "multiset-rebuild-max-size") { OrderedMultiSet<bool, Throwing> m; m.rebuild(vector<bool>(size_t(INT_MAX) + 1)); }
@@ -636,6 +680,7 @@ int main(int argc, char **argv) {
         std::cout << "ordered_set seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         std::mt19937_64 rng(seed);
-        staticTests(rng); dynamicTests(rng); splitJoinTests(rng); offlineTests(rng); pbdsAndGeneric(); consecutivePairsTests(rng); sizeLimits();
+        staticTests(rng); dynamicTests(rng); splitJoinTests(rng); offlineTests<OrderedMultiSetOffline>(rng, [](const vector<lng> &u, Order c) { return Offline(u, c); }, false);
+        pbdsAndGeneric(); consecutivePairsTests(rng); sizeLimits(); printing(); lite(rng);
         std::cout << "PASS ordered_set checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL ordered_set seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

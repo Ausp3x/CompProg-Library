@@ -19,6 +19,8 @@ Ranges are zero-based and half-open, `0 <= l <= r <= n`, asserted once per query
 `StaticRangeFrequency<T>(a)`, `count(l, r, x)`: the number of `i` in `[l, r)` with `a[i]` equivalent to `x` under `<`. `x` need not occur in `a` (gives 0). `T` needs only `<`; `n < 2^31`; default construction gives `n = 0`.
 
 - Storage: the pairs `(a[i], i)` sorted by value, then position. `count` is the difference of two lower bounds on `(x, r)` and `(x, l)`. O(n * log(n)) build, O(log(n)) query, O(n) memory.
+- The protected helper `lowerIndex(x, i)` is the number of stored pairs before `(x, i)` in that order; `values()` rebuilds `a` in index order from the pairs in O(n) time and space.
+- Printing: `os << f` writes `a` in index order, each value through `T`'s own `<<`, separated by single spaces (nothing for `n = 0`), in O(n) time and O(n) space; the `debugView` hook (`03-cpp.md`, Printing) records `a` as one sequence.
 - Kept beside row 17 `WaveletMatrix::countEqual`, row 16 `MergeSortTree::countEqual` and row 18 `PersistentValueTree::countEqual` as a constant-factor variant (ruling 4 of `duplicates.md`): O(n) words, one pair of binary searches, and only `<` needed.
 
 ### rangeMex
@@ -33,6 +35,7 @@ Ranges are zero-based and half-open, `0 <= l <= r <= n`, asserted once per query
 `PersistentRangeMex(a)`, `mex(l, r)`: the same results as `rangeMex`, online. `T` is as for `rangeMex`; `n < 2^26`, so the reserved `(m + 2) * (bit_width(n) + 1)` pool nodes, for `m` values in `[0, n)`, fit `int` indices. That bound covers the fill build's at most `2 * (bit_width(n) + 1)` nodes and at most `bit_width(n) + 1` path copies per set, so the pool never grows during the sets; ignored values reserve nothing. Default construction gives `n = 0`.
 
 - Version `ver[r]` of a `PersistentSegmentTree<Min<int>>` (filled with -1) is `rangeMex`'s `last` array at `r`; an ignored value reuses the previous version. A query runs `maxRight` on `ver[r]`.
+- Printing: the structure keeps no copy of `a` (ignored values leave no trace), so `os << p` writes what it answers instead: the prefix mexes `mex(0, r)` for `r = 1 … n`, separated by single spaces (nothing for `n = 0`), in O(n * log(n)); the `debugView` hook records the same sequence.
 - Cost: O(n * log(n)) build and memory (the pool is reserved up front), O(log(n)) per query. Choose it over `rangeMex` when queries arrive online (forced decoding); the offline sweep uses O(n) memory.
 
 ### RangeMajority
@@ -40,6 +43,8 @@ Ranges are zero-based and half-open, `0 <= l <= r <= n`, asserted once per query
 `RangeMajority<T>(a)`, `majority(l, r, res)`: returns true and stores in `res` the value occurring more than `(r - l) / 2` times (`2 * count > r - l`), or returns false and leaves `res` untouched. An empty range gives false. `T` is default-constructible (`MajorityVote::e()`), ordered by `<` and comparable by `==`, where `==` agrees with the equivalence of `<` (`x == y` iff neither is less); `n <= 2^29`.
 
 - Candidate: the `SegmentTree<MajorityVote<T>>` product over the range. `MajorityVote::op` is not associative, but every bracketing keeps the invariant of [000-monoids.md](000-monoids.md) (`s_y >= count_y - (len - count_y)` for every value `y`), so a strict majority ends as the candidate. `SegmentTree::prod` combines the range's leaves in order under some bracketing (its left and right accumulators), which is all the invariant needs; row 03's associativity requirement is relaxed here on that implementation property, and the majority tests exercise the tree's real bracketings. `StaticRangeFrequency::count` verifies the candidate. Exact and deterministic: O(n * log(n)) build (the sort), O(log(n)) query, O(n) memory.
+- The protected static helper `leaves(a)` maps `a` to the `MajorityVote` leaves of the tree.
+- Printing: `os << m` and the `debugView` hook are those of its `StaticRangeFrequency`: `a` in index order, O(n) time and space.
 - `RangeThresholdFrequency::frequent` with `t = (r - l) / 2 + 1` gives the same answer by another algorithm; both are kept (user decision 2026-11-02).
 
 ### RangeThresholdFrequency
@@ -48,6 +53,7 @@ Ranges are zero-based and half-open, `0 <= l <= r <= n`, asserted once per query
 
 - Correctness: in sorted order, a value with count `c >= t` fills a block of `c` consecutive ranks, which contains a rank `k` with `k % t == t - 1`, so the candidates are `kth(l, r, k)` at such ranks. One `WaveletMatrix::descend` on a candidate gives both the count below it and its own count (the run it leaves); the scan reports it when its count is at least `t` and jumps to the first sampled rank after its block, so every candidate block is visited once. The rank counter is `lng`, so the jump cannot overflow.
 - Cost: O((1 + min(d, (r - l) / t)) * log(n)) per query for `d` distinct values in the range, with at most `(r - l) / t` reported pairs; the wavelet matrix takes O(n * log(n)) build and O(n * log(n)) bits. The scan relies only on `descend`, row 17's public helper with its contract in [017-waveletmatrix.md](017-waveletmatrix.md) (user decision 2026-11-02). The candidate's rank is recomputed by `lowerRank` (one binary search per candidate, dominated by the descents) instead of read from the address `kth` returns, an undocumented internal. A k-majority query (count above `(r - l) / k`) is `t = (r - l) / k + 1`.
+- Printing: `os << t` writes `a` in index order through `WaveletMatrix::access`, separated by single spaces (nothing for `n = 0`), in O(n * log(n)); the `debugView` hook records `a` as one sequence.
 
 ### Aliases
 
@@ -69,6 +75,7 @@ Tester `96-Local Testing/02-Data Structures/032-static_range_queries_tester.cpp`
 | `PersistentRangeMex::mex` | as `rangeMex`, plus default construction and `n = 0` | the same |
 | `RangeMajority::majority` | hand, edges, exhaustive, random (`int`, `lng`, `string`, point struct; dominant value at 50, 51, 60, 70, 95%), scaleGeneric samples | BF; a counting tally at scale; `res` checked untouched on false |
 | `RangeThresholdFrequency::frequent` | the same; exhaustive tries every `t` in 1 … len + 1; random tries `t` in {1, 2, len/3 + 1, len/2, len/2 + 1, len, len + 1, `INT_MAX`} | BF; a counting tally at scale |
+| `<<`, `debugView` of the four structs | `printing` | Literal text of a small value of each (`string` and `Pt` values, a negative value, a value at or above `n` that `PersistentRangeMex` ignores) and of each empty value |
 | Preconditions | probes: `l > r`, `r > n`, `l < 0` for every operation; `t = 0` and `t = -1` for `frequent` | checked build aborts |
 
 Arrays: tiny and wide alphabets with extremes, one dominant value, all equal, sorted, reversed, runs, permutations of `0 … n - 1` and gapped `0 … k`. Queries: random order with duplicates, empty ranges, `l == r == n`, full, prefix, suffix and short ranges.

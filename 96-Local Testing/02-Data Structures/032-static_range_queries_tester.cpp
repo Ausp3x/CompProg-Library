@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/032-static_range_queries.hpp"
+#include "../00-print.hpp"
 
 namespace {
     // Debug-mode lower_bound checks partitioning in O(n) per call, so the checked build scales the large corpus down.
@@ -479,6 +480,23 @@ namespace {
             expect(p.mex(qs[j].first, qs[j].second), want[j], [&] { return "PersistentRangeMex.mex" + show(qs[j]) + " vs Mo"; });}
         std::cout << "PASS scaleMex<" << typeName<M>() << "> n=" << n << " q=" << q << " profile=" << profile << '\n';}
 
+    void printing() {
+        context = "printing";
+        StaticRangeFrequency<string> f(vector<string>{"b", "a", "b"});
+        checkEqual(printOf(f), string("b a b"), "StaticRangeFrequency <<"); checkEqual(viewOf(f), string("{b, a, b}\n"), "StaticRangeFrequency debugView");
+        checkEqual(printOf(StaticRangeFrequency<int>()), string(), "StaticRangeFrequency << empty");
+        checkEqual(viewOf(StaticRangeFrequency<int>()), string("{}\n"), "StaticRangeFrequency debugView empty");
+        PersistentRangeMex p(vector<int>{1, 0, 2, 5});
+        checkEqual(printOf(p), string("0 2 3 3"), "PersistentRangeMex << prefix mexes"); checkEqual(viewOf(p), string("{0, 2, 3, 3}\n"), "PersistentRangeMex debugView");
+        checkEqual(printOf(PersistentRangeMex()), string(), "PersistentRangeMex << empty"); checkEqual(viewOf(PersistentRangeMex()), string("{}\n"), "PersistentRangeMex debugView empty");
+        RangeMajority<Pt> m(vector<Pt>{{1, 2}, {3, 4}});
+        checkEqual(printOf(m), string("P1:2 P3:4"), "RangeMajority <<"); checkEqual(viewOf(m), string("{P1:2, P3:4}\n"), "RangeMajority debugView");
+        checkEqual(printOf(RangeMajority<int>()), string(), "RangeMajority << empty");
+        RangeThresholdFrequency<int> t(vector<int>{3, -1, 3});
+        checkEqual(printOf(t), string("3 -1 3"), "RangeThresholdFrequency <<"); checkEqual(viewOf(t), string("{3, -1, 3}\n"), "RangeThresholdFrequency debugView");
+        checkEqual(printOf(RangeThresholdFrequency<int>()), string(), "RangeThresholdFrequency << empty");
+        checkEqual(viewOf(RangeThresholdFrequency<int>()), string("{}\n"), "RangeThresholdFrequency debugView empty");}
+
     void invalid(const string &name) {
         vector<int> a{1, 2, 1};
         StaticRangeFrequency<int> f(a);
@@ -529,7 +547,7 @@ int main(int argc, char **argv) {
         if (!probe.empty()) { invalid(probe); }
         Rng rng(seed);
         bool quick = mode == "quick", stress = mode == "stress";
-        hand(); edges();
+        hand(); edges(); printing();
         int en = quick ? 4 : stress ? 7 : 6, mn = quick ? 4 : stress ? 6 : 5;
         exhaustive<int>({INT_MIN, -3, 0, 2, 5, 9, INT_MAX}, en);
         exhaustive<string>({"", "a", "ab", "b", "ba", "c", "z"}, en);

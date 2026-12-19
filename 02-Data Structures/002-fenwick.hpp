@@ -2,8 +2,8 @@
 
 #include "../01-Core/01-template.hpp"
 
-// 0 <= n <= INT_MAX; T is an additive commutative group; lowerBound/upperBound need nonnegative values and return n when absent.
-// S: O(n), U: O(log(n)), Q: O(log(n)), M: O(n)
+// S: O(n); U: O(log(n)); Q: O(log(n)); M: O(n)
+// D: N <= INT_MAX, T an additive commutative group
 template<typename T>
 struct Fenwick {
     int n;
@@ -18,7 +18,7 @@ struct Fenwick {
     Fenwick(std::initializer_list<T> a) : Fenwick(vector<T>(a)) {}
 
     T get(int i) const { assert(0 <= i && i < n); return sum(i, i + 1); }
-    // T: O(n), M: O(n).
+    // T: O(n); M: O(n)
     vector<T> values() const {
         vector<T> a = v;
         for (int i = n - 1; i >= 0; --i) {
@@ -60,8 +60,19 @@ struct Fenwick {
                 T next = acc + v[i + d - 1];
                 if (!pred(pr - next)) { acc = next; i += d; }}}
         return i + 1;}
+    // D: every value >= 0; R: the least i with prefixSum(i + 1) >= x; N: n
     int lowerBound(T x) const { return x <= T(0) ? 0 : descend(std::move(x), std::less<T>{}); }
+    // D: every value >= 0; R: the least i with prefixSum(i + 1) > x; N: n
     int upperBound(T x) const { return x < T(0) ? 0 : descend(std::move(x), std::less_equal<T>{}); }
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const Fenwick &a) {
+        vector<T> b = a.values();
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << b[i]; }
+        return os;}
+    template<class Out> friend void debugView(const Fenwick &a, Out &out) { out(a.values()); }
+
+protected:
     template<typename C>
     int descend(T x, C below) const {
         int i = 0;
@@ -70,8 +81,8 @@ struct Fenwick {
         return i;}
 };
 
-// 0 <= n <= INT_MAX; T is an additive commutative group; clear() empties every value.
-// S: O(n), U: O(log(n)), Q: O(log(n)), M: O(n)
+// S: O(n); U: O(log(n)); Q: O(log(n)); M: O(n)
+// D: N <= INT_MAX, T an additive commutative group
 template<typename T>
 struct FenwickTimestamp {
     int n;
@@ -86,7 +97,7 @@ struct FenwickTimestamp {
         for (; uint(i) < uint(n); i |= i + 1) {
             if (stamp[i] != cur) { stamp[i] = cur; v[i] = T(0); }
             v[i] += x;}}
-    // T: O(1), and O(n) once per 2^32 calls.
+    // T: O(n), O(1) for all but one in 2^32 calls; M: O(1)
     void clear() {
         if (++cur == 0) { std::ranges::fill(v, T(0)); }}
 
@@ -99,4 +110,13 @@ struct FenwickTimestamp {
     T sum(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
         return prefixSum(r) - prefixSum(l);}
+
+    // T: O(n * log(n)); M: O(1)
+    friend ostream &operator<<(ostream &os, const FenwickTimestamp &a) {
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.sum(i, i + 1); }
+        return os;}
+    template<class Out> friend void debugView(const FenwickTimestamp &a, Out &out) {
+        vector<T> res(a.n);
+        for (int i = 0; i < a.n; ++i) { res[i] = a.sum(i, i + 1); }
+        out(res);}
 };

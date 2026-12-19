@@ -1,6 +1,7 @@
 #include "../../02-Data Structures/018-persistentsegmenttree.hpp"
 #include "../../02-Data Structures/000-monoids.hpp"
 #include "../../01-Core/07-modint.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261027;
@@ -416,7 +417,7 @@ namespace {
         using A = typename Spec::A;
         using S = typename A::S;
         using K = typename Spec::K;
-        using Tree = PersistentSegmentTree<A, COMM>;
+        struct Tree : PersistentSegmentTree<A, COMM> { using PersistentSegmentTree<A, COMM>::PersistentSegmentTree, PersistentSegmentTree<A, COMM>::id; };
         constexpr bool LAZY = requires { typename A::F; };
         constexpr bool DENSE = Oracle<Spec>::DENSE;
         string base = name + " COMMUTATIVE=" + show(COMM) + " n=" + show(n) + " init=" + array<string, 3>{"empty", "fill", "vector"}[init] + " seed=" + show(seed);
@@ -956,6 +957,32 @@ namespace {
         else if (name == "distinct-high") { (void)c.countDistinct(0, 4); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
+
+    void printing() {
+        context = "printing";
+        PersistentSegmentTree<Sum<lng>> e;
+        checkEqual(printOf(e), string(""), "<< empty");
+        checkEqual(viewOf(e), string("0: {}\n"), "debugView empty");
+        PersistentSegmentTree<RangeAddRangeMin<lng>> t(3, 5);
+        int v = t.apply(0, 1, 3, -2);
+        t.set(v, 0, INF);
+        checkEqual(printOf(t), string("9223372036854775807 3 3"), "<< newest version");
+        checkEqual(viewOf(t), string("0: {5, 5, 5}\n1: {5, 3, 3}\n2: {9223372036854775807, 3, 3}\n"), "debugView every version");
+        PersistentDualSegmentTree<RangeAddRangeMin<lng>> d(4);
+        d.apply(d.apply(0, 0, 2, 7), 1, 4, -1);
+        checkEqual(printOf(d), string("7 6 -1 -1"), "dual <<");
+        checkEqual(viewOf(d), string("0: {0, 0, 0, 0}\n1: {7, 7, 0, 0}\n2: {7, 6, -1, -1}\n"), "dual debugView");
+        checkEqual(printOf(PersistentDualSegmentTree<RangeAddRangeMin<lng>>()), string(""), "dual << empty");
+        PersistentValueTree<lng> u({3, 1, 3, 2}), uw({3, 1, 2}, {10, 20, 30});
+        checkEqual(printOf(u), string("3 1 3 2"), "value tree <<");
+        checkEqual(viewOf(u), string("{3, 1, 3, 2}\n"), "value tree debugView");
+        checkEqual(viewOf(uw), string("a: {3, 1, 2}\nw: {10, 20, 30}\n"), "weighted value tree debugView");
+        checkEqual(printOf(PersistentValueTree<string>()), string(""), "value tree << empty");
+        checkEqual(viewOf(PersistentValueTree<string>({"b", "a"})), string("{b, a}\n"), "string value tree debugView");
+        PersistentDistinctCount<lng> c({4, 2, 4, 4});
+        checkEqual(printOf(c), string("-1 -1 0 2"), "distinct count <<");
+        checkEqual(viewOf(c), string("{-1, -1, 0, 2}\n"), "distinct count debugView");
+        std::cout << "PASS persistentsegmenttree printing\n";}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -976,5 +1003,6 @@ int main(int argc, char **argv) {
         dualTests(rng);
         valueTests(rng);
         distinctTests(rng);
+        printing();
         std::cout << "PASS persistentsegmenttree checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL persistentsegmenttree seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

@@ -2,8 +2,8 @@
 
 #include "../01-Core/01-template.hpp"
 
-// 0 <= n <= INT_MAX; M supplies S and an associative op (prod also needs it idempotent); products take nonempty [l, r) and never call e.
-// S: O(n * log(n + 1)), U: NA, Q: O(1), M: O(n * log(n + 1))
+// S: O(n * log(n + 1)); U: NA; Q: O(1); M: O(n * log(n + 1))
+// D: M with S and an associative op, no e, l < r in products, prod also needs op idempotent
 template<typename M>
 struct SparseTable {
     using S = typename M::S;
@@ -27,7 +27,7 @@ struct SparseTable {
         assert(0 <= l && l < r && r <= n);
         int i = std::bit_width(uint(r - l)) - 1;
         return m.op(v[i][l], v[i][r - (1 << i)]);}
-    // Q: O(log(n + 1)); associativeProd needs only associativity.
+    // T: O(log(n + 1)); M: O(1)
     S associativeProd(int l, int r) const {
         assert(0 <= l && l < r && r <= n);
         int i = std::bit_width(uint(r - l)) - 1;
@@ -36,7 +36,8 @@ struct SparseTable {
             i = std::bit_width(uint(r - l)) - 1;
             acc = m.op(acc, v[i][l]); l += 1 << i;}
         return acc;}
-    // Q: O(log(n + 1)); largest r in [l, n] with r == l or pred(associativeProd(l, r)); pred stays false once false, never sees an empty range.
+    // T: O(log(n + 1)); M: O(1)
+    // D: pred false on every range holding a failing one; R: the largest r with r == l or pred(associativeProd(l, r))
     template<typename G>
     int maxRight(int l, G pred) const {
         assert(0 <= l && l <= n);
@@ -47,7 +48,8 @@ struct SparseTable {
                 S next = acc ? m.op(*acc, v[i][r]) : v[i][r];
                 if (pred(next)) { acc = std::move(next); r += 1 << i; }}}
         return r;}
-    // Q: O(log(n + 1)); smallest l in [0, r] with l == r or pred(associativeProd(l, r)); pred stays false once false, never sees an empty range.
+    // T: O(log(n + 1)); M: O(1)
+    // D: as maxRight; R: the smallest l with l == r or pred(associativeProd(l, r))
     template<typename G>
     int minLeft(int r, G pred) const {
         assert(0 <= r && r <= n);
@@ -59,22 +61,15 @@ struct SparseTable {
                 if (pred(next)) { acc = std::move(next); l -= 1 << i; }}}
         return l;}
 
-    // T: O(n * log(n + 1)); legacy diagnostic format with inclusive blocks.
+    // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const SparseTable &a) {
-        if (!a.n) { return os << "[]"; }
-        os << "\n[\n";
-        for (int i = a.h - 1; i >= 0; --i) {
-            os << "  [";
-            int len = 1 << i;
-            for (int j = 0; j <= a.n - len; ++j) {
-                os << "[" << j << ", " << j + len - 1 << "]: " << a.v[i][j]
-                   << (j < a.n - len ? ", " : "");}
-            os << "]" << (i ? ",\n" : "\n");}
-        return os << "]\n";}
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.v[0][i]; }
+        return os;}
+    template<class Out> friend void debugView(const SparseTable &a, Out &out) { out(a.v); }
 };
 
-// rows x cols grid, rows * cols <= INT_MAX; M supplies S and an associative, commutative, idempotent op; prod takes nonempty [x1, x2) x [y1, y2).
-// S: O(n * m * log(n + 1) * log(m + 1)), U: NA, Q: O(1), M: O(n * m * log(n + 1) * log(m + 1)) for n rows and m cols
+// S: O(rows * cols * log(rows + 1) * log(cols + 1)); U: NA; Q: O(1); M: O(rows * cols * log(rows + 1) * log(cols + 1))
+// D: rows * cols <= INT_MAX, op associative, commutative and idempotent, no e, x1 < x2 and y1 < y2 in prod
 template<typename M>
 struct SparseTable2D {
     using S = typename M::S;
@@ -106,4 +101,14 @@ struct SparseTable2D {
         const vector<S> &t = v[i * hc + j];
         x2 -= 1 << i; y2 -= 1 << j;
         return m.op(m.op(t[x1 * w + y1], t[x1 * w + y2]), m.op(t[x2 * w + y1], t[x2 * w + y2]));}
+
+    // T: O(rows * cols); M: O(1)
+    friend ostream &operator<<(ostream &os, const SparseTable2D &a) {
+        for (int x = 0; x < a.rows; ++x) {
+            for (int y = 0; y < a.cols; ++y) { os << (y ? " " : x ? "\n" : "") << a.v[0][x * a.cols + y]; }}
+        return os;}
+    template<class Out> friend void debugView(const SparseTable2D &a, Out &out) {
+        vector<vector<S>> g(a.rows);
+        for (int x = 0; x < a.rows && a.cols; ++x) { g[x].assign(a.v[0].begin() + x * a.cols, a.v[0].begin() + (x + 1) * a.cols); }
+        out(g);}
 };

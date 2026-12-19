@@ -8,6 +8,8 @@ Package DS13. Rewritten from the legacy reference `OLD/Team Notebook/src/ds/cart
 
 The result struct holds `root` (-1 for an empty array), `parent`, `leftChild` and `rightChild` (-1 when absent), and `range[i] = [l, r)`, the index interval of the subtree of `i`, which is the maximal interval where `a[i]` is the tie-broken minimum. The in-order traversal is `0, 1, ..., n - 1`. The data is public; mutating it voids the `lcaRmqBridge` precondition.
 
+`os << t` writes `parent[i]` for every `i` in index order, separated by single spaces, -1 for the root (nothing for an empty array), in O(n). The `debugView` hook (`03-cpp.md`, Printing) records five named lines: `root`, then the sequences `parent`, `leftChild`, `rightChild` and `range` (each interval as a pair).
+
 ### cartesianTree(a, comp = less<T>())
 
 `n <= INT_MAX`. One left-to-right stack pass: element `i` pops every stack element `j` with `comp(a[i], a[j])`. The last popped element becomes its left child and the remaining stack top its parent; a popped `j` gets `range[j].second = i`, and `range[i].first` is the remaining stack top plus 1. Each index is pushed and popped once, so the pass makes O(n) comparisons.
@@ -42,6 +44,7 @@ Tester `96-Local Testing/02-Data Structures/027-cartesiantree_tester.cpp`, entry
 | Large and deep inputs (increasing, decreasing, constant, four values, zigzag, uniform; n = 200000 full, 500000 stress) | `large` / `properties` | Heap order under the comparator, the tie rule between equal parent and child, a single root, child links, in-order equal to `0..n-1` (these determine the tree), subtree intervals computed bottom-up from the children |
 | `lcaRmqBridge` | `checkBridge` from `exhaustive`, `randomSmall` (every `(l, r)`) and `large` (200 sampled short ranges) | Tour length `2n - 1`, ±1 depth steps, tour edges are tree edges, root at both ends, depths agree with parent depth + 1, `first` equals the first occurrence, and the minimum-depth vertex between `first[l]` and `first[r - 1]` equals both the brute-force argmin of `a[l, r)` and the lca found by walking parents |
 | Empty and single arrays, the leftmost and rightmost ties on a sample | `edges` | Direct values |
+| `<<`, `debugView` | `printing` | Literal text of the tree of `{3, 1, 2}` and of the empty array |
 
 A hand mutation check on 2026-10-14 (quick mode, temporary copies) detected 5 of 5 injected faults: the tie rule flipped, the `range` left end off by one, the root taken from the stack top, `first` overwritten on every visit, and the bridge skipping a right child after its left child.
 

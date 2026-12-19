@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/021-lichao.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20261028;
@@ -597,6 +598,32 @@ namespace {
         else if (name == "compressed-query-empty") { LiChaoTreeCompressed<> u(vector<lng>{}); (void)u.query(0); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
+
+    // << writes the stored functions in id order; the hooks record them and the nodes as [l, r): function id, children one level deeper.
+    void printing() {
+        context = "printing";
+        Line f{2, -3}, g{0, 0};
+        checkEqual(printOf(f), string("2 -3"), "Line <<"); checkEqual(viewOf(f), string("m: 2\nb: -3\n"), "Line debugView");
+        std::istringstream in("-5 7");
+        in >> g;
+        checkEqual(g.m, lng(-5), "Line >> m"); checkEqual(g.b, lng(7), "Line >> b");
+        LiChaoTree<> t(0, 4);
+        checkEqual(printOf(t), string(""), "tree << empty"); checkEqual(viewOf(t), string("functions: {}\n[0, 4): -1\n"), "tree debugView empty");
+        t.addLine({1, 0}); t.addLine({-1, 3}); t.addSegment(2, 3, {0, -1});
+        checkEqual(printOf(t), string("1 0 -1 3 0 -1"), "tree <<");
+        checkEqual(viewOf(t), string("functions: {1 0, -1 3, 0 -1}\n[0, 4): 1\n  [0, 2): 0\n  [2, 4): -1\n    [2, 3): 2\n"), "tree debugView");
+        PerLiChaoTree<> p(0, 2);
+        checkEqual(printOf(p), string(""), "per << empty"); checkEqual(viewOf(p), string("functions: {}\nversion: 0\n"), "per debugView empty");
+        p.addLine(0, {1, 0});
+        checkEqual(printOf(p), string("1 0"), "per <<");
+        checkEqual(viewOf(p), string("functions: {1 0}\nversion: 0\nversion: 1\n  [0, 2): 0\n"), "per debugView");
+        LiChaoTreeCompressed<> e(vector<lng>{}), c({5, 1, 3});
+        checkEqual(printOf(e), string(""), "compressed << empty");
+        checkEqual(viewOf(e), string("points: {}\nfunctions: {}\n"), "compressed debugView empty");
+        c.addLine({1, 0}); c.addSegment(3, 6, {0, -10});
+        checkEqual(printOf(c), string("1 0 0 -10"), "compressed <<");
+        checkEqual(viewOf(c), string("points: {1, 3, 5}\nfunctions: {1 0, 0 -10}\n[0, 3): 0\n  [0, 2): -1\n    [0, 1): -1\n    [1, 2): 1\n"
+                                     "  [2, 3): -1\n    [2, 3): 1\n"), "compressed debugView");}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -623,6 +650,8 @@ int main(int argc, char **argv) {
 #endif
         edges();
         report("edges");
+        printing();
+        report("printing");
         suites(rng, tinyLines(rng, 1), z);
         for (int r = 0; r < rounds; ++r) { suites(rng, tinyLines(rng, rnd(rng, 2, 40)), z); }
         suites(rng, checkerLines(), z);

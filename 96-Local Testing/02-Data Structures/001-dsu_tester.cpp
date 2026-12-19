@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/001-dsu.hpp"
+#include "../00-print.hpp"
 
 ulng seed = 20260927;
 string mode = "quick", context;
@@ -121,6 +122,13 @@ void balancedTree() {
         for (int i = 1; i < n; ++i) { check(flip ? star.uniteSets(0,i) : star.uniteSets(i,0),true,"star union"); }
         checkDepths(star,vector<int>(n));}
     cout << "PASS DSU balanced merges/compression/star depth n=" << n << '\n';}
+void printing() {
+    context = "printing"; history.clear();
+    DSU d(4); d.uniteSets(1,3); d.uniteSets(2,3);
+    check(printOf(d),string("0 1 1 1"),"<<"); check(viewOf(d),string("{0, 1, 1, 1}\n"),"debugView");
+    check(d.par[2],1,"<< and debugView leave paths as they were");
+    check(printOf(DSU()),string(""),"<< empty"); check(viewOf(DSU(1)),string("{0}\n"),"debugView singleton");
+    cout << "PASS DSU printing\n";}
 int main(int argc, char **argv) {
     string invalid;
     for (int i = 1; i < argc; ++i) {
@@ -145,4 +153,4 @@ int main(int argc, char **argv) {
         cerr << "precondition did not assert\n"; return 1;}
     if (mode != "quick" && mode != "full" && mode != "stress") { return 2; }
     cout << "DSU seed=" << seed << " mode=" << mode << '\n';
-    graphSubsets(); unionHistories(); randomCases(); balancedTree();}
+    graphSubsets(); unionHistories(); randomCases(); balancedTree(); printing();}

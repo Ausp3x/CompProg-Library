@@ -2,8 +2,8 @@
 
 #include "../01-Core/01-template.hpp"
 
-// 0 <= n <= INT_MAX; M is a monoid (S, op, e); B = 0 picks block width k = max(1, floor(sqrt(n))).
-// S: O(n), U: O(k), Q: O(k + n / k), M: O(n + 1)
+// S: O(n); U: O(k); Q: O(k + n / k); M: O(n + 1)
+// D: n <= INT_MAX, k = width = B, or max(1, floor(sqrt(n))) for B = 0
 template<typename M>
 struct SqrtDecomp {
     using S = typename M::S;
@@ -20,8 +20,9 @@ struct SqrtDecomp {
         blks.assign(n / width + (n % width != 0), m.e());
         for (int bi = 0; bi < int(blks.size()); ++bi) { pull(bi); }}
 
-    // Q: O(1) for get, O(n) for values.
+    // T: O(1); M: O(1)
     typename vector<S>::const_reference get(int i) const { assert(0 <= i && i < n); return v[i]; }
+    // T: O(n); M: O(n)
     vector<S> values() const { return v; }
 
     void set(int i, S x) { assert(0 <= i && i < n); v[i] = std::move(x); pull(i / width); }
@@ -38,13 +39,20 @@ struct SqrtDecomp {
             l = stop;}
         return res;}
 
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const SqrtDecomp &a) {
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.v[i]; }
+        return os;}
+    template<class Out> friend void debugView(const SqrtDecomp &a, Out &out) { out(a.v); }
+
+protected:
     void pull(int bi) {
         int l = bi * width, r = l + min(width, n - l); blks[bi] = m.e();
         for (int i = l; i < r; ++i) { blks[bi] = m.op(blks[bi], v[i]); }}
 };
 
-// T is a commutative ring with T(0), T(1), T(length) and ==; affine(l, r, a, b) maps x to a * x + b after pending tags.
-// S: O(n), U: O(m + n / m), Q: O(m + n / m), M: O(n + 1)
+// S: O(n); U: O(m + n / m); Q: O(m + n / m); M: O(n + 1)
+// D: n <= INT_MAX, T a commutative ring, m = B, or max(1, floor(sqrt(n))) for B = 0
 template<typename T>
 struct SqrtRangeSum {
     int n = 0, m = 1;
@@ -59,8 +67,9 @@ struct SqrtRangeSum {
         for (int bi = 0; bi < count; ++bi) { pull(bi); }}
     SqrtRangeSum(std::initializer_list<T> a, int B = 0) : SqrtRangeSum(vector<T>(a), B) {}
 
-    // Q: O(1) for get, O(n) for values.
+    // T: O(1); M: O(1)
     T get(int i) const { assert(0 <= i && i < n); return lazy_mul[i / m] * v[i] + lazy_add[i / m]; }
+    // T: O(n); M: O(n)
     vector<T> values() const {
         vector<T> res = v;
         for (int bi = 0; bi < int(blks.size()); ++bi) {
@@ -94,6 +103,13 @@ struct SqrtRangeSum {
             l = stop;}
         return res;}
 
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const SqrtRangeSum &a) {
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.get(i); }
+        return os;}
+    template<class Out> friend void debugView(const SqrtRangeSum &a, Out &out) { out(a.values()); }
+
+protected:
     void apply(int bi, T a, T b) {
         blks[bi] = a * blks[bi] + b * T(min(m, n - bi * m));
         lazy_mul[bi] = a * lazy_mul[bi]; lazy_add[bi] = a * lazy_add[bi] + b;}
@@ -107,8 +123,8 @@ struct SqrtRangeSum {
         for (int i = l; i < r; ++i) { blks[bi] = blks[bi] + v[i]; }}
 };
 
-// T has T(0), + and a total order < that + preserves; B = 0 picks width k = max(1, floor(sqrt(n * log2(n + 1)))); maxLess returns false when nothing qualifies.
-// S: O(n * log(n + 1)), U: O(k + n / k), Q: O(k + (n / k) * log(k + 1)), M: O(n + 1)
+// S: O(n * log(n + 1)); U: O(k + n / k); Q: O(k + (n / k) * log(k + 1)); M: O(n + 1)
+// D: n <= INT_MAX, < a total order that + preserves, k = width = B, or max(1, floor(sqrt(n * log2(n + 1)))) for B = 0
 template<typename T>
 struct SortedBlocks {
     int n = 0, width = 1;
@@ -128,8 +144,9 @@ struct SortedBlocks {
             sort(b, e, [&](int i, int j) { return v[i] < v[j]; });
             for (auto it = b; it != e; ++it) { s[it - ord.begin()] = v[*it]; }}}
 
-    // Q: O(1) for get, O(n) for values.
+    // T: O(1); M: O(1)
     T get(int i) const { assert(0 <= i && i < n); int bi = i / width; return assigned[bi] ? set_val[bi] : v[i] + add_tag[bi]; }
+    // T: O(n); M: O(n)
     vector<T> values() const {
         vector<T> res; res.reserve(n);
         for (int i = 0; i < n; ++i) { res.push_back(get(i)); }
@@ -147,6 +164,7 @@ struct SortedBlocks {
     int countGeq(int l, int r, const T &x) const { return r - l - countLess(l, r, x); }
     int countGreater(int l, int r, const T &x) const { return r - l - countLeq(l, r, x); }
     int countEqual(int l, int r, const T &x) const { return countLeq(l, r, x) - countLess(l, r, x); }
+    // R: res = the largest value < x in [l, r); N: false when there is none, res unchanged
     bool maxLess(int l, int r, T x, T &res) const {
         bool found = false;
         auto relax = [&](const T &y) { if (y < x && (!found || res < y)) { res = y; found = true; }};
@@ -157,6 +175,13 @@ struct SortedBlocks {
             [&](int, int lo, int hi) { for (int i = lo; i < hi; ++i) { relax(get(i)); }});
         return found;}
 
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const SortedBlocks &a) {
+        for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.get(i); }
+        return os;}
+    template<class Out> friend void debugView(const SortedBlocks &a, Out &out) { out(a.values()); }
+
+protected:
     template<typename Full, typename Part>
     void blocks(int l, int r, Full full, Part part) const {
         assert(0 <= l && l <= r && r <= n);
@@ -172,10 +197,11 @@ struct SortedBlocks {
     template<typename P>
     int countBelow(int l, int r, P below) const {
         int res = 0;
-        blocks(l, r, [&](int bi) { res += assigned[bi] ? (below(set_val[bi]) ? min(width, n - bi * width) : 0) : first(bi, below) - bi * width; },
+        blocks(l, r, [&](int bi) {
+            res += assigned[bi] ? (below(set_val[bi]) ? min(width, n - bi * width) : 0) : first(bi, below) - bi * width;},
             [&](int, int lo, int hi) { for (int i = lo; i < hi; ++i) { res += below(get(i)); }});
         return res;}
-    // T: O(k); applies f to v[lo, hi) after the block's tags and merges the changed and unchanged sorted runs.
+    // D: [lo, hi) within block bi; E: v[lo, hi) = f of their values, the block's tags cleared, ord and s sorted again
     template<typename F>
     void reorder(int bi, int lo, int hi, F f) {
         int start = bi * width, end = start + min(width, n - start);
@@ -188,8 +214,8 @@ struct SortedBlocks {
         for (int j = start; j < end; ++j) { s[j] = v[ord[j]]; }}
 };
 
-// Block: build(l, r), updateAll(x), updatePart(l, r, x), queryAll(), queryPart(l, r) over global [l, r) in the block; M folds results; B = 0 picks k = max(1, floor(sqrt(n))).
-// S: O(n / k + 1) build calls, U: O(n / k + 1) updateAll and 2 updatePart calls, Q: O(n / k + 1) queryAll and 2 queryPart calls, M: O(n / k + 1)
+// S: O(n / k + 1); U: O(n / k + 1); Q: O(n / k + 1); M: O(n / k + 1)
+// D: k = width = B, or max(1, floor(sqrt(n))) for B = 0, each Block call O(1)
 template<typename Block, typename M>
 struct BlockDecomp {
     using S = typename M::S;
@@ -219,14 +245,20 @@ struct BlockDecomp {
             res = m.op(res, l == start && stop == end ? blks[bi].queryAll() : blks[bi].queryPart(l, stop));
             l = stop;}
         return res;}
+
+    friend ostream &operator<<(ostream &os, const BlockDecomp &a) {
+        for (int bi = 0; bi < int(a.blks.size()); ++bi) { os << (bi ? " " : "") << a.blks[bi]; }
+        return os;}
+    template<class Out> friend void debugView(const BlockDecomp &a, Out &out) { out(a.blks); }
 };
 
-// B = 0 picks width k = max(1, floor(sqrt(n))) and refreshes it when n leaves [k^2 / 4, 4 * k^2]; blocks hold at most 2 * k and adjacent pairs at least k.
-// S: O(n), U: O(k + n / k) (amortized O(sqrt(n)) when B = 0), Q: O(n / k), M: O(n + 1)
+// S: O(n); U: O(k + n / k), O(sqrt(n)) amortized for B = 0; Q: O(n / k); M: O(n + 1)
+// D: n <= INT_MAX, k = width = B, or max(1, floor(sqrt(n))) renewed when n leaves [k^2 / 4, 4 * k^2] for B = 0
 template<typename T>
 struct BlockList {
     int n = 0, width = 1;
     bool adaptive = true;
+    // blks = the blocks in order, none empty, each at most 2 * width long, adjacent pairs at least width long
     vector<vector<T>> blks;
 
     explicit BlockList(vector<T> a = {}, int B = 0) : adaptive(B == 0) {
@@ -258,6 +290,15 @@ struct BlockList {
         else if (bi + 1 < int(blks.size()) && b.size() + blks[bi + 1].size() < size_t(width)) { merge(bi); }
         refresh();}
 
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const BlockList &a) {
+        int i = 0;
+        for (const auto &b : a.blks) {
+            for (const auto &x : b) { os << (i++ ? " " : "") << x; }}
+        return os;}
+    template<class Out> friend void debugView(const BlockList &a, Out &out) { out(a.blks); }
+
+protected:
     pair<int, int> locate(int i) const {
         assert(0 <= i && i < n);
         int bi = 0;

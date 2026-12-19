@@ -2,14 +2,25 @@
 
 #include "../01-Core/01-template.hpp"
 
-// M: O(n); absent parents and children are -1, root is -1 when empty, range[i] = [l, r) is the index interval of i's subtree.
 struct CartesianTree {
+    // root = -1 for an empty array
     int root = -1;
+    // parent[i], leftChild[i], rightChild[i] = -1 where absent
     vector<int> parent, leftChild, rightChild;
+    // range[i] = [l, r), the indices of i's subtree
     vector<pair<int, int>> range;
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const CartesianTree &a) {
+        for (int i = 0; i < int(a.parent.size()); ++i) { os << (i ? " " : "") << a.parent[i]; }
+        return os;}
+    template<class Out> friend void debugView(const CartesianTree &a, Out &out) {
+        out("root", a.root); out("parent", a.parent); out("leftChild", a.leftChild); out("rightChild", a.rightChild);
+        out("range", a.range);}
 };
 
-// T: O(n), M: O(n); n <= INT_MAX, comp a strict weak order (leftmost equal element is the ancestor) or its reflexive closure like less_equal (rightmost).
+// T: O(n); M: O(n)
+// D: comp a strict weak order (the leftmost equal is the ancestor) or its reflexive closure (the rightmost)
 template<typename T, typename C = std::less<T>>
 CartesianTree cartesianTree(const vector<T> &a, C comp = C()) {
     assert(a.size() <= size_t(INT_MAX));
@@ -29,7 +40,8 @@ CartesianTree cartesianTree(const vector<T> &a, C comp = C()) {
     if (n) { t.root = st[0]; }
     return t;}
 
-// T: O(n), M: O(n); n < 2^30; Euler tour (2n - 1 vertices), their depths and first positions: lca(u, v) is the min-depth vertex between first[u] and first[v].
+// T: O(n); M: O(n)
+// D: n < 2^30; R: {the Euler tour of 2 * n - 1 entries, the depth of each, each vertex's first position}
 inline tuple<vector<int>, vector<int>, vector<int>> lcaRmqBridge(const CartesianTree &t) {
     int n = int(t.parent.size());
     assert(n < (1 << 30));

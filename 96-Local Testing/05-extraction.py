@@ -499,8 +499,9 @@ def scratch(ix, tester, files, base):
     tests = tree / '96-Local Testing'
     shutil.copytree(ROOT / '96-Local Testing' / rel.parts[1], tests / rel.parts[1],
                     ignore=shutil.ignore_patterns('__pycache__', '.core_test_*', '*_benchmark.json*'))
-    for f in [*(ROOT / '96-Local Testing').glob('_*.py'), ROOT / '96-Local Testing/.run-stats.json']:
-        if f.is_file():  # the recorded peaks: the memory gate reserves the tester's quick peak, not its whole cap
+    for f in [*(ROOT / '96-Local Testing').glob('_*.py'), *(ROOT / '96-Local Testing').glob('00-*.hpp'),
+              ROOT / '96-Local Testing/.run-stats.json']:
+        if f.is_file():  # shared test headers; the recorded peaks: the memory gate reserves the tester's quick peak, not its whole cap
             shutil.copy2(f, tests / f.name)
     return tree / rel, names
 

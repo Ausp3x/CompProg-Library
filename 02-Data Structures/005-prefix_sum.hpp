@@ -3,10 +3,9 @@
 #include "../01-Core/01-template.hpp"
 
 namespace prefix_sum_detail {
-    // T: O(1), M: O(1)
     inline int checkedSize(size_t n) { assert(n < size_t(INT_MAX)); return int(n); }
 
-    // T: O(k), M: O(k); row-major strides over max(n_i + pad, 1) cells per axis, returning their product capped at INT_MAX + 1.
+    // R: the product of max(n_i + pad, 1), capped at INT_MAX + 1; E: stride = the row-major strides of those lengths
     inline lng strides(const vector<int> &n, int pad, vector<int> &stride) {
         lng total = 1;
         stride.assign(n.size(), 0);
@@ -15,7 +14,7 @@ namespace prefix_sum_detail {
             total = min(total * max(lng(n[i]) + pad, lng(1)), lng(INT_MAX) + 1);}
         return total;}
 
-    // T: O(k), M: O(1); asserts 0 <= lo_i <= hi_i <= n_i on every axis, then reports whether the box is empty on any.
+    // D: 0 <= lo_i <= hi_i <= n_i on every axis; R: whether the box is empty on some axis
     inline bool emptyBox(const vector<int> &lo, const vector<int> &hi, const vector<int> &n) {
         assert(lo.size() == n.size() && hi.size() == n.size());
         bool empty = false;
@@ -24,7 +23,7 @@ namespace prefix_sum_detail {
             if (lo[i] < 0 || lo[i] >= hi[i] || hi[i] > n[i]) { empty = true; }}
         return empty;}
 
-    // T: O(N * log(N + 1) + k), M: O(1); prefix sums along every axis of a flat row-major array of N cells, in place.
+    // E: a = its prefix sums along every axis of the flat row-major array with strides stride
     template<typename T>
     void integrateAxes(vector<T> &a, const vector<int> &stride) {
         int total = int(a.size());
@@ -33,7 +32,7 @@ namespace prefix_sum_detail {
             for (int b = 0; s < block && b < total; b += block) {
                 for (int j = b + s; j < b + block; ++j) { a[j] += a[j - s]; }}}}
 
-    // T: O(N * log(N + 1) + k), M: O(1); the inverse of integrateAxes, in place.
+    // E: a = its value before integrateAxes(a, stride)
     template<typename T>
     void differentiateAxes(vector<T> &a, const vector<int> &stride) {
         int total = int(a.size());
@@ -42,17 +41,40 @@ namespace prefix_sum_detail {
             for (int b = 0; s < block && b < total; b += block) {
                 for (int j = b + block - 1; j >= b + s; --j) { a[j] -= a[j - s]; }}}}
 
-    // T: O(n * m), M: O(1); dimensions of a 3D vector, asserting equal plane and row lengths.
+    // D: equal plane and row lengths; R: {n, m, k}, the dimensions of a
     template<typename T>
     array<int, 3> shape3D(const vector<vector<vector<T>>> &a) {
         int n = checkedSize(a.size()), m = n ? checkedSize(a[0].size()) : 0, k = m ? checkedSize(a[0][0].size()) : 0;
         assert(std::ranges::all_of(a, [&](const vector<vector<T>> &plane) {
             return plane.size() == size_t(m) && std::ranges::all_of(plane, [&](const vector<T> &row) { return row.size() == size_t(k); });}));
         return {n, m, k};}
+
+    // R: {f(0), ..., f(n - 1)}
+    template<typename F>
+    auto table(int n, F f) {
+        vector<decltype(f(0))> res;
+        res.reserve(n);
+        for (int i = 0; i < n; ++i) { res.push_back(f(i)); }
+        return res;}
+    // R: the n x m grid of f(i, j)
+    template<typename F>
+    auto table(int n, int m, F f) { return table(n, [&](int i) { return table(m, [&](int j) { return f(i, j); }); }); }
+
+    // DEPTH<T> = the count of vectors nested in T
+    template<typename T> constexpr int DEPTH = 0;
+    template<typename T> constexpr int DEPTH<vector<T>> = DEPTH<T> + 1;
+
+    // E: writes a to os, entries apart by a space, rows by a line break and planes by an empty line
+    template<typename T>
+    ostream &print(ostream &os, const T &a) {
+        if constexpr (!DEPTH<T>) { return os << a; }
+        else {
+            for (int i = 0; i < int(a.size()); ++i) { print(os << (!i ? "" : DEPTH<T> == 1 ? " " : DEPTH<T> == 2 ? "\n" : "\n\n"), a[i]); }
+            return os;}}
 } // namespace prefix_sum_detail
 
-// 0 <= n < INT_MAX; T is an additive commutative group with zero T(0); ranges [l, r).
-// S: O(n + 1), U: NA, Q: O(1), M: O(n + 1)
+// S: O(n + 1); U: NA; Q: O(1); M: O(n + 1)
+// D: n < INT_MAX, T an additive commutative group with zero T(0)
 template<typename T>
 struct PrefixSum {
     int n;
@@ -66,10 +88,17 @@ struct PrefixSum {
 
     T prefixSum(int r) const { assert(0 <= r && r <= n); return p[r]; }
     T sum(int l, int r) const { assert(0 <= l && l <= r && r <= n); return p[r] - p[l]; }
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const PrefixSum &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const PrefixSum &a, Out &out) { out(a.cells()); }
+
+protected:
+    vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i, i + 1); }); }
 };
 
-// n rows and m columns, each in [0, INT_MAX); rectangles [x1, x2) x [y1, y2); empty vector input is 0 x 0.
-// S: O((n + 1) * (m + 1)), U: NA, Q: O(1), M: O((n + 1) * (m + 1))
+// S: O((n + 1) * (m + 1)); U: NA; Q: O(1); M: O((n + 1) * (m + 1))
+// D: n, m < INT_MAX, rectangles [x1, x2) x [y1, y2), T as in PrefixSum
 template<typename T>
 struct PrefixSum2D {
     int n, m;
@@ -89,10 +118,16 @@ struct PrefixSum2D {
     T sum(int x1, int y1, int x2, int y2) const {
         assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m);
         return (p[x2][y2] - p[x1][y2]) - (p[x2][y1] - p[x1][y1]);}
+
+    // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
+    friend ostream &operator<<(ostream &os, const PrefixSum2D &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const PrefixSum2D &a, Out &out) { out(a.cells()); }
+
+protected:
+    vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return sum(i, j, i + 1, j + 1); }); }
 };
 
-// addArithmetic(l, r, x, step) adds x + (i - l) * step at each i in [l, r), needs T(int) and *, and (r - 1 - l) * step must fit T.
-// S: O(n), U: O(1) (O(n) for the first addArithmetic after construction or clear), Q: O(n), M: O(n)
+// S: O(n); U: O(1), O(n) for the first addArithmetic after construction or clear; Q: O(n); M: O(n)
 template<typename T>
 struct DifferenceArray {
     int n;
@@ -111,6 +146,7 @@ struct DifferenceArray {
         if (l == r) { return; }
         d[l] += x;
         if (r < n) { d[r] -= x; }}
+    // D: T(int) and * exist, (r - 1 - l) * step fits T; E: adds x + (i - l) * step at each i in [l, r)
     void addArithmetic(int l, int r, T x, T step) {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) { return; }
@@ -128,9 +164,12 @@ struct DifferenceArray {
             for (int i = 0; i < n; ++i) { slope += s[i]; a[i] += slope; }}
         for (int i = 1; i < n; ++i) { a[i] += a[i - 1]; }
         return a;}
+
+    friend ostream &operator<<(ostream &os, const DifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const DifferenceArray &a, Out &out) { out(a.values()); }
 };
 
-// S: O((n + 1) * (m + 1)), U: O(1), Q: O((n + 1) * (m + 1)), M: O((n + 1) * (m + 1))
+// S: O((n + 1) * (m + 1)); U: O(1); Q: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
 template<typename T>
 struct DifferenceArray2D {
     int n, m;
@@ -165,10 +204,13 @@ struct DifferenceArray2D {
         for (int i = 1; i < n; ++i) {
             for (int j = 0; j < m; ++j) { a[i][j] += a[i - 1][j]; }}
         return a;}
+
+    friend ostream &operator<<(ostream &os, const DifferenceArray2D &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const DifferenceArray2D &a, Out &out) { out(a.values()); }
 };
 
-// G is a group (monoid with inv; op need not commute); prod(l, r) is a[l] * ... * a[r - 1] in order.
-// S: O(n + 1), U: NA, Q: O(1), M: O(n + 1)
+// S: O(n + 1); U: NA; Q: O(1); M: O(n + 1)
+// D: G a group, a monoid with inv whose op need not commute
 template<typename G>
 struct PrefixProduct {
     using S = typename G::S;
@@ -180,11 +222,19 @@ struct PrefixProduct {
         p.reserve(n + 1); p.push_back(m.e());
         for (const S &x : a) { p.push_back(m.op(p.back(), x)); }}
 
+    // R: a[l] * ... * a[r - 1], in order
     S prod(int l, int r) const { assert(0 <= l && l <= r && r <= n); return m.op(m.inv(p[l]), p[r]); }
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const PrefixProduct &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const PrefixProduct &a, Out &out) { out(a.cells()); }
+
+protected:
+    vector<S> cells() const { return prefix_sum_detail::table(n, [&](int i) { return prod(i, i + 1); }); }
 };
 
-// n x m x k cells with (n + 1) * (m + 1) * (k + 1) <= INT_MAX; boxes [x1, x2) x [y1, y2) x [z1, z2); T as in PrefixSum.
-// S: O((n + 1) * (m + 1) * (k + 1)), U: NA, Q: O(1), M: O((n + 1) * (m + 1) * (k + 1))
+// S: O((n + 1) * (m + 1) * (k + 1)); U: NA; Q: O(1); M: O((n + 1) * (m + 1) * (k + 1))
+// D: (n + 1) * (m + 1) * (k + 1) <= INT_MAX, boxes [x1, x2) x [y1, y2) x [z1, z2), T as in PrefixSum
 template<typename T>
 struct PrefixSum3D {
     int n, m, k;
@@ -201,15 +251,25 @@ struct PrefixSum3D {
                 for (int z = 0; z < k; ++z) { p[id(x + 1, y + 1, z + 1)] = a[x][y][z]; }}}
         prefix_sum_detail::integrateAxes(p, {(m + 1) * (k + 1), k + 1, 1});}
 
-    int id(int x, int y, int z) const { return (x * (m + 1) + y) * (k + 1) + z; }
     T prefixSum(int x, int y, int z) const { assert(0 <= x && x <= n && 0 <= y && y <= m && 0 <= z && z <= k); return p[id(x, y, z)]; }
     T sum(int x1, int y1, int z1, int x2, int y2, int z2) const {
         assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m && 0 <= z1 && z1 <= z2 && z2 <= k);
         auto column = [&](int x, int y) { return p[id(x, y, z2)] - p[id(x, y, z1)]; };
         return (column(x2, y2) - column(x2, y1)) - (column(x1, y2) - column(x1, y1));}
+
+    // T: O((n + 1) * (m + 1) * (k + 1)); M: O((n + 1) * (m + 1) * (k + 1))
+    friend ostream &operator<<(ostream &os, const PrefixSum3D &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const PrefixSum3D &a, Out &out) { out(a.cells()); }
+
+protected:
+    int id(int x, int y, int z) const { return (x * (m + 1) + y) * (k + 1) + z; }
+    vector<vector<vector<T>>> cells() const {
+        return prefix_sum_detail::table(n, [&](int x) {
+            return prefix_sum_detail::table(m, k, [&](int y, int z) { return sum(x, y, z, x + 1, y + 1, z + 1); });});}
 };
 
-// S: O(n * m * k + n * m + n), U: O(1), Q: O(n * m * k + n * m + n), M: O(n * m * k)
+// S: O(n * m * k + n * m + n); U: O(1); Q: O(n * m * k + n * m + n); M: O(n * m * k)
+// D: n * max(m, 1) * max(k, 1) <= INT_MAX, boxes as in PrefixSum3D
 template<typename T>
 struct DifferenceArray3D {
     int n, m, k;
@@ -225,7 +285,6 @@ struct DifferenceArray3D {
             for (int y = 0; y < m; ++y) { std::ranges::copy(a[x][y], d.begin() + id(x, y, 0)); }}
         prefix_sum_detail::differentiateAxes(d, {m * k, k, 1});}
 
-    int id(int x, int y, int z) const { return (x * m + y) * k + z; }
     void clear() { fill(d.begin(), d.end(), T(0)); }
     void add(int x1, int y1, int z1, int x2, int y2, int z2, T w) {
         assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m && 0 <= z1 && z1 <= z2 && z2 <= k);
@@ -244,10 +303,16 @@ struct DifferenceArray3D {
             res[x].resize(m);
             for (int y = 0; y < m; ++y) { res[x][y].assign(a.begin() + id(x, y, 0), a.begin() + id(x, y, 0) + k); }}
         return res;}
+
+    friend ostream &operator<<(ostream &os, const DifferenceArray3D &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const DifferenceArray3D &a, Out &out) { out(a.values()); }
+
+protected:
+    int id(int x, int y, int z) const { return (x * m + y) * k + z; }
 };
 
-// k >= 0 axes of n_i >= 0 cells with N = prod(n_i + 1) <= INT_MAX; flat row-major input; boxes [lo_i, hi_i) per axis; T as in PrefixSum.
-// S: O(N * log(N + 1) + k), U: NA, Q: O(k + 2^f) for the f axes with lo_i > 0, M: O(N + k)
+// S: O(N * log(N + 1) + k); U: NA; Q: O(k + 2^f); M: O(N + k)
+// D: N = prod(n_i + 1) <= INT_MAX, f = the count of axes with lo_i > 0, row-major cells, boxes [lo_i, hi_i)
 template<typename T>
 struct PrefixSumND {
     int k;
@@ -282,15 +347,26 @@ struct PrefixSumND {
         for (int i = 0; i < k; ++i) {
             off += hi[i] * stride[i];
             if (lo[i] > 0) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
-        // Each partial difference is a box sum, so no intermediate exceeds what the result type must hold.
         auto rec = [&](auto &&self, int j, int o) -> T {
             if (j == int(delta.size())) { return p[o]; }
             return self(self, j + 1, o) - self(self, j + 1, o - delta[j]);};
         return rec(rec, 0, off);}
+
+    // T: O(N * (k + 1)); M: O(N)
+    friend ostream &operator<<(ostream &os, const PrefixSumND &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const PrefixSumND &a, Out &out) { out("shape", a.n); out("cells", a.cells()); }
+
+protected:
+    vector<T> cells() const {
+        vector<T> q = p, res;
+        prefix_sum_detail::differentiateAxes(q, stride);
+        for (int o = 0; o < int(q.size()); ++o) {
+            if (std::ranges::all_of(std::views::iota(0, k), [&](int i) { return o / stride[i] % (n[i] + 1) > 0; })) { res.push_back(q[o]); }}
+        return res;}
 };
 
-// k >= 0 axes of n_i >= 0 cells with N = prod(n_i) <= INT_MAX (any lengths beside a zero axis); row-major; boxes as in PrefixSumND; T as in PrefixSum.
-// S: O(N * log(N + 1) + k), U: O(k + 2^f) for the f axes with hi_i < n_i, Q: O(N * log(N + 1) + k), M: O(N + k)
+// S: O(N * log(N + 1) + k); U: O(k + 2^f); Q: O(N * log(N + 1) + k); M: O(N + k)
+// D: N = prod(n_i) <= INT_MAX unless some n_i = 0, f = the count of axes with hi_i < n_i, boxes as in PrefixSumND
 template<typename T>
 struct DifferenceArrayND {
     int k;
@@ -304,7 +380,7 @@ struct DifferenceArrayND {
         d.assign(cells ? size_t(total) : 0, T(0));}
     DifferenceArrayND(const vector<T> &a, const vector<int> &shape) : DifferenceArrayND(shape) {
         assert(a.size() == d.size());
-        std::ranges::copy(a.begin(), a.begin() + min(a.size(), d.size()), d.begin());
+        std::ranges::copy(a.begin(), a.begin() + min(a.size(), d.size()), d.begin());  // guard
         prefix_sum_detail::differentiateAxes(d, stride);}
 
     void clear() { fill(d.begin(), d.end(), T(0)); }
@@ -316,7 +392,6 @@ struct DifferenceArrayND {
             off += lo[i] * stride[i];
             if (hi[i] < n[i]) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
         d[off] += w;
-        // Gray order: step t flips corner bit countr_zero(t), so the corner sign alternates with t.
         for (uint t = 1; t < 1u << delta.size(); ++t) {
             int b = std::countr_zero(t);
             off += ((t ^ t >> 1) >> b & 1) ? delta[b] : -delta[b];
@@ -327,9 +402,12 @@ struct DifferenceArrayND {
         vector<T> a = d;
         prefix_sum_detail::integrateAxes(a, stride);
         return a;}
+
+    friend ostream &operator<<(ostream &os, const DifferenceArrayND &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const DifferenceArrayND &a, Out &out) { out("shape", a.n); out("cells", a.values()); }
 };
 
-// S: O(n + 1), U: NA, Q: O(1), M: O(n + 1); sum(k, l, r) adds a[i] over i in [l, r) with i % step == k.
+// S: O(n + 1); U: NA; Q: O(1); M: O(n + 1)
 template<typename T>
 struct StepSum {
     int n, step;
@@ -342,22 +420,32 @@ struct StepSum {
         chains.reserve(parts.size());
         for (const auto &part : parts) { chains.emplace_back(part); }}
 
+    // R: the sum of a[i] over i in [l, r) with i % step == k
     T sum(int k, int l, int r) const {
         assert(0 <= k && k < step && 0 <= l && l <= r && r <= n);
         if (k >= int(chains.size())) { return T(0); }
         auto before = [&](int x) { return x <= k ? 0 : (x - k - 1) / step + 1; };
         return chains[k].sum(before(l), before(r));}
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const StepSum &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const StepSum &a, Out &out) { out(a.cells()); }
+
+protected:
+    vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i % step, i, i + 1); }); }
 };
 
-// sum(x, y, r) adds the grid cells with |i - x| + |j - y| <= r for any center and r >= 0; every subset sum of cells fits T.
-// S: O((n + m) * (n + m)), U: NA, Q: O(1), M: O((n + m) * (n + m))
+// S: O((n + m) * (n + m)); U: NA; Q: O(1); M: O((n + m) * (n + m))
+// D: every sum of a subset of the cells fits T
 template<typename T>
 struct RhombusSum {
     int n, m, k;
-    PrefixSum2D<T> box;  // cell (i, j) at rotated row i + j and column i - j + m - 1 of a k x k grid, k = n + m - 1
+    // box = prefix sums of the grid turned 45 degrees, cell (i, j) at (i + j, i - j + m - 1); k = n + m - 1
+    PrefixSum2D<T> box;
 
     explicit RhombusSum(const vector<vector<T>> &a = {}) :
-        n(prefix_sum_detail::checkedSize(a.size())), m(n ? prefix_sum_detail::checkedSize(a[0].size()) : 0), k(n && m ? prefix_sum_detail::checkedSize(size_t(n) + size_t(m) - 1) : 0), box(k, k) {
+        n(prefix_sum_detail::checkedSize(a.size())), m(n ? prefix_sum_detail::checkedSize(a[0].size()) : 0),
+        k(n && m ? prefix_sum_detail::checkedSize(size_t(n) + size_t(m) - 1) : 0), box(k, k) {
         assert(std::ranges::all_of(a, [this](const vector<T> &row) { return row.size() == size_t(m); }));
         auto &p = box.p;
         for (int i = 0; i < n; ++i) {
@@ -366,19 +454,28 @@ struct RhombusSum {
             T row = T(0);
             for (int v = 0; v < k; ++v) { row += p[u + 1][v + 1]; p[u + 1][v + 1] = p[u][v + 1] + row; }}}
 
+    // D: r >= 0, any center; R: the sum of the grid cells with |i - x| + |j - y| <= r
     T sum(int x, int y, int r) const {
         assert(r >= 0);
         lng u = lng(x) + y, v = lng(x) - y + m - 1;
         lng u1 = max(u - r, lng(0)), u2 = min(u + r + 1, lng(k)), v1 = max(v - r, lng(0)), v2 = min(v + r + 1, lng(k));
         return u1 < u2 && v1 < v2 ? box.sum(int(u1), int(v1), int(u2), int(v2)) : T(0);}
+
+    // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
+    friend ostream &operator<<(ostream &os, const RhombusSum &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const RhombusSum &a, Out &out) { out(a.cells()); }
+
+protected:
+    vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return sum(i, j, 0); }); }
 };
 
-// Cells (x + t, y +- t), t in [0, len), and the cells at distance exactly r, clipped to the grid: any start or center, len, r >= 0.
-// S: O((n + 1) * (m + 1)), U: NA, Q: O(1), M: O((n + 1) * (m + 1))
+// S: O((n + 1) * (m + 1)); U: NA; Q: O(1); M: O((n + 1) * (m + 1))
+// D: any start or center, cells outside the grid count nothing
 template<typename T>
 struct DiagonalPrefixSum {
     int n, m;
-    vector<T> dg, ad;  // dg[id(i + 1, j + 1)] sums a[i - t][j - t], ad[id(i + 1, j)] sums a[i - t][j + t], over the t >= 0 inside the grid
+    // dg[id(i + 1, j + 1)] = the sum of the grid cells a[i - t][j - t], t >= 0; ad[id(i + 1, j)] = that of a[i - t][j + t]
+    vector<T> dg, ad;
 
     explicit DiagonalPrefixSum(const vector<vector<T>> &a = {}) :
         n(prefix_sum_detail::checkedSize(a.size())), m(n ? prefix_sum_detail::checkedSize(a[0].size()) : 0) {
@@ -389,29 +486,38 @@ struct DiagonalPrefixSum {
                 dg[id(i + 1, j + 1)] = dg[id(i, j)] + a[i][j];
                 ad[id(i + 1, j)] = ad[id(i, j + 1)] + a[i][j];}}}
 
-    size_t id(lng i, lng j) const { return size_t(i) * size_t(m + 1) + size_t(j); }
-    // The grid cells (x + t, y + t * dir) for t in [0, len), dir = 1 or -1.
-    T line(lng x, lng y, lng len, int dir) const {
-        lng lo = max({lng(0), -x, dir > 0 ? -y : y - m + 1}), hi = min({len, n - x, dir > 0 ? m - y : y + 1});
-        if (lo >= hi) { return T(0); }
-        return dir > 0 ? dg[id(x + hi, y + hi)] - dg[id(x + lo, y + lo)] : ad[id(x + hi, y - hi + 1)] - ad[id(x + lo, y - lo + 1)];}
-
+    // D: len >= 0; R: the sum of the grid cells (x + t, y + t) over t in [0, len)
     T diagonalSum(int x, int y, int len) const { assert(len >= 0); return line(x, y, len, 1); }
+    // D: len >= 0; R: the sum of the grid cells (x + t, y - t) over t in [0, len)
     T antiDiagonalSum(int x, int y, int len) const { assert(len >= 0); return line(x, y, len, -1); }
-    // Four sides of r cells clockwise from the top, each holding its first corner.
+    // D: r >= 0; R: the sum of the grid cells with |i - x| + |j - y| == r
     T rhombusBorderSum(int x, int y, int r) const {
         assert(r >= 0);
         if (!r) { return line(x, y, 1, 1); }
         lng cx = x, cy = y;
         return (line(cx - r, cy, r, 1) + line(cx, cy + r, r, -1)) + (line(cx + 1, cy - r + 1, r, 1) + line(cx - r + 1, cy - 1, r, -1));}
+
+    // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
+    friend ostream &operator<<(ostream &os, const DiagonalPrefixSum &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const DiagonalPrefixSum &a, Out &out) { out(a.cells()); }
+
+protected:
+    size_t id(lng i, lng j) const { return size_t(i) * size_t(m + 1) + size_t(j); }
+    // D: dir = 1 or -1; R: the sum of the grid cells (x + t, y + t * dir) over t in [0, len)
+    T line(lng x, lng y, lng len, int dir) const {
+        lng lo = max({lng(0), -x, dir > 0 ? -y : y - m + 1}), hi = min({len, n - x, dir > 0 ? m - y : y + 1});
+        if (lo >= hi) { return T(0); }
+        return dir > 0 ? dg[id(x + hi, y + hi)] - dg[id(x + lo, y + lo)] : ad[id(x + hi, y - hi + 1)] - ad[id(x + lo, y - lo + 1)];}
+    vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return diagonalSum(i, j, 1); }); }
 };
 
-// T as in RhombusSum; shapes clipped to the grid for any apex or center, r >= 0 and dx, dy in {-1, 1}.
-// S: O((n + 1) * (m + 1)), U: NA, Q: O(1), M: O((n + 1) * (m + 1))
+// S: O((n + 1) * (m + 1)); U: NA; Q: O(1); M: O((n + 1) * (m + 1))
+// D: T as in RhombusSum, r >= 0, dx and dy in {-1, 1}, any apex or center, cells outside the grid count nothing
 template<typename T>
 struct TrianglePrefixSum {
     int n, m;
-    vector<T> su, sv;  // su[i * m + j] sums the cells (i', j') with i' <= i, i' + j' <= i + j; sv those with i' <= i, i' - j' <= i - j
+    // su[i * m + j] = the sum of the cells with i' <= i, i' + j' <= i + j; sv[i * m + j] = that with i' - j' <= i - j
+    vector<T> su, sv;
     PrefixSum2D<T> box;
 
     explicit TrianglePrefixSum(const vector<vector<T>> &a = {}) :
@@ -428,25 +534,9 @@ struct TrianglePrefixSum {
                 row += a[i][j]; sv[o + j] = row;
                 if (i) { sv[o + j] += sv[o - m + max(j - 1, 0)]; }}}}
 
-    // The cells with i' <= p and i' + j' <= s; no row past s holds one.
-    T belowU(lng p, lng s) const {
-        p = min({p, lng(n) - 1, s});
-        return p < 0 || !m ? T(0) : su[size_t(p) * m + size_t(min(s - p, lng(m) - 1))];}
-    // The cells with i' <= p and i' - j' <= d; no row past d + m - 1 holds one.
-    T belowV(lng p, lng d) const {
-        p = min({p, lng(n) - 1, d + m - 1});
-        return p < 0 || !m ? T(0) : sv[size_t(p) * m + size_t(max(p - d, lng(0)))];}
-    T rows(lng p) const { return belowU(p, p + m); }
-    // The cells with i' <= p, i' + j' <= s and i' - j' <= d, for 2p <= s + d + 1: within rows <= p no cell exceeds both bounds.
-    T cone(lng p, lng s, lng d) const { return belowV(p, d) - (rows(p) - belowU(p, s)); }
-    // The cells with i' <= p and j' <= q.
-    T corner(lng p, lng q) const {
-        p = min(p + 1, lng(n)); q = min(q + 1, lng(m));
-        return p <= 0 || q <= 0 ? T(0) : box.prefixSum(int(p), int(q));}
-
+    // R: the sum of the cells (x + dx * s, y + dy * t) with s, t >= 0 and s + t <= r
     T triangleSum(int x, int y, int r, int dx, int dy) const {
         assert(r >= 0 && (dx == 1 || dx == -1) && (dy == 1 || dy == -1));
-        // Rows (top, bottom]; the hypotenuse bound implies the leg column bound except on the rectangle subtracted.
         lng top = dx > 0 ? lng(x) - 1 : lng(x) - r - 1, bottom = dx > 0 ? lng(x) + r : x, s = lng(x) + y, d = lng(x) - y;
         auto u = [&](lng t) { return belowU(bottom, t) - belowU(top, t); };
         auto v = [&](lng t) { return belowV(bottom, t) - belowV(top, t); };
@@ -454,27 +544,53 @@ struct TrianglePrefixSum {
         if (dx == dy) { return dx > 0 ? u(s + r) - c(lng(y) - 1) : c(y) - u(s - r - 1); }
         T rest = (rows(bottom) - rows(top)) - c(dx > 0 ? y : lng(y) - 1);
         return dx > 0 ? v(d + r) - rest : rest - v(d - r - 1);}
+    // R: the sum of the cells with |j - y| <= i - x <= r
     T pyramidSum(int x, int y, int r) const {
         assert(r >= 0);
         lng s = lng(x) + y, d = lng(x) - y, bottom = lng(x) + r;
         return (rows(bottom) - belowU(bottom, s - 1)) - (belowV(bottom, d - 1) - cone(lng(x) - 1, s - 1, d - 1));}
+    // R: the sum of the cells with |j - y| <= x - i <= r
     T invertedPyramidSum(int x, int y, int r) const {
         assert(r >= 0);
         lng s = lng(x) + y, d = lng(x) - y;
         return cone(x, s, d) - cone(lng(x) - r - 1, s, d);}
+    // R: the sum of the cells with |i - x| + |j - y| <= r
     T rhombusSum(int x, int y, int r) const {
         assert(r >= 0);
         lng s = lng(x) + y, d = lng(x) - y;
         auto quadrant = [&](lng u, lng v) { return cone((u + v) >> 1, u, v); };
         return (quadrant(s + r, d + r) - quadrant(s - r - 1, d + r)) - (quadrant(s + r, d - r - 1) - quadrant(s - r - 1, d - r - 1));}
+
+    // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
+    friend ostream &operator<<(ostream &os, const TrianglePrefixSum &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const TrianglePrefixSum &a, Out &out) { out(a.cells()); }
+
+protected:
+    // R: the sum of the cells with i' <= p and i' + j' <= s
+    T belowU(lng p, lng s) const {
+        p = min({p, lng(n) - 1, s});
+        return p < 0 || !m ? T(0) : su[size_t(p) * m + size_t(min(s - p, lng(m) - 1))];}
+    // R: the sum of the cells with i' <= p and i' - j' <= d
+    T belowV(lng p, lng d) const {
+        p = min({p, lng(n) - 1, d + m - 1});
+        return p < 0 || !m ? T(0) : sv[size_t(p) * m + size_t(max(p - d, lng(0)))];}
+    T rows(lng p) const { return belowU(p, p + m); }
+    // D: 2 * p <= s + d + 1; R: the sum of the cells with i' <= p, i' + j' <= s and i' - j' <= d
+    T cone(lng p, lng s, lng d) const { return belowV(p, d) - (rows(p) - belowU(p, s)); }
+    // R: the sum of the cells with i' <= p and j' <= q
+    T corner(lng p, lng q) const {
+        p = min(p + 1, lng(n)); q = min(q + 1, lng(m));
+        return p <= 0 || q <= 0 ? T(0) : box.prefixSum(int(p), int(q));}
+    vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return pyramidSum(i, j, 0); }); }
 };
 
-// TrianglePrefixSum's operations by one row-prefix difference per grid row the shape meets; T as in RhombusSum.
-// S: O(n * m + n), U: NA, Q: O(min(r, n) + 1), M: O(n * m + n)
+// S: O(n * m + n); U: NA; Q: O(min(r, n) + 1); M: O(n * m + n)
+// D: T and arguments as in TrianglePrefixSum; R: its sums, by one row-prefix difference per grid row a shape meets
 template<typename T>
 struct TrianglePrefixSumSimple {
     int n, m;
-    vector<vector<T>> p;  // p[i][j] sums a[i][0..j)
+    // p[i][j] = a[i][0] + ... + a[i][j - 1]
+    vector<vector<T>> p;
 
     explicit TrianglePrefixSumSimple(const vector<vector<T>> &a = {}) :
         n(prefix_sum_detail::checkedSize(a.size())), m(n ? prefix_sum_detail::checkedSize(a[0].size()) : 0), p(n, vector<T>(m + 1, T(0))) {
@@ -482,19 +598,10 @@ struct TrianglePrefixSumSimple {
         for (int i = 0; i < n; ++i) {
             for (int j = 0; j < m; ++j) { p[i][j + 1] = p[i][j] + a[i][j]; }}}
 
-    // Rows x + dir * s for s in [0, r] inside the grid, each over the columns [lo, hi] that cols(s) gives, clipped.
-    template<typename F> T rowsSum(lng x, lng r, int dir, F cols) const {
-        T res = T(0);
-        lng first = max(lng(0), dir > 0 ? -x : x - (n - 1)), last = min(r, dir > 0 ? n - 1 - x : x);
-        for (lng s = first; s <= last; ++s) {
-            auto [lo, hi] = cols(s);
-            lo = max(lo, lng(0)); hi = min(hi + 1, lng(m));
-            if (lo < hi) { res += p[size_t(x + dir * s)][size_t(hi)] - p[size_t(x + dir * s)][size_t(lo)]; }}
-        return res;}
-
     T triangleSum(int x, int y, int r, int dx, int dy) const {
         assert(r >= 0 && (dx == 1 || dx == -1) && (dy == 1 || dy == -1));
-        return rowsSum(x, r, dx > 0 ? 1 : -1, [&](lng s) { return dy > 0 ? pair<lng, lng>{y, y + (r - s)} : pair<lng, lng>{y - (r - s), y}; });}
+        return rowsSum(x, r, dx > 0 ? 1 : -1, [&](lng s) {
+            return dy > 0 ? pair<lng, lng>{y, y + (r - s)} : pair<lng, lng>{y - (r - s), y};});}
     T pyramidSum(int x, int y, int r) const {
         assert(r >= 0);
         return rowsSum(x, r, 1, [&](lng s) { return pair<lng, lng>{y - s, y + s}; });}
@@ -505,4 +612,20 @@ struct TrianglePrefixSumSimple {
         assert(r >= 0);
         auto band = [&](lng s) { return pair<lng, lng>{lng(y) - (r - s), lng(y) + (r - s)}; };
         return rowsSum(x, r, 1, band) + rowsSum(lng(x) - 1, lng(r) - 1, -1, [&](lng s) { return band(s + 1); });}
+
+    // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
+    friend ostream &operator<<(ostream &os, const TrianglePrefixSumSimple &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const TrianglePrefixSumSimple &a, Out &out) { out(a.cells()); }
+
+protected:
+    // R: the sum over the grid rows x + dir * s, s in [0, r], of the columns [lo, hi] = cols(s) inside the grid
+    template<typename F> T rowsSum(lng x, lng r, int dir, F cols) const {
+        T res = T(0);
+        lng first = max(lng(0), dir > 0 ? -x : x - (n - 1)), last = min(r, dir > 0 ? n - 1 - x : x);
+        for (lng s = first; s <= last; ++s) {
+            auto [lo, hi] = cols(s);
+            lo = max(lo, lng(0)); hi = min(hi + 1, lng(m));
+            if (lo < hi) { res += p[size_t(x + dir * s)][size_t(hi)] - p[size_t(x + dir * s)][size_t(lo)]; }}
+        return res;}
+    vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return pyramidSum(i, j, 0); }); }
 };

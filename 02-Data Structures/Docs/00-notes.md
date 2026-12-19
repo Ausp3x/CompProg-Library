@@ -2,6 +2,10 @@
 
 Folder-wide contracts, ownership boundaries, migration obligations and per-package omissions. Operation lists live only in [00-index.md](../00-index.md) and evidence in the per-header documents; rows 01–08 share the [Foundations](#foundations-rows-0108-ds01ds02) contracts.
 
+## Lite Forms
+
+Input convention of this folder's Lite forms (`00-Guidelines/03-cpp.md`, Lite Forms; user decision 2026-12-19): the element type is a template parameter `T` without a default, a structure builds from a `vector<T>`, and its operation is a callable passed in (a monoid's `op` and identity as constructor arguments), with 0-based half-open ranges as in the full headers.
+
 ## Common Contracts
 
 - Ranges follow `03-cpp.md` (API Contracts); an empty range returns the identity.
