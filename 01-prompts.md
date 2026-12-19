@@ -36,7 +36,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-30 of 46 verified, 34 with work left; the first 8 in order (`plan.py status support` lists all):
+30 of 47 verified, 35 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP17** (opus, M): Contribution workflow — contributor roles and claims; 1 follow-up(s).
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).

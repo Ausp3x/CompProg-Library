@@ -46,7 +46,9 @@ beside its ctor, a tracked legacy: path with a range and a detail, `A as B and C
 --aggregates: a Basic header missing from 998-basic.hpp, an Advanced one in it, a header missing from 999-all.hpp, an aggregate,
 a Lite form and a repeated include in either, a planned row without a file -> test_aggregates. --inventory: topics without
 a table, a row before its table head, Core's Basic cell -> test_inventory_shape. --row-of: a Lite form, C++ or Python,
-counts against its header's or module's row -> test_row_of.
+counts against its header's or module's row -> test_row_of. --links: a fragment naming a GitHub heading id (inline code,
+link text, a repeated heading's -1) passes, one naming a second repeat, a heading inside a code fence or none of the target's
+fails, a missing file fails once, a code span, an external URL and a fragment into a non-Markdown file are not checked -> test_links.
 """
 import argparse
 import json
@@ -531,6 +533,23 @@ class Run(unittest.TestCase):
             r = run('08-Python', '03-Geometry')
             self.assertEqual((r.returncode, r.stdout.splitlines()),
                              (1, ['Prefix of a backlog header reused (02-structure.md, Names): 08-Python/045-succinct.py: 08-Python/045-other.py']), 'a module too')
+
+    def test_links(self):
+        a = ['# Title', '', '## Package Checks', '', '## Same `Code` [Here](x.md)', '', '## Repeat', '', '## Repeat', '', '```text',
+             '## Not a Heading', '```', '',
+             '[a](b.md#mutation-testing) [b](#package-checks) [c](#same-code-here) [d](#repeat) [e](#repeat-1) '
+             '[f](<b.md#mutation-testing>) [g](https://x.org/#Y) [h](c.hpp#L3) [o](b%20c.md#x-y) `[i](#zz)`',
+             '[j](#repeat-2)', '[k](#not-a-heading)', '[l](missing.md#x)', '[m](b.md#nope)']
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in {'a.md': a, 'b.md': ['# B', '', '## Mutation Testing'], 'b c.md': ['## X Y'], 'c.hpp': [''], 'x.md': ['']}.items():
+                (Path(d) / name).write_text('\n'.join(text) + '\n')
+            run = lambda *f: subprocess.run([sys.executable, str(VALIDATOR), '--links', *f], capture_output=True, text=True, cwd=d)
+            r = run('a.md')
+            self.assertEqual((r.returncode, r.stdout.splitlines()),
+                             (1, ['Broken link fragment: a.md:16 -> #repeat-2', 'Broken link fragment: a.md:17 -> #not-a-heading',
+                                  'Broken link: a.md:18 -> missing.md', 'Broken link fragment: a.md:19 -> b.md#nope']), r.stderr)
+            r = run('b.md')
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, 'no broken links'), r.stderr)
 
     def test_row_of(self):
         paths = ['08-Python/005-x_lite.py', '04-Graphs/005-y_lite.hpp', '08-Python/005-x.py', '01-Core/02-debug_lite.hpp', '07-Strings/001-a_lite_b.hpp']

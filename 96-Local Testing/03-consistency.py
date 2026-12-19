@@ -15,7 +15,9 @@
   03-consistency.py --backlog BACKLOG INVENTORY...   the backlog prefix rule alone: no row of an inventory (its folder the
                                        file's directory name) takes the prefix of a header or module the backlog names
   03-consistency.py --aggregates FOLDER...   the aggregate rule alone on 02-07 folders (02-structure.md, Aggregates)
-  03-consistency.py --row-of PATH...   the inventory target each library source counts against (a Lite form: its header's or module's)"""
+  03-consistency.py --row-of PATH...   the inventory target each library source counts against (a Lite form: its header's or module's)
+  03-consistency.py --links FILE...    the link rules alone on Markdown files: a local link's file exists and its #fragment names a
+                                       heading of the target as GitHub numbers them"""
 import ast
 import collections
 import hashlib
@@ -756,6 +758,58 @@ if len(sys.argv) > 2 and sys.argv[1] == '--row-of':
     raise SystemExit
 
 
+def fenced_lines(p):
+    """(line index, line) of a Markdown file outside code fences, the fence lines left out."""
+    fence = False
+    for i, line in enumerate(p.read_text().splitlines()):
+        if re.match(r'\s*(```|~~~)', line):
+            fence = not fence
+        elif not fence:
+            yield i, line
+
+
+ANCHORS = {}
+
+
+def anchors(p):
+    """GitHub's heading ids of a Markdown file: link text kept, lowercased, all but word characters, hyphens and spaces
+    dropped, spaces as hyphens, a repeated id suffixed -1, -2, ...; None for a missing or non-Markdown file."""
+    if p not in ANCHORS:
+        ids, seen = (set() if p.suffix == '.md' and p.is_file() else None), collections.Counter()
+        for _, line in fenced_lines(p) if ids is not None else ():
+            if m := re.match(r'#+ (.*)', line):
+                a = re.sub(r'[^\w\- ]', '', re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', m[1]).strip().lower()).replace(' ', '-')
+                ids.add(f'{a}-{seen[a]}' if seen[a] else a)
+                seen[a] += 1
+        ANCHORS[p] = ids
+    return ANCHORS[p]
+
+
+def link_errors(p, rel):
+    """Local links of a Markdown file whose file is missing or whose #fragment names no heading of the target; and their count."""
+    out, count = [], 0
+    for i, line in fenced_lines(p):
+        for _, url in re.findall(r'\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)', re.sub(r'`[^`]*`', '', line)):
+            url, _, frag = unquote(url.strip('<>')).partition('#')
+            if '://' in url or url.startswith('mailto:'):
+                continue
+            where, target = f'{rel}:{i + 1}', p.parent / url if url else p
+            if url:
+                count += 1
+                if not target.exists():
+                    out.append('Broken link: ' + where + ' -> ' + url)
+                    continue
+            if frag and (ids := anchors(target)) is not None and frag not in ids:
+                out.append('Broken link fragment: ' + where + ' -> ' + url + '#' + frag)
+    return out, count
+
+
+if len(sys.argv) > 2 and sys.argv[1] == '--links':  # the link rules alone, on Markdown files
+    found = [e for f in sys.argv[2:] for e in link_errors(Path(f), f)[0]]
+    print('\n'.join(found) if found else 'no broken links')
+    raise SystemExit(bool(found))
+
+
 def backlog_prefix_errors(backlog, targets):
     """02-structure.md (Names): a header or module the backlog ledger names keeps its prefix, so no other row of its folder
     (among `targets`, paths from the root) takes it."""
@@ -1067,13 +1121,10 @@ for rel in listed('*.md'):  # what git tracks or would track: no ignored cache, 
             previous_table = width
         else:
             previous_table = None
-        for _, url in re.findall(r'\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)', re.sub(r'`[^`]*`', '', line)):
-            url = unquote(url.strip('<>')).split('#')[0]
-            if not url or '://' in url or url.startswith('mailto:'):
-                continue
-            links += 1
-            require((p.parent / url).exists(), 'Broken link: ' + where + ' -> ' + url)
     require(not fence, 'Unclosed code fence: ' + str(p))
+    found, count = link_errors(p, rel)
+    errors.extend(found)
+    links += count
 
 for target in listed(*(f'{folder}/*' for folder in counts if (ROOT / folder).is_dir())):
     p = ROOT / target
