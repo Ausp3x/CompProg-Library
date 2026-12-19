@@ -5,21 +5,22 @@ decided since 2026-12-04, and which package owns that work (03-cpp.md, Comments,
 usage: 08-migration.py [--files] [--owner ID] [--lite]     the table of files with work left, by owner
        08-migration.py --orphans                           only files with work left and no owner; exit 1 when any
 
-Items per file (a header or module of an inventory row that exists, its Lite form, which shares its row and owner, and
-Debug Lite):
-- convert: not in CONVERTED of 03-consistency.py (none once the list is deleted). A conversion is one unit: comment
-  shapes, the 135-character line length, helpers under `protected:`, printing with its test and the Contracts; the
-  validator checks the first two on converted files and @reviewer the rest, so with --files this tool counts what a
-  conversion still has to change (the findings of `03-consistency.py --comments`) and does not judge the rest;
+Items per file (a header or module of an inventory row that exists, its Lite form, which shares its row and owner, the
+aggregates and Debug Lite):
+- convert: not in CONVERTED of 03-consistency.py (none once the list is deleted, when the validator checks every
+  file). A conversion is one unit: comment shapes, the 135-character line length, helpers under `protected:`, printing
+  with its test and the Contracts; the validator checks the first two on converted files and @reviewer the rest, so
+  with --files this tool counts what a conversion still has to change (the findings of `03-consistency.py --comments`)
+  and does not judge the rest;
 - spelling: its row writes `operator<<`, `operator>>`, `<< (inherited)`, or `<< (stream)` without a shift `<<`;
 - lite (with --lite, needs libclang): a name of a Basic, Advanced or notebook-selected row outside 01-Core that grab
   prints in more than 88 lines while the header has no Lite form (grab's count as it stands).
-Owner: 01-template.hpp SUP35; 02-debug.hpp SUP41; Debug Lite SUP42; a Core full header SUP36; a header of a verified
-row in 02-07 SUP35; a mini or 08-Python module whose packages are all verified without an open follow-up SUP35. When
-none of these applies or the package named is verified: a package targeting the file (target or support target) that
-is not verified, else a verified one with an open follow-up naming the file or, on a partial row, one of its missing
-operations (01-principles.md, Evidence). A file with work left and no owner is an orphan, which the validator reports
-as an error. Evidence: Docs/00-migration.md; tester: 00-Tools/24-migration_tester.py.
+Owner: 01-template.hpp SUP35; 02-debug.hpp SUP41; Debug Lite SUP42; an aggregate SUP35; a Core full header SUP36; a
+header of a verified row in 02-07 SUP35; a mini or 08-Python module whose packages are all verified without an open
+follow-up SUP35. When none of these applies or the package named is verified: a package targeting the file (target or
+support target) that is not verified, else a verified one with an open follow-up naming the file or, on a partial row,
+one of its missing operations (01-principles.md, Evidence). A file with work left and no owner is an orphan, which the
+validator reports as an error. Evidence: Docs/00-migration.md; tester: 00-Tools/24-migration_tester.py.
 """
 import argparse
 import ast
@@ -32,7 +33,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROW = re.compile(r'^\| `([^`]+\.(?:hpp|py))` \| ([^|]+) \| (.*) \| ([^|]*) \|\s*$')
-DIRECT = {'01-Core/01-template.hpp': 'SUP35', '01-Core/02-debug.hpp': 'SUP41', '01-Core/02-debug_lite.hpp': 'SUP42'}
+DIRECT = {'01-Core/01-template.hpp': ('SUP35', 'named in 03-cpp.md'), '01-Core/02-debug.hpp': ('SUP41', 'named in 03-cpp.md'),
+          '01-Core/02-debug_lite.hpp': ('SUP42', 'SUP42 creates it')}
+AGGREGATE = re.compile(r'/99[89]-[^/]+$')
 
 
 def module(name, path):
@@ -70,15 +73,17 @@ def rows(root):
     for inv in sorted(root.glob('0[1-8]-*/00-index.md')):
         for line in inv.read_text(encoding='utf-8').splitlines():
             if (m := ROW.match(line)) and (root / inv.parent.name / m[1]).is_file():
-                miss = re.search(r'missing: ([^;]*)', m[4])
-                out[f'{inv.parent.name}/{m[1]}'] = (m[2].strip(), m[3], m[4].split(';')[0].strip(), [n for e in entries(miss[1]) for n in re.findall(r'\w+', e.split(' (')[0])[-1:] if n != 'ctor'] if miss else [])
+                items = [x.strip() for x in m[4].split(';')]  # missing: as plan.py unverified_rows reads it
+                out[f'{inv.parent.name}/{m[1]}'] = (m[2].strip(), m[3], items[0], [
+                    n.strip() for x in items if x.startswith('missing:') for n in x[8:].split(',') if n.strip()])
     return out
 
 
 def converted(root):
     """CONVERTED of 03-consistency.py, read without running it; None once the list is gone (every file converted)."""
     for node in ast.parse((root / '96-Local Testing/03-consistency.py').read_text(encoding='utf-8')).body:
-        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'CONVERTED' for t in node.targets):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+        if any(isinstance(t, ast.Name) and t.id == 'CONVERTED' for t in targets):
             return set(ast.literal_eval(node.value))
     return None
 
@@ -89,9 +94,11 @@ def owner(path, row, packages, core_full):
     mine = [p for p in packages if path in p.get('targets', []) + p.get('support_targets', [])]
     # a follow-up changes the file when it names it, or a missing operation of its partial row (01-principles.md, Evidence)
     names = [Path(path).name] + (row[3] if row and row[2] == 'partial' else [])
-    open_fu = lambda p: any(re.search(rf'(?<![\w-]){re.escape(n)}(?!\w)', f) for f in p.get('followups') or [] for n in names)
+    open_fu = lambda p: any(re.search(rf'(?<![\w:-]){re.escape(n)}(?!\w)', f) for f in p.get('followups') or [] for n in names)
     if path in DIRECT:
-        fixed = DIRECT[path], 'named in 03-cpp.md'
+        fixed = DIRECT[path]
+    elif AGGREGATE.search(path):
+        fixed = 'SUP35', 'aggregate'
     elif core_full(path):
         fixed = 'SUP36', 'Core full header'
     elif re.match(r'0[2-7]-', path) and row and row[2] == 'verified':
@@ -155,9 +162,11 @@ def survey(root=ROOT, lite=False, shapes=False):
     plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
     packages, inv, done = plan.load(root)['packages'], rows(root), converted(root)
     # a Lite form beside its header shares its row and so its owner (03-cpp.md, Lite Forms)
-    base = {f: f for f in inv if not re.search(r'/99[89]-', f)}
+    base = dict.fromkeys(inv)
     base |= {lf: f for f in list(base) if (root / (lf := re.sub(r'(\.hpp|\.py)$', r'_lite\1', f))).is_file()}
     base |= {f: f for f in DIRECT if (root / f).is_file()}
+    base |= {f: f for x in root.glob('0[1-8]-*/99[89]-*') if x.suffix in ('.hpp', '.py') for f in [str(x.relative_to(root))]}
+    base = {f: b or f for f, b in base.items()}
     files = sorted(base)
     needs = lite_needs(root, set(files)) if lite else {}
     todo = lambda f: done is not None and f not in done

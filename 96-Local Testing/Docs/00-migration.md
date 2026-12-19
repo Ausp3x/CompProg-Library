@@ -6,17 +6,17 @@ Built in the process batch SUP44 (user decision 2026-12-20): one command that li
 
 ### Files
 
-- Every file of an inventory row of `01-Core` … `08-Python` that exists, the aggregates (`998`, `999`) left out; the Lite form beside such a file, which shares its row and so its owner and is converted like any header it creates (`03-cpp.md`, Lite Forms; Comments, Conversion); and Debug Lite (`01-Core/02-debug_lite.hpp`), which has no row, once SUP42 creates it.
+- Every file of an inventory row of `01-Core` … `08-Python` that exists; the aggregates `998-basic` and `999-all` of each folder, which have no row but hold comments; the Lite form beside such a file, which shares its row and so its owner and is converted like any header it creates (`03-cpp.md`, Lite Forms; Comments, Conversion); and Debug Lite (`01-Core/02-debug_lite.hpp`), which has no row, once SUP42 creates it.
 
 ### Items
 
-- `convert`: the file is not in `CONVERTED` of `03-consistency.py`, read with `ast` without running the validator; once the list is deleted (SUP35's focus), no file has this item. A conversion is one unit (`03-cpp.md`, Comments, Conversion): comment shapes, the 135-character line length, helpers under `protected:`, printing with its test and the Contracts. The validator checks the first two on converted files and `@reviewer` the rest, so the tracker does not judge those; with `--files` it counts the findings of `03-consistency.py --comments` on each unconverted header: comment shapes and line length, with the brace, access-label and other style findings that mode also reports.
+- `convert`: the file is not in `CONVERTED` of `03-consistency.py`, read with `ast` without running the validator; once the list is deleted (SUP35's focus, item 5), no file has this item, since the validator then applies the shapes to every file. A conversion is one unit (`03-cpp.md`, Comments, Conversion): comment shapes, the 135-character line length, helpers under `protected:`, printing with its test and the Contracts. The validator checks the first two on converted files and `@reviewer` the rest, so the tracker does not judge those; with `--files` it counts the findings of `03-consistency.py --comments` on each unconverted header: comment shapes and line length, with the brace, access-label and other style findings that mode also reports.
 - `spelling`: the row's Operations cell writes `operator<<` or `operator>>`, `<< (inherited)`, or `<< (stream)`/`>> (stream)` in a row that names no shift `<<` (`03-cpp.md`, Printing). The cell is split at top-level `,` and `;`; `operator<<` is found anywhere in an entry, a qualifier is read from the entry's end, so a head such as `S (alias T):` or `Mo::Query:` changes nothing.
 - `lite` (`--lite` only; it needs libclang and takes from 10 s with a warm grab index to a minute without): a name of a `Basic` or `Advanced` row, or a notebook-selected one, outside `01-Core`, that grab prints in more than 88 lines while the header has no Lite form (`03-cpp.md`, Lite Forms). It counts as grab counts today; until SUP48's follow-up lands, grab still counts printing, so the list may name an operation whose count without printing fits.
 
 ### Owners
 
-1. `01-Core/01-template.hpp` SUP35 (`03-cpp.md`, Comments, Conversion); `01-Core/02-debug.hpp` SUP41 (the same); Debug Lite SUP42, which creates it.
+1. `01-Core/01-template.hpp` SUP35 (`03-cpp.md`, Comments, Conversion); `01-Core/02-debug.hpp` SUP41 (the same); Debug Lite SUP42, which creates it; an aggregate SUP35 (decided by SUP44 on 2026-12-20: its one comment line breaks the shapes, and no row's package owns it).
 2. A Core full header (`plan.core_full`) SUP36.
 3. A header of a `verified` row of `02`–`07` SUP35, whatever follow-ups its package holds (user decision 2026-12-20; 67 headers on 2026-12-19, and any row verified since).
 4. A mini or `08-Python` module whose packages (targets and support targets) are all `verified` without an open follow-up SUP35.
@@ -37,12 +37,12 @@ python3 '96-Local Testing/08-migration.py' --owner SUP35 --files
 python3 '96-Local Testing/00-Tools/24-migration_tester.py'
 ```
 
-2026-12-20, at the commit adding the tool: 178 files, 176 with conversion work left and none without an owner; SUP35 owns 68 (the template and the 67 headers of verified rows of `02`–`07`, one of them, `02-Data Structures/004-sparsetable.hpp`, also with the spelling `operator<<` in its row; DS12's `023-range_query_offline.hpp` has the same spelling), SUP36 the 10 unconverted Core full headers, SUP41 `02-debug.hpp`, and each remaining file its own package. With `--lite`, 39 of SUP35's files name an operation over 88 lines without a Lite form, counted with printing. 13 files of partial rows are owned through their verified packages' follow-ups, each naming the file. The tester passed its 7 tests.
+2026-12-20, at the commit adding the tool: 194 files, 192 with conversion work left and none without an owner; SUP35 owns 84 (the template, the 16 aggregates and the 67 headers of verified rows of `02`–`07`, one of them, `02-Data Structures/004-sparsetable.hpp`, also with the spelling `operator<<` in its row; DS12's `023-range_query_offline.hpp` has the same spelling), SUP36 the 10 unconverted Core full headers, SUP41 `02-debug.hpp`, and each remaining file its own package. With `--lite`, 39 of SUP35's files name an operation over 88 lines without a Lite form, counted with printing. 13 files of partial rows are owned through their verified packages' follow-ups, each naming the file. The tester passed its 8 tests.
 
 ## Limits and Handoffs
 
-- none
+- `lite` counts printing until grab stops counting it, and a header whose only work left is a Lite form is held by the Lite check of `07-checks.py` rather than the validator: follow-up on SUP48 (its items 6 and 7).
 
 ## History
 
-- 2026-12-20: built in SUP44, rechecked by an independent pass (two latent owner and list bugs, Lite forms, spelling heads fixed); tester 7 tests passed, validator clean, no orphans.
+- 2026-12-20: built in SUP44, rechecked by an independent pass (two latent owner and list bugs, Lite forms, spelling heads fixed); then a third (aggregates owned, hand-offs recorded); tester 8 tests passed, validator clean, no orphans.
