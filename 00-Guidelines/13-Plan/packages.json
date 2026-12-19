@@ -7910,7 +7910,7 @@
       "support_targets": [],
       "focus": "Kinetic heap and event validity.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement RangeTreeK in `043-rangetree.hpp`; ParametricHeap, LinearAddMinSegmentTree, KineticMaxSubarray in `045-kineticheap.hpp`; PersistentJumpQueue in `047-persistentqueue.hpp`; OrderMaintenance::label, SingleLevelOrderMaintenance in `066-ordermaintenance.hpp`. Omission sweep 2026-11-27: implement K2Tree, K2Treap in `043-rangetree.hpp`; implement KineticRangeKth in `045-kineticheap.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): KineticRangeKth (`045-kineticheap.hpp`). Omission sweep 2026-12-19: implement KineticSegmentTree generic over an s-alternating function type F with a crossing-time oracle, KineticSegmentTree::affine, LinearAddMinSegmentTree::max, LinearAddMinSqrt (kept only if at most half the lines of LinearAddMinSegmentTree with dependencies counted, else omitted with the counts), KineticMaxSubarray::chmax, QuadraticAddMinSegmentTree, bearAndBowling, innophone, awesomestVertex in `045-kineticheap.hpp`. Open: signed-add max subarray (Luogu P4118, P5073) waits for the statements the user places (`00-Guidelines/23-Sweep Ledgers/omissions.md`, Open Questions)."
+      "note": "Omission sweep 2026-11-08: implement RangeTreeK in `043-rangetree.hpp`; ParametricHeap, LinearAddMinSegmentTree, KineticMaxSubarray in `045-kineticheap.hpp`; PersistentJumpQueue in `047-persistentqueue.hpp`; OrderMaintenance::label, SingleLevelOrderMaintenance in `066-ordermaintenance.hpp`. Omission sweep 2026-11-27: implement K2Tree, K2Treap in `043-rangetree.hpp`; implement KineticRangeKth in `045-kineticheap.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): KineticRangeKth (`045-kineticheap.hpp`). Omission sweep 2026-12-19: implement KineticSegmentTree generic over an s-alternating function type F with a crossing-time oracle, KineticSegmentTree::affine, LinearAddMinSegmentTree::max, LinearAddMinSqrt (kept only if at most half the lines of LinearAddMinSegmentTree with dependencies counted, else omitted with the counts), KineticMaxSubarray::chmax, QuadraticAddMinSegmentTree, bearAndBowling, innophone, awesomestVertex, KineticMaxSubarraySqrt, MaxSubarrayGlobalAdd in `045-kineticheap.hpp`."
     },
     {
       "id": "DS33",
@@ -11925,7 +11925,7 @@
       "focus": "Waits for restructure R3 (SUP38). Then its commit command.",
       "command": "/omission-sweep \"02-Data Structures/045-kineticheap.hpp\" \"03-Geometry/026-geometry3d.hpp\" \"03-Geometry/053-dynamicconvexhull.hpp\"",
       "evidence": [],
-      "note": "Swept 2026-12-19 (ledger 9bd5d13, applied 6d16256). Open in 00-Guidelines/23-Sweep Ledgers/omissions.md: kineticheap:10 and :11 (Luogu P4118, P5073) wait for the statements the user places; /omission-sweep apply settles them."
+      "note": "Swept 2026-12-19 (ledger 9bd5d13, applied 6d16256; kineticheap:10 and :11 applied on the placed Luogu statements)."
     },
     {
       "id": "RE02",
