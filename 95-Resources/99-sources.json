@@ -30789,6 +30789,36 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/058-luogu_p4118-ynoi2018_sixth_block.pdf",
+      "title": "Luogu P4118 [Ynoi2018] 末日时在做什么？有没有空？可以来拯救吗？ (statement, saved page)",
+      "source_page": "https://www.luogu.com.cn/problem/P4118",
+      "downloaded": "2026-12-19",
+      "bytes": 1022411,
+      "pages": 3,
+      "sha256": "1097aa16624ea6d0f0361105e99618c8c2b2750d4b9bf118643eed419b38ac6b",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/058-luogu_p5073-ynoi2015_happiest_girl.pdf",
+      "title": "Luogu P5073 [Ynoi Easy Round 2015] 世上最幸福的女孩 (statement, saved page)",
+      "source_page": "https://www.luogu.com.cn/problem/P5073",
+      "downloaded": "2026-12-19",
+      "bytes": 599291,
+      "pages": 3,
+      "sha256": "74a831180a1ae9b80ddb53b7993a2a896ef58a5ec4a404c0e735f12c90658070",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

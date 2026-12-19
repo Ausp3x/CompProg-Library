@@ -545,8 +545,8 @@ Candidates of the RE01 omission sweep of `045-kineticheap.hpp`, `026-geometry3d.
 | https://loj.ac/p/6727 (through https://api.loj.ac/api/problem/getProblem; `95-Resources/14-Web Pages/058-loj_6727-henry_y_sequence.json`) | `QuadraticAddMinSegmentTree` (read on retry: 0 <= a <= 1e3, 0 <= b <= 1e8, n, q <= 1e5) |
 | https://loj.ac/p/2845 (through https://api.loj.ac/api/problem/getProblem; `95-Resources/14-Web Pages/058-loj_2845-roi2018_innophone.json`) | `innophone` (read on retry: 0 <= y_i <= x_i <= 1e9, n <= 1.5e5) |
 | `95-Resources/14-Web Pages/057-github_oiertfx_2020-2020.pdf` pp. 50-61 | CNOI 2020 李白天: `affine`, `QuadraticAddMinSegmentTree`, `EnvelopeInsertOnly`, generic F, `bearAndBowling`, `innophone` |
-| https://www.luogu.com.cn/problem/P4118 | not fetched: signed range add with max subarray (open, the user places it) |
-| https://www.luogu.com.cn/problem/P5073 | not fetched: signed global add with max subarray (open, the user places it) |
+| https://www.luogu.com.cn/problem/P4118 (placed by the user, `95-Resources/14-Web Pages/058-luogu_p4118-ynoi2018_sixth_block.pdf`, pp. 1-3) | `KineticMaxSubarraySqrt`: signed range add, range max subarray with the empty subarray allowed, n, m <= 1e5, abs(x) <= 1e9 |
+| https://www.luogu.com.cn/problem/P5073 (placed by the user, `95-Resources/14-Web Pages/058-luogu_p5073-ynoi2015_happiest_girl.pdf`, pp. 1-2) | `MaxSubarrayGlobalAdd`: signed global add, range max subarray with the empty subarray allowed, n <= 3e5, m <= 6e5, abs(x) <= 5e7 |
 | https://www.luogu.com.cn/problem/P6792 | not fetched: second source for `KineticMaxSubarray::chmax` |
 | https://www.luogu.com.cn/training/571221 | not fetched: KTT problem list |
 | https://www.luogu.com.cn/article/iukueca4 | not fetched: KTT column |
