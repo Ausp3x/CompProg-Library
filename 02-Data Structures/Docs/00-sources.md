@@ -517,3 +517,38 @@ The user returned these general forms from the backlog to their rows as planned 
 | 015 | `DynamicSegmentTree2D` (any commutative monoid, online points) | point add and rectangle sum, Library Checker point_add_rectangle_sum https://judge.yosupo.jp/problem/point_add_rectangle_sum |
 | 013 | `DynamicLazySegmentTree::meld` (pending range actions) | meld without lazy tags, OI Wiki https://oi-wiki.org/ds/seg-merge-split |
 | 014 | `DynamicLazySegmentTreeBeats` | no contest source found |
+
+## Fetched 2026-12-19 (Omission Sweep)
+
+Candidates of the RE01 omission sweep of `045-kineticheap.hpp`, `026-geometry3d.hpp` and `053-dynamicconvexhull.hpp`, applied the same day; the decisions are in the rows, the package notes and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-12-19). Rows marked not fetched failed on 2026-12-19 (Luogu's origin unreachable, HTTP 523; Hydro's proof-of-work page, not bypassed; CSDN HTTP 521; solved.ac HTTP 410), and no adopted operation rests on one alone.
+
+| URL | Used for |
+|---|---|
+| https://oi-wiki.org/ds/kinetic-tournament-tree/ | `KineticSegmentTree` generic over F (高次情况) |
+| https://maspypy.github.io/library/ds/segtree/beats_kinetic.hpp | candidate check |
+| https://koosaga.com/307 | `KineticSegmentTree` generic over F, `EnvelopeInsertOnly`, practice list (`bearAndBowling`, `awesomestVertex`) |
+| https://gist.github.com/koosaga/5a15cc4e51c3ba0de93e911bb6882ec4 | kinetic segment tree code (read on retry) |
+| https://www.acmicpc.net/problem/26460 | `KineticMaxSubarray::chmax` |
+| https://www.acmicpc.net/problem/18342 | candidate check |
+| https://www.acmicpc.net/problem/26144 | candidate check |
+| https://codeforces.me/contest/573/problem/E | `bearAndBowling` |
+| https://codeforces.me/contest/1178/problem/G | `awesomestVertex` |
+| https://acm.taifua.com/bzoj/p/2388.html | `LinearAddMinSegmentTree::max` (BZOJ 2388, accepted by the user on this mirror) |
+| https://hzwer.com/3257.html | `LinearAddMinSqrt` |
+| https://github.com/yosupo06/library-checker-problems/tree/master/data_structure | candidate check |
+| https://atcoder.jp/contests/jsc2024-final/tasks/jsc2024_final_d?lang=en | candidate check |
+| https://www.cnblogs.com/Xttttr/p/18015339 | `KineticMaxSubarray::chmax`, `awesomestVertex`; lead for P5073 |
+| https://www.cnblogs.com/my-blog-Natsume/p/24006062 | candidate check |
+| https://www.cnblogs.com/dccy/p/22432172 | candidate check |
+| https://www.cnblogs.com/FurinaHateComma/p/18740711 | lead for P4118 and P5073 |
+| https://tioj.ck.tp.edu.tw/problems/2203 | candidate check |
+| https://loj.ac/p/6727 (through https://api.loj.ac/api/problem/getProblem; `95-Resources/14-Web Pages/058-loj_6727-henry_y_sequence.json`) | `QuadraticAddMinSegmentTree` (read on retry: 0 <= a <= 1e3, 0 <= b <= 1e8, n, q <= 1e5) |
+| https://loj.ac/p/2845 (through https://api.loj.ac/api/problem/getProblem; `95-Resources/14-Web Pages/058-loj_2845-roi2018_innophone.json`) | `innophone` (read on retry: 0 <= y_i <= x_i <= 1e9, n <= 1.5e5) |
+| `95-Resources/14-Web Pages/057-github_oiertfx_2020-2020.pdf` pp. 50-61 | CNOI 2020 李白天: `affine`, `QuadraticAddMinSegmentTree`, `EnvelopeInsertOnly`, generic F, `bearAndBowling`, `innophone` |
+| https://www.luogu.com.cn/problem/P4118 | not fetched: signed range add with max subarray (open, the user places it) |
+| https://www.luogu.com.cn/problem/P5073 | not fetched: signed global add with max subarray (open, the user places it) |
+| https://www.luogu.com.cn/problem/P6792 | not fetched: second source for `KineticMaxSubarray::chmax` |
+| https://www.luogu.com.cn/training/571221 | not fetched: KTT problem list |
+| https://www.luogu.com.cn/article/iukueca4 | not fetched: KTT column |
+| https://hydro.ac/d/bzoj/p/2388 | not fetched: BZOJ key mirror of BZOJ 2388 |
+| https://blog.csdn.net/Lyh1gguyg/article/details/142706175 | not fetched: KTT notes |

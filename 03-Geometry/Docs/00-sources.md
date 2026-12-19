@@ -400,3 +400,40 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4A: Combinatorial Algorithms, Part 1 (2011) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/065-taocp_4a-knuth_2011.pdf` | 1 |
 | TAOCP | Knuth, The Art of Computer Programming, Volume 4B: Combinatorial Algorithms, Part 2 (2022) | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `95-Resources/13-Papers/066-taocp_4b-knuth_2022.pdf` | 1 |
 | YUKI | yukicoder tag statistics, saved page (logged in) | https://yukicoder.me/statistics/tags | `95-Resources/14-Web Pages/047-yukicoder-tags.pdf` | 1 |
+
+## Fetched 2026-12-19 (Omission Sweep)
+
+Candidates of the RE01 omission sweep of `045-kineticheap.hpp`, `026-geometry3d.hpp` and `053-dynamicconvexhull.hpp`, applied the same day; the decisions are in the rows, the package notes and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-12-19). Rows marked not fetched failed on 2026-12-19 (Luogu's origin unreachable, HTTP 523; Hydro's proof-of-work page, not bypassed; CSDN HTTP 521; solved.ac HTTP 410), and no adopted operation rests on one alone.
+
+| URL | Used for |
+|---|---|
+| https://raw.githubusercontent.com/ShahjalalShohag/code-library/main/Geometry/Geometry%203D.cpp | point-triangle, segment-triangle and triangle-triangle distances, `closestPointsApprox`, reflections, `translate`, `shift`, `parallel`, `orthogonal`, `angleApprox`, perpendiculars, `circumcircle3`, `circumsphere3`, `intersectPlanes`, sphere quantities, `reorientFaces`, solid measures, `Sphere3`, `hull3Centroid`, `sphericalAngleApprox` |
+| https://maspypy.github.io/library/ | candidate check |
+| https://github.com/jaehyunp/stanfordacm/tree/master/code | candidate check |
+| https://raw.githubusercontent.com/jaehyunp/stanfordacm/master/code/Geom3D.java | point-ray distance, plane-plane distance |
+| https://api.github.com/repos/brunomaletta/Biblioteca/git/trees/master?recursive=1 | repository file list |
+| https://raw.githubusercontent.com/brunomaletta/Biblioteca/master/Codigo/Primitivas/geometria3d.cpp | point-segment and point-triangle distances, `intersectLinePlane` (segment), `triangleContains3` |
+| https://github.com/bqi343/cp-notebook/tree/master/Implementations/content/geometry%20(13)/3D | candidate check |
+| https://raw.githubusercontent.com/bqi343/cp-notebook/master/Implementations/content/geometry%20(13)/3D/Point3D.h | `triangleContains3`, point-segment distance |
+| https://raw.githubusercontent.com/bqi343/cp-notebook/master/Implementations/content/geometry%20(13)/3D/Quater.h | `Rotation3Approx` |
+| https://api.github.com/repos/GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook/git/trees/main?recursive=1 | repository file list |
+| https://api.github.com/repos/t3nsor/codebook/git/trees/master?recursive=1 | repository file list |
+| https://raw.githubusercontent.com/t3nsor/codebook/master/geom-3d.cpp | point-ray distance, plane-plane distance |
+| https://raw.githubusercontent.com/GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook/main/kactl/content/geometry/SphereSegmentDistance.h | `sphericalArcDistanceApprox` |
+| https://raw.githubusercontent.com/GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook/main/kactl/content/geometry/3dPlaneProjection.h | checked, already in `026-geometry3d.hpp` |
+| https://raw.githubusercontent.com/GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook/main/kactl/content/geometry/3dPointRotation.h | checked, already in `026-geometry3d.hpp` |
+| https://github.com/yosupo06/library-checker-problems/tree/master/geo | candidate check |
+| https://neerc.ifmo.ru/wiki/index.php?title=%D0%94%D0%B8%D0%BD%D0%B0%D0%BC%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F_%D0%B2%D1%8B%D0%BF%D1%83%D0%BA%D0%BB%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BE%D0%BB%D0%BE%D1%87%D0%BA%D0%B0_%28%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D1%82%D0%BE%D1%87%D0%BD%D0%BE_log%5E2_%D0%BD%D0%B0_%D0%B4%D0%BE%D0%B1%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%2F%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%29 | `DynamicHull::isVertex` |
+| https://www.acmicpc.net/problem/11664 | point-segment distance |
+| https://www.acmicpc.net/problem/tag/158 | candidate check |
+| https://acm.hdu.edu.cn/showproblem.php?pid=4273 | `hull3Centroid` |
+| https://suisen-cp.github.io/cp-library-cpp/library/geom/geometry3d.hpp | mixed line, ray and segment distances, plane distances, `intersectLinePlane` (ray, segment), `intersectLines3` (ray-ray, segment-segment), `parallel`, `orthogonal`, `triangleContains3` |
+| https://raw.githubusercontent.com/suisen-cp/cp-library-cpp/main/library/geom/geometry3d.hpp | the same, raw source |
+| https://cp-algorithms.com/geometry/basic-geometry.html | `intersectPlanes` (three planes) |
+| https://oi-wiki.org/geometry/ | candidate check |
+| https://oi-wiki.org/geometry/3d/ | `parallel`, `orthogonal`, `angleApprox` |
+| https://beet-aizu.github.io/library/ | candidate check |
+| https://beet-aizu.github.io/library/geometry/3D/geometry3D.cpp | point-segment distance, `Line3::reflect`, `segmentSphereIntersects`, `Sphere3` |
+| https://solved.ac/api/v3/search/problem?query=tag:geometry_3d&sort=solved&direction=desc | not fetched: BOJ 3D-geometry problem list |
+| https://www.luogu.com.cn/problem/P2521 | not fetched: [HAOI2011] 防线修建, an unconfirmed lead for a perimeter query on `020-convex_hull_updates.hpp` |
+| https://hydro.ac/d/bzoj/p/2300 | not fetched: BZOJ mirror of the same problem |
