@@ -201,16 +201,11 @@
         "01-Core/08-modintmini.hpp"
       ],
       "support_targets": [],
-      "focus": "Four independent copyable modular-integer mini structs; document reduced APIs and verify shared semantics against C03 and independent oracles.",
+      "focus": "Compact modular-integer mini (01-principles.md, Profiles, Core mini; user decision 2026-12-19): one static and one dynamic struct, each templated on its word; verify shared semantics against C03 and independent oracles.",
       "evidence": [
         "01-Core/Docs/08-modintmini.md"
       ],
-      "note": "The order of 2026-12-14 (user decision; C03's note): after the verify run of C03's speed sweep, this mini and its two follow-ups.",
-      "followups": [
-        "08-modintmini.hpp: take the scalar wins 07-modint.hpp adopted from 2026-12-01 on, each measured there and kept where faster: the select on the sign of += and -=; the product folds of 2^k - 1 and 2^k + 1 with the borrow select; red through the class forms; two folds; exponent zero; 128-bit exponent tracking; the order reduction with its division-free forms; Carmichael's function with the largest-exponent offset and the in-line class; powMont on one word (01-Core/Docs/07-modint.md, Limits and Handoffs; user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
-        "08-modintmini.hpp, in one shared modintmini_detail namespace, takes the scalar wins the user chose on 2026-11-19 (products below 2^32 and large 64-bit products without the 128-bit division, the 32-bit dynamic product form, constructors without the 128-bit division with the bias for negative sources, -= as a borrow mask, unary minus without a branch, the pow loop in one register, the changed-exponent base-4 loop, Montgomery pow only after its gap is measured, the inverse on unsigned one-word coefficients if it wins); the scalar wins found after that list are offered to the user then (the binary inverse with its division step, the Newton steps by exponent, the quotient form and the inverse tables, the inline front of tryInv) (user decisions 2026-11-19 and 2026-11-21: C16 reopens after C03; moved from the package note by /finish C03 on 2026-12-14)",
-        "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 08-modintmini_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP05",
@@ -12039,7 +12034,10 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-landing.md"
       ],
-      "note": "Not landed: the user is away (ledger W1); landing waits for their return and their review of decisions A4-A15. To land: commit own files (land.py, 23-land_tester.py, plan.py, guard.py, shell.py, 12-hooks_tester.py, finish SKILL.md, 10-decisions.md, 00-landing.md, the Docs rows of 13-Plan/00-index.md and 96-Local Testing/00-index.md, the SUP47 line of process.md), append the finish-log line, then land.py SUP47 with --exclude for the review record's files of other sessions (01-Core, modintmini, polymini, extraction, 01-principles, 03-cpp, 05-testing, omissions). Ask the user: refuse a pure removal of an own finish-log line already on master?"
+      "note": "Not landed: the user is away (ledger W1); landing waits for their return and their review of decisions A4-A15. To land: commit own files (land.py, 23-land_tester.py, plan.py, guard.py, shell.py, 12-hooks_tester.py, finish SKILL.md, 10-decisions.md, 00-landing.md, the Docs rows of 13-Plan/00-index.md and 96-Local Testing/00-index.md, the SUP47 line of process.md), append the finish-log line, then land.py SUP47 with --exclude for the review record's files of other sessions (01-Core, modintmini, polymini, extraction, 01-principles, 03-cpp, 05-testing, omissions). Ask the user: refuse a pure removal of an own finish-log line already on master?",
+      "followups": [
+        "96-Local Testing/00-Tools/10-merge_tester.py --mode quick --seed 42 fails test_sync_packages_conflict on clean master a2196b8 (passes at 839ab16): sync stops with 'rebase stopped on conflicts outside the generated plan block and topic index and the packages.json and 99-sources.json entries' where the test expects 'sync rebase done' (found by /package C16 on 2026-12-19)"
+      ]
     }
   ]
 }
