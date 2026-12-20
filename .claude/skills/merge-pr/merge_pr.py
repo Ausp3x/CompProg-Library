@@ -25,8 +25,11 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N | run N [--mb MB
             A suite runs quick on g++-14 for a Core full header (05-testing.md, Package Checks).
   run       one command sandboxed and capped the same way, for @reviewer and for checks of fixes.
   land      once the gates passed on the current head over the current master and the pull request still has that
-            head: worktree.py --finish (fast-forward master, remove the worktree), then print the push and close
-            commands for the user. Never pushes.
+            head: worktree.py --finish (fast-forward master beside live sessions, printing a `notify` line for each,
+            remove the worktree), then print the push and close commands for the user. Never pushes. When master
+            already holds the gated head (a land stopped after the move), it finishes the removal (worktree.py first
+            refuses while that land's update of the main checkout is unfinished). gates and land refuse while the
+            main checkout has uncommitted edits to TOOLS.
   drop      remove the worktree, the branch checkout created and the fetched head without landing.
 """
 import argparse
@@ -38,6 +41,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -68,6 +72,9 @@ ENV = ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_RUNTIME_DIR', 'DBU
 HIDE = ('/mnt', '/media', '/srv')  # mounts hidden inside the sandbox besides /run and the home directory
 TIMEOUT = 7200  # seconds per gate
 MAX_MB = 16384  # ceiling on a cap an entry point declares with ensure(mb=...)
+# the main checkout's code that gates and land run (imported here, or run by worktree.py --finish)
+TOOLS = ('.claude/skills/merge-pr/merge_pr.py', '00-Guidelines/13-Plan/plan.py', '00-Guidelines/13-Plan/worktree.py',
+         '.claude/skills/finish/land.py', '96-Local Testing/_00_memory_cap.py', '96-Local Testing/_00_memory_gate.py')
 
 
 def module(name, path):
@@ -152,12 +159,35 @@ def added(base, head):
     return ((path, n, text) for sign, path, n, text in diff_lines(base, head) if sign == '+')
 
 
+def new_lines(rows):
+    """The added rows (path, line, text) of diff_lines rows, less a line that only gained or lost a trailing comma against
+    the removed line it replaces (the same position in the same hunk), as the last entry of a growing JSON list does:
+    its text was there before (SUP19 dry run). A moved or repeated line still counts as added."""
+    out, i = [], 0
+    while i < len(rows):
+        path, delta = rows[i][1], 0
+        while i < len(rows) and rows[i][1] == path:
+            minus, plus = [], []
+            while i < len(rows) and rows[i][:2] == ('-', path) and (not minus or rows[i][2] == minus[-1][2] + 1):
+                minus.append(rows[i]); i += 1
+            # with -U0 the additions of the same hunk start where the removals did, shifted by the earlier hunks
+            while (i < len(rows) and rows[i][:2] == ('+', path) and (plus or not minus or rows[i][2] == minus[0][2] + delta)
+                   and (not plus or rows[i][2] == plus[-1][2] + 1)):
+                plus.append(rows[i]); i += 1
+            delta += len(plus) - len(minus)
+            for k, (_, _, n, t) in enumerate(plus):
+                r = minus[k][3].rstrip() if k < len(minus) else None
+                if r is None or t.rstrip() not in (r + ',', r[:-1] if r.endswith(',') else None):
+                    out.append((path, n, t))
+    return out
+
+
 def decisions(base, head):
     """(path, line, text) of every line added from base to head that records a decision (DECISION) or sits under the
-    `## Recorded Decisions` heading of a sweep ledger (headings aside); the generated 01-prompts.md is skipped, its
-    notes come from packages.json."""
+    `## Recorded Decisions` heading of a sweep ledger (headings aside), comma-only changes aside (new_lines); the
+    generated 01-prompts.md is skipped, its notes come from packages.json."""
     out, texts = [], {}
-    for path, n, text in added(base, head):
+    for path, n, text in new_lines(list(diff_lines(base, head))):
         if path.startswith('00-Guidelines/23-Sweep Ledgers/') and path not in texts:
             texts[path] = git('show', f'{head}:{path}').split('\n')
         heading = next((h for h in reversed(texts.get(path, [])[:n - 1]) if h.startswith('## ')), '')
@@ -252,7 +282,7 @@ def narrowing(n):
         if sign == '-' and p.startswith(TESTS):
             deleted[p] = deleted.get(p, 0) + 1
     out += [('tests', f'{p}: {k} line(s) deleted') for p, k in sorted(deleted.items())]
-    out += [('user', f'{p}:{k}: {t.strip()[:200]}') for sign, p, k, t in rows if sign == '+' and SAYS_USER.search(t)]
+    out += [('user', f'{p}:{k}: {t.strip()[:200]}') for p, k, t in new_lines(rows) if SAYS_USER.search(t)]
     print(f'#{n} against master (merge base {base[:12]}, head {head[:12]}): each line below narrows the library or speaks for the '
           'user; the user says yes to it, or it is a finding')
     for kind, title in (('ops', 'Operations removed or renamed in inventory rows'), ('status', 'Row status lowered or operations newly missing'),
@@ -431,16 +461,18 @@ def mb_of(wt, script):
     return min(int(m[1]), MAX_MB) if m else cap.MAIN_MB
 
 
-def suites(wt, st):
+def suites(wt, st, base=None):
     """(suites, deleted): the testers of the package's targets in master's plan (the pull request cannot drop them by
     editing its own), of every inventory target it changes, and every tester it changes, as they exist in the worktree;
-    and the testers master has for the package's targets, or the pull request changes, that are missing from it."""
-    own = set(next((p['targets'] for p in plan.load(ROOT)['packages'] if p['id'] == st['package']), []))
+    and the testers master has for the package's targets, or the pull request changes, that are missing from it. base:
+    a checkout of master (default ROOT)."""
+    base = base or ROOT
+    own = set(next((p['targets'] for p in plan.load(base)['packages'] if p['id'] == st['package']), []))
     changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
     found = {t for x in own | {p for p in changed if HEADER.fullmatch(p)} for t in plan.tests_for(wt, x)} | set(changed)
     tester = lambda t: t.startswith(TESTS) and t.endswith('_tester.py')
     return (sorted(t for t in found if tester(t) and (wt / t).is_file()),
-            sorted(t for t in {t for x in own for t in plan.tests_for(ROOT, x)} | set(changed) if tester(t) and not (wt / t).is_file()))
+            sorted(t for t in {t for x in own for t in plan.tests_for(base, x)} | set(changed) if tester(t) and not (wt / t).is_file()))
 
 
 def owner(wt, s):
@@ -450,14 +482,43 @@ def owner(wt, s):
     return next((f'{folder}/{f.name}' for f in files if s in plan.tests_for(wt, f'{folder}/{f.name}')), None)
 
 
+@contextlib.contextmanager
+def master_tree():
+    """A throwaway detached checkout of master on disk under /var/tmp: the plan and doctor baseline the gates compare
+    with, whatever uncommitted edits other live sessions hold in the main checkout."""
+    d = Path(tempfile.mkdtemp(prefix='merge-pr-master-', dir='/var/tmp'))
+    try:
+        git('worktree', 'add', '-q', '--detach', str(d / 'master'), 'master')
+        yield d / 'master'
+    finally:
+        git('worktree', 'remove', '--force', str(d / 'master'), check=False)
+        shutil.rmtree(d, ignore_errors=True)
+        git('worktree', 'prune', check=False)
+
+
+def on_master():
+    """Refuse unless the main checkout has master checked out and no uncommitted edit to the code gates and land run."""
+    if git('symbolic-ref', '--short', 'HEAD', check=False).stdout.strip() != 'master':
+        raise SystemExit('the gates and land work on master: run from the main checkout with master checked out')
+    if edited := git('status', '--porcelain', '--', *TOOLS):
+        raise SystemExit('the main checkout has uncommitted edits to the code the gates and land run; let the session editing them '
+                         'land or discard them first:\n' + edited)
+
+
 def gates(n):
     st, wt = checked_out(n)
-    if git('symbolic-ref', '--short', 'HEAD') != 'master' or git('status', '--porcelain'):
-        raise SystemExit('the gates compare with master: run from a clean main checkout with master checked out')
+    on_master()
     if git('status', '--porcelain', cwd=wt):
         raise SystemExit(f'{wt} has uncommitted changes')
     if git('merge-base', '--is-ancestor', 'master', 'HEAD', cwd=wt, check=False).returncode:
         raise SystemExit(f'#{n} is not based on master: run worktree.py \'{wt}\' --sync first')
+    with master_tree() as base:  # removed before the first gate runs
+        master_doctor = subprocess.run([sys.executable, str(base / plan.PLAN / 'plan.py'), 'doctor'], cwd=base, capture_output=True, text=True).stdout
+        found, deleted = suites(wt, st, base)
+    return run_gates(n, st, wt, master_doctor, found, deleted)
+
+
+def run_gates(n, st, wt, master_doctor, found, deleted):
     head, master, logs = git('rev-parse', 'HEAD', cwd=wt), git('rev-parse', 'master'), STATE / str(n)
     passed_at = st.get('suites')  # [head, master] where the suites and integration last passed
     carry = bool(passed_at) and passed_at[1] == master and docs_only(passed_at[0], head)
@@ -478,7 +539,6 @@ def gates(n):
         return passed
 
     gate('consistency', [py, TESTS + '03-consistency.py'])
-    master_doctor = subprocess.run([py, str(ROOT / plan.PLAN / 'plan.py'), 'doctor'], cwd=ROOT, capture_output=True, text=True).stdout
     gate('plan doctor', [py, plan.PLAN + '/plan.py', 'doctor'], known=doctor_lines(master_doctor))
     changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
     headers = sorted(p for p in changed if HEADER.fullmatch(p) and not re.search(r'/99[89]-', p) and (wt / p).is_file())
@@ -488,7 +548,6 @@ def gates(n):
         if sampled:  # the mutation stage reads the evidence's sample line, which the carried-over commits may have changed
             gate('mutation records', [py, TESTS + '04-mutation.py', 'check', *sampled])
     else:
-        found, deleted = suites(wt, st)
         for t in deleted:
             ok = slow_ok = False
             print(f'FAIL {t}: the pull request deletes a tester of its package')
@@ -517,20 +576,39 @@ def gates(n):
 
 
 def land(n):
-    st, wt = checked_out(n)
-    if not st.get('passed') or st.get('tested') != git('rev-parse', 'HEAD', cwd=wt) or st.get('master') != git('rev-parse', 'master'):
+    st = state(n)
+    on_master()
+    wt = Path(st['worktree'])
+    if not wt.is_dir() and (not st.get('passed') or git('merge-base', '--is-ancestor', st.get('tested', ''), 'master', check=False).returncode):
+        checked_out(n)  # refuses; a gone worktree beside a master holding the gated head is a land stopped before its print
+    head, caution = git('rev-parse', 'HEAD', cwd=wt) if wt.is_dir() else st['tested'], ''
+    landed = not git('merge-base', '--is-ancestor', head, 'master', check=False).returncode  # a land stopped after the move
+    if not st.get('passed') or st.get('tested') != head or not landed and st.get('master') != git('rev-parse', 'master'):
         raise SystemExit(f'the gates have not passed on this head over the current master: `worktree.py \'{wt}\' --sync` if master moved, then gates')
-    pr = view(n, st['repo'], 'state,headRefOid')
-    if pr['state'] != 'OPEN' or pr['headRefOid'] != st['head']:
-        raise SystemExit(f'#{n} changed since files ({pr["state"].lower()}, head {pr["headRefOid"][:12]}, gated {st["head"][:12]}): drop it and start again')
-    if subprocess.run([sys.executable, str(ROOT / plan.PLAN / 'worktree.py'), str(wt), '--finish'], cwd=ROOT).returncode:
-        raise SystemExit('worktree.py --finish failed; master is unchanged unless it says it fast-forwarded')
-    git('update-ref', '-d', f'refs/merge-pr/{n}')
-    shutil.rmtree(STATE / str(n), ignore_errors=True)
-    (STATE / f'{n}.json').unlink()
-    sha = git('rev-parse', 'master')
-    print(f'Landed #{n} on master at {sha[:12]}. For the user to run:\n  CP_USER=1 git push origin master\n'
-          f'  gh pr close {n} --repo {st["repo"]} --comment "Landed on master as {sha[:12]} (rebased onto master)."')
+    try:
+        pr = view(n, st['repo'], 'state,headRefOid')
+    except SystemExit as e:
+        if not landed:
+            raise
+        pr, caution = None, f'\n  (first check that #{n} still has head {st["head"][:12]}: {e})'
+    if pr and (pr['headRefOid'] != st['head'] or pr['state'] != 'OPEN' and not landed):
+        raise SystemExit(f'#{n} changed since files ({pr["state"].lower()}, head {pr["headRefOid"][:12]}, gated {st["head"][:12]}): '
+                         + (f'master already holds the gated head {head[:12]}; tell the contributor, then drop it' if landed else 'drop it and start again'))
+    # worktree.py decides when a stop may end it; land then waits until the commands are printed
+    held = {s: signal.signal(s, lambda *a: None) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    try:
+        if not wt.is_dir():  # a stop between the worktree's removal and the branch's leaves the branch
+            git('branch', '-d', st['branch'], check=False)
+        elif subprocess.run([sys.executable, str(ROOT / plan.PLAN / 'worktree.py'), str(wt), '--finish'], cwd=ROOT).returncode:
+            raise SystemExit('worktree.py --finish failed; master is unchanged unless it says it fast-forwarded')
+        print(f'Landed #{n} on master at {head[:12]}. For the user to run:\n  CP_USER=1 git push origin master\n'
+              f'  gh pr close {n} --repo {st["repo"]} --comment "Landed on master as {head[:12]} (rebased onto master)."{caution}', flush=True)
+        git('update-ref', '-d', f'refs/merge-pr/{n}')  # after the print: a rerun takes the resume path and prints again
+        shutil.rmtree(STATE / str(n), ignore_errors=True)
+        (STATE / f'{n}.json').unlink()
+    finally:
+        for s, h in held.items():
+            signal.signal(s, h)
     return 0
 
 

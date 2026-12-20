@@ -83,8 +83,9 @@ Hand mutations: 62, each failing the full run except the one named equivalent.
 
 ## Limits and Handoffs
 
-- `worktree.py --finish`, used by `/merge-pr` and maintainer worktree landings, fast-forwards with `git merge --ff-only`, which git refuses while another session holds uncommitted edits to a file the branch changes: follow-up on SUP19 (its follow-up 3).
+None.
 
 ## History
 
 - 2026-12-19: SUP47 created and implemented (`land.py`, `23-land_tester.py`, the plan journal at the user's request, `/finish` step 7; user decisions 2026-12-19); seven independent reviews found 68 defects, all fixed; on the user's return the same day a lost or changed own finish-log line was made to stop the landing (user decision 2026-12-19), and an eighth review's 4 findings were fixed; full and stress runs passed.
+- 2026-12-20: the handoff of landings beside live sessions in `worktree.py --finish` done by SUP19 follow-up 3 (`00-contribution.md`, Merging Pull Requests (SUP19)).

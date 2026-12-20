@@ -26,18 +26,43 @@ Usage: worktree.py [PATH] [--sync | --finish] [--integration] [--remove]
   --finish       --sync, then fast-forward master (the main checkout must have
                  master checked out), then --remove. When the sync rebased the
                  branch, it stops before the fast-forward: the landing checks
-                 ran on the old base, so rerun them and then --finish.
+                 ran on the old base, so rerun them and then --finish. Beside
+                 live sessions (user decisions 2026-12-19 and 2026-12-20):
+                 a changed path with uncommitted edits at, under or above it
+                 in the main checkout may only be a shared plan file of
+                 land.py. Those copies are saved with the landing merged three
+                 ways into them, keeping their edits (packages.json entry by
+                 entry, finish-log.tsv as a union, the rest by git merge-file
+                 and plan.py render), in the PENDING folder, set back to
+                 master's text, and after git merge --ff-only (git 2.27 or
+                 later) has moved master and written every changed path, given
+                 their merged text unless a session wrote them since (a hand
+                 merge then: the folder stays and --finish exits 1). Any
+                 other overlap (git-ignored files included) refuses with master
+                 unchanged, and so, when such copies exist, do staged plan
+                 edits, a clash, a merge or rebase in progress, an unwritable
+                 copy, unreadable session records, a copy or ignored file that
+                 changed since it was read, and a refused merge (the copies get
+                 their edits back). A `notify` line per other live session in
+                 the main checkout follows, for SendMessage. While the PENDING
+                 folder is left by a stopped landing, --finish refuses and
+                 prints the commands that finish it.
   --sync, --remove and --finish must run from outside the worktree (the main
   checkout); the report works from anywhere. /finish runs --finish after
   leaving the worktree, so its own session's lock is not reported as live.
 """
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
 import re
+import shlex
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plan  # noqa: E402  beside this file
@@ -45,12 +70,32 @@ import plan  # noqa: E402  beside this file
 PLAN_JSON = '00-Guidelines/13-Plan/packages.json'
 SOURCES_JSON = '95-Resources/99-sources.json'  # parallel worktrees file sources (user decision 2026-11-26)
 GENERATED = {'01-prompts.md', '00-index.md', PLAN_JSON, SOURCES_JSON}  # 00-index.md: its topic block (plan.py render)
+HELD = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}  # stops that wait while a landing writes
+PENDING = 'worktree-finish-pending'  # folder in the git directory while a landing beside uncommitted plan copies runs
+LOCKS = []  # the open landing lock files, kept until the process ends
+
+
+def take_lock(main_root, mode):
+    """The PENDING folder's path, once this process holds its lock file in mode (LOCK_EX for a landing, LOCK_SH for the
+    check of a --finish that no landing runs); refuses while another process holds it in a mode that excludes this one
+    (a landing meeting another --finish's brief check refuses as if that one were landing)."""
+    marker = main_root / git('rev-parse', '--git-path', PENDING, cwd=main_root).stdout.strip()
+    f = open(f'{marker}.lock', 'a')
+    try:
+        fcntl.flock(f, mode | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        raise SystemExit('cannot fast-forward master: another --finish is landing in this checkout; master unchanged, rerun once it has ended')
+    LOCKS.append(f)
+    return marker
+
+
 MARKER = re.compile(r'^(<{7} |={7}$|>{7} )', re.M)
 MISSING = object()
 
 
 def git(*args, cwd, check=True):
-    result = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, env=dict(os.environ, GIT_EDITOR='true'))
+    result = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, encoding='utf-8', env=dict(os.environ, GIT_EDITOR='true'))
     if check and result.returncode:
         raise SystemExit(f'git {" ".join(args)} failed in {cwd}:\n{result.stderr.strip()}')
     return result
@@ -279,6 +324,238 @@ def remove(path, main_root, facts):
     print(f'removed {path} and branch {facts["branch"]}')
 
 
+def merged_copies(main_root, old, new, kept, shared):
+    """({path: text}, clashes): the landing (old to new) merged three ways into the main checkout's uncommitted copies of
+    the shared plan files (user decision 2026-12-20): packages.json by merge3 in master's order, finish-log.tsv as a
+    union, 01-prompts.md and the root 00-index.md by git merge-file, conflicts inside their generated blocks left to
+    plan.py render."""
+    show = lambda p: [git('show', f'{rev}:{p}', cwd=main_root, check=False).stdout for rev in (old, new)]
+    out, clashes = {}, []
+    for p in kept:
+        (o, n), w = show(p), (main_root / p).read_text(encoding='utf-8') if (main_root / p).is_file() else ''
+        if git('cat-file', '-e', f'{new}:{p}', cwd=main_root, check=False).returncode:
+            clashes.append(f'{p}: deleted by the landing')
+            continue
+        if p == PLAN_JSON:
+            try:
+                base, ours, theirs = (json.loads(x) for x in (o, n, w))
+            except ValueError:
+                clashes.append(f'{p}: a side is not JSON')
+                continue
+            found = []
+            merged = merge3(base, ours, theirs, Path(p).name, found)
+            clashes += [f'{p}: {c}' for c in found]
+            out[p] = json.dumps(merged, indent=2, ensure_ascii=False) + '\n'
+        elif p == shared['log']:
+            seen = set(o.splitlines()) | set(n.splitlines())
+            out[p] = n + '\n' * (n != '' and not n.endswith('\n')) + ''.join(l + '\n' for l in w.splitlines() if l and l not in seen)
+        else:
+            with tempfile.TemporaryDirectory(prefix='worktree-merge-') as d:
+                files = [Path(d, name) for name in ('yours', 'base', 'landing')]
+                for f, x in zip(files, (w, o, n)):
+                    f.write_text(x, encoding='utf-8')
+                text = git('merge-file', '-p', *map(str, files), cwd=main_root, check=False).stdout
+            begin, end = shared['blocks'][p]
+            rest = text[:text.index(begin)] + text[text.index(end) + len(end):] if text.count(begin) == text.count(end) == 1 and text.index(begin) < text.index(end) else text
+            if MARKER.search(rest):
+                clashes.append(f'{p}: text outside its generated block')
+            out[p] = text
+    return out, clashes
+
+
+def fast_forward(main_root, branch, sessions_dir):
+    """Fast-forward master in the main checkout to branch beside the live sessions there (docstring, --finish) and print
+    the result with the notices. Kept copies are set back to master's content, saved with their merged text in the
+    PENDING folder first, so that git merge --ff-only updates every changed path and the index; then the merged texts
+    are written. The stops in HELD wait from the first write until the report is printed."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.claude/skills/finish'))
+    import land  # its shared plan files and live sessions; imported here, since a worktree report needs neither
+    shared = {'log': land.LOG, 'blocks': {'01-prompts.md': (plan.BEGIN, plan.END), '00-index.md': plan.TOPICS}}
+    marker = take_lock(main_root, fcntl.LOCK_EX)  # held until the process ends: one landing at a time in this checkout
+    if why := unfinished(main_root):
+        raise SystemExit(why)
+    old, new = (git('rev-parse', f'refs/heads/{b}', cwd=main_root).stdout.strip() for b in ('master', branch))
+    if git('merge-base', '--is-ancestor', old, new, cwd=main_root, check=False).returncode:  # master moved since the sync
+        raise SystemExit('cannot fast-forward master: it moved since the sync and is no ancestor of the branch; master unchanged, rerun --finish')
+    changed = git('diff', '--name-only', '-z', '--no-renames', old, new, cwd=main_root).stdout.split('\0')[:-1]
+    if not land.wait_lock(main_root, 30):
+        raise SystemExit('cannot fast-forward master: the main checkout\'s index.lock stays held; nothing moved, rerun --finish')
+    lit = ('--literal-pathspecs',)
+    touches = lambda q, paths: any(q == p or q.startswith(p + '/') or p.startswith(q + '/') for p in paths)  # at, under or above
+    near = sorted({str(q) for p in changed for q in Path(p).parents if str(q) != '.'} | set(changed))  # git replaces ignored files there too
+    ignored = lambda: {('!!', q) for p in git(*lit, 'ls-files', '-z', '-o', '-i', '--exclude-standard', '--directory', '--', *near,
+                                             cwd=main_root).stdout.split('\0') if p and touches(q := p.rstrip('/'), changed)} if near else set()
+    seen = sorted({(st, p.rstrip('/')) for st, p in uncommitted(main_root)} | ignored())  # a nested repository shows as `nest/`
+    kept = [p for p in changed if any(touches(q, [p]) for _, q in seen)]
+    blocked = [p for p in kept if p not in land.SHARED]
+    if blocked:
+        raise SystemExit(f'cannot fast-forward master: the main checkout has uncommitted edits at {", ".join(blocked)}, which this '
+                         'branch changes; master unchanged. Rerun --finish once the session editing them has committed or landed them')
+    live, unreadable = land.sessions(main_root, sessions_dir)
+    staged = lambda: [p for p in kept if git(*lit, 'diff', '--cached', '--quiet', old, '--', p, cwd=main_root, check=False).returncode]
+    read = lambda p: (main_root / p).read_bytes() if (main_root / p).is_file() else None
+    blob = lambda rev, p: subprocess.run(['git', 'show', f'{rev}:{p}'], cwd=main_root, capture_output=True).stdout
+    mine, merged = {}, {}
+    if kept:
+        busy = [n for n in ('MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply')
+                if (main_root / git('rev-parse', '--git-path', n, cwd=main_root).stdout.strip()).exists()]
+        odd = [p for p in kept if (main_root / p).is_symlink() or not (main_root / p).is_file()]
+        locked = [p for p in kept if p not in odd and not (os.access(main_root / p, os.W_OK) and os.access((main_root / p).parent, os.W_OK))]
+        mine, was = {p: read(p) for p in kept}, staged()
+        merged, clashes = merged_copies(main_root, old, new, kept, shared)
+        why = ([f'staged edits to {", ".join(was)} (land.py refuses them too)'] if was else []) + (
+            [f'a {busy[0]} in progress'] if busy else []) + ([f'{", ".join(odd)} deleted or not a regular file'] if odd else []) + (
+            [f'{", ".join(locked)} not writable'] if locked else []) + (
+            [f'the landing and the uncommitted edits clash in {", ".join(clashes)}'] if clashes else []) + (
+            [f'unreadable session records {", ".join(unreadable)}, whose sessions no notice reaches'] if unreadable else [])
+        if why:
+            raise SystemExit('cannot fast-forward master beside the uncommitted plan edits in the main checkout: ' + '; '.join(why)
+                             + '; master unchanged. Rerun --finish once that session has landed')
+    base = {p: blob(old, p) for p in kept}
+    moved, own, set_back, done, failed, rendered = False, False, [], [], None, True
+    me, proc = os.environ.get('CLAUDE_CODE_SESSION_ID', ''), land.own_process(sessions_dir)
+
+    def tell(text):
+        for name, sid, p in live:
+            if sid != me and p != proc:
+                print(f'notify   {name or sid} [{sid}]: {text}')
+    signal.pthread_sigmask(signal.SIG_BLOCK, HELD)
+    try:
+        try:
+            if kept:  # save both texts, then set the copies back to master's, unless they changed since they were read
+                marker.mkdir()
+                own = True
+                for side, texts in (('orig', mine), ('merged', {p: t.encode() for p, t in merged.items()})):
+                    for p, t in texts.items():
+                        (marker / side / p).parent.mkdir(parents=True, exist_ok=True)
+                        (marker / side / p).write_bytes(t or b'')
+                replace(marker / 'state.json', json.dumps(dict(branch=branch, old=old, new=new, kept=kept)).encode())
+                changed_meanwhile = SystemExit('cannot fast-forward master: the main checkout changed meanwhile; nothing moved, rerun --finish')
+                if staged():
+                    raise changed_meanwhile
+                for p in kept:
+                    if read(p) != mine[p]:
+                        raise changed_meanwhile
+                    replace(main_root / p, base[p])
+                    set_back.append(p)
+            # git refuses to overwrite an edited, untracked or ignored file, and stashes nothing
+            r = git('merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore', '-q', branch, cwd=main_root, check=False)
+            if r.returncode:
+                raise SystemExit(f'cannot fast-forward master: git merge --ff-only refused: {r.stderr.strip()[-500:]}; master unchanged, rerun --finish')
+            moved = True
+            for p in kept:  # unless a session wrote it since git did: then it waits for a hand merge, its texts in the folder
+                if read(p) == blob(new, p):
+                    replace(main_root / p, merged[p].encode())
+                    done.append(p)
+                    for side in ('orig', 'merged'):  # done: the render may change it, so a rerun must not compare it
+                        (marker / side / p).unlink()
+            if kept:
+                render = subprocess.run([sys.executable, str(main_root / '00-Guidelines/13-Plan/plan.py'), 'render'], cwd=main_root, capture_output=True, text=True)
+                rendered = not render.returncode
+                if not rendered:
+                    print(f'warning  plan.py render failed, so the generated blocks may hold conflict markers: {(render.stderr or render.stdout).strip()[-300:]}; '
+                          "fix the cause and rerun python3 '00-Guidelines/13-Plan/plan.py' render")
+                if len(done) == len(kept):
+                    shutil.rmtree(marker)
+        except BaseException as e:
+            why = e.code if isinstance(e, SystemExit) else f'{type(e).__name__}: {e}'
+            if moved:
+                failed = why
+            else:  # give the copies back their edits, where nothing wrote them since
+                kept_back = [p for p in set_back if read(p) != base[p]]
+                try:
+                    for p in set_back:
+                        if p not in kept_back:
+                            replace(main_root / p, mine[p])
+                            for side in ('orig', 'merged'):  # given back: nothing of it is left to restore
+                                (marker / side / p).unlink(missing_ok=True)
+                    if own and not kept_back:
+                        shutil.rmtree(marker, ignore_errors=True)
+                except OSError as x:
+                    why += f'; giving the uncommitted copies their edits back failed ({x}): {unfinished(main_root)}'
+                if kept_back:
+                    saved = f'{os.path.relpath(marker, main_root)}/orig'
+                    why += f'; {", ".join(kept_back)} changed meanwhile, so their earlier edits stay in {saved}'
+                    tell(f'A landing of {branch} was refused and could not give your uncommitted copies of {", ".join(kept_back)} their '
+                         f'edits back, since they changed meanwhile: merge your earlier edits from {saved} into them by hand, then remove '
+                         f'{os.path.relpath(marker, main_root)}.')
+                raise SystemExit(why)
+        commits = git('log', '--format=%h %s', f'{old}..{new}', cwd=main_root).stdout.strip().splitlines()
+        hand = [p for p in kept if p not in done]
+        text = ' '.join([f'{branch} landed on master in this checkout (worktree.py --finish). Commits: {"; ".join(commits)}. Files changed: '
+                         f'{", ".join(changed) or "none"}; each was written in this working copy.'] + [
+            f'The landing was merged three ways into your uncommitted copies of {", ".join(done)}, keeping your edits: they changed on disk, '
+            'so read them again before editing them.'] * bool(done) + [
+            'plan.py render failed here, so the generated blocks of 01-prompts.md and the root 00-index.md may hold conflict markers until it is rerun.'] * (not rendered) + [
+            f'The merge into your uncommitted copies of {", ".join(hand)} stopped or met a newer edit: until the landing session has '
+            'finished it, they lack your earlier edits or the landing; do not edit, commit or land them meanwhile.'] * bool(hand))
+        print(f'master   fast-forwarded to {branch}' + (f'; the landing merged into the uncommitted copies of {", ".join(done)}' if done else ''))
+        tell(text)
+        if unreadable:
+            print(f'note     session records unreadable (a format change?): {", ".join(unreadable)}; tell those sessions by hand')
+        if failed or hand:  # status 1 keeps the worktree, and land's record, until the folder is gone
+            raise SystemExit('master moved, but the merge into the uncommitted copies ' + (f'stopped ({failed})' if failed else 'met a newer edit')
+                             + '; ' + (unfinished(main_root) or 'nothing is left to do'))
+    except SystemExit as e:  # printed here, since a stop held meanwhile ends the process at the unblock
+        print(e.code, file=sys.stderr, flush=True)
+        raise SystemExit(1)
+    finally:
+        sys.stdout.flush()
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, HELD)
+
+
+def replace(path, data):
+    """Write bytes to path atomically (a temporary file beside it, then a rename), keeping its mode."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f'.{path.name}.')
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        os.chmod(tmp, path.stat().st_mode & 0o7777 if path.exists() else 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def unfinished(main_root):
+    """While a landing beside uncommitted plan copies has not finished (its PENDING folder exists): why --finish refuses,
+    with the commands that finish it, run at once in the main checkout; else None. A copy whose text is neither the one
+    the commands replace nor their result is left out of them and named for a hand merge, and the folder stays until then."""
+    marker = main_root / git('rev-parse', '--git-path', PENDING, cwd=main_root).stdout.strip()
+    if not marker.exists():
+        return None
+    rel = lambda x: os.path.relpath(x, main_root)
+    rm = shlex.join(['rm', '-rf', '--', rel(marker)])
+    try:
+        st = json.loads((marker / 'state.json').read_text(encoding='utf-8'))
+        st = st if isinstance(st, dict) and all(isinstance(st.get(k), str) for k in ('branch', 'old', 'new')) and isinstance(st.get('kept'), list) else None
+    except (OSError, ValueError):
+        st = None
+    if st is None:
+        return f'{rel(marker)} is unreadable: compare the shared plan files with its orig and merged copies by hand, then {rm}'
+    master = git('rev-parse', 'refs/heads/master', cwd=main_root).stdout.strip()
+    side = {st['new']: 'merged', st['old']: 'orig'}.get(master)
+    if not side:
+        return (f'{rel(marker)} records a landing of {st["branch"]} from {st["old"][:12]} to {st["new"][:12]}, but master is {master[:12]}: '
+                f'restore the shared plan files from its orig or merged copies by hand, then {rm}')
+    cmds, hand = [], []
+    for p in st['kept']:
+        f, saved = main_root / p, marker / side / p
+        now = f.read_bytes() if f.is_file() else None
+        start = subprocess.run(['git', 'show', f'{master}:{p}'], cwd=main_root, capture_output=True).stdout  # what the copy was set to
+        if saved.is_file() and now != saved.read_bytes():  # none: saving stopped before any copy was set back, or the copy is done
+            (cmds if now == start else hand).append(p)
+    render = "python3 '00-Guidelines/13-Plan/plan.py' render"
+    lines = [shlex.join(['cp', '--', rel(marker / side / p), p]) for p in cmds] + ([render] if side == 'merged' and not hand else []) + ([] if hand else [rm])
+    saved = cmds + hand or [p for p in st['kept'] if (marker / side / p).is_file()]
+    verb = 'moved master' if side == 'merged' else 'stopped before moving master'
+    return (f'a landing of {st["branch"]} {verb}' + ((('; finish merging the landing into' if side == 'merged' else '; give back the edits of')
+                                                     + f' the uncommitted copies of {", ".join(saved)}') if saved else ' and left its folder')
+            + (f'; run there at once:\n  ' + '\n  '.join(lines) if lines else '')
+            + (f'\n{"then " if lines else ""}merge {rel(marker)}/{side}/<file> into {", ".join(hand)} by hand, since they changed since, '
+               f'and only then {render + " and " if side == "merged" else ""}{rm}' if hand else ''))
+
+
 def contributor_advice(path, facts):
     return (f"not landed here: the maintainer lands it with /merge-pr, whose rebase leaves this branch outside master; once it has "
             f"landed, remove it by hand from the main checkout: `git worktree remove '{path}' && git branch -D {facts['branch'] or '<branch>'}`")
@@ -291,6 +568,7 @@ def main():
     parser.add_argument('--finish', action='store_true')
     parser.add_argument('--integration', action='store_true')
     parser.add_argument('--remove', action='store_true')
+    parser.add_argument('--sessions', default=str(Path.home() / '.claude/sessions'), help=argparse.SUPPRESS)  # tests
     args = parser.parse_args()
     path = Path(git('rev-parse', '--show-toplevel', cwd=args.path).stdout.strip())
     main_root = Path(git('worktree', 'list', '--porcelain', cwd=path).stdout.split('\n', 1)[0].split(' ', 1)[1])
@@ -300,6 +578,11 @@ def main():
     if (args.sync or args.finish or args.remove) and inside:
         raise SystemExit('--sync, --finish and --remove must run from outside the worktree, for example the main checkout')
     facts, applied = inspect(path), 0
+    if args.finish:  # a merged branch would otherwise skip fast_forward and report DONE
+        take_lock(main_root, fcntl.LOCK_SH)
+        if why := unfinished(main_root):
+            raise SystemExit(why)
+        LOCKS.pop().close()  # fast_forward takes it exclusively
     if (args.sync or args.finish) and not facts['merged'] and plan.role(path) == 'contributor':  # it would copy the pushed claim commit
         raise SystemExit('--sync and --finish are for the maintainer (git config compprog.role maintainer); ' + contributor_advice(path, facts))
     if args.sync or args.finish:
@@ -316,8 +599,7 @@ def main():
         current = git('branch', '--show-current', cwd=main_root).stdout.strip()
         if current != 'master':
             raise SystemExit(f'the main checkout has {current or "a detached HEAD"} checked out, not master; switch it to master and rerun')
-        git('merge', '--ff-only', facts['branch'], cwd=main_root)
-        print(f'master   fast-forwarded to {facts["branch"]}')
+        fast_forward(main_root, facts['branch'], args.sessions)
         facts = inspect(path)
     problems = report(path, facts)
     if problems:

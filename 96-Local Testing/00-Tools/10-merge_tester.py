@@ -74,7 +74,7 @@ files (maintainer only, linked worktree refused, refused while the record's work
 draft, closed, merged, base not master; moved head; claim branch `<id>-<user>`, the id in any case, and a follow-up
 claim `<id>-FU<yymmdd>-<user>` -> package, model, branch and the follow-ups line; non-claim, unknown id, old-style
 `Pxxx-<batch>-<user>` and empty user branch -> pr-N; a Core full path (plan.core_full) -> reviewer model fable, the CORE FULL line, `reviewer model <m or default>`; OUTSIDE,
-library and final lines; state file; DECISIONS: added non-blank lines naming the user's decision or a dated one, and
+library and final lines; state file; DECISIONS: added non-blank lines naming the user's decision or a dated one (not a line whose comma alone changed), and
 lines other than headings added under a ledger's `## Recorded Decisions`, with path and line, 01-prompts.md skipped;
 INSTRUCTIONS: harness.py's blocks and prose lines of changed text files holding an added line, first added line and
 label, code spans, quotes, unchanged lines, binary files and 01-prompts.md not listed) -> test_files_*, test_checkout_land;
@@ -113,7 +113,27 @@ added lines saying `user decision`, `none` for an empty section, the body fenced
 refused before files) -> test_narrowing;
 worktree.py --finish (a sync that applied master commits stops before the fast-forward with master unchanged; the rerun
 lands and removes the worktree and branch) -> test_finish_after_rebase;
-suites (found: the package's targets in master's plan at ROOT, changed inventory
+worktree.py --finish beside live sessions (an untracked file at or under a path the branch adds, a clash with the
+uncommitted plan, staged plan edits and an unreadable session record refuse with master unchanged; otherwise the landing is merged into the uncommitted
+packages.json, both notes kept, its index entry follows master, every other changed path is written or deleted, the
+plan block is rendered from the merged plan; a `notify` line names each other live session there, never the caller's own; oracle: git's blobs, the
+bytes written, the notes and a second render) -> test_finish_beside_sessions; an index.lock held past the 30 s wait refuses with
+master unchanged -> test_finish_lock_held; master off the branch's ancestry, an untracked nested repository, a merge
+in progress, edits staged during the merge and a deleted finish-log.tsv refuse; log lines of both kept, a deleted symlink and emptied folders removed,
+a merge failing on a held index.lock refused with the copy given back -> test_finish_merge_cases; master moving before the merge
+refuses with the copy given back, and a SIGTERM or SIGHUP in the update window waits until the report and notify line are printed ->
+test_finish_race_and_signal; edits at the merge refused, merge.autostash set (a copy written meanwhile stays, its earlier
+edits in the marker folder, named alone by a rerun), an ignored file written at an added path refused, a copy written after
+the merge left for a hand merge with status 1, the lock held and the folder kept, named by a rerun, a failing render warned in the line and the notify text, an ignored file away from the changes kept, the
+commands printed after an exception while the merged copies are written, refused by a rerun until they run (oracle: the bytes,
+the index against master, the marker folder), a corrupt marker, non-JSON and unwritable copies, ignored files at and above added
+paths and text outside 01-prompts.md's block refused -> test_finish_late_and_failures; the landing lock (probed before
+the folder is read), a folder naming foreign tips, a deleted copy refused, a directory replaced by a file landed -> test_finish_marker_and_lock; two kept copies, the one given
+back dropped from the folder and a rerun, the merged and rendered one not named for a hand merge -> test_finish_two_copies;
+the finish-log.tsv union for every mix of trailing newlines -> test_log_union; land after a stopped land, only for the gated
+head, also with the worktree gone -> test_land_resume; gates beside a live edit (master's plan from a throwaway checkout), refused beside
+an edit to the code they run -> test_gates_beside_live_edits;
+suites (found: the package's targets in master's plan from a checkout of master, ROOT by default, changed inventory
 targets, changed testers; deleted: master's testers of the package's targets and changed testers missing from the worktree, renames ignored),
 HEADER, o_checked, CORE_FULL as plan.core_full (o_core_full: minis, Lite forms, the template and debug are not), mb_of (MAX_MB clamp, non-UTF-8 files) -> test_gates_*,
 the library file a suite tests, which decides its g++-14 mode (a debug tester with a suffix is no Core full one) -> test_suite_owner,
@@ -125,6 +145,7 @@ import difflib
 import errno
 import glob
 import importlib.util
+import fcntl
 import json
 import os
 import py_compile
@@ -133,6 +154,7 @@ import random
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -156,7 +178,8 @@ REPO = 'Ausp3x/CompProg-Library'
 WHITELIST = ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')
 UNSET = ('XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')  # passed to systemd-run, removed by bwrap
 QUICK = {'test_merge3_exact', 'test_merge3_strict', 'test_order_exact', 'test_merge3_random', 'test_merge3_disjoint_random', 'test_merge3_same_field_random',
-         'test_order_random', 'test_classify_exact', 'test_mb_of', 'test_sync_packages_conflict', 'test_sandbox_probe', 'test_narrowing'}
+         'test_order_random', 'test_classify_exact', 'test_mb_of', 'test_sync_packages_conflict', 'test_sandbox_probe', 'test_narrowing',
+         'test_finish_beside_sessions'}
 BEGIN, END = '<!-- plan:begin -->', '<!-- plan:end -->'
 TOPICS = ('<!-- topics:begin -->', '<!-- topics:end -->')  # the root 00-index.md's generated topic index
 # sitecustomize for test_host_run_coverage: logs every file compiled, executed or run as a script, and every file opened for writing
@@ -462,8 +485,11 @@ def o_decisions(paths, base, head):
             new.pop()
         if old and old[-1] == '':
             old.pop()
-        for tag, _, _, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
             for j in range(j1, j2) if tag in ('insert', 'replace') else ():
+                o = old[i1 + j - j1].rstrip() if tag == 'replace' and i1 + j - j1 < i2 else None
+                if o is not None and (new[j].rstrip() == o + ',' or new[j].rstrip() + ',' == o):  # only its comma changed in place
+                    continue
                 heading = next((h for h in reversed(new[:j]) if h.startswith('## ')), '')
                 ledger = path.startswith('00-Guidelines/23-Sweep Ledgers/') and heading.strip() == '## Recorded Decisions' and new[j][:1] != '#'
                 if new[j].strip() and (o_decision(new[j]) or ledger):
@@ -616,7 +642,9 @@ def shrink(check, a, b):
 
 # Synthetic repositories
 
-GITIGNORE = '**/__pycache__/\n.claude/merge-pr/\n.claude/worktrees/\nignored-*\n'
+# the fixture's own lines, then the real .gitignore's .claude/ lines, so a fresh clone's needs are tested (SUP19 dry run:
+# .claude/worktrees/ was ignored only by Claude Code's .git/info/exclude, and gates refused a fresh clone)
+GITIGNORE = '**/__pycache__/\nignored-*\n' + ''.join(l + '\n' for l in (ROOT / '.gitignore').read_text().splitlines() if l.startswith('.claude/'))
 STUB_CONSISTENCY = ('import json, os\nf = "validator-errors.txt"\n'
                     'print(json.dumps({"errors": open(f).read().split() if os.path.exists(f) else []}))\n')
 STUB_GATE = r'''import json, os, subprocess, sys
@@ -680,7 +708,8 @@ def commit(root, msg):
 def make_repo(dst, real=False):
     """A main checkout on master with one commit: copies of the scripts, the real or the mini plan, rendered."""
     dst.mkdir(parents=True)
-    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, '.claude/hooks/harness.py'):
+    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, '.claude/hooks/harness.py',
+                '.claude/skills/finish/land.py'):
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, dst / rel)
     write(dst, '.gitignore', GITIGNORE)
@@ -1014,6 +1043,20 @@ class Units(Base):
             else:
                 o_merge(kind, b, o, t, 'packages.json', oc)
             self.assertEqual(sorted(oc), sorted(wclash), f'oracle {info}')
+
+    def test_log_union(self):
+        """merged_copies' finish-log.tsv: the landing's log, then the working copy's own lines, one per line, whatever
+        trailing newlines the three sides have (a blank line would stop that session's next land.py)."""
+        real = WT.git
+        self.addCleanup(setattr, WT, 'git', real)
+        for o, n, w, want in [('L1', 'L1\nL2', 'L1\nL3\n', 'L1\nL2\nL3\n'), ('L1\n', 'L1\nL2\n', 'L1\nL3', 'L1\nL2\nL3\n'),
+                              ('L1\n', 'L1\nL2', 'L1\n\nL3\n\n', 'L1\nL2\nL3\n'), ('', '', 'L3', 'L3\n'), ('', 'L2', '', 'L2\n'),
+                              ('L1\n', 'L1\n', 'L1\n', 'L1\n')]:
+            WT.git = lambda *a, cwd, check=True: subprocess.CompletedProcess(a, 0, {'o:L': o, 'n:L': n}.get(a[1], ''), '')
+            with tempfile.TemporaryDirectory() as d:
+                Path(d, 'L').write_text(w)
+                out, clashes = WT.merged_copies(Path(d), 'o', 'n', ['L'], {'log': 'L', 'blocks': {}})
+            self.assertEqual((out, clashes), ({'L': want}, []), repr((o, n, w)))
 
     def test_order_exact(self):
         L = list
@@ -1725,7 +1768,8 @@ class Sync(Base):
         """--finish whose sync applied master commits stops before the fast-forward, master unchanged and the branch rebased,
         since the checks run before landing saw the old base (D-enforcement 34); the rerun, with nothing left to apply,
         fast-forwards master and removes the worktree and branch. A branch already on master lands at once."""
-        finish = lambda: REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish'], cwd=self.main,
+        finish = lambda: REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish', '--sessions',
+                                   str(self.tmp / 'no-sessions')], cwd=self.main,
                                   capture_output=True, text=True, env=ISOLATED, timeout=600)
         write(self.wt, 'branch.txt', 'b\n')
         tip = commit(self.wt, 'branch work')
@@ -1747,6 +1791,481 @@ class Sync(Base):
         self.assertEqual(git(self.main, 'rev-parse', 'master'), rebased, info)
         self.assertFalse(self.wt.exists(), info)
         self.assertNotEqual(git(self.main, 'rev-parse', '--verify', '-q', 'refs/heads/wsync', check=False).returncode, 0, info)
+
+    def test_finish_beside_sessions(self):
+        """--finish beside a live session in the main checkout (SUP19 follow-up 3, user decisions 2026-12-19 and 2026-12-20).
+        Refused with master unchanged: an untracked file at a path the branch adds and one under a path it adds as a file;
+        a note both sides changed differently; staged plan edits; an unreadable session record. Then it lands: the landing is merged into the session's
+        uncommitted packages.json (both notes kept), whose index entry follows master, branch.txt is written, the deleted
+        notes.txt removed, and one notify line names the other live session (a running process with a session record
+        whose cwd is the main checkout), never the caller's own. A branch changing only plan files lands the same way."""
+        sessions = self.tmp / 'sessions'
+        sessions.mkdir()
+        other = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(600)'])
+        self.addCleanup(other.kill)
+        for pid, sid in ((other.pid, 'other-sid'), (os.getpid(), 'self-sid')):  # the tester is an ancestor: the caller's own
+            stat = Path(f'/proc/{pid}/stat').read_text()
+            (sessions / f'{pid}.json').write_text(json.dumps(dict(pid=pid, procStart=stat.rsplit(')', 1)[1].split()[19],
+                                                                  cwd=str(self.main), sessionId=sid, name=sid[:-4] + ' session')))
+        finish = lambda wt: REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(wt), '--finish', '--sessions',
+                                      str(sessions)], cwd=self.main, capture_output=True, text=True, timeout=600,
+                                     env=dict(ISOLATED, CLAUDE_CODE_SESSION_ID='self-sid'))
+        note = lambda root, pid: next(x['note'] for x in packages(root)['packages'] if x['id'] == pid)
+        pa, pb = self.runs(2)
+        self.plan_set(self.wt, pb, 'in-progress', 'branch note')
+        write(self.wt, 'branch.txt', 'b\n')
+        write(self.wt, 'd', 'a file\n')
+        (self.wt / 'notes.txt').unlink()
+        tip, old = commit(self.wt, 'branch work'), git(self.main, 'rev-parse', 'master')
+
+        def refused(r, text, **kw):
+            info = self.info(stdout=r.stdout, stderr=r.stderr, **kw)
+            self.assertEqual(r.returncode, 1, info)
+            self.assertIn(text, r.stderr, info)
+            self.assertEqual(git(self.main, 'rev-parse', 'master'), old, info)
+        write(self.main, 'branch.txt', 'theirs\n')
+        write(self.main, 'd/keep.txt', 'theirs\n')
+        refused(finish(self.wt), 'cannot fast-forward master: the main checkout has uncommitted edits at branch.txt, d, which this branch '
+                                 'changes; master unchanged', case='untracked')
+        self.assertEqual((self.main / 'd/keep.txt').read_text(), 'theirs\n')
+        shutil.rmtree(self.main / 'd')
+        (self.main / 'branch.txt').unlink()
+        self.plan_set(self.main, pb, 'in-progress', 'a different note')
+        refused(finish(self.wt), f'the landing and the uncommitted edits clash in {PJ}: packages.json.packages[{pb}].note', case='clash')
+        git(self.main, 'checkout', '-q', '--', '.')
+        self.plan_set(self.main, pa, 'in-progress', 'live session note')  # the other session's uncommitted edit
+        git(self.main, 'add', PJ)
+        refused(finish(self.wt), f'staged edits to {PJ}', case='staged')
+        git(self.main, 'reset', '-q')
+        rec = sessions / f'{other.pid}.json'
+        good = rec.read_text()
+        rec.write_text('{"pid": "not a number"')  # a running pid's record that no longer parses
+        refused(finish(self.wt), f'unreadable session records {other.pid}.json, whose sessions no notice reaches', case='unreadable')
+        rec.write_text(good)
+        r = finish(self.wt)
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 0, info)
+        self.assertIn(f'master   fast-forwarded to wsync; the landing merged into the uncommitted copies of {PJ}', r.stdout, info)
+        notes = [l for l in r.stdout.splitlines() if l.startswith('notify   ')]
+        self.assertEqual(len(notes), 1, info)
+        self.assertTrue(notes[0].startswith('notify   other session [other-sid]: wsync landed on master in this checkout'), info)
+        self.assertIn(f'merged three ways into your uncommitted copies of {PJ}', notes[0], info)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), tip, info)
+        self.assertEqual((note(self.main, pa), note(self.main, pb)), ('live session note', 'branch note'), info)
+        self.assertEqual(git(self.main, 'rev-parse', f':{PJ}'), git(self.main, 'rev-parse', f'master:{PJ}'), info)
+        self.assertEqual(((self.main / 'branch.txt').read_text(), (self.main / 'd').read_text()), ('b\n', 'a file\n'), info)
+        self.assertFalse((self.main / 'notes.txt').exists(), info)
+        status = set(git(self.main, 'status', '--porcelain', '--untracked-files=all', check=False).stdout.splitlines())
+        self.assertIn(f' M {PJ}', status, info)
+        self.assertLessEqual(status, {f' M {PJ}', ' M 01-prompts.md'}, info)
+        block = (self.main / '01-prompts.md').read_bytes()
+        plan_cmd(self.main, 'render')
+        self.assertEqual((self.main / '01-prompts.md').read_bytes(), block, info)  # the block was rendered from the merged plan
+        self.assertFalse(self.wt.exists(), info)
+        wt = add_worktree(self.main, 'WSYNC2', 'wsync2')  # only plan files change, over the same uncommitted edit
+        self.plan_set(wt, pb, 'in-progress', 'second branch note')
+        tip = commit(wt, 'plan only')
+        r = finish(wt)
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='plan only')
+        self.assertEqual(r.returncode, 0, info)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), tip, info)
+        self.assertEqual((note(self.main, pa), note(self.main, pb)), ('live session note', 'second branch note'), info)
+
+    def test_finish_race_and_signal(self):
+        """--finish beside an uncommitted plan edit when master moves between the checks and the merge refuses, nothing
+        landed and the edit given back; a SIGTERM or SIGHUP arriving while the main checkout is updated waits until the report and the notify line are
+        printed (through a pipe, so only a flush saves them), then ends the process (143). The fixture's worktree.py is
+        loaded in a child with its git wrapped (SUP19 follow-up 3)."""
+        sessions = self.tmp / 'sessions'
+        sessions.mkdir()
+        other = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(600)'])
+        self.addCleanup(other.kill)
+        stat = Path(f'/proc/{other.pid}/stat').read_text()
+        (sessions / f'{other.pid}.json').write_text(json.dumps(dict(pid=other.pid, procStart=stat.rsplit(')', 1)[1].split()[19],
+                                                                    cwd=str(self.main), sessionId='other-sid', name='other session')))
+        pa, pb = self.runs(2)
+        self.plan_set(self.wt, pb, 'in-progress', 'branch note')
+        tip = commit(self.wt, 'branch work')
+        self.plan_set(self.main, pa, 'in-progress', 'live session note')
+        run = lambda case: self.ff(case, sessions)
+        r = run('race')
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='race')
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn('cannot fast-forward master: git merge --ff-only refused', r.stderr, info)
+        self.assertEqual(git(self.main, 'log', '-1', '--format=%s', 'master'), 'raced', info)
+        self.assertEqual(next(x['note'] for x in packages(self.main)['packages'] if x['id'] == pa), 'live session note', info)
+        self.assertFalse((self.main / '.git/worktree-finish-pending').exists(), info)
+        git(self.main, 'reset', '-q', '--soft', 'HEAD~1')  # drop the raced commit; the uncommitted edit stays
+        r = run('signal')
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='signal')
+        self.assertEqual(r.returncode, -signal.SIGTERM, info)
+        self.assertIn(f'master   fast-forwarded to wsync; the landing merged into the uncommitted copies of {PJ}', r.stdout, info)
+        self.assertIn('notify   other session [other-sid]: wsync landed on master', r.stdout, info)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), tip, info)
+        git(self.main, 'reset', '-q', '--hard', 'HEAD~1')
+        self.plan_set(self.main, pa, 'in-progress', 'live session note')
+        r = run('hup')
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='hup')
+        self.assertEqual(r.returncode, -signal.SIGHUP, info)
+        self.assertIn('notify   other session [other-sid]: wsync landed on master', r.stdout, info)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), tip, info)
+
+    def ff(self, case='', sessions=None, late=''):
+        """worktree.fast_forward(main, 'wsync') of the fixture's worktree.py in a child, its git wrapped per case, each at the
+        `git merge --ff-only` unless named: `race` commits on master first, `late` sets package late's note in the set-back
+        packages.json and rewrites notes.txt and gone.txt first, `signal` and `hup` send SIGTERM and SIGHUP first, `ignore`
+        writes new.txt, which only the branch has, as a git-ignored file first, `post` sets package late's note in packages.json after it and probes the landing lock, `stuck` fails it
+        as a held index.lock would; `raise` raises when packages.json is written after it, `stage` stages the main checkout's edits
+        while the landing is merged into them, `render` makes plan.py render fail."""
+        child = ("import json, os, signal, sys\nsys.path.insert(0, sys.argv[1])\nimport worktree as W\nreal = W.git\ncase = sys.argv[2]\nmoved = []\n"
+                 "def note(cwd, value):\n"
+                 "    f = W.Path(cwd) / W.PLAN_JSON\n"
+                 "    d = json.loads(f.read_text())\n"
+                 "    [p.update(note=value) for p in d['packages'] if p['id'] == sys.argv[5]]\n"
+                 "    f.write_text(json.dumps(d, indent=2) + '\\n')\n"
+                 "def g(*a, **k):\n"
+                 "    if a[:1] == ('merge',):\n"
+                 "        if case == 'race': real('commit', '--allow-empty', '-qm', 'raced', cwd=k['cwd'])\n"
+                 "        if case == 'late':\n"
+                 "            note(k['cwd'], 'late note')\n"
+                 "            [f.write_text('late\\n') for f in (W.Path(k['cwd']) / n for n in ('notes.txt', 'gone.txt')) if f.exists()]\n"
+                 "        if case in ('signal', 'hup'): os.kill(os.getpid(), signal.SIGTERM if case == 'signal' else signal.SIGHUP)\n"
+                 "        if case == 'ignore':\n"
+                 "            (W.Path(k['cwd']) / '.git/info/exclude').write_text('new.txt\\n')\n"
+                 "            (W.Path(k['cwd']) / 'new.txt').write_text('precious\\n')\n"
+                 "        if case == 'post':\n"
+                 "            r = real(*a, **k)\n"
+                 "            note(k['cwd'], 'post note')\n"
+                 "            probe = 'import fcntl, sys; fcntl.flock(open(sys.argv[1], \"a\"), fcntl.LOCK_SH | fcntl.LOCK_NB)'\n"
+                 "            lock = W.Path(k['cwd']) / '.git' / (W.PENDING + '.lock')\n"
+                 "            print('LOCKPROBE', W.subprocess.run([sys.executable, '-c', probe, str(lock)], stderr=W.subprocess.DEVNULL).returncode)\n"
+                 "            return r\n"
+                 "        if case == 'stuck': return W.subprocess.CompletedProcess(a, 1, '', 'fatal: Unable to create index.lock')\n"
+                 "        moved.append(1)\n"
+                 "    if case == 'stage' and a[:1] == ('show',): real('add', '-u', cwd=k['cwd'])\n"
+                 "    return real(*a, **k)\nW.git = g\n"
+                 "rep = W.replace\n"
+                 "def r(path, data):\n"
+                 "    if case == 'raise' and moved and path.name == 'packages.json': raise RuntimeError('boom')\n"
+                 "    return rep(path, data)\nW.replace = r\n"
+                 "run = W.subprocess.run\n"
+                 "W.subprocess.run = lambda c, **k: W.subprocess.CompletedProcess(c, 1, '', 'render boom') if case == 'render' and 'render' in c else run(c, **k)\n"
+                 "W.fast_forward(W.Path(sys.argv[3]), 'wsync', sys.argv[4])\n")
+        return REAL_RUN([sys.executable, '-c', child, str(self.main / PLAN_REL), case, str(self.main), str(sessions or self.tmp / 'none'), late],
+                        cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+
+    def other_session(self):
+        """A sessions folder holding one live session (a sleeping child) whose cwd is the main checkout."""
+        sessions = self.tmp / 'sessions'
+        sessions.mkdir(exist_ok=True)
+        other = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(600)'])
+        self.addCleanup(other.kill)
+        stat = Path(f'/proc/{other.pid}/stat').read_text()
+        (sessions / f'{other.pid}.json').write_text(json.dumps(dict(pid=other.pid, procStart=stat.rsplit(')', 1)[1].split()[19],
+                                                                    cwd=str(self.main), sessionId='other-sid', name='other session')))
+        return sessions
+
+    def test_finish_late_and_failures(self):
+        """fast_forward beside an uncommitted plan edit (SUP19 /finish reviews). Refused with master unchanged: edits at the
+        `git merge --ff-only` (the set-back packages.json edited again stays as it is, its earlier edits kept in the marker
+        folder, and a rerun of --finish names it alone for a hand merge, even with merge.autostash set; a corrupt marker refuses
+        too), a git-ignored file written at a path the branch adds, a kept copy that is not JSON
+        or not writable, git-ignored files at and above force-added paths, and text outside 01-prompts.md's generated block
+        that both sides changed. Landed: a failing render is a warning and in the notify text, an ignored file away from
+        the changes stays; a copy written after the merge keeps its text, the exit status is 1 with the landing lock still
+        held, the folder stays and a rerun of --finish names it for a hand merge; an exception while the merged copies are written prints the notify line and the commands that
+        finish it, a rerun of --finish refuses and prints them, and running them finishes it."""
+        sessions, (pa, pb) = self.other_session(), self.runs(2)
+        note = lambda pid: next(x['note'] for x in packages(self.main)['packages'] if x['id'] == pid)
+        marker = self.main / '.git/worktree-finish-pending'
+        write(self.main, 'gone.txt', 'old\n')
+        commit(self.main, 'a file the branch deletes')
+        git(self.wt, 'rebase', '-q', 'master')
+        self.plan_set(self.wt, pb, 'in-progress', 'branch note')
+        write(self.wt, 'notes.txt', 'branch\n')
+        write(self.wt, 'new.txt', 'branch\n')
+        (self.wt / 'gone.txt').unlink()
+        old, tip = git(self.main, 'rev-parse', 'master'), commit(self.wt, 'branch work')
+        finish = lambda: REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish', '--sessions', str(sessions)],
+                                  cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+
+        def again():  # master back before the landing, the live edit only
+            git(self.main, 'reset', '-q', '--hard', old)
+            self.plan_set(self.main, pa, 'in-progress', 'live note')
+
+        def refused(text, case=''):
+            r = self.ff(case, sessions, pb)
+            info = self.info(stdout=r.stdout, stderr=r.stderr, text=text)
+            self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, old), info)
+            self.assertIn(text, r.stderr, info)
+            return info
+        again()
+        git(self.main, 'config', 'merge.autostash', 'true')  # --no-autostash overrides it
+        info = refused('cannot fast-forward master: git merge --ff-only refused', 'late')
+        git(self.main, 'config', '--unset', 'merge.autostash')
+        self.assertIn(f'{PJ} changed meanwhile, so their earlier edits stay in .git/worktree-finish-pending/orig', info, info)
+        self.assertIn(f'could not give your uncommitted copies of {PJ} their edits back', info, info)  # the notify line
+        self.assertEqual((note(pa), note(pb), (self.main / 'notes.txt').read_text()), ('', 'late note', 'late\n'), info)
+        self.assertEqual(json.loads((marker / 'orig' / PJ).read_text()), packages(self.main) | {'packages': [
+            x | {'note': 'live note', 'status': 'in-progress'} if x['id'] == pa else x | {'note': ''} if x['id'] == pb else x
+            for x in packages(self.main)['packages']]}, info)
+        r = finish()
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='rerun after late')
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn(f'stopped before moving master; give back the edits of the uncommitted copies of {PJ}\nmerge '
+                      f'.git/worktree-finish-pending/orig/<file> into {PJ} by hand, since they changed since, and only then '
+                      'rm -rf -- .git/worktree-finish-pending', r.stderr, info)  # 01-prompts.md, given back, is not named
+        self.assertNotIn('\n  rm -rf', r.stderr, info)  # the saved copy outlives the commands to run at once
+        shutil.rmtree(marker)
+        again()
+        info = refused('cannot fast-forward master: git merge --ff-only refused', 'ignore')
+        self.assertEqual(((self.main / 'new.txt').read_text(), note(pa), marker.exists()), ('precious\n', 'live note', False), info)
+        (self.main / 'new.txt').unlink()
+        again()
+        r = self.ff('post', sessions, pb)  # a session writes packages.json after git did: it waits for a hand merge
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='post')
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master'), note(pb)), (1, tip, 'post note'), info)
+        self.assertIn('master moved, but the merge into the uncommitted copies met a newer edit; a landing of wsync moved master; finish '
+                      f'merging the landing into the uncommitted copies of {PJ}\n', r.stderr, info)
+        self.assertIn('LOCKPROBE 1', r.stdout, info)  # the landing holds its lock past the merge
+        self.assertIn('met a newer edit', next(l for l in r.stdout.splitlines() if l.startswith('notify   ')), info)
+        self.assertTrue(marker.exists(), info)
+        r = finish()
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='rerun after post')
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn(f'merge .git/worktree-finish-pending/merged/<file> into {PJ} by hand, since they changed since, and only then '
+                      "python3 '00-Guidelines/13-Plan/plan.py' render and rm -rf -- .git/worktree-finish-pending", r.stderr, info)
+        shutil.rmtree(marker)
+        again()
+        write(self.main, '.git/info/exclude', 'far.log\n')
+        write(self.main, 'far.log', 'far\n')  # ignored, away from the changed paths
+        r = self.ff('render', sessions)
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='render')
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (0, tip), info)
+        self.assertIn('warning  plan.py render failed, so the generated blocks may hold conflict markers: render boom', r.stdout, info)
+        self.assertIn('plan.py render failed here', next(l for l in r.stdout.splitlines() if l.startswith('notify   ')), info)
+        self.assertEqual((note(pa), note(pb), (self.main / 'notes.txt').read_text(), (self.main / 'far.log').read_text()),
+                         ('live note', 'branch note', 'branch\n', 'far\n'), info)
+        self.assertFalse((self.main / 'gone.txt').exists() or marker.exists(), info)
+        again()
+        r = self.ff('raise', sessions)
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='raise')
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, tip), info)
+        self.assertIn(f'master moved, but the merge into the uncommitted copies stopped (RuntimeError: boom); a landing of wsync moved '
+                      f'master; finish merging the landing into the uncommitted copies of {PJ}', r.stderr, info)
+        self.assertIn(f'run there at once:\n  cp -- .git/worktree-finish-pending/merged/{PJ} {PJ}\n', r.stderr, info)
+        self.assertIn(f'The merge into your uncommitted copies of {PJ}', next(l for l in r.stdout.splitlines() if l.startswith('notify   ')), info)
+        self.assertEqual(git(self.main, 'diff', '--cached', '--name-only'), '', info)  # the index follows master throughout
+        commands = [l.strip() for l in r.stderr.split('run there at once:\n', 1)[1].splitlines() if l.startswith('  ')]
+        r = finish()  # the branch is merged: without the marker it would report DONE
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='rerun before the commands')
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn('\n  '.join(commands), r.stderr, info)
+        self.assertTrue(self.wt.exists(), info)
+        for line in commands:
+            REAL_RUN(['bash', '-c', line], cwd=self.main, env=ISOLATED, check=True, capture_output=True)
+        self.assertFalse((self.main / 'gone.txt').exists() or marker.exists(), info)
+        status = set(git(self.main, 'status', '--porcelain', '--untracked-files=all', check=False).stdout.splitlines())
+        self.assertLessEqual(status, {f' M {PJ}', ' M 01-prompts.md'}, info)
+        self.assertEqual((note(pa), note(pb), (self.main / 'notes.txt').read_text()), ('live note', 'branch note', 'branch\n'), info)
+        (marker).mkdir()
+        (marker / 'state.json').write_text('[1]')
+        r = finish()
+        self.assertIn('worktree-finish-pending is unreadable', r.stderr, r.stderr)
+        shutil.rmtree(marker)
+        again()
+        write(self.main, PJ, 'not json\n')
+        refused(f'the landing and the uncommitted edits clash in {PJ}: a side is not JSON')
+        again()
+        (self.main / PJ).chmod(0o444)
+        try:
+            refused(f'{PJ} not writable')
+        finally:
+            (self.main / PJ).chmod(0o644)
+        write(self.main, '.git/info/exclude', 'ignored-x\nign-file\n')
+        write(self.wt, 'ignored-x', 'branch\n')
+        write(self.wt, 'ign-file/x', 'branch\n')  # under a path the main checkout holds as an ignored file
+        git(self.wt, 'add', '-f', 'ignored-x', 'ign-file/x')
+        commit(self.wt, 'force-added')
+        write(self.main, 'ignored-x', 'precious\n')
+        write(self.main, 'ign-file', 'precious too\n')
+        refused('uncommitted edits at ign-file/x, ignored-x, which this branch changes')
+        self.assertEqual(((self.main / 'ignored-x').read_text(), (self.main / 'ign-file').read_text()), ('precious\n', 'precious too\n'))
+        (self.main / 'ignored-x').unlink()
+        (self.main / 'ign-file').unlink()
+        first = lambda root, text: write(root, '01-prompts.md', text + (root / '01-prompts.md').read_text().split('\n', 1)[1])
+        first(self.wt, '# branch title\n')
+        commit(self.wt, 'title')
+        first(self.main, '# live title\n')
+        refused('01-prompts.md: text outside its generated block')
+
+    def test_finish_marker_and_lock(self):
+        """Beside an uncommitted plan edit (SUP19 /finish reviews): a --finish while another holds the landing lock refuses,
+        before it reads a folder that landing is writing; a marker folder naming tips master is neither of refuses with what to do; a deleted shared
+        copy refuses; a branch replacing a directory with a file lands it as a file with the index at master."""
+        pa, pb = self.runs(2)
+        marker = self.main / '.git/worktree-finish-pending'
+        write(self.main, 'tc/x', 'dir file\n')
+        commit(self.main, 'a folder')
+        git(self.wt, 'rebase', '-q', 'master')
+        self.plan_set(self.wt, pb, 'in-progress', 'branch note')
+        shutil.rmtree(self.wt / 'tc')
+        write(self.wt, 'tc', 'now a file\n')
+        old, tip = git(self.main, 'rev-parse', 'master'), commit(self.wt, 'directory to file')
+        self.plan_set(self.main, pa, 'in-progress', 'live note')
+
+        def refused(text):
+            r = self.ff()
+            info = self.info(stdout=r.stdout, stderr=r.stderr, text=text)
+            self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, old), info)
+            self.assertIn(text, r.stderr, info)
+        with open(f'{marker}.lock', 'a') as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            refused('another --finish is landing in this checkout')
+            marker.mkdir()  # a running landing's folder, still being written: --finish probes the lock before reading it
+            r = REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish'],
+                         cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+            info = self.info(stdout=r.stdout, stderr=r.stderr)
+            self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, old), info)
+            self.assertIn('another --finish is landing in this checkout', r.stderr, info)
+            self.assertNotIn('unreadable', r.stderr, info)
+        (marker / 'state.json').write_text(json.dumps(dict(branch='other', old='a' * 40, new='b' * 40, kept=[PJ])))
+        refused(f'records a landing of other from {"a" * 12} to {"b" * 12}, but master is {old[:12]}')
+        shutil.rmtree(marker)
+        (self.main / PJ).unlink()  # a shared file the branch changes, deleted in the main checkout
+        refused(f'{PJ} deleted or not a regular file')
+        git(self.main, 'checkout', '-q', '--', PJ)
+        self.plan_set(self.main, pa, 'in-progress', 'live note')
+        r = self.ff()
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (0, tip), info)
+        self.assertEqual(((self.main / 'tc').read_text(), git(self.main, 'diff', '--cached', '--name-only')), ('now a file\n', ''), info)
+        self.assertEqual({x['id']: x['note'] for x in packages(self.main)['packages'] if x['id'] in (pa, pb)}, {pa: 'live note', pb: 'branch note'}, info)
+        self.assertFalse(marker.exists(), info)
+
+    def test_finish_two_copies(self):
+        """Two kept copies, packages.json and 01-prompts.md (label edits of adjacent queue lines on both sides). A refused
+        merge gives back the copy nothing wrote, deleting its saved texts, and keeps the one written meanwhile, which a rerun
+        of --finish then names alone; a packages.json written after the merge waits for a hand merge with status 1, while
+        01-prompts.md, merged and then rendered, is not named."""
+        sessions, (pa, pb) = self.other_session(), self.queue_pair()
+        marker, prompts = self.main / '.git/worktree-finish-pending', self.main / '01-prompts.md'
+        self.json_edit(self.wt, {pb: {'label': 'branch label'}})
+        old, tip = git(self.main, 'rev-parse', 'master'), commit(self.wt, 'branch label')
+        finish = lambda: REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish', '--sessions', str(sessions)],
+                                  cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+        git(self.main, 'reset', '-q', '--hard', old)
+        self.json_edit(self.main, {pa: {'label': 'live label'}})
+        live = prompts.read_text()
+        r = self.ff('late', sessions, pb)
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='late')
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master'), prompts.read_text()), (1, old, live), info)
+        self.assertIn(f'{PJ} changed meanwhile', r.stderr, info)
+        self.assertEqual(sorted(str(f.relative_to(marker)) for f in marker.rglob('*') if f.is_file()),
+                         [f'merged/{PJ}', f'orig/{PJ}', 'state.json'], info)
+        r = finish()
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='rerun after late')
+        self.assertIn(f'give back the edits of the uncommitted copies of {PJ}\nmerge ', r.stderr, info)
+        shutil.rmtree(marker)
+        git(self.main, 'reset', '-q', '--hard', old)
+        self.json_edit(self.main, {pa: {'label': 'live label'}})
+        r = self.ff('post', sessions, pb)
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='post')
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, tip), info)
+        self.assertIn(f'finish merging the landing into the uncommitted copies of {PJ}\nmerge .git/worktree-finish-pending/merged/<file> '
+                      f'into {PJ} by hand', r.stderr, info)
+        self.assertEqual(sorted(str(f.relative_to(marker)) for f in marker.rglob('*') if f.is_file()),
+                         [f'merged/{PJ}', f'orig/{PJ}', 'state.json'], info)
+        r = finish()
+        self.assertIn(f'the uncommitted copies of {PJ}\nmerge ', r.stderr, r.stderr)
+
+    def test_finish_merge_cases(self):
+        """fast_forward beside uncommitted plan edits (SUP19 follow-up 3, second review): master moved off the branch's
+        ancestry, an untracked nested repository holding a path the branch adds, a merge in progress, edits staged while the
+        landing is merged, and a branch deleting
+        finish-log.tsv beside an uncommitted log line refuse with master unchanged; otherwise both sessions' log lines are
+        kept (master has the branch's only), a deleted symlink and the folders it empties are removed, and a merge that
+        fails (a held index.lock) refuses with master unchanged and the copies given back. Each case on a fresh branch."""
+        log = PLAN_REL + '/finish-log.tsv'
+        pa, pb = self.runs(2)
+
+        def branch(name, edit):
+            self.wt = add_worktree(self.main, name.upper(), 'wsync') if not self.wt.exists() else self.wt
+            git(self.wt, 'rebase', '-q', 'master')
+            edit(self.wt)
+            return commit(self.wt, name)
+
+        def refused(text, case=''):
+            old = git(self.main, 'rev-parse', 'master')
+            r = self.ff(case)
+            info = self.info(stdout=r.stdout, stderr=r.stderr, text=text)
+            self.assertEqual(r.returncode, 1, info)
+            self.assertIn(text, r.stderr, info)
+            self.assertEqual(git(self.main, 'rev-parse', 'master'), old, info)
+        write(self.main, log, 'base line\n')
+        write(self.main, 'sub/dir/target', 't\n')
+        os.symlink('../dir', self.main / 'sub/dir/link')
+        commit(self.main, 'log and link')
+        branch('wa', lambda w: (self.plan_set(w, pb, 'in-progress', 'branch note'), write(w, 'nest/f', 'branch\n')))
+        self.plan_set(self.main, pa, 'in-progress', 'live note')
+        commit(self.main, 'master moved')  # after the branch forked
+        refused('cannot fast-forward master: it moved since the sync and is no ancestor of the branch; master unchanged')
+        git(self.main, 'reset', '-q', '--hard', 'HEAD~1')
+        self.plan_set(self.main, pa, 'in-progress', 'live note')
+        REAL_RUN(['git', 'init', '-q', str(self.main / 'nest')], check=True, env=ISOLATED)
+        write(self.main, 'nest/f', 'precious\n')
+        refused('uncommitted edits at nest/f, which this branch changes')
+        self.assertEqual((self.main / 'nest/f').read_text(), 'precious\n')
+        shutil.rmtree(self.main / 'nest')
+        head = git(self.main, 'rev-parse', 'HEAD')
+        (self.main / '.git/MERGE_HEAD').write_text(head + '\n')
+        refused('a MERGE_HEAD in progress')
+        (self.main / '.git/MERGE_HEAD').unlink()
+        refused('cannot fast-forward master: the main checkout changed meanwhile; nothing moved', 'stage')  # staged after the check
+        git(self.main, 'reset', '-q')
+        git(self.wt, 'reset', '-q', '--hard', 'HEAD~1')
+        branch('wb', lambda w: (self.plan_set(w, pb, 'in-progress', 'branch note'), (w / log).unlink()))
+        with open(self.main / log, 'a') as f:
+            f.write('live line\n')
+        refused(f'the landing and the uncommitted edits clash in {log}: deleted by the landing')
+        git(self.wt, 'reset', '-q', '--hard', 'HEAD~1')
+        tip = branch('wc', lambda w: (self.plan_set(w, pb, 'in-progress', 'branch note'), open(w / log, 'a').write('branch line\n'),
+                                      (w / 'sub/dir/link').unlink(), (w / 'sub/dir/target').unlink()))
+        r = self.ff()
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 0, info)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), tip, info)
+        self.assertEqual((self.main / log).read_text(), 'base line\nbranch line\nlive line\n', info)
+        self.assertEqual(git(self.main, 'show', f'master:{log}'), 'base line\nbranch line', info)
+        self.assertFalse(os.path.lexists(self.main / 'sub'), info)  # the symlink, its target and both emptied folders
+        git(self.main, 'reset', '-q', '--hard', 'HEAD~1')  # the stuck reset: land the same branch again
+        self.plan_set(self.main, pa, 'in-progress', 'live note')
+        old = git(self.main, 'rev-parse', 'master')
+        r = self.ff('stuck')
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='stuck')
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn('cannot fast-forward master: git merge --ff-only refused: fatal: Unable to create index.lock; master unchanged', r.stderr, info)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), old, info)
+        self.assertEqual(next(x['note'] for x in packages(self.main)['packages'] if x['id'] == pa), 'live note', info)  # given back
+        self.assertFalse((self.main / '.git/worktree-finish-pending').exists(), info)
+
+    def test_finish_lock_held(self):
+        """--finish while another git command holds the main checkout's index.lock past the 30 s wait refuses with master
+        unchanged and the branch kept (SUP19 follow-up 3)."""
+        write(self.wt, 'branch.txt', 'b\n')
+        commit(self.wt, 'branch work')
+        old, lock = git(self.main, 'rev-parse', 'master'), self.main / '.git/index.lock'
+        lock.write_text('')
+        try:
+            r = REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish', '--sessions',
+                          str(self.tmp / 'no-sessions')], cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+        finally:
+            lock.unlink()
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn("cannot fast-forward master: the main checkout's index.lock stays held; nothing moved, rerun --finish", r.stderr, info)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), old, info)
+        self.assertTrue(self.wt.exists(), info)
 
     def tearDown_round(self):
         """A fresh repository for the next random round."""
@@ -2004,14 +2523,24 @@ class MergePR(Base):
         self.fixture(self.branch_name, {'02-Data Structures/Docs/00-notes.md': notes, '00-Guidelines/23-Sweep Ledgers/omissions.md': ledger,
                                         'notes.txt': 'line 1\nline 2, user decision 2026-11-06\nline 3\n', '01-Core/01-x.hpp': '#pragma once\n',
                                         'd/x.md': 'a\n++ b/zzz\nuser decision 2026-11-06: y\n', 'q"x/n.md': 'user decision 2026-11-06: q\n',
-                                        'cr.md': 'hello\nfoo\r@@ -0,0 +1,1 @@\n'})
+                                        'cr.md': 'hello\nfoo\r@@ -0,0 +1,1 @@\n',
+                                        'grow.json': '[\n "a, user decision 2026-11-06",\n "b"\n]\n',
+                                        'shrink.json': '[\n "c user decision 2026-11-06"\n]\n',
+                                        'edit.json': '[\n "e user decision 2026-11-07",\n "f"\n]\n',
+                                        'move.json': '{\n "A": [\n  "a"\n ],\n "B": [\n  "m user decision 2026-11-06",\n  "b"\n ]\n}\n',
+                                        'dup.json': '[\n "u user decision 2026-11-06",\n "u user decision 2026-11-06",\n "v"\n]\n'},
+                     base_files={'grow.json': '[\n "a, user decision 2026-11-06"\n]\n',
+                                 'shrink.json': '[\n "c user decision 2026-11-06",\n "d"\n]\n',
+                                 'edit.json': '[\n "e user decision 2026-11-06"\n]\n',
+                                 'move.json': '{\n "A": [\n  "a",\n  "m user decision 2026-11-06"\n ],\n "B": [\n  "b"\n ]\n}\n',
+                                 'dup.json': '[\n "u user decision 2026-11-06",\n "v"\n]\n'})  # a comma alone adds no line (SUP19 dry run)
         git(self.main, 'config', 'diff.noprefix', 'true')  # the user's diff settings change nothing
         self.expect_files(self.mp('files', 7), 'SUP19-bob', 'SUP19', 'opus', None)
         self.assertEqual([(p, n) for p, n, _ in self.decisions],
                          [('00-Guidelines/23-Sweep Ledgers/omissions.md', 5), ('00-Guidelines/23-Sweep Ledgers/omissions.md', 9),
                           ('02-Data Structures/Docs/00-notes.md', 2), ('02-Data Structures/Docs/00-notes.md', 3),
                           ('02-Data Structures/Docs/00-notes.md', 4), ('02-Data Structures/Docs/00-notes.md', 5),
-                          ('02-Data Structures/Docs/00-notes.md', 6), ('02-Data Structures/Docs/00-notes.md', 9), ('d/x.md', 3), ('notes.txt', 2),
+                          ('02-Data Structures/Docs/00-notes.md', 6), ('02-Data Structures/Docs/00-notes.md', 9), ('d/x.md', 3), ('dup.json', 2), ('edit.json', 2), ('move.json', 6), ('notes.txt', 2),
                           ('q"x/n.md', 1)])  # an added '++ ' line is no header; a quoted path is read
         self.assertTrue(o_decision('user decision') and not o_decision('a decision was made') and not o_decision('user ' + 'y' * 41 + ' decided'))
 
@@ -2100,6 +2629,45 @@ class MergePR(Base):
                                          f'  gh pr close 7 --repo {REPO} --comment "Landed on master as {head[:12]} (rebased onto master)."'], info)
         self.assertEqual(self.remote_refs(), before, 'land pushed')
         self.assertEqual(self.calls(), [view], 'land asks gh exactly once, for state and head')
+
+    def test_land_resume(self):
+        """A land that stopped after master moved (here master fast-forwarded by hand) finishes on rerun only for the gated
+        head: refused while the record has not passed, or when gh shows a newer head; with gh not answering it removes the
+        worktree, branch, ref and record and prints the commands with a reminder to check the head first; with the worktree
+        already gone it prints them again only for a passed record. The rerun refused
+        while the update is unfinished is test_finish_late_and_failures."""
+        self.branch_name = 'SUP19-bob'
+        self.fixture(self.branch_name)
+        self.assertEqual(self.mp('files', 7).returncode, 0)
+        self.assertEqual(self.mp('checkout', 7, full_path=True).returncode, 0)
+        wt = self.main / '.claude/worktrees/PR7'
+        head, master = git(wt, 'rev-parse', 'HEAD'), git(self.main, 'rev-parse', 'master')
+        git(self.main, 'merge', '-q', '--ff-only', self.branch_name)
+        st = json.loads(self.state_file().read_text())
+        r = self.mp('land', 7, full_path=True)  # master holds the head, but the gates never passed on it
+        self.assertIn('the gates have not passed on this head', r.stderr, r.stderr)
+        self.state_file().write_text(json.dumps(st | {'passed': True, 'tested': head, 'master': master}))
+        self.view(headRefName=self.branch_name, headRefOid='e' * 40)
+        r = self.mp('land', 7, full_path=True)  # a push since the first attempt
+        self.assertIn(f'master already holds the gated head {head[:12]}; tell the contributor, then drop it', r.stderr, r.stderr)
+        self.assertTrue(wt.exists(), r.stderr)
+        (self.fake / 'view.fail').write_text('HTTP 502\n')
+        self.calls()
+        r = self.mp('land', 7, full_path=True)
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 0, info)
+        self.assertIn(f'(first check that #7 still has head {self.head[:12]}: gh pr view 7: HTTP 502)', r.stdout, info)
+        self.assertEqual((git(self.main, 'rev-parse', 'master'), wt.exists(), self.state_file().exists()), (head, False, False), info)
+        self.assertEqual((git(self.main, 'branch', '--list', self.branch_name), git(self.main, 'for-each-ref', 'refs/merge-pr')), ('', ''), info)
+        self.assertIn(f'Landed #7 on master at {head[:12]}. For the user to run:', r.stdout, info)
+        self.state_file().write_text(json.dumps(st))  # the worktree gone, the gates never passed
+        r = self.mp('land', 7, full_path=True)
+        self.assertIn('#7 is not checked out', r.stderr, r.stderr)
+        self.state_file().write_text(json.dumps(st | {'passed': True, 'tested': head, 'master': master}))  # stopped before the print
+        r = self.mp('land', 7, full_path=True)
+        info = self.info(stdout=r.stdout, stderr=r.stderr, case='worktree gone')
+        self.assertEqual((r.returncode, self.state_file().exists()), (0, False), info)
+        self.assertIn(f'Landed #7 on master at {head[:12]}. For the user to run:', r.stdout, info)
 
     def test_checkout_exit_status(self):
         """A checkout whose sync succeeded exits 0 (worktree.py --sync reports NOT DONE for a branch ahead of master)."""
@@ -2798,15 +3366,34 @@ class Gates(Base):
     def test_gates_doctor_known_lines_other_exit(self):
         self.doctor_answers('sys.exit(2)')
 
-    def test_gates_need_clean_master(self):
-        for setup in (lambda: write(self.main, 'dirty.txt', 'x'), lambda: git(self.main, 'checkout', '-q', '-b', 'side')):
-            setup()
-            self.state()
-            r = self.mp('gates', 7, full_path=True, cfg=())
-            info = self.info(stdout=r.stdout, stderr=r.stderr)
-            self.assertEqual(r.returncode, 1, info)
-            self.assertIn('clean main checkout', r.stderr + r.stdout, info)
-            (self.main / 'dirty.txt').unlink(missing_ok=True)
+    def test_gates_beside_live_edits(self):
+        """The gates run beside other sessions' uncommitted edits in the main checkout: master's plan (C01's targets, here
+        emptied in the working copy) and doctor baseline come from a throwaway checkout of master, removed afterwards; a main
+        checkout off master refuses (SUP19 /finish review)."""
+        tmp_trees = lambda: set(Path('/var/tmp').glob('merge-pr-master-*'))
+        before = tmp_trees()
+        write(self.main, 'dirty.txt', 'x')
+        pk = packages(self.main)
+        next(p for p in pk['packages'] if p['id'] == 'C01')['targets'] = []
+        save_packages(self.main, pk)
+        self.state()
+        r, result, _ = self.gates()
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 0, info)
+        self.assertIn('suites: 01-x_tester.py, 01-d_tester.py', r.stdout, info)
+        self.assertEqual(len(git(self.main, 'worktree', 'list', '--porcelain').split('\n\n')), 2, info)
+        self.assertLessEqual(tmp_trees(), before, info)
+        write(self.main, MERGE_REL, (self.main / MERGE_REL).read_text() + '# a live edit\n')
+        r = self.mp('gates', 7, full_path=True, cfg=())
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn('uncommitted edits to the code the gates and land run', r.stderr, r.stderr)
+        git(self.main, 'checkout', '-q', '--', MERGE_REL)
+        self.assertEqual(git(self.main, 'status', '--porcelain', '--untracked-files=all', check=False).stdout.splitlines(), [f' M {PJ}', '?? dirty.txt'], info)
+        git(self.main, 'checkout', '-q', '-b', 'side')
+        r = self.mp('gates', 7, full_path=True, cfg=())
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn('run from the main checkout with master checked out', r.stderr + r.stdout, info)
 
     def test_gates_quick_preflight(self):
         self.control({'fail': ['d:quick']})

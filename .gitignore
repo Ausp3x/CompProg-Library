@@ -19,6 +19,7 @@
 .claude/finish/
 .claude/pause/
 .claude/merge-pr/
+.claude/worktrees/
 .claude/harness-audit/
 .claude/reflect/
 .claude/hooks/.state/
