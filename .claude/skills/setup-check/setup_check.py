@@ -211,7 +211,7 @@ def probe(tool, exe):
         except (KeyError, ValueError):
             return []
         return [f'{size / 2**20:.1f} of {limit / 2**20:.1f} GiB used: raise the limit to the measured need, ccache -M <GiB>Gi '
-                '(96-Local Testing/Docs/00-parallel.md, Cache footprint)'] if limit > 0 and 10 * size >= 9 * limit else []
+                '(96-Local Testing/Docs/00-parallel.md, Cache Footprint)'] if limit > 0 and 10 * size >= 9 * limit else []
     if exe == 'bwrap':  # /merge-pr runs every gate on an overlay of the worktree, its layers under /var/tmp
         with tempfile.TemporaryDirectory(prefix='cp-setup-', dir='/var/tmp') as d:
             for x in ('lower', 'upper', 'work'):

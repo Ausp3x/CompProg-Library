@@ -1,5 +1,13 @@
 # 03 Geometry — Sources
 
+## Source Keys Used in the Inventory
+
+Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys), where CGAL is a reference: it informs contracts and adds no operation. The HIGHNAM85 and KIMROTE16 URLs are in [Fetched 2026-11-08 (Omission Sweep)](#fetched-2026-11-08-omission-sweep). What was read of CL86, GR13, WANG22, HPM05, MEGIDDO83, OAMB86, STVWE95, ROTE19, BPR17, GUTING84, AST94, SCHIEBER98 and CP10 is in [GE05/GE27/GE44 Round-3 Audit Sources, Fetched 2026-10-19](#ge05ge27ge44-round-3-audit-sources-fetched-2026-10-19). The pages read of the local copies of WANG22, HPM05, MEGIDDO83, OAMB86 and STVWE95 are in [Fetched 2026-11-22 (Source Check)](#fetched-2026-11-22-source-check).
+
+## 2026-09-27 Audit Provenance
+
+The 2026-09-27 cross-library audit ([2026-09-27-inventory-audit.md](../../00-Guidelines/History/2026-09-27-inventory-audit.md), metadata in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json)) inspected catalogs, selected API/comments and named paper abstracts. Package-level provenance for the verified rows (KACTL PDF pp. 16–20, Stanford notebook pp. 6–7, cp-algorithms hull/area/Pick/closest-pair/circle pages, KACTL CircleTangents/HullDiameter/ClosestPair, CGAL min_quadrilateral_2, MathWorld circle/triangle pages, Kahan's needle-triangle paper) is recorded with read scope in the per-header evidence documents [001-point.md](001-point.md) through [009-triangle.md](009-triangle.md). Items not adopted are in [00-notes.md](00-notes.md#2026-09-27-audit-not-adopted).
+
 ## Catalog Pages Fetched on 2026-10-06
 
 | Source | URL | Fetched | Used for |
@@ -100,7 +108,7 @@ Five `@researcher` passes, one each for rows 13, 14, 15, 19 and 54. Decisions ar
 | CGAL Spatial_searching; OI Wiki nearest points; maspypy geo/closest_pair.hpp | https://doc.cgal.org/latest/Spatial_searching/index.html, https://oi-wiki.org/geometry/nearest-points/, https://maspypy.github.io/library/geo/closest_pair.hpp | Row 54: fixed-radius search ownership (row 28), grid hashing |
 | Failed fetches | LeetCode 1453 (HTTP 403), poj.org 1981 (refused), min-25 blog (404), QOJ 6188 (403), Springer BF02574380 (login) | Statements of those pages are not relied on |
 
-## GE05/GE27/GE44 Re-Audit Sources, Fetched 2026-10-19
+## GE05/GE27/GE44 Re-audit Sources, Fetched 2026-10-19
 
 Two `@researcher` passes: k-gon interleaving (row 15) and output-sensitive contours (row 13). Decisions are in [00-notes.md](00-notes.md#ge05ge27ge44-re-audit-decisions-2026-10-19).
 
@@ -259,17 +267,9 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://arxiv.org/abs/1603.07269 | 65: `symmetryAxes`, `rotationalSymmetries` |
 | https://doc.cgal.org/latest/Convex_hull_d/index.html | 67: `HullD`, `facets` |
 
-## Source Keys Used in the Inventory
+## Fetched 2026-11-10 (SUP26 Re-review)
 
-Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys). The HIGHNAM85 and KIMROTE16 URLs are in [Fetched 2026-11-08](#fetched-2026-11-08-omission-sweep); what was read of CL86, GR13, WANG22, HPM05, MEGIDDO83, OAMB86, STVWE95, ROTE19, BPR17, GUTING84, AST94, SCHIEBER98 and CP10 is in [GE05/GE27/GE44 round-3 audit sources](#ge05ge27ge44-round-3-audit-sources-fetched-2026-10-19); the pages read of the local copies of WANG22, HPM05, MEGIDDO83, OAMB86 and STVWE95 are in [Fetched 2026-11-22](#fetched-2026-11-22-source-check). CGAL supplies breadth and contracts, never an automatic dependency.
-
-## 2026-09-27 Audit Provenance
-
-The 2026-09-27 cross-library audit ([2026-09-27-inventory-audit.md](../../00-Guidelines/History/2026-09-27-inventory-audit.md), metadata in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json)) inspected catalogs, selected API/comments and named paper abstracts. Package-level provenance for the verified rows (KACTL PDF pp. 16–20, Stanford notebook pp. 6–7, cp-algorithms hull/area/Pick/closest-pair/circle pages, KACTL CircleTangents/HullDiameter/ClosestPair, CGAL min_quadrilateral_2, MathWorld circle/triangle pages, Kahan's needle-triangle paper) is recorded with read scope in the per-header evidence documents [001-point.md](001-point.md) through [009-triangle.md](009-triangle.md). Items not adopted are in [00-notes.md](00-notes.md#2026-09-27-audit-not-adopted).
-
-## Fetched 2026-11-10 (SUP26 Re-Review)
-
-Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.md` (SUP26 Re-Review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.md` (SUP26 Re-review 2026-11-10).
 
 - <https://doc.cgal.org/latest/Manual/packages.html>
 - <https://doc.cgal.org/latest/Snap_rounding_2/group__PkgSnapRounding2Ref.html>
@@ -294,7 +294,7 @@ Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.m
 - <https://cses.fi/problemset/task/1742>
 - <https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=CGL_1_C>
 
-## GE01 Re-Audit, Fetched 2026-11-11
+## GE01 Re-audit, Fetched 2026-11-11
 
 Four `@researcher` passes, one per GE01 row; decisions in [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
 
@@ -315,7 +315,7 @@ Four `@researcher` passes, one per GE01 row; decisions in [00-notes.md](00-notes
 | OI Wiki 计算几何基础, 凸包 | https://oi-wiki.org/geometry/2d/, https://oi-wiki.org/geometry/convex-hull/ | row 03 aliases (even-odd and nonzero rules); no new operation |
 | ei1333, Nyaan, maspypy and KACTL catalog indexes | https://ei1333.github.io/library/, https://nyaannyaan.github.io/library/, https://maspypy.github.io/library/, https://github.com/kth-competitive-programming/kactl/tree/main/content/geometry | rows 01–04 checked; row 03 complete |
 
-## GE02 Re-Audit, Fetched 2026-11-14
+## GE02 Re-audit, Fetched 2026-11-14
 
 Four `@researcher` passes, one per GE02 row; decisions in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
 
@@ -333,7 +333,7 @@ Four `@researcher` passes, one per GE02 row; decisions in [00-notes.md](00-notes
 | KACTL linearTransformation.h | https://github.com/kth-competitive-programming/kactl/blob/main/content/geometry/linearTransformation.h | 08: alias of `similarity` then `applyPoint` |
 | OI Wiki 坐标系 | https://oi-wiki.org/math/coordinate/ | `fromPolarApprox`, a follow-up for row 01 |
 
-## GE23 Re-Audit, Fetched 2026-11-15
+## GE23 Re-audit, Fetched 2026-11-15
 
 | Source | URL | Used for |
 |---|---|---|
@@ -346,7 +346,7 @@ Four `@researcher` passes, one per GE02 row; decisions in [00-notes.md](00-notes
 
 ## Fetched 2026-11-22 (Source Check)
 
-The user supplied these copies on 2026-11-22. They are personal study copies, kept local and git-ignored under `95-Resources/13-Papers/`. Printed page numbers are given where the source has them.
+The user supplied these copies on 2026-11-22; they are filed under `95-Resources/13-Papers/` (`95-Resources/00-index.md`, Storage). Printed page numbers are given where the source has them.
 
 | Key | Source and local copy | SHA-256 | Read | Finding |
 |---|---|---|---|---|
@@ -386,7 +386,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). Items counts the candidate decisions of this folder citing the key.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). The Items column counts this folder's candidate decisions that cite the key.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|

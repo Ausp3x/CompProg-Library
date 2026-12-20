@@ -1,5 +1,14 @@
 # 05 Mathematics — Sources
 
+## Source Keys
+
+Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys).
+
+## Earlier Source Record (Condensed from the Previous Index and Evidence Documents)
+
+- The 2026-09-27 audit compared external algorithm catalogs and the saved Modern Computer Arithmetic contents; read scope and URLs are in the [central audit](../../00-Guidelines/History/2026-09-27-inventory-audit.md). A follow-up scope pass compared the active arithmetic/search/equation/sieve/combinatorics/transform interfaces and the archived factorization/inverse/CRT/log/root/numerical helpers plus the saved [KACTL notebook](../../95-Resources/06-kactl.pdf) `Tridiagonal.h` contract.
+- Each evidence document records its own inspected sources with dates.
+
 ## Catalog Sweep (Fetched 2026-10-06)
 
 | Source | URL | Fetched | Used for |
@@ -35,11 +44,7 @@
 | FLINT documentation index | https://flintlib.org/doc/ | 2026-10-06 | module families: ulong_extras, fmpz_lll, aprcl, ecpp, qsieve, arith, qfb, dirichlet, dlog, nf, qqbar, arb/acb, ca, fq, padic, perm, partitions |
 | NTL module tour | https://libntl.org/doc/tour-modules.html | 2026-10-06 | HNF, LLL, ZZXFactoring, GF2E/GF2EX, RR, quad_float, mat_poly characteristic polynomial |
 
-## Source Keys
-
-Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys); a row's keys name the catalogs above whose Used-for entry names that row or one of its operations.
-
-## MA01/MA02 Re-Audit Sweep (Fetched 2026-10-07)
+## MA01/MA02 Re-audit Sweep (Fetched 2026-10-07)
 
 | Source | URL | Fetched | Used for |
 |---|---|---|---|
@@ -51,47 +56,6 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 | Nyaan `modulo/binomial-table.hpp`, cp-algorithms binomial coefficients | https://nyaannyaan.github.io/library/modulo/binomial-table.hpp, https://cp-algorithms.com/combinatorics/binomial-coefficients.html | 2026-10-07 | `binomialTable` (Pascal, any modulus) |
 | ei1333 `montmort.hpp`; Library Checker `montmort_number_mod` statement | https://ei1333.github.io/library/math/combinatorics/montmort.hpp, https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/enumerative_combinatorics/montmort_number_mod/task.md | 2026-10-07 | `derangementTable` (any modulus) |
 | Sources checked with nothing adopted | ACL `internal_math.hpp`, KACTL number-theory and numerical, Nyaan `misc/int_div.hpp`, maspypy `my_template.hpp`, hitonanode `binary_gcd.hpp`, `sieve.hpp`, `bs_sieve.hpp`, maspypy `nt/all_lcm.hpp`, `mod/modint_common.hpp`, `mod/first_mod_range_of_linear.hpp`, PyRival numerical and combinatorics, OI Wiki sieve | 2026-10-07 | reasons in [00-notes.md](00-notes.md); SUP26 later returned `bs_sieve` as row 04 `primeCount`, `all_lcm` as row 07 `lcmMod` |
-
-## MA01 Sweep (Fetched 2026-11-12)
-
-| Source | URL | Fetched | Used for |
-|---|---|---|---|
-| OI Wiki, 快速幂 (光速幂) | https://oi-wiki.org/math/binary-exponentiation/ | 2026-11-12 | row 01 `FixedBasePower` |
-| maspypy `power_query.hpp` | https://maspypy.github.io/library/ds/power_query.hpp | 2026-11-12 | row 01 `FixedBasePower` (base-B digit tables, any exponent; adopted as the `k`-level form) |
-| Wikipedia, IEEE 754 (total-ordering predicate; sorting by the encoding) | https://en.wikipedia.org/wiki/IEEE_754 | 2026-11-12 | row 02 `binSearchRealBits`: sign-magnitude encodings sort as integers once negative patterns are reflected |
-| Nyaan `int_div.hpp` | https://nyaannyaan.github.io/library/misc/int_div.hpp | 2026-11-12 | row 01 `floorDivStrict`, `ceilDivStrict` (`under`, `over`) |
-| maspypy `my_template.hpp` | https://raw.githubusercontent.com/maspypy/library/main/my_template.hpp | 2026-11-12 | row 01 `divModFloor` (floor quotient; widened to either divisor sign) |
-| KACTL `ModMulLL.h` | https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/number-theory/ModMulLL.h | 2026-11-12 | not adopted, reason in [00-notes.md](00-notes.md) |
-| Numerical Recipes in C, 2nd ed., 10.2 | https://www2.denizyuret.com/bib/press/www.library.cornell.edu/nr/bookcpdf/c10-2.pdf | 2026-11-12 | row 02 `brentSearchRealBracket` (`brent`: CGOLD, tol1, parabolic acceptance) |
-| maspypy `binary_search_real_abs_rel.hpp` | https://raw.githubusercontent.com/maspypy/library/main/other/binary_search_real_abs_rel.hpp | 2026-11-12 | row 02 `binSearchRealGeometric` (geometric-mean step) |
-| OI Wiki, 同余最短路 | https://oi-wiki.org/graph/mod-shortest-path/ | 2026-11-12 | row 03 `residueShortestPath`, `residueShortestPathDijkstra`, `countRepresentable` |
-| dansesacrale, round-robin Frobenius | https://dansesacrale.wordpress.com/2010/09/20/frobenius-numbers-round-robin-algorithm/ | 2026-11-12 | row 03 round robin from the cycle minimum, `frobeniusNumber` |
-| cp-algorithms, Linear Diophantine Equation | https://cp-algorithms.com/algebra/linear-diophantine-equation.html | 2026-11-12 | row 03 `solveDioMinLinear` (minimum x + y by the slope's sign) |
-| OI Wiki, 裴蜀定理; Wikipedia, Coin problem | https://oi-wiki.org/math/number-theory/bezouts/, https://en.wikipedia.org/wiki/Coin_problem | 2026-11-12 | row 03 `frobeniusNumberSylvester`, `countNonRepresentableSylvester` (user decision 2026-11-12); n-variable Bézout planned in row 49, reasons in [00-notes.md](00-notes.md) |
-| Numerical Recipes in C, 2nd ed., 10.3 `dbrent` (pp. 405–408); ANSI listing `dbrent.c`; NR3 `mins.h` `Dbrent`, `Bracketmethod` | https://www.cec.uchile.cl/cinetica/pcordero/MC_libros/NumericalRecipesinC.pdf, https://accserv.classe.cornell.edu/svn/packages/num_recipes/recipes_c-ansi/recipes/dbrent.c, https://pages.astro.umd.edu/~ricotti/NEWWEB/teaching/ASTR415/InClassExamples/NR3/code/mins.h | 2026-11-12 | row 02 `brentSearchRealBracketDerivative` (secant steps, downhill bisection, strict `v` update); row 69 `bracketMinimum` constants |
-| Ramírez Alfonsín and Rødseth, Numerical semigroups: Apéry sets and Hilbert series, eqs. (2), (3), (11) | https://imag.umontpellier.fr/~ramirez/Frobenius-Hilbert.pdf | 2026-11-12 | row 03 `countNonRepresentable` (Selmer's gap count over the Apéry set, which is the round-robin table), Sylvester's two-coin forms |
-| The number of solutions to ax + by = n, Corollary 12 | https://arxiv.org/pdf/1910.03079 | 2026-11-12 | row 18 `countRepresentableSylvester` (planned): at most one representation below `a * b` |
-| Böcker and Lipták, The Money Changing Problem Revisited: Computing the Frobenius Number in Time O(ka1), COCOON 2005, LNCS 3595, pp. 965–974 (journal version Algorithmica 48 (2007) 413–432 not reachable: Springer login) | https://www.yumpu.com/en/document/view/37799071/the-money-changing-problem-revisited-universitat-bielefeld | 2026-11-13 | row 03 `residueShortestPath`: Theorem 1 (Θ(k a1) time, O(1) extra memory), Section 3 (cycles from a minimal entry); earlier Dijkstra methods O(k a1 log a1) |
-
-## MA02 Sweep (Fetched 2026-11-14, `@researcher`)
-
-| Source | URL | Fetched | Used for |
-|---|---|---|---|
-| hitonanode `bs_sieve.hpp` (`prime_counting`) | https://hitonanode.github.io/cplib-cpp/number/bs_sieve.hpp | 2026-11-14 | row 04 `primeCount` (primes <= x by `upper_bound`, asserted bound) |
-| ei1333 `prime-count.hpp`; suisen `linear_sieve.hpp` (`prime_num`) | https://ei1333.github.io/library/math/number-theory/prime-count.hpp, https://suisen-cp.github.io/cp-library-cpp/library/number/linear_sieve.hpp | 2026-11-14 | row 04 `primeCount` conventions (pi(0) = pi(1) = 0) |
-| Library Checker `enumerate_primes` | https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/number_theory/enumerate_primes/task.md | 2026-11-14 | row 04 `primeCount` (pi(N)) |
-| cp-algorithms, Sieve of Eratosthenes (bit and wheel storage, segmented sieve) | https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html | 2026-11-14 | row 04 `OddBitSieve` (odd-only bits, user decision 2026-11-14) and the cache segments of `SieveOfErath`; wheel storage not adopted, reason in [00-notes.md](00-notes.md) |
-| maspypy `nt/lpf_table.hpp`, `nt/prime_table.hpp` | https://maspypy.github.io/library/nt/lpf_table.hpp, https://maspypy.github.io/library/nt/prime_table.hpp | 2026-11-14 | row 04 `SieveOfErathSpf` (Eratosthenes SPF table, -1 at 0 and 1); `prime_table`'s segmented odd-only sieve (blocks of 32768) |
-| suisen `sieve_of_eratosthenes.hpp` (`SimpleSieve`, `Sieve`) | https://raw.githubusercontent.com/suisen-cp/cp-library-cpp/main/library/number/sieve_of_eratosthenes.hpp | 2026-11-14 | row 04: bit-packed wheel flags and a wheel SPF table, precedents for `OddBitSieve` and `SieveOfErathSpf` |
-| Nyaan `prime/prime-enumerate.hpp` | https://raw.githubusercontent.com/NyaanNyaan/library/master/prime/prime-enumerate.hpp | 2026-11-14 | row 04: mod-6 wheel bits in `vector<bool>`, a precedent for `OddBitSieve` |
-| PyRival `algebra/sieve.py` | https://raw.githubusercontent.com/cheran-senthil/PyRival/master/pyrival/algebra/sieve.py | 2026-11-14 | row 04: 6k±1 bits in a `bytearray`, a precedent for `OddBitSieve` |
-| Nyaan `math/rational-binomial.hpp` (`Binomial_rational`) | https://raw.githubusercontent.com/NyaanNyaan/library/master/math/rational-binomial.hpp | 2026-11-14 | row 05 `FieldCombinatorics` (`fac`, `finv`, `C`, `P`, `H`, `multinomial` over a rational type; user decision 2026-11-14) |
-| maspypy `modint_common.hpp` (`C_negative`, `C_inv`) | https://raw.githubusercontent.com/maspypy/library/main/mod/modint_common.hpp | 2026-11-14 | row 05 `combiInverse`; `C_negative` is `combiWR` (an alias, no sign) |
-| GMP, Number Theoretic Functions (`mpz_bin_ui` with negative n, `mpz_2fac_ui`, `mpz_mfac_uiui`, `mpz_primorial_ui`) | https://gmplib.org/manual/Number-Theoretic-Functions.html | 2026-11-14 | row 05 `combiNegative` (signed C(-n, k)), `doubleFactorial`, `doubleFactorialExact`, `multiFactorial`, `multiFactorialExact` (`mpz_mfac_uiui`, user decision 2026-11-14), `primorial` |
-| FLINT `fmpz_primorial` | https://flintlib.org/doc/fmpz/index.html | 2026-11-14 | row 05 `primorial` (product of primes <= n; balanced product over word-size factors) |
-| Nyaan `float-binomial.hpp` | https://raw.githubusercontent.com/NyaanNyaan/library/master/math/float-binomial.hpp | 2026-11-14 | row 05 `LogCombinatorics` (`logfac`, `logC`, `logP`) |
-| hitonanode `big_combination_logarithm.hpp` | https://raw.githubusercontent.com/hitonanode/cplib-cpp/master/number/big_combination_logarithm.hpp | 2026-11-14 | row 05 `LogCombinatorics` (a `double` running-sum table; no `lgamma`) |
-| OI Wiki, 排列组合 (圆排列, 不相邻的排列) | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/combination.md | 2026-11-14 | row 05 `circularPermutation`, `combiNonAdjacent` (user decision 2026-11-14) |
 
 ## MA03/MA04 Sweep (Fetched 2026-10-09)
 
@@ -108,7 +72,7 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 | cp-algorithms modular inverse and CRT; ACL `inv_mod`, `crt`; KACTL `ModInverse.h`, `CRT.h` | https://cp-algorithms.com/algebra/module-inverse.html, https://cp-algorithms.com/algebra/chinese-remainder-theorem.html | 2026-10-09 | contracts of rows 09 and 10; nothing new adopted |
 | Sources checked with nothing adopted | Nyaan `math-fast/inv-o1.hpp`, maspypy `mod/O1_inverse.hpp`, `mod/crt3.hpp`, `nt/count_by_factor_type.hpp`, Nyaan `math/bigint-garner.hpp`, CSES Divisor Analysis | 2026-10-09 | reasons in [00-notes.md](00-notes.md); later adopted: `inverseO1` (row 09, 2026-11-08), `garnerExact` (row 10) and `divisorProductMod` (row 07) by SUP26; `countByFactorType` is row 31 |
 
-Miller-Rabin base sets and coprime bases: the sources were cited from memory in this sweep and were read on 2026-11-22 ([Fetched 2026-11-22](#fetched-2026-11-22-source-check)). Jaeschke gives {2, 7, 61} with least strong pseudoprime 4759123141. The appspot page lists Jim Sinclair's seven-base set as good to at least 2^64; that claim rests on Feitsma's list of base-2 pseudoprimes. The list's index page was read; the list itself is not in the folder. Bernstein defines the natural coprime base used in row 07's contract.
+Miller–Rabin base sets and coprime bases were cited from memory in this sweep; [Fetched 2026-11-22](#fetched-2026-11-22-source-check) records the reading and findings.
 
 ## MA06/MA12 Sweep (Fetched 2026-10-09, `@researcher`)
 
@@ -194,31 +158,6 @@ Miller-Rabin base sets and coprime bases: the sources were cited from memory in 
 | Krattenthaler, Lattice path enumeration (Handbook of Enumerative Combinatorics, ch. 10), pp. 591–610 | https://www.mat.univie.ac.at/~kratt/artikel/encylatt.pdf | 2026-10-19 | Theorems 10.3.3 (strips), 10.4.5 (slope-mu ballot), 10.4.7 (Korolyuk), 10.4.1 (rational lines) (row 67) |
 | Bizley's formula, arXiv 1606.08412 | https://arxiv.org/abs/1606.08412 | 2026-10-19 | exp generating function of paths under a rational line (row 67 `bizleyPaths`) |
 | OEIS A006318, A001003, A001850, A111111; Project Euler 188; SPOJ POWTOW, Codeforces 906D (search results only) | https://oeis.org/A006318 | 2026-10-19 | Schroeder and Delannoy recurrences, tower problems (rows 30, 67) |
-
-## Earlier Source Record (Condensed from the Previous Index and Evidence Documents)
-
-- The 2026-09-27 audit compared external algorithm catalogs and the saved Modern Computer Arithmetic contents; read scope and URLs are in the [central audit](../../00-Guidelines/History/2026-09-27-inventory-audit.md). A follow-up scope pass compared the active arithmetic/search/equation/sieve/combinatorics/transform interfaces and the archived factorization/inverse/CRT/log/root/numerical helpers plus the saved [KACTL notebook](../../95-Resources/06-kactl.pdf) `Tridiagonal.h` contract.
-- Package evidence documents record their own inspected sources with dates: [001-mod_arithmetic.md](001-mod_arithmetic.md) (cp-algorithms extended Euclid, OI Wiki gcd, `OLD/5-Mathematics/01-exgcdandmodpow.hpp`), [002-search_algorithms.md](002-search_algorithms.md) (cp-algorithms binary/ternary search, KACTL GoldenSectionSearch, cppreference midpoint, `OLD/5-Mathematics/02-search.hpp`), [003-equation_solvers.md](003-equation_solvers.md) (cp-algorithms linear Diophantine, KACTL euclid.h, OI Wiki linear congruence), [004-sieve_algorithms.md](004-sieve_algorithms.md) (cp-algorithms sieve and linear sieve, OI Wiki sieve, KACTL Eratosthenes, `OLD/5-Mathematics/04-sieves.hpp`), [005-combinatorics.md](005-combinatorics.md) (cp-algorithms binomials, stars and bars, Fibonacci; OI Wiki combinations, Catalan, derangements; Bertrand ballot; `OLD/5-Mathematics/12-combinatorics.hpp`), [006-segmentedsieve.md](006-segmentedsieve.md) (cp-algorithms sieve, OI Wiki sieve, primesieve EratSmall).
-
-## Not Adopted
-
-- Library Checker `number_of_subsequences` (distinct subsequence count): Strings/DP family, not arithmetic.
-- Library Checker `intersection_of_f2_vector_spaces`, maspypy `linalg/xor`, ei1333 `binary-basis`, suisen `xor_base`, Nyaan `sweep`: XOR basis is Data Structures `062-xorbasis.hpp`; Core `15-bitmatrix.hpp` owns packed GF(2) subspaces.
-- Library Checker `*_mod_2` matrix variants: Core `15-bitmatrix.hpp` owns packed GF(2) matrices, as Core `13-matrix.hpp` owns the full matrix type.
-- cp-algorithms Balanced Ternary, Gray code, bit manipulation, submask enumeration, arbitrary precision, Montgomery: Miscellaneous bit operations/enumeration and Core InfInt/Montgomery.
-- cp-algorithms Simulated Annealing, KACTL HillClimbing: heuristic search belongs to Miscellaneous randomness/search.
-- cp-algorithms balanced bracket sequences: Catalan and ballot applications already in rows 05 and 67.
-- KACTL IntPerm, maspypy `kth_next_permutation`, `factorial_digit_system`: Miscellaneous `007-permutation.hpp`.
-- maspypy `digit_sum`, `digit_frequency`: Miscellaneous `031-digitdp.hpp`.
-- maspypy `de_bruijn`, `longest_increasing_subsequence`, `cartesian_tree`, `common_interval_decomposition`: Strings and sequence structures.
-- noshi91 Axiotis–Tzamos knapsack: Miscellaneous `029-knapsack_advanced.hpp`.
-- hitonanode matroid intersection/union/parity, linear sum assignment, base polyhedron: Graphs optimization families.
-- hitonanode `convolution_on_tree`: Graphs tree family.
-- Nyaan `sat-solver`, `two-sat`, `gray-code`, `bigint*`, `rational`: Graphs 2-SAT, Miscellaneous and Core types.
-- OI Wiki concentration inequalities, abstract algebra, order theory, matroids, Jordan normal form: theory pages or Core/Graphs owners.
-- OI Wiki/cp-algorithms Vandermonde convolution identity: an identity, not an operation.
-- FLINT `acb_modular`, `acb_theta`, `arb_calc`, Calcium symbolic expressions: beyond rows 39, 61, 62 scope.
-- GMP radix conversion and assembly chapters: Core InfInt and performance material.
 
 ## GE05/GE27/GE44 Round-3 Sources, Fetched 2026-10-19
 
@@ -387,8 +326,8 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://maspypy.github.io/library/game/solve_partizan_game.hpp | 58: `solvePartizanGame` |
 | https://maspypy.github.io/library/game/number_and_star.hpp | 58: `NumberAndStar`, `fromOptions` |
 | https://maspypy.github.io/library/seq/sidon_sequence.hpp | 59: `SidonSequence`, `ctor` |
-| https://maspypy.github.io/library/seq/rsk_correspondence.hpp | 60 |
-| https://github.com/maspypy/library/tree/main/seq | 60 |
+| https://maspypy.github.io/library/seq/rsk_correspondence.hpp | 60: `rsk` |
+| https://github.com/maspypy/library/tree/main/seq | 60 (row survey) |
 | https://flintlib.org/doc/qqbar/index.html | 61: `AlgebraicNumber`, `floor`, `conj`, `root`, `isRational`, `conjugates`, `algebraicRoots`, `rootOfUnity`, `cosPi`, `algebraicGuess` |
 | https://flintlib.org/doc/nf_elem/index.html | 61: `NumberFieldElement`, `representationMatrix` |
 | https://flintlib.org/doc/double_interval/index.html | 62: `RealInterval`, `atan`, `toBall`, `toRealInterval` |
@@ -407,9 +346,9 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://maspypy.github.io/library/setfunc/sps_exp.hpp | 66: `spsExpDivideConquer` |
 | https://en.wikipedia.org/wiki/Counting_points_on_elliptic_curves | 71: `EllipticCurve`, `isOnCurve` |
 
-## Fetched 2026-11-10 (SUP26 Re-Review)
+## Fetched 2026-11-10 (SUP26 Re-review)
 
-Pages the SUP26 re-review agents read to confirm the returns (`Docs/00-notes.md`, SUP26 Re-Review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns (`Docs/00-notes.md`, SUP26 Re-review 2026-11-10).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/nt/all_lcm.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/nt/find_coprime_pair.hpp>
@@ -430,9 +369,50 @@ Pages the SUP26 re-review agents read to confirm the returns (`Docs/00-notes.md`
 - <https://cses.fi/problemset/task/2182>
 - <https://gmplib.org/manual/Number-Theoretic-Functions>
 
+## MA01 Sweep (Fetched 2026-11-12)
+
+| Source | URL | Fetched | Used for |
+|---|---|---|---|
+| OI Wiki, 快速幂 (光速幂) | https://oi-wiki.org/math/binary-exponentiation/ | 2026-11-12 | row 01 `FixedBasePower` |
+| maspypy `power_query.hpp` | https://maspypy.github.io/library/ds/power_query.hpp | 2026-11-12 | row 01 `FixedBasePower` (base-B digit tables, any exponent; adopted as the `k`-level form) |
+| Wikipedia, IEEE 754 (total-ordering predicate; sorting by the encoding) | https://en.wikipedia.org/wiki/IEEE_754 | 2026-11-12 | row 02 `binSearchRealBits`: sign-magnitude encodings sort as integers once negative patterns are reflected |
+| Nyaan `int_div.hpp` | https://nyaannyaan.github.io/library/misc/int_div.hpp | 2026-11-12 | row 01 `floorDivStrict`, `ceilDivStrict` (`under`, `over`) |
+| maspypy `my_template.hpp` | https://raw.githubusercontent.com/maspypy/library/main/my_template.hpp | 2026-11-12 | row 01 `divModFloor` (floor quotient; widened to either divisor sign) |
+| KACTL `ModMulLL.h` | https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/number-theory/ModMulLL.h | 2026-11-12 | not adopted, reason in [00-notes.md](00-notes.md) |
+| Numerical Recipes in C, 2nd ed., 10.2 | https://www2.denizyuret.com/bib/press/www.library.cornell.edu/nr/bookcpdf/c10-2.pdf | 2026-11-12 | row 02 `brentSearchRealBracket` (`brent`: CGOLD, tol1, parabolic acceptance) |
+| maspypy `binary_search_real_abs_rel.hpp` | https://raw.githubusercontent.com/maspypy/library/main/other/binary_search_real_abs_rel.hpp | 2026-11-12 | row 02 `binSearchRealGeometric` (geometric-mean step) |
+| OI Wiki, 同余最短路 | https://oi-wiki.org/graph/mod-shortest-path/ | 2026-11-12 | row 03 `residueShortestPath`, `residueShortestPathDijkstra`, `countRepresentable` |
+| dansesacrale, round-robin Frobenius | https://dansesacrale.wordpress.com/2010/09/20/frobenius-numbers-round-robin-algorithm/ | 2026-11-12 | row 03 round robin from the cycle minimum, `frobeniusNumber` |
+| cp-algorithms, Linear Diophantine Equation | https://cp-algorithms.com/algebra/linear-diophantine-equation.html | 2026-11-12 | row 03 `solveDioMinLinear` (minimum x + y by the slope's sign) |
+| OI Wiki, 裴蜀定理; Wikipedia, Coin problem | https://oi-wiki.org/math/number-theory/bezouts/, https://en.wikipedia.org/wiki/Coin_problem | 2026-11-12 | row 03 `frobeniusNumberSylvester`, `countNonRepresentableSylvester` (user decision 2026-11-12); n-variable Bézout planned in row 49, reasons in [00-notes.md](00-notes.md) |
+| Numerical Recipes in C, 2nd ed., 10.3 `dbrent` (pp. 405–408); ANSI listing `dbrent.c`; NR3 `mins.h` `Dbrent`, `Bracketmethod` | https://www.cec.uchile.cl/cinetica/pcordero/MC_libros/NumericalRecipesinC.pdf, https://accserv.classe.cornell.edu/svn/packages/num_recipes/recipes_c-ansi/recipes/dbrent.c, https://pages.astro.umd.edu/~ricotti/NEWWEB/teaching/ASTR415/InClassExamples/NR3/code/mins.h | 2026-11-12 | row 02 `brentSearchRealBracketDerivative` (secant steps, downhill bisection, strict `v` update); row 69 `bracketMinimum` constants |
+| Ramírez Alfonsín and Rødseth, Numerical semigroups: Apéry sets and Hilbert series, eqs. (2), (3), (11) | https://imag.umontpellier.fr/~ramirez/Frobenius-Hilbert.pdf | 2026-11-12 | row 03 `countNonRepresentable` (Selmer's gap count over the Apéry set, which is the round-robin table), Sylvester's two-coin forms |
+| The number of solutions to ax + by = n, Corollary 12 | https://arxiv.org/pdf/1910.03079 | 2026-11-12 | row 18 `countRepresentableSylvester` (planned): at most one representation below `a * b` |
+| Böcker and Lipták, The Money Changing Problem Revisited: Computing the Frobenius Number in Time O(ka1), COCOON 2005, LNCS 3595, pp. 965–974 (journal version Algorithmica 48 (2007) 413–432 not reachable: Springer login) | https://www.yumpu.com/en/document/view/37799071/the-money-changing-problem-revisited-universitat-bielefeld | 2026-11-13 | row 03 `residueShortestPath`: Theorem 1 (Θ(k a1) time, O(1) extra memory), Section 3 (cycles from a minimal entry); earlier Dijkstra methods O(k a1 log a1) |
+
+## MA02 Sweep (Fetched 2026-11-14, `@researcher`)
+
+| Source | URL | Fetched | Used for |
+|---|---|---|---|
+| hitonanode `bs_sieve.hpp` (`prime_counting`) | https://hitonanode.github.io/cplib-cpp/number/bs_sieve.hpp | 2026-11-14 | row 04 `primeCount` (primes <= x by `upper_bound`, asserted bound) |
+| ei1333 `prime-count.hpp`; suisen `linear_sieve.hpp` (`prime_num`) | https://ei1333.github.io/library/math/number-theory/prime-count.hpp, https://suisen-cp.github.io/cp-library-cpp/library/number/linear_sieve.hpp | 2026-11-14 | row 04 `primeCount` conventions (pi(0) = pi(1) = 0) |
+| Library Checker `enumerate_primes` | https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/number_theory/enumerate_primes/task.md | 2026-11-14 | row 04 `primeCount` (pi(N)) |
+| cp-algorithms, Sieve of Eratosthenes (bit and wheel storage, segmented sieve) | https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html | 2026-11-14 | row 04 `OddBitSieve` (odd-only bits, user decision 2026-11-14) and the cache segments of `SieveOfErath`; wheel storage not adopted, reason in [00-notes.md](00-notes.md) |
+| maspypy `nt/lpf_table.hpp`, `nt/prime_table.hpp` | https://maspypy.github.io/library/nt/lpf_table.hpp, https://maspypy.github.io/library/nt/prime_table.hpp | 2026-11-14 | row 04 `SieveOfErathSpf` (Eratosthenes SPF table, -1 at 0 and 1); `prime_table`'s segmented odd-only sieve (blocks of 32768) |
+| suisen `sieve_of_eratosthenes.hpp` (`SimpleSieve`, `Sieve`) | https://raw.githubusercontent.com/suisen-cp/cp-library-cpp/main/library/number/sieve_of_eratosthenes.hpp | 2026-11-14 | row 04: bit-packed wheel flags and a wheel SPF table, precedents for `OddBitSieve` and `SieveOfErathSpf` |
+| Nyaan `prime/prime-enumerate.hpp` | https://raw.githubusercontent.com/NyaanNyaan/library/master/prime/prime-enumerate.hpp | 2026-11-14 | row 04: mod-6 wheel bits in `vector<bool>`, a precedent for `OddBitSieve` |
+| PyRival `algebra/sieve.py` | https://raw.githubusercontent.com/cheran-senthil/PyRival/master/pyrival/algebra/sieve.py | 2026-11-14 | row 04: 6k±1 bits in a `bytearray`, a precedent for `OddBitSieve` |
+| Nyaan `math/rational-binomial.hpp` (`Binomial_rational`) | https://raw.githubusercontent.com/NyaanNyaan/library/master/math/rational-binomial.hpp | 2026-11-14 | row 05 `FieldCombinatorics` (`fac`, `finv`, `C`, `P`, `H`, `multinomial` over a rational type; user decision 2026-11-14) |
+| maspypy `modint_common.hpp` (`C_negative`, `C_inv`) | https://raw.githubusercontent.com/maspypy/library/main/mod/modint_common.hpp | 2026-11-14 | row 05 `combiInverse`; `C_negative` is `combiWR` (an alias, no sign) |
+| GMP, Number Theoretic Functions (`mpz_bin_ui` with negative n, `mpz_2fac_ui`, `mpz_mfac_uiui`, `mpz_primorial_ui`) | https://gmplib.org/manual/Number-Theoretic-Functions.html | 2026-11-14 | row 05 `combiNegative` (signed C(-n, k)), `doubleFactorial`, `doubleFactorialExact`, `multiFactorial`, `multiFactorialExact` (`mpz_mfac_uiui`, user decision 2026-11-14), `primorial` |
+| FLINT `fmpz_primorial` | https://flintlib.org/doc/fmpz/index.html | 2026-11-14 | row 05 `primorial` (product of primes <= n; balanced product over word-size factors) |
+| Nyaan `float-binomial.hpp` | https://raw.githubusercontent.com/NyaanNyaan/library/master/math/float-binomial.hpp | 2026-11-14 | row 05 `LogCombinatorics` (`logfac`, `logC`, `logP`) |
+| hitonanode `big_combination_logarithm.hpp` | https://raw.githubusercontent.com/hitonanode/cplib-cpp/master/number/big_combination_logarithm.hpp | 2026-11-14 | row 05 `LogCombinatorics` (a `double` running-sum table; no `lgamma`) |
+| OI Wiki, 排列组合 (圆排列, 不相邻的排列) | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/combination.md | 2026-11-14 | row 05 `circularPermutation`, `combiNonAdjacent` (user decision 2026-11-14) |
+
 ## Fetched 2026-11-22 (Source Check)
 
-The user supplied these copies on 2026-11-22. They are personal study copies, kept local and git-ignored under `95-Resources/13-Papers/` and `95-Resources/14-Web Pages/`; the manifest `95-Resources/99-sources.json` lists them. Page numbers are the PDF's, with the printed ones in parentheses.
+The user supplied these copies on 2026-11-22; they are stored as `95-Resources/00-index.md` (Storage) says. Page numbers are the PDF's, with the printed ones in parentheses.
 
 | Source and local copy | SHA-256 | Read | Finding |
 |---|---|---|---|

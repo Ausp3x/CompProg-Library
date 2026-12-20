@@ -140,7 +140,7 @@ Names in the fetched libraries:
 ## Limits and Handoffs
 
 - Row 34 is partial: `WeightedSlopeTrick::fromPoints`, `WeightedSlopeTrick::minPlusConvolutionSegment`, `WeightedSlopeTrick::merge (batch)` and `DualSlopeTrick::addAbs` are planned and not implemented.
-- Not adopted (reasons in [00-notes.md](00-notes.md), MI23 Package Record (MI23)): meldable-heap merge; domain, clamp and convolution operations on the unit heaps; breakpoint iteration; `slopeAt`; `clear`; a floating-point weighted variant; `DualSlopeTrick::evaluate`.
+- Not adopted (reasons in [00-notes.md](00-notes.md), MI23 Package Record): meldable-heap merge; domain, clamp and convolution operations on the unit heaps; breakpoint iteration; `slopeAt`; `clear`; a floating-point weighted variant; `DualSlopeTrick::evaluate`.
 - `WeightedSlopeTrick` needs a signed integral `T`; `SlopeTrick<double>` covers real positions.
 - `DualSlopeTrick::slide` costs `b - a` heap insertions; use `WeightedSlopeTrick` for wide windows.
 - 08-Python `030-dp_optimization.py` plans a SlopeTrick reduction named `addLeft`/`addRight`; its owner should adopt `addAMinusX`/`addXMinusA`.

@@ -114,7 +114,7 @@ The shared Dinic, which pushes many units per search from `t`, is faster on the 
 
 ## Sources
 
-Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-09-gr07gr10gr11).
+Fetched 2026-10-09; the ledger is [00-sources.md](00-sources.md#fetched-2026-10-09-gr07gr10gr11).
 
 | Source | Inspected claim and application |
 |---|---|

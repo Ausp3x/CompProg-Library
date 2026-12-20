@@ -1,16 +1,23 @@
 # 02-debug.hpp — Evidence
 
-`02-debug.hpp` (C01, package C01 with `01-template.hpp` and `21-bitset.hpp`; see [01-template.md](01-template.md)) is the `LOCAL`-only formatting and tracing layer. It claims no general C++ reflection.
+`02-debug.hpp` (package C01 with `01-template.hpp`; see [01-template.md](01-template.md)) is the `LOCAL`-only formatting and tracing layer. It claims no general C++ reflection.
 
 ## Contracts
 
 ### Debug::to_string — Scalars and Strings
 
-Under `LOCAL`, `Debug::to_string(x)` returns a string. bool and bit proxies (`IS_BIT_PROXY`: class types convertible to bool with `flip()`, i.e. `vector<bool>::reference`, `bitset<N>::reference`, `Bitset::Reference`) spell `true`/`false`; char uses single quotes; integers use `std::to_string` (int8/uint8 numerically), with exact decimal 128-bit conversion; floating point (`float`, `double`, `long double`; not `__float128`) uses `std::to_chars` shortest round-trip text (`1.25`, `1e-09`, `-0`, `inf`, `nan`); enums print their promoted underlying value, except that a user `operator<<` streams instead (for byte-wide unscoped enums only when its text differs from the raw byte, since built-in promotion would otherwise print a character). Strings use double quotes and preserve raw bytes without escaping. Character arrays/pointers require NUL termination; null char pointers and `nullptr` print `nullptr`.
+Under `LOCAL`, `Debug::to_string(x)` returns a string:
+
+- bool and bit proxies spell `true` and `false`. A bit proxy (`IS_BIT_PROXY`) is any class type convertible to bool with a `flip()` member, such as `vector<bool>::reference`, `bitset<N>::reference` and `Bitset::Reference`; a `debugString` hook overrides the rule.
+- char uses single quotes.
+- Integers use `std::to_string`, int8 and uint8 numerically, and 128-bit values convert to exact decimal.
+- Floating point (`float`, `double`, `long double`) uses `std::to_chars` shortest round-trip text (`1.25`, `1e-09`, `-0`, `inf`, `nan`); `long double` prints the shortest 80-bit x87 text on x86-64. `__float128` has no `to_chars` and is outside the domain.
+- Enums print their promoted underlying value, unless a user `operator<<` exists, which then streams. For a byte-wide unscoped enum it streams only when its text differs from the raw byte, since built-in promotion would otherwise print a character; an `operator<<` that prints exactly the raw byte cannot be told apart from promotion, so the number is printed.
+- Strings use double quotes and keep raw bytes without escaping. Character arrays and pointers require NUL termination; null char pointers and `nullptr` print `nullptr`.
 
 ### Tuples and Aggregates
 
-Pair/tuple/custom `tuple_size` + ADL `get<I>` use parentheses (`Debug::element<I>`). Ranges take precedence over tuple protocol, so `std::array` uses braces. Legacy automatic aggregates (`AGG_SIZE_GEQ`/`AGG_SIZE_EXACT` arity predicates) support flat direct non-array/non-reference/non-bit-field members, without bases or anonymous unions, through eight members; empty aggregates print `{}`. Larger ordinary aggregates get `<aggregate: provide debugString>`. Other aggregate layouts require a hook or stream operator.
+Pairs, tuples and types with a custom `tuple_size` and an ADL `get<I>` print in parentheses (`Debug::element<I>`). Ranges take precedence over the tuple protocol, so `std::array` uses braces. Legacy automatic aggregates (arity predicates `AGG_SIZE_GEQ` and `AGG_SIZE_EXACT`) support up to eight flat direct members that are not arrays, references or bit-fields, without bases or anonymous unions; empty aggregates print `{}`. Larger ordinary aggregates get `<aggregate: provide debugString>`. Other aggregate layouts require a hook or stream operator.
 
 ### Ranges and Views
 
@@ -26,7 +33,7 @@ Absent optional prints `nullopt`; present optional prints `optional(value)`. Var
 
 ### debugString Hooks
 
-A `debugString(const T&)` in T's namespace returning a string-convertible result is found by ADL for every nested value and takes priority over ranges, tuples, aggregates and streaming. A hook may call `Debug::to_string` recursively. `operator<<` stays the fallback for other streamable types.
+A `debugString(const T&)` in T's namespace returning a string-convertible result is found by ADL for every nested value and takes priority over ranges, tuples, aggregates and streaming. A hook may call `Debug::to_string` recursively. `operator<<` stays the fallback for other streamable types. Wide and UTF string types, arbitrary reflection, pointee traversal and format customization beyond hooks and streaming are outside this layer; callers use hooks where needed.
 
 ### Debug::slice
 
@@ -34,7 +41,7 @@ Legacy `Debug::slice(range, l, r, ...)` uses **inclusive** `[l, r]`; repeated in
 
 ### debugO, debug, trace, Tracer
 
-`debugO` prints values/newline to `cerr`; `debug` includes expression text/source line and retains ANSI highlighting. `trace` emits scoped entry/exit, with unique guards even on one line. `Tracer` is neither copyable nor movable, must be destroyed in nesting order, and owns its label. `dep` is nonnegative and below INT_MAX on entry; direct user mutation during a live tracer is outside the contract. Indentation clamps safely to 128 spaces.
+`debugO` prints its values and a newline to `cerr`. `debug` adds the expression text and source line and keeps ANSI highlighting. `trace` emits scoped entry and exit, with unique guards even on one line. `Tracer` is neither copyable nor movable, must be destroyed in nesting order, and owns its label. `dep` is nonnegative and below INT_MAX on entry; direct user mutation during a live tracer is outside the contract. Indentation clamps safely to 128 spaces.
 
 `debug` evaluates each enabled argument once, with the normal C++ function-argument evaluation-order rules; expressions that depend on a particular order must be evaluated beforehand. Debug traversal is single-threaded, follows finite acyclic structures, and performs no graph cycle detection.
 
@@ -71,7 +78,7 @@ Full mode also requires SIGABRT in the checked build for the three documented pr
 
 ## Commands and Results
 
-Harness: [`05-testing.md`](../../00-Guidelines/05-testing.md); flags `--mode` and `--seed` (or `CP_TEST_MODE`/`CP_TEST_SEED`). The precondition-abort cases require an assertion message on stderr.
+Harness: [`05-testing.md`](../../00-Guidelines/05-testing.md); flags `--mode` and `--seed` (or `CP_TEST_MODE`/`CP_TEST_SEED`). The tester's optimized NDEBUG, checked `_GLIBCXX_ASSERTIONS` and ASan/UBSan builds (with leak detection) use `-Wall -Wextra -Wshadow -Wconversion -Werror`; full mode adds the three precondition aborts, LOCAL and non-LOCAL builds, standalone inclusion, macro syntax and same- and mixed-LOCAL multiple translation units (16 steps). The precondition-abort cases require an assertion message on stderr.
 
 Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
@@ -82,18 +89,14 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 | `python3 '96-Local Testing/01-run.py' --mode quick` | GCC 16.2.1 | two optimized-NDEBUG builds, 21.4 s and 9.6 s compile, 0.0 s run each | 613 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | GCC 16.2.1 | preflight quick peak 319 MB; 6 builds, 32.0 s compiling, 0.8 s running, longest run 0.5 s | 1314 MB |
 
-Restyle checks of 2026-10-08 (slice comment reworded, behavior unchanged), the latest run of each:
+Restyle checks of 2026-10-08 (GCC 16.2.1 and GCC 14.4.1 (20260915), Linux x86-64), the latest run of each, all passed: no brace or comment-cap violations, integration and consistency without errors, Workspace regenerated unchanged.
 
 ```bash
 python3 '96-Local Testing/03-consistency.py' --braces 01-Core/01-template.hpp 01-Core/02-debug.hpp 01-Core/21-bitset.hpp
-python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 20261008
-CXX=g++-14 python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 20261008
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 python3 '97-Online Testing/03-workspace.py' && python3 '97-Online Testing/03-workspace.py' --check
 ```
-
-All passed on GCC 16.2.1 and GCC 14.4.1 (20260915), GNU++20, Linux x86-64, with `-Wall -Wextra -Wshadow -Wconversion -Werror`: full 16/16 steps on each compiler (optimized NDEBUG, checked `_GLIBCXX_ASSERTIONS`, ASan/UBSan with leak detection, three expected precondition aborts, LOCAL and non-LOCAL, standalone inclusion, macro syntax, same- and mixed-LOCAL multiple translation units), no brace or comment-cap violations, integration over 102 headers, consistency without errors, Workspace regenerated unchanged.
 
 ## Sources
 
@@ -102,16 +105,11 @@ All passed on GCC 16.2.1 and GCC 14.4.1 (20260915), GNU++20, Linux x86-64, with 
 - Deliberate output changes from the legacy debug: null character pointers print `nullptr`, not an empty string; oversized aggregates print an explicit unsupported marker, not a misleading `{}`; signed and unsigned char print their numeric value (plain char keeps quoted-byte output); floating point prints shortest round-trip text, not `std::to_string`'s six fixed decimals; enums print their underlying value. Optional, variant and custom hooks are additions. Inclusive slices and raw-byte strings are kept.
 - [cppreference, `std::visit`](https://en.cppreference.com/w/cpp/utility/variant/visit2.html), revision 187035, inspected 2026-09-27: visitation throws `bad_variant_access` on valueless input, and one-variant dispatch takes constant time whatever the alternative count. This is the C++17/20 free function, not the C++26 member page of the same name. No external code was copied.
 - Installed GCC 16.2.1 libstdc++ headers, inspected 2026-09-27: `/usr/include/c++/16/variant` lines 1952–1987 check the valueless state before visitation; `/usr/include/c++/16/optional` lines 1250–1304 check engagement before dereference and separate the throwing `value()`; `/usr/include/c++/16/bits/stl_queue.h` lines 152–161 and 591–594 and `stl_stack.h` lines 154–156 expose the standard protected backing-container member. They support the standard API contracts and the legal inherited-member access, not the old implementation.
-- 2026-10-06 catalog sweep: [00-sources.md](00-sources.md).
+- 2026-10-06 catalog sweep: [00-sources.md](00-sources.md); the items not adopted are in [00-notes.md](00-notes.md) (Template and Debug).
 
 ## Limits and Handoffs
 
-- Wide and UTF string types, arbitrary reflection, pointee traversal and format customization beyond hooks and streaming are outside this layer; callers use hooks where needed.
-- The bit-proxy rule treats any class convertible to bool with a `flip()` member as a proxy; a `debugString` hook overrides it.
-- `long double` prints the shortest 80-bit x87 text on x86-64; `__float128` has no `to_chars` and is outside the domain.
-- A user `operator<<` for a byte-wide unscoped enum that prints exactly the raw byte cannot be told apart from promotion, so the number is printed.
-- Items not adopted from the catalog sweep are listed in [00-notes.md](00-notes.md) ("Template and Debug").
-- Verified before the mutation rule of 2026-11-03; no record yet.
+None.
 
 ## Aliases
 
@@ -123,8 +121,8 @@ Search aliases (SUP24, grab --find): 调试, 调试输出, 调试宏.
 - 2026-09-27: integer/style maintenance, full suite passed 16/16; Workspace refresh handed to SUP05.
 - 2026-09-27: post-migration namespace review, full suite, consistency and workspace check passed.
 - 2026-10-06: re-audit, 6 findings fixed (bit proxies, row names, ALL_CAPS predicates, closers, tester braces), shortest floating and enum formatting added, full and stress passed on g++.
-- 2026-10-06 (run): full (seed 335597) and stress (seed 1) passed on g++, Workspace regenerated.
+- 2026-10-06: full (seed 335597) and stress (seed 1) passed on g++, Workspace regenerated.
 - 2026-10-08: restyle (slice comment reworded, behavior unchanged), full suite (seed 20261008, 16/16 steps) passed on g++ and g++-14, integration, consistency and workspace check passed.
 - 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the `1.0L / 3` expectation follows the target's `long double` format (x87, binary128, binary64), x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full passed on g++ and g++-14.
-- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
+- 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.

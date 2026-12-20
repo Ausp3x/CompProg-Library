@@ -137,7 +137,7 @@ python3 '96-Local Testing/02-integration.py'
 
 ## Sources
 
-See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-gr05): maspypy (rerooting, BFS numbering, compress tree, diameter, centroid), Nyaan and hitonanode (rerooting, auxiliary tree), ei1333 (weighted diameter), KACTL (CompressTree), OI Wiki (tree knapsack bound). No catalog code was copied.
+See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rerooting, BFS numbering, compress tree, diameter, centroid), Nyaan and hitonanode (rerooting, auxiliary tree), ei1333 (weighted diameter), KACTL (CompressTree), OI Wiki (tree knapsack bound). No catalog code was copied.
 
 ## Limits and Handoffs
 

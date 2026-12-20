@@ -2,6 +2,12 @@
 
 Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/23-fastio.hpp` on 2026-11-01 (C04). The `03` uses below are historical; the fast I/O sources continue in [01-Core/Docs/00-sources.md](../../01-Core/Docs/00-sources.md).
 
+Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys).
+
+## 2026-09 Audit
+
+The 2026-09 audit read OI Wiki pages for knapsack, digit DP, state DP, plug DP, dynamic DP, slope trick, IDA*, alpha-beta, job ordering, expression parsing, majority candidates, Garsia–Wachs and annealing, and compared cp-algorithms, CSES, Library Checker, OI Wiki navigation and the Japanese library catalogs. The Garsia–Wachs page has conflicting complexity wording (the `48` contract in [00-notes.md](00-notes.md)). Per-package source inspections, with dates, page revisions and read scopes, are in the evidence documents [001-random.md](001-random.md), [002-customhash.md](002-customhash.md), [23-fastio.md](../../01-Core/Docs/23-fastio.md) (row `03` until 2026-11-01), [004-compression.md](004-compression.md), [006-bit_operations.md](006-bit_operations.md), [007-permutation.md](007-permutation.md), [008-sequence_algorithms.md](008-sequence_algorithms.md), [009-interval_algorithms.md](009-interval_algorithms.md), [010-offline_queries.md](010-offline_queries.md), [011-sorting_selection.md](011-sorting_selection.md), [012-enumeration.md](012-enumeration.md), [013-knapsack.md](013-knapsack.md) and [014-cyclefinding.md](014-cyclefinding.md); machine-readable timestamps are in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json). Code in every verified header was written independently from the mathematical recurrences; no external source text was adapted.
+
 ## Catalog Pages Fetched on 2026-10-06
 
 | Source | URL | Fetched | Used for |
@@ -9,7 +15,7 @@ Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/23-f
 | Library Checker problem repository (category directories) | https://github.com/yosupo06/library-checker-problems | 2026-10-06 | Category list; the judge home page itself renders only client-side and listed no problems |
 | Library Checker `sample` | https://github.com/yosupo06/library-checker-problems/tree/master/sample | 2026-10-06 | `aplusb`, `many_aplusb`, `many_aplusb_128bit` confirm `03` 128-bit integer I/O |
 | Library Checker `other` | https://github.com/yosupo06/library-checker-problems/tree/master/other | 2026-10-06 | `longest_increasing_subsequence` (`08`); linear recurrences and 2-SAT are owned by Mathematics and Graphs |
-| Library Checker `enumerative_combinatorics` | https://github.com/yosupo06/library-checker-problems/tree/master/enumerative_combinatorics | 2026-10-06 | `sharp_p_subset_sum` kept as the FPS-count lead in `29`; `number_of_subsequences` not adopted (see below) |
+| Library Checker `enumerative_combinatorics` | https://github.com/yosupo06/library-checker-problems/tree/master/enumerative_combinatorics | 2026-10-06 | `sharp_p_subset_sum` kept as the FPS-count lead in `29`; `number_of_subsequences` not adopted ([00-notes.md](00-notes.md#catalog-sweep-2026-10-06)) |
 | cp-algorithms index | https://cp-algorithms.com/ | 2026-10-06 | DP, combinatorics, numerical, miscellaneous and schedules article lists: knapsack, LIS, broken profile, bracket sequences, 15-puzzle, MEX, scheduling, annealing, tortoise-hare |
 | cp-algorithms balanced bracket sequences | https://cp-algorithms.com/combinatorics/bracket_sequences.html | 2026-10-06 | Operations of `53`: balance check, count, next, all, rank, kth, multiple bracket types |
 | cp-algorithms scheduling on one machine | https://cp-algorithms.com/schedules/schedule_one_machine.html | 2026-10-06 | `39` penalty orderings and the Livshits–Kladov limitation |
@@ -38,9 +44,7 @@ Rows `03` (fast I/O) and planned `17` (advanced fast I/O) moved to `01-Core/23-f
 | Algorithmica HPC | https://en.algorithmica.org/hpc/ | 2026-10-06 | External memory (external sorting, list ranking, cache-oblivious), binary search/Eytzinger and static B-trees (`44`), SIMD and arithmetic chapters (Core profile) |
 | AtCoder Library documentation | https://atcoder.github.io/ac-library/production/document_en/ | 2026-10-06 | No miscellaneous component; all twelve components are owned by other folders |
 
-Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys).
-
-## MI01/MI02 Re-Audit Sweep (2026-10-07)
+## MI01/MI02 Re-audit Sweep (2026-10-07)
 
 Fetched by `@researcher` for rows `01`–`07`; per-header use is recorded in the evidence documents.
 
@@ -55,7 +59,7 @@ Fetched by `@researcher` for rows `01`–`07`; per-header use is recorded in the
 | suisen coordinate_compressor / bit_utils / permutation | https://suisen-cp.github.io/cp-library-cpp/library/util/coordinate_compressor.hpp, https://suisen-cp.github.io/cp-library-cpp/library/util/bit_utils.hpp, https://suisen-cp.github.io/cp-library-cpp/library/util/permutation.hpp | `04`, `06` parity, `07` |
 | cp-algorithms Gray code / bit manipulation | https://cp-algorithms.com/algebra/gray-code.html, https://cp-algorithms.com/algebra/bit-manipulation.html | `06` |
 
-## MI03/MI14 Re-Audit Sweep (2026-10-08)
+## MI03/MI14 Re-audit Sweep (2026-10-08)
 
 Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in the Limits and Handoffs sections of [008-sequence_algorithms.md](008-sequence_algorithms.md), [009-interval_algorithms.md](009-interval_algorithms.md), [010-offline_queries.md](010-offline_queries.md) and [011-sorting_selection.md](011-sorting_selection.md), with reasons in [00-notes.md](00-notes.md).
 
@@ -68,7 +72,7 @@ Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in the Lim
 | OI Wiki 快速排序 | https://oi-wiki.org/basic/quick-sort/ | `11` three-way partition and linear-time selection |
 | maspypy offline set intersection, ei1333 offline RMQ, hitonanode offline range kth / sum of linear | https://maspypy.github.io/library/ds/offline_query/offline_set_intersection.hpp, https://ei1333.github.io/library/other/offline-rmq.hpp, https://hitonanode.github.io/cplib-cpp/data_structure/range_kth_smallest_offline.hpp, https://hitonanode.github.io/cplib-cpp/utilities/offline_sum_of_linear.hpp | `10` candidates, owned elsewhere (folder notes); offline set intersection was adopted on 2026-11-08 into row `22` as `setIntersectionOffline` |
 
-## MI15/MI16/MI17 Re-Audit Sweep (2026-10-08)
+## MI15/MI16/MI17 Re-audit Sweep (2026-10-08)
 
 Fetched by `@researcher` for rows `12`–`14`. Adoption decisions are in [00-notes.md](00-notes.md) and the Limits and Handoffs sections of [012-enumeration.md](012-enumeration.md), [013-knapsack.md](013-knapsack.md) and [014-cyclefinding.md](014-cyclefinding.md). OI Wiki combinatorics and cycle-detection pages failed (403/404).
 
@@ -230,34 +234,9 @@ Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission
 | https://maspypy.github.io/library/graph/bracket_graph.hpp | 53: `bracketForest`, `spans` |
 | https://maspypy.github.io/library/other/greedy_coin_counter_example.hpp | 56: `greedyChange`, `greedyCounterexample` |
 
-## 2026-09 Audit
+## Fetched 2026-11-10 (SUP26 Re-review)
 
-The 2026-09 audit read OI Wiki pages for knapsack, digit DP, state DP, plug DP, dynamic DP, slope trick, IDA*, alpha-beta, job ordering, expression parsing, majority candidates, Garsia–Wachs and annealing, and compared cp-algorithms, CSES, Library Checker, OI Wiki navigation and the Japanese library catalogs. The Garsia–Wachs page has conflicting complexity wording (the `48` contract in [00-notes.md](00-notes.md)). Per-package source inspections, with dates, page revisions and read scopes, are in the evidence documents [001-random.md](001-random.md), [002-customhash.md](002-customhash.md), [23-fastio.md](../../01-Core/Docs/23-fastio.md) (row `03` until 2026-11-01), [004-compression.md](004-compression.md), [006-bit_operations.md](006-bit_operations.md), [007-permutation.md](007-permutation.md), [008-sequence_algorithms.md](008-sequence_algorithms.md), [009-interval_algorithms.md](009-interval_algorithms.md), [010-offline_queries.md](010-offline_queries.md), [011-sorting_selection.md](011-sorting_selection.md), [012-enumeration.md](012-enumeration.md), [013-knapsack.md](013-knapsack.md) and [014-cyclefinding.md](014-cyclefinding.md); machine-readable timestamps are in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json). Code in every verified header was written independently from the mathematical recurrences; no external source text was adapted.
-
-## Not Adopted
-
-- Library Checker `number_of_subsequences` (distinct subsequence count): Strings rows `19`/`20` provide `countDistinctSubsequences`.
-- Library Checker `find_linear_recurrence`, `kth_term_of_linearly_recurrent_sequence`, `sum_of_exponential_times_polynomial`: Mathematics `015-linear_recurrence.hpp` and generating functions.
-- Library Checker `two_sat`: Graphs `018-twosat.hpp`.
-- cp-algorithms RMQ, Josephus, Stern–Brocot, games on graphs, Sprague–Grundy: Data Structures and Mathematics owners.
-- cp-algorithms largest zero submatrix; Nyaan/ei1333/suisen/tko919 maximal rectangle and maximum square: Data Structures `008-monotone_stack.hpp` (`maximalHistogramRectangles`, `maximalBinaryRectangles` and `largestBinarySquare`, adopted there on 2026-11-08).
-- KACTL DivideAndConquerDP, KnuthDP, TernarySearch: Mathematics `27`/`02`. KACTL SIMD, Unrolling, FastMod: Core profile.
-- OI Wiki Mo variants, 珂朵莉树, 悬线法: Data Structures. 有限状态自动机, 计算理论基础, 字节顺序, 空间优化简介: expository, no API. Kahan summation: Mathematics numerics.
-- OI Wiki 倍增 (doubling) and Nyaan/hitonanode doubling/binary_lifting: Graphs `011-functionalgraph.hpp`.
-- maspypy anulus_scheduling: problem-specific, no reusable family.
-- maspypy exp_search, fibonacci_search, golden_search, binary_search_real_abs_rel: Mathematics `002-search_algorithms.hpp`.
-- maspypy/ei1333/suisen/hitonanode monotone minima, SMAWK, LARSCH, Monge shortest path, min/max-plus convolutions: Mathematics `27`/`53`.
-- maspypy random_graph/random_polygon/random_matrix/random_monge: test generators for `09-Contest Testing`.
-- suisen project_selection_problem, k_project_selection_problem; hitonanode combinatorial_opt (matroids, simplex, assignment); tko919 projectselection: Graphs and Mathematics.
-- hitonanode tsp (Held–Karp, LKH): Graphs `073-hamiltonian.hpp`. hitonanode run_length_encoding, suisen run_length_encoder: Strings `09`.
-- Nyaan bitset-find-prev, noshi91 popcount/bit_width: Core `21-bitset` and `06` already cover scalar scans; noshi91 select64 was adopted on 2026-11-08 into row `06` as `BitOps::select`.
-- Nyaan/ei1333 cumulative sums, 2D cumulative sums, suisen cumulative_sum: Data Structures `005-prefix_sum.hpp`.
-- noshi91 monoid/action adapters: Data Structures segment-tree policies.
-- Algorithmica SIMD argmin, prefix sum, matrix multiplication, Montgomery: Core full profile.
-
-## Fetched 2026-11-10 (SUP26 Re-Review)
-
-Pages the SUP26 re-review agents read to confirm the returns recorded in [00-notes.md](00-notes.md) (SUP26 Re-Review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns recorded in [00-notes.md](00-notes.md) (SUP26 Re-review 2026-11-10).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/convex/slope_trick/slope_trick_super.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/knapsack/knapsack01.hpp>
@@ -294,7 +273,7 @@ Pages the batch's `@researcher` sweeps read for rows `04`, `06` and `07`. Decisi
 
 ## MI02 `/finish` Sweep (2026-11-17)
 
-Pages the three `@researcher` sweeps of the MI02 `/finish` fetched for rows `04`, `06`, `07` and `SortedVector`, plus the Trotter–Johnson page that session read. Decisions are in `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-11-17). Indexes read in part are marked.
+Pages the three `@researcher` sweeps of the MI02 `/finish` fetched for rows `04`, `06` and `07` and Data Structures `SortedVector` (row 7), plus the Trotter–Johnson page that session read. Decisions are in `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-11-17). Indexes read in part are marked.
 
 | URL | Used for |
 |---|---|
@@ -314,6 +293,16 @@ Pages the three `@researcher` sweeps of the MI02 `/finish` fetched for rows `04`
 | https://en.wikipedia.org/wiki/Steinhaus%E2%80%93Johnson%E2%80%93Trotter_algorithm | 59: recursive definition, first and last permutations, Even's speedup (the tester's walk oracle) |
 | https://raw.githubusercontent.com/maspypy/library/main/seq/cycle_decomposition.hpp, https://raw.githubusercontent.com/maspypy/library/main/seq/factorial_digit_system.hpp, https://raw.githubusercontent.com/maspypy/library/main/random/shuffle.hpp, https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/combinatorial/chapter.tex, https://raw.githubusercontent.com/cheran-senthil/PyRival/master/pyrival/combinatorics/combinatorics.py | 07: owned or covered (cycles, factorial digits, shuffle, derangements) |
 | https://maspypy.github.io/library/, https://nyaannyaan.github.io/library/, https://hitonanode.github.io/cplib-cpp/, https://ei1333.github.io/library/, https://tko919.github.io/library/, https://noshi91.github.io/Library/, https://github.com/ecnerwala/cp-book/tree/master/src, https://github.com/koosaga/olympiad/tree/master/Library/codes, https://github.com/verngutz/cp-library | indexes (maspypy, Nyaan, hitonanode and ei1333 read in part) |
+
+## Fetched 2026-11-22 (Source Check)
+
+The user supplied these copies on 2026-11-22. They are personal study copies, kept local and git-ignored under `95-Resources/13-Papers/` and `95-Resources/14-Web Pages/`; the manifest `95-Resources/99-sources.json` lists them. Page numbers are the PDF's, with the printed ones in parentheses.
+
+| Source and local copy | SHA-256 | Read | Finding |
+|---|---|---|---|
+| D. E. Knuth, *The Art of Computer Programming*, vol. 4A pre-fascicles (2005), https://www-cs-faculty.stanford.edu/~knuth/taocp.html; `13-Papers/024-art_of_computer_programming_vol4_prefascicles-knuth_2005.pdf`. The file holds the pre-fascicles 2B, 3A and 3B (3A's copyright page: "Zeroth printing (revision 11), 31 March 2005"), not the 2011 book, and its text layer is unreadable, so the pages were rendered as images. | `1846455c61cd6af4ded38e3657b7bcda2e841715e83f1d8c71f71fef12624e0e` | p. 596 (2B p. 4): §7.2.1.2 Algorithm P; pp. 662–664 (3A pp. 4–6): §7.2.1.3 Algorithms L and T, Theorem L, eqs. (19)–(20); pp. 750–751 (3B pp. 26–27): §7.2.1.5 eq. (4) and Algorithm H; pp. 666–667 (3A pp. 8–9), read 2026-11-26: §7.2.1.3 eqs. (25)–(30) and Algorithm R; pp. 726–727 (3B pp. 2–3), read 2026-11-27: §7.2.1.4 Algorithm H and its cost statement | Confirms row 59 `forEachTrotterJohnson` (Algorithm P), row 12 `forEachSetPartition` (Algorithm H) and row 12 `forEachGrayCombination` (Algorithm R). Theorem L ranks combinations in another order than `combinationRank`. Details in [012-enumeration.md](012-enumeration.md#sources) and [059-permutation_orders.md](059-permutation_orders.md#sources). |
+| M. Mirzayanov, "Interactive Problems: Guide for Participants", Codeforces blog 45307, https://codeforces.com/blog/entry/45307; `14-Web Pages/026-codeforces_blog_45307-interactive_problems_guide.pdf` | `9a9a625824409e8cd515339e49ec7ae2df45b7b939cf5b22cc66eae649d0c048` | pp. 1–3 (the post); the comments only by search | Row 50: output may sit in a buffer, and the judge's reply can be read only after a flush, so flush after every output; `endl` flushes. |
+| Codeforces 1999G1, "Ruler (easy version)", https://codeforces.com/problemset/problem/1999/G1; `14-Web Pages/026-codeforces_1999g1-ruler_easy_version.pdf` | `0bac9577218775b74df7c9a1d8b92e18496e38a67b00cab7e1557e8299538236` | pp. 1–2 (statement, interaction) | Row 50: at most 10 queries per test case; an extra or invalid query, or a wrong answer, is answered `-1`, after which the program must terminate at once; flush after each query. |
 
 ## MI15 Sweep (2026-11-26)
 
@@ -338,7 +327,7 @@ Papers filed in `95-Resources/13-Papers` (local-only, backed up in the private r
 
 ## MI16 Sweep (2026-11-26)
 
-Pages the MI16 `@researcher` sweep of row `13` fetched. Decisions are in `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-11-26). Indexes read in part are marked. The OI Wiki page https://oi-wiki.org/dp/knapsack/ returned an empty page, so its Markdown source was read instead. DMOJ Knapsack-3 and Knapsack-4 returned 403 to the sweep; the user supplied copies on 2026-11-26, listed below and in `95-Resources/99-sources.json` (local-only, git-ignored).
+Pages the MI16 `@researcher` sweep of row `13` fetched. Decisions are in `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions, 2026-11-26). Indexes read in part are marked. The OI Wiki page https://oi-wiki.org/dp/knapsack/ returned an empty page, so its Markdown source was read instead. DMOJ Knapsack-3 and Knapsack-4 returned 403 to the sweep; the user supplied copies on 2026-11-26, listed below and in `95-Resources/99-sources.json`.
 
 | URL | Used for |
 |---|---|
@@ -354,19 +343,9 @@ Pages the MI16 `@researcher` sweep of row `13` fetched. Decisions are in `00-Gui
 | DMOJ, "Knapsack 3", https://dmoj.ca/problem/knapsack; `95-Resources/14-Web Pages/029-dmoj_knapsack-knapsack_3.pdf` | `abe9788543ddda626d7d4befbb55816d62053bd85ea68565415212c5414dba77` | pp. 1–2 (statement, constraints, sample) | Bounded knapsack, one of M capacities at most 5000 with a fixed cost each: a bounded `KnapsackDP` and `atMost(c_i) - f_i`, an alias of row `13`; row `29` `boundedKnapsackMonotoneQueue` is the O(N * W) form. |
 | DMOJ, "Knapsack 4" (2020 Multi-University Training Contest 4, Problem C, Rope Pulling), https://dmoj.ca/problem/knapsack4; `95-Resources/14-Web Pages/029-dmoj_knapsack4-knapsack_4.pdf` | `366546cc331552d2408bfe6b2eec3ad1dfe5b92b3bf0f528c21fabcd575242c9` | pp. 1–2 (statement, constraints, sample) | Maximum signed value of two teams with equal total strength (weights at most 1000, sum of n + m at most 10^4): two exact `KnapsackDP` tables cost O((n + m) * S) with S up to 10^6; the random-order windowed DP goes to row `29` as planned `zeroSumKnapsack` (user decision 2026-11-26). |
 
-## Fetched 2026-11-22 (Source Check)
-
-The user supplied these copies on 2026-11-22. They are personal study copies, kept local and git-ignored under `95-Resources/13-Papers/` and `95-Resources/14-Web Pages/`; the manifest `95-Resources/99-sources.json` lists them. Page numbers are the PDF's, with the printed ones in parentheses.
-
-| Source and local copy | SHA-256 | Read | Finding |
-|---|---|---|---|
-| D. E. Knuth, *The Art of Computer Programming*, vol. 4A pre-fascicles (2005), https://www-cs-faculty.stanford.edu/~knuth/taocp.html; `13-Papers/024-art_of_computer_programming_vol4_prefascicles-knuth_2005.pdf`. The file holds the pre-fascicles 2B, 3A and 3B (3A's copyright page: "Zeroth printing (revision 11), 31 March 2005"), not the 2011 book, and its text layer is unreadable, so the pages were rendered as images. | `1846455c61cd6af4ded38e3657b7bcda2e841715e83f1d8c71f71fef12624e0e` | p. 596 (2B p. 4): §7.2.1.2 Algorithm P; pp. 662–664 (3A pp. 4–6): §7.2.1.3 Algorithms L and T, Theorem L, eqs. (19)–(20); pp. 750–751 (3B pp. 26–27): §7.2.1.5 eq. (4) and Algorithm H; pp. 666–667 (3A pp. 8–9), read 2026-11-26: §7.2.1.3 eqs. (25)–(30) and Algorithm R; pp. 726–727 (3B pp. 2–3), read 2026-11-27: §7.2.1.4 Algorithm H and its cost statement | Confirms row 59 `forEachTrotterJohnson` (Algorithm P), row 12 `forEachSetPartition` (Algorithm H) and row 12 `forEachGrayCombination` (Algorithm R). Theorem L ranks combinations in another order than `combinationRank`. Details in [012-enumeration.md](012-enumeration.md#sources) and [059-permutation_orders.md](059-permutation_orders.md#sources). |
-| M. Mirzayanov, "Interactive Problems: Guide for Participants", Codeforces blog 45307, https://codeforces.com/blog/entry/45307; `14-Web Pages/026-codeforces_blog_45307-interactive_problems_guide.pdf` | `9a9a625824409e8cd515339e49ec7ae2df45b7b939cf5b22cc66eae649d0c048` | pp. 1–3 (the post); the comments only by search | Row 50: output may sit in a buffer, and the judge's reply can be read only after a flush, so flush after every output; `endl` flushes. |
-| Codeforces 1999G1, "Ruler (easy version)", https://codeforces.com/problemset/problem/1999/G1; `14-Web Pages/026-codeforces_1999g1-ruler_easy_version.pdf` | `0bac9577218775b74df7c9a1d8b92e18496e38a67b00cab7e1557e8299538236` | pp. 1–2 (statement, interaction) | Row 50: at most 10 queries per test case; an extra or invalid query, or a wrong answer, is answered `-1`, after which the program must terminate at once; flush after each query. |
-
 ## Fetched 2026-11-27 (Omission Sweep)
 
-Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep 2026-11-27) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used for |
 |---|---|
@@ -387,7 +366,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). Items counts the candidate decisions of this folder citing the key.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). The Items column counts this folder's candidate decisions that cite the key, so the two TAOCP volumes share one count.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|

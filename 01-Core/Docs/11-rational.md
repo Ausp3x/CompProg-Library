@@ -1,12 +1,12 @@
 # 11-rational.hpp — Evidence
 
-C06 owns `11-rational.hpp`: the canonical rational `Rational<T>` over `T` in {`lng`, `lll`, `InfInt`}, the alias `Frac = Rational<lng>`, the `rational_detail` wide-arithmetic kernels and `std::hash<Rational<T>>`. The header includes only `01-template.hpp`. `Rational<InfInt>` needs `09-infint.hpp` included by the caller; the header does not include it because the full big integer (over 200 KB) would push every bundled `Frac` solution past Codeforces' 64 KB source limit. Prerequisites C01 and C04 are verified.
+C06 owns `11-rational.hpp`: the canonical rational `Rational<T>` over `T` in {`lng`, `lll`, `InfInt`}, the alias `Frac = Rational<lng>`, the `rational_detail` wide-arithmetic kernels and `std::hash<Rational<T>>`. The header includes only `01-template.hpp`. `Rational<InfInt>` needs `09-infint.hpp` included by the caller; the header does not include it because the full big integer (over 200 KB) would push every bundled `Frac` solution past Codeforces' 64 KB source limit.
 
 ## Contracts
 
 ### Representation
 
-`T num, den` for `T` = `lng`, `lll` or `InfInt` (other types fail a `static_assert`: `Rational<int>` or Linux's `Rational<long long>` would pick the generic kernels and wrap): `den > 0`, `gcd(|num|, den) = 1`, zero is `0/1`, so `==` is member equality (defaulted) and `std::hash` depends only on the value. Every constructor, builder and operation returns this canonical form; after editing the fields directly a caller restores it with `normalize()`. `BOUNDED` is true for `lng` and `lll`; `M` is the magnitude type (`ulng`, `ulll`, or `InfInt` itself). The bounded types store every canonical value with `MIN(T) <= num <= MAX(T)` and `1 <= den <= MAX(T)`; for `InfInt` the components must be finite (asserted), and InfInt's infinity sentinel is never a rational value.
+`T num, den` for `T` = `lng`, `lll` or `InfInt` (other integral types, such as `Rational<int>` or Linux's `Rational<long long>`, fail a `static_assert`, since they would pick the generic kernels and wrap; a class type is accepted as an unbounded `T`): `den > 0`, `gcd(|num|, den) = 1`, zero is `0/1`, so `==` is member equality (defaulted) and `std::hash` depends only on the value. Every constructor, builder and operation returns this canonical form; after editing the fields directly a caller restores it with `normalize()`. `BOUNDED` is true for `lng` and `lll`; `M` is the magnitude type (`ulng`, `ulll`, or `InfInt` itself). The bounded types store every canonical value with `MIN(T) <= num <= MAX(T)` and `1 <= den <= MAX(T)`; for `InfInt` the components must be finite (asserted), and InfInt's infinity sentinel is never a rational value.
 
 ### Construction and Conversion
 
@@ -25,7 +25,7 @@ C06 owns `11-rational.hpp`: the canonical rational `Rational<T>` over `T` in {`l
 
 | Feature | Contract |
 |---|---|
-| `tryAdd(x, y, res)`, `trySub(x, y, res)` | True iff the exact sum or difference fits `T` (always for `InfInt`), then stored in `res`; `res` is unchanged on false and may alias `x` or `y`. Knuth's algorithm (TAOCP 4.5.1, GMP `mpq_add`): `g = gcd(b, d)`; if `g = 1` the result is `(a d ± c b) / (b d)`, else `t = a (d/g) ± c (b/g)`, `g2 = gcd(t mod g, g)` and the result is `(t / g2) / ((b/g) (d/g2))`, which is reduced. The cross sum `t` is computed one width up (`ulll` for `lng`, a (high, low) pair of `ulll` for `lll`) with signs on unsigned magnitudes, so a false status means only that the reduced result does not fit; cancellation of an intermediate above 2^127 is exact. |
+| `tryAdd(x, y, res)`, `trySub(x, y, res)` | True iff the exact sum or difference fits `T` (always for `InfInt`), then stored in `res`; `res` is unchanged on false and may alias `x` or `y`. Knuth's algorithm (Arithmetic Justification): a false status means only that the reduced result does not fit. |
 | `tryMul(x, y, res)`, `tryDiv(x, y, res)` | Same status contract. Cross-cancelled: `g1 = gcd(a, d)`, `g2 = gcd(c, b)`, result `((a/g1)(c/g2)) / ((b/g2)(d/g1))`, already reduced, so the checked products overflow exactly when the result does not fit. `tryDiv` swaps the divisor's components; a zero divisor asserts (false without assertions). Division by `MIN(T)` works when the quotient fits (`MIN / MIN = 1`). |
 | `+=`, `-=`, `*=`, `/=`, `+`, `-`, `*`, `/` | The try forms with an asserted status: overflow is a precondition violation, never undefined behaviour (the products use `__builtin_mul_overflow` on unsigned magnitudes; the result is unchanged under `NDEBUG`). Self-aliasing is allowed. |
 | unary `+`, unary `-`, `abs(x)`, `inv(x)` | Exact; `-x` and `abs(x)` assert `num != MIN(T)`; `inv` asserts `x != 0` and that `1/x` fits (`inv(MIN)` does not). |
@@ -34,18 +34,35 @@ C06 owns `11-rational.hpp`: the canonical rational `Rational<T>` over `T` in {`l
 | `trunc`, `floor`, `ceil`, `round` | Return `T`: truncation, floor, ceiling and rounding half away from zero (`round(5/2) = 3`, `round(-5/2) = -3`, as `std::round`). Each fits `T` because its magnitude is at most `\|num\|`. |
 | `fracPart(x)` | `x - floor(x)` in `[0, 1)`, through `raw` (the remainder stays coprime to `den`). |
 
+`Rational<InfInt>` costs the InfInt gcd per operation; long sums of InfInt rationals are dominated by gcds, as in GMP.
+
 ### Floating, Text and Modular Conversion
 
 | Feature | Contract |
 |---|---|
-| `toDouble()`, `toLongDouble()` | Each rounds the exact value once to nearest, ties to even, at its own precision (53 bits; `long double` 64 on x86-64, 113 on aarch64), including subnormal results and overflow to infinity (`InfInt` only; bounded values lie in `[2^-127, 2^127]`); `toDouble` is not `double(toLongDouble())`, which can round twice (both kept by decision 2026-10-17). When both components of a bounded `T` fit the mantissa, one IEEE division of the exact operands rounds once (x87 precision must be the default 64 bits for `long double`, as on Linux and MinGW-w64). Otherwise: `Q = floor(\|num\| 2^s / den)` with `s = min(MANT + 1 - e, 1 - EMIN)` for `e = bitLength(\|num\|) - bitLength(den)`, so `Q` has `MANT + 1` or `MANT + 2` bits (fewer for subnormals) and the dropped part is one or two bits plus a sticky remainder bit; the integer `round(Q / 2^k)` with `k` in {1, 2} times `2^(s - k)` is exact in the target type. The quotient uses native 128-bit division for `lng`, a 256-by-128 shift-subtract loop for `lll` when the shifted numerator exceeds 128 bits, and InfInt division otherwise. |
-| `read(string_view s, uint base = 10)` | `base` in `[2, 36]` (asserted; clamped otherwise). Grammar: optional sign, then `p/q` (digit strings, no signs or points inside), or digits with at most one radix point (`5`, `5.`, `.5`, `-2.25`) and, in base 10 only, an exponent `e`/`E`, optional sign, decimal digits (`1.5e-3`, `7E+2`); letters are digits from base 11 on, either case, so `e` is a digit in bases 15 and above. The value is exact. False and no change for malformed text, a zero denominator, a power of the base outside `[-2^31, 2^31)` after the radix-point shift and the removal of trailing zeros, or a value that does not fit `T`; for `lng` and `lll` also when `p`, `q` or the significand (all digits without trailing zeros) exceeds the unsigned type of `T`'s width. A negative power first cancels each prime of the base from the significand, so only the reduced denominator must fit: `512e-20` is `1/195312500000000000` and `0.5000000000000000000000` is `1/2` in `Frac`, while `1e-19` fails there and reads in `Rational<lll>`; `1000...0/1000...0` with 40 digits each is read only by `Rational<InfInt>`. For `InfInt` the power is formed exactly, at a cost of O(M(\|e\|)) time and O(\|e\|) memory (`1e2147483647` builds a 7-billion-bit integer, as Python's `Fraction` does). |
+| `toDouble()`, `toLongDouble()` | Each rounds the exact value once to nearest, ties to even, at its own precision (53 bits; `long double` 64 on x86-64, 113 on aarch64), including subnormal results and overflow to infinity (`InfInt` only; bounded values lie in `[2^-127, 2^127]`); `toDouble` is not `double(toLongDouble())`, which can round twice (both kept: [duplicates.md](../../00-Guidelines/23-Sweep%20Ledgers/duplicates.md), Keeps, the C05/C06 row of 2026-10-17). For `long double` the x87 precision must be the default 64 bits, as on Linux and MinGW-w64. Construction: Arithmetic Justification. |
+| `read(string_view s, uint base = 10)` | `base` in `[2, 36]` (asserted; clamped otherwise). Grammar: optional sign, then `p/q` (digit strings, no signs or points inside), or digits with at most one radix point (`5`, `5.`, `.5`, `-2.25`) and, in base 10 only, an exponent `e`/`E`, optional sign, decimal digits (`1.5e-3`, `7E+2`); letters are digits from base 11 on, either case, so `e` is a digit in bases 15 and above. The value is exact. Rejections and the bounded rule follow the table. |
 | `toString(uint base = 10)` | `p` or `p/q`, uppercase digits, `-` for negatives; `read` accepts the output in the same base. |
 | `toDecimal(int k)` | `k >= 0` (asserted): the integer part, a point and exactly `k` digits (no point for `k = 0`), rounded half away from zero like `round`; a value that rounds to zero prints without a sign (`-1/1000` at `k = 2` is `0.00`). Digits come from ten modular additions per digit, so no intermediate exceeds `2 den`; cost O(k) word operations (InfInt operations for `InfInt`). |
-| `toFloat<F>()` | The shared implementation of the two conversions, public only because the library has no `private`; it rounds correctly for any IEEE binary `F` (`float` too). |
+| `toFloat<F>()` | The shared implementation of the two conversions; it rounds correctly for any IEEE binary `F` (`float` too). |
 | `toMod<Mint>()` | `num * den^-1` in any modular type with an integral constructor through 128 bits and `/` (`ModInt`, `ModInt64`, `DynModInt`, `DynModInt64`, the minis); `den` must be a unit modulo `Mint::mod()` (the modular type's `/` asserts it). `InfInt` components are reduced modulo `Mint::mod()` first. |
 | `>>`, `<<` | `>>` reads one whitespace-delimited token through `read` in base 10 (failbit and no change when malformed; end of input leaves the value unchanged); `<<` writes `toString()`. InfInt's `SetBase` does not apply. |
 | `std::hash<Rational<T>>` | Combines `std::hash<T>` of the canonical components (boost `hash_combine` mixing); equal values hash equally. |
+
+`read` returns false and leaves the value unchanged for:
+
+- malformed text or a zero denominator;
+- a power of the base outside `[-2^31, 2^31)` after the radix-point shift and the removal of trailing zeros;
+- a value that does not fit `T`;
+- for `lng` and `lll`, a `p`, `q` or significand (all digits without trailing zeros) that exceeds the unsigned type of `T`'s width.
+
+A negative power first cancels each prime of the base from the significand, so only the reduced denominator must fit: `512e-20` is `1/195312500000000000` and `0.5000000000000000000000` is `1/2` in `Frac`, while `1e-19` fails there and reads in `Rational<lll>`; `1000...0/1000...0` with 40 digits each is read only by `Rational<InfInt>`. For `InfInt` the power is formed exactly, at a cost of O(M(\|e\|)) time and O(\|e\|) memory (`1e2147483647` builds a 7-billion-bit integer, as Python's `Fraction` does).
+
+### Arithmetic Justification
+
+**Addition.** `tryAdd` and `trySub` follow Knuth (TAOCP 4.5.1, GMP `mpq_add`): `g = gcd(b, d)`; if `g = 1` the result is `(a d ± c b) / (b d)`, else `t = a (d/g) ± c (b/g)`, `g2 = gcd(t mod g, g)` and the result is `(t / g2) / ((b/g) (d/g2))`, which is reduced. The cross sum `t` is computed one width up (`ulll` for `lng`, a (high, low) pair of `ulll` for `lll`) with signs on unsigned magnitudes, so cancellation of an intermediate above 2^127 is exact.
+
+**Floating conversion.** When both components of a bounded `T` fit the mantissa, one IEEE division of the exact operands rounds once. Otherwise `Q = floor(\|num\| 2^s / den)` with `s = min(MANT + 1 - e, 1 - EMIN)` for `e = bitLength(\|num\|) - bitLength(den)`, so `Q` has `MANT + 1` or `MANT + 2` bits (fewer for subnormals) and the dropped part is one or two bits plus a sticky remainder bit; the integer `round(Q / 2^k)` with `k` in {1, 2} times `2^(s - k)` is exact in the target type. The quotient uses native 128-bit division for `lng`, a 256-by-128 shift-subtract loop for `lll` when the shifted numerator exceeds 128 bits, and InfInt division otherwise.
 
 ### rational_detail Kernels
 
@@ -63,13 +80,13 @@ Under `NDEBUG` every violated precondition stays bounded and free of undefined b
   - `height`, a rational `gcd`, `%`/`divMod` of rationals and `mulPow2`: rare; `num`/`den` and the operators express them.
   - `limitDenominator`/best approximation, mediant, Stern–Brocot, continued fractions, simplest-between and fraction binary search: Mathematics `020-continued_fraction.hpp` owns them.
   - `floorDiv`/`ceilDiv`: Mathematics `001-mod_arithmetic.hpp`.
-  - Exact `sqrt`: no catalog has it; integer roots are Mathematics `21` and InfInt.
+  - Exact `sqrt`: no catalog has it; integer roots are Mathematics `021-integer_roots.hpp` and InfInt.
   - `numerator()`/`denominator()`, comparison and arithmetic with integers, `min`/`max`, `++`/`--`, `operator bool`/`!`, `isOne`, `addmul`/`submul`, `as_integer_ratio`: the fields, the converting constructor and `std::` algorithms already say the same.
   - A `den == 0` infinity: rationals exclude infinity ([00-notes.md](00-notes.md)).
 
 ## Feature-to-Test Map
 
-`96-Local Testing/01-Core/11-rational_tester.py` builds `11-rational_tester.cpp` with the second translation unit `11-rational_tester_tu.cpp` (every `T`) as optimized (`-O2 -DNDEBUG`), checked (`-O1 -g -D_GLIBCXX_ASSERTIONS`) and, from full mode, ASan/UBSan (`-O1 -fsanitize=address,undefined`, quarantine capped at 64 MB) programs, all with `-Wall -Wextra -Wshadow -Wconversion -Werror`. It runs the self-tests and streams the `--protocol` cases for `Rational<lng>`, `Rational<lll>` and `Rational<InfInt>` against Python's `fractions.Fraction` and exact integer models.
+`96-Local Testing/01-Core/11-rational_tester.py` builds `11-rational_tester.cpp` with the second translation unit `11-rational_tester_tu.cpp` (every `T`) as optimized (`-O2 -DNDEBUG`), checked (`-O1 -g -D_GLIBCXX_ASSERTIONS`) and, from full mode, ASan/UBSan (`-O1 -fsanitize=address,undefined`, quarantine capped at 64 MB) programs, all with `-Wall -Wextra -Wshadow -Wconversion -Werror`. Every run also runs the driver's compile steps (header alone without InfInt, `999-all`, five compile-fail checks, the `Poly<Frac>` consumer). It runs the self-tests and streams the `--protocol` cases for `Rational<lng>`, `Rational<lll>` and `Rational<InfInt>` against Python's `fractions.Fraction` and exact integer models.
 
 | Feature | Verification (self-test; protocol command) |
 |---|---|
@@ -87,7 +104,9 @@ Under `NDEBUG` every violated precondition stays bounded and free of undefined b
 | Preconditions under the checked build (19 `--invalid` cases: zero denominator, unrepresentable constructor, `raw` denominator, `inv` of 0 and of the minimum, `pow(0, -1)`, `pow` overflow, division by zero, `+` and `*` overflow, unary minus and `abs` of the minimum, `fromDouble` of NaN and of an unrepresentable value, bases 37 and 1, `toDecimal(-1)`, a narrowing conversion, an InfInt sentinel) | `--invalid` |
 | Header alone without InfInt (`Frac`, `Rational<lll>`), two translation units, `999-all`; compile-fail checks (floating constructor, floating second argument, floating operand, floating comparison, `Rational<int>`); `Poly<Frac>` product, `divMod`, `eval` and `deriv` against hand results | the driver's compile steps; `otherUnit` |
 
-Quick runs 150 values per type (about 6,300 protocol cases), full 1500 per type (about 61,000) plus the sanitizer build, stress 5000 per type per `--rounds` seed. The quick corpus executes every line of the header (gcov, 2026-10-17). Hand-seeded faults (2026-10-17, quick mode): each of 13 faults (tie rule of `round`, the sticky bit, the `g2` cancellation, the sign of `<=>` for negatives, trailing-zero stripping, the decimal carry digit, the minimum's range check, the 128-bit shift, the last bit of the 256-bit division, the high word of the 256-bit product, the carry of the 256-bit sum, the guard bit of `s`, the native remainder) failed the suite.
+Quick runs 150 values per type (about 6,300 protocol cases), full 1500 per type plus the sanitizer build (61,409 Python-oracle cases and 47 self-test checks per configuration and 19 probes, 2026-10-17), stress 5000 per type per `--rounds` seed.
+
+Records of 2026-10-17, quick mode: the quick corpus executed every line of the header under gcov, and each of 13 hand-seeded faults (tie rule of `round`, the sticky bit, the `g2` cancellation, the sign of `<=>` for negatives, trailing-zero stripping, the decimal carry digit, the minimum's range check, the 128-bit shift, the last bit of the 256-bit division, the high word of the 256-bit product, the carry of the 256-bit sum, the guard bit of `s`, the native remainder) failed the suite.
 
 ## Commands and Results
 
@@ -102,14 +121,14 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 
 2026-11-22 (`/finish C03`, rerun on the committed `07-modint.hpp`, [07-modint.md](07-modint.md#commands-and-results)): `python3 '96-Local Testing/01-Core/11-rational_tester.py' --mode quick --seed 1` passed, 2 configurations, 26 s.
 
-Final header, 2026-10-17 (GCC 16.2.1 and GCC 14.4.1, CPython 3.14, Intel Core i9-11900H; other worktrees' suites ran at the same time; pre-flight quick peaks 524–555 MB under the 2048 MB cap). Every run also ran the driver's compile steps (header alone without InfInt, `999-all`, five compile-fail checks, the `Poly<Frac>` consumer).
+Checks of 2026-10-17 (GCC 16.2.1, Intel Core i9-11900H), the latest run of each:
 
 ```bash
-python3 '96-Local Testing/03-consistency.py' --braces 01-Core/11-rational.hpp '96-Local Testing/01-Core/11-rational_tester.cpp' '96-Local Testing/01-Core/11-rational_tester_tu.cpp' '96-Local Testing/01-Core/11-rational_benchmark.cpp'   # no violations
 python3 '96-Local Testing/01-Core/11-rational_tester.py' --mode quick --seed 11                  # PASS, 2 configurations, 6,327 Python-oracle cases each, 46 s, MEMORY peak=524MB cap=4096MB oom_kills=0
 python3 '96-Local Testing/01-Core/11-rational_tester.py' --mode full --seed 20261017             # PASS, 3 configurations, 61,409 Python-oracle cases and 47 self-test checks each, 19 probes, 124 s, MEMORY peak=683MB cap=4096MB oom_kills=0
 CXX=g++-14 python3 '96-Local Testing/01-Core/11-rational_tester.py' --mode full --seed 20261017   # PASS, the same counts, 139 s, MEMORY peak=687MB cap=4096MB oom_kills=0
 python3 '96-Local Testing/01-Core/11-rational_tester.py' --mode stress --seed 7 --rounds 2       # PASS, seeds 7 and 8: 204,475 and 204,509 cases per optimized and checked run, sanitized full 61,397 and 61,504, 136 s, MEMORY peak=685MB cap=4096MB oom_kills=0
+python3 '96-Local Testing/03-consistency.py' --braces 01-Core/11-rational.hpp '96-Local Testing/01-Core/11-rational_tester.cpp' '96-Local Testing/01-Core/11-rational_tester_tu.cpp' '96-Local Testing/01-Core/11-rational_benchmark.cpp'   # no violations
 python3 '96-Local Testing/02-integration.py'                                                     # PASS, 149 standalone/aggregate headers, scalar and AVX2 multi-TU, workspace, MEMORY peak=650MB
 python3 '96-Local Testing/03-consistency.py'                                                     # no errors
 ```
@@ -152,10 +171,9 @@ GMP `mpq` and FLINT `fmpq` (canonical form, Knuth addition, cross-cancelled prod
 
 ## Limits and Handoffs
 
-- `read` on `lng` and `lll` follows the bounded component rule above; text whose unreduced components overflow is read only by `Rational<InfInt>`.
 - `19-poly.hpp`: `Poly<Frac>` compiles and its product, `divMod`, `eval` and `deriv` match hand results (this tester's consumer step); overflow in `Frac` coefficients asserts. C20 adds Rational coefficients to Poly's row with Poly-suite tests (user decision 2026-11-22) ([19-poly.md](19-poly.md#limits-and-handoffs)).
-- `Rational<InfInt>` costs the InfInt gcd per operation; long sums of InfInt rationals are dominated by gcds, as in GMP.
-- C06's re-pass writes its Optimization Candidates table (user decision 2026-11-22); as a Core full header it takes no mutation sample (`05-testing.md`, Mutation Testing).
+- `toFloat<F>()` is a public member the row does not name; `03-cpp.md` (API Contracts, Access) puts it after `protected:`: follow-up on C06.
+- C06's re-pass writes its Optimization Candidates table (user decision 2026-11-22).
 
 ## Aliases
 
@@ -164,8 +182,8 @@ Search aliases (SUP24, grab --find): fraction, 分数类, 有理数, 分数运�
 ## History
 
 - 2026-10-17: C06 new header, tester and benchmark verified; 13 seeded faults caught; the review's findings (NDEBUG narrowing, unsupported `T`, floating arguments, doc bounds, test gaps) fixed, the base-prime cancellation in `read` and the `lng` comparison and `toDouble` fast paths added; full suites passed on g++ and g++-14, two stress rounds passed.
-- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the `long double` rounding model reads the target's format from the compiler's `__LDBL_*` macros (x87 64-bit, binary128 113-bit significand) and derives its overflow and denormal boundary cases from it; the C++ mantissa printer follows `numeric_limits<long double>::digits`; x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full on g++ and g++-14.
-- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
+- 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30): the `long double` model follows the target's format; quick passed on x86-64 and aarch64 under qemu-user, full on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
 - 2026-11-08: SUP24, at the user's request, added `fraction` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`, compile limit raised; inputs and checks unchanged; the runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite on the committed `05-modint.hpp`; passed.

@@ -6,7 +6,7 @@ Owned by package GE01 (geometry foundations, with `002-line_segment.hpp`, `003-p
 
 ### Numeric Policy
 
-The GE01 numeric policy in [00-notes.md](00-notes.md#ge01-numeric-policy-ge01) applies.
+The GE01 numeric policy in [00-notes.md](00-notes.md#rows-0104-ge01) applies.
 
 ### Point2, Point3, Point, Dpoint
 

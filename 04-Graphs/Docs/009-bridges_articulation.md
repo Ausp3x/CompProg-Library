@@ -123,7 +123,7 @@ The implementation is independent code from the stated invariants; no source bod
 
 These sources establish the static scope of `lowlink` and `strongOrientation`; streaming bridges are `BridgesStreaming`, and higher or dynamic connectivity belong to other rows (Limits and Handoffs).
 
-Sources for `cut_components` (fetched 2026-10-07) are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions).
+Sources for `cut_components` (fetched 2026-10-07) are in [00-sources.md](00-sources.md#fetched-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions).
 
 ## Limits and Handoffs
 

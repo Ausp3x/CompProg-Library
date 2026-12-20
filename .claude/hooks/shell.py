@@ -14,7 +14,7 @@ failed commands too (PostToolUseFailure), since they change files as well. A bac
 `git push` in command position (after a separator, variable assignments and env/sudo/command/exec/nohup/time, with git's
 own options between, and the options of env and sudo), since pushing is the user's (CLAUDE.md, Git), and `97-Online
 Testing/04-submit.py` run in command position (directly or after a python or pypy interpreter and its options), since
-submitting is the user's (01-principles.md, Scope discipline); quoted text and heredoc bodies are not commands, and an
+submitting is the user's (01-principles.md, Scope Discipline); quoted text and heredoc bodies are not commands, and an
 encoded command can still get past these checks, which only stop the plain spellings. It also refuses any command whose
 text names CP_USER (the user's override below), CLAUDE_CODE_CHILD_SESSION, `--no-verify`, a value for core.hooksPath or
 its removal, `env -i` (which would clear the environment the guards read), a path into .git/config, .git/hooks or a

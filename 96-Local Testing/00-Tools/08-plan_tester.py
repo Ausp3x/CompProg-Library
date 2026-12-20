@@ -133,7 +133,7 @@ case: open, ask, waiting, away, unseen, `open:` and `ask,later` shown, fixed, an
 blocked, `fixed.` and `answered 2026-11-22 (was: open ...)` closed, done, closed, dropped, opened, fixes and `: open`
 stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
 gaps.py not_done (no ledger refused; an open or asked row refused with every such row listed; then an away or unseen row
-(01-principles.md, Away); then a filed row naming no package id whose open follow-up it quotes or repeats (or that
+(01-principles.md, Scope Discipline, Away); then a filed row naming no package id whose open follow-up it quotes or repeats (or that
 repeats its gap, quotes of 8 characters or more, case and spacing ignored) and a waiting row without a reset time or a
 backticked command; otherwise 'Not Done' then each row in a Not Done state as '- gap (reason; source) [id]' in ledger
 order, fixed and answered rows and stray lines left out, 'none' without any) -> test_gaps_not_done; decided (alone and

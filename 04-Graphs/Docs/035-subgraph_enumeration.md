@@ -291,7 +291,7 @@ On graphs where the sparse loop runs alone (`r0 = n`), `denseStart` costs 0.2–
 
 ## Sources
 
-[00-sources.md](00-sources.md#pages-fetched-on-2026-10-29-gr32): Library Checker `enumerate_triangles` and `counting_c4`, maspypy `count_C3_C4`, `count_P3_P4_P5`, `count_K4` and `find_C4`, Koosaga `count_4_cycles`, OI Wiki 环计数, the ei1333, suisen, hitonanode and tko919 enumerators, and the NetworkX `triads.py` and `cluster.py` code. The code was written independently from these descriptions; no catalog code was copied.
+[00-sources.md](00-sources.md#fetched-2026-10-29-gr32): Library Checker `enumerate_triangles` and `counting_c4`, maspypy `count_C3_C4`, `count_P3_P4_P5`, `count_K4` and `find_C4`, Koosaga `count_4_cycles`, OI Wiki 环计数, the ei1333, suisen, hitonanode and tko919 enumerators, and the NetworkX `triads.py` and `cluster.py` code. The code was written independently from these descriptions; no catalog code was copied.
 
 ## Limits and Handoffs
 

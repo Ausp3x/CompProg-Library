@@ -383,7 +383,7 @@ def check_ops(ix, a, work):
         for name, size in ((n, py_measure(ROOT, f.name, n)) for n in names):
             if size > grab.LITE_CAP:
                 failures += 1
-                print(f'{RED}FAIL{RESET} 08-Python/{f.name}: {name} prints {size} lines, above the Lite cap of {grab.LITE_CAP} (04-python.md)')
+                print(f'{RED}FAIL{RESET} 08-Python/{f.name}: {name} prints {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
     compilers = [c for c in dict.fromkeys([os.environ.get('CXX', 'g++'), 'g++-14']) if shutil.which((shlex.split(c) or [''])[0])]
     for c in {os.environ.get('CXX', 'g++'), 'g++-14'} - set(compilers):
         print(f'SKIP {c}: not installed')

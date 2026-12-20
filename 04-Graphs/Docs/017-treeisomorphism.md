@@ -158,7 +158,7 @@ None required: contest profile, no dispatch threshold. The 1,000,000-vertex stre
 
 ## Sources
 
-Fetched 2026-10-16; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-16-gr06).
+Fetched 2026-10-16; the ledger is [00-sources.md](00-sources.md#fetched-2026-10-16-gr06).
 
 | Source | Inspected claim and application |
 |---|---|

@@ -6,7 +6,7 @@ Owned by package GE02, with `006-circle.hpp`, `007-rotatingcalipers.hpp` and `00
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. `closestPair`, `closestPairSimple`, `closestPairRandomized` and `closestPair3` are exact: signed integral coordinates, every predicate widened to `lll`, no epsilon and no floating arithmetic (`cellSide`'s rounded root only sizes windows and cells, as argued below). Only `closestPairRandomized` and `closestPairApprox` draw random numbers, and they affect only the running time. `closestPairApprox` and `minimumPerimeterTriangleApprox` compare computed `long double` values under the policy's rounding rules.
+The GE02 numeric policy in [00-notes.md](00-notes.md#rows-0508-ge02) applies. `closestPair`, `closestPairSimple`, `closestPairRandomized` and `closestPair3` are exact: signed integral coordinates, every predicate widened to `lll`, no epsilon and no floating arithmetic (`cellSide`'s rounded root only sizes windows and cells, as argued below). Only `closestPairRandomized` and `closestPairApprox` draw random numbers, and they affect only the running time. `closestPairApprox` and `minimumPerimeterTriangleApprox` compare computed `long double` values under the policy's rounding rules.
 
 ### ClosestPair, closestPair
 

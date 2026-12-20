@@ -2,7 +2,7 @@
 """Submit expanded Library Checker sources as the maintainer and record each acceptance in its source (06-online.md).
 
 The maintainer runs this, never Claude: `.claude/hooks/shell.py` refuses it for Claude's shell (01-principles.md,
-Scope discipline; user decision 2026-11-15), and this script refuses any shell Claude Code started unless CP_USER=1 is set
+Scope Discipline; user decision 2026-11-15), and this script refuses any shell Claude Code started unless CP_USER=1 is set
 (`shell.py`, claude_shell(); typed with `!` inside a session: `! CP_USER=1 python3 '97-Online Testing/04-submit.py'`).
 
   04-submit.py login           sign in once: email and password are prompted and never stored; the refresh token goes to

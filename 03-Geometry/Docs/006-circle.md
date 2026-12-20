@@ -6,7 +6,7 @@ Package GE02 owns this header together with `005-closestpair.hpp`, `007-rotating
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. `circleRelation` is the exact API; every other function is an `Approx` API.
+The GE02 numeric policy in [00-notes.md](00-notes.md#rows-0508-ge02) applies. `circleRelation` is the exact API; every other function is an `Approx` API.
 
 ### CircleApprox
 

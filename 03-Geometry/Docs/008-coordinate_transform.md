@@ -6,7 +6,7 @@ Owned by package GE02 (closest pair, circles, calipers and transforms, with `005
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. `Affine2Approx`, `rotateApprox` and `cartesianApprox` use ordinary `long double` arithmetic; `Affine2` is exact over its field `R`.
+The GE02 numeric policy in [00-notes.md](00-notes.md#rows-0508-ge02) applies. `Affine2Approx`, `rotateApprox` and `cartesianApprox` use ordinary `long double` arithmetic; `Affine2` is exact over its field `R`.
 
 ### Affine2Approx
 
@@ -128,7 +128,7 @@ python3 '96-Local Testing/03-consistency.py'
 
 ## Sources
 
-The implementation is derived independently and was compared with KACTL `Point::rotate` and `linearTransformation.h` (printed pp. 17–18, 2024 edition) and Stanford's rotation and projection routines (section 2.2). The archived `point.cpp` and `intersection.cpp` contain no affine API. `Affine2`'s factories, the line and direction images, map equality and the `is` predicates follow CGAL `Aff_transformation_2` (Translation, Scaling, Reflection, Rotation from a rational sine and cosine; `transform` of points, vectors, directions and lines; `is_translation` and the others), added by user decisions 2026-11-27; CGAL's rational rotation approximation, not adopted, and these decisions are in [00-notes.md](00-notes.md#ge02-completeness-decisions-2026-10-07) and [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
+The implementation is derived independently and was compared with KACTL `Point::rotate` and `linearTransformation.h` (printed pp. 17–18, 2024 edition) and Stanford's rotation and projection routines (section 2.2). The archived `point.cpp` and `intersection.cpp` contain no affine API. `Affine2`'s factories, the line and direction images, map equality and the `is` predicates follow CGAL `Aff_transformation_2` (Translation, Scaling, Reflection, Rotation from a rational sine and cosine; `transform` of points, vectors, directions and lines; `is_translation` and the others), added by user decisions 2026-11-27; CGAL's rational rotation approximation, not adopted, and these decisions are in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
 
 ## Limits and Handoffs
 

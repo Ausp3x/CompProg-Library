@@ -1,6 +1,6 @@
 # 05-montgomery.hpp — Evidence
 
-`05-montgomery.hpp` (C02, package C02 with `03-barrett.hpp`; see [03-barrett.md](03-barrett.md)) provides machine-word Montgomery REDC for odd moduli: canonical and lazy residues, conversion in and out, scalar operations and AVX2 32-bit bulk kernels. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the shared benchmark method is in [03-barrett.md](03-barrett.md#benchmarks).
+`05-montgomery.hpp` (package C02 with `03-barrett.hpp`; see [03-barrett.md](03-barrett.md)) provides machine-word Montgomery REDC for odd moduli: canonical and lazy residues, conversion in and out, scalar operations and AVX2 32-bit bulk kernels. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the shared benchmark method is in [03-barrett.md](03-barrett.md#benchmarks).
 
 ## Contracts
 
@@ -8,7 +8,7 @@
 
 Let `w` be 32 or 64 and `R = 2^w`. A context's fields are public for contest use but must not be modified. Copies and moves are independent values; there are no caches, allocation, global modulus, reset operation or run-time CPU dispatch. Scalar kernels use unsigned arithmetic and GNU double-width integers; the inverse and the carries rely on unsigned wraparound. Context storage and per-operation scratch are O(1); construction divides natively for its precomputation. A power takes O(1 + log(e + 1)) word operations for exponent e, and bulk operations take O(n).
 
-Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` words, with no alignment requirement. Count and pointer preconditions are asserted at entry, and operand ranges once after the loop through `Guard`; an empty call may pass null pointers. Buffers must be disjoint or start at exactly the same address; partial overlap is outside the contract. Products may write over either or both inputs, and conversion arrays work exactly in place. Modulus zero and the other domain violations are asserted in checked builds and remain preconditions under `NDEBUG`. Modulus one returns zero throughout, exponent zero included. The reducer assumes no primality and offers no residue inverse. `LOCAL` does not affect the header.
+Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` words, with no alignment requirement. Count and pointer preconditions are asserted at entry, and operand ranges once after the loop through `Guard`; an empty call may pass null pointers. Buffers must be disjoint or start at exactly the same address; partial overlap is outside the contract. Products may write over either or both inputs, and conversion arrays work exactly in place. Modulus zero and the other domain violations are asserted in checked builds and remain preconditions under `NDEBUG`. Modulus one returns zero throughout, exponent zero included. The reducer assumes no primality; residue inverses and their power dispatch belong to `07-modint.hpp` ([07-modint.md](07-modint.md#pow)). `LOCAL` does not affect the header.
 
 | API | Domain and result |
 |---|---|
@@ -24,7 +24,12 @@ Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` w
 
 ### MontgomeryBackend
 
-`MontgomeryBackend<T>` is a public class template (a detail alias would change template identity and specialization and CTAD behavior); `Montgomery32`, `Montgomery64` and `Montgomery` are its aliases, with `Wide` and `BITS`. `mod`, `inv = -mod^-1 mod R` and `rsq = R^2 mod mod` are immutable after construction and constant-evaluated when the modulus is. `add` and `sub` use the same formulas for ordinary residues. Scalar bulk loops run the unchecked `redc` that every scalar operation shares. The AVX2 loops (Montgomery32 only) run `red4` and `red8` (`red8` holds the even/odd lane packing that `mul8` and the bulk `get` share) with the `load` and `store` helpers; these kernels are internal and reached only through the checked bulk APIs. Even moduli belong to Barrett32 and Barrett64. Compare lazy values only after normalization. `powMont` runs a 128-bit loop only while the exponent's high word is set and then the plain word loop of `Barrett::pow`, so exponents below `2^64` run only the word loop (Benchmarks); it asserts its base once at entry and runs the unchecked `redc` inside the loops.
+`MontgomeryBackend<T>` is a public class template, since a detail alias would change template identity, specialization and CTAD behavior; `Montgomery32`, `Montgomery64` and `Montgomery` are its aliases, with `Wide` and `BITS`. `mod`, `inv = -mod^-1 mod R` and `rsq = R^2 mod mod` are immutable after construction and constant-evaluated when the modulus is. Even moduli belong to Barrett32 and Barrett64.
+
+- `add` and `sub` use the same formulas for ordinary residues. Compare lazy values only after normalization.
+- Scalar bulk loops run the unchecked `redc` that every scalar operation shares.
+- The AVX2 loops run `red4` and `red8` with the `load` and `store` helpers; `red8` holds the even/odd lane packing that `mul8` and the bulk `get` share. They exist for Montgomery32 only, since AVX2 has no 64 × 64 vector multiply. These kernels are internal and reached only through the checked bulk APIs.
+- `powMont` runs a 128-bit loop only while the exponent's high word is set and then a 64-bit word loop, so exponents below `2^64` run only the word loop (Benchmarks). It asserts its base once at entry and runs the unchecked `redc` inside the loops.
 
 ### Guard
 
@@ -56,22 +61,20 @@ Harness: [`05-testing.md`](../../00-Guidelines/05-testing.md); the entry uses on
 | `MontgomeryBackend`, `mod`, `inv`, `rsq`, `Wide`, `BITS`, `Montgomery` alias, constexpr construction | `05-montgomery_tester.cpp` | `mod * inv == R - 1` for every boundary modulus (`negative inverse`), `rsq` against the square of the oracle's independently computed `R mod m`, `static_assert` on the alias identity and on compile-time construction (`mod`, `inv` and `rsq` of `Montgomery32/64(998244353)` against `R - 1` and `(R mod m)^2 mod m`; `inv == R - 1`, `rsq == 0` for the default modulus); `Wide` and `BITS` drive the oracle's radix and every dividend bound |
 | `red4`, `red8`, `mul8`, `load`, `store` | `05-montgomery_tester.cpp` | Through every bulk operation in the optimized and checked AVX2 builds (sizes/offsets/aliases above) |
 
-Quick mode covers every public operation with smaller exhaustive and random corpora. Full covers odd moduli through 65 and 10,000 random cases per width; stress covers moduli through 129 and 100,000 random cases per width. Full and stress run the optimized `-O3 -DNDEBUG`, checked and ASan/UBSan builds on the scalar and AVX2 paths.
+Quick mode covers every public operation with smaller exhaustive and random corpora. Full covers odd moduli through 65 and 10,000 random cases per width; stress covers moduli through 129 and 100,000 random cases per width. Full and stress run six configurations, every build with `-Wall -Wextra -Wshadow -Wconversion -Werror`: optimized `-O3 -DNDEBUG` and checked builds on the scalar and AVX2 paths, and scalar and AVX2 ASan/UBSan with leak detection. Full adds 100 precondition deaths per checked build, the standalone and multiple-TU build and the compile-time construction `static_assert`s, 3,715,606 checks in each configuration (2026-10-12).
 
 ## Commands and Results
 
-Latest header run, 2026-10-12 (cached contexts: the constructor became `constexpr`, so `07-modint.hpp` keeps one context per modulus, and `powMont` loops on the unchecked `redc`; the same day's prune widened the exponents and pruned `03-barrett.hpp`):
+Latest header checks, 2026-10-12:
 
 ```bash
 python3 '96-Local Testing/03-consistency.py' --braces 01-Core/05-montgomery.hpp '96-Local Testing/01-Core/05-montgomery_tester.cpp'
-python3 '96-Local Testing/01-Core/05-montgomery_tester.py' --mode full --seed 20261012
-CXX=g++-14 python3 '96-Local Testing/01-Core/05-montgomery_tester.py' --mode full --seed 20261012
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
-python3 '96-Local Testing/01-Core/03-reduction_benchmark.py' --seed 20261012 --repetitions 5 --milliseconds 2 --output '96-Local Testing/01-Core/03-reduction_benchmark.jsonl'   # the prune run of the same day; the constructor change touches no measured path
+python3 '96-Local Testing/01-Core/03-reduction_benchmark.py' --seed 20261012 --repetitions 5 --milliseconds 2 --output '96-Local Testing/01-Core/03-reduction_benchmark.jsonl'   # the prune run of the same day; the later constructor change touches no measured path
 ```
 
-All passed on GCC 16.2.1 and GCC 14.4.1, GNU++20, Linux x86-64 (Intel Core i9-11900H), every tester build with `-Wall -Wextra -Wshadow -Wconversion -Werror`. Full (seed 20261012): **3,715,606 checks in each of six configurations** (optimized and checked scalar, optimized and checked AVX2, scalar and AVX2 ASan/UBSan with leak detection; 100 precondition deaths per checked build; standalone and multiple-TU build; compile-time construction `static_assert`s), 62.23 s on g++ and 65.58 s on g++-14 beside the other suites, memory peak 636 MB and 634 MB under the 4096 MB cap. `02-integration.py` passed 136 standalone and aggregate headers, scalar and AVX2 multiple-translation-unit linkage and the Workspace snapshot; `03-consistency.py` reported no errors and no brace, comment-cap or free-function violations. The benchmark run verified all 9,116 measurements against native wide `%`.
+All passed on GCC 16.2.1 and GCC 14.4.1, GNU++20, Linux x86-64 (Intel Core i9-11900H). `02-integration.py` passed 136 standalone and aggregate headers, scalar and AVX2 multiple-translation-unit linkage and the Workspace snapshot. `03-consistency.py` reported no errors and no brace, comment-cap or free-function violations. The benchmark run verified all 9,116 measurements against native wide `%`.
 
 Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
@@ -84,7 +87,7 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 
 ## Benchmarks
 
-Method and corpus: [03-barrett.md](03-barrett.md#benchmarks). Raw data: `96-Local Testing/01-Core/03-reduction_benchmark.jsonl`. Nanoseconds per complete workload, medians of five repetitions, accelerated (AVX2) `-O3 -DNDEBUG` build, 2026-10-12 (seed 20261012).
+Method and corpus: [03-barrett.md](03-barrett.md#benchmarks). Raw data: `96-Local Testing/01-Core/03-reduction_benchmark.jsonl`. Run of 2026-10-12 (GCC 16.2.1, wall clock, seed 20261012): nanoseconds per complete workload, medians of five repetitions, accelerated build (`-O3 -DNDEBUG -mavx2 -mbmi2 -mno-avx512f`).
 
 | Workload | Reference | Montgomery |
 |---|---|---|
@@ -120,16 +123,13 @@ Thresholds (median AVX2 bulk/scalar ratios, canonical / lazy multiplication, ove
 | [Algorithmica: Montgomery Multiplication](https://en.algorithmica.org/hpc/number-theory/montgomery/) | Split-word reduction, lazy residues and optimization rationale. Its range assumptions and measurements cannot be transferred to full-word moduli. |
 | [Nyaan SIMD Montgomery](https://raw.githubusercontent.com/NyaanNyaan/library/master/modint/simd-montgomery.hpp) | Even/odd 32-bit lane widening and packing; narrower lazy signed-comparison domain. CC0 1.0. |
 
-The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (C02 re-audit sweep)"). Independently written; no external code copied.
+The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (C02 Re-audit Sweep)"); `neg`, `one`, lazy equality, `square`, 64-bit, AVX-512, IFMA and signed lanes are left out with reasons in [00-notes.md](00-notes.md#reduction-and-modular-types). Independently written; no external code copied.
 
 Legacy accounting: the unchanged original is [OLD/5-Mathematics/09-montgomery.hpp](../../OLD/5-Mathematics/09-montgomery.hpp). Its public `Montgomery`, `mod`/`inv`/`rsq`, default constructor and `red`/`init`/`mul`/`pow` remain. Its constructor required an odd modulus below `2^63`; this header accepts every odd word modulus and states the REDC dividend domain. The 32-bit, lazy, conversion-out, array and SIMD interfaces are new.
 
 ## Limits and Handoffs
 
-- The AVX2 kernels are 32-bit only (AVX2 has no 64 × 64 vector multiply).
-- Residue inverses stay with `07-modint.hpp`, whose power dispatch is in [07-modint.md](07-modint.md#pow).
-- Left-out candidates (`neg`, `one`, lazy equality, `square`, 64-bit, AVX-512, IFMA and signed lanes) are listed with reasons in [00-notes.md](00-notes.md#reduction-and-modular-types).
-- Verified before the mutation rule of 2026-11-03; no record yet.
+- The benchmarks (2026-10-12, wall clock at `-O3` on GCC 16.2.1) predate the counter rule of 2026-11-30 (`05-testing.md`, Benchmarks); C02's re-pass replaces them and writes the Optimization Candidates table: follow-up on C02.
 
 ## Aliases
 
@@ -140,9 +140,9 @@ Search aliases (SUP24, grab --find): 蒙哥马利模乘, 蒙哥马利约减, 蒙
 - 2026-09-27: original C02 completion, quick, full, stress (8,889,119 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
 - 2026-09-27: maintenance review, full suite, integration and consistency passed.
 - 2026-10-07: re-audit, 2 findings fixed, `Guard`, `add`/`sub`/`addLazy`/`subLazy` and shared `redc` added, full and stress passed on g++.
-- 2026-10-07 (run): full (seed 20261007, 3,699,028 checks per configuration) and stress (seed 1, 23,203,772) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases, every 8-lane Guard verdict) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
+- 2026-10-07: full (seed 20261007) and stress (seed 1) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases, every 8-lane Guard verdict) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
 - 2026-10-08: restyle (comments only), full suite passed on g++ and g++-14, integration and consistency passed.
-- 2026-10-12: prune (`powMont`/`pow` exponents widened to 128 bits; Barrett's `div` and `multiplier` removed, `fold61` added), full suites passed on g++ and g++-14, 9,116 benchmark measurements verified.
-- 2026-10-12 (cached contexts): constructor `constexpr` with compile-time `static_assert`s, `powMont` loops on the unchecked `redc`; full suites passed on g++ and g++-14.
-- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-10-12: prune (`powMont` and `pow` exponents widened to 128 bits), full suites passed on g++ and g++-14, 9,116 benchmark measurements verified.
+- 2026-10-12: cached contexts: constructor `constexpr` with compile-time `static_assert`s, `powMont` loops on the unchecked `redc`; full suites passed on g++ and g++-14.
+- 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
+- 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.

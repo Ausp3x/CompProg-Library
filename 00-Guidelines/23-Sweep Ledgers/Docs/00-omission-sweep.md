@@ -4,48 +4,43 @@ SUP23 re-ran the completeness sweep of `02`–`07` under `01-principles.md` (Pri
 
 ## Contracts
 
-- **Sweep.** `/omission-sweep 02 03 04 05 06 07` ran the `scan.js` workflow per folder. `@researcher` swept the rows in chunks and ran a family sweep per folder; a library lens and a source lens then judged each candidate.
+- **Sweep.** `/omission-sweep 02 03 04 05 06 07` swept each folder's rows and families and judged each candidate against the library and its sources.
   - Candidates: 686 (02: 105, 03: 135, 04: 141, 05: 171, 06: 72, 07: 62).
   - The user decided them on 2026-11-08 (`omissions.md`, Recorded Decisions): adopt everything except exact duplicates, second implementations and items another row owns.
 - **Apply.** `/omission-sweep apply` made:
   - 243 row edits and 21 new rows.
-  - 48 verified rows reopened as `partial`, each with a `missing:` list.
+  - 49 verified rows reopened as `partial`, each with a `missing:` list.
   - 29 packages reopened, each with an "Omission sweep 2026-11-08: implement ..." note.
   - Batches DS54–56, GE52–58, GR77–79, MA55–58, MI36 and ST42–44, with packages DS55, DS54, GE55/GE56, GE52, GE53/GE57/GE58, GR77, MA55, MA58, MI36, ST42, for the new rows.
   - 19 omissions and handoff notes under `## Omission Sweep 2026-11-08` in each folder's `Docs/00-notes.md`.
   - The fetched URLs under `## Fetched 2026-11-08 (Omission Sweep)` in each `Docs/00-sources.md`.
-- **Provenance.** The per-candidate trail (686 decisions with their purposes and reasons, and 108 renames) stayed in the session's scratch directory and was not kept. The repository keeps the outcome: rows, package notes, omission bullets and fetched URLs.
-- **Rule changes** (user, 2026-11-08):
+- **Provenance.** The repository keeps the outcome: rows, package notes, omission bullets and fetched URLs. The per-candidate trail (686 decisions with their reasons, and 108 renames) was not kept.
+- **Rule Changes** (user, 2026-11-08):
   - One API per operation now applies per context (`03-cpp.md`).
-  - One-problem algorithms that a catalog names are operations (`01-principles.md`, Completeness), placed in Esoteric (`02-structure.md`, Tiers and Core Order).
+  - One-problem algorithms that a contest catalog names are operations (`01-principles.md`, Completeness), placed in Esoteric (`02-structure.md`, Tiers and Core Order).
   - Operation names follow one vocabulary (`02-structure.md`, Operation Names).
   - One library source key list (`09-sources.md`, Source Keys), with 216 status cells rewritten to it.
-  - SUP26 re-reviews older duplicates, prunes and omissions; SUP27 does the renames.
-- **Clash fixes:**
+  - SUP26 re-reviewed older duplicates, prunes and omissions ([00-duplicate-rereview.md](00-duplicate-rereview.md)); SUP27 made the renames ([00-operation-renames.md](00-operation-renames.md)).
+- **Clash Fixes:**
   - Mathematics 62 `Interval` became `RealInterval`.
   - Mathematics 35 `lll` became `lllReduce`.
   - Graphs 84 dropped its copy of Data Structures 39 `StaticTopTree`, and Mathematics 25 dropped its copy of Miscellaneous 08 `mex`.
   - Mathematics 23 owns the matrix-tree counts.
-- **`/finish SUP23` decisions** (user, 2026-11-08):
+- **`/finish SUP23` Decisions** (user, 2026-11-08):
   - `SortableArray` stays.
   - The Beats preset reverted to a plain BeatsMonoid preset.
   - `LinearRMQ` uses bitmask microblocks.
   - Miscellaneous row 10 adopts `offlineRangeSum`.
   - Labelled and unlabelled constructions are separate contexts.
-  - `duplicates.md` items from before 2026-11-08 wait for SUP26.
+  - `duplicates.md` items from before 2026-11-08 went to SUP26.
   - The brace and type-header checks stay keyed on row and package, so a reopened package's headers skip them until it is verified again.
-  - A row without an evidence link carries source keys; rows with one, the 49 reopened rows included, need none.
+  - A row without an evidence link carries source keys; rows with one, the reopened rows included, need none.
   - A struct member may reuse a name from `01-template.hpp`.
   - Data Structures rows 05 and 06 list their braced-list builds as `ctor (initializer_list)`.
 
 ### Validator Checks (`96-Local Testing/03-consistency.py`)
 
-- **Status cells** start with a status word. Every other entry must be one of:
-  - a link;
-  - a `missing:` operation;
-  - a `legacy:` path naming a file git tracks, with an optional `:<lines>` range and parenthesized detail;
-  - a key from `09-sources.md` (Source Keys), optionally followed by a parenthesized detail with no nested parentheses.
-  Anything else is an error, and so is a row with neither a link nor a key or path (`02-structure.md`, Inventory Contract; user decision 2026-12-19, replacing the `unsourced_rows` report).
+- **Status Cells** follow `02-structure.md` (Inventory Contract) and `09-sources.md` (Source Keys): a status word, then links, `missing:` operations, `legacy:` paths or keys. The check adds that a `legacy:` path names a file git tracks, with an optional `:<lines>` range and parenthesized detail, and that a key's parenthesized detail holds no nested parentheses. Anything else is an error, and so is a row with neither a link nor a key or path (user decision 2026-12-19, replacing the `unsourced_rows` report).
 - **Names** are checked over the `01`–`07` header rows, parsed by `09-Contest Testing/_11_search.py` (`entries`):
   - A type name (capitalized, or a Core alias such as `mint`) in two rows is an error, and so is a name from `01-template.hpp` or one of the debug row's ungrouped names (the macros `debug` and `trace`, the hook `debugString`) reused in another row, since every contest file includes both headers. The debug row's `formatted kinds` are descriptions, not names.
   - A lower-case name in two contest rows goes to `name_collisions`, a report, never an error (`02-structure.md`, Operation Names).
@@ -65,7 +60,7 @@ SUP23 re-ran the completeness sweep of `02`–`07` under `01-principles.md` (Pri
 | `name_collisions` | Probe fault: `mex` in Mathematics 001 | Listed with its other rows. The clean tree lists 2, both on different argument types: `distanceApprox` (2D and 3D points) and `longestCommonSubstringHash` (two strings and k strings) |
 | Plan and inventories | `plan.py check`, `03-consistency.py` | No errors |
 
-The probes run `03-consistency.py` unchanged on the real inventories, with the faults injected in memory after the inventories are read, so no file changes. The probe scripts were not kept; the faults listed here are enough to rebuild them. `test_rows` keeps the new checks under test.
+The probes inject each fault in memory after the unchanged `03-consistency.py` reads the real inventories, so no file changes. The faults listed here are enough to rebuild the probe scripts, which were not kept; `test_rows` keeps the new checks under test.
 
 ## Commands and Results (2026-12-19)
 
@@ -73,7 +68,7 @@ The probes run `03-consistency.py` unchanged on the real inventories, with the f
 - `python3 '00-Guidelines/13-Plan/plan.py' check`: ok. `plan.py doctor`: no inconsistencies.
 - Injected-fault probes: 15 faults reported, 2 controls passing, the clean tree clean (Feature-to-Test Map).
 - `96-Local Testing/00-Tools/` testers:
-  - `20-consistency_tester.py`: 24 tests, PASS. An earlier run failed `test_run` once, because another session rebuilt the grab index between its two validator runs and `mini_first_pending` moved.
+  - `20-consistency_tester.py`: 24 tests, PASS.
   - `08-plan_tester.py`: 99 tests, PASS.
   - `12-hooks_tester.py`: 47 tests, PASS.
   - `14-search_tester.py`: PASS.

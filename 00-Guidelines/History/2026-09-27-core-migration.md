@@ -1,8 +1,10 @@
 # Core Modular-Family Migration
 
-The 2026-09-27 migration implements the approved namespace/co-location rules and adds independently copyable modular mini types. Scope after this migration was **428 numbered targets, 335 algorithm batches, 226 packages and five support passes**. Core has 18 numbered targets. Existing package IDs and C01–C15 retain their identity; C03/C16 owns C03 and the new C16, in that order. The earlier expansion audit remains a historical record.
+The 2026-09-27 migration implements the approved namespace/co-location rules and adds independently copyable modular mini types. Scope after this migration was **428 numbered targets, 335 algorithm batches, 226 packages and five support passes**. Core had 18 numbered targets. Existing package IDs and C01–C15 retain their identity; C03/C16 owns C03 and the new C16, in that order. The earlier expansion audit remains a historical record.
 
-## Canonical Layout and Ownership
+## Layout at This Migration
+
+The paths are those of 2026-09-27; later renumberings (SUP45, 2026-12-18, among them) moved these headers, and the path map below records the moves of this migration.
 
 | Target | Contents | Owner |
 |---|---|---|
@@ -10,9 +12,9 @@ The 2026-09-27 migration implements the approved namespace/co-location rules and
 | `01-Core/06-modintmini.hpp` | `ModIntMini`, `ModInt64Mini`, `DynModIntMini`, `DynModInt64Mini`; each independently copyable with standard headers/template aliases | C16 |
 | `01-Core/07-infint.hpp` through `18-bitset.hpp` | Former Core targets 09–20, shifted down two | Existing owners unchanged |
 
-Core 01–04 and aggregate names 98/99 are unchanged. Both aggregates expose full and mini modular families without alias collisions; Basic retains full types needed by current consumers. Four full-type C++ suites now run through one `05-modint_tester.py` entry. The mini family has one `06-modintmini_tester.py` entry. Later Core tester and benchmark filenames follow their header numbers.
+Core 01–04 and aggregate names 98/99 are unchanged. Both aggregates expose full and mini modular families without alias collisions; Basic retains full types needed by current consumers. Four full-type C++ suites then ran through one `05-modint_tester.py` entry. The mini family has one `06-modintmini_tester.py` entry. Later Core tester and benchmark filenames follow their header numbers.
 
-The [exact path map](../Ledgers/core-path-updates.json) records retired headers, moved artifacts and archived originals. The canonical [structure guide](../02-structure.md), [Core inventory](../../01-Core/00-index.md), batch manifest (`batches.json`, merged into [packages.json](../13-Plan/packages.json) on 2026-12-14), both machine scheduling maps, checklist, dependent includes, source/archive maps, judge-family map and generated outputs use the current layout. Detailed modular contracts and evidence remain in [full-family evidence](../../01-Core/Docs/07-modint.md) and [mini evidence](../../01-Core/Docs/08-modintmini.md).
+The [exact path map](../Ledgers/core-path-updates.json) records retired headers, moved artifacts and archived originals. The canonical [structure guide](../02-structure.md), [Core inventory](../../01-Core/00-index.md), batch manifest (`batches.json`, merged into [packages.json](../13-Plan/packages.json) on 2026-12-14), both machine scheduling maps, checklist, dependent includes, source/archive maps, judge-family map and generated outputs used the then-current layout. Detailed modular contracts and evidence remain in [full-family evidence](../../01-Core/Docs/07-modint.md) and [mini evidence](../../01-Core/Docs/08-modintmini.md).
 
 ## Style and Preservation
 
@@ -37,7 +39,7 @@ Fresh migration checks use GCC16.2.1, GNU++20 and CPython3.14 on Linux x86-64. E
 | Notebook | Discovery includes current full/mini/renumbered Core paths; selected template/debug IDs remain valid |
 | Documentation and provenance | Consistency validator passes numbering, ownership, dependencies, links, tables/fences, map destinations, includes, aggregates, discovery, 250 judge-family mappings, 205 archive records/hashes and 55 monolith entries; independent review confirms no stale active paths |
 
-Reproduce the migration checks from the repository root:
+The migration ran these commands from the repository root (paths of 2026-09-27; [the path map](../Ledgers/core-path-updates.json) maps them):
 
 ```bash
 python3 '96-Local Testing/03-consistency.py'
@@ -55,7 +57,7 @@ Sanitizer runs retain leak checking; an initial sandbox ptrace restriction was r
 
 Hashes at this migration for files whose earlier evidence refers to an older name or generated snapshot:
 
-| Current file | SHA256 |
+| File at this migration | SHA256 |
 |---|---|
 | `01-Core/02-debug.hpp` | `2efc4730a89f75b079e5c394b9701cafb5dc38f7528fcd6f24df0a3795e8e08a` |
 | `01-Core/18-bitset.hpp` | `01150bfcbf3638f8407bb3e19ad6c421c3e47b61c32ee37df3b610c39b640bd4` |

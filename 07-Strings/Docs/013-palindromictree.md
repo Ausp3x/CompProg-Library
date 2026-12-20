@@ -111,7 +111,7 @@ Code is independently implemented from the invariants above.
 
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - Not adopted (reasons in [00-notes.md](00-notes.md)): a separate `seriesLink` method (the `series` field), a raw per-node count field (recomputed by `occurrenceCounts`), k-factorization, per-symbol DP callbacks, rich-string enumeration, persistence (`45`), listing the end positions of one palindrome.
-- Row `39` lists `palindromicLength (per prefix)`, which is this operation; the ST13/ST37/ST16 duplicate sweep marks it for removal from row 39 (`duplicates.md`, pending `/prune`).
+- Row `39` lists `palindromicLength (per prefix)`, which is this operation; the duplicate sweep marks it for removal from row 39 (`duplicates.md`, pending `/prune`).
 - Double-ended and rollback eertrees are `45`; range palindrome queries and palindromic characteristics are `39`.
 
 ## Aliases

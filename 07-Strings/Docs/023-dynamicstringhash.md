@@ -117,7 +117,7 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 ## Limits and Handoffs
 
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reasons in [00-notes.md](00-notes.md)): `reverseGet`, `lcp` and `compare` on `DequeHash` (double-ended palindrome structures are `45`), multi-base hashing as a separate operation, period checks.
+- Not adopted (reasons in [00-notes.md](00-notes.md)): `reverseGet`, `lcp` and `compare` on `DequeHash` (no contest catalog asks for them; `47` `DynamicString` answers LCE and comparison under edits), multi-base hashing as a separate operation, period checks.
 - `lcp`, `lcs` and `compare` are O(log^2 n); an O(log n) dynamic LCE is the Optimal Dynamic Strings row `47`.
 - Tests include `06-Miscellaneous/002-customhash.hpp` and `02-Data Structures/019-treap.hpp` first under a `-Wshadow` suppression, since their constructor parameters `seed` shadow members (owned by MI01 and DS10). This header builds with `-Wshadow`.
 

@@ -116,7 +116,7 @@ FLOORS = {'GCC 16': (16,), 'GCC 14': (14,), 'GCC 15': (15,), 'Python': (3, 11), 
 PASS_LINE, FAIL_LINE = 'PASS: every required tool works', 'FAIL: a required tool is missing or below its floor'
 SCOPE_HINT = 'enable a systemd user session with cgroup v2 and the memory controller delegated'
 OVERLAY_HINT = 'needs bubblewrap 0.10 or later and unprivileged overlayfs (Linux 5.11 or later)'
-CACHE_HINT = 'raise the limit to the measured need, ccache -M <GiB>Gi (96-Local Testing/Docs/00-parallel.md, Cache footprint)'
+CACHE_HINT = 'raise the limit to the measured need, ccache -M <GiB>Gi (96-Local Testing/Docs/00-parallel.md, Cache Footprint)'
 # ccache --print-stats texts (fields tab-separated, as ccache 4.14 prints them): 9 of 10 GiB is exactly 90%
 STATS = {'roomy': 'cache_size_kibibyte\t6025508\ncleanups_performed\t928\nmax_cache_size_kibibyte\t31457280\n',
          'at90': 'max_cache_size_kibibyte\t10485760\ncache_size_kibibyte\t9437184\n',

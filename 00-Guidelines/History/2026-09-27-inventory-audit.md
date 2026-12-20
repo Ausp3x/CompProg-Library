@@ -6,7 +6,7 @@ The inventories were compared against established contest catalogs, Library Chec
 
 ## Coverage and Resulting Scope
 
-| Folder | Before | Current | Added families |
+| Folder | Before | After | Added families |
 |---|---:|---:|---:|
 | 01-Core | 19 | 20 | 1 |
 | 02-Data Structures | 38 | 60 | 22 |
@@ -18,7 +18,7 @@ The inventories were compared against established contest catalogs, Library Chec
 | 08-Python | 36 | 50 | 14 |
 | **Total** | **274** | **430** | **156** |
 
-All original targets retain owners. New operations in existing families are additions to planned scope, not claims that current code already supports them. At that audit, Core kept its original 01–19 order and appended 20-bitset for shared dynamic packed-bit storage. Python deliberately omits impractical ports and uses native integers/Fraction. Each non-Core inventory is ordered Basic, Advanced, Esoteric.
+All original targets retain owners. New operations in existing families are additions to planned scope, not claims that current code already supports them. At that audit, Core kept its original 01–19 order and appended 20-bitset for shared dynamic packed-bit storage. Python deliberately omits impractical ports and uses native integers/Fraction. Each non-Core inventory was ordered Basic, Advanced, Esoteric.
 
 The comparison covered **all 250 non-sample/test Library Checker problem families** in the fetched repository tree: every family has at least one inventoried target in [library-checker-coverage.json](../Ledgers/library-checker-coverage.json). Most mappings used catalog paths/names; ambiguous bounded-sequence/subsequence/subset-sum statements were read directly. This is inventory coverage, not 250 accepted submissions or full test coverage.
 
@@ -42,9 +42,9 @@ The [source guide](../09-sources.md) offers more choices for implementation rese
 
 ## Work Scheduling and Renumbering
 
-The bottom of [01-prompts.md](../../01-prompts.md) contains **226 assignable packages** for **334 stable algorithm batches** plus five support passes. Related manageable units run sequentially inside a package; 94 large Core/research jobs remain isolated with checkpoints. The research expansion adds substantial work, so collapsing it into a few giant folder assignments would make the requested sizing misleading. The practical foundations are scheduled first; support tests and evidence remain part of every implementation job.
+The bottom of [01-prompts.md](../../01-prompts.md) contained **226 assignable packages** for **334 stable algorithm batches** plus five support passes. Related manageable units run sequentially inside a package; 94 large Core/research jobs remain isolated with checkpoints. The research expansion adds substantial work, so collapsing it into a few giant folder assignments would make the requested sizing misleading. The practical foundations are scheduled first; support tests and evidence remain part of every implementation job.
 
-Sessions were assigned with `Complete package Pxxx from 01-prompts.md` and read the shared workflow and their checklist rows, not every inventory or source ledger; all checkboxes began unchecked. Packages and target ownership now live in [packages.json](../13-Plan/packages.json) and `batches.json`, one file since 2026-12-14 ([package ids](2026-12-14-package-ids.md)).
+Sessions were assigned with `Complete package Pxxx from 01-prompts.md` and read the shared workflow and their checklist rows, not every inventory or source ledger; all checkboxes began unchecked. Packages and target ownership now live in [packages.json](../13-Plan/packages.json), into which `batches.json` was merged on 2026-12-14 ([package ids](2026-12-14-package-ids.md)).
 
 Existing batch IDs were retained; oversized groups were split with ownership transfers recorded in the batch map. [path-updates.json](../Ledgers/path-updates.json) maps every original target to its current prefix, including planned targets. Eight existing Graph headers were renamed and their aggregate/provenance references updated; algorithm bodies were preserved. Historical decisions retain historical counts; the current plan is [13-Plan](../13-Plan/00-index.md).
 
@@ -64,11 +64,11 @@ No additional standalone family was justified by this comparison. Several operat
 
 Evidence was read from the saved KACTL tridiagonal contract, CGAL package descriptions, OI Wiki navigation, Nyaan/ei1333/MASPYPY/PyRival catalogs and relevant CP-algorithms/CSES entries, plus current and archived local interfaces/bodies. Catalog entries support feature discovery; they do not establish the implementation or its proof. The existing [source ledger](../Ledgers/research-sources.json) retains retrieval/read-scope evidence; this follow-up made no new algorithm-source fetches and adopted no code. Family indexes record the relevant new source leads and migration obligations.
 
-All Basic/Advanced/Esoteric inventory sections now share the same three columns: proposed header/module, feature checklist, status and references. Core retains its Basic-eligibility column. Table separators, status presentation, shell fence labels and heading spacing are consistent; support indexes retain their purpose-specific columns, and notebook notes retain their renderer's supported section levels. Existing verification status and original archive bytes are preserved.
+All Basic/Advanced/Esoteric inventory sections then shared the same three columns: proposed header/module, feature checklist, status and references. Core retains its Basic-eligibility column. Table separators, status presentation, shell fence labels and heading spacing are consistent; support indexes retain their purpose-specific columns, and notebook notes retain their renderer's supported section levels. Existing verification status and original archive bytes are preserved.
 
 Stale pre-split ownership instructions were corrected, and duplicated batch descriptions were synchronized into the machine map. Added prerequisites cover circle primitives, polygon arrangements, counting/weighted LIS, suffix/BWT/FM-index construction, directed degree realization, the existing modular-combinatorics include, and Markov linear solves. The standalone-template support package now names its Core prerequisite; every support package points to its batch table. **All additions fit the existing default package order. Counts remain 430 targets, 334 algorithm batches, 226 packages and five support passes; no IDs or target paths changed.**
 
-The [prompt entry point](../../01-prompts.md) now explains that the short package prompt is sufficient in a fresh repository-root session. The full prompt has one unambiguous package placeholder, and unfinished packages resume under the same ID with a durable handoff. Separate sessions sharing one checkout still need disjoint ownership.
+The [prompt entry point](../../01-prompts.md) then explained that the short package prompt was sufficient in a fresh repository-root session. The full prompt has one unambiguous package placeholder, and unfinished packages resume under the same ID with a durable handoff. Separate sessions sharing one checkout still need disjoint ownership.
 
 Follow-up validation passed: unique target/batch/package ownership and counts; exact agreement between Markdown rows and machine maps; complete prerequisite order, including within packages; existing direct-header dependencies covered by prerequisite closure; local Markdown links, table widths and code fences; all 250 recorded Library Checker mappings; all 201 archive files/hashes; and all 55 monolith-map entries with their recorded source/extract hashes. Algorithm code and source paths did not change, so C++ behavioral/benchmark suites were not rerun for this documentation pass.
 

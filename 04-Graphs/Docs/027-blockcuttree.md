@@ -121,7 +121,7 @@ None required: Contest profile, no threshold.
 
 ## Sources
 
-Fetched 2026-10-18; the ledger is [00-sources.md](00-sources.md#pages-fetched-on-2026-10-18-gr69gr12gr28).
+Fetched 2026-10-18; the ledger is [00-sources.md](00-sources.md#fetched-2026-10-18-gr69gr12gr28).
 
 | Source | Inspected claim and application |
 |---|---|

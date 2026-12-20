@@ -1,6 +1,6 @@
 # 03-barrett.hpp — Evidence
 
-`03-barrett.hpp` (C02, package C02 with `05-montgomery.hpp`; see [05-montgomery.md](05-montgomery.md)) provides machine-word Barrett reduction: the exact quotient and remainder of double-width dividends, products, powers and Shoup fixed multipliers. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the benchmark method shared with Montgomery is under [Benchmarks](#benchmarks).
+`03-barrett.hpp` (package C02 with `05-montgomery.hpp`; see [05-montgomery.md](05-montgomery.md)) provides machine-word Barrett reduction: the exact quotient and remainder of double-width dividends, products, powers and Shoup fixed multipliers. Backend choice and the ownership boundary of the reduction family are in [00-notes.md](00-notes.md#reduction-family); the benchmark method shared with Montgomery is under [Benchmarks](#benchmarks).
 
 ## Contracts
 
@@ -8,7 +8,7 @@
 
 Let `w` be 32 or 64 and `R = 2^w`. A context's fields are public for contest use but must not be modified. Copies and moves are independent values; there are no caches, allocation, global modulus, reset operation or run-time CPU dispatch. Scalar kernels use unsigned arithmetic and GNU double-width integers. Context storage and per-operation scratch are O(1). General construction divides natively once for its precomputation; the power-of-two and Mersenne61 contexts skip it. A power takes O(1 + log(e + 1)) word operations for exponent e, and bulk operations take O(n).
 
-Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` words, with no alignment requirement. Count and pointer preconditions are asserted at entry, and an empty call may pass null pointers. Buffers must be disjoint or start at exactly the same address; partial overlap is outside the contract. Products may write over either or both inputs, and fixed-multiplier arrays work exactly in place. Modulus zero and the other domain violations are asserted in checked builds and remain preconditions under `NDEBUG`. Modulus one returns zero throughout, exponent zero included. The reducer assumes no primality and offers no residue inverse. `LOCAL` does not affect the header.
+Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` words, with no alignment requirement. Count and pointer preconditions are asserted at entry, and an empty call may pass null pointers. Buffers must be disjoint or start at exactly the same address; partial overlap is outside the contract. Products may write over either or both inputs, and fixed-multiplier arrays work exactly in place. Modulus zero and the other domain violations are asserted in checked builds and remain preconditions under `NDEBUG`. Modulus one returns zero throughout, exponent zero included. The reducer assumes no primality; signed dividends and residue inverses belong to `07-modint.hpp`. `LOCAL` does not affect the header.
 
 | API | Domain and result |
 |---|---|
@@ -20,11 +20,11 @@ Every bulk API takes a pointer and an `int n >= 0` count; pointers address `n` w
 
 ### Barrett32, Barrett64
 
-The fields `mod`, `mu` and `mask` are immutable state. Both constructors are `constexpr` (2026-11-16, for C03 with the user's yes: the dynamic modular types of `07-modint.hpp` hold a `constinit` reducer and need no initialization guard). `mu = floor(2^(2w) / mod)` on the reciprocal path and zero on the power-of-two and Mersenne61 paths (`MERSENNE61 = 2305843009213693951`); `mask` flags a power-of-two modulus. `divMod` returns a quotient as wide as the dividend. With `mod = 1` every result is zero, even for exponent zero; for every other modulus `a^0 = 1`, including `a = 0`. `Barrett64::highProduct` is the exact high half of a 128 × 128-bit product. `Barrett64::fold61` is the one Mersenne-61 fold: `divMod` applies it twice to an arbitrary dividend, and the modular types' Mersenne paths call it.
+The fields `mod`, `mu` and `mask` are immutable state. Both constructors are `constexpr` (user decision 2026-11-16, for C03: the dynamic modular types of `07-modint.hpp` hold a `constinit` reducer and need no initialization guard). `mu = floor(2^(2w) / mod)` on the reciprocal path and zero on the power-of-two and Mersenne61 paths (`MERSENNE61 = 2305843009213693951`); `mask` flags a power-of-two modulus. `divMod` returns a quotient as wide as the dividend. With `mod = 1` every result is zero, even for exponent zero; for every other modulus `a^0 = 1`, including `a = 0`. `Barrett64::highProduct` is the exact high half of a 128 × 128-bit product. `Barrett64::fold61` is the one Mersenne-61 fold: `divMod` applies it twice to an arbitrary dividend, and the modular types' Mersenne paths call it.
 
 ### Barrett32::Multiplier, Barrett64::Multiplier
 
-`Multiplier(r, b)` takes a reducer `r` and any factor word `b`: `value = b % mod` and `mu = floor(value * R / mod)`. The multiplier has the same input, output, state and pointer contracts as `r` and does not depend on `r`'s lifetime. Barrett64's 128-bit intermediates keep the 65th residual bit that full-width moduli need.
+`Multiplier(r, b)` takes a reducer `r` and any factor word `b`: `value = b % mod` and `mu = floor(value * R / mod)`. The multiplier has the same input, output, state and pointer contracts as `r` and does not depend on `r`'s lifetime; it computes no quotient. Barrett64's 128-bit intermediates keep the 65th residual bit that full-width moduli need.
 
 ### Legacy Mapping
 
@@ -62,7 +62,7 @@ Quick mode covers every public operation with smaller exhaustive and random corp
 
 ## Commands and Results
 
-Latest header run, 2026-11-16 (C03/C16 speed stage, which added `constexpr` to the two constructors and the `constants` check; GCC 16.2.1 and GCC 14.4.1, Intel Core i9-11900H, experiment none):
+Latest header run, 2026-11-16 (GCC 16.2.1 and GCC 14.4.1, Intel Core i9-11900H):
 
 ```bash
 python3 '96-Local Testing/01-Core/03-barrett_tester.py' --mode full --seed 20261116              # PASS, six configurations, 53,670,556 checks each, 11.7 s, peak 1050 MB
@@ -80,7 +80,7 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 | `python3 '96-Local Testing/01-run.py' --mode quick` | GCC 16.2.1 | optimized-scalar 22.6 s compile + 0.3 s run, checked-scalar 20.3 s + 0.3 s, optimized-avx2 22.2 s + 0.2 s, checked-avx2 13.0 s + 0.3 s | 1237 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | GCC 16.2.1 | preflight quick peak 48 MB; 6 builds, 14.8 s compiling, 29.3 s running, longest run 12.3 s | 1044 MB |
 
-Prune checks of 2026-10-12 (`div` and `multiplier` removed, `fold61` added; the Montgomery exponent widened in the same change), the latest run of each:
+Checks of 2026-10-12, the latest run of each:
 
 ```bash
 python3 '96-Local Testing/03-consistency.py' --braces 01-Core/03-barrett.hpp 01-Core/05-montgomery.hpp
@@ -89,15 +89,15 @@ python3 '96-Local Testing/03-consistency.py'
 python3 '96-Local Testing/01-Core/03-reduction_benchmark.py' --seed 20261012 --repetitions 5 --milliseconds 2 --output '96-Local Testing/01-Core/03-reduction_benchmark.jsonl'
 ```
 
-All passed on GCC 16.2.1 and GCC 14.4.1, GNU++20, Linux x86-64 (Intel Core i9-11900H). `02-integration.py` passed 136 standalone and aggregate headers, scalar and AVX2 multiple-translation-unit linkage and the Workspace snapshot; `03-consistency.py` reported no errors and no brace, comment-cap or free-function violations. The benchmark builds use the `-Wall -Wextra` flags recorded in the JSONL (its source also compiles clean under `-Wall -Wextra -Wshadow -Wconversion -Werror` on both compilers), and the run verified all 9,116 measurements against native wide `%`.
+All passed on GCC 16.2.1 and GCC 14.4.1, GNU++20, Linux x86-64 (Intel Core i9-11900H). `02-integration.py` passed 136 standalone and aggregate headers, scalar and AVX2 multiple-translation-unit linkage and the Workspace snapshot. `03-consistency.py` reported no errors and no brace, comment-cap or free-function violations. The benchmark built with the `-Wall -Wextra` flags recorded in the JSONL and verified all 9,116 measurements against native wide `%`. Its source also compiles clean under `-Wall -Wextra -Wshadow -Wconversion -Werror` on both compilers.
 
 ## Benchmarks
 
 The [benchmark entry](<../../96-Local Testing/01-Core/03-reduction_benchmark.py>) serves both reduction headers and writes `96-Local Testing/01-Core/03-reduction_benchmark.jsonl` with compiler commands, hardware, flags, seed, adaptive warmup and medians of five repetitions. Builds use GNU++20: baseline `-O3 -DNDEBUG` without AVX2/BMI2, accelerated `-O3 -DNDEBUG -mavx2 -mbmi2 -mno-avx512f`, and `scalar-asserts`/`avx2-asserts` at `-O2` with assertions enabled (the Codeforces build). Both implementations read the same inputs and every measured output is verified. Compiler memory barriers and volatile result sinks prevent elimination and hoisting. Kernels use precomputed contexts and O(n) input and output storage with O(1) scratch. Setup-and-power includes context construction and conversion for each of eight full-word bases and exponents.
 
-The corpus covers modulus one, powers of two, typical contest primes, `2^31-1`, `2^61-1`, `2^64-59` and `2^64-1`; uniform and near-modulus inputs; bulk lengths 1, 7, 8, 9, 16, 32, 256 and 4096; arbitrary full-width dividends and fixed factors; canonical and lazy products, conversions, dependent product chains and dependent power chains with 64- and 128-bit exponents on one context. Unit-factor chains keep products from collapsing to zero, while the separate uniform distribution includes that legitimate case. Timings are observations on this host (Intel Core i9-11900H, GCC 16.2.1), not universal claims or timing gates.
+The corpus covers modulus one, powers of two, typical contest primes, `2^31-1`, `2^61-1`, `2^64-59` and `2^64-1`; uniform and near-modulus inputs; bulk lengths 1, 7, 8, 9, 16, 32, 256 and 4096; arbitrary full-width dividends and fixed factors; canonical and lazy products, conversions, dependent product chains and dependent power chains with 64- and 128-bit exponents on one context. Unit-factor chains keep products from collapsing to zero, while the separate uniform distribution includes that legitimate case. Timings are from this host (Intel Core i9-11900H, GCC 16.2.1).
 
-Latest run, 2026-10-12 after the prune (seed 20261012, 2 ms warmup, five repetitions, four configurations): 9,116 verified measurements, held in the JSONL. Nanoseconds per complete workload, accelerated (AVX2) `-O3 -DNDEBUG` build:
+Run of 2026-10-12 after the prune (GCC 16.2.1, wall clock, seed 20261012, 2 ms warmup, five repetitions, four configurations): 9,116 verified measurements, held in the JSONL. Nanoseconds per complete workload, accelerated build (`-O3 -DNDEBUG -mavx2 -mbmi2 -mno-avx512f`):
 
 | Workload | Reference | Barrett |
 |---|---|---|
@@ -130,13 +130,11 @@ Shoup threshold (median AVX2 bulk/scalar ratio over `998244353`, `2^31-1`, `2^32
 | [AtCoder internal_math.hpp](https://raw.githubusercontent.com/atcoder/ac-library/master/atcoder/internal_math.hpp), `internal::barrett` | Ceiling reciprocal and correction proof for canonical 32-bit products. CC0 1.0. Does not establish this header's arbitrary-dividend/full-64-bit domain. |
 | [NTL single-precision API](https://libntl.org/doc/ZZ.txt), `PrepMulModPrecon`/`MulModPrecon`; [selected sp_arith.h implementation](https://raw.githubusercontent.com/libntl/ntl/main/include/NTL/sp_arith.h) | Fixed-multiplier reciprocal and vector products. NTL's `NTL_SP_BOUND` restriction differs from this implementation's full-word domain; no source copied. |
 
-The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (C02 re-audit sweep)"). Independently written; no external code copied.
+The 2026-10-07 catalog sweep is in [00-sources.md](00-sources.md) ("Fetched 2026-10-07 (C02 Re-audit Sweep)"); lazy Barrett outputs, a divisibility test and the other left-out candidates are listed with reasons in [00-notes.md](00-notes.md#reduction-and-modular-types). Independently written; no external code copied.
 
 ## Limits and Handoffs
 
-- The `Multiplier` has no quotient.
-- Signed-dividend reduction and residue inverses stay with `07-modint.hpp`.
-- Lazy Barrett outputs, a divisibility test and the other left-out candidates are listed with reasons in [00-notes.md](00-notes.md#reduction-and-modular-types).
+- The benchmarks (2026-10-12, wall clock at `-O3` on GCC 16.2.1) predate the counter rule of 2026-11-30 (`05-testing.md`, Benchmarks); C02's re-pass replaces them and writes the Optimization Candidates table: follow-up on C02.
 
 ## Aliases
 
@@ -147,11 +145,11 @@ Search aliases (SUP24, grab --find): 快速取模, 取模优化, 巴雷特约减
 - 2026-09-27: original C02 completion, full and stress (91,538,696 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
 - 2026-09-27: maintenance review, full suite, integration and consistency passed.
 - 2026-10-07: re-audit, 3 findings fixed, `divMod`/`div`, `MERSENNE61` and default modulus added, full and stress passed on g++.
-- 2026-10-07 (run): full (seed 20261007, 53,657,153 checks per configuration) and stress (seed 1, 146,158,229) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
+- 2026-10-07: full (seed 20261007) and stress (seed 1) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
 - 2026-10-08: restyle (comments only), full suite passed on g++ and g++-14, integration and consistency passed.
 - 2026-10-12: prune (`div` and `multiplier` removed, `fold61` added), full suite (seed 20261012, 53,670,566 checks per configuration, 36.47 s on g++ and 37.55 s on g++-14) passed, benchmark verified 9,116 measurements.
-- 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`), Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
-- 2026-11-16: C03 speed stage (C03) made the two constructors `constexpr` with the user's yes, for the `constinit` reducer of the dynamic modular types; `constants` check added; full suite passed on g++ and g++-14 (seed 20261116).
+- 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
+- 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.
+- 2026-11-16: C03 speed stage: both constructors `constexpr` (user decision 2026-11-16) for the `constinit` reducers of the dynamic modular types; `constants` check added; full suite passed on g++ and g++-14 (seed 20261116).
 - 2026-11-17: mutation record (mewt 4.0.0, the 132 high- and medium-severity mutants of 596): 125 killed of 132, 7 equivalent survivors; no tests added; full record: `git show 'bfa4ff3:01-Core/Docs/03-barrett.md'`.
 - 2026-11-22: quick mode passed as a consumer in C03's `/finish C03` chain.

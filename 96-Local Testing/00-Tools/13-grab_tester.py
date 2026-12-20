@@ -1960,7 +1960,7 @@ class LiteHarness(Base):
         fails = [l for l in text.splitlines() if l.startswith('FAIL')]
         self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: grab prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
                                         'FAIL 01-Core/02-debug_lite.hpp: 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
-                                        'FAIL 08-Python/03-over_lite.py: overLite prints 89 lines, above the Lite cap of 88 (04-python.md)']),
+                                        'FAIL 08-Python/03-over_lite.py: overLite prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)']),
                 out=text, what='88 lines pass, 89 fail, a debugView hook or __repr__ counts nothing; each Python form with what it uses')
         self.true('ops: 4 rows, 7 operations in 7 distinct extractions' in text, out=text,
                   what='each Lite form compiles like an operation: capFn, longFn, bigFn, HookPt ctor and three forms')

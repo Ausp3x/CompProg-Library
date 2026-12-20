@@ -12,12 +12,12 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 11 of 42 verified, 40 with work left; the first 8 in order (`plan.py status core` lists all):
 
-- [!] **C03** (fable, L): 01-Core — modint; 3 follow-up(s).
+- [!] **C03** (fable, L): 01-Core — modint; 4 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; waits for C17.
 - [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP41, SUP42.
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp`.
-- [!] **C04** (fable, XL): 01-Core — infint; 7 follow-up(s).
+- [!] **C04** (fable, XL): 01-Core — infint; 10 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22.
 - [ ] **C18** (opus, XL): 01-Core — infintmini parity; 1 follow-up(s); waits for C20.
 
@@ -60,7 +60,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 Start one fresh session per task with the preset of its work:
 
-- Core full types (`01-Core` non-mini headers, packages tagged `fable`): `claude --agent core-session --effort high` (the brief prints the command)
+- Core full types (`CLAUDE.md`, Models and Delegation; packages tagged `fable`): `claude --agent core-session --effort high` (the brief prints the command)
 - Everything else: `claude --agent contest-session --effort high`
 - `/reflect`, `/tidy`, `/duplicate-sweep`, `/omission-sweep` and `/judge-sources` pin Opus and `/speed-sweep` and `/optimization-check` Fable in their front matter: start each in a fresh session of the matching preset (contest-session, or core-session for the Fable ones), since a skill whose model differs from the session's makes that turn re-read the whole context uncached (user decision 2026-11-19).
 - Parallel packages: `python3 '00-Guidelines/13-Plan/plan.py' ready --max 3` picks ready packages from different folders; launch each with `--worktree <name>` added. New worktrees branch from the local `HEAD` (`worktree.baseRef: "head"` in `.claude/settings.json`), so unpushed commits on `master` carry over. Sessions test and mutate in parallel: the memory gate queues their runs, and only timing takes the machine alone (`05-testing.md`, Memory Safety; user decision 2026-11-26).
@@ -75,7 +75,7 @@ Start one fresh session per task with the preset of its work:
 | `/setup-check [ubuntu or arch]` | On a new machine or clone, or after a toolchain change: required and optional tools with their floors and install commands | Install what it lists, then rerun |
 | `/package <id>` (or `next`) | Implement or continue a package, its `duplicates.md` items included; `plan.py status` shows progress and the next one | When it landed the work itself (nothing open), push as after `/finish`; otherwise `/clear`, then `/finish` |
 | `/duplicate-sweep [02 04 …]` | After many new headers: list same-context forms and second implementations in `duplicates.md` | Answer its `ask` items, then `/package` each package it names |
-| `/omission-sweep [02 04 … or paths]` | When a folder's packages are mostly done (Mathematics early): list completeness gaps in `omissions.md`. It starts about three agents per chunk and per folder swept whole, so raise "Dynamic workflow size" in `/config` first | `/omission-sweep apply`, then `/package` the packages it created or gave follow-ups |
+| `/omission-sweep [02 04 … or paths]` | When a folder's packages are mostly done (Mathematics early): list completeness gaps in `omissions.md`; raise "Dynamic workflow size" in `/config` first (`/omission-sweep` step 1) | `/omission-sweep apply`, then `/package` the packages it created or gave follow-ups |
 | `/speed-sweep <id> [verify]` (or a header path) | In a core-session, for a Core full type: compare it against the fastest Library Checker submissions and write its "Optimality Gap" section; `scout` before the package's first optimization round, `verify` once after it has landed (`05-testing.md`, Benchmarks, Rounds) | `/package` the targets it names, then commit |
 | `/harness-audit` | When the status line shows `audit N new` (a scan starts by itself at the first startup after seven days) or after a client update: what changed in Claude Code's records, prompts, experiments, flags and settings, explained and marked reviewed | Re-audit the package it names (SUP28 to SUP30) when it says so |
 | `/pause [hours]` | Before stepping away from an open session: a handoff plus keep-alive pings (default 2 hours) | Come back and type; a new session loads the handoff |
@@ -84,7 +84,7 @@ Start one fresh session per task with the preset of its work:
 | `/tidy [scope]` | In the process batch, after `/reflect`, or after a guideline change: remove stale, restated and superseded text from the units changed since its last run | Answer its questions, then commit |
 | `/finish [id]` | When `/package` left something open, in a fresh context (`/clear` first) in the worktree or the main checkout: closes the work in one pass with one round of questions and lands it when nothing stays open (a contributor's stops on the claim branch) | Push `master`, or as a contributor the claim branch |
 | `/judge-sources <headers>` | Under SUP03, for verified Core full headers: Library Checker sources checked locally, for you to submit | Submit the files it lists, then commit |
-| `/optimization-check <id> <headers>` | In a core-session, for a verified Core full type: candidates the leaders do not show, measured and recorded, filed as a speed stage | `/package <id>` runs the speed stage |
+| `/optimization-check <id> <headers>` | In a core-session, for a verified Core full type: candidates the leaders do not show, measured and recorded, the kept ones filed as one follow-up | `/package <id>` runs that follow-up |
 | `/merge-pr <N>` | Maintainer, in the main checkout: gate a contributor's pull request (file check, sandboxed gates, review) and land it on your yes | Run the push and `gh pr close` commands it prints |
 
 Commits: `/package` lands its own work when nothing stays open, and `/finish` lands the rest; other skills print their commit command.

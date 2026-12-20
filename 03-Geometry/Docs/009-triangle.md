@@ -12,7 +12,7 @@ The row covers planar single-triangle measurements, coordinates, orientation and
 
 - Every operation takes O(1) time and storage, except that the rational results of `Triangle2` (`centroid`, `circumcenter`, `orthocenter`, `altitudes2`, `altitudeFeet`, `medians2`, `medianFeet`) normalize by gcd in O(log(C)) word operations, C <= 6.4 * 10^37 (the `altitudes2` numerators; 1.5 * 10^29 for the points), and `circumradius2`, and `altitudes2` and `medians2` with a big-integer `Q`, compute with a fixed number of big integers of O(1) words, which allocate. No other operation allocates. With no size threshold, competing algorithm or ISA path, the header has nothing to benchmark.
 - Exact APIs (`Triangle2`, `Barycentric2`) use integral `point` coordinates in [-10^9, 10^9]; determinants widen to `lll` before multiplication. Public fields must keep that domain.
-- Approximate APIs (`TriangleApprox`, `heronAreaApprox`) follow the `CircleApprox` policy of [00-notes.md](00-notes.md#ge02-numeric-policy-ge02). Overflow, or a nonzero divisor erased by rounding, is a precondition violation, not a no-answer result.
+- Approximate APIs (`TriangleApprox`, `heronAreaApprox`) follow the `CircleApprox` policy of [00-notes.md](00-notes.md#rows-0508-ge02). Overflow, or a nonzero divisor erased by rounding, is a precondition violation, not a no-answer result.
 - A failed bool query leaves its output unchanged, even when the output aliases a vertex.
 
 ### Barycentric2

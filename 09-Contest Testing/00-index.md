@@ -96,4 +96,4 @@ Planned problem-specific additions, made only when a task needs them:
 - Further problem-specific interactor protocols and scoring policies; the bounded guessing and permutation examples cover the common lifecycle.
 - Shrink hooks that preserve graph and tree structure, algebraic domains and legal rollback or persistence histories. The current helper's progress metric is strictly decreasing **input byte length**, with bounded attempts, per-hook timeouts and an optional total timeout; arbitrary semantic metrics and generic interactive or scored reducers are not implemented.
 
-[The completeness audit](../00-Guidelines/History/2026-09-27-inventory-audit.md) holds the expanded workload inventory.
+The [2026-09-27 completeness audit](../00-Guidelines/History/2026-09-27-inventory-audit.md) added these support rows.

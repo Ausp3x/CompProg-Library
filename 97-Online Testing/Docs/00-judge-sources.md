@@ -82,6 +82,8 @@ Each source reads with `FastInput<0>` and writes with `FastOutput` (`23-fastio.h
 | `04-Number Theory/01-primalitytest.cpp` | [primality_test](https://judge.yosupo.jp/problem/primality_test) | Montgomery64 (redc, init) as the reducer of isPrime (deterministic Miller-Rabin, 05-Mathematics/007-primality_factorization.hpp) | 13/13 | 335 | [#417106](https://judge.yosupo.jp/submission/417106), 165 |
 | `04-Number Theory/02-factorize.cpp` | [factorize](https://judge.yosupo.jp/problem/factorize) | Montgomery64 (redc, init) as the reducer of factorize (Miller-Rabin and batched Pollard-Brent rho, 05-Mathematics/007-primality_factorization.hpp) | 31/31 | 137 | [#417103](https://judge.yosupo.jp/submission/417103), 35 |
 
+Online acceptance: all 48 are accepted (judge column). `07-judge.py mine Ausp3x <problem>` fetched each submission, and its cached source matched the bundle byte for byte. Each source's `Status` line holds the record: submission id, language `cpp` as the API reports it, UTC date, judge time, and the SHA-256 prefix of the submitted bundle. A source edited later no longer expands to that hash, so a changed source needs a new submission before its record is current.
+
 ## Commands and Results
 
 Run on 2026-11-15. Environment: GCC 16.2.1 (`20260810`), CPython 3.14, i9-11900H, flags `-O2 -std=c++23 -DEVAL -DONLINE_JUDGE -march=native` (the judge's x86 command, `07-judge.py`). Tests and reference answers were regenerated from Library Checker commit `73876f1cbcf0`.
@@ -103,7 +105,7 @@ Each new bundle was rerun on its problem's tests with the judge's flags, one run
 
 ## Submission Tool
 
-[`04-submit.py`](../04-submit.py) belongs to the maintainer. Claude never runs it, and the shell hook refuses it (decision log, 2026-11-15 Judge submissions).
+[`04-submit.py`](../04-submit.py) belongs to the maintainer. Claude never runs it, and the shell hook refuses it (decision log, 2026-11-15 Judge Submissions (SUP03)).
 
 - Login: `login` reads the Firebase web key from the judge's public frontend configuration, signs in with email and password through Firebase's REST API and checks `/auth/current_user`. It saves only `{api_key, refresh_token, user}` in `~/.config/compprog/yosupo.json` (directory 0700, file 0600; `CP_SUBMIT_CONFIG` overrides the path). Each run trades the refresh token for an ID token and saves the rotated refresh token. A run stops when no login is saved or the login names another user, so it never submits anonymously.
 - Selection: `list` numbers every Yosupo source under `src/`. A selection takes numbers, ranges, problem names, file names (`primalitytest`, `01-primalitytest` or `01-primalitytest.cpp`), src-relative paths or globs, and `new`, `stale` or `all`. Sources run in the order given, without repeats. With no selection the list is shown and a selection asked for. A confirmation precedes any submission; `--yes` skips it.
@@ -115,7 +117,6 @@ Each new bundle was rerun on its problem's tests with the judge's flags, one run
   - It renews the ID token after 45 min, since Firebase's tokens expire after an hour.
   - On AC it rewrites the source's Status line as `06-online.md` specifies, replacing an earlier record or a "not verified" clause and keeping other text. The commit is HEAD, with `+dirty` when the source or a library folder has uncommitted changes.
   - A non-AC verdict writes nothing and makes the exit status nonzero.
-- Classification of this repository on 2026-11-15, by the script's own functions from the API cache: 48 `current` (this slice), 14 `new` (the linear algebra and mini big-integer sources) and 6 `stale` (the big-integer sources, whose records name a revision from before their review).
 
 | Feature | Test (`96-Local Testing/00-Tools/16-submit_tester.py`) |
 |---|---|
@@ -139,13 +140,11 @@ The tester serves the judge, Firebase and the frontend configuration from a loca
 - `12-hooks_tester.py --mode full`: 16 tests PASS (27 MB).
 - Nine hand mutations of the script were each caught: no token renewal, no retry, colors never, always or inverted, the record note always, tracebacks from `state` and `request`, and file names accepted only with their prefix.
 
-The maintainer's first live run (`factorize`, #417103 as `Ausp3x`, AC 35 ms) proved the login and the authorized submission. It also showed that the judge reports a queued submission as `-`, which the fake server did not serve and the tool took for a verdict. `07-judge.py`'s `pending` now covers `-` and `k/n` progress, and the fake serves both. The record was then written with the script's own `record` from the judge-held source, which equals today's bundle.
+The maintainer's first live run (`factorize`, #417103 as `Ausp3x`, AC 35 ms) proved the login and the authorized submission.
 
-## Open Limits
+## Limits and Handoffs
 
-- `convolution_mod` also offers a function-style (grader) submission. `07-judge.py` used to refuse every problem with a grader. With the maintainer's yes (2026-11-15) it now refuses only a problem without `sol/correct.cpp`, since Library Checker accepts stdin solutions beside function submissions ([judge tool evidence](<../../96-Local Testing/Docs/00-judge.md>)). Source and bundle then passed all 53 tests through the tool itself.
 - `convolution_F_2_64` takes 7.6 s locally and 8.9 s on the judge (#417051) against a 10 s limit, the only tight margin. Its Karatsuba over carry-less products is an open optimization candidate; C11's re-pass decides it (user decision 2026-11-22). The other slow problems are `convolution_mod_large` (4.7 s, estimate 6.1 s, limit 10 s) and `consecutive_terms_of_linear_recurrent_sequence` (1.5 s, limit 10 s).
-- Online acceptance: all 48 are accepted (judge column). `07-judge.py mine Ausp3x <problem>` fetched each submission, and its cached source matched the bundle byte for byte. Each source's `Status` line holds the record: submission id, language `cpp` as the API reports it, UTC date, judge time, and the SHA-256 prefix of the submitted bundle. A source edited later no longer expands to that hash, so a changed source needs a new submission before its record is current.
 - Remaining SUP03 work outside this slice: judge sources for the other Core headers (matrix, bitmatrix and sparse matrix) and for the contest folders.
 
 ## History

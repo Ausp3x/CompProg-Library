@@ -1,3 +1,14 @@
 # Sweep Ledgers
 
-Ledgers of library-wide sweeps. Each keeps the user's binding decisions under "Recorded Decisions". [duplicates.md](duplicates.md): wrappers and second implementations from `/duplicate-sweep`, read by `/package` and `@reviewer`. [omissions.md](omissions.md): completeness gaps from `/omission-sweep`, applied by `/omission-sweep apply`. [process.md](process.md): process ideas found between process batches, reviewed by `/reflect`. [backlog.md](backlog.md): candidate operations no contest catalog asks for exactly, searchable with `grab --find` (`09-sources.md`, Scope Matching). [Docs/00-scope-research.md](Docs/00-scope-research.md): the restructure R3 research behind it (SUP38). [Docs/00-omission-sweep.md](Docs/00-omission-sweep.md): evidence of the 2026-11-08 sweep (SUP23). [Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md): evidence of the 2026-11-10 duplicate and omission re-review (SUP26). [Docs/00-operation-renames.md](Docs/00-operation-renames.md): evidence of the 2026-11-10 operation-name renames (SUP27). [Docs/00-catalog-survey.md](Docs/00-catalog-survey.md): the 2026-11-27 survey behind the completeness-sweep catalogs, and the application of the candidates its samples found.
+Ledgers of library-wide sweeps and the evidence of the support passes behind them. `duplicates.md`, `omissions.md` and `process.md` keep the user's binding decisions under "Recorded Decisions".
+
+- [duplicates.md](duplicates.md) records the wrappers and second implementations `/duplicate-sweep` found; `/package` and `@reviewer` read it.
+- [omissions.md](omissions.md) records the completeness gaps `/omission-sweep` found; `/omission-sweep apply` applies them.
+- [process.md](process.md) collects process ideas found between process batches; `/reflect` reviews them.
+- [backlog.md](backlog.md) lists candidate operations no contest catalog asks for exactly, searchable with `grab --find` (`09-sources.md`, Scope Matching).
+- [Docs/00-scope-research.md](Docs/00-scope-research.md) is the restructure R3 research behind the backlog (SUP38), and its appendix [Docs/00-scope-statements.md](Docs/00-scope-statements.md) lists the sources filed behind the operations R3 kept or added.
+- [Docs/00-topics.md](Docs/00-topics.md) is the evidence of restructure R4, which grouped the inventories into topics with tiers (SUP39).
+- [Docs/00-omission-sweep.md](Docs/00-omission-sweep.md) is the evidence of the 2026-11-08 omission sweep (SUP23).
+- [Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md) is the evidence of the 2026-11-10 duplicate and omission re-review (SUP26).
+- [Docs/00-operation-renames.md](Docs/00-operation-renames.md) is the evidence of the 2026-11-10 operation-name renames (SUP27).
+- [Docs/00-catalog-survey.md](Docs/00-catalog-survey.md) is the 2026-11-27 survey behind the completeness-sweep catalogs and the application of the candidates its samples found.

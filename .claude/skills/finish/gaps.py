@@ -17,8 +17,8 @@ printing them, while a row is open or asked, while the user is away or a decisio
 `filed` row names no package whose open follow-up it quotes or a `waiting` row lacks its reset time or its command in
 backticks: the landing check.
 gaps.py --decided <id> prints the Decided Alone list from the rows `alone` and `unseen`.
-Ledger states for the user's absence (01-principles.md, Away): a row `<id> | decision | - | left <date time> | user | away`
-records that the user left; on their return its gap gains `; back <date time>` and its state becomes `back`. A decision
+Ledger states for the user's absence (01-principles.md, Scope Discipline, Away): a row
+`<id> | decision | - | left <date time> | user | away` records that the user left; on their return its gap gains `; back <date time>` and its state becomes `back`. A decision
 made without the user is `alone`, its gap holding the decision and its alternatives; one made while the user is away is
 `unseen` until the user has seen it, then `alone`.
 
@@ -133,7 +133,7 @@ def not_done(ledger, packages=()):
         return 1, [f'REFUSED: {len(pending)} row(s) still open or asked: fix or ask each (steps 3 to 5) before the report', *pending]
     if away := [line(f) for state, f in rows if state in ('away', 'unseen')]:
         return 1, ['REFUSED: the user is away, or has not seen the decisions made meanwhile: on their return record it (`back`), walk '
-                   'them through `gaps.py --decided` and mark each seen (`alone`); nothing lands before (01-principles.md, Away)', *away]
+                   'them through `gaps.py --decided` and mark each seen (`alone`); nothing lands before (01-principles.md, Scope Discipline, Away)', *away]
     if bad := [f'{line(f)}  <- {why}' for state, f in rows if (why := unproven(state, f, packages))]:
         return 1, [f'REFUSED: {len(bad)} Not Done row(s) without their proof (01-principles.md, Scope Discipline)', *bad]
     items = [f'- {f[3]} ({NOT_DONE[state]}; {f[4]}) [{f[0]}]' for state, f in rows if state in NOT_DONE]

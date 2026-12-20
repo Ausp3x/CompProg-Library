@@ -110,7 +110,7 @@ None required (Contest profile, no Barrett or Montgomery reduction).
 
 ## Sources
 
-[00-sources.md](00-sources.md#pages-fetched-on-2026-10-28-gr13): maspypy planar_graph, cp-algorithms planar faces, OI Wiki planar graphs, NetworkX PlanarEmbedding, Boost planar graphs, OGDF embedding, dual graph, flow and separator pages. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)):
+[00-sources.md](00-sources.md#fetched-2026-10-28-gr13): maspypy planar_graph, cp-algorithms planar faces, OI Wiki planar graphs, NetworkX PlanarEmbedding, Boost planar graphs, OGDF embedding, dual graph, flow and separator pages. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)):
 
 - Hassin (1981) sets the flow to `u(j′) − u(i′)` from dual shortest-path distances and proves saturation, the capacity bound and conservation, as argued for `flow[e]` above.
 - Reif (1983) and Italiano et al. (2011) handle any `s`, `t` in undirected planar graphs, in O(n log² n) and O(n log log n).

@@ -1,6 +1,6 @@
 # Documentation Site — Evidence (SUP08)
 
-Scope: the documentation-site generator [06-site.py](../06-site.py) for Zensical or MkDocs Material, with its pages, charts, link rewriting and article merge (SUP08, support batch SUP08). Reasons: [decision log](../../00-Guidelines/10-decisions.md), Dependency graph and documentation site. Rules: [07-notebook.md](../../00-Guidelines/07-notebook.md).
+Scope: the documentation-site generator [06-site.py](../06-site.py) for Zensical or MkDocs Material, with its pages, charts, link rewriting and article merge (SUP08). Reasons: [decision log](../../00-Guidelines/10-decisions.md), Dependency Graph and Documentation Site (2026-10-24). Rules: [07-notebook.md](../../00-Guidelines/07-notebook.md).
 
 ## Contracts
 
@@ -78,15 +78,13 @@ Tests whose docstrings start with "Regression (SUP08)" reproduce the defects fix
 
 ## Commands and Results
 
-Latest run, 2026-11-10 (SUP25, [00-parallel.md](<../../96-Local Testing/Docs/00-parallel.md>)): under `01-run.py`, `06-site_tester.py` passed 62 tests in warm quick mode and 63 in cold full mode, on g++ and g++-14. SUP25 also added the network retry of a strict build (Limits).
+Latest run, 2026-12-19 (the omission sweep, [00-omission-sweep.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-omission-sweep.md>), Commands and Results): `06-site_tester.py` FAIL, 65 tests, 3 skipped and 2 failures, both cases of `test_heading_pipeline_python_markdown`, which compares the generator's heading ids with the installed Python-Markdown 3.11.4. The full run of 2026-12-18 also failed `test_emphasis_python_markdown` and `test_table_cell_links` ([decision log](../../00-Guidelines/10-decisions.md), 2026-12-18 Restructure Review Fixes, Checks). These comparisons passed on Python-Markdown 3.11.2 and fail since the upgrade to 3.11.4 on 2026-12-01, at an unchanged `HEAD` too (follow-up on SUP08).
 
 The site run of 2026-10-26: generation took 2.3 s for 180 pages (1 home, 8 overviews, 8 notes, 163 headers; 3.9 MB of Markdown). On every engine the heading ids of all 180 built pages equalled the generator's, and the built HTML loaded no CDN URL. The engines were Zensical 0.0.72 and the system MkDocs 1.6.1 with Material 9.7.7 and pymdown-extensions 12.1 (Arch packages); the tester's full build also ran MkDocs 1.6.1 with Material 9.8.0 in a scratch venv. All use Python-Markdown 3.11.2. The Zensical and MkDocs venvs live in `/tmp/p239-zensical` and `/tmp/p239-mkdocs`, outside the repository.
 
 `ALL=/tmp/p239-zensical/bin/zensical:/tmp/p239-mkdocs/bin/mkdocs`. The default PATH holds the system `mkdocs` only. `NONE=/usr/local/bin:/tmp/p239-nothing`, where the second directory links only `python3`, `git`, `systemd-run`, `systemctl` and `true`; the memory cap needs the last three. Results are from 2026-10-26 unless dated otherwise.
 
 ```bash
-python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick                                   # 2026-11-05 (SUP22): PASS, 62 tests, 3 SKIP (zensical), 23.7 s, peak 145 MB
-python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full                                    # 2026-11-05 (SUP22): PASS, 63 tests, 4 SKIP (zensical), 44.6 s, peak 212 MB
 CP_SITE_ENGINES=$ALL python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick              # PASS, 62 tests, 3 engines, 35.3 s, peak 166 MB
 CP_SITE_ENGINES=$ALL python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full               # PASS, 63 tests, 3 engines, 120.5 s, peak 430 MB
 PATH=$NONE python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick                        # PASS, 62 tests, 6 SKIP, 12.9 s, peak 83 MB
@@ -133,8 +131,9 @@ The strict builds include generation. `serve` answered on `127.0.0.1` only.
 | [OI Wiki mkdocs.yml](https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/mkdocs.yml) | Material with self-hosted MathJax, `uslugify` toc slugs, article markup extensions (not adopted yet) |
 | Python-Markdown 3.11.2 and pymdown-extensions 12.3 (installed source, `/tmp/p239-mkdocs`) | `toc` heading text and ids, hash-header rule, `pymdownx.slugs`, `superfences` fence rule; checked by rendering, not by reading their documentation |
 
-## Limits
+## Limits and Handoffs
 
+- `06-site_tester.py` fails its Python-Markdown comparisons (`test_heading_pipeline_python_markdown`, `test_emphasis_python_markdown`, `test_table_cell_links`) on Python-Markdown 3.11.4: the generator's model follows 3.11.2 (follow-up on SUP08).
 - Zensical 0.0.72 is marked alpha on PyPI ("Development Status :: 3 - Alpha") and is installed with pipx, since Arch has no package. Material for MkDocs 9.8.0 announces its end of life on 2027-05-05; until then MkDocs stays the fallback engine.
 - The first build after a cache wipe needs network for the `privacy` downloads. The offline pages were not opened in a browser, so math and diagram rendering from `file://` is shown only by the files being present.
 - Zensical's privacy plugin also follows URLs inside its own bundle: its `assets/external` held 46 files (7.2 MB, including video-player and ad SDKs that no page loads), against 35 for MkDocs.

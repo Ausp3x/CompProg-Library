@@ -7,11 +7,11 @@ SUP05 owns the explicit refresh and verification of `99-Workspace/template.cpp`.
 - Snapshot ([06-online.md](../../00-Guidelines/06-online.md)): the file opens with the motto line `// 知彼知己，百战不殆`, then holds the Core template and debug headers in that order. `#pragma once`, Debug's local include of the template and every other line starting with `//` are removed. The driver follows: `void solve(int t)` and `main()` with `ios::sync_with_stdio(false); cin.tie(nullptr); int t = 1; cin >> t;` and `solve(i)` for `i = 1..t`. The file needs no repository include path. Its GNU C++20, GCC 14+ contract and its template and debug API domains are those of C01.
 - Driver domain: valid contest input whose first token is a nonnegative `int` case count. An empty input fails the stream sentry, leaves `t = 1` and calls `solve(1)` once; this is intended and tested.
 - Warning: the untouched stub does not use `t`, so `-Wextra` reports one `-Wunused-parameter` warning. The guideline fixes the signature and the stub is user work, so this warning is accepted; it is the only one allowed in the build matrix below.
-- Layout: the driver's `}` on its own line after `return;`, after the `for` body and after `return 0;` is the user's canonical template ([decision log](../../00-Guidelines/10-decisions.md), Workspace template). It is exempt from the `03-cpp.md` closing-brace rule, and `03-consistency.py --braces 99-Workspace/template.cpp` reports exactly these three lines. The Core headers it is built from remain subject to the rule through C01/C15.
+- Layout: the driver's `}` on its own line after `return;`, after the `for` body and after `return 0;` is the user's canonical template ([decision log](../../00-Guidelines/10-decisions.md), Workspace Template). It is exempt from the `03-cpp.md` closing-brace rule, and `03-consistency.py --braces 99-Workspace/template.cpp` reports exactly these three lines. The Core headers it is built from remain subject to the rule through C01.
 - Generation: `97-Online Testing/03-workspace.py` runs only when invoked, resolves paths relative to itself and replaces the file atomically; the written file gets mode `0666 & ~umask`. Local include and `#pragma once` lines are recognised with an optional trailing comment. `--check` compares without writing and exits nonzero with a diff when the snapshot is missing or stale.
 - `99-Workspace` holds only `template.cpp`; temporary contest files are never cleanup targets.
 
-## Feature-to-Check Map
+## Feature-to-Test Map
 
 | Feature | Evidence |
 |---|---|
@@ -26,17 +26,13 @@ SUP05 owns the explicit refresh and verification of `99-Workspace/template.cpp`.
 
 ## Commands and Results
 
-Latest runs: `03-workspace.py --check` reported the snapshot current on 2026-11-22 ([07-modint.md](../../01-Core/Docs/07-modint.md), C03), and `02-online_tester.py` passed 5 checks on 2026-11-06/07 ([00-extraction.md](<../../96-Local Testing/Docs/00-extraction.md>)).
+Latest runs: `03-workspace.py --check` reported the snapshot current on 2026-11-22 ([07-modint.md](../../01-Core/Docs/07-modint.md), C03), and `02-online_tester.py` passed 5 checks on 2026-12-19 ([00-extraction.md](<../../96-Local Testing/Docs/00-extraction.md>)).
 
 The block below is the 2026-10-06 re-audit, on CPython 3.14, GCC 16.2.1 (`20260810`) and Linux x86-64, invoked from `/tmp`:
 
 ```bash
-python3 '/path/to/library/97-Online Testing/03-workspace.py' --check     # Current
-python3 '/path/to/library/96-Local Testing/00-Tools/02-online_tester.py' # 4 PASS
 python3 '/path/to/library/97-Online Testing/03-workspace.py'             # Generated (identical bytes, mode 0644)
 python3 /tmp/p003-workspace-smoke.py                                                          # PASS: 12 builds, 42 runs; empty-input PASS
-python3 '/path/to/library/96-Local Testing/02-integration.py'           # PASS: 102 headers, scalar/AVX2 multi-TU, workspace (run before the review fixes; snapshot bytes unchanged since)
-python3 '/path/to/library/96-Local Testing/03-consistency.py'           # errors: []
 ```
 
 The smoke script was a one-time `/tmp` artifact, not a permanent suite; the retained regressions are `--check`, the fixture and integration. It copied the snapshot to a temporary directory whose path has spaces and built the untouched and probe copies with `-std=gnu++20 -Wall -Wextra -Werror`, each with and without `-DLOCAL`, under three flag sets (12 builds):

@@ -101,7 +101,7 @@ python3 '96-Local Testing/02-integration.py'
 
 ## Sources
 
-See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-gr04): cp-algorithms (Floyd–Warshall negative-cycle marking, fixed-length paths), suisen (bitset minimax closure), NetworkX (Johnson, distance measures). No catalog code was copied.
+See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithms (Floyd–Warshall negative-cycle marking, fixed-length paths), suisen (bitset minimax closure), NetworkX (Johnson, distance measures). No catalog code was copied.
 
 ## Limits and Handoffs
 

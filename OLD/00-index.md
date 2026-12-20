@@ -1,4 +1,4 @@
-# Legacy archive
+# Legacy Archive
 
 Original source bytes remain preserved. This folder contains historical sources, notebook snippets, tests, tools, generated outputs and editor/build artifacts; none are active instructions or verified implementations.
 

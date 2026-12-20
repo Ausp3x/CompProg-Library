@@ -98,7 +98,7 @@ Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), MI34 sweep)
 
 - Graph ratio problems belong to Graphs and call `dinkelbach` with a graph oracle ([00-notes.md](00-notes.md), Ownership Boundaries): the optimum-ratio cycle is row `56`'s planned `minimumRatioCycle`, and the minimum-ratio spanning tree is planned in GR14/GR16/GR23's note (user decision 2026-10-24).
 - Under `NDEBUG`, a violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
-- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), MI34 Package Record (MI18, MI34).
+- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), MI18 and MI34 Package Record.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

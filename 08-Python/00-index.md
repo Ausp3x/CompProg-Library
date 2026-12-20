@@ -1,6 +1,6 @@
 # 08 Python — Inventory
 
-Scope: a deliberate PyPy-first subset of folders `01`–`07`, plus the PyPy performance idioms a Python contestant needs (`04-python.md`). No module is an automatic port of a C++ header. Native `int` and `Fraction` replace the Core numeric types, and the standard library (`heapq`, `bisect`, `itertools`, `math`, `functools`, `random`) counts as existing operations, so no row re-wraps it. A row exists only where a PyPy contestant plausibly runs it inside judge limits; SIMD kernels, whole algorithm families and research string and geometry indexes stay in the C++ folders. Contracts, ownership and omissions are in [00-notes.md](Docs/00-notes.md), sources in [00-sources.md](Docs/00-sources.md).
+Scope: the subset `04-python.md` defines. No module is an automatic port of a C++ header, and no row re-wraps the standard library (`heapq`, `bisect`, `itertools`, `math`, `functools`, `random`). A row exists only where a PyPy contestant plausibly runs it inside judge limits; SIMD kernels, whole algorithm families and research string and geometry indexes stay in the C++ folders. Contracts, ownership and omissions are in [00-notes.md](Docs/00-notes.md), sources in [00-sources.md](Docs/00-sources.md).
 
 ## Contest Utilities
 

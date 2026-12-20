@@ -26,7 +26,7 @@ GETENV = re.compile(r'\bgetenv\("(\w+)"\)')
 def state(source):
     """(whether the self-test run may be cached, the environment variables it reads) from the text of the tester's C++ source and
     of every file it includes: none that reads a clock or random_device (customhash's and Random's seeds, timing guards), and file
-    reads only of paths named by environment variables, whose values and contents then join the key (Docs/00-parallel.md, Result cache)."""
+    reads only of paths named by environment variables, whose values and contents then join the key (Docs/00-parallel.md, Result Cache)."""
     seen, todo = set(), [Path(source)]
     while todo:
         p = Path(os.path.normpath(todo.pop()))

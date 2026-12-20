@@ -22,7 +22,7 @@ C05 owns `10-infintmini.hpp`: `InfIntMini` (alias `iintmini`), the independently
 | `read(string_view s, uint base = 10)` | `base` in `[2, 36]` (asserted; clamped without assertions). One optional `+`/`-`, then `inf` (bases 2–23) or one or more digits `0-9`, `A-Z`, `a-z` below the base, leading zeros allowed. Any other string (empty, lone or repeated sign, embedded space, a digit at or above the base, `infinity`) returns false and leaves the value unchanged; a successful parse replaces the sentinel. Decimal parses five digits per limb in O(L); other bases multiply and add per digit in O(L^2). |
 | `toString(uint base = 10)` | `base` in `[2, 36]`; uppercase digits, `-` for negatives, `0` for zero, `inf`/`-inf`. Decimal prints limbs in O(n); other bases divide by the base per digit in O(n^2). |
 | `explicit operator lng()`, `explicit operator ulng()` | Finite values reduce modulo 2^64 (two's complement, like a C cast): Horner over the low 13 limbs suffices because 10^65 is a multiple of 2^64. The sentinel saturates (`LLONG_MAX`/`LLONG_MIN`, `ULLONG_MAX`/`0`). |
-| `explicit operator bool()`, `isNil()` | Nonzero test and its negation (both kept by decision 2026-10-17, as in C04); the sentinel is nonzero. |
+| `explicit operator bool()`, `isNil()` | Nonzero test and its negation (both kept, as in C04: [duplicates.md](../../00-Guidelines/23-Sweep%20Ledgers/duplicates.md), Keeps, the C05/C06 row of 2026-10-17); the sentinel is nonzero. |
 | Streams | `>>` reads one whitespace-delimited token through `read` in the stream's base: the `SetBase{b}` manipulator stores `b` in the per-stream `iword(getBaseId())` (default 10), and the `std::hex`/`std::oct` flags take precedence in that order, as in the full type. A malformed token sets `failbit` and keeps the destination; end of input leaves it unchanged. `<<` prints `toString` in the stream's base. The mini's `iword` index is its own, so `InfIntMini::SetBase` does not affect `InfInt` streams. |
 
 ### Arithmetic and Division
@@ -30,13 +30,17 @@ C05 owns `10-infintmini.hpp`: `InfIntMini` (alias `iintmini`), the independently
 | Feature | Contract |
 |---|---|
 | `+=`, `-=`, `+`, `-`, unary `+`, unary `-`, `abs` | Exact; `a += a` and `a -= a` are allowed (`-=` adds a negated copy). |
-| `*=`, `*` | Exact; `a *= a` squares with one forward transform. Native scalars convert through the constructor (at most eight limbs for 128-bit values, so the product is O(n)). Schoolbook with 64-bit column sums and the shorter operand in the outer loop while `n * m <= MUL_NTT * L * bit_width(L)`, with `MUL_NTT = 13` (Benchmarks) and the transform length `L = bit_ceil(n + m)`; otherwise a cyclic NTT modulo `P = 2^64 - 2^32 + 1` with generator 7. Every column sum is below `min(n, m) * (10^5 - 1)^2 < P` while `n + m <= 2^30` limbs (asserted), so the convolution is exact. |
+| `*=`, `*` | Exact; `a *= a` squares with one forward transform. Native scalars convert through the constructor (at most eight limbs for 128-bit values, so the product is O(n)). Backend: schoolbook with 64-bit column sums and the shorter operand in the outer loop while `n * m <= MUL_NTT * L * bit_width(L)`, with `MUL_NTT = 13` (Benchmarks) and the transform length `L = bit_ceil(n + m)`; otherwise a cyclic NTT modulo `P = 2^64 - 2^32 + 1` with generator 7. Exactness: every column sum is below `min(n, m) * (10^5 - 1)^2 < P` while `n + m <= 2^30` limbs (asserted), so the convolution is exact. |
 | `/=`, `%=`, `/`, `%`, `divMod(a, b)` | Truncating division, divisor nonzero (asserted; `{0, a}` without assertions); the remainder keeps the dividend's sign and `\|r\| < \|b\|`; `a /= a = 1`, `a %= a = 0`. Divisors of at most three limbs (below 10^15) use `divWord`, others `divLong`. Native scalars convert through the constructor. |
 | `divWord(d)` | In-place `\|this\| / d` for a word `1 <= d < 2^64` (asserted; 0 is treated as 1 without assertions), returns the remainder; one 128-bit division per limb. |
-| `divLong(a, b)` | Schoolbook long division of `\|a\|` by `\|b\|` (at least two limbs, asserted; quotient 0 and `a` unchanged without assertions; `divMod` passes four or more) in O((n - m + 1) m) limb operations; `a` keeps the remainder. Correctness: with `R` the top three limbs of the current window `r < B b` and `D >= B` the top two of `b`, `r < (R + 1) B^(m-2)` and `b >= D B^(m-2)` give `q <= floor(R / D) = q'`, and `r >= R B^(m-2)`, `b < (D + 1) B^(m-2)` with `R < B (D + 1)` give `q' - q < R / (D (D + 1)) + 1 < B / D + 1 <= 2`, so `q' - q <= 1`: the digit `min(q', B - 1)` is lowered at most once, adding `b` back when the window's carry is negative. |
+| `divLong(a, b)` | Schoolbook long division of `\|a\|` by `\|b\|` (at least two limbs, asserted; quotient 0 and `a` unchanged without assertions; `divMod` passes four or more) in O((n - m + 1) m) limb operations; `a` keeps the remainder. Each quotient digit is estimated from the top limbs and corrected at most once (Arithmetic Justification). |
 | `magCmp`, `<=>`, `==` | Magnitude order (`inf` above everything finite), signed order and equality, as in the full type. |
 | `pow(a, e)` | `e >= 0` (asserted; 0 without assertions), right-to-left square-and-multiply with transform squaring; `pow(0, 0) = 1`. |
 | `gcd(a, b)` | Nonnegative; Euclid by `%` in O(n^2) limb operations overall; `gcd(0, 0) = 0`. The sentinel rules follow from `x % inf = x` and `inf % x = 0`. |
+
+### Arithmetic Justification
+
+**`divLong`.** Let `B = 10^5` be the limb base, `R` the top three limbs of the current window `r < B b` and `D >= B` the top two of `b`. Then `r < (R + 1) B^(m-2)` and `b >= D B^(m-2)` give `q <= floor(R / D) = q'`, and `r >= R B^(m-2)`, `b < (D + 1) B^(m-2)` with `R < B (D + 1)` give `q' - q < R / (D (D + 1)) + 1 < B / D + 1 <= 2`, so `q' - q <= 1`: the digit `min(q', B - 1)` is lowered at most once, adding `b` back when the window's carry is negative.
 
 ### Boundedness without Assertions
 
@@ -55,7 +59,7 @@ The mini keeps the full type's names and results for the shared operations above
 - Shifts by limbs: the full type's `<<`/`>>` shift bits, so the same expression would mean something else.
 - Digit sums, `log10`, `square`, the `ZERO`/`ONE` constants, roots, bitwise operations, modular inverse and power, rounded division modes, limb and digit-vector conversions, sampling and hashing: the full type owns them.
 
-Radix conversion outside base 10 is quadratic; inputs of more than about 10^5 hexadecimal digits belong to the full type.
+Radix conversion outside base 10 is quadratic; inputs of more than about 10^5 hexadecimal digits, such as Library Checker's hexadecimal problems at full size, belong to the full type. `Poly<InfIntMini>` takes Poly's generic `karatsuba` path, since the mini's base-10^5 limbs do not satisfy `poly_detail::BigInt`, which requires `n.size() -> int` and `n.data() -> ulng *` in base-2^64 words (user decision 2026-10-26).
 
 ### Legacy Mapping
 
@@ -88,7 +92,9 @@ Radix conversion outside base 10 is quadratic; inputs of more than about 10^5 he
 | Preconditions under the checked build (8 `--invalid` cases: `/`, `%`, `divMod` and scalar `/` by zero, `read` base 1, `toString` base 37, malformed string constructor, negative exponent) | `--invalid` |
 | Two translation units, header alone, standalone copy (pasted template), `998-basic` and `999-all`, full and mini in one program (`10-infintmini_tester_mixed.cpp`: `+ - * divMod gcd pow`, `toString` in random bases, casts, comparisons and `read` agree with `InfInt` on 100/600/2000 random pairs including the sentinel; supporting evidence only) | the driver's compile steps; `otherUnit` |
 
-Quick runs the small corpus (about 800 protocol cases). Full adds the sanitizer build (the 64 MB quarantine keeps its peak near 0.4 GB instead of 3.7 GB), operands up to 443,000 bits and the large transforms (about 3,800 protocol cases and 3,700 self-test checks per configuration). Stress repeats with `--rounds` seeds and operands up to 2.2 million bits. gcd cases keep the smaller operand below 100,000 bits because Euclid is quadratic. The quick corpus executes every line of the header (gcov, 2026-10-17). Hand-seeded faults (2026-10-17, quick mode): each of 6 faults (the NTT reduction's overflow fold, the butterfly's wrap-around, the `inf` base limit, the cast window, the word-divisor bound, the gcd's sign normalization) failed the suite.
+Quick runs the small corpus (about 800 protocol cases). Full adds the sanitizer build (the 64 MB quarantine keeps its peak near 0.4 GB instead of 3.7 GB), operands up to 443,000 bits and the large transforms: 3,831 Python-oracle cases and 3,664 self-test checks per configuration and 5,400 mixed checks (2026-10-17). Stress repeats with `--rounds` seeds and operands up to 2.2 million bits. gcd cases keep the smaller operand below 100,000 bits because Euclid is quadratic.
+
+Records of 2026-10-17, quick mode: the quick corpus executed every line of the header under gcov, and each of 6 hand-seeded faults (the NTT reduction's overflow fold, the butterfly's wrap-around, the `inf` base limit, the cast window, the word-divisor bound, the gcd's sign normalization) failed the suite.
 
 ## Commands and Results
 
@@ -103,14 +109,14 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 
 2026-11-22 (`/finish C03`, rerun on the committed `07-modint.hpp`, [07-modint.md](07-modint.md#commands-and-results)): `python3 '96-Local Testing/01-Core/10-infintmini_tester.py' --mode quick --seed 1` passed, 2 configurations, 8 s.
 
-Final header, 2026-10-17 (GCC 16.2.1 and GCC 14.4.1, CPython 3.14, Intel Core i9-11900H; other worktrees' suites ran at the same time; pre-flight quick peaks 413–420 MB under the 2048 MB cap):
+Checks of 2026-10-17 (GCC 16.2.1, Intel Core i9-11900H), the latest run of each:
 
 ```bash
-python3 '96-Local Testing/03-consistency.py' --braces 01-Core/10-infintmini.hpp '96-Local Testing/01-Core/10-infintmini_tester.cpp' '96-Local Testing/01-Core/10-infintmini_tester_tu.cpp' '96-Local Testing/01-Core/10-infintmini_tester_mixed.cpp' '96-Local Testing/01-Core/10-infintmini_benchmark.cpp'   # no violations
 python3 '96-Local Testing/01-Core/10-infintmini_tester.py' --mode quick --seed 3                 # PASS, 2 configurations, 25 s, MEMORY peak=413MB cap=4096MB oom_kills=0
 python3 '96-Local Testing/01-Core/10-infintmini_tester.py' --mode full --seed 20261017           # PASS, 3 configurations, 3,831 Python-oracle cases and 3,664 self-test checks each, 5,400 mixed checks, 133 s, MEMORY peak=486MB cap=4096MB oom_kills=0
 CXX=g++-14 python3 '96-Local Testing/01-Core/10-infintmini_tester.py' --mode full --seed 20261017   # PASS, the same counts, 137 s, MEMORY peak=491MB cap=4096MB oom_kills=0
 python3 '96-Local Testing/01-Core/10-infintmini_tester.py' --mode stress --seed 7 --rounds 2     # PASS, seeds 7 and 8: 11,086 and 11,100 cases per optimized and checked run, sanitized full 3,860 and 3,846, 18,000 mixed checks, 2,520 s, MEMORY peak=533MB cap=4096MB oom_kills=0
+python3 '96-Local Testing/03-consistency.py' --braces 01-Core/10-infintmini.hpp '96-Local Testing/01-Core/10-infintmini_tester.cpp' '96-Local Testing/01-Core/10-infintmini_tester_tu.cpp' '96-Local Testing/01-Core/10-infintmini_tester_mixed.cpp' '96-Local Testing/01-Core/10-infintmini_benchmark.cpp'   # no violations
 python3 '96-Local Testing/02-integration.py'                                                     # PASS, 149 standalone/aggregate headers, scalar and AVX2 multi-TU, workspace, MEMORY peak=650MB
 python3 '96-Local Testing/03-consistency.py'                                                     # no errors
 ```
@@ -154,10 +160,7 @@ The 2026-10-17 completeness sweep (`@researcher`) read cp-algorithms, OI Wiki, K
 
 ## Limits and Handoffs
 
-- Non-decimal radix conversion is O(L^2); the Library Checker hexadecimal problems at full size need the full type.
-- C11 (`19-poly.hpp`): since C04 stage 1 (2026-10-26) `poly_detail::BigInt` requires `n.size() -> int` and `n.data() -> ulng *` (base-2^64 words). `InfIntMini`'s `vector<uint> n` of base-10^5 limbs does not satisfy it, so `Poly<InfIntMini>` takes Poly's generic `karatsuba` path (user decision 2026-10-26).
-- The judge wrappers `97-Online Testing/src/01-Yosupo/02-Big Integers/02-additionmini.cpp`, `04-multiplicationmini.cpp` and `06-divisionmini.cpp` use only `>>`, `+=`, `*=`, `divMod` and `<<`, which keep their meaning.
-- C18 (InfIntMini parity) runs the mutation sample on the lines it changes (`05-testing.md`, Mutation Testing).
+None.
 
 ## Aliases
 
@@ -167,7 +170,6 @@ Search aliases (SUP24, grab --find): big integer, bignum, arbitrary-precision ar
 
 - 2026-10-17: C05 rewrite verified: new header (513 to 252 lines), tester, mixed full/mini program and benchmark; 6 seeded faults caught and 3 equivalent ones simplified away; the review's findings (backend preconditions, cost-bound wording, the unbalanced crossover and loop orientation, documented limits) fixed; full suites passed on g++ and g++-14, two stress rounds passed.
 - 2026-10-26: the C04 `/finish` audit updated the C11 handoff: `poly_detail::BigInt` now requires base-2^64 words, so the mini no longer matches it and the earlier concern about a wrong `kronecker` product is closed (user decision 2026-10-26).
-- 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
-- 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-07: SUP24 added the search aliases and their Chinese names; no code or test change.
+- 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`, compile limit raised; inputs and checks unchanged; the runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite on the committed `05-modint.hpp`; passed.

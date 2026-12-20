@@ -173,7 +173,7 @@ Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14
 | [OI Wiki, 图的存储](https://oi-wiki.org/graph/save/) (page revision 2026-09-12) | Matrix, list and forward-star trade-offs and paired reverse arcs; used to assess storage coverage. |
 | [Boost 1.89, Compressed Sparse Row Graph](https://www.boost.org/doc/libs/1_89_0/libs/graph/doc/compressed_sparse_row.html) | Source-group offsets, O(n+m) storage and immutable CSR use. |
 
-The completeness sweep sources are in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-07-gr01gr02-re-audit); omitted candidates are in [00-notes.md](00-notes.md#gr01gr02-re-audit-omissions).
+The completeness sweep sources are in [00-sources.md](00-sources.md#fetched-2026-10-07-gr01gr02-re-audit); omitted candidates are in [00-notes.md](00-notes.md#gr01gr02-re-audit-omissions).
 
 ## Limits and Handoffs
 

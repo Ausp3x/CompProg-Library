@@ -124,7 +124,7 @@ Medians in milliseconds:
 
 ## Sources
 
-The sweep is in [00-sources.md](00-sources.md#pages-fetched-on-2026-10-10-gr08-max-flow) and the candidates left out, with reasons, in [00-notes.md](00-notes.md#gr08-max-flow-omissions). The algorithms follow ACL `mf_graph` (API, multi-push DFS from `t`); KACTL Dinic and PushRelabel (reverse capacity, scaling); cp-algorithms and OI Wiki (Edmonds–Karp and Dinic bounds, HLPP with gap and global relabel); hitonanode `maxflow_pushrelabel` (excess-return phase, global-relabel frequency); and maspypy `maxflow`/`incremental_maxflow` (decomposition, capacity decrease). The code was written independently; no implementation was copied.
+The sweep is in [00-sources.md](00-sources.md#fetched-2026-10-10-gr08-max-flow) and the candidates left out, with reasons, in [00-notes.md](00-notes.md#gr08-max-flow-omissions). The algorithms follow ACL `mf_graph` (API, multi-push DFS from `t`); KACTL Dinic and PushRelabel (reverse capacity, scaling); cp-algorithms and OI Wiki (Edmonds–Karp and Dinic bounds, HLPP with gap and global relabel); hitonanode `maxflow_pushrelabel` (excess-return phase, global-relabel frequency); and maspypy `maxflow`/`incremental_maxflow` (decomposition, capacity decrease). The code was written independently; no implementation was copied.
 
 Legacy material inspected:
 

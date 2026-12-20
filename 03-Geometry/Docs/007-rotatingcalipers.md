@@ -6,7 +6,7 @@ Owned by package GE02 (closest pair, circles, calipers and transforms, with `005
 
 ### Numeric Policy
 
-The GE02 numeric policy in [00-notes.md](00-notes.md#ge02-numeric-policy-ge02) applies. Every support and optimum choice of `ConvexCalipers`, and `farthestPair`, is exact: signed integral coordinates, with every predicate widened to `lll` before arithmetic. Metrics and vertices of the `Approx` results are `long double`.
+The GE02 numeric policy in [00-notes.md](00-notes.md#rows-0508-ge02) applies. Every support and optimum choice of `ConvexCalipers`, and `farthestPair`, is exact: signed integral coordinates, with every predicate widened to `lll` before arithmetic. Metrics and vertices of the `Approx` results are `long double`.
 
 All selection predicates are exact on `|x|, |y| <= 10^9`:
 
@@ -134,7 +134,7 @@ Inspected on 2026-09-27:
 - CGAL `min_quadrilateral_2` [documentation](https://github.com/CGAL/cgal/blob/master/Bounding_volumes/doc/Bounding_volumes/CGAL/min_quadrilateral_2.h) and [implementation](https://github.com/CGAL/cgal/blob/master/Bounding_volumes/include/CGAL/min_quadrilateral_2.h) (`min_parallelogram_2`, lines 444–623): the API contracts and linear claims. The polar reduction used here was derived independently.
 - Schwarz, Teich, Vainshtein, Welzl and Evans, SoCG 1995, read on 2026-11-22 ([ledger](00-sources.md#fetched-2026-11-22-source-check)): the minimum parallelogram takes `O(n)`, and some optimal parallelogram has one side of each opposite pair flush with a polygon edge. The polar reduction yields the same fact, since its optimal normals are hull edge normals. The two-page abstract gives no proofs and scans a different characterization, so the argument above cannot be checked against it. The other papers CGAL cites were not read.
 - `expectedBoxAreaApprox` comes from OI Wiki's calipers exercises (CF 1578F); the 2026-11-14 sweep's other decisions are in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
-- The `farthestPair` sources are in [00-sources.md](00-sources.md#ge02-completeness-sweep-fetched-2026-10-07) and the sweep's decisions in [00-notes.md](00-notes.md#ge02-completeness-decisions-2026-10-07). `OLD/algorithms.cpp` and `OLD/[1] algorithms.cpp` contain no caliper code.
+- The `farthestPair` sources are in [00-sources.md](00-sources.md#ge02-completeness-sweep-fetched-2026-10-07). `OLD/algorithms.cpp` and `OLD/[1] algorithms.cpp` contain no caliper code.
 
 ## Limits and Handoffs
 

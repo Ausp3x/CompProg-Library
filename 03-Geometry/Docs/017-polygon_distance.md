@@ -101,7 +101,7 @@ Written independently. Sources of the completeness sweep are in [00-sources.md](
 ## Limits and Handoffs
 
 - **Missing operations.** `penetrationDepth` is planned in this row; GE25 implements it. The three operations the SUP26 re-review returned are in the backlog (SUP38).
-- **General functions.** `polygonsIntersect` and `polygonDistanceApprox` are `O(n * m)` by decision on 2026-10-10. The optimal `O((n + m) * log(n + m))` intersection test needs the Shamos–Hoey sweep of row 12 (`anyIntersection`, `polygonSimple`), and the optimal general distance a constrained Delaunay triangulation or a segment Voronoi diagram (rows 45 and 46). Rewire both functions when those rows are verified.
+- **General functions.** `polygonsIntersect` and `polygonDistanceApprox` are `O(n * m)` decided 2026-10-10 (no recorded decider). The optimal `O((n + m) * log(n + m))` intersection test needs the Shamos–Hoey sweep of row 12 (`anyIntersection`, `polygonSimple`), and the optimal general distance a constrained Delaunay triangulation or a segment Voronoi diagram (rows 45 and 46). Rewire both functions when those rows are verified.
 - **Exact rational squared distance between convex polygons.** Not provided: comparing candidates exceeds 128 bits at `|coordinate| <= 10^9`.
 - **Convex point queries.** `O(log(n))` point distance and containment belong to row 15.
 - No `04-mutation.py` record exists yet.

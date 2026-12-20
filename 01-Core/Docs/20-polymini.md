@@ -1,16 +1,16 @@
 # 20-polymini.hpp — Evidence
 
-`20-polymini.hpp` provides `PolyMini<T>`, the independently copyable polynomial and formal-power-series mini of C12 (package C12). It is a documented reduction of [`19-poly.hpp`](19-poly.md): the operations it shares with `Poly<T>` return the same coefficients and the same sizes on the shared domain. It includes only `01-template.hpp` and depends on no sibling, full type or detail namespace; every helper is a member of the struct. It has 182 non-blank lines and 7 comment lines.
+`20-polymini.hpp` provides `PolyMini<T>`, the independently copyable polynomial and formal-power-series mini (package C12). It is a documented reduction of [`19-poly.hpp`](19-poly.md): the operations it shares with `Poly<T>` return the same coefficients and the same sizes on the shared domain. It includes only `01-template.hpp` and depends on no sibling, full type or detail namespace; every helper is a member of the struct. It has 182 non-blank lines and 7 comment lines.
 
 ## Contracts
 
 ### PolyMini<T>
 
-`PolyMini<T>` publicly derives from `vector<T>`. `v[i]` is the coefficient of `x^i`, `size()` counts stored terms (trailing zeros allowed), and every `vector` member (`size`, `operator[]`, `resize`, iterators, `==` on stored terms) is available. Constructors: default (empty, the zero polynomial), every `vector<T>` constructor (initializer list, `n` copies, iterator range), and an implicit conversion from `vector<T>`. Inputs are taken by value or `const &`, so aliasing an input with the assigned result (`a = a * a`, `a = divMod(a, a).first`) is safe. The struct holds no static state and no cache: every call is independent, so a dynamic modulus change (`DynModIntMini::setMod`) needs no invalidation beyond the residue type's own rule (old values are stale).
+`PolyMini<T>` publicly derives from `vector<T>`. `v[i]` is the coefficient of `x^i`, `size()` counts stored terms (trailing zeros allowed), and every `vector` member (`size`, `operator[]`, `resize`, iterators, `==` on stored terms) is available. Constructors: default (empty, the zero polynomial), every `vector<T>` constructor (initializer list, `n` copies, iterator range), and an implicit conversion from `vector<T>`. Inputs are taken by value or `const &`, so aliasing an input with the assigned result (`a = a * a`, `a = divMod(a, a).first`) is safe. The struct holds no static state and no cache, so every call is independent. A dynamic modulus change (`DynModIntMini::setMod`) needs no invalidation beyond the residue type's own rule, under which old values are stale.
 
 `T` is a prime-field residue: `T::mod()` returns the prime `p`, `T` is constructible from `int` and `ulng`, has `+ - * /`, the compound forms, unary `-` and `==`, and a `pow(T, e)` found through ADL that accepts `ulng` and negative `lng` exponents. All four types of `08-modintmini.hpp` and of `07-modint.hpp` qualify. Two domain conditions apply, both stated in the header's second comment line:
 
-- Transforms. Let `N` be one more than the largest input length, precision `n` or point count of a call (`|c| + 1` for `linearRecurrenceKth`). Every transform the call makes has a power-of-two length at most `2 * bit_ceil(N)`, and that length must divide `p - 1` (asserted in `ntt`). For 998244353 (`2^23 | p - 1`) this allows `N <= 2^22`; for `29 * 2^57 + 1` with `ModInt64Mini` the limit is memory. `a * b` transforms only when both factors exceed 32 terms, and `findLinearRecurrence`, `eval`, `deriv`, `+`, `-` and scalar `*` never transform, so these also work over small fields such as GF(2). The full type instead switches to a block product beyond its transform limit (`convolutionLarge`); the mini narrows the domain.
+- Transforms. Let `N` be one more than the largest input length, precision `n` or point count of a call (`|c| + 1` for `linearRecurrenceKth`). Every transform the call makes has a power-of-two length at most `2 * bit_ceil(N)`, and that length must divide `p - 1` (asserted in `ntt`). For 998244353 (`2^23 | p - 1`) this allows `N <= 2^22`; for `29 * 2^57 + 1` with `ModInt64Mini` the limit is memory. `a * b` transforms only when both factors exceed 32 terms, and `findLinearRecurrence`, `eval`, `deriv`, `+`, `-` and scalar `*` never transform, so these also work over small fields such as GF(2).
 - Characteristic. `integ(a)` and `taylorShift(a, c)` divide by `1, ..., |a|` and need `p > |a|`; `log`, `exp` and `pow` need `p > n`, which the transform condition already implies whenever they transform.
 
 | Operation | Contract |
@@ -32,7 +32,7 @@
 | `PolyMini<T>::findLinearRecurrence(a)` | Berlekamp–Massey over any prime field: the shortest `c` with `a_i = sum_{j=1}^{\|c\|} c[j-1] a_{i-j}` for `\|c\| <= i < \|a\|`; empty for the empty or zero sequence. When the shortest recurrence is not unique (`2\|c\| > \|a\|`) the result is the one the classical update sequence produces, which is the full type's choice: the mini runs the same updates with the leading 1 kept in the connection polynomial. |
 | `PolyMini<T>::linearRecurrenceKth(a, c, k)` | `k >= 0`, `\|a\| >= d = \|c\|` (asserted). Returns `a[k]` for `k < \|a\|`, 0 for `d = 0` beyond `a`, otherwise `[x^k] P / Q` with `Q = 1 - sum c_j x^j` and `P = a[0, d) Q mod x^d` by Bostan–Mori (only the first `d` terms define the sequence beyond `a`). |
 
-`facts`, `tree` and `evalTree` are implementation helpers, public only because the mini has no detail namespace: `facts(n)` returns factorials and inverse factorials up to `n` (`p > n`), `tree(xs)` the subproduct tree in heap layout over `4|xs|` nodes, `evalTree(t, xs, a)` the remainder descent.
+`facts`, `tree` and `evalTree` are implementation helpers: `facts(n)` returns factorials and inverse factorials up to `n` (`p > n`), `tree(xs)` the subproduct tree in heap layout over `4|xs|` nodes, `evalTree(t, xs, a)` the remainder descent.
 
 ### Boundedness without Assertions
 
@@ -78,7 +78,7 @@ The [test entry](<../../96-Local Testing/01-Core/20-polymini_tester.py>) drives 
 | Preconditions | 15 checked-build assertion deaths: zero divisor, `inv` of a zero or empty constant term and negative `n`, `log`/`exp` constant terms, negative exponent with valuation, negative `n` in `pow`, non-power-of-two and over-limit `ntt`, over-limit `*` in GF(97), `interpolate` size mismatch and duplicate points, negative `k` and short `a` in `linearRecurrenceKth` |
 | Builds | Header alone with `-Werror`; `998-basic.hpp` and `999-all.hpp`; extracted copy; two translation units in every configuration; optimized scalar `-O2 -DNDEBUG`, checked `-O1 -D_GLIBCXX_ASSERTIONS`, optimized AVX2/FMA/BMI2 (the mini has no ISA path; the compared `Poly` kernels do), ASan/UBSan scalar in full and stress |
 
-Quick runs every operation with sizes up to 65 (series) and 1100 (large identities), the brute recurrences to length 6 in GF(2) and 4 in GF(3), and the optimized, checked and AVX2 builds. Full extends sizes to 513 and 2^16 + 3, adds GF(5) and the sanitizer build. Stress extends to 1000 and 2^19 - 1 and evaluation/interpolation identities to 2^17.
+Quick runs every operation with sizes up to 65 (series) and 1100 (large identities), the brute recurrences to length 6 in GF(2) and 4 in GF(3), and the optimized, checked and AVX2 builds (25,682 checks per configuration on 2026-10-13). Full extends sizes to 513 and 2^16 + 3, adds GF(5) and the sanitizer build (127,762 checks per configuration). Stress extends to 1000 and 2^19 - 1 and evaluation/interpolation identities to 2^17 (138,461 checks per configuration, 133,763 sanitized, on 2026-10-10).
 
 ## Commands and Results
 
@@ -93,7 +93,9 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 
 2026-11-22 (`/finish C03`, consumer run on the committed `07-modint.hpp`, [07-modint.md](07-modint.md#commands-and-results)): `python3 '96-Local Testing/01-Core/20-polymini_tester.py' --mode quick --seed 1` passed, 3 configurations, 95 s, peak 2402 MB (counts not recorded).
 
-Runs of 2026-10-13 on the pruned header (Legacy Mapping; GCC 16.2.1 and GCC 14.4.1, CPython 3.14, Intel Core i9-11900H); the two full runs, the integration run and the review ran concurrently. The stress row is the 2026-10-10 run of the header before the prune, which differed only in carrying `convolution` with `operator*` forwarding to it; since the product body and every other operation are unchanged, it was not rerun.
+2026-12-19 (C16, which changed the tester's extraction of `ModIntMini`; [08-modintmini.md](08-modintmini.md#commands-and-results)): `python3 '96-Local Testing/01-Core/20-polymini_tester.py' --mode full` passed, 4 configurations, 220 s.
+
+Checks of 2026-10-13 (GCC 16.2.1, Intel Core i9-11900H), the latest run of each: the brace, comment-cap and type-header checks report no violation, integration passed 135 standalone and aggregate headers, scalar and AVX2 multi-TU linkage and the workspace (303 s, peak 650 MB), and consistency reports no errors.
 
 ```bash
 python3 '96-Local Testing/01-Core/20-polymini_tester.py' --mode quick --seed 1
@@ -111,10 +113,8 @@ python3 '96-Local Testing/03-consistency.py'
 | full, g++ | PASS, pre-flight quick (peak 1,432 MB), 4 configurations in 502.3 s (optimized 16.4 s, checked 21.8 s, AVX2 12.7 s, ASan/UBSan 130.5 s) | 127,762 | 1,749 MB |
 | full, g++-14 (floor check) | PASS, pre-flight quick (peak 1,400 MB), 4 configurations in 484.0 s (optimized 16.5 s, checked 24.1 s, AVX2 13.1 s, ASan/UBSan 111.5 s) | 127,762 | 1,823 MB |
 | stress, 1 round, g++ (2026-10-10, previous header) | PASS, 4 configurations in 1,030.0 s (sanitized build on the full lists) | 138,461 (sanitized 133,763) | 1,747 MB |
-| integration | PASS, 135 standalone/aggregate headers, scalar and AVX2 multi-TU, workspace, 303 s | | 650 MB |
-| review differential (scratch program, not kept): the header before the prune, with the struct renamed, against the pruned header; static assertions that both resolve `*` alike (compiles or not, result type) for 27 operand kinds on each side over five coefficient types; products over every size pair 0..70 and sampled sizes up to 4097 with lvalue, `const`, rvalue, moved and aliased operands, and every internal caller (`divMod`, `inv`, `log`, `exp`, `pow`, `evalMulti`, `interpolate`, `taylorShift`, `linearRecurrenceKth` up to `k = 2^62 + 5`); `g++ -O2 -D_GLIBCXX_ASSERTIONS`, `g++-14 -O2`, ASan/UBSan | 459,215 comparisons identical in every build; sanitizers clean | | 700 MB |
 
-The memory peaks are the compiler's on the tester translation unit, which instantiates the full `Poly<T>` for nine coefficient types; the test programs stay below 40 MB (1.3 GB under ASan). The brace, comment-cap and type-header checks report no violation, and consistency reports no errors.
+The memory peaks are the compiler's on the tester translation unit, which instantiates the full `Poly<T>` for nine coefficient types; the test programs stay below 40 MB (1.3 GB under ASan).
 
 ## Benchmarks
 
@@ -124,7 +124,7 @@ The memory peaks are the compiler's on the tester translation unit, which instan
 python3 '96-Local Testing/01-Core/20-polymini_benchmark.py' --config baseline --output '96-Local Testing/01-Core/20-polymini_benchmark.jsonl'
 ```
 
-Conditions: 2026-10-10, on the header before the prune (`a * b` runs the body it then reached through `convolution`, so the table was not remeasured); GCC 16.2.1, `-std=gnu++20 -O2 -DNDEBUG -march=x86-64 -mno-avx -mno-avx2 -mno-fma -mno-bmi2 -mno-pclmul` (the mini has no ISA path; the full type runs its scalar fallback), seed 20261010, uniform random residues modulo 998244353, warmup doubling to 3 ms, median of 5 repetitions, every measured result checked against `Poly<mint>` before timing; host not frequency-isolated (the constant full-type reference in the cutoff rows moved between 64 and 103 ms). Peak memory 445 MB. Medians in milliseconds:
+Conditions: 2026-10-10, header before the 2026-10-13 prune, which left the measured code unchanged; GCC 16.2.1. Flags: `-std=gnu++20 -O2 -DNDEBUG -march=x86-64 -mno-avx -mno-avx2 -mno-fma -mno-bmi2 -mno-pclmul` (the mini has no ISA path; the full type runs its scalar fallback). Seed 20261010, uniform random residues modulo 998244353, warmup doubling to 3 ms, median of 5 repetitions, every measured result checked against `Poly<mint>` before timing; host not frequency-isolated (the constant full-type reference in the cutoff rows moved between 64 and 103 ms). Peak memory 445 MB. Medians in milliseconds:
 
 | Operation | n | PolyMini | Poly | Ratio |
 |---|---|---|---|---|
@@ -154,8 +154,7 @@ Independently written from the algorithms in the cited references; no code copie
 
 ## Limits and Handoffs
 
-- The mini has no transform-limit fallback: products beyond `2^v` terms for `2^v || p - 1` assert, where the full type switches to its block product.
-- C19 (PolyMini parity) runs the mutation sample on the lines it changes (`05-testing.md`, Mutation Testing).
+- `facts`, `tree` and `evalTree` are public members the row does not name; `03-cpp.md` (API Contracts, Access) puts them after `protected:`: follow-up on C12.
 
 ## Aliases
 
@@ -164,7 +163,8 @@ Search aliases (SUP24, grab --find): Berlekamp–Massey 算法, 快速数论变�
 ## History
 
 - 2026-10-10: C12 implementation and verification: quick (seed 1, 26,591 checks), full (seed 20261010, 133,760 checks, 4 configurations, 589.6 s on GCC 16.2.1 and 684.0 s on GCC 14.4.1), integration (126 headers), stress and benchmark passed.
-- 2026-10-13: prune (`/prune C12`): `convolution(a, b)` removed (Legacy Mapping), its body is now `operator*`; its two tester checks repeated `a * b` checks on the same inputs and were deleted; the review found no defect; quick, full, floor check, integration and consistency passed.
-- 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared ccache `Builder` in `_00_cpp_test_runner.py`, up to three at once within the memory cap, with the 10 s quick bound and the raised compile limit; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-10-13: prune (`/prune C12`): `convolution(a, b)` removed (Legacy Mapping), its body is now `operator*`; its two tester checks repeated `a * b` checks on the same inputs and were deleted; the review found no defect, and its differential (scratch program, the header before the prune against the pruned one, `*` and every internal caller, `g++`, `g++-14` and ASan/UBSan) found 459,215 comparisons identical; quick, full, floor check, integration and consistency passed.
+- 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
+- 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`, compile limit raised; inputs and checks unchanged; the runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite as a consumer of the committed `05-modint.hpp`; passed.
+- 2026-12-19: C16 changed the tester's extraction of `ModIntMini` (now an alias of `modintmini_detail::Static`); full mode passed (4 configurations, 220 s).

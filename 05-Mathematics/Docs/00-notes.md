@@ -4,9 +4,9 @@ This file holds the folder-wide contracts, the ownership boundaries, the notes o
 
 ## Domains
 
-- Domains are part of the contract: finite fields, composite residue rings, integers or rationals and approximate reals are not interchangeable. Every operation states its integer widths and overflow, its modulus assumptions (prime, unit), characteristic, coefficient bounds, empty, zero and singular cases, and its legitimate failures.
+- Domains are part of the contract: finite fields, composite residue rings, integers or rationals and approximate reals are not interchangeable. Beyond `03-cpp.md` (API Contracts), every operation states its modulus assumptions (prime, unit), characteristic, coefficient bounds and singular cases.
 - Signed 64-bit inputs include the minimum; wide (128-bit) results keep the magnitude 2^63 from narrowing.
-- Factorial tables in `05` require a prime modulus and `n < mod`. Large-index and composite-modulus binomials belong to `12` and `37`, except row 05 `combiLarge` for small k.
+- `PrimeCombinatorics` in `05` requires a prime modulus and `n < mod`; `FieldCombinatorics` requires `1, ..., n` to be units of its field. Large-index and composite-modulus binomials belong to `12` and `37`, except row 05 `combiLarge` for small k.
 - Randomized operations take retry budgets beside the seed, and approximate methods state their conditioning (`03-cpp.md`, API Contracts). Row `16` names its exact and approximate pivoting operations separately.
 - Prime-field roots and logs are Advanced (`11`); prime-power and composite roots (`33`) and large-order discrete-log techniques (`54`) are separate Esoteric families.
 - Fast composition, factorization, multivariate and polynomial-matrix families stay in their own Esoteric headers instead of mixing tiers into `14`.
@@ -25,10 +25,10 @@ This file holds the folder-wide contracts, the ownership boundaries, the notes o
 
 ## Legacy Obligations
 
-All originals stay in `OLD`; each evidence document maps its legacy names.
+Each evidence document maps its legacy names to the originals in `OLD` (`02-structure.md`, Archive).
 
 - `OLD/5-Mathematics/01-exgcdandmodpow.hpp` to `04-sieves.hpp` and `12-combinatorics.hpp`: rows `01`–`06` (MA01/MA02).
-- `05-primesandfactors.hpp`, `06-phiandinverse.hpp`, `07-chiremthmandgarner.hpp`: the verified rows `07`–`10` (MA03/MA04).
+- `05-primesandfactors.hpp`, `06-phiandinverse.hpp`, `07-chiremthmandgarner.hpp`: rows `07`–`10` (MA03/MA04).
 - `08-modlogandmodroot.hpp`: rows `11` (MA05) and `33` (MA17, `modRoot` modulo prime powers and composites).
 - `14-miscellaneous.hpp`: rows `18` and `19` (MA10; `getFloorSum` is `floorSum`, the recursive `josephus` is `josephus`).
 - `13-numericalmethods.hpp` and `OLD/Team Notebook/src/math/simpsoninteg.hpp`, `issquare.hpp`: rows `17` and `21` (MA09).
@@ -42,7 +42,7 @@ All originals stay in `OLD`; each evidence document maps its legacy names.
 
 ## Row Notes
 
-Explanations moved out of the Operations cells of rows not yet verified, one bullet per row in inventory order; verified rows keep theirs in their evidence documents.
+Explanations moved out of the Operations cells of rows not yet verified, one bullet per row in numeric order; verified rows keep theirs in their evidence documents.
 
 - `022-interpolation.hpp`: lagrangeInterpolate: O(n^2); lagrangeEvaluate: value at x from points; lagrangeEquidistant: points 0..n, O(n).
 - `023-matrixtree.hpp`: eulerianCircuitCountBest: BEST bridge.
@@ -51,14 +51,14 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `029-polynomial_roots.hpp`: realRootsApprox, realRootsApproxSimple: tolerance; polyRootsApprox: residual.
 - `031-summatory_functions.hpp`: FloorBlockTable: quotient-indexed memo; dujiaoSieve: prefix of f from a Dirichlet relation; mobiusSum: Mertens; min25Sieve: prime prefix sums then multiplicative prefix; lucyHedgehog: prime counting O(n^(3/4)); primeCount: Meissel–Lehmer, practical to about 1e13 (OI Wiki gives O~(n^(2/3)) only to LMO); primeCountTable: the whole pi(n / i) table, O(n^(2/3) log^(1/3) n); lmoPrimeCount: O(n^(2/3) log^(1/3) n) time, O~(n^(1/3)) space segmented; delegliseRivatPrimeCount: the LMO refinement with a smaller log factor; divisorSummatory: sum of d(i); countByFactorType: needs prime counting, so it sits here (MA03/MA04).
 - `032-dirichlet_series.hpp`: DirichletSeries: truncated prefix representation on quotient blocks; eulerProduct: from prime-power coefficients.
-- `035-lattice_reduction.hpp`: lllReduce: delta parameter; `latticeDeterminant` waits in the backlog (SUP38).
+- `035-lattice_reduction.hpp`: lllReduce: delta parameter.
 - `036-integer_factor_advanced.hpp`: ecm: curve budget; bpsw: probable-prime screening.
 - `037-fastfactorial.hpp`: factorialModPrime: O(sqrt(p) log p); factorialLarge: many queries, sorted block products.
 - `038-bernoulli.hpp`: bernoulliTable: B1 sign convention option; faulhaber: sum of i^k as a polynomial; powerSum: sum of i^k for i < n mod p; sumOfExponentialTimesPolynomialLimit: infinite formal sum; mixedPolyExpSum: polynomial given by samples.
 - `040-generating_functions.hpp`: eulerTransform: multiset construction (MSET; `unlabelledMultiset` removed 2026-11-08 as its alias); logarithmicTransform: connected structures; burnsideCount: orbits from fixed-point counts; polyaEnumeration: cycle index evaluation; lagrangeInversion: coefficient of the compositional inverse; coefficientExtraction: nth coefficient of a rational function, wrapping row 15 `bostanMori` (user decision 2026-11-08); rookPolynomial: board; fpsComposeExp: f(e^(cx)), while the e^x - 1 case stays row 12 `stirlingTransform`; simplePermutationTable: its own online-convolution algorithm (maspypy `simple_permutations`).
 - `041-padic_arithmetic.hpp`: lte: lifting the exponent.
 - `042-finite_fields.hpp`: findIrreducible: random, degree d; fieldIsomorphism: embedding between representations; GF2k::carrylessMultiply wraps row 65 `carrylessMultiply` (user decision 2026-11-08).
-- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; rationalReconstructVector: common denominator; crtReconstructRational: from modular images; errorTolerantReconstruct: k wrong residues. `rationalInterpolate` (Cauchy) is not this row's: Core `19-poly.hpp` provides it (SUP38).
+- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; crtReconstructRational: from modular images. `rationalInterpolate` (Cauchy) is not this row's: Core `19-poly.hpp` provides it (SUP38).
 - `044-determinant_advanced.hpp`: hessenbergReduce: similarity; charPolyHessenberg: O(n^3); determinantAPlusXB: polynomial determinant; wiedemannDeterminant: black box, Monte Carlo; vandermondeDeterminant: product of differences; determinantPolynomialMatrix wraps row 51 `PolyMatrix::det`, which owns the evaluation-and-interpolation algorithm (user decision 2026-11-08).
 - `046-polynomial_factorization.hpp`: equalDegreeFactor: randomized; rootsModPrime: all roots, randomized splitting.
 - `047-nimber.hpp`: nimMulTable: small width precomputed; nimSolveQuadratic: x^2 + a x + b = 0; nimToField: basis conversion to GF(2^(2^k)) polynomial basis.
@@ -78,6 +78,28 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `064-group_algorithms.hpp`: PermutationGroup::schreierSims: base and strong generating set; PermutationGroup::enumerateElements: bounded; kthRootPermutation: p with p^k = q.
 - `065-convolution_specialized.hpp`: convolutionGf2_64: binary extension field, carryless; multiplicativeConvolutionModPrime: index product mod p via primitive root; multiplicativeConvolutionMod2k: index product mod 2^k; karyXorConvolution: digit-wise addition mod k, kth roots of unity or the cyclotomic ring Z[x]/Phi_k when the modulus lacks them; schonhageStrassen: large exact integer convolution, reference.
 - `066-set_power_series.hpp`: spsPolynomialComposite: f(S) for polynomial f, O(2^n n^2); spsComposition: composition with an FPS; connectedComponentsBySubset: log of the subset generating function.
+
+## Catalog Sweep 2026-10-06
+
+Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#catalog-sweep-fetched-2026-10-06)), each with its owner or reason.
+
+- Library Checker `number_of_subsequences` (distinct subsequence count): Strings/DP family, not arithmetic.
+- Library Checker `intersection_of_f2_vector_spaces`, maspypy `linalg/xor`, ei1333 `binary-basis`, suisen `xor_base`, Nyaan `sweep`: XOR basis is Data Structures `062-xorbasis.hpp`; Core `15-bitmatrix.hpp` owns packed GF(2) subspaces.
+- Library Checker `*_mod_2` matrix variants: Core `15-bitmatrix.hpp` owns packed GF(2) matrices, as Core `13-matrix.hpp` owns the full matrix type.
+- cp-algorithms Balanced Ternary, Gray code, bit manipulation, submask enumeration, arbitrary precision, Montgomery: Miscellaneous bit operations/enumeration and Core InfInt/Montgomery.
+- cp-algorithms Simulated Annealing, KACTL HillClimbing: heuristic search belongs to Miscellaneous randomness/search.
+- cp-algorithms balanced bracket sequences: Catalan and ballot applications already in rows 05 and 67.
+- KACTL IntPerm, maspypy `kth_next_permutation`, `factorial_digit_system`: Miscellaneous `007-permutation.hpp`.
+- maspypy `digit_sum`, `digit_frequency`: Miscellaneous `031-digitdp.hpp`.
+- maspypy `de_bruijn`, `longest_increasing_subsequence`, `cartesian_tree`, `common_interval_decomposition`: Strings and sequence structures.
+- noshi91 Axiotis–Tzamos knapsack: Miscellaneous `029-knapsack_advanced.hpp`.
+- hitonanode matroid intersection/union/parity, linear sum assignment, base polyhedron: Graphs optimization families.
+- hitonanode `convolution_on_tree`: Graphs tree family, in its backlog since SUP38.
+- Nyaan `sat-solver`, `two-sat`, `gray-code`, `bigint*`, `rational`: Graphs 2-SAT, Miscellaneous and Core types.
+- OI Wiki concentration inequalities, abstract algebra, order theory, matroids, Jordan normal form: theory pages or Core/Graphs owners.
+- OI Wiki/cp-algorithms Vandermonde convolution identity: an identity, not an operation.
+- FLINT `arb_calc` and Calcium symbolic expressions: beyond rows 39, 61, 62 scope; `acb_modular` and `acb_theta` wait in the backlog under row 62 (user decision 2026-12-12).
+- GMP radix conversion and assembly chapters: Core InfInt and performance material.
 
 ## MA01/MA02 Research Decisions (2026-10-07)
 
@@ -106,7 +128,7 @@ User decisions of 2026-11-12, made after the batch was first finished:
 - Adopted into row 02: `brentSearchRealBracketDerivative` (NR `dbrent`), fewer evaluations when `f'` is cheap.
 - Adopted into row 03: `countNonRepresentable` (Selmer's gap count over the round-robin table) and the two-coin closed forms `frobeniusNumberSylvester`, `countNonRepresentableSylvester`.
 - Planned in row 18 (MA10): `countRepresentableSylvester(a, b, x)`, the number of representable `t` in `[0, x]` for two coins, in O(log). For coprime `a, b` and `x < a * b`, each `t` has at most one form `a * i + b * j` (arXiv 1910.03079, Corollary 12), so the count is `sum over i <= x / a of floor((x - a * i) / b) + 1`, one `floorSum`. For `x >= a * b - a - b` it is `x + 1 - (a - 1) * (b - 1) / 2`. A common `g = gcd(a, b)` divides out with `x / g`. Row 03 cannot include `018-floorsum.hpp`, because MA10 depends on MA01.
-- `bracketMinimum`, once planned in row 69 and in the backlog since SUP38 (NR `mnbrak`, NR3 `Bracketmethod`: `GOLD = 1.618034`, `GLIMIT = 100`, `TINY = 1e-20`), downhill bracketing on an unbounded domain for the closed-bracket minimizers.
+- Planned in row 69 (in the backlog since SUP38): `bracketMinimum` (NR `mnbrak`, NR3 `Bracketmethod`: `GOLD = 1.618034`, `GLIMIT = 100`, `TINY = 1e-20`), downhill bracketing on an unbounded domain for the closed-bracket minimizers.
 - Planned in row 49: `solveDioEqMulti` (OI Wiki, n-variable Bézout); its reason is in Row Notes.
 
 A supplementary `@researcher` sweep the same day read what the first had left unread (maspypy `mod/`, `nt/` and `other/` in full, Nyaan and ei1333 past their first 100k characters, Library Checker `number_theory`, NR3 `mins.h`) and found nothing missing for rows 01–03. Follow-ups for other rows' owners: row 54, a table of `pow(a, e)` through the discrete log (maspypy `ModFast`); row 20, confirm that `sternBrocotRange` gives maspypy `farey_lr`'s Farey neighbours; Miscellaneous row 44, Nyaan's branch-light `fast_lb` on a sorted array, if adopted at all.
@@ -158,7 +180,7 @@ Left out:
 - Least positive discrete log (KACTL `modLog`, PyRival): `discreteLogEx(a, b, m, k * a mod m) + 1` when that is not -1.
 - Precomputed-modulus order object (suisen `OrderMod`): one factorization of `lambda(m)` per query costs O(m^(1/4)); many discrete-log queries for one prime and base are row 54 `DiscreteLogTable`.
 - Lifting primitive roots to `p^e`, and random primitive roots (maspypy, suisen): internal choices of `primitiveRoot`.
-- An element of maximal order `lambda(m)` (OI Wiki): row 54 `compositeGroupDecompose`. Its owner waits in the backlog since SUP38, so the held `05` omission sweep decides it again.
+- An element of maximal order `lambda(m)` (OI Wiki): `compositeGroupDecompose`, which waits in the backlog under row 54 since SUP38; the 2026-12-20 omission sweep did not propose it (`omissions.md`, MA38).
 - Square-root special cases (the p = 3 mod 4 power, Atkin, Legendre's algorithm): dominated by Cipolla and Core `trySqrt`, which already takes the p = 3 mod 4 power.
 - Nonresidue search and the order-of-a-power formula: internal loops and one-line formulas.
 
@@ -168,7 +190,7 @@ Adopted: `BinaryQuadraticForm::reducedForms` (class-group enumeration; `classNum
 
 Left out:
 
-- `unitRootMod` (an element of exact order k modulo a composite, OI Wiki): the unit group is not cyclic; row 54 `compositeGroupDecompose` owns generators and orders. Its owner waits in the backlog since SUP38, so the held `05` omission sweep decides it again.
+- `unitRootMod` (an element of exact order k modulo a composite, OI Wiki): the unit group is not cyclic; `compositeGroupDecompose` (row 54's, in the backlog since SUP38, not proposed by the 2026-12-20 omission sweep) would own generators and orders.
 - Factorization-taking overloads (FLINT `n_sqrtmod_primepow`, `n_sqrtmodn`): the prime-power operations already take (p, e).
 - `pellFour` (x^2 - D y^2 = +-4, OI Wiki): `pellGeneralized(D, +-4)`.
 - Stern–Brocot Pell search (maspypy `pell_equation`): the same continued-fraction path, found by comparisons.
@@ -178,7 +200,7 @@ Left out:
 
 ## MA10 Research Decisions (2026-10-18)
 
-Adopted: `maxOfModOfLinear` (maspypy; a ruling 3 mirror), `forEachJointQuotientBlock` (OI Wiki multi-dimensional blocks, suisen), `josephusTime` (Concrete Mathematics 3.3 renumbering), `continuedFractionQuadratic` (cp-algorithms) and `fareyKth` (maspypy, OI Wiki).
+Adopted: `maxOfModOfLinear` (maspypy; the mirror of `minOfModOfLinear`, `duplicates.md`, Rulings, ruling 3), `forEachJointQuotientBlock` (OI Wiki multi-dimensional blocks, suisen), `josephusTime` (Concrete Mathematics 3.3 renumbering), `continuedFractionQuadratic` (cp-algorithms) and `fareyKth` (maspypy, OI Wiki).
 
 Removed by user decision (2026-10-18): `floorSumUnsigned` (it is `ulng(floorSum(n, m, a, b))`), `josephusZeroBased` and `josephusOneBased` (index base), and `josephusLarge`, since `josephus` itself became the run-skipping survivor, no slower than the plain loop it replaced ([019-josephus.md](019-josephus.md)).
 
@@ -224,7 +246,7 @@ Left out:
 - `triangularSolve` (maspypy): `luSolve` on a factorization is the reusable form; a triangular A is solved by `solveLinear`, or by `luSolve` after `luDecompose`.
 - `maximumWeightBasis` (maspypy): a weighted linear matroid basis, a candidate for Data Structures row 46 `LinearMatroid`.
 - `diagonalizeTriangular` (maspypy): a special case of Core Matrix `jordanForm`.
-- `mcrt` (PyRival, a different modulus per row): integer linear algebra, in the backlog with `modularSolve (composite modulus)`. Its owner waits in the backlog since SUP38, so the held `05` omission sweep decides it again.
+- `mcrt` (PyRival, a different modulus per row): integer linear algebra, in the backlog since SUP38 with `modularSolve (composite modulus)`; the 2026-12-20 omission sweep proposes it for row 49 (`omissions.md`, MA33), pending `/omission-sweep apply`.
 
 ## MA09 Research Decisions (2026-11-03)
 
@@ -247,7 +269,7 @@ Left out:
 - `BinaryQuadraticForm: compose (NUCOMP), square (NUDUPL)` (FLINT): a second implementation of row 34 `compose` with the same results, which already covers the whole `lng` domain through `__int128`.
 - `coefOfRationalFps2d` in row 50 (MAS): the same operation as row 40 `bivariateRationalCoefficient`, which owns it.
 
-## SUP26 Re-Review 2026-11-10
+## SUP26 Re-review 2026-11-10
 
 SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). It returned 63 operations to 26 existing rows and created the Esoteric rows 72–75; their earlier omission bullets are deleted here, and every other omission stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The SUP26 name `divMod` is `divModFloor` again since 2026-11-12 (user decision), and `orConvolutionOnline` replaces the proposed `onlineOrConvolution`.
 
@@ -277,10 +299,10 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 
 Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
 
-- Gauss-sum and finite-field primality tests (CRANDALL): Under 03-cpp.md One API per Operation and 01-principles.md Priority they are slower forms of the cyclotomy proof that row 36 aprcl (Jacobi sums) and ecpp already give, with the same results and no wider domain.
-- The Goldwasser–Kilian primality test (CRANDALL): Under 01-principles.md Priority it is a slower elliptic-curve primality proof with the same certificate output as row 36 ecpp (Atkin–Morain), and it is not lighter once row 71 schoofPointCount is counted, nor wider, faster or more capable.
-- Willans's and Wormell's prime formulas (HACKERS): Under 01-principles.md Priority they are exponential-time forms of row 31 nthPrime with the same results, and they are not lighter, wider, faster or more capable.
+- Gauss-sum and finite-field primality tests (CRANDALL): slower forms of the cyclotomy proof that `aprcl` (Jacobi sums) and `ecpp` give, with the same results and no wider domain (`03-cpp.md`, One API per Operation; `01-principles.md`, Priority); `aprcl` and `ecpp` wait in the backlog under row 36 since SUP38, so these stay out with them.
+- The Goldwasser–Kilian primality test (CRANDALL): a slower elliptic-curve primality proof with the same certificate output as `ecpp` (Atkin–Morain, row 36's, in the backlog), not lighter once row 71 `schoofPointCount` is counted, nor wider, faster or more capable (`01-principles.md`, Priority).
+- Willans's and Wormell's prime formulas (HACKERS): exponential-time forms of row 31 `nthPrime` with the same results, not lighter, wider, faster or more capable (`01-principles.md`, Priority).
 
 ## Backlog
 
-Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 05-Mathematics, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 545 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 05-Mathematics, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 545 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)); two returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-user-decision-2026-12-18)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

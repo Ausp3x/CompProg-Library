@@ -1,6 +1,6 @@
 # Scope Research Statements
 
-This document lists the sources filed behind the operations restructure R3 kept or added (SUP38; [00-scope-research.md](00-scope-research.md)).
+This appendix of [00-scope-research.md](00-scope-research.md), whose History covers it, lists the sources filed behind the operations restructure R3 kept or added (SUP38).
 
 | n | Key | Source | Filed | Operations |
 |---|---|---|---|---|

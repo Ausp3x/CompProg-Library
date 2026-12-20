@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Harness audit scan (SUP29; evidence and limits: 00-Guidelines/13-Plan/Docs/00-harness-audit.md, Weekly scan).
+"""Harness audit scan (SUP29; evidence and limits: 00-Guidelines/13-Plan/Docs/00-harness-audit.md, Weekly Scan).
 
   harness_audit.py scan [--due]             fingerprint this clone's Claude Code records, diff it against the
                                              previous scan and write the report; --due: only when the weekly scan is

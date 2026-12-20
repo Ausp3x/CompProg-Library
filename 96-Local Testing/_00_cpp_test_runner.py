@@ -626,7 +626,7 @@ def timed_run(label: str, command: list[str], *, timeout: float, queue: str | No
     With ``cache`` a run that exits 0 is remembered under the digest of the binary's code and data (``digest``), its arguments,
     its input text, the sanitizer options and ``reads`` (JSON data standing for anything else it reads), and the same run is
     answered from that record: for a test binary that reads nothing else and whose output depends on nothing else (user
-    decision 2026-12-02; Docs/00-parallel.md, Result cache).
+    decision 2026-12-02; Docs/00-parallel.md, Result Cache).
     A remembered run still prints its over-half line and counts its seconds in ``Builder.report``, and a process that
     took one records no peak or seconds in .run-stats.json (nor does 01-run.py for it). CP_TEST_CACHE=0 neither reads
     nor writes records, CP_TEST_CACHE=fresh runs and writes (a campaign's baseline, whose time and memory set the

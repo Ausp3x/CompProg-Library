@@ -23,7 +23,7 @@ Start with [CLAUDE.md](CLAUDE.md) (Claude Code) or [AGENTS.md](AGENTS.md) (other
 
 ## Topics
 
-Every topic of the folder inventories with the folders holding its rows and how many, whatever their tier (`00-Guidelines/02-structure.md`, Topics). `python3 '00-Guidelines/13-Plan/plan.py' render` writes the table, and the validator fails while it is out of date.
+Every topic of the folder inventories with the folders holding its rows and how many, rendered by `plan.py render` (`00-Guidelines/02-structure.md`, Topics).
 
 <!-- topics:begin -->
 

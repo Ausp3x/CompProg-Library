@@ -1,6 +1,6 @@
 # Duplicates
 
-Same-context forms and second implementations under `00-Guidelines/03-cpp.md`, One API per Operation. `/duplicate-sweep` writes the package sections and `/package Pxxx` applies them (`.claude/skills/package/duplicates.md`). SUP26 re-classified every package section and kept entry under the 2026-11-08 rule on 2026-11-10 ([Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md)).
+Same-context forms and second implementations under `00-Guidelines/03-cpp.md`, One API per Operation. `/duplicate-sweep` writes the package sections and `/package <id>` applies them (`.claude/skills/package/duplicates.md`). SUP26 re-classified every package section and kept entry under the 2026-11-08 rule on 2026-11-10 ([Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md)).
 
 ## Recorded Decisions
 
@@ -139,7 +139,7 @@ Items a reader could mistake for duplicates.
 
 ### Rulings
 
-Decided by the user on 2026-10-11 for the sweep's policy questions.
+Decided by the user on 2026-10-11 (the sixth on 2026-11-10) for the sweep's policy questions.
 
 - A bool test or defaulted read of another operation's result (`contains`, `search`, `isSubstring`, `reachable`, `none`, `get(k, def)`) is a named special case: keep it.
 - The complement of another operation's result (`maximumIndependentSet` beside `konigVertexCover`) is a separate operation: keep it.
@@ -268,8 +268,8 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | ST09 | `PointUpdateHash::common`, `SequenceHash::common` (`023-dynamicstringhash.hpp`) | Helper of `lcp` and `lcs`, as `StringHash::common` |
 | GE03 | `minkowskiDifference` (`011-minkowskisum.hpp`) | Derived: negation then sum (clarified rule) |
 | GE03 | `minkowskiSumHull` (`011-minkowskisum.hpp`) | Larger domain: any point sets (clarified rule) |
-| GE03 | `halfplane_detail::vertex`; `polygonKernel` (`010-halfplaneintersection.hpp`) | Detail helper; different algorithm, user decision 2026-10-10 (`Docs/00-notes.md`, GE03 completeness decisions) |
-| GE03 | `polygonKernelLinear` (`010-halfplaneintersection.hpp`) beside `polygonKernel` | Different algorithm (Lee–Preparata, `O(n)`), user decision 2026-10-10 (`Docs/00-notes.md`, GE03 completeness decisions) |
+| GE03 | `halfplane_detail::vertex`; `polygonKernel` (`010-halfplaneintersection.hpp`) | Detail helper; different algorithm, user decision 2026-10-10 (`03-Geometry/Docs/00-notes.md`, GE03/GE24/GE25 Completeness Decisions (2026-10-10)) |
+| GE03 | `polygonKernelLinear` (`010-halfplaneintersection.hpp`) beside `polygonKernel` | Different algorithm (Lee–Preparata, `O(n)`), user decision 2026-10-10 (`03-Geometry/Docs/00-notes.md`, GE03/GE24/GE25 Completeness Decisions (2026-10-10)) |
 | DS13 | `lcaRmqBridge` (`027-cartesiantree.hpp`) | An LCA–RMQ reduction, not a rename (clarified rule) |
 | C04 | `explicit operator bool` beside `isNil` (`09-infint.hpp`) | Decided 2026-10-16: both stay, `isNil` for Poly's `BigInt` concept and the modint-style truthiness |
 | C04 | `infint_detail` NTT, FFT and Montgomery kernels beside Poly's and `05-montgomery.hpp` | Decided 2026-10-16: InfInt keeps independent kernels and depends on `01-template.hpp` only |
@@ -682,7 +682,7 @@ Every remaining `ask` above, with the fact the user decides. `/package` puts a p
 - **C09/C10** GF(2) `-=`, `-`, unary `-`: must `BitMatrix` offer the full ring operator set for generic code?
 - **C07** `Matrix(vector<T>, bool axis)`: accept the empty-`v` shape change (0×0 against 1×0 or 0×1) and remove it, or keep it?
 - **C13** `berlekampMassey`: is floating T a supported domain (recommended: no), and is the exact-field copy of Poly `findLinearRecurrence` kept with a recorded reason? `toCOO`, `toCSR`, `toCSC`: are COO and CSC distinct types? `steadyState`: rename it `powNaive` or fold it into `pow` as a small-k branch?
-- **ST11/ST25** row 27 `wordRoot`: a wrapper of row 01 `prefixPeriod` (keep) or the same function listed twice (owner only)? (The name clash with Mathematics row 11 `primitiveRoot` ended with the SUP27 rename.) `borderOccurrenceCounts`: a row 27 wrapper, or dropped in favour of row 01 `prefixOccurrences(s, s)`?
+- **ST11/ST25** row 27 `wordRoot`: a wrapper of row 01 `prefixPeriod` (keep) or the same function listed twice (owner only)? `borderOccurrenceCounts`: a row 27 wrapper, or dropped in favour of row 01 `prefixOccurrences(s, s)`?
 - **MI28/MI29** `huffmanCost`: is a constant-factor gain over `huffmanTree` measured (keep), or does it fold in?
 - **MI07** `BitsetDP::shiftOr` stays (user decision 2026-11-10): which name other than bitap's `shiftOr`?
 - **MI25** `minimax`: does row 36 support non-zero-sum evaluation?

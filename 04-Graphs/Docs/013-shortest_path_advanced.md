@@ -177,7 +177,7 @@ On the label-correcting worst case, `negativeSsspScaling` therefore wins by 9 to
 
 ## Sources
 
-See [the 2026-11-03 ledger](00-sources.md#pages-fetched-on-2026-11-03-gr04): cp-algorithms (D'Esopo–Pape), maspypy (`top2_dijkstra`), suisen, NetworkX (A*, bidirectional Dijkstra), Koosaga's file listing for Goldberg scaling. The Goldberg refine above is derived here, not taken from the paper or from code. No catalog code was copied.
+See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithms (D'Esopo–Pape), maspypy (`top2_dijkstra`), suisen, NetworkX (A*, bidirectional Dijkstra), Koosaga's file listing for Goldberg scaling. The Goldberg refine above is derived here, not taken from the paper or from code. No catalog code was copied.
 
 ## Limits and Handoffs
 

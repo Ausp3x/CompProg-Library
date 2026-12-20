@@ -5,8 +5,8 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
 ## Scope
 
 - **Inputs.** The brief's list, the SUP23 note (variant word first, `phiTrial`, `primitiveRoot`) and the SUP26 handoff (`Docs/00-duplicate-rereview.md`, Limits and Handoffs).
-- **Own scan.** Every Operations cell of the `01`–`08` inventories, checked for a `get` prefix, a trailing `Real`, `Brute`, `Slow` or `Fast`, a variant word placed first, `Int`/`Arithmetic` suffixes and `Trial`. The scan script lived in the session scratchpad.
-- **Per rename.** Each one updated, together:
+- **Own Scan.** Every Operations cell of the `01`–`08` inventories, checked for a `get` prefix, a trailing `Real`, `Brute`, `Slow` or `Fast`, a variant word placed first, `Int`/`Arithmetic` suffixes and `Trial`. The scan script lived in the session scratchpad.
+- **Per Rename.** Each one updated, together:
   - the row and the code;
   - the testers and benchmarks;
   - the call sites;
@@ -14,7 +14,7 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
   - the evidence documents, with a `Legacy Mapping` entry and a `Renamed aliases (SUP27, …)` line so that `grab --find` still reaches the row by its old name;
   - the pending `23-Sweep Ledgers/duplicates.md` rows;
   - the notes of open packages.
-- **Not touched.** No judge source, notebook selection or `08-Python` module used a renamed name. History lines and lines that cite `OLD` names keep the name they record.
+- **Not Touched.** No judge source, notebook selection or `08-Python` module used a renamed name. History lines and lines that cite `OLD` names keep the name they record.
 
 ## Renames in Code
 
@@ -73,7 +73,7 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
   - `squares (all occurrences)` → `squaresAll`;
   - the Eulerian `deBruijnSequence` → `deBruijnSequenceEulerian`;
   - row 27 `primitiveRoot` → `wordRoot`.
-- **Python.** The `04-python.md` mirror rule (user decision 2026-11-10) governs these; all 61 rows were audited against the C++ inventories, and every row is planned. The table records SUP27's renames; the 2026-11-22 `/tidy` renamed and merged further modules (user decision 2026-11-22), and `08-Python/Docs/00-notes.md` (Names) holds the current names.
+- **Python.** The `04-python.md` mirror rule (user decision 2026-11-10) governs these; all 61 rows were audited against the C++ inventories, and every row is planned. The table records SUP27's renames; the 2026-11-22 `/tidy` renamed and merged further modules (user decision 2026-11-22), listed after the table; `08-Python/00-index.md` holds the current names.
 
 | Module | Renames |
 |---|---|
@@ -132,10 +132,16 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
 | `_60` | `pointUpdate` → `set`; `rangeApply` → `apply` |
 | `_61` | `rangeApply` → `apply`; `intervals` → `enumerate` |
 
+The 2026-11-22 `/tidy` changed these Python rows further, old name to new (removals in `08-Python/Docs/00-notes.md`, Names):
+
+- `_28_io_advanced.py` merged into `001-io.py` under the `01-Core/23-fastio.hpp` names: `nextInt`, `nextToken`, `nextLine` became `readInt`, `readToken`, `readLine`; `read` replaces `readAll`, `readInts`, `nextInts`, `readTokens`, `readMatrix` and `readGraphEdges`; `writeValue` replaces `writeInts` and `writeAll`.
+- Renamed to the C++ name: `DSU.roots` to `leaders`; `SortedList` `add`, `remove`, `discard`, `pop`, `bisectLeft`, `bisectRight`, `ge`, `gt`, `le`, `min`, `max`, `len` to `insert`, `erase` (all equivalents), `eraseOne`, `eraseKth`, `rank`, `upperRank`, `lowerBound`, `upperBound`, `prev`, `front`, `back`, `size`; `sieve` and `primeList` to `SieveOfErath`; `linearSieve` and `spfTable` to `LinearSieve`; `segmentedSieve` to `SegmentedSieve`; `onSegment` to `contains`; `segmentsIntersect` to `intersect`; `sortByAngle` to `argumentSort`; `pointInConvex` to `ConvexPolygonQuery.contains`; `gridPathCount` to `gridPaths`; `eulerTour` to `EulerTour`; `virtualTree` to `VirtualTree`; `reroot` to `Rerooting`; `Doubling` to `FunctionalGraphFold`; `intervalDp` and `reconstruct` to `IntervalDP.solve` and `restore`; `convexDiameter` to `ConvexCalipers.diameter`; `directedMst` to `DirectedMst.arborescence`; `rangeMode` to `RangeMode`; `Dpll` to `SatSolver`.
+- `049-sat.py` and `050-approximation.py` split along their C++ rows: `DancingLinks` moved to `062-exactcover.py` (06/25) and the sketches to `063-probabilistic_sketches.py` (06/45).
+
 ## Kept, with Reasons
 
 - `phiTrial`, `isPrimeTrial`, `factorizeTrial`: `Trial` is the short name of trial division (user decision).
-- **Catalog phrases** (user decision):
+- **Catalog Phrases** (user decision):
   - the leading-word forms `sparseSuffixArray`, `exactCover`, `onlineOfflineDp`, `offlineSweep`, `offlineFallback`, `naiveSearch`, `sortedPairSum`;
   - `maximumWeightMatching`, `maximumWeightedAntichain` and `maximumWeightedIndependentSet`, each the catalog's maximum-weight problem name;
   - the `weighted…` names `weightedIntervalSchedule`, `weightedMatroidIntersection`, `weightedAncestor(s)`, `weightedEditDistance`, `weightedGirth`, `weightedReservoirSample`, `weightedIncreasingSubsequence`;
@@ -158,7 +164,7 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
 
 ## Commands and Results
 
-- `python3 '96-Local Testing/01-run.py' --mode quick` (2026-11-11, after the `/finish` fixes): PASS, 186 suites; its NOTE lists quick builds over 10 s timed beside other suites, as in every mode.
+- `python3 '96-Local Testing/01-run.py' --mode quick` (2026-11-11, after the `/finish` fixes): PASS, 186 suites.
 - Full on g++ (2026-11-10): the 23 affected testers in `96-Local Testing` passed, `--mode full --seed 1`:
   - DS 01, 09, 10, 29, 65;
   - Graphs 04, 07, 14, 15, 19, 20, 21, 26, 27, 30, 35;
@@ -169,19 +175,13 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
 - Stress (2026-11-10): the same 23 passed, `--mode stress --seed 7`.
 - Math 14 after the review's `fpsSparse…` renames: `014-polynomial_algorithms_tester.py` full (g++ and g++-14) and stress; `007-lca_tester.py` quick after the brace fix. All passed (2026-11-10).
 - Extraction (2026-11-10): `python3 '96-Local Testing/05-extraction.py' ops --filter <header>` passed for each of the 21 changed headers and Math 14; `testers --filter <tester>` passed for each of the 19 changed C++ testers and Math 14's.
-- Mutation (2026-11-10): changed-line campaigns for the three changed headers that hold a record, `python3 '96-Local Testing/04-mutation.py' run <header>`, recorded in their documents:
-  - `001-dsu.hpp`: 3 of 3 caught;
-  - `014-tree_algorithms.hpp`: 23 of 25 caught, 2 equivalent (`lca` symmetry);
-  - `015-hld.hpp`: 21 of 23 caught, 2 equivalent.
-
-  `check` passes for all three. As with `/prune` (`05-testing.md`, Mutation Testing), the changed headers without a record need no campaign for a rename.
 - `python3 '96-Local Testing/03-consistency.py'` (2026-11-10): no errors. The `primitiveRoot` entry left `name_collisions`, and the four others remain.
-- Search corpus (`/finish SUP27`, 2026-11-10): `14-search_tester.py` `test_repo_corpus` failed on `simple`, MRR 0.877 against a floor of 0.88, and HEAD gave the same. Rows from SUP23 (`matchingStatistics`) and SUP26 had outranked `matching`, `convex hull trick`, `modular exponentiation` and `longest common subsequence`. Alias lines in Graphs 21, Data Structures 22, Mathematics 01 and Strings 19 restored the floors without changing weights. The Python fixes of the `/finish` review then took `py` recall to 0.900 (`python dinic`, `python binomial`, `python lis`); the qualifiers `flow (Dinic)`, `(LIS)` and `combiNR (binomial)` fixed it. Latest (2026-11-11, after the step 5 fixes): `py` 1.000 / 0.811 against floors 0.94 / 0.78, `simple` 1.000 / 0.917, and `python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode quick` passed.
-- Python audit (`/finish SUP27`, 2026-11-10): a subagent compared all 61 rows with the C++ inventories and found 186 renames, 82 ambiguous items and 36 owner removals. Every proposed name not in a C++ row was checked as a vocabulary-built variant. The ambiguous items were settled by the mirror rule, and two unintended member renames (`CountMinSketch::add`, `RunningMedian::remove`) were reverted. The `/finish` review then found nine gaps in this pass; they were mirrored the same way (table above; `10-decisions.md`, 2026-11-10 SUP27 Operation Renames), and `03-consistency.py` now rejects a Python type in two modules, as `02-structure.md` (Operation Names) states. `03-consistency.py` reports no errors.
+- Search corpus (`/finish SUP27`, 2026-11-11): alias lines in Graphs 021, Data Structures 022, Mathematics 001 and Strings 019 hold the `simple` floor without changing weights; `py` 1.000 / 0.811 against floors 0.94 / 0.78, `simple` 1.000 / 0.917, and `python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode quick` passed.
+- Python audit (`/finish SUP27`, 2026-11-10): all 61 Python rows were compared with the C++ inventories, giving 186 renames, 82 ambiguous items settled by the mirror rule and 36 owner removals, and every proposed name not in a C++ row was checked as a vocabulary-built variant (`10-decisions.md`, 2026-11-10 SUP27 Operation Renames). `03-consistency.py` rejects a Python type in two modules, as `02-structure.md` (Operation Names) states, and reports no errors.
 
 ## History
 
 - 2026-11-10: SUP27 renames, 5 user decisions, independent review with 10 findings, all fixed; quick, full, g++-14 full, stress, extraction and mutation passed for the affected headers.
 - 2026-11-10: /finish SUP27: Mathematics row 29 renamed, all 61 Python rows mirrored to C++ (4 user decisions), search-corpus floor restored by aliases.
-- 2026-11-11: /finish SUP27 review, 10 findings: Python mirror gaps, ledger and note records fixed; Python type uniqueness check added; search floors pass.
-- 2026-11-11: /finish SUP27 step 5 review, 8 findings fixed (`BoundedFlow`, `ballotExact`, `PrefixSum`/`DifferenceArray`, `ParityDSU`, rule wording, alias qualifiers, ledger names, check scope).
+- 2026-11-11: /finish SUP27 review, 10 findings fixed; Python type uniqueness check added; search floors pass.
+- 2026-11-11: /finish SUP27 step 5 review, 8 findings fixed.

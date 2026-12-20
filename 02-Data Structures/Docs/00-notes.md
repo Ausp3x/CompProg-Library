@@ -4,7 +4,7 @@ Folder-wide contracts, ownership boundaries, migration obligations and per-packa
 
 ## Common Contracts
 
-- Ranges follow `03-cpp.md` (API Contracts): zero-based and half-open; an empty range returns the identity.
+- Ranges follow `03-cpp.md` (API Contracts); an empty range returns the identity.
 - Every structure states its indexing, boundary inclusivity, empty-range identity, key duplicates, signed coordinates, overflow policy and operation algebra (associativity, identity, action homomorphism, commutativity).
 - Every structure states whether it is static, online or offline, its update and query memory, whether its bounds are amortized or worst-case, and whether its balancing is randomized or deterministic. Amortized bounds are re-proved under persistence and rollback; ephemeral amortization does not transfer.
 - Generic arithmetic keeps every stored value and intermediate representable or is explicitly modular; `lng` is a convenient sum type, not an overflow check.
@@ -17,7 +17,7 @@ Folder-wide contracts, ownership boundaries, migration obligations and per-packa
 - Fenwick variants require an additive commutative group, except `FenwickPrefixMonoid` (monotone updates, no range subtraction) and `FenwickRangeMax` (idempotent monoid, overwrite in O(log(n)^2)).
 - Segment-tree searches need a deterministic predicate that is true on the identity and whose truth forms a prefix as the interval grows.
 - `SparseTable::prod` needs idempotence; `associativeProd` and the disjoint sparse table need only associativity.
-- Monoids follow the `03-cpp.md` monoid rule; presets, adapters and laws are row 00 ([000-monoids.md](000-monoids.md)). Rows 12, 13, 14 (`LazySegmentTreeBeats` adds `fail`), 15, 18 and 19 consume acted monoids. Rows 13 and 18 need only the monoid part for their plain trees and only the action part for their dual trees; row 15's 2D trees need a commutative `op` or `composition`.
+- Monoids follow `03-cpp.md` (API Contracts); presets, adapters and laws are row 00 ([000-monoids.md](000-monoids.md)). Rows 12, 13, 14 (`LazySegmentTreeBeats` adds `fail`), 15, 18 and 19 consume acted monoids. Rows 13 and 18 need only the monoid part for their plain trees and only the action part for their dual trees; row 15's 2D trees need a commutative `op` or `composition`.
 - Li Chao trees and the convex hull trick state an overflow-safe evaluation policy, exact intersection comparison (128-bit products or bounded domains) and tie rules for equal lines, and serve both min and max queries.
 - Segment-tree beats variants beyond chmin, chmax, add and assign need their own amortized proof and value-domain statement ([014-segtreebeats.md](014-segtreebeats.md)).
 - ODT (Chtholly) workloads state their adversarial worst-case degeneration ([024-interval_set.md](024-interval_set.md)). Kinetic structures distinguish adversarial event counts from ordinary update bounds.
@@ -30,16 +30,39 @@ Folder-wide contracts, ownership boundaries, migration obligations and per-packa
 - Strings owns literal-prefix (`004-trie.hpp`) and radix tries; this folder owns binary integer and XOR tries and the succinct rank/select engines that Strings `036-compressed_text_index.hpp` uses.
 - Miscellaneous owns CDQ (`021-cdq.hpp`), parallel binary search (`020-parallelbinarysearch.hpp`), Hilbert order (`016-hilbertorder.hpp`), the generic undo log and checkpoints (`042-rollback_framework.hpp`), the persistent allocator, slope trick (`034-slope_trick.hpp`), coordinate compression by encounter ID, interval algorithms over static endpoint sets and probabilistic sketches. `063-offline_deletion.hpp` owns the generic add/remove-over-time engine and the queue-undo trick, because its contract is the rollback structure, not a graph.
 - Core owns reusable accelerated dynamic bitsets and GF(2) matrices (`15-bitmatrix.hpp`: rank, solve, nullspace); `062-xorbasis.hpp` owns the incremental basis, the prefix (timestamped) basis and offline range-basis queries. Miscellaneous owns static mex (`008-sequence_algorithms.hpp`, which Mathematics `025-game_theory.hpp` calls for Grundy values); `024-interval_set.hpp` owns dynamic mex over a set (`IntervalSet::find(x).second`).
-- Python mirrors (`08-Python`) own their own sorted-list and xor-basis (`022-bitset.py`) implementations.
+- Python mirrors (`08-Python`) own their own sorted-list (`031-ordered_multiset.py`) and xor-basis (`022-bitset.py`) implementations.
 - Rollback DSU owns the generic undo and connectivity substrate; weighted DSU owns potential, parity and noncommutative algebra and the weighted rollback variant. They reuse the undo contract without reciprocal header dependencies. `065-dsu_extensions.hpp` holds member enumeration, component aggregates and actions, sparse keys and the merge-history forest, and depends only on `001-dsu.hpp`, `061-hashmap.hpp` and Miscellaneous `002-customhash.hpp`. Groups for rows 29 and 65 are monoids with `inv` ([000-monoids.md](000-monoids.md#group-contract)).
 - Dynamic wavelet and succinct structures are Esoteric rows, never extra modes inside the Advanced wavelet header. Persistent split and merge stay with the persistent segment tree; destructive meld and split stay with the dynamic segment tree.
 - Graphs Dijkstra and k-shortest walks and Miscellaneous optimal merge consume the heap and deque engines and do not reimplement heaps.
 
 ## Migration Obligations
 
-- Row 23 (`023-range_query_offline.hpp`) is a pinned unchanged extraction: it keeps its original body and comments until its package rewrites it (`03-cpp.md`, One API per Operation), and compiling proves nothing about its semantics. Its audit strips hidden template globals and splits mixed-operation bodies.
+- Row 23 (`023-range_query_offline.hpp`) is a pinned unchanged extraction (`03-cpp.md`, One API per Operation); compiling it proves nothing about its semantics. Its audit strips hidden template globals and splits mixed-operation bodies.
 
-## DS01/DS02 Re-Audit Omissions
+## Catalog Sweep 2026-10-06
+
+Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#fetched-2026-10-06)), with their owners or reasons:
+
+- `area_of_union_of_rectangles`, union-rectangle (EI, TKO, MAS, HIT): Geometry `013-segment_union.hpp` owns it.
+- kd-tree nearest, kNearest, radius and box reporting (MAS, HIT, TKO): Geometry `028-spatial_index.hpp` owns point-facing kd-trees; the acted-monoid rectangle engine is `LazyKdTree` in row 15 (DS07/DS08/DS26).
+- Slope trick, generalized and weighted slope trick (NYA, EI, SUI, TKO): Miscellaneous `034-slope_trick.hpp`.
+- Offline dynamic connectivity, incremental bridge connectivity (HIT, NOSHI): Graphs `026-dynamic_connectivity.hpp`.
+- Manhattan MST (TKO): Geometry `021-manhattan_geometry.hpp`; static top tree DP clients and HLD: Graphs.
+- Parallel binary search, Hilbert order, CDQ, rollback array and undo log, persistent allocator (MAS): Miscellaneous rows 20, 16, 21, 42 and 43.
+- Huffman tree (OI): Miscellaneous `040-optimal_merge.hpp`.
+- String trie, Patricia binary trie (SUI, EI): Strings `004-trie.hpp` and `025-radixtrie.hpp`; the binary-trie Patricia compression is a memory variant, not a new operation.
+- Dividing tree (划分树), persistent block array, cat tree (OI): dominated by the wavelet matrix, the persistent array (row 35) and the disjoint sparse table respectively.
+- Tree block decomposition (树分块) (OI): graph-facing, Graphs tree algorithms.
+- Slide split sum, power query, doubling (MAS): problem-specific wrappers over rows 03, 04, 12, 14, 25 and 28; doubling is the Graphs functional graph.
+- Dual 2D dense segment tree variants beyond row 15, mo_3d naming (MAS): covered by the operations of rows 15 and 23.
+- Offline set intersection (MAS): waits in the backlog under Miscellaneous row 22 (SUP38).
+- Light forward list, linked list, stream (NOSHI, HIT, TKO): no operation beyond the standard library; the xor linked list, whose O(1) whole-list reverse `std::list` lacks, is row 76 `XorLinkedList`.
+- Randomized queue, ternary treap (NOSHI): no contest family; ternary search tries are Strings `052-ternarysearchtree.hpp`.
+- Dynamic and static bitset utilities (NYA, SUI, HIT, MAS bit_array): Core `21-bitset.hpp`.
+- Fenwick tree on a wavelet matrix as a separate header (NYA): folded into row 17 as `WaveletMatrixMonoid`.
+- Variable-length hash map (NYA): row 61 covers resizing; the fixed-capacity variant is `HashMapFixed`.
+
+## DS01/DS02 Re-audit Omissions
 
 Candidates from the 2026-10-07 sweep ([00-sources.md](00-sources.md)) left out of rows 01–08:
 
@@ -48,15 +71,15 @@ Candidates from the 2026-10-07 sweep ([00-sources.md](00-sources.md)) left out o
 - SqrtDecomp monoid range actions (NYA, CPA): the lazy segment tree (row 12) has the better bound.
 - SqrtDecomp `maxRight`/`minLeft` (CPA): the segment tree has the same predicate search with a better bound.
 - CoordinateCompression distinct-by-position encoding and counting-sort mode (MAS, NYA): an argsort rank, not compression; Miscellaneous row 04 owns them (`stableRanks`, `compressCounting`, `stableRanksCounting`, 2026-11-17).
-- DSU grid adapters (HIT): a grid vertex is `r * w + c`, an argument form (user decision 2026-11-12). DSU delete and move (OI): row 01 keeps neither (user decision 2026-11-13), and `MovableDSU`, which offered them, waits in the backlog, since its sources ask them only together with set sums (SUP38).
+- DSU grid adapters (HIT): a grid vertex is `r * w + c`, an argument form (user decision 2026-11-12). DSU delete and move (OI): row 01 keeps neither (user decision 2026-11-13), and `MovableDSU`, which offers them, is row 65 (returned from the backlog, user decision 2026-12-18).
 
 ## Foundations Rows 01–08 (DS01/DS02)
 
-Folder-level record for the verified Basic rows `001-dsu.hpp` … `008-monotone_stack.hpp` (package DS01/DS02, DS01 then DS02). Per-header evidence: [001-dsu.md](001-dsu.md), [002-fenwick.md](002-fenwick.md), [003-segmenttree.md](003-segmenttree.md), [004-sparsetable.md](004-sparsetable.md), [005-prefix_sum.md](005-prefix_sum.md), [006-sqrt_decomposition.md](006-sqrt_decomposition.md), [007-ordered_set.md](007-ordered_set.md), [008-monotone_stack.md](008-monotone_stack.md). C01 supplies the verified template, integer aliases and PBDS imports. Rows 01–08 use no ISA kernels, no Barrett or Montgomery reduction and no empirically selected dispatch thresholds.
+Folder-level record for the verified Basic rows `001-dsu.hpp` … `008-monotone_stack.hpp` (packages DS01, then DS02). Per-header evidence: [001-dsu.md](001-dsu.md), [002-fenwick.md](002-fenwick.md), [003-segmenttree.md](003-segmenttree.md), [004-sparsetable.md](004-sparsetable.md), [005-prefix_sum.md](005-prefix_sum.md), [006-sqrt_decomposition.md](006-sqrt_decomposition.md), [007-ordered_set.md](007-ordered_set.md), [008-monotone_stack.md](008-monotone_stack.md). C01 supplies the verified template, integer aliases and PBDS imports. Rows 01–08 use no ISA kernels, no Barrett or Montgomery reduction and no empirically selected dispatch thresholds.
 
 ### Common Foundation Contracts
 
-The folder's [common contracts](#common-contracts) apply. Empty construction is supported. Invalid indices, sizes, shapes and required predicate identities are preconditions checked by assertions, and they remain preconditions under `NDEBUG`. Complexity counts constant-cost element operations, comparisons and copies; strings and large integers add their own costs. Allocation failure is ordinary C++ allocation failure. Associativity, idempotence, arithmetic validity and predicate monotonicity are semantic caller contracts, not properties a generic library can cheaply infer.
+The folder's [common contracts](#common-contracts) apply. Empty construction is supported. Invalid indices, sizes, shapes and required predicate identities stay preconditions under `NDEBUG` (`03-cpp.md`, API Contracts). Complexity counts constant-cost element operations, comparisons and copies; strings and large integers add their own costs. Allocation failure is ordinary C++ allocation failure. Associativity, idempotence, arithmetic validity and predicate monotonicity are semantic caller contracts, not properties a generic library can cheaply infer.
 
 A moved-from structure may only be assigned to or destroyed. Its size fields keep their old values while its storage is empty, so every other call is a precondition violation; assignment restores every invariant. Structures with both a size constructor and a vector constructor (`Fenwick`, `SegmentTree`, `PrefixSum`, `DifferenceArray`, `SqrtDecomp`, `SqrtRangeSum`) also take an `std::initializer_list<T>`, so a braced list always means values, as with `std::vector`: `PrefixSum<lng> p({7})` and `PrefixSum<lng> p{7}` hold the single value 7, and `PrefixSum<lng> p(7)` holds seven zeros. Elements of `T = bool` are read by value through `vector<bool>::const_reference` wherever a reference to storage is returned.
 
@@ -211,12 +234,12 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 - `RollbackWeightedDSU`: findSet, isSameSet, size, count, groups: found in the library, no catalog source; inherited from row 09 `RollbackDSU`, which owns them, so row 29 lists only what the class defines.
 - `rebuild` (pool compaction) for row 58 (EI, SUI, TKO): Miscellaneous row 43 `PersistentArena` owns persistent node pools.
 
-## SUP26 Re-Review 2026-11-10
+## SUP26 Re-review 2026-11-10
 
-SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`; [evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The operations it returned are in the inventory rows, including the new planned Esoteric rows 70–74, and the omission bullets that named them, like those for the operations adopted on 2026-11-08, were deleted (user decision 2026-11-22). Every omission still listed here stands.
+SUP26 re-reviewed every omission recorded here before 2026-11-08 under `03-cpp.md` (One API per Operation) and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`; [evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The operations it returned are in the inventory rows, including the planned Esoteric rows 70–74, and their omission bullets were deleted (user decision 2026-11-22); every omission still listed here stands.
 
-- Not returned: `setIntersectionOffline` (from the same maspypy file; it waits in the backlog since SUP38) and `GridDSU` (a grid vertex is `r * w + c`, an argument form). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
-- The review recorded hitonanode's monotone hull merge as verified in row 22, which never had it. It is now the missing operation `MonotoneCHT::merge` of row 22 (source hitonanode; user decision 2026-11-22).
+- Not returned: `setIntersectionOffline` (maspypy; it waits in the backlog since SUP38) and `GridDSU` ([DS01/DS02 Re-audit Omissions](#ds01ds02-re-audit-omissions)). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
+- The review recorded hitonanode's monotone hull merge as verified in row 22, which never had it. `MonotoneCHT::merge` was then recorded as a missing operation of row 22 (user decision 2026-11-22) and waits in the backlog since SUP38 (source hitonanode).
 
 ## DS01 Sweep 2026-11-11
 
@@ -239,40 +262,40 @@ Left out:
 
 ## Omission Sweep 2026-11-27
 
-Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`; user decisions in `00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions): second implementations and slower algorithms that Priority does not admit.
+Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`; user decisions in `00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions): second implementations (`03-cpp.md`, One API per Operation) unless a bullet names another reason.
 
-- Zip tree (WIKI): a second implementation of row 19 `Treap` and row 20 `SkipList`, with the same operations and expected O(log n) bounds (`03-cpp.md`, One API per Operation).
-- Conc-tree (WIKI): a second implementation of row 57 `FingerTree` push and concat and of row 58 `PersistentImplicitTreap` concat and split, at equal or better bounds (One API per Operation).
-- Pagoda (WIKI): a second implementation of row 25's meldable heaps (push, pop, top, meld) at equal or worse bounds (One API per Operation).
-- T-tree (WIKI): a second implementation of row 20 `AVLTree` and of `BTree`'s array nodes, with the same operations and O(log n) bounds (One API per Operation).
-- Threaded tree (WIKI): no new operation; its successor and predecessor walks are row 20 `lowerBound` and `upperBound`, and its stackless traversal is row 76 `morrisInorder` (One API per Operation).
-- WAVL tree (WIKI): a second implementation of row 20 `AVLTree` and `RedBlackTree` with the same bounds; its O(1) amortized rotations give no operation they lack (One API per Operation).
-- Queap (WIKI): a second implementation of row 25 `DAryHeap` and `PairingHeap` push, pop and top, no better in the worst case (One API per Operation).
-- Weak heap (WIKI): a second implementation of row 25 `DAryHeap` with the same bounds; its saving in comparisons serves weak-heap sort, which no catalog names here (One API per Operation).
+- Zip tree (WIKI): a second implementation of row 19 `Treap` and row 20 `SkipList`, with the same operations and expected O(log n) bounds.
+- Conc-tree (WIKI): a second implementation of row 57 `FingerTree` push and concat and of row 58 `PersistentImplicitTreap` concat and split, at equal or better bounds.
+- Pagoda (WIKI): a second implementation of row 25's meldable heaps (push, pop, top, meld) at equal or worse bounds.
+- T-tree (WIKI): a second implementation of row 20 `AVLTree` and of `BTree`'s array nodes, with the same operations and O(log n) bounds.
+- Threaded tree (WIKI): no new operation; its successor and predecessor walks are row 20 `lowerBound` and `upperBound`, and its stackless traversal is row 76 `morrisInorder`.
+- WAVL tree (WIKI): a second implementation of row 20 `AVLTree` and `RedBlackTree` with the same bounds; its O(1) amortized rotations give no operation they lack.
+- Queap (WIKI): a second implementation of row 25 `DAryHeap` and `PairingHeap` push, pop and top, no better in the worst case.
+- Weak heap (WIKI): a second implementation of row 25 `DAryHeap` with the same bounds; its saving in comparisons serves weak-heap sort, which no catalog names here.
 - Beap (WIKI): its O(sqrt n) insert, erase and search lose to row 25 `DAryHeap` for priority operations and to row 20's trees for search (`01-principles.md`, Priority).
-- Judy array (WIKI): an engineered 256-ary radix trie whose operations row 61 `HashMap`, row 36 `FastSet`, row 26 `BinaryTrie` and Strings row 25 `RadixTrie` already provide (One API per Operation).
-- Hash array mapped trie (WIKI): a second persistent map; row 58 `PersistentTreap` provides its operations, and row 35 `PersistentArray` uses the same 2^B-ary path copying (One API per Operation).
-- LSM-tree (WIKI): the logarithmic method over sorted runs, which row 69 `BinaryGrouping` provides; row 20 `BTree` is the in-memory index (One API per Operation).
-- Piece table (WIKI): a second editable sequence; row 19 `ImplicitTreap`, row 20 `ImplicitSplay` and `Rope`, and row 06 `BlockList` give its insert, erase and at at equal or better bounds (One API per Operation).
+- Judy array (WIKI): an engineered 256-ary radix trie whose operations row 61 `HashMap`, row 36 `FastSet`, row 26 `BinaryTrie` and Strings row 25 `RadixTrie` already provide.
+- Hash array mapped trie (WIKI): a second persistent map; row 58 `PersistentTreap` provides its operations, and row 35 `PersistentArray` uses the same 2^B-ary path copying.
+- LSM-tree (WIKI): the logarithmic method over sorted runs, which row 69 `BinaryGrouping` provides; row 20 `BTree` is the in-memory index.
+- Piece table (WIKI): a second editable sequence; row 19 `ImplicitTreap`, row 20 `ImplicitSplay` and `Rope`, and row 06 `BlockList` give its insert, erase and at at equal or better bounds.
 
 Kept as leaner (`01-principles.md`, Priority; user decision 2026-11-27, first recorded as an exception in `omissions.md`): `RRRBitVector`, `HybridBitVector` and `EliasFano` in row 40, `DirectlyAddressableCodes`, `CodedVector`, `SuccinctPermutation` and `SortedIntStack` in row 60, and `K2Tree` in row 43; `DirectlyAddressableCodes`, `CodedVector` and `SortedIntStack` wait in the backlog since SUP38. Each package keeps the structure's own query bounds as its contract and measures its space against the plain form it compresses.
 
 ## Omission Sweep 2026-11-28
 
-Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
+Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28): second implementations (`03-cpp.md`, One API per Operation) unless a bullet names another reason.
 
-- Weight-biased leftist trees (MEHTASAHNI): A second implementation of row 25 LeftistHeap with the same O(log n) push, pop and meld (03-cpp.md, One API per Operation); row 20's leafy WBLT is a different structure.
-- Symmetric min-max heaps, min-max heaps, deaps and dual priority queues (MEHTASAHNI): Second implementations of row 25 DoubleEndedPriorityQueue (interval heap) with the same O(log n) push, popMin and popMax and O(1) min and max (One API per Operation).
-- Dynamic perfect hashing (MEHTASAHNI): Same worst-case O(1) lookup and expected amortized O(1) updates as row 61 CuckooHashMap (One API per Operation); static FKS is Miscellaneous row 19 FksHash.
-- Chaining, quadratic probing, double hashing and Brent's method (MEHTASAHNI): Second implementations of row 61 HashTable (linear probing) with the same expected O(1) bounds and no faster form in practice (One API per Operation).
-- Low-height schemes and relaxed balance (MEHTASAHNI): Relaxed balance decouples rebalancing for concurrency and low-height schemes only tighten constants of the height; sequentially they are second implementations of row 20's trees with the same O(log n) bounds (One API per Operation).
-- Randomized finger search trees (MEHTASAHNI): Second implementations of FingerSearchTree with the same expected O(log d) bounds (One API per Operation).
-- Topology trees (MEHTASAHNI): A second implementation of row 39 TopTree link, cut and path or subtree aggregates with the same O(log n) bounds (One API per Operation).
-- Concurrent data structures (MEHTASAHNI): 01-principles.md (Profiles) fixes single-threaded execution as the baseline, and sequentially these are second implementations of rows 25, 30, 61 and 20 with the same bounds (One API per Operation).
-- Most-specific-range matching (MEHTASAHNI, a reference): for nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of `IntervalTree::stabMax` with priority minus length (03-cpp.md, One API per Operation), which waits in the backlog (SUP38).
-- LOUDS lowest common ancestor (NAVARRO): Slower (O(depth)) than row 41 BalancedParenthesesTree::lca and DFUDS lca in the same domain; Priority admits no slower second form here (01-principles.md, Priority).
-- Secondary-memory succinct structures (NAVARRO): Disk layouts of the in-memory rows 40, 60, 41, 43 and Strings 36 with the same operations and no better RAM-model bound (One API per Operation).
+- Weight-biased leftist trees (MEHTASAHNI): a second implementation of row 25 `LeftistHeap` with the same O(log n) push, pop and meld; row 20's leafy WBLT is a different structure.
+- Symmetric min-max heaps, min-max heaps, deaps and dual priority queues (MEHTASAHNI): second implementations of row 25 `DoubleEndedPriorityQueue` (interval heap) with the same O(log n) push, popMin and popMax and O(1) min and max.
+- Dynamic perfect hashing (MEHTASAHNI): the same worst-case O(1) lookup and expected amortized O(1) updates as row 61 `CuckooHashMap`; static FKS is Miscellaneous row 19 `FksHash`.
+- Chaining, quadratic probing, double hashing and Brent's method (MEHTASAHNI): second implementations of row 61 `HashTable` (linear probing) with the same expected O(1) bounds and no faster form in practice.
+- Low-height schemes and relaxed balance (MEHTASAHNI): relaxed balance decouples rebalancing for concurrency and low-height schemes only tighten constants of the height; sequentially they are second implementations of row 20's trees with the same O(log n) bounds.
+- Randomized finger search trees (MEHTASAHNI): second implementations of `FingerSearchTree` with the same expected O(log d) bounds.
+- Topology trees (MEHTASAHNI): a second implementation of row 39 `TopTree` link, cut and path or subtree aggregates with the same O(log n) bounds.
+- Concurrent data structures (MEHTASAHNI): `01-principles.md` (Profiles) fixes single-threaded execution as the baseline, and sequentially these are second implementations of rows 25, 30, 61 and 20 with the same bounds.
+- Most-specific-range matching (MEHTASAHNI, a reference): for nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of `IntervalTree::stabMax` with priority minus length, which waits in the backlog (SUP38).
+- LOUDS lowest common ancestor (NAVARRO): slower (O(depth)) than row 41 `BalancedParenthesesTree::lca` and DFUDS lca in the same domain; Priority admits no slower second form here (`01-principles.md`, Priority).
+- Secondary-memory succinct structures (NAVARRO): disk layouts of the in-memory rows 40, 60, 41, 43 and Strings 36 with the same operations and no better RAM-model bound.
 
 ## Backlog
 
-Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 02-Data Structures, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 144 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 02-Data Structures, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 144 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)); five returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-user-decision-2026-12-18)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.
