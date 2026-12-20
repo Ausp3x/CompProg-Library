@@ -6,7 +6,7 @@ Line format: `- YYYY-MM-DD | package | idea | the rule text it replaces, or why 
 
 ## Open
 
-(none)
+- 2026-12-20 | SUP44 | Enforce the four Not Done reasons mechanically: each Not Done item of a final report starts with a reason tag (`asked:` with the decision date, `waits:` with the job or limit and its resume command, `follow-up on <id>:` naming an open follow-up, `blocked:` with the hook or rule), and a Stop hook (`.claude/hooks/`) reads the session's last reply, finds its **Not Done** list and refuses the stop while an item lacks a tag or cites a follow-up `plan.py` does not show as open | none can go: it enforces `01-principles.md` (Scope Discipline, "each with one of four reasons") and the rule that a subagent's not-done item is never relayed as it is, which stay as written | SUP44's `/tidy` report of 2026-12-20 listed five open items of its editing agents under Not Done with no valid reason, saying so itself; done after the user objected (commit aa18475)
 
 ## Recorded Decisions
 
