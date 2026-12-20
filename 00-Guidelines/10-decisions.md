@@ -728,7 +728,7 @@ Asked in SUP44's process batch whether every file still waiting on the conversio
 
 - **SUP35 Scope.** SUP35 converts every header of a `verified` row of `02`–`07` (67 on 2026-12-19, and any row verified since), whatever follow-ups their packages hold, beside the template, the aggregates (whose one comment line no row's package owns; added by SUP44 the same day) and the minis and Python modules of verified packages with no open follow-up; this settles the two readings `03-cpp.md` (Comments, Conversion) and SUP35's brief gave.
 - **Migration Tracker.** `96-Local Testing/08-migration.py` lists for each implemented library file the conversion work it has left and the package that owns it, and `03-consistency.py` fails on a file with work left and no owner, which a follow-up naming the file on its package resolves. It was built here rather than in SUP48 (`96-Local Testing/Docs/00-migration.md`).
-- **Rechecks.** An answer that nothing is missing comes only after a check pass finds nothing new, the last pass of a change to rules, tools or several packages an independent agent given the files and not the earlier conclusions; after four passes that still find something the answer lists what remains (`01-principles.md`, Scope Discipline, Impact). Asking again had cost the user a turn each time a pass had stopped early.
+- **Rechecks.** An answer that nothing is missing comes only after a check pass finds nothing new, the last pass of a change to rules, tools or several packages an independent agent given the files and not the earlier conclusions; after four passes that still find something the answer lists what remains (`01-principles.md`, Scope Discipline, Impact). Asking again had cost the user a turn each time a pass had stopped early. One Check Pass (below) replaced the four passes the same day.
 
 ## 2026-12-20 SUP18 Setup Check and Platforms
 
@@ -746,3 +746,7 @@ Asked in SUP44's `/tidy` how to settle the calls its audits collected, the user 
 - **Own Part, Then a Link.** A document restating a rule another file owns keeps only its own part (such as a folder-specific clause) and links the owner (`01-principles.md`, Scope Discipline).
 - **Superseded Records.** Superseded figures and records (old benchmark tables, run narratives, per-review fix lists) are deleted, except a dated table that is the sole evidence for a current threshold or decision, which stays with its date and a follow-up on its package (`02-structure.md`, Names).
 - **Source Ledgers.** Undated left-out lists in a folder's `Docs/00-sources.md` (Not Adopted, Covered by Existing Rows) move to its `Docs/00-notes.md`, and the dated sections sort by date (`02-structure.md`, Names).
+
+## 2026-12-20 One Check Pass
+
+After SUP44's `/tidy` needed four check passes on one restructure and the last still found wording items, the user decided that a change gets one complete check pass, an independent agent for rules, tools or several packages, and no second pass; its report names what the pass found and fixed (`01-principles.md`, Scope Discipline, Impact). Four passes had not made a clean result more likely.
