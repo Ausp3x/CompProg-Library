@@ -83,12 +83,12 @@ Single-threaded semantics apply: `last`, `rootLast` and the square-root state ar
 | `operator>>` | Streams, below. |
 | `operator<<` | Streams, below. |
 
+Modulus one is the zero ring: its single element is also the multiplicative identity and a unit. Its inverse and every power, exponent zero included, are zero. Prime-root operations are unavailable there. Integer division, remainder, bitwise operations and shifts on residues are deliberately not invented; composite-modulus roots, primitive roots, discrete logarithms and CRT belong to Mathematics.
+
 Outside the contract:
 
 - A word outside the type's range, from `raw` under `NDEBUG` or written to `n`, makes later results undefined, since the header tells GCC that a static type's products are canonical (`Context::below`, `mulWide`; Context, below). Every operation still ends within its bound under a modulus it accepts, since no loop depends on the hint (Dynamic Lifetime names the one case found past two violated preconditions), or stops the process: under a static prime below `INV_PRIME` the inverse reads its table at the word, so `tryInv`, `inv`, a negative exponent of `pow` and `batchInv` read past it (a segmentation fault on `ModInt<7>` and `ModInt<65537>` from the word 998244353 on).
 - `batchSqrt` does not detect an odd composite `p[i]`: it gives a meaningless word within the call's normal bounds or, with assertions on, may fail an internal assertion, as 9 does in a batch of 100 queries without AVX2. With assertions off, a value at or above its modulus gives a meaningless word within the same bounds, and `UINT_MAX` from 2 on under `p[i] = 0`. `p[i] = 1` gives 0 for `a[i] = 0`.
-
-Modulus one is the zero ring: its single element is also the multiplicative identity and a unit. Its inverse and every power, exponent zero included, are zero. Prime-root operations are unavailable there. Integer division, remainder, bitwise operations and shifts on residues are deliberately not invented; composite-modulus roots, primitive roots, discrete logarithms and CRT belong to Mathematics.
 
 ### Streams
 

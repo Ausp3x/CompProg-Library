@@ -42,7 +42,7 @@ Word counts use division plus a remainder test, without overflowing `n + 63`. Sh
 
 The baseline uses ordinary word arithmetic and `std::popcount` and needs no ISA flag. Under `__AVX2__` unaligned four-word kernels do the directional fused shifts and the nibble-table population counts, fused Boolean counts included; scalar tails handle every alignment and length. The kernels start at 16 words of kernel work: whole counts from 961 bits, fused shifts (whose count excludes the boundary word) from 1,025 bits with `k < 64`. Plain Boolean loops rely on compiler vectorization, because an explicit AVX2 loop measured slower (Benchmarks). `combineRange` handles its two edge words in scalar code and passes the interior to the shared kernel. FMA and floating-point flags do not affect exact bit operations. The compiler may emit BMI scan instructions when the caller enables them; the header requires neither BMI nor POPCNT.
 
-The features and population-count backends left out, with their reasons, are in [00-notes.md](00-notes.md#bitset), and the owners of neighbouring structures (`std::bitset`, rank/select bit vectors) under its [Ownership Boundaries](00-notes.md#ownership-boundaries).
+The features, structures and population-count backends left out, with their reasons, are in [00-notes.md](00-notes.md#bitset), and the neighbouring structures (`std::bitset`, rank/select bit vectors) and their owners under its [Ownership Boundaries](00-notes.md#ownership-boundaries).
 
 ## Feature-to-Test Map
 

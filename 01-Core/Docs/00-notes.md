@@ -7,7 +7,7 @@ Folder-wide contracts, numeric policies and cross-folder ownership. Operation li
 - Integer roots on native words (isqrt, icbrt, kth root with remainder, perfect-power tests) are Mathematics `021-integer_roots.hpp`; overflow-checked powers and checked or saturating add and mul are Mathematics `001-mod_arithmetic.hpp`. InfInt keeps its own big-integer roots.
 - Primitive roots, discrete logarithms, composite-modulus roots, CRT and finite-field extensions are Mathematics families; a residue type does not claim them.
 - Markov-chain models and stationary-distribution theory are Mathematics `026-probability.hpp`; SparseMatrix provides only the iteration primitives of its row.
-- Succinct and dynamic rank/select bit vectors are Data Structures `040`/`049`, binary tries Data Structures `026-trie.hpp`; `std::bitset` stays the compact fixed-size alternative.
+- Succinct and dynamic rank/select bit vectors are Data Structures `040-succinctbitvector.hpp` and `049-dynamicbitvector.hpp`, binary tries Data Structures `026-trie.hpp`; `std::bitset` stays the compact fixed-size alternative.
 - The incremental XOR linear basis and its prefix and range variants are Data Structures `062-xorbasis.hpp`; BitMatrix owns packed GF(2) matrices, elimination and subspace operations.
 
 ## Reduction and Modular Types
@@ -100,8 +100,9 @@ Folder-wide contracts, numeric policies and cross-folder ownership. Operation li
 ## Bitset
 
 - Bitset is the shared primitive for BitMatrix, subset DP and graph search. Its contract defines size mismatch, padding, shifts at or above the length, tail masking, proxy invalidation and mutation aliasing. It does not depend on BitMatrix (no dependency cycle).
-- Not adopted from the 2026-10-06 sweep: `join`/append (resize plus `combineRange`), `reversed`, index collection and `forEach` visitors (`findNext` loops), intersection visitors (`countAnd`/`&`), prefix parity, a checked `toUllong` (`blocks()[0]`), `isProperSubsetOf`, `lowbit` (`findFirst`), lexicographic ordering and hashing.
-- Not promised, since they compose from the supported API: growable word append, formatted stream extraction, hashing and ordering, unset-bit scans and proxy compound assignment. Compressed (Roaring) bitmaps and sparse set representations have no owner.
+- Not adopted from the 2026-10-06 sweep: `join`/append (resize plus `combineRange`), `reversed`, index collection and `forEach` visitors (`findNext` loops), intersection visitors (`countAnd`/`&`), prefix parity, a checked `toUllong` (`blocks()[0]`), `isProperSubsetOf`, `lowbit` (`findFirst`), lexicographic ordering and hashing (ordering and hashing compose from the supported API).
+- Not promised, since they compose from the supported API: growable word append, formatted stream extraction, unset-bit scans and proxy compound assignment.
+- Compressed (Roaring) bitmaps and sparse set representations have no owner.
 - The Harley–Seal carry-save population count is not implemented (C15 measures it, its follow-up 1); AVX-512 VPOPCNTDQ lies outside the instruction set of `03-cpp.md` (Toolchain and Judges).
 
 ## Fast I/O

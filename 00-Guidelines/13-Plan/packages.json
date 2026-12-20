@@ -1718,7 +1718,7 @@
       "evidence": [
         "01-Core/Docs/21-bitset.md"
       ],
-      "note": "Re-pass owed for `21-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named in `21-bitset.md`: AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
+      "note": "Re-pass owed for `21-bitset.hpp` (template and debug are exempt): its optimization check (the Core full re-pass) writes the Optimization Candidates table, decides every candidate on recorded evidence (`01-principles.md`, Profiles). Candidates named in `21-bitset.md` and `01-Core/Docs/00-notes.md` (Bitset): AVX-512 VPOPCNTDQ, Harley–Seal popcount, AVX2 edge handling for `combineRange`.",
       "followups": [
         "Omission sweep 2026-11-28: measure the Harley–Seal carry-save population count for `Bitset` `count` in `21-bitset.hpp` and keep the faster correct form.",
         "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 21-bitset_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)",
