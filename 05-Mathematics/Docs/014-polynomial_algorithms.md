@@ -286,7 +286,7 @@ The MA07 sweep adopted `fpsDiv`, `polyDivLinear`, `polyFromPowerSums`, `polyComp
 
 ## Limits and Handoffs
 
-- The row is `partial`: `fpsNewton` and `LaurentSeries` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `mobiusSubstitution` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
+- The row is `partial`: `fpsNewton` and `LaurentSeries` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `mobiusSubstitution` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. The 2026-12-20 omission sweep returned it to the row on maspypy `composition_f_a_plus_bx_div_c_plus_dx` and TKO `FPS/mobius.hpp`.
 - The dense Newton paths use row 13's `cyclicConvolution`, which takes three transforms per product and reuses none between products: per doubling, 6 length-`2m` transforms for the inverse and about 21 length-`m`-equivalent transforms for exp, where hand-tuned versions need about 5 and 17. The gap was not measured; Core Poly owns the accelerated engine.
 - `fpsComposition` and `fpsCompositionalInverse` are the scalar duplicates. The `O(n log^2 n)` Kinoshita–Li composition and power projection belong to Core Poly and row 52.
 - `fpsPow` with a rational exponent requires lowest coefficient 1; a general constant needs a `q`-th root from row 11.

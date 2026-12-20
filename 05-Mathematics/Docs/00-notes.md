@@ -69,7 +69,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `052-relaxed_convolution.hpp`: SemiRelaxedConvolution: one operand known; dcDifferentialEquation: divide and conquer f' = g(f); powerProjection: weighted coefficients of f^k for all k; powerEnumerate: coefficients of f^k.
 - `053-semiring_convolution.hpp`: minPlusConvolutionConvexConvex: merge, O(n); minPlusConvolutionBoundedRange: small value range.
 - `054-discrete_log_advanced.hpp`: pollardRhoLog: randomized, expected sqrt.
-- `055-floor_sum_polynomial.hpp`: floorSumPolynomial: sum of i^a floor((p i + q)/m)^b for all a, b up to a bound; floorProduct: Euclidean product sums; floorMonoidProduct: noncommutative monoid of U and R steps, generic Euclidean; convexFloorSum: sum of floor of a convex function; gaussCircleCountHull: O(r^(2/3)).
+- `055-floor_sum_polynomial.hpp`: floorSumPolynomial: sum of i^a floor((p i + q)/m)^b for all a, b up to a bound; floorProduct: the sum over x = 1..L of A^x B^floor((P x + R) / Q) for square matrices A and B (LOJ 6440, 万能欧几里得), a composition over floorMonoidProduct (user decision 2026-12-20); floorMonoidProduct: noncommutative monoid of U and R steps, generic Euclidean; convexFloorSum: sum of floor of a convex function; gaussCircleCountHull: O(r^(2/3)).
 - `058-partizan_games.hpp`: zeroSumMatrixGame: mixed strategy by LP, value; misereOutcome: small game graph search.
 - `059-zero_sum.hpp`: egzWitness: n of 2n - 1 elements summing to 0 mod n, constructive; zeroSumSubsequence: from any n elements, prefix sums; SidonSequence: n terms below p(p - 1) by CRT, O(p) build; query maps a sum to its index pair in O(1).
 - `060-tableau_algorithms.hpp`: hookLengthCount: standard Young tableaux; rsk: permutation to tableau pair.
@@ -77,7 +77,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `063-multiprecision_float.hpp`: fromDecimalString: correctly rounded; toDouble: correctly rounded; bigPi: stated ulp bound.
 - `064-group_algorithms.hpp`: PermutationGroup::schreierSims: base and strong generating set; PermutationGroup::enumerateElements: bounded; kthRootPermutation: p with p^k = q.
 - `065-convolution_specialized.hpp`: convolutionGf2_64: binary extension field, carryless; multiplicativeConvolutionModPrime: index product mod p via primitive root; multiplicativeConvolutionMod2k: index product mod 2^k; karyXorConvolution: digit-wise addition mod k, kth roots of unity or the cyclotomic ring Z[x]/Phi_k when the modulus lacks them; schonhageStrassen: large exact integer convolution, reference.
-- `066-set_power_series.hpp`: spsPolynomialComposite: f(S) for polynomial f, O(2^n n^2); spsComposition: composition with an FPS; connectedComponentsBySubset: log of the subset generating function.
+- `066-set_power_series.hpp`: spsPolynomialComposite: f(S) for polynomial f, O(2^n n^2); spsComposition: composition with an FPS.
 
 ## Catalog Sweep 2026-10-06
 
@@ -97,7 +97,6 @@ Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.m
 - hitonanode `convolution_on_tree`: Graphs tree family, in its backlog since SUP38.
 - Nyaan `sat-solver`, `two-sat`, `gray-code`, `bigint*`, `rational`: Graphs 2-SAT, Miscellaneous and Core types.
 - OI Wiki concentration inequalities, abstract algebra, order theory, matroids, Jordan normal form: theory pages or Core/Graphs owners.
-- OI Wiki/cp-algorithms Vandermonde convolution identity: an identity, not an operation.
 - FLINT `arb_calc` and Calcium symbolic expressions: beyond rows 39, 61, 62 scope; `acb_modular` and `acb_theta` wait in the backlog under row 62 (user decision 2026-12-12).
 - GMP radix conversion and assembly chapters: Core InfInt and performance material.
 
@@ -168,7 +167,7 @@ Left out:
 - Graeffe step and power projection: internal to `bostanMori`; `powerProjection` is row 52.
 - Products of `(1 - x^{a_i})` and `(1 + x^{a_i})`: rows 12 and 40. Shift of sampling points: row 22 `samplePointShift`.
 - Rational `fpsPow` with a non-unit lowest coefficient: it needs a `q`-th root from row 11 (`kthRootModPrime`); the contract asserts constant term 1.
-- Recurrences with a polynomial inhomogeneous term, and weighted prefix sums `sum a_i w^i`: call-site reductions documented in `015-linear_recurrence.md` (multiply `Q` by `(1 - x)^(deg + 1)`; substitute `c_j w^j`, `a_i w^i`).
+- Weighted prefix sums `sum a_i w^i`: a call-site reduction documented in `015-linear_recurrence.md` (substitute `c_j w^j`, `a_i w^i`). The polynomial inhomogeneous term joined row 15 as `nthTermInhomogeneousLinearRecurrence` (Luogu P5808; Omission Sweep 2026-12-20).
 - Reeds–Sloane and P-recursive interpolation (maspypy `interpolate_p_recursive`): row 51. Wiedemann and sparse determinants: row 44. `interpolate_poly_exp_sum`: row 38.
 - Multiple k-th term queries for one recurrence: no catalog interface beats one `bostanMori` per query.
 - Overlaps recorded rather than moved: row 46 keeps the integer (subresultant) resultants and discriminants, row 14 the field Euclidean ones; row 22 `subproductTree` keeps the multipoint tree, row 14 `productTree` only the product.
@@ -182,7 +181,6 @@ Left out:
 - Lifting primitive roots to `p^e`, and random primitive roots (maspypy, suisen): internal choices of `primitiveRoot`.
 - An element of maximal order `lambda(m)` (OI Wiki): `compositeGroupDecompose`, which waits in the backlog under row 54 since SUP38; the 2026-12-20 omission sweep did not propose it (`omissions.md`, MA38).
 - Square-root special cases (the p = 3 mod 4 power, Atkin, Legendre's algorithm): dominated by Cipolla and Core `trySqrt`, which already takes the p = 3 mod 4 power.
-- Nonresidue search and the order-of-a-power formula: internal loops and one-line formulas.
 
 ## MA17 Research Decisions (2026-10-17)
 
@@ -208,7 +206,7 @@ Left out:
 
 - Minimum by binary search with floor sums (suisen, O(log(m)^2)): dominated by `minOfModOfLinear`.
 - Josephus with k = 2 by halving (CSES 2164): `josephusKth` is already O(log(n)) at k = 2; a start position s adds s mod n.
-- Josephus with a variable step, the k = 3 closed forms and the Halbeisen–Hungerbühler matrix method: no contest catalog, high-precision constants, or an unproven running time.
+- Josephus k = 3 closed forms and the Halbeisen–Hungerbühler matrix method: no contest catalog, high-precision constants, or an unproven running time.
 - Stern–Brocot auxiliary trees (suisen, maspypy, Nyaan): they combine `sternBrocotRange`, `sternBrocotLca` and `sternBrocotAncestor`.
 
 ## MA26/MA41/MA52 Research Decisions (2026-10-19)
@@ -302,6 +300,19 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Gauss-sum and finite-field primality tests (CRANDALL): slower forms of the cyclotomy proof that `aprcl` (Jacobi sums) and `ecpp` give, with the same results and no wider domain (`03-cpp.md`, One API per Operation; `01-principles.md`, Priority); `aprcl` and `ecpp` wait in the backlog under row 36 since SUP38, so these stay out with them.
 - The Goldwasser–Kilian primality test (CRANDALL): a slower elliptic-curve primality proof with the same certificate output as `ecpp` (Atkin–Morain, row 36's, in the backlog), not lighter once row 71 `schoofPointCount` is counted, nor wider, faster or more capable (`01-principles.md`, Priority).
 - Willans's and Wormell's prime formulas (HACKERS): exponential-time forms of row 31 `nthPrime` with the same results, not lighter, wider, faster or more capable (`01-principles.md`, Priority).
+
+## Omission Sweep 2026-12-20
+
+The fifth omission sweep (`00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions, 2026-12-20) adopted operations into 55 Mathematics rows, Data Structures row 071 and Miscellaneous row 054, each named in its owning package's plan note or follow-up, and opened rows 083 to 089. Row 052 keeps `compositionByProjection` beside Core Poly `compose`, row 064 keeps `Permutation` as a wrapper calling Miscellaneous row 07, and row 044 takes `toeplitzSolve` beside Core Matrix's (`02-structure.md`, Tiers and Core Order), all by user decision.
+
+Left out:
+
+- `dirichletConvolutionTableMultiplicative` (OI): left row 08, since `multiplicativeTable` with `h(p^e) = sum f(p^i) g(p^(e-i))` in its hook is OI Wiki's O(n) linear sieve, another form of the same operation (`03-cpp.md`, One API per Operation).
+- `nthTermCompanionMatrix` (NTNU): O(d^3 log k), slower than row 15's `kitamasa` and `bostanMori` on the same prime-field domain and not half their lines; noncommutative coefficients have no contest source. It stays row 15's test oracle.
+- `sqrtModPrimeTonelliShanks` (LC, KACTL, OI): `kthRootModPrime(a, 2, p)` answers Library Checker sqrt_mod and KACTL ModSqrt (user decision 2026-12-20).
+- `fpsPowBinary` (LC, NTNU): `polyPowMod(a, k, x^n)` is the any-modint truncated power (user decision 2026-12-20).
+- `circulantDeterminant` (backlog row 44): the shift instance of `permutantDeterminant`, which joined row 44; it left the backlog.
+- `connectedComponentsBySubset` (MAS): left row 66, since Graphs row 53 `countConnectedSubgraphs` owns it (user decision 2026-12-20).
 
 ## Backlog
 

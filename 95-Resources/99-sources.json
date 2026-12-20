@@ -17974,7 +17974,8 @@
       "bytes": 66834,
       "sha256": "852f2dbe769aec739d0d100b8c9852b29fee11b82137c80e264e6134632c614b",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -30817,6 +30818,975 @@
         "02-Data Structures/Docs/00-sources.md"
       ],
       "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/059-spoj_pagain2-previous_prime_64_bit.pdf",
+      "title": "SPOJ PAGAIN2 Previous Prime (64 bit edition), saved by the user",
+      "source_page": "https://www.spoj.com/problems/PAGAIN2/",
+      "downloaded": "2026-12-20",
+      "bytes": 548341,
+      "pages": 3,
+      "sha256": "6de1d65fc3718515d43495ddac2c2fb7ea67ed644ee32d37f71b0561376443a3",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/059-spoj_pagain3-previous_prime_128_bit.pdf",
+      "title": "SPOJ PAGAIN3 Previous Prime (128 bit edition), saved by the user",
+      "source_page": "https://www.spoj.com/problems/PAGAIN3/",
+      "downloaded": "2026-12-20",
+      "bytes": 471930,
+      "pages": 3,
+      "sha256": "f7b2848f581e65e13e0d04de552a49f659e89c97afac037b4addaa8da243b32f",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "user",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-spoj_pagain-prime_again.html",
+      "title": "SPOJ PAGAIN Prime Again (Wayback 20240225082226)",
+      "source_page": "https://www.spoj.com/problems/PAGAIN/",
+      "downloaded": "2026-12-20",
+      "bytes": 20358,
+      "sha256": "f85933581cd1965b1b2d036d1e3a3d6caa7bda3391175b470146b9210093d517",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-spoj_kmsl4b-roots_of_polynomial.html",
+      "title": "SPOJ KMSL4B Roots of polynomial (Wayback 20191117124146)",
+      "source_page": "https://www.spoj.com/problems/KMSL4B/",
+      "downloaded": "2026-12-20",
+      "bytes": 21564,
+      "sha256": "2f8556c829da870f228197a3b3e32d134877ac0d1c7f63687cdef5a4039db2f2",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-spoj_pihex2-hexadecimal_value_of_pi.html",
+      "title": "SPOJ PIHEX2 Hexadecimal value of Pi (Wayback 20250615152250)",
+      "source_page": "https://www.spoj.com/problems/PIHEX2/",
+      "downloaded": "2026-12-20",
+      "bytes": 22770,
+      "sha256": "59982b68b0cfbdeb456054fc6cab4c7ad947d2e81da836f56034297725fcb944",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p6091-primitive_root_template.html",
+      "title": "Luogu P6091 【模板】原根",
+      "source_page": "https://www.luogu.com.cn/problem/P6091",
+      "downloaded": "2026-12-20",
+      "bytes": 21233,
+      "sha256": "e772e84212b4a368db86f0422d3c4d5f3c45880ea6d24a6e58ff4a1a05423f00",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5808-inhomogeneous_linear_recurrence.html",
+      "title": "Luogu P5808 【模板】常系数非齐次线性递推",
+      "source_page": "https://www.luogu.com.cn/problem/P5808",
+      "downloaded": "2026-12-20",
+      "bytes": 25157,
+      "sha256": "ad8a4f88a4eed0ac47eacfd1e3e3f73d42c77b0971b91eecf5965f3e546be61c",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p9118-spring_test_2023_powers.html",
+      "title": "Luogu P9118 [春季测试 2023] 幂次",
+      "source_page": "https://www.luogu.com.cn/problem/P9118",
+      "downloaded": "2026-12-20",
+      "bytes": 27016,
+      "sha256": "0808b3f623cd6814e1b8ef7e22d21a2dc65841720249c42b224ab65711db12b4",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_cf955c-sad_powers.html",
+      "title": "Codeforces 955C Sad powers (Luogu copy)",
+      "source_page": "https://www.luogu.com.cn/problem/CF955C",
+      "downloaded": "2026-12-20",
+      "bytes": 13953,
+      "sha256": "f9c54d02547dce6f1ac99dfe2a486ed648c19928502a2157b92a8372493477aa",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p6610-code_plus_7_sum_of_two_squares.html",
+      "title": "Luogu P6610 [Code+#7] 同余方程",
+      "source_page": "https://www.luogu.com.cn/problem/P6610",
+      "downloaded": "2026-12-20",
+      "bytes": 22106,
+      "sha256": "fb06ca3dbfca9b30d6f08b0655e2267231df0fffab8f55f370ab822816b6f95d",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5434-labeled_deserts.html",
+      "title": "Luogu P5434 有标号荒漠计数",
+      "source_page": "https://www.luogu.com.cn/problem/P5434",
+      "downloaded": "2026-12-20",
+      "bytes": 18034,
+      "sha256": "def42364a92fc6f4564c836fd3e21ddfdd235a38fcbf40dac03e014670d6c21c",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p4727-graph_isomorphism_count.html",
+      "title": "Luogu P4727 [HNOI2009] 图的同构计数",
+      "source_page": "https://www.luogu.com.cn/problem/P4727",
+      "downloaded": "2026-12-20",
+      "bytes": 33542,
+      "sha256": "e16d41176b67bb4f0b4ecc84578f529f8326a68b6d306bb75d9f11248cbef45a",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p6598-alkanes.html",
+      "title": "Luogu P6598 烷烃计数",
+      "source_page": "https://www.luogu.com.cn/problem/P6598",
+      "downloaded": "2026-12-20",
+      "bytes": 14700,
+      "sha256": "ac707e891baa8a178f9f7d86c289f10678ca211732f79a0375371e69e5502363",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5605-discrete_log_existence.html",
+      "title": "Luogu P5605 小 A 与两位神仙",
+      "source_page": "https://www.luogu.com.cn/problem/P5605",
+      "downloaded": "2026-12-20",
+      "bytes": 27283,
+      "sha256": "91995a0d606c7a009a34b729bca508db7e0d59070222661f5659693e81484a1a",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5091-extended_euler_theorem.html",
+      "title": "Luogu P5091 【模板】扩展欧拉定理",
+      "source_page": "https://www.luogu.com.cn/problem/P5091",
+      "downloaded": "2026-12-20",
+      "bytes": 14976,
+      "sha256": "ebce9e4c203aed3a021de7c5e5c1f0ed6dc525886fbee99e50e40ead10d1abfd",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p6736-up_arrow_log.html",
+      "title": "Luogu P6736 「Wdsr-2」白泽教育",
+      "source_page": "https://www.luogu.com.cn/problem/P6736",
+      "downloaded": "2026-12-20",
+      "bytes": 23961,
+      "sha256": "e41f9a12239be951462259bef390f3b84195424065b81c7b821ec3df90d86ef3",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p3747-six_provinces_2017_sequence.html",
+      "title": "Luogu P3747 [六省联考 2017] 相逢是问候",
+      "source_page": "https://www.luogu.com.cn/problem/P3747",
+      "downloaded": "2026-12-20",
+      "bytes": 25075,
+      "sha256": "b25c35943da706a36788285aa093955447f76ec52eeaa5557e9e05d77f09f469",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md",
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5296-spanning_tree_weight_power_sum.html",
+      "title": "Luogu P5296 [北京省选集训2019] 生成树计数",
+      "source_page": "https://www.luogu.com.cn/problem/P5296",
+      "downloaded": "2026-12-20",
+      "bytes": 20077,
+      "sha256": "1ef1ebc62fdcb4a03ee711a0bafaa87c44437fd01891e50995f8611beba606a6",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5824-twelvefold_way.html",
+      "title": "Luogu P5824 十二重计数法",
+      "source_page": "https://www.luogu.com.cn/problem/P5824",
+      "downloaded": "2026-12-20",
+      "bytes": 26994,
+      "sha256": "a592c45dbce9b08334301a50e631d0587ef2851481cc70d56d85e6b0c8b66614",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5172-quadratic_irrational_floor_sum.html",
+      "title": "Luogu P5172 [清华集训 2014] Sum",
+      "source_page": "https://www.luogu.com.cn/problem/P5172",
+      "downloaded": "2026-12-20",
+      "bytes": 14183,
+      "sha256": "db9afbfb6062d58ad0cf581b875fddc3f85e80f53f4c7daadcb43510448e6ab4",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5435-value_range_fast_gcd.html",
+      "title": "Luogu P5435 基于值域预处理的快速 GCD",
+      "source_page": "https://www.luogu.com.cn/problem/P5435",
+      "downloaded": "2026-12-20",
+      "bytes": 18381,
+      "sha256": "37c65ca2ac46f54e246200ea730cf00a9b402e5763a25d10248948de46009549",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5394-falling_factorial_multiplication.html",
+      "title": "Luogu P5394 【模板】下降幂多项式乘法",
+      "source_page": "https://www.luogu.com.cn/problem/P5394",
+      "downloaded": "2026-12-20",
+      "bytes": 20481,
+      "sha256": "36e412cabc2e2b4463cf689114754f9c627100faef856979fbae63bcd128b4cd",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5493-prime_prefix_sums.html",
+      "title": "Luogu P5493 质数前缀统计",
+      "source_page": "https://www.luogu.com.cn/problem/P5493",
+      "downloaded": "2026-12-20",
+      "bytes": 18558,
+      "sha256": "a2c8b3500e556bb262a97e474f6813c3ae428313f012c07e4442def5690b4963",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5488-difference_and_prefix_sum.html",
+      "title": "Luogu P5488 差分与前缀和",
+      "source_page": "https://www.luogu.com.cn/problem/P5488",
+      "downloaded": "2026-12-20",
+      "bytes": 14543,
+      "sha256": "b765710ceef1a5f79ed233047596e84e13b0be5c835f2f3a065874a151ab6369",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p13843-set_power_series_exp_mod_2_64.html",
+      "title": "Luogu P13843 【模板】集合幂级数 exp（非素数模数）",
+      "source_page": "https://www.luogu.com.cn/problem/P13843",
+      "downloaded": "2026-12-20",
+      "bytes": 16841,
+      "sha256": "8ea31edc891d0f102933fc6f46120b379fdbe6f19f9623e90ef91453381a90c9",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p13844-set_power_series_ln_mod_2_64.html",
+      "title": "Luogu P13844 【模板】集合幂级数 ln（非素数模数）",
+      "source_page": "https://www.luogu.com.cn/problem/P13844",
+      "downloaded": "2026-12-20",
+      "bytes": 16392,
+      "sha256": "31654118ec3dc6fdcb897004c2f43d104264e82ce1cdefbb8d282eebc607c20b",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p4484-bjwc2018_expected_lis.html",
+      "title": "Luogu P4484 [BJWC2018] 最长上升子序列",
+      "source_page": "https://www.luogu.com.cn/problem/P4484",
+      "downloaded": "2026-12-20",
+      "bytes": 16619,
+      "sha256": "3d0c5fb18e162ea4143f68a75bb5eb6355d850724a3a60556f1c5aa48df5f9fb",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p10062-snoi2024_latin_square.html",
+      "title": "Luogu P10062 [SNOI2024] 拉丁方",
+      "source_page": "https://www.luogu.com.cn/problem/P10062",
+      "downloaded": "2026-12-20",
+      "bytes": 26258,
+      "sha256": "6c7428e279d6797e9ac52446c1f40e83582fd721e05af44c767a86fbf7e351d0",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-timus_1814-continued_fraction.html",
+      "title": "Timus 1814 Continued Fraction",
+      "source_page": "https://acm.timus.ru/problem.aspx?space=1&num=1814&locale=en",
+      "downloaded": "2026-12-20",
+      "bytes": 5962,
+      "sha256": "fe01783e13d13631a20190001f63f6dad205e242cdd957ad33cf950c425fda9d",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-nowcoder_284449-extended_bash_game.html",
+      "title": "NowCoder NC284449 【模板】扩展巴什博弈",
+      "source_page": "https://ac.nowcoder.com/acm/problem/284449",
+      "downloaded": "2026-12-20",
+      "bytes": 18671,
+      "sha256": "6102cecc03b500b8937d8810ac18219c9c84a415e8f70f6262c0661e0ec6f9e5",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-cses_2207-grundys_game.html",
+      "title": "CSES 2207 Grundy's Game",
+      "source_page": "https://cses.fi/problemset/task/2207",
+      "downloaded": "2026-12-20",
+      "bytes": 4478,
+      "sha256": "231bd64b022a4a41b2984a0d883677624b909c580723fdd6be2c0845899752e2",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-cses_2209-counting_necklaces.html",
+      "title": "CSES 2209 Counting Necklaces",
+      "source_page": "https://cses.fi/problemset/task/2209",
+      "downloaded": "2026-12-20",
+      "bytes": 4255,
+      "sha256": "549768575b06914b180ba5ce769829cc46883e16137743e8ab9bd98bde4a5eca",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-kattis_towers-towers.html",
+      "title": "Kattis towers, Towers of Powers 2: Power Harder",
+      "source_page": "https://open.kattis.com/problems/towers",
+      "downloaded": "2026-12-20",
+      "bytes": 29264,
+      "sha256": "1543614d5f70066d8737b1968cc5ea2656aa0297586cb1c61fa5723ad2e069ff",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-kattis_inversefactorial-inverse_factorial.html",
+      "title": "Kattis inversefactorial, Inverse Factorial",
+      "source_page": "https://open.kattis.com/problems/inversefactorial",
+      "downloaded": "2026-12-20",
+      "bytes": 29105,
+      "sha256": "34187db60f47fab4df7873080e6e5e9b3e0cac5897c0bbcce7334d309b9c1dd1",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-uoj_287-wc2017_chessboard.html",
+      "title": "UOJ 287 【WC2017】棋盘",
+      "source_page": "https://uoj.ac/problem/287",
+      "downloaded": "2026-12-20",
+      "bytes": 19089,
+      "sha256": "ed6cfd623643f534541348e1c556e70483816d8b101b5aeed73bafb0aa231860",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-github_maspypy_mod_log_u64-mod_log_u64.hpp",
+      "title": "maspypy library mod/mod_log_u64.hpp",
+      "source_page": "https://raw.githubusercontent.com/maspypy/library/main/mod/mod_log_u64.hpp",
+      "downloaded": "2026-12-20",
+      "bytes": 1160,
+      "sha256": "b8ef90e04387b94fcba58882b32ddfce80d06c5696d8a2354b3800086ae93c42",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-github_to_omer_symmetric_group_convolve-symmetric_group_convolve.rs",
+      "title": "to-omer competitive-library symmetric_group_convolve.rs",
+      "source_page": "https://raw.githubusercontent.com/to-omer/competitive-library/master/crates/competitive/src/math/symmetric_group_convolve.rs",
+      "downloaded": "2026-12-20",
+      "bytes": 18672,
+      "sha256": "d204f88cbe4bf66ef62c19e1f1ff2dda09349607f5fdefb4540295fbc41719ed",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-github_anqooqie_twelvefold_way-twelvefold_way.hpp",
+      "title": "anqooqie proconlib tools/twelvefold_way.hpp",
+      "source_page": "https://raw.githubusercontent.com/anqooqie/proconlib/master/tools/twelvefold_way.hpp",
+      "downloaded": "2026-12-20",
+      "bytes": 7560,
+      "sha256": "4923b8a8747f4f290f4d23d7096fe9937af4627aa2e0db81823525ead17315b0",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-github_oi_wiki_impartial_game-impartial_game.md",
+      "title": "OI Wiki math/game-theory/impartial-game.md",
+      "source_page": "https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/game-theory/impartial-game.md",
+      "downloaded": "2026-12-20",
+      "bytes": 57776,
+      "sha256": "dc39092fa0ff52dd79981f88f7135d7d2cfab4a46a8ba3bad42a9cf6d2a933af",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-github_oi_wiki_quadratic-quadratic_fields.md",
+      "title": "OI Wiki math/number-theory/quadratic.md",
+      "source_page": "https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/quadratic.md",
+      "downloaded": "2026-12-20",
+      "bytes": 27583,
+      "sha256": "c24dd221e684470d1071725fe036393fc3d487c6078f5d0dabcbad4d3c09eefb",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-github_oi_wiki_primitive_root-primitive_root.md",
+      "title": "OI Wiki math/number-theory/primitive-root.md",
+      "source_page": "https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/primitive-root.md",
+      "downloaded": "2026-12-20",
+      "bytes": 35569,
+      "sha256": "24c112abbd34a1b45fd314d6499fcf1182a16aad7574b9609c23f3a11a3e4b01",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-github_oi_wiki_fermat-euler_theorem.md",
+      "title": "OI Wiki math/number-theory/fermat.md",
+      "source_page": "https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/fermat.md",
+      "downloaded": "2026-12-20",
+      "bytes": 15217,
+      "sha256": "43a62c2aeea0f4f4a94a719023be96eb087dc1d15a218c039a9e849fe6e58f14",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hdu_4565-so_easy.html",
+      "title": "HDU 4565 So Easy!",
+      "source_page": "https://acm.hdu.edu.cn/showproblem.php?pid=4565",
+      "downloaded": "2026-12-20",
+      "bytes": 8461,
+      "sha256": "07bdd332e08adcc510e55d1b4f02199d825b6b241729e04eac2cd43070a3fb1b",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hdu_2486-a_simple_stone_game.html",
+      "title": "HDU 2486 A simple stone game",
+      "source_page": "https://acm.hdu.edu.cn/showproblem.php?pid=2486",
+      "downloaded": "2026-12-20",
+      "bytes": 8964,
+      "sha256": "25edb8708c45583d1cd9b01e20046e8e2386ead6b8df77cb0c058097d46d7ec2",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hdu_3032-nim_or_not_nim.html",
+      "title": "HDU 3032 Nim or not Nim?",
+      "source_page": "https://acm.hdu.edu.cn/showproblem.php?pid=3032",
+      "downloaded": "2026-12-20",
+      "bytes": 9168,
+      "sha256": "587eafe1a96b7abcee7415ddc7bfe604414db72879b14b53ce9ea2e18676318b",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hdu_6624-fraction.html",
+      "title": "HDU 6624 fraction",
+      "source_page": "https://acm.hdu.edu.cn/showproblem.php?pid=6624",
+      "downloaded": "2026-12-20",
+      "bytes": 8881,
+      "sha256": "d18ada498201adb4dd45604a7869d0b02bb0f32a0a78d8459b26dc2bbc6cfdf4",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hdu_4408-minimum_spanning_tree.html",
+      "title": "HDU 4408 Minimum Spanning Tree",
+      "source_page": "https://acm.hdu.edu.cn/showproblem.php?pid=4408",
+      "downloaded": "2026-12-20",
+      "bytes": 8883,
+      "sha256": "8ceba26ceb74a9a126d4f96e8ead405b1117a95b33fd5526371c5c819c450ee6",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hdu_1066-last_non_zero_digit_in_n_factorial.html",
+      "title": "HDU 1066 Last non-zero Digit in N!",
+      "source_page": "https://acm.hdu.edu.cn/showproblem.php?pid=1066",
+      "downloaded": "2026-12-20",
+      "bytes": 8525,
+      "sha256": "611522f41103a402e091b111894dd97c0595bbbc6d4f9bef4eeb2d84a9cb9818",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hackerrank_s10_normal_distribution_1-normal_distribution_i.json",
+      "title": "HackerRank Day 5: Normal Distribution I (REST)",
+      "source_page": "https://www.hackerrank.com/rest/contests/master/challenges/s10-normal-distribution-1",
+      "downloaded": "2026-12-20",
+      "bytes": 138395,
+      "sha256": "02d9949d01b96ac908dfdc5fab969a9d309320ad287eabad66be3fd7d7b1377b",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hackerrank_s10_pearson-pearson_correlation_coefficient_i.json",
+      "title": "HackerRank Day 7: Pearson Correlation Coefficient I (REST)",
+      "source_page": "https://www.hackerrank.com/rest/contests/master/challenges/s10-pearson-correlation-coefficient",
+      "downloaded": "2026-12-20",
+      "bytes": 224015,
+      "sha256": "5e51107c5b966816551ee10e888075658b206877f2b7fc003e78194810f394f1",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hackerrank_s10_spearman-spearman_rank_correlation.json",
+      "title": "HackerRank Day 7: Spearman's Rank Correlation Coefficient (REST)",
+      "source_page": "https://www.hackerrank.com/rest/contests/master/challenges/s10-spearman-rank-correlation-coefficient",
+      "downloaded": "2026-12-20",
+      "bytes": 557198,
+      "sha256": "fadd4f40e62487e24b5720301e9d5162e6e6f1ab188ac36202a05913f7cdc7ac",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hackerrank_s10_least_square-least_square_regression_line.json",
+      "title": "HackerRank Day 8: Least Square Regression Line (REST)",
+      "source_page": "https://www.hackerrank.com/rest/contests/master/challenges/s10-least-square-regression-line",
+      "downloaded": "2026-12-20",
+      "bytes": 311832,
+      "sha256": "169070d4f98c40a67bdabd0045717050fe272fa26d7a7a1c65a0fe2a85c6b165",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hackerrank_s10_quartiles-quartiles.json",
+      "title": "HackerRank Day 1: Quartiles (REST)",
+      "source_page": "https://www.hackerrank.com/rest/contests/master/challenges/s10-quartiles",
+      "downloaded": "2026-12-20",
+      "bytes": 237925,
+      "sha256": "2a3fce5d296fd657a929ac430b1deb57d703ef133f32ea0c7c799d2d2e0b77ff",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hackerrank_s10_interquartile_range-interquartile_range.json",
+      "title": "HackerRank Day 1: Interquartile Range (REST)",
+      "source_page": "https://www.hackerrank.com/rest/contests/master/challenges/s10-interquartile-range",
+      "downloaded": "2026-12-20",
+      "bytes": 273621,
+      "sha256": "da461db57fc05361ddc80d110790983fe12ad901038b9e532d898cde0831b4a6",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hackerrank_s10_multiple_linear_regression-multiple_linear_regression.json",
+      "title": "HackerRank Day 9: Multiple Linear Regression (REST)",
+      "source_page": "https://www.hackerrank.com/rest/contests/master/challenges/s10-multiple-linear-regression",
+      "downloaded": "2026-12-20",
+      "bytes": 829094,
+      "sha256": "b1e28e06f83e3bfa780a55a45e818e254cebd0c381c1cc979d7e648d9de70b3b",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-boj_16006-harmonic_number.html",
+      "title": "BOJ 16006 Harmonic number",
+      "source_page": "https://www.acmicpc.net/problem/16006",
+      "downloaded": "2026-12-20",
+      "bytes": 22126,
+      "sha256": "be117b535edb219f8dc1a1e83bd9debe88731431ba1d7cbd5321476eca0850a0",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-boj_4416-prime_distance.html",
+      "title": "BOJ 4416 Prime Distance",
+      "source_page": "https://www.acmicpc.net/problem/4416",
+      "downloaded": "2026-12-20",
+      "bytes": 20174,
+      "sha256": "c0a7d5b260d882b471e3c0eb8fa0fb84262fe31c24941a96ab2c9c817b46a6a7",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-boj_16557-erdos_straus.html",
+      "title": "BOJ 16557 The Erdös-Straus Conjecture",
+      "source_page": "https://www.acmicpc.net/problem/16557",
+      "downloaded": "2026-12-20",
+      "bytes": 20457,
+      "sha256": "f45f289055fad14056834fe0e9e84eb225e282fde195fde7b250220573fc9792",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-dmoj_dmopc19c7p4-continued_fractions.html",
+      "title": "DMOJ DMOPC '19 Contest 7 P4 Bob and Continued Fractions (Wayback 20250916135820)",
+      "source_page": "https://dmoj.ca/problem/dmopc19c7p4",
+      "downloaded": "2026-12-20",
+      "bytes": 23073,
+      "sha256": "a89b9729b8f0b0d62af6d5fca4d6b4224b667f28497a6d95885d04415552bc81",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-loj_6440-universal_euclid.json",
+      "title": "LOJ 6440 万能欧几里得 (api.loj.ac)",
+      "source_page": "https://loj.ac/p/6440",
+      "downloaded": "2026-12-20",
+      "bytes": 1984,
+      "sha256": "6d3a8fe9f10f6fcbfe13b7a587e1f6bc659010d85d5d48465aaaed19e04571fb",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-loj_6569-cactus_counting.json",
+      "title": "LOJ 6569 仙人掌计数 (api.loj.ac)",
+      "source_page": "https://loj.ac/p/6569",
+      "downloaded": "2026-12-20",
+      "bytes": 1336,
+      "sha256": "46fd6598ad69d1f37cc54ed38b2b4357ab2d3edec7b887a46e15b84c2aeed15a",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-hdu_4767-bell.html",
+      "title": "HDU 4767 Bell",
+      "source_page": "https://acm.hdu.edu.cn/showproblem.php?pid=4767",
+      "downloaded": "2026-12-20",
+      "bytes": 8136,
+      "sha256": "54fc59153a018d3e54a089302324124d7feda733d5820484a6a33270bd6ab176",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-loj_2185-sdoi2015_divisor_count_sum.json",
+      "title": "LOJ 2185 「SDOI2015」约数个数和 (api.loj.ac)",
+      "source_page": "https://loj.ac/p/2185",
+      "downloaded": "2026-12-20",
+      "bytes": 997,
+      "sha256": "966c64b78945adac1d78446129a7b3b67431991b65e5ccb6bb539f5e474542f6",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-loj_6028-prime_count_ii.json",
+      "title": "LOJ 6028 「from CommonAnts」质数计数 II (api.loj.ac)",
+      "source_page": "https://loj.ac/p/6028",
+      "downloaded": "2026-12-20",
+      "bytes": 1333,
+      "sha256": "f794a5046031c3974ff1e8b28592b4d8cc6931c1c14d36c16c6f4984672698bc",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p1829-crash_number_table.html",
+      "title": "Luogu P1829 [集训队互测 2010] Crash的数字表格 / JZPTAB",
+      "source_page": "https://www.luogu.com.cn/problem/P1829",
+      "downloaded": "2026-12-20",
+      "bytes": 21933,
+      "sha256": "930a56e34d08bd659faa9ed0eff3c797086f65a4fc453509b8d9c6766361b4b4",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p3768-simple_math_problem.html",
+      "title": "Luogu P3768 简单的数学题",
+      "source_page": "https://www.luogu.com.cn/problem/P3768",
+      "downloaded": "2026-12-20",
+      "bytes": 16173,
+      "sha256": "3f3c67bdba47614d7ef9089f4d1c4a97d32d732aba1e6cbe7e33fe486f32c53d",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p5221-product.html",
+      "title": "Luogu P5221 Product",
+      "source_page": "https://www.luogu.com.cn/problem/P5221",
+      "downloaded": "2026-12-20",
+      "bytes": 16917,
+      "sha256": "76722eb6f5fbdd8056da2b710c8a2950311e9c9dbc194a2fda6db15654091216",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_sp5971-spoj_lcmsum_lcm_sum.html",
+      "title": "SPOJ LCMSUM LCM Sum (Luogu SP5971 copy)",
+      "source_page": "https://www.luogu.com.cn/problem/SP5971",
+      "downloaded": "2026-12-20",
+      "bytes": 9407,
+      "sha256": "726f6a4e8aeec3f91866cbbf1f8b485dd7cd695130579a825cb3fb52ca401c10",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/060-luogu_p3200-hnoi2009_interesting_sequence.html",
+      "title": "Luogu P3200 [HNOI2009] 有趣的数列",
+      "source_page": "https://www.luogu.com.cn/problem/P3200",
+      "downloaded": "2026-12-20",
+      "bytes": 17585,
+      "sha256": "c16c47dbf85ded862cc2897059e99c5a468525f4a516fed0068b8c1beed10a2c",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
     }

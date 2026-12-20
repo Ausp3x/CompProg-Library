@@ -111,7 +111,7 @@ Five `@researcher` passes, one per row; sources are in [00-sources.md](00-source
   - incremental insertion (`O(n)` worst case per point);
   - extreme-point seeding (Smolik–Skala; measured in round 3).
 - **Not Adopted for `015-convex_polygon_query.hpp`:** circumscribing k-gons beyond row 59, largest inscribed homothets and axis rectangles (no contest catalog).
-- **Not Adopted for `019-lattice_geometry.hpp`:** the generic convex-region lattice count and the lattice hull under a line. Mathematics row 55 owns the engines (`convexFloorSum`, `floorSumPolynomial`; `convexLatticeHull` waits in the backlog since SUP38, and the lattice hull under a line, a form of it, waits with it).
+- **Not Adopted for `019-lattice_geometry.hpp`:** the generic convex-region lattice count and the lattice hull under a line. Mathematics row 55 owns the engines (`convexFloorSum`, `floorSumPolynomial`; `convexLatticeHull` and `latticeHullUnderLine` joined it in the 2026-12-20 omission sweep).
 - **Not Adopted for `054-fixed_radius_queries.hpp`:**
   - approximation schemes (papers only);
   - unit-disk components (row 22 `euclideanBottleneck`) and hop distances (Esoteric, not filed).

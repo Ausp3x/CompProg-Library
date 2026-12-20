@@ -63,7 +63,7 @@ Every topic of the folder inventories with the folders holding its rows and how 
 | Flows | [04 Graphs](<04-Graphs/00-index.md#flows>) 7, [08 Python](<08-Python/00-index.md#flows>) 2 |
 | Formal Languages | [07 Strings](<07-Strings/00-index.md#formal-languages>) 2 |
 | Functional Graphs | [04 Graphs](<04-Graphs/00-index.md#functional-graphs>) 1, [06 Miscellaneous](<06-Miscellaneous/00-index.md#functional-graphs>) 1, [08 Python](<08-Python/00-index.md#functional-graphs>) 1 |
-| Games | [05 Mathematics](<05-Mathematics/00-index.md#games>) 4, [06 Miscellaneous](<06-Miscellaneous/00-index.md#games>) 1, [08 Python](<08-Python/00-index.md#games>) 1 |
+| Games | [05 Mathematics](<05-Mathematics/00-index.md#games>) 5, [06 Miscellaneous](<06-Miscellaneous/00-index.md#games>) 1, [08 Python](<08-Python/00-index.md#games>) 1 |
 | Graph Classes | [04 Graphs](<04-Graphs/00-index.md#graph-classes>) 5 |
 | Graphs and Traversal | [04 Graphs](<04-Graphs/00-index.md#graphs-and-traversal>) 4, [08 Python](<08-Python/00-index.md#graphs-and-traversal>) 1 |
 | Half-Planes and Linear Programming | [03 Geometry](<03-Geometry/00-index.md#half-planes-and-linear-programming>) 3 |
@@ -76,17 +76,17 @@ Every topic of the folder inventories with the folders holding its rows and how 
 | Isomorphism | [04 Graphs](<04-Graphs/00-index.md#isomorphism>) 2 |
 | Knapsack | [06 Miscellaneous](<06-Miscellaneous/00-index.md#knapsack>) 3, [08 Python](<08-Python/00-index.md#knapsack>) 1 |
 | Lattice Geometry | [03 Geometry](<03-Geometry/00-index.md#lattice-geometry>) 2 |
-| Linear Algebra | [01 Core](<01-Core/00-index.md#linear-algebra>) 6, [05 Mathematics](<05-Mathematics/00-index.md#linear-algebra>) 5, [08 Python](<08-Python/00-index.md#linear-algebra>) 1 |
+| Linear Algebra | [01 Core](<01-Core/00-index.md#linear-algebra>) 6, [05 Mathematics](<05-Mathematics/00-index.md#linear-algebra>) 6, [08 Python](<08-Python/00-index.md#linear-algebra>) 1 |
 | Linear Programming | [05 Mathematics](<05-Mathematics/00-index.md#linear-programming>) 1 |
 | Linear Recurrences | [05 Mathematics](<05-Mathematics/00-index.md#linear-recurrences>) 1, [08 Python](<08-Python/00-index.md#linear-recurrences>) 1 |
 | Manhattan Geometry | [03 Geometry](<03-Geometry/00-index.md#manhattan-geometry>) 1 |
 | Matching | [04 Graphs](<04-Graphs/00-index.md#matching>) 9, [08 Python](<08-Python/00-index.md#matching>) 1 |
 | Matroids | [02 Data Structures](<02-Data Structures/00-index.md#matroids>) 1, [04 Graphs](<04-Graphs/00-index.md#matroids>) 1 |
-| Modular Arithmetic | [01 Core](<01-Core/00-index.md#modular-arithmetic>) 6, [05 Mathematics](<05-Mathematics/00-index.md#modular-arithmetic>) 8, [08 Python](<08-Python/00-index.md#modular-arithmetic>) 1 |
+| Modular Arithmetic | [01 Core](<01-Core/00-index.md#modular-arithmetic>) 6, [05 Mathematics](<05-Mathematics/00-index.md#modular-arithmetic>) 9, [08 Python](<08-Python/00-index.md#modular-arithmetic>) 1 |
 | Monoids | [02 Data Structures](<02-Data Structures/00-index.md#monoids>) 2 |
 | Multiplicative Functions | [05 Mathematics](<05-Mathematics/00-index.md#multiplicative-functions>) 3, [08 Python](<08-Python/00-index.md#multiplicative-functions>) 1 |
-| Number Theory | [05 Mathematics](<05-Mathematics/00-index.md#number-theory>) 5 |
-| Numerical Methods | [05 Mathematics](<05-Mathematics/00-index.md#numerical-methods>) 6, [08 Python](<08-Python/00-index.md#numerical-methods>) 1 |
+| Number Theory | [05 Mathematics](<05-Mathematics/00-index.md#number-theory>) 6 |
+| Numerical Methods | [05 Mathematics](<05-Mathematics/00-index.md#numerical-methods>) 7, [08 Python](<08-Python/00-index.md#numerical-methods>) 1 |
 | Offline Techniques | [02 Data Structures](<02-Data Structures/00-index.md#offline-techniques>) 6, [06 Miscellaneous](<06-Miscellaneous/00-index.md#offline-techniques>) 6, [08 Python](<08-Python/00-index.md#offline-techniques>) 1 |
 | Optimal Merging | [06 Miscellaneous](<06-Miscellaneous/00-index.md#optimal-merging>) 2 |
 | Optimization | [06 Miscellaneous](<06-Miscellaneous/00-index.md#optimization>) 6 |
@@ -109,13 +109,13 @@ Every topic of the folder inventories with the folders holding its rows and how 
 | Prefix Function and Z | [07 Strings](<07-Strings/00-index.md#prefix-function-and-z>) 4, [08 Python](<08-Python/00-index.md#prefix-function-and-z>) 1 |
 | Primes and Sieves | [05 Mathematics](<05-Mathematics/00-index.md#primes-and-sieves>) 4, [08 Python](<08-Python/00-index.md#primes-and-sieves>) 1 |
 | Primitives | [03 Geometry](<03-Geometry/00-index.md#primitives>) 5, [08 Python](<08-Python/00-index.md#primitives>) 2 |
-| Probability | [05 Mathematics](<05-Mathematics/00-index.md#probability>) 1 |
+| Probability | [05 Mathematics](<05-Mathematics/00-index.md#probability>) 2 |
 | Proximity | [03 Geometry](<03-Geometry/00-index.md#proximity>) 6 |
 | Randomization | [06 Miscellaneous](<06-Miscellaneous/00-index.md#randomization>) 2, [08 Python](<08-Python/00-index.md#randomization>) 1 |
 | Range Queries | [02 Data Structures](<02-Data Structures/00-index.md#range-queries>) 8, [08 Python](<08-Python/00-index.md#range-queries>) 2 |
 | Rotating Calipers | [03 Geometry](<03-Geometry/00-index.md#rotating-calipers>) 2 |
 | Satisfiability | [04 Graphs](<04-Graphs/00-index.md#satisfiability>) 1, [06 Miscellaneous](<06-Miscellaneous/00-index.md#satisfiability>) 1, [08 Python](<08-Python/00-index.md#satisfiability>) 2 |
-| Searching | [05 Mathematics](<05-Mathematics/00-index.md#searching>) 1, [08 Python](<08-Python/00-index.md#searching>) 1 |
+| Searching | [05 Mathematics](<05-Mathematics/00-index.md#searching>) 2, [08 Python](<08-Python/00-index.md#searching>) 1 |
 | Segment Trees | [02 Data Structures](<02-Data Structures/00-index.md#segment-trees>) 9, [08 Python](<08-Python/00-index.md#segment-trees>) 3 |
 | Sequences | [06 Miscellaneous](<06-Miscellaneous/00-index.md#sequences>) 2, [08 Python](<08-Python/00-index.md#sequences>) 1 |
 | Shortest Paths | [04 Graphs](<04-Graphs/00-index.md#shortest-paths>) 10, [08 Python](<08-Python/00-index.md#shortest-paths>) 1 |

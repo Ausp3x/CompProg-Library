@@ -486,3 +486,360 @@ The user returned these general forms from the backlog to their rows as planned 
 |---|---|---|
 | 030 | `infiniteTetrationMod` for any base | 2^2^2^... mod p only, NowCoder 212523 https://ac.nowcoder.com/acm/problem/212523 |
 | 007 | `lcmMod(values, m)` | lcm(1..n) mod 2^32 only, LightOJ 1289 https://lightoj.com/problem/lcm-from-1-to-n |
+
+## Fetched 2026-12-20 (Omission Sweep)
+
+Omission Sweep 05, applied on 2026-12-20; the decisions are in the rows, `Docs/00-notes.md` (Omission Sweep 2026-12-20) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+
+Statements the main session fetched with curl on 2026-12-20, or the user placed, to confirm what the sweep's research agents had read only in summary or not at all; each confirms the operation it is listed for:
+
+| Filed Copy | Title | URL | SHA-256 | Read | Used for |
+|---|---|---|---|---|---|
+| `95-Resources/14-Web Pages/059-spoj_pagain2-previous_prime_64_bit.pdf` | SPOJ PAGAIN2 Previous Prime (64 bit edition), saved by the user | https://www.spoj.com/problems/PAGAIN2/ | `6de1d65fc3718515d43495ddac2c2fb7ea67ed644ee32d37f71b0561376443a3` | pages 1-2 | 7: `prevPrime` |
+| `95-Resources/14-Web Pages/059-spoj_pagain3-previous_prime_128_bit.pdf` | SPOJ PAGAIN3 Previous Prime (128 bit edition), saved by the user | https://www.spoj.com/problems/PAGAIN3/ | `f7b2848f581e65e13e0d04de552a49f659e89c97afac037b4addaa8da243b32f` | pages 1-2 | 36: `prevPrime128` |
+| `95-Resources/14-Web Pages/060-spoj_pagain-prime_again.html` | SPOJ PAGAIN Prime Again (Wayback 20240225082226) | https://www.spoj.com/problems/PAGAIN/ | `f85933581cd1965b1b2d036d1e3a3d6caa7bda3391175b470146b9210093d517` | whole file | 7: `prevPrime` |
+| `95-Resources/14-Web Pages/060-spoj_kmsl4b-roots_of_polynomial.html` | SPOJ KMSL4B Roots of polynomial (Wayback 20191117124146) | https://www.spoj.com/problems/KMSL4B/ | `2f8556c829da870f228197a3b3e32d134877ac0d1c7f63687cdef5a4039db2f2` | whole file | 29: `schurCohnTest` |
+| `95-Resources/14-Web Pages/060-spoj_pihex2-hexadecimal_value_of_pi.html` | SPOJ PIHEX2 Hexadecimal value of Pi (Wayback 20250615152250) | https://www.spoj.com/problems/PIHEX2/ | `59982b68b0cfbdeb456054fc6cab4c7ad947d2e81da836f56034297725fcb944` | whole file | 63: `piHexDigit` |
+| `95-Resources/14-Web Pages/060-luogu_p6091-primitive_root_template.html` | Luogu P6091 【模板】原根 | https://www.luogu.com.cn/problem/P6091 | `e772e84212b4a368db86f0422d3c4d5f3c45880ea6d24a6e58ff4a1a05423f00` | whole file | 11: `primitiveRootAll` |
+| `95-Resources/14-Web Pages/060-luogu_p5808-inhomogeneous_linear_recurrence.html` | Luogu P5808 【模板】常系数非齐次线性递推 | https://www.luogu.com.cn/problem/P5808 | `ad8a4f88a4eed0ac47eacfd1e3e3f73d42c77b0971b91eecf5965f3e546be61c` | whole file | 15: `nthTermInhomogeneousLinearRecurrence` |
+| `95-Resources/14-Web Pages/060-luogu_p9118-spring_test_2023_powers.html` | Luogu P9118 [春季测试 2023] 幂次 | https://www.luogu.com.cn/problem/P9118 | `0808b3f623cd6814e1b8ef7e22d21a2dc65841720249c42b224ab65711db12b4` | whole file | 21: `countPerfectPowers` |
+| `95-Resources/14-Web Pages/060-luogu_cf955c-sad_powers.html` | Codeforces 955C Sad powers (Luogu copy) | https://www.luogu.com.cn/problem/CF955C | `f9c54d02547dce6f1ac99dfe2a486ed648c19928502a2157b92a8372493477aa` | whole file | 21: `countPerfectPowers` |
+| `95-Resources/14-Web Pages/060-luogu_p6610-code_plus_7_sum_of_two_squares.html` | Luogu P6610 [Code+#7] 同余方程 | https://www.luogu.com.cn/problem/P6610 | `fb06ca3dbfca9b30d6f08b0655e2267231df0fffab8f55f370ab822816b6f95d` | whole file | 33: `twoSquaresCongruenceCount` |
+| `95-Resources/14-Web Pages/060-luogu_p5434-labeled_deserts.html` | Luogu P5434 有标号荒漠计数 | https://www.luogu.com.cn/problem/P5434 | `def42364a92fc6f4564c836fd3e21ddfdd235a38fcbf40dac03e014670d6c21c` | whole file | 40: `countLabeledGraphs` (deserts) |
+| `95-Resources/14-Web Pages/060-luogu_p4727-graph_isomorphism_count.html` | Luogu P4727 [HNOI2009] 图的同构计数 | https://www.luogu.com.cn/problem/P4727 | `e16d41176b67bb4f0b4ecc84578f529f8326a68b6d306bb75d9f11248cbef45a` | whole file | 40: `countUnlabeledGraphs` |
+| `95-Resources/14-Web Pages/060-luogu_p6598-alkanes.html` | Luogu P6598 烷烃计数 | https://www.luogu.com.cn/problem/P6598 | `ac707e891baa8a178f9f7d86c289f10678ca211732f79a0375371e69e5502363` | whole file | 40: `countAlkanes` |
+| `95-Resources/14-Web Pages/060-luogu_p5605-discrete_log_existence.html` | Luogu P5605 小 A 与两位神仙 | https://www.luogu.com.cn/problem/P5605 | `91995a0d606c7a009a34b729bca508db7e0d59070222661f5659693e81484a1a` | whole file | 54: `discreteLogExists` |
+| `95-Resources/14-Web Pages/060-luogu_p5091-extended_euler_theorem.html` | Luogu P5091 【模板】扩展欧拉定理 | https://www.luogu.com.cn/problem/P5091 | `ebce9e4c203aed3a021de7c5e5c1f0ed6dc525886fbee99e50e40ead10d1abfd` | whole file | 30: `powModDecimalExponent` |
+| `95-Resources/14-Web Pages/060-luogu_p6736-up_arrow_log.html` | Luogu P6736 「Wdsr-2」白泽教育 | https://www.luogu.com.cn/problem/P6736 | `e41f9a12239be951462259bef390f3b84195424065b81c7b821ec3df90d86ef3` | whole file | 30: `upArrowLogMod` |
+| `95-Resources/14-Web Pages/060-luogu_p3747-six_provinces_2017_sequence.html` | Luogu P3747 [六省联考 2017] 相逢是问候 | https://www.luogu.com.cn/problem/P3747 | `b25c35943da706a36788285aa093955447f76ec52eeaa5557e9e05d77f09f469` | whole file | Data Structures 71: `RangeExponentiate` |
+| `95-Resources/14-Web Pages/060-luogu_p5296-spanning_tree_weight_power_sum.html` | Luogu P5296 [北京省选集训2019] 生成树计数 | https://www.luogu.com.cn/problem/P5296 | `1ef1ebc62fdcb4a03ee711a0bafaa87c44437fd01891e50995f8611beba606a6` | whole file | 23: `spanningTreeWeightPowerSum` |
+| `95-Resources/14-Web Pages/060-luogu_p5824-twelvefold_way.html` | Luogu P5824 十二重计数法 | https://www.luogu.com.cn/problem/P5824 | `a592c45dbce9b08334301a50e631d0587ef2851481cc70d56d85e6b0c8b66614` | whole file | 12: `twelvefoldWay` |
+| `95-Resources/14-Web Pages/060-luogu_p5172-quadratic_irrational_floor_sum.html` | Luogu P5172 [清华集训 2014] Sum | https://www.luogu.com.cn/problem/P5172 | `db9afbfb6062d58ad0cf581b875fddc3f85e80f53f4c7daadcb43510448e6ab4` | whole file | 55: `floorSumQuadraticIrrational` |
+| `95-Resources/14-Web Pages/060-luogu_p5435-value_range_fast_gcd.html` | Luogu P5435 基于值域预处理的快速 GCD | https://www.luogu.com.cn/problem/P5435 | `37c65ca2ac46f54e246200ea730cf00a9b402e5763a25d10248948de46009549` | whole file | 4: `GcdTable` |
+| `95-Resources/14-Web Pages/060-luogu_p5394-falling_factorial_multiplication.html` | Luogu P5394 【模板】下降幂多项式乘法 | https://www.luogu.com.cn/problem/P5394 | `36e412cabc2e2b4463cf689114754f9c627100faef856979fbae63bcd128b4cd` | whole file | 22: `fallingFactorialMul` |
+| `95-Resources/14-Web Pages/060-luogu_p5493-prime_prefix_sums.html` | Luogu P5493 质数前缀统计 | https://www.luogu.com.cn/problem/P5493 | `a2c8b3500e556bb262a97e474f6813c3ae428313f012c07e4442def5690b4963` | whole file | 31: `primeSum` |
+| `95-Resources/14-Web Pages/060-luogu_p5488-difference_and_prefix_sum.html` | Luogu P5488 差分与前缀和 | https://www.luogu.com.cn/problem/P5488 | `b765710ceef1a5f79ed233047596e84e13b0be5c835f2f3a065874a151ab6369` | whole file | 14: `iteratedPrefixSum`, `iteratedDifference` |
+| `95-Resources/14-Web Pages/060-luogu_p13843-set_power_series_exp_mod_2_64.html` | Luogu P13843 【模板】集合幂级数 exp（非素数模数） | https://www.luogu.com.cn/problem/P13843 | `8ea31edc891d0f102933fc6f46120b379fdbe6f19f9623e90ef91453381a90c9` | whole file | 66: `spsExpMod2p64` |
+| `95-Resources/14-Web Pages/060-luogu_p13844-set_power_series_ln_mod_2_64.html` | Luogu P13844 【模板】集合幂级数 ln（非素数模数） | https://www.luogu.com.cn/problem/P13844 | `31654118ec3dc6fdcb897004c2f43d104264e82ce1cdefbb8d282eebc607c20b` | whole file | 66: `spsLogMod2p64` |
+| `95-Resources/14-Web Pages/060-luogu_p4484-bjwc2018_expected_lis.html` | Luogu P4484 [BJWC2018] 最长上升子序列 | https://www.luogu.com.cn/problem/P4484 | `3d0c5fb18e162ea4143f68a75bb5eb6355d850724a3a60556f1c5aa48df5f9fb` | whole file | 60: `lisLengthDistribution` |
+| `95-Resources/14-Web Pages/060-luogu_p10062-snoi2024_latin_square.html` | Luogu P10062 [SNOI2024] 拉丁方 | https://www.luogu.com.cn/problem/P10062 | `6c7428e279d6797e9ac52446c1f40e83582fd721e05af44c767a86fbf7e351d0` | whole file | 77: `latinSquareCompleteBlock` |
+| `95-Resources/14-Web Pages/060-timus_1814-continued_fraction.html` | Timus 1814 Continued Fraction | https://acm.timus.ru/problem.aspx?space=1&num=1814&locale=en | `fe01783e13d13631a20190001f63f6dad205e242cdd957ad33cf950c425fda9d` | whole file | 20: `sqrtConvergentMod` |
+| `95-Resources/14-Web Pages/060-nowcoder_284449-extended_bash_game.html` | NowCoder NC284449 【模板】扩展巴什博弈 | https://ac.nowcoder.com/acm/problem/284449 | `6102cecc03b500b8937d8810ac18219c9c84a415e8f70f6262c0661e0ec6f9e5` | whole file | 25: `subtractionGameInterval` |
+| `95-Resources/14-Web Pages/060-cses_2207-grundys_game.html` | CSES 2207 Grundy's Game | https://cses.fi/problemset/task/2207 | `231bd64b022a4a41b2984a0d883677624b909c580723fdd6be2c0845899752e2` | whole file | 88: `grundysGame` |
+| `95-Resources/14-Web Pages/060-cses_2209-counting_necklaces.html` | CSES 2209 Counting Necklaces | https://cses.fi/problemset/task/2209 | `549768575b06914b180ba5ce769829cc46883e16137743e8ab9bd98bde4a5eca` | whole file | 40: `necklaceCount` |
+| `95-Resources/14-Web Pages/060-kattis_towers-towers.html` | Kattis towers, Towers of Powers 2: Power Harder | https://open.kattis.com/problems/towers | `1543614d5f70066d8737b1968cc5ea2656aa0297586cb1c61fa5723ad2e069ff` | whole file | 89: `powerTowerCompare` |
+| `95-Resources/14-Web Pages/060-kattis_inversefactorial-inverse_factorial.html` | Kattis inversefactorial, Inverse Factorial | https://open.kattis.com/problems/inversefactorial | `34187db60f47fab4df7873080e6e5e9b3e0cac5897c0bbcce7334d309b9c1dd1` | whole file | 86: `inverseFactorialFromDigits` |
+| `95-Resources/14-Web Pages/060-uoj_287-wc2017_chessboard.html` | UOJ 287 【WC2017】棋盘 | https://uoj.ac/problem/287 | `ed6cfd623643f534541348e1c556e70483816d8b101b5aeed73bafb0aa231860` | whole file | 64: `graphPuzzleReachable` |
+| `95-Resources/14-Web Pages/060-github_maspypy_mod_log_u64-mod_log_u64.hpp` | maspypy library mod/mod_log_u64.hpp | https://raw.githubusercontent.com/maspypy/library/main/mod/mod_log_u64.hpp | `b8ef90e04387b94fcba58882b32ddfce80d06c5696d8a2354b3800086ae93c42` | whole file | 54: `discreteLogMod2p64` |
+| `95-Resources/14-Web Pages/060-github_to_omer_symmetric_group_convolve-symmetric_group_convolve.rs` | to-omer competitive-library symmetric_group_convolve.rs | https://raw.githubusercontent.com/to-omer/competitive-library/master/crates/competitive/src/math/symmetric_group_convolve.rs | `d204f88cbe4bf66ef62c19e1f1ff2dda09349607f5fdefb4540295fbc41719ed` | whole file | 65: `symmetricGroupConvolution` |
+| `95-Resources/14-Web Pages/060-github_anqooqie_twelvefold_way-twelvefold_way.hpp` | anqooqie proconlib tools/twelvefold_way.hpp | https://raw.githubusercontent.com/anqooqie/proconlib/master/tools/twelvefold_way.hpp | `4923b8a8747f4f290f4d23d7096fe9937af4627aa2e0db81823525ead17315b0` | whole file | 12: `twelvefoldWay` |
+| `95-Resources/14-Web Pages/060-github_oi_wiki_impartial_game-impartial_game.md` | OI Wiki math/game-theory/impartial-game.md | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/game-theory/impartial-game.md | `dc39092fa0ff52dd79981f88f7135d7d2cfab4a46a8ba3bad42a9cf6d2a933af` | whole file | 88: `edGame`; 25: `grundy` |
+| `95-Resources/14-Web Pages/060-github_oi_wiki_quadratic-quadratic_fields.md` | OI Wiki math/number-theory/quadratic.md | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/quadratic.md | `c24dd221e684470d1071725fe036393fc3d487c6078f5d0dabcbad4d3c09eefb` | whole file | 34: `eisensteinNormCount` |
+| `95-Resources/14-Web Pages/060-github_oi_wiki_primitive_root-primitive_root.md` | OI Wiki math/number-theory/primitive-root.md | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/primitive-root.md | `24c112abbd34a1b45fd314d6499fcf1182a16aad7574b9609c23f3a11a3e4b01` | whole file | 11: `primitiveRootAll` |
+| `95-Resources/14-Web Pages/060-github_oi_wiki_fermat-euler_theorem.md` | OI Wiki math/number-theory/fermat.md | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/fermat.md | `43a62c2aeea0f4f4a94a719023be96eb087dc1d15a218c039a9e849fe6e58f14` | whole file | 30: `powModDecimalExponent` |
+| `95-Resources/14-Web Pages/060-hdu_4565-so_easy.html` | HDU 4565 So Easy! | https://acm.hdu.edu.cn/showproblem.php?pid=4565 | `07bdd332e08adcc510e55d1b4f02199d825b6b241729e04eac2cd43070a3fb1b` | whole file | 61: `quadraticPowerCeilMod` |
+| `95-Resources/14-Web Pages/060-hdu_2486-a_simple_stone_game.html` | HDU 2486 A simple stone game | https://acm.hdu.edu.cn/showproblem.php?pid=2486 | `25edb8708c45583d1cd9b01e20046e8e2386ead6b8df77cb0c058097d46d7ec2` | whole file | 25: `dynamicSubtractionGame` |
+| `95-Resources/14-Web Pages/060-hdu_3032-nim_or_not_nim.html` | HDU 3032 Nim or not Nim? | https://acm.hdu.edu.cn/showproblem.php?pid=3032 | `587eafe1a96b7abcee7415ddc7bfe604414db72879b14b53ce9ea2e18676318b` | whole file | 88: `laskerNim` |
+| `95-Resources/14-Web Pages/060-hdu_6624-fraction.html` | HDU 6624 fraction | https://acm.hdu.edu.cn/showproblem.php?pid=6624 | `d18ada498201adb4dd45604a7869d0b02bb0f32a0a78d8459b26dc2bbc6cfdf4` | whole file | 43: `rationalReconstructLeastDenominator` |
+| `95-Resources/14-Web Pages/060-hdu_4408-minimum_spanning_tree.html` | HDU 4408 Minimum Spanning Tree | https://acm.hdu.edu.cn/showproblem.php?pid=4408 | `8ceba26ceb74a9a126d4f96e8ead405b1117a95b33fd5526371c5c819c450ee6` | whole file | 23: `countMinimumSpanningTrees` |
+| `95-Resources/14-Web Pages/060-hdu_1066-last_non_zero_digit_in_n_factorial.html` | HDU 1066 Last non-zero Digit in N! | https://acm.hdu.edu.cn/showproblem.php?pid=1066 | `611522f41103a402e091b111894dd97c0595bbbc6d4f9bef4eeb2d84a9cb9818` | whole file | 86: `lastNonzeroDigitFactorial` |
+| `95-Resources/14-Web Pages/060-hackerrank_s10_normal_distribution_1-normal_distribution_i.json` | HackerRank Day 5: Normal Distribution I (REST) | https://www.hackerrank.com/rest/contests/master/challenges/s10-normal-distribution-1 | `02d9949d01b96ac908dfdc5fab969a9d309320ad287eabad66be3fd7d7b1377b` | whole file | 26: `Distribution::normalCdf` |
+| `95-Resources/14-Web Pages/060-hackerrank_s10_pearson-pearson_correlation_coefficient_i.json` | HackerRank Day 7: Pearson Correlation Coefficient I (REST) | https://www.hackerrank.com/rest/contests/master/challenges/s10-pearson-correlation-coefficient | `5e51107c5b966816551ee10e888075658b206877f2b7fc003e78194810f394f1` | whole file | 26: `pearsonCorrelation` |
+| `95-Resources/14-Web Pages/060-hackerrank_s10_spearman-spearman_rank_correlation.json` | HackerRank Day 7: Spearman's Rank Correlation Coefficient (REST) | https://www.hackerrank.com/rest/contests/master/challenges/s10-spearman-rank-correlation-coefficient | `fadd4f40e62487e24b5720301e9d5162e6e6f1ab188ac36202a05913f7cdc7ac` | whole file | 26: `spearmanRankCorrelation` |
+| `95-Resources/14-Web Pages/060-hackerrank_s10_least_square-least_square_regression_line.json` | HackerRank Day 8: Least Square Regression Line (REST) | https://www.hackerrank.com/rest/contests/master/challenges/s10-least-square-regression-line | `169070d4f98c40a67bdabd0045717050fe272fa26d7a7a1c65a0fe2a85c6b165` | whole file | 26: `linearRegression` |
+| `95-Resources/14-Web Pages/060-hackerrank_s10_quartiles-quartiles.json` | HackerRank Day 1: Quartiles (REST) | https://www.hackerrank.com/rest/contests/master/challenges/s10-quartiles | `2a3fce5d296fd657a929ac430b1deb57d703ef133f32ea0c7c799d2d2e0b77ff` | whole file | 26: `quartiles` |
+| `95-Resources/14-Web Pages/060-hackerrank_s10_interquartile_range-interquartile_range.json` | HackerRank Day 1: Interquartile Range (REST) | https://www.hackerrank.com/rest/contests/master/challenges/s10-interquartile-range | `da461db57fc05361ddc80d110790983fe12ad901038b9e532d898cde0831b4a6` | whole file | 26: `interquartileRange` |
+| `95-Resources/14-Web Pages/060-hackerrank_s10_multiple_linear_regression-multiple_linear_regression.json` | HackerRank Day 9: Multiple Linear Regression (REST) | https://www.hackerrank.com/rest/contests/master/challenges/s10-multiple-linear-regression | `b1e28e06f83e3bfa780a55a45e818e254cebd0c381c1cc979d7e648d9de70b3b` | whole file | 26: `linearRegression`; 16: `leastSquares` |
+| `95-Resources/14-Web Pages/060-boj_16006-harmonic_number.html` | BOJ 16006 Harmonic number | https://www.acmicpc.net/problem/16006 | `be117b535edb219f8dc1a1e83bd9debe88731431ba1d7cbd5321476eca0850a0` | whole file | 39: `harmonicNumberExact` |
+| `95-Resources/14-Web Pages/060-boj_4416-prime_distance.html` | BOJ 4416 Prime Distance | https://www.acmicpc.net/problem/4416 | `c0a7d5b260d882b471e3c0eb8fa0fb84262fe31c24941a96ab2c9c817b46a6a7` | whole file | 6: `primeDistance` |
+| `95-Resources/14-Web Pages/060-boj_16557-erdos_straus.html` | BOJ 16557 The Erdös-Straus Conjecture | https://www.acmicpc.net/problem/16557 | `f45f289055fad14056834fe0e9e84eb225e282fde195fde7b250220573fc9792` | whole file | 75: `erdosStraus` |
+| `95-Resources/14-Web Pages/060-dmoj_dmopc19c7p4-continued_fractions.html` | DMOJ DMOPC '19 Contest 7 P4 Bob and Continued Fractions (Wayback 20250916135820) | https://dmoj.ca/problem/dmopc19c7p4 | `a89b9729b8f0b0d62af6d5fca4d6b4224b667f28497a6d95885d04415552bc81` | whole file | 20: `ContinuedFractionRangeEval` |
+| `95-Resources/14-Web Pages/060-loj_6440-universal_euclid.json` | LOJ 6440 万能欧几里得 (api.loj.ac) | https://loj.ac/p/6440 | `6d3a8fe9f10f6fcbfe13b7a587e1f6bc659010d85d5d48465aaaed19e04571fb` | whole file | 55: `floorProduct` |
+| `95-Resources/14-Web Pages/060-loj_6569-cactus_counting.json` | LOJ 6569 仙人掌计数 (api.loj.ac) | https://loj.ac/p/6569 | `46fd6598ad69d1f37cc54ed38b2b4357ab2d3edec7b887a46e15b84c2aeed15a` | whole file | 40: `countLabeledGraphs` (cacti) |
+| `95-Resources/14-Web Pages/060-hdu_4767-bell.html` | HDU 4767 Bell | https://acm.hdu.edu.cn/showproblem.php?pid=4767 | `54fc59153a018d3e54a089302324124d7feda733d5820484a6a33270bd6ab176` | whole file | 12: `bellNumberLargeCompositeMod` |
+| `95-Resources/14-Web Pages/060-loj_2185-sdoi2015_divisor_count_sum.json` | LOJ 2185 「SDOI2015」约数个数和 (api.loj.ac) | https://loj.ac/p/2185 | `966c64b78945adac1d78446129a7b3b67431991b65e5ccb6bb539f5e474542f6` | whole file | 31: `divisorCountProductSum` |
+| `95-Resources/14-Web Pages/060-loj_6028-prime_count_ii.json` | LOJ 6028 「from CommonAnts」质数计数 II (api.loj.ac) | https://loj.ac/p/6028 | `f794a5046031c3974ff1e8b28592b4d8cc6931c1c14d36c16c6f4984672698bc` | whole file | 31: `primeCountResidue` |
+| `95-Resources/14-Web Pages/057-ntnu_algo_polynomial-polynomial.html` | NTNU Algorithm Notes, Polynomial | https://web.ntnu.edu.tw/~algo/Polynomial.html | `852f2dbe769aec739d0d100b8c9852b29fee11b82137c80e264e6134632c614b` | whole file | 22: `polynomialCrt`; 14: `iteratedPrefixSum`, `iteratedDifference`; 46: `polynomialDecompose` |
+| `95-Resources/14-Web Pages/060-luogu_p1829-crash_number_table.html` | Luogu P1829 [集训队互测 2010] Crash的数字表格 / JZPTAB | https://www.luogu.com.cn/problem/P1829 | `930a56e34d08bd659faa9ed0eff3c797086f65a4fc453509b8d9c6766361b4b4` | whole file | 31: `lcmPairSum` |
+| `95-Resources/14-Web Pages/060-luogu_p3768-simple_math_problem.html` | Luogu P3768 简单的数学题 | https://www.luogu.com.cn/problem/P3768 | `3f3c67bdba47614d7ef9089f4d1c4a97d32d732aba1e6cbe7e33fe486f32c53d` | whole file | 31: `gcdPairSumWeighted` |
+| `95-Resources/14-Web Pages/060-luogu_p5221-product.html` | Luogu P5221 Product | https://www.luogu.com.cn/problem/P5221 | `76722eb6f5fbdd8056da2b710c8a2950311e9c9dbc194a2fda6db15654091216` | whole file | 31: `lcmGcdRatioProduct` |
+| `95-Resources/14-Web Pages/060-luogu_sp5971-spoj_lcmsum_lcm_sum.html` | SPOJ LCMSUM LCM Sum (Luogu SP5971 copy) | https://www.luogu.com.cn/problem/SP5971 | `726f6a4e8aeec3f91866cbbf1f8b485dd7cd695130579a825cb3fb52ca401c10` | whole file | 8: `lcmSum` |
+| `95-Resources/14-Web Pages/060-luogu_p3200-hnoi2009_interesting_sequence.html` | Luogu P3200 [HNOI2009] 有趣的数列 | https://www.luogu.com.cn/problem/P3200 | `c16c47dbf85ded862cc2897059e99c5a468525f4a516fed0068b8c1beed10a2c` | whole file | 12: `catalanCompositeMod` |
+
+Sources the research agents read (WebFetch, GitHub raw files and judge pages), by the row and operations they support:
+
+| URL | Used for |
+|---|---|
+| https://leetcode.ca/all/33.html | 002: `searchRotatedSorted` |
+| https://www.geeksforgeeks.org/dsa/search-an-element-in-a-sorted-and-pivoted-array/ | 002: `searchRotatedSorted` |
+| https://leetcode.ca/all/162.html | 002: `findPeak` |
+| https://www.geeksforgeeks.org/dsa/find-a-peak-in-a-given-array/ | 002: `findPeak` |
+| https://www.geeksforgeeks.org/dsa/find-peak-element-2d-array/ | 002: `findPeak2D` |
+| https://www.mina.moe/archives/12920 | 004: `GcdTable` |
+| https://www.cnblogs.com/Gauss0320/p/15032412.html | 004: `GcdTable` |
+| https://atcoder.jp/contests/typical90/tasks/typical90_ad | 004: `LinearSieve` |
+| https://open.kattis.com/problems/howmanydigits | 005: `factorialDigitCount` |
+| https://onlinejudge.org/external/100/10061.pdf | 005: `factorialDigitCount` |
+| https://www.acmicpc.net/problem/4416 | 006: `primeDistance` |
+| https://onlinejudge.org/external/1/160.pdf | 007: `factorizeFactorial` |
+| https://raw.githubusercontent.com/ShahjalalShohag/code-library/main/Number%20Theory/Prime%20Number%20System.cpp | 007: `FactoredInteger` |
+| https://toph.co/p/largest-prime | 007: `prevPrime` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/mobius.md | 008: `lcmSum`; 031: `lcmPairSum`; 031: `divisorCountProductSum`; 031: `lcmGcdRatioProduct` |
+| https://www.cnblogs.com/bestwyj/p/12327701.html | 008: `dirichletRootTable` |
+| https://cses.fi/problemset/task/1713 | 008: `divisorCountTableSimple`; `divisorSumTableSimple` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/dirichlet.md | 008: `dirichletConvolutionTableMultiplicative`; 031: `gcdPairSumWeighted` |
+| https://www.luogu.com.cn/problem/P6091 | 011: `primitiveRootAll` |
+| https://oi-wiki.org/math/number-theory/primitive-root/ | 011: `primitiveRootAll` |
+| https://oi-wiki.org/math/number-theory/quad-residue/ | 011: `sqrtModPrimeTonelliShanks` |
+| https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/number-theory/ModSqrt.h | 011: `sqrtModPrimeTonelliShanks` |
+| https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/number_theory/sqrt_mod/task.md | 011: `sqrtModPrimeTonelliShanks` |
+| https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/numerical/FastFourierTransformMod.h | 013: `convolutionArbitraryModSplitFft` |
+| https://cp-algorithms.com/algebra/fft.html | 013: `convolutionArbitraryModSplitFft` |
+| https://github.com/yosupo06/library-checker-problems/tree/master/convolution | 013: `convolutionArbitraryModSplitFft` |
+| https://raw.githubusercontent.com/maspypy/library/main/poly/composition_f_a_plus_bx_div_c_plus_dx.hpp | 014: `mobiusSubstitution` |
+| https://raw.githubusercontent.com/tko919/library/main/FPS/mobius.hpp | 014: `mobiusSubstitution` |
+| https://web.ntnu.edu.tw/~algo/Polynomial.html | 014: `iteratedPrefixSum`; `iteratedDifference`; 014: `fpsPowBinary`; 022: `polynomialCrt`; 046: `polynomialDecompose` |
+| https://codeforces.me/problemset/problem/223/C | 014: `iteratedPrefixSum`; `iteratedDifference` |
+| https://raw.githubusercontent.com/tko919/library/main/FPS/prodoffrkx.hpp | 014: `productOfDilations` |
+| https://api.github.com/repos/maspypy/library/contents/poly | 014: `productOfDilations` |
+| https://raw.githubusercontent.com/maspypy/library/main/poly/product_of_pow_of_linear.hpp | 014: `productOfLinearPowers` |
+| https://raw.githubusercontent.com/maspypy/library/main/poly/sum_of_prefix_suffix_products.hpp | 014: `sumOfPrefixSuffixProducts` |
+| https://raw.githubusercontent.com/maspypy/library/main/poly/sparse_exp_of_div.hpp | 014: `fpsExpSparseRational` |
+| https://github.com/yosupo06/library-checker-problems/tree/master/polynomial | 014: `fpsPowBinary` |
+| https://web.ntnu.edu.tw/~algo/Recurrence.html | 015: `nthTermInhomogeneousLinearRecurrence`; 015: `nthTermCompanionMatrix` |
+| https://web.ntnu.edu.tw/~algo/LinearEquation.html | 016: `sorIteration`; 016: `kaczmarzIteration` |
+| https://www.luogu.com.cn/problem/CF955C | 021: `countPerfectPowers`; `default k = 2` |
+| https://www.luogu.com.cn/problem/P9118 | 021: `countPerfectPowers`; `default k = 2` |
+| https://atcoder.jp/contests/abc193/tasks/abc193_c | 021: `countPerfectPowers`; `default k = 2` |
+| https://github.com/ShahjalalShohag/code-library/blob/HEAD/Number | 018: `countDioEq3`; 049: `Lattice2` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/sqrt-decomposition.md | 018: `forEachPowerQuotientBlock` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/euclidean.md | 018: `floorProduct`; 055: `floorSumQuadraticIrrational` |
+| https://codeforces.me/problemset/problem/792/B | 019: `josephusOrderVariableStep` |
+| https://onlinejudge.org/external/100/10015.pdf | 019: `josephusOrderVariableStep`; 019: `josephusVariableStep` |
+| https://onlinejudge.org/external/107/10774.pdf | 019: `josephusK2Repeated` |
+| https://acm.timus.ru/problem.aspx?space=1&num=1814&locale=en | 020: `sqrtConvergentMod` |
+| https://cp-algorithms.com/algebra/continued-fractions.html | 020: `sqrtConvergentMod`; 020: `ContinuedFractionRangeEval`; 043: `rationalReconstructLeastDenominator`; 055: `latticeHullUnderLine`; 055: `beattySum` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/continued-fraction.md | 020: `sqrtConvergentMod`; 020: `ContinuedFractionRangeEval`; 055: `latticeHullUnderLine`; 055: `beattySum` |
+| https://github.com/SFOI-Team/luogu-problem-list/blob/master/list.md | 022: `fallingFactorialMul` |
+| https://ac.nowcoder.com/acm/problem/20165 | 023: `countMinimumSpanningTrees` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/graph/matrix-tree.md | 023: `spanningTreeWeightPowerSum` |
+| https://raw.githubusercontent.com/suisen-cp/cp-library-cpp/main/library/convolution/polynomial_eval_multipoint_eval.hpp | 024: `transformPolynomialEvalMultipoint` |
+| https://raw.githubusercontent.com/suisen-cp/cp-library-cpp/main/library/convolution/polynomial_eval.hpp | 024: `transformPolynomialEvalMultipoint` |
+| https://github.com/suisen-cp/cp-library-cpp/tree/main/library/convolution | 024: `transformPolynomialEvalMultipoint` |
+| https://raw.githubusercontent.com/to-omer/competitive-library/master/crates/competitive/src/data_structure/submask_range_query.rs | 024: `DynamicSubmaskSum`; 024: `DynamicSubmaskSumOffline` |
+| https://raw.githubusercontent.com/maspypy/library/main/setfunc/boolean_range_add_point_get.hpp | 024: `BooleanRangeAddPointGet`; `initByQuery` |
+| https://github.com/maspypy/library/tree/main/setfunc | 024: `BooleanRangeAddPointGet`; `initByQuery` |
+| https://github.com/yosupo06/library-checker-problems/tree/master/set_power_series | 024: `subsetConvolutionNaive` |
+| https://ac.nowcoder.com/acm/problem/284449 | 025: `subtractionGameInterval` |
+| https://oi-wiki.org/math/game-theory/impartial-game/ | 025: `subtractionGameInterval`; 025: `grundy`; 088: `edGame` |
+| https://acm.hdu.edu.cn/showproblem.php?pid=2486 | 025: `dynamicSubtractionGame` |
+| https://github.com/EndlessCheng/codeforces-go/blob/master/copypasta/games.go | 025: `grundy` |
+| https://atcoder.jp/contests/abc331/tasks/abc331_g?lang=en | 026: `couponCollectorExpected` |
+| https://oi-wiki.org/math/combinatorics/inclusion-exclusion-principle | 026: `couponCollectorExpected` |
+| https://www.hackerrank.com/challenges/s10-normal-distribution-1/problem | 026: `Distribution` |
+| https://rene-d.github.io/hackerrank/tutorials/10-days-of-statistics/ | 026: `Distribution`; 026: `spearmanRankCorrelation`; 026: `linearRegression`; 026: `quartiles`; `interquartileRange`; 026: `leastSquares` |
+| https://www.hackerrank.com/challenges/s10-pearson-correlation-coefficient/problem | 026: `pearsonCorrelation` |
+| https://neerc.ifmo.ru/wiki/index.php?title=Корреляция_случайных_величин | 026: `pearsonCorrelation` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/probability/exp-var.md | 026: `pearsonCorrelation` |
+| https://www.hackerrank.com/challenges/s10-spearman-rank-correlation-coefficient/problem | 026: `spearmanRankCorrelation` |
+| https://www.hackerrank.com/challenges/s10-least-square-regression-line/problem | 026: `linearRegression` |
+| https://www.hackerrank.com/challenges/s10-quartiles/problem | 026: `quartiles`; `interquartileRange` |
+| https://neerc.ifmo.ru/wiki/index.php?title=Фундаментальная_матрица | 026: `MarkovChain` |
+| https://neerc.ifmo.ru/wiki/index.php?title=Дискретная_математика,_алгоритмы_и_структуры_данных | 026: `MarkovChain`; 026: `entropy`; `joint, conditional` |
+| https://neerc.ifmo.ru/wiki/index.php?title=Энтропия_случайного_источника | 026: `entropy`; `joint, conditional` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/dp/opt/wqs-binary-search.md | 027: `aliensTrickMulti` |
+| https://atcoder.jp/contests/xmascon19/tasks/xmascon19_d | 031: `liouvilleSum` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/hyperbola.md | 031: `liouvilleSum`; 031: `gcdPairSumWeighted`; 032: `dirichletConvolutionPrefixFft` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/number-theory/prime-counting.md | 031: `primeCountResidue`; 031: `primeSum` |
+| https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/number_theory/dirichlet_convolution_and_prefix_sums/task.md | 032: `dirichletConvolutionPrefixFft` |
+| https://www.luogu.com.cn/problem/P6610 | 033: `twoSquaresCongruenceCount` |
+| https://www.luogu.com.cn/training/85467 | 033: `twoSquaresCongruenceCount`; 054: `discreteLogExists`; 030: `powModDecimalExponent`; 030: `upArrowLogMod`; Data Structures 071: `RangeExponentiate` |
+| https://leetcode.ca/all/633.html | 034: `twoSquaresNaive` |
+| https://oi-wiki.org/math/number-theory/quadratic | 034: `eisensteinNormCount` |
+| https://acm.hdu.edu.cn/showproblem.php?pid=6624 | 043: `rationalReconstructLeastDenominator` |
+| https://raw.githubusercontent.com/ShahjalalShohag/code-library/main/Math/Determinant%20of%20Permutant%20Matrix.cpp | 044: `permutantDeterminant` |
+| https://raw.githubusercontent.com/ShahjalalShohag/code-library/main/Math/Determinant%20of%20Cyclic%20Matrix.cpp | 044: `permutantDeterminant` |
+| https://codeforces.me/gym/102129/problem/G | 044: `permutantDeterminant` |
+| https://raw.githubusercontent.com/suisen-cp/cp-library-cpp/main/library/linear_algebra/circulant_matrix.hpp | 044: `circulantPower` |
+| https://suisen-cp.github.io/cp-library-cpp/library/linear_algebra/circulant_matrix.hpp | 044: `circulantPower` |
+| https://api.github.com/repos/suisen-cp/cp-library-cpp/contents/library/linear_algebra | 044: `circulantPower` |
+| https://raw.githubusercontent.com/ShahjalalShohag/code-library/main/Math/Vandermonde%20Matrix.cpp | 044: `vandermondeInverse`; 044: `vandermondeSolve` |
+| https://raw.githubusercontent.com/ShahjalalShohag/code-library/main/Math/Determinant%20of%20Product%20Matrix.cpp | 044: `determinantRankOneShift` |
+| https://api.github.com/repos/ShahjalalShohag/code-library/contents/Math | 044: `determinantRankOneShift` |
+| https://www.acmicpc.net/problem/16006 | 039: `harmonicNumberExact` |
+| https://www.cnblogs.com/lingspace/p/p5824.html | 012: `twelvefoldWay` |
+| https://anqooqie.github.io/proconlib/tools/twelvefold_way.hpp | 012: `twelvefoldWay` |
+| https://www.cnblogs.com/LinnBlanc/p/7763080.html | 012: `catalanCompositeMod` |
+| https://www.cnblogs.com/frog112111/p/3352046.html | 012: `bellNumberLargeCompositeMod` |
+| https://www.geeksforgeeks.org/dsa/smallest-number-least-n-trailing-zeroes-factorial/ | 012: `minFactorialWithTrailingZeros` |
+| https://oi-wiki.org/math/combinatorics/inclusion-exclusion-principle/ | 012: `minMaxInclusionExclusion`; `expectation form` |
+| https://oi-wiki.org/math/combinatorics/graph-enumeration/ | 040: `countLabeledGraphs`; 040: `countUnlabeledGraphs`; 040: `countUnlabeledGraphsVertexColored`; 040: `countAlkanes`; 040: `countLabeledGraphsSimple`; 040: `countUnlabeledTrees` |
+| https://www.luogu.com.cn/problem/P5434 | 040: `countLabeledGraphs` |
+| https://codeforces.me/problemsets/acmsguru/problem/99999/282 | 040: `countUnlabeledGraphs` |
+| https://www.luogu.com.cn/problem/P4128 | 040: `countUnlabeledGraphs` |
+| https://www.luogu.com.cn/problem/P4727 | 040: `countUnlabeledGraphs` |
+| https://atcoder.jp/contests/abc284/tasks/abc284_h | 040: `countUnlabeledGraphsVertexColored` |
+| https://www.luogu.com.cn/problem/P6598 | 040: `countAlkanes` |
+| https://cp-algorithms.com/combinatorics/counting_labeled_graphs.html | 040: `countLabeledGraphsByComponents`; 040: `countLabeledGraphsSimple` |
+| https://www.ptezoj.com/d/poj/p/P1737 | 040: `countLabeledGraphsSimple` |
+| https://cses.fi/problemset/task/2209 | 040: `necklaceCount` |
+| https://www.luogu.com.cn/problem/SP481 | 029: `schurCohnTest` |
+| https://codeforces.me/problemset/problem/468/E | 048: `permanentFewEntries` |
+| https://github.com/cheran-senthil/PyRival/blob/HEAD/pyrival/linear_algebra/multivariable_crt.py | 049: `mcrt` |
+| https://raw.githubusercontent.com/maspypy/library/main/setfunc/online/online_subset_zeta.hpp | 052: `subsetZetaOnline` |
+| https://github.com/maspypy/library/tree/main/setfunc/online | 052: `subsetZetaOnline` |
+| https://raw.githubusercontent.com/maspypy/library/main/setfunc/online/online_subset_mobius.hpp | 052: `subsetMobiusOnline` |
+| https://raw.githubusercontent.com/maspypy/library/main/setfunc/online/online_or_convolution.hpp | 052: `subsetMobiusOnline` |
+| https://github.com/maspypy/library/tree/main/poly/online | 052: `RelaxedConvolutionNaive` |
+| https://raw.githubusercontent.com/tko919/library/main/Convolution/relax.hpp | 052: `RelaxedConvolutionNaive` |
+| https://raw.githubusercontent.com/maspypy/library/main/convex/minplus_convolution_of_triples.hpp | 053: `minPlusConvolutionOfTriples` |
+| https://github.com/maspypy/library/tree/main/convex | 053: `minPlusConvolutionOfTriples`; 053: `fenchelTransform` |
+| https://codeforces.me/problemset/problem/436/E | 053: `minPlusConvolutionOfTriples` |
+| https://raw.githubusercontent.com/maspypy/library/main/convex/fenchel.hpp | 053: `fenchelTransform` |
+| https://www.luogu.com.cn/problem/P5605 | 054: `discreteLogExists` |
+| https://atcoder.jp/contests/abc335/tasks/abc335_g | 054: `discreteLogExists` |
+| https://raw.githubusercontent.com/maspypy/library/main/mod/mod_log_u64.hpp | 054: `discreteLogMod2p64` |
+| https://maspypy.github.io/library/mod/mod_log_u64.hpp | 054: `discreteLogMod2p64` |
+| https://github.com/maspypy/library/tree/main/mod | 054: `discreteLogMod2p64` |
+| https://yukicoder.me/problems/no/950 | 054: `matrixDiscreteLog` |
+| https://raw.githubusercontent.com/NyaanNyaan/library/master/math/enumerate-convex.hpp | 055: `convexLatticeHull` |
+| https://api.github.com/repos/NyaanNyaan/library/contents/math | 055: `convexLatticeHull` |
+| https://www.codechef.com/api/contests/PRACTICE/problems/ES | 055: `beattySum` |
+| https://web.ntnu.edu.tw/~algo/Correction2.html | 056: `ConvolutionalCode`; 056: `ReedSolomon` |
+| https://web.ntnu.edu.tw/~algo/Correction.html | 056: `ReedSolomon` |
+| https://www.luogu.com.cn/problem/P5091 | 030: `powModDecimalExponent` |
+| https://oi-wiki.org/math/number-theory/fermat/ | 030: `powModDecimalExponent` |
+| https://www.luogu.com.cn/problem/P6736 | 030: `upArrowLogMod` |
+| https://raw.githubusercontent.com/NyaanNyaan/library/master/game/surreal-number.hpp | 058: `DyadicRational` |
+| https://github.com/NyaanNyaan/library/tree/master/game | 058: `DyadicRational` |
+| https://raw.githubusercontent.com/hos-lyric/libra/master/other/rsk_correspondence.cpp | 060: `greeneWitness`; 060: `knuthTransform` |
+| https://raw.githubusercontent.com/bqi343/cp-notebook/master/Implementations/content/combinatorial%20(11.2)/RSKrecover.h | 060: `greeneWitness` |
+| https://atcoder.jp/contests/xmascon22/tasks/xmascon22_c | 060: `knuthTransform` |
+| https://raw.githubusercontent.com/maspypy/library/main/seq/domino_standard_tableaux.hpp | 060: `dominoTableauCount` |
+| https://www.luogu.com.cn/problem/P4484 | 060: `lisLengthDistribution` |
+| https://oi-wiki.org/math/young-tableau/ | 060: `lisLengthDistribution`; 060: `youngDiagramMaxDominoes` |
+| https://www.luogu.com.cn/problem/CF1268B | 060: `youngDiagramMaxDominoes` |
+| https://acm.hdu.edu.cn/showproblem.php?pid=4565 | 061: `quadraticPowerCeilMod` |
+| https://www.luogu.com.cn/problem/SP19125 | 063: `piHexDigit` |
+| https://uoj.ac/problem/287 | 064: `graphPuzzleReachable` |
+| https://oi-wiki.org/math/algebra/schreier-sims/ | 064: `graphPuzzleReachable`; 064: `burnsideOrbitCount` |
+| https://github.com/to-omer/competitive-library/tree/master/crates/competitive/src/math | 065: `symmetricGroupConvolution` |
+| https://github.com/to-omer/competitive-library/blob/master/crates/competitive/src/math/symmetric_group_convolve.rs | 065: `symmetricGroupConvolution` |
+| https://atcoder.jp/contests/abc154/tasks/abc154_f?lang=en | 067: `gridPathsRectangleSum` |
+| https://cses.fi/problemset/task/1638 | 067: `gridPathsBlocked` |
+| https://web.ntnu.edu.tw/~algo/DifferentialEquation.html | 068: `forwardEuler`; 068: `backwardEuler`; 068: `implicitMidpoint` |
+| https://raw.githubusercontent.com/spaghetti-source/algorithm/master/numeric/ODE_runge_kutta.cc | 068: `forwardEuler` |
+| https://web.ntnu.edu.tw/~algo/Optimization.html | 069: `coordinateDescent`; 069: `frankWolfe`; 069: `penaltyMinimize, barrierMinimize` |
+| https://web.ntnu.edu.tw/~algo/MultivariateOptimization.html | 069: `broydenSystem`; 069: `gaussNewton` |
+| https://web.ntnu.edu.tw/~algo/ConvexOptimization.html | 069: `proximalGradient` |
+| https://web.ntnu.edu.tw/~algo/Wave.html | 070: `hartleyTransform` |
+| https://www.luogu.com.cn/problem/P1763 | 075: `egyptianFractionShortest` |
+| https://onlinejudge.org/external/125/12558.pdf | 075: `egyptianFractionShortest` |
+| https://codeforces.me/problemset/problem/1285/F | 075: `maxPairLcm` |
+| https://raw.githubusercontent.com/ShahjalalShohag/code-library/master/Number%20Theory/Maximum%20Coprime%20Product.cpp | 075: `maxPairLcm` |
+| https://codeforces.me/problemset/problem/584/D | 075: `goldbachTernary` |
+| https://www.acmicpc.net/problem/16557 | 075: `erdosStraus` |
+| https://www.ptezoj.com/d/poj/p/P3134 | 076: `shortestAdditionSubtractionChain` |
+| https://www.luogu.com.cn/problem/P10062 | 077: `latinSquareCompleteBlock` |
+| https://raw.githubusercontent.com/bqi343/cp-notebook/master/Contests/USACO%20Training/Ch%206/6.5%20latin.cpp | 077: `latinSquareCount` |
+| https://ipsc.ksp.sk/2003/real/problems/a.html | 077: `latinRectangleComplete` |
+| https://open.kattis.com/problems/latinsquare | 077: `latinRectangleComplete` |
+| https://raw.githubusercontent.com/hitonanode/cplib-cpp/master/linear_algebra_matrix/levinson.md | Core `01-Core/13-matrix.hpp`: `toeplitzSolve` |
+| https://api.github.com/repos/hitonanode/cplib-cpp/contents/linear_algebra_matrix | Core `01-Core/13-matrix.hpp`: `toeplitzSolve` |
+| https://www.luogu.com.cn/problem/P3747 | Data Structures 071: `RangeExponentiate` |
+| https://api.github.com/repos/maspypy/library/contents/setfunc | Graphs 053: `connectedComponentsBySubset` |
+| https://www.geeksforgeeks.org/dsa/k-th-element-two-sorted-arrays/ | Miscellaneous 054: `kthOfTwoSorted` |
+| https://leetcode.ca/all/4.html | Miscellaneous 054: `kthOfTwoSorted` |
+| https://leetcode.ca/all/240.html | 083: `saddlebackSearch` |
+| https://www.geeksforgeeks.org/dsa/search-in-row-wise-and-column-wise-sorted-matrix/ | 083: `saddlebackSearch` |
+| https://web.ntnu.edu.tw/~algo/Sort.html | 083: `saddlebackSearch` |
+| https://web.ntnu.edu.tw/~algo/Interpolation.html | 084: `cubicHermiteSpline`; 084: `monotoneCubicInterpolate`; 084: `bilinearInterpolate`; `bicubicInterpolate`; 084: `inverseDistanceWeighting`; 084: `rbfInterpolate`; 084: `bsplineInterpolate` |
+| https://raw.githubusercontent.com/maspypy/library/main/linalg/ecottea_matrix_dp.hpp | 085: `EcotteaMatrixDp` |
+| https://acm.hdu.edu.cn/showproblem.php?pid=1066 | 086: `lastNonzeroDigitFactorial`; `lastNonzeroDigitPermutation`; `leadingDigitsPow`; `inverseFactorialFromDigits`; `renamed, row 005 has inverseFactorial` |
+| https://ipsc.ksp.sk/1999/real/problems/d.html | 086: `lastNonzeroDigitFactorial`; `lastNonzeroDigitPermutation`; `leadingDigitsPow`; `inverseFactorialFromDigits`; `renamed, row 005 has inverseFactorial` |
+| https://open.kattis.com/problems/loworderzeros | 086: `lastNonzeroDigitFactorial`; `lastNonzeroDigitPermutation`; `leadingDigitsPow`; `inverseFactorialFromDigits`; `renamed, row 005 has inverseFactorial` |
+| https://onlinejudge.org/external/102/10212.pdf | 086: `lastNonzeroDigitFactorial`; `lastNonzeroDigitPermutation`; `leadingDigitsPow`; `inverseFactorialFromDigits`; `renamed, row 005 has inverseFactorial` |
+| https://onlinejudge.org/external/110/11029.pdf | 086: `lastNonzeroDigitFactorial`; `lastNonzeroDigitPermutation`; `leadingDigitsPow`; `inverseFactorialFromDigits`; `renamed, row 005 has inverseFactorial` |
+| https://open.kattis.com/problems/inversefactorial | 086: `lastNonzeroDigitFactorial`; `lastNonzeroDigitPermutation`; `leadingDigitsPow`; `inverseFactorialFromDigits`; `renamed, row 005 has inverseFactorial` |
+| https://acm.timus.ru/problem.aspx?space=1&num=1677 | 087: `expectedPatternWaitingTime` |
+| https://codeforces.me/blog/entry/98808 | 087: `expectedPatternWaitingTime` |
+| https://codeforces.me/gym/102832/problem/G | 087: `expectedPatternWaitingTime` |
+| https://acm.hdu.edu.cn/showproblem.php?pid=3032 | 088: `laskerNim` |
+| https://cses.fi/problemset/task/2207 | 088: `grundysGame` |
+| https://open.kattis.com/problems/towers | 089: `powerTowerCompare` |
+
+Fetch failures the research agents reported that the main session's re-reads of 2026-12-20 did not resolve, each with the agent's note:
+
+- https://www.luogu.com.cn/problem/P2613 (HTTP 522; curl. Lead only: Core modint >> reduces any decimal token and tryInv covers it, so no candidate was raised)
+- https://www.luogu.com.cn/problem/P5431 (HTTP 523; curl. Already covered by inverseBatch)
+- https://loj.ac/p/6542 (error page, script-rendered; headless browser or the api.loj.ac problem endpoint)
+- https://web.ntnu.edu.tw/~algo/DifferentialEquation.html - WebFetch read only characters 0-200000 of 272008. The exact text for ode:1-3 was read in the filed copy 95-Resources/14-Web Pages/057-ntnu_algo_differentialequation-differential_equation.html (lines 716-899, 3355-3373, 9463-9588).
+- https://www.codechef.com/problems/POLYRT (script-rendered, title only; needs a headless browser)
+- https://www.luogu.com.cn/problem/SP18174 (SPOJ RROOT 'REAL ROOTS' mirror: HTTP 523; needs curl retry, since SPOJ itself refuses tools)
+- https://www.luogu.com.cn/problem/P6597 (alkenes: not attempted after the 523s; needs curl)
+- https://onlinejudge.org/external/9/930.pdf (WebFetch could not extract text; read through the saved PDF image: it is deflation plus the quadratic formula, so no candidate)
+- https://oi-wiki.org/math/numerical/ (HTTP 403 to WebFetch; read the raw mkdocs.yml and integral.md from GitHub instead)
+- https://www.luogu.com.cn/problem/CF468E (HTTP 523; read the statement through codeforces.me instead)
+- Open Cup XXI 'Determinant of Product Matrix' statement at official.contest.yandex.ru (linked from SHOHAG): not tried, it needs a login; the library file was read instead
+- AtCoder ARC139 E statement (suisen circulant_matrix test): not fetched; the main session needs curl on https://atcoder.jp/contests/arc139/tasks/arc139_e to confirm it asks for a circulant power
+- CodeChef SATA05 statement (SHOHAG Vandermonde): not fetched; the main session needs curl or a headless browser on https://www.codechef.com/problems/SATA05
+- https://oi-wiki.org/math/number-theory/ (HTTP 403 to WebFetch; the GitHub raw markdown was read instead)
+- https://yundouxueyuan.com/d/luogu/p/P5493 (Cerberus proof-of-work challenge, not passed)
+- https://www.luogu.com.cn/article/sdcbuewo (HTTP 523)
+- https://vjudge.net/problem/SPOJ-MSTS (served only the home page; needs a headless browser)
+- https://github.com/yosupo06/library-checker-problems/tree/master/math (HTTP 404; the v3 API and the local LC index served instead)
+- https://api.github.com/repos/yosupo06/library-checker-problems/contents/math (HTTP 404)
+- https://loj.ac/p/6716 (JavaScript shell, no statement; needs the api.loj.ac getProblem POST or a headless browser). LOJ 6716 自然数幂之和 may bear on 038 powerSum / powerSumsAllExponents
+- https://loj.ac/p/4040 (JavaScript shell; SNOI2024 拉丁方, read through Luogu P10062 instead)
+- https://www.luogu.com.cn/problem/P11957 (HTTP 523, Cloudflare; 「ZHQOI R1」幂和, a possible 038 power-sum source; curl retry)
+- https://www.luogu.com.cn/problem/P1134 (HTTP 523; [USACO3.2] 阶乘问题, rightmost non-zero digit of N!, a second source for fastfactorial:1; curl retry)
+- https://relia.uk/problem/12863 statement (QOJ Hadamard, Petrozavodsk Summer 2015 Day 3: the page links no PDF; needs curl https://relia.uk/download.php?id=12863&type=statement and pdftotext. It may ask a Hadamard matrix of an order other than 2^k, which would bear on backlog 077 hadamardPaley)
+- https://relia.uk/problem/8782 statement (QOJ Schoolgirls, 3rd Universal Cup Stage 1: needs curl download.php?id=8782&type=statement and pdftotext. It may be a Kirkman / Steiner design construction for 077)
+- https://vn.spoj.com/problems/PAGAIN/ (HTTP 403)
+- https://loj.ac/p/10197 (error page rendered by scripts; needs a headless browser)
+- https://lightoj.com/problem/intel-factor-factorization (truncated, statement rendered by scripts; needs a headless browser)
+- https://www.codechef.com/problems/PRIMECLO (title only, statement rendered by scripts; needs a headless browser)
+- https://emthrm.github.io/cp-library/include/emthrm/math/fast_divisor.hpp (HTTP 404; the raw GitHub file was read instead)
+- https://www.luogu.com.cn/problem/CF436E (HTTP 523, Retry-After 120; the statement was read through codeforces.me instead, but the exact constraint text still needs curl per Judge Access)
+- https://www.luogu.com.cn/training/234164 (HTTP 401, needs a login; the list was not read)
+- https://oi-wiki.org/math/number-theory/residue/ and https://oi-wiki.org/math/number-theory/primitive-root/ (WebFetch read only the first 100,000 characters; the tails were not read)
+- https://www.luogu.com.cn/problem/CF223C (HTTP 523; the statement needs curl or a retry)
+- https://www.luogu.com.cn/training/3015 (HTTP 523; the 多项式全家桶 problem list needs curl or a retry)
+- https://maspypy.github.io/library/ (truncated at 100k of 425k characters; the GitHub API listing was used instead)
+- https://www.luogu.com.cn/problem/P14551 (【模板】Pell 方程): HTTP 522. Needs curl at the Luogu pace, retried per the fallback order, to see whether it asks exactly pellFundamental, a big-integer form or a modular form.
+- https://loj.ac/p/6687 (「Project Euler 66」解方程, an OI Wiki Pell exercise): the SPA answers 'Error'. Needs the LOJ API (api.loj.ac) or a headless browser to read the range of D and the output form.
+- https://leetcode.com/problems/find-peak-element/ : HTTP 403 (read through the leetcode.ca copy instead).
+- https://leetcode.com/problems/find-a-peak-element-ii/ : HTTP 403, and https://leetcode.ca/all/1901.html answers 404. Needs a headless browser; findPeak2D rests on GFG alone until then.
+- https://leetcode.com/problems/median-of-two-sorted-arrays/ : HTTP 403 (read through the leetcode.ca copy instead).
+- https://relia.uk/problem/7554 and https://relia.uk/problem/7554/statement/default : no statement in the HTML. The PDF from download.php was read and is unrelated (Integer Matrix, a permutation and LIS-sum problem).
+- https://www.luogu.com.cn/problem/CF792B (HTTP 523; codeforces.me copy read instead)
+- https://loj.ac/p/174 (JavaScript app, error page to WebFetch; needs a headless browser or the LOJ API to read 二项卷积, the lead for backlog row 012 egfConvolutionCompositeMod)
+- https://github.com/yosupo06/library-checker-problems/tree/master/math (HTTP 404: no such category)
+- https://www.codechef.com/problems/ES (page drawn by scripts, returned only its title; the statement was read through the CodeChef API URL instead)
+- https://loj.ac/p/6685 (not fetched: it is on the OI Wiki Stern–Brocot exercise list, but the single-page app needs a headless browser; one web search did not identify it)
+- https://www.luogu.com.cn/problem/CF1285F (HTTP 523; the statement was read on codeforces.me instead)
+- https://oi-wiki.org/math/game-theory/partizan-game/ (WebFetch returned only the page shell; needs curl of the raw docs/math/game-theory/partizan-game.md)
+- https://github.com/OIerTFX/IOI/blob/HEAD/2009/%E8%B4%BE%E5%BF%97%E8%B1%AA/%E7%BB%84%E5%90%88%E6%B8%B8%E6%88%8F%E7%95%A5%E8%BF%B0%E2%80%94%E2%80%94%E6%B5%85%E8%B0%88SG%E6%B8%B8%E6%88%8F%E7%9A%84%E8%8B%A5%E5%B9%B2%E6%8B%93%E5%B1%95%E5%8F%8A%E5%8F%98%E5%BD%A2.pdf (CNOI 2009 Anti-SG/Multi-SG/Every-SG paper, not fetched; needs curl + pdftotext)
+- https://github.com/OIerTFX/IOI/blob/HEAD/2009/%E6%9B%B9%E9%92%A6%E7%BF%94/%E4%BB%8E%E2%80%9Ck%E5%80%8D%E5%8A%A8%E6%80%81%E5%87%8F%E6%B3%95%E6%B8%B8%E6%88%8F%E2%80%9D%E5%87%BA%E5%8F%91%E6%8E%A2%E7%A9%B6%E4%B8%80%E7%B1%BB%E7%BB%84%E5%90%88%E6%B8%B8%E6%88%8F%E9%97%AE%E9%A2%98.pdf (CNOI 2009 k-multiple dynamic subtraction paper, not fetched; needs curl + pdftotext)
+- https://github.com/yosupo06/library-checker-problems/tree/master/math (HTTP 404; the category does not exist, and nim_product_64 is under number_theory)
+- https://oi-wiki.org/math/game-theory/ (HTTP 403 to WebFetch; read through the GitHub raw sources instead)
+- https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/game-theory/partizan-game.md (file is empty, 0 bytes; also https://github.com/OI-wiki/OI-wiki/blob/master/docs/math/game-theory/partizan-game.md)
+- https://github.com/to-omer/competitive-library/tree/master/crates/competitive/src/game (HTTP 404; TOOMER game module path unknown, needs a gh api tree listing)
+- https://www.hackerrank.com/domains/tutorials/10-days-of-statistics (script-rendered; challenge list taken from the rene-d index instead; needs headless chromium)
+- https://maspypy.github.io/library/ (read only characters 0-100000 of 425121; later sections not read)
+- https://hitonanode.github.io/cplib-cpp/ (read only characters 0-100000 of 156828)
+- https://oi-wiki.org/dp/opt/ (HTTP 403 to WebFetch; read through the raw GitHub sources instead)
+- https://github.com/yosupo06/library-checker-problems/tree/master/math (HTTP 404: the repository has no math directory)
+- https://www.luogu.com.cn/problem/CF868F (HTTP 523, Retry-After 120; needs curl later. It would show whether CF 868F asks for divideConquerDp with an add/remove incremental cost oracle)
+- https://github.com/yosupo06/library-checker-problems/tree/master/math (HTTP 404: no such directory; the repository's top level was listed instead)
+- https://zhuanlan.zhihu.com/p/664378069 (HTTP 403. Unconfirmed lead: it may build a P-recursive recurrence from a hypergeometric sum, Zeilberger-like, for row 78. Needs a Wayback snapshot via curl --resolve.)
+- https://onlinejudge.u-aizu.ac.jp/problems/1284 (page drawn by scripts, only the site heading came back; needs the headless browser. I guessed problem 1284 from memory and the page did not confirm it.)
+- https://judgeapi.u-aizu.ac.jp/resources/descriptions/en/1284 (ECONNREFUSED; retry with curl)
+- https://codeforces.com/gym/421334 (Gym 421334 A Permutations and the Yekaterinburg 2015 GP Heimdall, both cited by OI Wiki and CF blog 111290, were not fetched: a private mashup and a Yandex Disk file; statements unknown)
+- https://loj.ac/p/194: page rendered as Error (single-page app). Needs a headless browser or the api.loj.ac POST. Lead: '列 Eulerian 数' would revive backlog row 012 eulerianColumn.
+- https://loj.ac/p/174: not fetched, same single-page app. Lead: '二项卷积' (templates, CRT) may revive backlog row 012 egfConvolutionCompositeMod.
+- https://lightoj.com/problem/leading-and-trailing: script shell, title only. Needs a headless browser.
+- http://bailian.openjudge.cn/practice/1150/: timed out after 30 s. POJ 1150 (last non-zero digit of P(n, m)) needs curl.
+- https://www.luogu.com.cn/problem/SP2124: HTTP 523 (SPOJ FCTRL4 mirror). Retry with curl.
+- https://www.codechef.com/problems/FACTDIG: script shell, title only. Needs a headless browser.
+- Luogu P3706, P6125: not fetched while Luogu answered 523; taken from the local LUOGU.tsv index. Retry with curl.

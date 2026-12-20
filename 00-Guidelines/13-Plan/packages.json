@@ -546,7 +546,8 @@
       "note": "Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57; the mutation follow-ups went to a package dropped by user decision 2026-12-11 (no entry).",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Omission sweep 2026-11-27: implement interpolationSearch in `002-search_algorithms.hpp`."
+        "Omission sweep 2026-11-27: implement interpolationSearch in `002-search_algorithms.hpp`.",
+        "Omission sweep 2026-12-20: in `002-search_algorithms.hpp`, implement searchRotatedSorted, findPeak, findPeak2D."
       ]
     },
     {
@@ -580,7 +581,8 @@
       "note": "MA02 finished 2026-11-14 by /finish: rows 04 and 05 verified. The user decisions of 2026-11-14 are recorded in 05-Mathematics/Docs/00-notes.md (MA02): every sweep omission implemented (combiNonAdjacent, multiFactorial, multiFactorialExact, the large log forms, SieveOfErathSpf, FieldCombinatorics), OddBitSieve beside the byte SieveOfErath, the Kahan-compensated LogCombinatorics table, circularPermutation composing permuNR, and runtime-only mutants (00-Guidelines/05-testing.md). Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57; the mutation follow-ups went to a package dropped by user decision 2026-12-11 (no entry). The PrimeCombinatorics M = mint default stays for C20/MA54. The next run rechecks the probe passes of row 06 that predate the 2026-11-12 runner fix.",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Omission sweep 2026-11-27: implement SieveOfAtkin in `004-sieve_algorithms.hpp`; implement primeTupletCount in `006-segmentedsieve.hpp`; measure Oliveira e Silva's bucket sieve for the large sieving primes of `SegmentedSieve` in `006-segmentedsieve.hpp` and keep the faster correct form."
+        "Omission sweep 2026-11-27: implement SieveOfAtkin in `004-sieve_algorithms.hpp`; implement primeTupletCount in `006-segmentedsieve.hpp`; measure Oliveira e Silva's bucket sieve for the large sieving primes of `SegmentedSieve` in `006-segmentedsieve.hpp` and keep the faster correct form.",
+        "Omission sweep 2026-12-20: in `004-sieve_algorithms.hpp`, implement GcdTable (reset, gcd); implement LinearSieve::omegaTable; in `005-combinatorics.hpp`, implement factorialDigitCount; in `006-segmentedsieve.hpp`, implement primeDistance."
       ]
     },
     {
@@ -2390,7 +2392,7 @@
       "evidence": [
         "05-Mathematics/Docs/007-primality_factorization.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement nextPrime, prevPrime in `007-primality_factorization.hpp`; phiTrial, phiTableSimple, dirichletConvolutionTableMultiplicative in `008-multiplicative_functions.hpp`; inverseO1 in `009-modinverse.hpp`. SUP26 re-review 2026-11-10: implement lcmMod, divisorProductMod, coprimeFactorization in `007-primality_factorization.hpp`; garnerExact in `010-crt.hpp`. Settle the twins isPrimeCompact, pollardRhoBrentCompact and factorizeCompact under Core type parameters (`10-decisions.md`, 2026-11-05 Mini-First, Completeness First, Extraction). The next run rechecks the probe passes of rows 07, 08, 09, 10 that predate the 2026-11-12 runner fix. Source check 2026-11-22: run row 07's seven-base Miller–Rabin path over Feitsma's list of base-2 pseudoprimes below 2^64, which Core fetched on 2026-11-17 (`01-Core/Docs/07-modint.md`), so its correctness above 2^32 stops resting on the appspot record alone. Omission sweep 2026-11-27: implement isPowerful, minNumberWithDivisorCount in `007-primality_factorization.hpp`; implement pillai, inverseTotient, inverseTotientCount in `008-multiplicative_functions.hpp`. Omission sweep 2026-11-28: implement randomPrime, isCarmichael in `007-primality_factorization.hpp`; implement crtBig, multiModReduce in `010-crt.hpp`; measure binary extended-gcd inversion against `inverseXgcd` in `009-modinverse.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): prevPrime, lcmMod, isPowerful, randomPrime (`007-primality_factorization.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): inverseTotientCount (`008-multiplicative_functions.hpp`); multiModReduce (`010-crt.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement nextPrime, prevPrime in `007-primality_factorization.hpp`; phiTrial, phiTableSimple, dirichletConvolutionTableMultiplicative in `008-multiplicative_functions.hpp`; inverseO1 in `009-modinverse.hpp`. SUP26 re-review 2026-11-10: implement lcmMod, divisorProductMod, coprimeFactorization in `007-primality_factorization.hpp`; garnerExact in `010-crt.hpp`. Settle the twins isPrimeCompact, pollardRhoBrentCompact and factorizeCompact under Core type parameters (`10-decisions.md`, 2026-11-05 Mini-First, Completeness First, Extraction). The next run rechecks the probe passes of rows 07, 08, 09, 10 that predate the 2026-11-12 runner fix. Source check 2026-11-22: run row 07's seven-base Miller–Rabin path over Feitsma's list of base-2 pseudoprimes below 2^64, which Core fetched on 2026-11-17 (`01-Core/Docs/07-modint.md`), so its correctness above 2^32 stops resting on the appspot record alone. Omission sweep 2026-11-27: implement isPowerful, minNumberWithDivisorCount in `007-primality_factorization.hpp`; implement pillai, inverseTotient, inverseTotientCount in `008-multiplicative_functions.hpp`. Omission sweep 2026-11-28: implement randomPrime, isCarmichael in `007-primality_factorization.hpp`; implement crtBig, multiModReduce in `010-crt.hpp`; measure binary extended-gcd inversion against `inverseXgcd` in `009-modinverse.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): prevPrime, lcmMod, isPowerful, randomPrime (`007-primality_factorization.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): inverseTotientCount (`008-multiplicative_functions.hpp`); multiModReduce (`010-crt.hpp`). Omission sweep 2026-12-20: in `007-primality_factorization.hpp`, implement prevPrime, FactoredInteger (ctor, mul, div, pow, sqrt, value); prevPrime takes 3 <= n <= 2^64 (SPOJ PAGAIN2), so its contract states how n = 2^64 is passed; prevPrime returns from the backlog."
     },
     {
       "id": "MA04",
@@ -2420,7 +2422,7 @@
         "05-Mathematics/Docs/009-modinverse.md",
         "05-Mathematics/Docs/010-crt.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement nextPrime, prevPrime in `007-primality_factorization.hpp`; phiTrial, phiTableSimple, dirichletConvolutionTableMultiplicative in `008-multiplicative_functions.hpp`; inverseO1 in `009-modinverse.hpp`. SUP26 re-review 2026-11-10: implement lcmMod, divisorProductMod, coprimeFactorization in `007-primality_factorization.hpp`; garnerExact in `010-crt.hpp`. The next run rechecks the probe passes of rows 07, 08, 09, 10 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement isPowerful, minNumberWithDivisorCount in `007-primality_factorization.hpp`; implement pillai, inverseTotient, inverseTotientCount in `008-multiplicative_functions.hpp`. Omission sweep 2026-11-28: implement randomPrime, isCarmichael in `007-primality_factorization.hpp`; implement crtBig, multiModReduce in `010-crt.hpp`; measure binary extended-gcd inversion against `inverseXgcd` in `009-modinverse.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): inverseTotientCount (`008-multiplicative_functions.hpp`); multiModReduce (`010-crt.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): prevPrime, lcmMod, isPowerful, randomPrime (`007-primality_factorization.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement nextPrime, prevPrime in `007-primality_factorization.hpp`; phiTrial, phiTableSimple, dirichletConvolutionTableMultiplicative in `008-multiplicative_functions.hpp`; inverseO1 in `009-modinverse.hpp`. SUP26 re-review 2026-11-10: implement lcmMod, divisorProductMod, coprimeFactorization in `007-primality_factorization.hpp`; garnerExact in `010-crt.hpp`. The next run rechecks the probe passes of rows 07, 08, 09, 10 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement isPowerful, minNumberWithDivisorCount in `007-primality_factorization.hpp`; implement pillai, inverseTotient, inverseTotientCount in `008-multiplicative_functions.hpp`. Omission sweep 2026-11-28: implement randomPrime, isCarmichael in `007-primality_factorization.hpp`; implement crtBig, multiModReduce in `010-crt.hpp`; measure binary extended-gcd inversion against `inverseXgcd` in `009-modinverse.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): inverseTotientCount (`008-multiplicative_functions.hpp`); multiModReduce (`010-crt.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): prevPrime, lcmMod, isPowerful, randomPrime (`007-primality_factorization.hpp`). Omission sweep 2026-12-20: in `008-multiplicative_functions.hpp`, implement lcmSum, dirichletRootTable, divisorCountTableSimple, divisorSumTableSimple; drop dirichletConvolutionTableMultiplicative, which multiplicativeTable covers through its hook."
     },
     {
       "id": "SUP06",
@@ -2678,7 +2680,8 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item of this package's evidence done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by restructure R2 (SUP37) when this batch became a package of its own, its limits having been covered until then by the open work of MA06/MA12.",
-        "Open work from the note of MA06, whose batch this was until restructure R2 (SUP37) made it a package of its own: The next run rechecks the probe passes of rows 13, 24 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: measure the Stockham and four-step FFT layouts for `fft` and `ntt` in `013-convolution.hpp` and keep the faster correct form; measure the discrete Galois transform for `convolutionLong` and `convolutionArbitraryMod` in `013-convolution.hpp` and keep the faster correct form; measure Kronecker binary segmentation for `convolutionLong` and `convolutionArbitraryMod` in `013-convolution.hpp` and keep the faster correct form."
+        "Open work from the note of MA06, whose batch this was until restructure R2 (SUP37) made it a package of its own: The next run rechecks the probe passes of rows 13, 24 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: measure the Stockham and four-step FFT layouts for `fft` and `ntt` in `013-convolution.hpp` and keep the faster correct form; measure the discrete Galois transform for `convolutionLong` and `convolutionArbitraryMod` in `013-convolution.hpp` and keep the faster correct form; measure Kronecker binary segmentation for `convolutionLong` and `convolutionArbitraryMod` in `013-convolution.hpp` and keep the faster correct form.",
+        "Omission sweep 2026-12-20: in `013-convolution.hpp`, implement convolutionArbitraryModSplitFft, measured against three-prime NTT and kept only on a measured crossover on its precision domain (Priority, faster below a crossover; user decision 2026-12-20)."
       ]
     },
     {
@@ -2704,7 +2707,7 @@
       "evidence": [
         "05-Mathematics/Docs/024-transform_algorithms.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement transformPolynomialEval in `024-transform_algorithms.hpp`. The next run rechecks the probe passes of rows 13, 24 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement DynamicSubmaskSum, setCoverCount in `024-transform_algorithms.hpp`."
+      "note": "SUP26 re-review 2026-11-10: implement transformPolynomialEval in `024-transform_algorithms.hpp`. The next run rechecks the probe passes of rows 13, 24 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement DynamicSubmaskSum, setCoverCount in `024-transform_algorithms.hpp`. Omission sweep 2026-12-20: in `024-transform_algorithms.hpp`, implement transformPolynomialEvalMultipoint, DynamicSubmaskSumOffline (pushGet, pushUpdate, solve), BooleanRangeAddPointGet (add , get, initByQuery), subsetConvolutionNaive; DynamicSubmaskSum takes the random three-way bit split."
     },
     {
       "id": "ST07",
@@ -2868,7 +2871,7 @@
         "05-Mathematics/Docs/014-polynomial_algorithms.md",
         "05-Mathematics/Docs/015-linear_recurrence.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement fpsNewton, mobiusSubstitution in `014-polynomial_algorithms.hpp`. The next run rechecks the probe passes of rows 14, 15 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement LaurentSeries in `014-polynomial_algorithms.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): mobiusSubstitution (`014-polynomial_algorithms.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement fpsNewton, mobiusSubstitution in `014-polynomial_algorithms.hpp`. The next run rechecks the probe passes of rows 14, 15 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement LaurentSeries in `014-polynomial_algorithms.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): mobiusSubstitution (`014-polynomial_algorithms.hpp`). Omission sweep 2026-12-20: in `014-polynomial_algorithms.hpp`, implement mobiusSubstitution, iteratedPrefixSum, iteratedDifference, productOfDilations, productOfLinearPowers, sumOfPrefixSuffixProducts, fpsExpSparseRational; mobiusSubstitution returns from the backlog; in `015-linear_recurrence.hpp`, implement nthTermInhomogeneousLinearRecurrence."
     },
     {
       "id": "ST08",
@@ -3262,7 +3265,7 @@
       "evidence": [
         "05-Mathematics/Docs/011-discrete_log_root.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement kthRootModPrimeAll in `011-discrete_log_root.hpp`. The next run rechecks the probe passes of row 11 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement expansionPeriod, leastRepunitMultiple in `011-discrete_log_root.hpp`."
+      "note": "SUP26 re-review 2026-11-10: implement kthRootModPrimeAll in `011-discrete_log_root.hpp`. The next run rechecks the probe passes of row 11 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement expansionPeriod, leastRepunitMultiple in `011-discrete_log_root.hpp`. Omission sweep 2026-12-20: in `011-discrete_log_root.hpp`, implement primitiveRootAll, orderOfPower, quadraticNonResidue."
     },
     {
       "id": "MA17",
@@ -3290,7 +3293,7 @@
         "05-Mathematics/Docs/033-modular_square_roots.md",
         "05-Mathematics/Docs/034-quadratic_congruence.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement BinaryQuadraticForm::pow, BinaryQuadraticForm::principal, BinaryQuadraticForm::inverse, BinaryQuadraticForm::primeForm, BinaryQuadraticForm::order in `034-quadratic_congruence.hpp`. SUP26 re-review 2026-11-10: implement kthPowerResidueCount, kthRootModCompositeAll in `033-modular_square_roots.hpp`; eisensteinNormCount, sumOfSquaresAll in `034-quadratic_congruence.hpp`. Replace the private isqrt helper of `034-quadratic_congruence.hpp` with row 21's isqrt (`021-integer_roots.hpp`, batch MA09, then a prerequisite of MA17). The next run rechecks the probe passes of rows 33, 34 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement stormerPairs, isFundamentalDiscriminant in `034-quadratic_congruence.hpp`; measure the Chakravala method against the continued-fraction `pellFundamental` in `034-quadratic_congruence.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): BinaryQuadraticForm::pow, BinaryQuadraticForm::principal, BinaryQuadraticForm::inverse, BinaryQuadraticForm::primeForm, BinaryQuadraticForm::order, eisensteinNormCount, isFundamentalDiscriminant (`034-quadratic_congruence.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement BinaryQuadraticForm::pow, BinaryQuadraticForm::principal, BinaryQuadraticForm::inverse, BinaryQuadraticForm::primeForm, BinaryQuadraticForm::order in `034-quadratic_congruence.hpp`. SUP26 re-review 2026-11-10: implement kthPowerResidueCount, kthRootModCompositeAll in `033-modular_square_roots.hpp`; eisensteinNormCount, sumOfSquaresAll in `034-quadratic_congruence.hpp`. Replace the private isqrt helper of `034-quadratic_congruence.hpp` with row 21's isqrt (`021-integer_roots.hpp`, batch MA09, then a prerequisite of MA17). The next run rechecks the probe passes of rows 33, 34 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement stormerPairs, isFundamentalDiscriminant in `034-quadratic_congruence.hpp`; measure the Chakravala method against the continued-fraction `pellFundamental` in `034-quadratic_congruence.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): BinaryQuadraticForm::pow, BinaryQuadraticForm::principal, BinaryQuadraticForm::inverse, BinaryQuadraticForm::primeForm, BinaryQuadraticForm::order, eisensteinNormCount, isFundamentalDiscriminant (`034-quadratic_congruence.hpp`). Omission sweep 2026-12-20: in `033-modular_square_roots.hpp`, implement twoSquaresCongruenceCount; in `034-quadratic_congruence.hpp`, implement twoSquaresNaive, eisensteinNormCount; eisensteinNormCount returns from the backlog (user decision 2026-12-20)."
     },
     {
       "id": "ST21",
@@ -3384,7 +3387,7 @@
         "05-Mathematics/Docs/019-josephus.md",
         "05-Mathematics/Docs/020-continued_fraction.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement forEachCeilQuotientBlock, enumerateQuotientsCount, floorSumInRange, minOfModOfLinearInRange, minOfModOfLinearSegments in `018-floorsum.hpp`; PeriodicContinuedFraction::convergent, compareContinuedFractions, bestRationalApproximationReal, sternBrocotDepth, sternBrocotDistance, sternBrocotIsAncestor, sternBrocotMove, sternBrocotComparePreOrder, sternBrocotComparePostOrder, fareySequenceCount, calkinWilfParent, calkinWilfChildren, sternDiatomic in `020-continued_fraction.hpp`. MA01 handoffs (user decision 2026-11-14): row 18 countRepresentableSylvester (planned in MA01; at most one representation below a * b, arXiv 1910.03079 Corollary 12); row 20, confirm sternBrocotRange gives maspypy farey_lr's Farey neighbours (05-Mathematics/Docs/00-notes.md, MA01 supplementary sweep). Replace the private isqrt helper of `020-continued_fraction.hpp` with row 21's isqrt128 (`021-integer_roots.hpp`, batch MA09, then a prerequisite of MA10). The next run rechecks the probe passes of rows 18, 19, 20 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement threeGapStructure in `018-floorsum.hpp`; implement egyptianFractionGreedy in `020-continued_fraction.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): threeGapStructure (`018-floorsum.hpp`); PeriodicContinuedFraction::convergent, sternBrocotDistance, sternBrocotIsAncestor, sternBrocotComparePreOrder, sternBrocotComparePostOrder (`020-continued_fraction.hpp`)."
+      "note": "SUP26 re-review 2026-11-10: implement forEachCeilQuotientBlock, enumerateQuotientsCount, floorSumInRange, minOfModOfLinearInRange, minOfModOfLinearSegments in `018-floorsum.hpp`; PeriodicContinuedFraction::convergent, compareContinuedFractions, bestRationalApproximationReal, sternBrocotDepth, sternBrocotDistance, sternBrocotIsAncestor, sternBrocotMove, sternBrocotComparePreOrder, sternBrocotComparePostOrder, fareySequenceCount, calkinWilfParent, calkinWilfChildren, sternDiatomic in `020-continued_fraction.hpp`. MA01 handoffs (user decision 2026-11-14): row 18 countRepresentableSylvester (planned in MA01; at most one representation below a * b, arXiv 1910.03079 Corollary 12); row 20, confirm sternBrocotRange gives maspypy farey_lr's Farey neighbours (05-Mathematics/Docs/00-notes.md, MA01 supplementary sweep). Replace the private isqrt helper of `020-continued_fraction.hpp` with row 21's isqrt128 (`021-integer_roots.hpp`, batch MA09, then a prerequisite of MA10). The next run rechecks the probe passes of rows 18, 19, 20 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement threeGapStructure in `018-floorsum.hpp`; implement egyptianFractionGreedy in `020-continued_fraction.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): threeGapStructure (`018-floorsum.hpp`); PeriodicContinuedFraction::convergent, sternBrocotDistance, sternBrocotIsAncestor, sternBrocotComparePreOrder, sternBrocotComparePostOrder (`020-continued_fraction.hpp`). Omission sweep 2026-12-20: in `018-floorsum.hpp`, implement forEachPowerQuotientBlock, countDioEq3; in `019-josephus.hpp`, implement josephusOrderVariableStep, josephusVariableStep, josephusK2Repeated; in `020-continued_fraction.hpp`, implement sqrtConvergentMod, ContinuedFractionRangeEval (ctor, query)."
     },
     {
       "id": "MA26",
@@ -3415,7 +3418,7 @@
       "evidence": [
         "05-Mathematics/Docs/012-combinatorics_advanced.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement BinomialMod2p64, factorialValuationComposite, stirling1Table, stirling2Table, bellTriangle, eulerianTable, partitionsExactPartsTable, distinctPartsExactPartsTable, standardTableauTotal in `012-combinatorics_advanced.hpp`. MI02 /finish 2026-11-17 (user decision): add the Mahonian numbers (permutations of n with exactly k inversions, CSES 2229) and the multiset k-permutation count (VERN, k! [x^k] prod sum x^c/c!) in `012-combinatorics_advanced.hpp`. The next run rechecks the probe passes of rows 12, 30, 67 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement eulerianColumn, egfConvolutionCompositeMod, descentSetCount, binomialResidueClassSum, binomialColumnSums in `012-combinatorics_advanced.hpp`; implement ackermannMod in `030-modular_power_towers.hpp`; implement riordanTable in `067-lattice_paths.hpp`. Omission sweep 2026-11-28: implement kruskalKatonaShadow in `012-combinatorics_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): eulerianColumn, egfConvolutionCompositeMod, binomialResidueClassSum, binomialColumnSums, kruskalKatonaShadow (`012-combinatorics_advanced.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): riordanTable (`067-lattice_paths.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement BinomialMod2p64, factorialValuationComposite, stirling1Table, stirling2Table, bellTriangle, eulerianTable, partitionsExactPartsTable, distinctPartsExactPartsTable, standardTableauTotal in `012-combinatorics_advanced.hpp`. MI02 /finish 2026-11-17 (user decision): add the Mahonian numbers (permutations of n with exactly k inversions, CSES 2229) and the multiset k-permutation count (VERN, k! [x^k] prod sum x^c/c!) in `012-combinatorics_advanced.hpp`. The next run rechecks the probe passes of rows 12, 30, 67 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement eulerianColumn, egfConvolutionCompositeMod, descentSetCount, binomialResidueClassSum, binomialColumnSums in `012-combinatorics_advanced.hpp`; implement ackermannMod in `030-modular_power_towers.hpp`; implement riordanTable in `067-lattice_paths.hpp`. Omission sweep 2026-11-28: implement kruskalKatonaShadow in `012-combinatorics_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): eulerianColumn, egfConvolutionCompositeMod, binomialResidueClassSum, binomialColumnSums, kruskalKatonaShadow (`012-combinatorics_advanced.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): riordanTable (`067-lattice_paths.hpp`). Omission sweep 2026-12-20: in `012-combinatorics_advanced.hpp`, implement factorizeFactorial, twelvefoldWay, catalanCompositeMod, bellNumberLargeCompositeMod, minFactorialWithTrailingZeros, minMaxInclusionExclusion, vandermondeConvolution."
     },
     {
       "id": "MA41",
@@ -3441,7 +3444,7 @@
       "evidence": [
         "05-Mathematics/Docs/030-modular_power_towers.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement infiniteTetrationMod in `030-modular_power_towers.hpp`; bizleyPrimitivePaths in `067-lattice_paths.hpp`. The next run rechecks the probe passes of rows 12, 30, 67 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement eulerianColumn, egfConvolutionCompositeMod, descentSetCount, binomialResidueClassSum, binomialColumnSums in `012-combinatorics_advanced.hpp`; implement ackermannMod in `030-modular_power_towers.hpp`; implement riordanTable in `067-lattice_paths.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): infiniteTetrationMod (`030-modular_power_towers.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): eulerianColumn, egfConvolutionCompositeMod, binomialColumnSums (`012-combinatorics_advanced.hpp`); bizleyPrimitivePaths, riordanTable (`067-lattice_paths.hpp`)."
+      "note": "SUP26 re-review 2026-11-10: implement infiniteTetrationMod in `030-modular_power_towers.hpp`; bizleyPrimitivePaths in `067-lattice_paths.hpp`. The next run rechecks the probe passes of rows 12, 30, 67 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement eulerianColumn, egfConvolutionCompositeMod, descentSetCount, binomialResidueClassSum, binomialColumnSums in `012-combinatorics_advanced.hpp`; implement ackermannMod in `030-modular_power_towers.hpp`; implement riordanTable in `067-lattice_paths.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): infiniteTetrationMod (`030-modular_power_towers.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): eulerianColumn, egfConvolutionCompositeMod, binomialColumnSums (`012-combinatorics_advanced.hpp`); bizleyPrimitivePaths, riordanTable (`067-lattice_paths.hpp`). Omission sweep 2026-12-20: in `030-modular_power_towers.hpp`, implement powModDecimalExponent, upArrowLogMod."
     },
     {
       "id": "MA52",
@@ -3471,7 +3474,7 @@
       "evidence": [
         "05-Mathematics/Docs/067-lattice_paths.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement infiniteTetrationMod in `030-modular_power_towers.hpp`; bizleyPrimitivePaths in `067-lattice_paths.hpp`. The next run rechecks the probe passes of rows 12, 30, 67 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement eulerianColumn, egfConvolutionCompositeMod, descentSetCount, binomialResidueClassSum, binomialColumnSums in `012-combinatorics_advanced.hpp`; implement ackermannMod in `030-modular_power_towers.hpp`; implement riordanTable in `067-lattice_paths.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): bizleyPrimitivePaths, riordanTable (`067-lattice_paths.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): eulerianColumn, egfConvolutionCompositeMod, binomialColumnSums (`012-combinatorics_advanced.hpp`)."
+      "note": "SUP26 re-review 2026-11-10: implement infiniteTetrationMod in `030-modular_power_towers.hpp`; bizleyPrimitivePaths in `067-lattice_paths.hpp`. The next run rechecks the probe passes of rows 12, 30, 67 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement eulerianColumn, egfConvolutionCompositeMod, descentSetCount, binomialResidueClassSum, binomialColumnSums in `012-combinatorics_advanced.hpp`; implement ackermannMod in `030-modular_power_towers.hpp`; implement riordanTable in `067-lattice_paths.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): bizleyPrimitivePaths, riordanTable (`067-lattice_paths.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): eulerianColumn, egfConvolutionCompositeMod, binomialColumnSums (`012-combinatorics_advanced.hpp`). Omission sweep 2026-12-20: in `067-lattice_paths.hpp`, implement gridPathsRectangleSum, gridPathsBlocked."
     },
     {
       "id": "GE05",
@@ -3838,7 +3841,7 @@
         "06-Miscellaneous/Docs/054-kbest_enumeration.md",
         "06-Miscellaneous/Docs/055-fractional_programming.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement connectedSetKnapsack, modularSubsetSum in `029-knapsack_advanced.hpp`; kSmallestSortedMatrix, kSmallestSortedLists, kSmallestSubarrayXors, kthSmallestPairProduct in `054-kbest_enumeration.hpp`; linearFractionalProgramming in `055-fractional_programming.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. The next run rechecks the probe passes of rows 29, 54, 55 that predate the 2026-11-12 runner fix. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): kSmallestSortedMatrix, kSmallestSubarrayXors (`054-kbest_enumeration.hpp`); linearFractionalProgramming (`055-fractional_programming.hpp`)."
+      "note": "SUP26 re-review 2026-11-10: implement connectedSetKnapsack, modularSubsetSum in `029-knapsack_advanced.hpp`; kSmallestSortedMatrix, kSmallestSortedLists, kSmallestSubarrayXors, kthSmallestPairProduct in `054-kbest_enumeration.hpp`; linearFractionalProgramming in `055-fractional_programming.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. The next run rechecks the probe passes of rows 29, 54, 55 that predate the 2026-11-12 runner fix. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): kSmallestSortedMatrix, kSmallestSubarrayXors (`054-kbest_enumeration.hpp`); linearFractionalProgramming (`055-fractional_programming.hpp`). Omission sweep 2026-12-20: in `054-kbest_enumeration.hpp`, implement kthOfTwoSorted."
     },
     {
       "id": "DS25",
@@ -4031,7 +4034,7 @@
       "evidence": [
         "05-Mathematics/Docs/016-linear_algebra.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement solveLinearDetermined in `016-linear_algebra.hpp`. The next run rechecks the probe passes of row 16 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement EsperEstimator, jacobiIteration, gaussSeidelIteration in `016-linear_algebra.hpp`. Omission sweep 2026-11-28: implement booleanProductWitness, booleanProductMinimumWitness in `016-linear_algebra.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): booleanProductWitness, booleanProductMinimumWitness (`016-linear_algebra.hpp`)."
+      "note": "SUP26 re-review 2026-11-10: implement solveLinearDetermined in `016-linear_algebra.hpp`. The next run rechecks the probe passes of row 16 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement EsperEstimator, jacobiIteration, gaussSeidelIteration in `016-linear_algebra.hpp`. Omission sweep 2026-11-28: implement booleanProductWitness, booleanProductMinimumWitness in `016-linear_algebra.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): booleanProductWitness, booleanProductMinimumWitness (`016-linear_algebra.hpp`). Omission sweep 2026-12-20: in `016-linear_algebra.hpp`, implement sorIteration, kaczmarzIteration, leastSquares; leastSquares is the scalar Mathematics form beside Core Matrix (02-structure.md, Tiers and Core Order)."
     },
     {
       "id": "DS11",
@@ -4242,7 +4245,7 @@
         "05-Mathematics/Docs/021-integer_roots.md",
         "05-Mathematics/Docs/017-numerical_methods.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement falsePositionRoot in `017-numerical_methods.hpp`; floorLog, ceilLog in `021-integer_roots.hpp`. SUP26 re-review 2026-11-10: implement doubleExponentialIntegrateInfinite, hornerDerivativeTable, DualNumber::sqrt, DualNumber::exp, DualNumber::log, DualNumber::sin, DualNumber::cos in `017-numerical_methods.hpp`. The next run rechecks the probe passes of rows 17, 21 that predate the 2026-11-12 runner fix. Source check 2026-11-22: the comment at `017-numerical_methods.hpp:92` gives the Kahan bound as 2 eps sum |a_i| without its O(n eps^2) term and claims the same for Neumaier, which Higham (4.10) gives only with an n^2 u^2 term and n u <= 0.1; `Docs/00-notes.md:241` calls `neumaierSum` never worse than `kahanSum`, which Higham does not state. Correct both. Omission sweep 2026-11-27: implement isPolygonal in `021-integer_roots.hpp`. Omission sweep 2026-11-28: measure the table lookup from the base-2 logarithm for `floorLog` in base 10 in `021-integer_roots.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): falsePositionRoot, doubleExponentialIntegrateInfinite (`017-numerical_methods.hpp`); isPolygonal (`021-integer_roots.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement falsePositionRoot in `017-numerical_methods.hpp`; floorLog, ceilLog in `021-integer_roots.hpp`. SUP26 re-review 2026-11-10: implement doubleExponentialIntegrateInfinite, hornerDerivativeTable, DualNumber::sqrt, DualNumber::exp, DualNumber::log, DualNumber::sin, DualNumber::cos in `017-numerical_methods.hpp`. The next run rechecks the probe passes of rows 17, 21 that predate the 2026-11-12 runner fix. Source check 2026-11-22: the comment at `017-numerical_methods.hpp:92` gives the Kahan bound as 2 eps sum |a_i| without its O(n eps^2) term and claims the same for Neumaier, which Higham (4.10) gives only with an n^2 u^2 term and n u <= 0.1; `Docs/00-notes.md:241` calls `neumaierSum` never worse than `kahanSum`, which Higham does not state. Correct both. Omission sweep 2026-11-27: implement isPolygonal in `021-integer_roots.hpp`. Omission sweep 2026-11-28: measure the table lookup from the base-2 logarithm for `floorLog` in base 10 in `021-integer_roots.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): falsePositionRoot, doubleExponentialIntegrateInfinite (`017-numerical_methods.hpp`); isPolygonal (`021-integer_roots.hpp`). Omission sweep 2026-12-20: in `021-integer_roots.hpp`, implement countPerfectPowers."
     },
     {
       "id": "SUP20",
@@ -4525,7 +4528,7 @@
       "support_targets": [],
       "focus": "Discrete DP optimization with proof assumptions; DS11 where useful.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement partitionDpKnuth, monotoneDecisionQueueDp, larschSimplified, onlineOfflineDp, mongeShortestPath, mongeShortestPathAllEdgeCounts, mongeMinPlusProduct, minConvexSumUnderLinearConstraint in `027-optimization.hpp`. Omission sweep 2026-11-27: implement unitMongeProduct, minConvexSumUnderLinearConstraintSimple, minConvexSumUnderLinearConstraintReal, antiMongeShortestPath, moneyForNothing in `027-optimization.hpp`. Omission sweep 2026-11-28: implement lineBreaking in `027-optimization.hpp`."
+      "note": "Omission sweep 2026-11-08: implement partitionDpKnuth, monotoneDecisionQueueDp, larschSimplified, onlineOfflineDp, mongeShortestPath, mongeShortestPathAllEdgeCounts, mongeMinPlusProduct, minConvexSumUnderLinearConstraint in `027-optimization.hpp`. Omission sweep 2026-11-27: implement unitMongeProduct, minConvexSumUnderLinearConstraintSimple, minConvexSumUnderLinearConstraintReal, antiMongeShortestPath, moneyForNothing in `027-optimization.hpp`. Omission sweep 2026-11-28: implement lineBreaking in `027-optimization.hpp`. Omission sweep 2026-12-20: in `027-optimization.hpp`, implement aliensTrickMulti."
     },
     {
       "id": "GR25",
@@ -4791,7 +4794,7 @@
       "support_targets": [],
       "focus": "Certified real-root isolation and separately specified approximate real/complex root finding.",
       "evidence": [],
-      "note": ""
+      "note": "Omission sweep 2026-12-20: in `029-polynomial_roots.hpp`, implement schurCohnTest."
     },
     {
       "id": "GR35",
@@ -4902,12 +4905,13 @@
       ],
       "targets": [
         "05-Mathematics/022-interpolation.hpp",
-        "05-Mathematics/023-matrixtree.hpp"
+        "05-Mathematics/023-matrixtree.hpp",
+        "05-Mathematics/084-piecewise_interpolation.hpp"
       ],
       "support_targets": [],
-      "focus": "Interpolation and matrix-tree; MA07–MA08 as needed.",
+      "focus": "Interpolation and matrix-tree; MA07–MA08 as needed. Row 084 (omission sweep 2026-12-20): piecewise and scattered-data interpolation from NTNU (cubic Hermite with neighbour-difference slopes, monotone cubic, bilinear and bicubic, inverse distance weighting, Gaussian radial basis functions, interpolating B-splines).",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement NewtonInterpolator, multipointEvaluate in `022-interpolation.hpp`; countSpanningTrees, countArborescences, countRootedForestsByTreeCount, spanningTreeWeightSum, effectiveResistance in `023-matrixtree.hpp`. Row 23 owns the matrix-tree counts Graphs row 53 used to list too (user decision 2026-11-08). Omission sweep 2026-11-28: implement cubicSpline, tensionSpline, sparseInterpolate in `022-interpolation.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): cubicSpline, tensionSpline, sparseInterpolate (`022-interpolation.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement NewtonInterpolator, multipointEvaluate in `022-interpolation.hpp`; countSpanningTrees, countArborescences, countRootedForestsByTreeCount, spanningTreeWeightSum, effectiveResistance in `023-matrixtree.hpp`. Row 23 owns the matrix-tree counts Graphs row 53 used to list too (user decision 2026-11-08). Omission sweep 2026-11-28: implement cubicSpline, tensionSpline, sparseInterpolate in `022-interpolation.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): cubicSpline, tensionSpline, sparseInterpolate (`022-interpolation.hpp`). Omission sweep 2026-12-20: in `022-interpolation.hpp`, implement fallingFactorialMul, polynomialCrt; polynomialCrt returns from the backlog; in `023-matrixtree.hpp`, implement countMinimumSpanningTrees, spanningTreeWeightPowerSum. Omission sweep 2026-12-20: implement row `084-piecewise_interpolation.hpp` (new, Advanced)."
     },
     {
       "id": "MA13",
@@ -4922,16 +4926,19 @@
         "MA08"
       ],
       "tiers": [
-        "Advanced"
+        "Advanced",
+        "Esoteric"
       ],
       "targets": [
         "05-Mathematics/025-game_theory.hpp",
-        "05-Mathematics/026-probability.hpp"
+        "05-Mathematics/026-probability.hpp",
+        "05-Mathematics/087-pattern_waiting_time.hpp",
+        "05-Mathematics/088-impartial_game_problems.hpp"
       ],
       "support_targets": [],
-      "focus": "Impartial games and probability/Markov models, including hitting and stationary-state behavior; reuse MA08 for linear-system solves. MA43 owns partizan/matrix games.",
+      "focus": "Impartial games and probability/Markov models, including hitting and stationary-state behavior; reuse MA08 for linear-system solves. MA43 owns partizan/matrix games. Rows 087 and 088 (omission sweep 2026-12-20): the exact expected waiting time of a pattern over a uniform alphabet by its KMP borders (Timus 1677), and one-problem impartial games (Lasker's Nim, Grundy's game, SDOI2009 E&D).",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement grundySum, nimWin, fibonacciNim, retrogradeAnalysis in `025-game_theory.hpp`; MarkovChain::expectedHittingTimeSparse, MarkovChain::hittingTimeMatrix in `026-probability.hpp`. Omission sweep 2026-11-27: implement greenHackenbush in `025-game_theory.hpp`; implement HiddenMarkovModel::forwardBackward, HiddenMarkovModel::baumWelch, bradleyTerry, rocAuc, RunningStatistics, HiddenMarkovModel in `026-probability.hpp`. Omission sweep 2026-11-28: implement generalizedWythoff in `025-game_theory.hpp`; implement KalmanFilter, rtsSmoother, mdpValueIteration, mdpPolicyIteration, pomdpValueIteration in `026-probability.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): rtsSmoother, mdpValueIteration, mdpPolicyIteration, pomdpValueIteration (`026-probability.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement grundySum, nimWin, fibonacciNim, retrogradeAnalysis in `025-game_theory.hpp`; MarkovChain::expectedHittingTimeSparse, MarkovChain::hittingTimeMatrix in `026-probability.hpp`. Omission sweep 2026-11-27: implement greenHackenbush in `025-game_theory.hpp`; implement HiddenMarkovModel::forwardBackward, HiddenMarkovModel::baumWelch, bradleyTerry, rocAuc, RunningStatistics, HiddenMarkovModel in `026-probability.hpp`. Omission sweep 2026-11-28: implement generalizedWythoff in `025-game_theory.hpp`; implement KalmanFilter, rtsSmoother, mdpValueIteration, mdpPolicyIteration, pomdpValueIteration in `026-probability.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): rtsSmoother, mdpValueIteration, mdpPolicyIteration, pomdpValueIteration (`026-probability.hpp`). Omission sweep 2026-12-20: in `025-game_theory.hpp`, implement subtractionGameInterval, dynamicSubtractionGame; state that a grundy option may be a disjunctive sum, valued as the XOR of its parts; in `026-probability.hpp`, implement couponCollectorExpected, pearsonCorrelation, spearmanRankCorrelation, linearRegression, quartiles, interquartileRange, entropy, conditionalEntropy; implement Distribution::normalCdf and MarkovChain::fundamentalMatrix. Omission sweep 2026-12-20: implement rows `087-pattern_waiting_time.hpp` and `088-impartial_game_problems.hpp` (new, Esoteric)."
     },
     {
       "id": "GR30",
@@ -7335,7 +7342,7 @@
       "support_targets": [],
       "focus": "Finite-field and integer/rational polynomial factorization, with normalization, lifting and certification contracts.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement kaltofenShoupFactor in `046-polynomial_factorization.hpp`."
+      "note": "Omission sweep 2026-11-08: implement kaltofenShoupFactor in `046-polynomial_factorization.hpp`. Omission sweep 2026-12-20: in `046-polynomial_factorization.hpp`, implement polynomialDecompose."
     },
     {
       "id": "DS15",
@@ -7676,7 +7683,7 @@
       "support_targets": [],
       "focus": "Summatory functions and prime-counting algorithms.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement primeCountTable, lmoPrimeCount, delegliseRivatPrimeCount in `031-summatory_functions.hpp`. SUP26 re-review 2026-11-10: implement coprimePairCount in `031-summatory_functions.hpp`. Omission sweep 2026-11-27: implement smoothNumberCount, enumerateSmoothNumbers, gcdPairSum, nthPrime, gourdonPrimeCount, legendrePhi in `031-summatory_functions.hpp`. Omission sweep 2026-11-28: implement primeCountAnalytic in `031-summatory_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): enumerateSmoothNumbers (`031-summatory_functions.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement primeCountTable, lmoPrimeCount, delegliseRivatPrimeCount in `031-summatory_functions.hpp`. SUP26 re-review 2026-11-10: implement coprimePairCount in `031-summatory_functions.hpp`. Omission sweep 2026-11-27: implement smoothNumberCount, enumerateSmoothNumbers, gcdPairSum, nthPrime, gourdonPrimeCount, legendrePhi in `031-summatory_functions.hpp`. Omission sweep 2026-11-28: implement primeCountAnalytic in `031-summatory_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): enumerateSmoothNumbers (`031-summatory_functions.hpp`). Omission sweep 2026-12-20: in `031-summatory_functions.hpp`, implement liouvilleSum, lcmPairSum, divisorCountProductSum, gcdPairSumWeighted, lcmGcdRatioProduct; primeSum takes the exponent k at every floor(n / i), and primeCountResidue widens to every class mod m <= 12."
     },
     {
       "id": "MA19",
@@ -7721,7 +7728,7 @@
       "support_targets": [],
       "focus": "Generating functions, species and Pólya/Burnside.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement fpsComposeExp, bivariateRationalCoefficient, countLabeledGraphs in `040-generating_functions.hpp`. SUP26 re-review 2026-11-10: implement fpsComposeExpMinusOne, fpsComposeOneMinusExp, fpsComposeLogOneMinusX, simplePermutationTable in `040-generating_functions.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. Omission sweep 2026-11-27: implement ramanujanTauTable, ramanujanTau in `040-generating_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): ramanujanTauTable, ramanujanTau (`040-generating_functions.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement fpsComposeExp, bivariateRationalCoefficient, countLabeledGraphs in `040-generating_functions.hpp`. SUP26 re-review 2026-11-10: implement fpsComposeExpMinusOne, fpsComposeOneMinusExp, fpsComposeLogOneMinusX, simplePermutationTable in `040-generating_functions.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. Omission sweep 2026-11-27: implement ramanujanTauTable, ramanujanTau in `040-generating_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): ramanujanTauTable, ramanujanTau (`040-generating_functions.hpp`). Omission sweep 2026-12-20: in `040-generating_functions.hpp`, implement countUnlabeledGraphs, countUnlabeledGraphsVertexColored, countAlkanes, countLabeledGraphsByComponents, countLabeledGraphsSimple, necklaceCount; add cacti (LOJ 6569) and deserts to countLabeledGraphs, and rooted and unrooted forms to countUnlabeledTrees."
     },
     {
       "id": "MA32",
@@ -7745,7 +7752,7 @@
       "support_targets": [],
       "focus": "Permanent, Pfaffian, Hafnian and loop-Hafnian, with characteristic constraints and graph-counting interfaces.",
       "evidence": [],
-      "note": "SUP26 re-review 2026-11-10: implement matrixRankAllColumnSubsets in `048-combinatorial_linear_algebra.hpp`."
+      "note": "SUP26 re-review 2026-11-10: implement matrixRankAllColumnSubsets in `048-combinatorial_linear_algebra.hpp`. Omission sweep 2026-12-20: in `048-combinatorial_linear_algebra.hpp`, implement permanentFewEntries."
     },
     {
       "id": "MA48",
@@ -7768,7 +7775,7 @@
       "support_targets": [],
       "focus": "Variable-precision binary floats, rounding, special values and correctly rounded I/O/function research.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement BigFloat::floor, BigFloat::ceil, BigFloat::trunc, BigFloat::round, BigFloat::toInfInt, BigFloat::mul2exp, BigFloat::frexp, fromInfInt, fromRational, toRational, bigLog1p, bigExpm1, bigPow, bigPowInt, bigRoot, bigSum, DoubleDouble::sub, DoubleDouble::neg, DoubleDouble::compare, DoubleDouble::sign, DoubleDouble::floor, DoubleDouble::ceil, DoubleDouble::trunc, DoubleDouble::exp, DoubleDouble::log, DoubleDouble::powInt, DoubleDouble::ldexp, DoubleDouble::isFinite, DoubleDouble::toDouble in `063-multiprecision_float.hpp`. SUP26 re-review 2026-11-10: implement XDouble in `063-multiprecision_float.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): toRational (`061-algebraic_numbers.hpp`); bigLog1p, bigExpm1, bigPow, bigSum (`063-multiprecision_float.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement BigFloat::floor, BigFloat::ceil, BigFloat::trunc, BigFloat::round, BigFloat::toInfInt, BigFloat::mul2exp, BigFloat::frexp, fromInfInt, fromRational, toRational, bigLog1p, bigExpm1, bigPow, bigPowInt, bigRoot, bigSum, DoubleDouble::sub, DoubleDouble::neg, DoubleDouble::compare, DoubleDouble::sign, DoubleDouble::floor, DoubleDouble::ceil, DoubleDouble::trunc, DoubleDouble::exp, DoubleDouble::log, DoubleDouble::powInt, DoubleDouble::ldexp, DoubleDouble::isFinite, DoubleDouble::toDouble in `063-multiprecision_float.hpp`. SUP26 re-review 2026-11-10: implement XDouble in `063-multiprecision_float.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): toRational (`061-algebraic_numbers.hpp`); bigLog1p, bigExpm1, bigPow, bigSum (`063-multiprecision_float.hpp`). Omission sweep 2026-12-20: in `063-multiprecision_float.hpp`, implement piHexDigit."
     },
     {
       "id": "ST14",
@@ -9004,7 +9011,7 @@
       "support_targets": [],
       "focus": "Dirichlet-series algebra; MA04/MA15.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement DirichletCharacter::ctor, DirichletCharacter::order, DirichletCharacter::parity, DirichletCharacter::isReal, DirichletCharacter::isPrimitive, DirichletCharacter::mul, DirichletCharacter::pow, DirichletCharacter::lower, DirichletCharacter::lift, characterValues, enumerateCharacters, primitiveCharacterCount in `032-dirichlet_series.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): DirichletCharacter, characterValues, enumerateCharacters, primitiveCharacterCount (`032-dirichlet_series.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement DirichletCharacter::ctor, DirichletCharacter::order, DirichletCharacter::parity, DirichletCharacter::isReal, DirichletCharacter::isPrimitive, DirichletCharacter::mul, DirichletCharacter::pow, DirichletCharacter::lower, DirichletCharacter::lift, characterValues, enumerateCharacters, primitiveCharacterCount in `032-dirichlet_series.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): DirichletCharacter, characterValues, enumerateCharacters, primitiveCharacterCount (`032-dirichlet_series.hpp`). Omission sweep 2026-12-20: in `032-dirichlet_series.hpp`, implement dirichletConvolutionPrefixFft; keep dirichletConvolutionPrefixFft beside the n^(2/3) method and record their measured crossover (user decision 2026-12-20)."
     },
     {
       "id": "MA18",
@@ -9027,7 +9034,7 @@
       "support_targets": [],
       "focus": "Advanced integer factorization with explicit randomized budgets; MA03.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement oneLineFactor, lehmanFactor, siqs, morrisonTest, pseudosquarePrimality, aprcl, factorSmooth, divisorInResidueClass, isPrime128, factorize128 in `036-integer_factor_advanced.hpp`. SUP26 re-review 2026-11-10: implement nextPrimeBig, prevPrimeBig in `036-integer_factor_advanced.hpp`. Omission sweep 2026-11-27: implement pollardStrassen, dixonFactor, lucasLehmer, pepinTest, prothTest, gordonStrongPrime, maurerProvablePrime, aks in `036-integer_factor_advanced.hpp`. Omission sweep 2026-11-28: implement millerPrimalityGrh, frobeniusTest, prattCertificate, combinedPrimalityTest, aksGaussianPeriods, aksRandomQuartic, mckeeFactor, zhangSpecialQs, numberFieldSieve, batchSmoothParts, fastEcpp, factorFromOrderMultiple in `036-integer_factor_advanced.hpp`; measure shift-and-add reduction modulo 2^q - 1, 2^q + 1 and k 2^q + c for `lucasLehmer`, `pepinTest` and `prothTest` in `036-integer_factor_advanced.hpp` and keep the faster correct form; measure DWT and IBDWT squaring for `lucasLehmer` and `pepinTest` in `036-integer_factor_advanced.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): morrisonTest, pseudosquarePrimality, aprcl, factorSmooth, divisorInResidueClass, nextPrimeBig, prevPrimeBig, pepinTest, prothTest, gordonStrongPrime, maurerProvablePrime, frobeniusTest, prattCertificate, combinedPrimalityTest, aksGaussianPeriods, aksRandomQuartic, zhangSpecialQs, batchSmoothParts, fastEcpp (`036-integer_factor_advanced.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement oneLineFactor, lehmanFactor, siqs, morrisonTest, pseudosquarePrimality, aprcl, factorSmooth, divisorInResidueClass, isPrime128, factorize128 in `036-integer_factor_advanced.hpp`. SUP26 re-review 2026-11-10: implement nextPrimeBig, prevPrimeBig in `036-integer_factor_advanced.hpp`. Omission sweep 2026-11-27: implement pollardStrassen, dixonFactor, lucasLehmer, pepinTest, prothTest, gordonStrongPrime, maurerProvablePrime, aks in `036-integer_factor_advanced.hpp`. Omission sweep 2026-11-28: implement millerPrimalityGrh, frobeniusTest, prattCertificate, combinedPrimalityTest, aksGaussianPeriods, aksRandomQuartic, mckeeFactor, zhangSpecialQs, numberFieldSieve, batchSmoothParts, fastEcpp, factorFromOrderMultiple in `036-integer_factor_advanced.hpp`; measure shift-and-add reduction modulo 2^q - 1, 2^q + 1 and k 2^q + c for `lucasLehmer`, `pepinTest` and `prothTest` in `036-integer_factor_advanced.hpp` and keep the faster correct form; measure DWT and IBDWT squaring for `lucasLehmer` and `pepinTest` in `036-integer_factor_advanced.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): morrisonTest, pseudosquarePrimality, aprcl, factorSmooth, divisorInResidueClass, nextPrimeBig, prevPrimeBig, pepinTest, prothTest, gordonStrongPrime, maurerProvablePrime, frobeniusTest, prattCertificate, combinedPrimalityTest, aksGaussianPeriods, aksRandomQuartic, zhangSpecialQs, batchSmoothParts, fastEcpp (`036-integer_factor_advanced.hpp`). Omission sweep 2026-12-20: in `036-integer_factor_advanced.hpp`, implement prevPrime128; prevPrime128 takes 3 <= n <= 2^128 (SPOJ PAGAIN3), so its contract states how n = 2^128 is passed."
     },
     {
       "id": "MA25",
@@ -9050,7 +9057,7 @@
       "support_targets": [],
       "focus": "Special functions with numeric stability contract.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, erfi, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevT, chebyshevU, laguerreL, hermiteH, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU in `039-special_functions.hpp`. SUP26 re-review 2026-11-10: implement harmonicNumberApprox in `039-special_functions.hpp`. Omission sweep 2026-11-27: implement logIntegralInverse, riemannR, riemannRInverse in `039-special_functions.hpp`. Omission sweep 2026-11-28: implement riemannSiegelZ in `039-special_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevU, laguerreL, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU, logIntegralInverse, riemannR, riemannRInverse, riemannSiegelZ (`039-special_functions.hpp`). SUP46 (2026-12-18): settle chebyshevT, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
+      "note": "Omission sweep 2026-11-08: implement expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, erfi, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevT, chebyshevU, laguerreL, hermiteH, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU in `039-special_functions.hpp`. SUP26 re-review 2026-11-10: implement harmonicNumberApprox in `039-special_functions.hpp`. Omission sweep 2026-11-27: implement logIntegralInverse, riemannR, riemannRInverse in `039-special_functions.hpp`. Omission sweep 2026-11-28: implement riemannSiegelZ in `039-special_functions.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): expIntegral, logIntegral, sinIntegral, cosIntegral, sinhIntegral, coshIntegral, erfcInverse, fresnelS, fresnelC, airyAi, airyBi, legendreP, chebyshevU, laguerreL, jacobiP, gegenbauerC, hypergeometric0F1, hypergeometricPFQ, tricomiU, logIntegralInverse, riemannR, riemannRInverse, riemannSiegelZ (`039-special_functions.hpp`). SUP46 (2026-12-18): settle chebyshevT, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases). Omission sweep 2026-12-20: in `039-special_functions.hpp`, implement harmonicNumberExact."
     },
     {
       "id": "MA20",
@@ -9073,7 +9080,7 @@
       "support_targets": [],
       "focus": "p-adic arithmetic and rational reconstruction.",
       "evidence": [],
-      "note": "SUP38 (R3, 2026-12-15) researched row 43 (05-Mathematics/Docs/00-sources.md, Fetched 2026-12-15): follow-up 1 holds its question on the Core duplicates; fetch the pages the research could read only in summary (Codeforces blogs 73629, 101628, 98386; BOJ 18617; QOJ 8699).",
+      "note": "SUP38 (R3, 2026-12-15) researched row 43 (05-Mathematics/Docs/00-sources.md, Fetched 2026-12-15): follow-up 1 holds its question on the Core duplicates; fetch the pages the research could read only in summary (Codeforces blogs 73629, 101628, 98386; BOJ 18617; QOJ 8699). Omission sweep 2026-12-20: in `043-rationalreconstruction.hpp`, implement rationalReconstructLeastDenominator.",
       "followups": [
         "SUP38 (R3, 2026-12-15): decide under One API per Operation whether 043 padeApproximant, sumOfRationals and partialFractionSimple stay beside Core 19-poly pade, sumOfRationals and partialFractions, and whether partial fractions with repeated linear factors (Nyaan, yukicoder 1510) join row 43"
       ]
@@ -9100,7 +9107,7 @@
       "support_targets": [],
       "focus": "Advanced determinant algorithms; MA08/C07 as appropriate.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement bareissDeterminant, bareissRref, hessenbergSolve in `044-determinant_advanced.hpp`. Omission sweep 2026-11-27: implement permutantDeterminant in `044-determinant_advanced.hpp`. Omission sweep 2026-11-28: implement blockLanczosGf2 in `044-determinant_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bareissDeterminant, bareissRref, permutantDeterminant (`044-determinant_advanced.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement bareissDeterminant, bareissRref, hessenbergSolve in `044-determinant_advanced.hpp`. Omission sweep 2026-11-27: implement permutantDeterminant in `044-determinant_advanced.hpp`. Omission sweep 2026-11-28: implement blockLanczosGf2 in `044-determinant_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bareissDeterminant, bareissRref, permutantDeterminant (`044-determinant_advanced.hpp`). Omission sweep 2026-12-20: in `044-determinant_advanced.hpp`, implement permutantDeterminant, circulantPower, vandermondeInverse, determinantRankOneShift, toeplitzSolve; implement vandermondeSolveTransposed; permutantDeterminant and toeplitzSolve return from the backlog."
     },
     {
       "id": "MA31",
@@ -9171,7 +9178,7 @@
       "support_targets": [],
       "focus": "Integer normal forms, unimodular witnesses and complete integer/modular solution lattices.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement hermiteNormalFormModular, elementaryDivisors, rationalSolve, howellForm, strongEchelonForm in `049-integer_linear_algebra.hpp`. MA01 handoff (user decision 2026-11-14): row 49 solveDioEqMulti, n-variable Bezout planned by MA01 (reasons in 05-Mathematics/Docs/00-notes.md). Omission sweep 2026-11-28: implement simplicialHomology in `049-integer_linear_algebra.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): hermiteNormalFormModular, elementaryDivisors, rationalSolve, howellForm, strongEchelonForm, simplicialHomology (`049-integer_linear_algebra.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement hermiteNormalFormModular, elementaryDivisors, rationalSolve, howellForm, strongEchelonForm in `049-integer_linear_algebra.hpp`. MA01 handoff (user decision 2026-11-14): row 49 solveDioEqMulti, n-variable Bezout planned by MA01 (reasons in 05-Mathematics/Docs/00-notes.md). Omission sweep 2026-11-28: implement simplicialHomology in `049-integer_linear_algebra.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): hermiteNormalFormModular, elementaryDivisors, rationalSolve, howellForm, strongEchelonForm, simplicialHomology (`049-integer_linear_algebra.hpp`). Omission sweep 2026-12-20: in `049-integer_linear_algebra.hpp`, implement Lattice2 (add, contains), mcrt; mcrt returns from the backlog."
     },
     {
       "id": "MA34",
@@ -9242,7 +9249,7 @@
       "support_targets": [],
       "focus": "Online, relaxed and semi-relaxed convolution and associated FPS/composition operations.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement fpsSqrtOnline, newtonDifferentialEquation in `052-relaxed_convolution.hpp`; minPlusConvolutionConvexArbitrarySimple, minPlusConvolutionConcaveArbitrary in `053-semiring_convolution.hpp`. SUP26 re-review 2026-11-10: implement orConvolutionOnline in `052-relaxed_convolution.hpp`."
+      "note": "Omission sweep 2026-11-08: implement fpsSqrtOnline, newtonDifferentialEquation in `052-relaxed_convolution.hpp`; minPlusConvolutionConvexArbitrarySimple, minPlusConvolutionConcaveArbitrary in `053-semiring_convolution.hpp`. SUP26 re-review 2026-11-10: implement orConvolutionOnline in `052-relaxed_convolution.hpp`. Omission sweep 2026-12-20: in `052-relaxed_convolution.hpp`, implement SubsetZetaOnline (set, assume), SubsetMobiusOnline (set, assume), RelaxedConvolutionNaive (push, coefficient)."
     },
     {
       "id": "MA37",
@@ -9265,7 +9272,7 @@
       "support_targets": [],
       "focus": "Min/max-plus convolution with explicit convexity, Monge or bounded-domain assumptions.",
       "evidence": [],
-      "note": "Migration (user decision 2026-10-23, from MI18): once 053-semiring_convolution.hpp provides maxPlusConvolutionConcaveArbitrary, 06-Miscellaneous/029-knapsack_advanced.hpp smallWeightKnapsack calls it instead of its knapsack_advanced_detail SMAWK; update Docs/029-knapsack_advanced.md and rerun the 29 tester. Omission sweep 2026-11-08: implement fpsSqrtOnline, newtonDifferentialEquation in `052-relaxed_convolution.hpp`; minPlusConvolutionConvexArbitrarySimple, minPlusConvolutionConcaveArbitrary in `053-semiring_convolution.hpp`."
+      "note": "Migration (user decision 2026-10-23, from MI18): once 053-semiring_convolution.hpp provides maxPlusConvolutionConcaveArbitrary, 06-Miscellaneous/029-knapsack_advanced.hpp smallWeightKnapsack calls it instead of its knapsack_advanced_detail SMAWK; update Docs/029-knapsack_advanced.md and rerun the 29 tester. Omission sweep 2026-11-08: implement fpsSqrtOnline, newtonDifferentialEquation in `052-relaxed_convolution.hpp`; minPlusConvolutionConvexArbitrarySimple, minPlusConvolutionConcaveArbitrary in `053-semiring_convolution.hpp`. Omission sweep 2026-12-20: in `053-semiring_convolution.hpp`, implement MinPlusConvolutionOfTriples (add, solve, operator[], restore), fenchelTransform."
     },
     {
       "id": "MA38",
@@ -9289,7 +9296,7 @@
       "support_targets": [],
       "focus": "Advanced discrete logs, subgroup/order reduction and composite-group decomposition with explicit randomness and bounds.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement indexCalculus, DiscreteLogTable, discreteLogVector in `054-discrete_log_advanced.hpp`; GaussianInteger::extGcd, GaussianInteger::pow, EisensteinInteger::extGcd, EisensteinInteger::factor, EisensteinInteger::isPrime, HurwitzQuaternion::add, HurwitzQuaternion::sub, HurwitzQuaternion::leftDivmod, HurwitzQuaternion::rightDivmod in `057-quadratic_integer.hpp`; SidonSequence in `059-zero_sum.hpp`. MA01 handoff (user decision 2026-11-14): row 54, a table pow(a, e) through the discrete log (maspypy ModFast), from the MA01 supplementary sweep. Omission sweep 2026-11-28: implement indexCalculusGfpk in `054-discrete_log_advanced.hpp`."
+      "note": "Omission sweep 2026-11-08: implement indexCalculus, DiscreteLogTable, discreteLogVector in `054-discrete_log_advanced.hpp`; GaussianInteger::extGcd, GaussianInteger::pow, EisensteinInteger::extGcd, EisensteinInteger::factor, EisensteinInteger::isPrime, HurwitzQuaternion::add, HurwitzQuaternion::sub, HurwitzQuaternion::leftDivmod, HurwitzQuaternion::rightDivmod in `057-quadratic_integer.hpp`; SidonSequence in `059-zero_sum.hpp`. MA01 handoff (user decision 2026-11-14): row 54, a table pow(a, e) through the discrete log (maspypy ModFast), from the MA01 supplementary sweep. Omission sweep 2026-11-28: implement indexCalculusGfpk in `054-discrete_log_advanced.hpp`. Omission sweep 2026-12-20: in `054-discrete_log_advanced.hpp`, implement discreteLogExists, discreteLogMod2p64, matrixDiscreteLog."
     },
     {
       "id": "MA42",
@@ -9359,7 +9366,7 @@
       "support_targets": [],
       "focus": "Polynomial floor-sum moments, floor products, lattice-point generating functions and floor-monoid products.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement floorSumPolynomialExponential in `055-floor_sum_polynomial.hpp`."
+      "note": "Omission sweep 2026-11-08: implement floorSumPolynomialExponential in `055-floor_sum_polynomial.hpp`. Omission sweep 2026-12-20: in `055-floor_sum_polynomial.hpp`, implement latticeHullUnderLine, convexLatticeHull, floorSumQuadraticIrrational, beattySum; floorProduct is the sum over x = 1..L of A^x B^floor((P x + R) / Q) for square matrices (LOJ 6440; user decision 2026-12-20), a composition over floorMonoidProduct; beattySum and convexLatticeHull return from the backlog."
     },
     {
       "id": "MA40",
@@ -9383,7 +9390,7 @@
       "support_targets": [],
       "focus": "Finite-field codes, unique decoding and separate list-decoding research with distance limits.",
       "evidence": [],
-      "note": "Row 56 has no source keys: record the catalogs compared and add their keys to the row. Omission sweep 2026-11-27: implement luhnCheckDigit, luhnValidate, dammCheckDigit, dammValidate, verhoeffCheckDigit, verhoeffValidate in `056-coding_theory.hpp`. Omission sweep 2026-11-28: implement HammingCode::secDedEncode, HammingCode::secDedDecode, HadamardCode, foldedReedSolomonListDecode, ldpcDecode in `056-coding_theory.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): dammCheckDigit, dammValidate, verhoeffCheckDigit, verhoeffValidate, HammingCode::secDedDecode, foldedReedSolomonListDecode (`056-coding_theory.hpp`)."
+      "note": "Row 56 has no source keys: record the catalogs compared and add their keys to the row. Omission sweep 2026-11-27: implement luhnCheckDigit, luhnValidate, dammCheckDigit, dammValidate, verhoeffCheckDigit, verhoeffValidate in `056-coding_theory.hpp`. Omission sweep 2026-11-28: implement HammingCode::secDedEncode, HammingCode::secDedDecode, HadamardCode, foldedReedSolomonListDecode, ldpcDecode in `056-coding_theory.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): dammCheckDigit, dammValidate, verhoeffCheckDigit, verhoeffValidate, HammingCode::secDedDecode, foldedReedSolomonListDecode (`056-coding_theory.hpp`). Omission sweep 2026-12-20: in `056-coding_theory.hpp`, implement ConvolutionalCode (encode, viterbiDecode); implement ReedSolomon::decodeErasures, decodeGao and decodeFft, keeping decodeFft only on a measured crossover (user decision 2026-12-20)."
     },
     {
       "id": "MA43",
@@ -9407,7 +9414,7 @@
       "support_targets": [],
       "focus": "Partizan-game values and canonical forms, matrix zero-sum games and separate misere research.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement DyadicRational::sub, DyadicRational::negate, DyadicRational::simplestAbove, DyadicRational::simplestBelow, NumberAndStar, solvePartizanGame in `058-partizan_games.hpp`. Omission sweep 2026-11-28: implement zeroSumMatrixGameApprox, nashEquilibriumBimatrix, nashEquilibriumBimatrixAll in `058-partizan_games.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): zeroSumMatrixGameApprox, nashEquilibriumBimatrix, nashEquilibriumBimatrixAll (`058-partizan_games.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement DyadicRational::sub, DyadicRational::negate, DyadicRational::simplestAbove, DyadicRational::simplestBelow, NumberAndStar, solvePartizanGame in `058-partizan_games.hpp`. Omission sweep 2026-11-28: implement zeroSumMatrixGameApprox, nashEquilibriumBimatrix, nashEquilibriumBimatrixAll in `058-partizan_games.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): zeroSumMatrixGameApprox, nashEquilibriumBimatrix, nashEquilibriumBimatrixAll (`058-partizan_games.hpp`). Omission sweep 2026-12-20: in `058-partizan_games.hpp`, implement DyadicRational::children."
     },
     {
       "id": "MA45",
@@ -9431,7 +9438,7 @@
       "support_targets": [],
       "focus": "Young tableaux, RSK/inverse and symmetric-function identities with shape and exact-divisibility conventions.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement rsk, kLisPrefixQueries in `060-tableau_algorithms.hpp`; convolutionGf2, fpsInverseGf2, karyXorConvolution, karyMaxConvolution, karyMinConvolution in `065-convolution_specialized.hpp`."
+      "note": "Omission sweep 2026-11-08: implement rsk, kLisPrefixQueries in `060-tableau_algorithms.hpp`; convolutionGf2, fpsInverseGf2, karyXorConvolution, karyMaxConvolution, karyMinConvolution in `065-convolution_specialized.hpp`. Omission sweep 2026-12-20: in `060-tableau_algorithms.hpp`, implement greeneWitness, knuthTransform, dominoTableauCount, lisLengthDistribution, youngDiagramMaxDominoes; dominoTableauCount returns from the backlog."
     },
     {
       "id": "MA50",
@@ -9455,7 +9462,7 @@
       "support_targets": [],
       "focus": "Special convolution domains, multiplication-index transforms and unusual transform lengths.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement rsk, kLisPrefixQueries in `060-tableau_algorithms.hpp`; convolutionGf2, fpsInverseGf2, karyXorConvolution, karyMaxConvolution, karyMinConvolution in `065-convolution_specialized.hpp`. SUP26 re-review 2026-11-10: implement convolutionLeq, divisorMobiusSparse, convolutiveTranslation2d in `065-convolution_specialized.hpp`. Omission sweep 2026-11-28: implement convolutionNussbaumer, sparseFft in `065-convolution_specialized.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): sparseFft (`065-convolution_specialized.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement rsk, kLisPrefixQueries in `060-tableau_algorithms.hpp`; convolutionGf2, fpsInverseGf2, karyXorConvolution, karyMaxConvolution, karyMinConvolution in `065-convolution_specialized.hpp`. SUP26 re-review 2026-11-10: implement convolutionLeq, divisorMobiusSparse, convolutiveTranslation2d in `065-convolution_specialized.hpp`. Omission sweep 2026-11-28: implement convolutionNussbaumer, sparseFft in `065-convolution_specialized.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): sparseFft (`065-convolution_specialized.hpp`). Omission sweep 2026-12-20: in `065-convolution_specialized.hpp`, implement symmetricGroupConvolution."
     },
     {
       "id": "MA51",
@@ -9479,7 +9486,7 @@
       "support_targets": [],
       "focus": "Subset power-series algebra, composition/power projection and ranked/multivariate extensions.",
       "evidence": [],
-      "note": ""
+      "note": "Omission sweep 2026-12-20: in `066-set_power_series.hpp`, implement spsExpMod2p64, spsLogMod2p64; SetPowerSeries states its prime modulus; connectedComponentsBySubset left the row, since Graphs 053 countConnectedSubgraphs owns it (user decision 2026-12-20)."
     },
     {
       "id": "MA46",
@@ -9503,7 +9510,7 @@
       "support_targets": [],
       "focus": "Exact algebraic numbers, isolating representations, arithmetic and embeddings with degree/height growth.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement AlgebraicNumber::pow, AlgebraicNumber::root, AlgebraicNumber::compareAbs, AlgebraicNumber::isReal, AlgebraicNumber::isRational, AlgebraicNumber::isInteger, AlgebraicNumber::isAlgebraicInteger, AlgebraicNumber::conj, AlgebraicNumber::abs, AlgebraicNumber::abs2, AlgebraicNumber::floor, AlgebraicNumber::ceil, AlgebraicNumber::toRational, AlgebraicNumber::numerator, AlgebraicNumber::denominator, algebraicRoots, conjugates, rootOfUnity, cosPi, sinPi, algebraicGuess, NumberFieldElement::div, NumberFieldElement::pow, NumberFieldElement::gen, NumberFieldElement::representationMatrix in `061-algebraic_numbers.hpp`. Omission sweep 2026-11-27: implement gaussianPeriodPolynomial in `061-algebraic_numbers.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): algebraicRoots, cosPi, sinPi, algebraicGuess, gaussianPeriodPolynomial (`061-algebraic_numbers.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement AlgebraicNumber::pow, AlgebraicNumber::root, AlgebraicNumber::compareAbs, AlgebraicNumber::isReal, AlgebraicNumber::isRational, AlgebraicNumber::isInteger, AlgebraicNumber::isAlgebraicInteger, AlgebraicNumber::conj, AlgebraicNumber::abs, AlgebraicNumber::abs2, AlgebraicNumber::floor, AlgebraicNumber::ceil, AlgebraicNumber::toRational, AlgebraicNumber::numerator, AlgebraicNumber::denominator, algebraicRoots, conjugates, rootOfUnity, cosPi, sinPi, algebraicGuess, NumberFieldElement::div, NumberFieldElement::pow, NumberFieldElement::gen, NumberFieldElement::representationMatrix in `061-algebraic_numbers.hpp`. Omission sweep 2026-11-27: implement gaussianPeriodPolynomial in `061-algebraic_numbers.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): algebraicRoots, cosPi, sinPi, algebraicGuess, gaussianPeriodPolynomial (`061-algebraic_numbers.hpp`). Omission sweep 2026-12-20: in `061-algebraic_numbers.hpp`, implement quadraticPowerCeilMod."
     },
     {
       "id": "MA47",
@@ -9549,7 +9556,7 @@
       "support_targets": [],
       "focus": "Permutation groups, stabilizer chains, Schreier-Sims and finite Abelian decomposition.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement PermutationGroup::schreierSims, cyclicElementOrder, cyclicGeneratorCount, toddCoxeter in `064-group_algorithms.hpp`. Omission sweep 2026-11-27: implement PermutationGroup::centralizer, PermutationGroup::normalizer, RewritingSystem in `064-group_algorithms.hpp`. Omission sweep 2026-11-28: implement PermutationGroup::sylowSubgroup in `064-group_algorithms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): PermutationGroup::centralizer, PermutationGroup::normalizer, PermutationGroup::sylowSubgroup (`064-group_algorithms.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement PermutationGroup::schreierSims, cyclicElementOrder, cyclicGeneratorCount, toddCoxeter in `064-group_algorithms.hpp`. Omission sweep 2026-11-27: implement PermutationGroup::centralizer, PermutationGroup::normalizer, RewritingSystem in `064-group_algorithms.hpp`. Omission sweep 2026-11-28: implement PermutationGroup::sylowSubgroup in `064-group_algorithms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): PermutationGroup::centralizer, PermutationGroup::normalizer, PermutationGroup::sylowSubgroup (`064-group_algorithms.hpp`). Omission sweep 2026-12-20: in `064-group_algorithms.hpp`, implement graphPuzzleReachable; state burnsideOrbitCount's input (PermutationGroup generators) and count (orbits of k-colourings)."
     },
     {
       "id": "MI11",
@@ -10460,7 +10467,7 @@
       "support_targets": [],
       "focus": "ODE integrators (Numerical Recipes): RK4, adaptive Dormand–Prince, Bulirsch–Stoer, Störmer–Verlet, Rosenbrock for stiff systems, and shooting for two-point boundary value problems.",
       "evidence": [],
-      "note": "Created by the 2026-11-08 omission sweep (SUP23). Omission sweep 2026-11-27: implement adamsBashforth in `068-ode_solvers.hpp`. Omission sweep 2026-11-28: implement fredholmNystrom in `068-ode_solvers.hpp`; implement gradientDescent, subgradientMethod in `069-continuous_optimization.hpp`; implement nufft, poissonSolve in `070-trigonometric_transforms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): fredholmNystrom (`068-ode_solvers.hpp`); nufft, poissonSolve (`070-trigonometric_transforms.hpp`)."
+      "note": "Created by the 2026-11-08 omission sweep (SUP23). Omission sweep 2026-11-27: implement adamsBashforth in `068-ode_solvers.hpp`. Omission sweep 2026-11-28: implement fredholmNystrom in `068-ode_solvers.hpp`; implement gradientDescent, subgradientMethod in `069-continuous_optimization.hpp`; implement nufft, poissonSolve in `070-trigonometric_transforms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): fredholmNystrom (`068-ode_solvers.hpp`); nufft, poissonSolve (`070-trigonometric_transforms.hpp`). Omission sweep 2026-12-20: in `068-ode_solvers.hpp`, implement forwardEuler, backwardEuler, implicitMidpoint."
     },
     {
       "id": "MA56",
@@ -10484,7 +10491,7 @@
       "support_targets": [],
       "focus": "Multidimensional minimization and nonlinear systems (Numerical Recipes): Nelder–Mead, Powell, conjugate gradient, BFGS, globally convergent Newton, Levenberg–Marquardt.",
       "evidence": [],
-      "note": "Created by the 2026-11-08 omission sweep (SUP23). MA01 handoff (user decision 2026-11-14): row 69 bracketMinimum, planned by MA01 (Numerical Recipes 10.1 and NR3 mins.h Bracketmethod constants, 05-Mathematics/Docs/00-sources.md). Omission sweep 2026-11-28: implement fredholmNystrom in `068-ode_solvers.hpp`; implement gradientDescent, subgradientMethod in `069-continuous_optimization.hpp`; implement nufft, poissonSolve in `070-trigonometric_transforms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): fredholmNystrom (`068-ode_solvers.hpp`); bracketMinimum (`069-continuous_optimization.hpp`); nufft, poissonSolve (`070-trigonometric_transforms.hpp`)."
+      "note": "Created by the 2026-11-08 omission sweep (SUP23). MA01 handoff (user decision 2026-11-14): row 69 bracketMinimum, planned by MA01 (Numerical Recipes 10.1 and NR3 mins.h Bracketmethod constants, 05-Mathematics/Docs/00-sources.md). Omission sweep 2026-11-28: implement fredholmNystrom in `068-ode_solvers.hpp`; implement gradientDescent, subgradientMethod in `069-continuous_optimization.hpp`; implement nufft, poissonSolve in `070-trigonometric_transforms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): fredholmNystrom (`068-ode_solvers.hpp`); bracketMinimum (`069-continuous_optimization.hpp`); nufft, poissonSolve (`070-trigonometric_transforms.hpp`). Omission sweep 2026-12-20: in `069-continuous_optimization.hpp`, implement coordinateDescent, frankWolfe, broydenSystem, proximalGradient, penaltyMinimize, barrierMinimize, gaussNewton; keep gaussNewton only if it is at most half of levenbergMarquardt's lines (Priority, lighter; user decision 2026-12-20)."
     },
     {
       "id": "MA57",
@@ -10507,7 +10514,7 @@
       "support_targets": [],
       "focus": "Discrete sine and cosine transforms on the row 13 FFT, and Haar and Daubechies D4 wavelets (Numerical Recipes).",
       "evidence": [],
-      "note": "Created by the 2026-11-08 omission sweep (SUP23). Omission sweep 2026-11-28: implement fredholmNystrom in `068-ode_solvers.hpp`; implement gradientDescent, subgradientMethod in `069-continuous_optimization.hpp`; implement nufft, poissonSolve in `070-trigonometric_transforms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): fredholmNystrom (`068-ode_solvers.hpp`); nufft, poissonSolve (`070-trigonometric_transforms.hpp`)."
+      "note": "Created by the 2026-11-08 omission sweep (SUP23). Omission sweep 2026-11-28: implement fredholmNystrom in `068-ode_solvers.hpp`; implement gradientDescent, subgradientMethod in `069-continuous_optimization.hpp`; implement nufft, poissonSolve in `070-trigonometric_transforms.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): fredholmNystrom (`068-ode_solvers.hpp`); nufft, poissonSolve (`070-trigonometric_transforms.hpp`). Omission sweep 2026-12-20: in `070-trigonometric_transforms.hpp`, implement hartleyTransform."
     },
     {
       "id": "MA58",
@@ -10667,7 +10674,7 @@
       "support_targets": [],
       "focus": "One-problem segment trees named by maspypy, Luogu and UOJ: free blocks, prefix maxima, greedy subtraction, increasing repair, range change counts, multiset chmin, historic maxima under max-plus tags and splay-backed piecewise-constant slides.",
       "evidence": [],
-      "note": "Created by the SUP26 re-review (2026-11-10)."
+      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-12-20: in `071-problem_segment_trees.hpp`, implement RangeExponentiate (ctor, apply, sum)."
     },
     {
       "id": "DS59",
@@ -10897,12 +10904,14 @@
         "Esoteric"
       ],
       "targets": [
-        "05-Mathematics/075-number_theory_problems.hpp"
+        "05-Mathematics/075-number_theory_problems.hpp",
+        "05-Mathematics/086-large_number_digits.hpp",
+        "05-Mathematics/089-power_tower_compare.hpp"
       ],
       "support_targets": [],
-      "focus": "One-problem number theory and counting: removable coprime-pair finder (CF 1148G) and bishop placements (cp-algorithms).",
+      "focus": "One-problem number theory and counting: removable coprime-pair finder (CF 1148G) and bishop placements (cp-algorithms). Rows 086 and 089 (omission sweep 2026-12-20): digit problems on huge numbers (last nonzero digit of n! and P(n, m), leading digits of n^k, n from the digits of n!) and exact comparison of bounded power towers (Kattis towers).",
       "evidence": [],
-      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-11-27: implement cohenVillegasZagier in `074-sequence_acceleration.hpp`; implement eggDropFloors, eggDropMinDrops, fibonacciLcmMod, productSubsequenceCount, subsequenceGcdCount, polynomialValueSieve in `075-number_theory_problems.hpp`. Omission sweep 2026-11-28: implement fermatQuotient, wilsonQuotient, polynomialSieve, collatzSteps, collatzMaxSteps, goldbachPartition, goldbachPartitionCountTable in `075-number_theory_problems.hpp`. SUP38 (R3, 2026-12-15) moved `074-sequence_acceleration.hpp` to the backlog (no contest source). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): cohenVillegasZagier (`074-sequence_acceleration.hpp`); eggDropFloors, fermatQuotient, wilsonQuotient, polynomialSieve (`075-number_theory_problems.hpp`)."
+      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-11-27: implement cohenVillegasZagier in `074-sequence_acceleration.hpp`; implement eggDropFloors, eggDropMinDrops, fibonacciLcmMod, productSubsequenceCount, subsequenceGcdCount, polynomialValueSieve in `075-number_theory_problems.hpp`. Omission sweep 2026-11-28: implement fermatQuotient, wilsonQuotient, polynomialSieve, collatzSteps, collatzMaxSteps, goldbachPartition, goldbachPartitionCountTable in `075-number_theory_problems.hpp`. SUP38 (R3, 2026-12-15) moved `074-sequence_acceleration.hpp` to the backlog (no contest source). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): cohenVillegasZagier (`074-sequence_acceleration.hpp`); eggDropFloors, fermatQuotient, wilsonQuotient, polynomialSieve (`075-number_theory_problems.hpp`). Omission sweep 2026-12-20: in `075-number_theory_problems.hpp`, implement egyptianFractionShortest, maxPairLcm, goldbachTernary, erdosStraus. Omission sweep 2026-12-20: implement rows `086-large_number_digits.hpp` and `089-power_tower_compare.hpp` (new, Esoteric); powerTowerCompare returns from the backlog."
     },
     {
       "id": "MI37",
@@ -11105,7 +11114,7 @@
       "support_targets": [],
       "focus": "Shortest addition chains, the Knuth power tree, Shamir-Straus multi-exponentiation and powering along a given chain or vector chain.",
       "evidence": [],
-      "note": "Created by the 2026-11-27 omission sweep."
+      "note": "Created by the 2026-11-27 omission sweep. Omission sweep 2026-12-20: in `076-addition_chains.hpp`, implement shortestAdditionSubtractionChain."
     },
     {
       "id": "MA64",
@@ -11128,7 +11137,7 @@
       "support_targets": [],
       "focus": "Hadamard matrices by the Sylvester and Paley I and II constructions.",
       "evidence": [],
-      "note": "Created by the 2026-11-27 omission sweep. Omission sweep 2026-11-28: implement langfordPairs in `077-combinatorial_designs.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): langfordPairs (`077-combinatorial_designs.hpp`)."
+      "note": "Created by the 2026-11-27 omission sweep. Omission sweep 2026-11-28: implement langfordPairs in `077-combinatorial_designs.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): langfordPairs (`077-combinatorial_designs.hpp`). Omission sweep 2026-12-20: in `077-combinatorial_designs.hpp`, implement latinSquareCompleteBlock, latinSquareCount, latinRectangleComplete."
     },
     {
       "id": "MA65",
@@ -11724,6 +11733,50 @@
       "focus": "Phylogenetics: upgma, neighborJoining, ahoBuild, galledNetwork, maximumAgreementSubtree, maximumAgreementSupertree, maximumCompatibleTree, robinsonFoulds, nniDistanceApproximation, fitchParsimony, sankoffParsimony, substringParsimony, perfectPhylogenyStates, perfectPhylogenyHaplotyping (EOA).",
       "evidence": [],
       "note": "Created by the 2026-11-28 omission sweep."
+    },
+    {
+      "id": "MA70",
+      "label": "search problems",
+      "folder": "05-Mathematics",
+      "targets": [
+        "05-Mathematics/083-search_problems.hpp"
+      ],
+      "support_targets": [],
+      "size": "S",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [
+        "Esoteric"
+      ],
+      "prerequisites": [
+        "C01",
+        "MA01"
+      ],
+      "focus": "One-problem search algorithms: saddleback search for a key in a matrix with sorted rows and columns, returning its position (LeetCode 240).",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "MA71",
+      "label": "linear automaton",
+      "folder": "05-Mathematics",
+      "targets": [
+        "05-Mathematics/085-linear_automaton.hpp"
+      ],
+      "support_targets": [],
+      "size": "S",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [
+        "Esoteric"
+      ],
+      "prerequisites": [
+        "C01",
+        "MA08"
+      ],
+      "focus": "maspypy's ecottea_matrix_dp: build a linear automaton from a naive string DP (alphabet, naive evaluator, max append) and solve patterns with wildcards ('?'), reusing row 016 linear algebra.",
+      "evidence": [],
+      "note": ""
     },
     {
       "id": "SUP03",

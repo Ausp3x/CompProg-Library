@@ -529,3 +529,11 @@ Candidates of the RE01 omission sweep of `045-kineticheap.hpp`, `026-geometry3d.
 | https://www.luogu.com.cn/article/iukueca4 | not fetched: KTT column |
 | https://hydro.ac/d/bzoj/p/2388 | not fetched: BZOJ key mirror of BZOJ 2388 |
 | https://blog.csdn.net/Lyh1gguyg/article/details/142706175 | not fetched: KTT notes |
+
+## Fetched 2026-12-20 (Omission Sweep)
+
+Omission Sweep 05 (`00-Guidelines/23-Sweep Ledgers/omissions.md`, Recorded Decisions, 2026-12-20) added one operation here.
+
+| Filed Copy | Title | URL | Used for |
+|---|---|---|---|
+| `95-Resources/14-Web Pages/060-luogu_p3747-six_provinces_2017_sequence.html` | Luogu P3747 [六省联考 2017] 相逢是问候 | https://www.luogu.com.cn/problem/P3747 | row 071 `RangeExponentiate` |
