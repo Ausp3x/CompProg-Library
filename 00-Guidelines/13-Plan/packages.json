@@ -924,9 +924,8 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "Follow-up 1 (Limits recheck) done for SUP18's own section by /package SUP18 (2026-12-20): its Limits keep two items by user decision 2026-12-20 and one hand-off to SUP22 and SUP34. It closes (plan.py follow-up SUP18 --done 1) once SUP19's Limits recheck (SUP19 follow-up 1) decides its items in the shared 00-contribution.md, which plan.py follow-up --done scans whole.",
+      "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "setup_check.py TOOLS: give git the floor (2, 31): worktree.py --finish needs 2.27 for git merge --no-autostash (an older git refuses the landing with master unchanged), and merge_pr.py needs 2.31 (SUP19 /finish review, 2026-12-20)"
       ]
     },

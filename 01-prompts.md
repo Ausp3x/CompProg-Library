@@ -38,7 +38,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 31 of 47 verified, 34 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 2 follow-up(s).
+- [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 1 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
 - [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
