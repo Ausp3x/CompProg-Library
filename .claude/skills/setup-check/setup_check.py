@@ -66,7 +66,7 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('PyYAML', 'catalog index', ('python3',), None, 'python3-yaml', 'python-yaml'),  # import yaml: the OI Wiki and USACO Guide builders
     Tool('Chromium', 'headless pages', ('chromium', 'chromium-browser'), None, 'chromium-browser', 'chromium'),  # pages only a browser renders
     Tool('Python', None, ('python3',), (3, 11), 'python3', 'python'),  # the scripts' floor: tomllib (07-judge.py)
-    Tool('git', None, ('git',), None, 'git', 'git'),
+    Tool('git', None, ('git',), (2, 31), 'git', 'git'),  # rev-parse --path-format (merge_pr.py); merge --no-autostash (worktree.py) 2.27
     Tool('ripgrep', None, ('rg',), None, 'ripgrep', 'ripgrep'),
     Tool('ccache', 'test build cache', ('ccache',), None, 'ccache', 'ccache'),
     Tool('bubblewrap', None, ('bwrap',), None, 'bubblewrap', 'bubblewrap'),
@@ -123,8 +123,8 @@ def out(cmd, **kw):
 
 def version(tool, exe):
     """Version tuple of exe, or None when it prints none."""
-    cmd = [exe, '-c', PY_VERSION] if tool.floor and len(tool.floor) == 2 else [exe, '-dumpfullversion']
-    match = re.match(r'(\d+)(?:\.(\d+))?', out(cmd)[1] or '')
+    cmd = [exe, '-c', PY_VERSION] if tool.name in ('Python', 'PyPy') else [exe, '--version'] if tool.name == 'git' else [exe, '-dumpfullversion']
+    match = re.match(r'(?:git version )?(\d+)(?:\.(\d+))?' if tool.name == 'git' else r'(\d+)(?:\.(\d+))?', out(cmd)[1] or '')
     return tuple(int(g) for g in match.groups() if g) if match else None
 
 

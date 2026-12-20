@@ -112,7 +112,7 @@ REQUIRED = {'g++', 'g++-14', 'python3', 'git', 'rg', 'bwrap', 'systemd-run', 'ls
 # the mewt install step per distribution: that distribution's Python package, then 04-mutation.py install
 MEWT_INSTALL = {'ubuntu': "  ubuntu: sudo apt install python3 && python3 '96-Local Testing/04-mutation.py' install",
                 'arch': "  arch: sudo pacman -S python && python3 '96-Local Testing/04-mutation.py' install"}
-FLOORS = {'GCC 16': (16,), 'GCC 14': (14,), 'GCC 15': (15,), 'Python': (3, 11), 'PyPy': (3, 10)}
+FLOORS = {'GCC 16': (16,), 'GCC 14': (14,), 'GCC 15': (15,), 'Python': (3, 11), 'PyPy': (3, 10), 'git': (2, 31)}
 PASS_LINE, FAIL_LINE = 'PASS: every required tool works', 'FAIL: a required tool is missing or below its floor'
 SCOPE_HINT = 'enable a systemd user session with cgroup v2 and the memory controller delegated'
 OVERLAY_HINT = 'needs bubblewrap 0.10 or later and unprivileged overlayfs (Linux 5.11 or later)'
@@ -151,6 +151,11 @@ CAP = S.module('setup_memory_cap', '96-Local Testing/_00_memory_cap.py').availab
 
 
 # Independent oracles
+
+def o_git():
+    """'git <major>.<minor>' of the real git, as the setup check's row shows it."""
+    return 'git ' + '.'.join(map(str, o_version(REAL_RUN([GIT, '--version'], capture_output=True, text=True).stdout.removeprefix('git version '))))
+
 
 def o_version(text):
     """(major,) or (major, minor) from the leading digits of text, else None (character scan)."""
@@ -475,6 +480,10 @@ class Version(Base):
         self.eq(args[0], '-c', args=args)
         real = REAL_RUN([sys.executable, '-c', args[1]], capture_output=True, text=True).stdout.strip()
         self.eq(real, '.'.join(map(str, sys.version_info[:3])), code=args[1])
+        log = self.version_fake('git', 'git version 2.31.1')
+        with self.path_only():
+            self.eq(S.version(TOOL['git'], 'git'), (2, 31))
+        self.eq(log.read_text().splitlines(), ['--version'])
 
     def test_version_parse(self):
         for text in ('16.0.1', '16', '15.99', '3.10.14', '14.3.0-ubuntu', 'gcc (GCC) 16.2.0', '', 'x.1', '16.', '7.a'):
@@ -493,6 +502,13 @@ class Version(Base):
         self.check('GCC 16', 'g++', '16.0.1', True, 'g++ 16.0')
         self.check('GCC 16', 'g++', '16', True, 'g++ 16')
         self.check('GCC 16', 'g++', '17.1.0', True, 'g++ 17.1')
+
+    def test_check_git(self):
+        self.check('git', 'git', 'git version 2.30.9', False, 'git 2.30, needs 2.31')
+        self.check('git', 'git', 'git version 2.31.0', True, 'git 2.31')
+        self.check('git', 'git', 'git version 3.0.0', True, 'git 3.0')
+        self.check('git', 'git', '2.40.0', True, 'git 2.40')
+        self.check('git', 'git', 'git version x', False, 'git unknown version, needs 2.31')
 
     def test_check_gcc14(self):
         self.check('GCC 14', 'g++-14', '14.3.0', True, 'g++-14 14.3')
@@ -532,7 +548,7 @@ class Version(Base):
 
     def test_check_probe_problems(self):
         self.version_fake('g++', '16.1.0')
-        sh(self.bin / 'git', 'exit 0\n')
+        sh(self.bin / 'git', 'echo "git version 2.40.0"\n')  # above its floor, so its probe runs
         with self.path_only(), patch.object(S, 'probe', return_value=['p one', 'p two']) as probe:
             self.eq(S.check(TOOL['GCC 16']), (False, 'p one; p two'))
             probe.assert_called_with(TOOL['GCC 16'], 'g++')
@@ -1346,6 +1362,9 @@ class Cli(Base):
             if exe is None:
                 rows[t.name] = (False, 'not found')
                 continue
+            if exe == 'git':
+                rows[t.name] = (True, o_git())
+                continue
             have = o_version(spec[exe]) if t.floor else None
             floor = '.'.join(map(str, t.floor or ()))
             if t.floor and (have is None or have[:len(t.floor)] < t.floor or (t.name == 'GCC 14' and have[0] != 14)):
@@ -1415,7 +1434,7 @@ class Cli(Base):
             self.bin.mkdir()
         rows = self.fake_bin(spec)
         _, want, code = self.expected(rows, 'maintainer', 'arch')
-        self.assertTrue({'FAIL  GCC 16: g++ 15.2, needs 16', 'FAIL  GCC 14: not found', 'OK    Python: python3 3.11', 'OK    git: git',
+        self.assertTrue({'FAIL  GCC 16: g++ 15.2, needs 16', 'FAIL  GCC 14: not found', 'OK    Python: python3 3.11', 'OK    ' + o_git().replace('git ', 'git: git ', 1),
                          'WARN  PyPy (PyPy runs): not found', 'OK    Node.js (notebook page test): node', '  arch: AUR: gcc14 gcc14-libs',
                          f'FAIL  mewt: mewt 3.9.9, needs exactly {PIN}', MEWT_INSTALL['arch'], 'OK    role: maintainer',
                          f'WARN  Rust (mewt build on arm64): cargo {RUST_FLOOR[0]}.{RUST_FLOOR[1] - 1}, needs {RUST_FLOOR[0]}.{RUST_FLOOR[1]}',
@@ -1618,8 +1637,9 @@ class Cli(Base):
             self.eq(line.endswith(': not found'), not present, line=line, present=present)
             if line.startswith('OK') and t.floor:
                 code = 'import sys; print("%d.%d" % sys.version_info[:2])'
-                cmd = [present[0], '-c', code] if len(t.floor) == 2 else [present[0], '-dumpfullversion']
-                text = REAL_RUN(cmd, capture_output=True, text=True, env=ISOLATED).stdout.strip()
+                cmd = ([present[0], '--version'] if t.name == 'git' else [present[0], '-c', code] if t.name in ('Python', 'PyPy')
+                       else [present[0], '-dumpfullversion'])
+                text = REAL_RUN(cmd, capture_output=True, text=True, env=ISOLATED).stdout.strip().removeprefix('git version ')
                 have = o_version(text)
                 self.assertTrue(have and have[:len(t.floor)] >= t.floor and (t.name != 'GCC 14' or have[0] == 14), self.info(line=line, version=text))
                 self.eq(line, o_row(t.name, t.need, True, f'{present[0]} ' + '.'.join(map(str, have))), cmd=cmd)
