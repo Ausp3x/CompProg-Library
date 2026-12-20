@@ -12032,7 +12032,7 @@
       "folder": "support",
       "size": "M",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [
         "SUP37",
         "SUP38",
