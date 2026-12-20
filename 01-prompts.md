@@ -49,10 +49,9 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Research
 
-3 of 5 verified, 2 with work left:
+4 of 5 verified, 1 with work left:
 
-- [ ] **RE04** (opus, S): Apply the RE03 omission sweep: `/omission-sweep apply`.
-- [ ] **RE05** (opus, L): Full index re-read of the catalogs SUP23's 02-07 Fetched rows cite; waits for RE04.
+- [ ] **RE05** (opus, L): Full index re-read of the catalogs SUP23's 02-07 Fetched rows cite.
 
 <!-- plan:end -->
 

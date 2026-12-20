@@ -12050,7 +12050,7 @@
       "folder": "research",
       "size": "S",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [
         "RE03"
       ],
@@ -12059,7 +12059,9 @@
       "support_targets": [],
       "focus": "Answer its questions, then its commit command.",
       "command": "/omission-sweep apply",
-      "evidence": [],
+      "evidence": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
       "note": ""
     },
     {
