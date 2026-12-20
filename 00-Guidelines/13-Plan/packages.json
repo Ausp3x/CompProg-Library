@@ -924,10 +924,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "",
-      "followups": [
-        "setup_check.py TOOLS: give git the floor (2, 31): worktree.py --finish needs 2.27 for git merge --no-autostash (an older git refuses the landing with master unchanged), and merge_pr.py needs 2.31 (SUP19 /finish review, 2026-12-20)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP19",
