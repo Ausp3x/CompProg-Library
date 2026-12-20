@@ -729,3 +729,11 @@ Asked in SUP44's process batch whether every file still waiting on the conversio
 - **SUP35 Scope.** SUP35 converts every header of a `verified` row of `02`–`07` (67 on 2026-12-19, and any row verified since), whatever follow-ups their packages hold, beside the template, the aggregates (whose one comment line no row's package owns; added by SUP44 the same day) and the minis and Python modules of verified packages with no open follow-up; this settles the two readings `03-cpp.md` (Comments, Conversion) and SUP35's brief gave.
 - **Migration Tracker.** `96-Local Testing/08-migration.py` lists for each implemented library file the conversion work it has left and the package that owns it, and `03-consistency.py` fails on a file with work left and no owner, which a follow-up naming the file on its package resolves. It was built here rather than in SUP48 (`96-Local Testing/Docs/00-migration.md`).
 - **Rechecks.** An answer that nothing is missing comes only after a check pass finds nothing new, the last pass of a change to rules, tools or several packages an independent agent given the files and not the earlier conclusions; after four passes that still find something the answer lists what remains (`01-principles.md`, Scope Discipline, Impact). Asking again had cost the user a turn each time a pass had stopped early.
+
+## 2026-12-20 SUP18 Setup Check and Platforms
+
+Asked in SUP18's Limits recheck, after an Ubuntu 26.04 container ran every install line `/setup-check` prints and the quick suite, the user decided:
+
+- **Setup Check.** `setup_check.py` keeps the two changes of that run: the Ubuntu VS Code entry is `sudo snap install code --classic`, since its old note inside the combined `apt` line broke the line in bash, and each package is named once; and a `clone filesystem` row WARNs when the clone sits on a Windows drive under WSL (`00-Guidelines/13-Plan/Docs/00-contribution.md`, Contracts).
+- **Platforms.** arm64 stays checked by the quick suite of Arch's cross compiler under qemu-user, with no native hardware, sanitizer run or Ubuntu arm64 packages, and the WSL2 and macOS routes stay documented, not run; the macOS answer was confirmed after its premise was corrected.
+- **Grab.** SUP18 fixed `10-grab.py`'s crash on Ubuntu's clang 21 bindings itself rather than filing it on SUP22.

@@ -776,7 +776,8 @@ class Pure(Base):
                        '02-Data Structures/Docs/04-d.md': sample_doc(o_blob(b'four\n'), 2, 3),
                        '02-Data Structures/Docs/05-e.md': f'Mutation sample (today, header blob `{o_blob(b"five").__getitem__(slice(12))}`): 1 of 1 killed\n',
                        '02-Data Structures/Docs/06-f.md': sample_doc(o_blob(b'six\n'), 3, 2, ((1, 'x'),)) + record_doc(o_blob(b'six\n'))})
-        rest = [(h2, f'02-Data Structures/Docs/02-b.md samples blob {"f" * 12}, the header is {o_blob(b"two\n")[:12]}'),
+        two = o_blob(b'two\n')[:12]  # outside the f-string: the tooling floor, Python 3.11, allows no backslash inside one
+        rest = [(h2, f'02-Data Structures/Docs/02-b.md samples blob {"f" * 12}, the header is {two}'),
                 (h4, 'the sample in 02-Data Structures/Docs/04-d.md leaves 1 survivors and names 0 as equivalent'),
                 (h5, '02-Data Structures/Docs/05-e.md: a `Mutation sample` line that does not parse: Mutation sample (today, header blob '
                      f'`{o_blob(b"five")[:12]}`): 1 of 1 killed'),

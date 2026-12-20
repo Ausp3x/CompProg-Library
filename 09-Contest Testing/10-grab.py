@@ -121,7 +121,9 @@ def analysis_id() -> str:
     everything (system headers are checked by their stamps, Index)."""
     if not _ANALYSIS:
         ci = cindex()
-        version = str(ci._CXString.from_result(ci.conf.lib.clang_getClangVersion())) if ci else 'none'
+        if ci:
+            ci.conf.lib.clang_getClangVersion.restype = ci._CXString  # bindings before clang 23 leave it int (Ubuntu 26.04)
+        version = ci._CXString.from_result(ci.conf.lib.clang_getClangVersion()) if ci else 'none'
         consts = repr((sorted(PROTOCOL), EXCLUDED, CONFIGS, DIRECTIVE.pattern, SYSTEM_INCLUDE.pattern, sorted(RESERVED), sorted(KEYWORDS), IDENT.pattern))
         _ANALYSIS.append(version + consts + ''.join(inspect.getsource(f) for f in (analyze, unexposed, local_names, declarator, statement_start, head_end, split_top, scan_lines, merge, index_header, resource_dir, library, stamp, DEPS.headers, DEPS.closure)))
     return _ANALYSIS[0]

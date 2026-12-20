@@ -41,6 +41,9 @@ failures); llvm-cov and llvm-profdata against clang++'s major version (match, mi
 majors of the tools' texts; tools without a probe) -> test_probe_*, test_major;
 platform_check (aarch64, AMD64, x86-64 with all flags, lacking bmi2, lacking several, no cpuinfo, this machine) ->
 test_platform_*;
+clone_check (ext4 root; a 9p, drvfs and v9fs drive holding the clone WARNs naming the drive's mount point; a deeper
+Linux mount under the drive; the last of two mounts on one point; an escaped space in a mount point; no mount table
+SKIPs; this machine) -> test_clone_*;
 role_check (unset, contributor, maintainer, invalid, read in ROOT not the cwd) -> test_role_*;
 hook_check (unset, relative, elsewhere, the main checkout's absolute .claude/githooks with and without a trailing slash,
 read from a linked worktree, a path needing shell quotes whose printed command, run by sh, enables it, no git, not a git
@@ -54,7 +57,8 @@ with the line, the real script on this clone) -> test_alias_* (oracle: bash expa
 python3);
 distro (explicit choice, arch, ubuntu, ID_LIKE ubuntu/debian, ID_LIKE arch, fedora, unreadable) -> test_distro_*;
 install (exact, the mewt step naming each distribution's Python package (python3 on Ubuntu, python on Arch, literal
-lines), empty, random subsets and distributions) -> test_install_*;
+lines), a whole sudo command as written, every line of all TOOLS but an AUR hint parsed by bash -n and each plain line
+naming every package once and only package names, empty, random subsets and distributions) -> test_install_*;
 commands/undeclared (positive and negative call forms, basename of absolute names, OLD/ and 95-Resources/ skipped,
 untracked and deleted skipped, modified read from the worktree, sorted output, random repositories, real repository and
 --lint) -> test_commands_*, test_undeclared_*, test_lint_*;
@@ -205,12 +209,15 @@ def o_install(tools, where):
     for d, manager in (('ubuntu', 'sudo apt install'), ('arch', 'sudo pacman -S')):
         if where not in (None, d):
             continue
-        kinds = [('aur' if p.startswith('AUR') else 'steps' if '&&' in p else 'plain', p) for p in (getattr(t, d) for t in tools)]
-        plain = [p for k, p in kinds if k == 'plain']
+        kinds = [('as is' if p.startswith('AUR') or p.split()[0] == 'sudo' else 'steps' if '&&' in p else 'plain', p)
+                 for p in (getattr(t, d) for t in tools)]
+        plain = []
+        for k, p in kinds:
+            plain += [w for w in p.split() if k == 'plain' and w not in plain]
         if plain:
             lines.append(f'  {d}: {manager} ' + ' '.join(plain))
         for k, p in kinds:
-            if k == 'aur':
+            if k == 'as is':
                 lines.append(f'  {d}: {p}')
             elif k == 'steps':
                 lines.append(f'  {d}: {manager} {p}')
@@ -255,9 +262,23 @@ def role_env(role):
 
 
 ALIAS_NEED = 'grab from any folder'
+CLONE_NEED = 'Linux filesystem clone'
 HOOK_NEED = 'rule checks on every commit'
 FOCUS_NEED, EXT_NEED = 'KWin finds the window', 'a click shows the terminal'  # the click to focus probe and the terminal-focus extension rows
 OUTSIDE = 'not in the terminal of VS Code or an editor built from it'
+
+
+def o_clone():
+    """clone_check's row for this clone: its mount point found by walking up with os.path.ismount, its type from the last
+    /proc/self/mountinfo entry on that point (independent of the mount-table walk by path prefix)."""
+    point = S.ROOT.resolve()
+    while not os.path.ismount(point):
+        point = point.parent
+    kinds = [tail.split()[0] for head, tail in (line.split(' - ', 1) for line in Path('/proc/self/mountinfo').read_text().splitlines())
+             if re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1], 8)), head.split()[4]) == str(point)]
+    kind = kinds[-1]
+    return (False, f'{kind} at {point}: a Windows drive; clone onto the Linux filesystem, for example ~/src (CONTRIBUTING)') \
+        if kind in ('9p', 'drvfs', 'v9fs') else (True, f'{kind} at {point}')
 
 
 def o_hook(env, root=ROOT):
@@ -806,6 +827,34 @@ class Platform(Base):
         self.eq(ok, o_platform(), machine=platform.machine())
 
 
+class Clone(Base):
+    def clone(self, table, root='/srv/u/lib'):
+        mounts = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'mounts'
+        mounts.write_text(''.join(f'{dev} {point} {kind} rw 0 0\n' for dev, point, kind in table))
+        with patch.object(Path, 'resolve', lambda p: p):
+            return S.clone_check(Path(root), mounts)
+
+    def test_clone_linux(self):
+        self.eq(self.clone([('/dev/sda2', '/', 'ext4'), ('tmpfs', '/tmp', 'tmpfs')]), (True, 'ext4 at /'))
+
+    def test_clone_windows_drive(self):
+        for kind in ('9p', 'drvfs', 'v9fs'):
+            ok, detail = self.clone([('/dev/sdc', '/', 'ext4'), ('C:\\', '/mnt/c', kind)], '/mnt/c/Users/u/lib')
+            self.assertTrue(ok is False and detail.startswith(f'{kind} at /mnt/c: a Windows drive') and '~/src' in detail, self.info(kind=kind, detail=detail))
+        self.eq(self.clone([('C:\\', '/mnt/c', '9p'), ('/dev/sdd', '/mnt/c/l', 'ext4')], '/mnt/c/l/lib'), (True, 'ext4 at /mnt/c/l'))
+        self.eq(self.clone([('/dev/sdc', '/', 'ext4'), ('C:\\', '/mnt/cx', '9p')]), (True, 'ext4 at /'), what='a sibling prefix is no parent')
+
+    def test_clone_last_and_escaped(self):
+        self.eq(self.clone([('/dev/a', '/', 'ext4'), ('drvfs', '/srv', '9p'), ('/dev/b', '/srv', 'xfs')]), (True, 'xfs at /srv'))
+        self.eq(self.clone([('/dev/a', '/', 'ext4'), ('C:', '/my\\040home', '9p')], '/my home/x'), (False, '9p at /my home: a Windows drive; clone onto the Linux filesystem, for example ~/src (CONTRIBUTING)'))
+
+    def test_clone_no_table(self):
+        self.eq(S.clone_check(S.ROOT, Path('/nonexistent/mounts')), (None, 'no /nonexistent/mounts'))
+
+    def test_clone_real(self):
+        self.eq(S.clone_check(), o_clone())
+
+
 class Role(Base):
     def role(self, role, root=None):
         with patch.dict(os.environ, role_env(role), clear=True), patch.object(S, 'ROOT', root or S.ROOT):
@@ -1070,6 +1119,19 @@ class Install(Base):
         self.eq(S.install([TOOL['git'], TOOL['mewt'], TOOL['ccache']], 'arch'), ['  arch: sudo pacman -S git ccache', MEWT_INSTALL['arch']],
                 what='a step line beside the plain line')
 
+    def test_install_shell(self):
+        # every line but an AUR hint is a shell command: bash parses it, and a package repeated across tools is named once
+        for where in ('ubuntu', 'arch'):
+            for line in S.install(S.TOOLS, where):
+                cmd = line.split(': ', 1)[1]
+                if not cmd.startswith('AUR'):
+                    r = subprocess.run(['bash', '-n', '-c', cmd], capture_output=True, text=True)
+                    self.eq(r.returncode, 0, where=where, line=line, err=r.stderr)
+            words = S.install(S.TOOLS, where)[0].split()[4:]  # after '<distro>: sudo <manager> <verb>'
+            self.eq(len(words), len(set(words)), where=where, what='plain line names each package once')
+            self.eq([w for w in words if not re.fullmatch(r'[a-z0-9][a-z0-9+._-]*', w)], [], where=where, what='only package names')
+        self.eq(S.install([TOOL['VS Code CLI']], 'ubuntu'), ['  ubuntu: sudo snap install code --classic'])
+
     def test_install_empty(self):
         for where in ('ubuntu', 'arch', None):
             self.eq(S.install([], where), [], where=where)
@@ -1317,7 +1379,7 @@ class Cli(Base):
         ok_platform = o_platform()
         role_row = (True, role or 'contributor') if role in (None, '', 'contributor', 'maintainer') else \
             (False, f'git config compprog.role is {role!r}; set contributor or maintainer')
-        lines = [o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS] + [o_row('role', None, *role_row),
+        lines = [o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS] + [o_row('clone filesystem', CLONE_NEED, *o_clone()), o_row('role', None, *role_row),
                                                                          o_row('grab alias', ALIAS_NEED, *o_alias(self.alias_env())),
                                                                          o_row('commit hook', HOOK_NEED, *o_hook(role_env(role) | {'PATH': str(self.bin)})),
                                                                          o_row('click to focus', FOCUS_NEED, None, OUTSIDE), o_row('terminal focus', EXT_NEED, None, OUTSIDE)]
@@ -1387,25 +1449,29 @@ class Cli(Base):
             hook = (len(bad) % 3 == 0, f'hook detail {len(bad)}')  # likewise
             focus = ((None, True, False)[len(bad) % 3], f'focus detail {len(bad)}')  # SKIP, OK or WARN; never FAILs
             ext = ((False, None, True)[len(bad) % 3], f'extension detail {len(bad)}')
+            clone = ((True, 'ext4 at /'), (False, '9p at /mnt/c: drive'), (None, 'no table'))[len(bad) % 3]  # OK, WARN or SKIP; never FAILs
             for k, n in enumerate(sorted(bad)):
                 rows[n] = (False, ['not found', 'x 1.0, needs 9', f'probe problem {n}'][k % 3])
             buf = io.StringIO()
             with patch.object(S, 'platform_check', return_value=plat), patch.object(S, 'role_check', return_value=role), \
                     patch.object(S, 'alias_check', return_value=alias), patch.object(S, 'hook_check', return_value=hook), \
                     patch.object(S, 'focus_check', return_value=focus), patch.object(S, 'extension_check', return_value=ext), \
+                    patch.object(S, 'clone_check', return_value=clone), \
                     patch.object(S, 'check', side_effect=lambda t: rows[t.name]), patch.object(sys, 'argv', ['setup_check.py', 'arch']), \
                     contextlib.redirect_stdout(buf):
                 code = S.main()
             failed = not role[0] or any(TOOL[n].need is None for n in bad)
             missing = [t for t in S.TOOLS if t.name in bad
                        and not (rows[t.name][1].startswith('probe problem') and t.exes[0] in ('systemd-run', 'gh', 'ccache'))]
-            want = [o_row('platform', None, *plat), *(o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS), o_row('role', None, *role), o_row('grab alias', ALIAS_NEED, *alias),
+            want = [o_row('platform', None, *plat), *(o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS), o_row('clone filesystem', CLONE_NEED, *clone),
+                    o_row('role', None, *role), o_row('grab alias', ALIAS_NEED, *alias),
                     o_row('commit hook', HOOK_NEED, *hook), o_row('click to focus', FOCUS_NEED, *focus), o_row('terminal focus', EXT_NEED, *ext),
                     *(['Install:', *o_install(missing, 'arch')] if missing else []), FAIL_LINE if failed else PASS_LINE]
             self.eq((code, buf.getvalue().splitlines()), (int(failed), want), platform=plat, role=role, bad=bad)
         self.eq((o_row('platform', None, False, 'arm')[:4], o_row('grab alias', ALIAS_NEED, False, 'x')[:4], o_row('commit hook', HOOK_NEED, False, 'x')[:4],
-                 o_row('click to focus', FOCUS_NEED, None, 'x')[:4], o_row('terminal focus', EXT_NEED, False, 'x')[:4]),
-                ('WARN', 'WARN', 'WARN', 'SKIP', 'WARN'), what='oracle sanity')
+                 o_row('click to focus', FOCUS_NEED, None, 'x')[:4], o_row('terminal focus', EXT_NEED, False, 'x')[:4],
+                 o_row('clone filesystem', CLONE_NEED, False, 'x')[:4]),
+                ('WARN', 'WARN', 'WARN', 'SKIP', 'WARN', 'WARN'), what='oracle sanity')
 
     def test_cli_main_room(self):
         """main()'s report fits the room of /setup-check's SKILL.md (SUP34): whole when it fits, else OK and SKIP rows go
@@ -1426,7 +1492,7 @@ class Cli(Base):
 
         def run(size):
             buf = io.StringIO()
-            extra = [patch.object(S, f, return_value=(True, f)) for f in ('focus_check', 'extension_check') if hasattr(S, f)]
+            extra = [patch.object(S, f, return_value=(True, f)) for f in ('focus_check', 'extension_check', 'clone_check') if hasattr(S, f)]
             with patch.object(S, 'platform_check', return_value=(True, 'x86')), patch.object(S, 'role_check', return_value=(True, 'maintainer')), \
                     patch.object(S, 'alias_check', return_value=(True, 'alias')), patch.object(S, 'hook_check', return_value=(True, 'hook')), \
                     patch.object(S, 'check', side_effect=lambda t: rows[t.name]), patch.object(sys, 'argv', ['setup_check.py', 'arch']), \
@@ -1472,11 +1538,12 @@ class Cli(Base):
             with patch.object(S, 'platform_check', return_value=(True, 'x86')), patch.object(S, 'role_check', return_value=(True, 'maintainer')), \
                     patch.object(S, 'alias_check', return_value=(True, 'in ~/.bashrc')), patch.object(S, 'hook_check', return_value=(True, 'h')), \
                     patch.object(S, 'focus_check', return_value=(None, 'f')), patch.object(S, 'extension_check', return_value=(None, 'e')), \
+                    patch.object(S, 'clone_check', return_value=(True, 'c')), \
                     patch.object(S, 'check', side_effect=lambda t: rows[t.name]), patch.object(sys, 'argv', ['setup_check.py', 'ubuntu']), \
                     contextlib.redirect_stdout(buf):
                 code = S.main()
             lines = buf.getvalue().splitlines()
-            got = (code, [l for l in lines if l.startswith(('OK    mewt', 'FAIL  mewt', 'WARN  mewt'))], lines[len(S.TOOLS) + 6:])
+            got = (code, [l for l in lines if l.startswith(('OK    mewt', 'FAIL  mewt', 'WARN  mewt'))], lines[len(S.TOOLS) + 7:])
             self.eq(got, (want_code, [line], install + [last]), row=row, stdout=lines)
         for spec_mewt, line in ((None, 'FAIL  mewt: not found'), ('3.9.9', f'FAIL  mewt: mewt 3.9.9, needs exactly {PIN}'), (PIN, f'OK    mewt: mewt')):
             shutil.rmtree(self.bin)
@@ -1519,9 +1586,9 @@ class Cli(Base):
         lines = r.stdout.splitlines()
         self.assertTrue(lines and lines[-1] in (PASS_LINE, FAIL_LINE), self.info(stdout=r.stdout))
         self.eq(r.returncode, int(lines[-1] == FAIL_LINE), stdout=r.stdout, stderr=r.stderr)
-        rows, rest = lines[:len(S.TOOLS) + 6], lines[len(S.TOOLS) + 6:-1]
-        names = ['platform'] + [t.name for t in S.TOOLS] + ['role', 'grab alias', 'commit hook', 'click to focus', 'terminal focus']
-        needs = [None] + [t.need for t in S.TOOLS] + [None, ALIAS_NEED, HOOK_NEED, FOCUS_NEED, EXT_NEED]
+        rows, rest = lines[:len(S.TOOLS) + 7], lines[len(S.TOOLS) + 7:-1]
+        names = ['platform'] + [t.name for t in S.TOOLS] + ['clone filesystem', 'role', 'grab alias', 'commit hook', 'click to focus', 'terminal focus']
+        needs = [None] + [t.need for t in S.TOOLS] + [CLONE_NEED, None, ALIAS_NEED, HOOK_NEED, FOCUS_NEED, EXT_NEED]
         failed = False
         for line, name, need in zip(rows, names, needs):
             label, head = line[:6].rstrip(), line[6:]
@@ -1767,7 +1834,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
-    for case in (Tools, Version, Probe, Platform, Role, Hook, Distro, Install, Lint, Cli, Isa, Alias, Focus):
+    for case in (Tools, Version, Probe, Platform, Clone, Role, Hook, Distro, Install, Lint, Cli, Isa, Alias, Focus):
         suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n not in FULL)
     print(f"setup checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else 2 if MODE == 'full' else '-'} "
           f"tests={suite.countTestCases()}", flush=True)

@@ -89,7 +89,7 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('bash', 'grab alias tests', ('bash',), None, 'bash', 'bash'),  # oracle of 09-setup_tester.py's alias tests
     Tool('desktop notifier', 'session notifications', ('notify-send', 'terminal-notifier', 'osascript', 'powershell.exe', 'powershell'),
          None, 'libnotify-bin', 'libnotify'),  # .claude/hooks/notify.py: Linux, macOS, Windows and WSL
-    Tool('VS Code CLI', 'notification click to focus', ('code',), None, 'code (Microsoft apt repository)', 'AUR: visual-studio-code-bin'),
+    Tool('VS Code CLI', 'notification click to focus', ('code',), None, 'sudo snap install code --classic', 'AUR: visual-studio-code-bin'),
     Tool('D-Bus caller', 'notification click to focus on KDE', ('gdbus', 'qdbus6', 'qdbus'), None, 'libglib2.0-bin', 'glib2'),  # notify.py's KWin script
     Tool('journalctl', 'click to focus probe on KDE', ('journalctl',), None, 'systemd', 'systemd'),  # reads the probe's KWin script report
     Tool('PyPy', 'PyPy runs', ('pypy3',), (3, 10), 'pypy3', 'pypy3'),
@@ -260,6 +260,22 @@ def platform_check():
     cpu = Path('/proc/cpuinfo')
     lacks = sorted({'avx2', 'fma', 'bmi2'} - set(cpu.read_text().split() if cpu.exists() else ()))
     return not lacks, 'x86-64 lacking ' + ', '.join(lacks) if lacks else 'x86-64 with AVX2, FMA and BMI2'
+
+
+def clone_check(root=ROOT, mounts=Path('/proc/self/mounts')):
+    """(ok, detail), ok None without a mount table: the clone sits on a Linux filesystem, not on a Windows drive that WSL
+    mounts through 9p or drvfs (slow and without Linux permissions; CONTRIBUTING). The deepest mount point holding root
+    decides, the last mounted on a tie."""
+    if not mounts.exists():
+        return None, f'no {mounts}'
+    unescape = lambda text: re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1], 8)), text)
+    table = [(Path(unescape(f[1])), f[2]) for f in map(str.split, mounts.read_text().splitlines()) if len(f) > 2]
+    here = root.resolve()
+    *_, point, kind = max(((len(p.parts), i, p, k) for i, (p, k) in enumerate(table) if here.is_relative_to(p)),
+                          default=(0, 0, Path('/'), 'unknown'))
+    if kind in ('9p', 'drvfs', 'v9fs'):
+        return False, f'{kind} at {point}: a Windows drive; clone onto the Linux filesystem, for example ~/src (CONTRIBUTING)'
+    return True, f'{kind} at {point}'
 
 
 def role_check():
@@ -437,15 +453,15 @@ def distro(choice):
 
 
 def install(tools, where):
-    """Install commands for tools on distribution where (both when unknown): one for the plain packages, then one per
-    tool that needs more steps."""
+    """Install commands for tools on distribution where (both when unknown): one for the plain packages, each once, then
+    one per tool that needs more steps; an `AUR:` hint or a whole `sudo` command stands as written."""
     lines = []
     for d, cmd in (('ubuntu', 'sudo apt install '), ('arch', 'sudo pacman -S ')):
         if where in (None, d):
             pkgs = [t.ubuntu if d == 'ubuntu' else t.arch for t in tools]
-            plain = [p for p in pkgs if '&&' not in p and not p.startswith('AUR')]
-            lines += [f'  {d}: {cmd}' + ' '.join(plain)] if plain else []
-            lines += [f'  {d}: ' + (p if p.startswith('AUR') else cmd + p) for p in pkgs if p not in plain]
+            plain = [p for p in pkgs if '&&' not in p and not p.startswith(('AUR', 'sudo '))]
+            lines += [f'  {d}: {cmd}' + ' '.join(dict.fromkeys(' '.join(plain).split()))] if plain else []
+            lines += [f'  {d}: ' + (p if p.startswith(('AUR', 'sudo ')) else cmd + p) for p in pkgs if p not in plain]
     return lines
 
 
@@ -535,7 +551,7 @@ def main():
         return write_alias()
     missing, failed = [], False
     rows = [(None, 'platform', None, platform_check()), *((t, t.name, t.need, check(t)) for t in TOOLS),
-            (None, 'role', None, role_check()), (None, 'grab alias', 'grab from any folder', alias_check()),
+            (None, 'clone filesystem', 'Linux filesystem clone', clone_check()), (None, 'role', None, role_check()), (None, 'grab alias', 'grab from any folder', alias_check()),
             (None, 'commit hook', 'rule checks on every commit', hook_check()),
             (None, 'click to focus', 'KWin finds the window', focus_check()), (None, 'terminal focus', 'a click shows the terminal', extension_check())]
     out = []

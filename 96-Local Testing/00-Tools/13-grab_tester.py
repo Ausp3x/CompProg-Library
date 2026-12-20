@@ -63,7 +63,8 @@ test_fallback_*;
 cache (first build writes one file per header and builds each once, reuse builds nothing, an edit rebuilds exactly the
 headers whose closure holds it, a corrupt file rebuilds that header, build=False reports stale and builds nothing,
 serial jobs from an unregistered module and forked workers once registered in sys.modules, a key changed by every
-analysis constant and helper, system-header stamps stored and checked; main_checkout() and the default cache, the main
+analysis constant and helper, libclang's version read even where the bindings declare clang_getClangVersion as
+int (clang 21, Ubuntu 26.04), system-header stamps stored and checked; main_checkout() and the default cache, the main
 checkout's in a linked worktree) -> test_cache_*;
 input types (a template default, inference from the members a template uses: own header first, base members counted,
 a type lacking one skipped; sequences, monoids, detail templates and non-templates none; pruned like dependency structs
@@ -2102,6 +2103,16 @@ class Cache(Base):
         self.true(ix.resolve('addedLater'), what='edited header reindexed')
         (self.fx / D).write_text(DEBUG + '// edited\n')
         self.eq(self.index()[1], [B], what='the excluded debug header is in beta\'s closure only')
+
+    def test_cache_version_with_int_bindings(self):
+        # bindings before clang 23 declare clang_getClangVersion as returning int; the key still holds the version string
+        f = G.cindex().conf.lib.clang_getClangVersion
+        self.addCleanup(setattr, f, 'restype', f.restype)
+        self.addCleanup(G._ANALYSIS.clear)
+        for restype in (__import__('ctypes').c_int, f.restype):
+            f.restype = restype
+            G._ANALYSIS.clear()
+            self.true(re.match(r'(\w+ )?clang version \d+\.', G.analysis_id()), restype=restype, got=G.analysis_id()[:60])
 
     def test_cache_key_inputs_and_system_stamps(self):
         graph = G.library(self.fx)

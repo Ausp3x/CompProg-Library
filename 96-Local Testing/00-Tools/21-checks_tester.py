@@ -208,7 +208,8 @@ class Checks(unittest.TestCase):
         self.assertFalse(ok)
         line = lambda n: f'{"FAIL" if n == "b" else "PASS"} {n} exit={3 if n == "b" else 0} wall=Ns compile=3s run=1s log={logs / (n.replace(" ", "_") + ".log")}'
         self.assertEqual(sorted(re.sub(r'wall=\d+s', 'wall=Ns', l) for l in lines[:-1] if not l.startswith('  ')), sorted(line(n) for n in ('a 1', 'b', 'c', 'd', 'e')))
-        at = lines.index(re.sub('wall=Ns', f'wall={re.search(r"wall=(\d+)s", next(l for l in lines if l.startswith("PASS d ")))[1]}s', line('d')))
+        wall = re.search(r'wall=(\d+)s', next(l for l in lines if l.startswith('PASS d ')))[1]  # no backslash in an f-string (Python 3.11)
+        at = lines.index(re.sub('wall=Ns', f'wall={wall}s', line('d')))
         self.assertEqual(lines[at + 1:at + 4], ['  OVERHALF x: 9 s of its 10 s limit', '  OVERHALF pre-flight quick y: 3 s of its 4 s limit', '  MEMORY peak=30MB'],
                          'distinct OVERHALF lines, then the largest MEMORY peak at a line start (the PREFLIGHT line does not count)')
         self.assertEqual(sum(l.startswith('  ') for l in lines), 3, 'no extra lines for a stage without them')

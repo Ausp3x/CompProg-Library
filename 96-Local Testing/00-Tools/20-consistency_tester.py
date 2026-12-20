@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks for 96-Local Testing/03-consistency.py: the comment rules on a converted header (03-cpp.md, Comments and Complexity Comments), the
-header rules of every library header (03-cpp.md, API Contracts, Access; Lite Forms; 01-principles.md, Profiles), the Python 3.10 floor, and the
-output of a whole run.
+header rules of every library header (03-cpp.md, API Contracts, Access; Lite Forms; 01-principles.md, Profiles), the Python 3.10 floor, the
+home-path rule and the output of a whole run.
 
 Every mode runs every test: a small fixture header with its evidence document in a temporary directory goes through `03-consistency.py --comments`,
 once as written and once per planted fault; fixture headers placed in folders named like the library's (01-Core, 02-Data Structures, ...) and Python
@@ -46,9 +46,11 @@ beside its ctor, a tracked legacy: path with a range and a detail, `A as B and C
 --aggregates: a Basic header missing from 998-basic.hpp, an Advanced one in it, a header missing from 999-all.hpp, an aggregate,
 a Lite form and a repeated include in either, a planned row without a file -> test_aggregates. --inventory: topics without
 a table, a row before its table head, Core's Basic cell -> test_inventory_shape. --row-of: a Lite form, C++ or Python,
-counts against its header's or module's row -> test_row_of. --links: a fragment naming a GitHub heading id (inline code,
-link text, a repeated heading's -1) passes, one naming a second repeat, a heading inside a code fence or none of the target's
-fails, a missing file fails once, a code span, an external URL and a fragment into a non-Markdown file are not checked -> test_links.
+counts against its header's or module's row -> test_row_of. --home: /home/<name> starting a token, after a flag (-I, -isystem),
+'=', ':', '(' or file:// flagged; a URL with a host, '~/home/', a relative a/home/b, /home/ alone and /homework not
+-> test_home. --links: a fragment naming a GitHub heading id (inline code, link text, a repeated heading's -1) passes, one
+naming a second repeat, a heading inside a code fence or none of the target's fails, a missing file fails once, a code span, an
+external URL and a fragment into a non-Markdown file are not checked -> test_links.
 """
 import argparse
 import json
@@ -550,6 +552,22 @@ class Run(unittest.TestCase):
                                   'Broken link: a.md:18 -> missing.md', 'Broken link fragment: a.md:19 -> b.md#nope']), r.stderr)
             r = run('b.md')
             self.assertEqual((r.returncode, r.stdout.strip()), (0, 'no broken links'), r.stderr)
+
+    def test_home(self):
+        # a clone works anywhere: /home/<name> starting a token or after a flag, '=', ':', ',', ';' or '/' is a home path
+        cases = {'cd {H}alice': 1, '-I{H}alice/include': 1, '-isystem{H}a/x': 1, '"{H}a.b/c"': 1, 'file://{H}x': 1, 'x={H}bob': 1,
+                 'PATH=/usr/bin:{H}u/bin': 1, '({H}c)': 1, 'https://example.com{H}x': 0, '~{H}y': 0, '{H}': 0, 'see /homework': 0,
+                 'a{H}b': 0, 'docs{H}index.md': 0}
+        cases = {k.replace('{H}', '/ho' 'me/'): v for k, v in cases.items()}  # split, so this file names no home path itself
+        with tempfile.TemporaryDirectory() as d:
+            files = []
+            for k, (text, want) in enumerate(cases.items()):
+                f = Path(d) / f'{k}-{want}.txt'
+                f.write_text(f'before {text} after\n')
+                files.append(f)
+            run = subprocess.run([sys.executable, str(VALIDATOR), '--home', *map(str, files)], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stdout.split()), (1, [str(f) for f in files if f.stem.endswith('-1')]),
+                             (run.stderr, {f.name: f.read_text() for f in files}))
 
     def test_row_of(self):
         paths = ['08-Python/005-x_lite.py', '04-Graphs/005-y_lite.hpp', '08-Python/005-x.py', '01-Core/02-debug_lite.hpp', '07-Strings/001-a_lite_b.hpp']

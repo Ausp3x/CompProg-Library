@@ -882,6 +882,20 @@ if len(sys.argv) > 2 and sys.argv[1] == '--rows':  # the status-cell and repeate
     print('\n'.join(found) if found else 'no status-cell or repeated-operation violations')
     raise SystemExit(bool(found))
 
+# A clone works anywhere: tracked files name no absolute home directory: /home/<name> starting a token or after a flag
+# (-I/home/...), '=', ':', ',', ';' or '/' (file:///home/...); a relative 'a/home/...', '~/home/...' and https://host/home/... are none.
+def home_path(data):
+    for m in re.finditer(rb'/home/\w', data):
+        token = re.split(rb'[\s\'"`<>()\[\]]', data[max(0, m.start() - 256):m.start()])[-1]
+        if (not token or token[:1] == b'-' or token[-1:] in b'=:,;/') and not re.search(rb'://[^/]', token):
+            return True
+    return False
+
+if len(sys.argv) > 2 and sys.argv[1] == '--home':  # the home-path rule alone, on files
+    found = [f for f in sys.argv[2:] if home_path(Path(f).read_bytes())]
+    print('\n'.join(found) if found else 'no home paths')
+    raise SystemExit(bool(found))
+
 if len(sys.argv) > 2 and sys.argv[1] == '--aggregates':  # the aggregate rule alone, on 02-07 folder directories
     found = [e for f in sys.argv[2:] for e in aggregate_errors(Path(f))]
     print('\n'.join(found) if found else 'no aggregate violations')
@@ -1251,12 +1265,12 @@ for hit in sources.citations(ROOT):
                    '(95-Resources/00-index.md, Storage): ' + hit)
 for hit in sources.drifted(ROOT):
     require(False, 'Manifest 95-Resources/99-sources.json (95-Resources/00-index.md, Filing): ' + hit)
-# A clone works anywhere: tracked files name no absolute home directory.
+# A clone works anywhere: tracked files name no absolute home directory (home_path).
 tracked = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True, text=True).stdout.split('\0')
 for path in tracked:
     p = ROOT / path
     if path and not path.startswith(('OLD/', '95-Resources/')) and p.is_file() and b'\0' not in (data := p.read_bytes()):
-        require(not re.search(rb'/home/\w[\w.-]*/', data), 'Absolute home path in ' + path)
+        require(not home_path(data), 'Absolute home path in ' + path)
 
 # Errors, warnings and counts by default; --lists prints the reported lists in full (mini_first_pending alone runs to about 46 KB).
 full = '--lists' in sys.argv[1:]

@@ -1718,7 +1718,7 @@ class Hooks(unittest.TestCase):
         with unittest.mock.patch.dict(os.environ, {'WSL_DISTRO_NAME': 'Ubuntu'}):
             self.assertEqual(n.folders('Code', str(data)), [P('/work/bob/proj')], 'Windows folders are no WSL working directory')
         drive = n.WIN_USERS.parent.parent
-        for u, want in (('file:///C%3A/Users/b', drive / 'c/Users/b'), ('file:///d:', drive / 'd'), ('file:///home/x', None),
+        for u, want in (('file:///C%3A/Users/b', drive / 'c/Users/b'), ('file:///d:', drive / 'd'), ('file:///srv/x', None),
                         ('file://server/c%3A/x', None), ('vscode-remote://wsl%2Bubuntu/c%3A/x', None)):
             self.assertEqual(n.wsl_file(u), want and P(want), u)
         n.SYSTEM = 'linux'
