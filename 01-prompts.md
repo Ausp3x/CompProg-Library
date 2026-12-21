@@ -23,9 +23,8 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-32 of 423 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
+32 of 423 verified, 417 with work left; the first 8 in order (`plan.py status contest` lists all):
 
-- [!] **DS01** (opus, M): 02-Data Structures — dsu, fenwick, segmenttree, sparsetable; 1 follow-up(s).
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 2 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 2 follow-up(s).
@@ -33,6 +32,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 3 follow-up(s).
 - [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
 - [!] **MI02** (opus, M): 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems; 3 follow-up(s).
+- [!] **GE02** (opus, L): 03-Geometry — closestpair, circle, rotatingcalipers, coordinate transform; 2 follow-up(s).
 
 ### Support
 

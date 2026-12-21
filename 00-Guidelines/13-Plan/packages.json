@@ -328,10 +328,7 @@
         "02-Data Structures/Docs/003-segmenttree.md",
         "02-Data Structures/Docs/004-sparsetable.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02.",
-      "followups": [
-        "Lite constructor names (user decision 2026-12-21): name each constructor parameter of SegmentTreeLite (003-segmenttree_lite.hpp) after the field it initializes: (N, op, e), (a, op, e) and ({...}, op, e), initialized as op(op), e(e), in place of (N, f, id), where id named the monoid identity e; update Docs/003-segmenttree.md and the tester where they name the parameters. Behavior unchanged; the validator checks the rule."
-      ]
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02."
     },
     {
       "id": "DS02",
