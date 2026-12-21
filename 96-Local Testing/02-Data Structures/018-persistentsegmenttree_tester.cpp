@@ -164,6 +164,24 @@ namespace {
         bool bounded(K) const { return true; }
     };
 
+    // Range assignment on (sum, len): a noncommutative action whose monotone predicate reads the values, so the searches see tag order.
+    struct AssignSumSpec {
+        using A = RangeAssignRangeSum<lng>;
+        using K = pair<lng, lng>;
+        A mon() const { return {}; }
+        K e() const { return {0, 0}; }
+        K op(const K &x, const K &y) const { return {x.first + y.first, x.second + y.second}; }
+        K leaf(Rng &rng) const { return {rnd(rng, 0, 9), 1}; }
+        A::S val(const K &k) const { return {k.first, k.second}; }
+        K key(const A::S &s) const { return {s.sum, s.len}; }
+        K digest(const K &k) const { return k; }
+        A::F action(Rng &rng) const { return rng() % 4 ? A::assign(rnd(rng, 0, 9)) : A::id(); }
+        K map(const A::F &f, const K &k) const { return f.assign ? K{f.x * k.second, k.second} : k; }
+        bool ok(const K &k, lng th) const { return k.first <= th; }
+        lng threshold(Rng &rng) const { return rnd(rng, 0, 80); }
+        bool bounded(const K &k) const { return k.first <= 1000000 && k.second <= 1000; }
+    };
+
     // Affine maps mod P on (sum, len) whose F has no operator==, so tagged always copies.
     struct AffineNoEq {
         struct S { lng sum, len; };
@@ -417,20 +435,34 @@ namespace {
         A m;
         typename A::S operator()(const typename A::S &x, const typename A::S &y) const { return m.op(x, y); }
     };
+    // The acted monoid's mapping and composition as the callables PersistentLazySegmentTreeLite takes.
+    template<typename A> struct MapOf {
+        A m;
+        typename A::S operator()(const typename A::F &f, const typename A::S &x) const { return m.mapping(f, x); }
+    };
+    template<typename A> struct CompOf {
+        A m;
+        typename A::F operator()(const typename A::F &f, const typename A::F &g) const { return m.composition(f, g); }
+    };
+    template<typename A, int LITE> struct LiteOf { using type = PersistentSegmentTreeLite<typename A::S, OpOf<A>>; };
+    template<typename A> struct LiteOf<A, 2> {
+        using type = PersistentLazySegmentTreeLite<typename A::S, typename A::F, OpOf<A>, MapOf<A>, CompOf<A>>;
+    };
 
     // One random persistent history checked against the oracle; every new version fully, a random older one each step, all at the end.
-    // LITE runs PersistentSegmentTreeLite on the monoid's op alone (no actions, no fill build).
-    template<bool COMM, template<typename> typename Oracle, bool LITE = false, typename Spec>
+    // LITE = 1 runs PersistentSegmentTreeLite on the monoid's op alone (no actions, no fill build); LITE = 2 runs
+    // PersistentLazySegmentTreeLite on the acted monoid (no fill build, copyRange without an action, split, merge or minLeft).
+    template<bool COMM, template<typename> typename Oracle, int LITE = 0, typename Spec>
     void history(Rng &rng, const Spec &sp, lng n, int init, int steps, bool merges, const string &name) {
         using A = typename Spec::A;
         using S = typename A::S;
         using K = typename Spec::K;
         struct Full : PersistentSegmentTree<A, COMM> { using PersistentSegmentTree<A, COMM>::PersistentSegmentTree, PersistentSegmentTree<A, COMM>::id; };
-        using Tree = std::conditional_t<LITE, PersistentSegmentTreeLite<S, OpOf<A>>, Full>;
-        constexpr bool LAZY = !LITE && requires { typename A::F; };
+        using Tree = std::conditional_t<LITE == 0, Full, typename LiteOf<A, LITE>::type>;
+        constexpr bool LAZY = LITE != 1 && requires { typename A::F; };
         constexpr bool DENSE = Oracle<Spec>::DENSE;
-        if (LITE && init == 1) { throw std::runtime_error("PersistentSegmentTreeLite has no fill build"); }
-        string base = string(LITE ? "lite " : "") + name + " COMMUTATIVE=" + show(COMM) + " n=" + show(n) + " init="
+        if (LITE && init == 1) { throw std::runtime_error("the Lite forms have no fill build"); }
+        string base = array<string, 3>{"", "lite ", "lazy lite "}[LITE] + name + " COMMUTATIVE=" + show(COMM) + " n=" + show(n) + " init="
                       + array<string, 3>{"empty", "fill", "vector"}[init] + " seed=" + show(seed);
         context = base;
         K fill = init == 1 ? sp.leaf(rng) : sp.e();
@@ -440,7 +472,10 @@ namespace {
             if (init == 2) {
                 for (lng i = 0; i < n; ++i) { o.ver[0][i] = sp.leaf(rng); start.push_back(sp.val(o.ver[0][i])); }}}
         auto build = [&]() {
-            if constexpr (LITE) { return init == 0 ? Tree(n, {sp.mon()}, sp.mon().e()) : Tree(start, {sp.mon()}, sp.mon().e()); }
+            if constexpr (LITE == 1) { return init == 0 ? Tree(n, {sp.mon()}, sp.mon().e()) : Tree(start, {sp.mon()}, sp.mon().e()); }
+            else if constexpr (LITE == 2) {
+                A m = sp.mon();
+                return init == 0 ? Tree(n, {m}, m.e(), {m}, {m}, m.id()) : Tree(start, {m}, m.e(), {m}, {m}, m.id());}
             else { return init == 0 ? Tree(n, sp.mon()) : init == 1 ? Tree(n, sp.val(fill), sp.mon()) : Tree(start, sp.mon()); }};
         Tree t = build();
         int h = int(std::bit_width(ulng(n))) + 1;
@@ -458,10 +493,11 @@ namespace {
         auto searches = [&](int v, lng l, lng r, const string &at) {
             lng th = sp.threshold(rng);
             checkEqual(t.maxRight(v, l, treeOk(th)), o.maxRight(v, l, refOk(th)), [&] { return at + " maxRight(" + show(v) + "," + show(l) + ",th=" + show(th) + ")"; });
-            checkEqual(t.minLeft(v, r, treeOk(th)), o.minLeft(v, r, refOk(th)), [&] { return at + " minLeft(" + show(v) + "," + show(r) + ",th=" + show(th) + ")"; });};
+            if constexpr (LITE != 2) {
+                checkEqual(t.minLeft(v, r, treeOk(th)), o.minLeft(v, r, refOk(th)), [&] { return at + " minLeft(" + show(v) + "," + show(r) + ",th=" + show(th) + ")"; });}};
         auto verify = [&](int v, bool heavy, const string &at) {
             checkEqual(sp.key(t.allProd(v)), sp.digest(o.prod(v, 0, n)), [&] { return at + " allProd(" + show(v) + ")"; });
-            if constexpr (DENSE && LITE) {
+            if constexpr (DENSE && LITE != 0) {
                 if (heavy) {
                     for (lng i = 0; i < n; ++i) { checkEqual(sp.key(t.get(v, i)), sp.digest(o.get(v, i)), [&] { return at + " get(" + show(v) + "," + show(i) + ")"; }); }}}
             else if constexpr (DENSE) {
@@ -499,7 +535,7 @@ namespace {
                 lng i = n ? pts(n - 1) : 0, bound = 4 * h;
                 string at = phase + " step=" + show(step), what;
                 if (c >= 7) { verify(v, false, at + " query"); continue; }
-                if (c == 6 && !(merges && o.bounded(v) && o.bounded(w))) { c = 4; }
+                if ((c == 6 && !(merges && o.bounded(v) && o.bounded(w))) || (LITE == 2 && c >= 5)) { c = 4; }
                 if (n == 0 && c <= 3) { c = rng() % 2 && LAZY ? 2 : 4; }
                 if (c <= 1 || (c <= 3 && !LAZY)) {
                     K x = sp.leaf(rng);
@@ -515,15 +551,16 @@ namespace {
                         checkEqual(t.apply(v, l, r, f), vc, [&] { return at + " " + what + " id"; });
                         o.apply(v, l, r, f);}}
                 else if (c == 4) {
-                    int form = LAZY ? int(rng() % 3) : 0;
+                    int form = LAZY && LITE == 0 ? int(rng() % 3) : 0;
                     what = "copyRange(" + show(v) + "," + show(w) + "," + show(l) + "," + show(r) + array<string, 3>{"", ",id()", ",f"}[form] + ")";
                     if (form == 0) {
                         checkEqual(t.copyRange(v, w, l, r), vc, [&] { return at + " " + what + " id"; });
                         o.copy(v, w, l, r);}
-                    else if constexpr (LAZY) {
+                    else if constexpr (LAZY && LITE == 0) {
                         auto f = form == 1 ? t.id() : sp.action(rng);
                         checkEqual(t.copyRange(v, w, l, r, f), vc, [&] { return at + " " + what + " id"; });
                         o.copy(v, w, l, r, f);}}
+                else if constexpr (LITE == 2) { throw std::runtime_error("PersistentLazySegmentTreeLite has no split or merge"); }
                 else if (c == 5) {
                     lng j = pts(n);
                     what = "split(" + show(v) + "," + show(j) + ")";
@@ -554,11 +591,15 @@ namespace {
         checkEqual(t.t.capacity() >= cap, true, "reset keeps the pool capacity");
         run(steps / 2, "after reset");}
 
-    // apply over never-set positions of an empty tree keeps them e() and allocates nothing.
-    template<bool COMM, typename Spec>
+    // apply over never-set positions of an empty tree keeps them e() and allocates nothing; LITE = 2 runs PersistentLazySegmentTreeLite.
+    template<bool COMM, int LITE = 0, typename Spec>
     void nullNodes(Rng &rng, const Spec &sp, lng n, const string &name) {
-        context = name + " null nodes COMMUTATIVE=" + show(COMM) + " n=" + show(n) + " seed=" + show(seed);
-        PersistentSegmentTree<typename Spec::A, COMM> t(n, sp.mon());
+        using A = typename Spec::A;
+        context = string(LITE ? "lazy lite " : "") + name + " null nodes COMMUTATIVE=" + show(COMM) + " n=" + show(n) + " seed=" + show(seed);
+        A m = sp.mon();
+        auto t = [&] {
+            if constexpr (LITE == 2) { return typename LiteOf<A, 2>::type(n, {m}, m.e(), {m}, {m}, m.id()); }
+            else { return PersistentSegmentTree<A, COMM>(n, m); }}();
         Points pts{rng, n};
         auto e = sp.digest(sp.e());
         for (int step = 1; step <= 20; ++step) {
@@ -576,6 +617,23 @@ namespace {
         checkEqual(sp.key(t.get(v, i)), sp.digest(sp.map(f, x)), "set position after apply");
         checkEqual(sp.key(t.allProd(v)), sp.digest(sp.map(f, x)), "allProd after apply");
         if (j != i) { checkEqual(sp.key(t.get(v, j)), e, "never-set neighbour stays e()"); }}
+
+    // operator== on AffineComposite lets apply(id) reuse every untouched subtree: at most 2 new nodes per level; LITE = 2 runs the lazy Lite form.
+    template<int LITE> void identityApply(Rng &rng) {
+        using A = RangeAffineRangeSum<mint>;
+        context = string(LITE ? "lazy lite " : "") + "identity apply";
+        for (int n : {1, 2, 7, 64, 1000}) {
+            vector<A::S> start(n, A::S{mint(1), mint(1)});
+            auto t = [&] {
+                if constexpr (LITE == 2) { return typename LiteOf<A, 2>::type(start, {}, A::e(), {}, {}, A::id()); }
+                else { return PersistentSegmentTree<A>(start); }}();
+            int h = std::bit_width(unsigned(n)) + 1;
+            for (int step = 0; step < 20; ++step) {
+                lng l = rnd(rng, 0, n), r = rnd(rng, 0, n);
+                if (l > r) { swap(l, r); }
+                int before = t.nodeCount(), v = t.apply(int(rng() % unsigned(t.versionCount())), l, r, A::id());
+                checkEqual(t.nodeCount() - before <= 2 * h, true, [&] { return "identity apply n=" + show(n) + " new nodes " + show(t.nodeCount() - before); });
+                checkEqual(lng(t.allProd(v).sum.val()), lng(n), "identity apply keeps values");}}}
 
     void segmentTests(Rng &rng) {
         vector<int> ns{0, 1, 2, 3, 5, 8, 13};
@@ -596,10 +654,11 @@ namespace {
             history<false, VecOracle>(rng, AddSumSpec{}, n, init, q, merges, tag + "RangeAddRangeSum<lng>");
             history<true, VecOracle>(rng, AddSumSpec{}, n, init, q, merges, tag + "RangeAddRangeSum<lng>");
             history<false, VecOracle>(rng, AddMinSpec{}, n, init, q, merges, tag + "RangeAddRangeMin<lng>");
-            history<true, VecOracle>(rng, AddMinSpec{}, n, init, q, merges, tag + "RangeAddRangeMin<lng>");};
+            history<true, VecOracle>(rng, AddMinSpec{}, n, init, q, merges, tag + "RangeAddRangeMin<lng>");
+            history<false, VecOracle>(rng, AssignSumSpec{}, n, init, q, merges, tag + "RangeAssignRangeSum<lng>");};
         for (int n : ns) {
             for (int init = 0; init < 3; ++init) { all(n, init, steps, true, ""); }}
-        std::cout << "PASS PersistentSegmentTree small n (" << ns.size() << " sizes x 3 builds x 10 configurations, " << steps << " steps each)\n";
+        std::cout << "PASS PersistentSegmentTree small n (" << ns.size() << " sizes x 3 builds x 11 configurations, " << steps << " steps each)\n";
         int medium = scale(200, 1000, 1500);
         for (int init = 0; init < 3; ++init) { all(medium, init, scale(15, 60, 100), true, "medium "); }
         std::cout << "PASS PersistentSegmentTree n=" << medium << "\n";
@@ -611,17 +670,7 @@ namespace {
             nullNodes<true>(rng, AddSumSpec{}, n, "RangeAddRangeSum<lng>");
             nullNodes<true>(rng, AddMinSpec{}, n, "RangeAddRangeMin<lng>");}
         std::cout << "PASS PersistentSegmentTree null nodes stay e() under apply\n";
-        // operator== on AffineComposite lets apply(id()) reuse every untouched subtree: at most 2 new nodes per level.
-        for (int n : {1, 2, 7, 64, 1000}) {
-            using A = RangeAffineRangeSum<mint>;
-            PersistentSegmentTree<A> t(vector<A::S>(n, A::S{mint(1), mint(1)}));
-            int h = std::bit_width(unsigned(n)) + 1;
-            for (int step = 0; step < 20; ++step) {
-                lng l = rnd(rng, 0, n), r = rnd(rng, 0, n);
-                if (l > r) { swap(l, r); }
-                int before = t.nodeCount(), v = t.apply(int(rng() % unsigned(t.versionCount())), l, r, A::id());
-                checkEqual(t.nodeCount() - before <= 2 * h, true, [&] { return "identity apply n=" + show(n) + " new nodes " + show(t.nodeCount() - before); });
-                checkEqual(lng(t.allProd(v).sum.val()), lng(n), "identity apply keeps values");}}
+        identityApply<0>(rng);
         std::cout << "PASS PersistentSegmentTree identity apply reuses subtrees (AffineComposite operator==)\n";
         oracleCrossCheck(rng, AddSumSpec{}, "RangeAddRangeSum<lng>");
         oracleCrossCheck(rng, AffineSumSpec{}, "RangeAffineRangeSum<mint>");
@@ -1003,20 +1052,56 @@ namespace {
             else if (name == "lite-prod-reversed") { (void)z.prod(0, 3, 2); }
             else if (name == "lite-prod-high") { (void)z.prod(0, 0, 6); }
             else if (name == "lite-prod-version") { (void)z.prod(1, 0, 1); }
+            else if (name == "lite-prod-negative") { (void)z.prod(0, -1, 2); }
             else if (name == "lite-max-right-identity") { (void)z.maxRight(0, 0, fail); }
             else if (name == "lite-max-right-high") { (void)z.maxRight(0, 6, ok); }
             else if (name == "lite-max-right-version") { (void)z.maxRight(1, 0, ok); }
+            else if (name == "lite-max-right-negative") { (void)z.maxRight(0, -1, ok); }
             else if (name == "lite-min-left-identity") { (void)z.minLeft(0, 5, fail); }
             else if (name == "lite-min-left-negative") { (void)z.minLeft(0, -1, ok); }
             else if (name == "lite-min-left-high") { (void)z.minLeft(0, 6, ok); }
             else if (name == "lite-min-left-version") { (void)z.minLeft(1, 5, ok); }
             else if (name == "lite-huge-get-high") { PersistentSegmentTreeLite<lng, std::plus<lng>> w(INF, {}, 0); (void)w.get(0, INF); }
             else { throw std::runtime_error("unknown invalid probe " + name); }}
+        else if (name.starts_with("lazy-")) {
+            auto add = [](lng f, lng x) { return f + x; };
+            PersistentLazySegmentTreeLite<lng, lng> z(5, add, 0, add, add, 0);
+            auto ok = [](lng) { return true; };
+            auto fail = [](lng) { return false; };
+            if (name == "lazy-negative-size") { PersistentLazySegmentTreeLite<lng, lng> w(-1, add, 0, add, add, 0); }
+            else if (name == "lazy-version-high") { (void)z.get(1, 0); }
+            else if (name == "lazy-version-negative") { (void)z.allProd(-1); }
+            else if (name == "lazy-get-high") { (void)z.get(0, 5); }
+            else if (name == "lazy-get-negative") { (void)z.get(0, -1); }
+            else if (name == "lazy-get-empty") { PersistentLazySegmentTreeLite<lng, lng> w(vector<lng>{}, add, 0, add, add, 0); (void)w.get(0, 0); }
+            else if (name == "lazy-set-negative") { (void)z.set(0, -1, 1); }
+            else if (name == "lazy-set-version") { (void)z.set(2, 0, 1); }
+            else if (name == "lazy-set-high") { (void)z.set(0, 5, 1); }
+            else if (name == "lazy-apply-reversed") { (void)z.apply(0, 4, 3, 1); }
+            else if (name == "lazy-apply-high") { (void)z.apply(0, 0, 6, 1); }
+            else if (name == "lazy-apply-negative") { (void)z.apply(0, -1, 3, 1); }
+            else if (name == "lazy-apply-version") { (void)z.apply(1, 0, 1, 1); }
+            else if (name == "lazy-copy-high") { (void)z.copyRange(0, 0, 0, 6); }
+            else if (name == "lazy-copy-version") { (void)z.copyRange(0, 1, 0, 1); }
+            else if (name == "lazy-copy-reversed") { (void)z.copyRange(0, 0, 4, 3); }
+            else if (name == "lazy-copy-negative") { (void)z.copyRange(0, 0, -1, 3); }
+            else if (name == "lazy-copy-version-v") { (void)z.copyRange(1, 0, 0, 1); }
+            else if (name == "lazy-prod-reversed") { (void)z.prod(0, 3, 2); }
+            else if (name == "lazy-prod-high") { (void)z.prod(0, 0, 6); }
+            else if (name == "lazy-prod-version") { (void)z.prod(1, 0, 1); }
+            else if (name == "lazy-prod-negative") { (void)z.prod(0, -1, 2); }
+            else if (name == "lazy-max-right-identity") { (void)z.maxRight(0, 0, fail); }
+            else if (name == "lazy-max-right-high") { (void)z.maxRight(0, 6, ok); }
+            else if (name == "lazy-max-right-version") { (void)z.maxRight(1, 0, ok); }
+            else if (name == "lazy-max-right-negative") { (void)z.maxRight(0, -1, ok); }
+            else if (name == "lazy-huge-get-high") { PersistentLazySegmentTreeLite<lng, lng> w(INF, add, 0, add, add, 0); (void)w.get(w.apply(0, 1, INF, 1), INF); }
+            else { throw std::runtime_error("unknown invalid probe " + name); }}
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
 
     // PersistentSegmentTreeLite through history on the monoids' ops (commutative, noncommutative, stateful, Min with its INF identity),
-    // dense and up to n = 2^63 - 1, then its printing against the full type's text.
+    // PersistentLazySegmentTreeLite on acted monoids (noncommutative, F without ==, stateful, add), dense and up to n = 2^63 - 1,
+    // then the printing of both against the full type's text.
     void lite(Rng &rng) {
         vector<int> ns{0, 1, 2, 3, 5, 8, 13};
         if (mode != "quick") { ns = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 31, 32, 33, 64, 100}; }
@@ -1026,18 +1111,69 @@ namespace {
             return HashSpec{mod, rnd(rng, 1, mod - 1)};};
         auto all = [&](int n, int q, const string &tag) {
             for (int init : {0, 2}) {
-                history<false, VecOracle, true>(rng, SumSpec{}, n, init, q, true, tag + "Sum<lng>");
-                history<false, VecOracle, true>(rng, AffSpec{}, n, init, q, true, tag + "PairMonoid<AffineComposite<mint>,Sum<lng>>");
-                history<false, VecOracle, true>(rng, hash(), n, init, q, true, tag + "stateful HashAffine");
-                history<false, VecOracle, true>(rng, AddMinSpec{}, n, init, q, true, tag + "RangeAddRangeMin<lng>");}};
+                history<false, VecOracle, 1>(rng, SumSpec{}, n, init, q, true, tag + "Sum<lng>");
+                history<false, VecOracle, 1>(rng, AffSpec{}, n, init, q, true, tag + "PairMonoid<AffineComposite<mint>,Sum<lng>>");
+                history<false, VecOracle, 1>(rng, hash(), n, init, q, true, tag + "stateful HashAffine");
+                history<false, VecOracle, 1>(rng, AddMinSpec{}, n, init, q, true, tag + "RangeAddRangeMin<lng>");}};
         for (int n : ns) { all(n, steps, ""); }
         int medium = scale(200, 1000, 1500);
         all(medium, scale(15, 60, 100), "medium ");
         int large = scale(25, 120, 600);
         for (lng n : {lng(INT_MAX), INF}) {
-            history<false, PieceOracle, true>(rng, SumSpec{}, n, 0, large, true, "large Sum<lng>");
-            history<false, PieceOracle, true>(rng, AffSpec{}, n, 0, large, true, "large PairMonoid<AffineComposite<mint>,Sum<lng>>");
-            history<false, PieceOracle, true>(rng, AddMinSpec{}, n, 0, large, true, "large RangeAddRangeMin<lng>");}
+            history<false, PieceOracle, 1>(rng, SumSpec{}, n, 0, large, true, "large Sum<lng>");
+            history<false, PieceOracle, 1>(rng, AffSpec{}, n, 0, large, true, "large PairMonoid<AffineComposite<mint>,Sum<lng>>");
+            history<false, PieceOracle, 1>(rng, AddMinSpec{}, n, 0, large, true, "large RangeAddRangeMin<lng>");}
+        auto lazy = [&](int n, int q, const string &tag) {
+            for (int init : {0, 2}) {
+                history<false, VecOracle, 2>(rng, AffineSumSpec{}, n, init, q, false, tag + "RangeAffineRangeSum<mint>");
+                history<false, VecOracle, 2>(rng, NoEqSpec{}, n, init, q, false, tag + "AffineNoEq (F without ==)");
+                history<false, VecOracle, 2>(rng, hash(), n, init, q, false, tag + "stateful HashAffine");
+                history<false, VecOracle, 2>(rng, AddSumSpec{}, n, init, q, false, tag + "RangeAddRangeSum<lng>");
+                history<false, VecOracle, 2>(rng, AddMinSpec{}, n, init, q, false, tag + "RangeAddRangeMin<lng>");
+                history<false, VecOracle, 2>(rng, AssignSumSpec{}, n, init, q, false, tag + "RangeAssignRangeSum<lng>");}};
+        for (int n : ns) { lazy(n, steps, ""); }
+        lazy(medium, scale(15, 60, 100), "medium ");
+        for (lng n : {lng(INT_MAX), INF}) {
+            history<false, PieceOracle, 2>(rng, AffineSumSpec{}, n, 0, large, false, "large RangeAffineRangeSum<mint>");
+            history<false, PieceOracle, 2>(rng, NoEqSpec{}, n, 0, large, false, "large AffineNoEq");
+            history<false, PieceOracle, 2>(rng, AddSumSpec{}, n, 0, large, false, "large RangeAddRangeSum<lng>");
+            history<false, PieceOracle, 2>(rng, AddMinSpec{}, n, 0, large, false, "large RangeAddRangeMin<lng>");}
+        identityApply<2>(rng);
+        for (lng n : {lng(1), lng(5), lng(64), lng(INT_MAX), INF}) {
+            nullNodes<false, 2>(rng, AffineSumSpec{}, n, "RangeAffineRangeSum<mint>");
+            nullNodes<false, 2>(rng, NoEqSpec{}, n, "AffineNoEq");
+            nullNodes<false, 2>(rng, hash(), n, "stateful HashAffine");
+            nullNodes<false, 2>(rng, AddSumSpec{}, n, "RangeAddRangeSum<lng>");
+            nullNodes<false, 2>(rng, AddMinSpec{}, n, "RangeAddRangeMin<lng>");}
+        // Arguments read from the node pool itself: a mutator copies the value or action before a node it makes can move the pool.
+        context = "arguments inside the pool";
+        auto inPool = [&](auto &z, auto &y, auto mutate) {
+            for (lng i = 0; i < 4; ++i) {
+                z.t.shrink_to_fit();
+                int v = mutate(z, i, true), w = mutate(y, i, false);
+                for (lng j = 0; j < 4; ++j) { checkEqual(z.get(v, j).sum, y.get(w, j).sum, [&] { return "pool argument i=" + show(i) + " j=" + show(j); }); }}};
+        {
+            using A = AffineNoEq;
+            vector<A::S> start{{1, 1}, {2, 1}, {3, 1}, {4, 1}};
+            auto lazyTree = [&] {
+                typename LiteOf<A, 2>::type z(start, {}, A::e(), {}, {}, A::id());
+                z.apply(0, 0, 4, A::F{2, 1});
+                return z;};
+            auto fullTree = [&] {
+                PersistentSegmentTree<A> z(start);
+                z.apply(0, 0, 4, A::F{2, 1});
+                return z;};
+            auto set = [](auto &z, lng i, bool pool) { A::S x = z.t[1].x; return pool ? z.set(1, i, z.t[1].x) : z.set(1, i, x); };
+            auto apply = [](auto &z, lng i, bool pool) {
+                A::F f = z.t[z.roots[1]].f;
+                return pool ? z.apply(1, i, i + 1, z.t[z.roots[1]].f) : z.apply(1, i, i + 1, f);};
+            auto copy = [](auto &z, lng i, bool pool) {
+                A::F f = z.t[z.roots[1]].f;
+                return pool ? z.copyRange(0, 1, i, i + 1, z.t[z.roots[1]].f) : z.copyRange(0, 1, i, i + 1, f);};
+            auto z1 = lazyTree(), y1 = lazyTree(), z2 = lazyTree(), y2 = lazyTree();
+            inPool(z1, y1, set); inPool(z2, y2, apply);
+            auto z3 = fullTree(), y3 = fullTree(), z4 = fullTree(), y4 = fullTree(), z5 = fullTree(), y5 = fullTree();
+            inPool(z3, y3, set); inPool(z4, y4, apply); inPool(z5, y5, copy);}
         context = "lite printing";
         auto mn = [](lng x, lng y) { return min(x, y); };
         PersistentSegmentTreeLite e(lng(0), mn, INF), t(vector<lng>{5, 5, 5}, mn, INF);
@@ -1057,8 +1193,36 @@ namespace {
 #ifdef NDEBUG
         s.copyRange(1, 0, 2, 1); checkEqual(lng(s.t.size()), nodes, "NDEBUG lite reversed copyRange adds no node");
 #endif
-        std::cout << "PASS lite PersistentSegmentTreeLite (" << ns.size() << " small sizes, n=" << medium << ", n up to 2^63 - 1; " << steps
-                  << " steps), printing\n";}
+        context = "lazy lite printing";
+        auto addMin = [](lng f, lng x) { return x == INF ? INF : x + f; };
+        auto add = [](lng f, lng g) { return f + g; };
+        PersistentLazySegmentTreeLite<lng, lng> le(0, mn, INF, addMin, add, 0), lt(vector<lng>{5, 5, 5}, mn, INF, addMin, add, 0);
+        PersistentSegmentTree<RangeAddRangeMin<lng>> lf(vector<lng>{5, 5, 5});
+        lt.set(lt.apply(0, 0, 2, -2), 2, INF);
+        lf.set(lf.apply(0, 0, 2, -2), 2, INF);
+        checkEqual(viewOf(le), string("0: {}\n"), "lazy lite debugView empty");
+        checkEqual(viewOf(lt), string("0: {5, 5, 5}\n1: {3, 3, 5}\n2: {3, 3, 9223372036854775807}\n"), "lazy lite debugView every version");
+        checkEqual(viewOf(lt), viewOf(lf), "lazy lite debugView as the full type");
+        context = "lazy lite empty updates";
+        nodes = lng(lt.t.size());
+        int u = lt.apply(1, 1, 1, 4), x = lt.copyRange(2, 0, 3, 3);
+        checkEqual(lng(lt.t.size()), nodes, "lazy lite empty apply and copyRange add no node");
+        checkEqual(lt.prod(u, 0, 3), lng(3), "lazy lite empty apply keeps the version");
+        checkEqual(lt.prod(x, 2, 3), INF, "lazy lite empty copyRange keeps the version");
+#ifdef NDEBUG
+        lt.apply(1, 2, 1, 4); lt.copyRange(1, 0, 2, 1);
+        checkEqual(lng(lt.t.size()), nodes, "NDEBUG lazy lite reversed apply and copyRange add no node");
+        context = "NDEBUG lite index outside [0, n)";
+        for (lng i : {lng(-1), lng(3), INF, NEG}) {
+            checkEqual(s.get(1, i), lng(0), [&] { return "lite get " + show(i) + " is e"; });
+            checkEqual(lt.get(2, i), INF, [&] { return "lazy lite get " + show(i) + " is e"; });
+            int y = lt.set(2, i, 0);
+            checkEqual(lng(lt.t.size()), nodes, [&] { return "lazy lite set " + show(i) + " adds no node"; });
+            for (lng j = 0; j < 3; ++j) {
+                checkEqual(lt.get(y, j), lt.get(2, j), [&] { return "lazy lite set " + show(i) + " keeps the values"; });}}
+#endif
+        std::cout << "PASS lite PersistentSegmentTreeLite and PersistentLazySegmentTreeLite (" << ns.size() << " small sizes, n=" << medium
+                  << ", n up to 2^63 - 1; " << steps << " steps), printing\n";}
 
     void printing() {
         context = "printing";

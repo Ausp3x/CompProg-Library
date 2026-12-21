@@ -69,15 +69,15 @@ struct PersistentSegmentTree {
         dfs(dfs, roots[v], id(), 0, n);
         return res;}
 
-    int set(int v, lng i, const S &x) {
+    int set(int v, lng i, S x) {
         assert(0 <= v && v < versionCount() && 0 <= i && i < n);
         return commit(point(roots[v], id(), 0, n, i, x));}
-    int apply(int v, lng l, lng r, const F &f) {
+    int apply(int v, lng l, lng r, F f) {
         static_assert(LAZY);
         assert(0 <= v && v < versionCount() && 0 <= l && l <= r && r <= n);
         return commit(l < r ? act(roots[v], id(), 0, n, l, r, f) : roots[v]);}
     int copyRange(int v, int w, lng l, lng r) { return copyRange(v, w, l, r, id()); }
-    int copyRange(int v, int w, lng l, lng r, const F &f) {
+    int copyRange(int v, int w, lng l, lng r, F f) {
         assert(0 <= v && v < versionCount() && 0 <= w && w < versionCount() && 0 <= l && l <= r && r <= n);
         return commit(l < r ? copy(roots[v], id(), roots[w], f, 0, n, l, r) : roots[v]);}
     pair<int, int> split(int v, lng i) {
@@ -224,7 +224,7 @@ struct PersistentDualSegmentTree {
         if (n) { dfs(dfs, roots[v], m.id(), 0, n); }
         return res;}
 
-    int apply(int v, lng l, lng r, const F &f) {
+    int apply(int v, lng l, lng r, F f) {
         assert(0 <= v && v < versionCount() && 0 <= l && l <= r && r <= n);
         roots.push_back(l < r ? act(roots[v], m.id(), 0, n, l, r, f) : roots[v]);
         return versionCount() - 1;}
