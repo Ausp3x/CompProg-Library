@@ -3,7 +3,7 @@ name: judge-sources
 description: Write Library Checker judge sources for verified Core full headers under SUP03, check each locally with the judge's checker, and list the expanded files the maintainer submits. Never submits.
 disable-model-invocation: true
 argument-hint: "<header paths>"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

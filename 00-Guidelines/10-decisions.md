@@ -789,3 +789,7 @@ The process batch's `/reflect` read the sessions of 2026-12-19 to 2026-12-22 and
 - **Sweep Marks Its Package.** An omission sweep that is a plan package sets it verified for the same commit (`/omission-sweep`, step 7).
 - **Pinned Download URLs.** A manifest `download_url` names content that cannot change: a GitHub file at a commit SHA or `refs/tags/<tag>`, which `00-sources.py file` and the validator (through `check`) enforce, a blob page refused too, and none for a live page or API response (`95-Resources/00-index.md`, Storage), after a contributor's `fetch` failed on two changed pages; the gcc 15.2.0 entry moved to its `refs/tags/` form (same SHA-256).
 - **Mechanical Checks.** The Not Done reason tags with a Stop hook (`process.md`, SUP44) and the clean-tree check of direct commits (`process.md`, SUP35) are approved and built together as SUP49.
+
+## 2026-12-22 Opus 5.6
+
+Claude Code 2.1.354 brought Claude Opus 5.6 and Sonnet 5.6 (the client lists `claude-opus-5-6` and `claude-sonnet-5-6`; the earlier clients here do not). The user moved the library from Opus 5.5 to Opus 5.6: `models.opus` in `packages.json`, the `model:` of the agent files and skill front matter that named `claude-opus-5-5`, and `CLAUDE.md` (Models and Delegation). Following the model guard's rule for a model change (`CLAUDE.md`, Models and Delegation), `claude-opus-5-5` stays in `.claude/harness.json` while sessions started on it still run, and leaves once they have ended. Sonnet names no role in the library, so nothing changes for it. Fable stays Fable 5.2.

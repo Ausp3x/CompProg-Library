@@ -3,7 +3,7 @@ name: tidy
 description: Documentation and configuration hygiene, in the process batch after /reflect. Read-only audits per scope unit changed since the last run, then fixes backed by a rule (stale or contradicted claims, dead references, restated rules, superseded run narrative, contract violations); judgement calls go to the user. Code and tests are out of scope.
 disable-model-invocation: true
 argument-hint: "[.claude | 00-Guidelines | folder prefixes | evidence | tools] (default: the units changed since the last Tidy commit)"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

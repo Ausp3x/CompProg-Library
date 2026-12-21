@@ -3,7 +3,7 @@ name: duplicate-sweep
 description: Read-only line-by-line sweep for same-context forms and second implementations (03-cpp.md, One API per Operation) with adversarial refutation. Writes the confirmed per-package list to 00-Guidelines/23-Sweep Ledgers/duplicates.md for /package.
 disable-model-invocation: true
 argument-hint: "[folder prefixes, e.g. 02 04] (default: 01 to 08)"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

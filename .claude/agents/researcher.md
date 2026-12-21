@@ -2,7 +2,7 @@
 name: researcher
 description: Sweeps the contest catalogs (judge problem sets such as Library Checker, contest libraries and notebooks such as ACL, KACTL, Nyaan, maspypy, ei1333, suisen, hitonanode, PyRival, and contest wikis such as cp-algorithms and OI Wiki) to find operations missing from a library inventory row. Returns a sourced list.
 tools: Read, Grep, Glob, WebFetch, WebSearch
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 omitClaudeMd: true
 ---

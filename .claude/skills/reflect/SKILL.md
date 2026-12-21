@@ -3,7 +3,7 @@ name: reflect
 description: Process batch, about every ten packages - find the user's corrections in this clone's transcripts since the last run and whether each reached its owning file, add the open ideas of 23-Sweep Ledgers/process.md, then propose an edit for each that the user approves row by row. Run before /tidy.
 disable-model-invocation: true
 argument-hint: "[--since YYYY-MM-DD] (default: since the last run, else 30 days)"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

@@ -3,7 +3,7 @@ name: omission-sweep
 description: Library-wide completeness sweep. A read-only workflow checks every inventory row and folder against the contest catalogs and writes 00-Guidelines/23-Sweep Ledgers/omissions.md; `apply` moves the decided items into rows, packages and folder notes.
 disable-model-invocation: true
 argument-hint: "[folder prefixes or inventory paths] (default: 01 to 08) | apply"
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

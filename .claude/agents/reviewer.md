@@ -2,7 +2,7 @@
 name: reviewer
 description: "Independent review of a finished package or header against the library rules: correctness, completeness versus the inventory row, test adequacy, style conformance. Read-only; compiles and runs tests but edits nothing."
 tools: Read, Grep, Glob, Bash
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: xhigh
 ---
 
