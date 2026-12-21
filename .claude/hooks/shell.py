@@ -8,7 +8,9 @@ old and new HEAD, so edits a command commits are seen too. A command that change
 content at the old HEAD is blocked with the restore commands, as is a 99-Workspace/template.cpp that
 `03-workspace.py --check` rejects; a changed Markdown, plan, header or 08-Python file runs the consistency validator.
 Results are checked, not the command text, so no spelling of a command escapes; staging changes no content and runs
-nothing. `post` also blocks when core.hooksPath changed during the command and git no longer runs this checkout's hooks,
+nothing. `post` also blocks when the command lifted the stop under a server-side experiment (an id newly accepted in
+.claude/harness.json or for the session, a family taken out of `experiment_stop`), unless a commit older than the command
+holds it, since that is the user's (harness.py --accept), and when core.hooksPath changed during the command and git no longer runs this checkout's hooks,
 naming the command the user types to restore it (SUP33); a push the same command made has already run. `post` runs after
 failed commands too (PostToolUseFailure), since they change files as well. A background command is compared when it starts, so edits it makes later are not checked. `pre` also refuses a
 `git push` in command position (after a separator, variable assignments and env/sudo/command/exec/nohup/time, with git's
@@ -66,6 +68,7 @@ STATE = ROOT / '.claude/hooks/.state'
 TEMPLATE = '99-Workspace/template.cpp'
 SUBMIT = '04-submit.py'
 PLAN = '00-Guidelines/13-Plan/packages.json'
+CONF = '.claude/harness.json'
 
 
 def git(*args):
@@ -123,6 +126,32 @@ def journal_plan(before, since, session):
     side = lambda d: {'packages': [{'id': i, 'h': h} for i, h in d.items()]}
     plan.journal(ROOT, side(before), side(after), session, plan.journaled_since(ROOT, since, session) if since else (),
                  unsure=True)
+
+
+def stop_state(session):
+    """[text of .claude/harness.json, the experiment ids accepted for the session (harness.py --accept --once), every ref's commit]."""
+    def text(path):
+        try:
+            return path.read_text(errors='replace')
+        except OSError:
+            return ''
+    common = git('rev-parse', '--path-format=absolute', '--git-common-dir').decode('utf-8', 'surrogateescape').strip()
+    mine = text(Path(common).parent / '.claude/hooks/.state/harness' / re.sub(r'[^A-Za-z0-9_-]', '', session)[:100] / 'accepted.json')
+    return [text(ROOT / CONF), re.findall(r'"([0-9a-f]{8,64})"', mine), git('for-each-ref', '--format=%(objectname)').decode().split()]
+
+
+def lifted(before, session, old):
+    """What the command lifted of the experiment stop (guard.py lifts()), less what a commit older than the command holds."""
+    (conf, ids, tips), (now, mine, _) = before, stop_state(session)
+    found = []
+    if now != conf:
+        import guard
+        found = guard.lifts(conf, now)
+    if found:  # a merge, checkout or squash brings what others committed
+        known = git('log', '--format=%H', *dict.fromkeys(tips + [old] * bool(old)), '--', CONF).decode().split()
+        for c in known:
+            found = [x for x in found if x in guard.lifts(git('show', f'{c}:{CONF}').decode('utf-8', 'replace'), now)]
+    return found + sorted(set(mine) - set(ids))
 
 
 def hooks_path():
@@ -357,7 +386,7 @@ def pre(data):
         if old.stat().st_mtime < time.time() - 86400:
             old.unlink(missing_ok=True)
     since = time.time()  # before the plan's digests, so no change between them escapes journaled_since
-    state_file(data).write_text(json.dumps([*snapshot(), hooks_path(), plan_entries(), since]))
+    state_file(data).write_text(json.dumps([*snapshot(), hooks_path(), plan_entries(), since, *stop_state(data.get('session_id') or '')]))
 
 
 def post(data):
@@ -394,6 +423,10 @@ def post(data):
             'This command changed protected files: ' + ', '.join(bad) + '. OLD/ and 97-Legacy/ excerpts are immutable '
             '(01-principles.md, Scope Discipline) and template.cpp is generated (97-Online Testing/03-workspace.py). Restore: '
             + '; '.join(fix) + ('; then amend or revert the commit that holds them' if new != old else '') + '.')}
+    if len(rest) > 5 and (found := lifted(rest[3:6], data.get('session_id') or '', old)):
+        out = {'decision': 'block', 'reason': ' '.join(filter(None, [out.get('reason'), (
+            f'This command lifted the experiment stop: {", ".join(found)}. Accepting a server-side experiment is the user\'s '
+            '(.claude/skills/experiment/SKILL.md): unless they ran --accept meanwhile or it came with a commit of theirs, undo it and give them the command.')]))}
     if hooks and (lost := hooks_lost(hooks[0])):
         out = {'decision': 'block', 'reason': ' '.join(filter(None, [out.get('reason'), lost]))}
     if any(consistency.watched(p) for p in changed) and (err := consistency.validate()):

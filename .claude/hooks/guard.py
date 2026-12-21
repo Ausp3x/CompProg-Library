@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse guard: protect archives, generated files and git's own files (.git/, any repository), and block
-context-blowing reads."""
+"""PreToolUse guard: protect archives, generated files, git's own files (.git/, any repository) and the experiments the
+user accepted (.claude/harness.json, any checkout), and block context-blowing reads."""
 import json
 import re
 import sys
@@ -16,6 +16,30 @@ def deny(reason):
                                              'permissionDecisionReason': reason}}))
 
 
+def result(inp, path):
+    """(the file's text now, its text after this Edit or Write)."""
+    text = path.read_text() if path.is_file() else ''
+    old, new = inp.get('old_string', ''), inp.get('content', inp.get('new_string', ''))
+    return text, inp['content'] if 'content' in inp else text.replace(old, new) if inp.get('replace_all') else text.replace(old, new, 1)
+
+
+def lifts(before, after):
+    """What the text `after` of harness.json lifts of the experiment stop and `before` does not: the experiment ids it newly
+    accepts (when either text does not parse, every hex id only `after` holds) and each model family it takes out of
+    `experiment_stop` (harness.py stops Fable when the file or the list is missing)."""
+    def parse(x):
+        try:
+            v = json.loads(x or '{}')
+            stop = v.get('experiment_stop')
+            return set(v.get('accepted_experiments') or ()), {str(f) for f in stop} if isinstance(stop, list) else {'claude-fable'}
+        except (ValueError, AttributeError, TypeError):
+            return None, {'claude-fable'}
+    (old, was), (new, now) = parse(before), parse(after)
+    if old is None or new is None:
+        old, new = (set(re.findall(r'\b[0-9a-f]{8,64}\b', x)) for x in (before, after))
+    return sorted(new - old) + [f'{f} out of experiment_stop' for f in sorted(was - now)]
+
+
 def record(session, inp, path):
     """Journal which package entries this Edit or Write of packages.json changes (plan.py journal(); land.py reads it):
     the entries that differ between the file now and the file the call would leave. When either does not parse: the
@@ -23,9 +47,8 @@ def record(session, inp, path):
     names, and for a Write every id of both texts. shell.py journals what a Bash command changes in the file."""
     sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
     import plan
-    text = path.read_text() if path.is_file() else ''
+    text, after = result(inp, path)
     old, new = inp.get('old_string', ''), inp.get('content', inp.get('new_string', ''))
-    after = inp['content'] if 'content' in inp else text.replace(old, new) if inp.get('replace_all') else text.replace(old, new, 1)
     try:
         return plan.journal(ROOT, json.loads(text or '{}'), json.loads(after), session)
     except ValueError:
@@ -48,6 +71,12 @@ def main():
     if tool in ('Edit', 'Write', 'NotebookEdit') and '.git' in (p.casefold() for p in path.resolve().parts):  # any case: macOS, Windows
         return deny("Git's own files (.git/) are not edited with Edit or Write: their config names the hooks that guard pushes "
                     'and commits (CLAUDE.md, Git). Use git commands instead.')
+    parts = path.resolve().parts
+    if tool in ('Edit', 'Write') and parts[-2:] == ('.claude', 'harness.json') and (found := lifts(*result(inp, path))):
+        return deny(f'Accepting a server-side experiment ({", ".join(found)[:200]}) is the user\'s (.claude/skills/experiment/SKILL.md): '
+                    'give them the --accept command instead.')
+    if tool in ('Edit', 'Write') and ('.claude', 'hooks', '.state') in zip(parts, parts[1:], parts[2:]):
+        return deny("The hooks' own state (.claude/hooks/.state) is written by the hooks alone.")
     try:
         rel = path.resolve().relative_to(ROOT).as_posix()
     except ValueError:

@@ -151,7 +151,8 @@ relative paths resolved and normalized, absolute kept, uri entries through local
 workspace windows (a missing, malformed, non-UTF-8, list or wrong-typed file or entry skips that window only; a folder
 entry wins) and window() picking the deepest folder of a workspace window -> test_notify_platforms;
 guard.py refuses Edit, Write and NotebookEdit under any .git (config, hooks, a worktree's .git file, another repository,
-relative, through a symlink, any case), reads and look-alike names pass -> test_guard_git; pre refuses .git/config,
+relative, through a symlink, any case), reads and look-alike names pass -> test_guard_git; experiments only the user accepts (guard.py on Edit and Write, shell.py post
+on commands) -> test_accepted_experiments; pre refuses .git/config,
 .git/hooks and worktree config paths in any case and with repeated slashes or /./, and git config includes -> test_pre_push.
 """
 import argparse
@@ -299,7 +300,7 @@ class Hooks(unittest.TestCase):
         self.repo = self.tmp / 'repo'
         for rel, text in FILES.items():
             self.write(rel, text)
-        for name in ('shell.py', 'consistency.py'):
+        for name in ('shell.py', 'consistency.py', 'guard.py'):
             self.write(f'.claude/hooks/{name}', (HOOKS / name).read_text())
         self.write('96-Local Testing/03-consistency.py', VALIDATOR)
         self.write('97-Online Testing/03-workspace.py', WORKSPACE)
@@ -445,8 +446,8 @@ class Hooks(unittest.TestCase):
                 git(self.repo, 'config', key, value)
             self.hook('shell.py', 'pre', payload=payload)
             snap = json.loads(state.read_text())
-            self.assertEqual((len(snap), snap[0], snap[2]), (5, git(self.repo, 'rev-parse', 'HEAD').strip(), value),
-                             'pre: [HEAD, paths, hooks, plan entries, start time]')
+            self.assertEqual((len(snap), snap[0], snap[2]), (8, git(self.repo, 'rev-parse', 'HEAD').strip(), value),
+                             'pre: [HEAD, paths, hooks, plan entries, start time, harness.json, accepted for the session, refs]')
             self.assertIsNone(self.hook('shell.py', 'post', payload=payload))
         self.assertEqual(self.command(cfg('--unset', key)), (lost('not enabled'), False), 'unset')
         self.assertEqual(self.command(), (None, False), 'unchanged, though off')
@@ -1756,6 +1757,69 @@ class Hooks(unittest.TestCase):
         for tool, path in (('Read', self.repo / '.git/config'), ('Edit', self.repo / '.github/workflows/x.yml'),
                            ('Write', self.repo / '.gitignore'), ('Edit', self.repo / 'a.git/config'), ('Write', other / 'x.txt')):
             self.assertIsNone(run(tool, path), (tool, path))
+
+    def test_accepted_experiments(self):
+        """Lifting the experiment stop is the user's: guard.py refuses an Edit or Write of any checkout's harness.json that adds
+        an accepted id or takes a family out of `experiment_stop`, also through a text that does not parse, and of the hooks'
+        state; shell.py post blocks a command that did either, committed or not, unless an older commit on any ref holds it."""
+        rel, a, b = '.claude/harness.json', 'ba9b33b1067dcd6b', '10b5eb02098330f1'
+        conf = lambda *ids, **kv: json.dumps({'models': ['m'], 'experiment_stop': ['claude-fable'], 'accepted_experiments': {i: {'reason': 'x'} for i in ids}} | kv)
+
+        def tool(name, path=None, **inp):
+            out = self.hook('guard.py', payload={'tool_name': name, 'tool_input': {'file_path': str(path or self.repo / rel), **inp}})
+            return out['hookSpecificOutput']['permissionDecisionReason'] if out else None
+        self.write(rel, conf(a))
+        other = self.tmp / 'other/.claude/harness.json'
+        other.parent.mkdir(parents=True)
+        other.write_text(conf())
+        for k, out in enumerate((tool('Write', content=conf(a, b)), tool('Edit', old_string='{"%s"' % a, new_string='{"%s": {}, "%s"' % (b, a)), tool('Write', rel, content=conf(a, b)),
+                                 tool('Write', other, content=conf(b)), tool('Write', content=conf(a, b)[:-1]), tool('Write', self.tmp / 'new/.claude/harness.json', content=conf(b)))):
+            self.assertIn(f"Accepting a server-side experiment ({b}) is the user's", out or '', k)
+        for k, out in enumerate((tool('Write', content=conf(a, experiment_stop=[])), tool('Edit', old_string='"claude-fable"', new_string='"x"'))):
+            self.assertIn('claude-fable out of experiment_stop', out or '', k)
+        for path in ('.claude/hooks/.state/harness/s1/accepted.json', self.tmp / 'other/.claude/hooks/.state/x.json'):
+            self.assertIn('written by the hooks alone', tool('Write', path, content='{}') or '', path)
+        for k, out in enumerate((tool('Write', content=conf(a, models=['n'])), tool('Write', content=conf()), tool('Edit', old_string='"m"', new_string='"n"'),
+                                 tool('Write', content=conf(a, experiment_stop=['claude-fable', 'claude-opus'])), tool('Edit', old_string='absent', new_string=b),
+                                 tool('Write', self.repo / 'x/harness.json', content=conf(b)), tool('Read'))):
+            self.assertIsNone(out, k)
+        self.write(rel, conf(a)[:-1])
+        self.assertIn(b, tool('Write', content=conf(a, b)), 'the file did not parse before')
+        self.assertIsNone(tool('Write', content=conf(a)), 'mending it')
+        # shell commands
+        self.write(rel, conf(a))
+        self.write('t.txt', 'x\n')
+        git(self.repo, 'add', '-A')
+        git(self.repo, 'commit', '-qm', 'a')
+        run = lambda *ops: self.blocked(self.command(*ops)[0])
+        lifted, commit, back = 'This command lifted the experiment stop: ', self.gitop('commit', '-qam', 'x'), lambda: git(self.repo, 'checkout', '-q', 'HEAD', '--', rel)
+        for k, (ops, what) in enumerate((((self.edit(rel, conf(a, b)),), b), ((self.edit(rel, conf(a, experiment_stop=[])),), 'claude-fable out of experiment_stop'))):
+            self.assertTrue(run(*ops).startswith(lifted + what), k)
+            back()
+        self.assertIn(b, run(self.edit(rel, conf(a, b)), commit), 'committed by the same command')
+        git(self.repo, 'reset', '-q', '--hard', 'HEAD~1')
+        for k, op in enumerate((self.edit(rel, conf()), self.edit(rel, conf(a, models=['n'])), self.edit(rel, 'broken'), self.edit(rel, conf(a)), self.delete(rel))):
+            self.assertIsNone(self.command(op)[0], k)
+        back()
+        mine = '.claude/hooks/.state/harness/s1/accepted.json'
+        self.assertIn(b, run(self.edit(mine, json.dumps({b: {}}))), "the session's own acceptance")
+        self.assertIsNone(self.command(self.edit('t.txt', 'y\n'))[0], 'once')
+        back()
+        git(self.repo, 'checkout', '-q', '--', '.')
+        # the user's entry, committed on another branch: a merge, one that stops on a conflict, a squash, a checkout of the file
+        git(self.repo, 'checkout', '-q', '-b', 'side')
+        self.write(rel, conf(a, b))
+        self.write('t.txt', 'side\n')
+        self.assertIsNone(self.command(commit)[0], 'accepted before the command')
+        git(self.repo, 'checkout', '-q', 'master')
+        for ops in ((self.gitop('merge', '-q', 'side'),), (self.gitop('merge', '-q', '--squash', 'side'),), (self.gitop('checkout', 'side', '--', rel),)):
+            self.assertIsNone(self.command(*ops)[0])
+            git(self.repo, 'reset', '-q', '--hard', 'side~1')
+        self.write('t.txt', 'master\n')
+        git(self.repo, 'commit', '-qam', 'm')
+        conflict = lambda: subprocess.run(['git', 'merge', '-q', 'side'], cwd=self.repo, capture_output=True, env=self.env)
+        self.assertIsNone(self.command(conflict)[0], 'a merge that stops on a conflict elsewhere')
+        self.assertIn(b, (self.repo / rel).read_text())
 
     def test_notify_platforms(self):
         """command() with stubbed notifiers on macOS, Windows and WSL; detect(); the helper's wait bound."""

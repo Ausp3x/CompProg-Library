@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mutation sample and campaigns on one library header with mewt (rules: 05-testing.md, Mutation Testing; evidence: Docs/00-mutation.md).
 
-  sample HEADER     the mutation sample of a package's final checks (07-checks.py stage `<stem> mutation`): a campaign of at most
+  sample HEADER     a mutation sample, run only when the user asks (05-testing.md, Mutation Testing): a campaign of at most
                     50 mutants (seed 1) on the lines changed (changed_lines(): their comment-stripped tokens) since the blob the header's `Mutation sample` line names, unless
                     that is the current blob, else since the header at the merge base with master (sample_scope(); the whole
                     file for a header master lacks). It prints the line the evidence document keeps,
@@ -13,7 +13,7 @@
                     header (a non-mini 01-Core header but the template, debug and Debug Lite headers) takes no sample: PASS.
                     --workdir keeps the campaign, so a rerun on the same blob retests only the survivors; a workdir holding
                     another header or blob is emptied first. Without mewt MEWT_VERSION it fails with the install command.
-  run HEADER        an optional whole-file or diff campaign: copy the working tree into scratch shards (mewt mutates its target in place), generate the header's
+  run HEADER        a whole-file or diff campaign, also only when the user asks: copy the working tree into scratch shards (mewt mutates its target in place), generate the header's
                     mutants and select the sample: the lines whose tokens changed since the blob the evidence record names (every line
                     without a record, or with --whole), without the SKIPPED types and the mutants turning < into != on a
                     bounded loop counter (bounded_counter()); every campaign tests a seeded --sample

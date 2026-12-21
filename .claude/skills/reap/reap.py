@@ -18,7 +18,7 @@ Temporaries directly in the temp directory (this user's, unchanged for --grace m
 executable, open file, mapping or argument) are deleted: clangd's preamble-*.pch; cp-* test files and directories, gcc's
 cc??????.* files and cp-mutation-<stem>-* workdirs when no live worker (a compiler, a process of a Claude session, or one
 naming 96/97 testing) started before their last change, so none can own them. A workdir goes whatever its header's record
-says: campaigns are optional (05-testing.md, Mutation Testing), so a stopped one is not resumed later from /tmp, which is memory.
+says: campaigns run only when the user asks (05-testing.md, Mutation Testing), so a stopped one is not resumed later from /tmp, which is memory.
 Scratchpads: the session directories under this project's scratch roots (temp/claude-<uid>/<slug>, and <slug>--claude-
 worktrees-<name> for worktree sessions) of sessions that ended are reported; with --scratchpads [HOURS] (default 24;
 /package and /finish pass it) those idle for HOURS (last change in the directory or the session's transcript) are deleted, and a worktree's

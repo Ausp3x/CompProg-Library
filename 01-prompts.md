@@ -42,7 +42,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
 - [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
 - [!] **SUP27** (opus, L): Operation-name renames under the 2026-11-08 vocabulary; 1 follow-up(s).
-- [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 4 follow-up(s).
+- [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 1 follow-up(s).
 - [!] **SUP29** (opus, L): Harness audit: weekly scan (/harness-audit); 2 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
 - [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
@@ -77,6 +77,7 @@ Start one fresh session per task with the preset of its work:
 | `/omission-sweep [02 04 … or paths]` | When a folder's packages are mostly done (Mathematics early): list completeness gaps in `omissions.md`; raise "Dynamic workflow size" in `/config` first (`/omission-sweep` step 1) | `/omission-sweep apply`, then `/package` the packages it created or gave follow-ups |
 | `/speed-sweep <id> [verify]` (or a header path) | In a core-session, for a Core full type: compare it against the fastest Library Checker submissions and write its "Optimality Gap" section; `scout` before the package's first optimization round, `verify` once after it has landed (`05-testing.md`, Benchmarks, Rounds) | `/package` the targets it names, then commit |
 | `/harness-audit` | When the status line shows `audit N new` (a scan starts by itself at the first startup after seven days) or after a client update: what changed in Claude Code's records, prompts, experiments, flags and settings, explained and marked reviewed | Re-audit the package it names (SUP28 to SUP30) when it says so |
+| `/experiment [id]` | When the status line shows `exp <id> unreviewed` or `stopped` (a Fable session stops until you accept the experiment): what Claude Code's server-side experiment changes here, from the guard's report and public sources | Type the acceptance command it prints, or wait |
 | `/pause [hours]` | Before stepping away from an open session: a handoff plus keep-alive pings (default 2 hours) | Come back and type; a new session loads the handoff |
 | `/reap [--dry-run] [--own] [--scratchpads [HOURS]]` | When the machine is slow or `/tmp` (RAM) is full: ends what ended sessions left running, deletes stale test temporaries and, with `--scratchpads`, ended sessions' scratchpads idle for HOURS (default 24); reports the rest. `/package` and `/finish` run it last with `--own --scratchpads` | Kill what it reports only after checking it |
 | `/reflect [--since YYYY-MM-DD]` | First step of each process batch, in a fresh contest-session: your corrections since its last run and the open ideas of `process.md`, each checked against its owning file, with an edit proposed (naming the text it replaces) for the ones that did not reach it | Approve or skip each row, then commit |

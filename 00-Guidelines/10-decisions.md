@@ -793,3 +793,13 @@ The process batch's `/reflect` read the sessions of 2026-12-19 to 2026-12-22 and
 ## 2026-12-22 Opus 5.6
 
 Claude Code 2.1.354 brought Claude Opus 5.6 and Sonnet 5.6 (the client lists `claude-opus-5-6` and `claude-sonnet-5-6`; the earlier clients here do not). The user moved the library from Opus 5.5 to Opus 5.6: `models.opus` in `packages.json`, the `model:` of the agent files and skill front matter that named `claude-opus-5-5`, and `CLAUDE.md` (Models and Delegation). Following the model guard's rule for a model change (`CLAUDE.md`, Models and Delegation), `claude-opus-5-5` stays in `.claude/harness.json`: first for the sessions started on it, then as the known fallback of Opus 5.6's safety reroutes, which send cryptography-adjacent math (the library's discrete-log and factorization rows) to Opus 5.5. A reply rerouted to it will warn and continue, and a reroute to any other model stops the turn (user decision 2026-12-22; built by SUP28's follow-up). Sonnet names no role in the library, so nothing changes for it. Fable stays Fable 5.2.
+
+## 2026-12-22 Mutants Only on Request
+
+SUP28's reviewer ran 16 hand-made mutants, and the session started a second run to confirm the tests written for the survivors, although the user had dropped mutation testing the day before (2026-12-21 No Mutation Sample). The texts said only that no check requires it and called hand runs optional, which reads as permission, so the user made it a ban: mutants run only when the user asks for them in that session ([05-testing.md](05-testing.md), Mutation Testing; user decision 2026-12-22).
+
+## 2026-12-22 Experiment Guard
+
+- **Fable Stops, Others Warn.** A Fable session of 2026-12-17 ran under experiment `ba9b33b1067dcd6b` with 58% less thinking per main-thread reply than usual, which the user noticed only from its behavior. Core full types depend on that thinking, so a Fable session under an experiment nobody accepted stops, keeping only what it needs to explain itself, and any other session warns (user decision; [00-harness-audit.md](13-Plan/Docs/00-harness-audit.md), Experiment Guard).
+- **Acceptance Is the User's.** The acceptance command refuses a shell Claude Code started, as a push does, since a session that could lift its own stop would have none (user decision).
+- **Listed Reroutes Continue.** Opus 5.6's classifiers send cryptanalysis and LLM-research requests to Opus 5.5, a model the library used until this day, so stopping would block the number-theory packages for no gain; cybersecurity (Opus 4.8) and biology (Opus 5) reroutes still stop (user decision; Reroutes there).

@@ -1,6 +1,6 @@
 {
   "models": ["claude-haiku-5-5", "claude-opus-5-5"],
-  "audited_version": "2.1.330",
+  "audited_version": "2.1.354",
   "request": {
     "fields": ["betas", "context_management", "max_tokens", "model", "output_config", "thinking"],
     "expect": {
@@ -8,5 +8,8 @@
       "context_management": {"edits": [{"keep": "all"}]}
     }
   },
+  "fallbacks": {"claude-opus-5-6": ["claude-opus-5-5"]},
+  "experiment_stop": ["claude-fable"],
+  "accepted_experiments": {},
   "accepted_texts": []
 }

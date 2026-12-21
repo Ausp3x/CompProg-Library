@@ -63,8 +63,8 @@ paths:
 
 ## Mutation Testing
 
-- No mutation sample (user decision 2026-12-21, replacing the sample of 2026-12-12): no package check, `/finish`, `/merge-pr` or review requires mutants or a `Mutation sample` line. In the library's whole record mutation testing found no wrong answer or undefined behavior, only untested boundaries of correct code and equivalent mutants, at minutes to hours a header. Mutation records leave the evidence and notes documents; git keeps them (user decision 2026-12-21). `04-mutation.py sample <header>` stays for a hand check (`96-Local Testing/Docs/00-mutation.md`).
-- Whole-file campaigns are optional (user decision 2026-12-11), for a tester whose oracles look weak. The campaigns of 2026-11-03 to 2026-12-05 are one `## History` line each in their evidence documents; commit `bfa4ff3` holds their full records.
+- No mutation testing (user decisions 2026-12-21, 2026-12-22): no session, reviewer or subagent runs mutants, by `04-mutation.py`, `mewt` or by hand, unless the user asks for it in that session; no check or review needs a `Mutation sample` line. A test gap is shown by naming the input no test covers. In the library's whole record mutation testing found no wrong answer or undefined behavior, only untested boundaries of correct code and equivalent mutants, at minutes to hours a header. Mutation records leave the evidence and notes documents; git keeps them (user decision 2026-12-21). `04-mutation.py` stays for a run the user asks for (`96-Local Testing/Docs/00-mutation.md`); its own tester `11-mutation_tester.py` runs as any tool's does.
+- The campaigns of 2026-11-03 to 2026-12-05 are one `## History` line each in their evidence documents; commit `bfa4ff3` holds their full records.
 
 ## Extraction
 

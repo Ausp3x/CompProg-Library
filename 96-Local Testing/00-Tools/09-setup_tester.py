@@ -447,7 +447,7 @@ class Tools(Base):
     def test_tools_required_set(self):
         self.eq({e for t in S.TOOLS if t.need is None for e in t.exes}, REQUIRED)
         names = [t.name for t in S.TOOLS]
-        self.eq((TOOL['mewt'].need, TOOL['mewt'].exes, names.index('mewt')), ('hand mutation checks', ('mewt',), names.index('GitHub CLI') + 1),
+        self.eq((TOOL['mewt'].need, TOOL['mewt'].exes, names.index('mewt')), ('mutation runs on request', ('mewt',), names.index('GitHub CLI') + 1),
                 what='mewt optional (user decision 2026-12-21), right after GitHub CLI')
 
     def test_tools_optional_features(self):
@@ -1436,7 +1436,7 @@ class Cli(Base):
         _, want, code = self.expected(rows, 'maintainer', 'arch')
         self.assertTrue({'FAIL  GCC 16: g++ 15.2, needs 16', 'FAIL  GCC 14: not found', 'OK    Python: python3 3.11', 'OK    ' + o_git().replace('git ', 'git: git ', 1),
                          'WARN  PyPy (PyPy runs): not found', 'OK    Node.js (notebook page test): node', '  arch: AUR: gcc14 gcc14-libs',
-                         f'WARN  mewt (hand mutation checks): mewt 3.9.9, needs exactly {PIN}', MEWT_INSTALL['arch'], 'OK    role: maintainer',
+                         f'WARN  mewt (mutation runs on request): mewt 3.9.9, needs exactly {PIN}', MEWT_INSTALL['arch'], 'OK    role: maintainer',
                          f'WARN  Rust (mewt build on arm64): cargo {RUST_FLOOR[0]}.{RUST_FLOOR[1] - 1}, needs {RUST_FLOOR[0]}.{RUST_FLOOR[1]}',
                          f'WARN  ccache (test build cache): 5.1 of 5.0 GiB used: {CACHE_HINT}'} <= set(want)
                         and not any(l.startswith('  arch:') and ' ccache' in l for l in want)
@@ -1546,7 +1546,7 @@ class Cli(Base):
         # main() with every other row OK: a missing or off-pin mewt is a WARN row and an install step, still exit 0 (user decision 2026-12-21)
         import contextlib
         import io
-        m = 'mewt (hand mutation checks)'
+        m = 'mewt (mutation runs on request)'
         cases = (((True, f'mewt {PIN}'), f'OK    {m}: mewt {PIN}', [], PASS_LINE, 0),
                  ((False, 'not found'), f'WARN  {m}: not found', ['Install:', MEWT_INSTALL['ubuntu']], PASS_LINE, 0),
                  ((False, f'mewt 3.9.9, needs exactly {PIN}'), f'WARN  {m}: mewt 3.9.9, needs exactly {PIN}', ['Install:', MEWT_INSTALL['ubuntu']], PASS_LINE, 0),
