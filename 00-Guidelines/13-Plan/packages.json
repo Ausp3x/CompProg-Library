@@ -4045,11 +4045,7 @@
         "02-Data Structures/Docs/021-lichao.md",
         "02-Data Structures/Docs/022-convexhulltrick.md"
       ],
-      "note": "2026-12-21 /package DS11 (follow-ups 1-2 and the user's sweep decisions): code, tests, docs and ledgers done; final checks of 021 and 022 passed and recorded. Next: @reviewer (step 10), plan.py follow-up DS11 --done 1/2, land DS11 files (ledger .claude/finish/DS11.txt L7: shared files committed whole by agreement)",
-      "followups": [
-        "Parabola reduction (user decision 2026-12-21): a(x - p)^2 + c with one a for every function is the line (-2 * a * p, a * p^2 + c) plus a * x^2 added to each query. Write it as one paragraph in Docs/021-lichao.md beside the Lite forms (domain: a * p^2 + c and every m * x + b exact in T), test it in the tester against a brute-force minimum over the parabolas for LiChaoTree and LiChaoTreeLite (both MAX values, negative and zero a), and add one line to the contest notes `98-Team Notebook/03-notes.md` (Quick Mathematics) stating the reduction for every convex hull trick. No header comment (user decision 2026-12-21: the comment shapes of 03-cpp.md stay unchanged).",
-        "Real slopes (user decision 2026-12-21): split the coordinate type from the value type in every Li Chao tree. Full 021-lichao.hpp: the default Line templated over its value type T (lng default; double and long double allowed), x, lo, hi and points staying integral. Lite forms LiChaoTreeLite, PerLiChaoTreeLite, LiChaoTreeCompressedLite: x, lo, hi (and the compressed points) as lng, m, b and results as T, within the 88-line cap. Test with double and long double against a brute-force optimum (both MAX values, segments, undo, versions), record the floating domain and the tie rule under rounding in Docs/021-lichao.md, and keep the lng results unchanged."
-      ]
+      "note": ""
     },
     {
       "id": "DS27",

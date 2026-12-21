@@ -23,7 +23,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-32 of 423 verified, 417 with work left; the first 8 in order (`plan.py status contest` lists all):
+32 of 423 verified, 416 with work left; the first 8 in order (`plan.py status contest` lists all):
 
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 2 follow-up(s).
