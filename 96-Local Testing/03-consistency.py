@@ -1199,7 +1199,7 @@ for t in support_targets:
     require((ROOT / t).is_file(), 'Missing shared helper: ' + t)
 
 for target in CONVERTED:  # whatever its status: a converted header keeps the comment shapes, which replace the cap
-    errors.extend(comment_rule_violations(ROOT / target))
+    errors.extend(comment_rule_violations(ROOT / target) if (ROOT / target).is_file() else [])  # a package's file not yet landed
 # Closing-brace rule for headers whose inventory row and owning package are both verified, and their C++ testers.
 owner = {t: p['id'] for p in package_map['packages'] for t in p['targets']}
 package_status = {p['id']: p['status'] for p in package_map['packages']}
