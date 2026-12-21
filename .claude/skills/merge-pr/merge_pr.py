@@ -18,11 +18,10 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N | run N [--mb MB
             worktree seen through a throwaway overlay, a private /tmp) inside a memory-capped systemd scope; logs in
             .claude/merge-pr/<N>/. `plan doctor` fails only on a line master's own doctor does not report (03-consistency.py
             runs `plan check`). The checks of the changed library headers and modules are one run of 07-checks.py
-            --headers on their coverage, printing comparison, mutation sample (C++ outside Core full), stress, extraction
-            ops and lite, includers' quick stages and the migration stage (08-migration.py --check on them). When only
-            evidence documents (0[1-8]-*/Docs/*.md) changed since the suites, checks and integration passed, over the
-            same master, those three carry over and the other gates run, with `04-mutation.py check` on the changed C++
-            headers outside Core full in place of the mutation stage.
+            --headers on their coverage, printing comparison, stress, extraction ops and lite, includers' quick stages
+            and the migration stage (08-migration.py --check on them); no mutation sample (05-testing.md, Mutation
+            Testing; user decision 2026-12-21). When only evidence documents (0[1-8]-*/Docs/*.md) changed since the
+            suites, checks and integration passed, over the same master, those three carry over and the other gates run.
             A suite runs quick on g++-14 for a Core full header (05-testing.md, Package Checks).
   run       one command sandboxed and capped the same way, for @reviewer and for checks of fixes.
   land      once the gates passed on the current head over the current master and the pull request still has that
@@ -543,11 +542,8 @@ def run_gates(n, st, wt, master_doctor, found, deleted):
     gate('plan doctor', [py, plan.PLAN + '/plan.py', 'doctor'], known=doctor_lines(master_doctor))
     changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
     headers = sorted(p for p in changed if HEADER.fullmatch(p) and not re.search(r'/99[89]-', p) and (wt / p).is_file())
-    sampled = [h for h in headers if h.endswith('.hpp') and not plan.core_full(h)]
     if carry:
         print(f'suites, checks and integration: carried over from {passed_at[0][:12]}, only evidence documents changed since')
-        if sampled:  # the mutation stage reads the evidence's sample line, which the carried-over commits may have changed
-            gate('mutation records', [py, TESTS + '04-mutation.py', 'check', *sampled])
     else:
         for t in deleted:
             ok = slow_ok = False
@@ -560,8 +556,7 @@ def run_gates(n, st, wt, master_doctor, found, deleted):
                     gate(f'{s} {mode} {cxx}', [py, s, '--mode', mode, '--seed', '1'], mb_of(wt, s), {'CXX': cxx}, slow=True)
             else:
                 print(f'SKIP {s} full runs: the quick pre-flight failed')
-        sample = '|'.join(dict.fromkeys(re.escape(Path(h).stem.removesuffix('_lite')) for h in sampled))  # a Lite form runs in its header's stages
-        only = r' (coverage|printing|stress|quick)$|^extraction (ops|lite) |^migration$' + (f'|^({sample}) mutation$' if sample else '')
+        only = r' (coverage|printing|stress|quick)$|^extraction (ops|lite) |^migration$'
         if headers:  # 05-testing.md, Package Checks; the gates rerun what the contributor's records claim
             gate('checks', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', only, '--jobs', '1', '--logs', '/tmp/checks'],
                  max([mb_of(wt, TESTS + '07-checks.py'), *(mb_of(wt, s) for s in found)]), slow=True)

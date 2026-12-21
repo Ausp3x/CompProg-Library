@@ -51,7 +51,7 @@ python3 '96-Local Testing/<folder>/<NN-name>_tester.py' --mode full --seed 1
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/07-checks.py' C04                # a package's final checks side by side, with each stage's seconds (--list shows them)
 python3 '96-Local Testing/03-consistency.py'             # runs automatically after edits to the files Start Here lists
-python3 '96-Local Testing/04-mutation.py' sample <header>   # mutation sample by hand; 07-checks.py runs it (05-testing.md, Mutation Testing)
+python3 '96-Local Testing/04-mutation.py' sample <header>   # optional hand check; no check requires it (05-testing.md, Mutation Testing)
 python3 '95-Resources/00-sources.py' commit             # back up new resources to the private repository (95-Resources/00-index.md, Storage)
 python3 '95-Resources/00-sources.py' file <file> '13-Papers/<name>' --title T --url U --cited-in <doc>   # file a source when first cited (95-Resources/00-index.md, Filing)
 python3 '96-Local Testing/06-compare.py' run '96-Local Testing/01-Core/<NN-name>_compare.cpp' --gate   # Core full speed A/B against HEAD (05-testing.md, Benchmarks)
@@ -62,6 +62,6 @@ Run a command that may exceed two minutes in the foreground with a `timeout` of 
 
 ## Toolchain
 
-- Local: GCC 16.2 (`g++`), GCC 14.4.1 (`g++-14`), GCC 15.3 (`g++-15`, the deciding compiler of Core full speed comparisons), CPython 3.14, PyPy 8.0.1 (`pypy3`, Python 3.12), Clang 23.1.5 with `llvm-cov` (the coverage run's branches, never a target) and mewt 4.0.0 (the mutation sample, pinned and installed by `04-mutation.py install`). `oj-bundle`, `lualatex`, `ld.lld` (shuffled links of `06-compare.py`) and the mingw-w64 `g++` with `wine` (the Windows check of `02-integration.py`) are optional, and each `gcov` must match its `g++`; a missing tool is reported as SKIP, never a faked pass.
+- Local: GCC 16.2 (`g++`), GCC 14.4.1 (`g++-14`), GCC 15.3 (`g++-15`, the deciding compiler of Core full speed comparisons), CPython 3.14, PyPy 8.0.1 (`pypy3`, Python 3.12), Clang 23.1.5 with `llvm-cov` (the coverage run's branches, never a target) and mewt 4.0.0 (optional hand mutation checks, pinned and installed by `04-mutation.py install`). `oj-bundle`, `lualatex`, `ld.lld` (shuffled links of `06-compare.py`) and the mingw-w64 `g++` with `wine` (the Windows check of `02-integration.py`) are optional, and each `gcov` must match its `g++`; a missing tool is reported as SKIP, never a faked pass.
 - Floors: `03-cpp.md` (Toolchain and Judges) and `04-python.md` (Baseline) for the library; the per-package `CXX=g++-14` run in `05-testing.md` (Package Checks). Every tool the scripts run, with its floor and its Ubuntu and Arch packages, is listed in `TOOLS` of `.claude/skills/setup-check/setup_check.py`, which `03-consistency.py` holds complete.
 - When work needs a missing or blocked tool, ask the user with its install command (`/setup-check` prints them) and continue once it is installed; a cheap workaround may run meanwhile if named.

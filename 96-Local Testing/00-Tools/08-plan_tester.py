@@ -144,7 +144,7 @@ WARNING with the first 10 line numbers then ' ...' and the <key>.lab.tsv path, '
 rows) and the head's brief lines (its first line and every WARNING or STOP line, printed before the facts pointer; a
 contributor's STOP line on a maintainer-only package) -> test_gaps_facts, test_gaps_head_brief;
 gaps.py Coverage records (each changed library header or module, committed or uncommitted, needs a `Coverage run` line
-naming its current blob, a C++ header outside Core full a `Mutation sample` line too, a Lite form the `lite blob` lines
+naming its current blob, no `Mutation sample` line (user decision 2026-12-21), a Lite form the `lite blob` line
 of its header's document; aggregates left out; missing and stale lines with the 07-checks.py command) -> test_gaps_coverage; Rule changes (guidelines 0*.md,
 CLAUDE.md, .claude/ but finish/ and pause/, each needing a 10-decisions.md entry dated in the work's span (from the earlier of the package's start record and
 its first branch commit) that names it beside a user decision: basename, /skill, skill/SKILL.md, @agent; none after /reflect in the span) ->
@@ -2774,17 +2774,17 @@ class Synthetic(Base):
         return found[0] if found else None
 
     def test_gaps_coverage(self):
-        """gaps.py's Coverage records (05-testing.md, Coverage and Mutation Testing): each changed library header or module,
-        committed on the branch or uncommitted, needs a `Coverage run` line naming its current blob, and a C++ header outside
-        Core full also a `Mutation sample` line; a Lite form needs the `lite blob` lines of its header's document (a header line
-        does not count for it), aggregates are left out, another blob's line is stale, and a header's `Machine code` line of its
-        current blob (identical or printing only, not another verdict) stands for both."""
+        """gaps.py's Coverage records (05-testing.md, Coverage): each changed library header or module, committed on the
+        branch or uncommitted, needs a `Coverage run` line naming its current blob and no `Mutation sample` line (user decision
+        2026-12-21); a Lite form needs the `lite blob` line of its header's document (a header line does not count for it),
+        aggregates are left out, another blob's line is stale, and a header's `Machine code` line of its current blob
+        (identical or printing only, not another verdict) against a recorded base blob stands for it."""
         head = 'Coverage records of changed headers'
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
         self.gaps('ST01', role='maintainer', branch='feature')
         self.assertEqual(facts(), ['(none)'])
         files = {'07-Strings/01-s.hpp': True, '01-Core/13-matrix.hpp': False, '01-Core/14-matrixmini.hpp': True, '08-Python/01-p.py': False,
-                 '07-Strings/998-basic.hpp': None, '07-Strings/01-s_lite.hpp': True}  # True: a mutation sample too; None: no record
+                 '07-Strings/998-basic.hpp': None, '07-Strings/01-s_lite.hpp': True}  # None: an aggregate, no record
         for f in files:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text(f'// {f}\n')
@@ -2795,37 +2795,34 @@ class Synthetic(Base):
         stem = lambda f: Path(f).stem.removesuffix('_lite')
         word = lambda f: 'lite' if '_lite' in f else 'header'
         self.gaps('ST01', role='maintainer')
-        want = [f"{f}: no {kind} line ({word(f)} blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} {stage}' and record it"
-                for f, sample in sorted(files.items()) if sample is not None
-                for kind, stage in (('Coverage run', 'coverage'), *((('Mutation sample', 'mutation'),) if sample else ()))]
+        want = [f"{f}: no Coverage run line ({word(f)} blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} coverage' and record it"
+                for f, sample in sorted(files.items()) if sample is not None]
         self.assertEqual(facts(), want)
         lite = '07-Strings/01-s_lite.hpp'
         for f, sample in files.items():
             if sample is not None and f != lite:
                 doc(f).parent.mkdir(parents=True, exist_ok=True)
-                doc(f).write_text(f'Coverage run (2026-12-14, {"module" if f.endswith(".py") else "header"} blob `{blob(f)}`, test support blob `abc`).\n'
-                                  + (f'Mutation sample (2026-12-14, header blob `{blob(f)}`): 49 of 50 killed; equivalent: CR 3 a guard.\n' if sample else ''))
+                doc(f).write_text(f'Coverage run (2026-12-14, {"module" if f.endswith(".py") else "header"} blob `{blob(f)}`, test support blob `abc`).\n')
         self.gaps('ST01', role='maintainer')
         self.assertEqual(facts(), [l for l in want if l.startswith(lite)], 'the header\'s lines are no records of its Lite form')
-        doc(lite).write_text(doc(lite).read_text() + f'Coverage run (2026-12-14, lite blob `{blob(lite)}`).\nMutation sample (2026-12-14, lite blob `{blob(lite)}`): 3 of 3 killed\n')
+        doc(lite).write_text(doc(lite).read_text() + f'Coverage run (2026-12-14, lite blob `{blob(lite)}`).\n')
         self.gaps('ST01', role='maintainer')
         self.assertEqual(facts(), ['(none)'])
         was = blob('07-Strings/01-s.hpp')
         (self.root / '07-Strings/01-s.hpp').write_text('// changed since\n')
         m = '01-Core/14-matrixmini.hpp'
-        doc(m).write_text(doc(m).read_text().replace(f'header blob `{blob(m)}`):', 'header blob `000000000000`):'))
+        doc(m).write_text(doc(m).read_text().replace(f'header blob `{blob(m)}`', 'header blob `000000000000`'))
         self.gaps('ST01', role='maintainer')
         f = '07-Strings/01-s.hpp'
-        self.assertEqual(facts(), [f"{m}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(m)}): run 96-Local Testing/07-checks.py --headers '{m}' --only '{stem(m)} mutation' and record it",
-                                   f"{f}: the coverage run of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} coverage' and record it",
-                                   f"{f}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} mutation' and record it"])
+        stale = lambda f: f"{f}: the coverage run of 2026-12-14 names another blob (header blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} coverage' and record it"
+        self.assertEqual(facts(), [stale(m), stale(f)])
         doc(f).write_text(doc(f).read_text() + f'Machine code (2026-12-20, header blob `{blob(f)}`, base blob `{was}`): printing only against abc, 2 builds\n')
         doc(m).write_text(doc(m).read_text() + f'Machine code (2026-12-20, header blob `{blob(m)}`, base blob `{blob(m)}`): different against abc\n'
                           + f'Machine code (2026-12-20, header blob `{blob(m)}`, base blob `ffffffffffff`): identical against abc\n')
         self.gaps('ST01', role='maintainer')
-        self.assertEqual(facts(), [f"{m}: the mutation sample of 2026-12-14 names another blob (header blob now {blob(m)}): run 96-Local Testing/07-checks.py --headers '{m}' --only '{stem(m)} mutation' and record it"],
-                         'a Machine code line of the current blob, identical or printing only, against a recorded base blob stands for both records; '
-                         'one against an unrecorded base does not')
+        self.assertEqual(facts(), [stale(m)],
+                         'a Machine code line of the current blob, identical or printing only, against a recorded base blob stands for the record; '
+                         'one of another verdict or against an unrecorded base does not')
 
     def test_gaps_sweep_rows(self):
         """gaps.py sweep_rows on a synthetic duplicates.md: a package's own section whole (table header and rule rows apart), of

@@ -10,15 +10,15 @@ core_full (mini, template, debug, *_lite, aggregates and other folders are not) 
 changed files against the merge base with master and HEAD, untracked included, and the changed library headers (aggregates
 and deleted headers apart) in a temporary repository -> test_changed;
 the stages and their order: full on both compilers (quick on g++-14 for a Core full target) and a stress round waiting for
-the g++ run, a coverage stage per target and a mutation stage per C++ target outside Core full, extraction per C++ target
+the g++ run, a coverage stage per target and no mutation stage (user decision 2026-12-21), extraction per C++ target
 and extraction ops once per 08-Python module with or without its Lite form,
 integration with --sanitizers for a Core target only, quick mode of the other testers whose C++ files reach a target
 through includes (none for a header nothing includes) or whose Python text names a header that does (a path, a bare
 name of the tester's own folder, a name in a `_NN_*.py` module it names; another folder's header of that name does not
 count), full mode of a changed tester and of a tool tester whose
 docstring names a changed script (a name in its code alone does not count), the three closing stages (braces on the C++
-targets only), a Python target's full and stress stages and its coverage without mutation or extraction, no coverage for a tool script
-target, a Lite form's coverage and mutation in its header's stages, once beside the header, --also stages,
+targets only), a Python target's full and stress stages and its coverage without extraction, no coverage for a tool script
+target, a Lite form's coverage in its header's stage, once beside the header, --also stages,
 a malformed --also and two stages of one name, the migration stage of a package id and of changed files -> test_stages;
 a run: one line and one log per stage, compile and run seconds summed over its TIMING lines, each distinct OVERHALF line
 and the largest MEMORY peak after a stage's line (none without them), a stage after the one it
@@ -152,12 +152,11 @@ class Checks(unittest.TestCase):
                          "unchanged: every tester that reaches the header, in quick mode; 003-v names its own folder's aggregate, which does not")
         two = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [], (), logs)
         self.assertEqual([s[0] for s in two], ['001-z full g++', '001-z full g++-14', '001-z stress', '002-w full g++', '002-w full g++-14', '002-w stress',
-                                               '002-w coverage', '002-w mutation', '001-z coverage', '001-z mutation', 'extraction ops 002-w',
+                                               '002-w coverage', '001-z coverage', 'extraction ops 002-w',
                                                'extraction testers 002-w', 'extraction ops 001-z', 'extraction testers 001-z', 'extraction lite 002-w',
                                                'extraction lite 001-z', 'integration', 'workspace', 'consistency', 'braces'])
-        self.assertEqual(two[14][1], [py, T + '05-extraction.py', 'lite', '--check', '--filter', '02-Data Structures/002-w.hpp'], 'its row\'s Lite forms')
-        self.assertEqual(two[7][1], [py, T + '04-mutation.py', 'sample', '02-Data Structures/002-w.hpp', '--workdir', str(logs / 'mutation-002-w')])
-        self.assertEqual(two[16][1][2:], [], 'no --sanitizers without a Core target')
+        self.assertEqual(two[12][1], [py, T + '05-extraction.py', 'lite', '--check', '--filter', '02-Data Structures/002-w.hpp'], 'its row\'s Lite forms')
+        self.assertEqual(two[14][1][2:], [], 'no --sanitizers without a Core target')
         named = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [], (), logs, 'DS09')
         self.assertEqual([s[:2] for s in named if s[0] in ('migration', 'integration')],
                          [('migration', [py, T + '08-migration.py', '--check', 'DS09']), ('integration', [py, T + '02-integration.py'])],
@@ -169,7 +168,7 @@ class Checks(unittest.TestCase):
                          'without a package id the changed library files alone (no root file such as 01-prompts.md), so --headers (/merge-pr) checks them too')
         self.assertEqual(two[-1][1][3:], ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'])
         mini = CHECKS.stages(self.root, ['01-Core/06-ymini.hpp'], [], (), logs)
-        self.assertIn('06-ymini mutation', [s[0] for s in mini], 'a mini takes the sample')
+        self.assertFalse([s[0] for s in mini if s[0].endswith('mutation')], 'no mutation sample, a mini\'s included (user decision 2026-12-21)')
         (self.root / (T + '08-Python')).mkdir()
         (self.root / (T + '08-Python/001-m_tester.py')).write_text('')
         (self.root / '08-Python').mkdir()
@@ -183,9 +182,9 @@ class Checks(unittest.TestCase):
                          ['integration', 'workspace', 'consistency'], 'a support target that is a tool script: no coverage stage')
         (self.root / '02-Data Structures/002-w_lite.hpp').write_text('#pragma once\n')
         lite = [s[0] for s in CHECKS.stages(self.root, ['02-Data Structures/002-w_lite.hpp'], [], (), logs)]
-        self.assertEqual(lite[3:5], ['002-w coverage', '002-w mutation'], 'a Lite form in its header\'s stages')
+        self.assertEqual(lite[3:4], ['002-w coverage'], 'a Lite form in its header\'s stage')
         both = [s[0] for s in CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp'], [], (), logs)]
-        self.assertEqual([n for n in both if n.endswith(('coverage', 'mutation'))], ['002-w coverage', '002-w mutation'], 'once for both')
+        self.assertEqual([n for n in both if n.endswith('coverage')], ['002-w coverage'], 'once for both')
         for targets in (['02-Data Structures/002-w_lite.hpp'], ['02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp']):
             ext = [(s[0], s[1][-1]) for s in CHECKS.stages(self.root, targets, [], (), logs) if s[0].startswith('extraction')]
             self.assertEqual(ext, [('extraction ops 002-w', '002-w'), ('extraction testers 002-w', '002-w'), ('extraction lite 002-w', '02-Data Structures/002-w.hpp')],
@@ -238,10 +237,9 @@ class Checks(unittest.TestCase):
         self.assertRegex(out.getvalue().splitlines()[-1], r'^PASS 1 of 1 stages passed in \d+s wall; stages together wall=\d+s compile=3s run=1s$')
 
     def test_printing_base(self):
-        """printing_base: the newest commit whose header blob the evidence records (Coverage run and Mutation sample lines,
-        or Machine code lines tying it to such a blob) when the tokens outside printing code and access labels are unchanged
-        and the Lite form too, on master as on a branch; the stages then hold `<stem> printing` and skip coverage and
-        mutation when it passes."""
+        """printing_base: the newest commit whose header blob the evidence records (a Coverage run line, or Machine code
+        lines tying it to such a blob) when the tokens outside printing code and access labels are unchanged and the Lite
+        form too, on master as on a branch; the stages then hold `<stem> printing` and skip coverage when it passes."""
         git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, check=True,
                                         env=dict(os.environ, GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null')).stdout.strip()
         h, form = '02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp'
@@ -254,7 +252,7 @@ class Checks(unittest.TestCase):
         base = git('rev-parse', 'HEAD')
         doc, blob = self.root / '02-Data Structures/Docs/002-w.md', git('rev-parse', f'HEAD:{h}')[:12]
         doc.parent.mkdir(exist_ok=True)
-        record = lambda b: f'Coverage run (2026-12-20, header blob `{b}`)\nMutation sample (2026-12-20, header blob `{b}`): 3 of 3 killed\n'
+        record = lambda b: f'Coverage run (2026-12-20, header blob `{b}`)\n'
         printing = ('#pragma once\nstruct W {\n    int a = 1;  // a comment\n    int get() const { return a; }\n'
                     '    friend std::ostream &operator<<(std::ostream &os, const W &w) { return os << w.shown(); }\n\n'
                     'protected:\n    int shown() const { return a; }\n    template<class O>\n    friend void debugView(const W &w, O &out) { out("a", w.a); }\n};\n')
@@ -265,8 +263,8 @@ class Checks(unittest.TestCase):
         for text, want, what in cases:
             (self.root / h).write_text(text)
             self.assertIsNone(CHECKS.printing_base(self.root, h), f'{what}: no record names a blob')
-            doc.write_text(record(blob).split('\n')[0] + '\n')
-            self.assertIsNone(CHECKS.printing_base(self.root, h), f'{what}: a coverage run without a mutation sample')
+            doc.write_text(f'Mutation sample (2026-12-20, header blob `{blob}`): 3 of 3 killed\n')
+            self.assertIsNone(CHECKS.printing_base(self.root, h), f'{what}: a mutation sample alone is no record')
             doc.write_text(record(blob))
             self.assertEqual(CHECKS.printing_base(self.root, h), want, what)
             doc.unlink()
@@ -283,9 +281,10 @@ class Checks(unittest.TestCase):
         (self.root / h).write_text(printing)
         got = {s[0]: s for s in CHECKS.stages(self.root, [h], [])}
         self.assertEqual(got['002-w printing'][1][1:], [T + '06-compare.py', 'same', h, '--printing', '--base', base, '--tester', T + '02-Data Structures/002-w_tester.py'])
-        self.assertEqual((got['002-w coverage'][3], got['002-w mutation'][3]), (('002-w printing', True),) * 2)
+        self.assertEqual(got['002-w coverage'][3], ('002-w printing', True))
+        self.assertNotIn('002-w mutation', got)
         (self.root / form).write_text('#pragma once\n')
-        self.assertIsNone(CHECKS.printing_base(self.root, h), 'a new Lite form is new code: both stages run')
+        self.assertIsNone(CHECKS.printing_base(self.root, h), 'a new Lite form is new code: coverage runs')
         self.assertNotIn('002-w printing', [s[0] for s in CHECKS.stages(self.root, [h], [])])
         (self.root / form).unlink()
         self.assertIsNone(CHECKS.printing_base(self.root, '02-Data Structures/001-z.hpp'), 'a header the base lacks')
@@ -478,8 +477,8 @@ class Checks(unittest.TestCase):
         r = cli('C03', '--list', '--only', '^07-modint (stress|quick g\\+\\+-14)$')
         self.assertTrue(r.stdout.startswith(f"07-modint quick g++-14: CXX=g++-14 {sys.executable} '96-Local Testing/01-Core/07-modint_tester.py' --mode quick"), r.stdout)
         self.assertTrue(r.stdout.endswith('--mode stress --seed 1  (after 07-modint full g++)\n'), r.stdout)
-        r = cli('C17', '--list', '--only', 'mutation')
-        self.assertEqual((r.returncode, r.stdout.split(':')[0]), (0, '08-modintmini mutation'), r.stderr)
+        r = cli('C17', '--list', '--only', ' mutation$')  # anchored: 007-permutation's stages hold the letters
+        self.assertEqual((r.returncode, 'no stage matches' in r.stderr), (1, True), 'no mutation stage (user decision 2026-12-21)')
         r = cli('--headers', '02-Data Structures/001-dsu.hpp', '--list', '--only', '^001-dsu full g')
         self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 2), r.stderr)
         r = cli('C03', '--only', 'no such stage')

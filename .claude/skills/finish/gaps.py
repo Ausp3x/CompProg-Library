@@ -333,15 +333,14 @@ def comparison(doc, root):
 
 LIBRARY = re.compile(r'0[1-8]-[^/]+/(?!99[89]-)\d{2,3}-[^/]+\.(?:hpp|py)')  # a library header or module or a Lite form
 COVERAGE = re.compile(r'Coverage run \((\d{4}-\d\d-\d\d), (header|module|lite) blob `([0-9a-f]{12})`')
-MUTATION = re.compile(r'Mutation sample \((\d{4}-\d\d-\d\d), (header|lite) blob `([0-9a-f]{12})`\): \d+ of \d+ killed')
 
 
 def coverage(root, headers):
-    """For each library header or module the work changed (05-testing.md, Coverage and Mutation Testing): its evidence
-    document's `Coverage run` line naming the header's current blob and, for a C++ header outside Core full, its `Mutation
-    sample` line naming it; one line per record missing or stale. A Lite form's records are the `lite blob` lines of its
-    header's document, made by its header's stages. A header's `Machine code` line naming its current blob (06-compare.py
-    same: identical, or printing only) stands for both when its base blob has them (plan.alike; 05-testing.md, Coverage;
+    """For each library header or module the work changed (05-testing.md, Coverage): its evidence document's `Coverage
+    run` line naming the header's current blob; one line per record missing or stale. No `Mutation sample` line is needed
+    (05-testing.md, Mutation Testing; user decision 2026-12-21). A Lite form's record is the `lite blob` line of its
+    header's document, made by its header's stage. A header's `Machine code` line naming its current blob (06-compare.py
+    same: identical, or printing only) stands for it when its base blob has one (plan.alike; 05-testing.md, Coverage;
     user decisions 2026-12-18, 2026-12-20)."""
     out = []
     for h in headers:
@@ -349,12 +348,10 @@ def coverage(root, headers):
         doc, now, lite = root / evidence_doc(header), git('hash-object', '--', h, cwd=root)[:12], header != h
         text = doc.read_text(errors='replace') if doc.is_file() else ''
         stem = Path(header).stem
-        for kind, pattern, stage, needed in (('Coverage run', COVERAGE, 'coverage', True),
-                                             ('Mutation sample', MUTATION, 'mutation', h.endswith('.hpp') and not plan.core_full(h))):
-            blobs = {b: d for d, k, b in pattern.findall(text) if (k == 'lite') == lite}
-            if needed and now not in (blobs if lite else plan.alike(text, blobs)):
-                out.append(f'{h}: ' + (f'the {kind.lower()} of {max(blobs.values())} names another blob' if blobs else f'no {kind} line')
-                           + f' ({"lite" if lite else "header"} blob now {now}): run 96-Local Testing/07-checks.py --headers \'{h}\' --only \'{stem} {stage}\' and record it')
+        blobs = {b: d for d, k, b in COVERAGE.findall(text) if (k == 'lite') == lite}
+        if now not in (blobs if lite else plan.alike(text, blobs)):
+            out.append(f'{h}: ' + (f'the coverage run of {max(blobs.values())} names another blob' if blobs else 'no Coverage run line')
+                       + f' ({"lite" if lite else "header"} blob now {now}): run 96-Local Testing/07-checks.py --headers \'{h}\' --only \'{stem} coverage\' and record it')
     return out
 
 
@@ -563,7 +560,7 @@ def main():
 
     section('Branch and uncommitted changes', (git('diff', '--name-status', 'master...HEAD', cwd=root).splitlines() if has_master else [])
             + [f'uncommitted {code} {path}' for code, path in work], 60)
-    section('Coverage records of changed headers (05-testing.md, Coverage and Mutation Testing)',
+    section('Coverage records of changed headers (05-testing.md, Coverage)',
             coverage(root, [f for f in changed if LIBRARY.fullmatch(f) and (root / f).is_file()]))
     section('Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)', rule_changes(root, changed, key))
     script = root / '95-Resources/00-sources.py'

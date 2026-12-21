@@ -96,12 +96,12 @@ directory removed after, 0111 directories and symlinks to directories included; 
 without XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS, cgroup memory.max and pids.max, cap kill, exit status, TIMEOUT
 -> 124, missing bwrap, a worktree under /tmp; `run N --mb MB -- CMD` with MB clamped to MAX_MB, the command only after
 `--`; run, gates and land refuse before checkout; run leaves the worktree as it was) -> test_sandbox_*, test_run_cli, test_run_cli_mb_after_n, test_run_overlay;
-gates (all PASS with tested/master, a re-gate that carries the suites, checks and integration over when only regular evidence documents changed since they passed over the same master, and runs everything otherwise, gate order, caps and CXX per gate, a Core full header's tester quick on g++-14, CXX not leaked, the carried gates' `04-mutation.py check` on the changed C++ headers outside Core full and its failure on a bad sample line, failing gate, plan doctor passing on lines master's doctor reports and failing on a new line or a crash, failed pre-flight
+gates (all PASS with tested/master, a re-gate that carries the suites, checks and integration over when only regular evidence documents changed since they passed over the same master, and runs everything otherwise, gate order, caps and CXX per gate, a Core full header's tester quick on g++-14, CXX not leaked, no mutation record check among the carried gates, a bad `Mutation sample` line included (user decision 2026-12-21), failing gate, plan doctor passing on lines master's doctor reports and failing on a new line or a crash, failed pre-flight
 skips full runs, one CXX failing, gates and testers writing into the tree still pass and leave it unchanged, a deleted
 tester of the package fails, dirty or unbased worktree refused; no `plan check` gate (03-consistency.py runs it); the
 checks gate: the inventory targets the pull request adds or modifies (o_checked: not 998-/999- aggregates, nested,
 deleted or master-only paths), sorted, in one 07-checks.py --headers run with --only selecting, per header, its coverage,
-stress, extraction ops and includers' quick stages and its mutation sample only for a C++ header outside Core full
+stress, extraction ops and includers' quick stages and never a mutation stage (user decision 2026-12-21)
 (o_only_picks, near-miss stems not), --jobs 1 and --logs /tmp/checks, at the largest cap its testers or 07-checks.py
 declare, after the suites and before integration; the `none` line without a changed header; a failing run fails the
 gates and records no suites) -> test_gates_*, test_gates_checks, test_gates_checks_failing, test_gates_checks_master_only,
@@ -404,11 +404,11 @@ def o_checked(p):
 
 def o_only_picks(only, header, core):
     """The stages of 07-checks.py the gate's --only must select for one header, and those it must not: its coverage,
-    stress and extraction ops stages, an includer's quick stage and the migration stage, its mutation sample only for a
-    C++ header outside Core full; never its full runs, extraction testers or the whole-tree stages."""
+    stress and extraction ops stages, an includer's quick stage and the migration stage; never a mutation stage (user
+    decision 2026-12-21), its full runs, extraction testers or the whole-tree stages; core is kept for the caller."""
     stem = header.split('/')[1].rsplit('.', 1)[0]
     want = {f'{stem} coverage': True, f'{stem} stress': True, f'extraction ops {stem}': True, '05-includer quick': True, 'migration': True,
-            f'{stem} mutation': header.endswith('.hpp') and not core, f'{stem} full g++': False, f'{stem} full g++-14': False,
+            f'{stem} mutation': False, f'{stem} full g++': False, f'{stem} full g++-14': False,
             f'extraction testers {stem}': False, 'integration': False, 'consistency': False, 'braces': False, 'workspace': False,
             f'{stem}x mutation': False, f'x{stem} mutation': False}
     return {name: bool(re.search(only, name)) for name in want}, want
@@ -3219,25 +3219,15 @@ class Gates(Base):
             self.assertEqual(sorted(p.name for p in (self.main / '.claude/merge-pr/7').glob('*_tester*.log')), logs, info)
 
     def test_gates_docs_only_carries_checks(self):
-        """A document fix carries the checks of changed headers over with the suites, but their mutation stage read the
-        evidence's sample line, so `04-mutation.py check` reruns on the C++ headers outside Core full and fails on a bad line."""
+        """A document fix carries the checks of changed headers over with the suites and checks no mutation record, a
+        malformed `Mutation sample` line included (user decision 2026-12-21)."""
         self.header_pr()
         self.state('C01')
         first = self.gates()[1]
         self.assertIn(('PASS', 'checks'), first)
-        write(self.wt, '96-Local Testing/04-mutation.py', gate_stub('mutation', ''))
-        commit(self.wt, 'a stub of the record check')
-        self.gates()
-        result, info, code, _ = self.rerun(self.DOC)
-        names = self.FAST[:2] + ['mutation records'] + self.FAST[2:]
-        self.assertEqual((code, self.names(result)), (0, names), info)
-        self.assertIn('suites, checks and integration: carried over from', info, info)
-        runs = [json.loads(l[5:]) for l in (self.main / '.claude/merge-pr/7/mutation_records.log').read_text().splitlines() if l.startswith('GATE ')]
-        self.assertEqual(runs[0]['args'], ['check', '01-Core/04-zmini.hpp', '02-Data Structures/05-x.hpp', '03-Geometry/07-y.hpp'], info)
-        self.control({'fail': ['mutation']})
-        self.gates()
         result, info, code, _ = self.rerun('02-Data Structures/Docs/05-x.md', 'Mutation sample (bad)\n')
-        self.assertEqual((code, [n for s, n in result if s == 'FAIL']), (1, ['mutation records']), info)
+        self.assertEqual((code, self.names(result)), (0, self.FAST), info)
+        self.assertIn('suites, checks and integration: carried over from', info, info)
 
     def test_gates_docs_only_after_a_fast_failure(self):
         """The suites passed but a gate that reads the documents failed: fixing the document does not cost the suites again."""

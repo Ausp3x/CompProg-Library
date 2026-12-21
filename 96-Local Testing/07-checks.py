@@ -10,13 +10,13 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
 - each target's Python testers in full mode on g++ and on g++-14 (CXX; quick mode on g++-14 for a Core full header, a
   non-mini 01-Core header other than 01-template, 02-debug and a *_lite header), then one stress round once the g++
   run has ended, whose builds it shares;
-- `<stem> coverage` per library header or module target (--coverage below) and `<stem> mutation` per library header
-  target that is no Core full header: 04-mutation.py sample, at most 50 mutants of the lines changed since the blob its
-  evidence names, else since master; a Lite form target runs in its header's two stages, which take the form too. A
-  header whose comment-stripped tokens differ only in printing code and access labels from the newest commit whose blob
-  its evidence covers (printing_base), with its Lite form unchanged, first runs `<stem> printing`, 06-compare.py same
-  --printing against that commit: when it passes (identical or printing only) both stages print SKIP and its `Machine
-  code` line goes into the evidence, and when it does not (a NOTE, no failure) they run (05-testing.md, Coverage; user decision 2026-12-20);
+- `<stem> coverage` per library header or module target (--coverage below); a Lite form target runs in its header's
+  stage, which takes the form too. No mutation stage: the sample left the final checks (05-testing.md, Mutation
+  Testing; user decision 2026-12-21). A header whose comment-stripped tokens differ only in printing code and access
+  labels from the newest commit whose blob its evidence covers (printing_base), with its Lite form unchanged, first runs
+  `<stem> printing`, 06-compare.py same --printing against that commit: when it passes (identical or printing only) the
+  coverage stage prints SKIP and its `Machine code` line goes into the evidence, and when it does not (a NOTE, no
+  failure) it runs (05-testing.md, Coverage; user decision 2026-12-20);
 - 05-extraction.py ops and testers, filtered to each C++ target's stem, and ops alone for each 08-Python module target
   (its Lite form's 88-line cap); 05-extraction.py lite --check on each 02-08 target's row: every Basic, Advanced or
   notebook-selected operation grab prints in more than 88 lines, printing not counted, has a Lite form or a note;
@@ -167,18 +167,17 @@ def generating(root, reach):
 
 
 def printing_base(root, header):
-    """The newest commit of HEAD's history whose header blob the evidence covers (named by a `Coverage run` line and, outside
-    Core full, a `Mutation sample` line, or tied to such a blob by `Machine code` lines: plan.alike) when the working tree's
-    header differs from it only in printing code and access labels (comment-stripped tokens, printing_tokens) and its Lite
-    form is unchanged, else None: then `06-compare.py same --printing` decides whether its coverage and mutation stages
-    run (05-testing.md, Coverage; user decision 2026-12-20)."""
+    """The newest commit of HEAD's history whose header blob the evidence covers (named by a `Coverage run` line, or tied
+    to such a blob by `Machine code` lines: plan.alike) when the working tree's header differs from it only in printing
+    code and access labels (comment-stripped tokens, printing_tokens) and its Lite form is unchanged, else None: then
+    `06-compare.py same --printing` decides whether its coverage stage runs (05-testing.md, Coverage; user decision
+    2026-12-20)."""
     import plan
     if not header.endswith('.hpp'):
         return None
     doc = root / header.split('/')[0] / 'Docs' / f'{Path(header).stem}.md'
     text = doc.read_text(errors='replace') if doc.is_file() else ''
-    kinds = ['Coverage run', *['Mutation sample'] * (not core_full(header))]
-    covered = set.intersection(*(plan.alike(text, re.findall(rf'{k} \(\d{{4}}-\d\d-\d\d, header blob `([0-9a-f]{{12}})`', text)) for k in kinds))
+    covered = plan.alike(text, re.findall(r'Coverage run \(\d{4}-\d\d-\d\d, header blob `([0-9a-f]{12})`', text))
     git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True).stdout
     commits = ['HEAD', *(f'{c}^' for c in git('rev-list', '-n', '50', 'HEAD', '--', header).decode().split())]  # each blob the header had
     base = next((c for c in commits if git('rev-parse', '--verify', '--quiet', f'{c}:{header}').decode()[:12] in covered), None)
@@ -216,16 +215,14 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
         add(f'{short(t)} full g++', [py, t, '--mode', 'full', '--seed', '1'], {'CXX': 'g++'})
         add(f'{short(t)} {floor} g++-14', [py, t, '--mode', floor, '--seed', '1'], {'CXX': 'g++-14'})
         add(f'{short(t)} stress', [py, t, '--mode', 'stress', '--seed', '1'], {'CXX': 'g++'}, f'{short(t)} full g++')
-    for x in dict.fromkeys(map(header_of, targets)):  # a Lite form is covered and sampled in its header's stages
+    for x in dict.fromkeys(map(header_of, targets)):  # a Lite form is covered in its header's stage
         stem, unless = Path(x).stem, None
         tester = f'{TESTS}{Path(x).parent.name}/{stem}_tester.py'
-        if LIBRARY.fullmatch(x) and (root / tester).is_file() and (base := printing_base(root, x)):  # printing only: proved, both stages skip
+        if LIBRARY.fullmatch(x) and (root / tester).is_file() and (base := printing_base(root, x)):  # printing only: proved, coverage skips
             unless = (f'{stem} printing', True)
             add(unless[0], [py, TESTS + '06-compare.py', 'same', x, '--printing', '--base', base, '--tester', tester])
         if LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x):
             add(f'{stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)], None, unless)
-        if LIBRARY.fullmatch(x) and not core_full(x):
-            add(f'{stem} mutation', [py, TESTS + '04-mutation.py', 'sample', x, '--workdir', str(logs / f'mutation-{stem}')], None, unless)
     for x in dict.fromkeys(map(header_of, cpp)):  # a Lite form's cap is checked with its header's row
         for part in ('ops', 'testers'):
             add(f'extraction {part} {Path(x).stem}', [py, TESTS + '05-extraction.py', part, '--mode', 'full', '--filter', Path(x).stem])
