@@ -247,6 +247,21 @@ namespace {
         throw std::runtime_error("invalid precondition survived " + name);}
 } // namespace
 
+// Past a violated precondition (assertions off) undo on an empty history returns and rollback(t < 0) stops at an empty
+// history, so later valid calls still answer right.
+#ifdef NDEBUG
+static void bounded() {
+    RollbackDSU d(3); d.undo(); checkEqual(d.snapshot(), 0, "NDEBUG undo on a fresh structure");
+    d.uniteSets(0, 1); d.undo(); d.undo(); d.rollback(-1);
+    checkEqual(d.snapshot(), 0, "NDEBUG undo past the history"); checkEqual(d.count(), 3, "NDEBUG count after empty undos");
+    d.uniteSets(0, 2); checkEqual(d.findSet(0) == d.findSet(2) && d.findSet(1) != d.findSet(0), true, "NDEBUG union after empty undos");
+    RollbackDSUAggregate<Or> o(vector<bool>{false, true, false}); o.undo(); o.uniteSets(0, 1); o.undo(); o.undo(); o.rollback(-1);
+    checkEqual(o.snapshot(), 0, "NDEBUG aggregate undo past the history"); o.uniteSets(1, 2);
+    checkEqual(bool(o.componentValue(2)), true, "NDEBUG aggregate value after empty undos");}
+#else
+static void bounded() {}
+#endif
+
 int main(int argc, char **argv) {
     try {
         string probe;
@@ -267,6 +282,6 @@ int main(int argc, char **argv) {
         baseHistories(rng, rounds / 10, 60, 200);
         if (mode != "quick") { large(rng, 200000, 400000, 20); large(rng, 1 << 16, 300000, 20); }
         if (mode == "stress") { large(rng, 1000000, 3000000, 30); }
-        printing();
+        printing(); bounded();
         std::cout << "PASS rollbackdsu checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL rollbackdsu seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

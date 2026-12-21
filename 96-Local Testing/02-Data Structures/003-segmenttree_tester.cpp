@@ -24,6 +24,28 @@ namespace {
     struct Open : Tree { using Tree::checkedSize; };
     // Runtime state through a member and through a capturing lambda.
     struct ModSum { lng mod; using S = lng; S op(S a, S b) const { return (a + b) % mod; } S e() const { return 0; } };
+    // Each test function below takes Mk, which builds the full type or its Lite form from a monoid object.
+    struct AsFull {
+        static constexpr bool full = true;
+        static inline const string pre = "";
+        template<typename M> static auto make(const vector<typename M::S> &a, M m = {}) { return SegmentTree<M>(a, std::move(m)); }
+        template<typename M> static auto make(std::initializer_list<typename M::S> a, M m = {}) { return SegmentTree<M>(a, std::move(m)); }
+        template<typename M> static auto make(int n, M m = {}) { return SegmentTree<M>(n, std::move(m)); }
+    };
+    struct AsLite {
+        static constexpr bool full = false;
+        static inline const string pre = "lite ";
+        // One functor type per monoid, so trees built from a size and from values share a type.
+        template<typename M> struct Op {
+            M m;
+            typename M::S operator()(const typename M::S &x, const typename M::S &y) const { return m.op(x, y); }
+        };
+        template<typename M, typename A> static auto build(const A &a, M m) {
+            return SegmentTreeLite<typename M::S, Op<M>>(a, Op<M>{m}, m.e());}
+        template<typename M> static auto make(const vector<typename M::S> &a, M m = {}) { return build(a, std::move(m)); }
+        template<typename M> static auto make(std::initializer_list<typename M::S> a, M m = {}) { return build(a, std::move(m)); }
+        template<typename M> static auto make(int n, M m = {}) { return build(n, std::move(m)); }
+    };
 
     // prodIds oracle: the nodes cover [l, r) contiguously left to right and each is maximal (its parent leaves [l, r)).
     template<typename T> void checkIds(const T &t, int l, int r) {
@@ -38,22 +60,22 @@ namespace {
             at = lo + (1 << s);}
         checkEqual(at, r, "prodIds cover(" + show(l) + "," + show(r) + ")");}
 
-    void numeric(const vector<lng> &a, bool searches) {
-        int n = int(a.size()); context = "array=" + show(a);
-        Tree t(a), empty(n);
+    template<typename Mk> void numeric(const vector<lng> &a, bool searches) {
+        int n = int(a.size()); context = Mk::pre + "array=" + show(a);
+        auto t = Mk::template make<Add>(a), empty = Mk::template make<Add>(n);
         checkEqual(empty.allProd(), 0, "identity-filled/allProd");
         lng total = 0;
         for (int l = 0; l <= n; ++l) {
             lng sum = 0;
             for (int r = l; r <= n; ++r) {
                 checkEqual(t.prod(l, r), sum, "prod(" + show(l) + "," + show(r) + ")");
-                checkIds(t, l, r);
+                if constexpr (Mk::full) { checkIds(t, l, r); }
                 if (r < n) { sum += a[r]; }}
             if (l < n) { checkEqual(t.get(l), a[l], "get(" + show(l) + ")"); total += a[l]; }}
         checkEqual(t.allProd(), total, "allProd");
         checkEqual(show(t.values()), show(a), "values");
         if (n) {
-            lng delta = a[n - 1] >= 0 ? -1 : 1; Tree u = t; u.apply(n - 1, delta);
+            lng delta = a[n - 1] >= 0 ? -1 : 1; auto u = t; u.apply(n - 1, delta);
             checkEqual(u.get(n - 1), a[n - 1] + delta, "apply"); checkEqual(u.allProd(), total + delta, "apply aggregate");}
         if (searches) {
             for (lng cap = 0; cap <= total + 1; ++cap) {
@@ -66,28 +88,28 @@ namespace {
                     int l = r; lng sum = 0;
                     while (l && a[l - 1] + sum <= cap) { sum += a[--l]; }
                     checkEqual(t.minLeft(r, pred), l, "minLeft(" + show(r) + ",cap=" + show(cap) + ")");}}}
-        Tree copy = t, moved = std::move(copy);
+        auto copy = t, moved = std::move(copy);
         checkEqual(moved.allProd(), total, "move");
         if (n) {
             moved.set(0, -17); checkEqual(t.get(0), a[0], "copy independence");
             t.set(0, t.get(0)); checkEqual(t.get(0), a[0], "set/get alias");
             lng before = t.allProd(); t.set(0, t.allProd()); checkEqual(t.get(0), before, "set/aggregate alias");}}
 
-    void exhaustive() {
+    template<typename Mk> void exhaustive() {
         int limit = mode == "quick" ? 4 : mode == "full" ? 6 : 8;
         for (int n = 0, count = 1; n <= limit; ++n, count *= 3) {
             for (int code = 0; code < count; ++code) {
                 vector<lng> a(n); int x = code;
                 for (lng &v : a) { v = x % 3; x /= 3; }
-                numeric(a, true);}}
-        numeric({-10, 0, 7, -4, 8}, false);
-        numeric({std::numeric_limits<lng>::min(), std::numeric_limits<lng>::max()}, false);
-        Tree single({7}), triple({1, 2, 3});
+                numeric<Mk>(a, true);}}
+        numeric<Mk>({-10, 0, 7, -4, 8}, false);
+        numeric<Mk>({std::numeric_limits<lng>::min(), std::numeric_limits<lng>::max()}, false);
+        auto single = Mk::template make<Add>({7}), triple = Mk::template make<Add>({1, 2, 3});
         checkEqual(single.n, 1, "braced singleton size"); checkEqual(single.get(0), lng(7), "braced singleton value");
         checkEqual(triple.prod(0, 3), lng(6), "braced list");
-        std::cout << "PASS bounded exhaustive range/point/search/copy tests\n";}
+        std::cout << "PASS " << Mk::pre << "bounded exhaustive range/point/search/copy tests\n";}
 
-    void booleans() {
+    template<typename Mk> void booleans() {
         auto orf = [](bool x, bool y) { return x || y; };
         auto andf = [](bool x, bool y) { return x && y; };
         int limit = mode == "quick" ? 5 : mode == "full" ? 8 : 10;
@@ -95,9 +117,9 @@ namespace {
             for (int mask = 0; mask < (1 << n); ++mask) {
                 vector<bool> a(n);
                 for (int i = 0; i < n; ++i) { a[i] = mask >> i & 1; }
-                context = "bool n=" + show(n) + " mask=" + show(mask);
-                SegmentTree o(a, Monoid{false, orf});
-                SegmentTree c(a, Monoid{true, andf});
+                context = Mk::pre + "bool n=" + show(n) + " mask=" + show(mask);
+                auto o = Mk::make(a, Monoid{false, orf});
+                auto c = Mk::make(a, Monoid{true, andf});
                 checkEqual(o.base, int(std::bit_ceil(uint(n))), "base is the least power of two >= max(n, 1)");
                 bool any = false, all = true;
                 for (int i = 0; i < n; ++i) {
@@ -112,7 +134,8 @@ namespace {
                         checkEqual(o.prod(l, r), x, "or prod(" + show(l) + "," + show(r) + ")");
                         checkEqual(c.prod(l, r), y, "and prod(" + show(l) + "," + show(r) + ")");
                         checkEqual(c.fold(l, r, true, [](bool u, bool s) { return u && s; }), y, "and fold(" + show(l) + "," + show(r) + ")");
-                        checkEqual(o.foldRight(l, r, false, [](bool s, bool u) { return s || u; }), x, "or foldRight(" + show(l) + "," + show(r) + ")");
+                        if constexpr (Mk::full) {
+                            checkEqual(o.foldRight(l, r, false, [](bool s, bool u) { return s || u; }), x, "or foldRight(" + show(l) + "," + show(r) + ")");}
                         if (r < n) { x = x || a[r]; y = y && a[r]; }}
                     int r = l;
                     while (r < n && !a[r]) { ++r; }
@@ -130,21 +153,21 @@ namespace {
                 if (n) {
                     o.apply(n - 1, true); checkEqual(bool(o.get(n - 1)), true, "or apply");
                     c.apply(0, false); checkEqual(bool(c.allProd()), false, "and apply");}}}
-        context = "bool n=MAX_SIZE";
-        checkEqual(Open::checkedSize(size_t(Tree::MAX_SIZE)), Tree::MAX_SIZE, "checkedSize(MAX_SIZE)");
-        SegmentTree big(Tree::MAX_SIZE, Monoid{false, orf});
+        context = Mk::pre + "bool n=MAX_SIZE";
+        if constexpr (Mk::full) { checkEqual(Open::checkedSize(size_t(Tree::MAX_SIZE)), Tree::MAX_SIZE, "checkedSize(MAX_SIZE)"); }
+        auto big = Mk::make(Tree::MAX_SIZE, Monoid{false, orf});
         checkEqual(big.allProd(), false, "MAX_SIZE allProd"); big.set(Tree::MAX_SIZE - 1, true);
         checkEqual(big.prod(Tree::MAX_SIZE - 2, Tree::MAX_SIZE), true, "MAX_SIZE prod"); checkEqual(big.maxRight(0, [](bool v) { return !v; }), Tree::MAX_SIZE - 1, "MAX_SIZE maxRight");
-        std::cout << "PASS bool payload get/allProd/values/prod/search/apply n<=" << limit << " and n=MAX_SIZE\n";}
+        std::cout << "PASS " << Mk::pre << "bool payload get/allProd/values/prod/search/apply n<=" << limit << " and n=MAX_SIZE\n";}
 
-    void randomHistories(std::mt19937_64 &rng) {
+    template<typename Mk> void randomHistories(std::mt19937_64 &rng) {
         int rounds = mode == "quick" ? 10 : mode == "full" ? 100 : 500;
         for (int trial = 0; trial < rounds; ++trial) {
             int n = 1 + int(rng() % 220);
             vector<lng> a(n); for (lng &x : a) { x = lng(rng() % 100); }
-            Tree t(a);
+            auto t = Mk::template make<Add>(a);
             for (int step = 0; step < 250; ++step) {
-                context = "trial=" + show(trial) + " step=" + show(step) + " array=" + show(a);
+                context = Mk::pre + "trial=" + show(trial) + " step=" + show(step) + " array=" + show(a);
                 int p = int(rng() % n); lng value = lng(rng() % 100);
                 t.set(p, value); a[p] = value;
                 context += " update=(" + show(p) + "," + show(value) + ")";
@@ -165,24 +188,24 @@ namespace {
                 checkEqual(t.minLeft(r, pred), left, "random minLeft(" + show(r) + ",cap=" + show(cap) + ")");
                 checkEqual(calls <= bound, true, "random minLeft pred calls=" + show(calls) + " <= 3 * bit_width(base) + 1");
                 checkEqual(t.allProd(), std::accumulate(a.begin(), a.end(), lng(0)), "random allProd");}}
-        std::cout << "PASS seeded update/prod/search histories\n";}
+        std::cout << "PASS " << Mk::pre << "seeded update/prod/search histories\n";}
 
-    void stateful(std::mt19937_64 &rng) {
+    template<typename Mk> void stateful(std::mt19937_64 &rng) {
         int rounds = mode == "quick" ? 10 : mode == "full" ? 60 : 300;
         for (int trial = 0; trial < rounds; ++trial) {
             lng mod = array<lng, 4>{2, 7, 97, 1000000007}[trial % 4];
             int n = int(rng() % 60);
             vector<lng> a(n); for (lng &x : a) { x = lng(rng() % ulng(mod)); }
-            SegmentTree s(a, ModSum{mod});
-            SegmentTree c(a, Monoid{lng(0), [mod](lng x, lng y) { return (x + y) % mod; }});
+            auto s = Mk::make(a, ModSum{mod});
+            auto c = Mk::make(a, Monoid{lng(0), [mod](lng x, lng y) { return (x + y) % mod; }});
             for (int step = 0; step < 100; ++step) {
-                context = "stateful mod=" + show(mod) + " trial=" + show(trial) + " step=" + show(step);
+                context = Mk::pre + "stateful mod=" + show(mod) + " trial=" + show(trial) + " step=" + show(step);
                 int l = int(rng() % ulng(n + 1)), r = int(rng() % ulng(n + 1));
                 if (l > r) { std::swap(l, r); }
                 lng want = 0; for (int i = l; i < r; ++i) { want = (want + a[i]) % mod; }
                 checkEqual(s.prod(l, r), want, "member state prod"); checkEqual(c.prod(l, r), want, "capturing lambda prod");
                 if (n) { int p = int(rng() % ulng(n)); lng x = lng(rng() % ulng(mod)); s.apply(p, x); c.apply(p, x); a[p] = (a[p] + x) % mod; }}}
-        std::cout << "PASS stateful monoids (member modulus, capturing lambda)\n";}
+        std::cout << "PASS " << Mk::pre << "stateful monoids (member modulus, capturing lambda)\n";}
 
     struct Affine {
         int a, b;
@@ -198,24 +221,25 @@ namespace {
     };
     struct BoxAdd { Box operator()(const Box &a, const Box &b) const { return Box(a.x + b.x); } };
 
-    void noncommutative(std::mt19937_64 &rng) {
+    template<typename Mk> void noncommutative(std::mt19937_64 &rng) {
         int rounds = mode == "quick" ? 10 : mode == "full" ? 80 : 250;
         for (int trial = 0; trial < rounds; ++trial) {
             int n = int(rng() % 40);
             vector<string> a(n); vector<Affine> affine(n);
             for (int i = 0; i < n; ++i) {
                 a[i] = string(1, char('a' + rng() % 3)); affine[i] = {int(rng() % 97), int(rng() % 97)};}
-            SegmentTree s(a, Monoid{string(), Join{}});
-            SegmentTree t(affine, Monoid{Affine{1, 0}, Compose{}});
+            auto s = Mk::make(a, Monoid{string(), Join{}});
+            auto t = Mk::make(affine, Monoid{Affine{1, 0}, Compose{}});
             for (int step = 0; step < 3; ++step) {
-                context = "trial=" + show(trial) + " step=" + show(step) + " strings=" + show(a);
+                context = Mk::pre + "trial=" + show(trial) + " step=" + show(step) + " strings=" + show(a);
                 for (int l = 0; l <= n; ++l) {
                     string joined;
                     for (int r = l; r <= n; ++r) {
                         checkEqual(s.prod(l, r), joined, "concatenation(" + show(l) + "," + show(r) + ")");
-                        string byIds;
-                        for (int id : s.prodIds(l, r)) { byIds += s.tree[id]; }
-                        checkEqual(byIds, joined, "prodIds order(" + show(l) + "," + show(r) + ")");
+                        if constexpr (Mk::full) {
+                            string byIds;
+                            for (int id : s.prodIds(l, r)) { byIds += s.tree[id]; }
+                            checkEqual(byIds, joined, "prodIds order(" + show(l) + "," + show(r) + ")");}
                         for (int x = 0; x < 3; ++x) {
                             int result = x;
                             for (int i = l; i < r; ++i) { result = affine[i].eval(result); }
@@ -241,10 +265,10 @@ namespace {
                 string all;
                 for (int i = 0; i < n; ++i) { all += i == q ? a[i] + "z" : a[i]; }
                 checkEqual(u.get(q), a[q] + "z", "string apply order p=" + show(q)); checkEqual(u.allProd(), all, "string apply aggregate p=" + show(q));}}
-        context = "non-default-constructible payload";
-        SegmentTree b(vector<Box>{Box(4), Box(-3)}, Monoid{Box(0), BoxAdd{}});
+        context = Mk::pre + "non-default-constructible payload";
+        auto b = Mk::make(vector<Box>{Box(4), Box(-3)}, Monoid{Box(0), BoxAdd{}});
         checkEqual(b.prod(0, 2).x, 1, "Box fold"); b.set(1, Box(8)); checkEqual(b.allProd().x, 12, "Box set");
-        std::cout << "PASS noncommutative strings/affine/search and generic payloads\n";}
+        std::cout << "PASS " << Mk::pre << "noncommutative strings/affine/search and generic payloads\n";}
 
     // Max-plus matrices act on row vectors (fold) and column vectors (foldRight); the oracles apply them one leaf at a time.
     using MaxPlus = MaxPlusMatrix<lng, 3>;
@@ -264,7 +288,7 @@ namespace {
                 if (a[i][j] != NONE && v[j] != NONE) { res[i] = max(res[i], a[i][j] + v[j]); }}}
         return res;}
 
-    void folds(std::mt19937_64 &rng) {
+    template<typename Mk> void folds(std::mt19937_64 &rng) {
         int rounds = mode == "quick" ? 10 : mode == "full" ? 80 : 250;
         for (int trial = 0; trial < rounds; ++trial) {
             int n = int(rng() % 40);
@@ -273,15 +297,15 @@ namespace {
                 for (auto &row : mats[i]) { for (lng &x : row) { x = rng() % 4 ? lng(rng() % 19) - 9 : NONE; }}
                 affine[i] = {int(rng() % 97), int(rng() % 97)}; words[i] = string(1, char('a' + rng() % 3));};
             for (int i = 0; i < n; ++i) { draw(i); }
-            SegmentTree<MaxPlus> mt(mats);
-            SegmentTree t(affine, Monoid{Affine{1, 0}, Compose{}});
+            auto mt = Mk::template make<MaxPlus>(mats);
+            auto t = Mk::make(affine, Monoid{Affine{1, 0}, Compose{}});
             int ops = 0;
-            SegmentTree s(words, Monoid{string(), [&ops](const string &u, const string &w) { ++ops; return u + w; }});
+            auto s = Mk::make(words, Monoid{string(), [&ops](const string &u, const string &w) { ++ops; return u + w; }});
             int bound = 2 * std::bit_width(unsigned(mt.base)), calls = 0;
             auto row = [&](Vec v, const Mat &a) { ++calls; return rowTimes(v, a); };
             auto column = [&](const Mat &a, Vec v) { ++calls; return timesColumn(a, v); };
             for (int step = 0; step < 3; ++step) {
-                context = "fold trial=" + show(trial) + " step=" + show(step) + " n=" + show(n);
+                context = Mk::pre + "fold trial=" + show(trial) + " step=" + show(step) + " n=" + show(n);
                 for (int l = 0; l <= n; ++l) {
                     for (int r = l; r <= n; ++r) {
                         string at = "(" + show(l) + "," + show(r) + ")";
@@ -290,23 +314,26 @@ namespace {
                         for (int i = r; i-- > l;) { wantColumn = timesColumn(mats[i], wantColumn); }
                         calls = 0; checkEqual(mt.fold(l, r, v, row), want, "max-plus fold" + at);
                         checkEqual(calls <= bound, true, "fold act calls" + at);
-                        calls = 0; checkEqual(mt.foldRight(l, r, v, column), wantColumn, "max-plus foldRight" + at);
-                        checkEqual(calls <= bound, true, "foldRight act calls" + at);
+                        if constexpr (Mk::full) {
+                            calls = 0; checkEqual(mt.foldRight(l, r, v, column), wantColumn, "max-plus foldRight" + at);
+                            checkEqual(calls <= bound, true, "foldRight act calls" + at);}
                         int x = int(rng() % 97), y = x;
                         Affine g{int(rng() % 97), int(rng() % 97)}, c{1, 0};
                         for (int i = l; i < r; ++i) { y = affine[i].eval(y); c = Compose{}(c, affine[i]); }
                         c = Compose{}(c, g);
                         checkEqual(t.fold(l, r, x, [](int u, const Affine &f) { return f.eval(u); }), y, "point set range composite fold" + at);
-                        Affine h = t.foldRight(l, r, g, [](const Affine &f, const Affine &u) { return Compose{}(f, u); });
-                        checkEqual(97 * h.a + h.b, 97 * c.a + c.b, "composite foldRight" + at);
+                        if constexpr (Mk::full) {
+                            Affine h = t.foldRight(l, r, g, [](const Affine &f, const Affine &u) { return Compose{}(f, u); });
+                            checkEqual(97 * h.a + h.b, 97 * c.a + c.b, "composite foldRight" + at);}
                         string joined;
                         for (int i = l; i < r; ++i) { joined += words[i]; }
                         ops = 0;
                         checkEqual(s.fold(l, r, string("<"), [](string u, const string &w) { return u + w; }), "<" + joined, "string fold" + at);
-                        checkEqual(s.foldRight(l, r, string(">"), [](const string &w, string u) { return w + u; }), joined + ">", "string foldRight" + at);
+                        if constexpr (Mk::full) {
+                            checkEqual(s.foldRight(l, r, string(">"), [](const string &w, string u) { return w + u; }), joined + ">", "string foldRight" + at);}
                         checkEqual(ops, 0, "folds form no product" + at);}}
                 if (n) { int p = int(rng() % n); draw(p); mt.set(p, mats[p]); t.set(p, affine[p]); s.set(p, words[p]); }}}
-        std::cout << "PASS fold/foldRight: max-plus row and column vectors, affine values and maps, strings\n";}
+        std::cout << "PASS " << Mk::pre << (Mk::full ? "fold/foldRight" : "fold") << ": max-plus row and column vectors, affine values and maps, strings\n";}
 
     // Checks a tree after setManySorted against a twin driven by set calls and against folds over the plain vector v.
     template<typename T, typename S> void checkMany(const T &t, const T &twin, const vector<S> &v, const string &op) {
@@ -434,130 +461,26 @@ namespace {
         Tree none(0); none.setManySorted({}); checkEqual(none.allProd(), 0, "empty on n=0");
         std::cout << "PASS setManySorted stateful/lambda/bool/affine/Box payloads, values() copies, repeated calls\n";}
 
-    void printing() {
-        context = "printing";
-        Tree t(vector<lng>{3, -1, 4}); t.set(1, 5);
-        checkEqual(printOf(t), string("3 5 4"), "<<"); checkEqual(viewOf(t), string("{3, 5, 4}\n"), "debugView");
-        checkEqual(printOf(Tree()), string(""), "<< empty"); checkEqual(viewOf(Tree()), string("{}\n"), "debugView empty");
-        checkEqual(printOf(Tree(2)), string("0 0"), "<< identity-filled");
-        SegmentTree<Min<int>> mn(2); mn.set(1, 7);
-        checkEqual(printOf(mn), string("2147483647 7"), "<< Min identity"); checkEqual(viewOf(mn), string("{2147483647, 7}\n"), "debugView Min");
-        std::cout << "PASS printing\n";}
+    // Printing: << on the full type alone (the Lite form keeps only the hook), on empty, identity-filled and set trees.
+    template<typename Mk> void printing() {
+        context = Mk::pre + "printing";
+        auto t = Mk::template make<Add>(vector<lng>{3, -1, 4}), empty = Mk::template make<Add>(0), filled = Mk::template make<Add>(2);
+        auto mn = Mk::template make<Min<int>>(2); t.set(1, 5); mn.set(1, 7);
+        if constexpr (Mk::full) {
+            checkEqual(printOf(t), string("3 5 4"), "<<"); checkEqual(printOf(empty), string(""), "<< empty");
+            checkEqual(printOf(filled), string("0 0"), "<< identity-filled"); checkEqual(printOf(mn), string("2147483647 7"), "<< Min identity");}
+        checkEqual(viewOf(t), string("{3, 5, 4}\n"), "debugView"); checkEqual(viewOf(empty), string("{}\n"), "debugView empty");
+        checkEqual(viewOf(filled), string("{0, 0}\n"), "debugView identity-filled"); checkEqual(viewOf(mn), string("{2147483647, 7}\n"), "debugView Min");
+        std::cout << "PASS " << Mk::pre << "printing\n";}
 
-    // SegmentTreeLite on the oracles of exhaustive, randomHistories, noncommutative, folds and printing.
+    // SegmentTreeLite through every test function its operations share with SegmentTree, then its function-pointer default F.
     void lite(std::mt19937_64 &rng) {
-        auto add = [](lng x, lng y) { return x + y; };
-        int limit = mode == "quick" ? 4 : mode == "full" ? 6 : 8;
-        for (int n = 0, count = 1; n <= limit; ++n, count *= 3) {
-            for (int code = 0; code < count; ++code) {
-                vector<lng> a(n); vector<bool> bits(n); int x = code;
-                for (int i = 0; i < n; ++i) { a[i] = x % 3; x /= 3; bits[i] = a[i] == 2; }
-                context = "lite array=" + show(a);
-                SegmentTreeLite t(a, add, 0);
-                SegmentTreeLite o(bits, [](bool u, bool v) { return u || v; }, false);
-                lng total = std::accumulate(a.begin(), a.end(), lng(0));
-                checkEqual(t.allProd(), total, "lite allProd"); checkEqual(t.values(), a, "lite values");
-                checkEqual(o.allProd(), std::ranges::find(bits, true) != bits.end(), "lite bool allProd");
-                for (int l = 0; l <= n; ++l) {
-                    lng sum = 0; bool any = false;
-                    for (int r = l; r <= n; ++r) {
-                        checkEqual(t.prod(l, r), sum, "lite prod(" + show(l) + "," + show(r) + ")");
-                        checkEqual(o.prod(l, r), any, "lite bool prod(" + show(l) + "," + show(r) + ")");
-                        if (r < n) { sum += a[r]; any = any || bits[r]; }}
-                    if (l < n) { checkEqual(t.get(l), a[l], "lite get(" + show(l) + ")"); checkEqual(o.get(l), bool(bits[l]), "lite bool get"); }}
-                for (lng cap = 0; cap <= total + 1; ++cap) {
-                    auto pred = [cap](lng y) { return y <= cap; };
-                    for (int l = 0; l <= n; ++l) {
-                        int r = l; lng sum = 0;
-                        while (r < n && sum + a[r] <= cap) { sum += a[r++]; }
-                        checkEqual(t.maxRight(l, pred), r, "lite maxRight(" + show(l) + ",cap=" + show(cap) + ")");}
-                    for (int r = 0; r <= n; ++r) {
-                        int l = r; lng sum = 0;
-                        while (l && a[l - 1] + sum <= cap) { sum += a[--l]; }
-                        checkEqual(t.minLeft(r, pred), l, "lite minLeft(" + show(r) + ",cap=" + show(cap) + ")");}}
-                if (n) {
-                    auto u = t; vector<lng> b = a;
-                    u.apply(n - 1, 5); b[n - 1] += 5; u.set(0, -17); b[0] = -17;
-                    checkEqual(u.values(), b, "lite apply/set");
-                    checkEqual(u.allProd(), std::accumulate(b.begin(), b.end(), lng(0)), "lite apply/set aggregate");
-                    checkEqual(t.get(0), a[0], "lite copy independence");}}}
-        int rounds = mode == "quick" ? 10 : mode == "full" ? 100 : 500;
-        for (int trial = 0; trial < rounds; ++trial) {
-            int n = 1 + int(rng() % 220);
-            vector<lng> a(n); for (lng &x : a) { x = lng(rng() % 100); }
-            SegmentTreeLite t(a, add, 0);
-            for (int step = 0; step < 250; ++step) {
-                context = "lite trial=" + show(trial) + " step=" + show(step);
-                int p = int(rng() % n); lng value = lng(rng() % 100);
-                if (step % 2) { t.set(p, value); a[p] = value; }
-                else { t.apply(p, value); a[p] += value; }
-                checkEqual(t.get(p), a[p], "lite set/apply/get(" + show(p) + ")");
-                int l = int(rng() % (n + 1)), r = int(rng() % (n + 1));
-                if (l > r) { std::swap(l, r); }
-                lng sum = 0; for (int i = l; i < r; ++i) { sum += a[i]; }
-                checkEqual(t.prod(l, r), sum, "lite random prod(" + show(l) + "," + show(r) + ")");
-                lng cap = lng(rng() % (100 * n + 1));
-                int calls = 0, bound = 3 * std::bit_width(uint(t.base)) + 1;
-                auto pred = [cap, &calls](lng x) { ++calls; return x <= cap; };
-                int right = l, left = r; sum = 0;
-                while (right < n && sum + a[right] <= cap) { sum += a[right++]; }
-                checkEqual(t.maxRight(l, pred), right, "lite random maxRight(" + show(l) + ",cap=" + show(cap) + ")");
-                checkEqual(calls <= bound, true, "lite random maxRight pred calls");
-                sum = 0; calls = 0;
-                while (left && a[left - 1] + sum <= cap) { sum += a[--left]; }
-                checkEqual(t.minLeft(r, pred), left, "lite random minLeft(" + show(r) + ",cap=" + show(cap) + ")");
-                checkEqual(calls <= bound, true, "lite random minLeft pred calls");
-                checkEqual(t.allProd(), std::accumulate(a.begin(), a.end(), lng(0)), "lite random allProd");}}
-        rounds = mode == "quick" ? 10 : mode == "full" ? 80 : 250;
-        for (int trial = 0; trial < rounds; ++trial) {
-            int n = int(rng() % 40);
-            vector<string> words(n); vector<Affine> affine(n); vector<Mat> mats(n);
-            auto draw = [&](int i) {
-                for (auto &row : mats[i]) { for (lng &x : row) { x = rng() % 4 ? lng(rng() % 19) - 9 : NONE; }}
-                affine[i] = {int(rng() % 97), int(rng() % 97)}; words[i] = string(1, char('a' + rng() % 3));};
-            for (int i = 0; i < n; ++i) { draw(i); }
-            SegmentTreeLite s(words, Join{}, string());
-            SegmentTreeLite t(affine, Compose{}, Affine{1, 0});
-            SegmentTreeLite mt(mats, [](const Mat &u, const Mat &v) { return MaxPlus::op(u, v); }, MaxPlus::e());
-            int bound = 2 * std::bit_width(unsigned(mt.base)), calls = 0;
-            auto row = [&](Vec v, const Mat &g) { ++calls; return rowTimes(v, g); };
-            auto pred = [](const string &x) { return x.find("ab") == string::npos; };
-            for (int step = 0; step < 3; ++step) {
-                context = "lite noncommutative trial=" + show(trial) + " step=" + show(step) + " strings=" + show(words);
-                for (int l = 0; l <= n; ++l) {
-                    string joined;
-                    for (int r = l; r <= n; ++r) {
-                        string at = "(" + show(l) + "," + show(r) + ")";
-                        checkEqual(s.prod(l, r), joined, "lite concatenation" + at);
-                        int x = int(rng() % 97), y = x;
-                        for (int i = l; i < r; ++i) { y = affine[i].eval(y); }
-                        checkEqual(t.prod(l, r).eval(x), y, "lite affine prod" + at);
-                        checkEqual(t.fold(l, r, x, [](int u, const Affine &f) { return f.eval(u); }), y, "lite point set range composite fold" + at);
-                        Vec v{lng(rng() % 7), NONE, lng(rng() % 7) - 3}, want = v;
-                        for (int i = l; i < r; ++i) { want = rowTimes(want, mats[i]); }
-                        calls = 0; checkEqual(mt.fold(l, r, v, row), want, "lite max-plus fold" + at);
-                        checkEqual(calls <= bound, true, "lite fold act calls" + at);
-                        if (r < n) { joined += words[r]; }}
-                    int right = l, left = l; joined.clear();
-                    while (right < n && pred(joined + words[right])) { joined += words[right++]; }
-                    checkEqual(s.maxRight(l, pred), right, "lite ordered maxRight(" + show(l) + ")");
-                    joined.clear();
-                    while (left && pred(words[left - 1] + joined)) { joined = words[--left] + joined; }
-                    checkEqual(s.minLeft(l, pred), left, "lite ordered minLeft(" + show(l) + ")");}
-                if (n) {
-                    int p = int(rng() % n), q = int(rng() % n); draw(p);
-                    s.set(p, words[p]); t.set(p, affine[p]); mt.set(p, mats[p]);
-                    string tail(1, char('a' + rng() % 3)); Affine g{int(rng() % 97), int(rng() % 97)}, old = affine[q];
-                    s.apply(q, tail); words[q] += tail; t.apply(q, g); affine[q] = t.get(q);
-                    for (int x = 0; x < 97; ++x) { checkEqual(affine[q].eval(x), g.eval(old.eval(x)), "lite affine apply order x=" + show(x)); }}}}
-        context = "lite printing";
-        SegmentTreeLite p(vector<lng>{3, -1, 4}, add, 0); p.set(1, 5);
-        SegmentTreeLite empty(vector<lng>{}, add, 0);
-        SegmentTreeLite mn(vector<int>(2, INT_MAX), [](int u, int v) { return min(u, v); }, INT_MAX); mn.set(1, 7);
-        checkEqual(printOf(p), string("3 5 4"), "lite <<"); checkEqual(viewOf(p), string("{3, 5, 4}\n"), "lite debugView");
-        checkEqual(printOf(empty), string(""), "lite << empty"); checkEqual(viewOf(empty), string("{}\n"), "lite debugView empty");
-        checkEqual(printOf(mn), string("2147483647 7"), "lite << Min identity"); checkEqual(viewOf(mn), string("{2147483647, 7}\n"), "lite debugView Min");
-        std::cout << "PASS lite: exhaustive and random sums and ORs, strings, affine and max-plus folds, searches, printing\n";}
+        exhaustive<AsLite>(); booleans<AsLite>(); randomHistories<AsLite>(rng); stateful<AsLite>(rng);
+        noncommutative<AsLite>(rng); folds<AsLite>(rng); printing<AsLite>();
+        context = "lite default F";
+        SegmentTreeLite<lng> d(3, [](lng x, lng y) { return max(x, y); }, LLONG_MIN); d.set(1, 4);
+        checkEqual(d.allProd(), lng(4), "function-pointer op"); checkEqual(d.prod(2, 3), LLONG_MIN, "function-pointer identity");
+        std::cout << "PASS lite default F\n";}
 
     void invalid(const string &name) {
         Tree t(vector<lng>{1, 2, 3});
@@ -590,7 +513,8 @@ namespace {
         else if (name == "prod-ids-reversed") { (void)t.prodIds(2, 1); }
         else if (name == "prod-ids-end") { (void)t.prodIds(0, 4); }
         else if (name == "set-many-empty-tree") { Tree x(0); x.setManySorted({{0, 1}}); }
-        else if (name == "lite-oversize") { SegmentTreeLite x(vector<bool>((1 << 29) + 1), std::logical_or<bool>(), false); }
+        else if (name == "lite-negative-size") { SegmentTreeLite<lng, std::plus<lng>> x(-1, {}, 0); }
+        else if (name == "lite-oversize") { SegmentTreeLite<bool, std::logical_or<bool>> x((1 << 29) + 1, {}, false); }
         else if (name == "lite-get-end") { (void)SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).get(3); }
         else if (name == "lite-set-negative") { SegmentTreeLite(vector<lng>{1, 2, 3}, std::plus<lng>(), 0).set(-1, 1); }
         else if (name == "lite-apply-end") { SegmentTreeLite(vector<lng>{1, 2}, std::plus<lng>(), 0).apply(2, 1); }
@@ -601,6 +525,23 @@ namespace {
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
 } // namespace
+
+// Past a violated size (n < 0 or n > 2^29, assertions off) the size is clamped, so the doubling of base ends and every write
+// stays in the tree; bool trees keep the 2^30-leaf tables at 128 MB.
+#ifdef NDEBUG
+static void bounded() {
+    for (int N : {-5, (1 << 30) + 1, INT_MAX}) {
+        context = "NDEBUG size " + show(N); int want = std::clamp(N, 0, 1 << 29);
+        SegmentTree<Or<bool>> t(N); checkEqual(t.n, want, "full n"); checkEqual(t.allProd(), false, "full allProd");
+        SegmentTreeLite<bool, std::logical_or<bool>> u(N, {}, false); checkEqual(u.n, want, "lite n"); checkEqual(u.allProd(), false, "lite allProd");}
+    if (mode != "quick") {
+        context = "NDEBUG vector past 2^29"; vector<bool> a((1 << 29) + 3); a.back() = true; a[(1 << 29) - 1] = true;
+        SegmentTree<Or<bool>> t(a); checkEqual(t.n, 1 << 29, "full n"); checkEqual(t.allProd(), true, "full keeps the first 2^29");
+        SegmentTreeLite<bool, std::logical_or<bool>> u(a, {}, false); checkEqual(u.n, 1 << 29, "lite n");
+        checkEqual(u.allProd(), true, "lite keeps the first 2^29");}}
+#else
+static void bounded() {}
+#endif
 
 int main(int argc, char **argv) {
     try {
@@ -615,7 +556,7 @@ int main(int argc, char **argv) {
         std::cout << "segmenttree seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         std::mt19937_64 rng(seed);
-        exhaustive(); booleans(); randomHistories(rng); stateful(rng); noncommutative(rng); folds(rng);
-        setManyExhaustive(); setManyRandom(rng); setManyPayloads(rng); printing(); lite(rng);
+        exhaustive<AsFull>(); booleans<AsFull>(); randomHistories<AsFull>(rng); stateful<AsFull>(rng); noncommutative<AsFull>(rng); folds<AsFull>(rng);
+        setManyExhaustive(); setManyRandom(rng); setManyPayloads(rng); printing<AsFull>(); lite(rng); bounded();
         std::cout << "PASS segmenttree checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL segmenttree seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

@@ -126,8 +126,11 @@ void printing() {
     context = "printing"; history.clear();
     DSU d(4); d.uniteSets(1,3); d.uniteSets(2,3);
     check(printOf(d),string("0 1 1 1"),"<<"); check(viewOf(d),string("{0, 1, 1, 1}\n"),"debugView");
-    check(d.par[2],1,"<< and debugView leave paths as they were");
-    check(printOf(DSU()),string(""),"<< empty"); check(viewOf(DSU(1)),string("{0}\n"),"debugView singleton");
+    // par = {0, 0, 0, 2}: vertex 3 sits at depth 2, so a compressing walk would point it at 0.
+    DSU deep(4); deep.uniteSets(0,1); deep.uniteSets(2,3); deep.uniteSets(0,2); check(deep.par == vector<int>({0,0,0,2}),true,"depth-2 parents");
+    check(printOf(deep),string("0 0 0 0"),"<< depth 2"); check(deep.par[3],2,"<< leaves paths as they were");
+    check(viewOf(deep),string("{0, 0, 0, 0}\n"),"debugView depth 2"); check(deep.par[3],2,"debugView leaves paths as they were");
+    check(printOf(DSU()),string(""),"<< empty"); check(viewOf(DSU()),string("{}\n"),"debugView empty"); check(viewOf(DSU(1)),string("{0}\n"),"debugView singleton");
     cout << "PASS DSU printing\n";}
 int main(int argc, char **argv) {
     string invalid;

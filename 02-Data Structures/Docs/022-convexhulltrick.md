@@ -20,13 +20,13 @@ Both structures take a value type `T`: `lng` (the default) or a floating type (`
 - `query(x)`: binary search for the first hull line not worse than its successor; returns `{value, line id}`, or `{NONE, -1}`. O(log(n)). Const.
 - `queryMonotone(x)`: moves the pointer `ptr` right while the next line is strictly better and left while the previous line is not worse, then returns as `query`. Correct for any `x` (the strict-then-tie-then-strict shape makes a local optimum global, and the two moves cannot alternate); O(1 + distance moved). For `T = lng` and `x` monotone in either direction across calls, the pointer moves O(n + q) in total: insertions shift it by one per popped line and clamp it into the hull. For floating `T` this amortized bound is not proved (rounding can break unimodality), only the per-call bound.
 - Ties (`T = lng`): when two hull lines are optimal at `x`, both queries return the front-most one, so `query` and `queryMonotone` always give the same `{value, line id}` (user decision 2026-10-28). For floating `T` the rounded neighbour comparisons need not be monotone along the hull, so the two queries may return different lines, each within the approximate contract.
-- Printing: `os << h` writes the hull's lines front to back as given (`m b` each, negation undone), separated by single spaces, nothing when empty, in O(n) time; for `MAX = false` the slopes decrease, for `MAX = true` they increase. The `debugView` hook (`03-cpp.md`, Printing) records `lines` as `(m, b, line id)` in the same order and `ptr`, the hull position `queryMonotone` starts from.
+- Printing: `os << h` writes the hull's lines in id order (`03-cpp.md`, Printing: a container of functions its functions in id order), as given (`m b` each, negation undone), separated by single spaces, nothing when empty, in O(n * log(n)) time and O(n) space; lines a later one removed from the hull are not printed. The `debugView` hook (`03-cpp.md`, Printing) records `lines` as `(m, b, line id)` front to back (for `MAX = false` the slopes decrease, for `MAX = true` they increase) and `ptr`, the hull position `queryMonotone` starts from.
 - Protected helpers: `bad` (the hull test above), `notWorse` (the neighbour comparison above) and `result` (a stored line's value at `x` with the negation undone, and its id).
 
 ### LineContainer<MAX = False, T = lng>
 
 - `addLine(m, b)`: any slope; amortized O(log(n)). `s` is a multiset ordered by slope; `p` is the last `x` where the line is optimal (floor division for `lng`, plain division for floating `T`), `INF` for the last line (`LLONG_MAX`, or infinity), and a line whose `p` reaches its successor's is erased (KACTL `LineContainer`).
-- Printing: `os << c` writes the stored lines in slope order of the internal upper envelope (ascending slope for `MAX = true`, descending for `MAX = false`), as given (`m b` each, negation undone), separated by single spaces, nothing when empty, in O(n) time; a dominated parallel line kept with `p = -INF` prints too. The hook records `lines` as `(m, b, p)`, `p` as stored (`INF` for the last line: `LLONG_MAX`, or infinity).
+- Printing: `LineContainer` keeps no line ids, so slope order stands in for the id order of `03-cpp.md` (Printing): `os << c` writes the stored lines in slope order of the internal upper envelope (ascending slope for `MAX = true`, descending for `MAX = false`), as given (`m b` each, negation undone), separated by single spaces, nothing when empty, in O(n) time; a dominated parallel line kept with `p = -INF` prints too. The hook records `lines` as `(m, b, p)`, `p` as stored (`INF` for the last line: `LLONG_MAX`, or infinity).
 - Protected helpers: `div` (floor division for `lng`, plain division for floating `T`) and `isect` (sets `x->p` and reports whether `y` is no longer needed, KACTL's).
 - `query(x)`: the line with the first `p >= max(x, -INF + 1)`; returns the value or `NONE`. O(log(n)). A worse parallel line inserted first is never erased and keeps `p = -INF` (KACTL keeps it too); every integer breakpoint is at least `LLONG_MIN + 2 = -INF + 1`, so the search skips it and finds the first undominated line, optimal on all `x <= p` including `LLONG_MIN`. For floating `T`, `-INF + 1` is minus infinity and the key is `x`.
 
@@ -49,7 +49,7 @@ Tester `96-Local Testing/02-Data Structures/022-convexhulltrick_tester.cpp`, ent
 | Tie rule (`lng`) | `ties` (y = x and y = -x at 0, concurrent triples, ties at breakpoints, pointer approaching from both sides) | Expected front-most line id |
 | Floating `T` (`double`, `long double`): `addLine`, `query`, `queryMonotone` for both structures | `floating edges`, `floating random` (40 runs of up to 30 lines quick, 400 of up to 80 full; a quarter with integer inputs; x up to 10^6, 1000 or 1), `floating scale` (3000 quick, 10^5 full) | Brute force in `long double` (for `double`) or `_Float128` (for `long double`) within `8 eps (1 + max(abs(m x) + abs(b)))`, eight times the worst error seen; each returned id's line evaluates in `T` exactly to the returned value; a `_Float128` Li Chao oracle at scale |
 | `NONE`, `{NONE, -1}` when empty | `edges`, `floating edges` | Literal values (`max()`, `lowest()` for floating `T`) |
-| `<<`, `debugView` of both structures | `printing` | Literal text: empty structures, a three-line `MonotoneCHT` after a `queryMonotone` moved its pointer, a `MAX` hull (negation undone), a `LineContainer` with a finite and an `INF` breakpoint, a `double` one with an infinite breakpoint |
+| `<<`, `debugView` of both structures | `printing` | Literal text: empty structures, a three-line `MonotoneCHT` after a `queryMonotone` moved its pointer, a `MonotoneCHT` whose front insertion puts id order against hull order, a `MAX` hull (negation undone), a `LineContainer` with a finite and an `INF` breakpoint, a `double` one with an infinite breakpoint |
 | Preconditions | `invalid` | `MonotoneCHT` slope and intercept at `±2^62`, slope strictly inside the hull range (min and max), floating slope `1e200` and intercept `1e-200` outside `[2^-256, 2^256]`; `LineContainer` slope and intercept at `±2^62`, `long double` slope `1e1300` |
 
 ## Commands and Results
@@ -83,6 +83,25 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 python3 '00-Guidelines/13-Plan/plan.py' check
 ```
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (2 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 1551 MB) and g++-14 (peak 1576 MB), one stress round (peak 605 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 a printing test with a negative breakpoint that divides exactly was added, which kills the mutant 290 (`%` turned into `+` in `div`), and the full runs, the stress round and extraction `testers` were rerun with it and passed.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `MonotoneCHT`'s `<<` prints its lines in id order from a sorted copy, as a container of functions asks, `LineContainer` has the data line of its envelope, and the tester checks a hull whose order differs from the ids. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run; its mutation stage sampled the changed lines and failed only for want of the lines above. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-21, header blob `302438a70d91`; `05-testing.md`, Coverage), the stage `022-convexhulltrick coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/022-convexhulltrick_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 82 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/022-convexhulltrick_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 58 branches, 7 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 35, 45 and 110, which the checked build's `--invalid` probes reach in processes the coverage run does not count; lines 9, 12: the failure outcomes of `cht_detail::inDomain`, which only the assertions of `addLine` call.
+
+Mutation sample (2026-12-21, header blob `302438a70d91`): 12 of 12 killed
 
 ## Sources
 

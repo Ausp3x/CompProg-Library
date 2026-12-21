@@ -618,24 +618,29 @@ namespace {
         OrderedMultiSet<int> ms(vector<int>{5, 2, 5});
         check(printOf(ms) == "2 5 5" && viewOf(ms) == "{2, 5, 5}\n", "OrderedMultiSet << and debugView");
         check(printOf(OrderedMultiSet<int>()).empty() && viewOf(OrderedMultiSet<int>()) == "{}\n", "OrderedMultiSet empty");
-        Offline o(vector<lng>{4, 1, 9}); o.insert(4); o.insert(1); o.insert(4);
-        check(printOf(o) == "1 4 4" && viewOf(o) == "{1, 4, 4}\n", "OrderedMultiSetOffline << and debugView");
-        check(printOf(Offline(vector<lng>{4})).empty() && viewOf(Offline(vector<lng>{4})) == "{}\n", "OrderedMultiSetOffline empty");
         ConsecutivePairs<int> cp; cp.insert(1); cp.insert(6); cp.insert(4);
         check(printOf(cp) == "1 4 6" && viewOf(cp) == "keys: {1, 4, 6}\ngaps: {2, 3}\n", "ConsecutivePairs << and debugView");
         check(printOf(ConsecutivePairs<int>()).empty() && viewOf(ConsecutivePairs<int>()) == "keys: {}\ngaps: {}\n", "ConsecutivePairs empty");}
 
-    // The Lite form on the oracles and fixtures of OrderedMultiSetOffline, then its printing against the full type's text.
+    // OrderedMultiSetOffline and its Lite form: << on the full type alone (the Lite form keeps only the hook), empty and
+    // with repeated keys, numbers and strings.
+    template<template<typename...> class Set> void offlinePrinting(const string &tag) {
+        context = tag + " printing";
+        Set<lng> o(vector<lng>{4, 1, 9}), none(vector<lng>{4}); o.insert(4); o.insert(1); o.insert(4);
+        Set<string> w(vector<string>{"b", "a"}); w.insert("b"); w.insert("a");
+        if constexpr (!std::is_same_v<Set<lng>, OrderedMultiSetOfflineLite<lng>>) {
+            check(printOf(o) == "1 4 4" && printOf(none).empty() && printOf(w) == "a b", tag + " <<");}
+        check(viewOf(o) == "{1, 4, 4}\n" && viewOf(none) == "{}\n" && viewOf(w) == "{a, b}\n", tag + " debugView");}
+
+    // The Lite form on the oracles, fixtures and printing tests of OrderedMultiSetOffline.
     void lite(std::mt19937_64 &rng) {
         offlineTests<OrderedMultiSetOfflineLite>(rng, [](const vector<lng> &u, Order) { return OrderedMultiSetOfflineLite<lng>(u); }, true);
-        context = "lite printing";
-        OrderedMultiSetOfflineLite<lng> o(vector<lng>{4, 1, 9}); o.insert(4); o.insert(1); o.insert(4);
-        Offline full(vector<lng>{4, 1, 9}); full.insert(4); full.insert(1); full.insert(4);
-        check(printOf(o) == "1 4 4" && viewOf(o) == "{1, 4, 4}\n" && printOf(o) == printOf(full) && viewOf(o) == viewOf(full), "OrderedMultiSetOfflineLite << and debugView");
-        OrderedMultiSetOfflineLite<lng> none(vector<lng>{4});
-        check(printOf(none).empty() && viewOf(none) == "{}\n", "OrderedMultiSetOfflineLite empty");
-        OrderedMultiSetOfflineLite<string> w(vector<string>{"b", "a"}); w.insert("b"); w.insert("a");
-        check(printOf(w) == "a b" && viewOf(w) == "{a, b}\n", "OrderedMultiSetOfflineLite strings");
+        offlinePrinting<OrderedMultiSetOfflineLite>("lite");
+#ifdef NDEBUG
+        // A key outside the universe (index -1, assertions off) changes no count instead of looping on cnt[-1].
+        OrderedMultiSetOfflineLite<lng> o(vector<lng>{1, 3}); o.insert(2); o.insert(3);
+        check(o.count(1) == 0 && o.count(3) == 1 && o.rank(4) == 1, "lite NDEBUG insert outside the universe");
+#endif
         std::cout << "PASS lite OrderedMultiSetOfflineLite oracles and printing\n";}
 
     void invalid(const string &name) {
@@ -681,6 +686,6 @@ int main(int argc, char **argv) {
         if (!probe.empty()) { invalid(probe); }
         std::mt19937_64 rng(seed);
         staticTests(rng); dynamicTests(rng); splitJoinTests(rng); offlineTests<OrderedMultiSetOffline>(rng, [](const vector<lng> &u, Order c) { return Offline(u, c); }, false);
-        pbdsAndGeneric(); consecutivePairsTests(rng); sizeLimits(); printing(); lite(rng);
+        pbdsAndGeneric(); consecutivePairsTests(rng); sizeLimits(); printing(); offlinePrinting<OrderedMultiSetOffline>("offline"); lite(rng);
         std::cout << "PASS ordered_set checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL ordered_set seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

@@ -26,6 +26,19 @@ Printing (`03-cpp.md`, Printing), the same for all three structures: `os << x` w
 
 Under `NDEBUG`, popping an empty structure is a no-op, because the pops never move the vector end below its start; `front`, `back` and `top` on an empty structure read invalid memory. All calls stay O(1) amortized.
 
+### Internals
+
+Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
+
+- `SWAGQueue::pop`: pops the front, first moving the back stack to the front when the front is empty.
+  - Guard, `if (!fr.empty()) { fr.pop_back(); }`: under `NDEBUG` a pop on an empty structure returns without popping an empty vector (Violated Preconditions); with assertions on, the `assert` before it stops first, so no test reaches it.
+- `SWAGDeque::popFront`: pops the front, first splitting the back half over when the front is empty.
+  - Guard, `if (!fr.empty()) { fr.pop_back(); }`: under `NDEBUG` a pop on an empty structure returns without popping an empty vector (Violated Preconditions); with assertions on, the `assert` before it stops first, so no test reaches it.
+- `SWAGDeque::popBack`: the same at the back.
+  - Guard, `if (!bk.empty()) { bk.pop_back(); }`: under `NDEBUG` a pop on an empty structure returns without popping an empty vector (Violated Preconditions); with assertions on, the `assert` before it stops first, so no test reaches it.
+- `SWAGStack::pop`: pops the top.
+  - Guard, `if (!st.empty()) { st.pop_back(); }`: under `NDEBUG` a pop on an empty structure returns without popping an empty vector (Violated Preconditions); with assertions on, the `assert` before it stops first, so no test reaches it.
+
 ### Legacy Mapping
 
 | Renamed (DS04/DS05/DS06/DS47 monoid pass, 2026-10-17) | Replacement |
@@ -76,6 +89,26 @@ python3 '96-Local Testing/02-Data Structures/030-aggregation_queue_tester.py' --
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (3 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 78 MB) and g++-14 (peak 1075 MB), one stress round (peak 645 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the four `if (!...empty())` guards of the `pop` operations got their `// guard` tags and Internals items; `06-compare.py same --printing` then gave the `Machine code` line below, which stands for the coverage run and mutation sample of the blob before it.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `SWAGDeque` has the data line of its two sides. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run and the mutation sample. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-20, header blob `b85a4ed1702e`; `05-testing.md`, Coverage), the stage `030-aggregation_queue coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/030-aggregation_queue_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 73 lines with a counter in 2 builds, 3 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/030-aggregation_queue_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 38 branches, 13 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 27, 28, 32, 66, 67, 72, 76, 116 and 119, which the checked build's `--invalid` probes reach in processes the coverage run does not count; lines 32, 72, 76: the lone `assert(!empty());` of `pop`, `popFront` and `popBack`, which runs: clang counts it taken over 870000 times in each; gcov's checked build ties its code to the next line; line 36: the guard `if (!fr.empty())` of `SWAGQueue::pop` (Internals), past a violated precondition; line 74: the guard `if (!fr.empty())` of `SWAGDeque::popFront` (Internals), past a violated precondition; line 78: the guard `if (!bk.empty())` of `SWAGDeque::popBack` (Internals), past a violated precondition; line 119: the guard `if (!st.empty())` of `SWAGStack::pop` (Internals), past a violated precondition.
+
+Mutation sample (2026-12-20, header blob `b85a4ed1702e`): 50 of 50 killed
+Machine code (2026-12-21, header blob `5ac86dc701a5`, base blob `b85a4ed1702e`): identical against f0deb569368b, 3 builds, 2750 functions identical, 0 printing functions differ, g++-15 15.3.0 -fno-inline
 
 ## Sources
 

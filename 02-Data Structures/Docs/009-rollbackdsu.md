@@ -33,7 +33,20 @@ Vertices are `[0, n)` with `0 <= n <= INT_MAX`. Union by size; on equal sizes th
 
 ### Violated Preconditions
 
-Under `NDEBUG`, an out-of-range vertex reads outside the arrays and `undo` on an empty history reads an empty vector (undefined). `rollback(t)` stops at an empty history for `t < 0` and does nothing for `t > snapshot()`. Every loop is bounded by the depth or the history length.
+Under `NDEBUG`, an out-of-range vertex reads outside the arrays (undefined). `undo` on an empty history returns unchanged, and `rollback(t)` stops at an empty history for `t < 0` and does nothing for `t > snapshot()` (Internals). Every loop is bounded by the depth or the history length.
+
+### Internals
+
+Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
+
+- `RollbackDSU::undo`: pops the latest history entry and, for a merge, detaches the merged root.
+  - Guard, `if (his.empty()) { return; }`: with `NDEBUG` an `undo` on an empty history returns instead of reading `his.back()` of an empty vector and writing through its garbage; with assertions on, the `assert` before it stops first. The tester's `NDEBUG` block calls it on a fresh structure and past the history, then checks later valid calls.
+- `RollbackDSU::rollback`: undoes entries until `snapshot()` is `t`.
+  - Guard, `while (snapshot() > max(t, 0))`: with `NDEBUG` a negative `t` stops at an empty history instead of calling `undo` forever; with assertions on, `0 <= t` holds and `max(t, 0)` is `t`.
+- `RollbackDSUAggregate::undo`: restores the root's value and edge count, then undoes the `RollbackDSU` entry.
+  - Guard, `if (his.empty()) { return; }`: as in `RollbackDSU::undo`, before reading `his.back()` and `old.back()`.
+- `RollbackDSUAggregate::rollback`: as in `RollbackDSU`.
+  - Guard, `while (snapshot() > max(t, 0))`: as in `RollbackDSU::rollback`.
 
 ### Legacy Mapping
 
@@ -79,6 +92,25 @@ Package runs:
 | 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode stress --seed 7` | PASS, 27,165,990 checks per configuration, MEMORY peak 824 MB |
 | 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace, sanitizer self-tests; MEMORY peak 1834 MB |
 | 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 77 MB) and g++-14 (peak 68 MB), one stress round (peak 805 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `undo` on an empty history returns without touching the arrays, in `RollbackDSU` and `RollbackDSUAggregate`, `rollback` stops at zero records, and both are tagged, with four items under Internals and a test under NDEBUG. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run; its mutation stage sampled the changed lines and failed only for want of the lines above. The extraction `lite` stage of `029-weighteddsu.hpp` then found `RollbackWeightedDSU` at 90 lines with what it uses, the two new guards counted, so `RollbackDSU::undo` and `RollbackWeightedDSU::undo` each join two statements on one line (88 lines, tokens unchanged); a second run (`07-checks.py --only`, the same day) passed the full runs, the stress round, the extraction stages and the coverage run on that text and sampled it from master, the records above. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-21, header blob `5a6ea97e25d1`; `05-testing.md`, Coverage), the stage `009-rollbackdsu coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 74 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/009-rollbackdsu_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 27 branches, 7 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 12, 26, 32, 36, 78, 94 and 102, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+Mutation sample (2026-12-21, header blob `5a6ea97e25d1`): 47 of 50 killed; equivalent: 264 `u != a.n` in `RollbackDSU`'s `<<`: u counts up from 0 by one to a bound that is never negative; 269 the same loop in its debugView; 299 the same loop in `RollbackDSUAggregate`'s debugView
+
 
 ## Sources
 

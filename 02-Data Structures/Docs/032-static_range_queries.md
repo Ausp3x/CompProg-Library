@@ -55,6 +55,31 @@ Ranges are zero-based and half-open, `0 <= l <= r <= n`, asserted once per query
 - Cost: O((1 + min(d, (r - l) / t)) * log(n)) per query for `d` distinct values in the range, with at most `(r - l) / t` reported pairs; the wavelet matrix takes O(n * log(n)) build and O(n * log(n)) bits. The scan relies only on `descend`, row 17's public helper with its contract in [017-waveletmatrix.md](017-waveletmatrix.md) (user decision 2026-11-02). The candidate's rank is recomputed by `lowerRank` (one binary search per candidate, dominated by the descents) instead of read from the address `kth` returns, an undocumented internal. A k-majority query (count above `(r - l) / k`) is `t = (r - l) / k + 1`.
 - Printing: `os << t` writes `a` in index order through `WaveletMatrix::access`, separated by single spaces (nothing for `n = 0`), in O(n * log(n)); the `debugView` hook records `a` as one sequence.
 
+### PersistentRangeMexLite
+
+`PersistentRangeMexLite(a)`, `mex(l, r)` in `032-static_range_queries_lite.hpp` (`03-cpp.md`, Lite Forms): the Lite form of `PersistentRangeMex`, with its algorithm, domain and results (`T` an integer type other than `bool` and the character types, ignored values below 0 or at least `n`, `n < 2^26`) and the same bounds: O(n * log(n)) build and memory, O(log(n)) per query. 33 lines as `grab` prints it, the hook not counted.
+
+- Storage: a persistent tree over the values `[0, n)` in three parallel arrays `lc`, `rc` and `last` (the left child, right child and the minimum last occurrence of the node's values). Node 0 is the all-absent tree of every size (its children are itself, `last = -1`), so no fill build is needed and an ignored value reuses the previous version, as in the full type. `set` copies the path to the value's leaf, O(log(n)) new nodes.
+- `mex` descends from `ver[r]` to the first value whose last occurrence is below `l`, going left whenever the left child holds one; when the whole tree has every value at or above `l` the descent ends at the last leaf and returns `n`, as `maxRight` does in the full type.
+- Kept: the bounds assertion of `mex` and the size assertion of the constructor (it keeps the node indices within `int`). Left out: the default constructor (an empty vector gives `n = 0`), the up-front pool reserve of the full type (the arrays grow by `push_back`, amortized O(1) per node), and `<<`, which the hook repeats (Printing). The struct is not a template, like the full type; the constructor's element type `T` is its template parameter, without a default.
+- Printing: the `debugView` hook of the full type on the form's fields, the prefix mexes `mex(0, r)` for `r = 1 … n`, with the same text as the full type.
+
+### RangeMajorityLite
+
+`RangeMajorityLite<T>(a)`, `majority(l, r, res)` in `032-static_range_queries_lite.hpp`: the Lite form of `RangeMajority`, with its algorithm, domain and results (`T` default-constructible, ordered by `<` and comparable by an `==` that agrees with it, `n <= 2^29`; `res` untouched on false, an empty range false) and the same bounds: O(n * log(n)) build, O(log(n)) per query, O(n) memory. 31 lines as `grab` prints it, the hook not counted.
+
+- Candidate: the Boyer–Moore vote (`vote`, the `MajorityVote::op` of [000-monoids.md](000-monoids.md) with an `int` count) folded over the range's nodes of a bottom-up tree of `2 * n` nodes, leaves at `n + i`. The iterative query visits disjoint nodes whose union is `[l, r)`; the vote keeps the invariant `s_y >= count_y - (len - count_y)` under every bracketing and order, so a strict majority ends as the candidate, as in the full type.
+- Verification: the pairs `(a[i], i)` sorted by `pair`'s order (`T`'s `<`, then the index; C++20 synthesizes it from `<` alone), and the candidate's count is the difference of two lower bounds on `(x, r)` and `(x, l)`, the full type's `StaticRangeFrequency::count`.
+- Kept: the bounds assertion of `majority` and the size assertion of the constructor. Left out: the default constructor (an empty vector gives `n = 0`) and `<<`, which the hook repeats (Printing).
+- Printing: the `debugView` hook of the full type on the form's fields, `a` in index order read from the leaves, with the same text as the full type.
+
+### Internals
+
+Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
+
+- `RangeThresholdFrequency::frequent`: visits the ranks `t - 1, 2 * t - 1, ...` of `[l, r)`, jumping past each value's whole run.
+  - Guard, `for (lng k = lng(t) - 1; t > 0 && k < r - l;)`: with `NDEBUG` a `t <= 0` returns an empty list instead of dividing by `t = 0` or stepping `k` backwards for `t < 0`; with assertions on, `t >= 1` holds and `t > 0` is always true. The probes `frequent-zero-threshold` and `frequent-negative-threshold` stop at the `assert` first.
+
 ### Aliases
 
 - Static range frequency (Library Checker `static_range_frequency`): `StaticRangeFrequency::count`. Distinct count (`static_range_count_distinct`, ei1333 `static-range-count-distinct`): `staticRangeCountDistinct`.
@@ -65,7 +90,7 @@ Search aliases (SUP24, grab --find): 主元素问题, 线段树与离线询问, 
 
 ## Feature-to-Test Map
 
-Tester `96-Local Testing/02-Data Structures/032-static_range_queries_tester.cpp`, entry `032-static_range_queries_tester.py` (driver `_00_contest_runner.py`; optimized, checked and ASan/UBSan builds; 24 assertion probes). BF is a brute force over the range with an ordered map or a direct count; the literal hand cases check the brute forces themselves. Seven deliberately broken scratch copies of the header (truncated mex values, an off-by-one majority test, wrong `frequent` ranks and others) all failed the tester (2026-11-02).
+Tester `96-Local Testing/02-Data Structures/032-static_range_queries_tester.cpp`, entry `032-static_range_queries_tester.py` (driver `_00_contest_runner.py`; optimized, checked and ASan/UBSan builds; 34 assertion probes). BF is a brute force over the range with an ordered map or a direct count; the literal hand cases check the brute forces themselves. Seven deliberately broken scratch copies of the header (truncated mex values, an off-by-one majority test, wrong `frequent` ranks and others) all failed the tester (2026-11-02).
 
 | Operation | Groups | Oracle |
 |---|---|---|
@@ -75,8 +100,11 @@ Tester `96-Local Testing/02-Data Structures/032-static_range_queries_tester.cpp`
 | `PersistentRangeMex::mex` | as `rangeMex`, plus default construction and `n = 0` | the same |
 | `RangeMajority::majority` | hand, edges, exhaustive, random (`int`, `lng`, `string`, point struct; dominant value at 50, 51, 60, 70, 95%), scaleGeneric samples | BF; a counting tally at scale; `res` checked untouched on false |
 | `RangeThresholdFrequency::frequent` | the same; exhaustive tries every `t` in 1 … len + 1; random tries `t` in {1, 2, len/3 + 1, len/2, len/2 + 1, len, len + 1, `INT_MAX`} | BF; a counting tally at scale |
+| `PersistentRangeMexLite::mex` | `lite`: the literal, edge (`n = 0`, values beyond 32 bits and the sign bit), mexExhaustive, randomMex and scaleMex cases of `PersistentRangeMex`, through the same functions templated over the type | the same |
+| `RangeMajorityLite::majority` | `lite`: the literal, edge, exhaustive (`int`, `string`, point struct), random and scaleGeneric cases of `RangeMajority`, through the same functions templated over the type | the same |
 | `<<`, `debugView` of the four structs | `printing` | Literal text of a small value of each (`string` and `Pt` values, a negative value, a value at or above `n` that `PersistentRangeMex` ignores) and of each empty value |
-| Preconditions | probes: `l > r`, `r > n`, `l < 0` for every operation; `t = 0` and `t = -1` for `frequent` | checked build aborts |
+| `debugView` of the two Lite forms | `lite` | The full types' literal text and the full types' own hook output on the same value, and `{}` for an empty value |
+| Preconditions | probes: `l > r`, `r > n`, `l < 0` for every operation, the Lite forms included (`lite-*`), and `r > n = 0` for both forms; `t = 0` and `t = -1` for `frequent`; `2^26` values for both persistent forms (`persistent-size`, `lite-persistent-size`) | checked build aborts |
 
 Arrays: tiny and wide alphabets with extremes, one dominant value, all equal, sorted, reversed, runs, permutations of `0 … n - 1` and gapped `0 … k`. Queries: random order with duplicates, empty ranges, `l == r == n`, full, prefix, suffix and short ranges.
 
@@ -132,6 +160,39 @@ python3 '96-Local Testing/03-consistency.py' --braces '02-Data Structures/032-st
 python3 '96-Local Testing/03-consistency.py'
 python3 '00-Guidelines/13-Plan/plan.py' check
 ```
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (2 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 2224 MB) and g++-14 (peak 2252 MB), one stress round (peak 941 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the precondition probe `lite-persistent-size` was added, which kills the Lite mutant 32 (the size assertion of `PersistentRangeMexLite` removed), and the full runs, the stress round and extraction `testers` were rerun with it and passed.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the loop of `RangeThresholdFrequency::frequent` is tagged as the guard of a threshold below 1, with its item under Internals, and the probe `persistent-size` checks the size assertion of `PersistentRangeMex`. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, the coverage run and the mutation stage, the header's tokens unchanged since its sample. A second run (`07-checks.py --only`, the same day) resampled from master the mutation records that named an earlier text differing only in comments or layout, since `04-mutation.py check` takes only the current text; the lines above are its. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-21, header blob `f5b0e276f790`; `05-testing.md`, Coverage), the stage `032-static_range_queries coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/032-static_range_queries_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 110 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/032-static_range_queries_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 44 branches, 9 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 23, 55, 103, 109, 133 and 162, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 13: a size assertion whose failing input the tester does not build: 2^31 values, 2 GB and more; line 82: a size assertion whose failing input the tester does not build: over 2^29 values of an integer type wider than a character, 1 GB and more; line 164: the outcome `t <= 0` of `RangeThresholdFrequency::frequent`, which its assertion `t >= 1` excludes before the loop.
+
+Coverage run (2026-12-21, lite blob `214b5ee39bd5`; `05-testing.md`, Coverage), the stage `032-static_range_queries coverage` (its Lite form, in the same builds):
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/032-static_range_queries_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 48 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/032-static_range_queries_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 23 branches, 4 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 13, 18, 51 and 58, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+
+Mutation sample (2026-12-21, lite blob `214b5ee39bd5`): 49 of 50 killed; equivalent: 218 `i != n` in the constructor of `PersistentRangeMexLite`: i counts up from 0 by one to a bound that is never negative
+Mutation sample (2026-12-21, header blob `f5b0e276f790`): 48 of 50 killed; equivalent: 135 dropping `res.reserve(a.size())` in `leaves`: capacity only, the same values are pushed; 538 `i != a.wm.n` in `RangeThresholdFrequency`'s debugView: i counts up from 0 by one to a bound that is never negative
 
 ## Sources
 

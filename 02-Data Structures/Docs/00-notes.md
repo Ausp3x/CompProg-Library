@@ -4,7 +4,7 @@ Folder-wide contracts, ownership boundaries, migration obligations and per-packa
 
 ## Lite Forms
 
-Input convention of this folder's Lite forms (`00-Guidelines/03-cpp.md`, Lite Forms; user decision 2026-12-19): the element type is a template parameter `T` without a default, a structure builds from a `vector<T>`, and its operation is a callable passed in (a monoid's `op` and identity as constructor arguments), with 0-based half-open ranges as in the full headers.
+Input convention of this folder's Lite forms (`00-Guidelines/03-cpp.md`, Lite Forms; user decision 2026-12-19): the element type is a template parameter `T` without a default, a structure builds from a `vector<T>` (a grid from a `vector<vector<T>>`, rows of equal length), and its operation is a callable passed in (a monoid's `op` and identity as constructor arguments), with 0-based half-open ranges as in the full headers.
 
 ## Common Contracts
 

@@ -23,7 +23,8 @@ complexity line: `, ` between components, a function without parentheses, the re
 reference `X: as name`: an unknown name, a name whose line lacks the component, a name whose component is itself a reference -> test_reference;
 no date, package id or file name in a comment -> test_names;
 `### Internals` of the evidence document: missing while the header has tags, a tag without its Guard item or with two, a Guard item on an untagged
-statement or on two tagged lines, an item without a note, a statement and a name the header does not hold -> test_internals;
+statement or on two tagged lines, an item without a note, a statement and a name the header does not hold -> test_internals; a Lite form's
+tags against the items of its header's document that name a `...Lite` declaration, the others left to the header -> test_internals_lite;
 a header outside CONVERTED under `--braces` keeps the cap and is not held to the shapes -> test_unconverted;
 access labels: a clean struct with helpers, friend declarations, defaults `= {}`, a requires-clause and a nested struct with its own `protected:`;
 `public:`, `private:`, a second `protected:`, no blank line or two before it, another indentation, a field, a constant, an alias, a nested type, a
@@ -238,6 +239,26 @@ class Comments(unittest.TestCase):
         self.rejects('S: O(1); Q: O(1); M: O(1)', 'S: O(1); Q: as inv; M: O(1)', missing)
         self.assertEqual(self.check(FIXTURE.replace('S: O(1); Q: O(1); M: O(1)', 'S: O(1); Q: as tryInv; M: as inv'))[0], 1)
         self.assertEqual(self.check(FIXTURE.replace('S: O(1); Q: O(1); M: O(1)', 'S: O(1); Q: O(1); M: as tryInv'))[0], 0)
+
+    def test_internals_lite(self):
+        lite = self.path.with_name('fx_lite.hpp')
+        form = '#pragma once\n\nstruct FxLite {\n    int n = 0;\n\n    void pop() {\n        if (n > 0) { --n; } // guard\n        n += 0;}\n};\n'
+        both = DOC.replace('- `URL`:', '- `FxLite::pop`: pops one.\n  - Guard, `if (n > 0)`: stops at zero.\n- `URL`:')
+        def run(doc):
+            lite.write_text(form)
+            self.doc.write_text(doc)
+            r = subprocess.run([sys.executable, str(VALIDATOR), '--comments', str(lite)], capture_output=True, text=True)
+            return r.returncode, r.stdout + r.stderr
+        try:
+            self.assertEqual(run(both)[0], 0, 'the header\'s items are not the form\'s: ' + run(both)[1])
+            self.assertEqual(self.check(FIXTURE, doc=both)[0], 0, 'the form\'s items are not the header\'s')
+            code, out = run(DOC)
+            self.assertEqual(code, 1, out)
+            self.assertIn('this `// guard` has no Guard item', out)
+            code, out = run(both.replace('`FxLite::pop`', '`FxLite::push`'))
+            self.assertIn('declares no `push`', out)
+        finally:
+            lite.unlink()
 
     def test_names(self):
         for new in ('R: r mod m, since 2026-12-04', 'R: r mod m, as C03 measured', 'R: r mod m, see 07-modint.md'):

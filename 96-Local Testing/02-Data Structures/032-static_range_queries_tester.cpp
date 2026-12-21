@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/032-static_range_queries.hpp"
+#include "../../02-Data Structures/032-static_range_queries_lite.hpp"
 #include "../00-print.hpp"
 
 namespace {
@@ -97,28 +98,37 @@ namespace {
         while (seen[m]) { ++m; }
         return m;}
 
+    // The majority type under test: RangeMajority runs every operation, RangeMajorityLite majority alone.
+    template<template<class> class RM> constexpr bool FULL_RM = std::is_same_v<RM<int>, RangeMajority<int>>;
+    template<template<class> class RM> const string rmTag = FULL_RM<RM> ? "" : "lite ";
+    template<typename P> const string pTag = std::is_same_v<P, PersistentRangeMex> ? "" : "lite ";
+
     // Every operation of T on one array; xs are the count probes, allT tries every threshold 1..len+1.
-    template<typename T>
+    template<template<class> class RM = RangeMajority, typename T>
     void generic(const vector<T> &a, const vector<pair<int, int>> &qs, const vector<T> &xs, bool allT) {
+        constexpr bool full = FULL_RM<RM>;
         int n = int(a.size());
-        auto d = staticRangeCountDistinct(a, qs);
-        checkEqual(d.size(), qs.size(), "staticRangeCountDistinct result count");
-        StaticRangeFrequency<T> f(a);
-        checkEqual(f.n, n, "StaticRangeFrequency n");
-        for (size_t j = 0; j < qs.size(); ++j) {
-            auto [l, r] = qs[j];
-            auto c = tally(a, l, r);
-            expect(d[j], int(c.size()), [&] { return "staticRangeCountDistinct query#" + show(j) + " " + show(qs[j]); });
-            for (const T &x : xs) { expect(f.count(l, r, x), bfCount(a, l, r, x), [&] { return "count(" + show(l) + "," + show(r) + "," + show(x) + ")"; }); }}
+        if constexpr (full) {
+            auto d = staticRangeCountDistinct(a, qs);
+            checkEqual(d.size(), qs.size(), "staticRangeCountDistinct result count");
+            StaticRangeFrequency<T> f(a);
+            checkEqual(f.n, n, "StaticRangeFrequency n");
+            for (size_t j = 0; j < qs.size(); ++j) {
+                auto [l, r] = qs[j];
+                auto c = tally(a, l, r);
+                expect(d[j], int(c.size()), [&] { return "staticRangeCountDistinct query#" + show(j) + " " + show(qs[j]); });
+                for (const T &x : xs) {
+                    expect(f.count(l, r, x), bfCount(a, l, r, x), [&] { return "count(" + show(l) + "," + show(r) + "," + show(x) + ")"; });}}}
         if constexpr (std::equality_comparable<T>) {
-            RangeMajority<T> m(a);
-            RangeThresholdFrequency<T> tf(a);
+            RM<T> m(a);
+            RangeThresholdFrequency<T> tf(full ? a : vector<T>{});
             for (auto [l, r] : qs) {
                 auto c = tally(a, l, r);
                 T got = sentinel<T>(), want = sentinel<T>();
                 bool ok = bfMajority(c, r - l, want);
-                expect(m.majority(l, r, got), ok, [&] { return "majority(" + show(l) + "," + show(r) + ") found"; });
-                expect(got, want, [&] { return "majority(" + show(l) + "," + show(r) + ") value, sentinel when absent"; });
+                expect(m.majority(l, r, got), ok, [&] { return rmTag<RM> + "majority(" + show(l) + "," + show(r) + ") found"; });
+                expect(got, want, [&] { return rmTag<RM> + "majority(" + show(l) + "," + show(r) + ") value, sentinel when absent"; });
+                if (!full) { continue; }
                 int len = r - l;
                 vector<int> ts;
                 if (allT) {
@@ -127,17 +137,53 @@ namespace {
                 for (int t : ts) {
                     if (t >= 1) { expect(tf.frequent(l, r, t), bfFrequent(c, t), [&] { return "frequent(" + show(l) + "," + show(r) + "," + show(t) + ")"; }); }}}}}
 
-    template<typename M>
+    // P = PersistentRangeMex runs rangeMex too, PersistentRangeMexLite mex alone.
+    template<typename P = PersistentRangeMex, typename M>
     void mexAll(const vector<M> &a, const vector<pair<int, int>> &qs) {
-        auto got = rangeMex(a, qs);
+        constexpr bool full = std::is_same_v<P, PersistentRangeMex>;
+        auto got = full ? rangeMex(a, qs) : vector<int>(qs.size());
         checkEqual(got.size(), qs.size(), "rangeMex result count");
-        PersistentRangeMex p(a);
-        checkEqual(p.n, int(a.size()), "PersistentRangeMex n");
+        P p(a);
+        checkEqual(p.n, int(a.size()), pTag<P> + "PersistentRangeMex n");
         for (size_t j = 0; j < qs.size(); ++j) {
             auto [l, r] = qs[j];
             int want = bfMex(a, l, r);
-            expect(got[j], want, [&] { return "rangeMex query#" + show(j) + " " + show(qs[j]); });
-            expect(p.mex(l, r), want, [&] { return "PersistentRangeMex.mex(" + show(l) + "," + show(r) + ")"; });}}
+            if (full) { expect(got[j], want, [&] { return "rangeMex query#" + show(j) + " " + show(qs[j]); }); }
+            expect(p.mex(l, r), want, [&] { return pTag<P> + "PersistentRangeMex.mex(" + show(l) + "," + show(r) + ")"; });}}
+
+    // Literal majority and mex answers, on the full types and the Lite forms alike.
+    template<template<class> class RM, typename P>
+    void handLiterals() {
+        vector<int> a{3, 1, 3, 3, 2, 1};
+        RM<int> m(a);
+        int res = -5, w = -5;
+        checkEqual(m.majority(0, 6, res), false, rmTag<RM> + "half is no majority"); checkEqual(res, -5, rmTag<RM> + "untouched");
+        checkEqual(bfMajority(tally(a, 0, 6), 6, w), false, "oracle half");
+        checkEqual(m.majority(0, 4, res), true, rmTag<RM> + "majority 3 of 4"); checkEqual(res, 3, rmTag<RM> + "majority value");
+        checkEqual(bfMajority(tally(a, 0, 4), 4, w), true, "oracle 3 of 4"); checkEqual(w, 3, "oracle value");
+        checkEqual(m.majority(4, 6, res), false, rmTag<RM> + "two distinct");
+        vector<int> b{0, 2, 1, 5, 0, 3};
+        vector<pair<int, int>> mq{{0, 6}, {1, 3}, {0, 3}, {3, 6}, {3, 3}};
+        vector<int> wantM{4, 0, 3, 1, 0};
+        P p(b);
+        for (size_t j = 0; j < mq.size(); ++j) {
+            checkEqual(bfMex(b, mq[j].first, mq[j].second), wantM[j], "oracle mex literal " + show(mq[j]));
+            checkEqual(p.mex(mq[j].first, mq[j].second), wantM[j], pTag<P> + "persistent mex literal " + show(mq[j]));}}
+
+    // Empty arrays and ranges, singletons, and mex values beyond 32 bits or the sign bit, on the full types and the Lite forms alike.
+    template<template<class> class RM, typename P>
+    void edgeCases() {
+        checkEqual(P(vector<int>{}).mex(0, 0), 0, pTag<P> + "persistent n=0");
+        RM<int> m0(vector<int>{});
+        int res = 42;
+        checkEqual(m0.majority(0, 0, res), false, rmTag<RM> + "majority n=0"); checkEqual(res, 42, rmTag<RM> + "majority n=0 untouched");
+        RM<string> ms(vector<string>{"x"});
+        string s = "keep";
+        checkEqual(ms.majority(1, 1, s), false, rmTag<RM> + "majority empty range at n"); checkEqual(s, string("keep"), rmTag<RM> + "empty range untouched");
+        checkEqual(ms.majority(0, 1, s), true, rmTag<RM> + "singleton majority"); checkEqual(s, string("x"), rmTag<RM> + "singleton value");
+        checkEqual(P(vector<ulng>{ULLONG_MAX, (1ULL << 32) + 1, 0}).mex(0, 3), 1, pTag<P> + "persistent huge ulng");
+        checkEqual(P(vector<lng>{LLONG_MIN, (1LL << 32), 1, 0}).mex(0, 4), 2, pTag<P> + "persistent huge lng");
+        checkEqual(P(vector<uint>{1U << 31, UINT_MAX}).mex(0, 2), 0, pTag<P> + "persistent huge uint");}
 
     // Hand cases with literal answers validate the oracles and the header together.
     void hand() {
@@ -150,13 +196,7 @@ namespace {
         StaticRangeFrequency<int> f(a);
         checkEqual(f.count(0, 6, 3), 3, "count literal"); checkEqual(bfCount(a, 0, 6, 3), 3, "oracle count literal");
         checkEqual(f.count(1, 3, 3), 1, "count literal 2"); checkEqual(f.count(0, 6, 4), 0, "count absent");
-        RangeMajority<int> m(a);
-        int res = -5, w = -5;
-        checkEqual(m.majority(0, 6, res), false, "half is no majority"); checkEqual(res, -5, "untouched");
-        checkEqual(bfMajority(tally(a, 0, 6), 6, w), false, "oracle half");
-        checkEqual(m.majority(0, 4, res), true, "majority 3 of 4"); checkEqual(res, 3, "majority value");
-        checkEqual(bfMajority(tally(a, 0, 4), 4, w), true, "oracle 3 of 4"); checkEqual(w, 3, "oracle value");
-        checkEqual(m.majority(4, 6, res), false, "two distinct");
+        handLiterals<RangeMajority, PersistentRangeMex>();
         RangeThresholdFrequency<int> t(a);
         checkEqual(t.frequent(0, 6, 1), vector<pair<int, int>>{{1, 2}, {2, 1}, {3, 3}}, "frequent t=1");
         checkEqual(t.frequent(0, 6, 2), vector<pair<int, int>>{{1, 2}, {3, 3}}, "frequent t=2");
@@ -167,10 +207,6 @@ namespace {
         vector<pair<int, int>> mq{{0, 6}, {1, 3}, {0, 3}, {3, 6}, {3, 3}};
         vector<int> wantM{4, 0, 3, 1, 0};
         checkEqual(rangeMex(b, mq), wantM, "mex literal");
-        PersistentRangeMex p(b);
-        for (size_t j = 0; j < mq.size(); ++j) {
-            checkEqual(bfMex(b, mq[j].first, mq[j].second), wantM[j], "oracle mex literal " + show(mq[j]));
-            checkEqual(p.mex(mq[j].first, mq[j].second), wantM[j], "persistent mex literal " + show(mq[j]));}
         std::cout << "PASS hand\n";}
 
     void edges() {
@@ -183,17 +219,14 @@ namespace {
         checkEqual(f0.n + f1.n, 0, "frequency n=0"); checkEqual(f0.count(0, 0, 7), 0, "frequency default count");
         checkEqual(rangeMex(e, {{0, 0}, {0, 0}}), vector<int>{0, 0}, "mex n=0");
         checkEqual(rangeMex(vector<int>{0}, {}), vector<int>{}, "mex no queries");
-        PersistentRangeMex p0, p1(e);
-        checkEqual(p0.mex(0, 0), 0, "persistent default"); checkEqual(p1.mex(0, 0), 0, "persistent n=0");
+        PersistentRangeMex p0;
+        checkEqual(p0.mex(0, 0), 0, "persistent default");
         RangeMajority<int> m0;
         int res = 42;
         checkEqual(m0.majority(0, 0, res), false, "majority default"); checkEqual(res, 42, "majority default untouched");
+        edgeCases<RangeMajority, PersistentRangeMex>();
         RangeThresholdFrequency<int> t0;
         checkEqual(t0.frequent(0, 0, 1), vector<pair<int, int>>{}, "frequent default");
-        RangeMajority<string> ms(vector<string>{"x"});
-        string s = "keep";
-        checkEqual(ms.majority(1, 1, s), false, "majority empty range at n"); checkEqual(s, string("keep"), "empty range untouched");
-        checkEqual(ms.majority(0, 1, s), true, "singleton majority"); checkEqual(s, string("x"), "singleton value");
         RangeThresholdFrequency<string> ts(vector<string>{"x"});
         checkEqual(ts.frequent(0, 1, 1), vector<pair<string, int>>{{"x", 1}}, "singleton frequent");
         checkEqual(ts.frequent(0, 1, 2), vector<pair<string, int>>{}, "singleton above length");
@@ -203,9 +236,6 @@ namespace {
         checkEqual(rangeMex(vector<lng>{(1LL << 32) + 1, 0}, {{0, 2}}), vector<int>{1}, "mex 2^32+1 lng");
         checkEqual(rangeMex(vector<uint>{UINT_MAX, 0, 1U << 31}, {{0, 3}}), vector<int>{1}, "mex UINT_MAX uint");
         checkEqual(rangeMex(vector<int>{INT_MIN, -1, 1}, {{0, 3}}), vector<int>{0}, "mex negatives");
-        checkEqual(PersistentRangeMex(vector<ulng>{ULLONG_MAX, (1ULL << 32) + 1, 0}).mex(0, 3), 1, "persistent huge ulng");
-        checkEqual(PersistentRangeMex(vector<lng>{LLONG_MIN, (1LL << 32), 1, 0}).mex(0, 4), 2, "persistent huge lng");
-        checkEqual(PersistentRangeMex(vector<uint>{1U << 31, UINT_MAX}).mex(0, 2), 0, "persistent huge uint");
         std::cout << "PASS edges\n";}
 
     vector<pair<int, int>> allRanges(int n) {
@@ -215,7 +245,7 @@ namespace {
         return qs;}
 
     // All arrays over cand[1], cand[3], cand[5] of length <= maxN, all (l, r), count probes at all seven sorted candidates, every threshold.
-    template<typename T>
+    template<typename T, template<class> class RM = RangeMajority>
     void exhaustive(const vector<T> &cand, int maxN) {
         vector<T> alpha{cand[1], cand[3], cand[5]};
         for (int n = 0; n <= maxN; ++n) {
@@ -225,11 +255,11 @@ namespace {
             for (int code = 0; code < total; ++code) {
                 vector<T> a(n, alpha[0]);
                 for (int i = 0, c = code; i < n; ++i, c /= 3) { a[i] = alpha[c % 3]; }
-                context = "exhaustive<" + typeName<T>() + "> a=" + show(a) + " seed=" + show(seed);
-                generic(a, qs, cand, true);}}
-        std::cout << "PASS exhaustive<" << typeName<T>() << "> n<=" << maxN << '\n';}
+                context = rmTag<RM> + "exhaustive<" + typeName<T>() + "> a=" + show(a) + " seed=" + show(seed);
+                generic<RM>(a, qs, cand, true);}}
+        std::cout << "PASS " << rmTag<RM> << "exhaustive<" << typeName<T>() << "> n<=" << maxN << '\n';}
 
-    template<typename M>
+    template<typename M, typename P = PersistentRangeMex>
     void mexExhaustive(const vector<M> &alpha, int maxN) {
         int k = int(alpha.size());
         for (int n = 0; n <= maxN; ++n) {
@@ -239,9 +269,9 @@ namespace {
             for (int code = 0; code < total; ++code) {
                 vector<M> a(n);
                 for (int i = 0, c = code; i < n; ++i, c /= k) { a[i] = alpha[c % k]; }
-                context = "mexExhaustive<" + typeName<M>() + "> a=" + show(a) + " seed=" + show(seed);
-                mexAll(a, qs);}}
-        std::cout << "PASS mexExhaustive<" << typeName<M>() << "> n<=" << maxN << '\n';}
+                context = pTag<P> + "mexExhaustive<" + typeName<M>() + "> a=" + show(a) + " seed=" + show(seed);
+                mexAll<P>(a, qs);}}
+        std::cout << "PASS " << pTag<P> << "mexExhaustive<" << typeName<M>() << "> n<=" << maxN << '\n';}
 
     template<typename T> vector<T> alphabet(Rng &rng, int k, bool wide) {
         auto [lo, hi] = span<T>();
@@ -339,27 +369,27 @@ namespace {
         if (roundsOverride >= 0) { return roundsOverride; }
         return mode == "quick" ? quickR : mode == "full" ? fullR : SLOW ? stressR / 8 : stressR;}
 
-    template<typename T>
+    template<typename T, template<class> class RM = RangeMajority>
     void randomGeneric(Rng &rng, int r, int maxN) {
         for (int profile = 0; profile < PROFILES; ++profile) {
             for (int s = 0; s < r; ++s) {
                 int n = int(rnd(rng, 0, maxN));
                 auto a = randomArray<T>(rng, n, profile);
                 auto qs = queries(rng, n, int(rnd(rng, 0, 64)));
-                context = "random<" + typeName<T>() + "> profile=" + show(profile) + " round=" + show(s) + " n=" + show(n) + " seed=" + show(seed) + (n <= 64 ? " a=" + show(a) : "");
-                generic(a, qs, probes(rng, a), false);}}
-        std::cout << "PASS random<" << typeName<T>() << "> rounds=" << r << " n<=" << maxN << '\n';}
+                context = rmTag<RM> + "random<" + typeName<T>() + "> profile=" + show(profile) + " round=" + show(s) + " n=" + show(n) + " seed=" + show(seed) + (n <= 64 ? " a=" + show(a) : "");
+                generic<RM>(a, qs, probes(rng, a), false);}}
+        std::cout << "PASS " << rmTag<RM> << "random<" << typeName<T>() << "> rounds=" << r << " n<=" << maxN << '\n';}
 
-    template<typename M>
+    template<typename M, typename P = PersistentRangeMex>
     void randomMex(Rng &rng, int r, int maxN) {
         for (int profile = 0; profile < PROFILES; ++profile) {
             for (int s = 0; s < r; ++s) {
                 int n = int(rnd(rng, 0, maxN));
                 auto a = mexArray<M>(rng, n, profile);
                 auto qs = queries(rng, n, int(rnd(rng, 0, 64)));
-                context = "randomMex<" + typeName<M>() + "> profile=" + show(profile) + " round=" + show(s) + " n=" + show(n) + " seed=" + show(seed) + (n <= 64 ? " a=" + show(a) : "");
-                mexAll(a, qs);}}
-        std::cout << "PASS randomMex<" << typeName<M>() << "> rounds=" << r << " n<=" << maxN << '\n';}
+                context = pTag<P> + "randomMex<" + typeName<M>() + "> profile=" + show(profile) + " round=" + show(s) + " n=" + show(n) + " seed=" + show(seed) + (n <= 64 ? " a=" + show(a) : "");
+                mexAll<P>(a, qs);}}
+        std::cout << "PASS " << pTag<P> << "randomMex<" << typeName<M>() << "> rounds=" << r << " n<=" << maxN << '\n';}
 
     // Mo's order: blocks of left ends, right ends alternating by block.
     vector<int> moOrder(const vector<pair<int, int>> &qs, int n) {
@@ -415,8 +445,10 @@ namespace {
         return res;}
 
     // Profiles: 0 ten values, 1 n values, 2 one value at 60% plus 1000 others, 3 runs over sqrt(n) values. Sorted alphabet with gaps >= 2, so id order is value order.
+    template<template<class> class RM = RangeMajority>
     void scaleGeneric(Rng &rng, int n, int q, int profile, int samples) {
-        context = "scaleGeneric n=" + show(n) + " q=" + show(q) + " profile=" + show(profile) + " seed=" + show(seed);
+        constexpr bool full = FULL_RM<RM>;
+        context = rmTag<RM> + "scaleGeneric n=" + show(n) + " q=" + show(q) + " profile=" + show(profile) + " seed=" + show(seed);
         int k = profile == 0 ? 10 : profile == 1 ? n : profile == 2 ? 1001 : max(1, int(std::sqrt(double(n))));
         vector<int> alpha(k);
         lng cur = -1000000000 + rnd(rng, 0, 100);
@@ -429,20 +461,22 @@ namespace {
             else { ids[i] = int(rnd(rng, 0, k - 1)); }
             a[i] = alpha[ids[size_t(i)]];}
         auto qs = queries(rng, n, q);
-        auto d = staticRangeCountDistinct(a, qs), want = moDistinct(ids, k, qs);
-        for (size_t j = 0; j < qs.size(); ++j) { expect(d[j], want[j], [&] { return "staticRangeCountDistinct " + show(qs[j]) + " vs Mo"; }); }
-        vector<int> xs(q), xid(q);
-        for (int j = 0; j < q; ++j) {
-            int kind = int(rng() % 10), id = int(rnd(rng, 0, k - 1));
-            if (kind < 7 && n) { id = ids[rng() % ulng(n)]; xs[j] = alpha[id]; xid[j] = id; }
-            else if (kind == 7) { xs[j] = alpha[id] + 1; xid[j] = -1; }
-            else if (kind == 8) { xs[j] = alpha[0] - 1; xid[j] = -1; }
-            else { xs[j] = alpha.back() + 1; xid[j] = -1; }}
-        StaticRangeFrequency<int> f(a);
-        want = sweepCount(ids, k, qs, xid);
-        for (int j = 0; j < q; ++j) { expect(f.count(qs[j].first, qs[j].second, xs[j]), want[j], [&] { return "count" + show(qs[j]) + " x=" + show(xs[j]) + " vs sweep"; }); }
-        RangeMajority<int> m(a);
-        RangeThresholdFrequency<int> tf(a);
+        if constexpr (full) {
+            auto d = staticRangeCountDistinct(a, qs), want = moDistinct(ids, k, qs);
+            for (size_t j = 0; j < qs.size(); ++j) { expect(d[j], want[j], [&] { return "staticRangeCountDistinct " + show(qs[j]) + " vs Mo"; }); }
+            vector<int> xs(q), xid(q);
+            for (int j = 0; j < q; ++j) {
+                int kind = int(rng() % 10), id = int(rnd(rng, 0, k - 1));
+                if (kind < 7 && n) { id = ids[rng() % ulng(n)]; xs[j] = alpha[id]; xid[j] = id; }
+                else if (kind == 7) { xs[j] = alpha[id] + 1; xid[j] = -1; }
+                else if (kind == 8) { xs[j] = alpha[0] - 1; xid[j] = -1; }
+                else { xs[j] = alpha.back() + 1; xid[j] = -1; }}
+            StaticRangeFrequency<int> f(a);
+            want = sweepCount(ids, k, qs, xid);
+            for (int j = 0; j < q; ++j) {
+                expect(f.count(qs[j].first, qs[j].second, xs[j]), want[j], [&] { return "count" + show(qs[j]) + " x=" + show(xs[j]) + " vs sweep"; });}}
+        RM<int> m(a);
+        RangeThresholdFrequency<int> tf(full ? a : vector<int>{});
         vector<int> cnt(k);
         for (int s = 0; s < samples && n; ++s) {
             auto [l, r] = s % 5 ? qs[rng() % qs.size()] : pair<int, int>{int(rnd(rng, 0, n / 4)), int(rnd(rng, 3 * n / 4, n))};
@@ -454,31 +488,33 @@ namespace {
                 if (2 * cnt[x] > len) { maj = x; }}
             sort(seen.begin(), seen.end());
             int got = -7;
-            expect(m.majority(l, r, got), maj >= 0, [&] { return "majority(" + show(l) + "," + show(r) + ") found vs tally"; });
-            expect(got, maj >= 0 ? alpha[maj] : -7, [&] { return "majority(" + show(l) + "," + show(r) + ") value vs tally"; });
-            vector<int> ts{len / 2 + 1, max(1, len / int(rnd(rng, 1, CHECKED ? 8 : 40))), int(rnd(rng, CHECKED ? max(1, len / 8) : 1, len + 1)), len + 1};
-            if (len <= (CHECKED ? 64 : 4096)) { ts.push_back(1); }
+            expect(m.majority(l, r, got), maj >= 0, [&] { return rmTag<RM> + "majority(" + show(l) + "," + show(r) + ") found vs tally"; });
+            expect(got, maj >= 0 ? alpha[maj] : -7, [&] { return rmTag<RM> + "majority(" + show(l) + "," + show(r) + ") value vs tally"; });
+            vector<int> ts;
+            if (full) { ts = {len / 2 + 1, max(1, len / int(rnd(rng, 1, CHECKED ? 8 : 40))), int(rnd(rng, CHECKED ? max(1, len / 8) : 1, len + 1)), len + 1}; }
+            if (full && len <= (CHECKED ? 64 : 4096)) { ts.push_back(1); }
             for (int t : ts) {
                 vector<pair<int, int>> fw;
                 for (int x : seen) {
                     if (cnt[x] >= t) { fw.push_back({alpha[x], cnt[x]}); }}
                 expect(tf.frequent(l, r, t), fw, [&] { return "frequent(" + show(l) + "," + show(r) + "," + show(t) + ") vs tally"; });}
             for (int x : seen) { cnt[x] = 0; }}
-        std::cout << "PASS scaleGeneric n=" << n << " q=" << q << " profile=" << profile << '\n';}
+        std::cout << "PASS " << rmTag<RM> << "scaleGeneric n=" << n << " q=" << q << " profile=" << profile << '\n';}
 
-    template<typename M>
+    template<typename M, typename P = PersistentRangeMex>
     void scaleMex(Rng &rng, int n, int q, int profile) {
-        context = "scaleMex<" + typeName<M>() + "> n=" + show(n) + " q=" + show(q) + " profile=" + show(profile) + " seed=" + show(seed);
+        constexpr bool full = std::is_same_v<P, PersistentRangeMex>;
+        context = pTag<P> + "scaleMex<" + typeName<M>() + "> n=" + show(n) + " q=" + show(q) + " profile=" + show(profile) + " seed=" + show(seed);
         auto a = mexArray<M>(rng, n, profile);
         vector<int> v(n);
         for (int i = 0; i < n; ++i) { v[i] = std::cmp_greater_equal(a[i], 0) && std::cmp_less_equal(a[i], n) ? int(a[i]) : -1; }
         auto qs = queries(rng, n, q);
-        auto want = moMex(v, qs), got = rangeMex(a, qs);
-        PersistentRangeMex p(a);
+        auto want = moMex(v, qs), got = full ? rangeMex(a, qs) : want;
+        P p(a);
         for (size_t j = 0; j < qs.size(); ++j) {
             expect(got[j], want[j], [&] { return "rangeMex " + show(qs[j]) + " vs Mo"; });
-            expect(p.mex(qs[j].first, qs[j].second), want[j], [&] { return "PersistentRangeMex.mex" + show(qs[j]) + " vs Mo"; });}
-        std::cout << "PASS scaleMex<" << typeName<M>() << "> n=" << n << " q=" << q << " profile=" << profile << '\n';}
+            expect(p.mex(qs[j].first, qs[j].second), want[j], [&] { return pTag<P> + "PersistentRangeMex.mex" + show(qs[j]) + " vs Mo"; });}
+        std::cout << "PASS " << pTag<P> << "scaleMex<" << typeName<M>() << "> n=" << n << " q=" << q << " profile=" << profile << '\n';}
 
     void printing() {
         context = "printing";
@@ -492,10 +528,51 @@ namespace {
         RangeMajority<Pt> m(vector<Pt>{{1, 2}, {3, 4}});
         checkEqual(printOf(m), string("P1:2 P3:4"), "RangeMajority <<"); checkEqual(viewOf(m), string("{P1:2, P3:4}\n"), "RangeMajority debugView");
         checkEqual(printOf(RangeMajority<int>()), string(), "RangeMajority << empty");
+        checkEqual(viewOf(RangeMajority<int>()), string("{}\n"), "RangeMajority debugView empty");
         RangeThresholdFrequency<int> t(vector<int>{3, -1, 3});
         checkEqual(printOf(t), string("3 -1 3"), "RangeThresholdFrequency <<"); checkEqual(viewOf(t), string("{3, -1, 3}\n"), "RangeThresholdFrequency debugView");
         checkEqual(printOf(RangeThresholdFrequency<int>()), string(), "RangeThresholdFrequency << empty");
         checkEqual(viewOf(RangeThresholdFrequency<int>()), string("{}\n"), "RangeThresholdFrequency debugView empty");}
+
+    // Sizes of the exhaustive, random and scale stages by mode, shared by the full types and the Lite forms.
+    struct Sizes { int en, mn, gr, mr, gn, big, bq, samples; };
+    Sizes sizes() {
+        bool quick = mode == "quick", stress = mode == "stress";
+        int big = quick ? 1000 : CHECKED ? 3000 : stress && !SLOW ? 500000 : 200000;
+        return {quick ? 4 : stress ? 7 : 6, quick ? 4 : stress ? 6 : 5, rounds(10, 60, 400), rounds(10, 100, 600), quick ? 24 : stress ? 160 : 64,
+                big, stress && !SLOW ? 100000 : big, quick ? 100 : CHECKED ? 200 : 600};}
+
+    // PersistentRangeMexLite and RangeMajorityLite on the fixtures and oracles of their full types, then their printing.
+    void lite(Rng &rng) {
+        context = "lite";
+        handLiterals<RangeMajorityLite, PersistentRangeMexLite>(); edgeCases<RangeMajorityLite, PersistentRangeMexLite>();
+        auto [en, mn, gr, mr, gn, big, bq, samples] = sizes();
+        exhaustive<int, RangeMajorityLite>({INT_MIN, -3, 0, 2, 5, 9, INT_MAX}, en);
+        exhaustive<string, RangeMajorityLite>({"", "a", "ab", "b", "ba", "c", "z"}, en);
+        exhaustive<Pt, RangeMajorityLite>({Pt{0, 0}, Pt{0, 1}, Pt{0, 2}, Pt{1, -5}, Pt{1, 1}, Pt{2, 0}, Pt{5, 5}}, en);
+        mexExhaustive<int, PersistentRangeMexLite>({-1, 0, 1, 2, 3, 4}, mn);
+        mexExhaustive<lng, PersistentRangeMexLite>({LLONG_MIN, 0, 1, 2, 3, (1LL << 32) + 1}, mn);
+        mexExhaustive<uint, PersistentRangeMexLite>({0, 1, 2, 3, 4, UINT_MAX}, mn);
+        mexExhaustive<ulng, PersistentRangeMexLite>({0, 1, 2, 3, 1ULL << 32, ULLONG_MAX}, mn);
+        mexExhaustive<int8_t, PersistentRangeMexLite>({-128, -1, 0, 1, 2, 127}, mn);
+        randomGeneric<int, RangeMajorityLite>(rng, gr, gn); randomGeneric<lng, RangeMajorityLite>(rng, gr, gn);
+        randomGeneric<string, RangeMajorityLite>(rng, gr, gn); randomGeneric<Pt, RangeMajorityLite>(rng, gr, gn);
+        randomMex<int, PersistentRangeMexLite>(rng, mr, gn); randomMex<lng, PersistentRangeMexLite>(rng, mr, gn);
+        randomMex<uint, PersistentRangeMexLite>(rng, mr, gn); randomMex<ulng, PersistentRangeMexLite>(rng, mr, gn);
+        for (int profile = 0; profile < 4; ++profile) { scaleGeneric<RangeMajorityLite>(rng, big, bq, profile, samples); }
+        for (int profile : {0, 1, 3, 4}) { scaleMex<int, PersistentRangeMexLite>(rng, big, bq, profile); }
+        scaleMex<lng, PersistentRangeMexLite>(rng, big, bq, 3); scaleMex<ulng, PersistentRangeMexLite>(rng, big, bq, 3);
+        scaleMex<uint, PersistentRangeMexLite>(rng, big, bq, 2);
+        context = "lite printing";
+        PersistentRangeMexLite p(vector<int>{1, 0, 2, 5});
+        checkEqual(viewOf(p), string("{0, 2, 3, 3}\n"), "PersistentRangeMexLite debugView prefix mexes");
+        checkEqual(viewOf(p), viewOf(PersistentRangeMex(vector<int>{1, 0, 2, 5})), "PersistentRangeMexLite debugView as the full type");
+        checkEqual(viewOf(PersistentRangeMexLite(vector<int>{})), string("{}\n"), "PersistentRangeMexLite debugView empty");
+        RangeMajorityLite<Pt> m(vector<Pt>{{1, 2}, {3, 4}});
+        checkEqual(viewOf(m), string("{P1:2, P3:4}\n"), "RangeMajorityLite debugView");
+        checkEqual(viewOf(m), viewOf(RangeMajority<Pt>(vector<Pt>{{1, 2}, {3, 4}})), "RangeMajorityLite debugView as the full type");
+        checkEqual(viewOf(RangeMajorityLite<int>(vector<int>{})), string("{}\n"), "RangeMajorityLite debugView empty");
+        std::cout << "PASS lite PersistentRangeMexLite and RangeMajorityLite oracles and printing\n";}
 
     void invalid(const string &name) {
         vector<int> a{1, 2, 1};
@@ -503,6 +580,8 @@ namespace {
         PersistentRangeMex p(a);
         RangeMajority<int> m(a);
         RangeThresholdFrequency<int> t(a);
+        PersistentRangeMexLite pl(a);
+        RangeMajorityLite<int> ml(a);
         int res = 0;
         if (name == "distinct-reversed") { (void)staticRangeCountDistinct(a, {{2, 1}}); }
         else if (name == "distinct-right") { (void)staticRangeCountDistinct(a, {{0, 4}}); }
@@ -519,9 +598,19 @@ namespace {
         else if (name == "persistent-right") { (void)p.mex(0, 4); }
         else if (name == "persistent-negative") { (void)p.mex(-1, 1); }
         else if (name == "persistent-default-right") { PersistentRangeMex g; (void)g.mex(0, 1); }
+        else if (name == "persistent-size") { (void)PersistentRangeMex(vector<signed char>(1 << 26, -1)); }
         else if (name == "majority-reversed") { (void)m.majority(2, 1, res); }
         else if (name == "majority-right") { (void)m.majority(0, 4, res); }
         else if (name == "majority-negative") { (void)m.majority(-1, 2, res); }
+        else if (name == "lite-persistent-reversed") { (void)pl.mex(2, 1); }
+        else if (name == "lite-persistent-right") { (void)pl.mex(0, 4); }
+        else if (name == "lite-persistent-negative") { (void)pl.mex(-1, 1); }
+        else if (name == "lite-persistent-empty-right") { (void)PersistentRangeMexLite(vector<int>{}).mex(0, 1); }
+        else if (name == "lite-persistent-size") { (void)PersistentRangeMexLite(vector<signed char>(1 << 26, -1)); }
+        else if (name == "lite-majority-reversed") { (void)ml.majority(2, 1, res); }
+        else if (name == "lite-majority-right") { (void)ml.majority(0, 4, res); }
+        else if (name == "lite-majority-negative") { (void)ml.majority(-1, 2, res); }
+        else if (name == "lite-majority-empty-right") { (void)RangeMajorityLite<int>(vector<int>{}).majority(0, 1, res); }
         else if (name == "frequent-reversed") { (void)t.frequent(2, 1, 1); }
         else if (name == "frequent-right") { (void)t.frequent(0, 4, 1); }
         else if (name == "frequent-negative") { (void)t.frequent(-1, 1, 1); }
@@ -546,9 +635,8 @@ int main(int argc, char **argv) {
         std::cout << "static_range_queries seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         Rng rng(seed);
-        bool quick = mode == "quick", stress = mode == "stress";
         hand(); edges(); printing();
-        int en = quick ? 4 : stress ? 7 : 6, mn = quick ? 4 : stress ? 6 : 5;
+        auto [en, mn, gr, mr, gn, big, bq, samples] = sizes();
         exhaustive<int>({INT_MIN, -3, 0, 2, 5, 9, INT_MAX}, en);
         exhaustive<string>({"", "a", "ab", "b", "ba", "c", "z"}, en);
         exhaustive<Key>({Key{-9}, Key{-5}, Key{0}, Key{1}, Key{2}, Key{8}, Key{INT_MAX}}, en);
@@ -558,13 +646,12 @@ int main(int argc, char **argv) {
         mexExhaustive<uint>({0, 1, 2, 3, 4, UINT_MAX}, mn);
         mexExhaustive<ulng>({0, 1, 2, 3, 1ULL << 32, ULLONG_MAX}, mn);
         mexExhaustive<int8_t>({-128, -1, 0, 1, 2, 127}, mn);
-        int gr = rounds(10, 60, 400), mr = rounds(10, 100, 600), gn = quick ? 24 : stress ? 160 : 64;
         randomGeneric<int>(rng, gr, gn); randomGeneric<lng>(rng, gr, gn); randomGeneric<string>(rng, gr, gn);
         randomGeneric<Key>(rng, gr, gn); randomGeneric<Pt>(rng, gr, gn);
         randomMex<int>(rng, mr, gn); randomMex<lng>(rng, mr, gn); randomMex<uint>(rng, mr, gn); randomMex<ulng>(rng, mr, gn);
-        int big = quick ? 1000 : CHECKED ? 3000 : stress && !SLOW ? 500000 : 200000, bq = stress && !SLOW ? 100000 : big;
-        for (int profile = 0; profile < 4; ++profile) { scaleGeneric(rng, big, bq, profile, quick ? 100 : CHECKED ? 200 : 600); }
+        for (int profile = 0; profile < 4; ++profile) { scaleGeneric(rng, big, bq, profile, samples); }
         for (int profile : {0, 1, 3, 4}) { scaleMex<int>(rng, big, bq, profile); }
         scaleMex<lng>(rng, big, bq, 3); scaleMex<ulng>(rng, big, bq, 3); scaleMex<uint>(rng, big, bq, 2);
+        lite(rng);
         std::cout << "PASS static_range_queries checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL static_range_queries seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

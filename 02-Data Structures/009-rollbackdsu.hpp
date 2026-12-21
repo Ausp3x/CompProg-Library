@@ -24,13 +24,13 @@ struct RollbackDSU {
     // T: O(1); M: O(1)
     void undo() {
         assert(!his.empty());
-        int v = his.back();
-        his.pop_back();
+        if (his.empty()) { return; } // guard
+        int v = his.back(); his.pop_back();
         if (v >= 0) { siz[par[v]] -= siz[v]; par[v] = v; ++ncon; }}
     // T: O(snapshot() - t); M: O(1)
     void rollback(int t) {
         assert(0 <= t && t <= snapshot());
-        while (snapshot() > max(t, 0)) { undo(); }}
+        while (snapshot() > max(t, 0)) { undo(); }} // guard
 
     int findSet(int u) const {
         assert(0 <= u && u < n);
@@ -92,6 +92,7 @@ struct RollbackDSUAggregate : RollbackDSU {
     // T: O(1); M: O(1)
     void undo() {
         assert(!his.empty());
+        if (his.empty()) { return; } // guard
         int x = his.back(), r = x >= 0 ? par[x] : ~x;
         val[r] = std::move(old.back().first); edg[r] = old.back().second;
         old.pop_back();
@@ -99,7 +100,7 @@ struct RollbackDSUAggregate : RollbackDSU {
     // T: O(snapshot() - t); M: O(1)
     void rollback(int t) {
         assert(0 <= t && t <= snapshot());
-        while (snapshot() > max(t, 0)) { undo(); }}
+        while (snapshot() > max(t, 0)) { undo(); }} // guard
 
     typename vector<S>::const_reference componentValue(int u) const { return val[findSet(u)]; }
     // R: the number of live uniteSets records inside u's component

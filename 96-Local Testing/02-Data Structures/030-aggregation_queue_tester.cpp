@@ -159,9 +159,11 @@ namespace {
         checkEqual(printOf(d), string("a b c"), "deque <<"); checkEqual(viewOf(d), string("{a, b, c}\n"), "deque debugView");
         d.popFront();
         checkEqual(printOf(d), string("b c"), "deque << after rebuild"); checkEqual(printOf(SWAGDeque<Concat>()), string(), "deque << empty");
+        checkEqual(viewOf(SWAGDeque<Concat>()), string("{}\n"), "deque debugView empty");
         s.push("x"); s.push("y");
         checkEqual(printOf(s), string("x y"), "stack <<"); checkEqual(viewOf(s), string("{x, y}\n"), "stack debugView");
         checkEqual(printOf(SWAGStack<Concat>()), string(), "stack << empty");
+        checkEqual(viewOf(SWAGStack<Concat>()), string("{}\n"), "stack debugView empty");
         SWAGQueue<Affine> a; a.push({1, 2}); a.push({3, 4}); a.pop(); a.push({5, 6});
         checkEqual(viewOf(a), string("{(3, 4), (5, 6)}\n"), "queue debugView of pairs");
         std::cout << "PASS aggregation_queue printing\n";}

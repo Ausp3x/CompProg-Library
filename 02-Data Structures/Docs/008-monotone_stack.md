@@ -107,6 +107,23 @@ Package runs of 2026-11-12 (DS02; experiment none): GCC 16.2.1 20260810, GCC 14.
 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 | `python3 '96-Local Testing/03-consistency.py' --braces '02-Data Structures/008-monotone_stack.hpp' '96-Local Testing/02-Data Structures/008-monotone_stack_tester.cpp'` | no closing-brace, comment-cap or free-function violations |
 
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 286 MB) and g++-14 (peak 1169 MB), one stress round (peak 1889 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+
+Coverage run (2026-12-20, header blob `ec785b405ded`; `05-testing.md`, Coverage), the stage `008-monotone_stack coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 201 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 105 branches, 16 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 9, 20, 47, 110, 112, 116, 171, 181, 189, 196, 200, 281 and 286, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 105: the failure outcomes of `monotone_detail::isBinaryMatrix`, which only the assertions of `largestBinaryRectangle`, `maximalBinaryRectangles`, `countBinaryRectangles`, `largestBinarySquare`, `countBinarySquares`, `countBinaryRectanglesTotal`, `largestCheckerboardSquare` and `largestCheckerboardRectangle` call.
+
+Mutation sample (2026-12-20, header blob `ec785b405ded`): 50 of 50 killed
+
 ## Sources
 
 | Source | Actual reading and use |

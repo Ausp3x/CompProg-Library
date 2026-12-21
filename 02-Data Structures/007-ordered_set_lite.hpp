@@ -47,10 +47,6 @@ struct OrderedMultiSetOfflineLite {
     // R: res = the greatest element <= x; N: false when there is none, res unchanged
     bool prev(const T &x, T &res) const { return pick(upperRank(x) - 1, res); }
 
-    // T: O(n * log(m + 1)); M: O(1)
-    friend ostream &operator<<(ostream &os, const OrderedMultiSetOfflineLite &a) {
-        for (int k = 0; k < a.n; ++k) { os << (k ? " " : "") << a.findByOrder(k); }
-        return os;}
     template<class Out> friend void debugView(const OrderedMultiSetOfflineLite &a, Out &out) {
         vector<T> res;
         for (int k = 0; k < a.n; ++k) { res.push_back(a.findByOrder(k)); }
@@ -61,7 +57,7 @@ protected:
         int i = int(lower_bound(keys.begin(), keys.end(), x) - keys.begin());
         return i < int(keys.size()) && !(x < keys[i]) ? i : -1;}
     void add(int i, int x) {
-        for (; i < int(cnt.size()); i |= i + 1) { cnt[i] += x; }}
+        for (; uint(i) < uint(cnt.size()); i |= i + 1) { cnt[i] += x; }} // guard
     int sum(int r) const {
         int res = 0;
         for (; r > 0; r &= r - 1) { res += cnt[r - 1]; }

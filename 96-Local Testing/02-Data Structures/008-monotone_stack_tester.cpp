@@ -695,6 +695,7 @@ namespace {
         checkEqual(viewOf(wide), string("area: 18446744073709551614\nl: 0\nr: 2\nheight: 9223372036854775807\n"), "debugView 128-bit area");
         checkEqual(printOf(HistogramRectangle{-(lll(1) << 70), 1, 3, 2}), string("-1180591620717411303424 1 3 2"), "<< negative area");
         checkEqual(printOf(BinaryRectangle()), string("0 -1 -1 -1 -1"), "<< empty");
+        checkEqual(viewOf(BinaryRectangle()), string("area: 0\ntop: -1\nleft: -1\nbottom: -1\nright: -1\n"), "debugView empty");
         BinaryRectangle two = largestBinaryRectangle({{1, 1}, {0, 1}});
         checkEqual(printOf(two), string("2 0 0 1 2"), "<<");
         checkEqual(viewOf(two), string("area: 2\ntop: 0\nleft: 0\nbottom: 1\nright: 2\n"), "debugView");

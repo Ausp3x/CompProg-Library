@@ -1,5 +1,4 @@
 #pragma once
-// Existing implementations only; planned coverage is listed in 00-index.md.
 #include "000-monoids.hpp"
 #include "001-dsu.hpp"
 #include "002-fenwick.hpp"

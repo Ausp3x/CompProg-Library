@@ -129,14 +129,14 @@ struct RollbackWeightedDSU : RollbackDSU {
     // U: O(1)
     void undo() {
         assert(!his.empty());
+        if (his.empty()) { return; } // guard
         int y = his.back();
-        bad[y >= 0 ? par[y] : ~y] = old.back();
-        old.pop_back();
+        bad[y >= 0 ? par[y] : ~y] = old.back(); old.pop_back();
         RollbackDSU::undo();}
     // U: O(snapshot() - t)
     void rollback(int t) {
         assert(0 <= t && t <= snapshot());
-        while (snapshot() > max(t, 0)) { undo(); }}
+        while (snapshot() > max(t, 0)) { undo(); }} // guard
 
     S potential(int u) const { return climb(u).second; }
     S diff(int u, int v) const {

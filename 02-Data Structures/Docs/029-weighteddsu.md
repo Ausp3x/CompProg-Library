@@ -32,7 +32,7 @@ Vertices `[0, n)`, `0 <= n <= INT_MAX / 2`. A row 01 `DSU` over `2n` nodes, wher
 - `parity(u, v)`: `0` when some chain of relations of even total parity links `u` and `v`, else `1` when an odd chain does, else `-1`. In a component that is not bipartite both exist, so the result is `0` for every pair there.
 - `isBipartite(u)`: no odd closed chain in `u`'s component.
 - O(alpha(n)) amortized per call, memory O(n).
-- Printing: `os << p` writes the inner `DSU`'s `<<`, the leader of each of the `2n` nodes (nodes `u + n` after the first `n`), in O(n log(n)) time; the hook forwards to the inner `DSU`'s, one sequence of the same leaders.
+- Printing: `os << p` writes the inner `DSU`'s `<<`, the leader of each of the `2n` nodes (nodes `u + n` after the first `n`), the DSU shape of `03-cpp.md` (Printing) over the nodes rather than the `n` vertices, since the leaders of `u` and `u + n` together give `u`'s set and parity and `n` leaders alone would lose the parity, in O(n log(n)) time; the hook forwards to the inner `DSU`'s, one sequence of the same leaders.
 - `WeightedDSU<Xor<bool>>` differs: it ignores and counts contradicting relations, so its potentials stay a valid 2-colouring of the accepted relations.
 
 ### RollbackWeightedDSU<G>
@@ -47,7 +47,7 @@ Vertices `[0, n)`, `0 <= n <= INT_MAX / 2`. A row 01 `DSU` over `2n` nodes, wher
 
 ### Violated Preconditions
 
-Under `NDEBUG`, an out-of-range vertex reads outside the arrays, `diff` across components returns a meaningless product, `undo` on an empty history reads an empty vector, `ParityDSU(N)` with `N > INT_MAX / 2` overflows `2N`, and a negative size makes `vector` throw `length_error`. `rollback(t)` stops at an empty history for `t < 0` and does nothing for `t > snapshot()`. Every loop and recursion is bounded by the depth or the history length.
+Under `NDEBUG`, an out-of-range vertex reads outside the arrays, `diff` across components returns a meaningless product, `ParityDSU(N)` with `N > INT_MAX / 2` overflows `2N`, and a negative size makes `vector` throw `length_error`. `undo` on an empty history returns unchanged, and `rollback(t)` stops at an empty history for `t < 0` and does nothing for `t > snapshot()` (Internals). Every loop and recursion is bounded by the depth or the history length.
 
 ### Legacy Mapping
 
@@ -62,6 +62,10 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 
 - `uniteSets`: of `WeightedDSU`.
   - `S x = m.op(m.op(pot[u], w), m.inv(pot[v]));`: `x = x_ru^-1 x_rv`, the potential `rv` takes when it hangs below `ru` (inverted when the swap hangs `ru` below `rv`).
+- `RollbackWeightedDSU::undo`: restores the contradiction count of the root, then undoes the `RollbackDSU` entry.
+  - Guard, `if (his.empty()) { return; }`: with `NDEBUG` an `undo` on an empty history returns instead of reading `his.back()` and `old.back()` of empty vectors and writing `bad` through the garbage; with assertions on, the `assert` before it stops first. The tester's `NDEBUG` block calls it on a fresh structure and past the history, then checks later valid calls.
+- `RollbackWeightedDSU::rollback`: undoes entries until `snapshot()` is `t`.
+  - Guard, `while (snapshot() > max(t, 0))`: with `NDEBUG` a negative `t` stops at an empty history instead of calling `undo` forever; with assertions on, `0 <= t` holds and `max(t, 0)` is `t`.
 
 ## Feature-to-Test Map
 
@@ -109,6 +113,25 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 python3 '00-Guidelines/13-Plan/plan.py' check
 ```
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (2 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 86 MB) and g++-14 (peak 85 MB), one stress round (peak 1241 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `RollbackWeightedDSU::undo` on an empty history returns at once and `rollback` stops at zero records (tagged, two items under Internals), the probe `rollback-potential-past` covers a potential read after a rollback, and the evidence gives the reason `ParityDSU` prints 2n leaders. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run; its mutation stage sampled the changed lines and failed only for want of the lines above. The extraction `lite` stage of `029-weighteddsu.hpp` then found `RollbackWeightedDSU` at 90 lines with what it uses, the two new guards counted, so `RollbackDSU::undo` and `RollbackWeightedDSU::undo` each join two statements on one line (88 lines, tokens unchanged); a second run (`07-checks.py --only`, the same day) passed the full runs, the stress round, the extraction stages and the coverage run on that text and sampled it from master, the records above. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-21, header blob `4b302a525984`; `05-testing.md`, Coverage), the stage `029-weighteddsu coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/029-weighteddsu_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 104 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/029-weighteddsu_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 34 branches, 10 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 20, 33, 37, 87, 96, 98, 131, 138, 145 and 164, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+Mutation sample (2026-12-21, header blob `4b302a525984`): 48 of 50 killed; equivalent: 149 dropping the assertion of `ParityDSU::isBipartite`: for u outside [0, n), u or u + n fails the bound assertion of the inner DSU as well (u + n overflows only for u > INT_MAX - n, and then wraps below 0 there too); 446 `u != a.n` in `RollbackWeightedDSU`'s `<<`: u counts up from 0 by one to a bound that is never negative
+
 
 ## Sources
 

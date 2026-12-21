@@ -11,7 +11,9 @@ struct SqrtDecomp {
     int n = 0, width = 1;
     vector<S> v, blks;
 
-    explicit SqrtDecomp(int N = 0, int B = 0, M mon = {}) : m(std::move(mon)) { assert(N >= 0); rebuild(vector<S>(max(N, 0), m.e()), B); }
+    explicit SqrtDecomp(int N = 0, int B = 0, M mon = {}) : m(std::move(mon)) {
+        assert(N >= 0);
+        rebuild(vector<S>(max(N, 0), m.e()), B);} // guard
     explicit SqrtDecomp(vector<S> a, int B = 0, M mon = {}) : m(std::move(mon)) { rebuild(std::move(a), B); }
     SqrtDecomp(std::initializer_list<S> a, int B = 0, M mon = {}) : SqrtDecomp(vector<S>(a), B, std::move(mon)) {}
     void rebuild(vector<S> a, int B = 0) {
@@ -31,7 +33,7 @@ struct SqrtDecomp {
     S prod(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
         S res = m.e();
-        while (l < min(r, n)) {
+        while (l < min(r, n)) { // guard
             int bi = l / width, start = bi * width, end = start + min(width, n - start), stop = min(r, end);
             if (l == start && stop == end) { res = m.op(res, blks[bi]); }
             else {
@@ -58,7 +60,7 @@ struct SqrtRangeSum {
     int n = 0, m = 1;
     vector<T> v, blks, lazy_mul, lazy_add;
 
-    explicit SqrtRangeSum(int N = 0, int B = 0) : SqrtRangeSum(vector<T>(max(N, 0), T(0)), B) { assert(N >= 0); }
+    explicit SqrtRangeSum(int N = 0, int B = 0) : SqrtRangeSum(vector<T>(max(N, 0), T(0)), B) { assert(N >= 0); } // guard
     explicit SqrtRangeSum(vector<T> a, int B = 0) {
         assert(a.size() <= size_t(INT_MAX) && B >= 0);
         n = int(a.size()); m = B ? B : max(1, int(std::sqrt(n))); v = std::move(a);
@@ -79,7 +81,7 @@ struct SqrtRangeSum {
 
     void affine(int l, int r, T a, T b) {
         assert(0 <= l && l <= r && r <= n);
-        while (l < min(r, n)) {
+        while (l < min(r, n)) { // guard
             int bi = l / m, start = bi * m, end = start + min(m, n - start), stop = min(r, end);
             if (l == start && stop == end) { apply(bi, a, b); }
             else {
@@ -95,7 +97,7 @@ struct SqrtRangeSum {
     T sum(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
         T res = T(0);
-        while (l < min(r, n)) {
+        while (l < min(r, n)) { // guard
             int bi = l / m, start = bi * m, end = start + min(m, n - start), stop = min(r, end);
             if (l == start && stop == end) { res = res + blks[bi]; }
             else {
@@ -185,7 +187,7 @@ protected:
     template<typename Full, typename Part>
     void blocks(int l, int r, Full full, Part part) const {
         assert(0 <= l && l <= r && r <= n);
-        while (l < min(r, n)) {
+        while (l < min(r, n)) { // guard
             int bi = l / width, start = bi * width, end = start + min(width, n - start), stop = min(r, end);
             if (l == start && stop == end) { full(bi); }
             else { part(bi, l, stop); }
@@ -232,7 +234,7 @@ struct BlockDecomp {
     template<typename F>
     void apply(int l, int r, const F &x) {
         assert(0 <= l && l <= r && r <= n);
-        while (l < min(r, n)) {
+        while (l < min(r, n)) { // guard
             int bi = l / width, start = bi * width, end = start + min(width, n - start), stop = min(r, end);
             if (l == start && stop == end) { blks[bi].updateAll(x); }
             else { blks[bi].updatePart(l, stop, x); }
@@ -240,7 +242,7 @@ struct BlockDecomp {
     S prod(int l, int r) {
         assert(0 <= l && l <= r && r <= n);
         S res = m.e();
-        while (l < min(r, n)) {
+        while (l < min(r, n)) { // guard
             int bi = l / width, start = bi * width, end = start + min(width, n - start), stop = min(r, end);
             res = m.op(res, l == start && stop == end ? blks[bi].queryAll() : blks[bi].queryPart(l, stop));
             l = stop;}

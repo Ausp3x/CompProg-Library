@@ -54,7 +54,7 @@ struct PersistentArray {
             for (int c = 0; c < K && int(res.size()) < n; ++c) {
                 if (s) { dfs(dfs, ch[t * K + c], s - B); }
                 else { res.push_back(val[t * K + c]); }}};
-        if (n) { dfs(dfs, roots[v], B * h); }
+        dfs(dfs, roots[v], B * h);
         return res;}
 
     // T: O(n); M: O(n)

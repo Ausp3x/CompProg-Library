@@ -1,5 +1,4 @@
 #include "../../02-Data Structures/006-sqrt_decomposition.hpp"
-#include "../../02-Data Structures/006-sqrt_decomposition_lite.hpp"
 #include "../../02-Data Structures/000-monoids.hpp"
 #include "../00-print.hpp"
 
@@ -194,7 +193,7 @@ struct Lex {
 };
 int sortedWidth(int n, int b) { return b ? b : max(1,int(std::floor(std::sqrt(static_cast<long double>(n)*std::log2(static_cast<long double>(n)+1))))); }
 // Linear-scan oracle for one (l, r, x); maxLess must leave res untouched when it returns false.
-template<typename B, typename T> void checkSortedQuery(const B &d, const vector<T> &a, int l, int r, const T &x, const T &sentinel) {
+template<typename T> void checkSortedQuery(const SortedBlocks<T> &d, const vector<T> &a, int l, int r, const T &x, const T &sentinel) {
     array<int,5> want{}; bool found = false; T best = sentinel;
     for (int i = l; i < r; ++i) {
         want[0] += a[i] < x; want[1] += !(x < a[i]); want[2] += !(a[i] < x); want[3] += x < a[i]; want[4] += !(a[i] < x) && !(x < a[i]);
@@ -208,17 +207,12 @@ template<typename B, typename T> void checkSortedQuery(const B &d, const vector<
         for (int k = 0; k < 5; ++k) { check(counts[k],want[k],names[k]+where); }
         check(got,found,"maxLess found"+where); check(res,best,"maxLess value"+where);
         check(got_alias,found,"maxLess aliased found"+where); check(y,found ? best : x,"maxLess aliased value"+where);}}
-template<typename B, typename T> void verifySorted(const B &d, const vector<T> &a, const vector<T> &xs, const T &sentinel) {
+template<typename T> void verifySorted(const SortedBlocks<T> &d, const vector<T> &a, const vector<T> &xs, const T &sentinel) {
     int n = int(a.size()); check(d.n,n,"sorted size"); checkVector(d.values(),a,"sorted values");
     for (int i = 0; i < n; ++i) {
         if (d.get(i) != a[i]) { fail("sorted get "+show(i),show(a[i]),show(d.get(i))); }}
     for (int l = 0; l <= n; ++l) { for (int r = l; r <= n; ++r) { for (const T &x : xs) { checkSortedQuery(d,a,l,r,x,sentinel); }}}}
-template<template<class> class SB> const string sbName = std::is_same_v<SB<lng>, SortedBlocks<lng>> ? "sorted-blocks" : "sorted-blocks-lite";
-// The empty structure: the full type's default constructor, the Lite form's empty vector.
-template<template<class> class SB, typename T> SB<T> sbEmpty() {
-    if constexpr (std::is_default_constructible_v<SB<T>>) { return SB<T>(); }
-    else { return SB<T>(vector<T>{}); }}
-template<template<class> class SB> void sortedExhaustive() {
+void sortedExhaustive() {
     int limit = mode == "quick" ? 3 : 5, deep = mode == "quick" ? 3 : 5;
     auto queries = [](const vector<lng> &v) {
         lng lo = 0, hi = 0; vector<lng> xs;
@@ -226,7 +220,7 @@ template<template<class> class SB> void sortedExhaustive() {
         for (lng x = lo-1; x <= hi+1; ++x) { xs.push_back(x); }
         return xs;};
     // Every add of -1/+1 and assign of 0/1 on every nonempty range (and one empty range) at each step.
-    auto visit = [&](auto &&self, const SB<lng> &d, const vector<lng> &v, int left) -> void {
+    auto visit = [&](auto &&self, const SortedBlocks<lng> &d, const vector<lng> &v, int left) -> void {
         verifySorted(d,v,queries(v),lng(99));
         if (!left) { return; }
         int n = int(v.size());
@@ -244,19 +238,19 @@ template<template<class> class SB> void sortedExhaustive() {
             for (lng &x : a) { x = code%3-1; code /= 3; }
             input = a;
             for (int b : widths(n)) {
-                context = sbName<SB>+" exhaustive n="+show(n)+" mask="+show(mask)+" B="+show(b); history.clear();
-                SB<lng> d(a,b); check(d.width,sortedWidth(n,b),"sorted width"); visit(visit,d,a,1);}}}
+                context = "sorted exhaustive n="+show(n)+" mask="+show(mask)+" B="+show(b); history.clear();
+                SortedBlocks<lng> d(a,b); check(d.width,sortedWidth(n,b),"sorted width"); visit(visit,d,a,1);}}}
     for (int n = 0; n <= deep; ++n) {
         vector<lng> a{1,-1,0,1,-1}; a.resize(n); input = a;
         int depth = mode == "quick" ? 2 : n <= 3 ? 3 : 2;
         for (int b : widths(n)) {
-            context = sbName<SB>+" histories n="+show(n)+" B="+show(b)+" depth="+show(depth); history.clear();
-            visit(visit,SB<lng>(a,b),a,depth);}}
-    context = sbName<SB>+" default"; input.clear(); history.clear();
-    SB<lng> none = sbEmpty<SB,lng>(); check(none.width,1,"sorted default width"); verifySorted(none,vector<lng>{},vector<lng>{0},lng(99));
-    static_assert(!std::is_convertible_v<vector<lng>, SB<lng>>);
-    cout << "PASS sqrt " << sbName<SB> << " exhaustive n<=" << limit << " histories n<=" << deep << '\n';}
-template<template<class> class SB, typename T, typename V, typename D, typename Q>
+            context = "sorted histories n="+show(n)+" B="+show(b)+" depth="+show(depth); history.clear();
+            visit(visit,SortedBlocks<lng>(a,b),a,depth);}}
+    context = "sorted default"; input.clear(); history.clear();
+    SortedBlocks<lng> none; check(none.width,1,"sorted default width"); verifySorted(none,vector<lng>{},vector<lng>{0},lng(99));
+    static_assert(!std::is_convertible_v<vector<lng>, SortedBlocks<lng>>);
+    cout << "PASS sqrt sorted-blocks exhaustive n<=" << limit << " histories n<=" << deep << '\n';}
+template<typename T, typename V, typename D, typename Q>
 void sortedRandom(const string &name, ulng salt, int maxn, const T &sentinel, V value, D delta, Q query) {
     std::mt19937_64 rng(seed*0x9E3779B97F4A7C15ULL+salt);
     int trials = mode == "quick" ? 10 : mode == "full" ? 60 : 240;
@@ -264,8 +258,8 @@ void sortedRandom(const string &name, ulng salt, int maxn, const T &sentinel, V 
         int n = int(rng()%ulng(maxn+1)), b = rng()%6 == 0 ? INT_MAX : int(rng()%ulng(n+3));
         vector<T> a(n);
         for (T &x : a) { x = value(rng); }
-        input.clear(); history.clear(); context = sbName<SB>+" random "+name+" trial="+show(trial)+" n="+show(n)+" B="+show(b);
-        SB<T> d(a,b); check(d.width,sortedWidth(n,b),"sorted width"); checkVector(d.values(),a,"sorted values");
+        input.clear(); history.clear(); context = "sorted random "+name+" trial="+show(trial)+" n="+show(n)+" B="+show(b);
+        SortedBlocks<T> d(a,b); check(d.width,sortedWidth(n,b),"sorted width"); checkVector(d.values(),a,"sorted values");
         // Endpoints land on block boundaries a third of the time, so whole-block paths run often.
         auto pick = [&]() {
             int p = int(rng()%ulng(n+1));
@@ -289,11 +283,11 @@ void sortedRandom(const string &name, ulng salt, int maxn, const T &sentinel, V 
             for (int k = 0; k < 4; ++k) { probe(); }}
         for (int k = 0; k < 4*n+4; ++k) { probe(); }
         auto copy = d; checkVector(copy.values(),a,"sorted copy"); auto moved = std::move(copy); checkVector(moved.values(),a,"sorted move");}
-    cout << "PASS sqrt " << sbName<SB> << " random " << name << " trials=" << trials << '\n';}
-template<template<class> class SB> void sortedRandomCases() {
+    cout << "PASS sqrt sorted-blocks random " << name << " trials=" << trials << '\n';}
+void sortedRandomCases() {
     int maxn = mode == "quick" ? 64 : 200;
     auto ints = [](std::mt19937_64 &g) { return lng(g()%21)-10; };
-    sortedRandom<SB,lng>("int64-small",1,maxn,lng(1000),ints,[](std::mt19937_64 &g, const vector<lng> &, int, int) { return lng(g()%7)-3; },
+    sortedRandom<lng>("int64-small",1,maxn,lng(1000),ints,[](std::mt19937_64 &g, const vector<lng> &, int, int) { return lng(g()%7)-3; },
         [&](std::mt19937_64 &g, const vector<lng> &a) { lng x = existingOr(g,a,ints); return x+lng(g()%3)-1; });
     // Values stay in [-L, L], so every pending add tag (a difference of two values) stays representable.
     const lng L = LLONG_MAX/2;
@@ -308,34 +302,34 @@ template<template<class> class SB> void sortedRandomCases() {
     auto wide_query = [&](std::mt19937_64 &g, const vector<lng> &a) {
         ulng kind = g()%6; lng x = existingOr(g,a,wide), k = lng(g()%3)-1;
         return kind == 0 ? lng(LLONG_MIN) : kind == 1 ? lng(LLONG_MAX) : kind == 2 ? (k < 0 ? -L-1 : L+1) : x+k;};
-    sortedRandom<SB,lng>("int64-wide",2,maxn,lng(7),wide,wide_delta,wide_query);
+    sortedRandom<lng>("int64-wide",2,maxn,lng(7),wide,wide_delta,wide_query);
     auto dyadic = [](std::mt19937_64 &g) { return double(int(g()%41)-20)/8; };
-    sortedRandom<SB,double>("double-dyadic",3,maxn,1e9,dyadic,[](std::mt19937_64 &g, const vector<double> &, int, int) { return double(int(g()%17)-8)/4; },
+    sortedRandom<double>("double-dyadic",3,maxn,1e9,dyadic,[](std::mt19937_64 &g, const vector<double> &, int, int) { return double(int(g()%17)-8)/4; },
         [&](std::mt19937_64 &g, const vector<double> &a) { double x = existingOr(g,a,dyadic); return x+double(int(g()%3)-1)/8; });
     auto lex = [](std::mt19937_64 &g) { return Lex{lng(g()%5)-2,lng(g()%5)-2}; };
-    sortedRandom<SB,Lex>("lexicographic",4,maxn,Lex{1000,1000},lex,[](std::mt19937_64 &g, const vector<Lex> &, int, int) { return Lex{lng(g()%3)-1,lng(g()%3)-1}; },
+    sortedRandom<Lex>("lexicographic",4,maxn,Lex{1000,1000},lex,[](std::mt19937_64 &g, const vector<Lex> &, int, int) { return Lex{lng(g()%3)-1,lng(g()%3)-1}; },
         [&](std::mt19937_64 &g, const vector<Lex> &a) { Lex x = existingOr(g,a,lex); return x+Lex{lng(g()%3)-1,lng(g()%3)-1}; });}
-template<template<class> class SB> void sortedExtremes() {
+void sortedExtremes() {
     const lng MN = LLONG_MIN, MX = LLONG_MAX;
     const vector<lng> xs{MN,MN+1,MN+3,MN+7,MN+8,-8,-7,-6,-5,-3,-2,-1,0,1,2,6,MX-1,MX};
     input.clear();
     for (int b : widths(7)) {
-        context = sbName<SB>+" int64 extremes assign B="+show(b); history.clear();
-        vector<lng> a{MN,MX,MN,0,MX,-1,1}; SB<lng> d(a,b); verifySorted(d,a,xs,lng(42));
+        context = "sorted int64 extremes assign B="+show(b); history.clear();
+        vector<lng> a{MN,MX,MN,0,MX,-1,1}; SortedBlocks<lng> d(a,b); verifySorted(d,a,xs,lng(42));
         auto assign = [&](int l, int r, lng x) {
             d.assign(l,r,x); history.push_back({1,l,r,x});
             for (int i = l; i < r; ++i) { a[i] = x; }
             verifySorted(d,a,xs,lng(42));};
         assign(1,4,MX); assign(0,7,MN); assign(2,5,MX); assign(3,3,0); assign(6,7,MN+1); assign(0,7,d.get(6));}
     for (int b : widths(5)) {
-        context = sbName<SB>+" int64 extremes add B="+show(b); history.clear();
-        vector<lng> a{MN,MN+1,MN,MN+7,MN+3}; SB<lng> d(a,b); verifySorted(d,a,xs,lng(42));
+        context = "sorted int64 extremes add B="+show(b); history.clear();
+        vector<lng> a{MN,MN+1,MN,MN+7,MN+3}; SortedBlocks<lng> d(a,b); verifySorted(d,a,xs,lng(42));
         auto add = [&](int l, int r, lng x) {
             d.add(l,r,x); history.push_back({0,l,r,x});
             for (int i = l; i < r; ++i) { a[i] += x; }
             verifySorted(d,a,xs,lng(42));};
         add(0,5,MX); add(0,5,MN+1); add(0,5,MX-7); add(1,3,5); add(0,5,2); add(2,2,MX);}
-    cout << "PASS sqrt " << sbName<SB> << " int64 extremes\n";}
+    cout << "PASS sqrt sorted-blocks int64 extremes\n";}
 // Minimal ordered type: only T(int), copies, + and <; no default constructor, no +=, no ==.
 struct Bare {
     lng a;
@@ -343,7 +337,7 @@ struct Bare {
     Bare operator+(const Bare &o) const { Bare res(0); res.a = a+o.a; return res; }
     bool operator<(const Bare &o) const { return a < o.a; }
 };
-template<typename B> void checkBareQuery(const B &d, const vector<lng> &a, int l, int r, lng x) {
+void checkBareQuery(const SortedBlocks<Bare> &d, const vector<lng> &a, int l, int r, lng x) {
     array<int,5> want{}; bool found = false; lng best = 777;
     for (int i = l; i < r; ++i) {
         want[0] += a[i] < x; want[1] += a[i] <= x; want[2] += a[i] >= x; want[3] += a[i] > x; want[4] += a[i] == x;
@@ -357,7 +351,7 @@ template<typename B> void checkBareQuery(const B &d, const vector<lng> &a, int l
         for (int k = 0; k < 5; ++k) { check(counts[k],want[k],"bare "+names[k]+where); }
         check(got,found,"bare maxLess found"+where); check(res.a,best,"bare maxLess value"+where);
         check(got_alias,found,"bare maxLess aliased found"+where); check(y.a,found ? best : x,"bare maxLess aliased value"+where);}}
-template<template<class> class SB> void sortedBare() {
+void sortedBare() {
     std::mt19937_64 rng(seed+13);
     int trials = mode == "quick" ? 20 : mode == "full" ? 80 : 320;
     auto project = [](const vector<Bare> &v) {
@@ -368,9 +362,9 @@ template<template<class> class SB> void sortedBare() {
         int n = int(rng()%17), b = rng()%6 == 0 ? INT_MAX : int(rng()%ulng(n+3));
         vector<lng> a(n); vector<Bare> init;
         for (lng &x : a) { x = lng(rng()%11)-5; init.push_back(Bare(int(x))); }
-        input = a; history.clear(); context = sbName<SB>+" bare trial="+show(trial)+" n="+show(n)+" B="+show(b);
-        SB<Bare> d(init,b); check(d.width,sortedWidth(n,b),"bare width");
-        auto verify = [&](const SB<Bare> &e) {
+        input = a; history.clear(); context = "sorted bare trial="+show(trial)+" n="+show(n)+" B="+show(b);
+        SortedBlocks<Bare> d(init,b); check(d.width,sortedWidth(n,b),"bare width");
+        auto verify = [&](const SortedBlocks<Bare> &e) {
             checkVector(project(e.values()),a,"bare values");
             for (int i = 0; i < n; ++i) { check(e.get(i).a,a[i],"bare get "+show(i)); }
             for (int l = 0; l <= n; ++l) { for (int r = l; r <= n; ++r) {
@@ -387,10 +381,10 @@ template<template<class> class SB> void sortedBare() {
             else { d.assign(l,r,Bare(x)); }
             for (int i = l; i < r; ++i) { a[i] = adding ? a[i]+x : x; }
             history.push_back({adding ? 0 : 1,l,r,x}); verify(d);}
-        SB<Bare> copy(d); verify(copy); copy = SB<Bare>(vector<Bare>{Bare(1)},1); copy = d; verify(copy);
-        SB<Bare> moved(std::move(copy)); verify(moved);}
-    SB<Bare> none = sbEmpty<SB,Bare>(); check(none.n,0,"bare default size"); check(none.countLess(0,0,Bare(0)),0,"bare empty count");
-    cout << "PASS sqrt " << sbName<SB> << " minimal type (T(int), copy, +, <) with aliased maxLess trials=" << trials << '\n';}
+        SortedBlocks<Bare> copy(d); verify(copy); copy = SortedBlocks<Bare>(vector<Bare>{Bare(1)},1); copy = d; verify(copy);
+        SortedBlocks<Bare> moved(std::move(copy)); verify(moved);}
+    SortedBlocks<Bare> none; check(none.n,0,"bare default size"); check(none.countLess(0,0,Bare(0)),0,"bare empty count");
+    cout << "PASS sqrt sorted-blocks minimal type (T(int), copy, +, <) with aliased maxLess trials=" << trials << '\n';}
 // Instrumented block: logs every call with its global range; the proto's log and tag must reach every copy.
 struct Probe {
     vector<array<int,4>> *log = nullptr;
@@ -700,33 +694,18 @@ void printing() {
     SqrtRangeSum<lng> d(vector<lng>{1,2,3,4},2); d.add(0,2,10); d.multiply(1,4,2);
     check(printOf(d),string("11 24 6 8"),"SqrtRangeSum << with pending tags"); check(viewOf(d),string("{11, 24, 6, 8}\n"),"SqrtRangeSum debugView");
     check(d.lazy_mul[1],lng(2),"SqrtRangeSum printing leaves tags pending"); check(printOf(SqrtRangeSum<lng>()),string(""),"SqrtRangeSum << empty");
+    check(viewOf(SqrtRangeSum<lng>()),string("{}\n"),"SqrtRangeSum debugView empty");
     SortedBlocks<lng> sb(vector<lng>{5,1,4},2); sb.assign(0,2,7); sb.add(2,3,-1);
     check(printOf(sb),string("7 7 3"),"SortedBlocks <<"); check(viewOf(sb),string("{7, 7, 3}\n"),"SortedBlocks debugView");
     check(printOf(SortedBlocks<lng>()),string(""),"SortedBlocks << empty"); check(viewOf(SortedBlocks<lng>()),string("{}\n"),"SortedBlocks debugView empty");
     BlockDecomp<Span,Sum<lng>> bd(5,2);
     check(printOf(bd),string("[0, 2) [2, 4) [4, 5)"),"BlockDecomp <<"); check(viewOf(bd),string("{[0, 2), [2, 4), [4, 5)}\n"),"BlockDecomp debugView");
     check(printOf(BlockDecomp<Span,Sum<lng>>()),string(""),"BlockDecomp << empty");
+    check(viewOf(BlockDecomp<Span,Sum<lng>>()),string("{}\n"),"BlockDecomp debugView empty");
     BlockList<string> bl(vector<string>{"a","b","c"},1); bl.insert(1,"x");
     check(printOf(bl),string("a x b c"),"BlockList <<"); check(viewOf(bl),string("{{a, x}, {b}, {c}}\n"),"BlockList debugView nested");
     check(printOf(BlockList<int>()),string(""),"BlockList << empty"); check(viewOf(BlockList<int>()),string("{}\n"),"BlockList debugView empty");
     cout << "PASS sqrt printing\n";}
-// SortedBlocksLite on the fixtures and oracles of SortedBlocks, with its operation count and printing text.
-void lite() {
-    sortedExhaustive<SortedBlocksLite>(); sortedRandomCases<SortedBlocksLite>(); sortedExtremes<SortedBlocksLite>(); sortedBare<SortedBlocksLite>();
-    context = "lite cost counts"; history.clear();
-    int n = 10000;
-    vector<CountLess> a;
-    for (int i = 0; i < n; ++i) { a.push_back(CountLess(i)); }
-    SortedBlocksLite<CountLess> sb(a);
-    int k = sb.width, bound = (n / k + 1) * (std::bit_width(unsigned(k)) + 2) + 2 * k + 4;
-    CountLess::cmps = 0; check(sb.countLess(0, n, CountLess(n / 2)), n / 2, "lite counted countLess");
-    check(CountLess::cmps <= bound, true, "lite countLess uses full blocks cmps=" + std::to_string(CountLess::cmps));
-    context = "lite printing";
-    SortedBlocksLite<lng> d(vector<lng>{5,1,4},2); d.assign(0,2,7); d.add(2,3,-1);
-    check(printOf(d),string("7 7 3"),"SortedBlocksLite <<"); check(viewOf(d),string("{7, 7, 3}\n"),"SortedBlocksLite debugView");
-    SortedBlocksLite<lng> none(vector<lng>{});
-    check(printOf(none),string(""),"SortedBlocksLite << empty"); check(viewOf(none),string("{}\n"),"SortedBlocksLite debugView empty");
-    cout << "PASS sqrt lite\n";}
 
 int main(int argc, char **argv) {
     string invalid;
@@ -737,7 +716,7 @@ int main(int argc, char **argv) {
         else if (arg == "--invalid") { invalid = argv[++i]; }
         else { return 2; }}
     if (!invalid.empty()) {
-        SqrtDecomp<Sum<lng>> g(2,1); SqrtRangeSum<lng> d(2,1); SortedBlocks<lng> sb(vector<lng>{1,2},1); SortedBlocksLite<lng> sl(vector<lng>{1,2},1); lng res = 0;
+        SqrtDecomp<Sum<lng>> g(2,1); SqrtRangeSum<lng> d(2,1); SortedBlocks<lng> sb(vector<lng>{1,2},1); lng res = 0;
         vector<lng> data(2); BlockDecomp<AddSum,Sum<lng>> bd(2,1,AddSum{&data}); BlockList<int> bl(vector<int>{1,2},1);
         if (invalid == "generic-negative-size") { SqrtDecomp<Sum<lng>> bad(-1); }
         else if (invalid == "generic-negative-block") { SqrtDecomp<Sum<lng>> bad(2,-1); }
@@ -781,17 +760,6 @@ int main(int argc, char **argv) {
         else if (invalid == "sorted-countequal-end") { sb.countEqual(0,3,1); }
         else if (invalid == "sorted-maxless-negative") { sb.maxLess(-1,1,1,res); }
         else if (invalid == "sorted-maxless-end") { sb.maxLess(0,3,1,res); }
-        else if (invalid == "lite-negative-block") { SortedBlocksLite<lng> bad(vector<lng>{},-1); }
-        else if (invalid == "lite-get-negative") { sl.get(-1); }
-        else if (invalid == "lite-get-end") { sl.get(2); }
-        else if (invalid == "lite-add-negative") { sl.add(-1,1,1); }
-        else if (invalid == "lite-assign-end") { sl.assign(0,3,1); }
-        else if (invalid == "lite-countless-end") { sl.countLess(0,3,1); }
-        else if (invalid == "lite-countleq-reversed") { sl.countLeq(1,0,1); }
-        else if (invalid == "lite-countgeq-end") { sl.countGeq(0,3,1); }
-        else if (invalid == "lite-countgreater-reversed") { sl.countGreater(1,0,1); }
-        else if (invalid == "lite-countequal-end") { sl.countEqual(0,3,1); }
-        else if (invalid == "lite-maxless-negative") { sl.maxLess(-1,1,1,res); }
         else if (invalid == "decomp-negative-size") { BlockDecomp<AddSum,Sum<lng>> bad(-1); }
         else if (invalid == "decomp-negative-block") { BlockDecomp<AddSum,Sum<lng>> bad(2,-1,AddSum{&data}); }
         else if (invalid == "decomp-apply-negative") { bd.apply(-1,1,lng(1)); }
@@ -815,5 +783,4 @@ int main(int argc, char **argv) {
     if (mode != "quick" && mode != "full" && mode != "stress") { return 2; }
     cout << "sqrt seed=" << seed << " mode=" << mode << '\n';
     genericExhaustive(); noncommutative(); lazyExhaustive(); randomCases(); regressions();
-    sortedExhaustive<SortedBlocks>(); sortedRandomCases<SortedBlocks>(); sortedExtremes<SortedBlocks>(); sortedBare<SortedBlocks>();
-    decompCases(); listCases(); costCounts(); boolListAndLimits(); printing(); lite();}
+    sortedExhaustive(); sortedRandomCases(); sortedExtremes(); sortedBare(); decompCases(); listCases(); costCounts(); boolListAndLimits(); printing();}

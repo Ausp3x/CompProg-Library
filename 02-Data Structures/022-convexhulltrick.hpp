@@ -67,10 +67,12 @@ struct MonotoneCHT {
         while (ptr > 0 && notWorse(d[ptr - 1], d[ptr], x)) { --ptr; }
         return result(d[ptr], x);}
 
-    // T: O(n); M: O(1)
+    // T: O(n * log(n)); M: O(n)
     friend ostream &operator<<(ostream &os, const MonotoneCHT &a) {
+        vector<Line> v(a.d.begin(), a.d.end());
+        std::ranges::sort(v, {}, &Line::id);
         int i = 0;
-        for (const Line &f : a.d) { os << (i++ ? " " : "") << (MAX ? -f.m : f.m) << ' ' << (MAX ? -f.b : f.b); }
+        for (const Line &f : v) { os << (i++ ? " " : "") << (MAX ? -f.m : f.m) << ' ' << (MAX ? -f.b : f.b); }
         return os;}
     template<class Out> friend void debugView(const MonotoneCHT &a, Out &out) {
         vector<tuple<T, T, int>> res;
@@ -101,7 +103,7 @@ struct LineContainer {
     };
     static constexpr T NONE = MAX ? std::numeric_limits<T>::lowest() : std::numeric_limits<T>::max();
     static constexpr T INF = std::numeric_limits<T>::has_infinity ? std::numeric_limits<T>::infinity() : std::numeric_limits<T>::max();
-    // s = the upper envelope of the lines, negated unless MAX, by slope
+    // s = the upper envelope of the lines, negated unless MAX, by slope; p = -INF on a line never optimal
     multiset<Line, std::less<>> s;
 
     void addLine(T m, T b) {

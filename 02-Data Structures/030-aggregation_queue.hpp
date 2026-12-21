@@ -33,7 +33,7 @@ struct SWAGQueue {
         if (fr.empty()) {
             for (int k = int(bk.size()) - 1; k >= 0; --k) { fr.emplace_back(bk[k], fr.empty() ? bk[k] : m.op(bk[k], fr.back().second)); }
             bk.clear(); acc = m.e();}
-        if (!fr.empty()) { fr.pop_back(); }}
+        if (!fr.empty()) { fr.pop_back(); }} // guard
     void clear() { fr.clear(); bk.clear(); acc = m.e(); }
 
     // R: the product from the oldest to the newest element, e() when empty
@@ -56,7 +56,7 @@ template<typename M>
 struct SWAGDeque {
     using S = typename M::S;
     [[no_unique_address]] M m;
-    // fr, bk = the front and back sides, each (x, the product from x to the middle), the middle first
+    // fr, bk = the front and back sides, the middle first, each (x, the product of x through the middle in queue order)
     vector<pair<S, S>> fr, bk;
 
     SWAGDeque(M mon = {}) : m(std::move(mon)) {}
@@ -71,11 +71,11 @@ struct SWAGDeque {
     void popFront() {
         assert(!empty());
         if (fr.empty()) { rebalance(); }
-        if (!fr.empty()) { fr.pop_back(); }}
+        if (!fr.empty()) { fr.pop_back(); }} // guard
     void popBack() {
         assert(!empty());
         if (bk.empty()) { rebalance(); }
-        if (!bk.empty()) { bk.pop_back(); }}
+        if (!bk.empty()) { bk.pop_back(); }} // guard
     void clear() { fr.clear(); bk.clear(); }
 
     // R: the product from the front to the back, e() when empty
@@ -116,7 +116,7 @@ struct SWAGStack {
     const S &top() const { assert(!empty()); return st.back().first; }
 
     void push(const S &x) { st.emplace_back(x, m.op(allProd(), x)); }
-    void pop() { assert(!empty()); if (!st.empty()) { st.pop_back(); }}
+    void pop() { assert(!empty()); if (!st.empty()) { st.pop_back(); }} // guard
     void clear() { st.clear(); }
 
     // R: the product from the bottom to the top, e() when empty

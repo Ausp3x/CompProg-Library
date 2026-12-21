@@ -121,7 +121,8 @@ counted alike; a qualified ns::f keeping f's block, never the empty nearest earl
 test_member_lookup, test_repo_dijkstra_relax, test_access_labels, test_debug_view_hooks, test_lite_copies,
 test_lite_copies_namespaced, test_lite_copies_operators, test_lite_copies_members;
 harness Lite forms (lite, lite_roots, check_ops compiling each Lite file and failing a form, with what it uses, above 88 counted lines: 88
-passes, 89 fails, a file of two independent forms of 88 and 10 lines passes, a hook uncounted; Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic,
+passes, 89 fails, a file of two independent forms of 88 and 10 lines passes, an overload counts with every form of its name, a hook uncounted;
+Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic,
 Advanced and notebook-selected implemented rows, template excluded, names declaring nothing left out; formed() by a
 `<name>Lite` of the Lite file, a member through its type's form, a Docs/00-notes.md line naming the header file and the
 operation and saying no Lite form, not one naming another operation or not saying it; report_lite with --check and --filter; py_measure on hand-counted modules: comments, decorators, a class whole for
@@ -1492,8 +1493,9 @@ HARN_FILES = {
     f'{R5_DS}/20-cap.hpp': LITE_HEAD + '// adds one\ninline int capHelp(int x) { return x + 1; }\n\ninline int capFn(int x) { return capHelp(x) * 2; }\n',
     f'{R5_DS}/20-cap_lite.hpp': LITE_HEAD + lite_lines('cap', 88) + lite_lines('capTwo', 10),  # two independent forms, 98 lines
     f'{R5_DS}/21-big.hpp': LITE_HEAD + 'inline int bigFn(int x) { return x; }\n',
-    f'{R5_DS}/21-big_lite.hpp': LITE_HEAD + lite_lines('big', 89),
+    f'{R5_DS}/21-big_lite.hpp': LITE_HEAD + lite_lines('big', 89) + 'inline int bigLite88(int x, int y) { return x + y; }\n',
     f'{R5_DS}/22-hook.hpp': LITE_HEAD + 'struct HookPt {\n    int x = 0;\n    HookPt(int v) : x(v) {}\n' + HOOK.format(t='HookPt') + '};\n',
+    f'{R5_DS}/25-view.hpp': LITE_HEAD + 'struct ViewPt {\n    int node = 0;\n    template<class O>\n    friend void debugView(const ViewPt &p, O &out) { out.node(0, "x", p.node); }\n};\n',
     f'{R5_DS}/22-hook_lite.hpp': LITE_HEAD + 'struct HookPtLite {\n    int x = 0;\n' + HOOK.format(t='HookPtLite') + '};\n' + lite_lines('hook', 85),
     f'{R5_DS}/23-plan.hpp': LITE_HEAD + 'inline int planFn() { return 0; }\n',
     f'{R5_DS}/24-long.hpp': LITE_HEAD + LONG_FN,
@@ -1977,10 +1979,10 @@ class LiteHarness(Base):
                 what='the public namespace-scope units of the form')
         self.eq((len(G.render(self.ix, G.select(self.ix, roots)).splitlines()), G.counted(self.ix, roots)), (93, 88),
                 what='3 struct lines + 85 functions count; the hook and its comment (5 lines) do not')
-        cap = H.lite_roots(self.ix, f'{R5_DS}/20-cap_lite.hpp')
-        self.eq((G.counted(self.ix, cap), max(G.counted(self.ix, [i]) for i in cap)), (98, 88),
-                what='two independent forms of 88 and 10 lines: 98 together, each within the cap, so the file passes')
-        self.eq(G.counted(self.ix, H.lite_roots(self.ix, f'{R5_DS}/21-big_lite.hpp')), 89)
+        for stem, k, whole in (('20-cap', 88, 98), ('21-big', 90, 90)):
+            roots = H.lite_roots(self.ix, f'{R5_DS}/{stem}_lite.hpp')
+            self.eq((max(G.counted(self.ix, [i]) for i in roots), G.counted(self.ix, roots)), (k, whole), stem=stem,
+                    what='the longest form with what it uses, and the file whole')
         work = self.tmp / 'work'
         work.mkdir()
         out = io.StringIO()
@@ -1989,10 +1991,13 @@ class LiteHarness(Base):
             failures = H.check_ops(self.ix, argparse.Namespace(filter='', mode='full', seed=1, sample=8, jobs=2, verbose=True), work)
         text = re.sub(r'\x1b\[[0-9;]*m', '', out.getvalue())
         fails = [l for l in text.splitlines() if l.startswith('FAIL')]
-        self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: bigLite88 prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
+        self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: bigLite88 prints 90 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
                                         'FAIL 01-Core/02-debug_lite.hpp: 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
                                         'FAIL 08-Python/03-over_lite.py: overLite prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)']),
-                out=text, what='88 lines pass, 89 fail, a debugView hook or __repr__ counts nothing; each Python form with what it uses')
+                out=text, what='each form with what it uses: 88 lines pass, 89 fail, two forms of 88 and 10 lines in one file pass, a one-line '
+                                       'overload counts with its name (90 lines), a debugView hook or __repr__ counts nothing')
+        self.eq(H.undefaulted(self.ix, [f'{R5_DS}/25-view.hpp']), [],
+                what='a hook whose recorder grab would infer as the header\'s own type (out.node, field node) is printing, not reported')
         self.true('ops: 4 rows, 7 operations in 7 distinct extractions' in text, out=text,
                   what='each Lite form compiles like an operation: capFn, longFn, bigFn, HookPt ctor and three forms')
 

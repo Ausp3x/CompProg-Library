@@ -42,19 +42,36 @@ After every operation no block is empty, each holds at most `2 * k` elements, an
 
 `os << d` writes the elements in order, each through `T`'s own `<<`, separated by single spaces (nothing for `n = 0`), in O(n) time and O(1) extra space; the `debugView` hook records `blks` as a sequence of blocks, so it also shows the block shapes.
 
-### SortedBlocksLite
-
-`SortedBlocksLite<T>(a, B = 0)` in `006-sqrt_decomposition_lite.hpp` is the Lite form of `SortedBlocks` (`00-Guidelines/03-cpp.md`, Lite Forms): the same fields, width rule, algorithm (sorted block copies under add and assign tags, `partition_point` over a full block, `stable_partition` and `inplace_merge` after a partial update), bounds, domain, asserts and results, and the same `<<` text and `debugView` hook. It keeps every operation of the `SortedBlocks` row: the main ones `add`, `assign`, `countLess`, `countLeq` and `maxLess` first, then `get`, `values`, `countGeq`, `countGreater`, `countEqual` and `<<`, with the same protected helpers. Against the full type it drops only the default argument of `a`, so an empty structure is `SortedBlocksLite<T>(vector<T>{})`; the element type `T` is a template parameter without a default, as the folder's input convention asks ([00-notes.md](00-notes.md#lite-forms)). `grab SortedBlocksLite` prints 88 lines.
-
 ### Correctness and Cost
 
 Blocks store ordered folds; a query concatenates full blocks and at most two tails. A generic point update rebuilds its block in O(B); a query is O(B + n/B). The scalar affine sum maps s to `a*s + b*length` and composes new tags after old ones; partial mutations push old tags and then rebuild, while reads apply tags without mutation. Scalar range update and query are O(B + n/B), point get O(1), point set O(B). Build and materialization are O(n), storage O(n+1). The default sqrt width balances B + n/B analytically, and callers can tune B for their workloads; no universally fastest width is claimed. Generic monoid point updates remain O(B); the scalar affine specialization covers the further range operations. Public operations check their ranges once at entry.
 
-Every block loop of `SqrtDecomp`, `SqrtRangeSum`, `SortedBlocks` and `BlockDecomp` runs while `l < min(r, n)`, so an out-of-range `r` under `NDEBUG` ends the loop instead of spinning at `l = n` (`03-cpp.md`, Toolchain and Judges); the result is then meaningless.
+Under `NDEBUG` a violated size or range stays bounded (`03-cpp.md`, Toolchain and Judges) through the guards under Internals; the result is then meaningless.
 
 ### Scope
 
 Mo (row 23) and the sqrt tree (row 34) are separate rows. `SqrtDecomp` `maxRight`/`minLeft` and monoid range actions are left out, since the segment trees of rows 03 and 12 give them a better bound ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)); `SqrtRangeSum` and `BlockDecomp` carry the range actions. `BlockList` set, reverse, split and merge are left out: `at` returns a mutable reference, and sequence split, merge and reverse are rows 19 and 20 ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+
+### Internals
+
+Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
+
+- `SqrtDecomp::SqrtDecomp`: the size constructor builds `N` copies of `e()`.
+  - Guard, `rebuild(vector<S>(max(N, 0), m.e()), B)`: with `NDEBUG` a negative `N` builds an empty structure instead of asking for a vector of `2^64 - abs(N)` elements; with assertions on, `assert(N >= 0)` stops first.
+- `SqrtDecomp::prod`: folds the partial blocks by element and the whole blocks by their products.
+  - Guard, `while (l < min(r, n))`: with `NDEBUG` an `r` past `n` ends the block loop at `n` instead of spinning at `l = n` past the last block; with assertions on, the `assert` at the operation's entry stops first, and for a valid range `min(r, n)` is `r`.
+- `SqrtRangeSum::SqrtRangeSum`: the size constructor builds `N` zeros.
+  - Guard, `SqrtRangeSum(vector<T>(max(N, 0), T(0)), B)`: with `NDEBUG` a negative `N` builds an empty structure instead of asking for a vector of `2^64 - abs(N)` elements; with assertions on, `assert(N >= 0)` stops first.
+- `SqrtRangeSum::affine`: applies the map to whole blocks through their tags and to partial ones element by element.
+  - Guard, `while (l < min(r, n))`: with `NDEBUG` an `r` past `n` ends the block loop at `n` instead of spinning at `l = n` past the last block; with assertions on, the `assert` at the operation's entry stops first, and for a valid range `min(r, n)` is `r`.
+- `SqrtRangeSum::sum`: sums the partial blocks by element and the whole blocks by their sums.
+  - Guard, `while (l < min(r, n))`: with `NDEBUG` an `r` past `n` ends the block loop at `n` instead of spinning at `l = n` past the last block; with assertions on, the `assert` at the operation's entry stops first, and for a valid range `min(r, n)` is `r`.
+- `SortedBlocks::blocks`: hands each whole block to `full` and each partial one to `part`.
+  - Guard, `while (l < min(r, n))`: with `NDEBUG` an `r` past `n` ends the block loop at `n` instead of spinning at `l = n` past the last block; with assertions on, the `assert` at the operation's entry stops first, and for a valid range `min(r, n)` is `r`.
+- `BlockDecomp::apply`: applies `x` to whole blocks through `updateAll` and to partial ones through `updatePart`.
+  - Guard, `while (l < min(r, n))`: with `NDEBUG` an `r` past `n` ends the block loop at `n` instead of spinning at `l = n` past the last block; with assertions on, the `assert` at the operation's entry stops first, and for a valid range `min(r, n)` is `r`.
+- `BlockDecomp::prod`: folds whole blocks through `queryAll` and partial ones through `queryPart`.
+  - Guard, `while (l < min(r, n))`: with `NDEBUG` an `r` past `n` ends the block loop at `n` instead of spinning at `l = n` past the last block; with assertions on, the `assert` at the operation's entry stops first, and for a valid range `min(r, n)` is `r`.
 
 ### Legacy Mapping
 
@@ -78,12 +95,11 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 | Tag order, constness, value semantics, types | regression groups | Assignment/add/multiply order, pending tags, read constness, copy, move and reconstruction (the removed `rebuild` cases, including reconstruction from `values()` with pending tags), 128-bit, modular, exact dyadic and alias cases |
 | `S = bool`, construction | regression groups | Bool OR payload through `Monoid{false, any}` with `get` bound to `const bool &` for widths 0–3; braced singleton and list; constructors not implicitly convertible; 21 probes |
 | `SortedBlocks`: construction, width, `get`, `values`, `add`, `assign`, `countLess`, `countLeq`, `countGeq`, `countGreater`, `countEqual`, `maxLess` | `sortedExhaustive`, `sortedRandom`, `sortedExtremes`, `sortedBare` | Linear scans over a plain vector after every operation: every array n <= 3 three steps deep and n = 4–5 two steps; 60 random trials per type (int64 small and wide, exact `double`, a lexicographic struct) of 300 operations, n <= 200, widths 0..n+2 and `INT_MAX`; a `Bare` type with only `T(int)`, copies, `+` and `<` (80 histories); every count on every query, with `countGeq`, `countGreater` and `countEqual` against scans of `!(a[i] < x)`, `x < a[i]` and equivalence (a header copy with an off-by-one `countEqual` failed at once), `Bare` also at x = ±1000 beyond every value; `maxLess(l, r, y, y)` aliasing on every query; the default width against a long-double formula |
-| `SortedBlocksLite`: construction, width, `add`, `assign`, `countLess`, `countLeq`, `maxLess`, `get`, `values`, `countGeq`, `countGreater`, `countEqual`, `<<`, `debugView` | `lite` | The `SortedBlocks` groups `sortedExhaustive`, `sortedRandom` (all four types), `sortedExtremes` and `sortedBare`, instantiated on the Lite form with the same fixtures and linear-scan oracles; the `costCounts` comparison bound of `countLess(0, n, x)` at n = 10^4; the printing text of `printing` (an assigned block with a partial add, and the empty value); 11 `lite-*` probes for a negative width and out-of-range points and ranges of every operation |
 | `BlockDecomp`: construction, `apply`, `prod` | `decompCallsWith`, `decompCalls` | A recording block checked call by call (order, kind, global ranges) for every (n <= 12, B, l, r), with concatenation through `Monoid` and `Join` both ways; N near `INT_MAX` with widths 2^30 ± 1 and `INT_MAX`; a range-add range-sum block reaching caller data through a pointer in `proto` against a vector; empty N |
 | `BlockList`: `insert`, `erase`, `at` (both overloads), `size`, adaptive width; `BlockList<bool>` writes through the `at` proxy and reads through the const one for widths 0–2 | `listExhaustive`, `listRandom` | A `std::vector` oracle, with the block invariants (no empty block, at most `2 * k`, adjacent pairs at least `k`) checked after every operation; depth-4 exhaustive histories; 50 random trials over `int`, `std::string` and `std::unique_ptr<int>`; growth to 10^4 and back; widths through `INT_MAX` |
 | `<<`, `debugView` of all five structs | `printing` | Literal text of a small value of each: `SqrtDecomp` with a negative entry, `SqrtRangeSum` with tags pending on a full block (still pending after printing), `SortedBlocks` with an assigned block and a partial add, `BlockDecomp` over a policy that prints its global range, `BlockList<string>` after an insert (the hook's nested blocks), and the empty value of each |
 | Full-block paths | `costCounts` | A counting monoid, ring and ordered type over n = 10^4 with the default width: `SqrtDecomp::prod(0, n)` within n / k + 2k + 2 `op` calls, `SqrtRangeSum::sum(0, n)` within n / k + 4k + 4 additions, `SortedBlocks::countLess(0, n, x)` within (n / k + 1)(bit_width(k) + 2) + 2k + 4 comparisons, each beside its value (a scan of every element costs about 10^4) |
-| New preconditions | probes | 30 `sorted-*`, `decomp-*` and `list-*` probes for out-of-range points and ranges, positions and negative widths, among them `sorted-countgeq-reversed`, `-end`, `sorted-countgreater-reversed`, `-end`, `sorted-countequal-reversed`, `-end`, `lazy-get-past-end` and `sorted-get-past-end` (index n + 1, where only the library's own assert prints glibc's form), and `generic-max-size` (`INT_MAX + 1` packed bools under the OR monoid, 256 MiB); 71 probes in all, 11 of them the `lite-*` probes of the `lite` row. Full mode also builds exactly `INT_MAX` packed bools under an OR monoid whose `op` throws (the assert passes and the block fold stops at once) |
+| New preconditions | probes | 30 `sorted-*`, `decomp-*` and `list-*` probes for out-of-range points and ranges, positions and negative widths, among them `sorted-countgeq-reversed`, `-end`, `sorted-countgreater-reversed`, `-end`, `sorted-countequal-reversed`, `-end`, `lazy-get-past-end` and `sorted-get-past-end` (index n + 1, where only the library's own assert prints glibc's form), and `generic-max-size` (`INT_MAX + 1` packed bools under the OR monoid, 256 MiB); 60 probes in all. Full mode also builds exactly `INT_MAX` packed bools under an OR monoid whose `op` throws (the assert passes and the block fold stops at once) |
 
 Quick mode uses generic n <= 3, lazy n <= 2 at depth 1 and 20 trials; stress uses 400 trials. For the DS02 groups, quick / full and stress use: sorted exhaustive n <= 3 one step in quick (n <= 4 put the checked quick run over its 10 s bound once the derived counts joined), then as above; sorted random 10 / 60 / 240 trials; decomposition calls n <= 7 / 12, random 20 / 100 / 400; list depth 3 / 4, random 10 / 50 / 200, growth 2000 / 10^4. The suite reports named corpus groups instead of a scalar check count.
 
@@ -110,6 +126,25 @@ Package runs of 2026-11-12 (DS02; experiment none): GCC 16.2.1 20260810, GCC 14.
 | `python3 '96-Local Testing/02-integration.py'` | PASS: 190 standalone and aggregate headers, scalar and available-AVX2 multi-TU builds, workspace; MEMORY peak 1600 MB |
 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 | `python3 '96-Local Testing/03-consistency.py' --braces '02-Data Structures/006-sqrt_decomposition.hpp' '96-Local Testing/02-Data Structures/006-sqrt_decomposition_tester.cpp'` | no closing-brace, comment-cap or free-function violations |
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (4 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 867 MB) and g++-14 (peak 2062 MB), one stress round (peak 883 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the six block loops that stop at `min(r, n)` and the size constructors of `SqrtRangeSum` and `SqrtDecomp` are tagged as guards, with eight items under Internals. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, the coverage run and the mutation stage, the header's tokens unchanged since its sample. A second run (`07-checks.py --only`, the same day) resampled from master the mutation record that named an earlier text differing only in comments or layout, since `04-mutation.py check` takes only the current text; the line above is its. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-21, header blob `4ab1cee17cc9`; `05-testing.md`, Coverage), the stage `006-sqrt_decomposition coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/006-sqrt_decomposition_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 223 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/006-sqrt_decomposition_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 103 branches, 21 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 15, 20, 26, 30, 31, 34, 63, 65, 73, 83, 95, 98, 138, 150, 189, 229, 236, 243, 267, 276 and 305, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+Mutation sample (2026-12-21, header blob `4ab1cee17cc9`): 48 of 50 killed; equivalent: 1377 `i != a.n` in `SqrtRangeSum`'s `<<`: i counts up from 0 by one to a bound that is never negative; 1482 the same loop in `SortedBlocks`'s `<<`
+
 
 ## Sources
 

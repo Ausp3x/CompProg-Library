@@ -20,7 +20,7 @@ namespace prefix_sum_detail {
         bool empty = false;
         for (int i = 0; i < int(n.size()); ++i) {
             assert(0 <= lo[i] && lo[i] <= hi[i] && hi[i] <= n[i]);
-            if (lo[i] < 0 || lo[i] >= hi[i] || hi[i] > n[i]) { empty = true; }}
+            if (lo[i] < 0 || lo[i] >= hi[i] || hi[i] > n[i]) { empty = true; }} // guard
         return empty;}
 
     // E: a = its prefix sums along every axis of the flat row-major array with strides stride
@@ -127,7 +127,7 @@ protected:
     vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return sum(i, j, i + 1, j + 1); }); }
 };
 
-// S: O(n); U: O(1), O(n) for the first addArithmetic after construction or clear; Q: O(n); M: O(n)
+// S: O(n); U: O(n), O(1) for add and each addArithmetic but the first after construction or clear; Q: O(n); M: O(n)
 template<typename T>
 struct DifferenceArray {
     int n;
@@ -325,7 +325,7 @@ struct PrefixSumND {
         p.assign(size_t(total), T(0));}
     PrefixSumND(const vector<T> &a, const vector<int> &shape) : PrefixSumND(shape) {
         assert(lng(a.size()) == accumulate(n.begin(), n.end(), lng(1), std::multiplies<lng>()));
-        if (a.empty()) { return; }
+        if (std::ranges::any_of(n, [](int x) { return x <= 0; })) { return; } // guard
         vector<int> c(k, 0);
         int off = accumulate(stride.begin(), stride.end(), 0);
         for (const T &x : a) {
@@ -516,7 +516,7 @@ protected:
 template<typename T>
 struct TrianglePrefixSum {
     int n, m;
-    // su[i * m + j] = the sum of the cells with i' <= i, i' + j' <= i + j; sv[i * m + j] = that with i' - j' <= i - j
+    // su[i * m + j] = sum of cells with i' <= i, i' + j' <= i + j; sv[i * m + j] = that with i' <= i, i' - j' <= i - j
     vector<T> su, sv;
     PrefixSum2D<T> box;
 

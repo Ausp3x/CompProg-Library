@@ -161,7 +161,7 @@ struct RangeThresholdFrequency {
     vector<pair<T, int>> frequent(int l, int r, int t) const {
         assert(0 <= l && l <= r && r <= wm.n && t >= 1);
         vector<pair<T, int>> res;
-        for (lng k = lng(t) - 1; t > 0 && k < r - l;) {
+        for (lng k = lng(t) - 1; t > 0 && k < r - l;) { // guard
             const T &x = wm.kth(l, r, int(k));
             int a = l, b = r, less = wm.descend(a, b, wm.lowerRank(x));
             if (b - a >= t) { res.push_back({x, b - a}); }

@@ -10,4 +10,7 @@ if __name__ == "__main__":
         "per-query-below", "per-query-above", "tree-merge-domain", "tree-merge-self", "tree-undo-empty",
         "tree-undo-exhausted", "compressed-undo-empty", "compressed-undo-exhausted", "per-addline-version", "per-addline-negative",
         "per-addsegment-version", "per-query-version", "compressed-query-nonpoint", "compressed-query-above",
-        "compressed-query-empty"]))
+        "compressed-query-empty", "lite-tree-domain-inverted", "lite-per-domain-empty", "lite-tree-query-below",
+        "lite-tree-merge-domain", "lite-tree-merge-self", "lite-tree-undo-exhausted", "lite-per-query-above", "lite-per-query-version",
+        "lite-per-addline-negative", "lite-per-addsegment-version", "lite-compressed-undo-empty", "lite-compressed-query-nonpoint",
+        "lite-compressed-query-above"]))

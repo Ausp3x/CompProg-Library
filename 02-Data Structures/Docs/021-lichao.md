@@ -28,7 +28,7 @@ Package DS11. Rewrite of the unchanged legacy extraction (`OLD/algorithms.cpp:39
 - `PerLiChaoTree(lo, hi)`: domain as in `LiChaoTree`; version 0 is empty. `reserve(nodes)` (user decision 2026-10-28) reserves storage for `nodes` nodes, as row 18's persistent trees do, and changes no result.
 - `addLine(ver, f)` and `addSegment(ver, l, r, f)` assert `0 <= ver < roots.size()` and return the new version id (`roots.size() - 1`); earlier versions never change. Path copying creates O(log(C)) nodes per line and O(log(C)^2) per segment; an empty segment returns a new id sharing `ver`'s root.
 - `query(ver, x)`: asserts a valid version and `lo <= x < hi`. O(log(C)).
-- Printing: `os << t` as `LiChaoTree`'s, over the functions of every version; the hook records `functions`, then each version `i` as `out.node(0, "version", i)` followed by its tree one level deeper, nodes shared between versions once per version.
+- Printing: `os << t` as `LiChaoTree`'s, over the functions of every version: of the two shapes of `03-cpp.md` (Printing) that fit, a container of functions (its functions in id order) and a persistent structure (its newest version), the first is taken, since the versions share one function list and none records which functions it holds; the hook records `functions`, then each version `i` as `out.node(0, "version", i)` followed by its tree one level deeper, nodes shared between versions once per version.
 - Protected helpers: `copy` (a new node copying node `v`, or an empty one), `better`, `descend` and `segment` (the path-copying insertions).
 - `LiChaoTree::query` and `PerLiChaoTree::query` return the value only; only `LiChaoTreeCompressed` returns a line id (user decision 2026-10-28).
 
@@ -40,7 +40,27 @@ Package DS11. Rewrite of the unchanged legacy extraction (`OLD/algorithms.cpp:39
 - `undo()`: as in `LiChaoTree` (no nodes are created); the next insertion reuses the reverted function's id. With `UNDO`, the log holds at most log(m) + 1 pairs per line and O(log(m)^2) per segment.
 - The complexity line writes `k` for the functions and `m` for the constructor's points, since the member `n` is the number of distinct points.
 - Printing: `os << t` as `LiChaoTree`'s, in O(k) time for k functions. The hook records `points` (the n distinct points ascending), `functions`, then the heap nodes in preorder as `out.node(depth, "[l, r)", function id)` over point indices, `r` clipped to `n` and nodes wholly past the last point left out.
-- Protected helpers: `set`, `better`, `descend`, `segment` and `index` (the position of `x` among the points), as in `LiChaoTree` over heap indices, and `view` (the hook's walk).
+- Protected helpers: `set`, `better`, `descend`, `segment` and `index` (the position of `x` among the points), as in `LiChaoTree` over heap indices, and `viewNodes` (the hook's preorder over the nodes).
+
+### LiChaoTreeLite<T, MAX = False, UNDO = False>
+
+- Lite form of `LiChaoTree` (`021-lichao_lite.hpp`, `03-cpp.md`, Lite Forms), 87 grab lines. It keeps the same algorithm, node layout, tie rule and bounds over lines only: `T` (no default) is the type of `m`, `b`, `x`, `lo` and `hi`, an integer type for which `std::midpoint` and `std::numeric_limits` work (tested: `lng`), and every `m * x + b` at a covered point is exact in `T` and strictly between the limits. `NONE` is as in `LiChaoTree`.
+- Keeps `addLine(m, b)`, `addSegment(l, r, m, b)`, `merge(o)`, `undo()` (under `UNDO`) and `query(x)`, with the results of `LiChaoTree<MAX, UNDO>` for the same calls. The fields `fs` (the lines as `{m, b}` pairs in id order), `t`, `his` and `saves` mean what they mean there.
+- Asserts the domain `lo < hi`, `lo <= x < hi` in `query`, `this != &o` and equal domains in `merge` (a self-merge would read `o.t` while it reallocates), and a call left to revert in `undo`. It drops the `static_assert` on `undo` without `UNDO` (the empty `saves` assertion then fires) and the `NDEBUG` return of an empty `undo`.
+- Leaves out `Line` with `eval`, `<<` and `>>` and the function type `F`: the form takes `m` and `b` directly, so parabolas and other single-crossing functions need the full type; `<<`, since the form keeps the `debugView` hook (`03-cpp.md`, Printing).
+- Printing: the hook records `functions` as strings `m b`, the text a full type's `Line` prints with `<<`, and the nodes in preorder through a recursive lambda, so the tester's recorder, which writes a value through its `<<`, shows the same contents as the same text. A recorder that marks strings (debug quotes them, `01-Core/02-debug.hpp`) shows each function in quotes, where the full type's `Line` goes through its own hook.
+
+### PerLiChaoTreeLite<T, MAX = False>
+
+- Lite form of `PerLiChaoTree`, 69 grab lines, over lines with `T` as in `LiChaoTreeLite`. Keeps `reserve(nodes)`, `addLine(ver, m, b)`, `addSegment(ver, l, r, m, b)` (each returning the new version id) and `query(ver, x)`, every row operation but `<<`, with the full type's path copying, bounds and results.
+- Asserts the domain, a valid version in each update and query, and `lo <= x < hi`.
+- Leaves out the function type `F` and `<<`, as `LiChaoTreeLite`. The hook records the functions and every version's tree as the full type's does.
+
+### LiChaoTreeCompressedLite<T, MAX = False, UNDO = False>
+
+- Lite form of `LiChaoTreeCompressed`, 78 grab lines, over lines with `T` the type of `m`, `b` and the points. Keeps the constructor from the points, `addLine(m, b)`, `addSegment(l, r, m, b)`, `undo()` (under `UNDO`) and `query(x)` returning `{value, line id}` or `{NONE, -1}`, every row operation but `<<`, with the full type's heap layout, ids and bounds.
+- Asserts in `query` that `x` is a point (`p < n` keeps the leaf in bounds) and in `undo` a call to revert; drops the `static_assert` and the `NDEBUG` return as `LiChaoTreeLite`.
+- Leaves out the function type `F` and `<<`, as `LiChaoTreeLite`. The hook records `points`, `functions` and the clipped heap nodes as the full type's does.
 
 ### Violated Preconditions
 
@@ -67,14 +87,18 @@ Search aliases (SUP24, grab --find): 斜率优化, 李超线段树, 李超树, �
 
 Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
 
-- `LiChaoTree::undo`: reverts the last `addLine` or `addSegment`.
-  - Guard, `if (saves.empty()) { return; }`: an `undo` with nothing to revert returns under `NDEBUG` instead of reading `saves.back()` of an empty vector (Violated Preconditions); with assertions on the `assert` before it stops first, so no test reaches it.
-- `LiChaoTreeCompressed::undo`: the same over point indices.
-  - Guard, `if (saves.empty()) { return; }`: an `undo` with nothing to revert returns under `NDEBUG` instead of reading `saves.back()` of an empty vector (Violated Preconditions); with assertions on the `assert` before it stops first, so no test reaches it.
+- `LiChaoTree::undo`: reverts the last `addLine`, `addSegment` or `merge`.
+  - Guard, `if (saves.empty()) { return; }`: an `undo` with nothing to revert returns under `NDEBUG` instead of reading `saves.back()` of an empty vector and resizing by its garbage (Violated Preconditions); with assertions on, the `assert` before it stops first. The tester's `NDEBUG` block (`bounded`) undoes an empty and an exhausted history of each `UNDO` tree, full and Lite, then checks a later query.
+- `LiChaoTreeCompressed::undo`: reverts the last `addLine` or `addSegment`, over point indices.
+  - Guard, `if (saves.empty()) { return; }`: an `undo` with nothing to revert returns under `NDEBUG` instead of reading `saves.back()` of an empty vector and resizing by its garbage (Violated Preconditions); with assertions on, the `assert` before it stops first. The tester's `NDEBUG` block (`bounded`) undoes an empty and an exhausted history of each `UNDO` tree, full and Lite, then checks a later query.
+- `LiChaoTreeLite::undo`: as `LiChaoTree::undo`.
+  - Guard, `if (saves.empty()) { return; }`: an `undo` with nothing to revert returns under `NDEBUG` instead of reading `saves.back()` of an empty vector and resizing by its garbage (Violated Preconditions); with assertions on, the `assert` before it stops first. The tester's `NDEBUG` block (`bounded`) undoes an empty and an exhausted history of each `UNDO` tree, full and Lite, then checks a later query.
+- `LiChaoTreeCompressedLite::undo`: as `LiChaoTreeCompressed::undo`.
+  - Guard, `if (saves.empty()) { return; }`: an `undo` with nothing to revert returns under `NDEBUG` instead of reading `saves.back()` of an empty vector and resizing by its garbage (Violated Preconditions); with assertions on, the `assert` before it stops first. The tester's `NDEBUG` block (`bounded`) undoes an empty and an exhausted history of each `UNDO` tree, full and Lite, then checks a later query.
 
 ## Feature-to-Test Map
 
-Tester `96-Local Testing/02-Data Structures/021-lichao_tester.cpp`, entry `021-lichao_tester.py` (driver `_00_contest_runner.py`; three builds; 20 assertion probes). Function types: lines, integer parabolas `a (x - p)^2 + c` with one `a` per tree, and double parabolas `0.5 (x - p)^2 + c` compared exactly against the same doubles. Every generated function is checked in `__int128` against the value domain, so the `-DNDEBUG` build stays inside the contract. Quick mode runs 40 steps, 2 tiny rounds and n = 2000 at scale.
+Tester `96-Local Testing/02-Data Structures/021-lichao_tester.cpp`, entry `021-lichao_tester.py` (driver `_00_contest_runner.py`; three builds; 33 assertion probes, 13 of them on the Lite forms). Function types: lines, integer parabolas `a (x - p)^2 + c` with one `a` per tree, and double parabolas `0.5 (x - p)^2 + c` compared exactly against the same doubles. Every generated function is checked in `__int128` against the value domain, so the `-DNDEBUG` build stays inside the contract. Quick mode runs 40 steps, 2 tiny rounds and n = 2000 at scale.
 
 | Operation | Group | Oracle |
 |---|---|---|
@@ -83,7 +107,8 @@ Tester `96-Local Testing/02-Data Structures/021-lichao_tester.cpp`, entry `021-l
 | `PerLiChaoTree` `addLine(ver)`, `addSegment(ver)`, `query(ver)`, returned ids, `reserve` | `perRandom` (branches from random older versions; `reserve` before updates and on a quarter of the steps, capacity at least 3 * nodes and existing nodes unchanged), `edges`, `largePer` (10^5 full, 2 * 10^5 stress; `reserve(40 n)` then no reallocation) | Parent chain of function lists per version; answers recorded at creation re-checked at the end (old versions unchanged) |
 | `LiChaoTreeCompressed` constructor (unsorted, duplicates, empty), `addLine`, `addSegment` (half-open in x, between and outside points), `query` (value and id), `undo` (id reuse) | `compressedRandom`, `edges`, `largeCompressed` (n = 2 * 10^5; 5000 in the checked build, where `_GLIBCXX_DEBUG` makes `lower_bound` linear) | Brute value; the id must be a live stored function covering `x` that attains it, or `{NONE, -1}` |
 | `Line` `<<`, `>>`, `debugView`; each tree's `<<` and `debugView` | `printing` | Literal text: a line read and written, each tree empty, a `LiChaoTree` with a line moved down a level and a segment two levels deep, a version branch, a compressed tree with a segment and a node clipped to the points |
-| Preconditions | `invalid` | `lo >= hi` (both trees), queries below and above the domain, merge across domains and with itself, undo on an empty history (both `UNDO` trees) and on an exhausted one (both), bad versions in `addLine`, `addSegment`, `query`, compressed query at a non-point |
+| `LiChaoTreeLite` `addLine`, `addSegment`, `merge`, `undo`, `query`; `PerLiChaoTreeLite` `reserve`, `addLine(ver)`, `addSegment(ver)`, `query(ver)`; `LiChaoTreeCompressedLite` constructor, `addLine`, `addSegment`, `undo`, `query`; both `MAX`, `UNDO` on and off; each form's `debugView` and the absence of `<<` | `lite`: the full types' `treeRandom`, `mergeChain`, `perRandom`, `compressedRandom` on every line scene, `largeDense`, `largeSparse`, `largePer`, `largeCompressed`, the fixed cases of `edges` (`structures`) and `printing` (`views`), each templated over the type | As for the full types; the printing literals are the full types' |
+| Preconditions | `invalid` | `lo >= hi` (both trees), queries below and above the domain, merge across domains and with itself, undo on an empty history (both `UNDO` trees) and on an exhausted one (both), bad versions in `addLine`, `addSegment`, `query`, compressed query at a non-point; for the Lite forms each assertion they keep (`lite-*`: inverted and empty domains, query below and above, merge across domains and with itself, exhausted and empty undo, bad versions in `addLine`, `addSegment` and `query`, compressed query at a non-point and above the points) |
 
 ## Commands and Results
 
@@ -116,6 +141,39 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 python3 '00-Guidelines/13-Plan/plan.py' check
 ```
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (3 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 2115 MB) and g++-14 (peak 2137 MB), one stress round (peak 1067 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 a printing test of a tree over an odd range was added, which kills the Lite mutant 322 (the arguments of `midpoint` swapped), and the full runs, the stress round and extraction `testers` were rerun with it and passed.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the Lite forms keep the empty-history guard of `undo`, the memory bound of `PerLiChaoTree` and its Lite form names the `UNDO = false` case, four items under Internals name the guards, the Lite printing claim is narrowed to the tester's recorder, since debug quotes strings, and the evidence gives the reason `PerLiChaoTree` prints every function rather than its newest version. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run; its mutation stage sampled the changed lines and failed only for want of the lines above. A second run (`07-checks.py --only`, the same day) resampled from master the mutation records that named an earlier text differing only in comments or layout, since `04-mutation.py check` takes only the current text; the lines above are its. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-21, header blob `ecf356a716d7`; `05-testing.md`, Coverage), the stage `021-lichao coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/021-lichao_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 200 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/021-lichao_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 74 branches, 12 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 69, 87, 95, 104, 171, 176, 184, 191, 275 and 284, which the checked build's `--invalid` probes reach in processes the coverage run does not count; lines 128, 307: the constant condition of `while (true)`, which the compiler decides.
+
+Coverage run (2026-12-21, lite blob `3ecd4ea9cfc4`; `05-testing.md`, Coverage), the stage `021-lichao coverage` (its Lite form, in the same builds):
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/021-lichao_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 193 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/021-lichao_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 84 branches, 12 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 20, 32, 37, 46, 117, 122, 129, 136, 221 and 230, which the checked build's `--invalid` probes reach in processes the coverage run does not count; lines 75, 261: the constant condition of `while (true)`, which the compiler decides.
+
+Mutation sample (2026-12-21, lite blob `3ecd4ea9cfc4`): 48 of 50 killed; equivalent: 1044 `c <= 1` in `absorb`: c is 1 or 2; 1203 `p != n` in the assertion of `LiChaoTreeCompressedLite::query`: `index` returns a position in [0, n], so p != n and p < n agree
+Mutation sample (2026-12-21, header blob `ecf356a716d7`): 49 of 50 killed; equivalent: 317 `if constexpr (true)` in `LiChaoTreeCompressed::set`: without UNDO no save is recorded, so `undo` never reads the extra `his` entries, and only memory grows
 
 ## Sources
 

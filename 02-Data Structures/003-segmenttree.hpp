@@ -14,10 +14,11 @@ struct SegmentTree {
 
     explicit SegmentTree(int N = 0, M mon = {}) : m(std::move(mon)), n(N), base(1) {
         assert(0 <= n && n <= MAX_SIZE);
+        n = std::clamp(n, 0, MAX_SIZE); // guard
         while (base < n) { base *= 2; }
         tree.assign(2 * base, m.e());}
     explicit SegmentTree(const vector<S> &a, M mon = {}) : SegmentTree(checkedSize(a.size()), std::move(mon)) {
-        std::copy(a.begin(), a.end(), tree.begin() + base);
+        std::copy_n(a.begin(), n, tree.begin() + base); // guard
         for (int i = base - 1; i; --i) { tree[i] = m.op(tree[2 * i], tree[2 * i + 1]); }}
     SegmentTree(std::initializer_list<S> a, M mon = {}) : SegmentTree(vector<S>(a), std::move(mon)) {}
 

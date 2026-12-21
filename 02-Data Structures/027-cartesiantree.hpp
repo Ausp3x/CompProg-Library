@@ -47,7 +47,7 @@ inline tuple<vector<int>, vector<int>, vector<int>> lcaRmqBridge(const Cartesian
     assert(n < (1 << 30));
     vector<int> tour, depth, first(n, -1);
     tour.reserve(max(0, 2 * n - 1)); depth.reserve(max(0, 2 * n - 1));
-    for (int v = t.root, from = -1, d = 0; v != -1 && int(tour.size()) < 2 * n;) {
+    for (int v = t.root, from = -1, d = 0; v != -1 && int(tour.size()) < 2 * n;) { // guard
         if (from == t.parent[v]) { first[v] = int(tour.size()); }
         tour.push_back(v); depth.push_back(d);
         int l = t.leftChild[v], r = t.rightChild[v];

@@ -231,7 +231,7 @@ protected:
         return res;}
 };
 
-// S: O(m * log(m)); U: O(log(m)); Q: O(log(m)); M: O(k + m), O(k * log(m) + s * log(m)^2) for UNDO
+// S: O(m * log(m)); U: O(log(m)); Q: O(log(m)); M: O(m + k * log(m) + s * log(m)^2), O(k + m) for UNDO = false
 // D: x one of the m points, k = the functions, s = the segments; R: query gives {value, line id}; N: {NONE, -1}
 template<bool MAX = false, bool UNDO = false, typename F = lichao_detail::Line>
 struct LiChaoTreeCompressed {
@@ -294,7 +294,7 @@ struct LiChaoTreeCompressed {
     template<class Out> friend void debugView(const LiChaoTreeCompressed &a, Out &out) {
         out("points", vector<lng>(a.xs.begin(), a.xs.begin() + a.n));
         out("functions", a.fs);
-        a.view(out, 1, 0, 0, a.sz);}
+        a.viewNodes(out, 1, 0, 0, a.sz);}
 
 protected:
     void set(int p, int x) {
@@ -325,10 +325,10 @@ protected:
 
     // E: records heap node v over the points [l, r) and its subtree below depth d, each node as its function id
     template<class Out>
-    void view(Out &out, int v, int d, int l, int r) const {
+    void viewNodes(Out &out, int v, int d, int l, int r) const {
         if (l >= n) { return; }
         out.node(d, "[" + std::to_string(l) + ", " + std::to_string(min(r, n)) + ")", t[v]);
         if (r - l == 1) { return; }
-        view(out, 2 * v, d + 1, l, (l + r) / 2);
-        view(out, 2 * v + 1, d + 1, (l + r) / 2, r);}
+        viewNodes(out, 2 * v, d + 1, l, (l + r) / 2);
+        viewNodes(out, 2 * v + 1, d + 1, (l + r) / 2, r);}
 };

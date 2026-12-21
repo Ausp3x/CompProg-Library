@@ -8,7 +8,7 @@ Package DS13. Rewritten from the legacy reference `OLD/Team Notebook/src/ds/cart
 
 The result struct holds `root` (-1 for an empty array), `parent`, `leftChild` and `rightChild` (-1 when absent), and `range[i] = [l, r)`, the index interval of the subtree of `i`, which is the maximal interval where `a[i]` is the tie-broken minimum. The in-order traversal is `0, 1, ..., n - 1`. The data is public; mutating it voids the `lcaRmqBridge` precondition.
 
-`os << t` writes `parent[i]` for every `i` in index order, separated by single spaces, -1 for the root (nothing for an empty array), in O(n). The `debugView` hook (`03-cpp.md`, Printing) records five named lines: `root`, then the sequences `parent`, `leftChild`, `rightChild` and `range` (each interval as a pair).
+`os << t` writes `parent[i]` for every `i` in index order, separated by single spaces, -1 for the root (nothing for an empty array), in O(n): the parent array alone determines the tree, the other fields follow from it, and it is the contest output of a Cartesian tree (Library Checker `cartesian_tree` asks for it, with the root as its own parent), so it stands in for the record shape of `03-cpp.md` (Printing), whose every field the hook records. The `debugView` hook (`03-cpp.md`, Printing) records five named lines: `root`, then the sequences `parent`, `leftChild`, `rightChild` and `range` (each interval as a pair).
 
 ### cartesianTree(a, comp = less<T>())
 
@@ -25,6 +25,13 @@ The result struct holds `root` (-1 for an empty array), `parent`, `leftChild` an
 ### Violated Preconditions
 
 The size limits are out of reach in memory tests (`2^30` vertices need more than 8 GB of output), so they have no assertion probes. A `CartesianTree` mutated into a non-tree may make `lcaRmqBridge` read out of range, a caller contract like every public data member in this folder; the walk still stops after `2n` steps.
+
+### Internals
+
+Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
+
+- `lcaRmqBridge`: walks the tour iteratively, from each vertex to its next child or back to its parent.
+  - Guard, `for (int v = t.root, from = -1, d = 0; v != -1 && int(tour.size()) < 2 * n;)`: the bound `int(tour.size()) < 2 * n` stops the walk after `2 * n` steps on a `CartesianTree` whose public links were edited into a non-tree (Violated Preconditions); a tree's tour has `2 * n - 1` entries, so the walk ends at `v == -1` first and no test reaches it.
 
 ### Legacy Mapping
 
@@ -77,6 +84,25 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 77 MB) and g++-14 (peak 78 MB), one stress round (peak 720 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the bound of the Euler-tour loop got its `// guard` tag and its Internals item; `06-compare.py same --printing` then gave the `Machine code` line below, which stands for the coverage run and mutation sample of the blob before it.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the evidence gives the reason `<<` prints the parent array (Library Checker `cartesian_tree`, the root its own parent). `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run and the mutation sample. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-20, header blob `028c934f6a51`; `05-testing.md`, Coverage), the stage `027-cartesiantree coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/027-cartesiantree_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 35 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/027-cartesiantree_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 20 branches, 3 with an outcome never taken
+```
+
+Listed as never run or never taken: line 26: a size assertion whose failing input the tester does not build: more than INT_MAX values, 8 GB of `int` and more; line 47: a size assertion whose failing input the tester does not build: a tree of 2^30 vertices, whose arrays take over 16 GB; line 50: the guard `int(tour.size()) < 2 * n` (Internals), reached only on a `CartesianTree` whose links were edited into a non-tree.
+
+Mutation sample (2026-12-20, header blob `028c934f6a51`): 25 of 25 killed
+Machine code (2026-12-21, header blob `ead09fe958c4`, base blob `028c934f6a51`): identical against f0deb569368b, 3 builds, 1982 functions identical, 0 printing functions differ, g++-15 15.3.0 -fno-inline
 
 ## Sources
 

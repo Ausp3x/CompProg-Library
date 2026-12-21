@@ -8,10 +8,11 @@
            identical extractions compile once; an extraction keeping code outside its header's include closure
            fails (no root needs what its header cannot see); a public 02-07 function template whose type parameter grab must
            infer fails (03-cpp.md, Headers: it takes a default), and -v lists templates no candidate instantiates; a row's
-           Lite form (<prefix>-<stem>_lite.hpp) is extracted and compiled whole and fails when one of its structs or free
-           functions, with what it uses, prints above 88 lines as grab prints it, debugView hooks not counted (03-cpp.md,
-           Lite Forms); Debug Lite and an 08-Python Lite form (_lite.py), pasted
-           whole, fail above 88 file lines
+           Lite form file (<prefix>-<stem>_lite.hpp) is extracted and compiled whole and fails when one of its forms (a
+           public struct or function with what it uses, overloads of one name
+           together) prints above 88 lines as grab prints it, printing not counted
+           (03-cpp.md, Lite Forms); each form of an 08-Python Lite module (_lite.py) likewise, __repr__ not counted;
+           Debug Lite, pasted whole, fails above 88 file lines
   testers  every C++ tester's quick mode on its extracted build: a scratch tree where every library header except the
            template and debug headers is replaced by the declarations the tester's files name (grab's --into --min rule), so
            C++ the tester writes itself extracts too
@@ -346,11 +347,12 @@ def control(compilers, wanted, work, jobs):
 
 def undefaulted(ix, headers):
     """(header, template, types) for each public function template of the contest headers among headers (02-07) with a
-    type parameter grab must infer
-    (grab.inputs): 03-cpp.md (Headers) asks for its default."""
-    U = ix.units
+    type parameter grab must infer (grab.inputs): 03-cpp.md (Headers) asks for its default. Printing units (hooks and
+    their helpers, grab.printing) take the recorder debug passes and are left out."""
+    U, shown = ix.units, grab.printing(ix)
     return [(h, U[i]['qual'], [U[t]['qual'] for t in ts]) for h in headers for i in ix.where.get(h, ())
-            if re.match(r'0[2-7]-', h) and U[i]['kind'] == 'leaf' and not U[i]['detail'] for ts in [grab.inputs(ix, i, True)] if ts]
+            if re.match(r'0[2-7]-', h) and U[i]['kind'] == 'leaf' and not U[i]['detail'] and i not in shown
+            for ts in [grab.inputs(ix, i, True)] if ts]
 
 
 def check_ops(ix, a, work):
@@ -368,11 +370,14 @@ def check_ops(ix, a, work):
     failures = 0
     for header in sorted({h for h, _ in found if lite(h) in ix.graph}):
         roots, form = lite_roots(ix, lite(header)), lite(header)
-        entries.append((form, f'{form}: Lite forms ({len(roots)} units)', roots))
-        for i in roots:  # each form with what it uses (user decision 2026-12-20, replacing the whole file of 2026-12-15)
-            if (size := grab.counted(ix, [i])) > grab.LITE_CAP:
+        sizes = {}  # each form with what it uses (user decision 2026-12-20); overloads of one name keep their largest count
+        for i in roots:
+            sizes[ix.units[i]['name']] = max(sizes.get(ix.units[i]['name'], 0), grab.counted(ix, [i]))
+        entries.append((form, f'{form}: Lite forms ({", ".join(f"{n} {k}" for n, k in sizes.items())} lines)', roots))
+        for name, size in sizes.items():
+            if size > grab.LITE_CAP:
                 failures += 1
-                print(f'{RED}FAIL{RESET} {form}: {ix.units[i]["name"]} prints {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
+                print(f'{RED}FAIL{RESET} {form}: {name} prints {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
     whole = [h for h in grab.EXCLUDED if h.endswith('_lite.hpp') and (ROOT / h).is_file()]  # Debug Lite: macros, pasted whole
     for form in whole:
         size = len((ROOT / form).read_text(encoding='utf-8').rstrip('\n').split('\n'))

@@ -1,5 +1,4 @@
 #pragma once
-// Existing implementations only, including unchanged unverified excerpts; see 00-index.md.
 #include "000-monoids.hpp"
 #include "001-dsu.hpp"
 #include "002-fenwick.hpp"

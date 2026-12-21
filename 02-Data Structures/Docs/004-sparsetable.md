@@ -18,7 +18,7 @@ An immutable sequence with `0 <= n <= INT_MAX`; empty construction is valid. `M`
 
 A rectangular `rows x cols` grid (fields `rows`, `cols`; `m` is the stored monoid) with `rows * cols <= INT_MAX`. Equal row lengths are asserted once at build, before the empty-grid return, and the size product is checked before narrowing. Grids with zero rows or zero columns are valid and admit no query. `M::op` must be associative, commutative and idempotent (min, max, gcd, and, or), because a 2D rectangle has no canonical operand order and the four overlapping corner blocks repeat cells. `prod(x1, y1, x2, y2)` folds the nonempty half-open rectangle `[x1, x2) x [y1, y2)` in O(1) and asserts its bounds once. No identity or default-constructible `S` is needed. Level `(i, j)` stores the `2^i x 2^j` block folds for every valid top-left corner, row-major with width `cols - 2^j + 1`; total storage is at most `rows * cols * bit_width(rows) * bit_width(cols)` values. The input grid is copied.
 
-`os << g` writes the grid, each row's values separated by single spaces and rows separated by newlines, with no final newline (nothing when `rows` or `cols` is 0), in O(rows * cols). The `debugView` hook records the grid as one nested sequence of rows (`{{}, {}}` for two rows of no columns).
+`os << g` writes the grid, each row's values separated by single spaces and rows separated by newlines, with no final newline (nothing when `rows` is 0, and `rows - 1` newlines when only `cols` is 0, as the grids of `005-prefix_sum.hpp` print), in O(rows * cols). The `debugView` hook records the grid as one nested sequence of rows (`{{}, {}}` for two rows of no columns).
 
 ### Correctness and Cost
 
@@ -81,6 +81,26 @@ Package runs of 2026-11-12 (DS01; experiment `none`):
 | `python3 '96-Local Testing/01-run.py' --mode quick` (after the death-check change in `_00_contest_runner.py`) | PASS, 187 suites |
 | `python3 '96-Local Testing/02-integration.py'` (after the descent loops changed) | PASS: 190 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace; MEMORY peak 2817 MB |
 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
+
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 419 MB) and g++-14 (peak 419 MB), one stress round (peak 884 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `SparseTable2D`'s `<<` prints its rows - 1 line breaks for a grid of zero columns, as one row per line asks, with its test. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run and the mutation sample. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+
+Coverage run (2026-12-20, header blob `7902badcf540`; `05-testing.md`, Coverage), the stage `004-sparsetable coverage`:
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/004-sparsetable_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 78 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/004-sparsetable_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 40 branches, 7 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 15, 27, 32, 43, 55, 83 and 99, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+
+Mutation sample (2026-12-20, header blob `7902badcf540`): 47 of 50 killed; equivalent: 593 `x != a.rows` in `SparseTable2D`'s `<<`: x counts up from 0 by one to a bound that is never negative; 598 `y != a.cols` there: the same for y; 603 `x != a.rows` in its debugView: the same loop
+Machine code (2026-12-21, header blob `cc67e48a299c`, base blob `7902badcf540`): printing only against f0deb569368b, 3 builds, 6149 functions identical, 3 printing functions differ, g++-15 15.3.0 -fno-inline
 
 ## Sources
 

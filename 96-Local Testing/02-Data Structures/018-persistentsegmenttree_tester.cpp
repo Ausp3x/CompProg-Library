@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/018-persistentsegmenttree.hpp"
+#include "../../02-Data Structures/018-persistentsegmenttree_lite.hpp"
 #include "../../02-Data Structures/000-monoids.hpp"
 #include "../../01-Core/07-modint.hpp"
 #include "../00-print.hpp"
@@ -411,16 +412,26 @@ namespace {
                         checkEqual(b.minLeft(k, x, ok), a.minLeft(k, x, ok), [&] { return at + " minLeft(" + show(x) + ",th=" + show(th) + ")"; });}}}}
         std::cout << "PASS map oracle agrees with the dense oracle (" << name << ")\n";}
 
+    // The monoid's op as the callable PersistentSegmentTreeLite takes.
+    template<typename A> struct OpOf {
+        A m;
+        typename A::S operator()(const typename A::S &x, const typename A::S &y) const { return m.op(x, y); }
+    };
+
     // One random persistent history checked against the oracle; every new version fully, a random older one each step, all at the end.
-    template<bool COMM, template<typename> typename Oracle, typename Spec>
+    // LITE runs PersistentSegmentTreeLite on the monoid's op alone (no actions, no fill build).
+    template<bool COMM, template<typename> typename Oracle, bool LITE = false, typename Spec>
     void history(Rng &rng, const Spec &sp, lng n, int init, int steps, bool merges, const string &name) {
         using A = typename Spec::A;
         using S = typename A::S;
         using K = typename Spec::K;
-        struct Tree : PersistentSegmentTree<A, COMM> { using PersistentSegmentTree<A, COMM>::PersistentSegmentTree, PersistentSegmentTree<A, COMM>::id; };
-        constexpr bool LAZY = requires { typename A::F; };
+        struct Full : PersistentSegmentTree<A, COMM> { using PersistentSegmentTree<A, COMM>::PersistentSegmentTree, PersistentSegmentTree<A, COMM>::id; };
+        using Tree = std::conditional_t<LITE, PersistentSegmentTreeLite<S, OpOf<A>>, Full>;
+        constexpr bool LAZY = !LITE && requires { typename A::F; };
         constexpr bool DENSE = Oracle<Spec>::DENSE;
-        string base = name + " COMMUTATIVE=" + show(COMM) + " n=" + show(n) + " init=" + array<string, 3>{"empty", "fill", "vector"}[init] + " seed=" + show(seed);
+        if (LITE && init == 1) { throw std::runtime_error("PersistentSegmentTreeLite has no fill build"); }
+        string base = string(LITE ? "lite " : "") + name + " COMMUTATIVE=" + show(COMM) + " n=" + show(n) + " init="
+                      + array<string, 3>{"empty", "fill", "vector"}[init] + " seed=" + show(seed);
         context = base;
         K fill = init == 1 ? sp.leaf(rng) : sp.e();
         Oracle<Spec> o(sp, n, fill);
@@ -428,7 +439,10 @@ namespace {
         if constexpr (DENSE) {
             if (init == 2) {
                 for (lng i = 0; i < n; ++i) { o.ver[0][i] = sp.leaf(rng); start.push_back(sp.val(o.ver[0][i])); }}}
-        Tree t = init == 0 ? Tree(n, sp.mon()) : init == 1 ? Tree(n, sp.val(fill), sp.mon()) : Tree(start, sp.mon());
+        auto build = [&]() {
+            if constexpr (LITE) { return init == 0 ? Tree(n, {sp.mon()}, sp.mon().e()) : Tree(start, {sp.mon()}, sp.mon().e()); }
+            else { return init == 0 ? Tree(n, sp.mon()) : init == 1 ? Tree(n, sp.val(fill), sp.mon()) : Tree(start, sp.mon()); }};
+        Tree t = build();
         int h = int(std::bit_width(ulng(n))) + 1;
         checkEqual(t.versionCount(), 1, "initial versionCount");
         if (init == 0 || n == 0) { checkEqual(t.nodeCount(), 0, "initial nodeCount"); }
@@ -447,7 +461,10 @@ namespace {
             checkEqual(t.minLeft(v, r, treeOk(th)), o.minLeft(v, r, refOk(th)), [&] { return at + " minLeft(" + show(v) + "," + show(r) + ",th=" + show(th) + ")"; });};
         auto verify = [&](int v, bool heavy, const string &at) {
             checkEqual(sp.key(t.allProd(v)), sp.digest(o.prod(v, 0, n)), [&] { return at + " allProd(" + show(v) + ")"; });
-            if constexpr (DENSE) {
+            if constexpr (DENSE && LITE) {
+                if (heavy) {
+                    for (lng i = 0; i < n; ++i) { checkEqual(sp.key(t.get(v, i)), sp.digest(o.get(v, i)), [&] { return at + " get(" + show(v) + "," + show(i) + ")"; }); }}}
+            else if constexpr (DENSE) {
                 if (heavy) {
                     vector<S> got = t.toVector(v);
                     checkEqual(lng(got.size()), n, [&] { return at + " toVector size"; });
@@ -757,6 +774,13 @@ namespace {
             dualHistory<false, PieceOracle>(rng, DualNoEqSpec{}, n, steps, "large AffineNoEq");
             dualHistory<true, PieceOracle>(rng, DualAddSpec{}, n, steps, "large RangeAddRangeSum<lng>");
             dualHistory<false, PieceOracle>(rng, DualHashSpec{1000000007}, n, steps, "large stateful HashAffine");}
+        // operator== on lng lets apply(id()) reuse a subtree: [0, 1) of 4 tags the root's left path only (3 nodes, 5 without
+        // the shortcut), and the identity over the whole range shares the root.
+        using AM = RangeAddRangeMin<lng>;
+        PersistentDualSegmentTree<AM> d(4);
+        int v = d.apply(0, 0, 1, 7); checkEqual(d.nodeCount(), 3, "dual apply [0, 1) of 4 nodes");
+        int w = d.apply(v, 0, 4, AM::id()); checkEqual(d.nodeCount(), 3, "dual identity apply on the whole range allocates nothing");
+        checkEqual(d.toVector(w), vector<lng>({7, 0, 0, 0}), "dual identity apply keeps values");
         std::cout << "PASS PersistentDualSegmentTree (" << ns.size() << " sizes + n up to 2^63 - 1, " << steps << " steps)\n";}
 
     template<typename T, typename W>
@@ -955,8 +979,86 @@ namespace {
         else if (name == "value-mingeq-high") { (void)u.minGeq(0, 4, 1, res); }
         else if (name == "distinct-reversed") { (void)c.countDistinct(2, 1); }
         else if (name == "distinct-high") { (void)c.countDistinct(0, 4); }
+        else if (name.starts_with("lite-")) {
+            PersistentSegmentTreeLite<lng, std::plus<lng>> z(5, {}, 0);
+            auto ok = [](lng) { return true; };
+            auto fail = [](lng) { return false; };
+            if (name == "lite-negative-size") { PersistentSegmentTreeLite<lng, std::plus<lng>> w(-1, {}, 0); }
+            else if (name == "lite-version-high") { (void)z.get(1, 0); }
+            else if (name == "lite-version-negative") { (void)z.allProd(-1); }
+            else if (name == "lite-get-high") { (void)z.get(0, 5); }
+            else if (name == "lite-get-negative") { (void)z.get(0, -1); }
+            else if (name == "lite-get-empty") { PersistentSegmentTreeLite<lng, std::plus<lng>> w(vector<lng>{}, {}, 0); (void)w.get(0, 0); }
+            else if (name == "lite-set-negative") { (void)z.set(0, -1, 1); }
+            else if (name == "lite-set-version") { (void)z.set(2, 0, 1); }
+            else if (name == "lite-set-high") { (void)z.set(0, 5, 1); }
+            else if (name == "lite-copy-high") { (void)z.copyRange(0, 0, 0, 6); }
+            else if (name == "lite-copy-version") { (void)z.copyRange(0, 1, 0, 1); }
+            else if (name == "lite-copy-reversed") { (void)z.copyRange(0, 0, 4, 3); }
+            else if (name == "lite-copy-negative") { (void)z.copyRange(0, 0, -1, 3); }
+            else if (name == "lite-split-negative") { (void)z.split(0, -1); }
+            else if (name == "lite-split-high") { (void)z.split(0, 6); }
+            else if (name == "lite-split-version") { (void)z.split(-1, 0); }
+            else if (name == "lite-merge-version") { (void)z.merge(0, 1); }
+            else if (name == "lite-prod-reversed") { (void)z.prod(0, 3, 2); }
+            else if (name == "lite-prod-high") { (void)z.prod(0, 0, 6); }
+            else if (name == "lite-prod-version") { (void)z.prod(1, 0, 1); }
+            else if (name == "lite-max-right-identity") { (void)z.maxRight(0, 0, fail); }
+            else if (name == "lite-max-right-high") { (void)z.maxRight(0, 6, ok); }
+            else if (name == "lite-max-right-version") { (void)z.maxRight(1, 0, ok); }
+            else if (name == "lite-min-left-identity") { (void)z.minLeft(0, 5, fail); }
+            else if (name == "lite-min-left-negative") { (void)z.minLeft(0, -1, ok); }
+            else if (name == "lite-min-left-high") { (void)z.minLeft(0, 6, ok); }
+            else if (name == "lite-min-left-version") { (void)z.minLeft(1, 5, ok); }
+            else if (name == "lite-huge-get-high") { PersistentSegmentTreeLite<lng, std::plus<lng>> w(INF, {}, 0); (void)w.get(0, INF); }
+            else { throw std::runtime_error("unknown invalid probe " + name); }}
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
+
+    // PersistentSegmentTreeLite through history on the monoids' ops (commutative, noncommutative, stateful, Min with its INF identity),
+    // dense and up to n = 2^63 - 1, then its printing against the full type's text.
+    void lite(Rng &rng) {
+        vector<int> ns{0, 1, 2, 3, 5, 8, 13};
+        if (mode != "quick") { ns = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 31, 32, 33, 64, 100}; }
+        int steps = scale(30, 100, 200), round = 0;
+        auto hash = [&]() {
+            lng mod = array<lng, 4>{2, 97, 998244353, 1000000007}[round++ % 4];
+            return HashSpec{mod, rnd(rng, 1, mod - 1)};};
+        auto all = [&](int n, int q, const string &tag) {
+            for (int init : {0, 2}) {
+                history<false, VecOracle, true>(rng, SumSpec{}, n, init, q, true, tag + "Sum<lng>");
+                history<false, VecOracle, true>(rng, AffSpec{}, n, init, q, true, tag + "PairMonoid<AffineComposite<mint>,Sum<lng>>");
+                history<false, VecOracle, true>(rng, hash(), n, init, q, true, tag + "stateful HashAffine");
+                history<false, VecOracle, true>(rng, AddMinSpec{}, n, init, q, true, tag + "RangeAddRangeMin<lng>");}};
+        for (int n : ns) { all(n, steps, ""); }
+        int medium = scale(200, 1000, 1500);
+        all(medium, scale(15, 60, 100), "medium ");
+        int large = scale(25, 120, 600);
+        for (lng n : {lng(INT_MAX), INF}) {
+            history<false, PieceOracle, true>(rng, SumSpec{}, n, 0, large, true, "large Sum<lng>");
+            history<false, PieceOracle, true>(rng, AffSpec{}, n, 0, large, true, "large PairMonoid<AffineComposite<mint>,Sum<lng>>");
+            history<false, PieceOracle, true>(rng, AddMinSpec{}, n, 0, large, true, "large RangeAddRangeMin<lng>");}
+        context = "lite printing";
+        auto mn = [](lng x, lng y) { return min(x, y); };
+        PersistentSegmentTreeLite e(lng(0), mn, INF), t(vector<lng>{5, 5, 5}, mn, INF);
+        PersistentSegmentTree<Min<lng>> f(vector<lng>{5, 5, 5});
+        t.set(t.set(0, 1, 3), 0, INF);
+        f.set(f.set(0, 1, 3), 0, INF);
+        checkEqual(viewOf(e), string("0: {}\n"), "lite debugView empty");
+        checkEqual(viewOf(e), viewOf(PersistentSegmentTree<Min<lng>>()), "lite debugView empty as the full type");
+        checkEqual(viewOf(t), string("0: {5, 5, 5}\n1: {5, 3, 5}\n2: {9223372036854775807, 3, 5}\n"), "lite debugView every version");
+        checkEqual(viewOf(t), viewOf(f), "lite debugView as the full type");
+        PersistentSegmentTreeLite s(3, std::plus<lng>(), lng(0));
+        s.set(0, 2, 7);
+        checkEqual(viewOf(s), string("0: {0, 0, 0}\n1: {0, 0, 7}\n"), "lite debugView never-set positions");
+        context = "lite empty copyRange";
+        lng nodes = lng(s.t.size()); int w = s.copyRange(1, 0, 2, 2);
+        checkEqual(lng(s.t.size()), nodes, "lite empty copyRange adds no node"); checkEqual(s.prod(w, 0, 3), lng(7), "lite empty copyRange keeps the version");
+#ifdef NDEBUG
+        s.copyRange(1, 0, 2, 1); checkEqual(lng(s.t.size()), nodes, "NDEBUG lite reversed copyRange adds no node");
+#endif
+        std::cout << "PASS lite PersistentSegmentTreeLite (" << ns.size() << " small sizes, n=" << medium << ", n up to 2^63 - 1; " << steps
+                  << " steps), printing\n";}
 
     void printing() {
         context = "printing";
@@ -973,15 +1075,19 @@ namespace {
         checkEqual(printOf(d), string("7 6 -1 -1"), "dual <<");
         checkEqual(viewOf(d), string("0: {0, 0, 0, 0}\n1: {7, 7, 0, 0}\n2: {7, 6, -1, -1}\n"), "dual debugView");
         checkEqual(printOf(PersistentDualSegmentTree<RangeAddRangeMin<lng>>()), string(""), "dual << empty");
+        checkEqual(viewOf(PersistentDualSegmentTree<RangeAddRangeMin<lng>>()), string("0: {}\n"), "dual debugView empty");
         PersistentValueTree<lng> u({3, 1, 3, 2}), uw({3, 1, 2}, {10, 20, 30});
         checkEqual(printOf(u), string("3 1 3 2"), "value tree <<");
         checkEqual(viewOf(u), string("{3, 1, 3, 2}\n"), "value tree debugView");
         checkEqual(viewOf(uw), string("a: {3, 1, 2}\nw: {10, 20, 30}\n"), "weighted value tree debugView");
         checkEqual(printOf(PersistentValueTree<string>()), string(""), "value tree << empty");
+        checkEqual(viewOf(PersistentValueTree<string>()), string("{}\n"), "value tree debugView empty");
         checkEqual(viewOf(PersistentValueTree<string>({"b", "a"})), string("{b, a}\n"), "string value tree debugView");
         PersistentDistinctCount<lng> c({4, 2, 4, 4});
         checkEqual(printOf(c), string("-1 -1 0 2"), "distinct count <<");
         checkEqual(viewOf(c), string("{-1, -1, 0, 2}\n"), "distinct count debugView");
+        checkEqual(printOf(PersistentDistinctCount<lng>()), string(""), "distinct count << empty");
+        checkEqual(viewOf(PersistentDistinctCount<lng>()), string("{}\n"), "distinct count debugView empty");
         std::cout << "PASS persistentsegmenttree printing\n";}
 } // namespace
 
@@ -1004,5 +1110,6 @@ int main(int argc, char **argv) {
         valueTests(rng);
         distinctTests(rng);
         printing();
+        lite(rng);
         std::cout << "PASS persistentsegmenttree checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL persistentsegmenttree seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

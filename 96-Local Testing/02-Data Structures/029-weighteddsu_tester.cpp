@@ -325,6 +325,7 @@ namespace {
         else if (name == "rollback-future") { r.rollback(1); }
         else if (name == "rollback-diff-apart") { (void)r.diff(0, 1); }
         else if (name == "rollback-potential-range") { (void)r.potential(3); }
+        else if (name == "rollback-potential-past") { (void)r.potential(4); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
 
@@ -356,6 +357,19 @@ namespace {
         std::cout << "PASS weighteddsu printing\n";}
 } // namespace
 
+// Past a violated precondition (assertions off) undo on an empty history returns and rollback(t < 0) stops at an empty
+// history, so later valid calls still answer right.
+#ifdef NDEBUG
+static void bounded() {
+    RollbackWeightedDSU<Sum<lng>> r(3); r.undo(); checkEqual(r.snapshot(), 0, "NDEBUG undo on a fresh structure");
+    r.uniteSets(0, 1, 5); r.undo(); r.undo(); r.rollback(-1);
+    checkEqual(r.snapshot(), 0, "NDEBUG undo past the history"); checkEqual(r.count(), 3, "NDEBUG count after empty undos");
+    r.uniteSets(0, 2, 4); checkEqual(r.diff(0, 2), lng(4), "NDEBUG diff after empty undos");
+    checkEqual(r.findSet(1) != r.findSet(0), true, "NDEBUG vertex 1 apart after empty undos");}
+#else
+static void bounded() {}
+#endif
+
 int main(int argc, char **argv) {
     try {
         string probe;
@@ -369,7 +383,7 @@ int main(int argc, char **argv) {
         std::cout << "weighteddsu seed=" << seed << " mode=" << mode << '\n';
         if (!probe.empty()) { invalid(probe); }
         Rng rng(seed);
-        edges(); printing();
+        edges(); printing(); bounded();
         int rounds = mode == "quick" ? 30 : mode == "full" ? 300 : 1000;
         lng mod = std::array<lng, 3>{7, 1000000007, 998244353}[seed % 3];
         weightedHistories(rng, rounds, 12, 60, Sum<lng>{}, "Sum<lng>");

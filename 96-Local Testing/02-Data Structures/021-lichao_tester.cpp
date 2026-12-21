@@ -1,4 +1,5 @@
 #include "../../02-Data Structures/021-lichao.hpp"
+#include "../../02-Data Structures/021-lichao_lite.hpp"
 #include "../00-print.hpp"
 
 namespace {
@@ -58,6 +59,20 @@ namespace {
         lng l, r;
         bool covers(lng x) const { return line || (l <= x && x < r); }
     };
+    // The Lite forms (no Line alias) take m and b where the full trees take a function; ver is the persistent base version.
+    template<typename U> constexpr bool LITE = !requires { typename U::Line; };
+    template<typename U, typename F> void add(U &u, const Item<F> &it) {
+        if constexpr (LITE<U>) {
+            if (it.line) { u.addLine(it.f.m, it.f.b); }
+            else { u.addSegment(it.l, it.r, it.f.m, it.f.b); }}
+        else if (it.line) { u.addLine(it.f); }
+        else { u.addSegment(it.l, it.r, it.f); }}
+    template<typename U, typename F> int add(U &u, int ver, const Item<F> &it) {
+        if constexpr (LITE<U>) { return it.line ? u.addLine(ver, it.f.m, it.f.b) : u.addSegment(ver, it.l, it.r, it.f.m, it.f.b); }
+        else { return it.line ? u.addLine(ver, it.f) : u.addSegment(ver, it.l, it.r, it.f); }}
+    template<typename U> void line(U &u, lng m, lng b) { add(u, Item<Line>{{m, b}, true, 0, 0}); }
+    template<typename U> void seg(U &u, lng l, lng r, lng m, lng b) { add(u, Item<Line>{{m, b}, false, l, r}); }
+    template<typename U> string prefix() { return LITE<U> ? "Lite " : ""; }
     template<typename F> string describe(const Item<F> &it) { return it.line ? "addLine f=" + show(it.f) : "addSegment l=" + show(it.l) + " r=" + show(it.r) + " f=" + show(it.f); }
     template<bool MAX, typename F> Val<F> best(const vector<Item<F>> &v, lng x) {
         Val<F> res = none<MAX, Val<F>>();
@@ -154,10 +169,9 @@ namespace {
     struct Sizes { int steps, q, cap, trees, per; };
 
     // Random histories of addLine, addSegment, merge and (with UNDO) undo, including undo back to empty; oracle: the stored list.
-    template<bool MAX, bool UNDO, typename F>
+    template<bool MAX, bool UNDO, typename F, typename Tree = LiChaoTree<MAX, UNDO, F>>
     void treeRandom(Rng &rng, const Scene<F> &sc, const Sizes &z) {
-        using Tree = LiChaoTree<MAX, UNDO, F>;
-        string name = "LiChaoTree<MAX=" + show(MAX) + ",UNDO=" + show(UNDO) + "> " + sc.name;
+        string name = prefix<Tree>() + "LiChaoTree<MAX=" + show(MAX) + ",UNDO=" + show(UNDO) + "> " + sc.name;
         Tree t(sc.lo, sc.hi);
         vector<Item<F>> cur;
         vector<size_t> saves;
@@ -165,8 +179,7 @@ namespace {
             for (lng x : probes(rng, sc, v, z.q)) { checkQuery(u.query(x), best<MAX>(v, x), op, x); }};
         auto insert = [&](Tree &u, vector<Item<F>> &v) {
             Item<F> it = draw(rng, sc, rng() % 2 == 0);
-            if (it.line) { u.addLine(it.f); }
-            else { u.addSegment(it.l, it.r, it.f); }
+            add(u, it);
             v.push_back(it);
             return describe(it);};
         for (int s = 0; s < z.steps; ++s) {
@@ -218,10 +231,9 @@ namespace {
             check(t, cur, "insert after undo all");}}
 
     // Small-to-large merging: always merge the tree with fewer calls into the larger after std::swap; oracle: the union.
-    template<bool MAX, bool UNDO, typename F>
+    template<bool MAX, bool UNDO, typename F, typename Tree = LiChaoTree<MAX, UNDO, F>>
     void mergeChain(Rng &rng, const Scene<F> &sc, const Sizes &z) {
-        using Tree = LiChaoTree<MAX, UNDO, F>;
-        string name = "merge chain<MAX=" + show(MAX) + ",UNDO=" + show(UNDO) + "> " + sc.name;
+        string name = prefix<Tree>() + "merge chain<MAX=" + show(MAX) + ",UNDO=" + show(UNDO) + "> " + sc.name;
         vector<Tree> ts;
         vector<vector<Item<F>>> vs;
         for (int i = 0; i < z.trees; ++i) {
@@ -230,8 +242,7 @@ namespace {
             int m = int(rnd(rng, 0, z.per));
             for (int j = 0; j < m; ++j) {
                 Item<F> it = draw(rng, sc, rng() % 2 == 0);
-                if (it.line) { ts.back().addLine(it.f); }
-                else { ts.back().addSegment(it.l, it.r, it.f); }
+                add(ts.back(), it);
                 vs.back().push_back(it);}}
         while (ts.size() > 1) {
             context = name + " trees=" + show(ts.size());
@@ -258,10 +269,10 @@ namespace {
 
     // Versions branch from the latest or a random older one; oracle: the parent chain of stored functions; answers recorded at creation must still hold at the end.
     // reserve runs before the first update and between updates (1/4 of steps, up to past the current node count or below it).
-    template<bool MAX, typename F>
+    template<bool MAX, typename F, typename P = PerLiChaoTree<MAX, F>>
     void perRandom(Rng &rng, const Scene<F> &sc, const Sizes &z) {
-        string name = "PerLiChaoTree<MAX=" + show(MAX) + "> " + sc.name;
-        PerLiChaoTree<MAX, F> t(sc.lo, sc.hi);
+        string name = prefix<P>() + "PerLiChaoTree<MAX=" + show(MAX) + "> " + sc.name;
+        P t(sc.lo, sc.hi);
         context = name + " reserve";
         if (rng() % 2) { reserveChecked(t, int(rnd(rng, 0, 64 * z.steps))); }
         vector<int> par{-1};
@@ -284,7 +295,7 @@ namespace {
             Item<F> it = draw(rng, sc, rng() % 2 == 0);
             context = name + " step=" + show(s) + " base=" + show(ver) + " " + describe(it);
             if (rng() % 4 == 0) { reserveChecked(t, int(rnd(rng, 0, lng(t.t.size() / 3) + 256))); }
-            int id = it.line ? t.addLine(ver, it.f) : t.addSegment(ver, it.l, it.r, it.f);
+            int id = add(t, ver, it);
             checkEqual(id, n, "returned version");
             par.push_back(ver);
             its.push_back(it);
@@ -309,10 +320,9 @@ namespace {
             + " actual=" + show(got) + (live ? " id function " + describe(cur[size_t(id)]) : ""));}
 
     // Compressed points: unsorted with duplicates, possibly none; the answer's id must name a live stored function covering x that attains the optimum.
-    template<bool MAX, bool UNDO, typename F>
+    template<bool MAX, bool UNDO, typename F, typename Tree = LiChaoTreeCompressed<MAX, UNDO, F>>
     void compressedRandom(Rng &rng, const Scene<F> &sc, const Sizes &z) {
-        using Tree = LiChaoTreeCompressed<MAX, UNDO, F>;
-        string name = "LiChaoTreeCompressed<MAX=" + show(MAX) + ",UNDO=" + show(UNDO) + "> " + sc.name;
+        string name = prefix<Tree>() + "LiChaoTreeCompressed<MAX=" + show(MAX) + ",UNDO=" + show(UNDO) + "> " + sc.name;
         int m = rng() % 8 == 0 ? 0 : int(rnd(rng, 1, 48));
         vector<lng> pts;
         for (int i = 0; i < m; ++i) { pts.push_back(i > 0 && rng() % 4 == 0 ? pts[size_t(rnd(rng, 0, i - 1))] : rnd(rng, sc.lo, sc.hi - 1)); }
@@ -363,8 +373,7 @@ namespace {
                     if (rng() % 2) { onPoint(it.l); }
                     if (rng() % 2) { onPoint(it.r); }
                     validate(sc, it);}
-                if (it.line) { t.addLine(it.f); }
-                else { t.addSegment(it.l, it.r, it.f); }
+                add(t, it);
                 saves.push_back(cur.size());
                 cur.push_back(it);
                 op = describe(it) + " id=" + show(cur.size() - 1);}
@@ -381,6 +390,12 @@ namespace {
         mergeChain<MAX, true, F>(rng, sc, z); mergeChain<MAX, false, F>(rng, sc, z);
         perRandom<MAX, F>(rng, sc, z);
         compressedRandom<MAX, true, F>(rng, sc, z); compressedRandom<MAX, false, F>(rng, sc, z);}
+    template<bool MAX> void liteSuite(Rng &rng, const Scene<Line> &sc, const Sizes &z) {
+        treeRandom<MAX, true, Line, LiChaoTreeLite<lng, MAX, true>>(rng, sc, z); treeRandom<MAX, false, Line, LiChaoTreeLite<lng, MAX>>(rng, sc, z);
+        mergeChain<MAX, true, Line, LiChaoTreeLite<lng, MAX, true>>(rng, sc, z); mergeChain<MAX, false, Line, LiChaoTreeLite<lng, MAX>>(rng, sc, z);
+        perRandom<MAX, Line, PerLiChaoTreeLite<lng, MAX>>(rng, sc, z);
+        compressedRandom<MAX, true, Line, LiChaoTreeCompressedLite<lng, MAX, true>>(rng, sc, z);
+        compressedRandom<MAX, false, Line, LiChaoTreeCompressedLite<lng, MAX>>(rng, sc, z);}
     void report(const string &name) { std::cout << "ok " << name << " checks=" << checks << std::endl; }
     template<typename F> void suites(Rng &rng, const Scene<F> &sc, const Sizes &z) {
         suite<false, F>(rng, sc, z);
@@ -388,17 +403,16 @@ namespace {
         report(sc.name);}
 
     // Every point of a 256-point domain against an incrementally maintained envelope array, Library Checker magnitudes.
-    template<bool MAX> void largeDense(Rng &rng, int n) {
+    template<bool MAX, typename Tree = LiChaoTree<MAX>> void largeDense(Rng &rng, int n) {
         constexpr lng lo = -128, hi = 128;
-        LiChaoTree<MAX> t(lo, hi);
+        Tree t(lo, hi);
         vector<lng> want(size_t(hi - lo), none<MAX, lng>());
         for (int i = 0; i < n; ++i) {
-            context = "large dense MAX=" + show(MAX) + " n=" + show(n) + " i=" + show(i);
+            context = prefix<Tree>() + "large dense MAX=" + show(MAX) + " n=" + show(n) + " i=" + show(i);
             Line f{rnd(rng, -E9, E9), rnd(rng, -E18, E18)};
             bool line = rng() % 4 == 0;
             lng l = line ? lo : rnd(rng, lo - 2, hi + 2), r = line ? hi : rnd(rng, lo - 2, hi + 2);
-            if (line) { t.addLine(f); }
-            else { t.addSegment(l, r, f); }
+            add(t, Item<Line>{f, line, l, r});
             for (lng x = max(l, lo); x < min(r, hi); ++x) {
                 lng y = ref(f, x);
                 lng &w = want[size_t(x - lo)];
@@ -407,19 +421,18 @@ namespace {
                 for (lng x = lo; x < hi; ++x) { checkQuery(t.query(x), want[size_t(x - lo)], "dense", x); }}}}
 
     // n random calls on the Library Checker domain, then a merge of n / 2 calls, its undo and undo of half the calls; sampled points against the list.
-    template<bool MAX> void largeSparse(Rng &rng, int n, int q) {
+    template<bool MAX, typename Tree = LiChaoTree<MAX, true>> void largeSparse(Rng &rng, int n, int q) {
         Scene<Line> sc = checkerLines();
-        LiChaoTree<MAX, true> t(sc.lo, sc.hi), o(sc.lo, sc.hi);
+        Tree t(sc.lo, sc.hi), o(sc.lo, sc.hi);
         vector<Item<Line>> cur, ov;
-        auto fill = [&](LiChaoTree<MAX, true> &u, vector<Item<Line>> &v, int m) {
+        auto fill = [&](Tree &u, vector<Item<Line>> &v, int m) {
             for (int i = 0; i < m; ++i) {
                 Item<Line> it = draw(rng, sc, rng() % 2 == 0);
-                if (it.line) { u.addLine(it.f); }
-                else { u.addSegment(it.l, it.r, it.f); }
+                add(u, it);
                 v.push_back(it);}};
         auto check = [&](const string &op) {
             for (lng x : probes(rng, sc, cur, q)) { checkQuery(t.query(x), best<MAX>(cur, x), op, x); }};
-        context = "large sparse MAX=" + show(MAX) + " n=" + show(n);
+        context = prefix<Tree>() + "large sparse MAX=" + show(MAX) + " n=" + show(n);
         fill(t, cur, n);
         check("insert");
         fill(o, ov, n / 2);
@@ -434,19 +447,19 @@ namespace {
         check("undo half");}
 
     // A long version chain with random branches (5% segments); random (version, x) pairs against the parent chain.
-    template<bool MAX> void largePer(Rng &rng, int n, int q) {
+    template<bool MAX, typename P = PerLiChaoTree<MAX>> void largePer(Rng &rng, int n, int q) {
         Scene<Line> sc = checkerLines();
-        PerLiChaoTree<MAX> t(sc.lo, sc.hi);
+        P t(sc.lo, sc.hi);
         vector<int> par{-1};
         vector<Item<Line>> its(1);
-        context = "large persistent MAX=" + show(MAX) + " n=" + show(n);
+        context = prefix<P>() + "large persistent MAX=" + show(MAX) + " n=" + show(n);
         // A line update copies one node per level, at most 33 on the 2^31-wide domain; segments (5%) may outgrow the reservation.
         reserveChecked(t, 40 * n);
         const int *data = t.t.data();
         for (int i = 0; i < n; ++i) {
             int ver = rng() % 10 ? i : int(rnd(rng, 0, i));
             Item<Line> it = draw(rng, sc, rng() % 20 != 0);
-            int id = it.line ? t.addLine(ver, it.f) : t.addSegment(ver, it.l, it.r, it.f);
+            int id = add(t, ver, it);
             checkEqual(id, i + 1, "returned version");
             par.push_back(ver);
             its.push_back(it);}
@@ -462,25 +475,35 @@ namespace {
             checkQuery(t.query(v, x), want, "version " + show(v), x);}}
 
     // n points (duplicates) and n calls with occasional undo; sampled points, value and id.
-    template<bool MAX> void largeCompressed(Rng &rng, int n, int q) {
+    template<bool MAX, typename Tree = LiChaoTreeCompressed<MAX, true>> void largeCompressed(Rng &rng, int n, int q) {
         Scene<Line> sc = checkerLines();
         vector<lng> pts;
         for (int i = 0; i < n; ++i) { pts.push_back(i > 0 && rng() % 8 == 0 ? pts[size_t(rnd(rng, 0, i - 1))] : rnd(rng, sc.lo, sc.hi - 1)); }
-        LiChaoTreeCompressed<MAX, true> t(pts);
+        Tree t(pts);
         vector<Item<Line>> cur;
-        context = "large compressed MAX=" + show(MAX) + " n=" + show(n);
+        context = prefix<Tree>() + "large compressed MAX=" + show(MAX) + " n=" + show(n);
         for (int i = 0; i < n; ++i) {
             if (!cur.empty() && rng() % 10 == 0) {
                 t.undo();
                 cur.pop_back();
                 continue;}
             Item<Line> it = draw(rng, sc, rng() % 2 == 0);
-            if (it.line) { t.addLine(it.f); }
-            else { t.addSegment(it.l, it.r, it.f); }
+            add(t, it);
             cur.push_back(it);}
         for (int k = 0; k < q; ++k) {
             lng x = pts[size_t(rnd(rng, 0, n - 1))];
             checkCompressed<MAX>(t.query(x), cur, x, "large");}}
+
+    template<bool MAX, bool UNDO> using FullTree = LiChaoTree<MAX, UNDO>;
+    template<bool MAX, bool> using FullPer = PerLiChaoTree<MAX>;
+    template<bool MAX, bool UNDO> using FullCompressed = LiChaoTreeCompressed<MAX, UNDO>;
+    template<bool MAX, bool UNDO> using LiteTree = LiChaoTreeLite<lng, MAX, UNDO>;
+    template<bool MAX, bool> using LitePer = PerLiChaoTreeLite<lng, MAX>;
+    template<bool MAX, bool UNDO> using LiteCompressed = LiChaoTreeCompressedLite<lng, MAX, UNDO>;
+    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    void structures();
+    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    void views();
 
     void edges() {
         context = "edges";
@@ -499,30 +522,35 @@ namespace {
         checkEqual(best<false>(hand, 5), lng(5), "reference min at the segment end");
         checkEqual(best<true>(hand, -3), lng(-3), "reference max outside the segment");
         checkEqual(best<true>(vector<Item<Line>>{}, 0), LMIN, "reference empty max");
-        // Sentinels.
-        checkEqual(LiChaoTree<>::NONE, LMAX, "min NONE"); checkEqual(LiChaoTree<true>::NONE, LMIN, "max NONE");
-        checkEqual(PerLiChaoTree<>::NONE, LMAX, "persistent min NONE"); checkEqual(PerLiChaoTree<true>::NONE, LMIN, "persistent max NONE");
-        checkEqual(LiChaoTreeCompressed<>::NONE, LMAX, "compressed min NONE"); checkEqual(LiChaoTreeCompressed<true>::NONE, LMIN, "compressed max NONE");
         checkEqual(LiChaoTree<false, false, Half>::NONE, std::numeric_limits<double>::max(), "double min NONE");
         checkEqual(LiChaoTree<true, true, Half>::NONE, std::numeric_limits<double>::lowest(), "double max NONE");
+        structures<FullTree, FullPer, FullCompressed>();}
+
+    // Sentinels, empty structures, singleton domains at the ends of lng, compressed ids and empty merges, full types and Lite forms.
+    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    void structures() {
+        context = prefix<Tree<false, false>>() + "edges";
+        checkEqual(Tree<false, false>::NONE, LMAX, "min NONE"); checkEqual(Tree<true, false>::NONE, LMIN, "max NONE");
+        checkEqual(Per<false, false>::NONE, LMAX, "persistent min NONE"); checkEqual(Per<true, false>::NONE, LMIN, "persistent max NONE");
+        checkEqual(Compressed<false, false>::NONE, LMAX, "compressed min NONE"); checkEqual(Compressed<true, false>::NONE, LMIN, "compressed max NONE");
         // Empty structures.
-        LiChaoTree<> e(-5, 5);
+        Tree<false, false> e(-5, 5);
         for (lng x = -5; x < 5; ++x) { checkEqual(e.query(x), LMAX, "empty tree query"); }
-        PerLiChaoTree<true> pe(LMIN, LMAX);
+        Per<true, false> pe(LMIN, LMAX);
         checkEqual(pe.query(0, LMIN), LMIN, "empty persistent query LMIN"); checkEqual(pe.query(0, LMAX - 1), LMIN, "empty persistent query LMAX-1");
-        LiChaoTreeCompressed<> ce({4, -2, 4});
+        Compressed<false, false> ce({4, -2, 4});
         checkEqual(ce.query(4), pair<lng, int>{LMAX, -1}, "empty compressed query");
         // No points: insertions and undo still work.
-        LiChaoTreeCompressed<true, true> none0(vector<lng>{});
-        none0.addLine({1, 2}); none0.addSegment(0, 5, {3, 4}); none0.undo();
+        Compressed<true, true> none0(vector<lng>{});
+        line(none0, 1, 2); seg(none0, 0, 5, 3, 4); none0.undo();
         checkEqual(none0.fs.size(), size_t(1), "no points undo"); none0.undo();
         // Singleton domain at the top of lng; an empty (clipped) segment is still one undo record.
-        LiChaoTree<false, true> s(LMAX - 1, LMAX);
-        s.addLine({-1, LMAX - 1});
+        Tree<false, true> s(LMAX - 1, LMAX);
+        line(s, -1, LMAX - 1);
         checkEqual(s.query(LMAX - 1), lng(0), "singleton line");
-        s.addSegment(LMAX - 1, LMAX, {0, -3});
+        seg(s, LMAX - 1, LMAX, 0, -3);
         checkEqual(s.query(LMAX - 1), lng(-3), "singleton segment");
-        s.addSegment(LMIN, LMAX - 1, {0, -10});
+        seg(s, LMIN, LMAX - 1, 0, -10);
         checkEqual(s.query(LMAX - 1), lng(-3), "segment clipped to nothing");
         s.undo();
         checkEqual(s.query(LMAX - 1), lng(-3), "undo of the empty segment");
@@ -530,39 +558,40 @@ namespace {
         checkEqual(s.query(LMAX - 1), lng(0), "undo of the segment");
         s.undo();
         checkEqual(s.query(LMAX - 1), LMAX, "undo of the line");
-        PerLiChaoTree<> ps(LMIN, LMIN + 1);
-        int v1 = ps.addLine(0, {1, 5}), v2 = ps.addSegment(v1, 3, 9, {0, 0}), v3 = ps.addSegment(v1, LMIN, LMIN + 1, {0, LMIN + 2});
+        Per<false, false> ps(LMIN, LMIN + 1);
+        int v1 = add(ps, 0, Item<Line>{{1, 5}, true, 0, 0}), v2 = add(ps, v1, Item<Line>{{0, 0}, false, 3, 9});
+        int v3 = add(ps, v1, Item<Line>{{0, LMIN + 2}, false, LMIN, LMIN + 1});
         checkEqual(pair<int, int>{v2, v3}, pair<int, int>{2, 3}, "persistent version ids");
         checkEqual(ps.query(v1, LMIN), LMIN + 5, "persistent singleton line");
         checkEqual(ps.query(v2, LMIN), LMIN + 5, "persistent empty segment");
         checkEqual(ps.query(v3, LMIN), LMIN + 2, "persistent singleton segment");
         // Compressed ids: half-open segments by x value, outside and between points, and id reuse after undo.
-        LiChaoTreeCompressed<false, true> c({3, 1, 3, 7});
-        c.addLine({0, 10});
-        c.addSegment(2, 5, {0, 5});
+        Compressed<false, true> c({3, 1, 3, 7});
+        line(c, 0, 10);
+        seg(c, 2, 5, 0, 5);
         checkEqual(c.query(3), pair<lng, int>{5, 1}, "compressed segment between points");
         checkEqual(c.query(1), pair<lng, int>{10, 0}, "compressed line");
         c.undo();
         checkEqual(c.query(3), pair<lng, int>{10, 0}, "compressed undo");
-        c.addSegment(5, 8, {0, 1});
+        seg(c, 5, 8, 0, 1);
         checkEqual(c.query(7), pair<lng, int>{1, 1}, "compressed id reused after undo");
-        c.addSegment(8, 100, {0, 0}); c.addSegment(-100, 1, {0, -1});
+        seg(c, 8, 100, 0, 0); seg(c, -100, 1, 0, -1);
         checkEqual(c.query(1), pair<lng, int>{10, 0}, "compressed segments covering no point");
-        c.addSegment(1, 2, {0, -1});
+        seg(c, 1, 2, 0, -1);
         checkEqual(c.query(1), pair<lng, int>{-1, 4}, "compressed segment on one point");
         // Identical lines.
-        LiChaoTree<true> d(0, 4);
-        LiChaoTreeCompressed<true> dc({0, 1, 2, 3});
-        for (int i = 0; i < 3; ++i) { d.addLine({2, 3}); dc.addLine({2, 3}); }
+        Tree<true, false> d(0, 4);
+        Compressed<true, false> dc({0, 1, 2, 3});
+        for (int i = 0; i < 3; ++i) { line(d, 2, 3); line(dc, 2, 3); }
         for (lng x = 0; x < 4; ++x) {
             checkEqual(d.query(x), 2 * x + 3, "identical lines");
             auto [val, id] = dc.query(x);
             checkEqual(val == 2 * x + 3 && 0 <= id && id < 3, true, "identical lines compressed");}
         // Merges of empty trees, merge then undo.
-        LiChaoTree<true, true> a(0, 8), b(0, 8);
+        Tree<true, true> a(0, 8), b(0, 8);
         a.merge(b);
         checkEqual(a.query(3), LMIN, "merge of empty trees");
-        b.addSegment(2, 5, {1, 0});
+        seg(b, 2, 5, 1, 0);
         a.merge(b);
         checkEqual(pair<lng, lng>{a.query(3), a.query(6)}, pair<lng, lng>{3, LMIN}, "merge of a segment");
         b.merge(a);
@@ -596,6 +625,19 @@ namespace {
         else if (name == "compressed-query-nonpoint") { c.addLine({1, 2}); (void)c.query(4); }
         else if (name == "compressed-query-above") { (void)c.query(10); }
         else if (name == "compressed-query-empty") { LiChaoTreeCompressed<> u(vector<lng>{}); (void)u.query(0); }
+        else if (name == "lite-tree-domain-inverted") { LiChaoTreeLite<lng, true> u(4, 3); }
+        else if (name == "lite-per-domain-empty") { PerLiChaoTreeLite<lng> u(LMAX, LMAX); }
+        else if (name == "lite-tree-query-below") { (void)LiChaoTreeLite<lng>(0, 10).query(-1); }
+        else if (name == "lite-tree-merge-domain") { LiChaoTreeLite<lng> u(0, 10), w(0, 11); u.merge(w); }
+        else if (name == "lite-tree-merge-self") { LiChaoTreeLite<lng> u(0, 10); u.addLine(1, 2); u.merge(u); }
+        else if (name == "lite-tree-undo-exhausted") { LiChaoTreeLite<lng, false, true> u(0, 10); u.addLine(1, 2); u.undo(); u.undo(); }
+        else if (name == "lite-per-query-above") { (void)PerLiChaoTreeLite<lng>(0, 10).query(0, 10); }
+        else if (name == "lite-per-query-version") { PerLiChaoTreeLite<lng> u(0, 10); u.addLine(0, 1, 2); (void)u.query(2, 3); }
+        else if (name == "lite-per-addline-negative") { (void)PerLiChaoTreeLite<lng>(0, 10).addLine(-1, 1, 2); }
+        else if (name == "lite-per-addsegment-version") { (void)PerLiChaoTreeLite<lng>(0, 10).addSegment(1, 0, 5, 1, 2); }
+        else if (name == "lite-compressed-undo-empty") { LiChaoTreeCompressedLite<lng, false, true>(vector<lng>{1, 5}).undo(); }
+        else if (name == "lite-compressed-query-nonpoint") { LiChaoTreeCompressedLite<lng> u(vector<lng>{1, 5, 9}); u.addLine(1, 2); (void)u.query(4); }
+        else if (name == "lite-compressed-query-above") { (void)LiChaoTreeCompressedLite<lng>(vector<lng>{1, 5, 9}).query(10); }
         else { throw std::runtime_error("unknown invalid probe " + name); }
         throw std::runtime_error("invalid precondition survived " + name);}
 
@@ -607,24 +649,70 @@ namespace {
         std::istringstream in("-5 7");
         in >> g;
         checkEqual(g.m, lng(-5), "Line >> m"); checkEqual(g.b, lng(7), "Line >> b");
-        LiChaoTree<> t(0, 4);
-        checkEqual(printOf(t), string(""), "tree << empty"); checkEqual(viewOf(t), string("functions: {}\n[0, 4): -1\n"), "tree debugView empty");
-        t.addLine({1, 0}); t.addLine({-1, 3}); t.addSegment(2, 3, {0, -1});
-        checkEqual(printOf(t), string("1 0 -1 3 0 -1"), "tree <<");
+        views<FullTree, FullPer, FullCompressed>();}
+
+    // The same contents print the same text through the full types and the Lite forms, which have no <<.
+    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    void views() {
+        context = prefix<Tree<false, false>>() + "printing";
+        auto print = [](const auto &x, const string &want, const string &op) {
+            constexpr bool streams = requires (std::ostream &os) { os << x; };
+            checkEqual(streams, !LITE<std::remove_cvref_t<decltype(x)>>, op + " exists");
+            if constexpr (streams) { checkEqual(printOf(x), want, op); }};
+        Tree<false, false> t(0, 4);
+        print(t, "", "tree << empty"); checkEqual(viewOf(t), string("functions: {}\n[0, 4): -1\n"), "tree debugView empty");
+        line(t, 1, 0); line(t, -1, 3); seg(t, 2, 3, 0, -1);
+        print(t, "1 0 -1 3 0 -1", "tree <<");
         checkEqual(viewOf(t), string("functions: {1 0, -1 3, 0 -1}\n[0, 4): 1\n  [0, 2): 0\n  [2, 4): -1\n    [2, 3): 2\n"), "tree debugView");
-        PerLiChaoTree<> p(0, 2);
-        checkEqual(printOf(p), string(""), "per << empty"); checkEqual(viewOf(p), string("functions: {}\nversion: 0\n"), "per debugView empty");
-        p.addLine(0, {1, 0});
-        checkEqual(printOf(p), string("1 0"), "per <<");
+        Tree<false, false> o(0, 5);
+        line(o, 0, 0); seg(o, 0, 2, 0, -1); seg(o, 2, 5, 0, -1);
+        checkEqual(viewOf(o), string("functions: {0 0, 0 -1, 0 -1}\n[0, 5): 0\n  [0, 2): 1\n  [2, 5): 2\n"), "tree debugView odd range");
+        Per<false, false> p(0, 2);
+        print(p, "", "per << empty"); checkEqual(viewOf(p), string("functions: {}\nversion: 0\n"), "per debugView empty");
+        add(p, 0, Item<Line>{{1, 0}, true, 0, 0});
+        print(p, "1 0", "per <<");
         checkEqual(viewOf(p), string("functions: {1 0}\nversion: 0\nversion: 1\n  [0, 2): 0\n"), "per debugView");
-        LiChaoTreeCompressed<> e(vector<lng>{}), c({5, 1, 3});
-        checkEqual(printOf(e), string(""), "compressed << empty");
+        Compressed<false, false> e(vector<lng>{}), c({5, 1, 3});
+        print(e, "", "compressed << empty");
         checkEqual(viewOf(e), string("points: {}\nfunctions: {}\n"), "compressed debugView empty");
-        c.addLine({1, 0}); c.addSegment(3, 6, {0, -10});
-        checkEqual(printOf(c), string("1 0 0 -10"), "compressed <<");
+        line(c, 1, 0); seg(c, 3, 6, 0, -10);
+        print(c, "1 0 0 -10", "compressed <<");
         checkEqual(viewOf(c), string("points: {1, 3, 5}\nfunctions: {1 0, 0 -10}\n[0, 3): 0\n  [0, 2): -1\n    [0, 1): -1\n    [1, 2): 1\n"
                                      "  [2, 3): -1\n    [2, 3): 1\n"), "compressed debugView");}
+
+    // The Lite forms through the tests of their full types, on the line scenes.
+    void lite(Rng &rng, const Sizes &z, int rounds, int large, int q, int largeCompressedN) {
+        structures<LiteTree, LitePer, LiteCompressed>();
+        views<LiteTree, LitePer, LiteCompressed>();
+        auto run = [&](const Scene<Line> &sc) { liteSuite<false>(rng, sc, z); liteSuite<true>(rng, sc, z); };
+        run(tinyLines(rng, 1));
+        for (int r = 0; r < rounds; ++r) { run(tinyLines(rng, rnd(rng, 2, 40))); }
+        run(checkerLines()); run(wideLines());
+        run(lowLines(1)); run(lowLines(rnd(rng, 2, 64)));
+        run(highLines(1)); run(highLines(rnd(rng, 2, 64)));
+        largeDense<false, LiteTree<false, false>>(rng, large); largeDense<true, LiteTree<true, false>>(rng, large);
+        largeSparse<false, LiteTree<false, true>>(rng, large, q); largeSparse<true, LiteTree<true, true>>(rng, large, q);
+        largePer<false, LitePer<false, false>>(rng, large / 2, q); largePer<true, LitePer<true, false>>(rng, large / 2, q);
+        largeCompressed<false, LiteCompressed<false, true>>(rng, largeCompressedN, q);
+        largeCompressed<true, LiteCompressed<true, true>>(rng, largeCompressedN, q);
+        report("lite");}
 } // namespace
+
+// Past a violated precondition (assertions off) undo on an empty or exhausted history returns, so the trees, full and
+// Lite, still answer later valid calls right.
+#ifdef NDEBUG
+static void bounded() {
+    LiChaoTree<false, true> t(0, 10); t.undo(); t.addLine({1, 2}); t.undo(); t.undo(); t.addLine({2, 0});
+    checkEqual(t.query(5), lng(10), "NDEBUG tree after empty undos");
+    LiChaoTreeCompressed<false, true> c(vector<lng>{1, 2, 3}); c.undo(); c.addLine({1, 2}); c.undo(); c.undo(); c.addLine({1, 0});
+    checkEqual(c.query(2).first, lng(2), "NDEBUG compressed tree after empty undos");
+    LiChaoTreeLite<lng, false, true> u(0, 10); u.undo(); u.addLine(1, 2); u.undo(); u.undo(); u.addLine(2, 0);
+    checkEqual(u.query(5), lng(10), "NDEBUG Lite tree after empty undos");
+    LiChaoTreeCompressedLite<lng, false, true> v(vector<lng>{1, 2, 3}); v.undo(); v.addLine(1, 2); v.undo(); v.undo(); v.addLine(1, 0);
+    checkEqual(v.query(2).first, lng(2), "NDEBUG Lite compressed tree after empty undos");}
+#else
+static void bounded() {}
+#endif
 
 int main(int argc, char **argv) {
     try {
@@ -652,6 +740,7 @@ int main(int argc, char **argv) {
         report("edges");
         printing();
         report("printing");
+        bounded();
         suites(rng, tinyLines(rng, 1), z);
         for (int r = 0; r < rounds; ++r) { suites(rng, tinyLines(rng, rnd(rng, 2, 40)), z); }
         suites(rng, checkerLines(), z);
@@ -674,5 +763,6 @@ int main(int argc, char **argv) {
         report("large persistent n=" + show(large / 2));
         largeCompressed<false>(rng, largeCompressedN, q); largeCompressed<true>(rng, largeCompressedN, q);
         report("large compressed n=" + show(largeCompressedN));
+        lite(rng, z, rounds, large, q, largeCompressedN);
         std::cout << "PASS lichao checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL lichao seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

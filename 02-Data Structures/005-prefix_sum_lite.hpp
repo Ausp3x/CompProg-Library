@@ -2,93 +2,73 @@
 
 #include "../01-Core/01-template.hpp"
 
-// E: a = its prefix sums along every axis of the row-major array with strides stride, or their inverse when inverse
+// S: O((n + 1) * (m + 1)); U: NA; Q: O(1); M: O((n + 1) * (m + 1))
+// D: every sum of a subset of the cells fits T, r >= 0, dx and dy in {-1, 1}, any apex, cells outside the grid count 0
 template<typename T>
-void sweepLite(vector<T> &a, const vector<int> &stride, bool inverse) {
-    int N = int(a.size());
-    for (int i = 0; i < int(stride.size()); ++i) {
-        int s = stride[i], block = i ? stride[i - 1] : N;
-        for (int t = 0; s < block && t < N; ++t) {
-            int o = inverse ? N - 1 - t : t;
-            if (o % block < s) { continue; }
-            if (inverse) { a[o] = a[o] - a[o - s]; }
-            else { a[o] += a[o - s]; }}}}
+struct TrianglePrefixSumLite {
+    int n, m;
+    // su[i * m + j] = sum of cells with i' <= i, i' + j' <= i + j; sv[i * m + j] = that with i' <= i, i' - j' <= i - j
+    vector<T> su, sv;
+    // box[i * (m + 1) + j] = the sum of the cells with i' < i, j' < j
+    vector<T> box;
 
-// S: O(N * log(N + 1) + k); U: NA; Q: O(k + 2^f); M: O(N + k)
-// D: N = prod(n_i + 1) <= INT_MAX, f = the count of axes with lo_i > 0, row-major cells, boxes [lo_i, hi_i)
-template<typename T>
-struct PrefixSumNDLite {
-    int k;
-    vector<int> n, stride;
-    vector<T> p;
+    explicit TrianglePrefixSumLite(const vector<vector<T>> &a) : n(int(a.size())), m(n ? int(a[0].size()) : 0) {
+        assert(std::ranges::all_of(a, [&](const vector<T> &row) { return row.size() == size_t(m); }));
+        su.resize(size_t(n) * m); sv.resize(size_t(n) * m); box.assign((size_t(n) + 1) * (size_t(m) + 1), T(0));
+        for (int i = 0; i < n; ++i) {
+            size_t o = size_t(i) * m, b = size_t(i) * (size_t(m) + 1);
+            T row = T(0);
+            for (int j = 0; j < m; ++j) {
+                row += a[i][j]; su[o + j] = row; box[b + m + j + 2] = box[b + j + 1] + row;
+                if (i) { su[o + j] += su[o - m + min(j + 1, m - 1)]; }}
+            row = T(0);
+            for (int j = m; j-- > 0;) {
+                row += a[i][j]; sv[o + j] = row;
+                if (i) { sv[o + j] += sv[o - m + max(j - 1, 0)]; }}}}
 
-    PrefixSumNDLite(const vector<T> &a, const vector<int> &shape) : k(int(shape.size())), n(shape), stride(k) {
-        int total = 1;
-        for (int i = k; i-- > 0; total *= n[i] + 1) { stride[i] = total; }
-        p.assign(total, T(0));
-        for (int o = 0, j = 0; j < int(a.size()); ++o) {
-            if (inside(o)) { p[o] = a[j++]; }}
-        sweepLite(p, stride, false);}
+    // R: the sum of the cells (x + dx * s, y + dy * t) with s, t >= 0 and s + t <= r
+    T triangleSum(int x, int y, int r, int dx, int dy) const {
+        lng top = dx > 0 ? lng(x) - 1 : lng(x) - r - 1, bottom = dx > 0 ? lng(x) + r : x, s = lng(x) + y, d = lng(x) - y;
+        auto u = [&](lng t) { return belowU(bottom, t) - belowU(top, t); };
+        auto v = [&](lng t) { return belowV(bottom, t) - belowV(top, t); };
+        auto c = [&](lng q) { return corner(bottom, q) - corner(top, q); };
+        if (dx == dy) { return dx > 0 ? u(s + r) - c(lng(y) - 1) : c(y) - u(s - r - 1); }
+        T rest = (rows(bottom) - rows(top)) - c(dx > 0 ? y : lng(y) - 1);
+        return dx > 0 ? v(d + r) - rest : rest - v(d - r - 1);}
+    // R: the sum of the cells with |j - y| <= i - x <= r
+    T pyramidSum(int x, int y, int r) const {
+        lng s = lng(x) + y, d = lng(x) - y, bottom = lng(x) + r;
+        return (rows(bottom) - belowU(bottom, s - 1)) - (belowV(bottom, d - 1) - cone(lng(x) - 1, s - 1, d - 1));}
+    // R: the sum of the cells with |j - y| <= x - i <= r
+    T invertedPyramidSum(int x, int y, int r) const {
+        lng s = lng(x) + y, d = lng(x) - y;
+        return cone(x, s, d) - cone(lng(x) - r - 1, s, d);}
+    // R: the sum of the cells with |i - x| + |j - y| <= r
+    T rhombusSum(int x, int y, int r) const {
+        lng s = lng(x) + y, d = lng(x) - y;
+        auto quadrant = [&](lng u, lng v) { return cone((u + v) >> 1, u, v); };
+        return (quadrant(s + r, d + r) - quadrant(s - r - 1, d + r)) - (quadrant(s + r, d - r - 1) - quadrant(s - r - 1, d - r - 1));}
 
-    T prefixSum(const vector<int> &c) const { return p[std::inner_product(c.begin(), c.end(), stride.begin(), 0)]; }
-    T sum(const vector<int> &lo, const vector<int> &hi) const {
-        int off = 0; vector<int> delta;
-        for (int i = 0; i < k; ++i) {
-            if (lo[i] >= hi[i]) { return T(0); }
-            off += hi[i] * stride[i];
-            if (lo[i] > 0) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
-        auto rec = [&](auto &&self, int j, int o) -> T {
-            return j == int(delta.size()) ? p[o] : self(self, j + 1, o) - self(self, j + 1, o - delta[j]);};
-        return rec(rec, 0, off);}
-
-    // T: O(N * (k + 1)); M: O(N)
-    friend ostream &operator<<(ostream &os, const PrefixSumNDLite &a) {
-        for (int i = 0; const T &x : a.cells()) { os << (i++ ? " " : "") << x; }
-        return os;}
-    template<class Out> friend void debugView(const PrefixSumNDLite &a, Out &out) { out("shape", a.n); out("cells", a.cells()); }
+    template<class Out> friend void debugView(const TrianglePrefixSumLite &a, Out &out) { out(a.cells()); }
 
 protected:
-    bool inside(int o) const { return std::ranges::all_of(std::views::iota(0, k), [&](int i) { return o / stride[i] % (n[i] + 1) > 0; }); }
-    vector<T> cells() const {
-        vector<T> q = p, res;
-        sweepLite(q, stride, true);
-        for (int o = 0; o < int(q.size()); ++o) {
-            if (inside(o)) { res.push_back(q[o]); }}
+    // R: the sum of the cells with i' <= p and i' + j' <= s
+    T belowU(lng p, lng s) const {
+        p = min({p, lng(n) - 1, s});
+        return p < 0 || !m ? T(0) : su[size_t(p) * m + size_t(min(s - p, lng(m) - 1))];}
+    // R: the sum of the cells with i' <= p and i' - j' <= d
+    T belowV(lng p, lng d) const {
+        p = min({p, lng(n) - 1, d + m - 1});
+        return p < 0 || !m ? T(0) : sv[size_t(p) * m + size_t(max(p - d, lng(0)))];}
+    T rows(lng p) const { return belowU(p, p + m); }
+    // D: 2 * p <= s + d + 1; R: the sum of the cells with i' <= p, i' + j' <= s and i' - j' <= d
+    T cone(lng p, lng s, lng d) const { return belowV(p, d) - (rows(p) - belowU(p, s)); }
+    // R: the sum of the cells with i' <= p and j' <= q
+    T corner(lng p, lng q) const {
+        p = min(p + 1, lng(n)); q = min(q + 1, lng(m));
+        return p <= 0 || q <= 0 ? T(0) : box[size_t(p) * (size_t(m) + 1) + size_t(q)];}
+    vector<vector<T>> cells() const {
+        vector<vector<T>> res(n, vector<T>(m));
+        for (int i = 0; i < n; ++i) { for (int j = 0; j < m; ++j) { res[i][j] = pyramidSum(i, j, 0); }}
         return res;}
-};
-
-// S: O(N * log(N + 1) + k); U: O(k + 2^f); Q: O(N * log(N + 1) + k); M: O(N + k)
-// D: N = prod(n_i), the nonzero n_i of product <= INT_MAX, f = the count of axes with hi_i < n_i, boxes [lo_i, hi_i)
-template<typename T>
-struct DifferenceArrayNDLite {
-    int k;
-    vector<int> n, stride;
-    vector<T> d;
-
-    DifferenceArrayNDLite(const vector<T> &a, const vector<int> &shape) : k(int(shape.size())), n(shape), stride(k), d(a) {
-        for (int i = k, s = 1; i-- > 0; s *= n[i]) { stride[i] = s; }
-        sweepLite(d, stride, true);}
-
-    void clear() { fill(d.begin(), d.end(), T(0)); }
-    void add(const vector<int> &lo, const vector<int> &hi, T w) {
-        int off = 0; vector<int> delta;
-        for (int i = 0; i < k; ++i) {
-            if (lo[i] >= hi[i]) { return; }
-            off += lo[i] * stride[i];
-            if (hi[i] < n[i]) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
-        auto rec = [&](auto &&self, int j, int o, bool neg) -> void {
-            if (j < int(delta.size())) { self(self, j + 1, o, neg); self(self, j + 1, o + delta[j], !neg); }
-            else if (neg) { d[o] -= w; }
-            else { d[o] += w; }};
-        rec(rec, 0, off, false);}
-
-    vector<T> values() const {
-        vector<T> a = d;
-        sweepLite(a, stride, false);
-        return a;}
-
-    friend ostream &operator<<(ostream &os, const DifferenceArrayNDLite &a) {
-        for (int i = 0; const T &x : a.values()) { os << (i++ ? " " : "") << x; }
-        return os;}
-    template<class Out> friend void debugView(const DifferenceArrayNDLite &a, Out &out) { out("shape", a.n); out("cells", a.values()); }
 };

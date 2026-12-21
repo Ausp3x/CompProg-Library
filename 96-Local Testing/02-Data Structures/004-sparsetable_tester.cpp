@@ -343,7 +343,7 @@ namespace {
         SparseTable2D<Minimum> g(vector<vector<lng>>{{1, 2, 5}, {3, 4, 6}});
         checkEqual(printOf(g), string("1 2 5\n3 4 6"), "2D <<"); checkEqual(viewOf(g), string("{{1, 2, 5}, {3, 4, 6}}\n"), "2D debugView");
         SparseTable2D<Minimum> narrow(vector<vector<lng>>(2));
-        checkEqual(printOf(narrow), string(""), "2D << zero columns"); checkEqual(viewOf(narrow), string("{{}, {}}\n"), "2D debugView zero columns");
+        checkEqual(printOf(narrow), string("\n"), "2D << zero columns"); checkEqual(viewOf(narrow), string("{{}, {}}\n"), "2D debugView zero columns");
         checkEqual(printOf(SparseTable2D<Minimum>()), string(""), "2D << empty");
         checkEqual(viewOf(SparseTable2D<Minimum>()), string("{}\n"), "2D debugView empty");
         std::cout << "PASS printing\n";}

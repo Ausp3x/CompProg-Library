@@ -706,6 +706,9 @@ namespace {
         a.addLine(2, 0); a.addLine(0, 1); a.addLine(-2, 10);
         checkEqual(a.queryMonotone(5), pair<lng, int>{0, 2}, "monotone pointer");
         checkEqual(printOf(a), string("2 0 0 1 -2 10"), "monotone <<");
+        MonotoneCHT<> f; f.addLine(0, 0); f.addLine(5, -100);
+        checkEqual(printOf(f), string("0 0 5 -100"), "monotone << in id order after a front insertion");
+        checkEqual(viewOf(f), string("lines: {(5, -100, 1), (0, 0, 0)}\nptr: 1\n"), "monotone debugView in hull order");
         checkEqual(viewOf(a), string("lines: {(2, 0, 0), (0, 1, 1), (-2, 10, 2)}\nptr: 2\n"), "monotone debugView");
         MonotoneCHT<true> b;
         b.addLine(1, 2);
@@ -715,6 +718,9 @@ namespace {
         c.addLine(1, 0); c.addLine(-1, 4);
         checkEqual(printOf(c), string("1 0 -1 4"), "container <<");
         checkEqual(viewOf(c), string("lines: {(1, 0, 2), (-1, 4, 9223372036854775807)}\n"), "container debugView INF");
+        LineContainer<> g;
+        g.addLine(1, 0); g.addLine(-1, -4);
+        checkEqual(viewOf(g), string("lines: {(1, 0, -2), (-1, -4, 9223372036854775807)}\n"), "container debugView exact negative breakpoint");
         LineContainer<true, double> e;
         e.addLine(1, 0);
         checkEqual(printOf(e), string("1 0"), "container max double <<"); checkEqual(viewOf(e), string("lines: {(1, 0, inf)}\n"), "container debugView inf");

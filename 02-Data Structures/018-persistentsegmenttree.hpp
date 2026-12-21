@@ -8,8 +8,8 @@ namespace persistentsegmenttree_detail {
     template<typename A> requires requires { typename A::F; } struct Action<A> { using type = typename A::F; };
 } // namespace persistentsegmenttree_detail
 
-// S: O(n), O(log(n)^2) for a fill; U: O(log(n)), O(k) for merge; Q: O(log(n)); M: O(n + q * log(n) + K)
-// D: actions commute for COMMUTATIVE, k = the nodes present in both merged versions, K = the sum of k, q = updates
+// S: O(a + log(n)^2); U: O(log(n)), O(k) for merge; Q: O(log(n)); M: O(a + q * log(n) + K)
+// D: COMMUTATIVE actions commute, a = vector size, k = positions both merged versions hold, K = sum of k, q = updates
 template<typename A, bool COMMUTATIVE = false>
 struct PersistentSegmentTree {
     using S = typename A::S;
@@ -21,7 +21,8 @@ struct PersistentSegmentTree {
     vector<Node> t;
     vector<int> roots;
 
-    explicit PersistentSegmentTree(lng N = 0, A mon = {}) : m(std::move(mon)), n(max(N, lng(0))), t{{m.e(), id(), 0, 0}}, roots{0} {
+    explicit PersistentSegmentTree(lng N = 0, A mon = {})
+        : m(std::move(mon)), n(max(N, lng(0))), t{{m.e(), id(), 0, 0}}, roots{0} { // guard
         assert(N >= 0);}
     PersistentSegmentTree(lng N, const S &x, A mon = {}) : PersistentSegmentTree(N, std::move(mon)) {
         vector<pair<lng, int>> memo;
@@ -119,7 +120,7 @@ protected:
     F id() const { if constexpr (LAZY) { return m.id(); } return {}; }
     int make(const S &x, const F &f, int l, int r) { t.push_back({x, f, l, r}); return int(t.size()) - 1; }
     int node(const F &f, int l, int r) { return l || r ? make(map(f, m.op(t[l].x, t[r].x)), f, l, r) : 0; }
-    // R: a copy of node k under f, k itself when f is the identity or k = 0
+    // R: a copy of node k under f, k itself when k = 0 or f == id() for an F with ==
     int tagged(int k, const F &f) {
         if constexpr (LAZY) {
             if constexpr (std::equality_comparable<F>) { if (f == m.id()) { return k; }}
@@ -192,7 +193,8 @@ struct PersistentDualSegmentTree {
     vector<Node> t;
     vector<int> roots;
 
-    explicit PersistentDualSegmentTree(lng N = 0, A mon = {}) : m(std::move(mon)), n(max(N, lng(0))), t{{m.id(), 0, 0}}, roots{0} {
+    explicit PersistentDualSegmentTree(lng N = 0, A mon = {})
+        : m(std::move(mon)), n(max(N, lng(0))), t{{m.id(), 0, 0}}, roots{0} { // guard
         assert(N >= 0);}
     void reserve(int nodes) { t.reserve(size_t(nodes) + 1); }
     void reset() { t.erase(t.begin() + 1, t.end()); roots.assign(1, 0); }

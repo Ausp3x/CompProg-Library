@@ -105,7 +105,8 @@ struct SparseTable2D {
     // T: O(rows * cols); M: O(1)
     friend ostream &operator<<(ostream &os, const SparseTable2D &a) {
         for (int x = 0; x < a.rows; ++x) {
-            for (int y = 0; y < a.cols; ++y) { os << (y ? " " : x ? "\n" : "") << a.v[0][x * a.cols + y]; }}
+            os << (x ? "\n" : "");
+            for (int y = 0; y < a.cols; ++y) { os << (y ? " " : "") << a.v[0][x * a.cols + y]; }}
         return os;}
     template<class Out> friend void debugView(const SparseTable2D &a, Out &out) {
         vector<vector<S>> g(a.rows);

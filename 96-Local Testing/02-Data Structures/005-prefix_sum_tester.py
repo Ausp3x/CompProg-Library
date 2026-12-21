@@ -17,4 +17,4 @@ if __name__ == '__main__':
                                          'rhombus-ragged', 'rhombus-radius', 'diagonal-ragged', 'diagonal-length', 'antidiagonal-length', 'border-radius',
                                          'triangle-ragged', 'triangle-radius', 'triangle-dx', 'triangle-dy', 'pyramid-radius', 'inverted-radius',
                                          'simple-ragged', 'simple-rhombus-radius', 'simple-triangle-radius', 'simple-triangle-dx', 'simple-triangle-dy', 'simple-pyramid-radius', 'simple-inverted-radius',
-                                         'triangle-rhombus-radius', 'rhombus-max-columns', 'rhombus-rotated-size', 'diagonal-max-columns', 'simple-max-columns'], memory=2200))
+                                         'triangle-rhombus-radius', 'rhombus-max-columns', 'rhombus-rotated-size', 'diagonal-max-columns', 'simple-max-columns', 'lite-triangle-ragged'], memory=2200))

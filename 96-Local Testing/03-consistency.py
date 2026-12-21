@@ -126,21 +126,29 @@ def brace_violations(path):
 
 CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
              '02-Data Structures/001-dsu.hpp',
+             '02-Data Structures/998-basic.hpp',
+             '02-Data Structures/999-all.hpp',
              '02-Data Structures/002-fenwick.hpp',
              '02-Data Structures/003-segmenttree.hpp',
+             '02-Data Structures/003-segmenttree_lite.hpp',
              '02-Data Structures/004-sparsetable.hpp',
              '02-Data Structures/005-prefix_sum.hpp',
+             '02-Data Structures/005-prefix_sum_lite.hpp',
              '02-Data Structures/006-sqrt_decomposition.hpp',
              '02-Data Structures/007-ordered_set.hpp',
+             '02-Data Structures/007-ordered_set_lite.hpp',
              '02-Data Structures/008-monotone_stack.hpp',
              '02-Data Structures/009-rollbackdsu.hpp',
              '02-Data Structures/018-persistentsegmenttree.hpp',
+             '02-Data Structures/018-persistentsegmenttree_lite.hpp',
              '02-Data Structures/021-lichao.hpp',
+             '02-Data Structures/021-lichao_lite.hpp',
              '02-Data Structures/022-convexhulltrick.hpp',
              '02-Data Structures/027-cartesiantree.hpp',
              '02-Data Structures/029-weighteddsu.hpp',
              '02-Data Structures/030-aggregation_queue.hpp',
              '02-Data Structures/032-static_range_queries.hpp',
+             '02-Data Structures/032-static_range_queries_lite.hpp',
              '02-Data Structures/035-persistentarray.hpp',
              '03-Geometry/001-point.hpp', '03-Geometry/002-line_segment.hpp',
              '03-Geometry/003-polygon.hpp', '03-Geometry/004-convexhull.hpp', '03-Geometry/003-polygon_lite.hpp',
@@ -293,7 +301,8 @@ def comment_rule_violations(path):
     order, alone or directly below the complexity line; or a data line of `; `-separated equations `name = ...` whose first name the next line
     declares (outside every parenthesis and function body: a parameter or a use is no declaration of it). A line holds at most 120 characters; contract and data lines write `^(-1)`, multiply with ` * ` and end without a full stop; no comment
     names a date, a package or a file. The header's evidence document lists under `### Internals` what the comments no longer hold: each item names a
-    declaration or the start of a statement the header holds with a note after its colon, and tags and Guard items pair one to one.
+    declaration or the start of a statement the header holds with a note after its colon, and tags and Guard items pair one to one; a Lite
+    form's are the items of its header's document under a declaration named `...Lite`.
     A line that is no preprocessor line holds at most 135 characters without its indentation, a continuation of a statement (a line that starts
     with a binary operator, `?` or `:`, or follows a line ending in a comma, an assignment or an open parenthesis, outside a list of values
     wrapped over several lines) counted from the indentation of the statement's first line (03-cpp.md, Style; user decisions 2026-12-06 and
@@ -359,7 +368,9 @@ def comment_rule_violations(path):
         else:
             out.append(f'Comment shape: {at}: neither a complexity line, a contract line (`D: `, `R: `, `E: `, `N: `) nor a data line (`name = ...`)')
     # the notes the header's comments no longer hold: `### Internals` of the evidence document, each tag with its Guard item
-    doc, flat = path.parent / 'Docs' / (path.stem + '.md'), lambda t: ' '.join(t.split())
+    # a Lite form shares its header's document: its items are those naming a `...Lite` declaration, the header's the others
+    doc, flat = path.parent / 'Docs' / (path.stem.removesuffix('_lite') + '.md'), lambda t: ' '.join(t.split())
+    lite, mine = path.stem.endswith('_lite'), True
     tagged = [(i + 1, flat(c)) for i, (c, t) in enumerate(parts[:-1]) if t == 'guard' and c.strip()]
     section = re.search(r'^### Internals\n(.*?)^##', doc.read_text() + '\n## ', re.S | re.M) if doc.is_file() else None
     if not section:
@@ -367,7 +378,10 @@ def comment_rule_violations(path):
     code, guards = flat(' '.join(c for c, _ in parts)), []
     for line in section[1].split('\n'):
         if m := re.match(r'- `([^`]+)`', line):
-            out += [f'Internals: Docs/{doc.name}: `{m[1]}`: {rel} declares no `{n}`' for n in re.findall(r'[A-Za-z_]\w*', m[1]) if not re.search(rf'\b{n}\b', code)]
+            if mine := lite == bool(re.search(r'\wLite\b', m[1])):
+                out += [f'Internals: Docs/{doc.name}: `{m[1]}`: {rel} declares no `{n}`' for n in re.findall(r'[A-Za-z_]\w*', m[1]) if not re.search(rf'\b{n}\b', code)]
+        elif not mine:
+            continue
         elif m := re.match(r'  - (Guard, )?`([^`]+)`(: \S)?', line):
             if m[2] not in code:
                 out.append(f'Internals: Docs/{doc.name}: {rel} holds no statement `{m[2]}`')
