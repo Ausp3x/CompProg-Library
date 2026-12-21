@@ -1,4 +1,6 @@
 #include "../../03-Geometry/054-fixed_radius_queries.hpp"
+#include "../00-print.hpp"
+#include "../../03-Geometry/054-fixed_radius_queries_lite.hpp"
 
 // Oracles: all pairs; for maxPointsInDisk every point and both centres of every close pair, tested by an exact one-radical sign.
 static ulng seed = 20260927;
@@ -57,6 +59,13 @@ int bruteMax(lng r2) {
             lll D = dist2(p, q);
             if (D > 0 && D <= 4 * lll(r2)) { best = max({best, coverCount(p, q - p, -1, r2), coverCount(p, q - p, 1, r2)}); }}}
     return best;}
+// Lite forms (03-cpp.md, Lite Forms) on PLite<lll>, through gridCase, diskCase and comparatorCase: equal to the header's
+// results (maxPointsInDiskLite and beforeLite within their domain r2 <= 2^30), so they meet the same oracles.
+vector<PLite<lll>> lite(const vector<point> &p) {
+    vector<PLite<lll>> res;
+    for (auto q : p) { res.push_back({q.x, q.y}); }
+    return res;}
+DiskEventLite<lll> lite(const fixed_radius_detail::Event &x) { return {{x.d.x, x.d.y}, x.D, x.X, x.e}; }
 void diskCase(lng r2, bool brute) {
     context = "r2=" + std::to_string(r2);
     auto [cnt, c] = maxPointsInDisk(pts, r2);
@@ -65,7 +74,17 @@ void diskCase(lng r2, bool brute) {
     for (auto q : pts) { scale = max({scale, std::abs((long double)q.x), std::abs((long double)q.y)}); }
     int in = 0;
     for (auto q : pts) { in += distanceApprox(q.cast<long double>(), c) <= r + 1e-12L * scale; }
-    require(in >= cnt, "the rounded centre covers the count up to rounding");}
+    require(in >= cnt, "the rounded centre covers the count up to rounding");
+    if (r2 > (lng(1) << 30) || pts.size() > 2000) { return; }
+    auto [lc, lo] = maxPointsInDiskLite(lite(pts), lll(r2)); in = 0;
+    for (auto q : pts) { in += distanceApprox(q.cast<long double>(), dpoint{lo.x, lo.y}) <= r + 1e-12L * scale; }
+    require(lc == cnt && in >= lc, "maxPointsInDiskLite equals the header and its centre covers the count");}
+void liteGrids(const GridHash &g, lng r) {
+    GridHashLite<lll> lg(lite(pts), r); SortedGridLite<lll> lh(lite(pts), r);
+    for (int i = 0; i < int(pts.size()); ++i) {
+        require(lg.neighbours(i) == g.neighbours(i) && lh.neighbours(i) == g.neighbours(i), "GridHashLite and SortedGridLite neighbours, in order");}
+    require(lg.pairsWithin() == g.pairsWithin() && lh.pairsWithin() == g.pairsWithin(), "GridHashLite and SortedGridLite pairsWithin, in order");
+    require(lg.diskCoverCounts() == g.diskCoverCounts() && lh.diskCoverCounts() == g.diskCoverCounts(), "GridHashLite and SortedGridLite diskCoverCounts");}
 void gridCase(lng r) {
     context = "r=" + std::to_string(r);
     GridHash g(pts, r); SortedGrid h(pts, r); int n = int(pts.size());
@@ -85,7 +104,8 @@ void gridCase(lng r) {
     require(h.pairsWithin() == pr, "SortedGrid pairsWithin equals GridHash's, in order");
     sort(pr.begin(), pr.end());
     require(pr == want, "pairsWithin equals the pair scan");
-    require(g.diskCoverCounts() == cover && h.diskCoverCounts() == cover, "diskCoverCounts equals the pair scan");}
+    require(g.diskCoverCounts() == cover && h.diskCoverCounts() == cover, "diskCoverCounts equals the pair scan");
+    liteGrids(g, r);}
 // Events for pivot offsets d with 0 < |d|^2 <= 4 r2; near the circle |d| = min(2 sqrt(r2), 2 sqrt(2) * 10^9) when edge is set.
 void comparatorCase(std::mt19937_64 &rng, lng r2, lng c, bool edge = false) {
     using fixed_radius_detail::Event;
@@ -109,7 +129,9 @@ void comparatorCase(std::mt19937_64 &rng, lng r2, lng c, bool edge = false) {
         for (auto &y : e) {
             bool xy = before(x, y), yx = before(y, x);
             require(!(xy && yx), "asymmetric");
-            if (r2 <= (lng(1) << 30)) { require(xy == fixed_radius_detail::before<false>(x, y), "lll and wide comparators agree"); }
+            if (r2 <= (lng(1) << 30)) {
+                require(xy == fixed_radius_detail::before<false>(x, y), "lll and wide comparators agree");
+                require(xy == beforeLite(lite(x), lite(y)), "beforeLite agrees");}
             long double ax = angle(x), ay = angle(y);
             if (std::abs(ax - ay) > 1e-12L) { require(xy == (ax < ay), "agrees with separated rounded angles"); }
             for (auto &z : e) {
@@ -122,7 +144,48 @@ void invalid(const string &name) {
     if (name == "sorted-coordinate") { SortedGrid g(vector<point>{{0, -2000000000}}, 1); }
     if (name == "sorted-index") { SortedGrid g(vector<point>{{0, 0}}, 1); (void)g.neighbours(-1); }
     if (name == "disk-r2") { (void)maxPointsInDisk(vector<point>{{0, 0}}, 4000000000000000001LL); }
+    using LP = PLite<lll>;
+    if (name == "lite-grid-index") { GridHashLite<lll> g(vector<LP>{{0, 0}}, 1); (void)g.neighbours(1); }
+    if (name == "lite-sorted-index") { SortedGridLite<lll> g(vector<LP>{{0, 0}}, 1); (void)g.neighbours(-1); }
+    if (name == "lite-disk-r2") { (void)maxPointsInDiskLite(vector<LP>{{0, 0}}, (lll(1) << 30) + 1); }
     std::exit(2);}
+// A recorder like ViewRecorder that writes a Lite point (no stream <<) as its coordinates, as a header point prints.
+struct LiteRecorder : ViewRecorder {
+    template<class T> static void put(std::ostream &os, const T &v) {
+        if constexpr (requires { v.begin(); }) {
+            os << '{'; int i = 0;
+            for (const auto &x : v) { os << (i++ ? ", " : ""); put(os, x); }
+            os << '}';}
+        else if constexpr (requires { v.x; v.y; } && !requires { os << v; }) { os << v.x << ' ' << v.y; }
+        else { show(os, v); }}
+    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+};
+template<class T> string viewLite(const T &x) { LiteRecorder r; debugView(x, r); return r.text.str(); }
+template<class T> vector<PLite<T>> lite(const vector<point> &p) {
+    vector<PLite<T>> res;
+    for (auto q : p) { res.push_back({T(q.x), T(q.y)}); }
+    return res;}
+// Printing (05-testing.md, Coverage): empty grids and three points in two cells.
+void printing() {
+    phase = "printing"; pts = {};
+    GridHash g0(pts, 3); SortedGrid h0(pts, 3);
+    require(printOf(g0) == "" && printOf(h0) == "", "empty grids <<");
+    require(viewOf(g0) == "r: 3\np: {}\norder: {}\nstart: {0}\n" && viewOf(h0) == "r: 3\np: {}\norder: {}\nstart: {0}\ncell: {}\n", "empty grids hook");
+    pts = {{0, 0}, {5, 1}, {1, 1}};
+    GridHash g(pts, 2); SortedGrid h(pts, 2);
+    require(printOf(g) == "0 0 5 1 1 1" && printOf(h) == "0 0 5 1 1 1", "grids <<");
+    require(viewOf(g) == "r: 2\np: {0 0, 5 1, 1 1}\norder: {0, 2, 1}\nstart: {0, 2, 3}\n"
+            && viewOf(h) == "r: 2\np: {0 0, 5 1, 1 1}\norder: {0, 2, 1}\nstart: {0, 2, 3}\ncell: {0, 1, 0}\n", "grids hook");
+    for (auto &q : {vector<point>{}, pts}) {
+        require(viewLite(GridHashLite<lng>(lite<lng>(q), 2)) == viewOf(GridHash(q, 2)), "GridHashLite hook as the header's");
+        require(viewLite(SortedGridLite<lng>(lite<lng>(q), 2)) == viewOf(SortedGrid(q, 2)), "SortedGridLite hook as the header's");}}
+// The Lite point type every form of the file opens with: each member on lng, the order on both coordinates.
+void liteHead() {
+    phase = "Lite head";
+    using P = PLite<lng>; P a{3, -2}, b{-1, 5};
+    require(a + b == P{2, 3} && a - b == P{4, -7} && a * 3 == P{9, -6} && a / 2 == P{1, -1} && !(a == b), "PLite arithmetic");
+    require(b < a && !(a < b) && P{3, 1} < P{3, 2} && !(P{3, 2} < P{3, 1}) && !(P{4, 0} < P{3, 9}), "PLite order");
+    require(a.dot(b) == -13 && a.cross(b) == 13 && viewOf(a) == "x: 3\ny: -2\n", "PLite dot, cross and hook");}
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i < argc; ++i) {
@@ -130,6 +193,7 @@ int main(int argc, char **argv) {
         else if (a == "--seed") { seed = std::stoull(argv[++i]); }
         else if (a == "--invalid") { invalid(argv[++i]); }}
     bool quick = mode == "quick", stress = mode == "stress";
+    printing(); liteHead();
     std::mt19937_64 rng(seed);
     phase = "fixed";
     pts = {}; gridCase(3); require(maxPointsInDisk(pts, 4).first == 0, "empty");
@@ -237,4 +301,5 @@ int main(int argc, char **argv) {
     for (int c : g.diskCoverCounts()) { cov += c - 1; }
     require(2 * lng(pairs.size()) == cov, "pairs and cover counts agree");
     require(h.pairsWithin() == pairs && h.diskCoverCounts() == g.diskCoverCounts(), "large SortedGrid equals GridHash");
+    liteGrids(g, 3000);
     std::cout << "PASS fixed_radius_queries seed=" << seed << " mode=" << mode << " checks=" << checks << '\n';}

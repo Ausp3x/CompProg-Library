@@ -18,7 +18,7 @@ The GE01 numeric policy in [00-notes.md](00-notes.md#rows-0104-ge01) applies.
 
 ### PolygonMoments, polygonMoments, signedArea2, signedAreaApprox
 
-`area2` is twice the signed area, and `x6` and `y6` are six times the signed first moments, all exact for integral `T` within the common bound. The area is positive for a CCW simple polygon and zero for an empty walk. `signedAreaApprox` halves the area in long double. `<<` is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide; until it does (SUP35 follow-up 6), integral `PolygonMoments` (with `lll` fields) print through `debugView` alone.
+`area2` is twice the signed area, and `x6` and `y6` are six times the signed first moments, all exact for integral `T` within the common bound. The area is positive for a CCW simple polygon and zero for an empty walk. `signedAreaApprox` halves the area in long double. `<<` is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide; until it does (SUP35, when it converts the template), integral `PolygonMoments` (with `lll` fields) print through `debugView` alone.
 
 Correctness: area and first moments sum signed edge wedges, and linear summation handles oriented holes.
 

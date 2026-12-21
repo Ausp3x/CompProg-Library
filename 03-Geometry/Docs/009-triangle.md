@@ -17,7 +17,7 @@ The row covers planar single-triangle measurements, coordinates, orientation and
 
 ### Barycentric2
 
-Exact homogeneous weights `w` relative to `(a, b, c)` with denominator `d > 0` and `sum(w) == d`. The weights are not gcd-normalized. Negative weights denote points outside the triangle. The default `{1, 0, 0} / 1` is vertex `a`. `approx()` returns `w[i] / d` in `long double` and promises no exact downstream predicate.
+Exact homogeneous weights `w` relative to `(a, b, c)` with denominator `d > 0` and `sum(w) == d`. The weights are not gcd-normalized. Negative weights denote points outside the triangle. The default `{1, 0, 0} / 1` is vertex `a`. `approx()` returns `w[i] / d` in `long double` and promises no exact downstream predicate. `<<` writes `w[0] w[1] w[2] d` apart by single spaces and exists once the stream writes `lll` (a template parameter `W = lll` defers it, as for `RationalPoint2`); the hook `debugView` records `w` and `d`.
 
 ### TriangleApprox
 
@@ -34,6 +34,7 @@ Exact homogeneous weights `w` relative to `(a, b, c)` with denominator `d > 0` a
 - `excircle(opposite, out)`: `opposite` is the vertex index 0, 1 or 2 (asserted). `out.c` is the excenter and `out.r` the exradius. Returns false when the twice-area computed from the opposite vertex, `cross(u, v)`, is zero. No step cancels beyond `cross` and `dot` themselves. When these are exact (for example integer coordinates with differences below 2^31, possibly scaled by a power of two), the exradius is accurate to a few ulp, even for thin triangles with huge answers. Otherwise rounding in `cross` gives a relative error of O(eps * L^2 / |area2|), where `L` is the longest side, which is the problem's own conditioning. The center has absolute error O(eps * (|o| + r * L^2 / |area2|)). Two intermediates must be representable, both preconditions: `g = x * y + w` (about `area2^2 / L^2` for an obtuse angle at `o`) must be a normal number, asserted (user decision 2026-11-16: a subnormal `g` has lost precision and would give a finite but inaccurate result), which fails only when `|area2|` is below about `1.8e-2466 * L` or the sides are near `1e2466`; and `k = (x + y + z) / (2 * g)` must be finite, which fails only when `|area2|` is below about `1e-2466 * L^1.5`, caught by the `CircleApprox` constructor assertion.
 - Pinned rounding (user decision 2026-11-15): when the angle at the opposite vertex is exactly right (`dot(u, v) == 0`), the gap takes the `x * y + w` branch, so the result is bit-reproducible there.
 - `ninePointCircle(out)`: center halfway between the circumcenter and orthocenter, radius `R / 2`. Returns false on a computed-degenerate triangle.
+- `<<` writes the vertices `a b c`, each as its two coordinates, apart by single spaces; the hook `debugView` records `a`, `b` and `c` one line each.
 - A thin triangle can have side lengths that round to an exact equality even though its determinant is nonzero. A side-only query cannot recover that lost information.
 
 ### Triangle2
@@ -52,10 +53,19 @@ Exact homogeneous weights `w` relative to `(a, b, c)` with denominator `d > 0` a
 - `angleKind()` returns `1` for an acute, `0` for a right and `-1` for an obtuse triangle. It is the sign of the smallest of the three vertex dot products, each at most 8 * 10^18 in magnitude. Zero area is a precondition violation (asserted), since a degenerate triangle has no angles.
 - `barycentric(p, out)` returns false on zero area. Otherwise it returns the signed homogeneous `Barycentric2`; when `area2` is negative it flips all signs so that `d` is positive.
 - `approx()` converts the triangle to a `TriangleApprox`.
+- `<<` writes the vertices `a b c`, each as its two coordinates, apart by single spaces; the hook `debugView` records `a`, `b` and `c` one line each.
 
 ### heronAreaApprox
 
 `heronAreaApprox(a, b, c, out)` takes finite nonnegative sides in any order. An impossible triangle returns false with `out` unchanged. Triangle-inequality equality, including collapsed and zero-side cases, returns true with area zero. The four Kahan factors must be finite, and a positive result must be representable; the quartic product itself need not fit the floating range. Heron improves the evaluation of the supplied lengths but does not certify the original coordinates.
+
+### TriangleApproxLite
+
+`TriangleApproxLite<T>` in `009-triangle_lite.hpp` (`03-cpp.md`, Lite Forms) is `TriangleApprox` over the folder's `PLite<T>` ([00-notes.md](00-notes.md#lite-forms)) for a floating `T`: `area2`, `area`, `sides`, `perimeter`, `centroid`, `angles`, `altitudes`, `altitudeFeet`, `medians`, `medianFeet`, `barycentric`, `fromBarycentric`, `circumcircleApprox`, `incircleApprox`, `orthocenter`, `excircle` and `ninePointCircle`, with the helper `len` (`hypot`). A circle comes out as a center `o` and a radius `r`, both unchanged on `false`. It performs the header's floating operations in the same order (the circumcircle and incircle as `006-circle.hpp` does, the angles as `angleApprox`), so for `T = long double` every result equals the header's bit for bit, and outputs that alias a vertex behave as the header's. It keeps the assertion `0 <= opposite < 3` of `excircle`, which bounds an array index, and drops the others (finite vertices and weights, distinct vertices, a normal excircle gap), none of which guards memory. It leaves out `transform`, which needs `Affine2Approx` of row 08 and is its `applyPoint` on each vertex. Its hook records the vertices as the header's. `grab TriangleApproxLite` prints 86 lines with `PLite`.
+
+### Triangle2Lite
+
+`Triangle2Lite<T>` is `Triangle2` over `PLite<T>` for an integral `T` that holds products of three coordinates, and for `altitudes2` the square of `area2()`, a product of four (`lll` for `|coordinate| <= 10^9`, as in the header: `area2()^2 <= 6.4 * 10^37`): `area2`, `orient`, `areaApprox`, `centroid`, `angleKind`, `circumcenter`, `orthocenter`, `altitudes2`, `altitudeFeet`, `medians2`, `medianFeet`, `barycentric` and `locate`, with the helper `frac`. A rational point is the array `{x, y, d}` reduced with `d > 0`, the fields `RationalPoint2` holds; a squared length is the unreduced pair `{numerator, denominator}` (`area2^2` over the squared side, the squared doubled median over `4`), equal as a fraction to the header's `Rational<lll>`; `barycentric` writes the weights `w` and the denominator `d > 0` of `Barycentric2`, both unchanged on `false`. Every result equals the header's on the header's domain. It drops the assertions of a nonzero area, distinct vertices and the coordinate bound, none of which guards memory. It leaves out `circumradius2`, whose numerator reaches about 5 * 10^56 at the coordinate bound and needs a big integer type the Lite file cannot include (the circumcenter gives the center exactly), and `approx`, a conversion of the three vertices. Its hook records the vertices as the header's. `grab Triangle2Lite` prints 76 lines with `PLite`.
 
 ### Correctness and Arithmetic Bounds
 
@@ -105,6 +115,9 @@ Entry: [009-triangle_tester.py](<../../96-Local Testing/03-Geometry/009-triangle
 | `TriangleApprox::excircle` | Bit-exact regression of the pinned right-angle branch; Python Decimal reference from the direct gap at 200 digits or more: exradius within 64 eps relative, excenter within the conditioning bound above. Thin obtuse closed form `(sqrt(1 + h^2) + 1) / h` within 8 eps, for `h` from `1e-1` to `1e-2000`. Product identity `r_a * r_b * r_c = r * s^2` and sum identity `r_a + r_b + r_c = 4 * R + r` within 512 eps relative; equal distances to all three side lines; halfplane placement; the three 3-4-5 answers |
 | `TriangleApprox::ninePointCircle` | Side midpoints, altitude feet and vertex-orthocenter midpoints on the circle; center and radius identities |
 | heronAreaApprox | Exact `Fraction` classification and Heron factors with a Decimal square root; side permutations, impossible, degenerate and zero sides, exactly degenerate dyadic sides, nearly degenerate sides, huge and tiny scales, mixed exponents; direct subnormal regressions |
+| `<<`, `debugView` of `Barycentric2`, `TriangleApprox`, `Triangle2` | `printing` group: the default and a general value of each, a `Barycentric2` weight beyond 64 bits through a recorder writing `lll` in decimal, and `Barycentric2`'s `<<` of the same three values through a stream `<<` for `lll` the tester declares before the header (`static_assert` that all three are writable then), against literal expected text through `printOf` and `viewOf` |
+| Lite forms `TriangleApproxLite` and `Triangle2Lite` (every member each holds) | `Suite<LiteExact, LiteApprox>` runs every group of the header's suite (basic, exhaustive grid, Python fixtures, random constructions) through adapters that run the form on each call, a vertex-aliased output into the form's own vertex, against the header's oracles and bitwise (floating) or exact equality with the header on every call |
+| Lite hooks, `PLite`, Lite assertions | `printing`: each form's hook with the header's text, default and general triangle; `liteHead`: each `PLite` member on `lng`; probes `lite-excircle-index`, `lite-excircle-negative-index`; against the header's hook text, hand-computed literals and the expected assertion failure |
 | State and preconditions | Defaults, copy and move, public-field mutation, vertex-output aliasing, every bool no-answer preserving output; 34 checked-build assertion probes for coordinate bounds (vertices and the `locate` query), an overflowing or subnormal excircle gap, degenerate `angleKind`, `circumcenter`, `circumradius2` and `orthocenter`, a repeated vertex in `angles`, `altitudes`, `altitudeFeet` and the exact `altitudes2` and `altitudeFeet`, an overflowing `cross` in `altitudes` and side in `altitudeFeet`, an overflowing `transform`, nonfinite points and weights, bad excircle indices, an unrepresentable exradius past a normal gap (`k` overflows, caught by the `CircleApprox` constructor), invalid sides, Heron factor overflow and unrepresentable areas |
 
 Approximate constructions without a tighter oracle use a scaled absolute or relative residual of 4e-13, with conditioned equations for very thin, small or large triangles. Heron uses a purely relative 8e-16 against Decimal references of up to 11,000 digits. These are test tolerances, not certified error bounds. Exact answers are compared as integers or rationals before any conversion.
@@ -117,29 +130,49 @@ Approximate constructions without a tighter oracle use a scaled absolute or rela
 
 ## Commands and Results
 
-Package run, 2026-11-27 (GE23 follow-up, altitudes and medians, experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and the floor compiler GCC 14.4.1 (`CXX=g++-14`), Python 3.14, GNU++20, with other worktree sessions running; times are wall-clock under that load.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, mewt 4.0.0, Python 3.14, GNU++20.
 
-| Command | Result |
+SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 2,924 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` and the `debugView` hooks of `Barycentric2`, `TriangleApprox` and `Triangle2`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `009-triangle_lite.hpp` (the `Lite` subsections of Contracts), tested through the same test functions.
+
+Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here: `Barycentric2`'s `<<`, declared only for a streamable `lll`, is now instantiated by the tester, which declares a stream `<<` for `lll` before the header and checks the literal texts `1 0 0 1`, `8 4 4 16` and `1180591620717411303424 -3 0 5`; `altitudes2` of the Lite form states that `area2()^2` must fit `T`; and the complexity lines of `Triangle2` and its form give the worst case first.
+
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, ran after the review's fixes on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`), and every stage of this header passed:
+
+| Stage | Result |
 |---|---|
-| Full, seed 20261127 (optimized, checked, ASan/UBSan) | PASS, 1,796,174 checks per configuration, 34 assertion probes; pre-flight quick peak 959 MB; peak 1,445 MB |
-| Full, seed 20261127, `CXX=g++-14` | PASS, 1,796,174 checks per configuration, 34 assertion probes; peak 1,413 MB |
-| Stress, seed 42, optimized | PASS, 24,021,570 checks, 27.9 s run; peak 39 MB |
-| `05-extraction.py ops --filter 03-Geometry/009-triangle.hpp` | PASS, 43 operations in 38 extractions on g++ and g++-14 |
-| `05-extraction.py testers --filter 009-triangle` | PASS, 20 names, quick run on the extracted build |
-| `04-mutation.py run 03-Geometry/009-triangle.hpp` (changed lines) | See History, 2026-11-27 |
-| `02-integration.py` | PASS, 192 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace; peak 1,633 MB |
-| `03-consistency.py`; `--braces` on header and tester | No errors; no closing-brace, comment-cap or free-function violations |
+| `009-triangle full g++` | PASS, 4,478,513 checks, 3 configurations, 36 assertion probes; 18,225 exact grid cases, 2,009 Python big-integer and `Fraction` cases with the Decimal oracles, 2,000 random constructions, the Lite forms on the same cases; `MEMORY peak=1630MB` |
+| `009-triangle full g++-14` | PASS, the same, `MEMORY peak=1604MB` |
+| `009-triangle stress` | PASS, 59,535,822 checks, 390,625 exact grid cases, `MEMORY peak=754MB` |
+| `009-triangle coverage`, `mutation` | PASS, records below |
+| extraction `ops`, `testers` and `lite` | PASS: 47 operations in 39 extractions on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `migration`, `integration` (210 headers, 274 s), `workspace`, `consistency`, `braces` | PASS |
 
 ```bash
-python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode full --seed 20261127
-CXX=g++-14 python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode full --seed 20261127
-python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode stress --seed 42 --configuration optimized
-python3 '96-Local Testing/05-extraction.py' ops --filter 03-Geometry/009-triangle.hpp
-python3 '96-Local Testing/05-extraction.py' testers --filter 009-triangle
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/009-triangle.hpp '96-Local Testing/03-Geometry/009-triangle_tester.cpp'
-python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/009-triangle.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/014-minimumenclosingcircle.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
+python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode full --seed 1
+python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-21, header blob `6c006c45e5b6`; `05-testing.md`, Coverage), the stage `009-triangle coverage` of the run above:
+
+Coverage run (2026-12-21, lite blob `d16901257125`), the same stage, for `009-triangle_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 127 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 106 lines, 3 never executed
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 38 branches, 14 with an outcome never taken; Lite: 23 branches, 1
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 46, 52, 53, 71, 86, 93, 119, 125, 130, 139, 144, 180, 188 and 192, and in the Lite form 79.
+- Lite form: lines 7, 12 and 13 (`PLite`'s fields, `==` and `<`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller; the Lite file's mutation sample below killed every mutant.
+
+Mutation sample (2026-12-21, header blob `6c006c45e5b6`): 50 of 50 killed
+
+Mutation sample (2026-12-21, lite blob `d16901257125`): 50 of 50 killed
 
 ## Sources
 
@@ -171,3 +204,4 @@ Search aliases (SUP24, grab --find): 海伦公式, 海龙公式, 三角形面积
 - 2026-11-15: /finish GE23: excircle asserts a normal gap `g` (2 probes; the unrepresentable-exradius probe moved past it), `circumradius2` rejects integral `I` at compile time, the member-circle failure messages print both circles, a signed-zero regression, the circumcenter formula sign and the excircle accuracy and range claims fixed, row 09 grouped by struct; fixes in `001-point.hpp` and `002-line_segment.hpp` by user decision (their evidence); changed-lines mutation campaign caught all 52 mutants; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: GE23 follow-ups: limits recheck (scope and the omitted approximate `locate` moved to Contracts, the `Rational<InfIntMini>` and row 14 handoffs filed as follow-ups on C06 and GE05); added `TriangleApprox::altitudes`, `altitudeFeet`, `medians`, `medianFeet` and `Triangle2::altitudes2`, `altitudeFeet`, `medians2`, `medianFeet` (user decision 2026-11-27); @reviewer found no wrong answer, and its fixes gave the floating altitudes `hypot` forms (user decision 2026-11-27, row 02's gap filed on GE01), a compile-time rejection of `Rational<lng>`, median tests on repeated vertices, bit-exact altitude tests and 2 overflow probes; changed-line campaigns 47 of 50 and 48 of 50 caught, survivors equivalent; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: mutation record (mewt 4.0.0, 17 changed lines): 48 killed of 50; earlier campaigns 2026-11-27 (50 of 228 changed-line mutants) and 2026-11-15 (whole file, a sample of 500 of 1,008; 30 changed-line mutants; 52 of 52); the open survivors equivalent; tests added: the non-dyadic altitude tests (2026-11-27) and the regressions for `COS 895` and `AS 221` (2026-11-15); full record: `git show 'bfa4ff3:03-Geometry/Docs/009-triangle.md'`.
+- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14, coverage run, mutation samples 50 of 50 (header) and 50 of 50 (Lite).

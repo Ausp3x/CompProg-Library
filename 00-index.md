@@ -41,7 +41,7 @@ Every topic of the folder inventories with the folders holding its rows and how 
 | Connectivity | [04 Graphs](<04-Graphs/00-index.md#connectivity>) 10, [08 Python](<08-Python/00-index.md#connectivity>) 1 |
 | Contest Utilities | [06 Miscellaneous](<06-Miscellaneous/00-index.md#contest-utilities>) 6, [08 Python](<08-Python/00-index.md#contest-utilities>) 2 |
 | Continued Fractions | [05 Mathematics](<05-Mathematics/00-index.md#continued-fractions>) 3, [08 Python](<08-Python/00-index.md#continued-fractions>) 1 |
-| Convex Hull Trick | [02 Data Structures](<02-Data Structures/00-index.md#convex-hull-trick>) 3, [08 Python](<08-Python/00-index.md#convex-hull-trick>) 1 |
+| Convex Hull Trick | [02 Data Structures](<02-Data Structures/00-index.md#convex-hull-trick>) 4, [08 Python](<08-Python/00-index.md#convex-hull-trick>) 1 |
 | Convex Hulls | [03 Geometry](<03-Geometry/00-index.md#convex-hulls>) 5 |
 | Convolution | [05 Mathematics](<05-Mathematics/00-index.md#convolution>) 7, [08 Python](<08-Python/00-index.md#convolution>) 1 |
 | Cryptography | [06 Miscellaneous](<06-Miscellaneous/00-index.md#cryptography>) 1 |

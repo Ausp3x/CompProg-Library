@@ -144,7 +144,10 @@
         "96-Local Testing/Docs/00-extraction.md",
         "96-Local Testing/Docs/00-search.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "grab pastes parts of an unrelated struct (found by the DS23 review 2026-12-21): `python3 '09-Contest Testing/10-grab.py' --no-copy PersistentLazySegmentTreeLite` prints 135 lines, about 45 of them parts of PersistentSegmentTreeLite (ctor, reserve, versionCount, get, prod, debugView, make, node, fold), reached from the dependent call `out.node(...)` in the debugView hook resolving to a member `node` of another struct in the same header; `grab PersistentDualSegmentTree` likewise pulls in PersistentSegmentTree. grab.counted gives 88, so the Lite cap holds but the paste is longer than counted. Resolve dependent member calls on a template parameter (`out.`) to nothing, and test it."
+      ]
     },
     {
       "id": "SUP46",
@@ -325,7 +328,10 @@
         "02-Data Structures/Docs/003-segmenttree.md",
         "02-Data Structures/Docs/004-sparsetable.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02."
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02.",
+      "followups": [
+        "Lite constructor names (user decision 2026-12-21): name each constructor parameter of SegmentTreeLite (003-segmenttree_lite.hpp) after the field it initializes: (N, op, e), (a, op, e) and ({...}, op, e), initialized as op(op), e(e), in place of (N, f, id), where id named the monoid identity e; update Docs/003-segmenttree.md and the tester where they name the parameters. Behavior unchanged; the validator checks the rule."
+      ]
     },
     {
       "id": "DS02",
@@ -683,7 +689,7 @@
       "note": "Follow-ups 1-4 done 2026-11-27/28 (/package, /finish GE02): Affine2Approx and Affine2 line images, map equality and exact factory predicates; closestPairSimple and the Freeman-Shapira quadratic rectangles kept as lighter forms (user decision 2026-11-27); closestPairApprox now a random-incremental grid from 1,024 points with the divide and conquer as fallback (adopted on the recorded benchmark).",
       "followups": [
         "SUP38 restructure R3 (2026-12-15): implement bresenhamCircle (midpoint circle rasterization) in `006-circle.hpp`, the asked case of an operation R3 moved to the backlog (00-Guidelines/23-Sweep Ledgers/backlog.md)",
-        "Record a Coverage run for 03-Geometry/008-coordinate_transform.hpp (07-checks.py --headers '03-Geometry/008-coordinate_transform.hpp' --only '008-coordinate_transform coverage'): SUP45 changed only its include and none was ever recorded; no pending package changes it (filed by /finish SUP45, user decision 2026-12-18)"
+        "Dead branch in 03-Geometry/007-rotatingcalipers.hpp minimumRectangleApprox's better lambda (line 167, if (u < 0) and the u < 0 side of line 166): the support list q is antipodally symmetric, j starts at 0 with u = 0 and stays in [i + 1, o(i + 1)), so u = cross(q[i].dir, q[j].dir) is never negative; remove it (or prove a reaching input) with a test, and update the coverage record of Docs/007 (filed by SUP35, 2026-12-21, from its coverage run)"
       ]
     },
     {
@@ -711,10 +717,7 @@
       "evidence": [
         "03-Geometry/Docs/009-triangle.md"
       ],
-      "note": "Follow-ups outside GE23: GE05/GE27/GE44 (EnclosingCircle three-point formulas should call Triangle2::circumcenter/circumradius2), C05/C06 (Rational<InfIntMini>::toLongDouble does not compile), GE01 (row 02 norm2 division on subnormal squares).",
-      "followups": [
-        "Record a Coverage run for 03-Geometry/009-triangle.hpp (07-checks.py --headers '03-Geometry/009-triangle.hpp' --only '009-triangle coverage'): SUP45 changed only its include and none was ever recorded; no pending package changes it (filed by /finish SUP45, user decision 2026-12-18)"
-      ]
+      "note": "Follow-ups outside GE23: GE05/GE27/GE44 (EnclosingCircle three-point formulas should call Triangle2::circumcenter/circumradius2), C05/C06 (Rational<InfIntMini>::toLongDouble does not compile), GE01 (row 02 norm2 division on subnormal squares)."
     },
     {
       "id": "MI15",
@@ -3995,10 +3998,7 @@
       "evidence": [
         "02-Data Structures/Docs/018-persistentsegmenttree.md"
       ],
-      "note": "",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
-      ]
+      "note": ""
     },
     {
       "id": "MA08",
@@ -4048,7 +4048,11 @@
         "02-Data Structures/Docs/021-lichao.md",
         "02-Data Structures/Docs/022-convexhulltrick.md"
       ],
-      "note": "Omission sweep 2026-11-08 (user decision): reopened only for the sparse-id documentation above; rows stay verified. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. Implement MonotoneCHT::merge in `022-convexhulltrick.hpp` (hitonanode; user decision 2026-11-22); row 22 is partial until then. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): MonotoneCHT::merge (`022-convexhulltrick.hpp`)."
+      "note": "2026-12-21 /package DS11 (follow-ups 1-2 and the user's sweep decisions): code, tests, docs and ledgers done (021 smallest id and parabola wrappers; 022 RollbackCHT, PerMonotoneCHT, StaticSegmentCHT, merge, wrappers, hull-test wrong-answer fix, Lite forms 022-convexhulltrick_lite.hpp). 021 final checks passed; 022 final checks rerunning after the Lite forms. Next: record 022 results, @reviewer (step 10), plan.py follow-up DS11 --done 1/2, land DS11 hunks only (ledger .claude/finish/DS11.txt L7).",
+      "followups": [
+        "Parabola reduction (user decision 2026-12-21): a(x - p)^2 + c with one a for every function is the line (-2 * a * p, a * p^2 + c) plus a * x^2 added to each query. Write it as one paragraph in Docs/021-lichao.md beside the Lite forms (domain: a * p^2 + c and every m * x + b exact in T), test it in the tester against a brute-force minimum over the parabolas for LiChaoTree and LiChaoTreeLite (both MAX values, negative and zero a), and add one line to the contest notes `98-Team Notebook/03-notes.md` (Quick Mathematics) stating the reduction for every convex hull trick. No header comment (user decision 2026-12-21: the comment shapes of 03-cpp.md stay unchanged).",
+        "Real slopes (user decision 2026-12-21): split the coordinate type from the value type in every Li Chao tree. Full 021-lichao.hpp: the default Line templated over its value type T (lng default; double and long double allowed), x, lo, hi and points staying integral. Lite forms LiChaoTreeLite, PerLiChaoTreeLite, LiChaoTreeCompressedLite: x, lo, hi (and the compressed points) as lng, m, b and results as T, within the 88-line cap. Test with double and long double against a brute-force optimum (both MAX values, segments, undo, versions), record the floating domain and the tie rule under rounding in Docs/021-lichao.md, and keep the lng results unchanged."
+      ]
     },
     {
       "id": "DS27",
@@ -11787,6 +11791,27 @@
       "note": ""
     },
     {
+      "id": "DS67",
+      "label": "lichao_kth",
+      "folder": "02-Data Structures",
+      "targets": [
+        "02-Data Structures/080-lichao_kth.hpp"
+      ],
+      "support_targets": [],
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [
+        "Esoteric"
+      ],
+      "prerequisites": [
+        "DS11"
+      ],
+      "focus": "k-th best line at a point (VNOI Li-chao Tree, CF blogs 130766 and 136495; user decision 2026-12-21: a new Esoteric row of its own)",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "SUP03",
       "label": "Online solution coverage and expansion audit",
       "folder": "support",
@@ -11973,13 +11998,12 @@
       "support_targets": [],
       "focus": "Comment shapes of 2026-12-04 on `01-template.hpp`, the aggregates `998-basic` and `999-all` of every folder (decided by SUP44, 2026-12-20), every header of a verified row of 02–07 (the 67 of 2026-12-19, whatever follow-ups their packages hold; user decision 2026-12-20) and every mini and Python module not yet converted whose package is verified with no open follow-up (user decision 2026-12-19; a file of any other package is converted by that package when it next changes it; `python3 '96-Local Testing/08-migration.py' --owner SUP35 --files` lists them) (user decision 2026-12-05; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes and 2026-12-05 Comment Shapes Everywhere; `03-cpp.md`, Comments and Complexity Comments; `04-python.md`). `01-Core/07-modint.hpp` and its conversion (`01-Core/Docs/07-modint.md`, Contracts, Internals) are the model; SUP36 converts the other Core full headers, and each package since 2026-12-05 has converted the files it changed. (1) Every file it converts (the scope above) follows the order of `03-cpp.md` (Comments, Conversion): comments and layout, access labels, printing and its test, the Contracts. Its comments: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters (`python3 '96-Local Testing/03-consistency.py' --comments <header>` lists what breaks the shapes); a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the `## Contracts` of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`. (2) The `08-Python` modules take the same shapes with `#`, without the namespace closer and without docstrings, the module's included: what a docstring held goes to the contract line or to the module's Contracts, the differences from the C++ counterpart included; the validator's checks are extended to modules. (3) Proof of the comments and layout step: for each header the comment-stripped text (`g++ -fpreprocessed -dD -E`) is identical before and after it, the later steps being checked by `06-compare.py same` and the tests (`05-testing.md`, Benchmarks and Package Checks), and for each module the syntax tree without docstrings; `02-integration.py`, `03-workspace.py --check` and the notebook and site testers pass. (4) Coverage run and mutation sample: the final checks run them on each converted header whose machine code changed, the sample outside Core full (05-testing.md, Coverage and Mutation Testing). (5) Validator: each converted file joins `CONVERTED` of `03-consistency.py` when its folder is done. The package that converts the last unconverted file deletes the list, applies its checks to every header and module, deletes the rule of 2026-12-01 from `03-cpp.md` (Comments, Complexity Comments) and `04-python.md` with the 8% share and its exemption, and holds the tools tester's cases complete. (6) Evidence: `96-Local Testing/Docs/00-comments.md` with the counts per folder, the commands and the comments shortened or cut by hand.",
       "evidence": [],
-      "note": "User decision 2026-12-05 (asked in /finish C03; 10-decisions.md, 2026-12-05 Comment Shapes Everywhere): every header and Python module takes the comment shapes of 2026-12-04 (03-cpp.md, Comments; 04-python.md), which settles the decision left open here and replaces the four kinds of 2026-12-01; 02-debug.hpp without complexity lines, 01-template.hpp with its motto line only, Python with `#` and no docstrings. This package converts `01-template.hpp`, the aggregates, every header of a verified row of 02–07 (user decision 2026-12-20) and every mini and Python module not converted by then whose package is verified with no open follow-up (user decision 2026-12-19), SUP36 the other Core full headers, each in its own commits. The 8% share ends for each file as it is converted. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing). It converts `01-template.hpp` too; `02-debug.hpp` is converted by the debug rework package (SUP41), since the template, debug and Debug Lite follow the Contest profile on Opus (user decision 2026-12-12). First run (user decision 2026-12-19; 10-decisions.md, 2026-12-19 SUP35 First Run): the 67 contest headers of verified rows, folder by folder (02, 03, 04, 05, 06, 07), with their Lite forms; ledger .claude/finish/SUP35.txt, scratch copies in .claude/finish/SUP35-proto/. Done: 02-Data Structures (landed 2026-12-21): its 17 headers of verified rows, both aggregates and six Lite forms (003, 005, 007, 018, 021, 032), each evidence document with its conversion and review paragraphs and current coverage and mutation records; its eight partial rows over the Lite cap (012, 013, 014, 017, 019, 061, 064, 065) are left to whoever converts them (08-migration.py --lite). Next: 03-Geometry (plan.py ready), skipping 001-004, which GE01 converted.",
+      "note": "User decision 2026-12-05 (asked in /finish C03; 10-decisions.md, 2026-12-05 Comment Shapes Everywhere): every header and Python module takes the comment shapes of 2026-12-04 (03-cpp.md, Comments; 04-python.md), which settles the decision left open here and replaces the four kinds of 2026-12-01; 02-debug.hpp without complexity lines, 01-template.hpp with its motto line only, Python with `#` and no docstrings. This package converts `01-template.hpp`, the aggregates, every header of a verified row of 02–07 (user decision 2026-12-20) and every mini and Python module not converted by then whose package is verified with no open follow-up (user decision 2026-12-19), SUP36 the other Core full headers, each in its own commits. The 8% share ends for each file as it is converted. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing). It converts `01-template.hpp` too; `02-debug.hpp` is converted by the debug rework package (SUP41), since the template, debug and Debug Lite follow the Contest profile on Opus (user decision 2026-12-12). First run (user decision 2026-12-19; 10-decisions.md, 2026-12-19 SUP35 First Run): the 67 contest headers of verified rows, folder by folder (02, 03, 04, 05, 06, 07), with their Lite forms; ledger .claude/finish/SUP35.txt, scratch copies in .claude/finish/SUP35-proto/. Done: 02-Data Structures (landed 2026-12-21): its 17 headers of verified rows, both aggregates and six Lite forms (003, 005, 007, 018, 021, 032), each evidence document with its conversion and review paragraphs and current coverage and mutation records; its eight partial rows over the Lite cap (012, 013, 014, 017, 019, 061, 064, 065) are left to whoever converts them (08-migration.py --lite). Done: 03-Geometry (landed 2026-12-21): its 8 headers of verified rows (005, 007, 008, 009, 011, 014, 016, 054; GE01 had converted 001-004), both aggregates and a Lite file beside each of the 8, each evidence document with its conversion and review paragraphs and current coverage records (no mutation sample since the user decision of 2026-12-21); its six partial rows over the Lite cap (006, 010, 013, 015, 017, 019; 47 names) are left to whoever converts them (08-migration.py --lite). Next: 04-Graphs (plan.py ready).",
       "followups": [
-        "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 03-Geometry, one shared point type per 03-cpp.md: `001-point.hpp` (15, 89-102), `002-line_segment.hpp` (15, 89-409), `003-polygon.hpp` (7, 90-111), `004-convexhull.hpp` (12, 98-151), `005-closestpair.hpp` (9, 102-242), `006-circle.hpp` (6, 90-122), `007-rotatingcalipers.hpp` (14, 96-289), `008-coordinate_transform.hpp` (30, 96-254), `009-triangle.hpp` (23, 89-697) (filed by SUP40)",
         "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 04-Graphs: `001-graph.hpp` (1, 102), `003-toposort.hpp` (7, 118-297), `005-shortest_path.hpp` (6, 100-212; dijkstra alone 73), `006-mst.hpp` (5, 101-125), `007-lca.hpp` (12, 93-123), `008-scc.hpp` (1, 119), `009-bridges_articulation.hpp` (3, 103-147), `011-functionalgraph.hpp` (7, 93-152) (filed by SUP40)",
         "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 05-Mathematics `005-combinatorics.hpp` (21, 1291-2144), which still includes the full 01-Core/07-modint.hpp; remeasure once its default is the mini (filed by SUP40)",
         "Lite forms (03-cpp.md, Lite Forms; restructure R5): measured 2026-12-15 by `python3 '96-Local Testing/05-extraction.py' lite` (names grab prints in more than 88 lines, hooks not counted; count of such names and their range in parentheses); after converting each header, rerun it and write `<prefix>-<stem>_lite.hpp` for every row still listed, its main operation first, tested by the row's tester (05-testing.md, Coverage): 06-Miscellaneous `006-bit_operations.hpp` (1, 177), `007-permutation.hpp` (1, 90), `008-sequence_algorithms.hpp` (3, 93-114), `013-knapsack.hpp` (3, 91-94); 07-Strings `003-stringhash.hpp` (7, 89-129), `004-trie.hpp` (3, 107-108), `006-aho.hpp` (2, 91-194), `007-suffixarray.hpp` (15, 184-291) (filed by SUP40)",
-        "Lite and printing rules of 2026-12-20, what remains after 02-Data Structures (10-decisions.md, 2026-12-20 SUP35 Process Ideas and Check Costs; 03-cpp.md, Lite Forms and Printing; filed by SUP44, items 1 and 3 and folder 02 done 2026-12-21): (2) remeasure each folder 03-07 with 05-extraction.py lite as it is converted and rewrite follow-ups 1 to 4 from the result (Advanced rows of the converted headers added), deleting a Lite form no operation triggers any more; (4) rows write << and >>, never << (inherited); (5) 01-template.hpp gives lll and ulll a stream << at global scope when it is converted, tested from inside a library namespace that declares its own namespace-scope operator<< (name hiding), and 008-monotone_stack.hpp and its tester then drop their hand-written lll digits; (6) each printing test covers an empty value and every branch of << and the hook (05-testing.md, Coverage)"
+        "Lite and printing rules of 2026-12-20, what remains after 02-Data Structures and 03-Geometry (10-decisions.md, 2026-12-20 SUP35 Process Ideas and Check Costs; 03-cpp.md, Lite Forms and Printing; filed by SUP44, items 1 and 3 and folders 02 and 03 done 2026-12-21): (2) remeasure each folder 03-07 with 05-extraction.py lite as it is converted and rewrite follow-ups 1 to 4 from the result (Advanced rows of the converted headers added), deleting a Lite form no operation triggers any more; (4) rows write << and >>, never << (inherited); (5) 01-template.hpp gives lll and ulll a stream << at global scope when it is converted, tested from inside a library namespace that declares its own namespace-scope operator<< (name hiding), and 008-monotone_stack.hpp and its tester then drop their hand-written lll digits; (6) each printing test covers an empty value and every branch of << and the hook (05-testing.md, Coverage)"
       ]
     },
     {

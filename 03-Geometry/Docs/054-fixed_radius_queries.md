@@ -12,11 +12,14 @@ Points are integral with `|coordinate| <= 10^9`, asserted. Distances are compare
 
 The constructor takes points and a cell size `r` with `1 <= r <= 4 * 10^9` and `n <= 2^29`, all asserted. Cell keys are the floor quotients `(⌊x / r⌋, ⌊y / r⌋)`, packed into 64 bits; every quotient fits `int32`. A `HashMap` from Data Structures row 61 assigns cell ids, and a counting pass groups the points by cell. Build is `O(n)` expected time and `O(n)` memory. `forEachNear(i, f)` is the helper that scans the 3 × 3 block of cells around `p[i]`.
 
+- Helpers under `protected:` (`03-cpp.md`, API Contracts): `cellKey` and `forEachNear`. Each query passes the shared `fixed_radius_detail::neighbours`, `pairsWithin` or `diskCoverCounts` a lambda that calls `forEachNear`, so the shared code needs no access of its own.
+- Printing (`03-cpp.md`, Printing): `<<` writes the stored points `p` as `x y` each, apart by one space (nothing when empty), in `O(n)`; the `debugView` hook records `r`, `p`, `order` and `start`.
+
 - `neighbours(i)`: the indices `j != i` with `dist2(p[i], p[j]) <= r^2`, in cell order.
 - `pairsWithin()`: every pair `i < j` within `r`.
 - `diskCoverCounts()`: for each `i`, the number of points within `r` of `p[i]`, itself included. This is the number of radius-`r` disks centred at input points that cover `p[i]`.
 
-The three queries are shared with `SortedGrid` (`fixed_radius_detail::neighbours`, `pairsWithin`, `diskCoverCounts` over `forEachNear`).
+The three queries are shared with `SortedGrid` (`fixed_radius_detail::neighbours`, `pairsWithin`, `diskCoverCounts`, each given a lambda over `forEachNear`).
 
 **Output sensitivity.** A cell with `c` points splits into four quarter cells of diameter `r / sqrt(2) < r`, one of which holds `c / 4` points, so the cell has `Omega(c^2)` pairs within `r`. Checking two neighbouring cells costs `c1 * c2 <= (c1^2 + c2^2) / 2`, so `pairsWithin` and `diskCoverCounts` cost `O(n + P)` expected for `P` pairs within `r` (at most `36 (n + 2P)` distance tests; the hash lookups make it expected). A single `neighbours(i)` costs `O(1 + points in the 3 × 3 cells around p[i])`, which is not output-sensitive: with `c` copies of `(19, 19)` and `r = 10`, `neighbours` of `(0, 0)` scans all `c` and returns nothing.
 
@@ -26,6 +29,8 @@ The deterministic variant of `GridHash`, kept beside it by decision (2026-10-19)
 
 - **Build.** Each cell key packs `⌊x / r⌋ + 2^31` and `⌊y / r⌋ + 2^31` into the high and low 32 bits, so key order is the lexicographic order of the cells and a shift by `(dx, dy)` adds a constant without carries. A stable LSD radix sort (eight 8-bit digits, skipping a digit that every key shares) orders the indices, which keeps the indices of one cell increasing as `GridHash` does. Equal keys become cells with start offsets. For each of the 9 shifts `(dx, dy)`, the shifted keys are increasing in cell order, so one monotone pointer finds every neighbouring cell. `O(n)` time (`8 (n + 256)` steps for the sort) and `O(n)` memory (9 ints per cell).
 - **Queries.** `forEachNear(i, f)` scans the 9 table entries of `p[i]`'s cell in the order `GridHash` uses (`dx` outer, `dy` inner), so `neighbours`, `pairsWithin` and `diskCoverCounts` return exactly `GridHash`'s vectors. `neighbours(i)` is `O(1 + points in the 3 × 3 cells)`, and `pairsWithin` (`O(n + out)`) and `diskCoverCounts` (`O(n + P)`) are output-sensitive by the argument above, deterministically.
+- Helpers under `protected:`: `cellKey` and `forEachNear`, reached by the shared queries as in `GridHash`, and a `friend` declaration for `maxPointsInDisk`, which scans the candidates of each pivot with `forEachNear`.
+- Printing: `<<` as `GridHash`'s; the hook records `r`, `p`, `order`, `start` and `cell`.
 - It is 1.5–2.5× faster than `GridHash` at the measured sizes (see Benchmarks), so `maxPointsInDisk` uses it.
 
 ### maxPointsInDisk
@@ -67,6 +72,23 @@ Some optimal disk has an input point `p` on its boundary. For each pivot `p`, ev
 
 It is kept by decision (2026-10-18) as the equal-radius special case of row 23 `maxDiskDepth`. No legacy code exists for this header.
 
+### Lite Forms
+
+`054-fixed_radius_queries_lite.hpp` (`03-cpp.md`, Lite Forms) holds three forms over the folder's `PLite<T>` (`00-notes.md`, Lite Forms). Grab prints, printing not counted: `GridHashLite` 61 lines, `SortedGridLite` 67, `maxPointsInDiskLite` 73 (with `DiskEventLite`, `signSumLite`, `compareProductsLite` and `beforeLite`).
+
+- `GridHashLite<T>`, integral `T` holding `r^2` and every squared coordinate difference (`lll` for the header's domain): the header's cells, ids in order of first appearance and counting pass, with `std::unordered_map` in place of the Data Structures `HashMap`, hashed by `HashLite`, SplitMix64 of the key plus a seed drawn once from `steady_clock` (as `CustomHash` seeds itself), so that keys built to collide in the identity hash cannot make it quadratic, and with `|coordinate| <= 10^9` as in the header, so `neighbours`, `pairsWithin` and `diskCoverCounts` return the header's vectors in the header's order, in the same expected bounds. `forEachNear` stays public, the one scan the three queries share. Its hook records what the header's does.
+- `SortedGridLite<T>`: the header's LSD radix sort of the packed cell keys and its table of the 9 neighbouring cells, without the skip of a digit all keys share (same result and bound), so its results equal `GridHashLite`'s; `|coordinate| <= 10^9` as in the header, which keeps every `⌊x / r⌋` above `-2^31`: at `⌊x / r⌋ = -2^31` a packed key's high word is 0, a shifted key wraps and the neighbour pointer skips the cell. Its hook records what the header's does.
+- `maxPointsInDiskLite(pts, r2)`: the header's exact angular sweep with its `lll` comparator (the path the header takes for `r2 <= 2^30`), for `T = lll`, `|x|, |y| <= 10^9` and `0 <= r2 <= 2^30`; it returns the header's count, and a centre at an arc entry that attains it (rounded, possibly another of equal angle than the header's). It leaves out the 384-bit path for `r2 > 2^30` (about 30 lines of magnitudes) and finds candidates by scanning all pairs instead of the sorted grid, `O(n^2 + n * K * log(K + 1))` time against the header's `O(n * K * log(K + 1))`, since the grid alone takes 67 lines.
+- Kept assertions: the index bound of `forEachNear` in both grids, and `0 <= r2 <= 2^30` in `maxPointsInDiskLite`, beyond which the `lll` comparator overflows and the sort's comparator is no strict weak order, which let `std::sort` read past the events (review 2026-12-21); probes `lite-grid-index`, `lite-sorted-index` and `lite-disk-r2`. Dropped: the cell-size, coordinate and size bounds, none of which guards memory.
+
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects.
+
+- `maxPointsInDisk`: the angular sweep around each point.
+  - Guard, `r2 = min(max(r2, lng(0)), R2);`: past the assertion `0 <= r2 <= 4 * 10^18` under `NDEBUG`, clamps `r2` into the domain: a negative `r2` would convert the root of a negative `4 * r2` to `lng` (undefined), and a larger one would size `SortedGrid` cells past its `r <= 4 * 10^9` bound and the event magnitudes past what the 384-bit comparator holds. The count is then meaningless but bounded.
+
 ## Feature-to-Test Map
 
 `96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py` runs quick, full and stress modes in three configurations, with seven assertion probes: for `GridHash` and for `SortedGrid`, `r = 0`, a coordinate of `±2 * 10^9` and `neighbours` out of range; and `r2 = 4 * 10^18 + 1`.
@@ -80,6 +102,9 @@ It is kept by decision (2026-10-18) as the equal-radius special case of row 23 `
 | `pairsWithin` | Every grid case; 60,000 points with `r = 3000` | All-pairs scan; consistency with `diskCoverCounts` |
 | `diskCoverCounts` | Same | All-pairs scan |
 | `SortedGrid` (build, `neighbours`, `pairsWithin`, `diskCoverCounts`) | Every grid case above, and the 60,000 points | All-pairs scan; the same vectors as `GridHash`, element by element and in order |
+| `GridHash`, `SortedGrid`: `<<` and `debugView` | `printing()`: empty grids, and three points in two cells of size 2 | Literal expected text |
+| Lite forms: `GridHashLite`, `SortedGridLite` (`neighbours`, `pairsWithin`, `diskCoverCounts`, hooks) | `liteGrids` in every `gridCase` and on the 60,000-point large set; the hooks in `printing()` | Equality, in order, with the header's results, which the pair scan checks |
+| Lite forms: `maxPointsInDiskLite`, `beforeLite` | `diskCase` for every `r2 <= 2^30` and up to 2,000 points (every fixed, random, wide, threshold, cocircular, acute-triangle and near-diameter case in that range); `comparatorCase` for `r2 <= 2^30` | The header's count and the covered-count check of its centre; agreement with the header's comparator, which the rounded-angle and order-law checks test |
 | `maxPointsInDisk` | Fixed: a point, duplicates, a diameter pair, a pair beyond the diameter, six cocircular points, a square at radii `sqrt(8)` and `sqrt(7)`. Random sets of 1–19 points at scales 6 and 30 with `r2 < 60`, some duplicated. Sets of 4–29 points within `6 * 10^4` shifted up to `5 * 10^8`, with `r2` up to `4 * 10^8`. Sets of 3–25 points at scales `10^3`, `10^6` and `10^9` with `r2` up to `4 * 10^18` (the 384-bit path). Both sides of the dispatch threshold, `r2 = 2^30` and `2^30 + 1`, on random sets and on diameter pairs. Rings of 14 points just inside the diameter around a pivot at the origin or at the corner `(−10^9, −10^9)`, at `r2 = 2^30`, `2^30 + 1`, `2^31`, random values in `[9 * 10^8, 2^30]` and up to `4 * 10^18`. The 32 lattice points of `x^2 + y^2 = 1105` scaled by 1000 and shifted (`r2 = 1.105 * 10^9`, all on the circle) and one below. The acute triangle `(33, 4), (−24, 23), (−9, −32)` scaled by 1, 1000 and `3 * 10^7`, at its circumradius squared (3 points) and one below (2). The four corners of the `10^9` square plus two points at `r2 = 2 * 10^18 − 1`, `2 * 10^18` and `4 * 10^18`. The old bound `r2 = 4 * 10^8` with a far point. 200-point sets. 60,000 points | Exhaustive exact centre search; the rounded centre covers the count up to `10^-12` times the scale; the known counts |
 | Event order | Random events at small radii, at `r2 <= 4 * 10^8` and at `r2` up to `4 * 10^18` with differences up to `2 * 10^9`; events within 64 of the largest offset (offset length about `min(2 sqrt(r2), 2 sqrt(2) * 10^9)`) at `r2 = 2^30`, `2^30 + 1`, `2 * 10^18` and `4 * 10^18` | Irreflexive, asymmetric, transitive (384-bit); the `lll` and 384-bit comparators agree for every `r2 <= 2^30`; agrees with rounded angles separated by more than `10^-12` |
 
@@ -87,29 +112,47 @@ Both final comparisons are reached: an instrumented full run decided 4.7 million
 
 ## Commands and Results
 
-Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14.8, GNU++20.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
-| Command | Result |
+SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 3,806 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` and the `debugView` hooks of `GridHash` and `SortedGrid`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `054-fixed_radius_queries_lite.hpp` (Lite Forms above), tested through the same test functions, and a `liteHead` group that checks every member of the shared point type `PLite` and its hook.
+
+Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here, the first two in Lite code that could fail: `maxPointsInDiskLite` asserts `r2 <= 2^30`, past which `lll` products overflowed and the sort read out of bounds; the Lite grids take the header's domain `|coordinate| <= 10^9`, since a cell index of -2^31 wrapped the sorted grid's key; `GridHashLite` hashes its cells with a seeded SplitMix64 in place of the identity; the clamp of `r2` carries `// guard` with its item under Internals; and the precondition probes `lite-grid-index`, `lite-sorted-index` and `lite-disk-r2` test the kept assertions. By a user decision of the same day `maxPointsInDiskLite` names its points `pts`, as the header does.
+
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, first ran on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`), and after the parameter rename and the tester's `liteHead` group every stage of this header ran again (logs `~/.cache/cp-checks/SUP35-geo3`); every stage passed:
+
+| Stage | Result |
 |---|---|
-| `054-fixed_radius_queries_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 533,011 checks per configuration, 7 probes, `MEMORY peak=575MB` |
-| same with `CXX=g++-14` | PASS, 533,011 checks per configuration, 7 probes, `MEMORY peak=574MB` |
-| `054-fixed_radius_queries_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 4,281,677 checks, `MEMORY peak=341MB` |
-| `-Wall -Wextra -Wconversion` build of the tester and the benchmark with `g++` and `g++-14` | No warnings |
-| `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
-| `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
-| `03-consistency.py --braces` on the header, tester and benchmark; `03-consistency.py` | No violations (comment share 15 of 191 lines); no errors |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 4.3 s run, checked 16.2 s + 13.5 s, ASan/UBSan 18.6 s + 27.4 s, peak 972 MB (pre-flight quick 790 MB); GCC 14.4.1: optimized 0.3 s + 6.5 s, checked 33.0 s + 25.7 s, ASan/UBSan 29.0 s + 46.0 s, peak 1026 MB (pre-flight quick 839 MB) |
-| `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 24.9 s compile + 0.2 s run, checked 18.8 s + 4.5 s; peak 785 MB |
-| `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 22.9 s run, checked 7.2 s + 54.8 s, ASan/UBSan 7.6 s + 129.8 s; peak 685 MB (pre-flight quick 791 MB) |
+| `054-fixed_radius_queries full g++` | PASS, 712,984 checks per configuration, 3 configurations, 10 assertion probes, the Lite forms on the same inputs; `MEMORY peak=1077MB` |
+| `054-fixed_radius_queries full g++-14` | PASS, the same, `MEMORY peak=1068MB` |
+| `054-fixed_radius_queries stress` | PASS, 5,388,079 checks per configuration, `MEMORY peak=734MB` |
+| `054-fixed_radius_queries coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `migration`, `integration` (657 s), `workspace`, `consistency`, `braces` | PASS |
+
+The mutation sample is no longer a final check (user decision 2026-12-21), so this run recorded none.
 
 ```bash
-python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode full --seed 20260927
-CXX=g++-14 python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode full --seed 20260927
-python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode stress --seed 42 --configuration optimized
-python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_benchmark.py' --seed 20260927
-python3 '96-Local Testing/02-integration.py' --sanitizers
-python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/054-fixed_radius_queries.hpp
+python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/054-fixed_radius_queries.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
+python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode full --seed 1
+python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-21, header blob `8da74bfc29fa`; `05-testing.md`, Coverage), the stage `054-fixed_radius_queries coverage` of the run above:
+
+Coverage run (2026-12-21, lite blob `034ecb1fe275`), the same stage, for `054-fixed_radius_queries_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 167 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 132 lines, 3 never executed
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/054-fixed_radius_queries_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 98 branches, 5 with an outcome never taken; Lite: 81 branches, 3
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 106, 140, 159, 206 and 218, and in the Lite form 47, 107 and 175.
+- Lite form: lines 7, 12 and 13 (`PLite`'s fields, `==` and `<`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
 
 ## Benchmarks
 
@@ -168,3 +211,4 @@ Search aliases (SUP24, grab --find): 圆覆盖最多点, 单位圆覆盖最多�
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, fix here): inventory `build` renamed `ctor` for the `GridHash` and `SortedGrid` constructors, so `96-Local Testing/05-extraction.py ops` resolves them; no code changed.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.
+- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 4 findings fixed, two of them an overflow with an out-of-bounds read and a wrong answer in the new Lite code; final checks passed on g++ and g++-14 with the coverage run.

@@ -4,7 +4,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package C03` in `claude --agent core-session --effort high`: 01-Core — modint.
+**Next:** `/package SUP40` in `claude --agent contest-session --effort high`: Restructure R5: grab output and Lite selection.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
@@ -23,8 +23,9 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-31 of 422 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
+31 of 423 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
 
+- [!] **DS01** (opus, M): 02-Data Structures — dsu, fenwick, segmenttree, sparsetable; 1 follow-up(s).
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 2 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 2 follow-up(s).
@@ -32,12 +33,12 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 3 follow-up(s).
 - [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
 - [!] **MI02** (opus, M): 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems; 3 follow-up(s).
-- [!] **GE02** (opus, L): 03-Geometry — closestpair, circle, rotatingcalipers, coordinate transform; 2 follow-up(s).
 
 ### Support
 
-31 of 47 verified, 33 with work left; the first 8 in order (`plan.py status support` lists all):
+31 of 47 verified, 34 with work left; the first 8 in order (`plan.py status support` lists all):
 
+- [!] **SUP40** (opus, M): Restructure R5: grab output and Lite selection; 1 follow-up(s).
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 1 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
 - [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
@@ -45,7 +46,6 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 2 follow-up(s).
 - [!] **SUP29** (opus, L): Harness audit: weekly scan (/harness-audit); 1 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
-- [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
 
 ### Research
 

@@ -1,5 +1,7 @@
 #include "../../03-Geometry/014-minimumenclosingcircle.hpp"
 #include "../../03-Geometry/004-convexhull.hpp"
+#include "../00-print.hpp"
+#include "../../03-Geometry/014-minimumenclosingcircle_lite.hpp"
 
 // Oracles: brute-force minimum over 1-, 2- and 3-point circles; the hull-of-boundary-points criterion; 256-bit exact sides;
 // radius2 against the squared distance from the exact centre in InfInt; the rounded circle against the exact one; Python Fraction brute force (--oracle).
@@ -94,6 +96,24 @@ void hullCheck(const EnclosingCircle &c) {
         RationalPoint2 mid(lll(h[0].x) + h[1].x, lll(h[0].y) + h[1].y, 2); inside &= z == mid;}
     else { for (int i = 0; i < int(h.size()); ++i) { inside &= side(h[i], h[(i + 1) % h.size()]) >= 0; } }
     require(inside, "centre lies in the hull of the boundary points");}
+// Lite forms (03-cpp.md, Lite Forms) on PLite<lll> and PLite<long double>, run wherever approxCheck runs: the exact form's
+// centre, rounded centre and every side equal the header's, its radius within 1e-15 of the scale; the floating form meets
+// the header's rounded-circle oracle.
+template<typename T, typename Q> vector<PLite<T>> lite(const vector<Q> &p) {
+    vector<PLite<T>> res;
+    for (auto q : p) { res.push_back({T(q.x), T(q.y)}); }
+    return res;}
+void liteCheck(const EnclosingCircle &e, ulng sd, dpoint m, long double r, long double s) {
+    auto l = minimumEnclosingCircleLite(lite<lll>(pts), sd); auto z = e.center();
+    require(l.center() == array<lll, 3>{z.x, z.y, z.d} && l.c.x == e.circle.c.x && l.c.y == e.circle.c.y, "minimumEnclosingCircleLite centre");
+    require(std::abs(l.r - e.circle.r) <= 1e-15L * s, "minimumEnclosingCircleLite radius");
+    require(int(l.support.size()) == int(l.points.size()) && l.points.size() >= 1 && l.points.size() <= 3, "minimumEnclosingCircleLite support size");
+    for (int i = 0; i < int(l.support.size()); ++i) {
+        require(lite<lll>(vector{pts[l.support[i]]})[0] == l.points[i] && l.locate(l.points[i]) == 0, "minimumEnclosingCircleLite support on the circle");}
+    for (auto q : pts) {
+        require(l.locate({q.x, q.y}) == e.locate(q) && l.contains({q.x, q.y}) == e.contains(q), "EnclosingCircleLite locate and contains");}
+    for (auto [c, rr] : {minimumEnclosingCircleApproxLite(lite<double>(pts), sd), minimumEnclosingCircleApproxLite(lite<long double>(pts), sd)}) {
+        require(max({std::abs(c.x - m.x), std::abs(c.y - m.y), std::abs(rr - r)}) / s <= 1e-9L, "minimumEnclosingCircleApproxLite equals the exact circle within 1e-9 of the scale");}}
 // The rounded circle of the same integer points as double, float and long double against the exact circle: error at most 1e-9 of the scale.
 void approxCheck(ulng sd) {
     vector<Point2<double>> f; vector<Point2<long double>> l; vector<Point2<float>> g; bool small = true;
@@ -106,6 +126,7 @@ void approxCheck(ulng sd) {
     dpoint m = e.center().approx(); long double s = scale(pts), r = std::sqrt(e.radius2().toLongDouble());
     long double err = max({std::abs(a.c.x - m.x), std::abs(a.c.y - m.y), std::abs(a.r - r)}) / s; worst = max(worst, err);
     require(err <= 1e-9L, "rounded circle equals the exact circle within 1e-9 of the scale");
+    liteCheck(e, sd, m, r, s);
     for (auto q : pts) { require(distanceApprox(q.cast<long double>(), a.c) <= a.r + 1e-9L * s, "rounded circle encloses every point within 1e-9 of the scale"); }}
 // The exact algorithm through run() with a forced budget, against the public result.
 void budgetCheck(const EnclosingCircle &c, lng budget) {
@@ -148,6 +169,38 @@ void oracle() {
             for (auto &q : v) { std::cin >> q.x >> q.y; }
             auto c = minimumEnclosingCircleApprox(v, seed);
             std::cout << c.c.x << ' ' << c.c.y << ' ' << c.r << '\n';}}}
+// A recorder like ViewRecorder that writes a Lite point (no stream <<) as its coordinates, as a header point prints.
+struct LiteRecorder : ViewRecorder {
+    template<class T> static void put(std::ostream &os, const T &v) {
+        if constexpr (requires { v.begin(); }) {
+            os << '{'; int i = 0;
+            for (const auto &x : v) { os << (i++ ? ", " : ""); put(os, x); }
+            os << '}';}
+        else if constexpr (requires { v.x; v.y; } && !requires { os << v; }) { os << v.x << ' ' << v.y; }
+        else { show(os, v); }}
+    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+};
+template<class T> string viewLite(const T &x) { LiteRecorder r; debugView(x, r); return r.text.str(); }
+// Printing (05-testing.md, Coverage): the empty value, one, two and three support points (seeds that report them in input order).
+void printing() {
+    phase = "printing"; pts.clear();
+    require(printOf(EnclosingCircle{}) == "0 0 0" && viewOf(EnclosingCircle{}) == "support: {}\npoints: {}\nc: 0 0\nr: 0\n", "empty circle");
+    auto one = minimumEnclosingCircle(vector<point>{{3, -4}}, 1), two = minimumEnclosingCircle(vector<point>{{0, 0}, {6, 8}}, 2);
+    auto three = minimumEnclosingCircle(vector<point>{{0, 0}, {4, 0}, {2, 3}}, 3);
+    require(printOf(one) == "0 3 -4 3 -4 0" && viewOf(one) == "support: {0}\npoints: {3 -4}\nc: 3 -4\nr: 0\n", "one support point");
+    require(printOf(two) == "0 1 0 0 6 8 3 4 5" && viewOf(two) == "support: {0, 1}\npoints: {0 0, 6 8}\nc: 3 4\nr: 5\n", "two support points");
+    require(printOf(three) == "0 1 2 0 0 4 0 2 3 2 0.833333 2.16667"
+            && viewOf(three) == "support: {0, 1, 2}\npoints: {0 0, 4 0, 2 3}\nc: 2 0.833333\nr: 2.16667\n", "three support points");
+    for (auto &c : {EnclosingCircle{}, one, two, three}) {
+        EnclosingCircleLite<lng> l{c.support, lite<lng>(c.points), {c.circle.c.x, c.circle.c.y}, c.circle.r};
+        require(viewLite(l) == viewOf(c), "EnclosingCircleLite hook as the header's");}}
+// The Lite point type every form of the file opens with: each member on lng, the order on both coordinates.
+void liteHead() {
+    phase = "Lite head";
+    using P = PLite<lng>; P a{3, -2}, b{-1, 5};
+    require(a + b == P{2, 3} && a - b == P{4, -7} && a * 3 == P{9, -6} && a / 2 == P{1, -1} && !(a == b), "PLite arithmetic");
+    require(b < a && !(a < b) && P{3, 1} < P{3, 2} && !(P{3, 2} < P{3, 1}) && !(P{4, 0} < P{3, 9}), "PLite order");
+    require(a.dot(b) == -13 && a.cross(b) == 13 && viewOf(a) == "x: 3\ny: -2\n", "PLite dot, cross and hook");}
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i < argc; ++i) {
@@ -156,6 +209,7 @@ int main(int argc, char **argv) {
         else if (a == "--invalid") { invalid(argv[++i]); }
         else if (a == "--oracle") { oracle(); return 0; }}
     bool quick = mode == "quick", stress = mode == "stress";
+    printing(); liteHead();
     std::mt19937_64 rng(seed);
     phase = "fixed";
     pts = {{3, 4}}; auto c = minimumEnclosingCircle(pts, 1); structureCheck(c); bruteCheck(c); approxCheck(1);

@@ -42,7 +42,7 @@ python3 '96-Local Testing/02-integration.py'                      # passed
 
 ## Limits and Handoffs
 
-- **Coverage and Mutation Records.** The 26 headers this rename changed only in an include or a comment get no `Coverage run` or `Mutation sample` line here (user decision 2026-12-18). The 24 with a planned or in-progress package record them in that package; `03-Geometry/008-coordinate_transform.hpp` and `03-Geometry/009-triangle.hpp` have none, so a follow-up on GE02 and one on GE23 ask for their coverage runs.
+- **Coverage and Mutation Records.** The 26 headers this rename changed only in an include or a comment get no `Coverage run` or `Mutation sample` line here (user decision 2026-12-18). The 24 with a planned or in-progress package record them in that package; `03-Geometry/008-coordinate_transform.hpp` and `03-Geometry/009-triangle.hpp` had none; SUP35 recorded their coverage runs on 2026-12-21, which closed the follow-ups on GE02 and GE23 that asked for them.
 
 ## History
 

@@ -30,6 +30,8 @@ The exact squared radius of three support points is `|u|^2 |v|^2 |u − v|^2 / (
 
 `locate`, `center` and `radius2` assert a nonempty support; `locate` also asserts query coordinates within `10^9`. Under `NDEBUG` an empty support gives the origin, radius 0, and `locate` 1 (outside). Each is `O(1)`.
 
+Printing (`03-cpp.md`, Printing): `<<` writes the fields in declaration order, apart by one space: the support indices, the support points as `x y`, then the rounded circle's centre `x y` and radius; a default (empty) value writes `0 0 0`. The `debugView` hook records `support`, `points`, `c` and `r` (the rounded circle's fields). Both are `O(1)`.
+
 The support determines the circle but need not be minimal: when four or more input points are cocircular, three support points can form an obtuse triangle while other boundary points certify optimality. The optimality certificate, which the tests check, is that the centre lies in the convex hull of all input points on the circle.
 
 ### minimumEnclosingCircle
@@ -58,12 +60,34 @@ Input: `vector<Point2<T>>` with floating `T` (`float`, `double`, `long double`),
 
 It is kept beside `minimumEnclosingCircle` (`03-cpp.md`, One API per Operation) because floating inputs are a domain the exact version rejects.
 
+### Lite Forms
+
+`014-minimumenclosingcircle_lite.hpp` (`03-cpp.md`, Lite Forms) holds three forms over the folder's `PLite<T>` (`00-notes.md`, Lite Forms), self-contained where the header's `EnclosingCircle` reaches over 3,000 lines through `Rational<InfInt>`. Grab prints, printing not counted: `EnclosingCircleLite` 48 lines, `minimumEnclosingCircleLite` 72 (with the struct), `minimumEnclosingCircleApproxLite` 38.
+
+- `EnclosingCircleLite<T>`, integral `T` holding every product of four coordinates (`lll` for `|coordinate| <= 10^9`, the header's domain): `support`, `points`, the rounded circle as `c` and `r` (the fields of the header's `CircleApprox`), `center()` as the reduced `{x, y, d}` with `d > 0` that `RationalPoint2` holds, and `locate` and `contains`, exact by the header's predicates. Its `debugView` hook records what the header's does. Left out: `radius2`, whose numerator reaches `2^189` and needs the big integers (`Rational<InfInt>`) the form exists to avoid; `r`, or `center()` with a support point, gives it.
+- `minimumEnclosingCircleLite(p, seed)`: the standard simpler form, Welzl's randomized incremental scans over a `std::mt19937_64` shuffle of `seed`, without the header's move-to-front list and its budget: expected `O(n)` time and `O(n)` memory, the same bound. It returns the same circle (exact centre, rounded centre, every side) as the header; its support may differ where four or more points are cocircular, and its radius by rounding, since it measures from its own first support point. The seed has no default.
+- `minimumEnclosingCircleApproxLite(p, seed)`: the same scans in rounded `long double`, with the header's centre formulas and its radius rule (the largest rounded distance to the support), returning `{centre, radius}`.
+- Kept assertions: the nonempty input and the support size of `center` and `locate`, which keep `points[0]` and `q[0]` in bounds. Dropped: the coordinate bound, finiteness and `n < INT_MAX`.
+
 ### Legacy Mapping
 
 | Old name | Replacement |
 |---|---|
 | `WelzlMEC::getMEC(vector<complex<double>>)` (`OLD/Team Notebook/src/geometry/welzlmec.cpp`; double coordinates, clock seed, `variant` of two or three points) | `minimumEnclosingCircleApprox(points, seed)` on floating points; `minimumEnclosingCircle(points, seed)` on integral points with exact predicates, where `EnclosingCircle::points` holds the defining points |
 | `WelzlMEC::isInside`, `indicator` | `EnclosingCircle::contains`, `locate`; `CircleApprox::locate` for the floating circle |
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects.
+
+- `enclosing_detail::locate`: the exact position of `q` against the circle of a support of `k` points.
+  - Guard, `if (k <= 1) { return k ? s[0] != q : 1; }`: `k = 0` is reached only from `EnclosingCircle::locate` on an empty support, which it asserts against; Welzl's scan fits a one-point support before its first test. Under `NDEBUG` it answers 1 (outside) without reading `s[0]`.
+- `EnclosingCircle::center`: the exact centre of the support.
+  - Guard, `if (k <= 1) { return k ? RationalPoint2(points[0]) : RationalPoint2(); }`: an empty support, past the assertion `k >= 1`, gives the origin under `NDEBUG` instead of reading `points[0]`.
+- `minimumEnclosingCircle`: Welzl's algorithm on the integral points.
+  - Guard, `if (!n) { return {}; }`: an empty input, past the assertion `!p.empty()`, returns an empty `EnclosingCircle` under `NDEBUG` instead of reading `q[0]` in the first fit.
+- `minimumEnclosingCircleApprox`: the same on floating points.
+  - Guard, `if (!n) { return {}; }`: an empty input, past the same assertion, returns a default `CircleApprox` under `NDEBUG`.
 
 ## Feature-to-Test Map
 
@@ -87,34 +111,54 @@ It is kept beside `minimumEnclosingCircle` (`03-cpp.md`, One API per Operation) 
 | `EnclosingCircle::locate` | Every point of every brute-force case; every point of the random `10^9` sets | Exact rational side of the brute-force circle; 256-bit side test |
 | `EnclosingCircle::contains` | Every point of every case | Must hold for all input points |
 | `EnclosingCircle::circle` | Every case | Within `10^-15` times the coordinate scale of the exact centre and support distance; `sqrt(radius2)` |
+| `EnclosingCircle`: `<<` and `debugView` | `printing()`: the default value (`0 0 0`), one, two and three support points with a rounded circumcircle | Literal expected text |
+| Lite forms: `EnclosingCircleLite` (`center`, `locate`, `contains`, hook), `minimumEnclosingCircleLite`, `minimumEnclosingCircleApproxLite` | `liteCheck` wherever `approxCheck` runs (every fixed, cocircular, small, medium, extreme and large case, same seed), on `PLite<lll>`, `PLite<double>` and `PLite<long double>`; the hook in `printing()` on each printed value | The header's exact centre and rounded centre, its side of every input point, its radius within `10^-15` of the scale, support points on the circle; the floating forms within `10^-9` of the scale of the exact circle |
 | `minimumEnclosingCircleApprox` | Every integer case above as `double`, `long double` and `float`; 1–40 random dyadic doubles of mixed exponents; all-equal points; Python random doubles; the 400,000-point disk, duplicates and collinear run | The exact circle within `10^-9` of the scale; enclosure; seed independence; bit equality across input types; `Fraction` brute force within `10^-12` |
 | Seed | Seeds 7 and 8 on random sets | Same circle for every seed; the same support when the seed repeats |
 
 ## Commands and Results
 
-Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14.8, GNU++20.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
-| Command | Result |
+SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 2,154 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` and the `debugView` hook of `EnclosingCircle`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `014-minimumenclosingcircle_lite.hpp` (Lite Forms above), tested through the same test functions, and a `liteHead` group that checks every member of the shared point type `PLite` and its hook.
+
+Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here: the four guards of `locate`, `center`, `minimumEnclosingCircle` and `minimumEnclosingCircleApprox` carry `// guard` with their items under Internals, and the Lite file qualifies `std::shuffle`.
+
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, first ran on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`), and after the tester's `liteHead` group was added its own stages ran again (logs `~/.cache/cp-checks/SUP35-geo3`); every stage passed:
+
+| Stage | Result |
 |---|---|
-| `014-minimumenclosingcircle_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 1,890,454 checks and 800 Python rows per configuration, 6 probes, `MEMORY peak=600MB` |
-| same with `CXX=g++-14` | PASS, same counts, 6 probes, `MEMORY peak=613MB` |
-| `014-minimumenclosingcircle_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 10,452,444 checks and 8,000 Python rows, `MEMORY peak=445MB` |
-| `-Wall -Wextra -Wconversion` build of the tester and benchmark with `g++` and `g++-14` | No warnings |
-| `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
-| `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
-| `03-consistency.py`; `--braces` on the header, tester and benchmark | No errors; no violations |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.2 s compile + 6.3 s run, checked 27.6 s + 9.1 s, ASan/UBSan 38.4 s + 17.8 s, peak 1160 MB (pre-flight quick 929 MB); GCC 14.4.1: optimized 0.2 s + 6.3 s, checked 30.9 s + 9.8 s, ASan/UBSan 43.3 s + 16.3 s, peak 1153 MB (pre-flight quick 981 MB) |
-| `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 50.4 s compile + 0.7 s run, checked 32.8 s + 1.9 s; peak 938 MB |
-| `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 19.6 s run, checked 12.4 s + 24.9 s, ASan/UBSan 17.5 s + 37.1 s; peak 885 MB (pre-flight quick 930 MB) |
+| `014-minimumenclosingcircle full g++` | PASS, 2,684,310 checks per configuration, 3 configurations, 6 assertion probes, the Lite forms on the same inputs; `MEMORY peak=1331MB` |
+| `014-minimumenclosingcircle full g++-14` | PASS, the same, `MEMORY peak=1322MB` |
+| `014-minimumenclosingcircle stress` | PASS, 14,806,934 checks per configuration, `MEMORY peak=928MB` |
+| `014-minimumenclosingcircle coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `migration`, `integration` (657 s), `workspace`, `consistency`, `braces` | PASS |
+
+The mutation sample is no longer a final check (user decision 2026-12-21), so this run recorded none.
 
 ```bash
-python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode full --seed 20260927
-CXX=g++-14 python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode full --seed 20260927
-python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode stress --seed 42 --configuration optimized
-python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_benchmark.py' --seed 20260927
-python3 '96-Local Testing/02-integration.py' --sanitizers
-python3 '96-Local Testing/03-consistency.py' --braces 03-Geometry/014-minimumenclosingcircle.hpp
+python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/014-minimumenclosingcircle.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
+python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode full --seed 1
+python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-21, header blob `ffb5f02e3198`; `05-testing.md`, Coverage), the stage `014-minimumenclosingcircle coverage` of the run above:
+
+Coverage run (2026-12-21, lite blob `e860fccbdb8b`), the same stage, for `014-minimumenclosingcircle_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 93 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 76 lines, 2 never executed
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 47 branches, 10 with an outcome never taken; Lite: 33 branches, 4
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 62, 69, 76, 92, 113 and 116, and in the Lite form 31, 43, 59 and 86; and the four guards of Internals, each reached only past a violated assertion with assertions off: `k` false at lines 13 and 63 (an empty support) and `!n` true at lines 94 and 115 (an empty input).
+- Lite form: lines 10 and 13 (`PLite`'s `*` and `<`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
 
 ## Benchmarks
 
@@ -160,3 +204,4 @@ Search aliases (SUP24, grab --find): 最小圆覆盖, 随机增量法, 最小覆
 - 2026-10-19: hand mutation check (quick, optimized and checked builds): 22 killed of 26, the other 4 equivalent or runtime only; no mewt campaign; no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/014-minimumenclosingcircle.md'`.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.
+- 2026-12-21: SUP35 conversion (comments, access, `<<` and hook, Contracts) and Lite forms; two reviews, 2 findings fixed; final checks passed on g++ and g++-14 with the coverage run.

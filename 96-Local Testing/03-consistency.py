@@ -144,6 +144,7 @@ CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
              '02-Data Structures/021-lichao.hpp',
              '02-Data Structures/021-lichao_lite.hpp',
              '02-Data Structures/022-convexhulltrick.hpp',
+             '02-Data Structures/022-convexhulltrick_lite.hpp',
              '02-Data Structures/027-cartesiantree.hpp',
              '02-Data Structures/029-weighteddsu.hpp',
              '02-Data Structures/030-aggregation_queue.hpp',
@@ -153,7 +154,15 @@ CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
              '03-Geometry/001-point.hpp', '03-Geometry/002-line_segment.hpp',
              '03-Geometry/003-polygon.hpp', '03-Geometry/004-convexhull.hpp', '03-Geometry/003-polygon_lite.hpp',
              '03-Geometry/004-convexhull_lite.hpp', '03-Geometry/001-point_lite.hpp',
-             '03-Geometry/002-line_segment_lite.hpp',
+             '03-Geometry/002-line_segment_lite.hpp', '03-Geometry/998-basic.hpp', '03-Geometry/999-all.hpp',
+             '03-Geometry/005-closestpair.hpp', '03-Geometry/005-closestpair_lite.hpp',
+             '03-Geometry/008-coordinate_transform.hpp', '03-Geometry/008-coordinate_transform_lite.hpp',
+             '03-Geometry/009-triangle.hpp', '03-Geometry/009-triangle_lite.hpp',
+             '03-Geometry/011-minkowskisum.hpp', '03-Geometry/011-minkowskisum_lite.hpp',
+             '03-Geometry/016-circle_polygon.hpp', '03-Geometry/016-circle_polygon_lite.hpp',
+             '03-Geometry/007-rotatingcalipers.hpp', '03-Geometry/007-rotatingcalipers_lite.hpp',
+             '03-Geometry/014-minimumenclosingcircle.hpp', '03-Geometry/014-minimumenclosingcircle_lite.hpp',
+             '03-Geometry/054-fixed_radius_queries.hpp', '03-Geometry/054-fixed_radius_queries_lite.hpp',
              )  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):
@@ -679,6 +688,8 @@ def profile_violations(path):
         for at, kind, defined, _ in struct_scopes(path)[1]:
             if kind in ('type', 'function') and defined and defined != 'operator' and not defined.endswith('Lite') and name not in DEBUG:
                 out.append(f'Lite form: {rel}:{at}: `{defined}` lacks the suffix `Lite` (03-cpp.md, Lite Forms)')
+        if name not in DEBUG:
+            out += lite_name_violations(path, rel)
         mine = lite_types(path)
         for other in sorted(path.parent.glob('*_lite.hpp')):
             for t, text in lite_types(other).items() if other != path else ():
@@ -693,6 +704,203 @@ def lite_types(path):
     included) to the line that closes it."""
     _, outer, lines, spans = struct_scopes(path)
     return {name: '\n'.join(lines[at - 1:spans[at]]) for at, kind, name, body in outer if kind == 'type' and body and name and at in spans}
+
+
+LITE_FIELDS = {'op', 'e', 'mapping', 'composition', 'id'}  # the fields that replace a stored monoid `m` (03-cpp.md, Lite Forms)
+# Lite forms whose name findings wait on a filed follow-up, with their count: counted in lite_names_pending while the count holds,
+# errors when it changes, and an error once the file has none left.
+LITE_NAMES_PENDING = {'02-Data Structures/003-segmenttree_lite.hpp': ('DS01', 2)}
+lite_names_pending, lite_names_seen = [], set()
+
+
+def ungroup(text):
+    """text without its bracketed groups, innermost first: what stays at depth 0."""
+    while (shorter := re.sub(r'<[^<>(){}\[\]]*>|\([^()]*\)|\{[^{}]*\}|\[[^\[\]]*\]', '', text)) != text:
+        text = shorter
+    return text
+
+
+def closing(text, i):
+    """The index of the bracket closing the one at text[i] (round and curly brackets nest alike), or None when the text ends first."""
+    depth = 0
+    for k in range(i, len(text)):
+        depth += (text[k] in '({') - (text[k] in ')}')
+        if not depth:
+            return k
+    return None
+
+
+def statements(lines, at):
+    """The declarations that start on line at (1-based) of stripped lines, each up to its `;` at depth 0; a function body ends the scan."""
+    text, out, i, start = '\n'.join(lines[at - 1:]), [], 0, 0
+    while i < len(text):
+        c = text[i]
+        if c in '({':
+            head = text[start:i]
+            while (shorter := re.sub(r'<[^<>]*>', '', head)) != head:
+                head = shorter
+            if c == '{' and '(' in head and '=' not in head:
+                break  # a function body
+            if (k := closing(text, i)) is None:
+                break
+            i = k
+        elif c == ';':
+            out.append(text[start:i])
+            if not text[i + 1:].split('\n')[0].strip():  # nothing more starts on the line
+                break
+            start = i + 1
+        i += 1
+    return out
+
+
+def data_fields(scope, lines):
+    """{name: (line, type names)} of the non-static data members a struct scope of struct_scopes() declares at its own depth (lines:
+    stripped), the type names being the capitalized identifiers of its declaration."""
+    names = {}
+    for at in sorted({at for at, kind, _, _ in scope[3] if kind == 'data'}):
+        for stmt in statements(lines, at):
+            stmt = re.sub(r'\[\[.*?\]\]', '', stmt, flags=re.S)
+            flat = ungroup(stmt)
+            if flat.strip() and not re.match(r'\s*(?:static|constexpr|using|typedef|friend|template)\b', flat) and declaration(flat)[0] == 'data':
+                types = set(re.findall(r'\b[A-Z]\w*', stmt))
+                for piece in flat.split(','):
+                    if m := re.search(r'(\w+)\s*(?::\s*\w+\s*)?$', piece.split('=')[0]):
+                        names[m[1]] = (at, types)
+    return names
+
+
+def parameter_names(text):
+    """The names of a parameter list's parameters in order, from its text between the parentheses (an unnamed one gives its type's
+    last word, which matches no other name)."""
+    return [p[1] for piece in ungroup(text).split(',') if (p := re.search(r'(\w+)\s*(?:=.*)?$', piece.strip()))]
+
+
+def functions(decls, lines, labels=()):
+    """{name: [(parameter names, line)]} of the functions among declarations of struct_scopes() (a struct's members below its
+    `protected:` label left out, and constructors, operators and debugView), one entry per overload; lines: stripped."""
+    hidden = min((at for at, label in labels if label == 'protected'), default=None)
+    out, nth = collections.defaultdict(list), collections.Counter()
+    for at, kind, name, _ in decls:
+        if kind not in ('function', 'friend') or not name or name == 'operator' or name == 'debugView' or (hidden and at > hidden):
+            continue
+        text = '\n'.join(lines[at - 1:])
+        found = list(re.finditer(rf'\b{name}\s*\(', text))
+        nth[at, name] += 1
+        if len(found) >= nth[at, name] and (i := closing(text, (m := found[nth[at, name] - 1]).end() - 1)) is not None:
+            out[name].append((parameter_names(text[m.end():i]), at))
+    return out
+
+
+def constructors(scope, lines):
+    """[(line, parameter names, [(field, argument, line)])] of the constructors a struct scope of struct_scopes() declares, each
+    initializer's argument as written (`std::move(x)` read as `x`); a constructor whose text cannot be read is left out."""
+    out, nth = [], collections.Counter()
+    for at, kind, ctor, _ in scope[3]:
+        if kind != 'function' or ctor != scope[0]:
+            continue
+        text = '\n'.join(lines[at - 1:])
+        found = list(re.finditer(rf'\b{ctor}\s*\(', text))
+        nth[at] += 1
+        if len(found) < nth[at] or (i := closing(text, (m := found[nth[at] - 1]).end() - 1)) is None:
+            continue
+        params = set(parameter_names(text[m.end():i]))
+        j, inits = i + 1, []
+        while j < len(text) and text[j] not in '{;:':  # noexcept(...), requires ..., -> ...
+            j = (closing(text, j) if text[j] == '(' else j) or len(text)
+            j += 1
+        if j < len(text) and text[j] == ':' and text[j:j + 2] != '::':
+            j += 1
+            while (item := re.match(r'\s*([\w:<>]+)\s*([({])', text[j:])) and (k := closing(text, j + item.start(2))) is not None:
+                arg = text[j + item.end(2):k].strip()
+                inits.append((item[1], (mv[1] if (mv := re.fullmatch(r'(?:std::)?move\(\s*(\w+)\s*\)', arg)) else arg),
+                              at + text[:j + item.start(1)].count('\n')))
+                j = k + 1 + after.end() if (after := re.match(r'\s*,', text[k + 1:])) else len(text)
+        out.append((at, params, inits))
+    return out
+
+
+def struct_heads(path):
+    """{name: (template parameter defaults {parameter: type names}, base type names)} of the structs a header defines outside any
+    struct, read from the text between a declaration's start and its opening brace."""
+    _, outer, original, _ = struct_scopes(path)
+    text, out = strip_cpp('\n'.join(original)).split('\n'), {}
+    for at, kind, name, body in outer:
+        if kind == 'type' and body and name:
+            head = '\n'.join(text[at - 1:at + 20]).split('{')[0]
+            tmpl, _, rest = head.partition(f'struct {name}') if f'struct {name}' in head else head.partition(f'class {name}')
+            defaults = {d[1]: set(re.findall(r'\b[A-Z]\w*', d[2])) for d in re.finditer(r'(\w+)\s*=\s*([^,>]+(?:<[^>]*>)?)', tmpl)}
+            out[name] = (defaults, set(re.findall(r'\b[A-Z]\w*', rest.split(':', 1)[1])) if ':' in rest else set())
+    return out
+
+
+def lite_name_violations(path, rel):
+    """A Lite form keeps its full type's names (03-cpp.md, Lite Forms; user decision 2026-12-21). For a struct `XLite` whose header
+    beside defines a struct `X`: a field is a field of `X` or of a base of `X`, or one of LITE_FIELDS when `X` stores a monoid `m`,
+    unless `X` holds a struct of its include closure (directly or through a template parameter's default), which the form may
+    inline under names of its own; and a member initializer of a field names a parameter called as the field, case apart (`n(N)`),
+    or as a parameter `X`'s own initializers of that field use. Every Lite struct's initializers are checked, a struct without an
+    `X` against the field's name alone. A public function `fooLite` or `XLite::f` whose full `foo` or `X::f` has an overload of as
+    many parameters names them as one such overload does."""
+    header = path.parent / path.name.replace('_lite.hpp', '.hpp')
+    fields, passed, heads, lib = {}, {}, {}, set()
+    todo, seen = [header], set()
+    while todo:  # the full header first, then its include closure
+        if (h := todo.pop(0).resolve()) in seen or not h.is_file():
+            continue
+        seen.add(h)
+        h_lines, h_heads = strip_cpp(h.read_text()).split('\n'), struct_heads(h)
+        heads.update({k: v for k, v in h_heads.items() if k not in heads})
+        lib |= set(h_heads)
+        for scope in struct_scopes(h)[0].values():
+            if scope[0] and scope[0] not in fields:
+                fields[scope[0]] = data_fields(scope, h_lines)
+                uses = collections.defaultdict(set)
+                for _, params, inits in constructors(scope, h_lines):
+                    for field, arg, _ in inits:
+                        uses[field] |= set(re.findall(r'\b\w+\b', arg)) & params
+                passed[scope[0]] = uses
+        todo += [h.parent / inc for inc, _ in deps.includes(h.read_text())]
+    lines, out, (lite_scopes, lite_outer, _, _) = strip_cpp(path.read_text()).split('\n'), [], struct_scopes(path)
+    if header.is_file():  # a public function keeps the full function's parameter names where their counts agree
+        h_scopes, h_outer, _, _ = struct_scopes(header)
+        h_lines = strip_cpp(header.read_text()).split('\n')
+        full_fns = {'': functions(h_outer, h_lines), **{sc[0]: functions(sc[3], h_lines, sc[2]) for sc in h_scopes.values() if sc[0]}}
+        for owner, (decls, labels) in [('', (lite_outer, ())), *((sc[0], (sc[3], sc[2])) for sc in lite_scopes.values() if sc[0])]:
+            for fn, lists in functions(decls, lines, labels).items():
+                if fn == owner:
+                    continue
+                wanted = full_fns.get(owner.removesuffix('Lite') if owner else '', {}).get(fn.removesuffix('Lite') if not owner else fn, [])
+                for names, at in lists:
+                    same = [w for w, _ in wanted if len(w) == len(names)]
+                    if same and names not in same:
+                        out.append(f'Lite form: {rel}:{at}: `{(owner + "::") if owner else ""}{fn}({", ".join(names)})` names the parameters of '
+                                   f'`{fn.removesuffix("Lite") if not owner else fn}({", ".join(same[0])})` otherwise; a Lite form keeps its full '
+                                   "type's names (03-cpp.md, Lite Forms)")
+    for scope in lite_scopes.values():
+        if not (name := scope[0]) or not name.endswith('Lite'):
+            continue
+        base, own = name.removesuffix('Lite'), data_fields(scope, lines)
+        full = base in fields and header.is_file() and base in struct_heads(header)
+        if full:
+            defaults, bases = heads.get(base, ({}, set()))
+            known = set(fields[base]).union(*(fields.get(b, {}) for b in bases)) | (LITE_FIELDS if 'm' in fields[base] else set())
+            held = set().union(*(types for _, types in fields[base].values()))
+            if not (held | set().union(*(defaults.get(t, set()) for t in held))) & (lib - {base}):
+                out += [f'Lite form: {rel}:{at}: field `{field}` of `{name}` is no field of `{base}`; a Lite form keeps its full '
+                        "type's names (03-cpp.md, Lite Forms)" for field, (at, _) in own.items() if field not in known]
+        for _, params, inits in constructors(scope, lines):
+            for field, arg, at in inits:
+                if field in own and arg in params and arg.lower() != field.lower() and not (full and arg in passed[base].get(field, ())):
+                    out.append(f'Lite form: {rel}:{at}: `{name}` initializes `{field}` from the parameter `{arg}`; a constructor parameter '
+                               "takes the name of the field it initializes or the full type's (03-cpp.md, Lite Forms)")
+    if rel in LITE_NAMES_PENDING:
+        package, count = LITE_NAMES_PENDING[rel]
+        lite_names_seen.update([rel] if out else [])
+        if len(out) == count:
+            lite_names_pending.extend(f'{m} (follow-up on {package})' for m in out)
+            return []
+        out = [f'Lite form: {rel}: {len(out)} name findings where LITE_NAMES_PENDING expects {count} ({package})', *out]
+    return out
 
 
 def header_violations(path):
@@ -1196,6 +1404,8 @@ for target in listed(*(f'{folder}/*' for folder in counts if (ROOT / folder).is_
     if p.suffix == '.hpp':
         for inc in re.findall(r'^#include "([^"]+)"', p.read_text(), re.M):
             require((p.parent / inc).is_file(), 'Broken direct include: ' + target + ' -> ' + inc)
+for target, package in LITE_NAMES_PENDING.items():  # a pending entry leaves once its follow-up has fixed the names
+    require(target in lite_names_seen, f'LITE_NAMES_PENDING lists {target} ({package}), which has no Lite name finding left; remove it')
 for target in listed('08-Python/*.py', '09-Contest Testing/*.py'):
     errors.extend(python_violations(ROOT / target))
 
@@ -1313,7 +1523,8 @@ for path in tracked:
 # Errors, warnings and counts by default; --lists prints the reported lists in full (mini_first_pending alone runs to about 46 KB).
 full = '--lists' in sys.argv[1:]
 shown = {name: v if full else len(v) for name, v in (('optimization_sweep_pending', sweep_pending), ('mini_first_pending', mini_first_pending),
-                                                     ('name_collisions', name_collisions))}
+                                                     ('name_collisions', name_collisions),
+                                                     ('lite_names_pending', lite_names_pending))}
 print(json.dumps({'errors': errors, 'skill_reattach': skill_reattach, **shown, 'targets': counts, 'total_targets': len(inventories),
                   'entries': dict(collections.Counter(plan.track(p) for p in package_map['packages'])),
                   'package_status': dict(collections.Counter(p['status'] for p in package_map['packages'])), 'judge_families': len(coverage['records']),

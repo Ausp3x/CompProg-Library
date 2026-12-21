@@ -21,6 +21,7 @@ Cross-multiplying two such fractions can exceed 128 bits, so `ratioLess` compare
 - `ConvexDiameter { first, second, squared }` stores an exact squared distance and sorted input indices. Empty input gives `-1, -1, 0`; a singleton gives `0, 0, 0`.
 - `ConvexWidthApprox { width, edge, opposite }` stores a rounded width with its supporting edge and opposite vertex. The witnesses are `-1/-1` for an empty hull, `0/0` for a singleton and `0/1` for a segment, all with width `0`.
 - `CaliperBoxApprox { exists, vertices, area, perimeter, edges }` stores CCW approximate vertices. `exists` is false only for an empty hull. A singleton box repeats `p[0]` four times. A segment box is `{p0, p1, p1, p0}`, with area `0` and perimeter twice the segment length. With fewer than three hull points `edges` stays `{-1, -1}`, because no hull edge supports the box. Rectangles use `edges[0]` (the flush edge); a parallelogram uses both.
+- Printing (`03-cpp.md`, Printing): each `<<` writes the record's fields in declaration order, apart by one space, and each `debugView` hook records them by name. `ConvexDiameter` writes `first second squared`; its `<<` is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide, so until then (SUP35, when it converts the template) it prints through `debugView` alone. `ConvexWidthApprox` writes `width edge opposite`; `CaliperBoxApprox` writes `exists`, the four vertices as `x y`, `area`, `perimeter` and both `edges`, its hook recording `vertices` and `edges` as sequences. Each is `O(1)`.
 
 ### ConvexCalipers
 
@@ -30,6 +31,8 @@ The constructor copies a strictly convex CCW cyclic hull: no repeated start vert
 - `antipodalPairs()` returns each distinct unordered pair `i < j` that admits parallel opposite support lines, including all four endpoint combinations at parallel-edge ties: `O(n)` pairs. A singleton has none; a segment has `{0, 1}`.
 - `diameter()` returns the maximum exact squared distance and the lexicographically smallest sorted index pair among ties.
 - `minimumWidthApprox()`, `minimumAreaRectangleApprox()`, `minimumPerimeterRectangleApprox()` and `minimumAreaParallelogramApprox()` (with `rectangleApprox(bool perimeter)` as the shared rectangle routine, `calipers_detail::rectangle` building its box, and `degenerateBox()`, which calls `calipers_detail::degenerate`, for fewer than three points; called on three or more points, `degenerateBox()` returns the first point's box, every vertex `p[0]` and area and perimeter 0) select their optimum exactly; equal optima keep the first support configuration encountered. Metrics and vertices are converted to `long double` only after selection, so they may lose relative accuracy on very thin hulls.
+- Helper under `protected:` (`03-cpp.md`, API Contracts): `rectangleApprox(bool perimeter)`, the shared routine of the two rectangle queries.
+- Printing: `<<` writes the hull `p` as `x y` per vertex, apart by one space (nothing for an empty hull), in `O(n)`; the `debugView` hook records `p`, `opposite` and `width`, the last two empty below three points.
 - `expectedBoxAreaApprox()` returns the expected area of the axis-aligned bounding box of the hull rotated by an angle uniform on `[0, 2 pi)`, in rounded `long double` (CF 1578F). Fewer than two points give 0, and a segment of length `L` gives `L^2 / pi`. It takes `O(n)` time, `2n` `atan2` calls and `O(n)` memory, and selects nothing exactly: it is an `Approx` metric only.
 
 Correctness:
@@ -51,6 +54,16 @@ Correctness:
 
 `minimumAreaRectangleApproxQuadratic(h)` and `minimumPerimeterRectangleApproxQuadratic(h)` take `ConvexCalipers`' hull domain, with the same assertions through `calipers_detail::hull`, and return the `CaliperBoxApprox` that `ConvexCalipers(h).minimumAreaRectangleApprox()` and `minimumPerimeterRectangleApprox()` return, bit for bit. They follow Freeman and Shapira: each hull edge `e_i` scans every vertex for the extremes of `dot(e_i, q - p_i)` and the maximum of `cross(e_i, q - p_i)`, so the scan costs `O(n^2)` time and `O(n)` memory without the support pointers. The extremes are the values the calipers' pointers reach (support ties change the vertex, never the value), the objective is the same exact ratio compared with `ratioLess`, and the first edge of least ratio wins in both, so `calipers_detail::rectangle` builds the identical box. They are the lighter forms of the calipers' rectangles, kept although not half the lines with dependencies counted (grab: 147 of 162; a Priority exception, user decision 2026-11-27, recorded in `omissions.md`).
 
+### Lite Forms
+
+`007-rotatingcalipers_lite.hpp` (`03-cpp.md`, Lite Forms) holds five forms over the folder's `PLite<T>` (`00-notes.md`, Lite Forms) for integral `T` whose unsigned type holds every product of four coordinate differences (`T = lll` for `|x|, |y| <= 10^9`, the header's domain), with the shared helpers `ratioLessLite` (the header's continued-fraction comparison, on the unsigned type) and `caliperBoxLite` (the header's box arithmetic, so the boxes are bit for bit the header's). Grab prints, printing not counted: `ConvexCalipersLite` 88 lines, `farthestPairLite` 38, `farthestPairNaiveLite` 24, `minimumAreaRectangleApproxQuadraticLite` and `minimumPerimeterRectangleApproxQuadraticLite` 46 each.
+
+- `ConvexCalipersLite`: the constructor's fields (`p`, `e`, `opposite`, `width`, `n`), `antipodalPairs`, `diameter` as `{first, second, squared}`, `minimumWidthApprox` as `{width, edge, opposite}`, with the header's degenerate values, and `minimumRectangleApprox(perimeter)`, the least-area (`false`) or least-perimeter (`true`) rectangle as `{area, perimeter, corners}` for `n >= 3` (asserted, since a smaller hull has no edge pair to read), the corners counterclockwise as in `CaliperBoxApprox::vertices`; `diameter` keeps the header's tie-break to the lexicographically smallest pair, which no test makes true because `antipodalPairs` emits its pairs in increasing order on every tested hull, so that the result does not rest on that order; its `debugView` hook records what the header's does. Left out for the line cap, the least used first: `minimumAreaParallelogramApprox` and `expectedBoxAreaApprox` (each over 30 lines), `degenerateBox` and the rectangles below three points (no box exists for the form's tuple to describe), the boxes' `exists` and `edges`, and `ratioLess` as a member (the helper `ratioLessLite` is its form).
+- `farthestPairLite`: the same result as `farthestPair`, by the standard simpler route that fits: a monotone chain over the indices sorted by point then index (so each hull vertex keeps its first occurrence) and one sweep of the opposite pointer over the hull edges that tests both ends of each edge against the pointer and, at a parallel edge, against its successor too, which visits every antipodal pair. `O(n * log(n))` time and `O(n)` memory, as the header.
+- `farthestPairNaiveLite`: the all-pairs scan of `farthestPairNaive`.
+- `minimumAreaRectangleApproxQuadraticLite`, `minimumPerimeterRectangleApproxQuadraticLite`: the Freeman–Shapira scans, sharing `rectangleQuadraticLite`; they return `ConvexCalipersLite(h).minimumRectangleApprox(false)` and `(true)` for `n >= 3` (asserted, as there), in `O(n^2)` time and `O(1)` memory (the header's `O(n)` holds its hull copy).
+- Kept assertion: `n >= 3` in `minimumRectangleApprox` and `rectangleQuadraticLite`, which keeps their edge and vertex reads in bounds (a two-point hull read a missing edge, an empty one `p[-1]`); probes `lite-rectangle` and `lite-quadratic`. Dropped (none keeps memory access in bounds): the coordinate bound, convexity, distinctness, the size bounds and `ratioLess`'s nonzero denominators.
+
 ### Ownership
 
 Other rows own convex polygon queries (row 15, GE05), two-polygon distance, separation and farthest pair (row 17, GE25) and hull bridges (row 53); row 17 owns the inner and outer common tangents and the widest separating strip, and the Grenander distance (`076-polygon_distance_advanced.hpp`) is in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since SUP38 (2026-12-15) ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
@@ -67,6 +80,8 @@ Other rows own convex polygon queries (row 15, GE05), two-polygon distance, sepa
 | `CaliperBoxApprox`, `minimumAreaRectangleApprox`, `minimumPerimeterRectangleApprox` | Every edge and point as the four supports; exact selected objective; corners, containment, orthogonality, area and perimeter | Exhaustive support enumeration |
 | `minimumAreaParallelogramApprox` | Exact optimum; corner and enclosure properties | Every distinct edge pair with independent 256-bit comparisons |
 | `minimumAreaRectangleApproxQuadratic`, `minimumPerimeterRectangleApproxQuadratic` | Every hull `verify` sees (the corpus above, every cyclic start, quarter turns, translations with 7x scale, thin 10^9 hulls, rectangles up to 2e9 x 2e9, segments, empty and one-point inputs); a 32-bit and an 8-bit right triangle with known answers; a 3,001-vertex parabola at two starts (full and stress) | Bitwise equality (`exists`, `edges`, area, perimeter, all eight coordinates with sign bits) with the calipers' rectangles; the first edge of least exact objective from the shared all-edges oracle with 256-bit fractions; the box checks above; the degenerate layout |
+| `ConvexDiameter`, `ConvexWidthApprox`, `CaliperBoxApprox`, `ConvexCalipers`: `<<` and `debugView` | `printing()`: default values of each record, a 10^9-scale diameter and one beyond 64 bits through the hook, the triangle's width `2.4 1 0`, a segment's and a right triangle's rectangle, an empty, a two-point and a three-point `ConvexCalipers`; a `static_assert` that `ConvexDiameter` and the other three writable once the tester declares a stream `<<` for `lll` before the header, with `ConvexDiameter`'s `<<` of the default, the 10^9-scale diameter and a squared distance of `-2^100` | Literal expected text |
+| Lite forms: `ConvexCalipersLite` (fields, `antipodalPairs`, `diameter`, `minimumWidthApprox`, `minimumRectangleApprox` both ways), `minimumAreaRectangleApproxQuadraticLite`, `minimumPerimeterRectangleApproxQuadraticLite`, `farthestPairLite`, `farthestPairNaiveLite` | Every hull `verify` sees and every cloud `verifyFarthest` sees, through `liteCalipers`, `verifyQuadratic` and `verifyFarthest`, on `PLite<lll>`; the hook in `printing()` | Identity with the header's result on every call (boxes bit for bit), which the phases' oracles check; the all-pairs scan for the farthest pairs |
 | `degenerateBox` | For fewer than three points, all three box queries have `edges == {-1, -1}` and the stated vertex layout | Stated layout |
 | `ratioLess` | Edge cases and random full 128-bit operands | Python arbitrary-precision products and the C++ schoolbook 256-bit product |
 | `farthestPair`, `farthestPairNaive` | Fixed clouds and 1,000 random clouds (dense, `{-1,0,1}^2`, collinear `y = 3` and `10^9`-scale, half duplicated), each also shuffled; input preserved; `int` coordinates (both) and `int8_t` extremes (`farthestPairNaive`) | All-pairs scan (first strictly larger distance in `(i, j)` order) |
@@ -77,35 +92,49 @@ Other rows own convex polygon queries (row 15, GE05), two-polygon distance, sepa
 
 ## Commands and Results
 
-Package run, 2026-11-27 (GE02 follow-ups, `/package`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
-| Command | Result |
+SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 4,293 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` and the `debugView` hooks of `ConvexDiameter`, `ConvexWidthApprox`, `CaliperBoxApprox` and `ConvexCalipers`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `007-rotatingcalipers_lite.hpp` (Lite Forms above), tested through the same test functions, and a `liteHead` group that checks every member of the shared point type `PLite` and its hook.
+
+Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here, the first in Lite code that could read out of bounds: `minimumRectangleApprox` and `rectangleQuadraticLite` assert `n >= 3`, since a two-point hull read a missing edge and an empty one `p[-1]`, with the precondition probes `lite-rectangle` and `lite-quadratic`; the tester declares a stream `<<` for `lll` before the header, so `ConvexDiameter`'s `<<` is instantiated, and checks the literal texts `-1 -1 0`, `0 2 8000000000000000000` and `3 7 -1267650600228229401496703205376`; the Lite file qualifies `std::get`; and the citation of the `lll` stream `<<` names the template's conversion. The tie-break of `diameter` and of its Lite form stays although no input takes it (coverage record below): it states the smallest-pair contract without relying on the enumeration order. The session also added a farthest-pair case whose tied pair with smaller ids comes later in the Lite form's hull walk.
+
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, first ran on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`), and after the tester's `liteHead` group and the farthest-pair case its own stages ran again (logs `~/.cache/cp-checks/SUP35-geo5`); every stage passed:
+
+| Stage | Result |
 |---|---|
-| `007-rotatingcalipers_tester.py --mode full --seed 1` (optimized, checked, ASan/UBSan; GCC 16.2.1) | PASS, 1,152,002 checks per configuration; 3,296 Python integer cases; Python box-area oracle on 423 hulls (1,689 calls with cyclic starts, quarter turns and translations); 15 assertion probes; 15 type-domain compiles; `MEMORY peak=1394MB` |
-| `CXX=g++-14 007-rotatingcalipers_tester.py --mode full --seed 2` (GCC 14.4.1) | PASS, 1,155,402 checks per configuration; the same Python counts, probes and compiles; `MEMORY peak=1367MB` |
-| `007-rotatingcalipers_tester.py --mode stress --seed 3` (all three configurations) | PASS, 54,380,274 checks per configuration; 21,296 Python integer cases; box-area oracle on 2,024 hulls (8,093 calls); 15 probes and compiles; `MEMORY peak=581MB` |
-| `05-extraction.py ops --filter 007-rotatingcalipers`; `testers --filter 03-Geometry/0` | PASS: 24 operations in 16 extractions on g++ and g++-14; 14 names, quick on the extracted build |
-| `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=3498MB` |
-| `04-mutation.py run 03-Geometry/007-rotatingcalipers.hpp` | See History, 2026-11-27 |
+| `007-rotatingcalipers full g++` | PASS, 1,202,303 checks per configuration, 3 configurations, 17 assertion probes, the Lite forms on the same inputs; `MEMORY peak=1412MB` |
+| `007-rotatingcalipers full g++-14` | PASS, the same, `MEMORY peak=1495MB` |
+| `007-rotatingcalipers stress` | PASS, 57,146,807 checks per configuration, `MEMORY peak=586MB` |
+| `007-rotatingcalipers coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `migration`, `integration` (657 s), `workspace`, `consistency`, `braces` | PASS |
 
-Library-wide runs, 2026-11-10 (SUP25; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
-
-| Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | `MEMORY` peak |
-|---|---|---|---|---|---|
-| `01-run.py --mode full` (GCC 16.2.1) | 815 MB | 0.2 s compile + 0.5 s run | 16.2 + 0.5 s | 18.2 + 1.0 s | 1005 MB |
-| `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | 856 MB | 0.3 + 0.5 s | 28.0 + 0.9 s | 28.5 + 2.3 s | 1049 MB |
-| `01-run.py --mode quick` | — | 20.4 + 0.1 s | 23.1 + 0.3 s | — | 811 MB |
-| `01-run.py --mode stress --rounds 1` | 822 MB | 0.1 + 2.5 s | 8.4 + 7.9 s | 8.6 + 25.3 s | 611 MB |
+The mutation sample is no longer a final check (user decision 2026-12-21), so this run recorded none.
 
 ```bash
+python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
 python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode full --seed 1
-CXX=g++-14 python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode full --seed 2
-python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/05-extraction.py' ops --filter 007-rotatingcalipers
-python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/0
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
+CXX=g++-14 python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode full --seed 1
+python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-21, header blob `a2bc91fad8d5`; `05-testing.md`, Coverage), the stage `007-rotatingcalipers coverage` of the run above:
+
+Coverage run (2026-12-21, lite blob `dce2e0dd10e2`), the same stage, for `007-rotatingcalipers_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 202 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 108 lines, 1 never executed
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/007-rotatingcalipers_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 117 branches, 12 with an outcome never taken; Lite: 68 branches, 3
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 41, 53, 56, 60, 172 and 263, and in the Lite form 80 and 137; the four bound tests of `calipers_detail::bounded` at line 50, which only assertions call, so each false outcome is an assertion's failure path; and two outcomes no input of the domain reaches:
+  - the tie-break `pair{i, j} < ...` of `diameter` (line 133, and line 69 of the Lite form): `antipodalPairs` emits its pairs in strictly increasing `(i, j)` order, since for each `i` the scan keeps only `j > i`, the walk from `opposite[i - 1]` to `opposite[i]` that wraps past `n - 1` ends below `i`, and the last pair takes `opposite[i] + 1`, so a later pair of equal length is never smaller;
+  - `u < 0` in `minimumRectangleApprox`'s comparison (line 167): the support list is antipodally symmetric and the walk keeps `q[j].dir` strictly after `q[i].dir` and before its opposite direction, so `u = cross(q[i].dir, q[j].dir)` is never negative; filed on GE02 to remove the dead branch.
+- Lite form: line 11 (`PLite`'s `/`) runs in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
 
 ## Benchmarks
 
@@ -159,3 +188,4 @@ Search aliases (GE02, grab --find): expected bounding box area, random rotation 
 - 2026-11-27: `/package GE02` follow-ups (experiment none): added `minimumAreaRectangleApproxQuadratic` and `minimumPerimeterRectangleApproxQuadratic` (Freeman–Shapira, a Priority exception, user decision 2026-11-27) and moved the shared hull checks, degenerate box, rectangle builder and `ratioLess` into `calipers_detail`; the edge fields and `degenerateBox` on three or more points written into Contracts; changed-lines mutation campaign, 2 survivors closed by tests and 3 equivalent; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: mutation record (mewt 4.0.0, 71 changed lines): 47 killed of 50; earlier campaigns 2026-11-15 (changed lines) and 2026-11-14 (whole file, a sample of 500 of 1,214; 2 and 10 changed lines); the open survivors equivalent, backed for four lines by a differential run of 2026-11-14; tests added: the edge fields below three points, `degenerateBox` on a triangle, the six type-domain compiles of 2026-11-15; full record: `git show 'bfa4ff3:03-Geometry/Docs/007-rotatingcalipers.md'`.
 - 2026-11-28: `/finish GE02` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).
+- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 4 findings fixed, one an out-of-bounds read in the new Lite code; final checks passed on g++ and g++-14 with the coverage run.

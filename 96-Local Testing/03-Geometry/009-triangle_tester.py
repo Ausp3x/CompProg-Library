@@ -294,7 +294,7 @@ if __name__ == '__main__':
         os.environ['CP_TRIANGLE_ORACLE'] = str(path)
         raise SystemExit(main('009-triangle', ['exact-coordinate', 'excircle-gap-overflow', 'excircle-gap-subnormal', 'exact-coordinate-b', 'exact-coordinate-c', 'floating-third', 'exact-query', 'locate-query', 'angle-kind-degenerate', 'angles-repeated-vertex',
             'floating-nan', 'floating-infinite', 'floating-query', 'weights-nan',
-            'weights-infinite', 'excircle-index', 'excircle-negative-index',
+            'weights-infinite', 'excircle-index', 'excircle-negative-index', 'lite-excircle-index', 'lite-excircle-negative-index',
             'excircle-unrepresentable', 'negative-side', 'nan-side', 'infinite-side',
             'heron-factor-overflow', 'heron-area-overflow', 'heron-area-underflow', 'transform-overflow',
             'circumcenter-degenerate', 'circumradius2-degenerate', 'orthocenter-degenerate',

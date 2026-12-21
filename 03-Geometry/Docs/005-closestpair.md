@@ -20,6 +20,8 @@ Correctness: in (point, index) order each group of equal points is contiguous wi
 
 The recursion follows the archived divide and conquer but replaces its arithmetic domain, no-answer value, sort, duplicate handling and ties, avoiding the archive's finite INF64 sentinel, 64-bit squaring and subtraction overflow and unspecified pair order. The archived bytes are unchanged.
 
+Printing: `<<` writes the record's fields in declaration order, `ids.first ids.second distance2`, apart by single spaces (`-1 -1 0` for no pair). Like the `lll`-backed types of `002-line_segment.hpp` it is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide (SUP35, when it converts the template); until then a `ClosestPair` prints through `debugView` alone, which records `ids` as a pair and `distance2`. `ClosestPair` has no member functions, so no helper stands under `protected:`.
+
 ### closestPairRandomized
 
 `closestPairRandomized(const vector<Point2<T>> &, ulng seed = CustomHash::rnd)` has `closestPair`'s domain, assertions, result and tie rule, and returns exactly `closestPair`'s answer for every seed. It is Las Vegas: the seed (from `06-Miscellaneous/002-customhash.hpp`) changes only the running time, `O(n)` expected for every input, with `O(n)` memory (a hash table of `2^ceil(log2(2n))` slots and four `int` arrays).
@@ -64,9 +66,30 @@ Correctness: a triangle of perimeter at most `per` has every side at most `per /
 
 All-pairs and all-triples scans with exactly the domain, assertions, result and tie rule of `closestPair`, `closestPair3` and `minimumPerimeterTriangleApprox` (user decision 2026-11-14, Priority: lighter). The pair scans share `closest_detail::update` and the exact `lll` distances, so ties fall to the smallest ids in any scan order. The triangle scan shares `updateTriangle`, the sorted-triple perimeter expression the divide and conquer evaluates, so both return the same triple. Cost: `O(n^2)` time (`O(n^3)` for triangles) and `O(1)` extra memory (`O(n)` for the triangle's `long double` copy).
 
+### Lite Forms
+
+`005-closestpair_lite.hpp` (`03-cpp.md`, Lite Forms) holds nine forms over the folder's `PLite<T>`, and the 3D ones over `P3Lite<T>` (`00-notes.md`, Lite Forms), with the shared helpers `closestUpdateLite`, `closestSortLite`, `closestNaiveLite` and `trianglePerimeterLite`. The pair forms return `pair<T, pair<int, int>>`, the squared distance and the increasing ids, in place of `ClosestPair`: comparing such pairs lexicographically is the tie rule, so every update is one `min`, and fewer than two points give `{0, {-1, -1}}`. They compute in `T` without widening, so they are exact when every squared distance fits `T`; a caller with 64-bit coordinates passes `lll`, as the tests do. Grab prints each with what it uses (printing not counted):
+
+- `closestPairLite` (55 lines): the header's divide and conquer with the same prepass, strip and window filters and tie rule, merging with `std::inplace_merge` (`O(n)` per merge with the temporary buffer libstdc++ allocates). It leaves out the header's collinear shortcut, which only saves time on a horizontal or vertical line, where the recursion is already `O(n * log(n))`.
+- `closestPairNaiveLite` (30) and `closestPair3NaiveLite` (44): the all-pairs scan, shared as `closestNaiveLite`.
+- `closestPairSimpleLite` (45): the ordered-set sweep, a `map` keyed by `PLite<T>`, whose lexicographic order is the header's `(x, y)` key. Integral `T`; the window bounds `x +- w` must fit `T`.
+- `closestPairRandomizedLite` (58): Rabin's sampled grid as in the header, expected `O(n)` for every seed, drawing from `std::mt19937_64(seed)` (default 0) instead of `CustomHash`, and hashing cells by two SplitMix64 finalizer rounds with a drawn salt into linear-probed slots that head per-cell lists. Points enter in decreasing index order, so each list is increasing and a single-point cell's first two entries are its two smallest ids, as the header's counting sort gives. Integral `T`.
+- `closestPairApproxLite` (59): the ids of `closestPairLite` on floating `T`, `O(n * log(n))` in the worst case, the header's answer whenever its distances are computed in the same type (`T = long double`, since the header computes in `long double`). The header's random-incremental grid does not fit: the grid with its exactness guards needs the divide and conquer as its fallback, about 35 lines over these 59. It therefore leaves out the seed, and the `{-1, -1}` return for a non-finite coordinate under `NDEBUG`.
+- `closestPair3Lite` (84): the header's slab rows (truncated `y / s` rows, a counting placement of the z order, the own-row back scan and the adjacent-row z window), deterministic `O(n * log(n))`. Integral `T`.
+- `minimumPerimeterTriangleApproxLite` (53) and `minimumPerimeterTriangleApproxNaiveLite` (30): the header's divide and conquer and triple scan, computing in `long double` from any `T` of the header's domain exactly as the header does (coordinates converted before subtracting, `std::hypot` as `distanceApprox`, the sorted-triple sum order, the `1 + 2^-40` slack).
+
+No form keeps an assertion: none of the header's (`n <= INT_MAX`, the span bound, finite coordinates) keeps a memory access in bounds, and the `static_assert`s on the coordinate type go with the widening they guard.
+
 ### Ownership
 
 Range-restricted closest pair is row 29 (`029-point_set_queries.hpp`, `rangeClosestPair`; [00-notes.md](00-notes.md#ownership-boundaries)).
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects.
+
+- `closest2`: the planar divide and conquer behind `closestPair` and `closestPairApprox`.
+  - Guard, `if (b.d == W(0) || line) { return b; }`: ends the search after the sort when a duplicate point gives distance 0 among sorted neighbours, or when every integral point lies on one axis-parallel line (`line`), where the sorted neighbours already hold the closest pair and its smallest ids. Time only: without it the divide and conquer returns the same pair, so every test passes either way.
 
 ## Feature-to-Test Map
 
@@ -91,36 +114,53 @@ Range-restricted closest pair is row 29 (`029-point_set_queries.hpp`, `rangeClos
 | `closestPairApprox` | Fixed `-0` equal to `0`, and a rounding tie that must return `(0, 1)` although the exact minimum is `(2, 3)`; random rounds (24, 1,200 or 8,000 per `float`, `double`, `long double`) of grids, sub-ulp offsets that tie after rounding, values near `+-1e16`, wide exponents, signed zeros, three kinds of collinear line and far clusters; planted shapes of 500, 50,000 and 250,000 points and as many equal points, the latter within 5 s in the optimized build; `__float128`: distinct points that round to one `long double` point (a fixed case and a 2,000-point one), and the random rounds above with a third of the points moved by a relative `2^-100` and a repeat; probe `approx-nan` (the finite assertion) and, in the optimized build, `{-1, -1}` past it for a NaN or infinite x or y | Brute force on the same `long double` expression, exact ids; known answer |
 | `minimumPerimeterTriangleApprox` | Fixed cases; all ordered lists over a 2x2 grid (length 5, 7, 8) and over a 3-point line (length 7); all 3x3 subsets, and all 4x4 subsets outside quick; random rounds (16, 800 or 6,000 per seven types) of grids, groups of 2 and 3+ duplicates, collinear sets, thin strips, 1e9 and 1e18 clouds and clusters; 2,000 points in quick and 200,000 otherwise (`lng`, `double`, plus `int`, `float` outside quick): a planted triangle in a jittered lattice, a line, duplicate pairs, all-equal points and one point followed by copies of another, each under a 20 s bound in the optimized build | O(n^3) brute force with the identical summation, exact ids; known answer |
 | Preconditions | Thirteen checked-build assertion probes: 2D x span, y span and diagonal; the same three for `closestPairRandomized`; 3D z span and three-axis diagonal; `closestPairNaive` and `closestPairSimple` x span and `closestPair3Naive` diagonal; a NaN coordinate for `closestPairApprox` (`approx-nan`) and `minimumPerimeterTriangleApprox` (`triangle-nan`). The `n <= INT_MAX` assertion is inspected; the huge allocation is not run | Expected assertion failure |
+| `ClosestPair`: `<<` and `debugView` | `printing()`, with the tester's own `lll` stream `<<` declared before the include: the empty record and one whose distance exceeds 64 bits | Literal expected text |
+| Lite forms: all nine | The `lite` pass: `main` runs every phase a second time from the same seed with `lite` set, so `solve`, `naiveSolve`, `simpleSolve`, `randomizedSolve`, `approxSolve`, `triangleSolve` and `triangleNaiveSolve` call the forms on points widened to `PLite<Wide<T>>` and `P3Lite<lll>` and convert each result back; only the white-box grid checks, the assertion probes, the Python protocol, the type-domain compiles and the `NDEBUG` non-finite check stay with the header | The same oracles as the header |
+| The Lite point types `PLite` and `P3Lite`: each member | `liteHead`: `+`, `-`, `*`, `/`, `==`, `<` on every coordinate, `dot`, `cross` and both hooks on `lng` | Hand-computed literals |
 
 ## Commands and Results
 
-Package runs 2026-11-28 (GE02 follow-ups, `/finish`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs. Optimized counts include the time-bound checks that only the optimized build runs. The library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
-| Command | Result |
+SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 6,576 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` of `ClosestPair`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `005-closestpair_lite.hpp` (Lite Forms above), tested through the same test functions.
+
+Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here: the domain lines of `minimumPerimeterTriangleApprox` and of the Lite pair form state that differences and squared distances are 0 or normal; the collinear shortcut of `closest2` carries `// guard` with its item under Internals; and the citation of the `lll` stream `<<` names the template's conversion. The first stress round of the final checks then failed on seed 1: on five points whose perimeters tie exactly, the tester's brute force for `minimumPerimeterTriangleApproxNaive` took side lengths through a rounded `sqrt` and split the tie, while the header, its divide and conquer and both Lite forms agreed on the tied answer through `std::hypot`. The brute force now uses `std::hypot`. The tester also checks under `-DNDEBUG` that `minimumPerimeterTriangleApprox` returns `{-1, -1, -1}` on non-finite points, the guard at line 314 that no test reached, and its limit per compile and run is 1,500 s instead of 720 s: the Lite pass runs the whole suite a second time, and with three sessions' mutation runs beside it the sanitized build ran 706 s (full) and 717 s (stress).
+
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, ran after the review's fixes on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`), and after the tester's fixes its own stages and the coverage run ran again (logs `~/.cache/cp-checks/SUP35-geo3`); every stage passed:
+
+| Stage | Result |
 |---|---|
-| `005-closestpair_tester.py --mode full --seed 1` (optimized, checked, ASan/UBSan; GCC 16.2.1) | PASS, 1,103,256 checks optimized and 1,103,088 in each other configuration; Python bigint 509 cases (2D) through `closestPair`, `closestPairNaive` and `closestPairSimple`, 1,527 randomized answers (509 cases, three seeds) and 505 cases (3D) through `closestPair3` and `closestPair3Naive`; 13 assertion probes; 32 type-domain compiles; optimized run 99.5 s, ASan/UBSan 136.1 s; `MEMORY peak=2423MB` |
-| `CXX=g++-14 005-closestpair_tester.py --mode full --seed 2` (GCC 14.4.1) | PASS, 1,102,888 checks optimized and 1,102,720 in each other configuration (the seed draws the random rounds' sizes); the same oracle counts, probes and compiles; ASan/UBSan run 132.0 s; `MEMORY peak=2413MB` |
-| `005-closestpair_tester.py --mode stress --seed 3` (all three configurations) | PASS, 11,230,718 checks optimized and 11,230,478 in each other configuration; Python bigint 4,009 cases (2D), 12,027 randomized answers and 4,005 cases (3D); 13 assertion probes; 32 type-domain compiles; `MEMORY peak=1047MB` |
-| Scratch build of the tester with `-fsanitize=float-cast-overflow -fno-sanitize-recover=all` added (optimized, full mode, seed 1) | PASS, 1,103,256 checks: no float-to-integer conversion overflows, the subnormal lattices and `__float128` included |
-| `05-extraction.py ops --filter 005-closestpair` | PASS: 11 operations in 10 extractions on g++ and g++-14 |
-| `05-extraction.py testers --filter 03-Geometry/005` | PASS, 20 names, quick on the extracted build (23 s) |
-| `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=1593MB` |
-| `04-mutation.py run 03-Geometry/005-closestpair.hpp` | See History, 2026-11-28 |
-| 2026-11-10 SUP25: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 905 MB; optimized 0.2 s compile + 3.5 s run, checked 33.5 s + 12.0 s, ASan/UBSan 37.3 s + 10.9 s; MEMORY peak 1178 MB |
-| 2026-11-10 SUP25: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 963 MB; optimized 0.2 s compile + 3.8 s run, checked 36.4 s + 18.1 s, ASan/UBSan 44.1 s + 16.8 s; MEMORY peak 1136 MB |
-| 2026-11-10 SUP25: `01-run.py --mode quick` | PASS (counts not recorded); optimized 33.6 s compile + 0.3 s run, checked 26.2 s + 1.0 s; MEMORY peak 890 MB |
-| 2026-11-10 SUP25: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 903 MB; optimized 0.1 s compile + 8.0 s run, checked 12.5 s + 36.4 s, ASan/UBSan 14.1 s + 29.9 s; MEMORY peak 751 MB |
+| `005-closestpair full g++` | PASS, 2,120,629 checks optimized and 2,120,293 in each other configuration, 13 assertion probes, 32 type-domain compiles; Python big-integer oracles on 509 cases (2D, through `closestPairNaive` and `closestPairSimple`) and 505 (3D); the Lite forms on the same inputs; `MEMORY peak=2545MB` |
+| `005-closestpair full g++-14` | PASS, the same, `MEMORY peak=2453MB` |
+| `005-closestpair stress` | PASS, 21,583,017 checks optimized and 21,582,537 in each other configuration, `MEMORY peak=2076MB` |
+| `005-closestpair coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `migration`, `integration` (657 s), `workspace`, `consistency`, `braces` | PASS |
 
 ```bash
+python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/014-minimumenclosingcircle.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
 python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode full --seed 1
-CXX=g++-14 python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode full --seed 2
-python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/05-extraction.py' ops --filter 005-closestpair
-python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/005
-python3 '96-Local Testing/03-Geometry/005-closestpair_benchmark.py'
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
+CXX=g++-14 python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode full --seed 1
+python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-21, header blob `86fd03b86364`; `05-testing.md`, Coverage), the stage `005-closestpair coverage` of the run above:
+
+Coverage run (2026-12-21, lite blob `1a17182f4727`), the same stage, for `005-closestpair_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 289 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 202 lines, 7 never executed
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/005-closestpair_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 138 branches, 11 with an outcome never taken; Lite: 84 branches, none
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 26, 151, 161, 170, 191, 242, 251, 300, 309, 313 and 350.
+- Lite form: lines 10, 11, 15, 23, 25, 26 and 30 (`PLite`'s and `P3Lite`'s `*`, `/` and `cross`, `P3Lite`'s `+`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
+
+The mutation sample is no longer a final check (user decision 2026-12-21), so this run recorded none.
 
 ## Benchmarks
 
@@ -206,3 +246,4 @@ Search aliases (GE02, grab --find): closest pair randomized, Rabin closest pair,
 - 2026-11-27: `/package GE02` follow-ups (experiment none): added `closestPairSimple` (KACTL's sweep, a Priority exception, user decision 2026-11-27) and made the random-incremental grid `closestPairApprox`'s fast path from 1,024 points, with the divide and conquer as its fallback; tests for both, the grid driven directly on small cases; full on g++ and g++-14 and stress passed.
 - 2026-11-28: `/finish GE02` (experiment none): benchmark rerun with `closestPairSimple` and the grid against the divide and conquer, and the 1,024-point crossover measured; two independent reviews found two wrong answers on `__float128` (cells computed in `double`, and distinct points that round to one `long double` point missed as a repeat), now fixed by converting wider types to `long double` points at entry; unasserted finite preconditions in `closestPairApprox` and `minimumPerimeterTriangleApprox` (now asserted, each returning its no-answer value under `NDEBUG` before any sort); slot indices that wrapped past `2^30` points; complexity bounds that left out the side guard and understated the worst case; the dispatch threshold measured in the benchmark; three changed-lines mutation campaigns, a span-guard survivor closed by a test; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-28: mutation record (mewt 4.0.0, 15 changed lines): 49 killed of 50; earlier campaigns 2026-11-28 (46 of 50, twice) and 2026-11-14 (whole file, a sample of 500 of 1,458, then 7, 6, 11 and 51 changed lines); the open survivors equivalent, one runtime only; tests added: the spans of `2^60` above a zero minimum, the 3D line, two-row plane and timed duplicate shapes; full record: `git show 'bfa4ff3:03-Geometry/Docs/005-closestpair.md'`.
+- 2026-12-21: SUP35 conversion (comments, access, `<<`, Contracts) and Lite forms; two reviews, 3 findings fixed; the stress round's tie split by the brute force's `sqrt` fixed in the tester; final checks passed on g++ and g++-14 with the coverage run.

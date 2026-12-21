@@ -1,5 +1,7 @@
 #include "../../03-Geometry/008-coordinate_transform.hpp"
+#include "../../03-Geometry/008-coordinate_transform_lite.hpp"
 #include "../../01-Core/09-infint.hpp"
+#include "../00-print.hpp"
 
 static_assert(std::same_as<Affine2<>, Affine2<Rational<lll>>>, "Affine2 defaults to Rational<lll>");
 
@@ -16,13 +18,74 @@ namespace test {
         require(std::isfinite(got) && abs(got - want) <= tol * max({scale, abs(got), abs(want)}), s.str());}
     void close(dpoint got, dpoint want, const string &op, long double tol = 2e-15L) {
         close(got.x, want.x, op + " x", tol, point_scale); close(got.y, want.y, op + " y", tol, point_scale);}
-    void readMap(std::istream &in, Affine2Approx &f) { in >> f.a >> f.b >> f.c >> f.d >> f.t.x >> f.t.y; }
+    template<typename A> void readMap(std::istream &in, A &f) { in >> f.a >> f.b >> f.c >> f.d >> f.t.x >> f.t.y; }
     dpoint readPoint(std::istream &in) { dpoint p; in >> p.x >> p.y; return p; }
     bool bitwise(long double x, long double y) { return x == y && std::signbit(x) == std::signbit(y); }
     bool bitwise(dpoint x, dpoint y) { return bitwise(x.x, y.x) && bitwise(x.y, y.y); }
 
+    // The maps the shared tests run on: the header's, and its Lite forms behind the header's interface. Each Lite call
+    // converts its arguments, runs the form, requires its result equal to the header's (bitwise when rounded) and
+    // returns it in the header's types; an aliased call runs the form aliased.
+    template<typename A> const char *implName() { return std::same_as<A, Affine2Approx> ? "header" : "Lite"; }
+    using LP = PLite<long double>;
+    LP lite(dpoint p) { return {p.x, p.y}; }
+    dpoint back(LP p) { return {p.x, p.y}; }
+    struct LiteMap {
+        using F = Affine2ApproxLite<long double>;
+        long double a = 1, b = 0, c = 0, d = 1;
+        dpoint t{};
+        F form() const { return {a, b, c, d, lite(t)}; }
+        Affine2Approx full() const { return {a, b, c, d, t}; }
+        static LiteMap of(const F &f, const Affine2Approx &g, const string &op) {
+            require(bitwise(f.a, g.a) && bitwise(f.b, g.b) && bitwise(f.c, g.c) && bitwise(f.d, g.d) && bitwise(back(f.t), g.t),
+                    "Affine2ApproxLite::" + op + " equals the header bitwise");
+            return {f.a, f.b, f.c, f.d, back(f.t)};}
+        static dpoint same(LP got, dpoint want, const string &op) {
+            require(bitwise(back(got), want), "Affine2ApproxLite::" + op + " equals the header bitwise"); return want;}
+        static long double same(long double got, long double want, const string &op) {
+            require(bitwise(got, want), "Affine2ApproxLite::" + op + " equals the header bitwise"); return want;}
+        dpoint applyPoint(dpoint p) const { return same(form().applyPoint(lite(p)), full().applyPoint(p), "applyPoint"); }
+        dpoint applyVector(dpoint v) const { return same(form().applyVector(lite(v)), full().applyVector(v), "applyVector"); }
+        dpoint applyDirection(dpoint v) const { return same(form().applyDirection(lite(v)), full().applyDirection(v), "applyDirection"); }
+        array<dpoint, 2> applyLinear(const array<dpoint, 2> &s) const {
+            auto got = form().applyLinear({lite(s[0]), lite(s[1])}); auto want = full().applyLinear(s);
+            return {same(got[0], want[0], "applyLinear"), same(got[1], want[1], "applyLinear")};}
+        bool applyLine(const array<long double, 3> &l, array<long double, 3> &out) const {
+            auto want = out; bool ok = full().applyLine(l, want);
+            bool got = &l == &out ? form().applyLine(out, out) : form().applyLine(l, out);
+            require(got == ok && bitwise(out[0], want[0]) && bitwise(out[1], want[1]) && bitwise(out[2], want[2]),
+                    "Affine2ApproxLite::applyLine equals the header bitwise");
+            return ok;}
+        Point3<long double> applyHomogeneous(Point3<long double> p) const {
+            auto got = form().applyHomogeneous({p.x, p.y, p.z}); auto want = full().applyHomogeneous(p);
+            same(got[0], want.x, "applyHomogeneous"); same(got[1], want.y, "applyHomogeneous"); same(got[2], want.z, "applyHomogeneous");
+            return want;}
+        long double determinant() const { return same(form().determinant(), full().determinant(), "determinant"); }
+        int orientation() const {
+            int got = form().orientation(); require(got == full().orientation(), "Affine2ApproxLite::orientation equals the header");
+            return got;}
+        bool inverse(LiteMap &out) const {
+            auto want = out.full(); bool ok = full().inverse(want);
+            F res = out.form(); bool got = &out == this ? (res = form()).inverse(res) : form().inverse(res);
+            require(got == ok, "Affine2ApproxLite::inverse status equals the header");
+            out = of(res, want, "inverse"); return ok;}
+        friend bool operator==(const LiteMap &f, const LiteMap &g) {
+            bool got = f.form() == g.form(); require(got == (f.full() == g.full()), "Affine2ApproxLite::operator== equals the header");
+            return got;}
+        friend LiteMap operator*(const LiteMap &f, const LiteMap &g) { return of(f.form() * g.form(), f.full() * g.full(), "operator*"); }
+        static LiteMap translation(dpoint v) { return of(F::translation(lite(v)), Affine2Approx::translation(v), "translation"); }
+        static LiteMap scaling(long double x, long double y, dpoint c = {}) {
+            return of(F::scaling(x, y, lite(c)), Affine2Approx::scaling(x, y, c), "scaling");}
+        static LiteMap rotation(long double angle, dpoint c = {}) {
+            return of(F::rotation(angle, lite(c)), Affine2Approx::rotation(angle, c), "rotation");}
+        static LiteMap projection(dpoint p, dpoint q) { return of(F::projection(lite(p), lite(q)), Affine2Approx::projection(p, q), "projection"); }
+        static LiteMap reflection(dpoint p, dpoint q) { return of(F::reflection(lite(p), lite(q)), Affine2Approx::reflection(p, q), "reflection"); }
+        static LiteMap similarity(dpoint p, dpoint q, dpoint u, dpoint v) {
+            return of(F::similarity(lite(p), lite(q), lite(u), lite(v)), Affine2Approx::similarity(p, q, u, v), "similarity");}
+    };
+
     // Exact affine images keep line values: l(z) == out(f(z)). Bounds use the inverse's pre-cancellation term sizes.
-    void lines(const Affine2Approx &f, const array<long double, 3> &l, const dpoint (&images)[3], dpoint p, dpoint image,
+    template<typename A> void lines(const A &f, const array<long double, 3> &l, const dpoint (&images)[3], dpoint p, dpoint image,
                int flag, const array<long double, 3> &want) {
         const array<long double, 3> sentinel{2, 3, 5};
         auto out = sentinel, alias = l;
@@ -42,7 +105,7 @@ namespace test {
         require(out[0] * images[2].x + out[1] * images[2].y - out[2] > 0, "positive side kept");
         value(image, l[0] * p.x + l[1] * p.y - l[2], "line value preserved at p");}
 
-    void equality(const Affine2Approx &f, const Affine2Approx &g, int flag) {
+    template<typename A> void equality(const A &f, const A &g, int flag) {
         require((f == g) == (flag == 1) && (g == f) == (flag == 1), "operator== vs Fraction");
         auto e = f; require(e == f, "operator== copy");
         for (long double *x : {&e.a, &e.b, &e.c, &e.d, &e.t.x, &e.t.y}) {
@@ -51,13 +114,13 @@ namespace test {
             if (old == 0) { *x = -0.L; require(e == f, "operator== negative zero"); }
             *x = old;}}
 
-    void fractions() {
+    template<typename A> void fractions() {
         const char *path = std::getenv("CP_TRANSFORM_ORACLE"); require(path, "fixture environment");
         std::ifstream in(path); require(bool(in), "fixture opened");
         string line; int count = 0;
         while (std::getline(in, line)) {
             context = "Fraction fixture " + std::to_string(count++) + " " + line;
-            std::istringstream row(line); Affine2Approx f, g; readMap(row, f); readMap(row, g);
+            std::istringstream row(line); A f, g; readMap(row, f); readMap(row, g);
             auto p = readPoint(row); Point3<long double> h; row >> h.x >> h.y >> h.z;
             auto point_want = readPoint(row), vector_want = readPoint(row);
             Point3<long double> homogeneous; row >> homogeneous.x >> homogeneous.y >> homogeneous.z;
@@ -76,7 +139,7 @@ namespace test {
             close((f * g).applyPoint(p), composed, "composition vs Fraction");
             close(f.determinant(), det, "determinant vs Fraction");
             require(f.orientation() == (det > 0) - (det < 0), "orientation vs exact sign");
-            Affine2Approx inv{2, 3, 4, 5, {6, 7}}, saved = inv;
+            A inv{2, 3, 4, 5, {6, 7}}, saved = inv;
             require(f.inverse(inv) == (det != 0), "inverse existence");
             if (det) {
                 // Inverse application can subtract huge terms to give a small
@@ -106,10 +169,10 @@ namespace test {
             close(segment[0], point_want, "applyLinear first vs Fraction"); close(segment[1], segment_want, "applyLinear second vs Fraction");
             lines(f, l, images, p, point_want, line_flag, line_want);
             equality(f, g, equal_flag);}
-        require(count > 0, "nonempty fixtures"); cout << "PASS Fraction records=" << count << '\n';}
+        require(count > 0, "nonempty fixtures"); cout << "PASS " << implName<A>() << " Fraction records=" << count << '\n';}
 
     // Under an invertible map the image line takes at f(z) the value the line takes at z.
-    void lineValues(const Affine2Approx &f, const array<long double, 3> &l, std::initializer_list<dpoint> points) {
+    template<typename A> void lineValues(const A &f, const array<long double, 3> &l, std::initializer_list<dpoint> points) {
         array<long double, 3> out{}; require(f.applyLine(l, out), "invertible applyLine");
         for (auto z : points) {
             auto w = f.applyPoint(z);
@@ -117,7 +180,7 @@ namespace test {
                                 + (abs(out[0]) + abs(out[1])) * point_scale;
             close(out[0] * w.x + out[1] * w.y - out[2], l[0] * z.x + l[1] * z.y - l[2], "applyLine value invariance", 2e-12L, scale);}}
 
-    void geometry() {
+    template<typename A> void geometry() {
         std::mt19937_64 rng(seed); int rounds = mode == "quick" ? 100 : mode == "full" ? 5000 : 40000;
         long double pi = std::acos(-1.L);
         auto value = [&]() { return static_cast<long double>(int(rng() % 201) - 100); };
@@ -132,24 +195,24 @@ namespace test {
             std::ostringstream desc; desc << std::setprecision(20) << "i=" << i << " p=" << p.x << ',' << p.y
                 << " center=" << center.x << ',' << center.y << " v=" << v.x << ',' << v.y << " angle=" << angle;
             context = desc.str();
-            close(Affine2Approx{}.applyPoint(p), p, "identity");
-            close(Affine2Approx::translation(v).applyPoint(p), p + v, "translation");
-            close(Affine2Approx::translation(v).applyVector(p), p, "translation preserves vector");
-            auto rotation = Affine2Approx::rotation(angle, center);
+            close(A{}.applyPoint(p), p, "identity");
+            close(A::translation(v).applyPoint(p), p + v, "translation");
+            close(A::translation(v).applyVector(p), p, "translation preserves vector");
+            auto rotation = A::rotation(angle, center);
             auto z = p - center; long double radius = std::hypot(z.x, z.y), phase = std::atan2(z.y, z.x) + angle;
             close(rotation.applyPoint(p), center + dpoint{radius * std::cos(phase), radius * std::sin(phase)},
                   "polar rotation oracle", 2e-12L);
             close(rotation.applyPoint(center), center, "rotation fixes center", 2e-12L);
             close(rotation.determinant(), 1, "rotation determinant");
-            close((Affine2Approx::rotation(-angle, center) * rotation).applyPoint(p), p, "inverse rotation", 2e-12L);
+            close((A::rotation(-angle, center) * rotation).applyPoint(p), p, "inverse rotation", 2e-12L);
             auto turned = rotateApprox(p, angle, center), around = rotateApprox(p, angle);
             require(bitwise(turned, rotation.applyPoint(p)), "rotateApprox equals rotation bitwise");
             close(turned, center + dpoint{radius * std::cos(phase), radius * std::sin(phase)}, "rotateApprox polar oracle", 2e-12L);
-            require(bitwise(around, Affine2Approx::rotation(angle).applyPoint(p)), "rotateApprox default center bitwise");
+            require(bitwise(around, A::rotation(angle).applyPoint(p)), "rotateApprox default center bitwise");
             long double r0 = std::hypot(p.x, p.y), phase0 = std::atan2(p.y, p.x) + angle;
             close(around, {r0 * std::cos(phase0), r0 * std::sin(phase0)}, "rotateApprox origin polar oracle", 2e-12L);
-            auto reflection = Affine2Approx::reflection(center, center + v);
-            auto projection = Affine2Approx::projection(center, center + v);
+            auto reflection = A::reflection(center, center + v);
+            auto projection = A::projection(center, center + v);
             // Implicit normal equation gives an independent point-projection oracle.
             auto n = perp(v); long double distance = (dot(n, p) - dot(n, center)) / dot(n, n);
             auto foot = p - distance * n;
@@ -159,16 +222,16 @@ namespace test {
             close((reflection * reflection).applyPoint(p), p, "reflection involution", 2e-12L);
             close(reflection.determinant(), -1, "reflection reverses orientation");
             close(reflection.applyPoint(center + 2.L * v), center + 2.L * v, "reflection fixes line", 2e-12L);
-            auto scaling = Affine2Approx::scaling(-2, 3, center);
+            auto scaling = A::scaling(-2, 3, center);
             close(scaling.applyPoint(p), center + dpoint{-2 * z.x, 3 * z.y}, "anisotropic scaling", 2e-12L);
             require(scaling.orientation() == -1, "negative scaling orientation");
-            auto constant = Affine2Approx::scaling(0, 0, center);
+            auto constant = A::scaling(0, 0, center);
             close(constant.applyPoint(p), center, "rank zero map"); require(!constant.inverse(constant), "rank zero inverse");
-            auto similarity = Affine2Approx::similarity(center, center + v, p, p + perp(v) * 2.L);
+            auto similarity = A::similarity(center, center + v, p, p + perp(v) * 2.L);
             close(similarity.applyPoint(center), p, "similarity first endpoint", 2e-12L);
             close(similarity.applyPoint(center + v), p + perp(v) * 2.L, "similarity second endpoint", 2e-12L);
             close(similarity.applyVector(v), perp(v) * 2.L, "similarity vector", 2e-12L);
-            close(Affine2Approx::similarity(center, center + v, p, p).applyPoint(v), p, "constant similarity");
+            close(A::similarity(center, center + v, p, p).applyPoint(v), p, "constant similarity");
             long double phase_v = std::atan2(v.y, v.x) + angle;
             auto direction = rotation.applyDirection(v);
             require(bitwise(direction, unitApprox(rotation.applyVector(v))), "applyDirection rotation bitwise");
@@ -187,22 +250,70 @@ namespace test {
             require(cartesianApprox(h, finite), "homogeneous finite conversion");
             close(finite, rotation.applyPoint(p), "homogeneous scale invariance", 2e-12L);}
         context = "axis projection singular and near-singular map";
-        auto f = Affine2Approx::projection({1, 2}, {1, 9}); require(f.orientation() == 0 && !f.inverse(f), "rank one inverse");
-        Affine2Approx tiny{1, 0, 0, 1e-30L}, inverse;
+        auto f = A::projection({1, 2}, {1, 9}); require(f.orientation() == 0 && !f.inverse(f), "rank one inverse");
+        A tiny{1, 0, 0, 1e-30L}, inverse;
         require(tiny.inverse(inverse), "nonzero small determinant not suppressed"); close(inverse.d, 1e30L, "small inverse");
         context = "operator== fixtures";
-        require(Affine2Approx{} == Affine2Approx::translation({}) && Affine2Approx{} == Affine2Approx::scaling(1, 1)
-                && Affine2Approx{} == Affine2Approx::rotation(0, {3, -4}), "operator== identity forms");
-        require(Affine2Approx{1, -0.L, 0, 1, {-0.L, 0}} == Affine2Approx{}, "operator== signed zeros");
-        require(!(Affine2Approx::translation({0, 1e-4000L}) == Affine2Approx{}), "operator== tiny translation");
-        cout << "PASS geometric cases=" << rounds << '\n';}
+        require(A{} == A::translation({}) && A{} == A::scaling(1, 1)
+                && A{} == A::rotation(0, {3, -4}), "operator== identity forms");
+        require(A{1, -0.L, 0, 1, {-0.L, 0}} == A{}, "operator== signed zeros");
+        require(!(A::translation({0, 1e-4000L}) == A{}), "operator== tiny translation");
+        cout << "PASS " << implName<A>() << " geometric cases=" << rounds << '\n';}
 
     // Exact Affine2 over Rational<lng>, Rational<lll> (the default R) and Rational<InfInt> against Python Fraction 3x3
     // matrices built pointwise from the definitions; every coefficient and image is compared exactly.
+    template<typename A> struct Open : A { using A::fixing; };
     template<typename R> using Exact = std::conditional_t<std::same_as<R, Rational<lll>>, Affine2<>, Affine2<R>>;
     template<typename R> R token(std::istream &in) {
         string s; in >> s; R x; require(bool(in) && x.read(s), "exact token " + s); return x;}
-    template<typename R> array<R, 6> coefficients(const Affine2<R> &f) { return {f.a, f.b, f.c, f.d, f.tx, f.ty}; }
+    template<typename A> auto coefficients(const A &f) { return array{f.a, f.b, f.c, f.d, f.tx, f.ty}; }
+    template<typename R> PLite<R> lite(const array<R, 2> &p) { return {p[0], p[1]}; }
+    template<typename R> array<R, 2> back(PLite<R> p) { return {p.x, p.y}; }
+    // The exact Lite form behind the header's interface, as LiteMap.
+    template<typename R> struct LiteExact {
+        using F = Affine2Lite<R>; using G = Affine2<R>; using P = array<R, 2>;
+        R a{1}, b{}, c{}, d{1}, tx{}, ty{};
+        F form() const { return {a, b, c, d, tx, ty}; }
+        G full() const { return {a, b, c, d, tx, ty}; }
+        static LiteExact of(const F &f, const G &g, const string &op) {
+            require(coefficients(f) == coefficients(g), "Affine2Lite::" + op + " equals the header");
+            return {f.a, f.b, f.c, f.d, f.tx, f.ty};}
+        template<typename X> static X same(const X &got, const X &want, const string &op) {
+            require(got == want, "Affine2Lite::" + op + " equals the header"); return want;}
+        static LiteExact translation(const P &v) { return of(F::translation(lite(v)), G::translation(v), "translation"); }
+        static LiteExact scaling(const R &x, const R &y, const P &c = {}) { return of(F::scaling(x, y, lite(c)), G::scaling(x, y, c), "scaling"); }
+        static LiteExact rotation(const R &co, const R &si, const P &c = {}) {
+            return of(F::rotation(co, si, lite(c)), G::rotation(co, si, c), "rotation");}
+        static LiteExact projection(const P &p, const P &q) { return of(F::projection(lite(p), lite(q)), G::projection(p, q), "projection"); }
+        static LiteExact reflection(const P &p, const P &q) { return of(F::reflection(lite(p), lite(q)), G::reflection(p, q), "reflection"); }
+        static LiteExact similarity(const P &p, const P &q, const P &u, const P &v) {
+            return of(F::similarity(lite(p), lite(q), lite(u), lite(v)), G::similarity(p, q, u, v), "similarity");}
+        P applyVector(const P &v) const { return same(back(form().applyVector(lite(v))), full().applyVector(v), "applyVector"); }
+        P applyPoint(const P &p) const { return same(back(form().applyPoint(lite(p))), full().applyPoint(p), "applyPoint"); }
+        array<P, 2> applyLinear(const array<P, 2> &s) const {
+            auto got = form().applyLinear({lite(s[0]), lite(s[1])});
+            return same(array<P, 2>{back(got[0]), back(got[1])}, full().applyLinear(s), "applyLinear");}
+        bool applyLine(const array<R, 3> &l, array<R, 3> &out) const {
+            auto want = out; bool ok = full().applyLine(l, want);
+            bool got = &l == &out ? form().applyLine(out, out) : form().applyLine(l, out);
+            require(got == ok && out == want, "Affine2Lite::applyLine equals the header");
+            return ok;}
+        R determinant() const { return same(form().determinant(), full().determinant(), "determinant"); }
+        LiteExact fixing(const P &p, const P &u) const { return of(form().fixing(lite(p), lite(u)), Open<G>{full()}.fixing(p, u), "fixing"); }
+        bool inverse(LiteExact &out) const {
+            auto want = out.full(); bool ok = full().inverse(want);
+            F res = out.form(); bool got = &out == this ? (res = form()).inverse(res) : form().inverse(res);
+            require(got == ok, "Affine2Lite::inverse status equals the header");
+            out = of(res, want, "inverse"); return ok;}
+        bool isTranslation() const { return same(form().isTranslation(), full().isTranslation(), "isTranslation"); }
+        bool isScaling() const { return same(form().isScaling(), full().isScaling(), "isScaling"); }
+        bool isRotation() const { return same(form().isRotation(), full().isRotation(), "isRotation"); }
+        bool isProjection() const { return same(form().isProjection(), full().isProjection(), "isProjection"); }
+        bool isReflection() const { return same(form().isReflection(), full().isReflection(), "isReflection"); }
+        bool isSimilarity() const { return same(form().isSimilarity(), full().isSimilarity(), "isSimilarity"); }
+        friend bool operator==(const LiteExact &f, const LiteExact &g) { return same(f.form() == g.form(), f.full() == g.full(), "operator=="); }
+        friend LiteExact operator*(const LiteExact &f, const LiteExact &g) { return of(f.form() * g.form(), f.full() * g.full(), "operator*"); }
+    };
     template<typename R, size_t N> void same(const array<R, N> &got, const array<R, N> &want, const char *op) {
         for (size_t i = 0; i < N; ++i) {
             if (!(got[i] == want[i])) {
@@ -222,8 +333,8 @@ namespace test {
             case 4: return f.isReflection();
             default: return f.isSimilarity();}}
 
-    template<typename R> Exact<R> exactMap(std::istream &in, string &op, vector<array<R, 2>> &marks) {
-        using A = Exact<R>; using P = array<R, 2>;
+    template<typename R, typename A> A exactMap(std::istream &in, string &op, vector<array<R, 2>> &marks) {
+        using P = array<R, 2>;
         auto x = [&] { return token<R>(in); };
         auto pt = [&] { R u = x(); R v = x(); return P{u, v}; };
         in >> op; marks.clear();
@@ -238,10 +349,10 @@ namespace test {
         if (op == "si") { P p = pt(), q = pt(), u = pt(), v = pt(); marks = {p, q, u, v}; return A::similarity(p, q, u, v); }
         require(false, "exact map op " + op); return A{};}
 
-    template<typename R> void exactRecord(std::istream &in) {
-        using A = Exact<R>; using P = array<R, 2>; using C = array<R, 6>;
+    template<typename R, typename A> void exactRecord(std::istream &in) {
+        using P = array<R, 2>; using C = array<R, 6>;
         string fop, gop; vector<P> marks, unused;
-        A f = exactMap<R>(in, fop, marks), g = exactMap<R>(in, gop, unused);
+        A f = exactMap<R, A>(in, fop, marks), g = exactMap<R, A>(in, gop, unused);
         auto x = [&] { return token<R>(in); };
         auto pt = [&] { R u = x(); R v = x(); return P{u, v}; };
         auto map = [&] { C r; for (auto &y : r) { y = x(); } return r; };
@@ -259,7 +370,7 @@ namespace test {
         same(A{}.applyPoint(p), p, "default identity");
         same(f.applyPoint(p), pw, "applyPoint vs Fraction"); same(f.applyVector(v), vw, "applyVector vs Fraction");
         same(array<R, 1>{f.determinant()}, array<R, 1>{dw}, "determinant vs Fraction");
-        auto fixed = f.fixing(p, u);
+        auto fixed = Open<A>{f}.fixing(p, u);
         same(coefficients(fixed), fixw, "fixing vs Fraction"); same(fixed.applyPoint(p), u, "fixing maps p to u");
         same(coefficients(f * g), fgw, "f * g vs Fraction (g first)"); same(coefficients(g * f), gfw, "g * f vs Fraction");
         same((f * g).applyPoint(p), fgpw, "composed point"); same(f.applyPoint(g.applyPoint(p)), fgpw, "g then f point");
@@ -307,22 +418,56 @@ namespace test {
                     string("exact ") + PREDICATES[i % 6] + " of " + names[i / 6] + " vs Fraction expected=" + std::to_string(want));
             ++counts[want ? 5 : 6];}}
 
-    void exact() {
+    template<template<typename> class M> void exact() {
+        counts = {};
         const char *path = std::getenv("CP_TRANSFORM_EXACT"); require(path, "exact fixture environment");
         std::ifstream in(path); require(bool(in), "exact fixture opened");
         string line; int count = 0, types[3] = {};
         while (std::getline(in, line)) {
             context = "exact fixture " + std::to_string(count++) + " " + line;
             std::istringstream row(line); string type; row >> type;
-            if (type == "L") { exactRecord<Rational<lng>>(row); ++types[0]; }
-            else if (type == "X") { exactRecord<Rational<lll>>(row); ++types[1]; }
-            else if (type == "I") { exactRecord<Rational<InfInt>>(row); ++types[2]; }
+            if (type == "L") { exactRecord<Rational<lng>, M<Rational<lng>>>(row); ++types[0]; }
+            else if (type == "X") { exactRecord<Rational<lll>, M<Rational<lll>>>(row); ++types[1]; }
+            else if (type == "I") { exactRecord<Rational<InfInt>, M<Rational<InfInt>>>(row); ++types[2]; }
             else { require(false, "exact record type"); }}
         require(types[0] > 0 && types[1] > 0 && types[2] > 0, "every exact type has records");
         require(counts[0] > 0 && counts[1] > 0 && counts[3] > 0 && counts[5] > 0 && counts[6] > 0, "every new exact check ran");
-        cout << "PASS exact Affine2 records=" << count << " lng=" << types[0] << " lll=" << types[1] << " InfInt=" << types[2] << '\n';
+        cout << "PASS " << (std::same_as<M<Rational<lng>>, Exact<Rational<lng>>> ? "header" : "Lite") << " exact Affine2 records=" << count << " lng=" << types[0] << " lll=" << types[1] << " InfInt=" << types[2] << '\n';
         cout << "PASS exact applyLine singular=" << counts[0] << " invertible=" << counts[1] << " overflow-skipped=" << count - counts[0] - counts[1]
              << " applyLinear=" << counts[3] << " predicates true=" << counts[5] << " false=" << counts[6] << " overflow-skipped=" << counts[4] << '\n';}
+
+    // A recorder that also writes a PLite field as its two coordinates, as the header's point writes itself: the Lite hook's
+    // text equals the header's under it, the nested PLite's own text being the debug format's.
+    struct LiteView : ViewRecorder {
+        using ViewRecorder::operator();
+        template<class T> void operator()(const char *name, const PLite<T> &p) { text << name << ": " << p.x << ' ' << p.y << '\n'; }
+    };
+    // << writes the six coefficients (t as its two coordinates), the hook one line per field.
+    void printing() {
+        context = "printing";
+        require(printOf(Affine2Approx{}) == "1 0 0 1 0 0" && printOf(Affine2Approx{0.5L, -2, 3, 1.25L, {-1.5L, 2}}) == "0.5 -2 3 1.25 -1.5 2",
+                "Affine2Approx <<");
+        require(viewOf(Affine2Approx{}) == "a: 1\nb: 0\nc: 0\nd: 1\nt: 0 0\n"
+                && viewOf(Affine2Approx{0.5L, -2, 3, 1.25L, {-1.5L, 2}}) == "a: 0.5\nb: -2\nc: 3\nd: 1.25\nt: -1.5 2\n", "Affine2Approx hook");
+        using Q = Rational<lll>; auto r = Affine2<>::rotation(Q(3, 5), Q(4, 5), {Q(1), Q(0)});
+        require(printOf(Affine2<>{}) == "1 0 0 1 0 0" && printOf(r) == "3/5 -4/5 4/5 3/5 2/5 -4/5", "Affine2 <<");
+        require(viewOf(Affine2<>{}) == "a: 1\nb: 0\nc: 0\nd: 1\ntx: 0\nty: 0\n"
+                && viewOf(r) == "a: 3/5\nb: -4/5\nc: 4/5\nd: 3/5\ntx: 2/5\nty: -4/5\n", "Affine2 hook");
+        auto big = Affine2<Rational<InfInt>>::translation({Rational<InfInt>(InfInt(1) << 130), Rational<InfInt>(-1, 3)});
+        require(printOf(big) == "1 0 0 1 1361129467683753853853498429727072845824 -1/3", "Affine2<InfInt> <<");
+        LiteView v; debugView(Affine2ApproxLite<long double>{}, v); LiteView w; debugView(Affine2ApproxLite<long double>{0.5L, -2, 3, 1.25L, {-1.5L, 2}}, w);
+        require(v.text.str() == viewOf(Affine2Approx{}) && w.text.str() == viewOf(Affine2Approx{0.5L, -2, 3, 1.25L, {-1.5L, 2}}), "Affine2ApproxLite hook");
+        Affine2Lite<Q> s{Q(3, 5), Q(-4, 5), Q(4, 5), Q(3, 5), Q(2, 5), Q(-4, 5)};
+        require(viewOf(Affine2Lite<Q>{}) == viewOf(Affine2<>{}) && viewOf(s) == viewOf(r), "Affine2Lite hook");
+        cout << "PASS printing\n";}
+    // The Lite point type every form of the file opens with: each member on lng, the order on both coordinates.
+    void liteHead() {
+        context = "liteHead";
+        using P = PLite<lng>; P a{3, -2}, b{-1, 5};
+        require(a + b == P{2, 3} && a - b == P{4, -7} && a * 3 == P{9, -6} && a / 2 == P{1, -1} && !(a == b), "PLite arithmetic");
+        require(b < a && !(a < b) && P{3, 1} < P{3, 2} && !(P{3, 2} < P{3, 1}) && !(P{4, 0} < P{3, 9}), "PLite order");
+        require(a.dot(b) == -13 && a.cross(b) == 13, "PLite dot and cross");
+        LiteView v; debugView(a, v); require(v.text.str() == "x: 3\ny: -2\n", "PLite hook");}
 } // namespace test
 
 int main(int argc, char **argv) {
@@ -348,4 +493,6 @@ int main(int argc, char **argv) {
             if (probe == "exact-similarity-point") { Affine2<>::similarity(P{Q(1), Q(2)}, P{Q(1), Q(2)}, P{}, P{Q(3), Q(4)}); }
             if (probe == "exact-overflow") { auto big = Affine2<>::scaling(Q(lll(1) << 100), Q(1)); auto square = big * big; cout << square.a << '\n'; }
             cerr << "FAIL assertion probe returned: " << probe << '\n'; return 1;}}
-    test::fractions(); test::geometry(); test::exact(); cout << "PASS checks=" << test::checks << " seed=" << test::seed << '\n';}
+    test::printing(); test::liteHead();
+    test::fractions<Affine2Approx>(); test::fractions<test::LiteMap>(); test::geometry<Affine2Approx>(); test::geometry<test::LiteMap>();
+    test::exact<test::Exact>(); test::exact<test::LiteExact>(); cout << "PASS checks=" << test::checks << " seed=" << test::seed << '\n';}

@@ -1,5 +1,4 @@
 #pragma once
-// Existing implementations only; planned coverage is listed in 00-index.md.
 #include "001-point.hpp"
 #include "002-line_segment.hpp"
 #include "003-polygon.hpp"

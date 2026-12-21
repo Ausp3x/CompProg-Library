@@ -153,4 +153,4 @@ def check(binary, args, env, dim, flag, copies):
 if __name__ == '__main__':
     raise SystemExit(main('005-closestpair', ['span-x', 'span-y', 'diagonal', 'randomized-span-x', 'randomized-span-y',
                                      'randomized-diagonal', 'span-z3', 'diagonal3', 'naive-span-x', 'naive-diagonal3',
-                                     'simple-span-x', 'approx-nan', 'triangle-nan'], bigint_oracle))
+                                     'simple-span-x', 'approx-nan', 'triangle-nan'], bigint_oracle, timeout=1500))

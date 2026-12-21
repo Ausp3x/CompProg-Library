@@ -5,17 +5,18 @@
 #include "006-circle.hpp"
 
 namespace circle_polygon_detail {
-    // Signed area of the disk of radius r at the origin intersected with triangle (0, a, b).
+    // R: the signed area of the disk of radius r about the origin intersected with the triangle (0, a, b)
     inline long double fan(long double r, dpoint a, dpoint b) {
         dpoint d = b - a; long double dd = norm2(d), r2 = r * r;
         auto sector = [&](dpoint u, dpoint v) { return r2 / 2 * std::atan2(cross(u, v), dot(u, v)); };
-        if (dd == 0 || r == 0) { return 0; }
+        if (dd == 0 || r == 0) { return 0; } // guard
         long double h = cross(a, d), m = -dot(a, d) / dd, g = r2 * dd - h * h;
         if (g <= 0) { return sector(a, b); }
         long double s = std::sqrt(g) / dd, lo = max(0.L, m - s), hi = min(1.L, m + s);
         if (lo >= hi) { return sector(a, b); }
         dpoint u = a + d * lo, v = a + d * hi;
         return sector(a, u) + cross(u, v) / 2 + sector(v, b);}
+    // E: f(a, b) on each edge of the closed walk p, cast to long double
     template<typename T, typename F> void edges(const vector<Point2<T>> &p, F f) {
         assert(p.size() <= INT_MAX); int n = int(p.size());
         for (int i = 0; i < n; ++i) { f(p[i].template cast<long double>(), p[i + 1 == n ? 0 : i + 1].template cast<long double>()); }}
@@ -31,25 +32,30 @@ namespace circle_polygon_detail {
         return res;}
 } // namespace circle_polygon_detail
 
-// T: O(1), M: O(1). Rounded signed area of the disk intersected with triangle (c.c, a, b), positive when c.c, a, b turn CCW.
+// T: O(1); M: O(1)
+// R: the rounded signed area of the disk intersected with the triangle (c.c, a, b), positive when counterclockwise
 template<typename T> long double diskTriangleAreaApprox(CircleApprox c, Point2<T> a, Point2<T> b) {
     return circle_polygon_detail::fan(c.r, a.template cast<long double>() - c.c, b.template cast<long double>() - c.c);}
 
-// T: O(n + r), M: O(1), n total vertices, r rings (1 for a ring). Rounded signed area of disk and closed walk; outer CCW and holes CW for rings.
+// T: O(n); M: O(1)
+// R: the rounded signed area of the disk intersected with the closed walk p
 template<typename T> long double diskPolygonAreaApprox(CircleApprox c, const vector<Point2<T>> &p) {
     long double s = 0;
     circle_polygon_detail::edges(p, [&](dpoint a, dpoint b) { s += circle_polygon_detail::fan(c.r, a - c.c, b - c.c); });
     return s;}
+// T: O(n + r); M: O(1)
+// D: n total vertices, r rings, outer counterclockwise, holes clockwise; R: the sum over the rings
 template<typename T> long double diskRingsAreaApprox(CircleApprox c, const vector<vector<Point2<T>>> &rings) {
     long double s = 0;
     for (const auto &p : rings) { s += diskPolygonAreaApprox(c, p); }
     return s;}
 
-// T: O(n * log(n)), M: O(n), n total vertices. r > 0; nonzero winding counts as inside; CCW arcs (begin, end), begin in [-pi, pi), begin < end <= begin + 2 * pi.
-template<typename Polygon = vector<point>> vector<pair<long double, long double>> circleArcsInPolygonApprox(CircleApprox c, const Polygon &p) {
+// T: O(n * log(n)); M: O(n)
+// D: r > 0, n total vertices, nonzero winding inside; R: sorted arcs (b, e), b in [-pi, pi), b < e <= b + 2 * pi
+template<typename Polygon = vector<point>>
+vector<pair<long double, long double>> circleArcsInPolygonApprox(CircleApprox c, const Polygon &p) {
     assert(c.r > 0);
     const long double PI = std::numbers::pi_v<long double>, r2 = c.r * c.r;
-    // Winding steps from shared vertex statuses (on the circle counts as inside r + eps); touches are zero steps.
     vector<pair<long double, int>> ev;
     auto angle = [](dpoint z) { return std::atan2(z.y, z.x); };
     circle_polygon_detail::edges(p, [&](dpoint a, dpoint b) {
@@ -69,7 +75,6 @@ template<typename Polygon = vector<point>> vector<pair<long double, long double>
         long double l = ev[i].first, r = i + 1 < m ? ev[i + 1].first : ev[0].first + 2 * PI;
         if (r - l > gap) { gap = r - l; ref = (l + r) / 2; }}
     int w = polygonWinding(circle_polygon_detail::approx(p), c.c + dpoint{std::cos(ref), std::sin(ref)} * c.r).winding;
-    // Sweep from the reference angle; arcs keep the original event angles, and the one open at ref closes last.
     auto rel = [&](long double x) { return x > ref ? x - ref : x - ref + 2 * PI; };
     vector<tuple<long double, long double, int>> order;
     for (auto [x, d] : ev) { order.push_back({rel(x), x, d}); }

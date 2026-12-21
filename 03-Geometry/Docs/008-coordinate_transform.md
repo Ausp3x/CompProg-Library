@@ -27,6 +27,8 @@ The GE02 numeric policy in [00-notes.md](00-notes.md#rows-0508-ge02) applies. `A
   - `projection(p, q)` and `reflection(p, q)`: orthogonal projection and reflection in the infinite line through `p != q`, which must have a nonzero finite computed length.
   - `similarity(p, q, u, v)`: the direct similarity mapping `p -> u` and `q -> v`. It needs `q != p`; `u == v` gives a constant map, and reflections are not included.
 
+- `<<` writes the six coefficients `a b c d t.x t.y` apart by single spaces, as the stream formats them; the hook `debugView` records `a`, `b`, `c`, `d` and `t` one line each.
+
 Correctness: the maps multiply as homogeneous 3x3 affine matrices stored as six coefficients. The inverse is the adjugate over the determinant, followed by the negated image of the translation. Projection is the outer product of a unit direction, and reflection is twice the projection minus the identity. Dot and cross products of the source and target directions give the direct similarity.
 
 ### cartesianApprox
@@ -59,9 +61,18 @@ Correctness: the maps multiply as homogeneous 3x3 affine matrices stored as six 
   - `rotation(co, si, center = {})`: the rotation with cosine `co` and sine `si`, which must satisfy `co^2 + si^2 == 1` (asserted); over the rationals these are the Pythagorean-triple angles such as `(3/5, 4/5)`.
   - `projection(p, q)` and `reflection(p, q)`: orthogonal projection onto, and reflection in, the line through `p != q` (asserted). With `v = q - p`, the projection's linear part is `v v^T / (v . v)`, rational for rational input.
   - `similarity(p, q, u, v)`: the direct similarity mapping `p -> u` and `q -> v`, with `q != p` (asserted). Its linear part is `[[co, -si], [si, co]]` with `co = (x . y) / |x|^2` and `si = cross(x, y) / |x|^2` for `x = q - p`, `y = v - u`, rational for rational input; `u == v` gives a constant map, and reflections are not included.
-- `fixing(p, u)` is the factories' shared helper: the same linear part with the translation that maps `p` to `u`.
+- `fixing(p, u)` is the factories' shared helper, protected: the same linear part with the translation that maps `p` to `u`.
+- `<<` writes `a b c d tx ty` apart by single spaces, each by `R`'s `<<` (a `Rational` as `p/q`, or `p` when `q = 1`), and exists only when `R` has one; the hook `debugView` records the six fields one line each.
 
 Correctness: the same homogeneous 3x3 algebra as `Affine2Approx`, evaluated exactly. Projection, reflection and similarity divide once by the squared length instead of normalizing the direction with a square root, which keeps every coefficient rational.
+
+### Affine2ApproxLite
+
+`Affine2ApproxLite<T>` in `008-coordinate_transform_lite.hpp` (`03-cpp.md`, Lite Forms) is `Affine2Approx` over the folder's `PLite<T>` ([00-notes.md](00-notes.md#lite-forms)) for a floating `T`, with every member of the row: the fields, `applyPoint`, `applyVector`, `applyDirection`, `applyLinear`, `applyLine` (lines as `array<T, 3>`), `applyHomogeneous` (homogeneous points as `array<T, 3>`), `determinant`, `orientation`, `inverse`, `operator==`, `operator*` and the six factories. It performs the header's floating operations in the same order, so for `T = long double` every result equals the header's bit for bit. It keeps no assertion, since none of the header's guards memory: a non-finite angle, a zero or infinite direction length and a zero image direction are its preconditions unchecked. Its hook records the same fields as the header's, `t` a `PLite` where the header's is a `dpoint`: the tests show the text equal with `t` written as its two coordinates, as the header's point writes itself, which a recorder of the tester does for `PLite`; how debug writes a nested `PLite` is the debug format's (SUP41). `cartesianApprox` and `rotateApprox` have no form, since `grab` prints each within 88 lines. `grab Affine2ApproxLite` prints 73 lines with `PLite`.
+
+### Affine2Lite
+
+`Affine2Lite<R>` is `Affine2` over a field type `R` without a default, points as `PLite<R>`, with every member of the row and the helper `fixing`, public there. The file includes no `Rational`, so the caller passes its own exact fraction type (`Rational<lll>` of `01-Core/11-rational.hpp`, or one typed by hand). It performs the header's `R` operations in the same order, so a bounded `R` overflows on exactly the inputs where the header's does, and equal inputs give equal maps. It drops the header's assertions `co^2 + si^2 = 1` of `rotation` and `p != q` of `projection`, `reflection` and `similarity`, none of which guards memory. Its hook records the six fields as the header's does. `grab Affine2Lite` prints 74 lines with `PLite`.
 
 ### Ownership
 
@@ -82,7 +93,7 @@ Correctness: the same homogeneous 3x3 algebra as `Affine2Approx`, evaluated exac
 | Preconditions and scale | Six assertion probes (non-finite angle, `p == q` for projection, reflection and similarity, and an infinite length for projection and similarity from the span `-LDBL_MAX` to `LDBL_MAX`); fixtures from `1e-8` to `1e8` with arithmetic-aware tolerances | Expected assertion failure; scaled tolerances |
 | `rotateApprox` (default and explicit center) | The geometry loop, 100/5,000/40,000 cases (quick/full/stress) | Bitwise equal (value and sign bit) to `Affine2Approx::rotation(angle, center).applyPoint(p)`; polar-coordinate oracle within `2e-12` of the point scale |
 | `Affine2` default (identity, `R = Rational<lll>`) | `Affine2<>{}.applyPoint(p) == p` on every record; `static_assert` of the default type | Definition |
-| `Affine2` factories `translation`, `scaling`, `rotation`, `projection`, `reflection`, `similarity`, and `fixing` | Coefficients of both maps of every record (147/3,027/12,027 records over `Rational<lng>`, `Rational<lll>` and `Rational<InfInt>`, each record on the narrowest type that holds its intermediates); `fixing(p, u)` maps `p` to `u` | Python `Fraction` 3x3 homogeneous matrices built pointwise from the definitions (complex arithmetic for rotation, scaling and similarity; the implicit normal equation for projection), exact equality |
+| `Affine2` factories `translation`, `scaling`, `rotation`, `projection`, `reflection`, `similarity`, and `fixing` | Coefficients of both maps of every record (147/3,027/12,027 records over `Rational<lng>`, `Rational<lll>` and `Rational<InfInt>`, each record on the narrowest type that holds its intermediates); `fixing(p, u)` (protected, reached through a derived `Open`) maps `p` to `u` | Python `Fraction` 3x3 homogeneous matrices built pointwise from the definitions (complex arithmetic for rotation, scaling and similarity; the implicit normal equation for projection), exact equality |
 | `Affine2` `applyPoint`, `applyVector`, `determinant`, `operator*` | Every record; `f * g`, `g * f` and `(f * g)(p) == f(g(p))` | Matrix products; Gauss–Jordan determinant |
 | `Affine2::inverse` | Existence flag, coefficients, `f * inv` and `inv * f` equal to the identity, self-aliased `h.inverse(h)`; singular maps of rank 0 and 1 (zero scalings, projections, constant similarities) leave a sentinel `out`, and a self-aliased call leaves the map, unchanged | Gauss–Jordan inverse |
 | `Affine2` metamorphic identities | Projection idempotent, reflection an involution of determinant -1, rotation fixing its center with determinant 1, similarity mapping `p -> u` and `q -> v` | Definitions |
@@ -92,39 +103,57 @@ Correctness: the same homogeneous 3x3 algebra as `Affine2Approx`, evaluated exac
 | `Affine2Approx::applyLine`, `Affine2::applyLine` | Every record, on the line through two random integer points (exact: through `u` and `v`): coefficients within `2e-14` of the inverse's pre-cancellation terms (exact: equal), both line points on the image line, a positive-side point keeping its value and sign, the value at `f(p)` equal to the value at `p`; singular maps (782 of the 3,078 exact records with seed 2) return `false` with a sentinel `out` unchanged; self-aliased calls; four-point value invariance under rotation, reflection, scaling and similarity, and projections returning `false` exactly on a computed zero determinant | `Fraction` image line from the exact images of two points scaled by a third point's value, never through the inverse |
 | `operator==` (both maps) | Every record: equality of `f` and `g` against `Fraction` equality, a copy, a one-ulp (exact: any single coefficient) change; `-0.0` coefficients and the identity built as `translation({})`, `scaling(1, 1)`, `rotation(0, c)`; `f * inverse` and `inverse * f` equal `Affine2{}` | `Fraction` equality |
 | `isTranslation`, `isScaling`, `isRotation`, `isProjection`, `isReflection`, `isSimilarity` | Every predicate on `f`, `g`, `f * g` and `g * f` of every exact record (73,681 verdicts with seed 2, 14,141 true), plus 17 boundary pairs per type: identity, pure translation, zero and constant maps, axis scalings with factor 1 and a translation, glide reflections, a projection moved along its line, projections and reflections moved along their normal, oblique rank-one idempotents, `(1/2) I`, half and quarter turns, an opposite similarity as a glide and as a true reflection, non-unit forms, axis-parallel lines moved along themselves, two reflections composing to a rotation and to a translation | Constructive `Fraction` oracle: it solves for each factory's arguments (fixed points by a 2x2 solver for singular systems, the line direction from a nonzero column, scaling centres axis by axis) and rebuilds the map pointwise, exact equality |
+| `<<`, `debugView` (both maps) | `printing` group: the identity and a general map of each, `Affine2<>` with fractions, `Affine2<Rational<InfInt>>` beyond 128 bits | Literal expected text through `printOf` and `viewOf` |
+| Lite forms `Affine2ApproxLite` (every member) | `fractions<LiteMap>` and `geometry<LiteMap>`: every Fraction record and geometric case through an adapter that runs the form on each call, aliased calls aliased | The header's oracles, and bitwise equality with the header on every call |
+| Lite form `Affine2Lite` (every member and `fixing`) | `exact<LiteExact>`: every exact record of the three types through the same adapter | The header's oracles, and exact equality with the header on every call |
+| Lite hooks, `PLite` | `printing`: the identity and a general map of each form recorded with the header's text; `liteHead`: each `PLite` member on `lng` | The header's hook text; hand-computed literals |
 | `Affine2` preconditions | Six checked-build probes: rotation with the non-unit pairs `(3/5, 3/5)` and `(4/5, 4/5)` (sum of squares below and above 1); projection, reflection and similarity with `p == q`; a `Rational<lll>` overflow from squaring a scaling by 2^100; plus `rotateApprox` with a NaN angle | Expected assertion failure |
 
 ## Commands and Results
 
-Package run, 2026-11-27 (GE02 follow-ups, `/package`; experiment none): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20, beside other sessions' runs.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, mewt 4.0.0, Python 3.14, GNU++20.
 
-| Command | Result |
+SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 2,457 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` and the `debugView` hooks of `Affine2Approx` and `Affine2`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `008-coordinate_transform_lite.hpp` (the `Lite` subsections of Contracts), tested through the same test functions.
+
+Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here: five statements broken although they fit 135 characters were rejoined (tokens unchanged), `Affine2`'s domain line says that the bounds count operations of `R`, and the evidence states that the tester's Lite recorder writes a nested `PLite` as its coordinates.
+
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, ran after the review's fixes on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`), and every stage of this header passed:
+
+| Stage | Result |
 |---|---|
-| `008-coordinate_transform_tester.py --mode full --seed 20261114` (optimized, checked, ASan/UBSan; GCC 16.2.1) | PASS, 908,598 checks per configuration; Python `Fraction` oracle on 3,000 records and 5,000 geometric cases; exact `Affine2` oracle on 3,078 records (567 `lng`, 893 `lll`, 1,618 `InfInt`; `applyLine` 775 singular, 2,277 invertible; predicates 13,929 true, 59,744 false); 14 assertion probes; `MEMORY peak=1264MB` |
-| `CXX=g++-14 008-coordinate_transform_tester.py --mode full --seed 2` (GCC 14.4.1) | PASS, 908,146 checks per configuration; 3,078 exact records (533 `lng`, 888 `lll`, 1,657 `InfInt`); 14 probes; `MEMORY peak=1246MB` |
-| `008-coordinate_transform_tester.py --mode stress --seed 3` (all three configurations) | PASS, 5,539,847 checks per configuration; 20,000 `Fraction` records, 12,078 exact `Affine2` records (2,087 `lng`, 3,420 `lll`, 6,571 `InfInt`); `MEMORY peak=784MB` |
-| `05-extraction.py ops --filter 008-coordinate_transform`; `testers --filter 03-Geometry/0` | PASS: 50 operations in 33 extractions on g++ and g++-14; 12 names for this tester, quick on the extracted build |
-| `02-integration.py` | PASS, 192 standalone and aggregate headers; `MEMORY peak=3498MB` |
-| `04-mutation.py run 03-Geometry/008-coordinate_transform.hpp` | See History, 2026-11-27 |
-
-Library-wide runs, 2026-11-10 (SUP25; same machine, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), this suite's lines, all PASS:
-
-| Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | `MEMORY` peak |
-|---|---|---|---|---|---|
-| `01-run.py --mode full` (GCC 16.2.1) | 670 MB | 0.3 s compile + 1.2 s run | 10.1 + 1.0 s | 13.8 + 3.2 s | 740 MB |
-| `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | 739 MB | 0.3 + 1.0 s | 13.0 + 1.0 s | 15.8 + 3.7 s | 811 MB |
-| `01-run.py --mode quick` | — | 14.9 + 0.0 s | 13.3 + 0.1 s | — | 664 MB |
-| `01-run.py --mode stress --rounds 1` | 681 MB | 0.1 + 2.3 s | 3.6 + 2.3 s | 4.6 + 7.2 s | 573 MB |
+| `008-coordinate_transform full g++` | PASS, 2,496,189 checks, 3 configurations, 14 assertion probes; 3,078 exact `Affine2` records (521 `lng`, 887 `lll`, 1,670 `InfInt`), the Lite forms on the same records; `MEMORY peak=1557MB` |
+| `008-coordinate_transform full g++-14` | PASS, the same, `MEMORY peak=1579MB` |
+| `008-coordinate_transform stress` | PASS, 15,515,099 checks, 12,078 exact records, `MEMORY peak=758MB` |
+| `008-coordinate_transform coverage`, `mutation` | PASS, records below |
+| extraction `ops`, `testers` and `lite` | PASS: 53 operations in 34 extractions on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `migration`, `integration` (210 headers, 274 s), `workspace`, `consistency`, `braces` | PASS |
 
 ```bash
-python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode full --seed 20261114
-CXX=g++-14 python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode full --seed 2
-python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/05-extraction.py' ops --filter 008-coordinate_transform
-python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/0
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/014-minimumenclosingcircle.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
+python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode full --seed 1
+python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-21, header blob `cf4b8f82dafc`; `05-testing.md`, Coverage), the stage `008-coordinate_transform coverage` of the run above:
+
+Coverage run (2026-12-21, lite blob `c802f3ef3523`), the same stage, for `008-coordinate_transform_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 103 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 93 lines, 1 never executed
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/008-coordinate_transform_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 40 branches, 8 with an outcome never taken; Lite: 32 branches, none
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 54, 60, 70, 98, 103 and 112, and at lines 38 and 142 an outcome of the defaulted `operator==` of `Affine2Approx` and `Affine2`, a branch the compiler generates.
+- Lite form: line 13 (`PLite`'s `<`) runs in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller; the Lite file's mutation sample below killed every mutant.
+
+Mutation sample (2026-12-21, header blob `cf4b8f82dafc`): 50 of 50 killed
+
+Mutation sample (2026-12-21, lite blob `c802f3ef3523`): 50 of 50 killed
 
 ## Sources
 
@@ -152,3 +181,4 @@ Search aliases (GE02, grab --find): exact affine transformation, rational affine
 - 2026-11-27: `/package GE02` follow-ups (experiment none): added `applyDirection`, `applyLinear`, `applyLine` and `operator==` to `Affine2Approx`, and `applyLinear`, `applyLine`, `operator==` and the six exact factory-membership predicates to `Affine2` (user decisions 2026-11-27; no `Affine2Approx` predicates); tests with a constructive `Fraction` oracle; changed-lines mutation campaign, 1 equivalent survivor; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: mutation record (mewt 4.0.0, 23 changed lines): 49 killed of 50; earlier campaigns 2026-11-14 (whole file; changed lines); the open survivors equivalent; tests added: three assertion probes (2026-11-14); full record: `git show 'bfa4ff3:03-Geometry/Docs/008-coordinate_transform.md'`.
 - 2026-11-28: `/finish GE02` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).
+- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14, coverage run, mutation samples 50 of 50 (header) and 50 of 50 (Lite).

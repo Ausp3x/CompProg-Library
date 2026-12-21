@@ -1,5 +1,10 @@
+#include "../../01-Core/01-template.hpp"
+// A stream << for lll, declared before the header, makes ConvexDiameter writable (03-Geometry/Docs/002-line_segment.md).
+ostream &operator<<(ostream &os, lll n);
 #include "../../03-Geometry/007-rotatingcalipers.hpp"
 #include "../../03-Geometry/004-convexhull.hpp"
+#include "../00-print.hpp"
+#include "../../03-Geometry/007-rotatingcalipers_lite.hpp"
 
 static ulng seed = 20260927;
 static vector<point> input;
@@ -129,12 +134,36 @@ bool identical(const CaliperBoxApprox &a, const CaliperBoxApprox &b) {
     bool ok = a.exists == b.exists && a.edges == b.edges && same(a.area, b.area) && same(a.perimeter, b.perimeter);
     for (int k = 0; k < 4; ++k) { ok = ok && same(a.vertices[k].x, b.vertices[k].x) && same(a.vertices[k].y, b.vertices[k].y); }
     return ok;}
+// Lite forms (03-cpp.md, Lite Forms): on the hull as PLite<lll>, each result required identical to the header's on every
+// call the phases make (whose results the oracles check), so the forms meet the same oracles.
+vector<PLite<lll>> lite(const vector<point> &p) {
+    vector<PLite<lll>> res;
+    for (auto q : p) { res.push_back({q.x, q.y}); }
+    return res;}
+bool identical(const tuple<long double, long double, array<PLite<long double>, 4>> &a, const CaliperBoxApprox &b) {
+    bool ok = same(get<0>(a), b.area) && same(get<1>(a), b.perimeter);
+    for (int k = 0; k < 4; ++k) { ok = ok && same(get<2>(a)[k].x, b.vertices[k].x) && same(get<2>(a)[k].y, b.vertices[k].y); }
+    return ok;}
+void liteCalipers(const ConvexCalipers &c) {
+    ConvexCalipersLite<lll> l(lite(c.p)); int n = c.n;
+    require(l.n == n && int(l.e.size()) == int(c.e.size()) && l.opposite == c.opposite && vector<lll>(c.width) == l.width, "ConvexCalipersLite fields");
+    require(l.antipodalPairs() == c.antipodalPairs(), "ConvexCalipersLite antipodalPairs");
+    auto [i, j, d] = l.diameter(); auto want = c.diameter();
+    require(i == want.first && j == want.second && d == want.squared, "ConvexCalipersLite diameter");
+    auto [w, edge, opposite] = l.minimumWidthApprox(); auto ww = c.minimumWidthApprox();
+    require(same(w, ww.width) && edge == ww.edge && opposite == ww.opposite, "ConvexCalipersLite minimumWidthApprox", ww.width, w);
+    if (n < 3) { return; }
+    require(identical(l.minimumRectangleApprox(false), c.minimumAreaRectangleApprox()), "ConvexCalipersLite area rectangle");
+    require(identical(l.minimumRectangleApprox(true), c.minimumPerimeterRectangleApprox()), "ConvexCalipersLite perimeter rectangle");}
 // Freeman-Shapira forms: bitwise the calipers' boxes, flush with the first edge of least exact objective, and the box oracle.
 void verifyQuadratic(const EdgeOracle &o, const CaliperBoxApprox &ar, const CaliperBoxApprox &pr) {
     int n = int(input.size());
     auto qa = minimumAreaRectangleApproxQuadratic(input), qp = minimumPerimeterRectangleApproxQuadratic(input);
     require(identical(qa, ar), "minimumAreaRectangleApproxQuadratic bitwise equals minimumAreaRectangleApprox", ar.area, qa.area);
     require(identical(qp, pr), "minimumPerimeterRectangleApproxQuadratic bitwise equals minimumPerimeterRectangleApprox", pr.perimeter, qp.perimeter);
+    if (n >= 3) {
+        require(identical(minimumAreaRectangleApproxQuadraticLite(lite(input)), qa), "minimumAreaRectangleApproxQuadraticLite equals the header");
+        require(identical(minimumPerimeterRectangleApproxQuadraticLite(lite(input)), qp), "minimumPerimeterRectangleApproxQuadraticLite equals the header");}
     if (n < 3) {
         long double small_perimeter = n == 2 ? 2 * distanceApprox(input[0], input[1]) : 0;
         for (auto box : {qa, qp}) {
@@ -148,6 +177,7 @@ void verifyQuadratic(const EdgeOracle &o, const CaliperBoxApprox &ar, const Cali
     verifyBox(qp, true, o.areaAt(o.perimeter_edge).value(), 2 * std::sqrt(o.perimeter.value()));}
 long double verify(vector<point> p) {
     input = std::move(p); int n = int(input.size()); ConvexCalipers calipers(input);
+    liteCalipers(calipers);
     long double box = checkExpected(input, calipers, quadrature && n <= 64);
     auto diameter = calipers.diameter();
     if (!n) { require(diameter.first == -1 && diameter.second == -1 && diameter.squared == 0, "empty diameter"); }
@@ -218,8 +248,61 @@ void verifyFarthest(const vector<point> &cloud) {
     require(got.first == want.first && got.second == want.second && got.squared == want.squared, "farthest pair over original indices", static_cast<long double>(want.squared), static_cast<long double>(got.squared));
     require(before == cloud, "farthest pair input preserved");
     auto naive = farthestPairNaive(cloud);
-    require(naive.first == want.first && naive.second == want.second && naive.squared == want.squared, "farthestPairNaive over original indices", static_cast<long double>(want.squared), static_cast<long double>(naive.squared));}
+    require(naive.first == want.first && naive.second == want.second && naive.squared == want.squared, "farthestPairNaive over original indices", static_cast<long double>(want.squared), static_cast<long double>(naive.squared));
+    for (auto [i, j, d] : {farthestPairLite(lite(cloud)), farthestPairNaiveLite(lite(cloud))}) {
+        require(i == want.first && j == want.second && d == want.squared, "farthestPairLite and farthestPairNaiveLite over original indices");}}
 
+// Printing (05-testing.md, Coverage): `<<` text and the hooks through ViewRecorder, whose lll fields (no stream << yet)
+// a derived recorder writes in decimal, and a Lite point (no stream <<) as its coordinates.
+string decimal(lll v) {
+    if (v < 0) { return "-" + decimal(-v); }
+    string t;
+    do { t += char('0' + int(v % 10)); v /= 10; } while (v);
+    return {t.rbegin(), t.rend()};}
+struct WideRecorder : ViewRecorder {
+    template<class T> static void put(std::ostream &os, const T &v) {
+        if constexpr (std::is_same_v<T, lll>) { os << decimal(v); }
+        else if constexpr (requires { v.begin(); }) {
+            os << '{'; int i = 0;
+            for (const auto &x : v) { os << (i++ ? ", " : ""); put(os, x); }
+            os << '}';}
+        else if constexpr (requires { v.x; v.y; } && !requires { os << v; }) { put(os, v.x); os << ' '; put(os, v.y); }
+        else { show(os, v); }}
+    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+};
+template<class T> string viewWide(const T &x) { WideRecorder r; debugView(x, r); return r.text.str(); }
+ostream &operator<<(ostream &os, lll n) { return os << decimal(n); }
+template<class T> concept Writable = requires(std::ostream &os, const T &x) { os << x; };
+static_assert(Writable<ConvexDiameter> && Writable<ConvexWidthApprox> && Writable<CaliperBoxApprox> && Writable<ConvexCalipers>);
+void printing() {
+    phase = "printing"; input.clear();
+    auto far = farthestPair(vector<point>{{-1000000000, -1000000000}, {0, 0}, {1000000000, 1000000000}});
+    require(viewWide(ConvexDiameter{}) == "first: -1\nsecond: -1\nsquared: 0\n", "empty diameter hook");
+    require(viewWide(far) == "first: 0\nsecond: 2\nsquared: 8000000000000000000\n", "diameter hook");
+    require(viewWide(ConvexDiameter{3, 7, lll(1) << 100}) == "first: 3\nsecond: 7\nsquared: 1267650600228229401496703205376\n",
+            "diameter hook beyond 64 bits");
+    require(printOf(ConvexDiameter{}) == "-1 -1 0" && printOf(far) == "0 2 8000000000000000000"
+            && printOf(ConvexDiameter{3, 7, -(lll(1) << 100)}) == "3 7 -1267650600228229401496703205376", "diameter <<");
+    ConvexCalipers none(vector<point>{}), tri(vector<point>{{0, 0}, {4, 0}, {0, 3}}), seg(vector<point>{{0, 0}, {3, 4}});
+    auto width = tri.minimumWidthApprox();
+    require(printOf(ConvexWidthApprox{}) == "0 -1 -1" && printOf(width) == "2.4 1 0", "width <<");
+    require(viewOf(ConvexWidthApprox{}) == "width: 0\nedge: -1\nopposite: -1\n" && viewOf(width) == "width: 2.4\nedge: 1\nopposite: 0\n", "width hook");
+    auto box = seg.minimumAreaRectangleApprox(), rect = ConvexCalipers(vector<point>{{0, 0}, {3, 0}, {0, 4}}).minimumAreaRectangleApprox();
+    require(printOf(CaliperBoxApprox{}) == "0 0 0 0 0 0 0 0 0 0 0 -1 -1" && printOf(box) == "1 0 0 3 4 3 4 0 0 0 10 -1 -1"
+            && printOf(rect) == "1 0 0 3 0 3 4 0 4 12 14 0 -1", "box <<");
+    require(viewOf(CaliperBoxApprox{}) == "exists: 0\nvertices: {0 0, 0 0, 0 0, 0 0}\narea: 0\nperimeter: 0\nedges: {-1, -1}\n"
+            && viewOf(box) == "exists: 1\nvertices: {0 0, 3 4, 3 4, 0 0}\narea: 0\nperimeter: 10\nedges: {-1, -1}\n", "box hook");
+    require(printOf(none) == "" && printOf(seg) == "0 0 3 4" && printOf(tri) == "0 0 4 0 0 3", "calipers <<");
+    require(viewWide(none) == "p: {}\nopposite: {}\nwidth: {}\n" && viewWide(seg) == "p: {0 0, 3 4}\nopposite: {}\nwidth: {}\n"
+            && viewWide(tri) == "p: {0 0, 4 0, 0 3}\nopposite: {2, 0, 1}\nwidth: {12, 12, 12}\n", "calipers hook");
+    for (auto c : {none, seg, tri}) { require(viewWide(ConvexCalipersLite<lll>(lite(c.p))) == viewWide(c), "ConvexCalipersLite hook as the header's"); }}
+// The Lite point type every form of the file opens with: each member on lng, the order on both coordinates.
+void liteHead() {
+    phase = "Lite head";
+    using P = PLite<lng>; P a{3, -2}, b{-1, 5};
+    require(a + b == P{2, 3} && a - b == P{4, -7} && a * 3 == P{9, -6} && a / 2 == P{1, -1} && !(a == b), "PLite arithmetic");
+    require(b < a && !(a < b) && P{3, 1} < P{3, 2} && !(P{3, 2} < P{3, 1}) && !(P{4, 0} < P{3, 9}), "PLite order");
+    require(a.dot(b) == -13 && a.cross(b) == 13 && viewOf(a) == "x: 3\ny: -2\n", "PLite dot, cross and hook");}
 int main(int argc, char **argv) {
     if (argc > 1 && string(argv[1]) == "--fractions") {
         auto read = [](string s) { ulll x = 0; for (char c : s) { x = x * 10 + c - '0'; } return x; };
@@ -247,6 +330,8 @@ int main(int argc, char **argv) {
         if (invalid == "denominator") { return ConvexCalipers::ratioLess(0, 0, 0, 1); }
         if (invalid == "farthest-bound") { return farthestPair(vector<point>{{0, 0}, {-1000000001, 0}}).first; }
         if (invalid == "farthest-naive-bound") { return farthestPairNaive(vector<point>{{0, 0}, {0, 1000000001}}).first; }
+        if (invalid == "lite-rectangle") { (void)ConvexCalipersLite<lll>(vector<PLite<lll>>{{0, 0}, {3, 4}}).minimumRectangleApprox(false); return 0; }
+        if (invalid == "lite-quadratic") { (void)minimumAreaRectangleApproxQuadraticLite(vector<PLite<lll>>{}); return 0; }
         int form = 0;
         for (auto [prefix, f] : {pair{string("area-quadratic-"), 1}, pair{string("perimeter-quadratic-"), 2}}) {
             if (invalid.starts_with(prefix)) { invalid = invalid.substr(prefix.size()); form = f; }}
@@ -254,6 +339,7 @@ int main(int argc, char **argv) {
         if (form == 1) { return minimumAreaRectangleApproxQuadratic(p).exists; }
         if (form == 2) { return minimumPerimeterRectangleApproxQuadratic(p).exists; }
         ConvexCalipers c(p); return c.n == -1;}
+    printing(); liteHead();
     std::mt19937_64 rng(seed);
     phase = "regressions and extreme coordinates";
     for (auto p : vector<vector<point>>{{},{{0,0}},{{0,0},{3,4}},{{0,0},{4,0},{0,3}},{{-2,-1},{2,-1},{2,1},{-2,1}},{{0,0},{7,2},{9,6},{2,4}},{{-1000000000,-1000000000},{1000000000,-1000000000},{1000000000,1000000000},{-1000000000,1000000000}},{{-1000000000,-999999999},{999999999,999999998},{1000000000,1000000000}},{{0,0},{1,-4},{4,-5},{7,-4},{9,0},{6,6},{1,5}}}) { verify(convexHull(p)); }
@@ -330,7 +416,8 @@ int main(int argc, char **argv) {
         require(ConvexCalipers::ratioLess(a, b, c, d) == (product(a, d) < product(c, b)), "256-bit schoolbook fraction comparison");}
     phase = "farthest pair over clouds with duplicates, collinear points and ties";
     for (auto p : vector<vector<point>>{{}, {{5, 5}}, {{5, 5}, {5, 5}}, {{1, 1}, {1, 1}, {1, 1}}, {{0, 0}, {2, 0}, {1, 0}, {0, 0}, {2, 0}},
-        {{0, 0}, {1, 0}, {1, 1}, {0, 1}}, {{1, 1}, {0, 0}, {1, 0}, {0, 1}, {1, 1}}, {{-1000000000, -1000000000}, {1000000000, 1000000000}, {0, 0}}}) { verifyFarthest(p); }
+        {{0, 0}, {1, 0}, {1, 1}, {0, 1}}, {{1, 1}, {0, 0}, {1, 0}, {0, 1}, {1, 1}}, {{-1000000000, -1000000000}, {1000000000, 1000000000}, {0, 0}},
+        {{1, 1}, {2, 0}, {0, 2}, {0, 0}, {2, 2}}}) { verifyFarthest(p); }
     for (int t = 0; t < rounds; ++t) {
         vector<point> p; int n = int(rng() % 40); lng c = t % 4 == 3 ? 1000000000 : t % 4 == 2 ? 1 : 6;
         for (int k = 0; k < n; ++k) { p.push_back({lng(rng() % (2 * c + 1)) - c, t % 5 == 0 ? 3 : lng(rng() % (2 * c + 1)) - c}); }

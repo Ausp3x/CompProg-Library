@@ -3,42 +3,53 @@
 #include "../06-Miscellaneous/002-customhash.hpp"
 #include "001-point.hpp"
 
-// T: O(1), M: O(1). Increasing original ids, lexicographically smallest on ties; fewer than two points: {-1, -1}, 0.
+// T: O(1); M: O(1)
 struct ClosestPair {
+    // ids = the original indices, increasing, {-1, -1} for fewer than two points
     pair<int, int> ids{-1, -1};
     lll distance2 = 0;
+    template<typename W = lll> friend ostream &operator<<(ostream &os, const ClosestPair &a) requires requires(W v) { os << v; } {
+        return os << a.ids.first << ' ' << a.ids.second << ' ' << W(a.distance2);}
+    template<typename O> friend void debugView(const ClosestPair &a, O &out) { out("ids", a.ids); out("distance2", a.distance2); }
 };
 
 namespace closest_detail {
     template<typename W> struct Best {
         pair<int, int> ids{-1, -1};
+        // d = the squared distance of ids
         W d{};
     };
+    // D: the squares of the spans sum to at most 2^127 - 1, asserted
     inline void fits(std::initializer_list<ulll> spans) {
         [[maybe_unused]] ulll room = (ulll(1) << 127) - 1;
         for (ulll s : spans) {
             assert(s * s <= room);
             room -= s * s;}}
+    // D: p nonempty, its squared bounding-box diagonal at most 2^127 - 1, asserted
     template<typename T> void fits(const vector<Point2<T>> &p) {
         auto [x0, x1] = std::minmax_element(p.begin(), p.end(), [](auto a, auto b) { return a.x < b.x; });
         auto [y0, y1] = std::minmax_element(p.begin(), p.end(), [](auto a, auto b) { return a.y < b.y; });
         fits({ulll(lll(x1->x) - x0->x), ulll(lll(y1->y) - y0->y)});}
+    // D: p nonempty, its squared bounding-box diagonal at most 2^127 - 1, asserted
     template<typename T> void fits(const vector<Point3<T>> &p) {
         Point3<T> lo = p[0], hi = lo;
         for (auto q : p) {
             lo = {min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)};
             hi = {max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z)};}
         fits({ulll(lll(hi.x) - lo.x), ulll(lll(hi.y) - lo.y), ulll(lll(hi.z) - lo.z)});}
-    // floor(sqrt(d)) or one more for 0 <= d < 2^127: the 64-bit significand rounds the root by less than half a unit; any d stays bounded.
+    // D: 0 <= d < 2^127; R: floor(sqrt(d)) or floor(sqrt(d)) + 1
     inline lll cellSide(lll d) { return lll(std::sqrt(static_cast<long double>(ulll(d)))); }
+    // E: b = {i, j} increasing when their squared distance is smaller, or equal with smaller ids
     template<typename P, typename W> void update(const vector<P> &p, Best<W> &b, int i, int j) {
         pair<int, int> ij = std::minmax(i, j); W d = dist2(p[i], p[j]);
         if (b.ids.first < 0 || d < b.d || (d == b.d && ij < b.ids)) { b = {ij, d}; }}
+    // R: the best pair over all pairs, by update
     template<typename P> ClosestPair naive(const vector<P> &p) {
         Best<lll> b;
         for (int j = 1; j < int(p.size()); ++j) {
             for (int i = 0; i < j; ++i) { update(p, b, i, j); }}
         return {b.ids, b.d};}
+    // E: best, per = the sorted triple i, j, k and its perimeter when smaller, or equal with smaller ids
     inline void updateTriangle(const vector<dpoint> &q, array<int, 3> &best, long double &per, int i, int j, int k) {
         array<int, 3> t{i, j, k}; sort(t.begin(), t.end());
         long double v = distanceApprox(q[t[0]], q[t[1]]) + distanceApprox(q[t[1]], q[t[2]]) + distanceApprox(q[t[0]], q[t[2]]);
@@ -49,7 +60,7 @@ namespace closest_detail {
         return q;}
     template<typename T> bool finite(const vector<Point2<T>> &p) {
         return std::all_of(p.begin(), p.end(), [](auto q) { return __builtin_isfinite(q.x) && __builtin_isfinite(q.y); });}
-    // Equal points are adjacent in (point, id) order, so zero distances are settled before any strip.
+    // R: the ids in (point, id) order; E: b updated by the pair 0, 1 and by each pair of equal neighbours
     template<typename P, typename W> vector<int> sorted(const vector<P> &p, Best<W> &b) {
         vector<int> ids(p.size()); iota(ids.begin(), ids.end(), 0);
         sort(ids.begin(), ids.end(), [&](int i, int j) { return p[i] != p[j] ? p[i] < p[j] : i < j; });
@@ -57,18 +68,18 @@ namespace closest_detail {
         for (int i = 1; i < int(p.size()); ++i) {
             if (p[ids[i - 1]] == p[ids[i]]) { update(p, b, ids[i - 1], ids[i]); }}
         return ids;}
+    // D: n >= 2 in the domain of closestPair or closestPairApprox; R: the best pair, its squared distance in Wide<T>
     template<typename T> Best<geometry_detail::Wide<T>> closest2(const vector<Point2<T>> &p) {
         using W = geometry_detail::Wide<T>;
         int n = int(p.size());
         Best<W> b;
         vector<int> ids = sorted(p, b);
         auto update = [&](int i, int j) { closest_detail::update(p, b, i, j); };
-        // Integral only: rounded floating distances can tie a non-adjacent pair with a smaller id.
         bool line = std::is_integral_v<T> && (std::all_of(p.begin(), p.end(), [&](auto q) { return q.x == p[0].x; }) ||
                                               std::all_of(p.begin(), p.end(), [&](auto q) { return q.y == p[0].y; }));
         if (line) {
             for (int i = 1; i < n; ++i) { update(ids[i - 1], ids[i]); }}
-        if (b.d == W(0) || line) { return b; }
+        if (b.d == W(0) || line) { return b; } // guard
         vector<int> tmp(n);
         auto by_y = [&](int i, int j) { return p[i].y != p[j].y ? p[i].y < p[j].y : p[i] < p[j]; };
         auto square = [](W x) { return x * x; };
@@ -89,7 +100,7 @@ namespace closest_detail {
                 tmp[k++] = a;}};
         solve(solve, 0, n);
         return b;}
-    // Random-incremental grid (Khuller–Matias): false on a side outside [2^-1020, 2^980) or below span / 2^40, where cells stop being exact.
+    // D: n >= 2; R: false when a cell side leaves [2^(-1020), 2^980) or reaches span / 2^40; E: b = the best pair if true
     template<typename T> bool incremental(const vector<Point2<T>> &p, Best<long double> &b, ulng seed) {
         using C = std::conditional_t<(sizeof(T) <= sizeof(double)), double, long double>;
         struct Slot { lng x, y; int head; };
@@ -108,13 +119,11 @@ namespace closest_detail {
             ulng h = CustomHash::combine(CustomHash::splitMix64(ulng(x) + seed), ulng(y)) & mask;
             while (slot[h].head >= 0 && (slot[h].x != x || slot[h].y != y)) { h = (h + 1) & mask; }
             return slot[h];};
-        // Fine cells of side s, offsets from the minimum truncated; a point's 2 x 2 block of coarse cells (side 2 s) holds every fine neighbour.
         auto fine = [&](int i) { return pair{lng(double(C(p[i].x) - ox) * inv), lng(double(C(p[i].y) - oy) * inv)}; };
         auto insert = [&](int i) {
             auto [u, v] = fine(i); Slot &c = find(u >> 1, v >> 1);
             if (c.head < 0) { c.x = u >> 1; c.y = v >> 1; used.push_back(&c - slot.data()); }
             next[i] = std::exchange(c.head, i);};
-        // Side sqrt(d) (1 + 2^-8): a pair in non-adjacent fine cells is more than sqrt(d) apart despite rounding, so it cannot tie d.
         auto rebuild = [&](int m) {
             double s = double(std::sqrt(b.d) * (1 + 0x1p-8L));
             if (!(s >= 0x1p-1020 && s < 0x1p980 && span < 0x1p40 * s)) { return false; }
@@ -135,7 +144,8 @@ namespace closest_detail {
         return true;}
 } // namespace closest_detail
 
-// T: O(n * log(n)), M: O(n). Signed integral T of at most 64 bits, n <= INT_MAX; the squared bounding-box diagonal fits lll.
+// T: O(n * log(n)); M: O(n)
+// D: signed integral T of 64 bits at most, n <= INT_MAX, squared box diagonal < 2^127; R: smallest ids on ties
 template<typename T> ClosestPair closestPair(const vector<Point2<T>> &p) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T> && sizeof(T) <= sizeof(lng));
     assert(p.size() <= INT_MAX);
@@ -144,7 +154,8 @@ template<typename T> ClosestPair closestPair(const vector<Point2<T>> &p) {
     auto b = closest_detail::closest2(p);
     return {b.ids, b.d};}
 
-// T: O(n^2), M: O(1). closestPair's domain, result and tie rule, scanning every pair.
+// T: O(n^2); M: O(1)
+// D: as closestPair; R: as closestPair
 template<typename T> ClosestPair closestPairNaive(const vector<Point2<T>> &p) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T> && sizeof(T) <= sizeof(lng));
     assert(p.size() <= INT_MAX);
@@ -152,7 +163,8 @@ template<typename T> ClosestPair closestPairNaive(const vector<Point2<T>> &p) {
     closest_detail::fits(p);
     return closest_detail::naive(p);}
 
-// T: O(n * log(n)), M: O(n). closestPair's domain, result and tie rule; y sweep over an x-ordered set (KACTL).
+// T: O(n * log(n)); M: O(n)
+// D: as closestPair; R: as closestPair
 template<typename T> ClosestPair closestPairSimple(const vector<Point2<T>> &p) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T> && sizeof(T) <= sizeof(lng));
     assert(p.size() <= INT_MAX);
@@ -164,7 +176,6 @@ template<typename T> ClosestPair closestPairSimple(const vector<Point2<T>> &p) {
     if (!b.d) { return {b.ids, 0}; }
     sort(ids.begin(), ids.end(), [&](int i, int j) { return p[i].y < p[j].y; });
     std::map<pair<lll, lll>, int> s;
-    // d > sqrt(best): the window keeps every point within the best distance, ties included.
     for (int k = 0, j = 0; k < n; ++k) {
         auto q = p[ids[k]]; lll d = closest_detail::cellSide(b.d) + 1;
         for (; lll(p[ids[j]].y) <= q.y - d; ++j) { s.erase({p[ids[j]].x, p[ids[j]].y}); }
@@ -173,7 +184,8 @@ template<typename T> ClosestPair closestPairSimple(const vector<Point2<T>> &p) {
         s[{q.x, q.y}] = ids[k];}
     return {b.ids, b.d};}
 
-// T: O(n) expected, M: O(n). closestPair's domain, result and tie rule; seeded Las Vegas (the seed affects only time).
+// T: O(n) expected; M: O(n)
+// D: as closestPair; R: as closestPair for every seed, which affects only the time
 template<typename T> ClosestPair closestPairRandomized(const vector<Point2<T>> &p, ulng seed = CustomHash::rnd) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T> && sizeof(T) <= sizeof(lng));
     assert(p.size() <= INT_MAX);
@@ -185,7 +197,6 @@ template<typename T> ClosestPair closestPairRandomized(const vector<Point2<T>> &
     for (int k = 0; k < n; ++k) {
         int i = int(CustomHash::splitMix64(seed++) % ulng(n)), j = int(CustomHash::splitMix64(seed++) % ulng(n - 1));
         update(i, j + (j >= i));}
-    // Rabin: d is the least of n sampled distances, so cells of side s >= floor(sqrt(d)) (single points if d == 0) hold O(n) expected pairs.
     bool point_cells = !b.d;
     ulng s = ulng(point_cells ? 1 : closest_detail::cellSide(b.d));
     T x0 = std::min_element(p.begin(), p.end(), [](auto u, auto v) { return u.x < v.x; })->x;
@@ -220,8 +231,8 @@ template<typename T> ClosestPair closestPairRandomized(const vector<Point2<T>> &
                 for (int j = start[e]; j < start[e + 1]; ++j) { update(member[i], member[j]); }}}}
     return {b.ids, b.d};}
 
-// T: O(n) expected on distinct points whose best distances stay in [2^-1020, 2^980) and above span / 2^40, else O(n * log(n)) expected; O(n^3) worst; M: O(n).
-// Floating T (wider ones as long double points), finite, n <= INT_MAX; closestPair's ids and tie rule on computed long double squared distances for every seed (Las Vegas); n < 2: {-1, -1}.
+// T: O(n^3), O(n * log(n)) expected, O(n) expected for distinct points in the grid's range; M: O(n)
+// D: floating T, finite, n <= INT_MAX; R: increasing ids of a least computed dist2, smallest on ties; N: {-1, -1}
 template<typename T> pair<int, int> closestPairApprox(const vector<Point2<T>> &p, ulng seed = CustomHash::rnd) {
     static_assert(std::is_floating_point_v<T>);
     if constexpr (!std::is_same_v<T, float> && !std::is_same_v<T, double> && !std::is_same_v<T, long double>) {
@@ -231,10 +242,10 @@ template<typename T> pair<int, int> closestPairApprox(const vector<Point2<T>> &p
     assert(finite);
     if (p.size() < 2 || !finite) { return {-1, -1}; }
     closest_detail::Best<long double> b;
-    // Below 1024 points the divide and conquer is faster (i9-11900H, GCC 15).
     return p.size() >= 1024 && closest_detail::incremental(p, b, seed) ? b.ids : closest_detail::closest2(p).ids;}
 
-// T: O(n * log(n)), M: O(n). closestPair's domain and tie rule for Point3; deterministic and exact.
+// T: O(n * log(n)); M: O(n)
+// D: as closestPair, the diagonal over three axes; R: as closestPair
 template<typename T> ClosestPair closestPair3(const vector<Point3<T>> &p) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T> && sizeof(T) <= sizeof(lng));
     assert(p.size() <= INT_MAX);
@@ -262,7 +273,6 @@ template<typename T> ClosestPair closestPair3(const vector<Point3<T>> &p) {
             std::copy(tmp.begin() + l, tmp.begin() + r, v.begin() + l);};
         merge(ys, by_y); merge(zs, by_z);
         lll d = ans.d, s = closest_detail::cellSide(d);
-        // Truncated rows are at least s >= floor(sqrt(d)) tall: a pair within sqrt(d) shares a row or spans two adjacent rows.
         int rows = 0;
         for (int i = l; i < r; ++i) {
             int a = ys[i];
@@ -283,7 +293,8 @@ template<typename T> ClosestPair closestPair3(const vector<Point3<T>> &p) {
     solve(solve, 0, n);
     return {ans.ids, ans.d};}
 
-// T: O(n^2), M: O(1). closestPair3's domain, result and tie rule, scanning every pair.
+// T: O(n^2); M: O(1)
+// D: as closestPair3; R: as closestPair3
 template<typename T> ClosestPair closestPair3Naive(const vector<Point3<T>> &p) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T> && sizeof(T) <= sizeof(lng));
     assert(p.size() <= INT_MAX);
@@ -291,8 +302,8 @@ template<typename T> ClosestPair closestPair3Naive(const vector<Point3<T>> &p) {
     closest_detail::fits(p);
     return closest_detail::naive(p);}
 
-// T: O(n * log(n)), M: O(n). Integral T of at most 64 bits or floating T, finite, differences zero or normal, n <= INT_MAX; increasing ids
-// of a least computed perimeter d(i, j) + d(j, k) + d(i, k), smallest on ties; degenerate triangles count; fewer than three: {-1, -1, -1}.
+// T: O(n * log(n)); M: O(n)
+// D: integral T of at most 64 bits, or floating T with differences 0 or normal; R: increasing ids; N: {-1, -1, -1}
 template<typename T> array<int, 3> minimumPerimeterTriangleApprox(const vector<Point2<T>> &p) {
     static_assert(std::is_floating_point_v<T> || (std::is_integral_v<T> && sizeof(T) <= sizeof(lng)));
     assert(p.size() <= INT_MAX);
@@ -306,15 +317,12 @@ template<typename T> array<int, 3> minimumPerimeterTriangleApprox(const vector<P
     array<int, 3> best{-1, -1, -1};
     long double per = 0;
     auto update = [&](int i, int j, int k) { closest_detail::updateTriangle(q, best, per, i, j, k); };
-    // Three equal points settle a zero perimeter; afterwards each point repeats at most twice, which the packing bound needs.
     for (int i = 2; i < n; ++i) {
         if (q[ids[i - 2]] == q[ids[i]]) { update(ids[i - 2], ids[i - 1], ids[i]); }}
     if (best[0] >= 0) { return best; }
     update(0, 1, 2);
     auto by_y = [&](int i, int j) { return q[i].y < q[j].y; };
-    // The slack keeps every triple whose computed perimeter ties per although rounding moves it across a filter.
     auto half = [&] { return per / 2 * (1 + 0x1p-40L); };
-    // A triangle of perimeter <= per spans at most per / 2 in x and y; one side holds O(1) points per such window.
     auto solve = [&](auto &&solve, int l, int r) -> void {
         if (r - l < 6) {
             for (int i = l; i < r; ++i) {
@@ -335,7 +343,8 @@ template<typename T> array<int, 3> minimumPerimeterTriangleApprox(const vector<P
     solve(solve, 0, n);
     return best;}
 
-// T: O(n^3), M: O(n). minimumPerimeterTriangleApprox's domain, result and tie rule, scanning every triple.
+// T: O(n^3); M: O(n)
+// D: as minimumPerimeterTriangleApprox; R: as minimumPerimeterTriangleApprox
 template<typename T> array<int, 3> minimumPerimeterTriangleApproxNaive(const vector<Point2<T>> &p) {
     static_assert(std::is_floating_point_v<T> || (std::is_integral_v<T> && sizeof(T) <= sizeof(lng)));
     assert(p.size() <= INT_MAX);

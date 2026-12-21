@@ -230,5 +230,5 @@ def box_oracle(binary, args, env):
     print(f'PASS rotatingcalipers Python box-area oracle: {len(groups)} hulls, {total} calls (cyclic start, quarter turn, translation)', flush=True)
 
 if __name__ == '__main__':
-    raise SystemExit(main('007-rotatingcalipers', ['clockwise', 'collinear', 'duplicate', 'range', 'denominator', 'farthest-bound', 'farthest-naive-bound',
+    raise SystemExit(main('007-rotatingcalipers', ['clockwise', 'collinear', 'duplicate', 'range', 'denominator', 'farthest-bound', 'farthest-naive-bound', 'lite-rectangle', 'lite-quadratic',
                                           *(f'{form}-quadratic-{probe}' for form in ('area', 'perimeter') for probe in ('clockwise', 'collinear', 'duplicate', 'range'))], oracle))

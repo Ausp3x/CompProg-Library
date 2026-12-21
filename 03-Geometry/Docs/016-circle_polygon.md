@@ -20,15 +20,31 @@ The signed area of the disk intersected with the triangle `(c.c, a, b)`: positiv
 
 Input: a polygon as a ring or as rings, nonzero winding counting as inside (consistent with `polygonContains`), and `r > 0` (asserted). Output: the circle's arcs inside the polygon as CCW angle pairs `(begin, end)` about `c.c`, with `begin` in `[-π, π)` and `begin < end <= begin + 2π`, sorted by `begin` and disjoint; touching points do not split an arc. A circle entirely inside gives `{(-π, π)}`, one entirely outside no arcs.
 
-Each crossing contributes an event, a winding step of ±1 by the sign of `dot(edge direction, crossing - c.c)`. The number of crossings on an edge comes from its endpoint statuses (inside, on, outside), each computed once per vertex, so adjacent edges always agree. A vertex on the circle counts as inside a radius `r + ε` circle; edges leaving or arriving tangentially there produce a step at the vertex. An outside-outside edge crosses twice exactly when its closest point lies inside the segment and the discriminant is positive. Roots are clamped to the segment and used only for angles. Touches (on-circle vertices and tangencies) add zero steps, which keeps the reference angle, the midpoint of the largest gap between event angles, off the boundary. A single `polygonWinding` query there seeds the sweep. Arcs carry the original event angles; only a `begin` of exactly π is shifted to −π. `O(n * log(n))` time, `O(n)` memory.
+Each crossing contributes an event, a winding step of ±1 by the sign of `dot(edge direction, crossing - c.c)`. The number of crossings on an edge comes from its endpoint statuses (inside, on, outside), each computed once per vertex, so adjacent edges always agree. A vertex on the circle counts as inside a radius `r + ε` circle; edges leaving or arriving tangentially there produce a step at the vertex. An outside-outside edge crosses twice exactly when its closest point lies inside the segment and the discriminant is positive. Roots are clamped to the segment and used only for angles. Touches (on-circle vertices and tangencies) add zero steps, which keeps the reference angle, the midpoint of the largest gap between event angles, off the boundary. A single `polygonWinding` query there seeds the sweep, which runs counterclockwise from the reference angle; an arc open at that angle closes last and takes the begin of the last opening. Arcs carry the original event angles; only a `begin` of exactly π is shifted to −π. `O(n * log(n))` time, `O(n)` memory.
 
 Near-degenerate rounded inputs can split or join an arc across a gap of about `1e-19` rad. The same happens when two edges cross the circle at one point that is not a shared vertex, for example rings crossing each other on the circle. By the numeric policy no epsilon merges such events. A single simple integral ring within the exact range above produces no slivers, and the tests check that.
+
+### Lite Forms
+
+`016-circle_polygon_lite.hpp` (`03-cpp.md`, Lite Forms) holds the forms `diskTriangleAreaApproxLite`, `diskPolygonAreaApproxLite`, `diskRingsAreaApproxLite` and `circleArcsInPolygonApproxLite` (ring and rings) over the folder's `PLite<T>` (`00-notes.md`, Lite Forms), with the helpers `diskFanLite` (the header's `fan`) and `circleWindingLite`. A circle is its center `PLite<T> c` and radius `T r`, since the file cannot include `006-circle.hpp`. `T` is floating and every value is computed in `T` by the header's expressions in the header's order, so for `T = long double` (the header computes in `long double`) each form returns the header's value bit for bit, which the tests require through every exact comparison of the suite. Grab prints the three area forms in 30, 33 and 40 lines and `circleArcsInPolygonApproxLite` in 74, with what each uses.
+
+- Left out: the radius assertions (`CircleApprox`'s `r >= 0` and finite center, the arcs' `r > 0`), which keep no memory access in bounds; at `r = 0` the arcs form returns the whole circle `(-pi, pi)` when the centre lies inside the rings and no arc when it lies outside them.
+- `circleWindingLite` replaces the call of `polygonWinding` at the reference point: the same crossing rule, without the boundary test, which the reference point avoids, as it lies inside the largest gap between event angles.
 
 ### Renames
 
 | Planned name | Implemented as | Reason |
 |---|---|---|
 | `circleBoundaryArcsInPolygon` | `circleArcsInPolygonApprox` | Naming policy: rounded `long double` angles |
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header or its Lite file, with what it protects.
+
+- `circle_polygon_detail::fan`: the signed area of the disk intersected with one fan triangle.
+  - Guard, `if (dd == 0 || r == 0) { return 0; }`: a degenerate fan (`a = b`, so `d = 0`) or a zero radius returns 0 at once. Without it the general path returns the same value: with `d = 0` the cross `h` is 0, so `g = 0` and the sector `sector(a, a) = 0` is returned (the quotient `m = 0 / 0` is computed but never read); with `r = 0` both `g = -h^2 <= 0` and the sector's factor `r^2 = 0` give 0 (possibly `-0`, which compares equal). It keeps the not-a-number `m` out of the computation and the shortcut out of the reader's doubt, and every test passes without it.
+- `diskFanLite`: the same in the Lite file.
+  - Guard, `if (dd == 0 || r == 0) { return 0; }`: as in `circle_polygon_detail::fan`.
 
 ## Feature-to-Test Map
 
@@ -44,31 +60,54 @@ Near-degenerate rounded inputs can split or join an arc across a gap of about `1
 | `diskPolygonAreaApprox` | Inscribed (π) and circumscribed (4) circles of a square; zero radius; disjoint; clockwise negative; empty; random simple polygons with integral and real circles; Pythagorean polygons with vertices on the circle | Exact values, polar integration |
 | `diskRingsAreaApprox` | A square hole inside a disk (`9π - 4`); fixed and random holes | Exact value, sum of rings, polar integration |
 | `circleArcsInPolygonApprox` | Full circle; outside; the tangent sides of the rectangle `[-5, 5] x [-3, 3]` with `r = 5` (exact `asin(0.6)` arcs); a box inscribed in the circle; a diamond, a star and a triangle touching at vertices; a wedge from the center; a near-degenerate `r = sqrt(2)` hole; a diamond hole touching the circle from inside (full arc); two rings crossing on the circle at (3, 4); random and Pythagorean cases; ring equals rings; a 200,000-vertex star with one arc per spike | Midpoint membership, exact values |
+| Lite forms: all four, the arcs form for a ring and for rings | The `lite` pass: `main` runs `suite` a second time from the same seed with `lite` set, so `triangleAreaOf`, `polygonAreaOf`, `ringsAreaOf` and `arcsOf` call the forms on `long double` points; every phase above, its exact comparisons included | The same oracles |
+| The Lite point type `PLite`: each member | `liteHead`: `+`, `-`, `*`, `/`, `==`, `<` on both coordinates, `dot`, `cross` and the hook on `lng` | Hand-computed literals |
 
 A hand mutation check (2026-10-11, optimized full suite on a copy of the tree) tried 5 mutants. Three were caught: the tangency branch of outside-outside edges dropped, the tangent zero step dropped, and the on-circle vertex zero steps dropped (caught by the diamond hole touching the circle from inside). Two are equivalent: `dot >= 0` changed to `> 0` at an on-circle vertex (at an exact tangency the clamped root equals the vertex angle), and the chord end nudged by `1e-12` (the area is stationary at the true crossing, so the effect is second order).
 
 ## Commands and Results
 
-Package runs 2026-10-11: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.7, GNU++20. Later runs recorded only pass or fail; the library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
-| Command | Result |
+SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 1,683 tokens identical. Access and printing: the header defines no struct, so neither applies. Contracts: `## Contracts` above. It also wrote the Lite forms of `016-circle_polygon_lite.hpp` (Lite Forms above), tested through the same test functions.
+
+Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here: the domain and result lines of the Lite forms say what each computes (the signed area of the disk intersected with the triangle, not a reference to the header), the header's result lines say "intersected with", Lite Forms above states what the arcs form returns at `r = 0`, and the tester's Lite pass requires each form's result to equal the header's bit for bit beside the oracles. The session then added a case with a repeated vertex, on and off the circle, which must change no arc and no area; it reaches the zero-length edge of `circle_polygon_detail::fan` and of `diskFanLite`, whose test now carries `// guard` with its item under Internals.
+
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, first ran on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`) and after the guard tags and the repeated-vertex case again (logs `~/.cache/cp-checks/SUP35-geo3`); GCC 16 then rejected the case's `vector::insert` with a false `-Warray-bounds` error under `-Werror`, so it builds the list in a loop, and the tester's own stages ran a third time (logs `~/.cache/cp-checks/SUP35-geo4`), the stress round a fourth after its limit per compile and run was raised from 720 s to 1,500 s (logs `~/.cache/cp-checks/SUP35-geo5`): the Lite pass runs the whole suite a second time, and with three sessions' mutation runs beside it the checked build passed 720 s in stress and the sanitized build ran 574 s; every stage passed:
+
+| Stage | Result |
 |---|---|
-| 2026-10-11: `016-circle_polygon_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 92,058 checks per configuration, 2 probes, `MEMORY peak=547MB` |
-| 2026-10-11: same with `CXX=g++-14` | PASS, 92,058 checks per configuration, 2 probes, `MEMORY peak=543MB` |
-| 2026-10-11: `016-circle_polygon_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 684,333 checks, `MEMORY peak=381MB` |
-| 2026-10-11: `02-integration.py --sanitizers` | Stopped at a failure outside GE24 (`96-Local Testing/01-Core/19-poly_tester.cpp` of C11 needs its second unit `19-poly_tester_tu.cpp`, which the script did not link). The same checks ran directly and passed with no warnings: each of `10`, `11`, `16`, `17`, `998-basic` and `999-all` alone, and a two-translation-unit program using every operation, with `g++` and `g++-14` under `-Wall -Wextra -Wconversion` and with ASan/UBSan |
-| 2026-10-11: `03-consistency.py --braces` on the four headers, testers and benchmark; `03-consistency.py` | No violations; no errors |
-| 2026-11-06 SUP22: `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-11-10 SUP25: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 879 MB; optimized 0.1 s compile + 10.1 s run, checked 21.4 s + 59.0 s, ASan/UBSan 21.9 s + 67.3 s; MEMORY peak 1096 MB |
-| 2026-11-10 SUP25: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 942 MB; optimized 0.2 s compile + 11.6 s run, checked 25.5 s + 85.0 s, ASan/UBSan 23.4 s + 73.9 s; MEMORY peak 1040 MB |
-| 2026-11-10 SUP25: `01-run.py --mode quick` | PASS (counts not recorded); optimized 31.3 s compile + 0.8 s run, checked 24.8 s + 15.8 s; MEMORY peak 880 MB |
-| 2026-11-10 SUP25: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 907 MB; optimized 0.1 s compile + 32.2 s run, checked 10.3 s + 276.8 s, ASan/UBSan 11.1 s + 220.3 s; MEMORY peak 721 MB |
+| `016-circle_polygon full g++` | PASS, 242,447 checks per configuration, 3 configurations, 2 assertion probes, the Lite forms on the same inputs; `MEMORY peak=1179MB` |
+| `016-circle_polygon full g++-14` | PASS, the same, `MEMORY peak=1162MB` |
+| `016-circle_polygon stress` | PASS, 1,808,586 checks per configuration, `MEMORY peak=137MB` |
+| `016-circle_polygon coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `migration`, `integration` (657 s), `workspace`, `consistency`, `braces` | PASS |
+
+The mutation sample is no longer a final check (user decision 2026-12-21), so this run recorded none.
 
 ```bash
-python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode full --seed 20260927
-CXX=g++-14 python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode full --seed 20260927
-python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode stress --seed 42 --configuration optimized
+python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
+python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode full --seed 1
+python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-21, header blob `e2a5144a4f54`; `05-testing.md`, Coverage), the stage `016-circle_polygon coverage` of the run above:
+
+Coverage run (2026-12-21, lite blob `37fe8d3403f9`), the same stage, for `016-circle_polygon_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 75 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 83 lines, 4 never executed
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/016-circle_polygon_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 48 branches, 2 with an outcome never taken; Lite: 56 branches, none
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 21 and 57.
+- Lite form: lines 7, 11, 12 and 13 (`PLite`'s fields, `/`, `==` and `<`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
 
 ## Benchmarks
 
@@ -100,3 +139,4 @@ Search aliases (SUP24, grab --find): 圆与多边形面积交, 圆与三角形�
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename Polygon = vector<point>>`), so `grab` of a function brings that type and calls deduce as before; `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
+- 2026-12-21: SUP35 conversion (comments, Contracts; no struct, so no access labels or printing) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14 with the coverage run.

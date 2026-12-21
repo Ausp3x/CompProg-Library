@@ -7,6 +7,7 @@
 namespace fixed_radius_detail {
     inline lng floorDiv(lng x, lng r) { return x >= 0 ? x / r : -((r - 1 - x) / r); }
     inline ulng key(lng x, lng y) { return ulng(uint32_t(int32_t(x))) << 32 | uint32_t(int32_t(y)); }
+    // R: the sign of a * b - c * d, exact
     inline int compareProducts(ulll a, ulll b, ulll c, ulll d) {
         auto mul = [](ulll x, ulll y) {
             ulll x0 = ulng(x), x1 = x >> 64, y0 = ulng(y), y1 = y >> 64;
@@ -14,13 +15,18 @@ namespace fixed_radius_detail {
             return pair<ulll, ulll>{x1 * y1 + (p01 >> 64) + (p10 >> 64) + (mid >> 64), (mid << 64) | ulng(p00)};};
         auto x = mul(a, b), y = mul(c, d);
         return x < y ? -1 : x > y ? 1 : 0;}
-    // 384-bit magnitudes, least significant limb first, for r2 above 2^30.
+    // Mag = a 384-bit magnitude, least significant limb first
     using Mag = array<ulng, 6>;
-    inline Mag mag(ulll a, ulng x = 1) { ulll lo = ulll(ulng(a)) * x, hi = (a >> 64) * x + (lo >> 64); return {ulng(lo), ulng(hi), ulng(hi >> 64)}; }
+    // R: a * x
+    inline Mag mag(ulll a, ulng x = 1) {
+        ulll lo = ulll(ulng(a)) * x, hi = (a >> 64) * x + (lo >> 64);
+        return {ulng(lo), ulng(hi), ulng(hi >> 64)};}
     inline bool less(const Mag &a, const Mag &b) { return std::lexicographical_compare(a.rbegin(), a.rend(), b.rbegin(), b.rend()); }
     inline Mag add(Mag a, const Mag &b, bool minus = false) {
         ulng c = 0;
-        for (int i = 0; i < 6; ++i) { ulll x = minus ? ulll(a[i]) - b[i] - c : ulll(a[i]) + b[i] + c; a[i] = ulng(x); c = ulng(x >> 64) & (minus ? 1 : ~ulng(0)); }
+        for (int i = 0; i < 6; ++i) {
+            ulll x = minus ? ulll(a[i]) - b[i] - c : ulll(a[i]) + b[i] + c;
+            a[i] = ulng(x); c = ulng(x >> 64) & (minus ? 1 : ~ulng(0));}
         return a;}
     inline Mag mul(const Mag &a, const Mag &b) {
         Mag r{};
@@ -29,7 +35,7 @@ namespace fixed_radius_detail {
             for (int j = 0; a[i] && i + j < 6; ++j) { ulll x = ulll(a[i]) * b[j] + r[i + j] + c; r[i + j] = ulng(x); c = ulng(x >> 64); }}
         return r;}
     template<typename T> int sgn(const T &x) { return (T(0) < x) - (x < T(0)); }
-    // Sign of a * sqrt(x) + b * sqrt(y), x, y >= 0; Wide compares the squares (below 2^190) as magnitudes.
+    // D: x, y >= 0; R: the sign of a * sqrt(x) + b * sqrt(y)
     template<bool Wide> int signSum(lll a, lll x, lll b, lll y) {
         int s = sgn(a) * (x > 0), t = sgn(b) * (y > 0);
         if (!s || !t || s == t) { return s ? s : t; }
@@ -39,11 +45,17 @@ namespace fixed_radius_detail {
         else {
             lll l = a * a * x, r = b * b * y;
             return r < l ? s : l < r ? t : 0;}}
-    struct Event { point d; lll D, X; int e; };
+    struct Event {
+        // d = the neighbour minus the pivot; D = norm2(d); X = 4 * r2 - D; e = -1 at the arc's entry, 1 at its exit
+        point d;
+        lll D, X;
+        int e;
+    };
+    // R: whether the centre direction of a has its angle in [pi, 2 * pi)
     inline bool lower(const Event &a) {
         int y = signSum<false>(a.d.y, a.D, a.e * a.d.x, a.X);
         return y < 0 || (y == 0 && signSum<false>(a.d.x, a.D, -a.e * a.d.y, a.X) < 0);}
-    // Sign of cross(u, v) = sqrt(D1) * P + sqrt(X1) * Q; when they disagree, D1 * P^2 - X1 * Q^2 = 4 * r2 * (k + l * sqrt(m)).
+    // R: the sign of the cross product of the centre directions of u and v
     template<bool Wide> int crossSign(const Event &u, const Event &v) {
         lll c = cross(u.d, v.d), t = dot(u.d, v.d); int e = v.e;
         int sp = signSum<Wide>(c, v.D, e * t, v.X), sq = u.X ? u.e * signSum<Wide>(e * c, v.X, -t, v.D) : 0;
@@ -60,27 +72,29 @@ namespace fixed_radius_detail {
             if (sk && sl && sk != sl) { z = compareProducts(ulll(abs(k)), ulll(abs(k)), ulll(abs(l)) * ulll(abs(l)), ulll(m)); }}
         int s = !sk || !sl || sk == sl ? (sk ? sk : sl) : z > 0 ? sk : z < 0 ? sl : 0;
         return s > 0 ? sp : s < 0 ? sq : 0;}
+    // R: whether a precedes b counterclockwise from +x, entries first at equal angles
     template<bool Wide> bool before(const Event &a, const Event &b) {
         bool x = lower(a), y = lower(b);
         if (x != y) { return y; }
         int c = crossSign<Wide>(a, b);
         return c ? c > 0 : a.e < b.e;}
-    template<typename G> vector<int> neighbours(const G &g, int i) {
+    // D: near(i, f) calls f(j) for every j within distance r of point i
+    template<typename N> vector<int> neighbours(N near, int i) {
         vector<int> res;
-        g.forEachNear(i, [&](int j) { if (j != i) { res.push_back(j); } });
+        near(i, [&](int j) { if (j != i) { res.push_back(j); } });
         return res;}
-    template<typename G> vector<pair<int, int>> pairsWithin(const G &g) {
+    template<typename N> vector<pair<int, int>> pairsWithin(N near, int n) {
         vector<pair<int, int>> res;
-        for (int i = 0; i < int(g.p.size()); ++i) { g.forEachNear(i, [&](int j) { if (i < j) { res.push_back({i, j}); } }); }
+        for (int i = 0; i < n; ++i) { near(i, [&](int j) { if (i < j) { res.push_back({i, j}); } }); }
         return res;}
-    template<typename G> vector<int> diskCoverCounts(const G &g) {
-        vector<int> res(g.p.size());
-        for (int i = 0; i < int(g.p.size()); ++i) { g.forEachNear(i, [&](int) { ++res[i]; }); }
+    template<typename N> vector<int> diskCoverCounts(N near, int n) {
+        vector<int> res(n);
+        for (int i = 0; i < n; ++i) { near(i, [&](int) { ++res[i]; }); }
         return res;}
 } // namespace fixed_radius_detail
 
-// S: O(n) expected, Q: O(1 + points in the 3 x 3 cells around p[i]) expected, M: O(n). Integral |coordinate| <= 10^9, cell size r with 1 <= r <= 4 * 10^9; closed distance <= r.
-// neighbours(i): j != i; pairsWithin: i < j; diskCoverCounts[i]: points within r of p[i], itself included; the batch queries are output-sensitive.
+// S: O(n) expected; Q: O(1 + c) expected; M: O(n)
+// D: integral |coordinate| <= 10^9, 1 <= r <= 4 * 10^9, n <= 2^29, c = the points in the 9 cells around p[i]
 struct GridHash {
     lng r;
     vector<point> p;
@@ -102,7 +116,26 @@ struct GridHash {
         vector<int> fill(start.begin(), start.end() - 1);
         for (int i = 0; i < n; ++i) { order[fill[id[i]]++] = i; }}
 
-    ulng cellKey(point q, lng dx = 0, lng dy = 0) const { return fixed_radius_detail::key(fixed_radius_detail::floorDiv(q.x, r) + dx, fixed_radius_detail::floorDiv(q.y, r) + dy); }
+    // R: every j != i within distance r of p[i]
+    vector<int> neighbours(int i) const { return fixed_radius_detail::neighbours([this](int i, auto f) { forEachNear(i, f); }, i); }
+    // T: O(n + out) expected; M: O(out)
+    // R: every pair i < j within distance r
+    vector<pair<int, int>> pairsWithin() const {
+        return fixed_radius_detail::pairsWithin([this](int i, auto f) { forEachNear(i, f); }, int(p.size()));}
+    // T: O(n + P) expected; M: O(n)
+    // D: P = the pairs within distance r; R: res[i] = the points within r of p[i], itself included
+    vector<int> diskCoverCounts() const {
+        return fixed_radius_detail::diskCoverCounts([this](int i, auto f) { forEachNear(i, f); }, int(p.size()));}
+
+    friend ostream &operator<<(ostream &os, const GridHash &g) {
+        for (int i = 0; i < int(g.p.size()); ++i) { os << (i ? " " : "") << g.p[i]; }
+        return os;}
+    template<typename O> friend void debugView(const GridHash &g, O &out) {
+        out("r", g.r); out("p", g.p); out("order", g.order); out("start", g.start);}
+
+protected:
+    ulng cellKey(point q, lng dx = 0, lng dy = 0) const {
+        return fixed_radius_detail::key(fixed_radius_detail::floorDiv(q.x, r) + dx, fixed_radius_detail::floorDiv(q.y, r) + dy);}
     template<typename F> void forEachNear(int i, F f) const {
         assert(0 <= i && i < int(p.size()));
         for (lng dx = -1; dx <= 1; ++dx) {
@@ -111,15 +144,10 @@ struct GridHash {
                 if (c < 0) { continue; }
                 for (int t = start[c]; t < start[c + 1]; ++t) {
                     if (dist2(p[i], p[order[t]]) <= lll(r) * r) { f(order[t]); }}}}}
-    vector<int> neighbours(int i) const { return fixed_radius_detail::neighbours(*this, i); }
-    // T: O(n + out) expected, M: O(out).
-    vector<pair<int, int>> pairsWithin() const { return fixed_radius_detail::pairsWithin(*this); }
-    // T: O(n + P) expected, P pairs within r, M: O(n).
-    vector<int> diskCoverCounts() const { return fixed_radius_detail::diskCoverCounts(*this); }
 };
 
-// S: O(n), Q: O(1 + points in the 3 x 3 cells around p[i]), M: O(n). Deterministic GridHash: its domain, results and result order,
-// from an LSD radix sort of the cell keys and a table of the 9 neighbouring cells instead of hashing.
+// S: O(n); Q: O(1 + c); M: O(n)
+// D: as GridHash, c = the points in the 9 cells around p[i]; R: GridHash's results in its order, deterministically
 struct SortedGrid {
     lng r;
     vector<point> p;
@@ -152,32 +180,47 @@ struct SortedGrid {
                 while (j < keys.size() && keys[j] < want) { ++j; }
                 near[c][d] = j < keys.size() && keys[j] == want ? int(j) : -1;}}}
 
-    ulng cellKey(point q) const { return ulng(fixed_radius_detail::floorDiv(q.x, r) + (lng(1) << 31)) << 32 | ulng(fixed_radius_detail::floorDiv(q.y, r) + (lng(1) << 31)); }
+    // R: every j != i within distance r of p[i]
+    vector<int> neighbours(int i) const { return fixed_radius_detail::neighbours([this](int i, auto f) { forEachNear(i, f); }, i); }
+    // T: O(n + out); M: O(out)
+    // R: every pair i < j within distance r
+    vector<pair<int, int>> pairsWithin() const {
+        return fixed_radius_detail::pairsWithin([this](int i, auto f) { forEachNear(i, f); }, int(p.size()));}
+    // T: O(n + P); M: O(n)
+    // D: P = the pairs within distance r; R: res[i] = the points within r of p[i], itself included
+    vector<int> diskCoverCounts() const {
+        return fixed_radius_detail::diskCoverCounts([this](int i, auto f) { forEachNear(i, f); }, int(p.size()));}
+
+    friend ostream &operator<<(ostream &os, const SortedGrid &g) {
+        for (int i = 0; i < int(g.p.size()); ++i) { os << (i ? " " : "") << g.p[i]; }
+        return os;}
+    template<typename O> friend void debugView(const SortedGrid &g, O &out) {
+        out("r", g.r); out("p", g.p); out("order", g.order); out("start", g.start); out("cell", g.cell);}
+
+protected:
+    template<typename T> friend pair<int, dpoint> maxPointsInDisk(const vector<Point2<T>> &pts, lng r2);
+    ulng cellKey(point q) const {
+        return ulng(fixed_radius_detail::floorDiv(q.x, r) + (lng(1) << 31)) << 32
+               | ulng(fixed_radius_detail::floorDiv(q.y, r) + (lng(1) << 31));}
     template<typename F> void forEachNear(int i, F f) const {
         assert(0 <= i && i < int(p.size()));
         for (int c : near[cell[i]]) {
             if (c < 0) { continue; }
             for (int t = start[c]; t < start[c + 1]; ++t) {
                 if (dist2(p[i], p[order[t]]) <= lll(r) * r) { f(order[t]); }}}}
-    vector<int> neighbours(int i) const { return fixed_radius_detail::neighbours(*this, i); }
-    // T: O(n + out), M: O(out).
-    vector<pair<int, int>> pairsWithin() const { return fixed_radius_detail::pairsWithin(*this); }
-    // T: O(n + P), P pairs within r, M: O(n).
-    vector<int> diskCoverCounts() const { return fixed_radius_detail::diskCoverCounts(*this); }
 };
 
-// T: O(n * K * log(K + 1)), K the answer (O(n^2 * log(n)) worst), M: O(n). Integral |coordinate| <= 10^9, 0 <= r2 <= 4 * 10^18.
-// Closed disk of radius sqrt(r2): {maximum number of points inside, a rounded centre attaining it}; exact count by an exact angular sweep; {0, (0, 0)} when empty.
+// T: O(n * K * log(K + 1)); M: O(n)
+// D: |x|, |y| <= 10^9, 0 <= r2 <= 4 * 10^18, K = most points in a closed disk of squared radius r2; R: {K, a centre}
 template<typename T> pair<int, dpoint> maxPointsInDisk(const vector<Point2<T>> &pts, lng r2) {
     using fixed_radius_detail::Event;
     const lng R2 = 4000000000000000000LL;
-    assert(0 <= r2 && r2 <= R2); r2 = min(max(r2, lng(0)), R2);
+    assert(0 <= r2 && r2 <= R2); r2 = min(max(r2, lng(0)), R2); // guard
     int n = int(pts.size()); pair<int, dpoint> res{0, {}};
     if (!n) { return res; }
     lll q = 4 * lll(r2); lng s = max(lng(1), lng(std::sqrt(static_cast<long double>(q))));
     while (lll(s) * s < q) { ++s; }
     SortedGrid g(pts, s); long double radius = std::sqrt(static_cast<long double>(r2));
-    // Up to 2^30, 4 * r2 <= 2^32 keeps the comparator in lll with one 256-bit product; larger radii use 384-bit magnitudes.
     auto order = [wide = r2 > (lng(1) << 30)](const Event &a, const Event &b) {
         return wide ? fixed_radius_detail::before<true>(a, b) : fixed_radius_detail::before<false>(a, b);};
     for (int i = 0; i < n; ++i) {
@@ -186,7 +229,6 @@ template<typename T> pair<int, dpoint> maxPointsInDisk(const vector<Point2<T>> &
             point d = g.p[j] - o; lll dd = norm2(d);
             if (dd == 0) { ++cur; }
             else if (dd <= q) { e.push_back({d, dd, q - dd, -1}); e.push_back({d, dd, q - dd, 1}); }});
-        // An arc whose exit sorts before its entry wraps through the direction +x where the sweep starts.
         for (int t = 0; t < int(e.size()); t += 2) { cur += order(e[t + 1], e[t]); }
         sort(e.begin(), e.end(), order);
         auto centre = [&](const Event &x) {
