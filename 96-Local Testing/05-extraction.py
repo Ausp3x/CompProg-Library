@@ -347,11 +347,11 @@ def control(compilers, wanted, work, jobs):
 
 def undefaulted(ix, headers):
     """(header, template, types) for each public function template of the contest headers among headers (02-07) with a
-    type parameter grab must infer (grab.inputs): 03-cpp.md (Headers) asks for its default. Printing units (hooks and
-    their helpers, grab.printing) take the recorder debug passes and are left out."""
-    U, shown = ix.units, grab.printing(ix)
+    type parameter grab must infer (grab.inputs, which infers none for printing units): 03-cpp.md (Headers) asks for its
+    default."""
+    U = ix.units
     return [(h, U[i]['qual'], [U[t]['qual'] for t in ts]) for h in headers for i in ix.where.get(h, ())
-            if re.match(r'0[2-7]-', h) and U[i]['kind'] == 'leaf' and not U[i]['detail'] and i not in shown
+            if re.match(r'0[2-7]-', h) and U[i]['kind'] == 'leaf' and not U[i]['detail']
             for ts in [grab.inputs(ix, i, True)] if ts]
 
 

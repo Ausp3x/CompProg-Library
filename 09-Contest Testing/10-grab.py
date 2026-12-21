@@ -633,27 +633,24 @@ def declares(ix: Index, t: int, seen: set[int] | None = None) -> set[str]:
     return out
 
 
-def inputs(ix: Index, i: int, inferred_only: bool = False) -> list[int]:
-    """Library types function template unit i takes as arguments, which a whole unit keeps whole (the caller builds
-    them): the types its template parameter defaults name (`template<class G = Graph>`) and, for a type parameter without
-    a default of a unit outside detail namespaces, the first namespace-scope type outside them declaring (base classes
-    included) every member the unit uses on an object of that parameter (`g.arcs`, `g[u]`), searched in the unit's own
-    header, then its includes, nearest first, unless a standard sequence or the monoid protocol has them all
-    (`s.size()`, `m.op`). 03-cpp.md (Headers) asks for the default; the inference covers a parameter still without one
-    (user decision 2026-11-06). inferred_only: the inferred types alone."""
-    U = ix.units
-    u = U[i]
-    if u['kind'] != 'leaf':
-        return []
-    sl, sc, el, _ = u['ext']
-    text = ix.text(u['header'])[sl - 1:el]
+def source(ix: Index, i: int) -> str:
+    """Code of unit i from its first column, comments and strings stripped."""
+    sl, sc, el, _ = ix.units[i]['ext']
+    text = ix.text(ix.units[i]['header'])[sl - 1:el]
     first = text[0].encode()[sc - 1:].decode(errors='replace')  # libclang columns count bytes
-    code = DEPS.strip_cpp('\n'.join([first, *text[1:]]))
+    return DEPS.strip_cpp('\n'.join([first, *text[1:]]))
+
+
+def parameters(ix: Index, i: int) -> tuple[set[str], list[tuple[list[str], set[str]]]]:
+    """For function template unit i: the identifiers its template parameter defaults name, and for each type parameter
+    without a default its objects (parameters `P &x`, `const P &x`, `P x`) and the members the unit uses on them
+    (`g.arcs`, `g[u]` as operator[])."""
+    code = source(ix, i) if ix.units[i]['kind'] == 'leaf' else ''
     m = re.match(r'\s*template\s*<', code)
     if not m:
-        return []
+        return set(), []
     end = head_end(code, m.end())
-    defaults, needs = set(), []
+    defaults, uses = set(), []
     for p in split_top(code[m.end():end - 1]):
         q = re.fullmatch(r'\s*(?:class|typename)\s+(\w+)\s*(?:=\s*(.*\S))?\s*', p, re.S)
         if not q:
@@ -661,13 +658,41 @@ def inputs(ix: Index, i: int, inferred_only: bool = False) -> list[int]:
         if q[2]:
             defaults |= set(IDENT.findall(q[2]))
             continue
-        used = set()
-        for x in re.findall(rf'\b{q[1]}\b\s*&{{0,2}}\s*(\w+)\s*[,)=]', code[end:]):
+        xs, used = re.findall(rf'\b{q[1]}\b\s*&{{0,2}}\s*(\w+)\s*[,)=]', code[end:]), set()
+        for x in xs:
             used |= set(re.findall(rf'\b{x}\s*(?:\.|->)\s*(?:template\s+)?(\w+)', code[end:]))
             if re.search(rf'\b{x}\s*\[', code[end:]):
                 used.add('operator[]')
-        if used - SEQUENCE - MONOID and not u['detail']:
-            needs.append(used)
+        uses.append((xs, used))
+    return defaults, uses
+
+
+def recorded(ix: Index, i: int) -> set[str]:
+    """Member names debugView hook i spells only on its recorder (`out.node`, an object of a template parameter), which
+    name no library member; one it also spells elsewhere (`d.node(0)`) is not among them."""
+    xs = [x for objs, _ in parameters(ix, i)[1] for x in objs] if ix.units[i]['name'] == HOOK else []
+    if not xs:
+        return set()
+    code, on = source(ix, i), rf'\b(?:{"|".join(xs)})\s*(?:\.|->)\s*(?:template\s+)?(\w+)'
+    return set(re.findall(on, code)) - set(IDENT.findall(re.sub(on, ' ', code)))
+
+
+def inputs(ix: Index, i: int, inferred_only: bool = False) -> list[int]:
+    """Library types function template unit i takes as arguments, which a whole unit keeps whole (the caller builds
+    them): the types its template parameter defaults name (`template<class G = Graph>`) and, for a type parameter without
+    a default of a unit outside detail namespaces, the first namespace-scope type outside them declaring (base classes
+    included) every member the unit uses on an object of that parameter (parameters()), searched in the unit's own
+    header, then its includes, nearest first, unless a standard sequence or the monoid protocol has them all
+    (`s.size()`, `m.op`). 03-cpp.md (Headers) asks for the default; the inference covers a parameter still without one
+    (user decision 2026-11-06). A printing unit (printing()) infers nothing: a hook's parameter is the recorder debug
+    passes (`out.node` names no struct's node), and the rest are kept through what they reference. inferred_only: the
+    inferred types alone."""
+    U = ix.units
+    u = U[i]
+    if i in printing(ix):
+        return []
+    defaults, uses = parameters(ix, i)
+    needs = [used for _, used in uses if used - SEQUENCE - MONOID and not u['detail']]
     out = [] if inferred_only else [t for t in ix.targets(i) if U[t]['name'] in defaults and (U[t]['kind'] == 'type' or U[t].get('alias'))]
     order, frontier = [u['header']], [u['header']]
     while frontier:
@@ -798,7 +823,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                 members.update(q.rsplit('::', 1)[1].strip() for q in m[1].split(',') if '::' in q)
         for n in u['names']:
             names.setdefault(n, set()).add(i)
-        members.update(u['members'])
+        members.update(set(u['members']) - recorded(ix, i))
 
     def lookup():
         seen = set(visible).union(*(ix.closures[h] for h in {U[k]['header'] for k in kept}))

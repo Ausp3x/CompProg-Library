@@ -1398,6 +1398,34 @@ protected:
     }
 };
 inline int useHk() { return Hk{}.get(); }
+struct Nd {
+    int a = 3;
+    int get() const { return a; }
+    template<class O>
+    friend void debugView(const Nd &d, O &out) { out.node(0, "a", d.node(0)); out.edge(1); }
+
+protected:
+    int node(int x) const { return x + a; }
+    int edge(int x) const { return x; }
+};
+inline int useNd() { return Nd{}.get(); }
+struct Nu {
+    int a = 4;
+    template<class O>
+    friend void debugView(const Nu &d, O &out) { out.node(0, "a", d.a); }
+};
+template<class T> struct Bs {
+    T a = 5;
+
+protected:
+    T node(int x) const { return x + a; }
+};
+template<class T> struct Dr : Bs<T> {
+    T get() const { return this->a; }
+    template<class O>
+    friend void debugView(const Dr &d, O &out) { out.node(0, "a", d.node(0)); }
+};
+inline int useDr() { return Dr<int>{}.get(); }
 """
 SP_HPP = """#pragma once
 #include <iostream>
@@ -1898,6 +1926,18 @@ class Restructure(Base):
                 what='a member and a label kept only for the hook count nothing either')
         self.run_with(out2, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
                             'int main() { O o; debugView(Hk{}, o); printf("%d\\n", useHk()); }\n', 'v=6\n2\n')
+        out4 = G.grab(['Nu'], self.root, self.ix)
+        self.true('Nd' not in out4, out=out4, what='a hook\'s recorder (out.node) infers no input type: Nu keeps no Nd, '
+                                                 'the first struct declaring node')
+        out5 = G.grab(['useNd'], self.root, self.ix)
+        self.true('int node(' in out5 and 'int edge(' not in out5, out=out5,
+                  what='a member a hook spells only on its recorder (out.edge) is kept for no struct; one it calls (d.node) is')
+        self.run_with(out5, 'struct O { void node(int, const char *n, int v) { printf("%s=%d\\n", n, v); } void edge(int) {} };\n'
+                            'int main() { O o; debugView(Nd{}, o); printf("%d\\n", useNd()); }\n', 'a=3\n3\n')
+        out6 = G.grab(['useDr'], self.root, self.ix)
+        self.true('T node(' in out6, out=out6, what='a name a hook spells on its recorder and on its struct (d.node, a dependent base) stays')
+        self.run_with(out6, 'struct O { void node(int, const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
+                            'int main() { O o; debugView(Dr<int>{}, o); printf("%d\\n", useDr()); }\n', 'a=5\n5\n')
         out3 = G.grab(['useSp'], self.root, self.ix)
         printing = ['    friend std::ostream &operator<<(std::ostream &os, const Sp &p) { return os << p.text(); }', 'protected:', '    int text() const { return a * 5; }']
         self.true(all(l in out3.split('\n') for l in printing) and 'Sp operator<<(int s)' in out3, out=out3, what='grab keeps the stream << and its helper')
