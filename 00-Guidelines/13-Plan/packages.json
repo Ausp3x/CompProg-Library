@@ -144,10 +144,7 @@
         "96-Local Testing/Docs/00-extraction.md",
         "96-Local Testing/Docs/00-search.md"
       ],
-      "note": "",
-      "followups": [
-        "grab pastes parts of an unrelated struct (found by the DS23 review 2026-12-21): `python3 '09-Contest Testing/10-grab.py' --no-copy PersistentLazySegmentTreeLite` prints 135 lines, about 45 of them parts of PersistentSegmentTreeLite (ctor, reserve, versionCount, get, prod, debugView, make, node, fold), reached from the dependent call `out.node(...)` in the debugView hook resolving to a member `node` of another struct in the same header; `grab PersistentDualSegmentTree` likewise pulls in PersistentSegmentTree. grab.counted gives 88, so the Lite cap holds but the paste is longer than counted. Resolve dependent member calls on a template parameter (`out.`) to nothing, and test it."
-      ]
+      "note": ""
     },
     {
       "id": "SUP46",
