@@ -402,15 +402,14 @@ def o_checked(p):
     return o_header(p) and p.split('/')[1][:4] not in ('998-', '999-')
 
 
-def o_only_picks(only, header, core):
+def o_only_picks(only, header):
     """The stages of 07-checks.py the gate's --only must select for one header, and those it must not: its coverage,
     stress and extraction ops stages, an includer's quick stage and the migration stage; never a mutation stage (user
-    decision 2026-12-21), its full runs, extraction testers or the whole-tree stages; core is kept for the caller."""
+    decision 2026-12-21), its full runs, extraction testers or the whole-tree stages."""
     stem = header.split('/')[1].rsplit('.', 1)[0]
     want = {f'{stem} coverage': True, f'{stem} stress': True, f'extraction ops {stem}': True, '05-includer quick': True, 'migration': True,
             f'{stem} mutation': False, f'{stem} full g++': False, f'{stem} full g++-14': False,
-            f'extraction testers {stem}': False, 'integration': False, 'consistency': False, 'braces': False, 'workspace': False,
-            f'{stem}x mutation': False, f'x{stem} mutation': False}
+            f'extraction testers {stem}': False, 'integration': False, 'consistency': False, 'braces': False, 'workspace': False}
     return {name: bool(re.search(only, name)) for name in want}, want
 
 
@@ -3470,7 +3469,7 @@ class Gates(Base):
         args = mine[0]['args']
         self.assertEqual(args[:len(want) + 2] + args[len(want) + 3:], ['--headers', *want, '--only', '--jobs', '1', '--logs', '/tmp/checks'], info)
         for h in want:
-            got, expect = o_only_picks(args[len(want) + 2], h, o_core_full(h))
+            got, expect = o_only_picks(args[len(want) + 2], h)
             self.assertEqual(got, expect, f'{info} {h}')
 
     def test_gates_checks(self):

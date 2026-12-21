@@ -23,7 +23,7 @@ each CLI row rebuilt from the fake it faked. Failures print seed, mode, round an
 Feature map:
 main()'s report fitted to the room of /setup-check's SKILL.md, OK and SKIP rows cut first, the whole report in
 setup-check.txt of the session's scratchpad (SUP34) -> test_cli_main_room;
-TOOLS (non-empty fields, unique names, the required executable set with mewt right after GitHub CLI, optional features,
+TOOLS (non-empty fields, unique names, the required executable set, mewt optional right after GitHub CLI, optional features,
 the optional Rust row right after qemu-user with literal install lines cargo/rust, floors) -> test_tools_*;
 version (the -dumpfullversion and -c PY_VERSION commands, major.minor prefix, unparsable) -> test_version_*;
 check (floors of GCC 16, GCC 14 major 14, Python, PyPy; unknown version; not found; first present alternative; probe
@@ -63,7 +63,7 @@ commands/undeclared (positive and negative call forms, basename of absolute name
 untracked and deleted skipped, modified read from the worktree, sorted output, random repositories, real repository and
 --lint) -> test_commands_*, test_undeclared_*, test_lint_*;
 CLI (rows, labels, WARN for optional, platform, the grab alias and the commit hook, Install lines for the distribution, exit code and last line, a
-missing, off-pin or unversioned mewt as a FAIL row with its install step and exit 1 (in process and on a fake PATH), bad
+missing, off-pin or unversioned mewt as a WARN row with its install step (in process and on a fake PATH), bad
 distribution exits 2, no git on PATH, random fake PATHs, a cargo below or at its floor as a WARN or OK row, a full ccache
 as a WARN row without an install line, this machine)
 -> test_cli_*;
@@ -108,7 +108,7 @@ MUTATION_PY = ROOT / '96-Local Testing/04-mutation.py'
 MODE, SEED, ROUNDS = 'full', 42, 6
 FULL = {'test_probe_real_compilers', 'test_cli_real', 'test_cli_real_ubuntu', 'test_install_random', 'test_commands_random',
         'test_cli_random'}
-REQUIRED = {'g++', 'g++-14', 'python3', 'git', 'rg', 'bwrap', 'systemd-run', 'lscpu', 'gh', 'mewt', 'gcov', 'clang++', 'llvm-cov', 'llvm-profdata', 'curl', 'pdftotext', 'iconv'}
+REQUIRED = {'g++', 'g++-14', 'python3', 'git', 'rg', 'bwrap', 'systemd-run', 'lscpu', 'gh', 'gcov', 'clang++', 'llvm-cov', 'llvm-profdata', 'curl', 'pdftotext', 'iconv'}
 # the mewt install step per distribution: that distribution's Python package, then 04-mutation.py install
 MEWT_INSTALL = {'ubuntu': "  ubuntu: sudo apt install python3 && python3 '96-Local Testing/04-mutation.py' install",
                 'arch': "  arch: sudo pacman -S python && python3 '96-Local Testing/04-mutation.py' install"}
@@ -447,8 +447,8 @@ class Tools(Base):
     def test_tools_required_set(self):
         self.eq({e for t in S.TOOLS if t.need is None for e in t.exes}, REQUIRED)
         names = [t.name for t in S.TOOLS]
-        self.eq((TOOL['mewt'].need, TOOL['mewt'].exes, names.index('mewt')), (None, ('mewt',), names.index('GitHub CLI') + 1),
-                what='mewt required, right after GitHub CLI')
+        self.eq((TOOL['mewt'].need, TOOL['mewt'].exes, names.index('mewt')), ('hand mutation checks', ('mewt',), names.index('GitHub CLI') + 1),
+                what='mewt optional (user decision 2026-12-21), right after GitHub CLI')
 
     def test_tools_optional_features(self):
         for t in S.TOOLS:
@@ -1436,7 +1436,7 @@ class Cli(Base):
         _, want, code = self.expected(rows, 'maintainer', 'arch')
         self.assertTrue({'FAIL  GCC 16: g++ 15.2, needs 16', 'FAIL  GCC 14: not found', 'OK    Python: python3 3.11', 'OK    ' + o_git().replace('git ', 'git: git ', 1),
                          'WARN  PyPy (PyPy runs): not found', 'OK    Node.js (notebook page test): node', '  arch: AUR: gcc14 gcc14-libs',
-                         f'FAIL  mewt: mewt 3.9.9, needs exactly {PIN}', MEWT_INSTALL['arch'], 'OK    role: maintainer',
+                         f'WARN  mewt (hand mutation checks): mewt 3.9.9, needs exactly {PIN}', MEWT_INSTALL['arch'], 'OK    role: maintainer',
                          f'WARN  Rust (mewt build on arm64): cargo {RUST_FLOOR[0]}.{RUST_FLOOR[1] - 1}, needs {RUST_FLOOR[0]}.{RUST_FLOOR[1]}',
                          f'WARN  ccache (test build cache): 5.1 of 5.0 GiB used: {CACHE_HINT}'} <= set(want)
                         and not any(l.startswith('  arch:') and ' ccache' in l for l in want)
@@ -1542,15 +1542,16 @@ class Cli(Base):
         self.assertTrue(got[-1].endswith('holds the whole result'), got[-1])
         self.eq((pad / 'setup-check.txt').read_text(), '\n'.join(short) + '\n', what='a cut report of short lines spilled whole')
 
-    def test_cli_mewt_required(self):
-        # main() with every other row OK: a missing or off-pin mewt is a FAIL row, an install step and exit 1; the pin passes
+    def test_cli_mewt_optional(self):
+        # main() with every other row OK: a missing or off-pin mewt is a WARN row and an install step, still exit 0 (user decision 2026-12-21)
         import contextlib
         import io
-        cases = (((True, f'mewt {PIN}'), f'OK    mewt: mewt {PIN}', [], PASS_LINE, 0),
-                 ((False, 'not found'), 'FAIL  mewt: not found', ['Install:', MEWT_INSTALL['ubuntu']], FAIL_LINE, 1),
-                 ((False, f'mewt 3.9.9, needs exactly {PIN}'), f'FAIL  mewt: mewt 3.9.9, needs exactly {PIN}', ['Install:', MEWT_INSTALL['ubuntu']], FAIL_LINE, 1),
-                 ((False, f'mewt of unknown version, needs exactly {PIN}'), f'FAIL  mewt: mewt of unknown version, needs exactly {PIN}',
-                  ['Install:', MEWT_INSTALL['ubuntu']], FAIL_LINE, 1))
+        m = 'mewt (hand mutation checks)'
+        cases = (((True, f'mewt {PIN}'), f'OK    {m}: mewt {PIN}', [], PASS_LINE, 0),
+                 ((False, 'not found'), f'WARN  {m}: not found', ['Install:', MEWT_INSTALL['ubuntu']], PASS_LINE, 0),
+                 ((False, f'mewt 3.9.9, needs exactly {PIN}'), f'WARN  {m}: mewt 3.9.9, needs exactly {PIN}', ['Install:', MEWT_INSTALL['ubuntu']], PASS_LINE, 0),
+                 ((False, f'mewt of unknown version, needs exactly {PIN}'), f'WARN  {m}: mewt of unknown version, needs exactly {PIN}',
+                  ['Install:', MEWT_INSTALL['ubuntu']], PASS_LINE, 0))
         for row, line, install, last, want_code in cases:
             rows = {t.name: (True, f'detail {t.name}') for t in S.TOOLS} | {'mewt': row}
             buf = io.StringIO()
@@ -1564,7 +1565,7 @@ class Cli(Base):
             lines = buf.getvalue().splitlines()
             got = (code, [l for l in lines if l.startswith(('OK    mewt', 'FAIL  mewt', 'WARN  mewt'))], lines[len(S.TOOLS) + 7:])
             self.eq(got, (want_code, [line], install + [last]), row=row, stdout=lines)
-        for spec_mewt, line in ((None, 'FAIL  mewt: not found'), ('3.9.9', f'FAIL  mewt: mewt 3.9.9, needs exactly {PIN}'), (PIN, f'OK    mewt: mewt')):
+        for spec_mewt, line in ((None, f'WARN  {m}: not found'), ('3.9.9', f'WARN  {m}: mewt 3.9.9, needs exactly {PIN}'), (PIN, f'OK    {m}: mewt')):
             shutil.rmtree(self.bin)
             self.bin.mkdir()
             spec = {'python3': '3.13.1', 'gh': '0'} | ({'mewt': spec_mewt} if spec_mewt else {})

@@ -2783,8 +2783,8 @@ class Synthetic(Base):
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
         self.gaps('ST01', role='maintainer', branch='feature')
         self.assertEqual(facts(), ['(none)'])
-        files = {'07-Strings/01-s.hpp': True, '01-Core/13-matrix.hpp': False, '01-Core/14-matrixmini.hpp': True, '08-Python/01-p.py': False,
-                 '07-Strings/998-basic.hpp': None, '07-Strings/01-s_lite.hpp': True}  # None: an aggregate, no record
+        files = {'07-Strings/01-s.hpp': True, '01-Core/13-matrix.hpp': True, '01-Core/14-matrixmini.hpp': True, '08-Python/01-p.py': True,
+                 '07-Strings/998-basic.hpp': False, '07-Strings/01-s_lite.hpp': True}  # False: an aggregate, which needs no record
         for f in files:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text(f'// {f}\n')
@@ -2796,11 +2796,11 @@ class Synthetic(Base):
         word = lambda f: 'lite' if '_lite' in f else 'header'
         self.gaps('ST01', role='maintainer')
         want = [f"{f}: no Coverage run line ({word(f)} blob now {blob(f)}): run 96-Local Testing/07-checks.py --headers '{f}' --only '{stem(f)} coverage' and record it"
-                for f, sample in sorted(files.items()) if sample is not None]
+                for f, needed in sorted(files.items()) if needed]
         self.assertEqual(facts(), want)
         lite = '07-Strings/01-s_lite.hpp'
-        for f, sample in files.items():
-            if sample is not None and f != lite:
+        for f, needed in files.items():
+            if needed and f != lite:
                 doc(f).parent.mkdir(parents=True, exist_ok=True)
                 doc(f).write_text(f'Coverage run (2026-12-14, {"module" if f.endswith(".py") else "header"} blob `{blob(f)}`, test support blob `abc`).\n')
         self.gaps('ST01', role='maintainer')
