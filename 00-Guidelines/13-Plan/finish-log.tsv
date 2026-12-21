@@ -80,3 +80,4 @@ date	key	model	effort	review_findings	defects_fixed	decisions	result	experiment
 2026-12-20	SUP48	claude-opus-5-5	high	12	12	0	partial
 2026-12-20	SUP18	claude-opus-5-5	high	6	10	6	verified
 2026-12-20	SUP19	claude-opus-5-5	high	9	73	3	verified
+2026-12-21	GE01	claude-opus-5-5	high	25	33	0	verified

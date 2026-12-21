@@ -23,9 +23,8 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-30 of 422 verified, 419 with work left; the first 8 in order (`plan.py status contest` lists all):
+31 of 422 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
 
-- [-] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 2 follow-up(s).
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 2 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 2 follow-up(s).
@@ -33,6 +32,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 3 follow-up(s).
 - [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
 - [!] **MI02** (opus, M): 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems; 3 follow-up(s).
+- [!] **GE02** (opus, L): 03-Geometry — closestpair, circle, rotatingcalipers, coordinate transform; 2 follow-up(s).
 
 ### Support
 
@@ -72,7 +72,7 @@ Start one fresh session per task with the preset of its work:
 | Skill | Use it | Afterwards |
 |---|---|---|
 | `/setup-check [ubuntu or arch]` | On a new machine or clone, or after a toolchain change: required and optional tools with their floors and install commands | Install what it lists, then rerun |
-| `/package <id>` (or `next`) | Implement or continue a package, its `duplicates.md` items included; `plan.py status` shows progress and the next one | When it landed the work itself (nothing open), push as after `/finish`; otherwise `/clear`, then `/finish` |
+| `/package <id>` (or `next`) | Implement or continue a package, its `duplicates.md` items and migration work included; `plan.py status` shows progress and the next one | When it landed the work itself (nothing open), push as after `/finish`; otherwise `/clear`, then `/finish` |
 | `/duplicate-sweep [02 04 …]` | After many new headers: list same-context forms and second implementations in `duplicates.md` | Answer its `ask` items, then `/package` each package it names |
 | `/omission-sweep [02 04 … or paths]` | When a folder's packages are mostly done (Mathematics early): list completeness gaps in `omissions.md`; raise "Dynamic workflow size" in `/config` first (`/omission-sweep` step 1) | `/omission-sweep apply`, then `/package` the packages it created or gave follow-ups |
 | `/speed-sweep <id> [verify]` (or a header path) | In a core-session, for a Core full type: compare it against the fastest Library Checker submissions and write its "Optimality Gap" section; `scout` before the package's first optimization round, `verify` once after it has landed (`05-testing.md`, Benchmarks, Rounds) | `/package` the targets it names, then commit |
