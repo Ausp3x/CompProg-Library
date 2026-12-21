@@ -1,4 +1,11 @@
+#include <ostream>
+inline std::ostream &operator<<(std::ostream &os, __int128_t x) {
+    if (x < 0) { os << '-'; }
+    if (x / 10 != 0) { os << (x < 0 ? -(x / 10) : x / 10); }
+    return os << char('0' + int(x < 0 ? -(x % 10) : x % 10));}
 #include "../../04-Graphs/006-mst.hpp"
+#include "../../04-Graphs/006-mst_lite.hpp"
+#include "../00-print.hpp"
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -72,18 +79,35 @@ vector<vector<lng>> bottlenecks(const Graph &g, bool maximum, Reach &has) {
         if (!has[u][v] || (maximum ? candidate > d[u][v] : candidate < d[u][v])) {
             d[u][v] = candidate; has[u][v] = true;}}}}
     return d;}
+using Lists = vector<vector<pair<int, lng>>>;
+Lists lists(const Graph &g) {
+    Lists res(g.n);
+    for (auto e : g.edges) { res[e.u].push_back({e.v, e.w}); res[e.v].push_back({e.u, e.w}); }
+    return res;}
+template<class Tree>
+Tree build(const Graph &g, bool maximum) {
+    if constexpr (std::is_same_v<Tree, KruskalReconstruction>) { return Tree(g, maximum); }
+    else { return Tree(lists(g), maximum); }}
+BottleneckResult unlite(const BottleneckResult &r, int, int) { return r; }
+BottleneckResult unlite(pair<bool, lng> r, int u, int v) { return {r.first, u == v, r.second, -1}; }
+// Tree = KruskalReconstruction or its Lite form, which numbers no edges and breaks ties by (w, u, v)
+template<class Tree>
 void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
-    KruskalReconstruction tree(g, maximum), csr_tree(CsrGraph(g), maximum);
+    constexpr bool FULL = std::is_same_v<Tree, KruskalReconstruction>;
+    Tree tree = build<Tree>(g, maximum);
     require(tree.n == g.n && tree.maximum == maximum, "reconstruction input metadata");
     int count = int(tree.child.size());
     require(count == 2 * g.n - oracle.components, "one merge node per selected forest edge");
-    require(tree.child == csr_tree.child && tree.parent == csr_tree.parent && tree.edge == csr_tree.edge && tree.value == csr_tree.value,
-        "CSR identical reconstruction");
+    if constexpr (FULL) {
+        KruskalReconstruction csr_tree(CsrGraph(g), maximum);
+        require(tree.child == csr_tree.child && tree.parent == csr_tree.parent && tree.edge == csr_tree.edge &&
+                tree.value == csr_tree.value, "CSR identical reconstruction");}
     vector<vector<int>> leaves(count); int roots = 0; SpanningForest chosen; chosen.components = oracle.components;
     for (int u = 0; u < count; ++u) {
         if (u < g.n) {
-            require(tree.child[u] == array<int, 2>{-1, -1} && tree.edge[u] == -1 && tree.leaf_count[u] == 1,
-                "original vertices are leaves"); leaves[u] = {u};}
+            require(tree.child[u] == array<int, 2>{-1, -1} && tree.leaf_count[u] == 1 && tree.value[u] == 0,
+                "original vertices are leaves"); leaves[u] = {u};
+            if constexpr (FULL) { require(tree.edge[u] == -1, "leaves have no merge edge"); }}
         else {
             auto [a, b] = tree.child[u];
             require(0 <= a && a < u && 0 <= b && b < u && a != b, "merge children precede parent");
@@ -92,13 +116,16 @@ void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
             sort(leaves[u].begin(), leaves[u].end());
             require(std::adjacent_find(leaves[u].begin(), leaves[u].end()) == leaves[u].end(), "disjoint merge subtrees");
             require(tree.leaf_count[u] == int(leaves[u].size()), "stored subtree leaf count");
-            require(0 <= tree.edge[u] && tree.edge[u] < int(g.edges.size()), "merge edge in graph");
-            require(tree.value[u] == g.edges[tree.edge[u]].w, "merge weight matches logical edge");
-            auto e = g.edges[tree.edge[u]];
-            require((binary_search(leaves[a].begin(), leaves[a].end(), e.u) && binary_search(leaves[b].begin(), leaves[b].end(), e.v)) ||
-                (binary_search(leaves[a].begin(), leaves[a].end(), e.v) && binary_search(leaves[b].begin(), leaves[b].end(), e.u)),
-                "merge edge joins the two child components");
-            chosen.edges.push_back(tree.edge[u]); chosen.weight += lll(tree.value[u]);}
+            auto joins = [&](const GraphEdge &e) {
+                return (binary_search(leaves[a].begin(), leaves[a].end(), e.u) && binary_search(leaves[b].begin(), leaves[b].end(), e.v)) ||
+                (binary_search(leaves[a].begin(), leaves[a].end(), e.v) && binary_search(leaves[b].begin(), leaves[b].end(), e.u));};
+            int id = -1;
+            if constexpr (FULL) { id = tree.edge[u]; }
+            else { for (int i = 0; i < int(g.edges.size()); ++i) { if (g.edges[i].w == tree.value[u] && joins(g.edges[i])) { id = i; }}}
+            require(0 <= id && id < int(g.edges.size()), "merge edge in graph");
+            require(tree.value[u] == g.edges[id].w, "merge weight matches logical edge");
+            require(joins(g.edges[id]), "merge edge joins the two child components");
+            chosen.edges.push_back(id); chosen.weight += lll(tree.value[u]);}
         int p = tree.parent[u];
         require(p == -1 || (u < p && p < count), "parent ID increases or root");
         if (p == -1) { ++roots; require(tree.root[u] == u && tree.depth[u] == 0, "root identity/depth"); }
@@ -124,11 +151,12 @@ void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
         require(tree.lca(u, v) == want, "all-node LCA against ancestor-chain intersection");}}
     Reach has; auto value = bottlenecks(g, maximum, has);
     for (int u = 0; u < g.n; ++u) { for (int v = 0; v < g.n; ++v) {
-        auto result = tree.bottleneck(u, v);
+        auto result = unlite(tree.bottleneck(u, v), u, v);
         require(result.connected == has[u][v] && result.empty == (u == v), "bottleneck disconnected/empty status");
-        if (!result.connected || result.empty) { require(result.edge == -1, "no edge witness for disconnected/empty"); continue; }
+        if (!result.connected || result.empty) {
+            require(result.edge == -1 && result.value == 0, "no witness for disconnected/empty"); continue;}
         require(result.value == value[u][v], "bottleneck vs independent Floyd", std::to_string(value[u][v]), std::to_string(result.value));
-        require(0 <= result.edge && result.edge < int(g.edges.size()) && g.edges[result.edge].w == result.value,
+        require(!FULL || (0 <= result.edge && result.edge < int(g.edges.size()) && g.edges[result.edge].w == result.value),
             "bottleneck original-edge weight witness");
         int node = tree.lca(u, v); auto [a, b] = tree.child[node];
         require(binary_search(leaves[a].begin(), leaves[a].end(), u) != binary_search(leaves[a].begin(), leaves[a].end(), v),
@@ -147,6 +175,21 @@ void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
             for (int v = 0; v < g.n; ++v) { if (r[u][v]) { want.push_back(v); } }
             int node = tree.componentAt(u, threshold);
             require(0 <= node && node < count && leaves[node] == want, "inclusive threshold component against transitive closure");}}}
+// The Lite forest as a SpanningForest, each edge matched to an unused source edge with its ends and weight.
+SpanningForest unlite(const Graph &g, const vector<tuple<int, int, lng>> &es) {
+    SpanningForest res; res.components = g.n; std::map<tuple<int, int, lng>, vector<int>> ids;
+    for (int id = int(g.edges.size()) - 1; id >= 0; --id) { auto e = g.edges[id]; ids[{min(e.u, e.v), max(e.u, e.v), e.w}].push_back(id); }
+    for (auto e : es) {
+        auto &same = ids[e]; require(!same.empty(), "Lite forest edge is an unused source edge");
+        res.edges.push_back(same.back()); same.pop_back(); res.weight += lll(std::get<2>(e)); --res.components;}
+    return res;}
+void linearForest(const Graph &g, const Oracle &oracle) {
+    auto want = kruskal(g).edges; sort(want.begin(), want.end()); CsrGraph csr(g); Lists adj = lists(g);
+    for (ulng s = 0; s < 4; ++s) {
+        for (const auto &result : {kargerKleinTarjan(g, seed + s), kargerKleinTarjan(csr, seed + s)}) {
+            forest(g, result, oracle); require(result.edges == want, "same canonical forest for every seed, ascending IDs");}
+        forest(g, unlite(g, kargerKleinTarjanLite(adj, seed + s)), oracle);}
+    forest(g, kargerKleinTarjan(g), oracle);}
 void verify(const Graph &g) {
     context = "n=" + std::to_string(g.n) + " edges=";
     for (auto e : g.edges) {
@@ -157,7 +200,112 @@ void verify(const Graph &g) {
     for (auto result : {kruskalMaximum(g), primSparseMaximum(g), primDense(heavy), boruvkaMaximum(g), kruskalMaximum(csr),
                         primSparseMaximum(csr), boruvkaMaximum(csr)}) {
         forest(g, result, oracle, true);}
-    reconstruction(g, oracle, false); reconstruction(g, oracle, true);}
+    linearForest(g, oracle);
+    for (bool maximum : {false, true}) {
+        reconstruction<KruskalReconstruction>(g, oracle, maximum); reconstruction<KruskalReconstructionLite>(g, oracle, maximum);}}
+// The filter alone, since a heavy edge it kept would cost only time: against the path maxima of a walk through the forest.
+void heavyFilter(const string &mode) {
+    int count = mode == "quick" ? 400 : mode == "full" ? 6000 : 30000, kept = 0, dropped = 0; std::mt19937_64 rng(seed ^ 77);
+    vector<char> median; mst_detail::LinearForest full{0, {}, {}};
+    for (int test = 0; test < count; ++test) {
+        int n = 1 + int(rng() % (test % 8 ? 9 : 60)), range = 1 + int(rng() % 9), shape = int(rng() % 4);
+        context = "heavy filter test=" + std::to_string(test);
+        vector<mst_detail::KeyEdge> tree, es; vector<vector<pair<int, pair<lng, int>>>> adj(n);
+        for (int v = 1; v < n; ++v) {
+            if (rng() % 6 == 0) { continue; }
+            int u = shape == 0 ? v - 1 : shape == 1 ? 0 : int(rng() % v); pair<lng, int> key(lng(rng() % range), int(2 * tree.size()));
+            if (rng() % 40 == 0) { key.first = std::numeric_limits<lng>::max(); }
+            tree.push_back({u, v, key}); adj[u].push_back({v, key}); adj[v].push_back({u, key});}
+        shuffle(tree.begin(), tree.end(), rng);
+        for (int i = 0; i < 3 * n; ++i) {
+            int u = int(rng() % n), v = int(rng() % n);
+            if (u != v) { es.push_back({u, v, {rng() % 40 ? lng(rng() % range) : std::numeric_limits<lng>::max(), 2 * int(rng() % (2 * n)) + 1}}); }}
+        for (auto e : tree) { es.push_back(e); }
+        vector<tuple<int, int, pair<lng, int>>> want;
+        for (auto e : es) {
+            vector<char> seen(n); pair<lng, int> top(std::numeric_limits<lng>::min(), -1);
+            auto walk = [&](auto &&walk, int u) -> bool {
+                seen[u] = true;
+                if (u == e.v) { return true; }
+                for (auto [v, key] : adj[u]) { if (!seen[v] && walk(walk, v)) { top = max(top, key); return true; }}
+                return false;};
+            if (!walk(walk, e.u) || e.key <= top) { want.push_back({e.u, e.v, e.key}); }}
+        vector<KeyEdgeLite> lite_tree, lite_es;
+        for (auto e : tree) { lite_tree.push_back({e.u, e.v, e.key}); }
+        for (auto e : es) { lite_es.push_back({e.u, e.v, e.key}); }
+        auto same = [&](const auto &got) {
+            bool ok = got.size() == want.size();
+            for (int i = 0; ok && i < int(got.size()); ++i) { ok = tuple(got[i].u, got[i].v, got[i].key) == want[i]; }
+            return ok;};
+        kept += int(want.size()); dropped += int(es.size() - want.size());
+        require(same(dropHeavyLite(n, lite_tree, lite_es, median)), "Lite filter keeps exactly the F-light edges");
+        full.dropHeavy(n, tree, es); require(same(es), "filter keeps exactly the F-light edges");}
+    require(kept > count && dropped > count, "both filter outcomes occur");
+    std::cout << "PASS F-heavy filter against forest walks cases=" << count << " kept=" << kept << " dropped=" << dropped << '\n';}
+using Matrix = vector<vector<lng>>;
+template<class Solve>
+void ultrametric(const Matrix &d, bool want, Solve solve) {
+    int n = int(d.size()); auto tree = solve(d);
+    require(tree.has_value() == want, "ultrametric or none", std::to_string(want), std::to_string(tree.has_value()));
+    if (!want) { return; }
+    require(tree->n == n && int(tree->child.size()) == max(0, 2 * n - 1), "ultrametric tree is one binary tree");
+    for (int u = 0; u < n; ++u) { for (int v = 0; v < u; ++v) {
+        int a = tree->lca(u, v); require(a >= n && tree->value[a] == d[u][v], "ancestor value is the distance");}}}
+void ultrametricBoth(const Matrix &d, bool want) {
+    ultrametric(d, want, [](const Matrix &x) { return ultrametricTree(x); });
+    ultrametric(d, want, [](const Matrix &x) { return ultrametricTreeLite(x); });}
+void ultrametricAll(const Matrix &d) {
+    int n = int(d.size()); bool want = true; context = "ultrametric matrix";
+    for (const auto &row : d) { context += " ["; for (lng x : row) { context += std::to_string(x) + " "; } context += "]"; }
+    for (int i = 0; i < n; ++i) { for (int j = 0; j < n; ++j) {
+        want = want && d[i][i] == 0 && d[i][j] == d[j][i];
+        for (int k = 0; k < n; ++k) { want = want && d[i][j] <= max(d[i][k], d[k][j]); }}}
+    ultrametricBoth(d, want);}
+void ultrametricCases(const string &mode) {
+    lng high = std::numeric_limits<lng>::max(); std::mt19937_64 rng(seed ^ 99); int cases = 0;
+    ultrametricAll({}); ultrametricAll({{0}}); ultrametricAll({{1}}); ultrametricAll({{-1}});
+    ultrametricAll({{0, high}, {high, 0}}); ultrametricAll({{0, -1}, {-1, 0}}); ultrametricAll({{0, 1}, {2, 0}}); ultrametricAll({{0, 0}, {0, 0}});
+    for (int code = 0; code < 19683; ++code) {
+        Matrix d(3, vector<lng>(3)); int c = code;
+        for (auto &row : d) { for (lng &x : row) { x = c % 3; c /= 3; }}
+        if (mode == "quick" && code % 7 && (d[0][0] || d[1][1] || d[2][2])) { continue; }
+        ultrametricAll(d); ++cases;}
+    for (int code = 0; code < (mode == "quick" ? 729 : 4096); ++code) {
+        Matrix d(4, vector<lng>(4)); int c = code, base = mode == "quick" ? 3 : 4;
+        for (int i = 0; i < 4; ++i) { for (int j = 0; j < i; ++j) { d[i][j] = d[j][i] = c % base; c /= base; }}
+        ultrametricAll(d); ++cases;}
+    int big = mode == "quick" ? 60 : mode == "full" ? 700 : 1500;
+    for (int test = 0; test < (mode == "quick" ? 60 : 400); ++test) {
+        bool large = test < 3; int n = large ? big : 2 + int(rng() % 9); Matrix d(n, vector<lng>(n));
+        vector<vector<int>> groups; lng height = 0;
+        for (int u = 0; u < n; ++u) { groups.push_back({u}); }
+        while (groups.size() > 1) {
+            swap(groups[rng() % groups.size()], groups.back()); auto a = groups.back(); groups.pop_back();
+            auto &b = groups[rng() % groups.size()]; height += lng(rng() % 3);
+            for (int u : a) { for (int v : b) { d[u][v] = d[v][u] = height; }}
+            b.insert(b.end(), a.begin(), a.end());}
+        context = "random ultrametric n=" + std::to_string(n) + " test=" + std::to_string(test);
+        ultrametricBoth(d, true);
+        int u = int(rng() % n), v = int(rng() % (n - 1)); v += v >= u;
+        d[u][v] += 1 + lng(rng() % 2); ultrametricBoth(d, false); d[v][u] = d[u][v];
+        if (large) { d[u][v] = d[v][u] = height + 5; ultrametricBoth(d, n == 2); }
+        else { ultrametricAll(d); }
+        ++cases;}
+    std::cout << "PASS ultrametric trees against the definition cases=" << cases << '\n';}
+void printing() {
+    context = "printing"; Graph g(4); g.addEdge(1, 2, 7); g.addEdge(0, 1, 5); g.addEdge(0, 2, 9);
+    auto text = [](const string &got, const string &want) { require(got == want, "printed text", want, got); };
+    text(printOf(kruskal(g)), "12 2 1 0"); text(viewOf(kruskal(g)), "weight: 12\ncomponents: 2\nedges: {1, 0}\n");
+    text(printOf(SpanningForest()), "0 0"); text(viewOf(SpanningForest()), "weight: 0\ncomponents: 0\nedges: {}\n");
+    KruskalReconstruction tree(g);
+    text(printOf(tree.bottleneck(0, 2)), "1 0 7 0"); text(printOf(tree.bottleneck(0, 3)), "0 0 0 -1");
+    text(viewOf(tree.bottleneck(1, 1)), "connected: 1\nempty: 1\nvalue: 0\nedge: -1\n");
+    string shape = "vertex: 3\n5: 7\n  4: 5\n    vertex: 0\n    vertex: 1\n  vertex: 2\n";
+    text(printOf(tree), "4 4 5 -1 5 -1"); text(viewOf(tree), shape);
+    text(viewOf(KruskalReconstructionLite(lists(g))), shape);
+    text(printOf(KruskalReconstruction(Graph(0))), ""); text(viewOf(KruskalReconstruction(Graph(0))), "");
+    text(viewOf(KruskalReconstructionLite({})), "");
+    std::cout << "PASS printing\n";}
 void exhaustive(const string &mode) {
     int bound = mode == "quick" ? 3 : 4, cases = 0;
     for (int n = 0; n <= bound; ++n) {
@@ -227,6 +375,15 @@ void large(const string &mode) {
     for (auto [result, want] : vector<pair<SpanningForest, lll>>{{kruskal(g), lighter}, {primSparse(g), lighter}, {boruvka(g), lighter},
             {kruskalMaximum(g), heavier}, {primSparseMaximum(g), heavier}, {boruvkaMaximum(g), heavier}}) {
         require(result.components == 1 && result.weight == want, "large triangle-chain minimum/maximum totals", show(want), show(result.weight));}
+    for (int part = 0; part < 3; ++part) {
+        if (part) {
+            std::mt19937_64 rng(seed + part); g = Graph(n / part);
+            for (int i = 0; i < 2 * n; ++i) { g.addEdge(int(rng() % g.n), int(rng() % g.n), lng(rng() % (part == 1 ? 1000 : ~0ULL))); }}
+        context = "large graph part=" + std::to_string(part) + " n=" + std::to_string(g.n);
+        auto want = kruskal(g), got = kargerKleinTarjan(g, seed); sort(want.edges.begin(), want.edges.end());
+        require(got.edges == want.edges && got.weight == want.weight && got.components == want.components, "large linear forest");
+        auto lite = unlite(g, kargerKleinTarjanLite(lists(g), seed));
+        require(lite.weight == want.weight && lite.components == want.components, "large Lite linear forest");}
     std::cout << "PASS sparse minimum/maximum algorithms, triangle chain and deep reconstruction forest n=" << n << '\n';}
 // n = 2^30, the largest size the reconstruction accepts, in a child limited to 1 GiB: it must pass the assertion and fail only to allocate.
 void sizeBound() {
@@ -251,27 +408,32 @@ void invalid(const string &probe) {
     if (probe == "directed-prim-sparse") { (void)primSparse(directed); }
     if (probe == "directed-prim-dense") { (void)primDense(DenseGraph(directed)); }
     if (probe == "directed-boruvka") { (void)boruvka(directed); }
+    if (probe == "directed-linear") { (void)kargerKleinTarjan(directed); }
+    if (probe == "ragged") { (void)ultrametricTree({{0, 1}, {1}}); }
+    if (probe == "lite-ragged") { (void)ultrametricTreeLite({{0, 1}, {1}}); }
     if (probe == "directed-reconstruction") { KruskalReconstruction bad(directed); }
     if (probe == "too-many-nodes") {
         struct OversizedGraph { int n = INT_MAX / 2 + 2; bool directed = false; vector<GraphEdge> edges; } g;
         KruskalReconstruction bad(g);}
     Graph path(3); path.addEdge(0, 1); path.addEdge(1, 2);
-    KruskalReconstruction tree(path); // n = 3 leaves, 5 nodes: vertex and node bounds differ.
-    if (probe == "bottleneck-negative") { (void)tree.bottleneck(-1, 0); }
-    if (probe == "bottleneck-end") { (void)tree.bottleneck(0, 3); }
-    if (probe == "bottleneck-first-end") { (void)tree.bottleneck(3, 0); }
-    if (probe == "bottleneck-past") { (void)tree.bottleneck(0, 4); }
-    if (probe == "bottleneck-first-past") { (void)tree.bottleneck(4, 0); }
-    if (probe == "lca-negative") { (void)tree.lca(-1, 0); }
-    if (probe == "lca-end") { (void)tree.lca(0, 5); }
-    if (probe == "lca-first-end") { (void)tree.lca(5, 0); }
-    if (probe == "lca-past") { (void)tree.lca(0, 6); }
-    if (probe == "lca-first-past") { (void)tree.lca(6, 0); }
-    if (probe == "threshold-negative") { (void)tree.componentAt(-1, 0); }
-    if (probe == "threshold-end") { (void)tree.componentAt(3, 0); }
-    if (probe == "leaf-range-negative") { (void)tree.leafRange(-1); }
-    if (probe == "leaf-range-end") { (void)tree.leafRange(5); }
-    if (probe == "leaf-range-past") { (void)tree.leafRange(6); }
+    auto indices = [&](const auto &tree, const string &probe) { // n = 3 leaves, 5 nodes: vertex and node bounds differ.
+        if (probe == "bottleneck-negative") { (void)tree.bottleneck(-1, 0); }
+        if (probe == "bottleneck-end") { (void)tree.bottleneck(0, 3); }
+        if (probe == "bottleneck-first-end") { (void)tree.bottleneck(3, 0); }
+        if (probe == "bottleneck-past") { (void)tree.bottleneck(0, 4); }
+        if (probe == "bottleneck-first-past") { (void)tree.bottleneck(4, 0); }
+        if (probe == "lca-negative") { (void)tree.lca(-1, 0); }
+        if (probe == "lca-end") { (void)tree.lca(0, 5); }
+        if (probe == "lca-first-end") { (void)tree.lca(5, 0); }
+        if (probe == "lca-past") { (void)tree.lca(0, 6); }
+        if (probe == "lca-first-past") { (void)tree.lca(6, 0); }
+        if (probe == "threshold-negative") { (void)tree.componentAt(-1, 0); }
+        if (probe == "threshold-end") { (void)tree.componentAt(3, 0); }
+        if (probe == "leaf-range-negative") { (void)tree.leafRange(-1); }
+        if (probe == "leaf-range-end") { (void)tree.leafRange(5); }
+        if (probe == "leaf-range-past") { (void)tree.leafRange(6); }};
+    if (probe.starts_with("lite-")) { indices(KruskalReconstructionLite(lists(path)), probe.substr(5)); }
+    else { indices(KruskalReconstruction(path), probe); }
     throw std::runtime_error("unknown or unasserted precondition=" + probe);}
 int main(int argc, char **argv) {
     string mode = "full";
@@ -281,6 +443,6 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); }}
-        fixtures(); exhaustive(mode); randomCases(mode); large(mode); sizeBound();
+        fixtures(); exhaustive(mode); randomCases(mode); heavyFilter(mode); ultrametricCases(mode); printing(); large(mode); sizeBound();
         std::cout << "PASS MST checks=" << checks << " seed=" << seed << '\n'; return 0;} catch (const std::exception &error) {
         std::cerr << "FAIL MST seed=" << seed << " mode=" << mode << ' ' << error.what() << '\n'; return 1;}}

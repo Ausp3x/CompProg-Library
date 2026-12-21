@@ -17,4 +17,7 @@ if __name__ == '__main__':
         'zero-one-negative', 'voronoi-negative', 'voronoi-center',
         'ego-negative-radius', 'ego-center', 'ego-negative',
         'critical-undirected', 'dag-longest-undirected',
+        'lite-source', 'lite-source-negative', 'lite-finite-past', 'lite-path-index', 'lite-ego-center',
+        'lite-ego-negative-radius', 'lite-relax-from-negative', 'lite-relax-from-past', 'lite-relax-to-negative',
+        'lite-relax-to-past',
     ]))

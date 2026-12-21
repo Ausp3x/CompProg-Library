@@ -1,0 +1,177 @@
+#pragma once
+
+#include "../01-Core/01-template.hpp"
+
+// S: O(m * log(m + 1) + n * log(n + 1)); Q: O(log(n + 1)); M: O(n * log(n + 1))
+// D: g undirected, each edge in both lists, n <= (INT_MAX + 1) / 2; R: node i < n is vertex i, i >= n merges child[i]
+struct KruskalReconstructionLite {
+    int n;
+    // maximum = the edges enter by descending weight, so the queries answer maximin
+    bool maximum;
+    vector<array<int, 2>> child;
+    vector<int> parent, leaf_count, depth, root, start, leaves;
+    vector<lng> value;
+    vector<vector<int>> up;
+
+    explicit KruskalReconstructionLite(const vector<vector<pair<int, lng>>> &g, bool maximum = false)
+        : n(int(g.size())), maximum(maximum), child(n, {-1, -1}), parent(n, -1), leaf_count(n, 1), leaves(n), value(n) {
+        vector<tuple<lng, int, int>> es;
+        for (int u = 0; u < n; ++u) { for (auto [v, w] : g[u]) { if (u < v) { es.push_back({w, u, v}); }}}
+        sort(es.begin(), es.end());
+        if (maximum) { reverse(es.begin(), es.end()); }
+        vector<int> top(2 * size_t(n)); iota(top.begin(), top.end(), 0);
+        auto find = [&](int u) { while (top[u] != u) { u = top[u] = top[top[u]]; } return u; };
+        for (auto [w, u, v] : es) {
+            int a = find(u), b = find(v), node = int(child.size());
+            if (a == b) { continue; }
+            child.push_back({a, b}); parent.push_back(-1); value.push_back(w);
+            leaf_count.push_back(leaf_count[a] + leaf_count[b]); parent[a] = parent[b] = top[a] = top[b] = node;}
+        int count = int(child.size()), levels = max(1, int(std::bit_width(uint(count))));
+        depth.resize(count); root.resize(count); start.resize(count); up.assign(levels, vector<int>(count));
+        for (int u = count - 1, next = 0; u >= 0; --u) {
+            int p = parent[u]; root[u] = p == -1 ? u : root[p]; depth[u] = p == -1 ? 0 : depth[p] + 1;
+            up[0][u] = p == -1 ? u : p;
+            if (p == -1) { start[u] = next; next += leaf_count[u]; }
+            else { start[u] = start[p] + (child[p][0] == u ? 0 : leaf_count[child[p][0]]); }
+            if (u < n) { leaves[start[u]] = u; }
+            for (int j = 1; j < levels; ++j) { up[j][u] = up[j - 1][up[j - 1][u]]; }}}
+
+    // D: u and v nodes; N: -1 when their trees differ
+    int lca(int u, int v) const {
+        assert(0 <= u && u < int(child.size()) && 0 <= v && v < int(child.size()));
+        if (root[u] != root[v]) { return -1; }
+        if (depth[u] < depth[v]) { swap(u, v); }
+        for (int j = int(up.size()) - 1; j >= 0; --j) { if ((depth[u] - depth[v]) >> j) { u = up[j][u]; }}
+        if (u == v) { return u; }
+        for (int j = int(up.size()) - 1; j >= 0; --j) { if (up[j][u] != up[j][v]) { u = up[j][u]; v = up[j][v]; }}
+        return up[0][u];}
+    // D: u, v vertices; R: {true, least path maximum, greatest path minimum when maximum, 0 for u = v}; N: {false, 0}
+    pair<bool, lng> bottleneck(int u, int v) const {
+        assert(0 <= u && u < n && 0 <= v && v < n);
+        int node = lca(u, v);
+        return node == -1 ? pair(false, lng(0)) : pair(true, value[node]);}
+    // D: u a vertex; R: the node whose leaves u reaches by edges <= threshold, >= threshold when maximum
+    int componentAt(int u, lng threshold) const {
+        assert(0 <= u && u < n);
+        for (int j = int(up.size()) - 1; j >= 0; --j) {
+            int a = up[j][u];
+            if (a >= n && (maximum ? value[a] >= threshold : value[a] <= threshold)) { u = a; }}
+        return u;}
+    // T: O(1); M: O(1)
+    // R: [l, r), the vertices below node are leaves[l..r)
+    pair<int, int> leafRange(int node) const {
+        assert(0 <= node && node < int(child.size())); return {start[node], start[node] + leaf_count[node]};}
+
+    template<class Out> friend void debugView(const KruskalReconstructionLite &a, Out &out) {
+        vector<int> st;
+        for (int u = int(a.parent.size()) - 1; u >= 0; --u) { if (a.parent[u] == -1) { st.push_back(u); }}
+        while (!st.empty()) {
+            int u = st.back(); st.pop_back();
+            if (u < a.n) { out.node(a.depth[u], "vertex", u); continue; }
+            out.node(a.depth[u], std::to_string(u), a.value[u]);
+            st.push_back(a.child[u][1]); st.push_back(a.child[u][0]);}}
+};
+
+// T: O(n^2); M: O(n * log(n + 1))
+// D: d is n x n; R: value[lca(u, v)] = d[u][v] for u != v; N: nullopt when d is not ultrametric
+inline std::optional<KruskalReconstructionLite> ultrametricTreeLite(const vector<vector<lng>> &d) {
+    int n = int(d.size());
+    for (int u = 0; u < n; ++u) {
+        assert(int(d[u].size()) == n);
+        for (int v = 0; v <= u; ++v) { if (d[u][v] < 0 || d[u][v] != d[v][u] || d[u][u]) { return std::nullopt; }}}
+    vector<vector<pair<int, lng>>> g(n); vector<int> from(n); vector<char> used(n);
+    for (int step = 1, u = 0; step < n; ++step) {
+        int next = -1; used[u] = true;
+        for (int v = 0; v < n; ++v) {
+            if (used[v]) { continue; }
+            if (d[u][v] < d[from[v]][v]) { from[v] = u; }
+            if (next == -1 || d[from[v]][v] < d[from[next]][next]) { next = v; }}
+        u = next; g[u].push_back({from[u], d[from[u]][u]}); g[from[u]].push_back({u, d[from[u]][u]});}
+    KruskalReconstructionLite res(g);
+    for (int u = n; u < int(res.child.size()); ++u) {
+        auto [a, b] = res.leafRange(res.child[u][0]); auto [l, r] = res.leafRange(res.child[u][1]);
+        for (int i = a; i < b; ++i) {
+            for (int j = l; j < r; ++j) { if (d[res.leaves[i]][res.leaves[j]] != res.value[u]) { return std::nullopt; }}}}
+    return res;}
+
+struct KeyEdgeLite { int u, v; pair<lng, int> key; };
+struct MstNodeLite {
+    // key = {w, ID} of the least edge at the node; up = the node it contracts into, -1 for none
+    pair<lng, int> key{std::numeric_limits<lng>::max(), INT_MAX};
+    int up = -1, size = 1, next = 1, depth = -1, query = -1;
+    uint label = 0, path = 0, need = 0;
+};
+
+// D: es without loops; R: key and up of the n vertices; E: n and es after contracting every least edge
+inline vector<MstNodeLite> contractLeastLite(int &n, vector<KeyEdgeLite> &es) {
+    vector<MstNodeLite> res(n); vector<int> best(n, -1), path; int k = 0;
+    for (int i = 0; i < int(es.size()); ++i) {
+        for (int u : {es[i].u, es[i].v}) { if (es[i].key < res[u].key) { res[u].key = es[i].key; best[u] = i; }}}
+    for (int s = 0; s < n; ++s) {
+        if (best[s] == -1) { continue; }
+        int u = s; path.clear();
+        while (res[u].up == -1) { res[u].up = k; path.push_back(u); u ^= es[best[u]].u ^ es[best[u]].v; }
+        if (res[u].up == k) { ++k; }
+        for (int v : path) { res[v].up = res[u].up; }}
+    for (auto &e : es) { e.u = res[e.u].up; e.v = res[e.v].up; }
+    std::erase_if(es, [](const auto &e) { return e.u == e.v; }); n = k;
+    return res;}
+// D: forest acyclic, es without loops; R: the edges of es not above every edge of their ends' path in forest
+inline vector<KeyEdgeLite> dropHeavyLite(int n, vector<KeyEdgeLite> forest, const vector<KeyEdgeLite> &es, vector<char> &median) {
+    vector<MstNodeLite> t; int height = 0, q = int(es.size());
+    for (int k = n; k > 0; ++height) {
+        int base = int(t.size()) + k;
+        for (auto a : contractLeastLite(k, forest)) { if (a.up != -1) { a.up += base; } t.push_back(a); }}
+    int root = int(t.size()); t.emplace_back().up = root;
+    vector<int> order(root + 1), above(root + 2), link(2 * q), meet(q, INT_MAX);
+    for (int v = 0; v < root; ++v) { if (t[v].up == -1) { t[v].up = root; } t[t[v].up].size += t[v].size; }
+    for (int v = root; v >= 0; --v) {
+        MstNodeLite &a = t[v], &p = t[a.up];
+        int l = p.next, r = l + a.size - 1, k = int(std::bit_width(uint(l - 1) ^ uint(r))) - 1;
+        p.next += a.size; a.next = l + 1; order[l - 1] = v; a.depth = p.depth + 1;
+        a.label = uint(r) >> k << k; a.path = p.path | 1U << k;
+        if (a.label != p.label) { above[a.label] = p.depth; }}
+    for (int i = 0; i < q; ++i) {
+        MstNodeLite *x[2] = {&t[es[i].u], &t[es[i].v]};
+        uint b = x[0]->path & x[1]->path & -std::bit_floor(x[0]->label ^ x[1]->label), c = (b & -b) - 1;
+        for (auto y : x) {
+            uint h = std::bit_floor(y->path & c);
+            meet[i] = min(meet[i], h ? above[(y->label & -h) | h] : y->depth);}
+        for (int j : {0, 1}) { x[j]->need |= 1U << meet[i]; link[2 * i + j] = x[j]->query; x[j]->query = 2 * i + j; }}
+    for (int v = 0; v < root; ++v) { auto &p = t[t[v].up]; p.need |= t[v].need & ((1U << p.depth) - 1); }
+    for (uint s = uint(median.size()); s < 2U << height; ++s) {
+        uint x = s & (s - 1); x ^= std::bit_floor(x);
+        median.push_back(char(x ? median[x] : std::bit_width(s) - 1));}
+    auto down = [](uint a, uint b) { return b & (~(a | b) ^ (a + (a | ~b))); };
+    vector<uint> stack(height + 1); vector<pair<lng, int>> key(height + 1); vector<char> light(q);
+    for (int i = 1; i <= root; ++i) {
+        const auto &a = t[order[i]]; int d = a.depth; uint s = stack[d - 1], x = down(a.need, s);
+        while (x & (x - 1)) { int j = median[x]; x &= key[j] > a.key ? -(1U << j) : (1U << j) - 1; }
+        if (x && key[std::countr_zero(x)] < a.key) { x = 0; }
+        key[d] = a.key; stack[d] = down(a.need, (s & (x ? 2 * x - 1 : 0)) | 1U << d);
+        for (int e = a.query; e != -1; e = link[e]) {
+            if (es[e >> 1].key <= key[std::countr_zero(down(1U << meet[e >> 1], stack[d]))]) { light[e >> 1] = true; }}}
+    vector<KeyEdgeLite> res;
+    for (int i = 0; i < q; ++i) { if (light[i]) { res.push_back(es[i]); }}
+    return res;}
+
+// T: O(n + m) expected; M: O(n + m) expected
+// D: g undirected, each edge in both lists; R: {u, v, w}, u < v, of a minimum-weight spanning forest's edges
+inline vector<tuple<int, int, lng>> kargerKleinTarjanLite(const vector<vector<pair<int, lng>>> &g, ulng seed = 0) {
+    vector<KeyEdgeLite> all; std::mt19937_64 rng(seed);
+    for (int u = 0; u < int(g.size()); ++u) {
+        for (auto [v, w] : g[u]) { if (u < v) { all.push_back({u, v, {w, int(all.size())}}); }}}
+    vector<char> chosen(all.size()), median;
+    auto run = [&](auto &&run, int n, vector<KeyEdgeLite> es) -> void {
+        for (int step = 0; step < 2; ++step) {
+            for (const auto &a : contractLeastLite(n, es)) { if (a.up != -1) { chosen[a.key.second] = true; }}}
+        if (es.empty()) { return; }
+        vector<KeyEdgeLite> half, forest;
+        for (const auto &e : es) { if (rng() & 1) { half.push_back(e); }}
+        run(run, n, half);
+        for (const auto &e : half) { if (std::exchange(chosen[e.key.second], false)) { forest.push_back(e); }}
+        run(run, n, dropHeavyLite(n, forest, es, median));};
+    run(run, int(g.size()), all);
+    vector<tuple<int, int, lng>> res;
+    for (const auto &e : all) { if (chosen[e.key.second]) { res.push_back({e.u, e.v, e.key.first}); }}
+    return res;}

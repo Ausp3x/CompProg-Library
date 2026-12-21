@@ -60,6 +60,17 @@ Correctness: forward relaxation in topological order computes the maxima into ea
 
 Correctness: an improvement in pass n is reachable from a negative cycle, and every vertex reachable from such a vertex is marked negative-infinite. Stepping n predecessors from the last changed vertex reaches a negative cycle, recovered with its original arc orientation; an undirected negative edge legitimately supplies both reciprocal arcs of one logical edge. Strict relaxations keep finite parent chains free of spurious zero-weight cycles.
 
+### Lite Forms
+
+`005-shortest_path_lite.hpp` (`03-cpp.md`, Lite Forms) holds a form for each operation `grab` prints in more than 88 lines, on the folder's weighted adjacency list ([00-notes.md](00-notes.md#lite-forms)). Distances stay `lll`, so the weight domain is the header's. The list has no arc IDs and the forms return no `parent_arc` or cycle witness; a cyclic input gives `std::nullopt` where the header sets `acyclic = false`.
+
+- `ShortestPathResultLite`: `dist`, `reachable`, `negative`, `parent`, `finite`, `relax(u, v, w, longest)` and `path(v)`, which returns the vertices, empty when `v` is not finite.
+- `dagShortestPathsLite`, `dagLongestPathsFromLite`: relaxation in the order of `topologicalOrderLite` (Kahn).
+- `dagLongestPathLite`: `{weight, vertices}`, ties to the smallest end as in the header, `{0, {}}` for an empty graph.
+- `egoGraphWeightedLite`: `{induced graph, its vertices in g}`, by nondecreasing distance. It drops the header's assertion on scanned weights; each vertex settles once, so a negative weight keeps it bounded.
+- `criticalPathLite`: `length`, `earliest`, `latest` and the critical arcs as `{u, i}` for `g[u][i]`.
+- `shortestPathsLite`: the header's dispatch between Bellman-Ford with negative marks, 0-1 BFS and Dijkstra, written out in one function. It leaves out `negative_cycle`, which `findNegativeCycle` gives.
+
 ### Legacy Mapping
 
 - `Dijkstra(n).runDijkstra(sources, adj)` (vertices `[0, n]`) → `dijkstra(Graph::fromAdjacency(adj, true), sources)` and `dis[u] = reachable[u] ? dist[u] : INF64`. `adj` must hold exactly `n + 1` lists, because lists past `n + 1` become vertices: resize it first. `is_proc` is `reachable`; every call returns a fresh result, so nothing needs a reset; distances have no `INF64` bound. `runGraph(sources, g)` → `dijkstra(g, sources)`.
@@ -86,31 +97,63 @@ Correctness: an improvement in pass n is reachable from a negative cycle, and ev
 | `CriticalPathResult`, `criticalPath` | Every directed case; a hand-checked textbook network, n = 0, isolated vertices, parallel arcs, negative durations, an n-arc chain | Path enumeration from in-degree 0 and to out-degree 0 vertices; cycle witnesses |
 | `shortestPaths` (dispatch) | Signed, {0, c} and nonnegative graphs | Floyd with negative marks; field-for-field equality with the engine the weights select |
 | `dijkstra` on `Graph::fromAdjacency` lists (the removed `Dijkstra` cases) | Weighted and unweighted lists, repeated and empty source lists, one vertex, distances beyond `INF64` | Floyd distances; expected values |
-| Preconditions | 27 assertion probes, including `source-past`, `zero-one-smaller` ({3, 2}), `finite-past`, `relax-to-past`, `path-small-graph`, `path-large-graph`, `relax-from-end`, `relax-from-past`, `zero-one` ({2, 3}), `zero-one-negative`, `voronoi-negative`, `voronoi-center`, `ego-negative-radius`, `ego-center`, `ego-negative`, `critical-undirected`, `dag-longest-undirected` | Expected assertion failure |
+| Lite forms: `ShortestPathResultLite`, `dagShortestPathsLite`, `dagLongestPathsFromLite`, `dagLongestPathLite`, `egoGraphWeightedLite`, `criticalPathLite`, `shortestPathsLite` | The header's checks `validateResult`, `checkEgo`, `checkCritical` and `checkDagLongest` on every graph they run on, each result converted to the header's type by `unlite`; the long chains and both 0-1 BFS deque-order adversaries of `largeTests`; `relax` in both directions | The same oracles as the header |
+| Preconditions | 37 assertion probes, ten of them on the Lite forms (`lite-relax-from-negative`, `lite-relax-from-past`, `lite-relax-to-negative`, `lite-relax-to-past`, `lite-source`, `lite-source-negative`, `lite-finite-past`, `lite-path-index`, `lite-ego-center`, `lite-ego-negative-radius`), including `source-past`, `zero-one-smaller` ({3, 2}), `finite-past`, `relax-to-past`, `path-small-graph`, `path-large-graph`, `relax-from-end`, `relax-from-past`, `zero-one` ({2, 3}), `zero-one-negative`, `voronoi-negative`, `voronoi-center`, `ego-negative-radius`, `ego-center`, `ego-negative`, `critical-undirected`, `dag-longest-undirected` | Expected assertion failure |
 | Default-constructed `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult` | One fixture | `acyclic` false, `length` 0 |
 
 ## Commands and Results
 
-2026-11-15 (GR02), Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+2026-12-22 (GR02), Linux x86-64 (Ubuntu under WSL 2), AMD Ryzen AI 9 HX 370, GCC 16.0.1 20260322 (experimental) and GCC 14.3.0 (`CXX=g++-14`), clang 21.1.8, CPython 3.14.4, GNU++20, `-Wall -Wextra -Wconversion -Werror`; the stages of `07-checks.py GR02` ran side by side, and no file they read changed meanwhile. The `dijkstra` counters are of 2026-11-15 (Intel Core i9-11900H, GCC 16.2.1), the header being unchanged since.
 
 | Run | Result |
 |---|---|
-| Full, seed 20261115, g++ | PASS, all three builds, 35,823 cases; 14,549,836 checks on the optimized and ASan-UBSan builds, 13,559,836 on the checked build (smaller Voronoi adversaries); 27 probes; optimized 1.6 s, checked 9.9 s, ASan-UBSan 31.7 s beside other work; peak 1,225 MB |
-| Full, seed 20261115, `CXX=g++-14` | PASS, all three builds, same counts; optimized 1.8 s, checked 10.1 s, ASan-UBSan 23.9 s; peak 1,221 MB |
-| Stress, seed 7 | PASS, all three builds, 67,506 cases; 38,093,330 checks (37,103,330 checked); optimized 3.6 s, checked 21.8 s, ASan-UBSan 85.6 s beside other work; peak 1,191 MB |
-| `05-extraction.py ops --filter 005-shortest_path.hpp`; `testers --filter 005-shortest_path_tester` | PASS on g++ and g++-14 (21 operations in 21 extractions); PASS |
-| `02-integration.py` | PASS, 190 standalone and aggregate headers, multi-TU, workspace |
+| Full, seed 1, g++ | PASS, all three builds, 35,823 cases; 22,158,372 checks (21,168,372 on the checked build, whose Voronoi adversaries are smaller), 37 probes; optimized 1.8 s, checked 8.8 s, ASan-UBSan 29.8 s; peak 1,415 MB |
+| Full, seed 1, `CXX=g++-14` | PASS, same counts; optimized 1.6 s, checked 8.6 s, ASan-UBSan 24.1 s; peak 1,374 MB |
+| Stress, seed 1 | PASS, all three builds, 67,506 cases; 64,581,922 checks (63,591,922 checked), 37 probes; optimized 3.0 s, checked 17.3 s, ASan-UBSan 123.8 s; peak 1,198 MB |
+| `05-extraction.py` ops, testers and `lite --check` | PASS on g++ and g++-14 (22 operations in 22 extractions); each of the six operations over 88 lines has a Lite form |
 | `dijkstra` counter A/B against the master header (`perf stat -e cycles:u,instructions:u -r 5`, `-O2 -DNDEBUG -falign-functions=64 -falign-loops=32`; 200,000 vertices, 10^6 random arcs, five sources, graph construction included) | Instructions 1.515 G before GR02, 1.549 G with the shared engine, 1.540 G with its bounded bookkeeping compiled out (adopted); cycles in three alternating rounds 4.78 / 4.62, 4.36 / 4.54, 4.20 / 4.25 G (master / adopted), within noise |
+| `02-integration.py` | FAIL: the Windows cross-build of `96-Local Testing/01-Core/07-dynmodint32_cases.cpp` stops in `01-Core/07-modint.hpp:702` (always_inline, target option mismatch) on this machine's mingw GCC 13, older than the 16.2.0 of the recorded pass ([07-modint.md](../../01-Core/Docs/07-modint.md)); GR02 changes no Core file |
+| `02-integration.py` with mingw and wine hidden from `PATH` | PASS, 213 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace, the AVX2 pragma form; it prints `SKIP Windows ABI` |
+| Tool testers that name a changed script | `08-plan`, `20-consistency` and `24-migration` PASS. FAIL: `10-merge` (`test_sandbox_probe`), `12-hooks` (`test_notify_click`, `test_restore_and_preexisting`) and `15-harness` (`test_integrity_fail_open`), which fail alike on a clean clone of 5a32e91; `15-harness` also fails `test_statusline_broken`, from an uncommitted change of `.claude/hooks/statusline.py` that is no part of GR02 |
+| `03-consistency.py`, `--braces`, `08-migration.py --check GR02`, `03-workspace.py --check`; quick runs of `012`, `013` and `029` | PASS |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 20261115
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 20261115
-python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode stress --seed 7
-python3 '96-Local Testing/05-extraction.py' ops --filter 005-shortest_path.hpp
-python3 '96-Local Testing/05-extraction.py' testers --filter 005-shortest_path_tester
+python3 '96-Local Testing/07-checks.py' GR02
+python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode stress --seed 1
+python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 005-shortest_path
+python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 005-shortest_path
+python3 '96-Local Testing/05-extraction.py' lite --check --filter 04-Graphs/005-shortest_path.hpp
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
+
+Coverage run (2026-12-22, header blob `4a1947e8a46d`; `05-testing.md`, Coverage), the stage `005-shortest_path coverage`:
+
+```
+# lines: g++ 16.0.1 --coverage -fkeep-inline-functions, read by gcov 16.0.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 179 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 21.1.8 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 21.1.8
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 107 branches, 20 with an outcome never taken
+```
+
+Listed as never taken: the failure paths of the assertions at lines 22, 24, 27, 31, 52, 53, 71, 107, 124, 143, 146, 151 and 152, which the checked build's `--invalid` probes reach in processes the coverage run does not count. The rest follow from those assertions: a negative or second nonzero weight at lines 70, 72 and 97 and a rejected scan at lines 108, 125 and 147 occur only where an assertion fails.
+
+Coverage run (2026-12-22, lite blob `b3e6c68dfae3`; `05-testing.md`, Coverage), the stage `005-shortest_path coverage` (its Lite form, in the same builds):
+
+```
+# lines: g++ 16.0.1 --coverage -fkeep-inline-functions, read by gcov 16.0.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 106 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 21.1.8 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 21.1.8
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 80 branches, 5 with an outcome never taken
+```
+
+Listed as never taken: the failure paths of the assertions at lines 15, 16, 18, 21 and 74, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
 
 ## Benchmarks
 
@@ -167,3 +210,4 @@ Search aliases (SUP24, grab --find): 0-1 BFS, 0-c BFS, single-source shortest pa
 - 2026-11-15: GR02 review fixes: `criticalPath` takes `length` over out-degree 0 vertices (the virtual-sink rule, which differs from the maximum `earliest` once a duration is negative); `DagPathResult` and `DagLongestPathResult` fields initialised; the out-of-domain negative-arc `egoGraphWeighted` fixture removed; CSR sampling stated.
 - 2026-11-15: /finish GR02: `dijkstra` runs the engine's unbounded form, compiling out the radius bookkeeping (counter A/B); `findNegativeCycle` runs on every graph; two 0-1 BFS deque-order and two Voronoi stale-label adversaries, the `finite-past`, `relax-to-past` and `zero-one-smaller` probes and an equal-value `relax` check added; the benchmark gained an adversarial complete graph; user decisions recorded (tie parents and cycle start unspecified, the `relax` flag kept, the smallest-center Voronoi rule).
 - 2026-11-27: GR02 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.
+- 2026-12-22: GR02 (follow-up run): `005-shortest_path_lite.hpp` added with a form of each of the six operations over the Lite cap, run through the header's checks; the header is unchanged. The review found no wrong answer; its findings on these forms (`relax` without its index assertion, the 0-1 BFS adversaries not run on `shortestPathsLite`) are fixed. Results above.

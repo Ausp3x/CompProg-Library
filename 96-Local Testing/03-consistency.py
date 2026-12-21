@@ -163,6 +163,7 @@ CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
              '03-Geometry/007-rotatingcalipers.hpp', '03-Geometry/007-rotatingcalipers_lite.hpp',
              '03-Geometry/014-minimumenclosingcircle.hpp', '03-Geometry/014-minimumenclosingcircle_lite.hpp',
              '03-Geometry/054-fixed_radius_queries.hpp', '03-Geometry/054-fixed_radius_queries_lite.hpp',
+             '04-Graphs/005-shortest_path_lite.hpp', '04-Graphs/006-mst.hpp', '04-Graphs/006-mst_lite.hpp',
              )  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):

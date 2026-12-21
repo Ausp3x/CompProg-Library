@@ -8,6 +8,10 @@
 - Heuristic engines (SPFA, D'Esopo–Pape, Howard, k-pop Dijkstra) carry their worst-case bound in the contract and are never advertised as generally faster.
 - Exponential exact engines (clique, coloring, Hamiltonian, treewidth, feedback sets, isomorphism canonical forms, linear extensions) state their size limit and failure mode.
 
+## Lite Forms
+
+Every graph Lite form (`03-cpp.md`, Lite Forms) takes the adjacency list `vector<vector<int>>`, or `vector<vector<pair<int, lng>>>` of (neighbour, weight) when weighted, with 0-based vertices and every neighbour in `[0, n)`. An undirected edge stands in the lists of both ends, a loop is ignored where the full operation ignores it, and a parallel edge is one more entry in both lists. The list has no edge IDs, so a form that returns edges returns their ends and weights (decided by GR02 on 2026-12-22).
+
 ## Verification Rules
 
 - Cross-check small graphs by brute force: shortest paths against Floyd–Warshall, MST against subset enumeration, lowlink against edge/vertex deletion, flow against cuts, matching against enumeration. Include disconnected graphs, loops and multiedges.
@@ -274,6 +278,8 @@ The GR02 sweeps ([sources](00-sources.md#fetched-2026-11-14-gr02)) added `shorte
 - Hop-limited Bellman–Ford (at most k arcs): no catalog names it; row 12 owns at-most-k-arc paths.
 
 Copied code (`03-cpp.md`, One API per Operation): `voronoiCells` runs its own Dijkstra over (distance, center) keys, since `dijkstra` breaks distance ties by settle order and cannot give the smallest nearest center. `dijkstra` and `egoGraphWeighted` share `shortest_path_detail::dijkstra`, whose bounded form stops at the radius, so the ball costs O(n + d * log(d + 1)) rather than a whole Dijkstra. `criticalPath` repeats the forward relaxation of `dagLongestPathsFrom` because its backward pass needs the same topological order: composing would sort twice and build parent arrays and a `PathWitness`-ready result it never reads.
+
+Follow-ups 1 and 2 (2026-12-22) added `kargerKleinTarjan` and `ultrametricTree`. A `kargerKleinTarjanMaximum` stays out for now (decided by GR02 on 2026-12-22; adding the mirror is the maintainer's to settle): the row and its source (Library Checker `minimum_spanning_tree`) ask for the minimum forest only, and `kruskalMaximum`, `primSparseMaximum` and `boruvkaMaximum` cover the maximum one.
 
 ## Omission Sweep 2026-11-27
 

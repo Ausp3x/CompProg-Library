@@ -429,7 +429,8 @@
       "prerequisites": [
         "C01",
         "GR01",
-        "DS01"
+        "DS01",
+        "MI01"
       ],
       "tiers": [
         "Basic"
@@ -444,11 +445,7 @@
         "04-Graphs/Docs/005-shortest_path.md",
         "04-Graphs/Docs/006-mst.md"
       ],
-      "note": "Handoffs filed: cost-oracle Prim and XOR MST (follow-up on GR58, row 43), Held-Karp 1-tree (follow-up on GR54, row 73). allTopologicalSorts uses 02-Data Structures/061-hashmap.hpp (row verified; its package DS49 is in progress for row 64).",
-      "followups": [
-        "Omission sweep 2026-11-28: implement kargerKleinTarjan in `006-mst.hpp`.",
-        "Omission sweep 2026-11-27: implement ultrametricTree in `006-mst.hpp`."
-      ]
+      "note": "Handoffs filed: cost-oracle Prim and XOR MST (follow-up on GR58, row 43), Held-Karp 1-tree (follow-up on GR54, row 73). allTopologicalSorts uses 02-Data Structures/061-hashmap.hpp (row verified; its package DS49 is in progress for row 64)."
     },
     {
       "id": "GR03",
