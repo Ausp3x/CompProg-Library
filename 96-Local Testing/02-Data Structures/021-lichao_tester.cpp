@@ -8,6 +8,7 @@ namespace {
     lng checks = 0;
     using Rng = std::mt19937_64;
     using Line = LiChaoTree<>::Line;
+    template<typename T> using FLine = lichao_detail::Line<T>;
     constexpr lng LMIN = std::numeric_limits<lng>::min(), LMAX = std::numeric_limits<lng>::max();
     constexpr lng E9 = 1000000000, E18 = 1000000000000000000;
     lng rnd(Rng &rng, lng lo, lng hi) {
@@ -48,7 +49,11 @@ namespace {
         return exact(p + f.b, f, x);}
     lng ref(const Para &f, lng x) { return exact(lll(f.a) * (lll(x) - f.p) * (lll(x) - f.p) + f.c, f, x); }
     double ref(const Half &f, lng x) { double d = double(x) - f.p; return d * d / 2 + f.c; }
+    // Floating lines: the exact value in _Float128 (a double product is exact, a long double one rounds at 2^-113).
+    template<std::floating_point T> _Float128 ref(const FLine<T> &f, lng x) { return _Float128(f.m) * _Float128(x) + _Float128(f.b); }
     template<typename F> using Val = decltype(ref(std::declval<const F &>(), lng()));
+    template<typename F> constexpr bool REAL = std::is_same_v<Val<F>, _Float128>;
+    _Float128 ab(_Float128 v) { return v < 0 ? -v : v; }
     template<bool MAX, typename T> constexpr T none() { return MAX ? std::numeric_limits<T>::lowest() : std::numeric_limits<T>::max(); }
     template<bool MAX, typename T> bool improves(const T &y, const T &res) { return MAX ? res < y : y < res; }
 
@@ -83,6 +88,32 @@ namespace {
             if (improves<MAX>(y, res)) { res = y; }}
         return res;}
 
+    // Where a floating answer may land (Docs/021-lichao.md, Floating Values): magnitudes over the coordinates [lo, hi), the
+    // levels of the tree and the spacing ratio R of its points.
+    struct Bound { lng lo, hi; int levels; double ratio; };
+    // E = 2 * eps * the largest abs(m) * abs(x) + abs(b) over v and [lo, hi), at least each evaluation's rounding error.
+    template<typename V, typename F> _Float128 unit(const vector<Item<F>> &v, const Bound &bd) {
+        _Float128 ax = max(ab(_Float128(bd.lo)), ab(_Float128(bd.hi - 1))), mag = 0;
+        for (const Item<F> *it = v.data(), *e = it + v.size(); it != e; ++it) { mag = max(mag, ab(_Float128(it->f.m)) * ax + ab(_Float128(it->f.b))); }
+        return 2 * _Float128(std::numeric_limits<V>::epsilon()) * mag;}
+    // The answer at x over the stored list v: the brute force's value, or for floating lines NONE when none covers x and
+    // otherwise within ((2 + 4 * R) * levels + 1) * E of the exact optimum.
+    template<bool MAX, typename F, typename V> void expect(const V &got, const vector<Item<F>> &v, lng x, const Bound &bd, const string &op) {
+        if constexpr (!REAL<F>) { checkQuery(got, best<MAX>(v, x), op, x); }
+        else {
+            _Float128 opt = 0;
+            bool any = false;
+            for (const Item<F> *it = v.data(), *e = it + v.size(); it != e; ++it) {
+                if (!it->covers(x)) { continue; }
+                _Float128 y = ref(it->f, x);
+                if (!any || improves<MAX>(y, opt)) { opt = y; }
+                any = true;}
+            _Float128 tol = ((2 + 4 * _Float128(bd.ratio)) * bd.levels + 1) * unit<V>(v, bd);
+            ++checks;
+            if (any ? ab(_Float128(got) - opt) <= tol : got == none<MAX, V>()) { return; }
+            throw std::runtime_error(context + " operation=" + op + " query x=" + show(x) + " expected="
+                                     + (any ? show(double(opt)) + " within " + show(double(tol)) : string("NONE")) + " actual=" + show(got));}}
+
     // A domain [lo, hi) with a generator whose functions stay exact on what they cover; free: segment ends may move anywhere.
     template<typename F> struct Scene {
         string name;
@@ -91,6 +122,7 @@ namespace {
         std::function<Item<F>(Rng &, bool)> gen;
         vector<lng> extra;
     };
+    template<typename F> Bound range(const Scene<F> &sc) { return {sc.lo, sc.hi, int(std::bit_width(ulng(sc.hi) - ulng(sc.lo))) + 1, 1}; }
     template<typename F> void validate(const Scene<F> &sc, const Item<F> &it) {
         lng l = it.line ? sc.lo : max(it.l, sc.lo), r = it.line ? sc.hi : min(it.r, sc.hi);
         if (l >= r) { return; }
@@ -165,6 +197,20 @@ namespace {
         return {"double parabolas [" + show(lo) + "," + show(hi) + ")", lo, hi, true, [lo, hi](Rng &g, bool line) {
             lng l = rnd(g, lo - 3, hi + 3);
             return Item<Half>{{double(rnd(g, lo - 100, hi + 100)), double(rnd(g, -4000000, 4000000)) / 2}, line, l, g() % 3 ? rnd(g, lo - 3, hi + 3) : l + rnd(g, 0, 5)};}, {}};}
+    // Floating lines: half through three shared points, b nudged by a few ulps, so computed comparisons near a crossing
+    // round either way; the rest of every scale. Slopes and intercepts carry fractions.
+    template<typename T> Scene<FLine<T>> floats(lng lo, lng hi) {
+        string name = string(std::is_same_v<T, double> ? "double" : "long double") + " lines [" + show(lo) + "," + show(hi) + ")";
+        return {name, lo, hi, true, [lo, hi](Rng &g, bool line) {
+            auto real = [&](lng a) { return T(rnd(g, -a, a)) / T(lng(1) << rnd(g, 0, 40)); };
+            T m = real(E9), b;
+            if (g() % 2) {
+                lng px = lo + lng((ulng(hi) - ulng(lo)) / 4 * ulng(rnd(g, 1, 3)));
+                b = T(rnd(g, -E9, E9)) / 7 - m * T(px);
+                for (int k = int(rnd(g, -3, 3)); k != 0; k += k < 0 ? 1 : -1) { b = std::nextafter(b, k < 0 ? -std::numeric_limits<T>::infinity() : std::numeric_limits<T>::infinity()); }}
+            else { b = real(E18 / 1000); }
+            lng l = segEnd(g, lo - 5, hi + 5);
+            return Item<FLine<T>>{{m, b}, line, l, g() % 3 ? segEnd(g, lo - 5, hi + 5) : l + rnd(g, 0, 10)};}, {}};}
 
     struct Sizes { int steps, q, cap, trees, per; };
 
@@ -176,7 +222,7 @@ namespace {
         vector<Item<F>> cur;
         vector<size_t> saves;
         auto check = [&](const Tree &u, const vector<Item<F>> &v, const string &op) {
-            for (lng x : probes(rng, sc, v, z.q)) { checkQuery(u.query(x), best<MAX>(v, x), op, x); }};
+            for (lng x : probes(rng, sc, v, z.q)) { expect<MAX>(u.query(x), v, x, range(sc), op); }};
         auto insert = [&](Tree &u, vector<Item<F>> &v) {
             Item<F> it = draw(rng, sc, rng() % 2 == 0);
             add(u, it);
@@ -253,10 +299,10 @@ namespace {
                 if (rng() % 3 == 0) {
                     ts[a].merge(ts[b]);
                     ts[a].undo();
-                    for (lng x : probes(rng, sc, vs[a], z.q)) { checkQuery(ts[a].query(x), best<MAX>(vs[a], x), "merge then undo", x); }}}
+                    for (lng x : probes(rng, sc, vs[a], z.q)) { expect<MAX>(ts[a].query(x), vs[a], x, range(sc), "merge then undo"); }}}
             ts[a].merge(ts[b]);
             vs[a].insert(vs[a].end(), vs[b].begin(), vs[b].end());
-            for (lng x : probes(rng, sc, vs[a], z.q)) { checkQuery(ts[a].query(x), best<MAX>(vs[a], x), "merge", x); }
+            for (lng x : probes(rng, sc, vs[a], z.q)) { expect<MAX>(ts[a].query(x), vs[a], x, range(sc), "merge"); }
             ts.erase(ts.begin() + lng(b));
             vs.erase(vs.begin() + lng(b));}}
 
@@ -267,7 +313,7 @@ namespace {
         checkEqual(t.t.capacity() >= 3 * size_t(nodes), true, "reserve(" + show(nodes) + ") capacity=" + show(t.t.capacity()));
         checkEqual(t.t == before, true, "reserve(" + show(nodes) + ") keeps the nodes");}
 
-    // Versions branch from the latest or a random older one; oracle: the parent chain of stored functions; answers recorded at creation must still hold at the end.
+    // Versions branch from the latest or a random older one; oracle: the parent chain of stored functions; answers given at creation must be given again at the end.
     // reserve runs before the first update and between updates (1/4 of steps, up to past the current node count or below it).
     template<bool MAX, typename F, typename P = PerLiChaoTree<MAX, F>>
     void perRandom(Rng &rng, const Scene<F> &sc, const Sizes &z) {
@@ -277,18 +323,16 @@ namespace {
         if (rng() % 2) { reserveChecked(t, int(rnd(rng, 0, 64 * z.steps))); }
         vector<int> par{-1};
         vector<Item<F>> its(1);
-        vector<vector<pair<lng, Val<F>>>> rec(1);
-        auto brute = [&](int v, lng x) {
-            Val<F> res = none<MAX, Val<F>>();
-            for (; v > 0; v = par[size_t(v)]) {
-                if (its[size_t(v)].covers(x)) {
-                    Val<F> y = ref(its[size_t(v)].f, x);
-                    if (improves<MAX>(y, res)) { res = y; }}}
+        using T = std::remove_cvref_t<decltype(t.query(0, lng()))>;
+        vector<vector<pair<lng, T>>> rec(1);
+        auto chain = [&](int v) {
+            vector<Item<F>> res;
+            for (; v > 0; v = par[size_t(v)]) { res.push_back(its[size_t(v)]); }
             return res;};
         context = name + " version 0";
         for (lng x : probes(rng, sc, vector<Item<F>>{}, z.q)) {
-            checkQuery(t.query(0, x), none<MAX, Val<F>>(), "empty version", x);
-            rec[0].emplace_back(x, none<MAX, Val<F>>());}
+            checkQuery(t.query(0, x), none<MAX, T>(), "empty version", x);
+            rec[0].emplace_back(x, none<MAX, T>());}
         for (int s = 0; s < 2 * z.steps; ++s) {
             int n = int(par.size());
             int ver = rng() % 2 ? n - 1 : int(rnd(rng, 0, n - 1));
@@ -300,24 +344,49 @@ namespace {
             par.push_back(ver);
             its.push_back(it);
             rec.emplace_back();
+            vector<Item<F>> cur = chain(n);
             for (lng x : probes(rng, sc, vector<Item<F>>{it}, z.q)) {
-                Val<F> want = brute(n, x);
-                checkQuery(t.query(n, x), want, "new version", x);
-                rec.back().emplace_back(x, want);}
+                T got = t.query(n, x);
+                expect<MAX>(got, cur, x, range(sc), "new version");
+                rec.back().emplace_back(x, got);}
             int old = int(rnd(rng, 0, n - 1));
-            for (lng x : probes(rng, sc, vector<Item<F>>{its[size_t(old)]}, 2)) { checkQuery(t.query(old, x), brute(old, x), "older version " + show(old), x); }}
+            cur = chain(old);
+            for (lng x : probes(rng, sc, vector<Item<F>>{its[size_t(old)]}, 2)) { expect<MAX>(t.query(old, x), cur, x, range(sc), "older version " + show(old)); }}
         context = name + " final";
         for (size_t v = 0; v < rec.size(); ++v) {
-            for (auto &[x, want] : rec[v]) { checkEqual(t.query(int(v), x), want, "version " + show(v) + " unchanged at x=" + show(x)); }}}
+            for (auto &[x, was] : rec[v]) { checkEqual(t.query(int(v), x), was, "version " + show(v) + " unchanged at x=" + show(x)); }}}
 
-    // A compressed answer: the optimal value, and an id naming a live stored function covering x that attains it, or {NONE, -1}.
-    template<bool MAX, typename F> void checkCompressed(const pair<Val<F>, int> &got, const vector<Item<F>> &cur, lng x, const string &op) {
+    // A compressed answer: the optimal value, and the smallest id of a live stored function covering x that attains it, or {NONE, -1};
+    // for floating lines the value as expect takes it and the id's exact value within E of it.
+    template<bool MAX, typename F, typename V> void checkCompressed(const pair<V, int> &got, const vector<Item<F>> &cur, lng x, const Bound &bd, const string &op) {
         auto [val, id] = got;
-        Val<F> want = best<MAX>(cur, x);
         bool live = 0 <= id && id < int(cur.size());
-        if (want == none<MAX, Val<F>>() ? val == want && id == -1 : val == want && live && cur[size_t(id)].covers(x) && ref(cur[size_t(id)].f, x) == want) { ++checks; return; }
-        throw std::runtime_error(context + " operation=" + op + " compressed query x=" + show(x) + " expected=" + show(want) + (want == none<MAX, Val<F>>() ? " id -1" : " with a live covering optimal id")
-            + " actual=" + show(got) + (live ? " id function " + describe(cur[size_t(id)]) : ""));}
+        if constexpr (REAL<F>) {
+            expect<MAX>(val, cur, x, bd, op + " compressed value");
+            bool empty = val == none<MAX, V>();
+            if (empty ? id == -1 : live && cur[size_t(id)].covers(x) && ab(ref(cur[size_t(id)].f, x) - _Float128(val)) <= unit<V>(cur, bd)) { return; }
+            throw std::runtime_error(context + " operation=" + op + " compressed query x=" + show(x) + " id=" + show(id) + " names no live covering function of value " + show(val));}
+        else {
+            Val<F> want = best<MAX>(cur, x);
+            int first = -1;
+            for (int i = 0; i < int(cur.size()) && first < 0; ++i) {
+                if (cur[size_t(i)].covers(x) && ref(cur[size_t(i)].f, x) == want) { first = i; }}
+            if (val == want && id == first) { ++checks; return; }
+            throw std::runtime_error(context + " operation=" + op + " compressed query x=" + show(x) + " expected=" + show(pair(want, first))
+                + " (the smallest covering optimal id) actual=" + show(got) + (live ? " id function " + describe(cur[size_t(id)]) : ""));}}
+
+    // The heap over the sorted distinct points pts: its levels, and R = the largest (pts[r - 1] - pts[md]) / (pts[md] - pts[l])
+    // over its nodes [l, r) with md = (l + r) / 2, r clipped to the points and md a point; floating scenes only (pts.back() < LMAX).
+    Bound compressedBound(const vector<lng> &pts) {
+        int n = int(pts.size()), sz = int(std::bit_ceil(unsigned(n)));
+        double ratio = 0;
+        auto walk = [&](auto &&f, int l, int r) -> void {
+            if (r - l < 2 || l >= n) { return; }
+            int md = (l + r) / 2;
+            if (md < n) { ratio = max(ratio, double(lll(pts[size_t(min(r, n) - 1)]) - pts[size_t(md)]) / double(lll(pts[size_t(md)]) - pts[size_t(l)])); }
+            f(f, l, md); f(f, md, r);};
+        walk(walk, 0, sz);
+        return {pts.front(), pts.back() + 1, int(std::bit_width(unsigned(sz))) + 1, ratio};}
 
     // Compressed points: unsorted with duplicates, possibly none; the answer's id must name a live stored function covering x that attains the optimum.
     template<bool MAX, bool UNDO, typename F, typename Tree = LiChaoTreeCompressed<MAX, UNDO, F>>
@@ -335,13 +404,14 @@ namespace {
         pts.erase(unique(pts.begin(), pts.end()), pts.end());
         vector<Item<F>> cur;
         vector<size_t> saves;
+        Bound bd = REAL<F> && !pts.empty() ? compressedBound(pts) : Bound{0, 1, 1, 1};
         auto check = [&](const string &op) {
             vector<lng> xs;
             if (pts.size() <= 32) { xs = pts; }
             else {
                 for (int i = 0; i < z.q; ++i) { xs.push_back(pts[size_t(rnd(rng, 0, lng(pts.size()) - 1))]); }
                 xs.push_back(pts.front()); xs.push_back(pts.back());}
-            for (lng x : xs) { checkCompressed<MAX>(t.query(x), cur, x, op); }};
+            for (lng x : xs) { checkCompressed<MAX>(t.query(x), cur, x, bd, op); }};
         for (int s = 0; s < z.steps; ++s) {
             context = name + " points=" + show(pts.size()) + " step=" + show(s) + " size=" + show(cur.size());
             int k = int(rnd(rng, 0, 19));
@@ -390,12 +460,13 @@ namespace {
         mergeChain<MAX, true, F>(rng, sc, z); mergeChain<MAX, false, F>(rng, sc, z);
         perRandom<MAX, F>(rng, sc, z);
         compressedRandom<MAX, true, F>(rng, sc, z); compressedRandom<MAX, false, F>(rng, sc, z);}
-    template<bool MAX> void liteSuite(Rng &rng, const Scene<Line> &sc, const Sizes &z) {
-        treeRandom<MAX, true, Line, LiChaoTreeLite<lng, MAX, true>>(rng, sc, z); treeRandom<MAX, false, Line, LiChaoTreeLite<lng, MAX>>(rng, sc, z);
-        mergeChain<MAX, true, Line, LiChaoTreeLite<lng, MAX, true>>(rng, sc, z); mergeChain<MAX, false, Line, LiChaoTreeLite<lng, MAX>>(rng, sc, z);
-        perRandom<MAX, Line, PerLiChaoTreeLite<lng, MAX>>(rng, sc, z);
-        compressedRandom<MAX, true, Line, LiChaoTreeCompressedLite<lng, MAX, true>>(rng, sc, z);
-        compressedRandom<MAX, false, Line, LiChaoTreeCompressedLite<lng, MAX>>(rng, sc, z);}
+    template<bool MAX, typename T> void liteSuite(Rng &rng, const Scene<FLine<T>> &sc, const Sizes &z) {
+        using F = FLine<T>;
+        treeRandom<MAX, true, F, LiChaoTreeLite<T, MAX, true>>(rng, sc, z); treeRandom<MAX, false, F, LiChaoTreeLite<T, MAX>>(rng, sc, z);
+        mergeChain<MAX, true, F, LiChaoTreeLite<T, MAX, true>>(rng, sc, z); mergeChain<MAX, false, F, LiChaoTreeLite<T, MAX>>(rng, sc, z);
+        perRandom<MAX, F, PerLiChaoTreeLite<T, MAX>>(rng, sc, z);
+        compressedRandom<MAX, true, F, LiChaoTreeCompressedLite<T, MAX, true>>(rng, sc, z);
+        compressedRandom<MAX, false, F, LiChaoTreeCompressedLite<T, MAX>>(rng, sc, z);}
     void report(const string &name) { std::cout << "ok " << name << " checks=" << checks << std::endl; }
     template<typename F> void suites(Rng &rng, const Scene<F> &sc, const Sizes &z) {
         suite<false, F>(rng, sc, z);
@@ -492,7 +563,122 @@ namespace {
             cur.push_back(it);}
         for (int k = 0; k < q; ++k) {
             lng x = pts[size_t(rnd(rng, 0, n - 1))];
-            checkCompressed<MAX>(t.query(x), cur, x, "large");}}
+            checkCompressed<MAX>(t.query(x), cur, x, Bound{}, "large");}}
+
+    // Parabolas a * (x - p)^2 + c with one a stored as the lines {-2 * a * p, a * p^2 + c}, a * x^2 added to each answer;
+    // oracle: the brute force over the parabolas, on every x of the domain after each insertion.
+    template<bool MAX, typename Tree> void parabolaReduction(Rng &rng, lng a, lng lo, lng hi, int n) {
+        Tree t(lo, hi);
+        vector<Item<Para>> v;
+        context = prefix<Tree>() + "parabola reduction MAX=" + show(MAX) + " a=" + show(a) + " [" + show(lo) + "," + show(hi) + ")";
+        for (int i = 0; i < n; ++i) {
+            Para f{a, rnd(rng, lo - 100, hi + 100), rnd(rng, -1000000, 1000000)};
+            bool line = rng() % 2;
+            lng l = rnd(rng, lo - 3, hi + 3), r = rng() % 3 ? rnd(rng, lo - 3, hi + 3) : l + rnd(rng, 0, 5);
+            add(t, Item<Line>{{-2 * a * f.p, a * f.p * f.p + f.c}, line, l, r});
+            v.push_back({f, line, l, r});
+            for (lng x = lo; x < hi; ++x) {
+                lng y = t.query(x);
+                checkQuery(y == Tree::NONE ? y : y + a * x * x, best<MAX>(v, x), "parabolas as lines", x);}}}
+    // addParabola and queryParabola (a persistent tree on a chain of versions, each older version rechecked at the end) against
+    // the brute force on every x of the domain after each insertion; a compressed answer's id must be the smallest optimal one.
+    // p and c come from a small range, so equal values (ties) are frequent.
+    template<bool MAX, typename Tree> void parabolaWrappers(Rng &rng, lng a, lng lo, lng hi, int n) {
+        constexpr bool PER = requires (Tree &t) { t.addParabola(0, lng(), lng(), lng()); };
+        constexpr bool CMP = std::is_constructible_v<Tree, vector<lng>>;
+        vector<lng> xs(size_t(hi - lo));
+        std::iota(xs.begin(), xs.end(), lo);
+        Tree t = [&] { if constexpr (CMP) { return Tree(xs); } else { return Tree(lo, hi); } }();
+        vector<Item<Para>> v;
+        vector<vector<lng>> seen;
+        context = prefix<Tree>() + "parabola wrappers MAX=" + show(MAX) + " a=" + show(a) + " [" + show(lo) + "," + show(hi) + ")";
+        for (int i = 0; i < n; ++i) {
+            Para f{a, rnd(rng, lo - 4, hi + 4), rnd(rng, -4, 4)};
+            if constexpr (PER) { checkEqual(t.addParabola(i, f.a, f.p, f.c), i + 1, "addParabola version"); }
+            else { t.addParabola(f.a, f.p, f.c); }
+            v.push_back({f, true, lo, hi});
+            seen.emplace_back();
+            for (lng x : xs) {
+                lng want = best<MAX>(v, x);
+                if constexpr (CMP) {
+                    int first = 0;
+                    while (ref(v[size_t(first)].f, x) != want) { ++first; }
+                    checkQuery(t.queryParabola(a, x), pair(want, first), "queryParabola", x);}
+                else if constexpr (PER) {
+                    checkQuery(t.queryParabola(i + 1, a, x), want, "queryParabola", x);
+                    seen.back().push_back(want);}
+                else { checkQuery(t.queryParabola(a, x), want, "queryParabola", x); }}}
+        if constexpr (PER) {
+            for (int i = 0; i < n; ++i) {
+                for (size_t k = 0; k < xs.size(); ++k) { checkQuery(t.queryParabola(i + 1, a, xs[k]), seen[size_t(i)][k], "older version", xs[k]); }}
+            for (lng x : xs) { checkQuery(t.queryParabola(0, a, x), none<MAX, lng>(), "empty version", x); }}
+        else if constexpr (CMP) {
+            Tree e(xs);
+            for (lng x : xs) { checkQuery(e.queryParabola(a, x), pair(none<MAX, lng>(), -1), "empty", x); }}
+        else {
+            Tree e(lo, hi);
+            for (lng x : xs) { checkQuery(e.queryParabola(a, x), none<MAX, lng>(), "empty", x); }}}
+    // Parabolas past lng (a = +-1, intercepts within 1e17): a * p^2 alone overflows (|p| up to 3.053e9, x within 1.2e9), or
+    // a * x^2 does (p of one sign within [0.9e9, 1.4e9], x up to 3.2e9, half beyond 3.04e9 on p's side), while every line, every
+    // m * x + b on the domain [-X, X) and each answer at the queried x fit lng; oracle in __int128 at the x where every prefix's
+    // answer fits; a compressed answer's id the smallest optimal one, a persistent tree's older versions rechecked at the end.
+    template<bool MAX, typename Tree> void parabolaWide(Rng &rng, bool bigP) {
+        constexpr bool PER = requires (Tree &t) { t.addParabola(0, lng(), lng(), lng()); };
+        constexpr bool CMP = std::is_constructible_v<Tree, vector<lng>>;
+        lng a = rng() & 1 ? 1 : -1, s = rng() & 1 ? 1 : -1, X = bigP ? 1'200'000'000 : 3'200'000'000, B = 100'000'000'000'000'000;
+        vector<pair<lng, lng>> ps;
+        while (ps.size() < 12) {
+            lng p = !bigP ? s * rnd(rng, 900'000'000, 1'400'000'000)
+                : (rng() & 1 ? 1 : -1) * (rng() & 1 ? rnd(rng, 3'037'000'000, 3'053'000'000) : rnd(rng, 0, 3'053'000'000));
+            lll c = lll(rnd(rng, -B, B)) - lll(a) * p * p;
+            if (LLONG_MIN < c && c < LLONG_MAX) { ps.emplace_back(p, lng(c)); }}
+        auto val = [&](size_t j, lng x) { return lll(a) * (x - ps[j].first) * (x - ps[j].first) + ps[j].second; };
+        auto opt = [&](size_t i, lng x) {
+            size_t k = 0;
+            for (size_t j = 1; j <= i; ++j) { if (MAX ? val(j, x) > val(k, x) : val(j, x) < val(k, x)) { k = j; } }
+            return k;};
+        vector<lng> xs;
+        for (int t = 0; t < 400 && xs.size() < 24; ++t) {
+            lng x = t == 0 ? -X : t == 1 ? X - 1 : !bigP && t % 2 ? s * rnd(rng, 3'040'000'000, X - 1) : rnd(rng, -X, X - 1);
+            bool ok = std::find(xs.begin(), xs.end(), x) == xs.end();
+            for (size_t i = 0; i < ps.size() && ok; ++i) { lll w = val(opt(i, x), x); ok = LLONG_MIN < w && w < LLONG_MAX; }
+            if (ok) { xs.push_back(x); }}
+        Tree t = [&] { if constexpr (CMP) { return Tree(xs); } else { return Tree(-X, X); } }();
+        vector<vector<lng>> seen;
+        context = prefix<Tree>() + "wide parabolas MAX=" + show(MAX) + " a=" + show(a) + " bigP=" + show(bigP);
+        for (size_t i = 0; i < ps.size(); ++i) {
+            auto [p, c] = ps[i];
+            if constexpr (PER) { checkEqual(t.addParabola(int(i), a, p, c), int(i) + 1, "addParabola version"); }
+            else { t.addParabola(a, p, c); }
+            seen.emplace_back();
+            for (lng x : xs) {
+                size_t k = opt(i, x);
+                lng want = lng(val(k, x));
+                if constexpr (CMP) { checkQuery(t.queryParabola(a, x), pair(want, int(k)), "wide queryParabola", x); }
+                else if constexpr (PER) {
+                    checkQuery(t.queryParabola(int(i) + 1, a, x), want, "wide queryParabola", x);
+                    seen.back().push_back(want);}
+                else { checkQuery(t.queryParabola(a, x), want, "wide queryParabola", x); }}}
+        if constexpr (PER) {
+            for (size_t i = 0; i < ps.size(); ++i) {
+                for (size_t k = 0; k < xs.size(); ++k) { checkQuery(t.queryParabola(int(i) + 1, a, xs[k]), seen[i][k], "wide older version", xs[k]); }}}}
+    template<bool MAX> void parabolaReductions(Rng &rng, int rounds) {
+        for (int r = 0; r < rounds; ++r) {
+            lng lo = rnd(rng, -60, 60), hi = lo + rnd(rng, 1, 80);
+            for (lng a : {lng(0), -rnd(rng, 1, 3), rnd(rng, 1, 3)}) {
+                parabolaReduction<MAX, LiChaoTree<MAX>>(rng, a, lo, hi, 40);
+                parabolaReduction<MAX, LiChaoTreeLite<lng, MAX>>(rng, a, lo, hi, 40);
+                parabolaWrappers<MAX, LiChaoTree<MAX>>(rng, a, lo, hi, 24);
+                parabolaWrappers<MAX, PerLiChaoTree<MAX>>(rng, a, lo, hi, 24);
+                parabolaWrappers<MAX, LiChaoTreeCompressed<MAX>>(rng, a, lo, hi, 24);
+                parabolaWrappers<MAX, LiChaoTreeLite<lng, MAX>>(rng, a, lo, hi, 24);
+                parabolaWrappers<MAX, PerLiChaoTreeLite<lng, MAX>>(rng, a, lo, hi, 24);
+                parabolaWrappers<MAX, LiChaoTreeCompressedLite<lng, MAX>>(rng, a, lo, hi, 24);}
+            for (bool bigP : {false, true}) {
+                parabolaWide<MAX, LiChaoTree<MAX>>(rng, bigP); parabolaWide<MAX, PerLiChaoTree<MAX>>(rng, bigP);
+                parabolaWide<MAX, LiChaoTreeCompressed<MAX>>(rng, bigP); parabolaWide<MAX, LiChaoTreeLite<lng, MAX>>(rng, bigP);
+                parabolaWide<MAX, PerLiChaoTreeLite<lng, MAX>>(rng, bigP);
+                parabolaWide<MAX, LiChaoTreeCompressedLite<lng, MAX>>(rng, bigP);}}}
 
     template<bool MAX, bool UNDO> using FullTree = LiChaoTree<MAX, UNDO>;
     template<bool MAX, bool> using FullPer = PerLiChaoTree<MAX>;
@@ -524,6 +710,12 @@ namespace {
         checkEqual(best<true>(vector<Item<Line>>{}, 0), LMIN, "reference empty max");
         checkEqual(LiChaoTree<false, false, Half>::NONE, std::numeric_limits<double>::max(), "double min NONE");
         checkEqual(LiChaoTree<true, true, Half>::NONE, std::numeric_limits<double>::lowest(), "double max NONE");
+        // Floating Line: m and b in T, x converted; each tree's Line follows its value type.
+        checkEqual(FLine<double>{0.5, -1.25}.eval(3), 0.25, "double Line eval");
+        checkEqual(FLine<long double>{-0.75L, 2}.eval(-4), 5.0L, "long double Line eval");
+        checkEqual(LiChaoTree<true, false, FLine<long double>>::NONE, std::numeric_limits<long double>::lowest(), "long double max NONE");
+        checkEqual(std::is_same_v<LiChaoTree<false, false, FLine<double>>::Line, FLine<double>> && std::is_same_v<PerLiChaoTree<>::Line, Line>
+                   && std::is_same_v<LiChaoTreeCompressed<true, false, Half>::Line, FLine<double>>, true, "Line follows the value type");
         structures<FullTree, FullPer, FullCompressed>();}
 
     // Sentinels, empty structures, singleton domains at the ends of lng, compressed ids and empty merges, full types and Lite forms.
@@ -622,6 +814,8 @@ namespace {
         else if (name == "per-addline-negative") { (void)p.addLine(-1, {1, 2}); }
         else if (name == "per-addsegment-version") { (void)p.addSegment(1, 0, 5, {1, 2}); }
         else if (name == "per-query-version") { (void)p.addLine(0, {1, 2}); (void)p.query(2, 3); }
+        else if (name == "per-addsegment-negative") { (void)p.addSegment(-1, 0, 5, {1, 2}); }
+        else if (name == "per-query-negative") { (void)p.query(-1, 3); }
         else if (name == "compressed-query-nonpoint") { c.addLine({1, 2}); (void)c.query(4); }
         else if (name == "compressed-query-above") { (void)c.query(10); }
         else if (name == "compressed-query-empty") { LiChaoTreeCompressed<> u(vector<lng>{}); (void)u.query(0); }
@@ -635,6 +829,9 @@ namespace {
         else if (name == "lite-per-query-version") { PerLiChaoTreeLite<lng> u(0, 10); u.addLine(0, 1, 2); (void)u.query(2, 3); }
         else if (name == "lite-per-addline-negative") { (void)PerLiChaoTreeLite<lng>(0, 10).addLine(-1, 1, 2); }
         else if (name == "lite-per-addsegment-version") { (void)PerLiChaoTreeLite<lng>(0, 10).addSegment(1, 0, 5, 1, 2); }
+        else if (name == "lite-per-addline-version") { (void)PerLiChaoTreeLite<lng>(0, 10).addLine(1, 1, 2); }
+        else if (name == "lite-per-addsegment-negative") { (void)PerLiChaoTreeLite<lng>(0, 10).addSegment(-1, 0, 5, 1, 2); }
+        else if (name == "lite-per-query-negative") { (void)PerLiChaoTreeLite<lng>(0, 10).query(-1, 3); }
         else if (name == "lite-compressed-undo-empty") { LiChaoTreeCompressedLite<lng, false, true>(vector<lng>{1, 5}).undo(); }
         else if (name == "lite-compressed-query-nonpoint") { LiChaoTreeCompressedLite<lng> u(vector<lng>{1, 5, 9}); u.addLine(1, 2); (void)u.query(4); }
         else if (name == "lite-compressed-query-above") { (void)LiChaoTreeCompressedLite<lng>(vector<lng>{1, 5, 9}).query(10); }
@@ -649,6 +846,13 @@ namespace {
         std::istringstream in("-5 7");
         in >> g;
         checkEqual(g.m, lng(-5), "Line >> m"); checkEqual(g.b, lng(7), "Line >> b");
+        // Floating lines print as the stream formats them, through the full tree and the Lite form's hook alike.
+        LiChaoTree<false, false, FLine<double>> fd(0, 4);
+        LiChaoTreeLite<double> ld(0, 4);
+        fd.addLine({0.5, -1.25}); ld.addLine(0.5, -1.25);
+        checkEqual(printOf(fd), string("0.5 -1.25"), "double tree <<");
+        checkEqual(viewOf(fd), string("functions: {0.5 -1.25}\n[0, 4): 0\n"), "double tree debugView");
+        checkEqual(viewOf(ld), string("functions: {0.5 -1.25}\n[0, 4): 0\n"), "double Lite debugView");
         views<FullTree, FullPer, FullCompressed>();}
 
     // The same contents print the same text through the full types and the Lite forms, which have no <<.
@@ -684,12 +888,17 @@ namespace {
     void lite(Rng &rng, const Sizes &z, int rounds, int large, int q, int largeCompressedN) {
         structures<LiteTree, LitePer, LiteCompressed>();
         views<LiteTree, LitePer, LiteCompressed>();
-        auto run = [&](const Scene<Line> &sc) { liteSuite<false>(rng, sc, z); liteSuite<true>(rng, sc, z); };
+        auto run = [&](const auto &sc) { liteSuite<false>(rng, sc, z); liteSuite<true>(rng, sc, z); };
         run(tinyLines(rng, 1));
         for (int r = 0; r < rounds; ++r) { run(tinyLines(rng, rnd(rng, 2, 40))); }
         run(checkerLines()); run(wideLines());
         run(lowLines(1)); run(lowLines(rnd(rng, 2, 64)));
         run(highLines(1)); run(highLines(rnd(rng, 2, 64)));
+        for (int r = 0; r < max(rounds / 2, 1); ++r) {
+            lng lo = rnd(rng, -50, 50), hi = lo + rnd(rng, 1, 60);
+            run(floats<double>(lo, hi)); run(floats<long double>(lo, hi));}
+        run(floats<double>(-E9, E9 + 1)); run(floats<long double>(-E9, E9 + 1));
+        run(floats<double>(-(lng(1) << 62), lng(1) << 62)); run(floats<long double>(-(lng(1) << 62), lng(1) << 62));
         largeDense<false, LiteTree<false, false>>(rng, large); largeDense<true, LiteTree<true, false>>(rng, large);
         largeSparse<false, LiteTree<false, true>>(rng, large, q); largeSparse<true, LiteTree<true, true>>(rng, large, q);
         largePer<false, LitePer<false, false>>(rng, large / 2, q); largePer<true, LitePer<true, false>>(rng, large / 2, q);
@@ -755,6 +964,13 @@ int main(int argc, char **argv) {
             lng lo = rnd(rng, -50, 50);
             suites(rng, halves(lo, lo + rnd(rng, 1, 60)), z);}
         suites(rng, halves(-1000, 1000), z);
+        for (int r = 0; r < max(rounds / 2, 1); ++r) {
+            lng lo = rnd(rng, -50, 50), hi = lo + rnd(rng, 1, 60);
+            suites(rng, floats<double>(lo, hi), z); suites(rng, floats<long double>(lo, hi), z);}
+        suites(rng, floats<double>(-E9, E9 + 1), z); suites(rng, floats<long double>(-E9, E9 + 1), z);
+        suites(rng, floats<double>(-(lng(1) << 62), lng(1) << 62), z); suites(rng, floats<long double>(-(lng(1) << 62), lng(1) << 62), z);
+        parabolaReductions<false>(rng, rounds); parabolaReductions<true>(rng, rounds);
+        report("parabola reduction and wrappers");
         largeDense<false>(rng, large); largeDense<true>(rng, large);
         report("large dense n=" + show(large));
         largeSparse<false>(rng, large, q); largeSparse<true>(rng, large, q);

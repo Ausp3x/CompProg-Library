@@ -4,10 +4,11 @@
 
 namespace lichao_detail {
     // T: O(1); M: O(1)
+    template<typename T = lng>
     struct Line {
-        lng m, b;
+        T m, b;
 
-        lng eval(lng x) const { return m * x + b; }
+        T eval(lng x) const { return m * T(x) + b; }
 
         friend ostream &operator<<(ostream &os, const Line &f) { return os << f.m << ' ' << f.b; }
         friend istream &operator>>(istream &is, Line &f) { return is >> f.m >> f.b; }
@@ -19,6 +20,12 @@ namespace lichao_detail {
 
     template<bool MAX, typename T>
     bool better(const T &a, const T &b) { return MAX ? b < a : a < b; }
+
+    // R: y + a * x^2, the products in lll for integral T
+    template<typename T>
+    T plusSquare(T y, T a, T x) {
+        using W = std::conditional_t<std::is_integral_v<T>, lll, T>;
+        return T(W(y) + W(a) * x * x);}
 
     // R: the best value at x on the path down from node v over [l, r); N: NONE<MAX, T> when no function covers x
     template<bool MAX, typename F, typename T>
@@ -52,10 +59,10 @@ namespace lichao_detail {
 
 // S: O(1); U: O(log(C)); Q: O(log(C)); M: O(n + s * log(C)), O(n * log(C) + s * log(C)^2) for UNDO
 // D: x in [lo, hi), C = hi - lo, s = the segments, two functions cross at most once; N: NONE when none covers x
-template<bool MAX = false, bool UNDO = false, typename F = lichao_detail::Line>
+template<bool MAX = false, bool UNDO = false, typename F = lichao_detail::Line<>>
 struct LiChaoTree {
-    using Line = lichao_detail::Line;
     using T = decltype(std::declval<const F &>().eval(lng()));
+    using Line = lichao_detail::Line<T>;
     static constexpr T NONE = lichao_detail::NONE<MAX, T>;
     lng lo, hi;
     vector<F> fs;
@@ -72,6 +79,9 @@ struct LiChaoTree {
         save();
         fs.push_back(f);
         descend(0, lo, hi, int(fs.size()) - 1);}
+
+    // D: F = Line, one a for every parabola; E: adds a * (x - p)^2 + c as the line (-2 * a * p, a * p^2 + c)
+    void addParabola(T a, T p, T c) requires std::is_same_v<F, Line> { addLine(Line{-2 * (a * p), lichao_detail::plusSquare(c, a, p)}); }
 
     // U: O(log(C)^2)
     // E: f covers [l, r) intersected with [lo, hi)
@@ -104,6 +114,11 @@ struct LiChaoTree {
         assert(lo <= x && x < hi);
         return lichao_detail::query<MAX, F, T>(t, fs, 0, lo, hi, x);}
 
+    // R: the best a * (x - p)^2 + c at x, a as in addParabola; N: NONE when none covers x
+    T queryParabola(T a, lng x) const requires std::is_same_v<F, Line> {
+        T y = query(x);
+        return y == NONE ? NONE : lichao_detail::plusSquare(y, a, T(x));}
+
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const LiChaoTree &a) { return lichao_detail::print(os, a.fs); }
     template<class Out> friend void debugView(const LiChaoTree &a, Out &out) {
@@ -111,7 +126,7 @@ struct LiChaoTree {
         lichao_detail::view(a.t, out, 0, 0, a.lo, a.hi);}
 
 protected:
-    int node(int f) {
+    int newNode(int f) {
         t.insert(t.end(), {f, -1, -1});
         return int(t.size()) - 3;}
 
@@ -134,7 +149,7 @@ protected:
             if (md == l) { return; }
             int c = lef != mid ? 1 : 2;
             (lef != mid ? r : l) = md;
-            if (t[v + c] < 0) { set(v + c, node(f)); return; }
+            if (t[v + c] < 0) { set(v + c, newNode(f)); return; }
             v = t[v + c];}}
 
     void segment(int v, lng l, lng r, lng a, lng b, int f) {
@@ -142,7 +157,7 @@ protected:
         lng md = std::midpoint(l, r);
         for (int c : {1, 2}) {
             if (c == 1 ? a >= md : b <= md) { continue; }
-            if (t[v + c] < 0) { set(v + c, node(-1)); }
+            if (t[v + c] < 0) { set(v + c, newNode(-1)); }
             segment(t[v + c], c == 1 ? l : md, c == 1 ? md : r, a, b, f);}}
 
     void absorb(int v, const LiChaoTree &o, int u, lng l, lng r) {
@@ -152,16 +167,16 @@ protected:
         lng md = std::midpoint(l, r);
         for (int c : {1, 2}) {
             if (o.t[u + c] < 0) { continue; }
-            if (t[v + c] < 0) { set(v + c, node(-1)); }
+            if (t[v + c] < 0) { set(v + c, newNode(-1)); }
             absorb(t[v + c], o, o.t[u + c], c == 1 ? l : md, c == 1 ? md : r);}}
 };
 
 // S: O(1); U: O(log(C)); Q: O(log(C)); M: O(n * log(C) + s * log(C)^2)
 // D: as LiChaoTree; E: each update adds a version and returns its id, version 0 empty
-template<bool MAX = false, typename F = lichao_detail::Line>
+template<bool MAX = false, typename F = lichao_detail::Line<>>
 struct PerLiChaoTree {
-    using Line = lichao_detail::Line;
     using T = decltype(std::declval<const F &>().eval(lng()));
+    using Line = lichao_detail::Line<T>;
     static constexpr T NONE = lichao_detail::NONE<MAX, T>;
     lng lo, hi;
     vector<F> fs;
@@ -178,6 +193,10 @@ struct PerLiChaoTree {
         roots.push_back(descend(roots[ver], lo, hi, int(fs.size()) - 1));
         return int(roots.size()) - 1;}
 
+    // D: as LiChaoTree::addParabola
+    int addParabola(int ver, T a, T p, T c) requires std::is_same_v<F, Line> {
+        return addLine(ver, Line{-2 * (a * p), lichao_detail::plusSquare(c, a, p)});}
+
     // U: O(log(C)^2)
     // E: f covers [l, r) intersected with [lo, hi)
     int addSegment(int ver, lng l, lng r, const F &f) {
@@ -190,6 +209,11 @@ struct PerLiChaoTree {
     T query(int ver, lng x) const {
         assert(0 <= ver && ver < int(roots.size()) && lo <= x && x < hi);
         return lichao_detail::query<MAX, F, T>(t, fs, roots[ver], lo, hi, x);}
+
+    // R: the best a * (x - p)^2 + c at x in version ver, a as in addParabola; N: NONE when none covers x
+    T queryParabola(int ver, T a, lng x) const requires std::is_same_v<F, Line> {
+        T y = query(ver, x);
+        return y == NONE ? NONE : lichao_detail::plusSquare(y, a, T(x));}
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const PerLiChaoTree &a) { return lichao_detail::print(os, a.fs); }
@@ -232,11 +256,11 @@ protected:
 };
 
 // S: O(m * log(m)); U: O(log(m)); Q: O(log(m)); M: O(m + k * log(m) + s * log(m)^2), O(k + m) for UNDO = false
-// D: x one of the m points, k = the functions, s = the segments; R: query gives {value, line id}; N: {NONE, -1}
-template<bool MAX = false, bool UNDO = false, typename F = lichao_detail::Line>
+// D: x one of the m points, k = the functions, s = the segments; R: query gives {value, least line id}; N: {NONE, -1}
+template<bool MAX = false, bool UNDO = false, typename F = lichao_detail::Line<>>
 struct LiChaoTreeCompressed {
-    using Line = lichao_detail::Line;
     using T = decltype(std::declval<const F &>().eval(lng()));
+    using Line = lichao_detail::Line<T>;
     static constexpr T NONE = lichao_detail::NONE<MAX, T>;
     // n = the distinct points; sz = the leaves, bit_ceil(max(n, 1))
     int n, sz;
@@ -260,6 +284,9 @@ struct LiChaoTreeCompressed {
         if constexpr (UNDO) { saves.emplace_back(int(his.size()), int(fs.size())); }
         fs.push_back(f);
         if (n > 0) { descend(1, 0, sz, int(fs.size()) - 1); }}
+
+    // D: F = Line, one a for every parabola; E: adds a * (x - p)^2 + c as the line (-2 * a * p, a * p^2 + c)
+    void addParabola(T a, T p, T c) requires std::is_same_v<F, Line> { addLine(Line{-2 * (a * p), lichao_detail::plusSquare(c, a, p)}); }
 
     // U: O(log(m)^2)
     // E: f covers the points in [l, r)
@@ -286,8 +313,13 @@ struct LiChaoTreeCompressed {
         for (int v = p + sz; v > 0; v /= 2) {
             if (t[v] < 0) { continue; }
             T y = fs[t[v]].eval(x);
-            if (lichao_detail::better<MAX>(y, res.first)) { res = {y, t[v]}; }}
+            if (lichao_detail::better<MAX>(y, res.first) || (y == res.first && t[v] < res.second)) { res = {y, t[v]}; }}
         return res;}
+
+    // R: {the best a * (x - p)^2 + c at x, its id}, a as in addParabola
+    pair<T, int> queryParabola(T a, lng x) const requires std::is_same_v<F, Line> {
+        auto [y, id] = query(x);
+        return {id < 0 ? y : lichao_detail::plusSquare(y, a, T(x)), id};}
 
     // T: O(k); M: O(1)
     friend ostream &operator<<(ostream &os, const LiChaoTreeCompressed &a) { return lichao_detail::print(os, a.fs); }
@@ -301,7 +333,9 @@ protected:
         if constexpr (UNDO) { his.emplace_back(p, t[p]); }
         t[p] = x;}
 
-    bool better(int f, int g, int i) const { return lichao_detail::better<MAX>(fs[f].eval(xs[i]), fs[g].eval(xs[i])); }
+    bool better(int f, int g, int i) const {
+        T y = fs[f].eval(xs[i]), z = fs[g].eval(xs[i]);
+        return lichao_detail::better<MAX>(y, z) || (y == z && f < g);}
 
     void descend(int v, int l, int r, int f) {
         while (true) {

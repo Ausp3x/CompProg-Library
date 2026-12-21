@@ -934,7 +934,8 @@
       "pages": 3,
       "sha256": "74135cbe911ef7f1a12c8882e0af059b08a1c4109c09e4c25bdeaf46c958226e",
       "cited_in": [
-        "00-Guidelines/03-cpp.md"
+        "00-Guidelines/03-cpp.md",
+        "02-Data Structures/Docs/018-persistentsegmenttree.md"
       ],
       "provided_by": "user",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -31970,6 +31971,162 @@
       "sha256": "935df10843023c9318e71ccdafd8a31f66452506dc80ee493447b9a33bdcdfa9",
       "cited_in": [
         "03-Geometry/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-github_hitonanode_convex_hull_trick_add_get_monotone_cht-add_get_monotone_cht.hpp",
+      "title": "hitonanode/cplib-cpp convex_hull_trick/add-get-monotone_cht.hpp",
+      "source_page": "https://github.com/hitonanode/cplib-cpp/blob/HEAD/convex_hull_trick/add-get-monotone_cht.hpp",
+      "download_url": "https://raw.githubusercontent.com/hitonanode/cplib-cpp/master/convex_hull_trick/add-get-monotone_cht.hpp",
+      "downloaded": "2026-12-21",
+      "bytes": 3476,
+      "sha256": "4dcef67aaf544bcebdf79cc0f16a8be75a047ae9d5f6e54c9e9ba94ae57f53a1",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md",
+        "02-Data Structures/Docs/022-convexhulltrick.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-github_hitonanode_convex_hull_trick_convex_hull_trick-convex_hull_trick.hpp",
+      "title": "hitonanode/cplib-cpp convex_hull_trick/convex_hull_trick.hpp",
+      "source_page": "https://github.com/hitonanode/cplib-cpp/blob/HEAD/convex_hull_trick/convex_hull_trick.hpp",
+      "download_url": "https://raw.githubusercontent.com/hitonanode/cplib-cpp/master/convex_hull_trick/convex_hull_trick.hpp",
+      "downloaded": "2026-12-21",
+      "bytes": 3926,
+      "sha256": "8a6b5b63b44ff871c7c14d2a98a05cfac58c81d57aa2cbf80fda88160afea64f",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md",
+        "02-Data Structures/Docs/022-convexhulltrick.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-github_shahjalalshohag_dynamic_programming_optimizations_persistent_cht-persistent_cht.cpp",
+      "title": "ShahjalalShohag/code-library Dynamic Programming Optimizations/Persistent CHT.cpp",
+      "source_page": "https://github.com/ShahjalalShohag/code-library/blob/HEAD/Dynamic Programming Optimizations/Persistent CHT.cpp",
+      "download_url": "https://raw.githubusercontent.com/ShahjalalShohag/code-library/master/Dynamic%20Programming%20Optimizations/Persistent%20CHT.cpp",
+      "downloaded": "2026-12-21",
+      "bytes": 1120,
+      "sha256": "449e484ea9f1616a8b9d589dc1a43f09c38ca6cee29ffaa86ceab202863f1d7c",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md",
+        "02-Data Structures/Docs/022-convexhulltrick.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-github_gmkirkon_itmo_teambook_kactl_data_structures_rationallinecontainer-rationallinecontainer.h",
+      "title": "GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook kactl/content/data-structures/RationalLineContainer.h",
+      "source_page": "https://github.com/GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook/blob/HEAD/kactl/content/data-structures/RationalLineContainer.h",
+      "download_url": "https://raw.githubusercontent.com/GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook/master/kactl/content/data-structures/RationalLineContainer.h",
+      "downloaded": "2026-12-21",
+      "bytes": 3265,
+      "sha256": "45ac319b336d46b952220536b844332f471511d26d384af20cb62b34fd3ec6e1",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md",
+        "02-Data Structures/Docs/022-convexhulltrick.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-github_maspypy_convex_static_segment_cht-static_segment_cht.hpp",
+      "title": "maspypy/library convex/static_segment_cht.hpp",
+      "source_page": "https://github.com/maspypy/library/blob/HEAD/convex/static_segment_cht.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/main/convex/static_segment_cht.hpp",
+      "downloaded": "2026-12-21",
+      "bytes": 2254,
+      "sha256": "c13051cb2648c67f7aca9d1ff914631987e1f06b7aecec7c2232bc14679de7da",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md",
+        "02-Data Structures/Docs/021-lichao.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-github_maspypy_convex_cht_monotone-cht_monotone.hpp",
+      "title": "maspypy/library convex/cht_monotone.hpp",
+      "source_page": "https://github.com/maspypy/library/blob/HEAD/convex/cht_monotone.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/main/convex/cht_monotone.hpp",
+      "downloaded": "2026-12-21",
+      "bytes": 2312,
+      "sha256": "d4d28628008d095688cef173785e6ccd20d1f7f6ac64895dfc107da73ccfc902",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md",
+        "02-Data Structures/Docs/021-lichao.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-codeforces_blog_136495-convex_hull_trick_but_slightly_cooler.json",
+      "title": "Codeforces blog entry 136495: Convex Hull Trick, but slightly cooler?",
+      "source_page": "https://codeforces.com/blog/entry/136495",
+      "download_url": "https://codeforces.me/api/blogEntry.view?blogEntryId=136495",
+      "downloaded": "2026-12-21",
+      "bytes": 11770,
+      "sha256": "f7de4fa059ea5245053358eec5e5e45d95a7d512f7cb947d2acc61bcfd596a7f",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-codeforces_blog_130766-tutorial_li_chao_tree_extended_2.json",
+      "title": "Codeforces blog entry 130766: [Tutorial] Li Chao Tree Extended 2",
+      "source_page": "https://codeforces.com/blog/entry/130766",
+      "download_url": "https://codeforces.me/api/blogEntry.view?blogEntryId=130766",
+      "downloaded": "2026-12-21",
+      "bytes": 6397,
+      "sha256": "b639ebfacc7e03b4d55a1858a993ea24a9155b9a19ddfa730aafac9a4204cf6c",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-vnoi_wiki_algo_data_structures_lichao_tree-lichao_tree.md",
+      "title": "VNOI Wiki: Li-chao Tree (algo/data-structures/lichao-tree)",
+      "source_page": "https://wiki.vnoi.info/algo/data-structures/lichao-tree",
+      "download_url": "https://raw.githubusercontent.com/VNOI-Admin/vnoi_wiki/master/algo/data-structures/lichao-tree.md",
+      "downloaded": "2026-12-21",
+      "bytes": 87085,
+      "sha256": "77dc54f31df37bbf9f0204de31f2100cc879b6c11f8d3b3d6ae9d3bbc70c0537",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/078-luogu_p4097-heoi2013_segment_li_chao_template.html",
+      "title": "Luogu P4097 【模板】李超线段树 / [HEOI2013] Segment",
+      "source_page": "https://www.luogu.com.cn/problem/P4097",
+      "downloaded": "2026-12-21",
+      "bytes": 26992,
+      "sha256": "721662a071297850725482e04f54b4987c8b87f3ec9c0a5380bae7e07d6015dd",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md",
+        "02-Data Structures/Docs/021-lichao.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

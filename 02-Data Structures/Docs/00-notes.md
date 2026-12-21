@@ -4,7 +4,7 @@ Folder-wide contracts, ownership boundaries, migration obligations and per-packa
 
 ## Lite Forms
 
-Input convention of this folder's Lite forms (`00-Guidelines/03-cpp.md`, Lite Forms; user decision 2026-12-19): the element type is a template parameter `T` without a default, a structure builds from a `vector<T>` (a grid from a `vector<vector<T>>`, rows of equal length), and its operation is a callable passed in (a monoid's `op` and identity as constructor arguments), with 0-based half-open ranges as in the full headers.
+Input convention of this folder's Lite forms (`00-Guidelines/03-cpp.md`, Lite Forms; user decision 2026-12-19): the element type is a template parameter `T` without a default, a structure builds from a `vector<T>` (a grid from a `vector<vector<T>>`, rows of equal length), and its operation is a callable passed in (a monoid's `op` and identity as constructor arguments, an acted monoid's `op`, `e`, `mapping`, `composition` and `id` in that order), with 0-based half-open ranges as in the full headers.
 
 ## Common Contracts
 
@@ -195,11 +195,10 @@ Candidates from the 2026-10-27 sweep ([00-sources.md](00-sources.md#fetched-2026
 
 ## DS11/DS27/DS28/DS50 Omissions
 
-Candidates from the 2026-10-28 DS11 sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-ds11-sweep)) left out of rows 21 and 22 (user decision 2026-10-28; floating-point lines were added to row 22 instead):
+Candidates from the 2026-10-28 DS11 sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-ds11-sweep)) left out of rows 21 and 22 (user decision 2026-10-28; floating-point lines were added to row 22 instead, and to row 21 by user decision 2026-12-21):
 
 - Real x coordinates (cp-algorithms): `LiChaoTreeCompressed` takes any finite point set of `lng`; real points need a rank mapping inside `F::eval`, which a stored function cannot capture.
 - Line deletion: `undo` with row 63 `OfflineDeletion`. Node-pool reset (maspypy): a new object.
-- Rollback CHT with binary-search insertion (CF blog 51684 and its comments, CEOI 2009 Harbingers; both read on 2026-11-22, [00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): `LiChaoTree` and `LiChaoTreeCompressed` with `UNDO` answer the same tree DP at O(log(C)) per operation; pending DS11/DS27/DS28/DS50's measurement against `LiChaoTreeCompressed` with `UNDO` (`23-Sweep Ledgers/omissions.md`, Open Questions).
 - `empty`, `size`, `clear` (ei1333, maspypy): the public deque, and a new object.
 - Max of `a x + b y` over points (maspypy `CHT_XY`, Nyaan `LineContainer2D`) and static envelope pieces (maspypy `line_min_function`): Geometry rows 20 and 41.
 

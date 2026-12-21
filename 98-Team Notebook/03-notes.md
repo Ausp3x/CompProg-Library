@@ -36,3 +36,7 @@
 - For weighted shortest paths, Dijkstra needs nonnegative edge weights.
 - Distances and path counts are different values; equal-distance relaxations matter.
 - For a forest on n vertices and c components, the edge count is n - c.
+
+## Convex Hull Trick
+
+- Parabolas a(x - p)^2 + c sharing one a are the lines m = -2ap, b = ap^2 + c: query any convex hull trick or Li Chao tree at x, then add ax^2.
