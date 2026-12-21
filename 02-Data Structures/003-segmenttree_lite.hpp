@@ -11,15 +11,15 @@ struct SegmentTreeLite {
     int n, base = 1;
     vector<T> tree;
 
-    SegmentTreeLite(int N, F f, std::type_identity_t<T> id) : op(f), e(id), n(N) {
+    SegmentTreeLite(int N, F op, std::type_identity_t<T> e) : op(op), e(e), n(N) {
         assert(0 <= n && n <= 1 << 29);
         n = std::clamp(n, 0, 1 << 29); // guard
         while (base < n) { base *= 2; }
         tree.assign(2 * base, e);}
-    SegmentTreeLite(const vector<T> &a, F f, std::type_identity_t<T> id) : SegmentTreeLite(int(a.size()), f, id) {
+    SegmentTreeLite(const vector<T> &a, F op, std::type_identity_t<T> e) : SegmentTreeLite(int(a.size()), op, e) {
         std::copy_n(a.begin(), n, tree.begin() + base); // guard
-        for (int i = base - 1; i; --i) { tree[i] = op(tree[2 * i], tree[2 * i + 1]); }}
-    SegmentTreeLite(std::initializer_list<T> a, F f, std::type_identity_t<T> id) : SegmentTreeLite(vector<T>(a), f, id) {}
+        for (int i = base - 1; i; --i) { tree[i] = this->op(tree[2 * i], tree[2 * i + 1]); }}
+    SegmentTreeLite(std::initializer_list<T> a, F op, std::type_identity_t<T> e) : SegmentTreeLite(vector<T>(a), op, e) {}
 
     // T: O(1); M: O(1)
     T get(int p) const { assert(0 <= p && p < n); return tree[base + p]; }

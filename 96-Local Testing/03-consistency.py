@@ -709,7 +709,7 @@ def lite_types(path):
 LITE_FIELDS = {'op', 'e', 'mapping', 'composition', 'id'}  # the fields that replace a stored monoid `m` (03-cpp.md, Lite Forms)
 # Lite forms whose name findings wait on a filed follow-up, with their count: counted in lite_names_pending while the count holds,
 # errors when it changes, and an error once the file has none left.
-LITE_NAMES_PENDING = {'02-Data Structures/003-segmenttree_lite.hpp': ('DS01', 2)}
+LITE_NAMES_PENDING = {}
 lite_names_pending, lite_names_seen = [], set()
 
 
