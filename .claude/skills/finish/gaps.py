@@ -13,12 +13,13 @@ starts (.claude/finish/<key>.start.json, deleted with the ledger), which a packa
 while they keep that content: in the main checkout they are other work's (SUP34).
 gaps.py --not-done <id> prints the Not Done list of /finish's report (step 9) from the ledger's rows in the four
 Not Done states, each with its reason (01-principles.md, Scope Discipline; user decision 2026-12-11), and refuses with exit 1,
-printing them, while a row is open or asked, while the user is away or a decision made meanwhile is unseen, and while a
+printing them, while a row is open or asked, while the user is away or a decision made meanwhile is unseen (unless the
+latest `away` row's gap ends `; may land`: the user allowed landing meanwhile, user decision 2026-12-22), and while a
 `filed` row names no package whose open follow-up it quotes or a `waiting` row lacks its reset time or its command in
 backticks: the landing check.
 gaps.py --decided <id> prints the Decided Alone list from the rows `alone` and `unseen`.
 Ledger states for the user's absence (01-principles.md, Scope Discipline, Away): a row
-`<id> | decision | - | left <date time> | user | away` records that the user left; on their return its gap gains `; back <date time>` and its state becomes `back`. A decision
+`<id> | decision | - | left <date time>[; may land] | user | away` records that the user left (and allowed landing); on their return its gap gains `; back <date time>` and its state becomes `back`. A decision
 made without the user is `alone`, its gap holding the decision and its alternatives; one made while the user is away is
 `unseen` until the user has seen it, then `alone`.
 
@@ -131,9 +132,11 @@ def not_done(ledger, packages=()):
     line = lambda f: ' | '.join(f)
     if pending := [line(f) for state, f in rows if state in STATES[:2]]:
         return 1, [f'REFUSED: {len(pending)} row(s) still open or asked: fix or ask each (steps 3 to 5) before the report', *pending]
-    if away := [line(f) for state, f in rows if state in ('away', 'unseen')]:
+    may_land = [f[3].endswith('; may land') for state, f in rows if state == 'away'][-1:] == [True]  # the latest absence decides
+    if not may_land and (away := [line(f) for state, f in rows if state in ('away', 'unseen')]):
         return 1, ['REFUSED: the user is away, or has not seen the decisions made meanwhile: on their return record it (`back`), walk '
-                   'them through `gaps.py --decided` and mark each seen (`alone`); nothing lands before (01-principles.md, Scope Discipline, Away)', *away]
+                   'them through `gaps.py --decided` and mark each seen (`alone`); nothing lands before, unless the `away` row\'s gap ends '
+                   '`; may land` (01-principles.md, Scope Discipline, Away)', *away]
     if bad := [f'{line(f)}  <- {why}' for state, f in rows if (why := unproven(state, f, packages))]:
         return 1, [f'REFUSED: {len(bad)} Not Done row(s) without their proof (01-principles.md, Scope Discipline)', *bad]
     items = [f'- {f[3]} ({NOT_DONE[state]}; {f[4]}) [{f[0]}]' for state, f in rows if state in NOT_DONE]

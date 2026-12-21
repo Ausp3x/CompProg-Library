@@ -13,14 +13,16 @@ file moves an inbox file into 13-Papers or 14-Web Pages, adds the manifest entry
 format and non-ASCII text, deletes only its own request line, records the user as provider -> test_file_from_inbox;
 every --cited-in document in order -> test_file_from_inbox; refusals (folder, name pattern, the same bytes or path
 already in the manifest, an unlisted file at the destination, a missing source, missing options, a --cited-in document
-with a line number or missing from the checkout) leave everything in place -> test_file_refusals;
+with a line number or missing from the checkout, a --download-url naming changing GitHub content (a branch, a short SHA,
+a blob page) while a full commit SHA, a tag or another site passes) leave everything in place -> test_file_refusals;
 a session's own download is provided by the session, --provided-by overrides, and with a private history the file is
 committed there at once with the push command printed -> test_file_backup;
 check: inbox files placed for the given ids, without a request line or copying a filed file reported and another
 session's request left alone; citations of inbox files in tracked and new Markdown, not in fences, OLD, 95-Resources or
 git-ignored files and not `00-Inbox/00-requests.md` or the bare folder; filed files without an entry; exit codes ->
 test_check; entries of 13-Papers and 14-Web Pages whose cited_in is not a non-empty list or names a document that is
-missing or does not name the file's basename, the books outside them exempt -> test_check_cited_in; with a private history: manifest files missing here and filed files not backed up -> test_check_backup;
+missing or does not name the file's basename, the books outside them exempt, and any entry with an unpinned GitHub
+download_url -> test_check_cited_in; with a private history: manifest files missing here and filed files not backed up -> test_check_backup;
 a linked worktree files into the main checkout and its own manifest, cites its own documents, and every checkout's
 manifest counts -> test_worktree; fetch moves a file the user placed in 00-Inbox with a missing entry's SHA-256 into place and drops its
 request line, downloads a missing entry by its URL and checks its SHA-256, names the entries without a URL in one line
@@ -171,6 +173,19 @@ class Sources(unittest.TestCase):
             r = self.file(src, '13-Papers/007-c-a_1.pdf', cited=cited)
             self.assertIn('--cited-in names a document of this checkout by its path from the root, without a line number: '
                           + cited[-1], r.stderr, cited)
+        sha = 'a1' * 20
+        for url in ('https://raw.githubusercontent.com/o/r/main/x.hpp', 'https://raw.githubusercontent.com/o/r/refs/heads/main/x.hpp',
+                    'http://raw.githubusercontent.com/o/r/main/x.hpp', 'https://raw.githubusercontent.com/o/r/releases/v1/x.hpp',
+                    'https://github.com/o/r/blob/master/x.hpp', f'https://github.com/o/r/blob/{sha}/x.hpp',
+                    'https://github.com/o/r/raw/abc123/x.hpp'):
+            r = self.file(src, '13-Papers/008-g-a_1.pdf', '--download-url', url)
+            self.assertIn('names changing GitHub content', r.stderr, url)
+        for url in (f'https://raw.githubusercontent.com/o/r/{sha}/x.hpp', 'https://raw.githubusercontent.com/o/r/refs/tags/v1/x.hpp',
+                    f'https://github.com/o/r/raw/{sha}/x.hpp', 'https://example.invalid/main/x.pdf'):
+            r = self.file(self.place('pin.pdf', url.encode()), '13-Papers/009-p-a_1.pdf', '--download-url', url)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            (self.res / '13-Papers/009-p-a_1.pdf').unlink()
+            (self.res / '99-sources.json').write_text(before)
         r = self.run_script('file', str(src), '13-Papers/006-y-a_1.pdf', '--title', 'T', '--url', 'u')
         self.assertEqual(r.returncode, 2, 'argparse error without --cited-in')
         self.assertTrue(src.exists() and (self.inbox / 'Papers/dup.pdf').exists(), 'nothing moved')
@@ -229,12 +244,16 @@ class Sources(unittest.TestCase):
                  ('07-none', None, 'cited_in must list the documents citing it')]
         cited_book = dict(book, file='03-book-c.pdf', sha256=sha(b'c\n'), cited_in=['Docs/gone.md'])
         entries = [dict(ENTRY, file=f'13-Papers/{n}-a_1.pdf', sha256=sha(n.encode()), cited_in=c) for n, c, _ in cases]
-        self.write_manifest(self.res, [ENTRY, book, cited_book, *entries])
-        (self.main / 'Docs/b.md').write_text(''.join(f'`95-Resources/13-Papers/{n}-a_1.pdf`\n' for n, _, _ in cases))
+        branch = dict(ENTRY, file='13-Papers/08-branch-a_1.pdf', sha256=sha(b'08'), cited_in=['Docs/b.md'],
+                      download_url='https://raw.githubusercontent.com/o/r/main/x.pdf')
+        self.write_manifest(self.res, [ENTRY, book, cited_book, *entries, branch])
+        (self.main / 'Docs/b.md').write_text(''.join(f'`95-Resources/13-Papers/{n}-a_1.pdf`\n' for n in [*(c[0] for c in cases), '08-branch']))
         r = self.run_script('check')
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertEqual(r.stdout.splitlines(), ['03-book-c.pdf: cited_in names Docs/gone.md, which does not exist',
-                                                 *(f'13-Papers/{n}-a_1.pdf: {why}' for n, _, why in cases)],
+                                                 *(f'13-Papers/{n}-a_1.pdf: {why}' for n, _, why in cases),
+                                                 '13-Papers/08-branch-a_1.pdf: download_url names changing GitHub content (a branch, '
+                                                 'a short SHA or a blob page): pin a raw file to a commit SHA or refs/tags/<tag>'],
                          'a book outside 13-Papers and 14-Web Pages may record its use instead')
         (self.main / 'Docs/a.md').write_text(A_MD + 'the paper 04-two-a_1.pdf\n')
         self.assertNotIn('04-two', self.run_script('check').stdout, 'named by its basename anywhere in the document')

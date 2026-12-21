@@ -8,7 +8,7 @@ allowed-tools: Bash(git add *) Bash(git commit *) Bash(git rebase *) Bash(git rm
 
 ## Workflow
 
-Work through every step. The brief at the end is the whole scope; do not open other packages, whole inventories or the JSON maps. A verified package with open follow-ups or a section in `00-Guidelines/23-Sweep Ledgers/duplicates.md` (the brief lists both) has only those as scope: run the steps they need, and in step 11 close each follow-up done with `plan.py follow-up <id> --done <n>` instead of `set`.
+Work through every step. The brief at the end is the whole scope; do not open other packages, whole inventories or the JSON maps. A verified package with open follow-ups or a section in `00-Guidelines/23-Sweep Ledgers/duplicates.md` (the brief lists both) has only those as scope: run the steps they need, step 3 for each row they add to or change (user decision 2026-12-22), and in step 11 close each follow-up done with `plan.py follow-up <id> --done <n>` instead of `set`.
 
 1. **Model and Prerequisites.** First run `python3 .claude/hooks/harness.py --selftest`; if it prints FAIL, stop and show its FAIL lines, since the model guard is inactive. Then act on the brief:
    - its first line reports a MISMATCH, or this session's model differs from the brief's: stop and give the user the brief's launch command (user decision 2026-11-26);

@@ -823,8 +823,8 @@ def show(root, ident):
                    f"--repo {config(root, 'compprog.repo') or REPO}`.")
     out.append('')
     if fu:
-        out += [('Follow-ups: the package stays verified; /package runs only these and closes each one done with '
-                 f'`plan.py follow-up {p["id"]} --done <n>`:' if p['status'] == 'verified' else 'Follow-ups (part of this package\'s work):'),
+        out += [('Follow-ups: the package stays verified; /package runs only these, with step 3 for each row they add to or '
+                 f'change, and closes each one done with `plan.py follow-up {p["id"]} --done <n>`:' if p['status'] == 'verified' else 'Follow-ups (part of this package\'s work):'),
                 *(f'{i}. {x}' for i, x in enumerate(fu, 1)), '']
     out.append('Prerequisites:' if p['prerequisites'] else 'Prerequisites: none')
     out += [f'- {d} ({pmap[d]["status"]}) — {pmap[d]["label"]}' for d in p['prerequisites']]

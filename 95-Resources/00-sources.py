@@ -47,6 +47,11 @@ REQUESTS = INBOX / '00-requests.md'  # one line per open request: - YYYY-MM-DD |
 FOLDERS = ('13-Papers', '14-Web Pages')  # where every source the work uses is filed (00-index.md, Storage)
 NAME = re.compile(r'\d{3}-[a-z0-9_]+(-[a-z0-9_]+)*\.[a-z0-9]+')  # NNN-short_title-author_year, NNN-site_id-short_title
 CITE = re.compile(r'00-Inbox/(?!00-requests\.md)[^\s`|)<>]')  # a path into the inbox, where the filed path belongs
+# GitHub content that changes and then fails fetch's SHA-256 (00-index.md, Storage): a file named by a branch or short SHA,
+# or a blob page; a raw file at a full commit SHA or refs/tags/<tag> is pinned
+PIN = r'(?![0-9a-f]{40}/|refs/tags/)'
+UNPINNED = re.compile(rf'https?://(raw\.githubusercontent\.com/[^/]+/[^/]+/{PIN}|github\.com/[^/]+/[^/]+/(blob/|raw/{PIN}))')
+UNPINNED_WHY = 'names changing GitHub content (a branch, a short SHA or a blob page): pin a raw file to a commit SHA or refs/tags/<tag>'
 LOCAL = 'Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).'
 
 
@@ -188,10 +193,13 @@ def citations(root):
 
 
 def drifted(root):
-    """Each manifest entry of the checkout whose cited_in does not list documents that exist there and name its file
-    (03-consistency.py rejects them); the 2026-09-27 downloads outside FOLDERS record their use instead."""
+    """Each manifest entry of the checkout whose cited_in does not list documents that exist there and name its file, or
+    whose download_url is unpinned (03-consistency.py rejects them); the 2026-09-27 downloads outside FOLDERS record their
+    use instead."""
     manifest, out = Path(root) / '95-Resources/99-sources.json', []
     for e in json.loads(manifest.read_text())['resources'] if manifest.is_file() else []:
+        if UNPINNED.match(e.get('download_url', '')):
+            out.append(f"{e['file']}: download_url {UNPINNED_WHY}")
         docs = e.get('cited_in')
         if docs is None and not e['file'].startswith(FOLDERS):
             continue
@@ -211,6 +219,8 @@ def file_(a):
     if folder not in FOLDERS or not NAME.fullmatch(name):
         sys.exit(f'file: name the destination 13-Papers/<name> or 14-Web Pages/<name>, the name lowercase '
                  f'NN-short_title-author_year for a paper or NN-site_id-short_title for a page (00-index.md): {a.dest}')
+    if a.download_url and UNPINNED.match(a.download_url):
+        sys.exit(f'file: --download-url {UNPINNED_WHY} (00-index.md, Storage): {a.download_url}')
     if not src.is_file():
         sys.exit(f'file: no file {src}')
     if bad := [d for d in a.cited_in if not (HERE.parent / d).is_file()]:

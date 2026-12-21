@@ -36,7 +36,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-31 of 47 verified, 33 with work left; the first 8 in order (`plan.py status support` lists all):
+31 of 48 verified, 34 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 1 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
@@ -63,8 +63,8 @@ Start one fresh session per task with the preset of its work:
 - Everything else: `claude --agent contest-session --effort high`
 - `/reflect`, `/tidy`, `/duplicate-sweep`, `/omission-sweep` and `/judge-sources` pin Opus and `/speed-sweep` and `/optimization-check` Fable in their front matter: start each in a fresh session of the matching preset (contest-session, or core-session for the Fable ones), since a skill whose model differs from the session's makes that turn re-read the whole context uncached (user decision 2026-11-19).
 - Parallel packages: `python3 '00-Guidelines/13-Plan/plan.py' ready --max 3` picks ready packages from different folders; launch each with `--worktree <name>` added. New worktrees branch from the local `HEAD` (`worktree.baseRef: "head"` in `.claude/settings.json`), so unpushed commits on `master` carry over. Sessions test and mutate in parallel: the memory gate queues their runs, and only timing takes the machine alone (`05-testing.md`, Memory Safety; user decision 2026-11-26).
-- Shared changes and other sessions (user decisions 2026-11-12, 2026-11-26): a shared tool or rule change is made now even when another session has uncommitted edits in the same file, and that session adopts it; a session about to land waits for a landing on `master` in progress, then rebases onto it.
-- A verified package with open follow-ups (`[!]` above) stays verified and is ready work: `/package <id>` runs only its follow-ups (`plan.py follow-up`, `00-Guidelines/13-Plan/00-index.md`).
+- Shared changes and other sessions (user decisions 2026-11-12, 2026-11-26): a shared tool or rule change is made now even when another session has uncommitted edits in the same file, and that session adopts it; a session about to land waits for a landing on `master` in progress, then rebases onto it. A session that files a follow-up on a package another live session works on, or changes a rule or tool that session uses, tells it at once with SendMessage (user decision 2026-12-22).
+- A verified package with open follow-ups (`[!]` above) stays verified and is ready work: `/package <id>` runs only its follow-ups (`/package`, Workflow; `plan.py follow-up`, `00-Guidelines/13-Plan/00-index.md`).
 - A step (an entry with a command, such as `/speed-sweep C11`) runs that command instead of `/package`, in a fresh session of the preset its brief names; mark it done with `plan.py set <id> verified`.
 - Process batch: `/reflect`, a review of `00-Guidelines/23-Sweep Ledgers/process.md`, then `/tidy` (`01-principles.md`, Scope Discipline, Rule freeze); `plan.py waiting` says when one is due.
 - Contributors (`CLAUDE.md`, Git) claim a package before `/package` with the commands its brief prints.

@@ -1215,7 +1215,8 @@
       ],
       "note": "",
       "followups": [
-        "plan.py waiting and impact trust the shape of the gh pr list JSON (found by SUP17's follow-up review, 2026-12-19): a fake gh printing {\"message\":\"rate limited\"} makes waiting crash with TypeError: string indices must be integers. claims now SKIPs JSON of another shape ('gh pr list printed JSON of another shape'); give waiting (plan.py around line 880) and impact (around line 965) the same check, and catch RecursionError beside ValueError as claims does (JSON nested past the parser's recursion; found by SUP17's /finish review), ideally one shared helper, with tests in 08-plan_tester.py."
+        "plan.py waiting and impact trust the shape of the gh pr list JSON (found by SUP17's follow-up review, 2026-12-19): a fake gh printing {\"message\":\"rate limited\"} makes waiting crash with TypeError: string indices must be integers. claims now SKIPs JSON of another shape ('gh pr list printed JSON of another shape'); give waiting (plan.py around line 880) and impact (around line 965) the same check, and catch RecursionError beside ValueError as claims does (JSON nested past the parser's recursion; found by SUP17's /finish review), ideally one shared helper, with tests in 08-plan_tester.py.",
+        "plan.py add and check accept a target or support target that is not '<folder>/<NN-name>' (found by the /reflect of 2026-12-22: SUP49 listed '.claude/hooks/shell.py' and '.claude/githooks/pre-commit', and ready_list crashed in docs_for with 'too many values to unpack' and on a name without a number); refuse such targets, or make docs_for and tests_for skip them"
       ]
     },
     {
@@ -12146,7 +12147,8 @@
       "evidence": [],
       "note": "Follow-up 1 (check costs, Lite counting) landed 2026-12-20: 06-compare.py tokens and same --printing (Machine code line with base blob, plan.alike), token-based mutation lines and the bounded-counter skip, coverage without sanitized builds, grab and py_measure count no printing, 05-extraction.py lite --check in 07-checks.py; evidence 96-Local Testing/Docs/00-parallel.md, 00-compare.md, 00-mutation.md, 00-extraction.md. Remaining package work, focus (1)-(4): per-variant failures caught alone from recorded runs, cut proposals for the user, splitting Core testers whose build compiles over ~120 s, before/after 07-checks.py wall times on C03 and C16 (data in .claude/finish/SUP44-proto/).",
       "followups": [
-        "07-checks.py coverage stage (the branches summary, near line 572): within one binary it sums every branch region with the same file and source range, so two different regions that share a range (a condition the compiler splits, a macro expansion) merge, and an outcome one of them never takes is hidden by the other's count; keep such regions apart (found by @reviewer in SUP35's review of 02-Data Structures, 2026-12-21)"
+        "07-checks.py coverage stage (the branches summary, near line 572): within one binary it sums every branch region with the same file and source range, so two different regions that share a range (a condition the compiler splits, a macro expansion) merge, and an outcome one of them never takes is hidden by the other's count; keep such regions apart (found by @reviewer in SUP35's review of 02-Data Structures, 2026-12-21)",
+        "96-Local Testing/04-mutation.py docstring (line 4) still describes a 07-checks.py '<stem> mutation' stage, stale since the mutation sample was dropped (user decision 2026-12-21); reword it as the optional hand tool (found by the /reflect of 2026-12-22)"
       ]
     },
     {
@@ -12170,6 +12172,21 @@
         "A land.py mode for skills without a package (/reflect, /tidy, the sweeps): land the plan entries (fields) the skill edited, beside other sessions' held edits of the same entry, so that those skills stop committing packages.json whole; then their commit steps call it (process.md idea of 2026-12-19, decided by the user in the SUP44 process batch on 2026-12-19: on 2026-12-19 /reflect's SUP35 scope edit needed a whole-file commit, which land.py would have held while SUP35 was open)",
         "worktree.py --finish (SUP19, /finish 2026-12-20) keeps a stopped landing's saved copies of the shared plan files in the git directory's worktree-finish-pending/ folder until its printed commands run; while that folder exists the main checkout's packages.json and other shared copies may hold master's text without another session's edits, so land.py and plan.py saves in the main checkout should refuse and name the folder (00-Guidelines/13-Plan/Docs/00-contribution.md, Landing beside Live Sessions)"
       ]
+    },
+    {
+      "id": "SUP49",
+      "label": "Mechanical checks: Not Done reason tags, clean-tree check of direct commits",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [],
+      "focus": "Files: `.claude/hooks/` (a new Stop hook), `.claude/hooks/shell.py` and `.claude/githooks/pre-commit`. Two process ideas the user approved in the /reflect of 2026-12-22, built as one package. (1) Each Not Done item of a final report starts with a reason tag (`asked:` with the decision date, `waits:` with the job or limit and its resume command, `follow-up on <id>:` naming an open follow-up, `blocked:` with the hook or rule), and a Stop hook under `.claude/hooks/` reads the session's last reply, finds its **Not Done** list and refuses the stop while an item lacks a tag or cites a follow-up `plan.py` does not show as open; it enforces `01-principles.md` (Scope Discipline, the four reasons); evidence: SUP44's `/tidy` report of 2026-12-20 listed five items with no valid reason (fixed in aa18475). (2) A direct commit to master from a checkout that holds other uncommitted work runs `plan.py check` and the validator on the staged tree in a clean worktree (as `land.py` does for plan entries) before it stands, in the pre-commit hook (`shell.py commit`); evidence: 44c387d (SUP35) committed DS11's `CONVERTED` entry and package DS67 without their files, so `plan.py check` failed on a clean master and blocked DS23's landing (fixed by c13f183 and a9a0f87). Each hook gets tests of the formats it reads (`01-principles.md`, Impact).",
+      "evidence": [],
+      "note": ""
     }
   ]
 }

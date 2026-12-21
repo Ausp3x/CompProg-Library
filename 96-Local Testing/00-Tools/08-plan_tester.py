@@ -133,7 +133,9 @@ case: open, ask, waiting, away, unseen, `open:` and `ask,later` shown, fixed, an
 blocked, `fixed.` and `answered 2026-11-22 (was: open ...)` closed, done, closed, dropped, opened, fixes and `: open`
 stray; blank lines neither; 1-based stray numbers) -> test_gaps_row, test_gaps_ledger_random;
 gaps.py not_done (no ledger refused; an open or asked row refused with every such row listed; then an away or unseen row
-(01-principles.md, Scope Discipline, Away); then a filed row naming no package id whose open follow-up it quotes or repeats (or that
+(01-principles.md, Scope Discipline, Away), passed when the latest away row's gap ends '; may land'
+and only then; then a filed
+row naming no package id whose open follow-up it quotes or repeats (or that
 repeats its gap, quotes of 8 characters or more, case and spacing ignored) and a waiting row without a reset time or a
 backticked command; otherwise 'Not Done' then each row in a Not Done state as '- gap (reason; source) [id]' in ledger
 order, fixed and answered rows and stray lines left out, 'none' without any) -> test_gaps_not_done; decided (alone and
@@ -1349,6 +1351,14 @@ class Facts(Base):
                 status, lines = GAPS.not_done(ledger, pk)
                 self.assertEqual((status, lines[0].split(':')[0], lines[1:]), (1, 'REFUSED', listed), extra)
                 self.assertIn('away', lines[0])
+            allowed = away.replace('15:00 |', '15:00; may land |')
+            ledger.write_text('\n'.join([rows[0], allowed, unseen]) + '\n')
+            self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', 'none']), 'landing allowed while away')
+            ledger.write_text('\n'.join([rows[0], away.replace('15:00 |', '15:00; may land later |'), unseen]) + '\n')
+            self.assertEqual(GAPS.not_done(ledger, pk)[0], 1, 'only a gap ending `; may land` allows it')
+            later = 'W2 | decision | - | left 2026-12-15 09:00 | user | away'
+            ledger.write_text('\n'.join([rows[0], allowed, later, unseen]) + '\n')
+            self.assertEqual(GAPS.not_done(ledger, pk)[0], 1, 'a later absence without it refuses')
             ledger.write_text(rows[0] + '\nW1 | decision | - | left 2026-12-14 15:00; back 2026-12-14 18:00 | user | back\n' + unseen.replace('unseen', 'alone') + '\n')
             self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', 'none']), 'back, and the decision seen')
             proof = {'B1 | defect | f | gap | review | filed SUP05 #3': 'names no package',  # no quote, no repeat
@@ -2110,8 +2120,8 @@ class Synthetic(Base):
         self.assertEqual(first, '- ST01 [verified, 2 follow-up(s), opus, M] 07-Strings — LST01')
         out = self.show('ST01', 'maintainer')
         self.assertIn('| verified with 2 open follow-up(s) |', out[0])
-        i = out.index('Follow-ups: the package stays verified; /package runs only these and closes each one done with '
-                      '`plan.py follow-up ST01 --done <n>`:')
+        i = out.index('Follow-ups: the package stays verified; /package runs only these, with step 3 for each row they add to or '
+                      'change, and closes each one done with `plan.py follow-up ST01 --done <n>`:')
         self.assertEqual(out[i + 1:i + 4], ['1. recheck limits', '2. second', ''])
         today = f'FU{datetime.date.today():%y%m%d}'
         self.assertEqual(self.show('ST01')[2], o_claim_line(False, 'ST01', today, f'ST01-{today}-alice', REPO))
