@@ -32,7 +32,8 @@ pruned dependency structs: fields, constructors incl. constructor templates, des
 friends, static data, typedefs, nested types, protocol names; other methods and friends dropped; member reached by a
 resolved call; member called on a dependent object, also as a member template (s.template as<M>()); a struct whose
 requires-clause holds braces before its name; ADL friend with dependent arguments; overload sets and
-specializations together; free operator and std::hash kept with Point and dropped without; out-of-line member with its
+specializations together, a downstream overload only with other code of its header or a type it names from beyond the
+called one's closure (test_downstream_overload); free operator and std::hash kept with Point and dropped without; out-of-line member with its
 declaration; dependent names only within the include closures of headers with kept code, also across them
 (argument-dependent, test_dependent_lookup_across_kept_headers); two declarations on one line; comment lines above;
 system includes kept, quoted includes and pragma once not; template and debug headers absent; the unparsed
@@ -119,8 +120,8 @@ non-Lite copies printed twice; a type the forms share inside a namespace block p
 counted alike; a qualified ns::f keeping f's block, never the empty nearest earlier block) -> test_namespace_blocks,
 test_member_lookup, test_repo_dijkstra_relax, test_access_labels, test_debug_view_hooks, test_lite_copies,
 test_lite_copies_namespaced, test_lite_copies_operators, test_lite_copies_members;
-harness Lite forms (lite, lite_roots, check_ops compiling each form and failing above 88 counted lines: 88 passes, 89
-fails, a hook uncounted; Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic,
+harness Lite forms (lite, lite_roots, check_ops compiling each Lite file and failing a form, with what it uses, above 88 counted lines: 88
+passes, 89 fails, a file of two independent forms of 88 and 10 lines passes, a hook uncounted; Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic,
 Advanced and notebook-selected implemented rows, template excluded, names declaring nothing left out; formed() by a
 `<name>Lite` of the Lite file, a member through its type's form, a Docs/00-notes.md line naming the header file and the
 operation and saying no Lite form, not one naming another operation or not saying it; report_lite with --check and --filter; py_measure on hand-counted modules: comments, decorators, a class whole for
@@ -1226,6 +1227,17 @@ SPEC_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
             'template<class T> struct Bx { int f() const { return 1; } };\n'
             'template<> inline int Bx<int>::f() const { return 2; }\n'
             'inline int f(int) { return 0; }\n')
+OVER_A_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
+              'inline int over(int x) { return x + 1; }\n'
+              'inline int useOver() { return over(2); }\n'
+              'template<class T> int gen(T t) { return over(t); }\n')
+OVER_C_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
+              'struct Ct { int v; };\n')
+OVER_B_HPP = ('#pragma once\n#include "19-over_a.hpp"\n#include "21-over_c.hpp"\n\n'
+              'struct Big { int v; };\n'
+              'inline int over(Big b) { return b.v; }\n'
+              'inline int bigUse() { return over(Big{5}); }\n'
+              'inline int over(Ct c) { return c.v; }\n')
 VARTPL_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n#include <utility>\n\n'
               'namespace vt_detail {\n'
               '    constexpr int VN = 4;\n'
@@ -1429,8 +1441,8 @@ R5_FILES = {
 
 
 def lite_lines(stem, k):
-    """k one-line functions: grab prints a form of them alone in exactly k lines."""
-    return ''.join(f'inline int {stem}Lite{j}(int x) {{ return x + {j}; }}\n' for j in range(k))
+    """k one-line functions, each calling the one before: grab prints the last with what it uses in exactly k lines."""
+    return ''.join(f'inline int {stem}Lite{j}(int x) {{ return {f"{stem}Lite{j - 1}(x)" if j else "x"} + {j}; }}\n' for j in range(k))
 
 
 HOOK = '    // describes x\n    template<class O>\n    friend void debugView(const {t} &p, O &out) {{\n        out("x", p.x);\n    }}\n'
@@ -1478,7 +1490,7 @@ HARN_FILES = {
                             '## Advanced\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n'
                             '| `21-big.hpp` | Advanced | bigFn | verified |\n| `22-hook.hpp` | Advanced | HookPt: ctor | verified |\n',
     f'{R5_DS}/20-cap.hpp': LITE_HEAD + '// adds one\ninline int capHelp(int x) { return x + 1; }\n\ninline int capFn(int x) { return capHelp(x) * 2; }\n',
-    f'{R5_DS}/20-cap_lite.hpp': LITE_HEAD + lite_lines('cap', 88),
+    f'{R5_DS}/20-cap_lite.hpp': LITE_HEAD + lite_lines('cap', 88) + lite_lines('capTwo', 10),  # two independent forms, 98 lines
     f'{R5_DS}/21-big.hpp': LITE_HEAD + 'inline int bigFn(int x) { return x; }\n',
     f'{R5_DS}/21-big_lite.hpp': LITE_HEAD + lite_lines('big', 89),
     f'{R5_DS}/22-hook.hpp': LITE_HEAD + 'struct HookPt {\n    int x = 0;\n    HookPt(int v) : x(v) {}\n' + HOOK.format(t='HookPt') + '};\n',
@@ -1504,6 +1516,7 @@ class Extras(Base):
     LOOKUP2, ALIAS_A, ALIAS_B = '02-Data Structures/14-lookup2.hpp', '02-Data Structures/15-alias_a.hpp', '02-Data Structures/16-alias_b.hpp'
     SPEC = '02-Data Structures/17-spec.hpp'
     VARTPL = '02-Data Structures/18-vartpl.hpp'
+    OVER_A, OVER_B, OVER_C = '02-Data Structures/19-over_a.hpp', '02-Data Structures/20-over_b.hpp', '02-Data Structures/21-over_c.hpp'
 
     def setUp(self):
         super().setUp()
@@ -1515,12 +1528,28 @@ class Extras(Base):
                                                      self.NET: NET_HPP, self.NET_USE: NET_USE_HPP,
                                                      self.REACH: REACH_HPP, self.REACH_USE: REACH_USE_HPP, self.LOOKUP: LOOKUP_HPP,
                                                      self.LOOKUP2: LOOKUP2_HPP, self.ALIAS_A: ALIAS_A_HPP, self.ALIAS_B: ALIAS_B_HPP,
-                                                     self.SPEC: SPEC_HPP, self.VARTPL: VARTPL_HPP})
+                                                     self.SPEC: SPEC_HPP, self.VARTPL: VARTPL_HPP, self.OVER_A: OVER_A_HPP,
+                                                     self.OVER_B: OVER_B_HPP, self.OVER_C: OVER_C_HPP})
         self.ix = built(self.root)
 
     def run_with(self, out, main, want, flags=()):
         for cxx in self.compilers():
             self.eq(build_run(self.root.parent, prelude(self.root) + out + main, cxx, flags), want, cxx=cxx, out=out)
+
+    def test_downstream_overload(self):
+        out = G.grab(['useOver'], self.root, self.ix)
+        self.true('Big' not in out, out=out, what='an overload in a header that includes the called one\'s comes only with other code of its header')
+        self.run_with(out, 'int main() { printf("%d\\n", useOver()); }\n', '3\n')
+        out = G.grab(['useOver', 'bigUse'], self.root, self.ix)
+        self.true('inline int over(Big b)' in out, out=out, what='with other code of its header kept, the downstream overload comes')
+        self.run_with(out, 'int main() { printf("%d %d\\n", useOver(), bigUse()); }\n', '3 5\n')
+        out = G.grab(['bigUse'], self.root, self.ix)
+        self.true('inline int over(int x)' in out, out=out, what='an overload in an included header still comes with its overload set')
+        self.run_with(out, 'int main() { printf("%d\\n", bigUse()); }\n', '5\n')
+        out = G.grab(['gen', 'Ct'], self.root, self.ix)
+        self.true('inline int over(Ct c)' in out, out=out,
+                  what='a kept type from beyond the called one\'s closure brings the overload argument-dependent lookup needs')
+        self.run_with(out, 'int main() { printf("%d\\n", gen(Ct{7})); }\n', '7\n')
 
     def test_variable_template_references(self):
         cases = (('Steps::at', 'at(int i)', 'other()', 'Steps<3>::at(2)', '5'), ('Steps::scaled', 'scaled', 'at(int i)', 'Steps<3>::scaled<int>', '15'),
@@ -1948,8 +1977,10 @@ class LiteHarness(Base):
                 what='the public namespace-scope units of the form')
         self.eq((len(G.render(self.ix, G.select(self.ix, roots)).splitlines()), G.counted(self.ix, roots)), (93, 88),
                 what='3 struct lines + 85 functions count; the hook and its comment (5 lines) do not')
-        for stem, k in (('20-cap', 88), ('21-big', 89)):
-            self.eq(G.counted(self.ix, H.lite_roots(self.ix, f'{R5_DS}/{stem}_lite.hpp')), k, stem=stem)
+        cap = H.lite_roots(self.ix, f'{R5_DS}/20-cap_lite.hpp')
+        self.eq((G.counted(self.ix, cap), max(G.counted(self.ix, [i]) for i in cap)), (98, 88),
+                what='two independent forms of 88 and 10 lines: 98 together, each within the cap, so the file passes')
+        self.eq(G.counted(self.ix, H.lite_roots(self.ix, f'{R5_DS}/21-big_lite.hpp')), 89)
         work = self.tmp / 'work'
         work.mkdir()
         out = io.StringIO()
@@ -1958,7 +1989,7 @@ class LiteHarness(Base):
             failures = H.check_ops(self.ix, argparse.Namespace(filter='', mode='full', seed=1, sample=8, jobs=2, verbose=True), work)
         text = re.sub(r'\x1b\[[0-9;]*m', '', out.getvalue())
         fails = [l for l in text.splitlines() if l.startswith('FAIL')]
-        self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: grab prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
+        self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: bigLite88 prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
                                         'FAIL 01-Core/02-debug_lite.hpp: 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
                                         'FAIL 08-Python/03-over_lite.py: overLite prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)']),
                 out=text, what='88 lines pass, 89 fail, a debugView hook or __repr__ counts nothing; each Python form with what it uses')

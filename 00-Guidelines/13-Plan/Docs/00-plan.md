@@ -1,6 +1,6 @@
 # Plan Tooling — Evidence (SUP37)
 
-Scope: the manifest [packages.json](../packages.json) and the CLI [plan.py](../plan.py) that reads and edits it, as restructure R2 left them (`10-decisions.md`, 2026-12-11 Library and Plan Restructure: One Kind of Package, One Work Order; 2026-12-14 Restructure R2), with the readers of the manifest in `worktree.py`, `gaps.py`, `items.py`, `merge_pr.py`, `resume.py`, `03-consistency.py`, `05-extraction.py`, `07-checks.py` and `scope.py`. Roles, claims and merging are in [00-contribution.md](00-contribution.md); the commands are listed in the [plan index](../00-index.md).
+Scope: the manifest [packages.json](../packages.json) and the CLI [plan.py](../plan.py) that reads and edits it, as restructure R2 left them (`10-decisions.md`, 2026-12-11 Library and Plan Restructure: One Kind of Package, One Work Order; 2026-12-14 Restructure R2), with the readers of the manifest in `worktree.py`, `gaps.py`, `items.py`, `merge_pr.py`, `resume.py`, `03-consistency.py`, `05-extraction.py`, `07-checks.py`, `08-migration.py` and `scope.py`. Roles, claims and merging are in [00-contribution.md](00-contribution.md); the commands are listed in the [plan index](../00-index.md).
 
 ## Contracts
 

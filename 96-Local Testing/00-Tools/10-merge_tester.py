@@ -404,10 +404,10 @@ def o_checked(p):
 
 def o_only_picks(only, header, core):
     """The stages of 07-checks.py the gate's --only must select for one header, and those it must not: its coverage,
-    stress and extraction ops stages and an includer's quick stage, its mutation sample only for a C++ header outside
-    Core full; never its full runs, extraction testers or the whole-tree stages."""
+    stress and extraction ops stages, an includer's quick stage and the migration stage, its mutation sample only for a
+    C++ header outside Core full; never its full runs, extraction testers or the whole-tree stages."""
     stem = header.split('/')[1].rsplit('.', 1)[0]
-    want = {f'{stem} coverage': True, f'{stem} stress': True, f'extraction ops {stem}': True, '05-includer quick': True,
+    want = {f'{stem} coverage': True, f'{stem} stress': True, f'extraction ops {stem}': True, '05-includer quick': True, 'migration': True,
             f'{stem} mutation': header.endswith('.hpp') and not core, f'{stem} full g++': False, f'{stem} full g++-14': False,
             f'extraction testers {stem}': False, 'integration': False, 'consistency': False, 'braces': False, 'workspace': False,
             f'{stem}x mutation': False, f'x{stem} mutation': False}

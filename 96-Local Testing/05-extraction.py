@@ -8,8 +8,9 @@
            identical extractions compile once; an extraction keeping code outside its header's include closure
            fails (no root needs what its header cannot see); a public 02-07 function template whose type parameter grab must
            infer fails (03-cpp.md, Headers: it takes a default), and -v lists templates no candidate instantiates; a row's
-           Lite form (<prefix>-<stem>_lite.hpp) is extracted and compiled whole and fails above 88 lines as grab prints
-           it, debugView hooks not counted (03-cpp.md, Lite Forms); Debug Lite and an 08-Python Lite form (_lite.py), pasted
+           Lite form (<prefix>-<stem>_lite.hpp) is extracted and compiled whole and fails when one of its structs or free
+           functions, with what it uses, prints above 88 lines as grab prints it, debugView hooks not counted (03-cpp.md,
+           Lite Forms); Debug Lite and an 08-Python Lite form (_lite.py), pasted
            whole, fail above 88 file lines
   testers  every C++ tester's quick mode on its extracted build: a scratch tree where every library header except the
            template and debug headers is replaced by the declarations the tester's files name (grab's --into --min rule), so
@@ -367,11 +368,11 @@ def check_ops(ix, a, work):
     failures = 0
     for header in sorted({h for h, _ in found if lite(h) in ix.graph}):
         roots, form = lite_roots(ix, lite(header)), lite(header)
-        size = grab.counted(ix, roots)
-        entries.append((form, f'{form}: Lite form ({size} lines)', roots))
-        if size > grab.LITE_CAP:
-            failures += 1
-            print(f'{RED}FAIL{RESET} {form}: grab prints {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
+        entries.append((form, f'{form}: Lite forms ({len(roots)} units)', roots))
+        for i in roots:  # each form with what it uses (user decision 2026-12-20, replacing the whole file of 2026-12-15)
+            if (size := grab.counted(ix, [i])) > grab.LITE_CAP:
+                failures += 1
+                print(f'{RED}FAIL{RESET} {form}: {ix.units[i]["name"]} prints {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
     whole = [h for h in grab.EXCLUDED if h.endswith('_lite.hpp') and (ROOT / h).is_file()]  # Debug Lite: macros, pasted whole
     for form in whole:
         size = len((ROOT / form).read_text(encoding='utf-8').rstrip('\n').split('\n'))

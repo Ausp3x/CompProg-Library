@@ -2,8 +2,20 @@
 """The migration tracker (user decision 2026-12-20): what each implemented library file still needs of the conversions
 decided since 2026-12-04, and which package owns that work (03-cpp.md, Comments, Conversion; Lite Forms; Printing).
 
-usage: 08-migration.py [--files] [--owner ID] [--lite]     the table of files with work left, by owner
+usage: 08-migration.py [--files] [--owner ID | --package ID] [--lite]
+                                                           the table of files with work left, by owner; --package
+                                                           keeps the files the package owns or, not yet verified,
+                                                           targets (touches())
        08-migration.py --orphans                           only files with work left and no owner; exit 1 when any
+       08-migration.py --brief ID                          the lines /package's brief prints for one package (user
+                                                           decision 2026-12-20): the files it owns or, not yet
+                                                           verified, targets with work left, findings counted, and
+                                                           the command measuring their Lite forms
+       08-migration.py --check [ID] [--changed FILE...]    07-checks.py's migration stage: exit 1 while the package
+                                                           owns or, not yet verified, targets, or the change touches,
+                                                           a file with conversion or spelling work left (a package
+                                                           writes each header it creates or changes converted:
+                                                           03-cpp.md, Comments, Conversion)
 
 Items per file (a header or module of an inventory row that exists, its Lite form, which shares its row and owner, the
 aggregates, Debug Lite and any other library file a package names as a support target):
@@ -183,6 +195,58 @@ def survey(root=ROOT, lite=False, shapes=False):
     return out, needs
 
 
+def touches(pkg, f):
+    """Whether package pkg, not yet verified, targets file f (target or support target) or the header of its Lite form,
+    whoever owns it: the package writes it converted (03-cpp.md, Comments, Conversion)."""
+    t = set(pkg.get('targets', []) + pkg.get('support_targets', []))
+    return pkg.get('status') != 'verified' and (f in t or re.sub(r'_lite(\.hpp|\.py)$', r'\1', f) in t)
+
+
+def brief(pid, root=ROOT):
+    """The migration lines of /package's brief (user decision 2026-12-20): `next` resolved as plan.py next prints it, each
+    file the package owns or, not yet verified, targets (touches()) with convert or spelling work left, a conversion with
+    its findings counted, then, when it owns or, not yet verified, targets a file of 02-08, the command that measures their
+    Lite forms (slow, so the brief only names it); fitted to the room of /package's SKILL.md (plan.fit), the Lite line kept."""
+    plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
+    pid = plan.resolve(root, pid)
+    pkg = next((p for p in plan.load(root)['packages'] if p['id'] == pid), None)
+    if pkg is None:
+        return [f'Migration work: no package {pid}' if pid else 'Migration work: no ready package']
+    every = [(f, w) for f, w, who, _ in survey(root)[0] if who == pid or touches(pkg, f)]
+    mine = [(f, w) for f, w in every if w]
+    counts = shape_counts(root, [f for f, w in mine if 'convert' in w and f.endswith('.hpp')])
+    head = f'Migration work of {pid} (08-migration.py; 03-cpp.md, Comments, Conversion and Lite Forms), done in /package step 4:'
+    lib = lambda t: re.match(r'0[2-8]-', t)
+    lite = any(lib(f) for f, _ in every) or pkg.get('status') != 'verified' and any(
+        lib(t) for t in pkg.get('targets', []) + pkg.get('support_targets', []))
+    lines = [head] + ([f'- {f}: ' + '; '.join(f'convert ({counts[f]} findings)' if x == 'convert' and f in counts else x for x in w)
+                       for f, w in mine] or ['- no conversion' if lite else '- none'])
+    if lite:
+        lines += [f"- Lite forms: python3 '96-Local Testing/08-migration.py' --package {pid} --files --lite lists each operation "
+                  'that still needs one (libclang; 10 s to two minutes)']
+    rest = f"python3 '96-Local Testing/08-migration.py' --package {pid} --files"
+    return plan.fit(lines, plan.room_of(root / '.claude/skills/package/SKILL.md'), rest, lambda line: 'Lite forms' in line)
+
+
+def check(pid, root=ROOT, changed=()):
+    """07-checks.py's `migration` stage (user decision 2026-12-20): a FAIL line per file with convert or spelling work left
+    that the package (`next` resolved; none when pid is None) owns or, not yet verified, targets (touches()) or that is
+    among the changed files, since a package writes each header it creates or changes converted (03-cpp.md, Comments,
+    Conversion), else one PASS line; Lite forms are the `extraction lite` stages' work."""
+    pkg = {}
+    if pid is not None:
+        plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
+        pid = plan.resolve(root, pid)
+        pkg = next((p for p in plan.load(root)['packages'] if p['id'] == pid), None)
+        if pkg is None:
+            return [f'FAIL migration: no package {pid}' if pid else 'FAIL migration: no ready package']
+    left = [(f, w) for f, w, who, _ in survey(root)[0]
+            if w and (pid is not None and (who == pid or touches(pkg, f)) or f in set(changed))]
+    what = ' or '.join(x for x in (pid and f'{pid} owns or targets', changed and 'the change touches') if x) or 'named'
+    return [f'FAIL migration: {f} has {"; ".join(w)} left; convert it (03-cpp.md, Comments, Conversion) and add it to CONVERTED'
+            for f, w in left] or [f'PASS migration: no file {what} has conversion or spelling work left']
+
+
 def orphans(root=ROOT):
     """The validator's messages: each file with convert or spelling work left and no owner (lite needs libclang)."""
     return [f'Migration: {f} has {"; ".join(w)} left and no owner ({why}); file a follow-up on its package naming it '
@@ -194,16 +258,36 @@ def main(argv=None, root=ROOT):
                                 epilog='\n'.join(__doc__.splitlines()[1:]))
     p.add_argument('--files', action='store_true', help='one line per file with work left')
     p.add_argument('--owner', help='only the files this package owns')
+    p.add_argument('--package', metavar='ID', help='only the files this package owns or, not yet verified, targets')
     p.add_argument('--lite', action='store_true', help='also measure Lite forms (libclang, slow)')
     p.add_argument('--orphans', action='store_true', help='only orphans; exit 1 when any')
+    p.add_argument('--brief', metavar='ID', help="the lines /package's brief prints for one package")
+    p.add_argument('--check', nargs='?', const='', metavar='ID',
+                   help='exit 1 while the package owns, or --changed names, a file with conversion or spelling work left')
+    p.add_argument('--changed', nargs='*', default=[], metavar='FILE', help='with --check: the files the change touches')
     a = p.parse_args(argv)
+    if a.check is not None:
+        lines = check(a.check or None, root, a.changed)
+        print('\n'.join(lines))
+        return 1 if lines[0].startswith('FAIL') else 0
+    if a.brief:
+        print('\n'.join(brief(a.brief, root)))
+        return 0
     if a.orphans:
         found = orphans(root)
         print('\n'.join(found) or 'PASS: every file with migration work left has an owner')
         return 1 if found else 0
+    pkg = None
+    if a.package:
+        plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
+        a.package = plan.resolve(root, a.package)
+        pkg = next((p for p in plan.load(root)['packages'] if p['id'] == a.package), None)
+        if pkg is None:
+            print(f'migration: no package {a.package}', file=sys.stderr)
+            return 2
     every, needs = survey(root, lite=a.lite, shapes=a.files)
-    found = [x for x in every if x[1] and (not a.owner or x[2] == a.owner)]
-    total = None if a.owner else len(every)
+    found = [x for x in every if x[1] and (not a.owner or x[2] == a.owner) and (not pkg or x[2] == a.package or touches(pkg, x[0]))]
+    total = None if a.owner or pkg else len(every)
     by = {}
     for f, work, who, why in found:
         by.setdefault(who or 'ORPHAN', []).append((f, work, why))

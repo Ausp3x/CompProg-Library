@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """SessionStart and PreCompact hook. After a compaction (argument `compact`) it re-injects what the summary may lose,
 namely this target's /finish ledger (its well-formed open rows), the git state and the package brief, in that order of
-priority. The target is the argument of the session's last /package, /prune or /finish call, else the id in the branch
-or worktree name (gaps.py, target). At startup and after /clear (argument `startup` or `clear`) it injects the newest
+priority, then the package's migration lines (`08-migration.py --brief`), kept whole by cutting the brief first. The
+target is the argument of the session's last /package, /prune or /finish call, else the id in the branch or worktree
+name (gaps.py, target). At startup and after /clear (argument `startup` or `clear`) it injects the newest
 /pause handoff with the git state, and nothing when there is none; a handoff over 6,500 characters is cut there and ends
 with `... (cut at 6,500 of N characters; read <path>)`. Before a compaction (argument `precompact`) it
 prints instructions for the summary: the target, the skill to resume at its step, the ledger path and what to keep
@@ -161,8 +162,11 @@ def main():
     text = '\n\n'.join(parts)
     if pkg:
         brief = run(sys.executable, str(root / '00-Guidelines/13-Plan/plan.py'), 'show', key, cwd=root)
-        room = CAP - len(text) - 2
-        text += '\n\n' + (brief if len(brief) <= room else brief[:max(room - 16, 0)] + '\n... (truncated)')
+        # the package's migration work (user decision 2026-12-20), kept whole after the brief, which is cut first
+        work = run(sys.executable, str(root / '96-Local Testing/08-migration.py'), '--brief', key, cwd=root)
+        work = '\n\n' + work if work else ''
+        room = CAP - len(text) - 2 - len(work)
+        text += '\n\n' + (brief if len(brief) <= room else brief[:max(room - 16, 0)] + '\n... (truncated)') + work
     print(text[:CAP])
 
 

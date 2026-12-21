@@ -753,6 +753,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
     U = ix.units
     whole, kept = set(), set()
     names: dict[str, set] = {}  # dependent name -> the kept units spelling it, None for an unparsed branch
+    later: dict[int, tuple[bool, str]] = {}  # downstream overload -> (whole, the overloaded one's header), waiting
     members = set(member_names or ())
     work = []
 
@@ -776,7 +777,10 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                     keep(c, i in whole)
         for j in ix.by_name.get(u['name'], ()) if u['kind'] != 'ns' else ():  # namespace blocks are no overload set
             if j != i and U[j]['kind'] == u['kind'] and home(ix, j) == home(ix, i) and (home(ix, i)[0] == 'in' or U[j]['header'] in ix.closures[u['header']] or u['header'] in ix.closures[U[j]['header']]):
-                keep(j, i in whole)  # overload set or specialization
+                if u['kind'] == 'leaf' and home(ix, i)[0] != 'in' and U[j]['header'] not in ix.closures[u['header']]:
+                    later[j] = (later.get(j, (False,))[0] or i in whole, u['header'])  # a downstream function overload
+                else:
+                    keep(j, i in whole)  # overload set or specialization
         for t in ix.targets(i):
             keep(t, i in whole and bool(u.get('alias')))  # a whole alias keeps the type it names whole
         table = ix.covering(u['header'])
@@ -837,6 +841,13 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
             while work:
                 process(work.pop())
             lookup()
+        heads = {U[k]['header'] for k in kept if k not in later}
+        for j, (entire, base) in sorted(later.items()):  # kept once other code of its header is, or a type it names from
+            if j not in kept and (U[j]['header'] in heads or any(  # beyond the overloaded one's closure (ADL reaches it)
+                    t in kept and U[t]['kind'] == 'type' and U[t]['header'] not in ix.closures[base] for t in ix.targets(j))):
+                keep(j, entire)
+        if work:
+            continue
         unseen: dict[str, set[int]] = {}
         label()
         dup = copies(ix, kept)

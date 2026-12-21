@@ -7,4 +7,7 @@ from _00_contest_runner import main
 
 if __name__ == '__main__':
     raise SystemExit(main('003-polygon', ['pick-empty', 'pick-collinear', 'holes-empty', 'holes-orientation', 'lattice-bound',
-                                          'cut-singleton', 'holes-flat', 'holes-zero-total', 'holes-negative-total']))
+                                          'cut-singleton', 'holes-flat', 'holes-zero-total', 'holes-negative-total',
+                                          'raster-large', 'raster-naive-large', 'raster-small',
+                                          'raster-naive-large-x', 'raster-naive-negative-x', 'raster-naive-negative-y',
+                                          'raster-wide', 'raster-naive-min', 'lattice-min']))

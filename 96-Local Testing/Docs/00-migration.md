@@ -14,6 +14,14 @@ Built in the process batch SUP44 (user decision 2026-12-20): one command that li
 - `spelling`: the row's Operations cell writes `operator<<` or `operator>>`, `<< (inherited)`, or `<< (stream)`/`>> (stream)` in a row that names no shift `<<` (`03-cpp.md`, Printing). The cell is split at top-level `,` and `;`; `operator<<` is found anywhere in an entry, a qualifier is read from the entry's end, so a head such as `S (alias T):` or `Mo::Query:` changes nothing.
 - `lite` (`--lite` only; it needs libclang and takes from 10 s with a warm grab index to a minute without): a name of a `Basic` or `Advanced` row, or a notebook-selected one, outside `01-Core`, that grab prints in more than 88 lines while the header has no Lite form (`03-cpp.md`, Lite Forms). It counts as grab counts today; until SUP48's follow-up lands, grab still counts printing, so the list may name an operation whose count without printing fits.
 
+### Brief
+
+`--brief ID` prints the lines `/package`'s brief shows for one package (user decision 2026-12-20, after GE01 implemented its operations without converting its four headers, which nothing in the brief or the skill named): a heading, then each file the package owns or, while it is not `verified`, targets (target or support target, with its Lite form, whoever owns it: the package writes it converted, `03-cpp.md`, Comments, Conversion) with `convert` or `spelling` work left, a conversion with its `--comments` findings counted, or `- no conversion` (`- none` for a package without the Lite line below; an unknown id, or `next` with no ready package, prints one line saying so); then, for a package owning a file of `02`–`08` or, not yet verified, targeting one, the `--package ID --files --lite` command that measures their Lite forms (`--package` keeps the files the package owns or, not yet `verified`, targets), which the brief only names since libclang takes 10 s to two minutes. `next` resolves as `plan.py next` prints it. The output is fitted to the room of `/package`'s `SKILL.md` (`plan.fit`), keeping the Lite line, and the compaction hook `.claude/hooks/resume.py` prints it again after the package's brief. `/package` step 4 does the work it lists.
+
+### Check
+
+`--check [ID] [--changed FILE...]` is `07-checks.py`'s `migration` stage (user decision 2026-12-20, asked in GE01's session so that a package cannot land with its conversion undone): one `FAIL migration:` line per file with `convert` or `spelling` work left that the package owns or, not yet `verified`, targets, or that `--changed` names, exit 1, else one `PASS` line. `07-checks.py` passes the changed library files, since a package converts each file it changes, so with `--headers` (`/merge-pr`'s gate) the stage checks those alone. `next` resolves as for `--brief`; an unknown id, or `next` with no ready package, fails. Lite forms stay the work of the `extraction lite` stages.
+
 ### Owners
 
 1. `01-Core/01-template.hpp` SUP35 (`03-cpp.md`, Comments, Conversion); `01-Core/02-debug.hpp` SUP41 (the same); Debug Lite SUP42, which creates it; an aggregate SUP35, Core's included (decided by SUP44 on 2026-12-20: its one comment line breaks the shapes, and no row's package owns it).
@@ -34,6 +42,9 @@ A file with work left and no owner is an orphan: `03-consistency.py` reports eac
 python3 '96-Local Testing/08-migration.py'                 # files with work left, by owner (0.2 s)
 python3 '96-Local Testing/08-migration.py' --files --lite  # each file with its findings and Lite names (10 s to a minute)
 python3 '96-Local Testing/08-migration.py' --owner SUP35 --files
+python3 '96-Local Testing/08-migration.py' --package GE02 --files --lite   # what GE02 owns or targets, with its Lite names
+python3 '96-Local Testing/08-migration.py' --brief GE02       # the brief's lines for one package (0.2 s plus its files' findings)
+python3 '96-Local Testing/08-migration.py' --check GE02       # 07-checks.py's migration stage: exit 1 while GE02 owns or targets work left
 python3 '96-Local Testing/00-Tools/24-migration_tester.py'
 ```
 
@@ -46,3 +57,5 @@ None.
 ## History
 
 - 2026-12-20: built in SUP44, rechecked by an independent pass (two latent owner and list bugs, Lite forms, spelling heads fixed); then a third (aggregates owned, hand-offs recorded) and a fourth (SUP36's brief, support targets without a row, the tester's Lite and owner cases); tester 8 tests passed, validator clean, no orphans.
+- 2026-12-20: `--brief` for `/package`'s brief and `--check` for `07-checks.py`'s `migration` stage added (user decisions 2026-12-20, in GE01's session), with `test_brief`; an independent check pass found `next` unresolved and the Lite line missing for owned files, both fixed; a second pass found files changed but not owned unchecked, `/merge-pr`'s gate without the stage and unknown ids accepted, all fixed; `24-migration_tester.py`: 9 tests OK, `21-checks_tester.py --mode full`: 16 tests OK.
+- 2026-12-21 (`/finish GE01`, its tools review): the brief, `--check` and the new `--package` also take the targets of a package not yet `verified` that another package owns (GR13's brief had named none of its conversions), following `03-cpp.md` (Comments, Conversion); the PASS line says `owns or targets or the change touches`; `test_brief` covers both; `24-migration_tester.py`: 9 tests OK.

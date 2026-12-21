@@ -30,14 +30,14 @@ int main(int argc, char **argv) {
             for (bool keep : {false, true}) {
                 auto expected = convexHull(p, keep);
                 for (const string &algorithm : algorithms) {
-                    if (algorithm == "melkman" && distribution != "star") { continue; }
+                    if (algorithm == "melkman" && (distribution != "star" || keep)) { continue; }
                     // Gift wrapping is O(n * h); skip the quadratic all-extreme cases.
                     if (algorithm == "jarvis" && lng(expected.size()) * n > 50000000) { continue; }
                     auto call = [&] {
                         if (algorithm == "graham") { return convexHullGraham(p, keep); }
                         if (algorithm == "sorted") { return convexHullSorted(sorted, keep); }
                         if (algorithm == "jarvis") { return convexHullJarvis(p, keep); }
-                        if (algorithm == "melkman") { return convexHullMelkman(p, keep); }
+                        if (algorithm == "melkman") { return convexHullMelkman(p); }
                         return convexHull(p, keep);};
                     vector<double> times;
                     // One warmup and five measurements; input copy and output allocation included.

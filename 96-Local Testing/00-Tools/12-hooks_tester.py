@@ -88,7 +88,8 @@ typed target's and the branch's both, an existing ledger without a package, none
 else the working directory; the 9000-character cap; exit 0 and no stderr on garbage, empty, binary, non-object and
 wrong-typed stdin; the compact mode reading the same target and ledger, injecting only well-formed open rows (gaps.py
 ledger_rows: a done row and a note are not rows, blank lines not counted) with '(N closed rows[ and M lines that are not
-rows] not shown; open rows)', '(none)' without open rows, 40 rows then '... k more in the ledger' -> test_precompact;
+rows] not shown; open rows)', '(none)' without open rows, 40 rows then '... k more in the ledger', the migration lines
+last and whole, a brief past the cap cut before them -> test_precompact;
 the real gaps.target() and pause.py (SUP34), on committed copies of the real resume.py, gaps.py, pause.py, plan.py and
 worktree.py over a plan of SUP32, SUP33 and C18: target() taking arg before the branch and worktree names, the first
 whole-token id in a name, ids in any case, a warning for an arg naming none, a branch with a slash as key, detached HEAD, a linked
@@ -886,6 +887,14 @@ class Hooks(unittest.TestCase):
         many = [f'R{i} | defect | f:{i} | g | s | open' for i in range(45)]
         self.assertEqual(compact('\n'.join(many)), head + '(0 closed rows not shown; open rows):\n' + '\n'.join(many[:40])
                          + '\n... 5 more in the ledger\n\ngit: branch master')
+        self.write('96-Local Testing/08-migration.py', 'import sys\nprint("MIGRATION " + " ".join(sys.argv[1:]))\n')
+        rc, out, err = self.script('resume.py', 'compact', raw=json.dumps({'cwd': str(self.repo), 'transcript_path': str(p)}), cwd=self.tmp)
+        self.assertTrue(rc == 0 and out.endswith('\n\nMIGRATION --brief SUP32\n'), out[-300:])  # its migration work, last (user decision 2026-12-20)
+        self.write('00-Guidelines/13-Plan/plan.py', 'print("B" * 12000)\n')  # a brief past the cap is cut, the migration lines kept whole
+        rc, out, err = self.script('resume.py', 'compact', raw=json.dumps({'cwd': str(self.repo), 'transcript_path': str(p)}), cwd=self.tmp)
+        self.assertTrue(rc == 0 and out.endswith('B\n... (truncated)\n\nMIGRATION --brief SUP32\n') and len(out) <= 9001, (len(out), out[-300:]))
+        (self.repo / '00-Guidelines/13-Plan/plan.py').unlink()
+        (self.repo / '96-Local Testing/08-migration.py').unlink()
         self.write('.claude/finish/SUP32.txt', f'{a}\n{b}\n')
         p = self.transcript(typed('package', 'SUP32'), typed('prune', ' C18  extra words'))
         self.assertEqual(self.precompact(p), want('Target: C18 (from the typed command /prune C18).', step('prune'), p018))

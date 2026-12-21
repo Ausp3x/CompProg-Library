@@ -20,6 +20,8 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
 - 05-extraction.py ops and testers, filtered to each C++ target's stem, and ops alone for each 08-Python module target
   (its Lite form's 88-line cap); 05-extraction.py lite --check on each 02-08 target's row: every Basic, Advanced or
   notebook-selected operation grab prints in more than 88 lines, printing not counted, has a Lite form or a note;
+- for a package id or a changed library file, 08-migration.py --check: no file the package owns or the change touches has
+  conversion or spelling work left (user decision 2026-12-20; its Lite forms are the extraction lite stages);
 - 02-integration.py, with --sanitizers when a target lies in 01-Core;
 - quick mode of every other unchanged tester one of whose C++ files includes a target, directly or through other headers,
   or whose Python text (its own, or a `_NN_*.py` module's it names) names a header that does, for a source it generates;
@@ -195,9 +197,9 @@ def printing_base(root, header):
     return base if now != old and rest(now) == rest(old) else None
 
 
-def stages(root, targets, changed, also=(), logs=Path('logs')):
+def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     """[(name, command, environment, after)] in the order of the docstring: after is None, the name of the stage it waits
-    for, or (that name, True) for a stage skipped when that one passed."""
+    for, or (that name, True) for a stage skipped when that one passed; `package` joins the changed library files in its migration stage."""
     import plan
     py, out = sys.executable, []
     add = lambda name, command, env=None, after=None: out.append((name, command, env or {}, after))
@@ -231,6 +233,9 @@ def stages(root, targets, changed, also=(), logs=Path('logs')):
         add(f'extraction ops {Path(x).stem}', [py, TESTS + '05-extraction.py', 'ops', '--mode', 'full', '--filter', x.removesuffix('.py')])
     for x in dict.fromkeys(x for x in map(header_of, targets) if re.match(r'0[2-8]-', x) and (LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x))):
         add(f'extraction lite {Path(x).stem}', [py, TESTS + '05-extraction.py', 'lite', '--check', '--filter', x])  # its operations over 88 lines have forms
+    lib = [p for p in changed if re.match(r'0[1-8]-[^/]+/', p)]  # library files, not root files such as 01-prompts.md
+    if package or lib:  # the conversion and spelling work the package owns or the change touches is done (user decision 2026-12-20)
+        add('migration', [py, TESTS + '08-migration.py', '--check', *filter(None, [package]), *(['--changed', *lib] if lib else [])])
     add('integration', [py, TESTS + '02-integration.py', *(['--sanitizers'] if any(x.startswith('01-Core/') for x in targets) else [])])
     tester = lambda p: next((str(q.relative_to(root)) for q in sorted((root / p).parent.glob(re.match(r'_?\d+', Path(p).name)[0].lstrip('_') + '-*_tester.py'))), None)
     scripts = [re.compile(rf'(?<![\w-]){re.escape(Path(p).stem)}(?![\w-])') for p in changed if p.endswith('.py') and not p.endswith('_tester.py')]
@@ -644,7 +649,7 @@ def main(argv=None):
     targets = list(dict.fromkeys([*found, *changed_headers(ROOT, changed)]))
     key = a.key or 'headers-' + hashlib.sha256('\0'.join(sorted(a.headers)).encode()).hexdigest()[:8]
     logs = (a.logs or Path.home() / '.cache/cp-checks' / key).resolve()
-    plan_ = [s for s in stages(ROOT, targets, changed, a.also, logs) if not a.only or re.search(a.only, s[0])]
+    plan_ = [s for s in stages(ROOT, targets, changed, a.also, logs, None if a.headers else a.key) if not a.only or re.search(a.only, s[0])]
     if not plan_:
         raise SystemExit(f'--only {a.only!r}: no stage matches')
     if a.list:

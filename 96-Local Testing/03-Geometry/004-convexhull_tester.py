@@ -7,4 +7,5 @@ from _00_contest_runner import main
 
 if __name__ == '__main__':
     raise SystemExit(main('004-convexhull', ['sorted-unsorted', 'lower-sorted-unsorted', 'upper-sorted-unsorted',
-                                       'sorted-unsorted-retain', 'lower-sorted-unsorted-retain', 'upper-sorted-unsorted-retain']))
+                                       'sorted-unsorted-retain', 'lower-sorted-unsorted-retain', 'upper-sorted-unsorted-retain', 'approx-nan',
+                                       'approx-nan-y', 'approx-inf']))

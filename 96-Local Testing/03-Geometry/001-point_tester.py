@@ -69,6 +69,122 @@ def fixtures(path, mode, seed):
             approx(out, signed)
         for _ in range({'quick': 40, 'full': 600, 'stress': 4000}[mode]):
             approx(out, approx_points(rng))
+        for a, b in [((2**62, -2**62), (-2**62, 2**62)), ((2**62, 2**62), (2**62, 2**62)), ((-2**62, 1), (0, 0)), ((5, -7), (0, -3))]:
+            complex_record(out, 64, a, b)
+        complex_record(out, 32, (2**31 - 1, -(2**31 - 1)), (-(2**31 - 1), -(2**31 - 1)))
+        complex_record(out, 8, (-127, 127), (127, 127))
+        for _ in range(count):
+            for width, bound in [(8, 127), (32, 2**31 - 1), (64, 2**62)]:
+                def vector():
+                    return (rng.randint(-bound, bound), rng.randint(-bound, bound)) if rng.random() < 0.9 else (rng.randint(-2, 2), rng.randint(-2, 2))
+                complex_record(out, width, vector(), vector())
+            for _ in range(2):
+                angle_record(out, *angle_vectors(rng))
+            parallel3_record(out, rng)
+
+
+def decimal(q):
+    """q to 30 significant digits, so strtold reads it within 10^-29 relative of the exact quotient."""
+    if q == 0:
+        return '0'
+    sign, q = '-' if q < 0 else '', abs(q)
+    k = len(str(q.numerator)) - len(str(q.denominator))
+    while q >= Fraction(10) ** k:
+        k += 1
+    while q < Fraction(10) ** (k - 1):
+        k -= 1
+    return f'{sign}{round(q * Fraction(10) ** (30 - k))}e{k - 30}'
+
+
+def complex_record(out, width, a, b):
+    """Record: 5 width a b, the big-integer complex product, then the exact quotient a / b in decimal (none for b = 0)."""
+    product = (a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0])
+    if b == (0, 0):
+        quotient = ['none', 'none']
+    else:
+        n = b[0] ** 2 + b[1] ** 2
+        quotient = [decimal(Fraction(a[0] * b[0] + a[1] * b[1], n)), decimal(Fraction(a[1] * b[0] - a[0] * b[1], n))]
+    out.write(' '.join(map(str, [5, width, *a, *b, *product, *quotient])) + '\n')
+
+
+def pseudo(v):
+    """Exact diamond pseudo-angle in [0, 4) of v != 0: monotone in its CCW angle from +x, no atan2 and no cross product."""
+    x, y = v
+    if x > 0 and y >= 0:
+        return Fraction(y, x + y)
+    if x <= 0 and y > 0:
+        return 1 + Fraction(-x, y - x)
+    if x < 0 and y <= 0:
+        return 2 + Fraction(-y, -x - y)
+    return 3 + Fraction(x, x - y)
+
+
+def turn(s, v):
+    """Pseudo-angle turn from s to v in [0, 4): orders directions by CCW angle from s; 2 is the opposite direction."""
+    return (pseudo(v) - pseudo(s)) % 4
+
+
+def angle_vectors(rng):
+    """Three vectors: random, multiples and perpendiculars of one direction, nudged multiples, small and zero up to 10^9;
+    random and nudged multiples below 2^62 (the lng domain of polarLessFrom and angleBetween)."""
+    d = (rng.randint(-10**4, 10**4), rng.randint(-10**4, 10**4))
+
+    def pick():
+        kind, k = rng.randrange(8), rng.choice([-1, 1]) * rng.randint(1, 10**5)
+        if kind == 6:
+            return (rng.randint(-2**62 + 1, 2**62 - 1), rng.randint(-2**62 + 1, 2**62 - 1))
+        if kind == 7:
+            k = rng.choice([-1, 1]) * rng.randint(1, (2**62 - 2) // 10**4)
+            return (d[0] * k + rng.randint(-1, 1), d[1] * k + rng.randint(-1, 1))
+        if kind == 0:
+            return (rng.randint(-10**9, 10**9), rng.randint(-10**9, 10**9))
+        if kind == 1:
+            return (d[0] * k, d[1] * k)
+        if kind == 2:
+            return (-d[1] * k, d[0] * k)
+        if kind == 3:
+            return (d[0] * k + rng.randint(-1, 1), d[1] * k + rng.randint(-1, 1))
+        if kind == 4:
+            return (rng.randint(-2, 2), rng.randint(-2, 2))
+        return (d[0] * abs(k), d[1] * abs(k))
+    return pick(), pick(), pick()
+
+
+def angle_record(out, s, t, p):
+    """Record: 6 s t p, then parallel(s, t), sameDirection(s, t), isReflex(s, t), polarLessFrom(s, t, p) (-1 for s = 0),
+    angleBetween(s, t, p) (2 when a vector is zero), all from exact pseudo-angle turns."""
+    zero = (0, 0)
+    nonzero = s != zero and t != zero
+    parallel = not nonzero or turn(s, t) in (0, 2)
+    same = nonzero and turn(s, t) == 0
+    reflex = nonzero and turn(s, t) >= 2
+
+    def key(v):
+        return (0,) if v == zero else (1, turn(s, v), dot(v, v))
+    less = -1 if s == zero else int(key(t) < key(p))
+    if nonzero and p != zero:
+        between = 0 if turn(s, p) == 0 or turn(t, p) == 0 else 1 if turn(s, p) < turn(s, t) else -1
+    else:
+        between = 2
+    out.write(' '.join(map(str, [6, *s, *t, *p, int(parallel), int(same), int(reflex), less, between])) + '\n')
+
+
+def parallel3_record(out, rng):
+    """Record: 7 a b, then parallel and sameDirection by the Cauchy-Schwarz equality dot^2 = |a|^2 |b|^2, not a cross product."""
+    d = tuple(rng.randint(-10**4, 10**4) for _ in range(3))
+
+    def pick():
+        kind, k = rng.randrange(4), rng.choice([-1, 1]) * rng.randint(1, 10**5)
+        if kind == 0:
+            return tuple(rng.randint(-10**9, 10**9) for _ in range(3))
+        if kind == 1:
+            return tuple(c * k for c in d)
+        if kind == 2:
+            return tuple(c * k + rng.randint(-1, 1) for c in d)
+        return tuple(rng.randint(-1, 1) for _ in range(3))
+    a, b = pick(), pick()
+    parallel = dot(a, b) ** 2 == dot(a, a) * dot(b, b)
+    out.write(' '.join(map(str, [7, *a, *b, int(parallel), int(parallel and dot(a, b) > 0)])) + '\n')
 
 
 def approx_key(x, y):
@@ -134,4 +250,8 @@ if __name__ == '__main__':
         raise SystemExit(main('001-point', ['division-zero-2d', 'division-zero-3d', 'unit-zero', 'arg-zero', 'angle-zero',
                                         'signed-angle-zero', 'angle3-zero', 'angle-overflow', 'angle-dot-overflow', 'signed-angle-overflow', 'angle3-overflow', 'canonical-minimum', 'angle-struct-zero',
                                         'angle-step-zero', 'angle-step-through-origin', 'angle-step-back-through-origin', 'segment-angles-turns', 'normal-zero', 'normal3-zero', 'normal3-parallel',
-                                        'projection-zero', 'projection3-zero']))
+                                        'projection-zero', 'projection3-zero', 'unit-overflow', 'unit3-overflow', 'cdiv-zero', 'with-length-zero', 'polar-from-zero',
+                                        'between-zero-s', 'between-zero-t', 'between-zero-p', 'primitive-minimum', 'primitive-minimum-y', 'canonical-minimum-y',
+                                        'range-parallel', 'range-clockwise', 'range-contains-zero',
+                                        'range-approx-long', 'range-approx-point', 'range-approx-nan', 'range-approx-contains-nan',
+                                        'sort-approx-nan', 'sort-approx-inf', 'sort-approx-lite-nan']))

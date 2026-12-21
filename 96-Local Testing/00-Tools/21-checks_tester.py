@@ -19,7 +19,7 @@ count), full mode of a changed tester and of a tool tester whose
 docstring names a changed script (a name in its code alone does not count), the three closing stages (braces on the C++
 targets only), a Python target's full and stress stages and its coverage without mutation or extraction, no coverage for a tool script
 target, a Lite form's coverage and mutation in its header's stages, once beside the header, --also stages,
-a malformed --also and two stages of one name -> test_stages;
+a malformed --also and two stages of one name, the migration stage of a package id and of changed files -> test_stages;
 a run: one line and one log per stage, compile and run seconds summed over its TIMING lines, each distinct OVERHALF line
 and the largest MEMORY peak after a stage's line (none without them), a stage after the one it
 waits for, at most --jobs at once, a failing stage named with exit status 1 while the others still run, the stage's
@@ -158,6 +158,15 @@ class Checks(unittest.TestCase):
         self.assertEqual(two[14][1], [py, T + '05-extraction.py', 'lite', '--check', '--filter', '02-Data Structures/002-w.hpp'], 'its row\'s Lite forms')
         self.assertEqual(two[7][1], [py, T + '04-mutation.py', 'sample', '02-Data Structures/002-w.hpp', '--workdir', str(logs / 'mutation-002-w')])
         self.assertEqual(two[16][1][2:], [], 'no --sanitizers without a Core target')
+        named = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [], (), logs, 'DS09')
+        self.assertEqual([s[:2] for s in named if s[0] in ('migration', 'integration')],
+                         [('migration', [py, T + '08-migration.py', '--check', 'DS09']), ('integration', [py, T + '02-integration.py'])],
+                         'a package id adds its migration stage before integration (user decision 2026-12-20)')
+        self.assertEqual([s for s in named if s[0] != 'migration'], two, 'and changes nothing else')
+        touched = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp'], ['02-Data Structures/002-w.hpp', 'README.md', '01-prompts.md'], (), logs)
+        self.assertEqual([s[1] for s in touched if s[0] == 'migration'],
+                         [[py, T + '08-migration.py', '--check', '--changed', '02-Data Structures/002-w.hpp']],
+                         'without a package id the changed library files alone (no root file such as 01-prompts.md), so --headers (/merge-pr) checks them too')
         self.assertEqual(two[-1][1][3:], ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'])
         mini = CHECKS.stages(self.root, ['01-Core/06-ymini.hpp'], [], (), logs)
         self.assertIn('06-ymini mutation', [s[0] for s in mini], 'a mini takes the sample')
@@ -460,7 +469,7 @@ class Checks(unittest.TestCase):
 
     def test_cli(self):
         cli = lambda *args: subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=120)
-        r = cli('C03', '--list', '--only', 'full|cross|coverage', '--also', 'cross=echo hi', '--logs', str(self.root))
+        r = cli('C03', '--list', '--only', '^(07-modint (full g\\+\\+|coverage)|cross)$', '--also', 'cross=echo hi', '--logs', str(self.root))  # anchored: a changed header of the tree adds its own stages
         self.assertEqual((r.returncode, r.stderr), (0, ''))
         tester = f"{sys.executable} '96-Local Testing/01-Core/07-modint_tester.py' --mode full --seed 1"
         self.assertEqual(r.stdout.splitlines(), [f'07-modint full g++: CXX=g++ {tester}',

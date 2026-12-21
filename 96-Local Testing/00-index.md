@@ -23,7 +23,7 @@ python3 '96-Local Testing/04-mutation.py' sample <header>         # the mutation
 python3 '96-Local Testing/05-extraction.py' --mode full           # every operation extracted alone and every C++ tester on its extracted build (05-testing.md, Extraction)
 python3 '96-Local Testing/06-compare.py' run '96-Local Testing/01-Core/<NN-name>_compare.cpp' --gate   # a header against its previous version (Docs/00-compare.md)
 python3 '96-Local Testing/07-checks.py' <id>          # a package's final checks side by side, each stage with its seconds, OVERHALF lines and memory peak (--list shows them; --headers PATH... for given headers, --coverage HEADER for the coverage run alone)
-python3 '96-Local Testing/08-migration.py' [--files] [--lite] [--owner ID]   # each library file's conversion work left and its owning package; --orphans: only files without one (Docs/00-migration.md)
+python3 '96-Local Testing/08-migration.py' [--files] [--lite] [--owner ID]   # each library file's conversion work left and its owning package; --orphans: only files without one; --brief ID: /package's brief lines; --check [ID] [--changed FILE...]: 07-checks.py's migration stage (Docs/00-migration.md)
 python3 '96-Local Testing/_00_memory_cap.py' [--mb N] [--need N] [--time S] -- <cmd>    # run any other program memory-capped, once the memory gate admits it; 600 s limit unless it names a tester or driver (--time 0: none)
 python3 '96-Local Testing/00-Tools/01-contest_tester.py' --mode full
 python3 '96-Local Testing/00-Tools/02-online_tester.py'

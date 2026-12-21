@@ -8,6 +8,10 @@ Every mode also writes ccw triples and line pairs on its grid, exact squared
 distances for every grid object pair and extremal kind pair, and seeded dyadic
 and well-conditioned floating line pairs, and modular-inverse equation lines
 (all extreme lng triples, box-edge steps, then 80/1500/12000 seeded rounds).
+Also: proper crossings (tag S) on the whole grid and seeded wide, touching and collinear pairs;
+Bresenham lines (tag B) for every grid pair of all octants and seeded long ones; DDA lines (tag A)
+on integral and dyadic endpoints away from rounding ties; metrics at extreme exponents (tag U);
+unit-normal constructions (tag K); closest segment points ride on tag M.
 No nonstandard Python packages are required.
 """
 import argparse
@@ -139,7 +143,8 @@ def write_metric(out, p, a, b, c):
         px, py = decimal(a[0] + ux * parameter), decimal(a[1] + uy * parameter)
         rx, ry = 2 * px - p[0], 2 * py - p[1]
         ld = Decimal(ux * vy - uy * vx) / Decimal(ux * ux + uy * uy).sqrt()
-    values = (*p, *a, *b, *c, pd, sd, px, py, rx, ry, ld)
+    cx, cy = (decimal(z) for z in closest(p, a, b))
+    values = (*p, *a, *b, *c, pd, sd, px, py, rx, ry, ld, cx, cy)
     out.write('M ' + ' '.join(map(str, values)) + '\n')
 
 
@@ -272,6 +277,190 @@ def lines_and_points(out, rng, sites, rounds):
         u, v = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1])
         if dot(u, u) > 1 and dot(v, v) > 1 and (u[0] * v[1] - u[1] * v[0]) ** 2 > dot(u, u) * dot(v, v) / 100:
             write_line(out, a, b, c, d, True)
+
+
+def closest(p, a, b):
+    """The point of segment ab nearest p: the Fraction projection parameter clamped to [0, 1]."""
+    if a == b:
+        return F(a[0]), F(a[1])
+    u, v = (b[0] - a[0], b[1] - a[1]), (p[0] - a[0], p[1] - a[1])
+    t = min(max(F(dot(v, u), dot(u, u)), F(0)), F(1))
+    return a[0] + u[0] * t, a[1] + u[1] * t
+
+
+def write_cross(out, a, b, c, d):
+    """Proper crossing by the Fraction parameters of both segments, strictly inside (0, 1)."""
+    u, v, w = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1]), (c[0] - a[0], c[1] - a[1])
+    det = u[0] * v[1] - u[1] * v[0]
+    ok = False
+    if det:
+        t, s = F(w[0] * v[1] - w[1] * v[0], det), F(w[0] * u[1] - w[1] * u[0], det)
+        ok = 0 < t < 1 and 0 < s < 1
+    out.write('S ' + ' '.join(map(str, (*a, *b, *c, *d, int(ok)))) + '\n')
+
+
+def crossings(out, rng, sites, rounds):
+    for a, b, c, d in itertools.product(sites, repeat=4):
+        write_cross(out, a, b, c, d)
+    B = 10**9
+    for _ in range(rounds):
+        a, b, c, d = [tuple(rng.randint(-B, B) for _ in range(2)) for _ in range(4)]
+        write_cross(out, a, b, c, d)
+        # The second segment through a lattice point of the first: an endpoint touching it, crossing at it, or collinear.
+        u = (b[0] - a[0], b[1] - a[1])
+        g = math.gcd(*u) or 1
+        k = rng.randint(0, g)
+        e = (a[0] + u[0] // g * k, a[1] + u[1] // g * k)
+        w = tuple(rng.randint(-5, 5) for _ in range(2))
+        for c, d in ((e, (e[0] + w[0], e[1] + w[1])), ((e[0] - w[0], e[1] - w[1]), (e[0] + w[0], e[1] + w[1])),
+                     (a, (a[0] + 2 * u[0] // g, a[1] + 2 * u[1] // g))):
+            if max(map(abs, c + d)) <= B:
+                write_cross(out, a, b, c, d)
+
+
+def bresenham(a, b):
+    """Major step i, minor offset floor((2 i m + n) / (2 n)); tie when 2 i m + n is a multiple of 2 n."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n, m = max(abs(dx), abs(dy)), min(abs(dx), abs(dy))
+    if n == 0:
+        return [a], False
+    sx, sy = (dx > 0) - (dx < 0), (dy > 0) - (dy < 0)
+    res, tie = [], False
+    for i in range(n + 1):
+        off = (2 * i * m + n) // (2 * n)
+        tie |= (2 * i * m + n) % (2 * n) == 0
+        res.append((a[0] + sx * i, a[1] + sy * off) if abs(dx) >= abs(dy) else (a[0] + sx * off, a[1] + sy * i))
+    return res, tie
+
+
+def write_bresenham(out, a, b):
+    pts, tie = bresenham(a, b)
+    out.write('B ' + ' '.join(map(str, (*a, *b, len(pts) - 1, int(tie), *(z for q in pts for z in q)))) + '\n')
+
+
+def half_away(x):
+    """Round a Fraction to the nearest integer, halves away from zero."""
+    r = math.floor(abs(x) + F(1, 2))
+    return r if x >= 0 else -r
+
+
+def write_dda(out, a, b):
+    """Exact a + (b - a) * i / n, n = ceil(max(|dx|, |dy|)); skipped when a value lies within 1e-9 of a half."""
+    a, b = tuple(map(F, a)), tuple(map(F, b))
+    d = (b[0] - a[0], b[1] - a[1])
+    n = math.ceil(max(abs(d[0]), abs(d[1])))
+    pts = []
+    for i in range(n + 1):
+        for z in (a[0] + d[0] * F(i, n) if n else a[0], a[1] + d[1] * F(i, n) if n else a[1]):
+            if abs(abs(z - math.floor(z)) - F(1, 2)) <= F(1, 10**9):
+                return False
+            pts.append(half_away(z))
+    integral = all(z.denominator == 1 for z in a + b)
+    coords = [repr(float(z)) for z in a + b]
+    out.write('A ' + ' '.join(map(str, (int(integral), *coords, n, *pts))) + '\n')
+    return True
+
+
+def digital_lines(out, rng, rounds):
+    r = 2 if rounds < 100 else 4
+    grid = list(itertools.product(range(-r, r + 1), repeat=2))
+    for a, b in itertools.product(grid, repeat=2):
+        write_bresenham(out, a, b)
+        write_dda(out, a, b)
+    B = 10**9
+    for k in range(rounds):
+        n = rng.randint(0, 200)
+        a = tuple(rng.randint(-B + 200, B - 200) for _ in range(2))
+        if k % 7 == 0:
+            a = (rng.choice((-B + 200, B)), rng.choice((-B + 200, B)))
+        b = (a[0] + rng.randint(0, n), a[1] + rng.randint(-n, n)) if rng.random() < .5 else (a[0] + rng.randint(-n, n), a[1] + rng.randint(0, n))
+        b = tuple(2 * a[i] - b[i] if abs(b[i]) > B else b[i] for i in range(2))
+        write_bresenham(out, a, b)
+        write_bresenham(out, b, a)
+        write_dda(out, a, b)
+        for _ in range(4):
+            q = 2**rng.randint(0, 6)
+            f = lambda z: F(rng.randint(-q * 20, q * 20), q) + z
+            c, d = (f(0), f(0)), (f(0), f(0))
+            if k % 3 == 0:
+                c, d = (f(a[0]), f(a[1])), (f(b[0]), f(b[1]))
+            if max(abs(z) for z in c + d) <= B and write_dda(out, c, d):
+                break
+    write_bresenham(out, (0, 0), (100000 if rounds >= 100 else 5000, 37))
+    write_dda(out, (F(1, 4), F(-3, 8)), (F(20000 if rounds >= 100 else 2000, 1) + F(1, 4), F(777, 8)))
+
+
+def exact_value(m, e):
+    return F(m) * (F(2)**e)
+
+
+def write_extreme(out, p, a, b):
+    """Points as (mx, my, e) = (mx, my) * 2^e; exact Fraction answers, skipped when an intermediate leaves [2^-16300, 2^16300]
+    (|p - a| * |b - a| below that range would underflow the numerators, a limit of every formula over dot and cross)."""
+    P, A, Bq = [(exact_value(q[0], q[2]), exact_value(q[1], q[2])) for q in (p, a, b)]
+    u, v = (Bq[0] - A[0], Bq[1] - A[1]), (P[0] - A[0], P[1] - A[1])
+    uu, vu, cr, pu = dot(u, u), dot(v, u), u[0] * v[1] - u[1] * v[0], dot(P, u)
+    wu = dot((v[0] - u[0], v[1] - u[1]), u)
+    if uu == 0:
+        return
+    ok = lambda z: z == 0 or F(2)**-16300 <= abs(z) <= F(2)**16300
+    # dot(v - u, u) only decides the far end by its sign, so it may overflow but not underflow.
+    if not all(ok(z) for z in (vu, cr, *u, *v, F(vu) / uu)) or (wu and abs(wu) < F(2)**-16300):
+        return
+    l = decimal(uu).sqrt()
+    t = F(vu, 1) / uu
+    proj = (A[0] + u[0] * t, A[1] + u[1] * t)
+    refl = (2 * proj[0] - P[0], 2 * proj[1] - P[1])
+    ld = decimal(cr) / l
+    near = closest(P, A, Bq)
+    sd = decimal((P[0] - near[0])**2 + (P[1] - near[1])**2).sqrt()
+    rd_ok = ok(pu) and ok(F(pu) / uu)
+    rd = (u[0] * 2 * F(pu) / uu - P[0], u[1] * 2 * F(pu) / uu - P[1]) if rd_ok else (0, 0)
+    values = (*p, *a, *b, *map(decimal, proj + refl), ld, sd, *map(decimal, near), int(rd_ok), *map(decimal, rd))
+    out.write('U ' + ' '.join(map(str, values)) + '\n')
+
+
+def extremes(out, rng, rounds):
+    small = lambda: (rng.randint(-20, 20), rng.randint(-20, 20))
+    for e in (-8200, -8230, 8190, 8185):
+        write_extreme(out, (0, 1, 0), (0, 0, 0), (3, 4, e))
+        write_extreme(out, (0, 1, e), (0, 0, 0), (3, 4, e))
+        write_extreme(out, (5, -2, 0), (0, 0, 0), (-4, 3, e))
+    for _ in range(rounds):
+        eu = rng.choice((rng.randint(-8240, -8150), rng.randint(8150, 8191), rng.randint(-40, 40), rng.randint(-16300, -16200)))
+        ev = rng.randint(max(-16440, -16290 - eu), min(16370, 16290 - eu))
+        u, v = small(), small()
+        if u == (0, 0):
+            continue
+        if rng.random() < .3:
+            a = small()
+            write_extreme(out, (a[0] + v[0], a[1] + v[1], eu), (*a, eu), (a[0] + u[0], a[1] + u[1], eu))
+        else:
+            write_extreme(out, (*v, ev), (0, 0, 0), (*u, eu))
+
+
+def write_unit(out, p, a, b, d):
+    """Unit left normal n of ab; a + d * u / |u|; ab shifted by d * n; the equation (n, n . a); signed distance of p."""
+    u = (b[0] - a[0], b[1] - a[1])
+    l = Decimal(dot(u, u)).sqrt()
+    n = (Decimal(-u[1]) / l, Decimal(u[0]) / l)
+    dd = decimal(d)
+    along = (a[0] + dd * u[0] / l, a[1] + dd * u[1] / l)
+    s0, s1 = (a[0] + n[0] * dd, a[1] + n[1] * dd), (b[0] + n[0] * dd, b[1] + n[1] * dd)
+    k = n[0] * a[0] + n[1] * a[1]
+    ld = Decimal(u[0] * (p[1] - a[1]) - u[1] * (p[0] - a[0])) / l
+    out.write('K ' + ' '.join(map(str, (*p, *a, *b, dd, *n, *along, *s0, *s1, k, ld))) + '\n')
+
+
+def units(out, rng, sites, rounds):
+    for p, a, b in itertools.product(sites, repeat=3):
+        if a != b:
+            write_unit(out, p, a, b, F(rng.randint(-40, 40), 8))
+    B = 10**9
+    for _ in range(rounds):
+        p, a, b = [tuple(rng.randint(-B, B) for _ in range(2)) for _ in range(3)]
+        if a != b:
+            write_unit(out, p, a, b, F(rng.randint(-2**40, 2**40), 2**rng.randint(0, 20)))
 
 
 def lattice_brute(a, b):
@@ -458,6 +647,10 @@ def fixtures(path, mode, seed):
     assert equation_reference(-1, 2 * B, B) == ((-B, 0), (B, 1)) and equation_reference(-1, 2 * B + 1, B) is None
     assert equation_reference(1, 1, 2 * B) is None and equation_reference(1, 1, 2 * B - 1) == ((B - 1, B), (B, B - 1))
     assert equation_reference(6, 4, 3) is None and equation_reference(-6, -4, -2) == ((-666666665, 999999998), (-666666663, 999999995))
+    assert bresenham((0, 0), (4, 2)) == ([(0, 0), (1, 1), (2, 1), (3, 2), (4, 2)], True)
+    assert bresenham((0, 0), (-1, -3))[0] == [(0, 0), (0, -1), (-1, -2), (-1, -3)]
+    assert half_away(F(-5, 2)) == -3 and half_away(F(5, 2)) == 3 and half_away(F(-7, 3)) == -2
+    assert closest((5, 5), (0, 0), (2, 0)) == (2, 0) and closest((1, 3), (0, 0), (2, 0)) == (1, 0) and closest((-1, 3), (0, 0), (2, 0)) == (0, 0)
     # Validates the oracle against enumeration in a small box.
     for a, b in itertools.product(range(-4, 5), repeat=2):
         for c in range(-9, 10):
@@ -522,6 +715,11 @@ def fixtures(path, mode, seed):
                 write_construction(out, p, a, b, c)
         write_metric(out, (3, 7), (-5, -2), (10, 4), (8, 8))
         equations(out, rng, {'quick': 80, 'full': 1500, 'stress': 12000}[mode])
+        rounds = {'quick': 80, 'full': 1500, 'stress': 12000}[mode]
+        crossings(out, rng, sites, rounds)
+        digital_lines(out, rng, rounds)
+        extremes(out, rng, rounds)
+        units(out, rng, sites, rounds)
 
 
 if __name__ == '__main__':
@@ -538,7 +736,9 @@ if __name__ == '__main__':
             'zero-denominator', 'minimum-numerator', 'minimum-y', 'minimum-denominator',
             'large-coordinate', 'small-coordinate', 'invalid-kind', 'invalid-kind-negative', 'parallel-large', 'orthogonal-large', 'collinear-large', 'projection-singleton',
             'reflection-singleton', 'distance-singleton', 'metric-large-coordinate',
-            'metric-infinity', 'metric-nan', 'metric-overflow', 'metric-underflow',
+            'metric-infinity', 'metric-nan', 'metric-overflow', 'signed-distance-overflow', 'closest-overflow', 'closest-large',
+            'cross-large', 'bresenham-large', 'bresenham-large-start', 'slope-large', 'dda-large', 'dda-large-integral', 'dda-nan', 'perpendicular-singleton',
+            'shift-singleton', 'equation-approx-zero', 'line-equation-approx-singleton', 'along-singleton',
             'canonical-singleton', 'lattice-large', 'cells-large', 'line-distance-singleton',
             'line-distance-large', 'bisector-singleton', 'angle-bisector-singleton', 'reflect-direction-singleton',
             'ccw-singleton', 'ccw-large-coordinate', 'ccw-large-turn','line-intersection-singleton', 'line-intersection-second-singleton',
