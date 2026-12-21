@@ -98,6 +98,7 @@ Scope: this folder owns sequence, set, tree and persistent data-structure engine
 | `021-lichao.hpp` | Advanced | LiChaoTree (function type F): Line (eval, <<, >>), addLine, addSegment, query, merge, undo, <<; PerLiChaoTree (function type F): reserve, addLine (version), addSegment (version), query (version), <<; LiChaoTreeCompressed (query-point domain, function type F): addLine, addSegment, query (value, line id), undo, << | verified; [evidence](Docs/021-lichao.md) |
 | `022-convexhulltrick.hpp` | Advanced | MonotoneCHT (value type lng or floating): addLine (slope at either end), query (binary search; value, line id), queryMonotone (pointer; value, line id), <<; LineContainer (value type lng or floating): addLine (arbitrary slopes), query, << | verified; [evidence](Docs/022-convexhulltrick.md) |
 | `074-lichao_advanced.hpp` | Esoteric | ExtendedLiChaoTree: addLine, addSegment, addLinear (range), query, addConstant (range), prod (range min); MonotoneCHTFunction (single-crossing functions): addFunction, query; EnvelopeInsertOnly (s-alternating functions, binary grouping, fractional cascading; amortised O(α(n) log n) segment insertion, O(log n) query): insert, query (x) | planned; MAS, CF, CNOI, KOO |
+| `080-lichao_kth.hpp` | Esoteric | KthLiChaoTree (fixed k, lines over an integer range, the 2k - 1 best lines kept per node): addLine, query (k-th best value at x) | planned; VNOI, CF |
 
 ## Offline Techniques
 

@@ -23,7 +23,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-31 of 423 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
+32 of 423 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
 
 - [!] **DS01** (opus, M): 02-Data Structures — dsu, fenwick, segmenttree, sparsetable; 1 follow-up(s).
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
