@@ -42,7 +42,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
 - [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
 - [!] **SUP27** (opus, L): Operation-name renames under the 2026-11-08 vocabulary; 1 follow-up(s).
-- [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 2 follow-up(s).
+- [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 3 follow-up(s).
 - [!] **SUP29** (opus, L): Harness audit: weekly scan (/harness-audit); 1 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
 - [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
