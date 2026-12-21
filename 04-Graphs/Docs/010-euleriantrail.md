@@ -45,7 +45,6 @@ Intel Core i9-11900H, GNU++20. The 2026-11-10 rows are library-wide runs (SUP25,
 | 2026-10-14 | `CXX=g++-14 010-euleriantrail_tester.py --mode full --seed 20261014` (GCC 14.4.1) | PASS 3 configurations, 3,390 cases, 16,169,676 checks per configuration, 3 probes; peak 630 MB |
 | 2026-10-07 | `010-euleriantrail_tester.py --mode stress --seed 1` | PASS 3 configurations, 12,740 cases |
 | 2026-10-07 | `02-integration.py` and `02-integration.py --sanitizers` | PASS: 102 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace, sanitizer self-tests |
-| 2026-10-07 | Ten hand mutations, quick suites | Every non-equivalent mutant fails |
 | 2026-10-07 | `@reviewer`: own brute-force lexicographic check, 200k Euler multigraphs with up to 11 edges, ASan/UBSan/`_GLIBCXX_DEBUG` | PASS |
 
 ```bash
@@ -83,7 +82,7 @@ Search aliases (SUP24, grab --find): Euler path, 欧拉图, 欧拉回路, 欧拉
 - 2026-09-27: original GR03, full suite (seed 20260927, 3,390 cases, 14,683,272 checks, 3 probes) and integration passed on g++ 16; stress not run.
 - 2026-10-07: re-audit, added the lexicographic option; no findings for this header; full suite, stress and integration passed on g++ 16; independent review: all eight package findings confirmed fixed, its own brute-force checks of every addition passed under ASan/UBSan/`_GLIBCXX_DEBUG`.
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; calls deduce as before. `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full and `02-integration.py` passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-08: SUP24 user request added `Euler path` to the search aliases for a held-out corpus query the search missed (00-search.md, Evaluation); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.

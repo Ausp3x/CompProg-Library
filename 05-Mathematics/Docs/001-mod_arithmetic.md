@@ -85,7 +85,7 @@ Tester: [`001-mod_arithmetic_tester.cpp`](<../../96-Local Testing/05-Mathematics
 
 ## Commands and Results
 
-Latest runs on 2026-11-12 (MA01, experiment `none`); integration, mutation checks and consistency on 2026-11-14. Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14; the contest runner's optimized `-O2 -DNDEBUG`, checked and ASan-UBSan builds with `-Wall -Wextra -Wconversion -Werror`. Every command passed.
+Latest runs on 2026-11-12 (MA01, experiment `none`); integration and consistency on 2026-11-14. Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14; the contest runner's optimized `-O2 -DNDEBUG`, checked and ASan-UBSan builds with `-Wall -Wextra -Wconversion -Werror`. Every command passed.
 
 | Command | Result |
 |---|---|
@@ -150,7 +150,6 @@ Search aliases (SUP24, grab --find): modular exponentiation, binary exponentiati
 - 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); `龟速乘` and `光速乘` name related methods for the same problem and stay as search synonyms (user decision 2026-11-07); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
 - 2026-11-10: /finish SUP27 (user decision 2026-11-10): search alias `modular exponentiation` restores the `simple` corpus rank that rows added by SUP23 and SUP26 had taken; `14-search_tester.py --mode quick` passed.
-- 2026-11-12: MA01 added `floorDivStrict`, `ceilDivStrict`, `divModFloor` (first named `divMod`) and `FixedBasePower` after a `@researcher` sweep; after two `@reviewer` passes, `ceilDivStrict(-MAX, -1)` asserts, `get` asserts `e <= n`, `FixedBasePower` takes `k` digit levels (exact search for `B`, fixed-length `get`), `modNorm`'s `NDEBUG` addition is wrap-safe and probe `pow64-zero-exponent` exists; mutation campaigns ended with a whole-file campaign on the final blob; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
-- 2026-11-12: MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); changed-lines mutation campaign (no mutants); full on g++ and g++-14, stress (seed 1) and extraction passed.
-- 2026-11-12: mutation record (mewt 4.0.0, 2 changed lines, the `divModFloor` rename): 0 mutants; the open survivors of the whole-file campaign of the same day equivalent; no tests added; full record: `git show 'bfa4ff3:05-Mathematics/Docs/001-mod_arithmetic.md'`.
+- 2026-11-12: MA01 added `floorDivStrict`, `ceilDivStrict`, `divModFloor` (first named `divMod`) and `FixedBasePower` after a `@researcher` sweep; after two `@reviewer` passes, `ceilDivStrict(-MAX, -1)` asserts, `get` asserts `e <= n`, `FixedBasePower` takes `k` digit levels (exact search for `B`, fixed-length `get`), `modNorm`'s `NDEBUG` addition is wrap-safe and probe `pow64-zero-exponent` exists; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
+- 2026-11-12: MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); full on g++ and g++-14, stress (seed 1) and extraction passed.
 - 2026-11-14: `/finish MA01` brought the evidence to the latest-run form and, with the user's yes, carried the rename to the 08-Python row and SUP26's ledger; integration and consistency passed on the final headers; header and tests unchanged.

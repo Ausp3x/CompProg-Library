@@ -24,7 +24,7 @@ Keys `[0, n)`, `0 <= n <= INT_MAX`, all present at construction and only erased 
 - `next(x)`, `prev(x)`: as in `FastSet`, with the same sentinels and argument domain. One in-word scan; if it fails and the adjacent word is empty, one DSU find gives the far end of the run, whose neighbour is nonempty or out of range.
 - `contains(x)`, `enumerate(l, r, f)`: as in `FastSet`. Erasing while enumerating is the cp-algorithms "painting subarrays" pattern.
 - Complexity: O(alpha(n / 64)) amortized per call (union by size with path compression in `DSU`); memory `ceil(n / 64)` words plus four `int` per word. `next` and `prev` are not `const`, because finds compress paths.
-- The tail mask is not needed for correctness, since unmasked bits at positions `>= n` would act as a sentinel returning `n` (the equivalent mutant of the hand mutation check). It is kept so the words hold exactly the set.
+- The tail mask is not needed for correctness, since unmasked bits at positions `>= n` would act as a sentinel returning `n`. It is kept so the words hold exactly the set.
 
 ### Violated Preconditions
 
@@ -45,8 +45,6 @@ Tester `96-Local Testing/02-Data Structures/036-fastset_tester.cpp`, entry `036-
 | Scale | `large`: n = 10^6 with 2 * 10^6 operations and n = 2^18 with 10^6 (full); n = 2^22 with 8 * 10^6 (stress) | `std::set` (`lower_bound`, `upper_bound`) |
 | Empty sets, sentinels at the extremes, duplicate insert, empty ranges, copies, predicate call order, `enumerate` whose `f` erases a smaller key and inserts one ahead | `edges` | Direct values |
 | Preconditions | `invalid` | Out-of-range `insert`, negative `erase`, out-of-range `contains`, reversed and overlong `enumerate`, negative size; `DecrementalSet` out-of-range `erase`, negative `contains`, reversed and overlong `enumerate`, negative size |
-
-A hand mutation check on 2026-10-23 (quick mode, seed 3) caught faults in the `next` descent, the erase level propagation and the right-run bound; the dropped tail mask is the equivalent mutant noted under `DecrementalSet`.
 
 ## Commands and Results
 

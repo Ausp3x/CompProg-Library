@@ -102,16 +102,6 @@ The checked build divides the full and stress sizes by 20 and ASan by 4.
 | full | 2500 | 600 | 2 · 10^5 | 2 · 10^5 | 2 · 10^5 |
 | stress | 12000 | 3000 | 5 · 10^5 | 2 · 10^5 | 5 · 10^5 |
 
-A hand mutation check on 2026-11-03 (quick mode, seed 3) caught all 7 mutants:
-
-- the `p[i] < pos` swap dropped;
-- `rank` returning k instead of k + 1;
-- `kth` reading the bits of `k` in reverse;
-- `m[i] ^= mx` dropped (now `masks[i] ^= mx`);
-- `>=` changed to `>` in the range filter;
-- `intersection` inserting y instead of its tag;
-- `rangeContains` without its early `x >> B` return (rechecked 2026-11-03 after the O(B) rewrite: caught by `contains 2^B`).
-
 ## Benchmarks
 
 Kept because Graphs row 28 moved from its mask-free basis to `XorBasis`, where the masks cost 18–41%. Driver `96-Local Testing/02-Data Structures/062-xorbasis_benchmark.py` (`.cpp` beside it). It builds one binary per implementation (`-DIMPL`) so code layout is not shared, rotates the order per repetition, makes one untimed warmup pass per workload in each process, checks that all implementations of a workload return equal checksums, and records each process's peak RSS (`wait4`). Run 2026-11-03 with `g++` 16.2.1 `-O2 -DNDEBUG`, Intel Core i9-11900H, seed 1, median of 5, under `merge_pr.py run` (bwrap, memory cap), load average about 2. Peak RSS is 110 MB for each basis binary and 154 MB end to end. The old column is `cycle_basis_detail` at master fc8de13, copied into the driver.
@@ -179,8 +169,8 @@ The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.m
 
 ## History
 
-- 2026-11-03: DS50 first implementation; the duplicates question and the sweep candidates decided by the user (2026-11-02); Graphs row 28 migrated onto `XorBasis`; 7/7 mutants caught; the review's 6 findings and 6 nits fixed (sweep correctness argument, `NDEBUG` wide values, `push` memory, `rangeContains` O(B), copy-free `merge`, integration result); quick, full (seed 1) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
-- 2026-11-03: `/finish` audit, 6 defects fixed (branchless `insert` and `represent` with benchmarks, row 63 wording, a stale mutant entry, decision and fetch dates, Library Checker target, nits); quick, full (seed 1) on g++ and g++-14, stress (seed 7), the `028-cycle_basis` suites and `02-integration.py` passed.
+- 2026-11-03: DS50 first implementation; the duplicates question and the sweep candidates decided by the user (2026-11-02); Graphs row 28 migrated onto `XorBasis`; the review's 6 findings and 6 nits fixed (sweep correctness argument, `NDEBUG` wide values, `push` memory, `rangeContains` O(B), copy-free `merge`, integration result); quick, full (seed 1) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
+- 2026-11-03: `/finish` audit, 6 defects fixed (branchless `insert` and `represent` with benchmarks, row 63 wording, decision and fetch dates, Library Checker target, nits); quick, full (seed 1) on g++ and g++-14, stress (seed 7), the `028-cycle_basis` suites and `02-integration.py` passed.
 - 2026-11-03: maintainer fixes in `/merge-pr 1` (user decision 2026-11-03): `XorBasis<MASK>` with `XorBasis<false>` for Graphs row 28, `rangeXorBasisQuery` moved to `XorBasisCompanion`, `m` renamed `masks`, shared `reduceMasked`, `intersection(a, o)`, `B` defined, `merge`, prefix-query and `MASK` kept; the tester covers `XorBasis<false>` and the callback order; benchmark driver committed; quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `PrefixXorBasis` `build` became `ctor`, so `96-Local Testing/05-extraction.py ops` resolves its constructor; no code changed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.

@@ -44,11 +44,9 @@ Input: any two point sets, duplicates and collinear points allowed. It returns `
 | Lite forms: `minkowskiSumLite` (both), `minkowskiDifferenceLite`, `minkowskiSumHullLite` | The `lite` pass: `main` runs `suite` a second time from the same seed with `lite` set, so `sumOf`, `differenceOf` and `sumHullOf` call the forms on points widened to `PLite<lll>` and narrow each result back; every phase above, the `int` and `10^18` cases included | The same oracles |
 | The Lite point type `PLite`: each member | `liteHead`: `+`, `-`, `*`, `/`, `==`, `<` on both coordinates, `dot`, `cross` and the hook on `lng` | Hand-computed literals |
 
-A hand mutation check (2026-10-11) caught parallel edges advancing only one pointer.
-
 ## Commands and Results
 
-Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, mewt 4.0.0, Python 3.14, GNU++20.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
 SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 887 tokens identical. Access and printing: the header defines no struct, so neither applies. Contracts: `## Contracts` above. It also wrote the Lite form of `011-minkowskisum_lite.hpp` (Lite Forms above), tested through the same test functions.
 
@@ -61,7 +59,7 @@ The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 conv
 | `011-minkowskisum full g++` | PASS, 1,918,881 checks per configuration, 3 configurations, 4 assertion probes, the Lite form on the same inputs; `MEMORY peak=77MB` |
 | `011-minkowskisum full g++-14` | PASS, the same, `MEMORY peak=158MB` |
 | `011-minkowskisum stress` | PASS, 4,217,021 checks per configuration, `MEMORY peak=825MB` |
-| `011-minkowskisum coverage`, `mutation` | PASS, records below; the header's tokens are unchanged since blob `626e7ac9f500`, so its sample held no mutant |
+| `011-minkowskisum coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS: 5 operations in 4 extractions on g++ and g++-14, the tester's quick run on the extracted build, the Lite form within 88 lines |
 | `migration`, `integration` (210 headers, 274 s), `workspace`, `consistency`, `braces` | PASS |
 
@@ -88,8 +86,6 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 - Branch outcomes never taken: the failure paths of the assertions on lines 11 and 48.
 - Lite form: lines 11 and 14 (`PLite`'s `/` and `dot`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
 
-Mutation sample (2026-12-21, lite blob `8e65eb66685d`): 49 of 50 killed; equivalent: 351 `i == en` to `i >= en`: i starts at 0 <= en and steps by one only while i < en, so it never exceeds en
-
 ## Benchmarks
 
 None required: the merge is linear and allocation-bound, and the 200,000-vertex case runs within the full suite.
@@ -107,7 +103,6 @@ The implementation was written independently. Sources of the completeness sweep 
 
 - `minkowskiSumReducedConvolution` is in the backlog (SUP38). Exact nonconvex sums by decomposition plus union need rows 18 and 30; a disk-offset buffer is row 48.
 - Point-in-sum queries are row 15 `contains` applied to the sum or difference.
-- No `04-mutation.py` record exists yet.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
@@ -119,4 +114,4 @@ Search aliases (SUP24, grab --find): 闵可夫斯基和, 闵科夫斯基和, 明
 - 2026-10-11: first implementation (GE03). Independent review: one finding (edge vectors must also fit `T`) fixed in the contract.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
-- 2026-12-21: SUP35 conversion (comments, Contracts; no struct, so no access labels or printing) and Lite form; two reviews, 1 finding fixed; final checks passed on g++ and g++-14, coverage run, Lite mutation sample 49 of 50 (1 equivalent).
+- 2026-12-21: SUP35 conversion (comments, Contracts; no struct, so no access labels or printing) and Lite form; two reviews, 1 finding fixed; final checks passed on g++ and g++-14, coverage run.

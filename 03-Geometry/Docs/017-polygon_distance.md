@@ -57,8 +57,6 @@ Same domain. Returns 0 with a common witness from the first touching edge pair o
 | `polygonsIntersect` | U-shaped polygons with points and triangles in the slot, outside and enclosing; random 2-opt simple polygons against simple polygons, points and segments, in both argument orders; every convex case | Candidate-point oracle |
 | `polygonDistanceApprox` | The same general and convex corpora | All-pairs distance, witness checks |
 
-A hand mutation check (2026-10-12, quick mode on a scratch copy) caught `orient < 0` changed to `<= 0` in the containment test and the separating axis left unflipped.
-
 ## Commands and Results
 
 Package runs 2026-10-12: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.7, GNU++20. The library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
@@ -104,7 +102,6 @@ Written independently. Sources of the completeness sweep are in [00-sources.md](
 - **General functions.** `polygonsIntersect` and `polygonDistanceApprox` are `O(n * m)` decided 2026-10-10 (no recorded decider). The optimal `O((n + m) * log(n + m))` intersection test needs the Shamos–Hoey sweep of row 12 (`anyIntersection`, `polygonSimple`), and the optimal general distance a constrained Delaunay triangulation or a segment Voronoi diagram (rows 45 and 46). Rewire both functions when those rows are verified.
 - **Exact rational squared distance between convex polygons.** Not provided: comparing candidates exceeds 128 bits at `|coordinate| <= 10^9`.
 - **Convex point queries.** `O(log(n))` point distance and containment belong to row 15.
-- No `04-mutation.py` record exists yet.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

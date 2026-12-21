@@ -138,7 +138,6 @@ The tester serves the judge, Firebase and the frontend configuration from a loca
 
 - quick: 6 tests PASS (peak 21 MB); full: 13 tests PASS (23 MB); stress `--seed 7 --rounds 3`: PASS (23 MB); `CXX=g++-14` quick: PASS.
 - `12-hooks_tester.py --mode full`: 16 tests PASS (27 MB).
-- Nine hand mutations of the script were each caught: no token renewal, no retry, colors never, always or inverted, the record note always, tracebacks from `state` and `request`, and file names accepted only with their prefix.
 
 The maintainer's first live run (`factorize`, #417103 as `Ausp3x`, AC 35 ms) proved the login and the authorized submission.
 

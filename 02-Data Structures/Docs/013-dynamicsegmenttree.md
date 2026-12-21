@@ -42,7 +42,7 @@ Tester `96-Local Testing/02-Data Structures/013-dynamicsegmenttree_tester.cpp`, 
 | Runtime monoid state in all three trees | `stateful` | Sums modulo a member modulus (`ModSum`), affine sums through a stateful acted struct with a `fill` functor, and range add through `MonoidAction{Monoid}` with a capturing lambda, on `[-40, 41)` for moduli 2, 97, 998244353 and 10^9+7 (4 rounds quick, 24 full, 80 stress): `prod`, `get`, `apply` against arrays |
 | Preconditions | `invalid` | 23 probes: reversed or too-wide universes (the width check uses unsigned arithmetic so a 2^63 span cannot overflow past it), keys and ranges outside `[lo, hi)`, reversed ranges, searches with a false identity predicate, a split key beyond `hi`, `meld(a, a)`, lazy and dual variants |
 
-Quick mode runs 3 universes and 120 steps; full runs 10 universes and 900 steps in three builds; stress runs 1400 steps, sized so the `-O0` debug-iterator build with per-root verification stays inside the runner's 180 s limit. A hand mutation check (2026-10-08, quick mode, temporary copies) detected 9 of 9 injected faults: meld operand order, split boundary, lazy push to one child, dual composition order, right-first search descent, persistence without copying, split leaving the right child shared, the `minLeft` leaf result, and `get` stopping one level early.
+Quick mode runs 3 universes and 120 steps; full runs 10 universes and 900 steps in three builds; stress runs 1400 steps, sized so the `-O0` debug-iterator build with per-root verification stays inside the runner's 180 s limit.
 
 ## Commands and Results
 

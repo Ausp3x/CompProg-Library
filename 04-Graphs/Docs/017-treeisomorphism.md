@@ -121,8 +121,6 @@ Oracles:
 | `automorphismCount` | Every labelled tree n ≤ 6, plus 1 in 16 trees at n = 7 (`lll`, rooted and unrooted); families n ≤ 9; large star `(n-1)!`, path 2 and 1, complete binary tree `2^(2^(d-1)-1)` (`mint`) | Brute-force permutations; closed forms |
 | Preconditions | 9 probes: directed, root out of range, cycle, disconnected, empty, hash root, isomorphism root, automorphism root, unrooted cycle | Expected assertion failure |
 
-On 2026-10-16, 8 planted mutants, each compiled against the quick suite, were all killed: trie nodes never shared; preorder reversed; the second center equal to the first; automorphism runs off by one; orbits never shared; children paired in reverse; additive hash (killed by the saved regression); virtual root wrapped in parentheses.
-
 The checked build (`-O1 -D_GLIBCXX_DEBUG`) runs full and stress at n ≤ 7, 2,000 families and 50,000-vertex shapes, and the ASan/UBSan build runs stress at n ≤ 7, 2,000 families and 200,000-vertex shapes, so each run stayed inside the runner's former 180 s timeout.
 
 ## Commands and Results
@@ -177,12 +175,11 @@ The per-height trie with `mark` sharing is this library's formulation of the lin
 - Vertex colours: no API.
 - Path rolling hashes on trees belong to Strings ([00-notes.md](00-notes.md#gr06-omissions)).
 - General graph isomorphism is row 54; centers and centroids as standalone operations are row 14.
-- There is no mutation record yet; the 2026-10-16 planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-16: verified (GR06); new row; completeness sweep added `allRootsClassification` and `rootedTreeIsomorphism`; independent review: 1 finding fixed (`rootedTreeHash` read past the BFS order under `NDEBUG` on non-trees), BFS reused from row 02; 8 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph, class H = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-10-16: verified (GR06); new row; completeness sweep added `allRootsClassification` and `rootedTreeIsomorphism`; independent review: 1 finding fixed (`rootedTreeHash` read past the BFS order under `NDEBUG` on non-trees), BFS reused from row 02; quick, full and stress passed on g++, full on g++-14.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph, class H = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

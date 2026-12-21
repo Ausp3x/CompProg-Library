@@ -87,8 +87,6 @@ Every command passed; times are compile + run.
   | `02-integration.py` (header alone, `999-all`, two translation units) | PASS, `MEMORY peak=1704MB cap=8192MB` |
   | `03-consistency.py --braces` on the header and tester | PASS |
 
-A mutation check on scratch copies in MA09 caught three faults: rounding `<` changed to `<=`, the dropped negative correction in `icbrt`, and a rounding loop capped at 100 steps. Turning `while` into `if` in `isqrt128` and moving the `k >= 64` cutoff to 65 keep identical results, as the bounds in Contracts predict.
-
 ## Benchmarks
 
 No timing benchmark: every operation is O(1), or bounded by a small constant times `min(k, 128)`. Library Checker `kth_root_integer` (`T <= 5 * 10^5`) needs about one `pow` and one or two `powCap` per query. No Barrett/Montgomery or ISA-specific code is used.

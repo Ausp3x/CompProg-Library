@@ -42,9 +42,9 @@ python3 '96-Local Testing/02-integration.py'                      # passed
 
 ## Limits and Handoffs
 
-- **Coverage and Mutation Records.** The 26 headers this rename changed only in an include or a comment get no `Coverage run` or `Mutation sample` line here (user decision 2026-12-18). The 24 with a planned or in-progress package record them in that package; `03-Geometry/008-coordinate_transform.hpp` and `03-Geometry/009-triangle.hpp` had none; SUP35 recorded their coverage runs on 2026-12-21, which closed the follow-ups on GE02 and GE23 that asked for them.
+- **Coverage Records.** The 26 headers this rename changed only in an include or a comment get no `Coverage run` line here (user decision 2026-12-18). The 24 with a planned or in-progress package record them in that package; `03-Geometry/008-coordinate_transform.hpp` and `03-Geometry/009-triangle.hpp` had none; SUP35 recorded their coverage runs on 2026-12-21, which closed the follow-ups on GE02 and GE23 that asked for them.
 
 ## History
 
 - 2026-12-18: SUP45 renumber: 76 moves, about 250 files rewritten; `@reviewer` audit, 9 findings fixed; checks above.
-- 2026-12-18: `/finish SUP45`: `21-checks_tester.py` passed on the committed rename; `@reviewer` diff review, 2 findings fixed; coverage and mutation records left to the owning packages (user decision 2026-12-18).
+- 2026-12-18: `/finish SUP45`: `21-checks_tester.py` passed on the committed rename; `@reviewer` diff review, 2 findings fixed; coverage records left to the owning packages (user decision 2026-12-18).

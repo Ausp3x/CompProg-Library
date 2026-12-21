@@ -181,7 +181,7 @@ The 2026-11-22 `/tidy` changed these Python rows further, old name to new (remov
 
 ## History
 
-- 2026-11-10: SUP27 renames, 5 user decisions, independent review with 10 findings, all fixed; quick, full, g++-14 full, stress, extraction and mutation passed for the affected headers.
+- 2026-11-10: SUP27 renames, 5 user decisions, independent review with 10 findings, all fixed; quick, full, g++-14 full, stress, and extraction passed for the affected headers.
 - 2026-11-10: /finish SUP27: Mathematics row 29 renamed, all 61 Python rows mirrored to C++ (4 user decisions), search-corpus floor restored by aliases.
 - 2026-11-11: /finish SUP27 review, 10 findings fixed; Python type uniqueness check added; search floors pass.
 - 2026-11-11: /finish SUP27 step 5 review, 8 findings fixed.

@@ -32,7 +32,6 @@ Conditions (2026-11-17, MI02 `/finish`, experiment: none): Intel Core i9-11900H,
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/060-permutation_problems.hpp` | PASS, 1 operation in 1 extraction on g++ and g++-14, 0 failures |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 060-permutation_problems_tester` | PASS, quick run on the extracted build (1 name) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS on the final headers: 192 standalone and aggregate headers (the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp` included), scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/060-permutation_problems.hpp` | 84 of 91 killed, record in History |
 
 ## Sources
 
@@ -52,5 +51,4 @@ Search aliases (grab --find): Inverse Inversions, permutation with k inversions,
 
 ## History
 
-- 2026-11-17: MI02 `/finish` moved `permutationWithInversions` here from row 07 (user decision: a standalone one-problem algorithm is Esoteric) and moved and strengthened its tests (maximality at every size, the n = 65537 wide-k cases, the `inversions-large-wide` probe); full passed on g++ and g++-14, stress on g++; first whole-file mutation campaign.
-- 2026-11-17: mutation record (mewt 4.0.0, whole file, every mutant), the header's first: 84 killed of 91, 7 equivalent survivors; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/060-permutation_problems.md'`.
+- 2026-11-17: MI02 `/finish` moved `permutationWithInversions` here from row 07 (user decision: a standalone one-problem algorithm is Esoteric) and moved and strengthened its tests (maximality at every size, the n = 65537 wide-k cases, the `inversions-large-wide` probe); full passed on g++ and g++-14, stress on g++.

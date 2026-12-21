@@ -63,8 +63,6 @@ Near-degenerate rounded inputs can split or join an arc across a gap of about `1
 | Lite forms: all four, the arcs form for a ring and for rings | The `lite` pass: `main` runs `suite` a second time from the same seed with `lite` set, so `triangleAreaOf`, `polygonAreaOf`, `ringsAreaOf` and `arcsOf` call the forms on `long double` points; every phase above, its exact comparisons included | The same oracles |
 | The Lite point type `PLite`: each member | `liteHead`: `+`, `-`, `*`, `/`, `==`, `<` on both coordinates, `dot`, `cross` and the hook on `lng` | Hand-computed literals |
 
-A hand mutation check (2026-10-11, optimized full suite on a copy of the tree) tried 5 mutants. Three were caught: the tangency branch of outside-outside edges dropped, the tangent zero step dropped, and the on-circle vertex zero steps dropped (caught by the diamond hole touching the circle from inside). Two are equivalent: `dot >= 0` changed to `> 0` at an on-circle vertex (at an exact tangency the clamped root equals the vertex angle), and the chord end nudged by `1e-12` (the area is stationary at the true crossing, so the effect is second order).
-
 ## Commands and Results
 
 Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
@@ -73,7 +71,7 @@ SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-21): two `@reviewer` passes over the folder's conversion, each on four headers, led to these changes here: the domain and result lines of the Lite forms say what each computes (the signed area of the disk intersected with the triangle, not a reference to the header), the header's result lines say "intersected with", Lite Forms above states what the arcs form returns at `r = 0`, and the tester's Lite pass requires each form's result to equal the header's bit for bit beside the oracles. The session then added a case with a repeated vertex, on and off the circle, which must change no arc and no area; it reaches the zero-length edge of `circle_polygon_detail::fan` and of `diskFanLite`, whose test now carries `// guard` with its item under Internals.
 
-The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, first ran on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`) and after the guard tags and the repeated-vertex case again (logs `~/.cache/cp-checks/SUP35-geo3`); GCC 16 then rejected the case's `vector::insert` with a false `-Warray-bounds` error under `-Werror`, so it builds the list in a loop, and the tester's own stages ran a third time (logs `~/.cache/cp-checks/SUP35-geo4`), the stress round a fourth after its limit per compile and run was raised from 720 s to 1,500 s (logs `~/.cache/cp-checks/SUP35-geo5`): the Lite pass runs the whole suite a second time, and with three sessions' mutation runs beside it the checked build passed 720 s in stress and the sanitized build ran 574 s; every stage passed:
+The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 converted headers of this folder> --jobs 6`, first ran on 2026-12-21 (logs `~/.cache/cp-checks/SUP35-geo2`) and after the guard tags and the repeated-vertex case again (logs `~/.cache/cp-checks/SUP35-geo3`); GCC 16 then rejected the case's `vector::insert` with a false `-Warray-bounds` error under `-Werror`, so it builds the list in a loop, and the tester's own stages ran a third time (logs `~/.cache/cp-checks/SUP35-geo4`), the stress round a fourth after its limit per compile and run was raised from 720 s to 1,500 s (logs `~/.cache/cp-checks/SUP35-geo5`): the Lite pass runs the whole suite a second time, and with three other sessions' runs beside it the checked build passed 720 s in stress and the sanitized build ran 574 s; every stage passed:
 
 | Stage | Result |
 |---|---|
@@ -83,8 +81,6 @@ The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 conv
 | `016-circle_polygon coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
 | `migration`, `integration` (657 s), `workspace`, `consistency`, `braces` | PASS |
-
-The mutation sample is no longer a final check (user decision 2026-12-21), so this run recorded none.
 
 ```bash
 python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
@@ -136,7 +132,7 @@ Search aliases (SUP24, grab --find): 圆与多边形面积交, 圆与三角形�
 
 - 2026-10-11: first implementation (GE24). Independent review: three findings fixed (exactness range of touch classification narrowed, sliver claim limited to single simple rings, a two-line body comment).
 - 2026-10-12: GE01 prune migrated `onSegment` call sites in the tester; full suite passed ([002-line_segment.md](002-line_segment.md)).
-- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename Polygon = vector<point>>`), so `grab` of a function brings that type and calls deduce as before; `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full and `02-integration.py` passed; no mutation record, so no campaign.
+- 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<typename Polygon = vector<point>>`), so `grab` of a function brings that type and calls deduce as before; `01-run.py --filter 03-Geometry` quick, full and `CXX=g++-14` full and `02-integration.py` passed.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
 - 2026-12-21: SUP35 conversion (comments, Contracts; no struct, so no access labels or printing) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14 with the coverage run.

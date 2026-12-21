@@ -115,7 +115,6 @@ None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-
 - `XorWalk` and `CutSpaceHash` use Data Structures row 62 `XorBasis<false>` (migrated by DS50 on 2026-11-03, user decision 2026-10-28); the private `cycle_basis_detail::insert` and `reduce` are gone.
 - Minimum-weight cycle bases (`072-minimumcyclebasis.hpp`) are in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) since restructure R3 (SUP38, 2026-12-15); cycle enumeration is row 68; general GF(2) linear algebra is Core 15 and Data Structures 62.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- There is no mutation record yet.
 
 ## History
 
@@ -123,6 +122,6 @@ None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-
 - 2026-10-28: `/finish` audit: seed mixing, assert-only duplicate check, mid-size hash sets, shuffled adjacency, checked-build scaling; full suite passed on g++ and g++-14, stress passed.
 - 2026-11-03: DS50 migrated `XorWalk` and `CutSpaceHash` onto Data Structures row 62 `XorBasis` (tester compares `basis[c].b`; branchless selects after the `/finish` benchmark); quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-03: DS11/DS27/DS28/DS50 `/merge-pr 1`: `XorWalk` and `CutSpaceHash` use `XorBasis<false>`, removing the mask cost; quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

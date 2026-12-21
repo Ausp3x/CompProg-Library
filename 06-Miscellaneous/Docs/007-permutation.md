@@ -105,7 +105,7 @@ Modes: quick exhausts distinct permutations through n=6, three-symbol multiplici
 
 ## Commands and Results
 
-MI02 `/finish` runs on 2026-11-17: Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14; optimized, checked and ASan-UBSan builds from [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), run beside mutation campaigns.
+MI02 `/finish` runs on 2026-11-17: Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14; optimized, checked and ASan-UBSan builds from [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), run beside other work.
 
 | Date | Command | Result |
 |---|---|---|
@@ -115,7 +115,6 @@ MI02 `/finish` runs on 2026-11-17: Intel Core i9-11900H, Linux x86-64, GCC 16.2.
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/007-permutation.hpp` | PASS, 31 operations in 31 extractions on g++ and g++-14, 0 failures |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 007-permutation_tester` | PASS, quick run on the extracted build (37 names) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/007-permutation.hpp` (changed lines) | 13 of 13 killed, record in History |
 | 2026-11-16 | `perf stat` A/B of `permutationRank`/`permutationUnrank` | Benchmarks |
 
 ## Benchmarks
@@ -159,6 +158,6 @@ Search aliases (SUP24, grab --find): 置换和排列, 康托展开, 逆康托展
 - 2026-10-12: prune removed `nextPermutation`, `previousPermutation` and `multisetPermutationCount` (cases moved to `std::next_permutation`/`prev_permutation` and `multinomialExact`); full passed on g++ and g++-14.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
-- 2026-11-16: MI02 added `permutationRankMod`, `distinctPermutationCount`, `multisetPermutationRankMod` and, after the review, the O(n²) forms `permutationLehmerNaive`, `permutationFromLehmerNaive` and `permutationRankModNaive` (user decisions 2026-11-16); `permutationRank`/`permutationUnrank` moved to a used-value bitmask and `BitOps::select` (A/B in Benchmarks); 2 mutation gaps closed; full and stress passed on g++ and g++-14.
-- 2026-11-17: MI02 `/finish` added `cycleType`, `permutationFromCycles`, `permute`, `inversePermute`, `swapRoundSort`, `collectingNumbers`, `permutationRankLinear`/`permutationUnrankLinear` (Myrvold–Ruskey) and `cycleTypeCount`/`cycleTypeCountMod` (user decisions 2026-11-17); `permutationWithInversions`, briefly added here, moved to row 60 (user decision); the tests found and fixed a trailing-zero read past the end in `cycleTypeCountMod`; failure messages built lazily (stress ASan-UBSan 554 s to about 130 s); mutation gaps closed by six probes and by moving the `permutationUnrank` and cycle-type assertions inside their `NDEBUG` guards, then a rerun on those lines; full and stress passed on g++ and g++-14.
-- 2026-11-17: mutation record (mewt 4.0.0, 2 changed lines): 13 killed of 13; earlier campaigns 2026-11-16 (whole file, a sample of 500 of 944; 61 lines, 310 mutants) and 2026-11-17 (115 lines, a sample of 593 of 1,521), the open survivors equivalent, unreachable or runtime only within the bound; tests added: new probes, the million-element descending cycle, the cycles of order `2^64 - 1`; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/007-permutation.md'`.
+- 2026-11-16: MI02 added `permutationRankMod`, `distinctPermutationCount`, `multisetPermutationRankMod` and, after the review, the O(n²) forms `permutationLehmerNaive`, `permutationFromLehmerNaive` and `permutationRankModNaive` (user decisions 2026-11-16); `permutationRank`/`permutationUnrank` moved to a used-value bitmask and `BitOps::select` (A/B in Benchmarks); full and stress passed on g++ and g++-14.
+- 2026-11-17: MI02 `/finish` added `cycleType`, `permutationFromCycles`, `permute`, `inversePermute`, `swapRoundSort`, `collectingNumbers`, `permutationRankLinear`/`permutationUnrankLinear` (Myrvold–Ruskey) and `cycleTypeCount`/`cycleTypeCountMod` (user decisions 2026-11-17); `permutationWithInversions`, briefly added here, moved to row 60 (user decision); the tests found and fixed a trailing-zero read past the end in `cycleTypeCountMod`; failure messages built lazily (stress ASan-UBSan 554 s to about 130 s); six probes added and the `permutationUnrank` and cycle-type assertions moved inside their `NDEBUG` guards; full and stress passed on g++ and g++-14.
+- 2026-11-17: tests added: new probes, the million-element descending cycle, the cycles of order `2^64 - 1`.

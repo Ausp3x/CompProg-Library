@@ -63,8 +63,6 @@ Latest per-header run 2026-10-17 on the same machine with CPython 3.14.8, in the
 | `02-integration.py --sanitizers` | PASS: 153 standalone and aggregate headers, `999-all.hpp` in two translation units, scalar and AVX2, workspace, sanitizer self-tests; MEMORY peak 1820 MB |
 | `03-consistency.py` | No errors |
 
-A hand mutation check (temporary header copies, quick mode seed 7, `-O2 -DNDEBUG`) detected 5 of 5 injected faults: the leaf chunk not copied by `set`, a wrong digit shift in `get`, the fill value ignored, a non-minimal height, and a `toVector` overrun.
-
 ```bash
 python3 '96-Local Testing/02-Data Structures/035-persistentarray_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/035-persistentarray_tester.py' --mode full --seed 20261017
@@ -74,9 +72,9 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
-SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (1 struct). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 85 MB) and g++-14 (peak 85 MB), one stress round (peak 1019 MB), extraction `ops`, `testers` and `lite`, and the coverage run and mutation sample below. Its mutation stage first failed only for want of those lines, and once they were written `python3 '96-Local Testing/04-mutation.py' check` passed on the 17 headers and 6 Lite forms. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (1 struct). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 85 MB) and g++-14 (peak 85 MB), one stress round (peak 1019 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 
-Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `toVector` calls its walk without an `if (n)` test, since the walk stops once it holds n values. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run; its mutation stage sampled the changed lines and failed only for want of the lines above. `04-mutation.py check` then passed on the 17 headers and 6 Lite forms.
+Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `toVector` calls its walk without an `if (n)` test, since the walk stops once it holds n values. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run.
 
 Coverage run (2026-12-21, header blob `e28195d330c4`; `05-testing.md`, Coverage), the stage `035-persistentarray coverage`:
 
@@ -90,8 +88,6 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 ```
 
 Listed as never run or never taken: the failure paths of the assertions at lines 26, 31, 39 and 50, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 16: a size assertion whose failing input the tester does not build: more than INT_MAX values, 2 GB and more.
-
-Mutation sample (2026-12-21, header blob `e28195d330c4`): 20 of 20 killed
 
 ## Benchmarks
 
@@ -135,7 +131,7 @@ Search aliases (SUP24, grab --find): 可持久化块状数组, 可持久化数�
 
 ## History
 
-- 2026-10-17: DS31 first implementation and verification; the fill build shrank to one shared node after a mutation check; after the review an empty vector build holds one chunk and the default-arity wording matches the benchmark; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-17: DS31 first implementation and verification; the fill build shrank to one shared node; after the review an empty vector build holds one chunk and the default-arity wording matches the benchmark; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` (the vector and fill constructors), so `96-Local Testing/05-extraction.py ops` resolves them; no code changed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

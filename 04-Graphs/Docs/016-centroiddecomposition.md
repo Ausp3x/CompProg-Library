@@ -119,8 +119,6 @@ The independent oracle is a DFS distance matrix from every vertex, weighted and 
 | `countPathsWithin` | Every random forest with `k` = a sampled distance ± 1, `LLONG_MAX` and `LLONG_MIN`; saved regression with two centroid distances of 2^62 − 1 (the review's overflow case, moved inside the domain); large path | Pair counts from the matrix; hand count |
 | Preconditions | 14 probes: directed input, cycle, distance level, nearest range, negative weight, sum range, contour size, `l > r`, negative `l`, fold on a cycle, fold range, apply range, frequency on a cycle, directed path count | Expected assertion failure |
 
-On 2026-10-16, 12 planted mutants, each compiled against the quick suite, were all killed: no centroid walk; contour sum without the same-child subtraction; `ContourAdd` upper bound off by one; fold over the query's own child component; apply self tag inclusive at `r`; nearest ignoring `unmark`; distance sum with the wrong parent distance; naive square without the symmetry factor; NTT square replaced; strict path count; `upper_bound` range; the Fenwick linear build stopping early.
-
 The checked build (`-O1 -D_GLIBCXX_DEBUG`) runs full and stress at frequency n ≤ 3000 and 50,000-vertex shapes, and the ASan/UBSan build runs stress at 200,000-vertex shapes, so each run stayed inside the runner's former 180 s timeout; the optimized build runs the full sizes.
 
 ## Commands and Results
@@ -202,15 +200,14 @@ The binarization, the two-bank subtraction identity and the per-centroid squarin
 - `NearestMarked` heap memory grows with the number of effective `mark` calls.
 - Static (update-free) contour sums are `ContourSum` without updates.
 - Row 14 owns centroid finding, diameter and reroot DP; row 15 owns path queries.
-- There is no mutation record yet; the 2026-10-16 planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-16: verified (GR06); legacy excerpt replaced; completeness sweep added `unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin`; independent review: 3 findings fixed (`countPathsWithin` domain narrowed to `[-2^62, 2^62)`, directed input routed to the `NDEBUG` fallback, `treeDistanceFrequency` asserts `n < 2^24`); 12 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-16: verified (GR06); legacy excerpt replaced; completeness sweep added `unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin`; independent review: 3 findings fixed (`countPathsWithin` domain narrowed to `[-2^62, 2^62)`, directed input routed to the `NDEBUG` fallback, `treeDistanceFrequency` asserts `n < 2^24`); quick, full and stress passed on g++, full on g++-14.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 964/952/1560 MB.
 - 2026-10-19: MA26/MA41/MA52 follow-up: `treeDistanceFrequency` contract updated for row 13's any-length `convolutionLong`; full suite passed as a row 13 dependent.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `边分治` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

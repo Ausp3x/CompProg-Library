@@ -60,8 +60,6 @@ Search aliases (SUP24, grab --find): 序理论, 最小路径覆盖, 最小不相
 | `maximumWeightedAntichain`, `WeightedAntichainResult` | Same small cases with weights in {0..9}, zeros and values up to 2^62; unit weights on the 2,000-vertex shapes; edgeless graph with 2,000 weights `LLONG_MAX` | Enumeration; equality with the bitset chain count; exact `lll` total |
 | Preconditions | 6 probes: undirected graph, a cyclic graph for each function, weight size mismatch, negative weight | Expected assertion failure |
 
-Planted mutants, quick suite, optimized build: a closure missing direct successors, a cut read without the in-copy condition, and an antichain read without the right-copy condition were killed. Removing the BFS stop after the first free layer survived: it keeps every augmenting path valid and only loosens the shortest-path phase bound, so it changes complexity, not results.
-
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`, floor), the runner's optimized, checked and ASan/UBSan builds with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run.
@@ -110,12 +108,11 @@ The bitset Hopcroft–Karp layering and the split-DAG cut argument are this pack
 - The chain cover needs O(n²/w) memory (about 12.5 MB at n = 10,000). `maximumWeightedAntichain` with unit weights gives the width on larger sparse DAGs without chains.
 - The row is `partial`: `minimumChainCover` for digraphs with cycles is missing; until it lands, condense with row 08 first ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
 - Bipartite matching and flows are rows 21 and 19.
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-18: verified (GR28); new row; `maximumAntichain` returned as the chain cover's certificate; independent review: no correctness findings, arc checks added to the 200,000-vertex path cover; 3 planted mutants killed, 1 complexity-only mutant survived; quick, full and stress passed on g++, full on g++-14.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-10-18: verified (GR28); new row; `maximumAntichain` returned as the chain cover's certificate; independent review: no correctness findings, arc checks added to the 200,000-vertex path cover; quick, full and stress passed on g++, full on g++-14.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

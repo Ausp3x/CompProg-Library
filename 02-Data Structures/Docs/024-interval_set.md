@@ -42,8 +42,6 @@ Tester `96-Local Testing/02-Data Structures/024-interval_set_tester.cpp`, entry 
 | IntervalMap `assign` with callback (lengths and old values) and without (3-argument form, half of the random assigns), neighbour merging on both sides for both forms, `apply` (piece chain covers `[l, r)`), `fold`, `merge` (no equal neighbours remain inside `[l, r]`; minimal piece count after a full merge), `split`, `get`, `enumerate`, `count`; `ChthollyTree` alias; empty universe | `mapTests` | Dense array over universes `[0,0)`, `[0,1)`, `[-5,7)`, `[0,40)`, `[-30,50)`; pieces must partition the universe and be uniform in the array |
 | Preconditions | `invalid` | 11 probes: reversed ranges on both structures, reversed universe, keys and ranges outside `[lo, hi)` for `get`, `assign`, `apply`, `enumerate`, `split`, `merge` |
 
-A hand mutation check on 2026-10-08 (quick mode, temporary copies) detected 6 of 9 injected faults: the insert predecessor test, the touching-interval loop bound, missing neighbour merges on both sides of `assign`, an unclipped `enumerate` and the `find` boundary. The three survivors are equivalent: an extra zero-length pass in `erase`, a redundant `break`, and `emplace_hint` on an existing key.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

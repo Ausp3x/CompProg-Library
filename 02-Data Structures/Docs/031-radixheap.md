@@ -95,17 +95,6 @@ Sizes per mode:
 - The checked build (`_GLIBCXX_DEBUG`, whose heap checks make the oracle quadratic) runs the large Dijkstra at n = 2000 and, in full and stress, `heapSort` at a tenth of the size (quick sorts 10^4 in every build).
 - In stress, the checked and ASan builds run 10000 history steps.
 
-A hand mutation check on 2026-11-02 (quick mode, optimized and ASan builds) caught all 10 mutants, each by the random histories alone:
-
-- pull taking `v[b][0]` instead of the minimum (both structs);
-- bucket `bit_width - 1` in `push` and in `place`;
-- `pop` without `bk[i] = -1`;
-- `decreaseKey` without the moved id's `pos` fix;
-- `encode` without the sign flip;
-- pull without clearing `v[b]`;
-- `place` without `^ last`;
-- pull without updating `last`.
-
 ## Benchmarks
 
 The bucket release threshold of 4096 slots was measured on 2026-11-02 on the AMD Ryzen AI 9 HX 370 (WSL2) machine of the 2026-11-02 runs, with `g++ -O2`, by the `/finish` review's scratch probes (not kept in the repository):
@@ -182,7 +171,7 @@ Search aliases (SUP24, grab --find): 基数堆.
 
 ## History
 
-- 2026-11-02: DS27 first implementation; the review's 6 findings and 2 nits were fixed (`push` guard for a present id under `NDEBUG`, amortized bounds charged to push, `pop` after an intervening `decreaseKey`, payload taken by value, any 32/64-bit integer key, row status); 10/10 mutants caught; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
+- 2026-11-02: DS27 first implementation; the review's 6 findings and 2 nits were fixed (`push` guard for a present id under `NDEBUG`, amortized bounds charged to push, `pop` after an intervening `decreaseKey`, payload taken by value, any 32/64-bit integer key, row status); quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
 - 2026-11-02: `/finish` audit, 3 findings and 4 limits; user decisions on the 4096-slot bucket release, the six integer key types, the omissions, `top` moving `last` and `decreaseKey` asserting a decrease; the diff review's 4 findings fixed; `memoryBound` and key-domain checks added; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
 - 2026-11-03: maintainer `/merge-pr 1`: `03-consistency.py` and `plan.py check` results recorded, the clone-specific limit dropped (SUP17/SUP18/SUP19's note keeps the follow-up); the gate passed quick, full on g++ and g++-14 and `02-integration.py --sanitizers`.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.

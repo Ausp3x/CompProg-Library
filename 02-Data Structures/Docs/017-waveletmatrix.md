@@ -61,7 +61,7 @@ Tester `96-Local Testing/02-Data Structures/017-waveletmatrix_tester.cpp`, entry
 | Whole-level folds through the segment-tree root (power-of-two point counts, one `y`) | `monoidEdges` | Direct values |
 | Preconditions | `invalid` | Index ranges of every query, `descend` past n and with ranks -1 and k + 1, `kth`/`kthMax`/`kthSum` ranks, negative `select` rank, `sumLess`/`kthSum`/`rectangleSum` without weights, mismatched sizes, monoid point indices |
 
-Value distributions: one value, `[-2, 1]`, `[0, 20]`, full signed range, `{INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_MAX - 1, INT64_MAX}`, and `k` exact distinct values. Query probes are every present value, its neighbours and the type extremes. A hand mutation check (2026-10-13, quick mode, temporary copies): 10 of 10 injected faults detected. They covered the zero-side descent, `bit_width(k - 1)` levels, the `kth` boundary, the dropped final `kthSum` run, the `select` bound, `maxLeq` with the lower rank, `present` without equality, the rectangle `x` upper bound, the dropped rank-`a` run and a segment-tree update that skips the root.
+Value distributions: one value, `[-2, 1]`, `[0, 20]`, full signed range, `{INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_MAX - 1, INT64_MAX}`, and `k` exact distinct values. Query probes are every present value, its neighbours and the type extremes.
 
 ## Commands and Results
 

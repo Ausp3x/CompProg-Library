@@ -148,10 +148,9 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rer
 
 - 2026-11-03: GR05 first implementation (planned row); full suite passed on g++ and g++-14, stress seed 2; testing fixed two `INT_MAX` overflows (`levelRange`, `subtreeMergeDp`); review fixed loops bounded by the BFS order under `NDEBUG`, an exclusive `BfsNumbering::tout` and the `closeVertex` hook name; the row 07 `Forest` now skips revisits under `NDEBUG` (ratified by the maintainer at `/merge-pr 4`, 2026-11-08).
 - 2026-11-04: `/finish GR05` audit: `subtreeMergeDp` empty hook output, `pruferEncode` pointer bound under `NDEBUG`, dead `diskRanges` branch, complexity lines and evidence wording fixed; full passed on g++ and g++-14.
-- 2026-11-05: `/finish GR70` mutation record (whole file, 500 of 1099 mutants): six range probes closed 7 survivors; 51 recorded with arguments.
+- 2026-11-05: `/finish GR70`: six range probes added.
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `n = 0` guards in `treeDiameter` and `treeCentroid`, `rootTree` and `pathVertices` back as planned.
-- 2026-11-09: `/merge-pr 4` second review round: `n = 0` guard in `treeEccentricities` with the probe `eccentricity-empty`, probe `centroid-empty`, changed-line mutation campaigns; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
+- 2026-11-09: `/merge-pr 4` second review round: `n = 0` guard in `treeEccentricities` with the probe `eccentricity-empty`, probe `centroid-empty`; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
-- 2026-11-10: SUP27 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed; changed-line mutation campaign recorded.
-- 2026-11-10: mutation record (mewt 4.0.0, 2 changed lines): 23 killed of 25; earlier campaigns 2026-11-09 (35 of 48) and 2026-11-05 (whole file, 449 of 500), the survivors argued (user decisions 2026-11-09); tests added: six range probes, `centroid-empty`; full record: `git show 'bfa4ff3:04-Graphs/Docs/014-tree_algorithms.md'`.
+- 2026-11-10: SUP27 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed.

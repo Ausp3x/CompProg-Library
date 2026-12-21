@@ -50,8 +50,6 @@ Tester `96-Local Testing/02-Data Structures/010-persistentdsu_tester.cpp`, entry
 | Empty structures, self-loops, branches, redundant versions, `n = 10^9` | `edges` | Direct values |
 | Preconditions | `invalid` | Future and negative times, out-of-range vertices, bad `count` time, out-of-range `uniteTime`, negative size; bad versions in `findSet`, `uniteSets`, `count`; out-of-range persistent vertex |
 
-A hand mutation check (2026-10-17; temporary header copies, quick mode seed 7, `-O2 -DNDEBUG`) detected 5 of 5 injected faults: `uniteTime` off by one, the size history read one step late, the persistent count not decremented, the time counter advancing by two, and a climb cap of 3. The arity sweep in [035-persistentarray.md](035-persistentarray.md#benchmarks) includes the `PersistentDSU` workloads.
-
 ## Commands and Results
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8; the runner's optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation.

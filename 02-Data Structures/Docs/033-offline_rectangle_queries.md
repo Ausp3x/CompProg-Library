@@ -56,8 +56,6 @@ Tester `96-Local Testing/02-Data Structures/033-offline_rectangle_queries_tester
 | Empty engine, updates only, queries before updates, empty rectangles, `INT64_MIN`/`INT64_MAX` coordinates, half-open edges, copies | `edges` | Direct values |
 | Preconditions | `invalid` | Reversed rectangles and queries on either axis, `INT64_MAX` coordinates of point updates and point queries on either axis |
 
-Hand mutation check (2026-10-14, quick mode, temporary copies): 8 of 8 injected faults detected (updates before queries at equal x, a wrong four-coefficient sign, all events in one run, an unbalanced split, the dual kernel chosen for rectangle queries, no clearing after a sweep, non-strict y dominance, stopping when either half has one run). Clearing is invisible in exact rings, because stale cells cancel between the paired x corners of every query (primal) or update (dual). It is caught by the `magnitude` group.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

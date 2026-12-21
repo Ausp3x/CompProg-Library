@@ -127,12 +127,11 @@ Luogu P7916 (CSP-S 2021 交通规划), read on 2026-11-22 ([00-sources.md](00-so
 - Embedding edits, augmentation to biconnected or maximal planar, and canonical orderings are not provided.
 - Planarity testing and embedding construction are row 62; Geometry owns arrangements and point location.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- There is no mutation record yet.
 
 ## History
 
 - 2026-10-28: new row (GR13); `primalDualTraversal` → `treeCotree`; sweep added fromDrawing, outer, commonFace, directed capacities and the flow witness; review: 8 findings fixed (NDEBUG bounds, drawing preconditions, `faceOf` removed, cost lines, tests); full suite passed on g++ and g++-14, stress passed.
 - 2026-10-28: `/finish` audit: per-component `genus` and O(1) genus check, `NDEBUG`-bounded directed input, F defined, docs and provenance; full suite passed on g++ and g++-14, stress passed.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

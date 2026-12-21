@@ -97,9 +97,8 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 
 ## History
 
-- 2026-11-04: GR70, new header; review found no correctness defect and 8 findings, all fixed; quick, full on g++ and g++-14, stress (seed 2), integration and mutation passed.
+- 2026-11-04: GR70, new header; review found no correctness defect and 8 findings, all fixed; quick, full on g++ and g++-14, stress (seed 2) and integration passed.
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations (`missing:` in the row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `levelAncestorOffline` name restored, out-of-domain `NDEBUG` tests removed.
-- 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded; extraction ops and testers passed.
-- 2026-11-09: mutation record (mewt 4.0.0, 3 changed lines): 0 mutants; earlier campaigns 2026-11-04 (whole file, 241 of 255; changed lines, 28 of 30), the open survivors through the five equivalence checks; no tests added; full record: `git show 'bfa4ff3:04-Graphs/Docs/085-levelancestor.md'`.
+- 2026-11-09: /merge-pr 4 second review round: extraction ops and testers passed.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

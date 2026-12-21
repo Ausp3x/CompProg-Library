@@ -133,8 +133,6 @@ Build caps (domains unchanged):
 
 Quick mode (the 10 s quick bound, SUP25): `k` = 2, 16, 100, depth / 2 and depth + 1 of the nested-squares coverage check run in full and stress only; quick keeps `k` = 1, 17 and depth. Quick alone also uses 400 staircase and nested squares instead of 800 (blocks of 5 instead of 7) and 3 depth-array cases instead of 5 (`/finish` SUP25, checked quick 10.8 s alone).
 
-Hand mutation checks (2026-10-19, quick, optimized). Caught: removing the adds-first split from the perimeter; `maxRectangleOverlap` keeping right ends closed; Güting without blackening the left half; Güting losing the state before the query range; the block pointer moving on `>` instead of `>=`; the `k + 1` pointer never stepping past an exact `k`; a partial block update skipping its merge (by the depth-array phase); a tree leaf counting `j < count`; rings turning left where four pieces meet; rings started in end-vertex order. Not caught, equivalent in results: right edges first at equal x in Güting (the extra transitions bound zero-length runs, which are never reported); the dispatch threshold moved to `k = 64`; never recounting floating block totals (the drift is a few rounding errors per change, within the tolerance at test sizes).
-
 ## Commands and Results
 
 Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, GNU++20.

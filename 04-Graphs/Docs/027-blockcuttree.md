@@ -85,8 +85,6 @@ Search aliases (SUP24, grab --find): BCC (biconnected components), round-square 
 | `IncrementalBlockCutTree`: `addEdge`, `sameBlock` | 3,000 random insertion sequences n ≤ 7, all pairs after each insertion; large shapes, 20,000 pairs | Brute `sameBlock`; the static structure on large graphs |
 | Preconditions | 7 probes: directed graph (both builders), vertex out of range, removed endpoint, size query at the removed vertex, edge out of range, incremental vertex out of range | Expected assertion failure |
 
-Six planted mutants, quick suite, optimized build, all killed: an edge-removal size that ignores the side, `simplePathVertexCount` off by one, a missing parent update for merged incremental blocks, an augmentation pairing offset of `⌈p/2⌉`, a path test without the LCA condition, and `sameBlock` without the parent-vertex case.
-
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`, floor), the runner's optimized, checked and ASan/UBSan builds with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run.
@@ -143,13 +141,12 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 - The incremental structure answers only `sameBlock`; its block IDs change under merges.
 - Other set-of-terminals queries are row 14 virtual trees over `tree`; three-edge-connectivity is row 74; cactus structure is row 41.
 - Vertex-biconnectivity augmentation belongs to row 45 `vertexConnectivityAugmentation` ([00-notes.md](00-notes.md#gr69gr12gr28-omissions); omission sweep 2026-11-28).
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-18: verified (GR12); Team Notebook reference replaced; user decisions applied (`bridgeTree` kept, `biconnectedQuery` removed, pair removal queries); size, mandatory, simple-path and augmentation queries from the completeness sweep; independent review: missing vertex checks in `connectedAfterRemovingVertex` added, singleton-block wording corrected, CSR tests added; 6 planted mutants killed; quick, full and stress passed on g++, full on g++-14.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-10-18: verified (GR12); Team Notebook reference replaced; user decisions applied (`bridgeTree` kept, `biconnectedQuery` removed, pair removal queries); size, mandatory, simple-path and augmentation queries from the completeness sweep; independent review: missing vertex checks in `connectedAfterRemovingVertex` added, singleton-block wording corrected, CSR tests added; quick, full and stress passed on g++, full on g++-14.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

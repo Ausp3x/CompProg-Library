@@ -67,12 +67,6 @@ The removed adapter `EdmondsKarp` (`OLD/[1] algorithms.cpp:348-469`) maps to `Ma
 | `MaxFlow(Graph::fromMatrix(cap))` (the removed `EdmondsKarp` input) | Every third random network as a dense matrix (repeated pairs collapse to the last capacity, loops kept), then `flow` or `edmondsKarp` | Brute min cut of the collapsed network; certificate, including `minCutEdges` IDs in row-major order |
 | Preconditions | 23 checked assertion probes (sizes, ranges, negative or overflowing capacities including an undirected `Graph` weight of 2^63 - 1, `s == t` for every engine and `augmentPath`, negative limits, flow bounds, supply overflow) | Expected assertion abort |
 
-Planted mutants on scratch copies, quick mode, not part of the suite:
-
-- 2026-10-12, 6 Edmonds–Karp mutants, all killed: no reverse-arc update, a bottleneck ignoring `limit`, DFS instead of BFS, a bottleneck read from the last arc only, zero-residual arcs traversed, `edmondsKarp` stopping after one path.
-- 2026-10-10, 17 mutants of the other code, 16 killed: `changeCapacity` dropping the `t -> v` cancel or the final augmentation; a decomposition direction swap or cycle off-by-one; the scaling loop skipping `delta = 1`; `minCutEdges` or `edge` ignoring reverse capacity; `changeEdge` writing the wrong slot; the `Graph` adapter dropping reverse capacity; Dinic ignoring `limit` or overrequesting from a child; global relabel ignoring residual capacity; push overshooting; a relabel keeping its current arc; `pathDecomposition` ignoring or not capping the net inflow of `t` (killed by the arbitrary-flow corpus).
-- The survivor sets gap-lifted labels to `old + 1`, which changes labels only for vertices that cannot reach `t`: a performance change, not a result change. Removing the dead-end pruning or the reroute in `changeCapacity` also survives, as expected for optimizations.
-
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`). The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run.
@@ -140,7 +134,6 @@ Legacy material inspected:
 - The row is `partial`: `MaxFlow::minCutFewestEdges` is missing.
 - Floating-point capacities, push-relabel with `limit` and residual export are documented reductions or omissions in the notes.
 - Lower bounds and circulations: row 30. Min-cost flow: row 20. Matching wrappers: rows 21 and 82. Gomory–Hu: row 46. Global min cut: row 47. Edge- and vertex-disjoint path extraction: row 45, which can use `pathDecomposition` with unit capacities.
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

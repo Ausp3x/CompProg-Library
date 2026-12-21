@@ -47,8 +47,6 @@ Optimality: no linear algorithm is expected. Split a graph's vertices into A and
 | `TwoSatWitness`, `unsatWitness` | All unsatisfiable cases; 400,000-variable closed chain | Every step checked against its clause; walk closes at `x` and passes `~x` |
 | Preconditions | 5 probes: literal above and below range, negative size, `forcedLiterals` on unsatisfiable input, at-most-one literal out of range | Expected assertion failure |
 
-Five planted mutants on temporary copies, run against the quick suite, were all killed: flipped assignment polarity, flipped forced polarity, dropped prefix implication, unreversed witness clauses, skipped mask propagation.
-
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), Python 3.14.7. The 2026-11-10 runs used seed 42, beside the other suites, with the build cache emptied before each cold run. The 2026-10-13 runs used the optimized, checked (`-O0` with probes) and ASan/UBSan (`-O1 -g -D_GLIBCXX_ASSERTIONS -fsanitize=address,undefined -fno-sanitize-recover=all`, full and stress) builds, one suite after another, so their times are indicative.
@@ -98,7 +96,6 @@ Legacy: `OLD/algorithms.cpp:4641-4700` (recursive Kosaraju with `addClause(a, na
 - The row is `partial`: `TwoSat::addNand` is missing.
 - Incremental 2-SAT, the lexicographically smallest assignment, solution counting (#P-hard) and Horn-SAT stay out of this row ([00-notes.md](00-notes.md#gr07gr10gr11-omissions)).
 - The Python twin `08-Python/033-twosat.py` is a separate row.
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

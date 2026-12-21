@@ -137,7 +137,6 @@ python3 '96-Local Testing/00-Tools/07-judge.py' --offline reproduce <problem> '9
 python3 '96-Local Testing/01-run.py' --mode quick --filter 03-Geometry --no-integration -j 6   # 2026-11-06/07: PASS, 18 suites, 65 s; full 348 s, peak 558 MB; CXX=g++-14 full 347 s, peak 574 MB
 python3 '96-Local Testing/01-run.py' --mode quick --filter 04-Graphs --no-integration -j 6     # 2026-11-06/07: PASS, 27 suites, 98 s; full 1081 s, peak 1813 MB (035-subgraph_enumeration's sanitizer build hit its 180 s timeout beside the other jobs and passed rerun alone); CXX=g++-14 full 608 s, peak 1731 MB
 python3 '96-Local Testing/02-integration.py'                                               # 2026-11-06/07: PASS: 188 standalone/aggregate headers, scalar and AVX2 multi-TU, workspace; peak 2808 MB
-python3 '96-Local Testing/04-mutation.py' check --existing <the 24 changed 03-Geometry and 04-Graphs headers>   # 2026-11-06/07: PASS, none holds a record
 python3 '96-Local Testing/03-consistency.py'                                               # 2026-11-06/07: no errors; full_only_check: checked
 ```
 

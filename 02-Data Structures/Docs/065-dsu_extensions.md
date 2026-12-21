@@ -77,8 +77,6 @@ Tester `96-Local Testing/02-Data Structures/065-dsu_extensions_tester.cpp`, entr
 | Empty and singleton structures, self unions, runtime-modulus sums and actions, non-commutative action order, `string` and `pair` keys, queries that must not allocate | `edges` | Direct values |
 | Preconditions | `invalid` | Out-of-range `members` and `uniteSets`, negative `addValue`, out-of-range `DualDSU::findSet` and `apply`, forest size negative and above 2^30, out-of-range union endpoint, `earliestConnectTime`, negative time, out-of-range node in `leafRange`, `nodeTime` and `mergeTime` |
 
-A hand mutation check on 2026-10-23 (quick mode, seed 3) caught each of 14 mutants, with faults in the cycle splice, the cancelling tag and its compression order, the leaf block offsets, the heavy-path lengths, the binary search comparison and result, the light-edge stop of `componentAt`, the deeper-head and shallower-vertex choices of `earliestConnectTime`, the absorbing-root value, the untouched-key size and the `-1` of `mergeTime`.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

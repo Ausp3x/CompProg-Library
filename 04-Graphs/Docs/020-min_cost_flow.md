@@ -82,17 +82,15 @@ Every library call is compared with an oracle and then certified: `edge` and `ed
 | `flow`, `slope` on every small shape | All 46,656 networks on 3 vertices (quick: 4,096) whose 6 ordered pairs take cap {0, 1, 2} and cost {-1, 2}; 31,744 without negative cycles; `flow(0, 2)` or `slope(0, 2)`, then a repeated call adding nothing | Exhaustive edge-flow enumeration conserving at vertex 1 (oracle validated: zero flow costs 0) |
 | `Cap`, `Cost` = `int`, `lng`, `lll` | Mixed combinations in every random corpus; caps scaled by K ≤ 2^62 and costs by L ≤ 2^54 (600 / 3,000) | Scaled exhaustive curve: breakpoint `(F, C)` maps to `(K F, K L C)` (metamorphic) |
 | Magnitude domain | Costs `LIM` and `-LIM` at cap `MAX` for `lng`/`lng`, `int`/`int`, `int`/`lng` (cap 2 for `lll`); 17-vertex chains whose costs sum to `LIM`, DAG with negative and cyclic with positive costs, plus a loop of cost `LIM` and a zero-capacity edge of cost `-LIM` that stay outside `B`, 8 calls with alternating sources and sinks, under UBSan | Exact product; certificate |
-| Negative costs | All three generation families (uniform with rejection of negative cycles, potential-shifted nonnegative bases, DAG order); zero-capacity arcs closing negative cycles allowed; negative-cost edges added after flow; reverse-labelled DAG chain with negative skips, n = 2,000 / 100,000 / 300,000 (index-order Bellman–Ford would be quadratic: its mutant times out); cyclic potential-shifted network n = 100 / 5,000 / 15,000 | Oracles above; certificate on the large ones |
+| Negative costs | All three generation families (uniform with rejection of negative cycles, potential-shifted nonnegative bases, DAG order); zero-capacity arcs closing negative cycles allowed; negative-cost edges added after flow; reverse-labelled DAG chain with negative skips, n = 2,000 / 100,000 / 300,000 (index-order Bellman–Ford would be quadratic); cyclic potential-shifted network n = 100 / 5,000 / 15,000 | Oracles above; certificate on the large ones |
 | `addConvexEdge` | Small and medium corpora; 30–1,200-vertex networks with 60% convex edges of up to 30 pieces against the same network expanded into parallel `addEdge` arcs | Exhaustive / unit oracle; identical breakpoints and totals plus certificate for the large comparison |
 | `potentials` | After every call above | Complementary slackness computed independently from the model; magnitude bound |
-| Re-anchoring | Drift network, 300 alternating calls, with and without pushing | `potentials` within `[-3B, 2B]` (the mutant without re-anchoring fails it) |
+| Re-anchoring | Drift network, 300 alternating calls, with and without pushing | `potentials` within `[-3B, 2B]` |
 | `below` and the any-amount optimum | Random `below` in every corpus; `below` equal to the path cost adds nothing; `flow(s, t, MAX, 0)` on sparse bipartite networks | Oracles; `linearSumAssignment(..., maxCardinality = false).cost` |
 | Assignment workloads | Dense k × (k + 0..5) bipartite networks, costs ±1e9, min and max; sparse quarter-density bipartite networks, `slope` | `hungarian(a).cost`, `-hungarian(a, true).cost`; `linearSumAssignment(...).curve[j]` equal to the slope interpolated at every j |
 | `pathReconstruction` recipe | First call on every linear small network and every family network | `MaxFlow<lll>::pathDecomposition` paths' summed cost equals the returned cost |
 | Degenerate | 0 vertices, no edges, empty piece list, limit 0, `below` at and above the path cost, resume to maximum then nothing, loop unused, reverse residual flow from `t` to `s` | Hand values |
 | Preconditions | 24 probes in the checked build: size, ranges, negative capacity, cost above and below `LIM`, convex range, length, order, overflow, cost, `edge` range, `s == t` and negative limit for `flow` and `slope`, a negative cycle, a negative loop, a negative residual cycle after flow, `potentials` on a negative cycle and on a path above `LIM`, a path above `LIM` for `flow`, a single product above 2^126 and two products summing to 2^126 | Expected assertion abort |
-
-Planted mutants (2026-10-13, after the review fixes, scratch copies, not part of the suite): 22 mutants, all killed. Quick mode killed 19: the potential update without the `-dist[t]` shift or applied to unsettled vertices; the reduced instead of the true unit cost; the bottleneck read from the reverse arc (timeout); a convex piece that never advances or never steps back, the reverse arc always on the current piece, and every piece at the first unit cost; a negative reduced cost never invalidating the potentials; no re-anchoring, or canonical seeds at 0; `below` inclusive; collinear segments not merged; convex `edge` read as linear; one Bellman–Ford round, or the Bellman–Ford clamp above the domain; the `NDEBUG` early return taken on success; loops and zero-capacity edges counted in `B`; the zero-cost stack pushing the wrong vertex. The other three: Bellman–Ford in index order instead of Kahn order (timeout in full mode); `bounded()` always true (the `path-bound`, `total-bound` and `total-sum-bound` probes); the `2^126` sum check dropped (the `total-sum-bound` probe).
 
 ## Commands and Results
 
@@ -163,7 +161,7 @@ Medians in milliseconds:
 - Two inner-loop choices were measured in six interleaved rounds on the dense, bipartite and sparse workloads: hoisting `dist[u] + h[u]` out of the arc loop, and reading `dist`, `h`, `vis` and `pe` through raw pointers (member vectors otherwise reload their data pointers after every heap push). Without them the library was 5–11% slower than the reference on the bipartite workload; with them it was 5% faster there and within ±4% elsewhere. Moving the workspace into locals of `slope` was not faster.
 - The zero reduced-cost stack saves 2–35% (34% sparse, 35% grid, 22% dense, 2% bipartite) and is kept. The dense O(n^2) scan is 1.7–2.1× slower than the heap on every workload where it ran, including the half-dense graph and the 50-vertex network, so it is not adopted (notes).
 - One convex edge of p pieces costs one arc pair, so the x^2 workload runs 4.4× faster than the parallel-arc expansion, with identical results.
-- Kahn order makes the negative-cost initialization independent of labelling; index-order Bellman–Ford needs about n rounds on the reverse-labelled DAG, where its mutant timed out.
+- Kahn order makes the negative-cost initialization independent of labelling; index-order Bellman–Ford needs about n rounds on the reverse-labelled DAG.
 - These are shared-machine observations, not universal speed claims.
 
 ## Sources
@@ -175,12 +173,11 @@ The sweep is in [00-sources.md](00-sources.md#fetched-2026-10-13-gr09-min-cost-f
 - The row is `partial`: `maxCostFlow` is missing (user decision 2026-11-22; source CF 884F) and GR09 implements it.
 - Elsewhere: supplies and demands, lower bounds and circulations, row 30; negative cycles and min-cost b-flow (cost scaling, network simplex), rows 65 and 66; assignment, row 23; min-cost-flow duals for difference constraints, row 44; Chinese postman, row 69.
 - Not provided, with reasons in the notes: changing an edge's capacity or cost after a flow, convex costs given by a callable over large capacities, and floating-point capacities or costs.
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-13: GR09 implementation; independent review, 6 findings fixed; planted mutants (22 of 22 killed), benchmark and `NDEBUG` probe.
+- 2026-10-13: GR09 implementation; independent review, 6 findings fixed; benchmark and `NDEBUG` probe.
 - 2026-10-14: verified (GR09) after the rebase onto master; full (seed 20261013) passed on g++ and g++-14, stress (seed 7), integration and consistency passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `zkw费用流` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

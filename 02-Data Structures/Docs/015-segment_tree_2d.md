@@ -48,8 +48,6 @@ Tester `96-Local Testing/02-Data Structures/015-segment_tree_2d_tester.cpp`, ent
 | Runtime monoid state in all four structures | `statefulRun` | Point adds modulo a member modulus (7 and 10^9+7) in the dense and sparse trees, rectangle adds through `MonoidAction{Monoid}` with a capturing lambda in the dual tree, and rectangle affine maps through a stateful acted struct in `LazyKdTree`, on random grids up to 6 x 6 against brute arrays |
 | Preconditions | `invalid` | Negative and oversize grids, ragged rows, out-of-range cells and rectangles, reversed rectangles, weight-count mismatches, unregistered points, kd indices |
 
-A hand mutation check (2026-10-10, quick mode, temporary copies): 7 of 8 injected faults detected (column path skipped in `set`, skipped root-row propagation in `values`, sparse position ignoring index ties, wrong `firstX` bound, closed rectangle edge in `cover`, kd tag overwrite, missing root push); the survivor (`rowProd(xr - 1)` without decrementing `xr`) is equivalent, because the next `xr >>= 1` discards the low bit.
-
 ## Commands and Results
 
 Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds.

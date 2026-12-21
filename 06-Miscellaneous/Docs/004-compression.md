@@ -69,7 +69,6 @@ MI02 `/finish` runs: Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-1
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/004-compression.hpp` | PASS, 17 operations in 17 extractions on g++ and g++-14 (15 instantiating their default form), 0 failures |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 004-compression_tester` | PASS, quick run on the extracted build (11 names) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers (with the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp`), scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/004-compression.hpp` | 317 of 351 killed, record in History |
 
 ## Benchmarks
 
@@ -120,5 +119,4 @@ Search aliases (SUP24, grab --find): discretization (OI Wiki: 离散化), coordi
 - 2026-11-07: SUP24 added the search aliases, then common Chinese names of the row's operations; no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-16: MI02 re-audit; completeness sweep found nothing new; full and stress passed on g++ and g++-14.
-- 2026-11-17: MI02 `/finish`; `argsort`, `compressCounting`, `stableRanksCounting`, `PointCompression`/`compressPoints` and `HashedEncounterCompression` added (user decisions 2026-11-17), counting crossover benchmarked, review fixes and two past-end probes; full and stress passed on g++ and g++-14; first whole-file mutation campaign, 34 survivors, all equivalent or unreachable.
-- 2026-11-17: mutation record (mewt 4.0.0, whole file), the header's first: 317 killed of 351, 34 survivors equivalent or unreachable; no tests added; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/004-compression.md'`.
+- 2026-11-17: MI02 `/finish`; `argsort`, `compressCounting`, `stableRanksCounting`, `PointCompression`/`compressPoints` and `HashedEncounterCompression` added (user decisions 2026-11-17), counting crossover benchmarked, review fixes and two past-end probes; full and stress passed on g++ and g++-14.

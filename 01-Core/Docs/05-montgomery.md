@@ -140,7 +140,7 @@ Search aliases (SUP24, grab --find): 蒙哥马利模乘, 蒙哥马利约减, 蒙
 - 2026-09-27: original C02 completion, quick, full, stress (8,889,119 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
 - 2026-09-27: maintenance review, full suite, integration and consistency passed.
 - 2026-10-07: re-audit, 2 findings fixed, `Guard`, `add`/`sub`/`addLazy`/`subLazy` and shared `redc` added, full and stress passed on g++.
-- 2026-10-07: full (seed 20261007) and stress (seed 1) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases, every 8-lane Guard verdict) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
+- 2026-10-07: full (seed 20261007) and stress (seed 1) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases, every 8-lane Guard verdict) found no defect, benchmark (seed 20261007, 8,912 verified measurements).
 - 2026-10-08: restyle (comments only), full suite passed on g++ and g++-14, integration and consistency passed.
 - 2026-10-12: prune (`powMont` and `pow` exponents widened to 128 bits), full suites passed on g++ and g++-14, 9,116 benchmark measurements verified.
 - 2026-10-12: cached contexts: constructor `constexpr` with compile-time `static_assert`s, `powMont` loops on the unchecked `redc`; full suites passed on g++ and g++-14.

@@ -113,7 +113,6 @@ MI02 `/finish` runs on 2026-11-17: Intel Core i9-11900H, Linux x86-64, GCC 16.2.
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/006-bit_operations.hpp` | PASS, 39 operations in 39 extractions on g++ and g++-14, each instantiating its default form |
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 006-bit_operations_tester` | PASS, quick run on the extracted build |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
-| 2026-11-17 | `python3 '96-Local Testing/04-mutation.py' run 06-Miscellaneous/006-bit_operations.hpp` (changed lines) | 105 of 110 killed, record in History |
 
 ## Benchmarks
 
@@ -146,6 +145,6 @@ Search aliases (SUP24, grab --find): 格雷码, 位操作, 二进制集合操作
 - 2026-10-12: prune removed `count`, `width`, `leadingZeros`, `trailingZeros`, `single`, `floor`, `rotateLeft`, `rotateRight` (cases moved to the `<bit>` replacements, `012-enumeration.hpp` migrated); full passed on g++ and g++-14.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; library-wide runs passed.
-- 2026-11-16: MI02 added `select`, `rank`, `xorRangeBlocks`, `xorSubmaskLowerBound`, `bitReverse`, `clearLowBit`, `clearTrailingOnes`, `setLowestZero`, `mergeBits`, `signExtend`, `swapBitRanges`, `mortonEncode`/`mortonDecode`, five byte tests, `nextSubmask`, `prevSupermask` and `prevCombination` (user decisions 2026-11-16) and trimmed redundant assertions after mutation; full and stress passed on g++ and g++-14.
-- 2026-11-17: MI02 `/finish` added `countOnesUpTo` and `countLeadingSignBits` (user decisions 2026-11-17) and rewrote the omission reasons; full and stress passed on g++ and g++-14; mutation campaign on the changed lines left 5 equivalent survivors.
-- 2026-11-17: mutation record (mewt 4.0.0, 14 changed lines, a sample of 110 of 1,169): 105 killed of 110, 5 equivalent survivors; earlier campaigns 2026-11-16 (whole file, a sample of 500 of 1,128 with 18 survivors; 39 mutants with 4 survivors; a comment line with none), the open survivors equivalent; tests added: four probes, and three redundant assertions removed; full record: `git show 'bfa4ff3:06-Miscellaneous/Docs/006-bit_operations.md'`.
+- 2026-11-16: MI02 added `select`, `rank`, `xorRangeBlocks`, `xorSubmaskLowerBound`, `bitReverse`, `clearLowBit`, `clearTrailingOnes`, `setLowestZero`, `mergeBits`, `signExtend`, `swapBitRanges`, `mortonEncode`/`mortonDecode`, five byte tests, `nextSubmask`, `prevSupermask` and `prevCombination` (user decisions 2026-11-16) and trimmed redundant assertions; full and stress passed on g++ and g++-14.
+- 2026-11-17: MI02 `/finish` added `countOnesUpTo` and `countLeadingSignBits` (user decisions 2026-11-17) and rewrote the omission reasons; full and stress passed on g++ and g++-14.
+- 2026-11-17: tests added: four probes, and three redundant assertions removed.

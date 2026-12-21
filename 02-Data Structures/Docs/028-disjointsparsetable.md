@@ -51,8 +51,6 @@ Tester `96-Local Testing/02-Data Structures/028-disjointsparsetable_tester.cpp`,
 | Empty table, no queries, repeated queries, copies; runtime monoid state | `edges` | Direct values; sums modulo a member modulus (5 and 10^9+7) over every range through `prod` and `staticRangeProducts(a, qs, mon)` |
 | Preconditions | `invalid` | Empty `prod` on a semigroup, out-of-range, negative and reversed `prod`; reversed and out-of-range offline queries (6 probes) |
 
-A hand mutation check on 2026-10-14 (quick mode, temporary copies) detected 6 of 6 injected faults: a wrong level, a reversed suffix order, a reversed final combine, the dyadic right end off by one, prefix products crossing blocks, and the empty-range path returning an element.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

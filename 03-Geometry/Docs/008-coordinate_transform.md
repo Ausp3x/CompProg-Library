@@ -111,7 +111,7 @@ Correctness: the same homogeneous 3x3 algebra as `Affine2Approx`, evaluated exac
 
 ## Commands and Results
 
-Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, mewt 4.0.0, Python 3.14, GNU++20.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
 SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 2,457 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` and the `debugView` hooks of `Affine2Approx` and `Affine2`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `008-coordinate_transform_lite.hpp` (the `Lite` subsections of Contracts), tested through the same test functions.
 
@@ -124,7 +124,7 @@ The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 conv
 | `008-coordinate_transform full g++` | PASS, 2,496,189 checks, 3 configurations, 14 assertion probes; 3,078 exact `Affine2` records (521 `lng`, 887 `lll`, 1,670 `InfInt`), the Lite forms on the same records; `MEMORY peak=1557MB` |
 | `008-coordinate_transform full g++-14` | PASS, the same, `MEMORY peak=1579MB` |
 | `008-coordinate_transform stress` | PASS, 15,515,099 checks, 12,078 exact records, `MEMORY peak=758MB` |
-| `008-coordinate_transform coverage`, `mutation` | PASS, records below |
+| `008-coordinate_transform coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS: 53 operations in 34 extractions on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
 | `migration`, `integration` (210 headers, 274 s), `workspace`, `consistency`, `braces` | PASS |
 
@@ -149,11 +149,7 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 ```
 
 - Branch outcomes never taken: the failure paths of the assertions on lines 54, 60, 70, 98, 103 and 112, and at lines 38 and 142 an outcome of the defaulted `operator==` of `Affine2Approx` and `Affine2`, a branch the compiler generates.
-- Lite form: line 13 (`PLite`'s `<`) runs in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller; the Lite file's mutation sample below killed every mutant.
-
-Mutation sample (2026-12-21, header blob `cf4b8f82dafc`): 50 of 50 killed
-
-Mutation sample (2026-12-21, lite blob `c802f3ef3523`): 50 of 50 killed
+- Lite form: line 13 (`PLite`'s `<`) runs in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
 
 ## Sources
 
@@ -176,9 +172,8 @@ Search aliases (GE02, grab --find): exact affine transformation, rational affine
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
-- 2026-11-14: GE02 re-audit (GE02, experiment none): added `rotateApprox` and the exact `Affine2` on `Rational` (fields, builders, application, composition, determinant, inverse) after the completeness sweep; first mutation campaign, whose survivors added three assertion probes; independent review nits fixed (`inverse` before `operator*`, `len2`); changed-lines campaign; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed.
+- 2026-11-14: GE02 re-audit (GE02, experiment none): added `rotateApprox` and the exact `Affine2` on `Rational` (fields, builders, application, composition, determinant, inverse) after the completeness sweep; three assertion probes added; independent review nits fixed (`inverse` before `operator*`, `len2`); full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed.
 - 2026-11-27: `/package GE02`, Limits recheck (experiment none): 3D frames (row 26) moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; line and direction images and map equality are to be added (user decision 2026-11-27, filed as a GE02 follow-up); independent review of the documents; no code or test change.
-- 2026-11-27: `/package GE02` follow-ups (experiment none): added `applyDirection`, `applyLinear`, `applyLine` and `operator==` to `Affine2Approx`, and `applyLinear`, `applyLine`, `operator==` and the six exact factory-membership predicates to `Affine2` (user decisions 2026-11-27; no `Affine2Approx` predicates); tests with a constructive `Fraction` oracle; changed-lines mutation campaign, 1 equivalent survivor; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
-- 2026-11-27: mutation record (mewt 4.0.0, 23 changed lines): 49 killed of 50; earlier campaigns 2026-11-14 (whole file; changed lines); the open survivors equivalent; tests added: three assertion probes (2026-11-14); full record: `git show 'bfa4ff3:03-Geometry/Docs/008-coordinate_transform.md'`.
+- 2026-11-27: `/package GE02` follow-ups (experiment none): added `applyDirection`, `applyLinear`, `applyLine` and `operator==` to `Affine2Approx`, and `applyLinear`, `applyLine`, `operator==` and the six exact factory-membership predicates to `Affine2` (user decisions 2026-11-27; no `Affine2Approx` predicates); tests with a constructive `Fraction` oracle; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-28: `/finish GE02` (experiment none): the independent review of the follow-up diff found no defect in this header; its kept forms entered `duplicates.md` (Keeps).
-- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14, coverage run, mutation samples 50 of 50 (header) and 50 of 50 (Lite).
+- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14, coverage run.

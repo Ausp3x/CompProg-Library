@@ -113,7 +113,7 @@ The other code names are `hq` for `H`, `ex` for the digit exponent and `qt = q^(
 
 ## Feature-to-Test Map
 
-Entry: [`011-discrete_log_root_tester.py`](<../../96-Local Testing/05-Mathematics/011-discrete_log_root_tester.py>). The C++ oracles are iteration, brute order tables, square enumeration and definitions. The Python oracle uses constructed primes below `2^63` with known `p - 1` factorizations: smooth, `2 Q r`, `2^s r`, `q^s r` for `q` up to 1009, `Q^2 r` with `Q` up to `2^28`, the NTT primes, `2^61 - 1` and `1e18 + 3`. It checks its index formula, Kronecker definition and order characterization against brute force on primes below 200 before every run. Ten hand-made header mutants (least-`j` table, reduction recheck, reciprocity, AMM correction, monoid failure count, smaller root, `m = 4`, order loop, unit-root test, root exponent) were each caught by the C++ suite in quick mode; the Python oracle caught the nine in its scope, six in quick mode and three more in full (the monoid is C++ only). Limits below are given as quick / full / stress.
+Entry: [`011-discrete_log_root_tester.py`](<../../96-Local Testing/05-Mathematics/011-discrete_log_root_tester.py>). The C++ oracles are iteration, brute order tables, square enumeration and definitions. The Python oracle uses constructed primes below `2^63` with known `p - 1` factorizations: smooth, `2 Q r`, `2^s r`, `q^s r` for `q` up to 1009, `Q^2 r` with `Q` up to `2^28`, the NTT primes, `2^61 - 1` and `1e18 + 3`. It checks its index formula, Kronecker definition and order characterization against brute force on primes below 200 before every run. Limits below are given as quick / full / stress.
 
 | Feature | Oracle and edge classes |
 |---|---|

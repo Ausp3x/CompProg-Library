@@ -41,8 +41,6 @@ Tester `96-Local Testing/02-Data Structures/064-sortedlist_tester.cpp`, entry `0
 | Bucket invariant `[B/2, 2B]`, global order, size bookkeeping, rebuild window, `B` formula | `structure` after every operation | Direct check of the stated invariant |
 | Preconditions | `invalid` | `kth(-1)`, `kth(n)`, `eraseKth(n)`, `front`, `back`, `popFront`, `popBack` on an empty list |
 
-A hand mutation check on 2026-10-09 (quick mode, temporary copies of the pre-review header) detected 12 of 13 injected faults (split threshold, no merge, single-bucket `erase`, lower-bucket insert, `prev` via `lowerBound`, unstable sort, no growth rebuild, `kth` scan bound, merge index at the last bucket, missing second `fix`, lower-bound insert position, no shrink rebuild). The survivor (`erase` compacting from `b + 1` instead of `b`) is equivalent: `fix(b)` drops an empty bucket at `b`.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

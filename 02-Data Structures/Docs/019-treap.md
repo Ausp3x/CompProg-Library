@@ -48,8 +48,6 @@ Tester `96-Local Testing/02-Data Structures/019-treap_tester.cpp`, entry `019-tr
 | Seed reproducibility and sensitivity, values passed by reference into a growing pool, empty sequences, nested reversals with actions, empty-range updates, copy independence, searches at the ends | `implicitEdges` | Direct values; pools compared node by node |
 | Preconditions | `invalid` | `kth` ranks and empty tree, unordered `merge`, unsorted `build`, position and range bounds of every sequence operation, a predicate false on `e()` |
 
-A hand mutation check on 2026-10-13 (quick mode, temporary copies) detected 10 of 10 injected faults: equal keys sent left by `split`, a missing `pull` in `erase`, swapped `unite` halves, a strict `upperRank`, a skipped reverse hook, a `push` that flips one child, the composition order, `maxRight` skipping a left subtree, `minLeft` keeping its boundary and a strict `lowerBound`.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

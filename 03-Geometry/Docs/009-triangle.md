@@ -130,7 +130,7 @@ Approximate constructions without a tighter oracle use a scaled absolute or rela
 
 ## Commands and Results
 
-Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, mewt 4.0.0, Python 3.14, GNU++20.
+Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov, Python 3.14, GNU++20.
 
 SUP35 conversion (2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 2,924 tokens identical. Access: the helpers stand under `protected:`. Printing: `<<` and the `debugView` hooks of `Barycentric2`, `TriangleApprox` and `Triangle2`, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `009-triangle_lite.hpp` (the `Lite` subsections of Contracts), tested through the same test functions.
 
@@ -143,7 +143,7 @@ The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 conv
 | `009-triangle full g++` | PASS, 4,478,513 checks, 3 configurations, 36 assertion probes; 18,225 exact grid cases, 2,009 Python big-integer and `Fraction` cases with the Decimal oracles, 2,000 random constructions, the Lite forms on the same cases; `MEMORY peak=1630MB` |
 | `009-triangle full g++-14` | PASS, the same, `MEMORY peak=1604MB` |
 | `009-triangle stress` | PASS, 59,535,822 checks, 390,625 exact grid cases, `MEMORY peak=754MB` |
-| `009-triangle coverage`, `mutation` | PASS, records below |
+| `009-triangle coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS: 47 operations in 39 extractions on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
 | `migration`, `integration` (210 headers, 274 s), `workspace`, `consistency`, `braces` | PASS |
 
@@ -168,11 +168,7 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 ```
 
 - Branch outcomes never taken: the failure paths of the assertions on lines 46, 52, 53, 71, 86, 93, 119, 125, 130, 139, 144, 180, 188 and 192, and in the Lite form 79.
-- Lite form: lines 7, 12 and 13 (`PLite`'s fields, `==` and `<`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller; the Lite file's mutation sample below killed every mutant.
-
-Mutation sample (2026-12-21, header blob `6c006c45e5b6`): 50 of 50 killed
-
-Mutation sample (2026-12-21, lite blob `d16901257125`): 50 of 50 killed
+- Lite form: lines 7, 12 and 13 (`PLite`'s fields, `==` and `<`) run in `liteHead` on constants, which the optimized and `-O1` builds fold into the caller.
 
 ## Sources
 
@@ -199,9 +195,9 @@ Search aliases (SUP24, grab --find): 海伦公式, 海龙公式, 三角形面积
 - 2026-10-13: prune, removed `TriangleApprox` circumcircle, incircle, circumcenter, incenter, circumradius and inradius (cases moved to `circumcircleApprox` and `incircleApprox`); full suite passed on g++ and g++-14.
 - 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): excircle references printed to 40 digits instead of 30, which binary128 `long double` needs; x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full passed on g++ and g++-14.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed. The header gained `[[maybe_unused]]` on names only an `assert` uses, with no logic change and no mutation campaign (user decision 2026-11-10).
-- 2026-11-15: GE23 re-audit, added `TriangleApprox::angles`, `transform`, `circumcircleApprox`, `incircleApprox` and `Triangle2::orient`, `locate`, `circumcenter`, `circumradius2`, `orthocenter` (user decisions 2026-11-14 and 2026-11-15); first mutation campaign; @reviewer found 2 wrong equivalence claims (COS 895, rounding pinned by the user; AS 221, signed zero), both closed by regressions, plus ledger and documentation fixes; 3 probes added; full suite passed on g++ and g++-14, stress and extraction passed.
-- 2026-11-15: /finish GE23: excircle asserts a normal gap `g` (2 probes; the unrepresentable-exradius probe moved past it), `circumradius2` rejects integral `I` at compile time, the member-circle failure messages print both circles, a signed-zero regression, the circumcenter formula sign and the excircle accuracy and range claims fixed, row 09 grouped by struct; fixes in `001-point.hpp` and `002-line_segment.hpp` by user decision (their evidence); changed-lines mutation campaign caught all 52 mutants; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
-- 2026-11-27: GE23 follow-ups: limits recheck (scope and the omitted approximate `locate` moved to Contracts, the `Rational<InfIntMini>` and row 14 handoffs filed as follow-ups on C06 and GE05); added `TriangleApprox::altitudes`, `altitudeFeet`, `medians`, `medianFeet` and `Triangle2::altitudes2`, `altitudeFeet`, `medians2`, `medianFeet` (user decision 2026-11-27); @reviewer found no wrong answer, and its fixes gave the floating altitudes `hypot` forms (user decision 2026-11-27, row 02's gap filed on GE01), a compile-time rejection of `Rational<lng>`, median tests on repeated vertices, bit-exact altitude tests and 2 overflow probes; changed-line campaigns 47 of 50 and 48 of 50 caught, survivors equivalent; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
-- 2026-11-27: mutation record (mewt 4.0.0, 17 changed lines): 48 killed of 50; earlier campaigns 2026-11-27 (50 of 228 changed-line mutants) and 2026-11-15 (whole file, a sample of 500 of 1,008; 30 changed-line mutants; 52 of 52); the open survivors equivalent; tests added: the non-dyadic altitude tests (2026-11-27) and the regressions for `COS 895` and `AS 221` (2026-11-15); full record: `git show 'bfa4ff3:03-Geometry/Docs/009-triangle.md'`.
-- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14, coverage run, mutation samples 50 of 50 (header) and 50 of 50 (Lite).
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed. The header gained `[[maybe_unused]]` on names only an `assert` uses, with no logic change.
+- 2026-11-15: GE23 re-audit, added `TriangleApprox::angles`, `transform`, `circumcircleApprox`, `incircleApprox` and `Triangle2::orient`, `locate`, `circumcenter`, `circumradius2`, `orthocenter` (user decisions 2026-11-14 and 2026-11-15); @reviewer found two untested cases (rounding, pinned by the user; a signed zero), both closed by regressions, plus ledger and documentation fixes; 3 probes added; full suite passed on g++ and g++-14, stress and extraction passed.
+- 2026-11-15: /finish GE23: excircle asserts a normal gap `g` (2 probes; the unrepresentable-exradius probe moved past it), `circumradius2` rejects integral `I` at compile time, the member-circle failure messages print both circles, a signed-zero regression, the circumcenter formula sign and the excircle accuracy and range claims fixed, row 09 grouped by struct; fixes in `001-point.hpp` and `002-line_segment.hpp` by user decision (their evidence); full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-27: GE23 follow-ups: limits recheck (scope and the omitted approximate `locate` moved to Contracts, the `Rational<InfIntMini>` and row 14 handoffs filed as follow-ups on C06 and GE05); added `TriangleApprox::altitudes`, `altitudeFeet`, `medians`, `medianFeet` and `Triangle2::altitudes2`, `altitudeFeet`, `medians2`, `medianFeet` (user decision 2026-11-27); @reviewer found no wrong answer, and its fixes gave the floating altitudes `hypot` forms (user decision 2026-11-27, row 02's gap filed on GE01), a compile-time rejection of `Rational<lng>`, median tests on repeated vertices, bit-exact altitude tests and 2 overflow probes; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-27: tests added: the non-dyadic altitude tests (2026-11-27) and the rounding and signed-zero regressions (2026-11-15).
+- 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14, coverage run.

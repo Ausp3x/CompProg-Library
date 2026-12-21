@@ -40,8 +40,6 @@ A final pass sets `dom[w] = dom[dom[w]]` where `dom[w] ≠ semi[w]`. `eval` and 
 | `dominanceFrontier` | All small cases; back-arc frontier on the 200,000 chain | Definition evaluated over all predecessors; exact set and no duplicates |
 | Preconditions | 7 probes: undirected graph, root out of range (both algorithms), frontier on a different graph, query out of range, constructor entry out of range, constructor root with a dominator | Expected assertion failure |
 
-Planted mutants, quick suite: `eval` returning `v` instead of `label[v]` at virtual roots, a missing final idom pass, unstamped frontier walks, an inverted vertex-deletion comparison and an inclusive Euler bound were all killed. Removing the balancing swap in `link` survived; it changes only the balance, and so the α bound, not results.
-
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`). The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run.
@@ -94,7 +92,6 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 - The row is `partial`: `dominatorTreeDag` and `DominatorTree::dominatedCount` are missing. SUP38 (restructure R3, 2026-12-15) moved `postDominatorTree` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. For post-dominators, run `dominatorTree` on `g.reverse()` from the exit.
 - Multiple roots: add a super-source. Edge dominators: subdivide each edge.
 - Iterated dominance frontiers stay out ([00-notes.md](00-notes.md#gr07gr10gr11-omissions)).
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
@@ -104,6 +101,6 @@ Search aliases (SUP24, grab --find): 支配树, 必经点, 支配点, 最近支�
 ## History
 
 - 2026-10-09: verified (GR11); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own Cooper–Harvey–Kennedy oracle, overflow probes at the stated domain bounds).
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.

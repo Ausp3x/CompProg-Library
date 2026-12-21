@@ -52,7 +52,7 @@ Tester `96-Local Testing/02-Data Structures/016-mergesorttree_tester.cpp`, entry
 | Empty structures, untouched `res`, extreme values, duplicates in one slot, erase of one copy, copy independence, erasing emptied position sets | `edges` | Direct values |
 | Preconditions | `invalid` | Reversed and out-of-range windows (including `countRange` with `lo >= hi` on both trees: `static-countrange-end`, `dynamic-countrange-reversed`), `kth` with `k` out of range or an empty window, negative size, slot out of range, `set` on a multi-valued or empty slot |
 
-Sizes 0–129 (plus 513 and 1000 in stress) with value spans 0, 3 and 10^12. A hand mutation check (2026-10-10, quick mode, temporary copies): 9 of 9 injected faults detected (cascade at a full node, cascade counter, `kth` bound, `maxLeq` rank bound, erase of a different value, `countEqual` bound, frequency window end, `minGeq` bound, dynamic `kth` bound).
+Sizes 0–129 (plus 513 and 1000 in stress) with value spans 0, 3 and 10^12.
 
 ## Commands and Results
 

@@ -72,8 +72,6 @@ The structure keeps an anchor `c = clamp(0, domain())` and a `SlopeTrick<T> g` e
 
 Modes: quick runs the optimized and checked builds with, per map, 40 unit, 40 weighted and 30 dual sequences of up to 16 operations (20 for the `int`/`double` maps), 10 rounds per classic DP, 4000 balance merges and 8 doublings, ping-pong 2000 and cross-check 20000. Full adds ASan/UBSan, 8x the sequences of up to 48 operations, 80 classic rounds, 16000 merges and 12 doublings, ping-pong 50000 and cross-check 200000. Stress uses full-mode counts with up to 96 operations, ping-pong 200000 and cross-check 10^6. The `_GLIBCXX_DEBUG` build verifies the whole heap on every push and pop, so stress volume comes from more seeds rather than more rounds.
 
-Hand mutation check (2026-10-13, quick mode, not a mewt record): 26 of 27 mutations failed the suite; the survivor, clipping nodes at exactly `hi`, is equivalent because those nodes are zero on the domain and `norm()` restores the weight. Three further mutations were caught by the depth guards: duplicates sent right in `insert` (depth 1008 for 4000 nodes), `unite` duplicates ordered by priority (4000 for 4000) and the operand's priorities kept in `merge` (1539 for 16384).
-
 ## Commands and Results
 
 Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14.7; optimized, checked (with the probes) and ASan/UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>). The 2026-11-10 library-wide runs used seed 42, ran beside the other suites and emptied the build cache before each cold run; their times are this tester's. Memory peaks include the compiler; the full-mode test binary alone peaks near 60 MB.

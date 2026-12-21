@@ -18,7 +18,7 @@ Package DS04. The header replaces the unchanged extractions `FenTreeRangeAdd1D` 
 
 ### Fenwick2D<T>, Fenwick3D<T>
 
-Dense `n x m` (`n x m x h`) tables in flat storage with `n * m (* h) <= INT_MAX`; the 3D check tests `n * m` first so the product cannot overflow `lng`. `add(i, j[, k], x)` is a point add; `prefixSum(i, j[, k])` sums the half-open prefix box; `sum(i1, j1, [k1,] i2, j2, [k2])` sums `[i1, i2) x [j1, j2) [x [k1, k2))` by inclusion–exclusion and asserts ordered bounds; `get` is the unit box. The matrix constructors infer `m` (and `h`) from the first row (plane) and assert that every row has that size; an empty outer vector yields zero inner sizes, so use the size constructor for `0 x m`. The O(n * m) build runs one Fenwick pass per axis; the axis transforms are linear and commute, so each pass is applied exactly once (a fused build double-transforms carried-over contributions, which the tests reproduce as a mutant).
+Dense `n x m` (`n x m x h`) tables in flat storage with `n * m (* h) <= INT_MAX`; the 3D check tests `n * m` first so the product cannot overflow `lng`. `add(i, j[, k], x)` is a point add; `prefixSum(i, j[, k])` sums the half-open prefix box; `sum(i1, j1, [k1,] i2, j2, [k2])` sums `[i1, i2) x [j1, j2) [x [k1, k2))` by inclusion–exclusion and asserts ordered bounds; `get` is the unit box. The matrix constructors infer `m` (and `h`) from the first row (plane) and assert that every row has that size; an empty outer vector yields zero inner sizes, so use the size constructor for `0 x m`. The O(n * m) build runs one Fenwick pass per axis; the axis transforms are linear and commute, so each pass is applied exactly once (a fused build double-transforms carried-over contributions).
 
 ### Fenwick2DRangeAdd<T>
 
@@ -64,7 +64,7 @@ Tester `96-Local Testing/02-Data Structures/011-fenwick_tree_advanced_tester.cpp
 | Fenwick01 `get`, `size`, `add`, `insert`, `erase`, `rank`, `sum`, `kth`, `next`, `prev`, vector<bool> build; alias `FenwickSet` | `bitset01` | A sorted element vector with `lower_bound`/`upper_bound`; `n` in {0, 1, 2, 63, 64, 65, 127, 128, 129, 200, 1000, 4096, 20000 (stress)}; densities empty, sparse, half and full |
 | Preconditions | `invalid` probes | 37 probes: negative sizes, `update` at `-1` and `n + 1` on `FenwickRangeAdd`, `DualFenwick` and `FenwickRangeArithmeticAdd`, oversize grid and box, reversed or out-of-range ranges, ragged matrix rows, unregistered compressed points, double insert or remove, `kth(-1)` |
 
-Quick mode runs 6 sizes and 150 steps without the sanitizer build; full runs 14 sizes and 1500 steps in three builds; stress runs sizes up to 513/20000 and 4000 steps, sized so the `-O0` debug-iterator build stays inside the runner's 180 s limit. A hand mutation check (2026-10-08, quick mode, temporary copies) detected 7 of 8 injected faults (fused 3D build pass, select comparison, triangular number, 2D range-add prefix formula, `prev` sentinel, difference index weight, 3D inclusion–exclusion sign); the survivor, keeping duplicate `y` values per compressed node, is functionally equivalent.
+Quick mode runs 6 sizes and 150 steps without the sanitizer build; full runs 14 sizes and 1500 steps in three builds; stress runs sizes up to 513/20000 and 4000 steps, sized so the `-O0` debug-iterator build stays inside the runner's 180 s limit.
 
 ## Commands and Results
 

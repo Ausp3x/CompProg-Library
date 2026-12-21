@@ -69,7 +69,7 @@ The launcher and a direct Python spawn timed the same binary within noise (2026-
 
 ## History
 
-- 2026-10-25: tool, tester and sandbox built from the C04 re-check prototypes; the launcher replaced Python-side `wait4` after the live run showed the inherited RSS; tester passed in quick, full, stress and on g++-14; 7 hand mutants (network kept, tests writable, max instead of min, merge threshold above 1, pending details cached, CPU-limit kill read as RE, string literals stripped), each killed by its test.
+- 2026-10-25: tool, tester and sandbox built from the C04 re-check prototypes; the launcher replaced Python-side `wait4` after the live run showed the inherited RSS; tester passed in quick, full, stress and on g++-14.
 - 2026-10-26: `fastest division_of_big_integers` raised `KeyError: 'submission_time'` during the C04 speed sweep (three 2023 entries carry no time stamp); `date()` now prints an empty day for them, the tester covers it, quick and full reran (user's yes).
 - 2026-10-30: SUP18 portability: `-march=native` only for an x86-64 target, the RSS bound widened under qemu-user; quick, full, stress, g++-14 and arm64 quick passed.
 - 2026-11-15: the queued status `-` and `k/n` progress count as pending (`pending`), so neither is cached as a verdict; found by the maintainer's first live `04-submit.py` run (#417103 printed as `-`); quick, full, stress and g++-14 full passed.

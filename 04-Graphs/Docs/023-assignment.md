@@ -60,8 +60,6 @@ Domain: `16·(min(nl, nr) + 1)·K ≤ max(T)`. Reached potentials are shortest d
 | `linearSumAssignment`, `SparseAssignment` (both modes, min/max, multiedges) | 3,000 random sparse cases per type at the domain bound (full); 150×200 dense as edges; 2,000-vertex sparse | Best cost per cardinality by enumeration; curve equality; matching validity; convexity on large inputs |
 | Preconditions | 4 probes: ragged matrix, mask shape, negative k, sparse edge out of range | Expected assertion failure |
 
-Seven planted mutants, quick suite, all killed: row potential off by one, missing ban of the parent column, fixed rows not blocked, missing virtual-row potential update, uncapped Johnson update, maximize potentials not negated, virtual row not relaxed. On 2026-10-13, removing the `feasible` and `cost` member initializers of `AssignmentResult` failed the `-Werror` build (`maybe-uninitialized`); without `-Werror` it fails the default-result check in the optimized and checked builds, and UBSan reports the invalid `bool` load.
-
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, Python 3.14.7, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`). The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run. The 2026-10-13 prune runs used the optimized, checked (`-O0` with probes) and ASan/UBSan (`-O1 -g -D_GLIBCXX_ASSERTIONS -fsanitize=address,undefined -fno-sanitize-recover=all`, full and stress) builds, one suite after another, so their times are indicative.
@@ -113,7 +111,6 @@ Legacy: `OLD/algorithms.cpp:4797-4862` and `OLD/Team Notebook/src/algsbetter.cpp
 - The row is `partial`: `auctionAssignment` (added by SUP38) is missing. SUP38 (restructure R3, 2026-12-15) moved `bottleneckAssignment` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - Min-cost flow is row 20 and general weighted matching row 64.
 - Incremental row addition and dynamic cost updates stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). The auction algorithm joined the row as `auctionAssignment` in the 2026-11-27 omission sweep, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

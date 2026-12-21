@@ -48,8 +48,6 @@ Correctness: each level costs at most `2n` comparisons for sorting groups of 5 a
 | `threeWayPartition` | Group predicates against each rank's reference pivot, bounds equal to below/above counts, multiset preserved; `vector<bool>`; exception propagation |
 | `medianOfMedians`; `std::nth_element` (replaces `quickSelect`) | Sorted reference at every rank of exhaustive arrays in both directions, partition property, multiset; strings and equivalence classes, comparator-only records, `vector<bool>`, exceptions; large shapes plus random input with the deterministic comparison count `<= 40n`; `medianOfMedians` asserts for negative, past-end and empty ranks |
 
-Hand mutation probes (2026-10-08, quick mode): a group-minimum pivot in `medianOfMedians` (43n comparisons on random input) is caught by the `40n` count. Removing `assert(!bad)` survives in the quick binary as an equivalent mutant; the `key-*` death probes cover it.
-
 ## Commands and Results
 
 Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14.7; optimized, checked and ASan/UBSan builds. The 2026-11-10 runs are library-wide (seed 42, beside the other suites, build cache emptied before each cold run); their figures are this tester's.

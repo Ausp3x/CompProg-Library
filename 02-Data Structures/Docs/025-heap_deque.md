@@ -61,8 +61,6 @@ Tester `96-Local Testing/02-Data Structures/025-heap_deque_tester.cpp`, entry `0
 | Empty structures, single elements, duplicates, `pair` keys, copy independence, randomized-heap seed reproducibility, arguments referencing the structure (`erase(boundary())`, `insert(boundary())`, `applyAdd(v, top(v))`, `erase(top())`, `push(min())`) | `edges` | Direct values |
 | Preconditions | `invalid` | Every empty `top`/`pop`, present or out-of-range ids, absent ids (`key`, `decreaseKey`, `erase`), C-greater decreases, null handles, negative `k` |
 
-A hand mutation check on 2026-10-13 (quick mode, temporary copies) detected 11 of 11 injected faults: a larger child chosen in `down`, `erase` without `up`, an inverted `clean`, a leftist meld ignoring ranks, a missing skew size update, three equal binomial degrees linked wrongly, a pairing `detach` keeping `prev`, a Fibonacci decrease keeping the old minimum, an interval pair left unordered, `PrioritySum` routing a boundary tie to `out` and a missing randomized size update.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

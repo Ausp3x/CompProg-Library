@@ -152,9 +152,8 @@ Search aliases (SUP24, grab --find): 半平面交, 多边形的核, 凸多边形
 ## History
 
 - 2026-10-11: first implementation (GE03). Independent review: one finding (out-of-bounds read on non-simple input in `polygonKernelLinear`, spike assertion incomplete) fixed with new probes and checked-build cases.
-- 2026-10-11: hand mutation check (8 mutants built from copies of the tree, optimized full suite): 6 killed of 8; removing the convex `t2 = z` repair is equivalent, and removing the reflex `t1 = z` repair changed no answer on 611,579 random simple polygons (the repair kept as the stated invariant); no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/010-halfplaneintersection.md'`.
 - 2026-10-12: GE01 prune migrated `onSegment` call sites in the tester; full suite passed ([002-line_segment.md](002-line_segment.md)).
 - 2026-10-18: GE05/GE27/GE44 factored the edge rotation of `clipConvex` into `halfplane_detail::edges` for `convexIntersection`; full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: GE05/GE27/GE44 re-audit rerun (row 15 changed), header unchanged; full suite passed on g++ and g++-14, stress passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10); library-wide full, quick and stress passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; library-wide full, quick and stress passed.

@@ -46,8 +46,6 @@ Maximum `sum a / sum b` over subsets with `sum b >= W` (USACO 2018 Open Gold "Ta
 | Witnesses | Indices in range and strictly increasing, sums equal to `num` and `den`, exactly `k` items (selection) and `den >= W` (knapsack). |
 | Preconditions | 16 probes: start and oracle denominators, a start above the optimum, a rising nonmaximizing oracle (the 256-call cap), both sum bounds of each application, `k = 0`, `k > n`, size mismatches, a nonpositive `b`, `W = 0`, `W = INT_MAX`. |
 
-Hand mutation check of `zeroOneFractionalSelect`, 2026-10-24 (no mewt record yet): 33 mutants, each replacing one expression (the `below` comparison, initial `lo` and `hi`, both bound updates, the test's key, order, base sums and zero case, the crossing, every classification branch, both case conditions, both spare counts, the drop and take branches, the sum updates, the final sort), tester built `-O2 -DNDEBUG`, seed 1, quick then full then stress. 29 were killed (26 in quick, 2 in full, 1 in stress). The 4 survivors (`up + same > need`, `down + same > drop`, no twins taken in the second case, `drop + 1`) only weaken a case condition or move fewer members of `E`, which changes progress, never the result.
-
 ## Commands and Results
 
 Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14; builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`) and ASan-UBSan from [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>); memory peaks include the compiler. The 2026-11-10 library-wide runs (SUP25) used seed 42, beside the other suites, with the build cache emptied before each cold run; the times are this tester's.
@@ -108,6 +106,6 @@ Search aliases (SUP24, grab --find): 分数规划, 01分数规划, 最优比率,
 ## History
 
 - 2026-10-23: MI34 implemented, independent review (unbounded loop under `NDEBUG`, the iteration bound, complexity symbols, a probe; 3 findings fixed), verified.
-- 2026-10-24: `/finish` audit over five review rounds: `zeroOneFractionalSelect` rebuilt on Eppstein–Hirschberg after 8 Dinkelbach tests (user decision 2026-10-24) with tangent families, a benchmark and a hand mutation check; `dinkelbach` 256-call cap, `ratioKnapsack` `lng` weights (user decision), the `NDEBUG` domain gate, 5 probes, brute force to `n = 14`, ASan stress run as full; full passed on g++ and g++-14.
+- 2026-10-24: `/finish` audit over five review rounds: `zeroOneFractionalSelect` rebuilt on Eppstein–Hirschberg after 8 Dinkelbach tests (user decision 2026-10-24) with tangent families and a benchmark; `dinkelbach` 256-call cap, `ratioKnapsack` `lng` weights (user decision), the `NDEBUG` domain gate, 5 probes, brute force to `n = 14`, ASan stress run as full; full passed on g++ and g++-14.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.

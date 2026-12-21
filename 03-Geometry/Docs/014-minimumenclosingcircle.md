@@ -135,8 +135,6 @@ The final checks, `python3 '96-Local Testing/07-checks.py' --headers <the 8 conv
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
 | `migration`, `integration` (657 s), `workspace`, `consistency`, `braces` | PASS |
 
-The mutation sample is no longer a final check (user decision 2026-12-21), so this run recorded none.
-
 ```bash
 python3 '96-Local Testing/07-checks.py' --headers 03-Geometry/005-closestpair.hpp 03-Geometry/007-rotatingcalipers.hpp 03-Geometry/008-coordinate_transform.hpp 03-Geometry/009-triangle.hpp 03-Geometry/011-minkowskisum.hpp 03-Geometry/014-minimumenclosingcircle.hpp 03-Geometry/016-circle_polygon.hpp 03-Geometry/054-fixed_radius_queries.hpp --jobs 6
 python3 '96-Local Testing/03-Geometry/014-minimumenclosingcircle_tester.py' --mode full --seed 1
@@ -200,8 +198,7 @@ Search aliases (SUP24, grab --find): 最小圆覆盖, 随机增量法, 最小覆
 
 - 2026-10-18: first implementation (GE05). Independent review: the comment share was reduced, empty input under `NDEBUG` returns an empty result, and `10^9` sets gained the hull criterion and a 256-bit side oracle. Full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: GE05 re-audit rerun, header unchanged; full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19 (round 3): exact `radius2` as `Rational<InfInt>`; `minimumEnclosingCircleApprox`; budgeted move-to-front (1.07–2.4× faster in the serial benchmark); `center` defined on an empty support under `NDEBUG`; six probes, a Python exact oracle and 26 hand-made mutants (22 caught, 4 equivalent or runtime only). Independent review: `locate` on an empty support returns 1 under `NDEBUG`, `n < INT_MAX` stated and asserted, the Python oracle seeded from `--seed`, benchmark ratios corrected. Final full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: hand mutation check (quick, optimized and checked builds): 22 killed of 26, the other 4 equivalent or runtime only; no mewt campaign; no tests added; full record: `git show 'bfa4ff3:03-Geometry/Docs/014-minimumenclosingcircle.md'`.
+- 2026-10-19 (round 3): exact `radius2` as `Rational<InfInt>`; `minimumEnclosingCircleApprox`; budgeted move-to-front (1.07–2.4× faster in the serial benchmark); `center` defined on an empty support under `NDEBUG`; six probes and a Python exact oracle. Independent review: `locate` on an empty support returns 1 under `NDEBUG`, `n < INT_MAX` stated and asserted, the Python oracle seeded from `--seed`, benchmark ratios corrected. Final full suite passed on g++ and g++-14, stress passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.
 - 2026-12-21: SUP35 conversion (comments, access, `<<` and hook, Contracts) and Lite forms; two reviews, 2 findings fixed; final checks passed on g++ and g++-14 with the coverage run.

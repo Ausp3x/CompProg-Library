@@ -112,9 +112,9 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 ## History
 
 - 2026-11-03: GR04 rewrite from the pinned legacy excerpt; full suite passed on g++ and g++-14, stress seed 7; review: apspDijkstra removed (user decision 2026-11-09), 11 findings fixed.
-- 2026-11-05: `/finish GR70` mutation record (whole file, 500 of 674 mutants): the Johnson exponential ladder and four range probes closed 13 survivors; 60 recorded with arguments.
+- 2026-11-05: `/finish GR70`: the Johnson exponential ladder and four range probes added.
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
-- 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `AOS 262` closed by a fixture.
-- 2026-11-09: /merge-pr 4 second review round: changed-line mutation campaign recorded; extraction ops and testers passed.
-- 2026-11-09: mutation record (mewt 4.0.0, 5 changed lines): 0 mutants; the whole-file campaign of 2026-11-05 killed 440 of 500, its survivors argued (user decisions 2026-11-09) and its runtime-only ones open; tests added: the Johnson exponential ladder, four range probes, `minimaxScaleFixture`; full record: `git show 'bfa4ff3:04-Graphs/Docs/012-all_pairs_shortest_path.md'`.
+- 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, a fixture added.
+- 2026-11-09: /merge-pr 4 second review round: extraction ops and testers passed.
+- 2026-11-09: tests added: the Johnson exponential ladder, four range probes, `minimaxScaleFixture`.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.

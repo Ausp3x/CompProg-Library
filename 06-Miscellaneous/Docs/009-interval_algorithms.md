@@ -63,8 +63,6 @@ Containment is set containment in the chosen domain. `removeNestedIntervals` kee
 | `intervalPartitionAssignment` | Machines equal `max(peak, n > 0)` from the probe peak; per-machine disjointness from conflicts; empties on machine 0; empty-only and empty inputs; large disjoint and identical sets |
 | `removeNestedIntervals`, `nestedIntervalCounts` | Containment by probe-mask implication for every pair: kept set, start order and both counts; empty sets; full-width nesting; large identical sets `(n-1, n-1)` |
 
-Hand mutation probes (2026-10-08, quick mode) detected 9 of 9 changed headers: cover step, start test, machine reuse, empty machine count, nested tie, block counts, Fenwick bound, empty counts.
-
 ## Commands and Results
 
 Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14.7; optimized, checked and ASan/UBSan builds. The 2026-11-10 runs are library-wide (seed 42, beside the other suites, build cache emptied before each cold run); their figures are this tester's.

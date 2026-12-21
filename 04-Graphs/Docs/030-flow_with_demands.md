@@ -152,7 +152,6 @@ None required (Contest profile, no Barrett or Montgomery reduction).
 - Design calls confirmed by the user (user decision 2026-10-29): free functions over edge lists rather than a builder struct; signed bounds, and supplies on every function; the s–t value carried by a two-way pair of capacity-`W` arcs, so minima may be negative; negative-cost edges reversed, so `MinCostFlow` serves every sign of cost at a pseudo-polynomial bound; `cost` and `value` in the result; Dinic (`MaxFlow::flow`) as the only engine. For adversarial deep-phase inputs, build the reduction by hand on `MaxFlow` and call `pushRelabel`.
 - The costed adapter is pseudo-polynomial in the total positive excess after the reversal. Rows 65 and 66 own polynomial min-cost b-flow with dual certificates (Library Checker `min_cost_b_flow`).
 - No incremental re-solve after a bound change; rebuild instead.
-- There is no mutation record yet.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History

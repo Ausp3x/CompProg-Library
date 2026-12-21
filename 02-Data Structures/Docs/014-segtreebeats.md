@@ -56,7 +56,7 @@ Tester `96-Local Testing/02-Data Structures/014-segtreebeats_tester.cpp`, entry 
 | Tree without failures | `affineGenericRun` | `RangeAffineRangeSum` with `fail` false, against a vector |
 | Preconditions | `invalid` | 24 probes: negative and oversize sizes, reversed and out-of-range ranges for every update and query (including `divideUpdate` with `q = 1`), `q = 0`, `m = 0`, chmin and chmax with the `lng min` sentinel, sqrt and mod on negative values, historic and generic variants |
 
-Full mode runs sizes 0–100 (stress adds 257 and 1000) with 1500 steps per family and size. A hand mutation check (2026-10-10, quick mode, temporary copies) detected 9 of 11 injected faults (no uniform overwrite on push, missing second-minimum update in `cap`, monotone flag on mod, truncating division, historic peak tag, historic-sum sign, ignored `fail`, and/or uniformity test, second-maximum merge). The two survivors are equivalent: accepting `x == v2` as a tag leaves a node whose max equals its second max, which no later tag can touch before a recompute; and testing `<` instead of `!=` on the shifts is the same test, because `f(x) - x` is nonincreasing.
+Full mode runs sizes 0–100 (stress adds 257 and 1000) with 1500 steps per family and size.
 
 ## Commands and Results
 

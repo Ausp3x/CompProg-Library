@@ -175,7 +175,7 @@ Search aliases (SUP24, grab --find): Euclidean-like algorithm (类欧几里得),
 
 - 2026-10-18: MA10 implementation; `@reviewer` found 8 package issues, all fixed; full passed on g++ and g++-14, stress seed 7 and integration passed.
 - 2026-10-19: GE05/GE27/GE44 added `floorSumWide` for geometry row 19, with review fixes (coefficient reduction modulo `2^128`, direct division when the numerator fits 128 bits) and a tester overflow the stress run caught; full passed on g++ and g++-14, stress seed 7 passed.
-- 2026-10-19: GE05/GE27/GE44 round 3 made `divStep` one Knuth D word step with at most one correction (mutation checks on a private copy caught four planted faults); the review found a 128-bit shift reachable by a negative modulus under `NDEBUG` (split, UB-free) and pinned shift-62 moduli; full passed on g++ and g++-14, stress seed 7 and row 20 full passed.
+- 2026-10-19: GE05/GE27/GE44 round 3 made `divStep` one Knuth D word step with at most one correction; the review found a 128-bit shift reachable by a negative modulus under `NDEBUG` (split, UB-free) and pinned shift-62 moduli; full passed on g++ and g++-14, stress seed 7 and row 20 full passed.
 - 2026-11-07: SUP24 added the search aliases; no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

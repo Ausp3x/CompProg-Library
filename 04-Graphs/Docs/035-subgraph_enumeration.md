@@ -299,14 +299,13 @@ On graphs where the sparse loop runs alone (`r0 = n`), `denseStart` costs 0.2–
 - The per-edge operations use multigraph semantics; everything else counts the simple graph (user decision 2026-10-29).
 - Recorded keeps in `00-Guidelines/23-Sweep Ledgers/duplicates.md`: `countTriangles` beside `enumerateTriangles` and the sums of the per-vertex and per-edge counts, and `countC4` beside the sums of `countC4PerEdge` and `countC3C4PerVertex`.
 - `Ranked` contains its own Batagelj–Zaversnik core order. It migrates to planned row 42 (`degeneracyOrdering`, `coreNumbers`) once that row is verified, provided the shared order still yields sorted rank lists without an extra pass.
-- There is no mutation record yet.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
 - 2026-10-29: new row (GR32); review: 2 medium and 9 low findings fixed (payload-free `Ranked` for seven operations, undefined `d`, shared wedge scan, provenance row, extended keeps, row 42 handoff, signed-`T` contract, bounded `NDEBUG` read, domain-edge tests at m = 6 · 10^6, bound wording, `swap`); full suite passed on g++ and g++-14, stress passed, benchmark rerun.
 - 2026-10-29 (`/finish GR32`): dense kernel moved to a rank suffix chosen by an array-free `denseStart`; `countC4PerEdge` accumulates in `ulng` (user decision); directed `Ranked` bound asserted; 11 operations added (user decisions): `enumerateTriangleEdges`, `enumerateC4`, `enumerateK4`, `generalizedDegree`, the six clusterings and `transitivity`; tester extended to them (32 probes); benchmark rerun.
-- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed; no mutation record, so no campaign.
+- 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, a raised limit (Commands and Results); full and stress inputs and checks unchanged; the library-wide runs above passed.

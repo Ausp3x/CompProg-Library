@@ -62,17 +62,6 @@ The commit hook stages a watched file only whole (`.claude/hooks/shell.py`, `com
 | Classification | `test_random` | Each follow-up line's generated origin (kept, closed, reworded, filed), each package's role and a random held set, not the similarity measure; the landed and held lists |
 | The real repository | `test_real_dry_run` (full and stress; SKIP outside the maintainer's main checkout) | Exit 0, `commit` null, no worktree left |
 
-Hand mutations: 62, each failing the full run except the one named equivalent.
-
-- Of `land.py`, 57:
-  - Ended and unfinished: each unfinished marker, the review record's included, and its look-alikes from a longer id or old facts; whole-word session names; the newest finish-log line; the trailer condition; the word match of handoffs.
-  - Classification and holds: the `REWORD` ratio, each `retired` condition, held filings and ended entries, the `HEAD` baseline and a render failing there, the held remainder, others' and removed finish-log lines, the own removal landing, the own-change refusal, the review record without the shared files, support targets, `--with-text` and the held text, the hook retry.
-  - Keys and mechanics: the unknown key, the branch key, the `--since` check, `index_kept`, the lock wait, SIGTERM, the signal block after the fast-forward, the reap.
-  - Notices: the landing session's own notice, the linked-worktree filter, the anonymous session's notice and the session id beside each name.
-  - Journal: the four journal conditions, a journal line matched by its process, the landing session left out of the others by its session id and by its process, the lookup of that process, the line of a live other session without a process, the unsure line never the landing session's and always another live session's.
-  - Finish-log merge, 10, run again on the final code after its last change, which touched only `log_lines` and its two callers: every lost or changed base line kept and held, the landing key's with its own reason, which also names it for a branch key; own new lines added in place, within a changed block too (aligned by key, a same-key pair's base line first); other keys' new lines held; difflib's junk heuristic off in both matchers (a log over 200 lines; a changed block of 200 lines of one other key before own lines).
-- Of `plan.py` and `shell.py`, 5, run on a scratch copy since live sessions run them: the week-old pruning of lines without a process, the time condition of `journaled_since`, the unsure flag written and passed. Equivalent: `journaled_since` counting the command's own process too, since the ids it then leaves out come from that process's own sure lines, which already count for it.
-
 ## Commands and Results (2026-12-19)
 
 - `python3 '96-Local Testing/00-Tools/23-land_tester.py' --mode full`: 23 tests, PASS (quick pre-flight passed), peak 164 MB.

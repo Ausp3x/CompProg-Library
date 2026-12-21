@@ -197,8 +197,6 @@ Each command at its latest recorded run:
 | `python3 .claude/hooks/harness.py --selftest` (2026-11-22, `/harness-audit` review) | PASS |
 | `python3 '96-Local Testing/03-consistency.py'` (2026-11-12) | no errors |
 
-Mutation testing does not apply: the package changes no header.
-
 ## Benchmarks
 
 Medians of 40 runs, 11th Gen Intel Core i9-11900H, CPython 3.14.8, Linux:
@@ -240,7 +238,7 @@ Medians of 40 runs, 11th Gen Intel Core i9-11900H, CPython 3.14.8, Linux:
 - 2026-11-12: `/finish SUP30`: an audit (11 defects fixed; 7 decisions asked: `bashEditDiff` scanned, MCP noted only, a 1 MiB prose window, invisible and dash characters in names, SUP19's `decisions()` fixed here, network programs matched anywhere, landing) and a diff review (11 defects fixed; 2 decisions asked: quoted tags paired and judged by text, the ask widened); the seeded construction test and a load of 27 found two more defects, fixed; full suites, stress seeds 1 and 2 and `CXX=g++-14` passed.
 - 2026-11-12: `/harness-audit` review (user decision 2026-11-12): the cap check and `CLIENT` match the `<persisted-output>` wrapper only where it opens a result; full mode with python3 and `CXX=g++-14`, stress seed 1 and `12-hooks_tester.py` full passed.
 - 2026-11-12: the report writer strips trailing spaces, which `03-consistency.py` refused in the report; full mode with python3 and `CXX=g++-14` passed.
-- 2026-11-12: run speed (user decisions 2026-11-12): an outward call after a flag is warned about and recorded, never asked, and a WebFetch answer's self-quotes are neither flagged nor escaped; two `@reviewer` passes (14 and 8 findings) fixed, 17 mutants killed; `15-harness_tester.py` full on python3 and with `CXX=g++-14` and stress seeds 1 and 2 passed (105 tests), `12-hooks_tester.py` full and `--selftest` passed.
+- 2026-11-12: run speed (user decisions 2026-11-12): an outward call after a flag is warned about and recorded, never asked, and a WebFetch answer's self-quotes are neither flagged nor escaped; two `@reviewer` passes (14 and 8 findings) fixed; `15-harness_tester.py` full on python3 and with `CXX=g++-14` and stress seeds 1 and 2 passed (105 tests), `12-hooks_tester.py` full and `--selftest` passed.
 - 2026-11-22: `/harness-audit` review: 37 findings over clients 2.1.323 to 2.1.330, none a removed field the guard needs; the slots' experiment fields gone (Limits and Handoffs); `harness.py --selftest` passed; `audited_version` raised from 2.1.322 to 2.1.330. The `alias` finding (`fable` to Fable 5.1) comes from a model catalog cached 2026-10-31; the picker's Fable row and `/model fable` now select Fable 5.2.
 - 2026-11-24: SUP34 — compaction window, @reviewer cache lifetime, characters per token and each part's catches measured (Measurements and Removals (SUP34)); `autoCompactWindow` kept at 400k, no `cacheTtl` for @reviewer; the launcher and the canary removed and a `skills` finding added (user decisions 2026-11-24).
 - 2026-12-14: restructure R1: the Stop and SubagentStop hooks cut (user decision 2026-12-12), the prompt-time and main-thread checks covering a turn's and a subagent's last reply; the experiment record dropped from `/package` and `finish-log.tsv` (user decision 2026-12-12).

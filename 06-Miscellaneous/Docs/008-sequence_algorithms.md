@@ -96,8 +96,6 @@ Correctness: Boyer–Moore cancels pairs of different classes and Misra–Gries 
 | `sortedPairSum` | Pairwise oracle for targets `-1..10`; full-width unsigned pair; unsorted assert |
 | `majorityElement`, `heavyHitters` | Exact frequency maps for every `k` in `1..n+2` and `INT_MAX`; equivalence comparators, strings; `k = 0` assert |
 
-Hand mutation probes (2026-10-08, quick mode) were caught at the hull pop, lengths, chain counts, the reconstruction break, the average start, a one-sided multiset check and unstable matching; the two survivors, a tie-only front pop and a redundant mex bound, are equivalent. The header has no mewt record yet.
-
 ## Commands and Results
 
 Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (floor, `CXX=g++-14`), GNU++20, CPython 3.14.7, the runner's optimized, checked and ASan-UBSan builds. The 2026-11-10 library-wide runs (SUP25) used seed 42, beside the other suites, with the build cache emptied before each cold run; the times are this tester's.
@@ -145,4 +143,4 @@ Search aliases (SUP24, grab --find): LIS (longest increasing subsequence), two p
 - 2026-10-13: prune removed `kadane` (cases moved to `maximumSubarray`); full passed on g++ and g++-14.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (`SegmentTree` over the `Monoid` adapter, no API change); full seed 20261017 on g++ and g++-14 and stress seed 7 passed.
 - 2026-11-07: SUP24 added the search aliases, then Chinese names (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
-- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; no mutation campaign in SUP25 (user decision 2026-11-10: the first campaign stays with the header's own package); the library-wide runs passed.
+- 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; the library-wide runs passed.

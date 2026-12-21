@@ -87,8 +87,6 @@ Latest per-header run 2026-10-17 on the same machine with CPython 3.14.8, in the
 | `02-integration.py --sanitizers` | PASS: 153 standalone and aggregate headers, `999-all.hpp` in two translation units, scalar and AVX2, workspace, sanitizer self-tests; MEMORY peak 1820 MB |
 | `03-consistency.py` | No errors |
 
-A hand mutation check (temporary header copies, quick mode seed 7, `-O2 -DNDEBUG`) detected 5 of 5 injected faults: the left decomposition step not advanced, pruning by AND, the oldest update kept by `popFront`, `erase` pairing the oldest copy, and `popFront` stopping early.
-
 ```bash
 python3 '96-Local Testing/02-Data Structures/063-offline_deletion_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/063-offline_deletion_tester.py' --mode full --seed 20261017

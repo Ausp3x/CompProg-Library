@@ -55,8 +55,6 @@ Tester `96-Local Testing/02-Data Structures/026-trie_tester.cpp`, entry `026-tri
 | Empty structure, `lowerBound` absence, zero-copy insert, erase of absent and of more copies than present, copies, full-width extremes | `edges` | Direct values |
 | Preconditions | `invalid` | BinaryTrie: out-of-domain keys, xor masks and bounds (unsigned and both signed ends) in `insert`, `count`, `countLess`, `applyXor`, `xorMin`, `xorMax`; empty `xorMin`/`xorMax`; `kth` at `size()` and at -1; negative counts in `insert` and `erase`; size overflow past `INT_MAX`. PersistentBinaryTrie: unknown version, out-of-domain key, mask or bound in `insert`, `count`, `kth`, `countLess`, `xorMax`; negative counts in `insert` and `erase`; count overflow; `kth` out of range; empty `xorMin`/`xorMax` differences; a non-included version pair |
 
-A hand mutation check on 2026-10-14 (quick mode, temporary copies) detected 8 of 8 injected faults: a strict comparison in `kth`, `countLess` not turning after counting, no sign encoding, `applyXor` assigning instead of xoring, `erase` ignoring the count, a persistent child pointing at its own node, `xorMax` computed as `xorMin`, and persistent `erase` ignoring the count.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

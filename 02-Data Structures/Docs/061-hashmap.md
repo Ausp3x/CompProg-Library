@@ -51,8 +51,6 @@ Tester `96-Local Testing/02-Data Structures/061-hashmap_tester.cpp`, entry `061-
 | Structured keys `i << 20`, consecutive, `i * 1000000007` under the seeded hash; erase half | `adversarial` | Mean extra probes < 2 per key (2^18 keys in full), lookups after erasing every second key |
 | Preconditions | `invalid` | `at` missing (both overloads), fixed overflow via `operator[]`, `insert` and `HashSetFixed::insert`, zero-capacity fixed table, `reserve(-1)`, `reserve(2^30)` |
 
-A hand mutation check on 2026-10-09 (quick mode, temporary copies of the pre-review header) detected 11 of 11 injected faults: strict instead of non-strict shift condition, no shift, stale value on `operator[]`, missing stamp reset on generation wrap, load 3/4, rehash resurrecting cleared slots, iteration over cleared slots, lookup ignoring the generation, set insert without writing the key, `get` ignoring its default, `insert` overwriting.
-
 ## Commands and Results
 
 Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.

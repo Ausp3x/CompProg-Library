@@ -52,8 +52,6 @@ Complexity is O((V + E)·√E) time and O(V + E) memory for the Dinic of `019-ma
 | `bMatching` | Graphs with ≤ 12 edges, capacities 0..3; unit capacities; 2,000 random multigraphs with nl ≤ 8, nr ≤ 11, up to 60 edges, capacities 0..5 (full); 200,000-vertex sparse with unit capacities and with left capacity 2 | Maximum by subset enumeration; size equals the minimum `s`–`t` cut enumerated over left sets (max-flow min-cut); equals matching size for unit capacities; on the large graph equals `hopcroftKarp`, and with left capacity 2 equals `hopcroftKarp` on the graph with every left vertex doubled (right capacity 1 forbids reusing an edge); ascending distinct IDs and capacities |
 | Preconditions | 7 probes: edge out of range, negative size, double erase, erase out of range, cover on a non-maximum matching, capacity vector size, negative capacity | Expected assertion failure |
 
-Planted mutants, quick suite, all killed: 8 on the matching code (wrong Z_R term in edge status, broken augment path walk, missing dense mask reset, swapped DM surplus blocks, inverted cover, dropped pair-graph self-loop, Hopcroft–Karp path flip without the right mate, skipped BFS layer), and 4 on the `MaxFlow` body of `bMatching` on 2026-10-13 (right capacity plus one, middle capacity 2, source arcs added before the middle arcs, a flow limit of `max(1, m / 2)`). The first, second and fourth of those four are also killed with only the min-cut and large sections enabled.
-
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, Python 3.14.7, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`). The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run. The 2026-10-13 prune runs used the optimized, checked (`-O0` with probes) and ASan/UBSan (`-O1 -g -D_GLIBCXX_ASSERTIONS -fsanitize=address,undefined -fno-sanitize-recover=all`, full and stress) builds, one suite after another, so their times are indicative.
@@ -134,7 +132,6 @@ Legacy: `OLD/Team Notebook/src/graph/old_kuhn.cpp` was inspected. It returns aft
 - The row is `partial`: `graphPathGame`, `maximumMatchingLexicographic` and `konigVertexCoverLexicographic` are missing.
 - Weighted assignment is row 23; general matching is rows 22 and 64; maximum antichain and DAG path and chain covers are row 31; bipartite edge colouring is row 34.
 - Rank-maximal matching and automatic bipartition stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions).
-- There is no mutation record yet; the planted mutants are the only mutation evidence.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

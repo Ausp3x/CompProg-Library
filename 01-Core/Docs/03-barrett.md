@@ -145,11 +145,10 @@ Search aliases (SUP24, grab --find): 快速取模, 取模优化, 巴雷特约减
 - 2026-09-27: original C02 completion, full and stress (91,538,696 checks per configuration) and integration passed; first benchmark (seed 20260927, 4,412 verified measurements).
 - 2026-09-27: maintenance review, full suite, integration and consistency passed.
 - 2026-10-07: re-audit, 3 findings fixed, `divMod`/`div`, `MERSENNE61` and default modulus added, full and stress passed on g++.
-- 2026-10-07: full (seed 20261007) and stress (seed 1) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases) and mutants found no defect, benchmark (seed 20261007, 8,912 verified measurements).
+- 2026-10-07: full (seed 20261007) and stress (seed 1) passed, `02-integration.py --sanitizers` passed, independent `@reviewer` differential (8.13 million cases) found no defect, benchmark (seed 20261007, 8,912 verified measurements).
 - 2026-10-08: restyle (comments only), full suite passed on g++ and g++-14, integration and consistency passed.
 - 2026-10-12: prune (`div` and `multiplier` removed, `fold61` added), full suite (seed 20261012, 53,670,566 checks per configuration, 36.47 s on g++ and 37.55 s on g++-14) passed, benchmark verified 9,116 measurements.
 - 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.
 - 2026-11-16: C03 speed stage: both constructors `constexpr` (user decision 2026-11-16) for the `constinit` reducers of the dynamic modular types; `constants` check added; full suite passed on g++ and g++-14 (seed 20261116).
-- 2026-11-17: mutation record (mewt 4.0.0, the 132 high- and medium-severity mutants of 596): 125 killed of 132, 7 equivalent survivors; no tests added; full record: `git show 'bfa4ff3:01-Core/Docs/03-barrett.md'`.
 - 2026-11-22: quick mode passed as a consumer in C03's `/finish C03` chain.
