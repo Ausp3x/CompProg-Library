@@ -35,6 +35,12 @@ Lite form: no header beside it, an include beside 01-template.hpp, a struct and 
 (01-Core/02-debug_lite.hpp) with debug's macro, struct and function names and unistd.h for isatty, still held to the profile, its includes and
 its header beside it; a type two Lite forms of a folder share, alike or differing in a space, a token or its template head,
 and a differing type in another folder -> test_lite;
+Lite names: the full type's fields, the monoid's fields beside a stored m, n(N), a parameter the full constructor passes to the field, a
+delegating constructor, a field over two lines, a bit-field and a base's field pass; a renamed field, the monoid's fields without m, and a
+parameter named neither as its field nor as the full constructor's for that field (in braces, through std::move, after noexcept(...)) fail; a
+full type holding a struct of its include closure (through a template default too) and a form without a full type check constructors only; an
+unclosed parameter list raises nothing; a public member or free function with the full one's parameter names passes, a renamed one of the same
+count fails, and another count or a protected helper is not compared -> test_lite_names;
 Python 3.10: `match` allowed, `type` aliases and `except*` rejected in 08-Python and 09-Contest Testing, not checked elsewhere, no C++ rule on a .py
 file -> test_python;
 a whole run: errors and skill_reattach first, the reported lists as counts, `--lists` printing them in full, the Markdown files exactly those git
@@ -455,6 +461,62 @@ class Headers(unittest.TestCase):
         self.one('01-Core/02-debug_lite.hpp', debug + '#include "07-modint.hpp"\n', 'a Lite form includes only 01-template.hpp', **beside)
         self.one('01-Core/02-debug_lite.hpp', debug, 'no 02-debug.hpp beside it')
 
+    def test_lite_names(self):
+        rel, head = '02-Data Structures/005-tree_lite.hpp', '#pragma once\n#include "../01-Core/01-template.hpp"\n'
+        full = (head + 'template<typename M>\nstruct Tree {\n    [[no_unique_address]] M m;\n    int n;\n    vector<int> tree;\n\n'
+                '    Tree(int N, const vector<int> &h, M mon = {}) : m(mon), n(N), tree(h) {}\n};\n')
+        lite = (head + 'template<typename T, typename F = T (*)(T, T)>\nstruct TreeLite {\n    F op;\n    T e;\n    int n;\n    vector<T> tree;\n\n'
+                '    TreeLite(int N, const vector<T> &h, F op, T e) : op(op), e(e), n(N), tree(h) {}\n};\n')
+        beside = {'02-Data Structures__005-tree.hpp': full}
+        self.assertEqual(self.check(rel, lite, **beside), (0, []), "the full type's fields, the monoid's fields, n(N) and its parameter h")
+        renamed = lite.replace('vector<T> tree;', 'vector<T> t;').replace('&h', '&t').replace('tree(h)', 't(t)')
+        self.one(rel, renamed, 'field `t` of `TreeLite` is no field of `Tree`', **beside)
+        self.one(rel, lite.replace('T e)', 'T id)').replace('e(e)', 'e(id)'), '`TreeLite` initializes `e` from the parameter `id`', **beside)
+        self.one(rel, lite.replace('const vector<T> &h', 'const vector<T> &a').replace('tree(h)', 'tree(a)'),
+                 '`TreeLite` initializes `tree` from the parameter `a`', **beside)
+        held = {'02-Data Structures__005-tree.hpp': full.replace('template<typename M>', 'struct Inner {\n    int x;\n};\n\ntemplate<typename M>')
+                .replace('    int n;\n', '    int n;\n    Inner in;\n')}
+        self.assertEqual(self.check(rel, renamed, **held), (0, []), 'a full type holding a library struct leaves the fields to the form')
+        other = renamed.replace('TreeLite', 'OtherLite')
+        self.assertEqual(self.check(rel, other, **beside), (0, []), 'no full type of the name: no field check')
+        self.one(rel, other.replace('&t', '&h').replace('t(t)', 't(h)'), '`OtherLite` initializes `t` from the parameter `h`', **beside)
+        ctor = '    TreeLite(int N, const vector<T> &h, F op, T e) : op(op), e(e), n(N), tree(h) {}\n'
+        for new, message in (('    TreeLite(int q, const vector<T> &h, F op, T e) : op(op), e(e), n{q}, tree(h) {}\n', 'initializes `n` from the parameter `q`'),
+                             ('    TreeLite(int N, vector<T> a, F op, T e) : op(op), e(e), n(N), tree(std::move(a)) {}\n', 'initializes `tree` from the parameter `a`'),
+                             ('    TreeLite(int N, const vector<T> &h, F mon, T e) noexcept(true) : op(mon), e(e), n(N), tree(h) {}\n',
+                              'initializes `op` from the parameter `mon`')):
+            self.one(rel, lite.replace(ctor, new), message, **beside)
+        delegating = ctor + '    TreeLite(const vector<T> &h, F op, T e) : TreeLite(int(h.size()), h, op, e) {}\n'
+        self.assertEqual(self.check(rel, lite.replace(ctor, delegating), **beside), (0, []), 'a delegating constructor initializes no field')
+        self.assertEqual(self.check(rel, lite.replace('n(N)', 'n(max(N, 0))'), **beside), (0, []), 'an expression is no parameter name')
+        broken = self.check(rel, lite.replace(ctor, '    TreeLite(int N : n(N) {}\n'), **beside)
+        self.assertNotIn('Traceback', '\n'.join(broken[1]), 'an unclosed parameter list is skipped, never a crash')
+        plain = {'02-Data Structures__005-tree.hpp': full.replace('    [[no_unique_address]] M m;\n', '').replace('m(mon), ', '')}
+        code, lines = self.check(rel, lite, **plain)
+        self.assertEqual((code, len(lines)), (1, 2), lines)
+        self.assertTrue('field `op`' in lines[0] and 'field `e`' in lines[1], 'the monoid names only beside a stored monoid m')
+        layouts = full.replace('    vector<int> tree;\n', '    vector<pair<int,\n                int>> tree;\n').replace('    int n;\n', '    unsigned n : 30;\n')
+        self.assertEqual(self.check(rel, lite, **{'02-Data Structures__005-tree.hpp': layouts}), (0, []), 'a field over two lines and a bit-field')
+        inherited = {'02-Data Structures__005-tree.hpp': full.replace('template<typename M>\nstruct Tree {', 'struct Base {\n    int extra;\n};\n\n'
+                                                                       'template<typename M>\nstruct Tree : Base {')}
+        self.assertEqual(self.check(rel, lite.replace('    int n;\n', '    int n, extra;\n'), **inherited), (0, []), "a base's field")
+        included = {'02-Data Structures__005-tree.hpp': full.replace('#include "../01-Core/01-template.hpp"\n', '#include "006-inner.hpp"\n')
+                    .replace('template<typename M>', 'template<typename M, class B = Inner>').replace('    int n;\n', '    int n;\n    B in;\n'),
+                    '02-Data Structures__006-inner.hpp': '#pragma once\nstruct Inner {\n    int x;\n};\n'}
+        self.assertEqual(self.check(rel, renamed, **included), (0, []), "a struct of the include closure held through a template default")
+        tail = '};\n'
+        fns = {'02-Data Structures__005-tree.hpp': full.replace('    Tree(int N', '    int prod(int l, int r) const { return l + r; }\n    int walk(int k) const { return k; }\n\n    Tree(int N')
+               + 'inline int sumOf(const vector<int> &pts, int r) { return int(pts.size()) + r; }\n'}
+        member = lite.replace('    TreeLite(int N', '    T prod(int l, int r) const { return T(l + r); }\n\n    TreeLite(int N')
+        free = 'template<typename T> T sumOfLite(const vector<T> &pts, T r) { return T(pts.size()) + r; }\n'
+        self.assertEqual(self.check(rel, member + free, **fns), (0, []), "a member and a free function with the full type's parameter names")
+        self.one(rel, member + free.replace('&pts', '&p').replace('(pts', '(p'), '`sumOfLite(p, r)` names the parameters of `sumOf(pts, r)`', **fns)
+        self.one(rel, member.replace('prod(int l, int r)', 'prod(int a, int b)').replace('l + r', 'a + b') + free,
+                 '`TreeLite::prod(a, b)` names the parameters of `prod(l, r)`', **fns)
+        hidden = member.replace(tail, '\nprotected:\n    T walk(int a) const { return T(a); }\n' + tail)
+        self.assertEqual(self.check(rel, hidden + free.replace('const vector<T> &pts, T r', 'const vector<T> &p').replace('T(pts.size()) + r', 'T(p.size())'), **fns),
+                         (0, []), 'another parameter count and a protected helper are not compared')
+
     def test_python(self):
         for rel in ('08-Python/01-x.py', '09-Contest Testing/11-x.py'):
             self.assertEqual(self.check(rel, 'match 3:\n    case 3:\n        x = {1: (2, 3)}\n'), (0, []), 'Python 3.10 syntax; no C++ rule')
@@ -658,7 +720,7 @@ class Run(unittest.TestCase):
         short, full = (json.JSONDecoder().raw_decode(r.stdout)[0] for r in runs)  # a capped caller adds a MEMORY line after it
         self.assertEqual(list(short)[:2], ['errors', 'skill_reattach'])
         self.assertEqual([r.returncode for r in runs], [int(bool(short['errors']))] * 2)
-        for key in ('optimization_sweep_pending', 'mini_first_pending', 'name_collisions'):
+        for key in ('optimization_sweep_pending', 'mini_first_pending', 'name_collisions', 'lite_names_pending'):
             self.assertIsInstance(short[key], int, key)
             self.assertEqual(len(full[key]), short[key], key)
         self.assertEqual({k: v for k, v in full.items() if not isinstance(v, list) or k in ('errors', 'skill_reattach')},
