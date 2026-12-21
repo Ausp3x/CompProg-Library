@@ -76,8 +76,9 @@ redaction of e-mail addresses, UUIDs, sk-ant tokens, msg_/req_/toolu_ ids and me
 report, --experiment, --selftest, status line, errors.log) -> test_redaction;
 broken input (invalid, empty, non-object and binary stdin, errors.log lines) -> test_broken_stdin; wrong payload types
 for every event, PreModelSwitch included -> test_wrong_types; missing, binary, truncated, non-dict and over-1-MiB transcripts, corrupt
-.claude.json, harness.json and packages.json -> test_broken_files; status line on broken status JSON and a raising or
-unimportable harness -> test_statusline_broken;
+.claude.json, harness.json and packages.json -> test_broken_files; status line on broken status JSON (the failure named
+with its line), fields of another type left out one by one, UTF-8 under a C locale, and a raising or unimportable
+harness -> test_statusline_broken;
 defects found (fixed): a malformed record in the tail switches the model guard off -> test_malformed_records_keep_guard;
 a transcript value with a newline splits the status line -> test_statusline_one_line_labels; labels truncated before
 redaction leak part of an e-mail address -> test_redaction_before_truncation; an empty slot atis, valid for slot_format,
@@ -1249,15 +1250,26 @@ class Harness(Fixture):
 
     def test_statusline_broken(self):
         self.records(request(), reply())
-        self.assertEqual(self.status(raw='not json'), 'status line error')
-        self.assertEqual(self.status(raw=''), 'status line error')
+        for raw in ('not json', ''):
+            self.assertRegex(self.status(raw=raw), r'^status line error: JSONDecodeError at line \d+$', 'names the failure for a report')
         for raw in ('[]', '5', 'null', '"x"'):
-            self.status(raw=raw)
+            self.assertTrue(self.status(raw=raw).startswith('? · ctx 0k'), raw)
         self.assertEqual(self.status(raw='{}'), '? · ctx 0k')
-        for over in ({'model': OPUS}, {'transcript_path': 5}, {'transcript_path': ['x']}, {'session_id': ['s1']}, {'version': 7},
-                     {'workspace': 'x'}, {'context_window': {'current_usage': {'input_tokens': 'x'}}}, {'prompt_cache': 'warm'},
-                     {'rate_limits': [1]}, {'cost': 'x'}, {'effort': {'level': 5}}, {'transcript_path': str(self.tmp / 'nowhere.jsonl')}):
-            self.status(**over)
+        for over in ({'model': OPUS}, {'model': {'display_name': 5}}, {'transcript_path': 5}, {'transcript_path': ['x']},
+                     {'session_id': ['s1']}, {'version': 7}, {'workspace': 'x'}, {'workspace': {'project_dir': 5}},
+                     {'context_window': {'current_usage': {'input_tokens': 'x'}}}, {'context_window': {'current_usage': 5}},
+                     {'context_window': 5}, {'prompt_cache': 'warm'}, {'prompt_cache': {'ttl': 5, 'warm': True}}, {'rate_limits': [1]},
+                     {'cost': 'x'}, {'cost': {'total_cost_usd': True}}, {'effort': {'level': 5}}, {'effort': 'high'},
+                     {'transcript_path': str(self.tmp / 'nowhere.jsonl')}):
+            line = self.status(**over)  # a field of another type is left out, the rest stays (Claude Code versions differ)
+            self.assertNotIn('status line error', line, over)
+            self.assertIn('ctx ', line, over)
+        self.assertNotIn('$1.00', self.status(cost={'total_cost_usd': True}), 'a bool is no cost')
+        stdin = json.dumps({'model': {'display_name': 'Opus 5.5 – é'}, 'workspace': {'project_dir': str(self.repo)}}, ensure_ascii=False)
+        r = subprocess.run([sys.executable, str(self.repo / '.claude/hooks/statusline.py')], input=stdin.encode(), capture_output=True,
+                           cwd=self.tmp, env=dict(os.environ, LC_ALL='C', LANG='C', PYTHONCOERCECLOCALE='0', PYTHONUTF8='0'), timeout=60)
+        self.assertTrue(r.stdout.decode().startswith('Opus 5.5 – é · ctx 0k'), 'UTF-8 in and out under a C locale (WSL): '
+                        + r.stdout.decode(errors='replace'))
         for bad in (True, False, -1, '3', 2.0, None, [3], {'n': 3}):  # `miss N` only for an int (no bool) above 0
             line = self.status(prompt_cache={'ttl': '1h', 'warm': False, 'misses': bad})
             self.assertIn(' · cache 1h cold · ', line, f'misses={bad!r}')
