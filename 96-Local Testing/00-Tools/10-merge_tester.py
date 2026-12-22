@@ -6,7 +6,7 @@ advice for a contributor's worktree.
 The real repository is only read. Synthetic repositories live in per-test temporary directories: under /tmp, except
 those whose worktree is sandboxed (Sandbox, Gates), which live under /var/tmp beside the gates' scratch directories
 (test_sandbox_worktree_under_tmp checks that a worktree under /tmp works too). A
-synthetic main checkout holds copies of plan.py, worktree.py, merge_pr.py, _00_memory_cap.py and _00_memory_gate.py at their repository
+synthetic main checkout holds copies of plan.py, worktree.py, merge_pr.py, _00_memory_cap.py, _00_memory_gate.py and _00_inputs.py at their repository
 paths (merge_pr.py computes ROOT from its own path), a stub 03-consistency.py printing {"errors": []}, and either the
 real plan (packages.json, 01-prompts.md) or a mini plan (packages C01, DS01 and SUP17 to SUP19 with every field `plan.py
 check` requires) on which the real `plan.py check` and `doctor` pass (two inventories, a stub 98-Team
@@ -80,7 +80,7 @@ INSTRUCTIONS: harness.py's blocks and prose lines of changed text files holding 
 label, code spans, quotes, unchanged lines, binary files and 01-prompts.md not listed) -> test_files_*, test_checkout_land;
 checkout, land, drop (worktree added on the branch and synced, `created` recorded, exit 0 with the next step; exit 1
 with worktree.py's output after its stderr, another branch checked out, or a worktree not based on master; existing
-worktree and no record refused; land refuses without passed, on another head, after master moved (without asking gh),
+worktree and no record refused; land refuses without passed and on another head (without asking gh),
 then asks gh once for state and head and refuses a closed, merged or moved pull request or a gh failure; lands: master
 at the head, worktree, branch, fetched ref and state removed, push and close lines, nothing pushed; drop removes
 worktree, branch, ref and state, the branch only when checkout created it (a pre-existing branch survives a failed
@@ -96,16 +96,23 @@ directory removed after, 0111 directories and symlinks to directories included; 
 without XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS, cgroup memory.max and pids.max, cap kill, exit status, TIMEOUT
 -> 124, missing bwrap, a worktree under /tmp; `run N --mb MB -- CMD` with MB clamped to MAX_MB, the command only after
 `--`; run, gates and land refuse before checkout; run leaves the worktree as it was) -> test_sandbox_*, test_run_cli, test_run_cli_mb_after_n, test_run_overlay;
-gates (all PASS with tested/master, a re-gate that carries the suites, checks and integration over when only regular evidence documents changed since they passed over the same master, and runs everything otherwise, gate order, caps and CXX per gate, a Core full header's tester quick on g++-14, CXX not leaked, no mutation record check among the carried gates, a bad `Mutation sample` line included (user decision 2026-12-21), failing gate, plan doctor passing on lines master's doctor reports and failing on a new line or a crash, failed pre-flight
-skips full runs, one CXX failing, gates and testers writing into the tree still pass and leave it unchanged, a deleted
-tester of the package fails, dirty or unbased worktree refused; no `plan check` gate (03-consistency.py runs it); the
-checks gate: the inventory targets the pull request adds or modifies (o_checked: not 998-/999- aggregates, nested,
-deleted or master-only paths), sorted, in one 07-checks.py --headers run with --only selecting, per header, its coverage,
-stress, extraction ops and includers' quick stages and never a mutation stage (user decision 2026-12-21)
-(o_only_picks, near-miss stems not), --jobs 1 and --logs /tmp/checks, at the largest cap its testers or 07-checks.py
-declare, after the suites and before integration; the `none` line without a changed header; a failing run fails the
-gates and records no suites) -> test_gates_*, test_gates_checks, test_gates_checks_failing, test_gates_checks_master_only,
-test_gates_docs_only_carries_checks;
+gates (all PASS with tested/master and a record per slow gate, gate order, caps and CXX per gate, a Core full header's tester
+quick on g++-14, CXX not leaked, failing gate, plan doctor passing on lines master's doctor reports and failing on a new line or
+a crash, failed pre-flight skips full runs, one CXX failing, gates and testers writing into the tree still pass and leave it
+unchanged, a deleted tester of the package fails, dirty or unbased worktree refused; no `plan check` gate (03-consistency.py runs
+it); the inventory targets the pull request adds or modifies (o_checked: not 998-/999- aggregates, nested, deleted or master-only
+paths), sorted, in three 07-checks.py --headers runs, migration with the short gates, checks and extraction after the suites and
+before integration, each with --only selecting its stages alone and never a mutation stage (user decision 2026-12-21)
+(o_only_picks, near-miss stems not), --jobs 1 and --logs /tmp/checks, the slow two at the largest cap its testers or 07-checks.py
+declare; integration's sanitizers only for a Core change; the `none` line without a changed header; a failing run keeps no
+record) -> test_gates_*, test_gates_checks, test_gates_checks_failing, test_gates_checks_master_only;
+slow gates carried over or rerun (CARRY on the same head, a document fix and a moved master, with records and logs kept, --fresh;
+RERUN with the reason, alone; which changed file, inventory row, note, record, selection, tool version, command, symlink,
+deleted file or missing commit reruns which gate, any path of unknown kind all of them and any file a tool's suite; the library
+files to review again; a run interrupted in a gate or failing in one resumes there; a worktree that changes under a gate voids
+it) -> test_gates_carry, test_gates_rerun, test_stale, test_gates_resume, test_gates_worktree_changed;
+land after master moved (rebased with the short gates, also when it moves again before the fast-forward; stopped with master
+unchanged, naming the slow gates that read a changed file, or on a conflict, which lands once resolved by hand and gated) -> test_land_follows_master, test_land_stops;
 narrowing (after files; operations removed or renamed and rows removed in inventory rows by _11_search.py's entries, a
 status lowered and operations newly missing, lines added to omissions.md, lines removed or added under a Contracts
 heading or a Limits or Handoffs heading of an evidence document, the other sections not, test lines deleted per file,
@@ -140,11 +147,13 @@ the library file a suite tests, which decides its g++-14 mode (a debug tester wi
 test_suites, test_mb_of.
 """
 import argparse
+from contextlib import redirect_stdout
 import copy
 import difflib
 import errno
 import glob
 import importlib.util
+import io
 import fcntl
 import json
 import os
@@ -173,6 +182,7 @@ SJ = '95-Resources/99-sources.json'
 MERGE_REL = '.claude/skills/merge-pr/merge_pr.py'
 CAP_REL = '96-Local Testing/_00_memory_cap.py'
 GATE_REL = '96-Local Testing/_00_memory_gate.py'  # _00_memory_cap.py imports it from its folder (SUP33)
+INPUTS_REL = '96-Local Testing/_00_inputs.py'
 MODE, SEED, ROUNDS = 'full', 42, 20
 REPO = 'Ausp3x/CompProg-Library'
 WHITELIST = ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')
@@ -402,15 +412,17 @@ def o_checked(p):
     return o_header(p) and p.split('/')[1][:4] not in ('998-', '999-')
 
 
-def o_only_picks(only, header):
-    """The stages of 07-checks.py the gate's --only must select for one header, and those it must not: its coverage,
-    stress and extraction ops stages, an includer's quick stage and the migration stage; never a mutation stage (user
-    decision 2026-12-21), its full runs, extraction testers or the whole-tree stages."""
+def o_only_picks(run, only, header):
+    """The stages of 07-checks.py that --only must select for one header in the run `checks` (its coverage, printing and
+    stress stages and an includer's quick stage), `extraction` (ops and lite) or `migration`, and those it must not: the
+    other two runs' stages, a mutation stage (user decision 2026-12-21), its full runs, extraction testers and the
+    whole-tree stages."""
     stem = header.split('/')[1].rsplit('.', 1)[0]
-    want = {f'{stem} coverage': True, f'{stem} stress': True, f'extraction ops {stem}': True, '05-includer quick': True, 'migration': True,
-            f'{stem} mutation': False, f'{stem} full g++': False, f'{stem} full g++-14': False,
-            f'extraction testers {stem}': False, 'integration': False, 'consistency': False, 'braces': False, 'workspace': False}
-    return {name: bool(re.search(only, name)) for name in want}, want
+    of = {f'{stem} coverage': 'checks', f'{stem} printing': 'checks', f'{stem} stress': 'checks', '05-includer quick': 'checks',
+          f'extraction ops {stem}': 'extraction', f'extraction lite {stem}': 'extraction', 'migration': 'migration', f'{stem} mutation': None,
+          f'{stem} full g++': None, f'{stem} full g++-14': None, f'extraction testers {stem}': None, 'integration': None,
+          'consistency': None, 'braces': None, 'workspace': None}
+    return {name: bool(re.search(only, name)) for name in of}, {name: owner == run for name, owner in of.items()}
 
 
 def o_core_full(p):
@@ -646,7 +658,7 @@ def shrink(check, a, b):
 GITIGNORE = '**/__pycache__/\nignored-*\n' + ''.join(l + '\n' for l in (ROOT / '.gitignore').read_text().splitlines() if l.startswith('.claude/'))
 STUB_CONSISTENCY = ('import json, os\nf = "validator-errors.txt"\n'
                     'print(json.dumps({"errors": open(f).read().split() if os.path.exists(f) else []}))\n')
-STUB_GATE = r'''import json, os, subprocess, sys
+STUB_GATE = r'''import json, os, subprocess, sys, time
 NAME = '@NAME@'  # @MB@
 MODE = sys.argv[sys.argv.index('--mode') + 1] if '--mode' in sys.argv else '-'
 ctl = json.load(open('gate-control.json')) if os.path.exists('gate-control.json') else {}
@@ -660,6 +672,8 @@ for path in ctl.get('touch', {}).get(NAME, []):
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
     with open(path, 'a') as f:
         f.write('touched\n')
+if NAME in ctl.get('hang', []):
+    time.sleep(120)
 sys.exit(3 if {NAME, NAME + ':' + MODE, NAME + ':' + MODE + ':' + cxx} & set(ctl.get('fail', [])) else 0)
 '''
 GATE_STUBS = {'96-Local Testing/02-integration.py': ('integration', '_00_memory_cap.ensure(mb=6144)'),
@@ -707,7 +721,7 @@ def commit(root, msg):
 def make_repo(dst, real=False):
     """A main checkout on master with one commit: copies of the scripts, the real or the mini plan, rendered."""
     dst.mkdir(parents=True)
-    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, '.claude/hooks/harness.py',
+    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, INPUTS_REL, '.claude/hooks/harness.py',
                 '.claude/skills/finish/land.py'):
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, dst / rel)
@@ -761,12 +775,15 @@ def sandbox_reason():
     return f'bwrap cannot create namespaces here: {r.stderr.strip()}' if r.returncode else None
 
 
-FAKE_GH = r'''import json, os, sys
+FAKE_GH = r'''import json, os, subprocess, sys
 d, args = os.environ['FAKE_GH_DIR'], sys.argv[1:]
 with open(os.path.join(d, 'calls.jsonl'), 'a') as f:
     f.write(json.dumps(args) + '\n')
 key = {('pr', 'view'): 'view'}.get(tuple(args[:2]), 'other')
 p = lambda ext: os.path.join(d, key + ext)
+if os.path.exists(p('.hook')):  # once: what another session does meanwhile
+    os.rename(p('.hook'), p('.ran'))
+    subprocess.run(['sh', p('.ran')], check=True, stdout=subprocess.DEVNULL)
 if os.path.exists(p('.fail')):
     sys.stderr.write(open(p('.fail')).read())
     sys.exit(1)
@@ -2578,9 +2595,8 @@ class MergePR(Base):
         self.assertNotEqual(r.returncode, 0, r.stdout)
         self.assertIn(f'#7 is checked out at {wt}: land or drop it first', r.stderr, r.stderr)
         self.assertEqual((self.calls(), json.loads(self.state_file().read_text())), ([], st), 'files called gh or rewrote the record')
-        refuse = 'the gates have not passed on this head over the current master'
-        for extra in ({}, {'passed': False, 'tested': head, 'master': master}, {'passed': True, 'tested': self.head, 'master': master},
-                      {'passed': True, 'tested': head, 'master': self.fork}):
+        refuse = 'the gates have not passed on this head: run `gates 7`'
+        for extra in ({}, {'passed': False, 'tested': head, 'master': master}, {'passed': True, 'tested': self.head, 'master': master}):
             self.state_file().write_text(json.dumps(st | extra))
             r = self.mp('land', 7, full_path=True)
             self.assertNotEqual(r.returncode, 0, extra)
@@ -3140,19 +3156,22 @@ class Gates(Base):
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         suites = [X_TESTER, D_TESTER]
         names = ['consistency', 'plan doctor', *(f'{s} {k}' for s in suites for k in ('quick', 'full g++', 'quick g++-14' if s == X_TESTER else 'full g++-14')),
-                 'integration sanitizers', 'workspace check']
+                 'integration', 'workspace check']
         self.assertEqual(result, [('PASS', n) for n in names], info)
         self.assertEqual(r.returncode, 0, info)
         head, master = git(self.wt, 'rev-parse', 'HEAD'), git(self.main, 'rev-parse', 'master')
         self.assertEqual(r.stdout.splitlines()[-1], f'PASS: gates on {head[:12]} over master {master[:12]}', info)
         self.assertIn('suites: 01-x_tester.py, 01-d_tester.py', r.stdout, info)
-        self.assertEqual(json.loads(self.state_file().read_text()), st | {'tested': head, 'master': master, 'passed': True, 'suites': [head, master]}, info)
+        after = self.record()
+        records = after.pop('gates')
+        self.assertEqual(after, st | {'tested': head, 'master': master, 'passed': True, 'review': []}, info)
+        self.assertEqual((list(records), {g['head'] for g in records.values()}), (names[2:-1], {head}), info)
         main_cap, pre = self.caps()
         want = [('d', 'full', 'g++', main_cap, ['--mode', 'full', '--seed', '1']), ('d', 'full', 'g++-14', main_cap, ['--mode', 'full', '--seed', '1']),
                 ('d', 'quick', 'None', pre, ['--mode', 'quick', '--seed', '1']),
                 ('x', 'full', 'g++', 16384 << 20, ['--mode', 'full', '--seed', '1']), ('x', 'quick', 'g++-14', 16384 << 20, ['--mode', 'quick', '--seed', '1']),  # a Core full header's tester
                 ('x', 'quick', 'None', pre, ['--mode', 'quick', '--seed', '1']),
-                ('integration', '-', 'None', 6144 << 20, ['--sanitizers']), ('workspace', '-', 'None', main_cap, ['--check'])]
+                ('integration', '-', 'None', 6144 << 20, []), ('workspace', '-', 'None', main_cap, ['--check'])]
         got = sorted((g['name'], g['mode'], g['cxx'], int(g['mem']), g['args']) for g in runs)
         self.assertEqual(got, sorted(want), info)
         self.assertEqual(git(self.wt, 'status', '--porcelain'), '', info)
@@ -3161,11 +3180,11 @@ class Gates(Base):
     NONE = 'checks: none (no changed library header)'
 
     def no_checks(self, r, info):
-        """The pull request changes no library header: the `none` line once, after the suite gates, before integration."""
+        """The pull request changes no library header: the `none` line once, right after the list of suites and before their gates."""
         lines = r.stdout.splitlines()
         self.assertEqual(lines.count(self.NONE), 1, info)
         at, suite = lines.index(self.NONE), [k for k, l in enumerate(lines) if '_tester.py' in l]
-        self.assertTrue(lines[at + 1].startswith(('PASS integration sanitizers', 'FAIL integration sanitizers')) and all(k < at for k in suite), info)
+        self.assertTrue(lines[at - 1].startswith('suites: ') and all(k > at for k in suite if ' s, exit ' in lines[k]), info)
 
     def expect_fail(self, r, result, failed, info):
         self.assertEqual(r.returncode, 1, info)
@@ -3180,7 +3199,7 @@ class Gates(Base):
         self.state(None)
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
-        self.expect_fail(r, result, ['integration sanitizers'], info)
+        self.expect_fail(r, result, ['integration'], info)
         self.assertEqual(len(result), 7, info)
         self.no_checks(r, info)
 
@@ -3193,102 +3212,280 @@ class Gates(Base):
     def record(self):
         return json.loads(self.state_file().read_text())
 
-    def rerun(self, rel, text='# doc\n'):
-        """Commits rel and reruns the gates; (result, info, return code, new head)."""
-        write(self.wt, rel, text)
-        head = commit(self.wt, 'fix')
+    def moved(self, files, base=True):
+        """Another session lands files on master (or, without base, the pull request gains them); the worktree is rebased and
+        the gates run: (gates run, gates carried, info, return code)."""
+        root = self.main if base else self.wt
+        for rel, text in files.items():
+            if isinstance(text, tuple):  # ('link', target)
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).symlink_to(text[1])
+            else:
+                write(root, rel, text)
+        commit(root, 'moved')
+        if base:
+            git(self.wt, 'rebase', '-q', 'master')
         r, result, _ = self.gates()
-        return result, self.info(rel=rel, stdout=r.stdout, stderr=r.stderr), r.returncode, head
+        return self.names(result), self.carried(r), self.info(files=list(files), stdout=r.stdout, stderr=r.stderr), r.returncode
 
-    def test_gates_docs_only_carry(self):
-        """Evidence documents alone: the suites and integration carry over, the rest reruns, and land's record names the new head."""
+    def carried(self, r):
+        return [l[6:].rsplit(': passed on ', 1)[0] for l in r.stdout.splitlines() if l.startswith('CARRY ')]
+
+    def slow(self):
+        return list(self.record()['gates'])
+
+    def test_gates_carry(self):
+        """Slow gates that passed carry over, keeping their records and logs, on the same head, after an evidence document of the
+        pull request changes and after master moves by files no slow gate reads; the short gates run each time, --fresh runs all."""
         self.state()
         first = self.gates()[0]
         self.assertEqual(first.returncode, 0, first.stdout)
-        gated = git(self.wt, 'rev-parse', 'HEAD')
-        master = git(self.main, 'rev-parse', 'master')
-        logs = sorted(p.name for p in (self.main / '.claude/merge-pr/7').glob('*_tester*.log'))
-        self.assertTrue(logs)
-        for k in range(2):  # a second document fix still measures from the head the suites passed on
-            result, info, code, head = self.rerun(self.DOC, f'# doc {k}\n')
-            self.assertEqual((code, result), (0, [('PASS', n) for n in self.FAST]), info)
-            self.assertIn(f'carried over from {gated[:12]}', info, info)
+        gated, slow = git(self.wt, 'rev-parse', 'HEAD'), self.slow()
+        logs = lambda: {p.name: p.stat().st_mtime_ns for p in (self.main / '.claude/merge-pr/7').glob('*.log')}
+        before = logs()
+        self.assertEqual((len(slow), len(before)), (7, 10))
+        for base, files in ((True, {}), (False, {self.DOC: '# doc\n'}), (False, {self.DOC: '# doc 2\n'}),
+                            (True, {'01-Core/Docs/02-m.md': '# m\n', '95-Resources/x.json': '{}\n', '.claude/hooks/x.py': 'x = 1\n', 'README.md': '# r\n'})):
+            if files:
+                ran, carried, info, code = self.moved(files, base)
+            else:
+                r, result, _ = self.gates()
+                ran, carried, info, code = self.names(result), self.carried(r), self.info(stdout=r.stdout), r.returncode
+            self.assertEqual((code, ran, carried), (0, self.FAST, slow), info)
             st = self.record()
-            self.assertEqual((st['tested'], st['master'], st['passed'], st['suites']), (head, master, True, [gated, master]), info)
-            self.assertEqual(sorted(p.name for p in (self.main / '.claude/merge-pr/7').glob('*_tester*.log')), logs, info)
+            self.assertEqual((st['tested'], st['master'], st['passed'], {g['head'] for g in st['gates'].values()}),
+                             (git(self.wt, 'rev-parse', 'HEAD'), git(self.main, 'rev-parse', 'master'), True, {gated}), info)
+            now = logs()
+            self.assertEqual((set(now), {k for k in now if now[k] != before[k]}), (set(before), {'consistency.log', 'plan_doctor.log', 'workspace_check.log'}), info)
+        r = self.mp('gates', 7, '--fresh', full_path=True, cfg=())
+        self.assertEqual((r.returncode, self.carried(r), len(self.slow())), (0, [], 7), r.stdout)
 
-    def test_gates_docs_only_carries_checks(self):
-        """A document fix carries the checks of changed headers over with the suites and checks no mutation record, a
-        malformed `Mutation sample` line included (user decision 2026-12-21)."""
-        self.header_pr()
-        self.state('C01')
-        first = self.gates()[1]
-        self.assertIn(('PASS', 'checks'), first)
-        result, info, code, _ = self.rerun('02-Data Structures/Docs/05-x.md', 'Mutation sample (bad)\n')
-        self.assertEqual((code, self.names(result)), (0, self.FAST), info)
-        self.assertIn('suites, checks and integration: carried over from', info, info)
-
-    def test_gates_docs_only_after_a_fast_failure(self):
-        """The suites passed but a gate that reads the documents failed: fixing the document does not cost the suites again."""
+    def test_gates_rerun(self):
+        """A file a slow gate reads reruns that gate alone and says why; a file of unknown kind reruns them all."""
         self.state()
         self.gates()
-        gated, st = git(self.wt, 'rev-parse', 'HEAD'), self.record()
-        self.state_file().write_text(json.dumps(st | {'passed': False}))
-        result, info, code, head = self.rerun(self.DOC)
-        self.assertEqual((code, self.names(result), self.record()['passed'], self.record()['tested'], self.record()['suites'][0]),
-                         (0, self.FAST, True, head, gated), info)
+        slow = self.slow()
+        for base, files, want in ((True, {'06-Miscellaneous/04-m.hpp': '#pragma once\n'}, ['integration']),
+                                  (False, {D_TESTER: gate_stub('d', '') + '# edited\n'}, [k for k in slow if D_TESTER in k]),
+                                  (True, {'notes.txt': 'line 1\nmaster\n'}, slow)):
+            ran, carried, info, code = self.moved(files, base)
+            self.assertEqual((code, [k for k in ran if k not in self.FAST], carried), (0, want, [k for k in slow if k not in want]), info)
+            for k in want:
+                self.assertIn(f'RERUN {k}: {next(iter(files))} changed', info, info)
 
-    def test_gates_records_suites_beside_a_fast_failure(self):
-        self.control({'fail': ['workspace']})
-        self.state()
-        r, result, _ = self.gates()
-        info = self.info(stdout=r.stdout, stderr=r.stderr)
-        self.expect_fail(r, result, ['workspace check'], info)
-        self.assertEqual(self.record()['suites'], [git(self.wt, 'rev-parse', 'HEAD'), git(self.main, 'rev-parse', 'master')], info)
+    def test_gates_resume(self):
+        """A run interrupted in one slow gate, and one in which a gate failed, keep what passed: the next run starts there,
+        after the interruption once the stub no longer hangs."""
+        for control in ({'hang': ['integration']}, {'fail': ['integration']}):
+            self.control(control)
+            self.state()
+            if 'hang' in control:
+                log = self.main / '.claude/merge-pr/7/integration.log'
+                p = subprocess.Popen([sys.executable, str(self.main / MERGE_REL), 'gates', '7'], cwd=self.main, stdout=subprocess.PIPE,
+                                     stderr=subprocess.STDOUT, text=True, env=self.env(full_path=True, cfg=()))
+                end = time.time() + 120
+                while time.time() < end and p.poll() is None and not (log.is_file() and 'GATE ' in log.read_text()):
+                    time.sleep(0.05)
+                p.send_signal(signal.SIGINT)
+                out = p.communicate(timeout=60)[0]
+                self.assertIn('KeyboardInterrupt', out)
+            else:
+                out = self.gates()[0].stdout
+            st = self.record()
+            suites = [k for k in st['gates'] if '_tester.py' in k]
+            self.assertEqual((st['passed'], len(suites), len(st['gates'])), (False, 6, 6), out)
+            r = self.mp('land', 7, full_path=True)
+            self.assertIn('the gates have not passed on this head: run `gates 7`', r.stderr)
+            if 'hang' in control:  # a fix: the stubs' control file is of unknown kind, so the records are moved to the head it makes
+                self.control({})
+                st['gates'] = {k: g | {'head': git(self.wt, 'rev-parse', 'HEAD')} for k, g in st['gates'].items()}
+                self.state_file().write_text(json.dumps(st))
+            r, result, _ = self.gates()  # the suites carry; the gate that hung or failed runs
+            self.assertEqual((self.carried(r), self.names(result), r.returncode),
+                             (suites, ['consistency', 'plan doctor', 'integration', 'workspace check'], int('fail' in control)), r.stdout)
+            self.assertFalse(list(self.state_file().parent.glob('*.tmp')), 'the record is replaced whole')
 
-    def test_gates_docs_only_refused(self):
-        """Anything but a regular evidence document runs everything; each case starts from suites passed on the previous head."""
-        self.state()
-        self.gates()
-        full = len(self.gates()[1])  # the same head again: nothing changed, so nothing carries
-        self.assertEqual(full, 10)
-        for rel, text in (('01-Core/00-index.md', '# i\n'), ('01-Core/Docs/sub/x.md', '# s\n'), ('01-Core/Docs/x.txt', 't\n'),
-                          ('01-Core/Docs/CLAUDE.md', '# c\n'), ('01-Core/Docs/.x.md', '# h\n'), ('09-Contest Testing/Docs/x.md', '# o\n'),
-                          ('96-Local Testing/01-Core/Docs/x.md', '# t\n'), ('01-Core/01-x.hpp', '#pragma once\n')):
-            result, info, code, head = self.rerun(rel, text)
-            self.assertIn('integration sanitizers', self.names(result), info)
-            self.assertEqual(self.record()['suites'][0], head, info)
-        write(self.wt, self.DOC, '# with code\n')
-        result, info, code, head = self.rerun('notes.txt', 'changed\n')
-        self.assertIn('integration sanitizers', self.names(result), info)
-        (self.wt / '01-Core/Docs/link.md').symlink_to('01-x.md')
-        result, info, code, head = self.rerun(self.DOC, '# beside a symlink\n')
-        self.assertIn('integration sanitizers', self.names(result), info)
+    def test_gates_worktree_changed(self):
+        """A commit or an uncommitted file that appears in the worktree while a gate runs voids it: FAIL and no record."""
+        for how in ('commit', 'file'):
+            self.state()
+            real, seen = MP.sandboxed, []
 
-    def test_gates_docs_only_needs_same_master(self):
-        """master moved, even by a document alone: the rebased head differs from the gated one only in documents, and still runs everything."""
-        self.state()
-        self.gates()
+            def sandboxed(cmd, wt, mb, log, env=None):
+                seen.append(cmd)
+                log.write_text('')
+                if len(seen) == 3:  # the first suite's quick run
+                    write(self.wt, 'late.md', how + '\n')
+                    if how == 'commit':
+                        commit(self.wt, 'late')
+                return 0
+            with (patch.dict(os.environ, ISOLATED, clear=True), patch.dict(MP.git.__kwdefaults__, cwd=self.main), patch.object(MP, 'ROOT', self.main),
+                  patch.object(MP, 'STATE', self.main / '.claude/merge-pr'),
+                  patch.object(MP, 'sandboxed', sandboxed), redirect_stdout(io.StringIO()) as out):
+                self.assertEqual(MP.gates(7), 1)
+            self.assertIn(f'the worktree changed while {X_TESTER} quick ran, so its result is void', out.getvalue())
+            self.assertEqual((self.record()['gates'], self.record()['passed']), ({}, False), out.getvalue())
+            (self.wt / 'late.md').unlink()
+            if how == 'commit':
+                commit(self.wt, 'gone')
+            self.assertIs(MP.sandboxed, real)
+
+    def test_stale(self):
+        """What reruns which slow gate, on a pull request changing 02-Data Structures/05-x.hpp (whose tester includes it through
+        01-d.hpp's) and a Python module: hand-written expectations per changed file, tool version, command and head."""
+        ds, tests = '02-Data Structures', '96-Local Testing/02-Data Structures'
+        for rel, text in {f'{ds}/05-x.hpp': '#pragma once\n', f'{ds}/06-far.hpp': '#pragma once\n', f'{ds}/01-d.hpp': '#pragma once\n#include "05-x.hpp"\n',
+                          f'{tests}/01-d_tester.cpp': '#include "../../02-Data Structures/01-d.hpp"\n', f'{tests}/05-x_tester.py': 'import _00_r\n',
+                          f'{tests}/06-far_tester.py': '', f'{tests}/00-oracle.hpp': '', '96-Local Testing/_00_r.py': '',
+                          '96-Local Testing/05-extraction.py': '', '96-Local Testing/06-compare.py': '', '09-Contest Testing/10-grab.py': '',
+                          '08-Python/004-s.py': '', '08-Python/005-t.py': '', '99-Workspace/template.cpp': '',
+                          f'{ds}/00-index.md': '| `05-x.hpp` | Basic | a | partial |\n| `06-far.hpp` | Basic | b | planned |\n'}.items():
+            write(self.wt, rel, text)
+        write(self.wt, D_TESTER, 'x\n')
+        head = commit(self.wt, 'tree')
+        headers, d, tools = [f'{ds}/05-x.hpp', '08-Python/004-s.py'], [D_TESTER], {'g++': '16'}
+        with patch.dict(os.environ, ISOLATED, clear=True), patch.object(MP, 'ROOT', self.main):
+            slow = MP.slow_gates(self.wt, d, headers, False)
+            self.assertEqual(list(slow), [f'{D_TESTER} quick', f'{D_TESTER} full g++', f'{D_TESTER} full g++-14', 'checks', 'extraction', 'integration'])
+            short = {k: 'd' if D_TESTER in k else k for k in slow}
+            record = {k: {'head': head, 'command': [g[0], g[2]], 'tools': tools, 'files': g[3]} for k, g in slow.items()}
+            every = {'d', 'checks', 'extraction', 'integration'}
+
+            def reruns(now, tools=tools, record=record, slow=slow):
+                return {short[k] for k, g in slow.items() if MP.stale(record[k], g, now, tools, self.wt)}
+            self.assertEqual(reruns(head), set())
+            for rel, want in ((f'{ds}/05-x.hpp', every), (f'{ds}/01-d.hpp', every), (f'{ds}/06-far.hpp', {'extraction', 'integration'}),
+                              (f'{ds}/07-new.hpp', {'extraction', 'integration'}), (f'{ds}/Docs/x.hpp', {'extraction', 'integration'}),
+                              ('08-Python/005-t.py', {'checks', 'extraction'}), (f'{tests}/01-d_tester.cpp', {'d', 'checks'}), (f'{tests}/01-d_more.cpp', {'d', 'checks'}),
+                              (f'{tests}/05-x_tester.py', {'checks'}), (f'{tests}/06-far_tester.py', set()), (f'{tests}/00-oracle.hpp', {'d', 'checks'}),
+                              (f'{tests}/_05_help.py', {'d', 'checks'}), ('96-Local Testing/_00_r.py', every), ('96-Local Testing/_00_memory_cap.py', every),
+                              ('96-Local Testing/00-print.hpp', every), ('96-Local Testing/01-Core/01-x_tester.py', {'integration'}),
+                              ('99-Workspace/template.cpp', {'integration'}), ('96-Local Testing/02-integration.py', {'integration'}),
+                              ('96-Local Testing/05-extraction.py', {'extraction'}), ('09-Contest Testing/10-grab.py', {'extraction'}),
+                              ('09-Contest Testing/_11_t.tsv', {'extraction'}), ('98-Team Notebook/05-dependencies.py', {'extraction'}),
+                              ('96-Local Testing/06-compare.py', {'checks'}), ('96-Local Testing/07-checks.py', {'checks', 'extraction'}),
+                              (f'{PLAN_REL}/plan.py', {'checks', 'extraction'}), ('96-Local Testing/08-migration.py', set()),
+                              (f'{PLAN_REL}/worktree.py', set()), (f'{ds}/Docs/05-x.md', set()), ('01-Core/Docs/sub/x.md', set()), ('CLAUDE.md', set()),
+                              ('96-Local Testing/03-consistency.py', set()), ('96-Local Testing/00-Tools/10-merge_tester.py', set()),
+                              ('95-Resources/99-sources.json', set()), ('00-Guidelines/05-testing.md', set()), ('.claude/skills/x/y.py', set()),
+                              ('notes.txt', every), ('.gitignore', every), ('10-New/01-x.hpp', every), (f'{ds}/05-x.inc', every), ('96-Local Testing/09-new.py', every)):
+                with self.subTest(rel):
+                    write(self.wt, rel, f'changed {rel}\n')
+                    now, after = commit(self.wt, 'one'), MP.slow_gates(self.wt, d, headers, False)
+                    git(self.wt, 'reset', '-q', '--hard', head)
+                    self.assertEqual(reruns(now, slow=after), want, rel)
+            tool = '96-Local Testing/00-Tools/13-t_tester.py'
+            write(self.wt, tool, 'x\n')
+            at = commit(self.wt, 'a tool tester')
+            suite = MP.slow_gates(self.wt, [tool], [], False)[f'{tool} quick']
+            for rel in ('09-Contest Testing/10-grab.py', '.claude/hooks/x.py', '97-Online Testing/03-workspace.py', '00-Guidelines/05-testing.md'):
+                write(self.wt, rel, f'changed {rel}\n')
+                self.assertEqual(MP.stale({'head': at, 'command': [suite[0], suite[2]], 'tools': tools, 'files': suite[3]}, suite, commit(self.wt, 'one'), tools, self.wt),
+                                 f'{rel} changed', 'a tool\'s tester loads its subject by path')
+                git(self.wt, 'reset', '-q', '--hard', at)
+            git(self.wt, 'reset', '-q', '--hard', head)
+            package = lambda **kw: {f'{PLAN_REL}/packages.json': json.dumps({'packages': [{'id': 'Z1', 'targets': [], 'support_targets': headers[:1], 'focus': 'x', 'status': 'planned'} | kw]})}
+            index = f'{ds}/00-index.md'
+            for what, files, want in (('its row', {index: '| `05-x.hpp` | Basic | a; b | partial |\n| `06-far.hpp` | Basic | b | planned |\n'}, {'extraction'}),
+                                      ('another row', {index: '| `05-x.hpp` | Basic | a | partial |\n| `06-far.hpp` | Basic | c | planned |\n'}, set()),
+                                      ('a mini row of Core', {'01-Core/00-index.md': '| `08-ymini.hpp` | yes | a | planned |\n'}, {'extraction'}),
+                                      ('a note', {f'{ds}/Docs/00-notes.md': '- no Lite form: `05-x.hpp`\n'}, {'extraction'}),
+                                      ('a record', {f'{ds}/Docs/05-x.md': 'full-only until `a`\n'}, {'extraction'}),
+                                      ('a coverage record', {f'{ds}/Docs/05-x.md': 'Coverage run (2026-12-22, header blob `0`)\n'}, {'checks'}),
+                                      ('a package that makes its findings wait', package(focus='of 2026-11-05'), {'extraction'}),
+                                      ('its support package, else', package(), set()),
+                                      ('the selection', {'98-Team Notebook/02-selection.json': json.dumps({'selected': headers[:1]})}, {'extraction'})):
+                for rel, text in files.items():
+                    write(self.wt, rel, text)
+                self.assertEqual(reruns(commit(self.wt, what)), want, what)
+                git(self.wt, 'reset', '-q', '--hard', head)
+            (self.wt / '01-Core/Docs').mkdir(exist_ok=True)
+            (self.wt / '01-Core/Docs/link.md').symlink_to('01-x.md')
+            self.assertEqual(reruns(commit(self.wt, 'a symlink')), every)
+            git(self.wt, 'reset', '-q', '--hard', head)
+            (self.wt / f'{tests}/01-d_tester.cpp').unlink()  # read when the gate passed, gone now
+            gone = commit(self.wt, 'a deleted file')
+            self.assertEqual(reruns(gone, slow=MP.slow_gates(self.wt, d, headers, False)), {'d', 'checks'})
+            git(self.wt, 'reset', '-q', '--hard', head)
+            self.assertEqual((reruns(head, {'g++': '17'}), reruns(head, {'g++': '16', 'new': '1'}), reruns(head, {})), (every, every, every), 'a tool')
+            self.assertEqual(reruns(head, record={k: r | {'head': 'e' * 40} for k, r in record.items()}), every, 'the recorded commit is gone')
+            self.assertEqual(reruns(head, slow=MP.slow_gates(self.wt, d, headers[:1], False)), {'checks', 'extraction'}, 'fewer headers: another command')
+            write(self.wt, f'{ds}/05-x.hpp', 'landed\n')
+            write(self.wt, f'{ds}/06-far.hpp', 'landed\n')
+            write(self.wt, f'{tests}/01-d_tester.cpp', 'landed\n')
+            now = commit(self.wt, 'a landing')
+            self.assertEqual([MP.landed(st, slow, now, self.wt) for st in ({}, {'master': now}, {'master': head})], [[], [], [f'{ds}/05-x.hpp']],
+                             'to review again: the library files a suite or checks reads')
+            git(self.wt, 'reset', '-q', '--hard', head)
+            core = MP.slow_gates(self.wt, d, headers, True)
+            self.assertEqual((list(core)[-1], core['integration sanitizers'][0][2:]), ('integration sanitizers', ['--sanitizers']))
+        seen = MP.versions()
+        self.assertRegex(seen['g++'], r'\d+\.\d+')
+        self.assertTrue(re.fullmatch(r'[0-9a-f]{40}', seen['merge_pr.py']) and re.fullmatch(r'[0-9a-f]{40}', seen['_00_inputs.py']), seen)
+
+    def landable(self):
+        """Gates passed on the pull request, and gh shows it open with the head `files` read."""
+        st = self.state()
+        r = self.gates()[0]
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        (self.fake / 'view.out').write_text(json.dumps({'state': 'OPEN', 'headRefOid': st['head']}))
+
+    def land(self):
+        r = self.mp('land', 7, full_path=True)
+        return r, self.info(stdout=r.stdout, stderr=r.stderr)
+
+    def test_land_follows_master(self):
+        """master moved after the gates, and again while land runs (the fake gh commits to it), by files no slow gate reads: land
+        rebases twice, runs the short gates each time and fast-forwards; every session's commit and the pull request's are on master."""
+        self.landable()
         write(self.main, '01-Core/Docs/02-m.md', '# m\n')
-        commit(self.main, 'master doc')
-        git(self.wt, 'rebase', '-q', 'master')
-        r, result, _ = self.gates()
-        self.assertIn('integration sanitizers', self.names(result), self.info(stdout=r.stdout))
+        commit(self.main, 'first')
+        main = shlex.quote(str(self.main))
+        (self.fake / 'view.hook').write_text(f'cd {main} && echo late > README.md && git add README.md && git commit -q -m second\n')
+        r, info = self.land()
+        self.assertEqual(r.returncode, 0, info)
+        self.assertEqual(git(self.main, 'log', '--format=%s', '-3').splitlines(), ['pr adds a tester', 'second', 'first'], info)
+        self.assertEqual((r.stdout.count('master moved since the gates passed'), len(self.carried(r)), self.wt.exists(), self.state_file().exists()),
+                         (2, 14, False, False), info)
+        self.assertIn(f'Landed #7 on master at {git(self.main, "rev-parse", "master")[:12]}.', r.stdout, info)
 
-    def test_gates_docs_only_needs_suites_passed(self):
-        """A failed suite or integration records nothing to carry, so the document fix runs them again."""
-        self.control({'fail': ['integration']})
-        self.state()
+    def test_land_stops(self):
+        """land leaves master alone when a landing changed a file a slow gate reads (it names the gates, and `gates` then runs only
+        them), when a short gate fails on the rebased head, and when the rebase conflicts; once that is resolved by hand, `gates` reruns
+        what the resolved file concerns and land lands."""
+        self.landable()
+        write(self.main, '06-Miscellaneous/04-m.hpp', '#pragma once\n')
+        master = commit(self.main, 'a header')
+        r, info = self.land()
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, master), info)
+        self.assertIn('NEEDED integration: 06-Miscellaneous/04-m.hpp changed\n', r.stdout, info)
+        self.assertEqual(r.stdout.count('NEEDED '), 1, info)
+        self.assertIn('Run `gates 7`', r.stderr, info)
         r, result, _ = self.gates()
-        self.expect_fail(r, result, ['integration sanitizers'], self.info(stdout=r.stdout))
-        self.assertIsNone(self.record()['suites'])
-        result, info, code, head = self.rerun(self.DOC)
-        self.assertEqual((code, [n for s, n in result if s == 'FAIL']), (1, ['integration sanitizers']), info)
-        self.control({'fail': ['d']})
+        self.assertEqual((r.returncode, self.names(result)), (0, ['consistency', 'plan doctor', 'integration', 'workspace check']), r.stdout)
+        self.doctor_problem(self.wt)  # a short gate that fails: the pull request's plan gains a doctor line
         r, result, _ = self.gates()
-        self.assertIsNone(self.record()['suites'], self.info(stdout=r.stdout))
-        result, info, code, head = self.rerun(self.DOC, '# again\n')
-        self.assertTrue(any('_tester.py' in n for n in self.names(result)), info)
+        self.assertEqual([n for s, n in result if s == 'FAIL'], ['plan doctor'], r.stdout)
+        r, info = self.land()
+        self.assertIn('the gates have not passed on this head', r.stderr, info)
+        git(self.wt, 'reset', '-q', '--hard', 'HEAD~1')
+        self.assertEqual(self.gates()[0].returncode, 0)
+        write(self.main, D_TESTER, 'conflict\n')
+        master = commit(self.main, 'the same file')
+        head = git(self.wt, 'rev-parse', 'HEAD')
+        r, info = self.land()
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master'), git(self.wt, 'rev-parse', 'HEAD')), (1, master, head), info)
+        self.assertIn('the sync stopped (see above); master is unchanged', r.stderr, info)
+        subprocess.run(['git', 'rebase', '-q', 'master'], cwd=self.wt, env=ISOLATED, capture_output=True)
+        write(self.wt, D_TESTER, gate_stub('d', '') + '# resolved\n')
+        git(self.wt, 'add', '-A')
+        git(self.wt, '-c', 'core.editor=true', 'rebase', '--continue')
+        r, info = self.land()
+        self.assertIn('the gates have not passed on this head', r.stderr, info)
+        r, result, _ = self.gates()
+        self.assertEqual((r.returncode, [n for n in self.names(result) if n not in self.FAST]), (0, [k for k in self.slow() if D_TESTER in k]), r.stdout)
+        r, info = self.land()
+        self.assertEqual((r.returncode, git(self.main, 'log', '--format=%s', '-1')), (0, 'pr adds a tester'), info)
 
     def doctor_problem(self, root, index=0):
         """Package `index` in progress without a note: a line only `plan.py doctor` reports."""
@@ -3390,7 +3587,8 @@ class Gates(Base):
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         self.expect_fail(r, result, [f'{D_TESTER} quick'], info)
-        self.assertIn(f'SKIP {D_TESTER} full runs: the quick pre-flight failed', r.stdout, info)
+        for run in ('full g++', 'full g++-14'):
+            self.assertIn(f'SKIP {D_TESTER} {run}: the quick pre-flight failed', r.stdout.splitlines(), info)
         self.assertEqual([n for _, n in result if ' full ' in n], [], info)
         self.assertEqual(sorted(g['mode'] for g in runs if g['name'] == 'd'), ['quick'], info)
 
@@ -3427,6 +3625,7 @@ class Gates(Base):
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         self.expect_fail(r, result, [], info)
+        self.assertIn('integration sanitizers', self.names(result), 'a Core test changed')
         self.assertIn(f'FAIL {X_TESTER}: the pull request deletes a tester of its package', r.stdout.splitlines(), info)
         self.assertIn('suites: 01-d_tester.py', r.stdout.splitlines(), info)
         self.assertEqual(len(result), 7, info)
@@ -3456,21 +3655,23 @@ class Gates(Base):
         self.assertEqual(want, ['01-Core/03-z.hpp', '01-Core/04-zmini.hpp', '02-Data Structures/05-x.hpp', '03-Geometry/07-y.hpp', '07-Strings/04-s.py'])
         return want
 
-    def expect_checks(self, r, result, runs, want, cap, info, status='PASS'):
-        """One checks gate with status, right after the last suite gate and before integration, at cap: 07-checks.py
-        --headers want, --only selecting each header's stages by o_only_picks, one job, logs in the sandbox's /tmp."""
+    def expect_checks(self, r, result, runs, want, cap, info, core=True, failed=()):
+        """The migration run after plan doctor and the runs checks and extraction between the last suite and integration, with
+        its sanitizers for a Core change: 07-checks.py --headers want, --only selecting each header's stages by o_only_picks, one
+        job, logs in the sandbox's /tmp, the slow two at cap."""
         names = [n for _, n in result]
-        self.assertEqual([(s, n) for s, n in result if n == 'checks'], [(status, 'checks')], info)
-        at = names.index('checks')
-        self.assertTrue(names[at + 1] == 'integration sanitizers' and '_tester.py' in names[at - 1], info)
+        self.assertEqual(names[1:3], ['plan doctor', 'migration'], info)
+        self.assertEqual(names[-4:], ['checks', 'extraction', 'integration sanitizers' if core else 'integration', 'workspace check'], info)
+        self.assertEqual([n for s, n in result if s == 'FAIL'], list(failed), info)
         self.assertNotIn(self.NONE, r.stdout, info)
-        mine = [g for g in runs if g['name'] == 'checks']
-        self.assertEqual([(g['mode'], g['cxx'], int(g['mem'])) for g in mine], [('-', 'None', cap)], info)
-        args = mine[0]['args']
-        self.assertEqual(args[:len(want) + 2] + args[len(want) + 3:], ['--headers', *want, '--only', '--jobs', '1', '--logs', '/tmp/checks'], info)
-        for h in want:
-            got, expect = o_only_picks(args[len(want) + 2], h)
-            self.assertEqual(got, expect, f'{info} {h}')
+        mine, picked = [g for g in runs if g['name'] == 'checks'], []
+        self.assertEqual(sorted((g['mode'], g['cxx'], int(g['mem'])) for g in mine), sorted([('-', 'None', cap)] * 2 + [('-', 'None', self.caps()[0])]), info)
+        for g in mine:
+            args = g['args']
+            self.assertEqual(args[:len(want) + 2] + args[len(want) + 3:], ['--headers', *want, '--only', '--jobs', '1', '--logs', '/tmp/checks'], info)
+            only = args[len(want) + 2]
+            picked += [run for run in ('checks', 'extraction', 'migration') if all(len({*map(str, o_only_picks(run, only, h))}) == 1 for h in want)]
+        self.assertEqual(sorted(picked), ['checks', 'extraction', 'migration'], info)
 
     def test_gates_checks(self):
         """The changed headers, a contest header, a mini, a Core full one and a Python module among them, go to one
@@ -3490,10 +3691,9 @@ class Gates(Base):
         self.state(None)
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
-        self.expect_fail(r, result, ['checks'], info)
-        self.expect_checks(r, result, runs, want, self.caps()[0], info, 'FAIL')
-        self.assertEqual(result[-2:], [('PASS', 'integration sanitizers'), ('PASS', 'workspace check')], info)
-        self.assertIsNone(self.record()['suites'], info)
+        self.expect_fail(r, result, ['migration', 'checks', 'extraction'], info)
+        self.expect_checks(r, result, runs, want, self.caps()[0], info, failed=['migration', 'checks', 'extraction'])
+        self.assertFalse({'checks', 'extraction'} & set(self.record()['gates']), info)
 
     def test_gates_checks_master_only(self):
         """Headers master adds or changes after the branch point, the pull request rebased on it: not the pull request's."""
@@ -3508,7 +3708,7 @@ class Gates(Base):
         self.state(None)
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
-        self.assertEqual((r.returncode, [n for _, n in result if n == 'checks']), (0, []), info)
+        self.assertEqual((r.returncode, [n for _, n in result if n in ('checks', 'extraction', 'migration')]), (0, []), info)
         self.no_checks(r, info)
         write(self.wt, '05-Mathematics/02-kept.hpp', '#pragma once\n// pr\n')
         commit(self.wt, 'pr changes one header')
@@ -3516,7 +3716,7 @@ class Gates(Base):
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         self.assertEqual(r.returncode, 0, info)
-        self.expect_checks(r, result, runs, ['05-Mathematics/02-kept.hpp'], self.caps()[0], info)
+        self.expect_checks(r, result, runs, ['05-Mathematics/02-kept.hpp'], self.caps()[0], info, core=False)
 
     def test_run_overlay(self):
         self.state()

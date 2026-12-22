@@ -184,7 +184,7 @@ The SUP23 sweep reopened 19 packages and left 32 verified rows that `plan.py doc
 
 - **Doctor Compared with master.** The `plan doctor` gate fails only on a problem master's own doctor does not report under the same package heading. `plan.py` and its rule stay as they were, because exempting reopened packages would also hide a row marked verified too early. Doctor stays red on master until those packages finish.
 - **mewt in the Sandbox.** The sandbox binds the directory of the mewt that `PATH` links to, read-only, so a `/merge-pr` fix can rerun a campaign through `merge_pr.py run`.
-- **Docs-Only Re-gate.** A commit that changes only evidence documents keeps the suites and integration that passed over the same master and reruns the gates that read those documents. `M land` still needs gates on the current head: accepting any head with unchanged code would land a broken record or inventory row unchecked.
+- **Docs-Only Re-gate** (replaced on 2026-12-22, Merge Gates beside Landings). A commit that changes only evidence documents keeps the suites and integration that passed over the same master and reruns the gates that read those documents. `M land` still needs gates on the current head: accepting any head with unchanged code would land a broken record or inventory row unchecked.
 
 ## 2026-11-10 SUP26 Re-review
 
@@ -803,3 +803,15 @@ SUP28's reviewer ran 16 hand-made mutants, and the session started a second run 
 - **Fable Stops, Others Warn.** A Fable session of 2026-12-17 ran under experiment `ba9b33b1067dcd6b` with 58% less thinking per main-thread reply than usual, which the user noticed only from its behavior. Core full types depend on that thinking, so a Fable session under an experiment nobody accepted stops, keeping only what it needs to explain itself, and any other session warns (user decision; [00-harness-audit.md](13-Plan/Docs/00-harness-audit.md), Experiment Guard).
 - **Acceptance Is the User's.** The acceptance command refuses a shell Claude Code started, as a push does, since a session that could lift its own stop would have none (user decision).
 - **Listed Reroutes Continue.** Opus 5.6's classifiers send cryptanalysis and LLM-research requests to Opus 5.5, a model the library used until this day, so stopping would block the number-theory packages for no gain; cybersecurity (Opus 4.8) and biology (Opus 5) reroutes still stop (user decision; Reroutes there).
+
+## 2026-12-22 Merge Gates beside Landings
+
+Landing pull request 5 took most of a day: its gates ran 80 minutes and counted only on the exact `master` they started from, so five landings of other sessions each threw them away, and six sessions were asked to hold theirs. The user asked why integration had to rerun when no landing had touched C++, asked for merges that let other worktrees land, and approved the whole proposal (user decisions; SUP50, [00-contribution.md](13-Plan/Docs/00-contribution.md), Slow Gates).
+
+- **Reuse by Input.** A slow gate keeps its result while its files, command and tools are unchanged, instead of while `master` stands still. A path the tool cannot place reruns everything, since a wrong guess would land an untested combination. Of the 60 `master` commits up to `1caaa30`, 42 would have rerun nothing for its files; of that day's landings after SUP35's, only SUP22's would have, and only extraction.
+- **Land Follows.** `land` rebases onto a moved `master` itself and lands after the short gates; no session holds its landing for a merge.
+- **Resume.** Each gate is recorded as it passes, so a stopped run continues.
+- **Extraction Apart.** The extraction stages are a gate of their own, since tools and inventory rows that change often concern them alone.
+- **Sanitizers for Core.** Integration builds its sanitizer tests only for a Core change, as `05-testing.md` (Package Checks) already had it for packages.
+- **Review Once.** The review and the landing question repeat only after a conflict resolved by hand or a change to library code the pull request uses.
+- **Kept.** Gates stay serial, since parallel ones overload the machine, and without the shared compiler cache, which untrusted code must not reach; `/finish` landings keep their rules.

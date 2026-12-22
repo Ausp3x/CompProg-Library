@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Maintainer gate for a contributor's pull request (/merge-pr). Run from the main checkout with master checked out.
 
-Usage: merge_pr.py files N | narrowing N | checkout N | gates N | run N [--mb MB] -- CMD... | land N | drop N
+Usage: merge_pr.py files N | narrowing N | checkout N | gates N [--fresh] | run N [--mb MB] -- CMD... | land N | drop N
   files     fetch the pull request head as data (nothing runs) and classify every changed path as library code or
             outside it; an outside path needs the user's yes before checkout, and so does each added line that records
             a decision (DECISIONS), which the user confirms is theirs, and each added line inside instruction-like
@@ -13,20 +13,25 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N | run N [--mb MB
             deleted, and added lines saying `user decision` (a contributor writes `contributor decision <date> (<login>)`);
             then the pull request body, fenced as untrusted text. Reads the record `files` wrote; nothing runs.
   checkout  add the worktree .claude/worktrees/PR<N> on the head branch and rebase it with worktree.py --sync.
-  gates     run the gates (consistency, plan doctor, the package's suites, the checks of changed headers, integration,
-            workspace) in that worktree, each in bwrap (system read-only, home and /run hidden, no network, the
+  gates     run the gates in that worktree, each in bwrap (system read-only, home and /run hidden, no network, the
             worktree seen through a throwaway overlay, a private /tmp) inside a memory-capped systemd scope; logs in
-            .claude/merge-pr/<N>/. `plan doctor` fails only on a line master's own doctor does not report (03-consistency.py
-            runs `plan check`). The checks of the changed library headers and modules are one run of 07-checks.py
-            --headers on their coverage, printing comparison, stress, extraction ops and lite, includers' quick stages
-            and the migration stage (08-migration.py --check on them); no mutation sample (05-testing.md, Mutation
-            Testing; user decision 2026-12-21). When only evidence documents (0[1-8]-*/Docs/*.md) changed since the
-            suites, checks and integration passed, over the same master, those three carry over and the other gates run.
-            A suite runs quick on g++-14 for a Core full header (05-testing.md, Package Checks).
+            .claude/merge-pr/<N>/. The short gates run every time: consistency, plan doctor (which fails only on a line
+            master's own doctor does not report; 03-consistency.py runs `plan check`), the migration stage on the
+            changed headers, workspace. The slow gates (user decision 2026-12-22): each suite of the package (quick on
+            g++-14 for a Core full header; 05-testing.md, Package Checks); `checks` and `extraction`, two runs of
+            07-checks.py --headers on the changed library headers and modules (coverage, printing comparison, stress and
+            includers' quick stages; extraction ops and lite; no mutation sample, 05-testing.md, Mutation Testing, user
+            decision 2026-12-21); integration, with its sanitizer builds when the pull request changes Core code. The
+            record keeps, for each slow gate as it passes, the head, the command, the tool versions and the files it
+            builds or reads (slow_gates). On a later head (a fix, a rebase onto a moved master, a rerun after a stop) it
+            prints CARRY and does not run while none of these changed, else RERUN with the reason; a changed file of
+            unknown kind reruns every slow gate, and --fresh runs them all.
   run       one command sandboxed and capped the same way, for @reviewer and for checks of fixes.
-  land      once the gates passed on the current head over the current master and the pull request still has that
-            head: worktree.py --finish (fast-forward master beside live sessions, printing a `notify` line for each,
-            remove the worktree), then print the push and close commands for the user. Never pushes. When master
+  land      once the gates passed on the current head and the pull request still has the head `files` read:
+            worktree.py --finish (fast-forward master beside live sessions, printing a `notify` line for each,
+            remove the worktree), then print the push and close commands for the user. When master moved since the
+            gates, it first rebases (worktree.py --sync) and runs the short gates, and stops, naming them, when a slow
+            gate reads a file that changed (user decision 2026-12-22). Never pushes. When master
             already holds the gated head (a land stopped after the move), it finishes the removal (worktree.py first
             refuses while that land's update of the main checkout is unfinished). gates and land refuse while the
             main checkout has uncommitted edits to TOOLS.
@@ -39,6 +44,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import signal
@@ -65,7 +71,20 @@ HOST_RUN = re.compile(r'(96-Local Testing|00-Guidelines/13-Plan)/([^/]+\.(py|pyc
                       r'|\.claude/skills/setup-check/setup_check\.py|95-Resources/00-sources\.py')
 AGENT = re.compile(r'(.+/)?\.claude/.+|(.+/)?(CLAUDE[^/]*\.md|AGENTS\.md)|\.mcp\.json')  # ... and those Claude Code loads in the worktree
 HEADER = re.compile(r'0[1-8]-[^/]+/\d{2,3}-[^/]+\.(?:hpp|py)')  # an inventory target
-DOCS = re.compile(r'0[1-8]-[^/]+/Docs/[^/]+\.md')  # read by the gates that always run, by no suite or sanitizer build
+DOCS = re.compile(r'0[1-8]-[^/]+/Docs/[^/]+\.md')  # evidence documents, whose Contracts and Limits narrowing reads
+# Changed files by what the slow gates do with them. CODE: library code, test code and tools, which a slow gate reads when its
+# files or pattern hold the path (slow_gates). UNREAD: no slow gate reads them, though the short gates and `facts` do. Any other
+# path may matter to each of them.
+GRAB = r'09-Contest Testing/(?!Docs/|00-index\.md$).+|98-Team Notebook/05-dependencies\.py'  # what extraction runs besides 05-extraction.py
+CODE = re.compile(r'0[1-7]-[^/]+/[^/]+\.hpp|08-Python/[^/]+\.py|96-Local Testing/0[1-8]-[^/]+/.+|99-Workspace/.+|00-Guidelines/13-Plan/[^/]+\.py'
+                  rf'|96-Local Testing/(02-integration|05-extraction|06-compare|07-checks|08-migration)\.py|{GRAB}')
+UNREAD = re.compile(r'0[1-8]-[^/]+/(00-index\.md|(Docs|97-Legacy)/.+)|[^/]+\.md|\.(claude|github|vscode)/.+|OLD/.+|95-Resources/.+|97-Online Testing/.+'
+                    r'|00-Guidelines/.+|96-Local Testing/(00-Tools/.+|Docs/.+|00-index\.md|01-run\.py|03-consistency\.py|04-mutation\.py)'
+                    r'|98-Team Notebook/.+|09-Contest Testing/(Docs/.+|00-index\.md)')
+RUNNERS = r'96-Local Testing/(?:_[^/]+|00-[^/]+\.hpp)'  # modules and headers any tester may load
+ANY = r'(?s:.+)'  # the pattern of a gate that reads files its lists cannot name
+CORE = re.compile(r'01-Core/.+\.hpp|96-Local Testing/(01-Core/.+|02-integration\.py|_[^/]+)')  # integration's sanitizer builds
+VERSIONED = ('g++', 'g++-14', 'g++-15', 'gcov', 'clang++', 'llvm-cov', 'ld', 'x86_64-w64-mingw32-g++', 'wine', 'pypy3')  # tools the slow gates run
 # a line that records someone's decision: the user's, or one dated (`decided 2026-11-05`, `(user, 2026-11-05)`)
 DECISION = re.compile(r'\buser\b.{0,40}\bdeci(?:d|sion)|\bdeci(?:d|sion)\w*.{0,40}\buser\b|\bdecided\s+\d{4}-\d{2}-\d{2}|\(user,?\s+\d{4}-', re.I)
 ENV = ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')  # the rest stays outside
@@ -74,7 +93,8 @@ TIMEOUT = 7200  # seconds per gate
 MAX_MB = 16384  # ceiling on a cap an entry point declares with ensure(mb=...)
 # the main checkout's code that gates and land run (imported here, or run by worktree.py --finish)
 TOOLS = ('.claude/skills/merge-pr/merge_pr.py', '00-Guidelines/13-Plan/plan.py', '00-Guidelines/13-Plan/worktree.py',
-         '.claude/skills/finish/land.py', '96-Local Testing/_00_memory_cap.py', '96-Local Testing/_00_memory_gate.py')
+         '.claude/skills/finish/land.py', '96-Local Testing/_00_memory_cap.py', '96-Local Testing/_00_memory_gate.py',
+         '96-Local Testing/_00_inputs.py')
 
 
 def module(name, path):
@@ -86,6 +106,7 @@ def module(name, path):
 
 plan = module('merge_plan', ROOT / '00-Guidelines/13-Plan/plan.py')
 cap = module('merge_memory_cap', ROOT / TESTS / '_00_memory_cap.py')
+inputs = module('merge_inputs', ROOT / TESTS / '_00_inputs.py')
 
 
 def git(*args, cwd=ROOT, check=True):
@@ -116,12 +137,6 @@ def changes(base, head):
                + ('; runs on the host at checkout' if HOST_RUN.fullmatch(path) else '; loaded by Claude Code' if AGENT.fullmatch(path) else ''))
         res.append((status, path, why))
     return res
-
-
-def docs_only(base, head):
-    """Whether base to head changes library evidence documents and nothing else."""
-    found = changes(base, head)
-    return bool(found) and all(DOCS.fullmatch(path) and not why for _, path, why in found)
 
 
 def diff_lines(base, head):
@@ -313,7 +328,9 @@ def checked_out(n):
 
 def save(n, st):
     STATE.mkdir(parents=True, exist_ok=True)
-    (STATE / f'{n}.json').write_text(json.dumps(st, indent=1) + '\n')
+    p = STATE / f'{n}.json'
+    p.with_suffix('.tmp').write_text(json.dumps(st, indent=1) + '\n')
+    os.replace(p.with_suffix('.tmp'), p)  # whole or not at all, whenever a run is stopped
 
 
 def view(n, repo, fields):
@@ -382,13 +399,21 @@ def checkout(n):
         raise SystemExit(f'{wt} exists; `merge_pr.py drop {n}` removes it')
     git('worktree', 'add', '--quiet', '-b', st['branch'], str(wt), st['head'])  # fails on an existing branch, which stays the user's
     save(n, st | dict(created=True))
+    if not sync(wt, st['branch']):
+        return 1
+    print(f'{wt} is based on master; next: gates')
+    return 0
+
+
+def sync(wt, branch):
+    """Rebase the worktree onto master (worktree.py --sync) and print what it did; False, with its output, when it stopped."""
     r = subprocess.run([sys.executable, str(ROOT / plan.PLAN / 'worktree.py'), str(wt), '--sync'], cwd=ROOT, capture_output=True, text=True)
     # worktree.py reports "not merged into master" as NOT DONE on stdout; any stop (conflict, new validator errors) is on stderr
-    if r.stderr.strip() or git('branch', '--show-current', cwd=wt) != st['branch'] or git('merge-base', '--is-ancestor', 'master', 'HEAD', cwd=wt, check=False).returncode:
+    if r.stderr.strip() or git('branch', '--show-current', cwd=wt) != branch or git('merge-base', '--is-ancestor', 'master', 'HEAD', cwd=wt, check=False).returncode:
         print(r.stdout + r.stderr, end='')
-        return 1
-    print(''.join(l + '\n' for l in r.stdout.splitlines() if l.startswith(('sync', 'note'))) + f'{wt} is based on master; next: gates')
-    return 0
+        return False
+    print(''.join(l + '\n' for l in r.stdout.splitlines() if l.startswith(('sync', 'note'))), end='', flush=True)
+    return True
 
 
 def sandbox(cmd, wt, tmp):
@@ -505,82 +530,215 @@ def on_master():
                          'land or discard them first:\n' + edited)
 
 
-def gates(n):
+def facts(rev, headers, wt):
+    """What the extraction gate reads of the inventories, notes, plan and notebook selection for headers at rev: their
+    rows, the mini rows of Core, the note and evidence lines that excuse an operation, their packages' statuses and
+    whether the notebook selects them. An edit elsewhere in those files does not concern it."""
+    show = lambda path: git('show', f'{rev}:{path}', cwd=wt, check=False).stdout
+    rows = lambda path: [l for l in show(path).splitlines() if l.startswith('| `')]
+    try:
+        chosen = set(json.loads(show('98-Team Notebook/02-selection.json') or '{}').get('selected', []))
+        packages = json.loads(show(f'{plan.PLAN}/packages.json') or '{}').get('packages', [])
+    except (ValueError, AttributeError):
+        return ['unreadable']  # the short gates name the fault
+    open_ = lambda p: p['status'] != 'verified' and '2026-11-05' in p.get('focus', '')  # whose support targets' findings only wait (05-extraction.py, final)
+    out = [re.match(r'\| `[^`]*`', l)[0] for l in rows('01-Core/00-index.md') if re.match(r'\| `[^`]*mini\.hpp`', l)]
+    for h in sorted({re.sub(r'_lite(?=\.\w+$)', '', h) for h in headers}):
+        folder, name = h.split('/', 1)
+        out += [l for l in rows(f'{folder}/00-index.md') if l.startswith(f'| `{name}`')]
+        out += [l for l in show(f'{folder}/Docs/00-notes.md').splitlines() if 'no lite form' in l.lower()]
+        out += [l for l in show(f'{folder}/Docs/{Path(name).stem}.md').splitlines() if 'full-only until' in l]
+        out += [f'{h} selected: {h in chosen}', *(f'{p["id"]} {p["status"]}' for p in packages if h in p['targets']),
+                *(f'{p["id"]} open' for p in packages if h in p.get('support_targets', ()) and open_(p))]
+    return out
+
+
+def covered(rev, headers, wt):
+    """The evidence lines by which 07-checks.py (printing_base) lets a header's coverage run be skipped, at rev."""
+    docs = sorted({f'{h.split("/")[0]}/Docs/{Path(h).stem}.md' for h in headers})
+    return [l for d in docs for l in git('show', f'{rev}:{d}', cwd=wt, check=False).stdout.splitlines() if re.search('Coverage run|Machine code', l)]
+
+
+def versions():
+    """{tool: the line of its version} of what the slow gates run, with the code that lists their files."""
+    def one(tool):
+        try:
+            r = subprocess.run([tool, '--version'], capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return 'missing'
+        lines = (r.stdout + r.stderr).splitlines()
+        return next((l.strip() for l in lines if re.search(r'\d\.\d', l)), 'unknown')
+    return {t: one(t) for t in VERSIONED} | {'python3': platform.python_version(), 'libc': ' '.join(platform.libc_ver())} | {
+        Path(f).name: git('hash-object', str(f)) for f in (__file__, inputs.__file__)}
+
+
+def slow_gates(wt, found, headers, core):
+    """{name: (command, cap in MB, environment, files, pattern, lines)} of the slow gates in their order: a changed CODE file
+    concerns a gate when files holds it or pattern matches it, and so does a change of lines(rev), what it reads of UNREAD files. The files come from this checkout's
+    _00_inputs.py, which reads the worktree and runs nothing of it."""
+    py, out = sys.executable, {}
+    shared = lambda folder: rf'{TESTS}{re.escape(folder)}/(?!\d*[1-9]\d*-).+'  # a test folder's files that belong to no row
+    for s in found:
+        tested = owner(wt, s)
+        files = inputs.watched(wt, [('', [s], {}, None)], [tested] if tested else [])
+        pattern = f'{RUNNERS}|{shared(Path(s).parent.name)}' + (r'|08-Python/.+' if s.startswith(TESTS + '08-') else '')
+        if not re.match(TESTS + '0[1-8]-', s):  # a tool's tester loads tools, hooks and guides by path
+            pattern = ANY
+        core_full = plan.core_full(tested or re.sub(r'_tester\.py$', '.hpp', s.removeprefix(TESTS)))  # else the header its name gives
+        out[f'{s} quick'] = ([py, s, '--mode', 'quick', '--seed', '1'], cap.PREFLIGHT_MB, None, files, pattern, None)
+        for cxx, mode in (('g++', 'full'), ('g++-14', 'quick' if core_full else 'full')):
+            out[f'{s} {mode} {cxx}'] = ([py, s, '--mode', mode, '--seed', '1'], mb_of(wt, s), {'CXX': cxx}, files, pattern, None)
+    if headers:  # 05-testing.md, Package Checks; the gates rerun what the contributor's records claim
+        script = TESTS + '07-checks.py'
+        run = lambda only: [py, script, '--headers', *headers, '--only', only, '--jobs', '1', '--logs', '/tmp/checks']
+        mb = max([mb_of(wt, script), *(mb_of(wt, s) for s in found)])
+        testers = {t for h in headers for t in plan.tests_for(wt, h) if t.endswith('_tester.py')} | inputs.users(wt, [h for h in headers if h.endswith('.hpp')])
+        python = [r'08-Python/.+'] if any(h.endswith('.py') for h in headers) else []
+        files = inputs.watched(wt, [('', [script, TESTS + '06-compare.py', f'{plan.PLAN}/plan.py', *sorted(testers)], {}, None)], headers)
+        out['checks'] = (run(r' (coverage|printing|stress|quick)$'), mb, None, files,
+                         '|'.join([RUNNERS, *map(shared, sorted({Path(t).parent.name for t in testers})), *python]), lambda rev: covered(rev, headers, wt))
+        files = inputs.watched(wt, [('', [script, TESTS + '05-extraction.py', f'{plan.PLAN}/plan.py'], {}, None)], [])
+        out['extraction'] = (run(r'^extraction (ops|lite) '), mb, None, files, '|'.join([RUNNERS, GRAB, r'0[1-7]-[^/]+/.+\.hpp', *python]), lambda rev: facts(rev, headers, wt))  # grab indexes every header
+    script = TESTS + '02-integration.py'
+    out['integration sanitizers' if core else 'integration'] = (
+        [py, script, *(['--sanitizers'] if core else [])], mb_of(wt, script), None, [script],
+        rf'{RUNNERS}|0[1-7]-[^/]+/.+\.hpp|{TESTS}01-Core/.+|99-Workspace/.+', None)
+    return out
+
+
+def stale(record, gate, head, tools, wt):
+    """Why a slow gate runs again on head although it passed (its record), or None when nothing it reads changed since."""
+    command, _, env, files, pattern, lines = gate
+    if record['command'] != [command, env]:
+        return 'its command changed'
+    if tool := next((t for t in sorted({*tools, *record['tools']}) if tools.get(t) != record['tools'].get(t)), None):
+        return f'{tool} changed'
+    r = git('diff', '--raw', '-z', '--no-renames', record['head'], head, cwd=wt, check=False)
+    if r.returncode:
+        return f'its head {record["head"][:12]} is gone'
+    reads, parts = {*files, *record['files']}, r.stdout.split('\0')
+    for meta, path in zip(parts[0::2], parts[1::2]):
+        regular = {*meta[1:].split()[:2]} <= {'000000', '100644', '100755'}  # no symlink or nested repository
+        if not regular or path in reads or re.fullmatch(pattern, path) or not (CODE.fullmatch(path) or UNREAD.fullmatch(path)):
+            return f'{path} changed'
+    return 'an inventory row, note, record or status it reads changed' if lines and lines(record['head']) != lines(head) else None
+
+
+def landed(st, slow, master, wt):
+    """The library files a suite or `checks` reads that master changed since the gates last ran: what the review read them with is gone."""
+    if not st.get('master') or st['master'] == master:
+        return []
+    moved = git('diff', '--name-only', '--no-renames', '-z', st['master'], master, cwd=wt).split('\0')
+    use = [g for k, g in slow.items() if not k.startswith(('extraction', 'integration')) and g[4] != ANY]
+    return [p for p in moved if HEADER.fullmatch(p) and any(p in g[3] or re.fullmatch(g[4], p) for g in use)]
+
+
+def gates(n, fresh=False, short=False):
+    """Run the gates (docstring); with short, only the short ones, and none when a slow one would have to run."""
     st, wt = checked_out(n)
     on_master()
     if git('status', '--porcelain', cwd=wt):
         raise SystemExit(f'{wt} has uncommitted changes')
     if git('merge-base', '--is-ancestor', 'master', 'HEAD', cwd=wt, check=False).returncode:
         raise SystemExit(f'#{n} is not based on master: run worktree.py \'{wt}\' --sync first')
+    head, master, logs = git('rev-parse', 'HEAD', cwd=wt), git('rev-parse', 'master'), STATE / str(n)
     with master_tree() as base:  # removed before the first gate runs
         master_doctor = subprocess.run([sys.executable, str(base / plan.PLAN / 'plan.py'), 'doctor'], cwd=base, capture_output=True, text=True).stdout
         found, deleted = suites(wt, st, base)
-    return run_gates(n, st, wt, master_doctor, found, deleted)
-
-
-def run_gates(n, st, wt, master_doctor, found, deleted):
-    head, master, logs = git('rev-parse', 'HEAD', cwd=wt), git('rev-parse', 'master'), STATE / str(n)
-    passed_at = st.get('suites')  # [head, master] where the suites and integration last passed
-    carry = bool(passed_at) and passed_at[1] == master and docs_only(passed_at[0], head)
-    if not carry:
-        shutil.rmtree(logs, ignore_errors=True)
+    changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
+    headers = sorted(p for p in changed if HEADER.fullmatch(p) and not re.search(r'/99[89]-', p) and (wt / p).is_file())
+    slow, tools = slow_gates(wt, found, headers, any(CORE.fullmatch(p) for p in changed)), versions()
+    passed = {} if fresh else {k: r for k, r in st.get('gates', {}).items() if k in slow}  # the slow gates' records
+    why = {k: stale(passed[k], g, head, tools, wt) if k in passed else 'not passed yet' for k, g in slow.items()}
+    if short and (any(why.values()) or deleted):
+        print(''.join(f'NEEDED {k}: {w}\n' for k, w in why.items() if w), end='')
+        return 1
+    review = sorted({*st.get('review', ()), *landed(st, slow, master, wt)})  # kept, so a stopped run's successor names them too
+    st = {k: v for k, v in st.items() if k != 'suites'} | dict(tested=head, master=master, passed=False, review=review,
+                                                                gates={k: r for k, r in passed.items() if not why[k]})
+    save(n, st)
     logs.mkdir(parents=True, exist_ok=True)
-    py, ok, slow_ok = sys.executable, True, True
+    log_of = lambda name: logs / (re.sub(r'[^\w.-]+', '_', name) + '.log')
+    for f in {*logs.glob('*.log')} - {log_of(k) for k in st['gates']}:
+        f.unlink()
+    py, ok = sys.executable, True
 
-    def gate(name, cmd, mb=cap.MAIN_MB, env=None, known=frozenset(), slow=False):
-        nonlocal ok, slow_ok
-        log, t = logs / (re.sub(r'[^\w.-]+', '_', name) + '.log'), time.time()
+    def gate(name, cmd, mb=cap.MAIN_MB, env=None, known=frozenset()):
+        nonlocal ok
+        log, t = log_of(name), time.time()
         code = sandboxed(cmd, wt, mb, log, env)
         text = log.read_text(errors='replace') if known else ''
-        passed = code == 0 or code == 1 and 'Traceback' not in text and bool(doctor_lines(text)) and doctor_lines(text) <= known
-        ok &= passed
-        slow_ok &= passed or not slow
-        print(f'{"PASS" if passed else "FAIL"} {name} ({time.time() - t:.0f} s, exit {code}, log {log.relative_to(ROOT)})', flush=True)
-        return passed
+        good = code == 0 or code == 1 and 'Traceback' not in text and bool(doctor_lines(text)) and doctor_lines(text) <= known
+        if git('rev-parse', 'HEAD', cwd=wt) != head or git('status', '--porcelain', cwd=wt):
+            good = False
+            print(f'the worktree changed while {name} ran, so its result is void')
+        ok &= good
+        print(f'{"PASS" if good else "FAIL"} {name} ({time.time() - t:.0f} s, exit {code}, log {log.relative_to(ROOT)})', flush=True)
+        return good
 
     gate('consistency', [py, TESTS + '03-consistency.py'])
     gate('plan doctor', [py, plan.PLAN + '/plan.py', 'doctor'], known=doctor_lines(master_doctor))
-    changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
-    headers = sorted(p for p in changed if HEADER.fullmatch(p) and not re.search(r'/99[89]-', p) and (wt / p).is_file())
-    if carry:
-        print(f'suites, checks and integration: carried over from {passed_at[0][:12]}, only evidence documents changed since')
-    else:
-        for t in deleted:
-            ok = slow_ok = False
-            print(f'FAIL {t}: the pull request deletes a tester of its package')
-        print(f'suites: {", ".join(Path(s).name for s in found)}' if found else 'suites: none (no package targets and no changed tester)')
-        for s in found:
-            if gate(f'{s} quick', [py, s, '--mode', 'quick', '--seed', '1'], cap.PREFLIGHT_MB, slow=True):
-                tested = owner(wt, s) or re.sub(r'_tester\.py$', '.hpp', s.removeprefix(TESTS))  # else the header its name gives
-                for cxx, mode in (('g++', 'full'), ('g++-14', 'quick' if plan.core_full(tested) else 'full')):
-                    gate(f'{s} {mode} {cxx}', [py, s, '--mode', mode, '--seed', '1'], mb_of(wt, s), {'CXX': cxx}, slow=True)
-            else:
-                print(f'SKIP {s} full runs: the quick pre-flight failed')
-        only = r' (coverage|printing|stress|quick)$|^extraction (ops|lite) |^migration$'
-        if headers:  # 05-testing.md, Package Checks; the gates rerun what the contributor's records claim
-            gate('checks', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', only, '--jobs', '1', '--logs', '/tmp/checks'],
-                 max([mb_of(wt, TESTS + '07-checks.py'), *(mb_of(wt, s) for s in found)]), slow=True)
+    if headers:
+        gate('migration', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', '^migration$', '--jobs', '1', '--logs', '/tmp/checks'])
+    for t in deleted:
+        ok = False
+        print(f'FAIL {t}: the pull request deletes a tester of its package')
+    for p in review:
+        print(f'REVIEW {p}: landed on master after the review, and the pull request uses it')
+    print(f'suites: {", ".join(Path(s).name for s in found)}' if found else 'suites: none (no package targets and no changed tester)')
+    if not headers:
+        print('checks: none (no changed library header)')
+    for name, g in slow.items():
+        first = f'{name.rsplit(" ", 2)[0]} quick'  # a suite's pre-flight
+        if name != first and first in slow and first not in st['gates']:
+            print(f'SKIP {name}: the quick pre-flight failed')
+        elif not why[name]:
+            print(f'CARRY {name}: passed on {st["gates"][name]["head"][:12]}, and nothing it reads changed since', flush=True)
         else:
-            print('checks: none (no changed library header)')
-    script = TESTS + '02-integration.py'
-    if not carry:
-        gate('integration sanitizers', [py, script, '--sanitizers'], mb_of(wt, script), slow=True)
+            if name in passed:
+                print(f'RERUN {name}: {why[name]}', flush=True)
+            if gate(name, *g[:3]):
+                st['gates'][name] = dict(head=head, command=[g[0], g[2]], tools=tools, files=g[3])
+                save(n, st)  # at once, so a stopped run resumes here
     gate('workspace check', [py, '97-Online Testing/03-workspace.py', '--check'])
-    save(n, st | dict(tested=head, master=master, passed=ok, suites=passed_at if carry else [head, master] if slow_ok else None))
+    save(n, st | dict(passed=ok))
     print(f'{"PASS" if ok else "FAIL"}: gates on {head[:12]} over master {master[:12]}')
     return 0 if ok else 1
+
+
+def follow(n, wt, branch):
+    """master moved since the gates passed: rebase and run the short gates; the new record, or a stop that says what is left."""
+    print('master moved since the gates passed: rebasing onto it', flush=True)
+    if not sync(wt, branch):
+        raise SystemExit(f'the sync stopped (see above); master is unchanged. Resolve it by hand (/merge-pr, step 2), then `gates {n}`')
+    if gates(n, short=True):
+        raise SystemExit(f'master is unchanged. Run `gates {n}`: a short gate failed, or a slow one named above reads a file that changed')
+    return state(n)
+
+
+@contextlib.contextmanager
+def signals_held():
+    """SIGINT, SIGTERM and SIGHUP ignored meanwhile."""
+    held = {s: signal.signal(s, lambda *a: None) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    try:
+        yield
+    finally:
+        for s, h in held.items():
+            signal.signal(s, h)
 
 
 def land(n):
     st = state(n)
     on_master()
-    wt = Path(st['worktree'])
-    if not wt.is_dir() and (not st.get('passed') or git('merge-base', '--is-ancestor', st.get('tested', ''), 'master', check=False).returncode):
+    wt, holds = Path(st['worktree']), lambda head: not git('merge-base', '--is-ancestor', head, 'master', check=False).returncode
+    if not wt.is_dir() and (not st.get('passed') or not holds(st.get('tested', ''))):
         checked_out(n)  # refuses; a gone worktree beside a master holding the gated head is a land stopped before its print
     head, caution = git('rev-parse', 'HEAD', cwd=wt) if wt.is_dir() else st['tested'], ''
-    landed = not git('merge-base', '--is-ancestor', head, 'master', check=False).returncode  # a land stopped after the move
-    if not st.get('passed') or st.get('tested') != head or not landed and st.get('master') != git('rev-parse', 'master'):
-        raise SystemExit(f'the gates have not passed on this head over the current master: `worktree.py \'{wt}\' --sync` if master moved, then gates')
+    landed = holds(head)  # a land stopped after the move
+    if not st.get('passed') or st.get('tested') != head:
+        raise SystemExit(f'the gates have not passed on this head: run `gates {n}`')
+    if not landed and st.get('master') != git('rev-parse', 'master'):
+        st = follow(n, wt, st['branch'])
     try:
         pr = view(n, st['repo'], 'state,headRefOid')
     except SystemExit as e:
@@ -590,22 +748,21 @@ def land(n):
     if pr and (pr['headRefOid'] != st['head'] or pr['state'] != 'OPEN' and not landed):
         raise SystemExit(f'#{n} changed since files ({pr["state"].lower()}, head {pr["headRefOid"][:12]}, gated {st["head"][:12]}): '
                          + (f'master already holds the gated head {head[:12]}; tell the contributor, then drop it' if landed else 'drop it and start again'))
-    # worktree.py decides when a stop may end it; land then waits until the commands are printed
-    held = {s: signal.signal(s, lambda *a: None) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
-    try:
-        if not wt.is_dir():  # a stop between the worktree's removal and the branch's leaves the branch
-            git('branch', '-d', st['branch'], check=False)
-        elif subprocess.run([sys.executable, str(ROOT / plan.PLAN / 'worktree.py'), str(wt), '--finish'], cwd=ROOT).returncode:
+    for left in (2, 1, 0):
+        head = st['tested']
+        with signals_held():  # worktree.py decides when a stop may end it; land then waits until the commands are printed
+            if not wt.is_dir():  # a stop between the worktree's removal and the branch's leaves the branch
+                git('branch', '-d', st['branch'], check=False)
+            if not wt.is_dir() or not subprocess.run([sys.executable, str(ROOT / plan.PLAN / 'worktree.py'), str(wt), '--finish'], cwd=ROOT).returncode:
+                print(f'Landed #{n} on master at {head[:12]}. For the user to run:\n  CP_USER=1 git push origin master\n'
+                      f'  gh pr close {n} --repo {st["repo"]} --comment "Landed on master as {head[:12]} (rebased onto master)."{caution}', flush=True)
+                git('update-ref', '-d', f'refs/merge-pr/{n}')  # after the print: a rerun takes the resume path and prints again
+                shutil.rmtree(STATE / str(n), ignore_errors=True)
+                (STATE / f'{n}.json').unlink()
+                return 0
+        if holds(head) or st['master'] == git('rev-parse', 'master') or not left:
             raise SystemExit('worktree.py --finish failed; master is unchanged unless it says it fast-forwarded')
-        print(f'Landed #{n} on master at {head[:12]}. For the user to run:\n  CP_USER=1 git push origin master\n'
-              f'  gh pr close {n} --repo {st["repo"]} --comment "Landed on master as {head[:12]} (rebased onto master)."{caution}', flush=True)
-        git('update-ref', '-d', f'refs/merge-pr/{n}')  # after the print: a rerun takes the resume path and prints again
-        shutil.rmtree(STATE / str(n), ignore_errors=True)
-        (STATE / f'{n}.json').unlink()
-    finally:
-        for s, h in held.items():
-            signal.signal(s, h)
-    return 0
+        st = follow(n, wt, st['branch'])  # another session landed between the gates and the move
 
 
 def drop(n):
@@ -631,6 +788,7 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
     for name in ('files', 'narrowing', 'checkout', 'gates', 'land', 'drop'):
         sub.add_parser(name).add_argument('n', type=int)
+    sub.choices['gates'].add_argument('--fresh', action='store_true', help='run every slow gate again, whatever its record')
     r = sub.add_parser('run')
     r.add_argument('n', type=int)
     r.add_argument('--mb', type=int, default=cap.MAIN_MB)
@@ -644,7 +802,9 @@ def main():
         if not cmd:
             raise SystemExit('usage: merge_pr.py run N [--mb MB] -- CMD...')
         return sandboxed(cmd, checked_out(a.n)[1], min(a.mb, MAX_MB))
-    return {'files': files, 'narrowing': narrowing, 'checkout': checkout, 'gates': gates, 'land': land, 'drop': drop}[a.cmd](a.n)
+    if a.cmd == 'gates':
+        return gates(a.n, a.fresh)
+    return {'files': files, 'narrowing': narrowing, 'checkout': checkout, 'land': land, 'drop': drop}[a.cmd](a.n)
 
 
 if __name__ == '__main__':

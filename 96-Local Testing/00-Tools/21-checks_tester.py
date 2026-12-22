@@ -326,6 +326,15 @@ class Checks(unittest.TestCase):
         watched = CHECKS.watched(self.root, [p for p in plan if p[0] != 'integration'], [target])
         self.assertNotIn('02-Data Structures/002-w.hpp', watched, 'without integration, a header no stage reaches')
         self.assertIn('02-Data Structures/001-z.hpp', watched, 'its tester includes it')
+        named = CHECKS.watched(self.root, [('', [T + '02-Data Structures/004-u_tester.py'], {}, None)], [])
+        self.assertEqual({'01-Core/05-x.hpp', '01-Core/06-y.hpp'} - set(named), set(), 'a header an imported module names, and what it includes')
+        far, name = '02-Data Structures/002-w.hpp', T + '01-Core/09-named_tester.py'
+        for text, hit in (("ROOT / '02-Data Structures/002-w.hpp'", True), ("ROOT / '02-Data Structures' / '002-w.hpp'", True), ("'002-w.hpp'", True),
+                          ("'02-Data Structures/w.hpp'", False), ("'x002-w.hpp'", False)):
+            (self.root / name).write_text(text)
+            self.assertEqual(far in CHECKS.watched(self.root, [('', [name], {}, None)], []), hit, f'{text}: a path with a space, one joined from parts, a bare name')
+            self.assertEqual(name in CHECKS.users(self.root, [far]), hit, text)
+        (self.root / name).unlink()
         stage = lambda n, code='': (n, [sys.executable, '-c', self.fake(marks), n, '0', '0', code, T + '02-Data Structures/004-u_tester.py'], {}, None)  # a tester among its words
         for code, gone in ((f'open({str(self.root / target)!r}, "a").write("// edited\\n")', [target]),
                            (f'import os; os.unlink({str(self.root / T / "_00_r.py")!r})', [T + '_00_r.py']), ('', [])):

@@ -12230,6 +12230,25 @@
         "00-Guidelines/13-Plan/Docs/00-mechanical-checks.md"
       ],
       "note": ""
+    },
+    {
+      "id": "SUP50",
+      "label": "Merge gates: reuse results when master moves",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "M",
+      "model": "opus",
+      "status": "verified",
+      "tiers": [],
+      "prerequisites": [
+        "SUP19"
+      ],
+      "focus": "User decisions 2026-12-22 (in the /merge-pr 5 session). `/merge-pr` reruns only the slow gates whose files changed: each suite, the checks of changed headers, extraction and integration records the files it builds or reads, its command and the tool versions when it passes, and carries over on a later head or a moved `master` while none of them changed; a changed file of unknown kind reruns them all; the file lists come from `master`'s copy of the tools. `land` on a moved `master` syncs, reruns the short gates and lands, or names the slow gates to rerun. A stopped run resumes. The extraction stages are a gate of their own, and integration builds its sanitizer tests only when the pull request changes Core code. The review and the landing question repeat only after a hand-resolved conflict or a change to code the pull request uses. Files: `merge_pr.py`, the merge-pr skill, a shared module of `07-checks.py`'s input lists, `10-merge_tester.py`, [contribution](Docs/00-contribution.md), [decisions](../10-decisions.md).",
+      "evidence": [
+        "00-Guidelines/13-Plan/Docs/00-contribution.md"
+      ],
+      "note": ""
     }
   ]
 }

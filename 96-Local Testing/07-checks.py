@@ -72,10 +72,6 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = '96-Local Testing/'
-INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
-HEADER = re.compile(r'(?:\.\./)*([\w./-]*\.hpp)')  # a header a Python text names: bare (its folder's) or the end of a path from the root
-MODULE = re.compile(r'\b_\d\w*')
-IMPORT = re.compile(r'^[ \t]*(?:from[ \t]+(\w+)[ \t]+import|import[ \t]+(\w+))', re.M)
 TIMING = re.compile(r'^TIMING .* compile=([\d.]+)s run=([\d.]+)s', re.M)
 OVERHALF = re.compile(r'^OVERHALF .+$', re.M)
 PEAK = re.compile(r'^MEMORY peak=(\d+)MB', re.M)
@@ -86,6 +82,7 @@ VERSION = re.compile(r'\b(\d+\.\d+(?:\.\d+)?)\b')
 sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
 sys.path.insert(0, str(ROOT / TESTS))
 from _00_cpp_test_runner import cpp_tokens, printing_tokens  # noqa: E402
+from _00_inputs import closure, includers, users, watched  # noqa: E402, F401
 
 
 def core_full(target):
@@ -129,41 +126,6 @@ def changed_files(root):
 def changed_headers(root, changed):
     """The library headers among the changed files that still exist."""
     return [p for p in changed if LIBRARY.fullmatch(p) and (root / p).is_file()]
-
-
-def closure(root, paths):
-    """The paths from the root of the C++ files in paths and of every file they include, transitively."""
-    seen, todo = set(), [root / p for p in paths]
-    while todo:
-        p = Path(os.path.normpath(todo.pop()))
-        if p in seen or not p.is_file():
-            continue
-        seen.add(p)
-        if p.suffix in ('.hpp', '.cpp', '.h'):
-            todo += [p.parent / name for name in INCLUDE.findall(p.read_text(errors='replace'))]
-    return {str(p.relative_to(root)) for p in seen if p.is_relative_to(root)}
-
-
-def includers(root, targets):
-    """The C++ files of the library and test folders whose include closure holds a target, as paths from the root."""
-    files = [p for folder in sorted(root.glob('0[1-7]-*')) + sorted((root / TESTS).glob('0[1-7]-*')) for p in folder.rglob('*.[ch]pp')]
-    edges = {p: {q for name in INCLUDE.findall(p.read_text(errors='replace')) if (q := Path(os.path.normpath(p.parent / name))).is_file()} for p in files}
-    reach, grew = {root / t for t in targets}, True
-    while grew:
-        more = {p for p, deps in edges.items() if p not in reach and deps & reach}
-        reach, grew = reach | more, bool(more)
-    return {str(p.relative_to(root)) for p in reach}
-
-
-def generating(root, reach):
-    """The testers of the library folders whose Python text names a header of ``reach`` (includers), as paths from the root."""
-    found, text = set(), lambda p: p.read_text(errors='replace')
-    for t in (root / TESTS).glob('0[1-7]-*/*_tester.py'):
-        texts = [text(t)] + [text(q) for m in sorted(set(MODULE.findall(text(t)))) for q in (t.with_name(m + '.py'), root / TESTS / (m + '.py')) if q.is_file()]
-        named = {name if '/' in name else f'{t.parent.name}/{name}' for body in texts for name in HEADER.findall(body)}
-        if any(p == name or p.endswith('/' + name) for name in named for p in reach):
-            found.add(str(t.relative_to(root)))
-    return found
 
 
 def printing_base(root, header):
@@ -234,14 +196,11 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     if package or lib:  # the conversion and spelling work the package owns or the change touches is done (user decision 2026-12-20)
         add('migration', [py, TESTS + '08-migration.py', '--check', *filter(None, [package]), *(['--changed', *lib] if lib else [])])
     add('integration', [py, TESTS + '02-integration.py', *(['--sanitizers'] if any(x.startswith('01-Core/') for x in targets) else [])])
-    tester = lambda p: next((str(q.relative_to(root)) for q in sorted((root / p).parent.glob(re.match(r'_?\d+', Path(p).name)[0].lstrip('_') + '-*_tester.py'))), None)
     scripts = [re.compile(rf'(?<![\w-]){re.escape(Path(p).stem)}(?![\w-])') for p in changed if p.endswith('.py') and not p.endswith('_tester.py')]
     names = lambda t: any(s.search(ast.get_docstring(ast.parse((root / t).read_text(errors='replace'))) or '') for s in scripts)
     whole = sorted({t for t in map(lambda q: str(q.relative_to(root)), (root / TESTS / '00-Tools').glob('*_tester.py')) if names(t)}
                    | {p for p in changed if p.startswith(TESTS) and p.endswith('_tester.py') and (root / p).is_file()} - set(own))
-    reach = includers(root, cpp)
-    users = {t for p in reach if p.startswith(TESTS) and re.match(r'_?\d+[-_]', Path(p).name) and (t := tester(p))} | generating(root, reach)
-    for t in sorted(users - set(own) - set(whole)):
+    for t in sorted(users(root, cpp) - set(own) - set(whole)):
         add(f'{short(t)} quick', [py, t, '--mode', 'quick', '--seed', '1'])
     for t in whole:
         add(f'{short(t)} whole', [py, t, '--mode', 'full'])
@@ -258,31 +217,6 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     if len(set(names)) != len(names):
         raise SystemExit(f'two stages share a name: {sorted(n for n in set(names) if names.count(n) > 1)}')
     return out
-
-
-def watched(root, plan_, targets):
-    """The paths from the root of every file the stages build or read (docstring), for the hash check: files git tracks or
-    would track, so the interpreter and the logs a benchmark writes beside its tester are not watched."""
-    commands = [a for _, command, _, _ in plan_ for a in command]
-    files = {a for a in commands if not Path(a).is_absolute() and (root / a).is_file()} | {x for x in targets if (root / x).is_file()}
-    if any(name == 'integration' for name, *_ in plan_):
-        files |= {str(p.relative_to(root)) for p in root.glob('0[1-7]-*/*.hpp')}
-    python, todo = set(), [root / p for p in files if p.endswith('.py')]
-    while todo:  # testers and scripts, the test modules they import and the C++ files and headers beside or named in a tester
-        p = todo.pop()
-        if p in python or not p.is_file():
-            continue
-        python.add(p)
-        text = p.read_text(errors='replace')
-        todo += [q for m in IMPORT.finditer(text) for q in (p.with_name((m[1] or m[2]) + '.py'), root / TESTS / ((m[1] or m[2]) + '.py')) if q.is_file()]
-        if p.name.endswith('_tester.py') and (number := re.match(r'_?(\d+)[-_]', p.name)):
-            files |= {str(q.relative_to(root)) for q in p.parent.iterdir() if q.is_file() and re.match(rf'_?{number[1]}[-_]', q.name)}
-            if p.parent.parent == root / TESTS.rstrip('/') and p.parent.name[:2].isdigit():
-                files |= {n for name in HEADER.findall(text) if (root / (n := name if '/' in name else f'{p.parent.name}/{name}')).is_file()}
-    files |= {str(p.relative_to(root)) for p in python if p.is_relative_to(root)}
-    files |= closure(root, files)
-    r = subprocess.run(['git', 'check-ignore', '--stdin', '-z'], cwd=root, input='\0'.join(sorted(files)), capture_output=True, text=True)
-    return sorted(files - set(r.stdout.split('\0')))
 
 
 def fingerprint(root, paths):

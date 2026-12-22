@@ -36,7 +36,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-32 of 48 verified, 29 with work left; the first 8 in order (`plan.py status support` lists all):
+33 of 49 verified, 29 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 3 follow-up(s).
 - [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 1 follow-up(s).
