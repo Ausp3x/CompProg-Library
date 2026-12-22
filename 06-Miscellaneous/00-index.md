@@ -6,7 +6,7 @@ Scope: reusable contest algorithms and utilities whose primary API no other topi
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `001-random.hpp` | Basic | Random: result_type, min, max, operator(), randUlng, randLng, randDouble ([0, 1) and [l, r)), shuffle; rng (global instance) | verified; [evidence](Docs/001-random.md) |
+| `001-random.hpp` | Basic | Random: result_type, min, max, operator(), randUlng, randLng, randDouble ([0, 1) and [l, r)), shuffle, randomPermutation, <<; rng (global instance) | verified; [evidence](Docs/001-random.md) |
 | `018-randomized_algorithms.hpp` | Advanced | reservoirSample; weightedReservoirSample; sampleWithoutReplacement (Floyd); AliasTable: build, draw; randomNormal; rejectionSample (proposal and accept callbacks, expected 1/p trials; uniform from a smaller uniform source); haltonSequence (prime bases, radical inverse; van der Corput in one dimension); randomSetPartition (uniform, Stam's method) | planned; OI, MAS, HIT, LEETCODE, HOS, CRANDALL, TAOCP, GFG, ITMO, NTNU |
 
 ## Hashing and Sketches

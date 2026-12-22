@@ -1,12 +1,30 @@
 """Seed replay, exact integer mapping and exhaustive reduced-word uniformity proof checks."""
 import itertools
 import math
+import platform
 import random
 import sys
+from fractions import Fraction
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _00_contest_runner import main
 from _00_cpp_test_runner import timed_run
+
+
+def mt64_text(seed, skip):
+    """What std::mt19937_64 writes after `skip` words: the 312 state words and the position, from the published recurrences."""
+    n, mask, low = 312, (1 << 64) - 1, (1 << 31) - 1
+    x, at = [seed], n
+    for i in range(1, n):
+        x.append((6364136223846793005 * (x[-1] ^ (x[-1] >> 62)) + i) & mask)
+    for _ in range(skip):
+        if at == n:
+            for i in range(n):
+                y = (x[i] & ~low & mask) | (x[(i + 1) % n] & low)
+                x[i] = x[(i + 156) % n] ^ (y >> 1) ^ (0xB5026F5AA96619E9 if y & 1 else 0)
+            at = 0
+        at += 1
+    return x + [at]
 
 
 def oracle(binary, args, env):
@@ -46,11 +64,13 @@ def oracle(binary, args, env):
                     return quotient
                 rejected += 1
 
-        if row[0] == 'h':
+        if row[0] in 'hp':
             result = list(range(row[2]))
             for i in range(len(result) - 1, 0, -1):
                 j = bounded(i + 1)
                 result[i], result[j] = result[j], result[i]
+            if row[0] == 'p':  # the engine's next word shows how many words the call took
+                result.append(next(words))
         else:
             lo, width = (0, row[2]) if row[0] == 'b' else (row[2], row[3] - row[2] + 1)
             result = [lo + bounded(width) for _ in range(row[-1])]
@@ -68,36 +88,58 @@ def oracle(binary, args, env):
             add(('s', seed, lo, hi, 300))
         for n in [0, 1, 2, 3, 10, 31, 256]:
             add(('h', seed, n))
+        for n in [0, 1, 2, 3, 10, 31, 256, 2000]:
+            add(('p', seed, n))
     for row, want, got in zip(cases, expected, run(cases)):
         if want != got:
             at = next(i for i, (a, b) in enumerate(zip(want, got)) if a != b) if len(want) == len(got) else -1
             raise RuntimeError(f'smallest known reproducer={row} index={at} expected={want} actual={got}')
     if not rejected:
         raise RuntimeError('expected rejection-path coverage, actual=0')
-    print(f'PASS exact Python bounded/shuffle oracle: {len(cases)} cases, rejected words={rejected}', flush=True)
-    drows, dexp, retries = [], [], 0
+    print(f'PASS exact Python bounded/shuffle/permutation oracle: {len(cases)} cases, rejected words={rejected}', flush=True)
+    states = [('w', seed, skip) for seed in seeds for skip in (0, 1, 311, 312, 313, 1000)]
+    for row, got in zip(states, run(states)):
+        if got != (want := mt64_text(*row[1:])):
+            raise RuntimeError(f'printed state reproducer={row} expected={want[:3]}..{want[-1]} actual={got[:3]}..{got[-1]}')
+    print(f'PASS exact Python MT19937-64 state text: {len(states)} cases', flush=True)
+
+    # A build that contracts l + (r - l) * u rounds once (native, and any aarch64 build), the others twice.
+    def twice(lo, width, u):
+        return lo + width * u
+
+    def once(lo, width, u):
+        return float(Fraction(lo) + Fraction(width) * Fraction(u))
+
+    drows, dexp, retries = [], {twice: [], once: []}, 0
     for seed in seeds:
         def unit(it):
             return (next(it) >> 11) * 2.0 ** -53
         it = iter(raw[seed])
         drows.append(('d', seed, 400))
-        dexp.append([unit(it) for _ in range(400)])
+        plain = [unit(it) for _ in range(400)]
+        for affine in dexp:
+            dexp[affine].append(plain)
         for lo, hi in [(0.0, 1.0), (-2.5, 7.5), (1.0, math.nextafter(1.0, 2.0)), (-8e307, 8e307),
                        (1e-300, 3e-300), (-5.0, -4.999), (0.0, 5e-324)]:
-            it, vals = iter(raw[seed]), []
-            for _ in range(300):
-                while (x := lo + (hi - lo) * unit(it)) >= hi:
-                    retries += 1
-                vals.append(x)
+            for affine in dexp:
+                it, vals = iter(raw[seed]), []
+                for _ in range(300):
+                    while (x := affine(lo, hi - lo, unit(it))) >= hi:
+                        retries += affine is twice
+                    vals.append(x)
+                dexp[affine].append(vals)
             drows.append(('dr', seed, lo.hex(), hi.hex(), 300))
-            dexp.append(vals)
-    for row, want, got in zip(drows, dexp, run(drows, float.fromhex)):
+    actual = run(drows, float.fromhex)
+    rounding = once if actual == dexp[once] and actual != dexp[twice] else twice
+    if rounding is once and binary.name != 'native' and platform.machine() in ('x86_64', 'AMD64'):
+        raise RuntimeError(f'{binary.name} contracted the affine map without -march=native')
+    for row, want, got in zip(drows, dexp[rounding], actual):
         if want != got:
             at = next(i for i, (a, b) in enumerate(zip(want, got)) if a != b) if len(want) == len(got) else -1
             raise RuntimeError(f'randDouble reproducer={row} index={at} expected={want[at]!r} actual={got[at] if at >= 0 else got!r}')
     if not retries:
         raise RuntimeError('expected randDouble rejection coverage, actual=0')
-    print(f'PASS exact Python randDouble oracle: {len(drows)} cases, rejected draws={retries}', flush=True)
+    print(f'PASS exact Python randDouble oracle: {len(drows)} cases, rejected draws={retries}, affine map rounded {rounding.__name__}', flush=True)
     for bits in range(1, 9 if args.mode == 'quick' else 11):
         m = 1 << bits
         for width in range(1, m):
@@ -122,5 +164,5 @@ def oracle(binary, args, env):
 
 if __name__ == '__main__':
     raise SystemExit(main('001-random', ['below-zero', 'lng-bounds',
-                                     'ulng-bounds', 'shuffle-bounds', 'double-empty', 'double-infinite'], oracle,
-                          ['-ffp-contract=off']))  # the exact randDouble(l, r) oracle rounds twice; aarch64 g++ would fuse
+                                     'ulng-bounds', 'shuffle-bounds', 'permutation-negative', 'double-empty', 'double-infinite'], oracle,
+                          native=True))

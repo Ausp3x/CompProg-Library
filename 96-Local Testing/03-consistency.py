@@ -172,7 +172,7 @@ CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
              '04-Graphs/028-cycle_basis_lite.hpp', '04-Graphs/029-planar_graph.hpp', '04-Graphs/029-planar_graph_lite.hpp',
              '04-Graphs/998-basic.hpp', '04-Graphs/999-all.hpp',
              '05-Mathematics/001-mod_arithmetic.hpp', '05-Mathematics/003-equation_solvers.hpp',
-             '05-Mathematics/998-basic.hpp', '05-Mathematics/999-all.hpp',
+             '05-Mathematics/998-basic.hpp', '05-Mathematics/999-all.hpp', '06-Miscellaneous/001-random.hpp',
              )  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):

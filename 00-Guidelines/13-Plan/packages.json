@@ -614,10 +614,7 @@
         "06-Miscellaneous/Docs/001-random.md",
         "06-Miscellaneous/Docs/002-customhash.md"
       ],
-      "note": "Full and stress on g++ and g++-14, extraction, integration and mutation records current; two @reviewer passes, findings fixed (ledger in the commit message). MI18/MI34 keeps the knapsack01 open question.",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
-      ]
+      "note": "MI18/MI34 keeps the knapsack01 open question."
     },
     {
       "id": "MI02",
@@ -929,7 +926,10 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "setup_check.py: give mingw-w64 g++ the GCC 14 floor of 03-cpp.md, and let 02-integration.py SKIP the Windows check below it: Ubuntu 26.04 packages x86_64-w64-mingw32-g++ 13.2.0, reported OK, on which 07-modint_dynmodint32_cases.cpp fails (always_inline operator* of Value: target specific option mismatch, from the static initializer global_custom_product in 07-modint_test_support.hpp), so the whole integration stage fails on such a machine (filed by MI01, 2026-12-22)"
+      ]
     },
     {
       "id": "SUP19",
@@ -1141,7 +1141,8 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "12-hooks_tester.py on WSL: test_notify and test_notify_click expect the Linux notify-send path and drop WSL_DISTRO_NAME from the environment, but detect() in notify.py also reads the kernel release (microsoft), so on every WSL machine both fail; make the tests fix the detected system (filed by MI01, 2026-12-22)"
       ]
     },
     {
@@ -2351,7 +2352,10 @@
         "02-Data Structures/Docs/061-hashmap.md",
         "02-Data Structures/Docs/064-sortedlist.md"
       ],
-      "note": "hash map and sorted list containers. SUP26 re-review 2026-11-10: implement SortedList::eraseRange, SortedList::insertAll, SortedList::operator== in `064-sortedlist.hpp`. Omission sweep 2026-11-27: implement CuckooHashMap in `061-hashmap.hpp`. Omission sweep 2026-11-28: measure Robin Hood probing for `HashTable` in `061-hashmap.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): SortedList::eraseRange, SortedList::insertAll (`064-sortedlist.hpp`)."
+      "note": "hash map and sorted list containers. SUP26 re-review 2026-11-10: implement SortedList::eraseRange, SortedList::insertAll, SortedList::operator== in `064-sortedlist.hpp`. Omission sweep 2026-11-27: implement CuckooHashMap in `061-hashmap.hpp`. Omission sweep 2026-11-28: measure Robin Hood probing for `HashTable` in `061-hashmap.hpp` and keep the faster correct form. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): SortedList::eraseRange, SortedList::insertAll (`064-sortedlist.hpp`).",
+      "followups": [
+        "Weigh a set and a multiset with insert, erase and getRandom by value in O(1) average (LeetCode 380 and 381, read through a summarizing fetch; read the statements first): no row owns them, HashSet of `061-hashmap.hpp` has no random element and RandomizedQueue (row 076) removes only its front (filed by MI01, row 001 sweep of 2026-12-22)"
+      ]
     },
     {
       "id": "MA03",
@@ -4722,7 +4726,10 @@
       "support_targets": [],
       "focus": "Randomized algorithms, hash families.",
       "evidence": [],
-      "note": "Decide the names of the build operations when implementing them: row 15 DsuOnTree: build, row 18 AliasTable: build. Omission sweep 2026-11-27: implement rejectionSample, haltonSequence in `018-randomized_algorithms.hpp`; implement FksHash, MinimalPerfectHash in `019-hash_families.hpp`; implement LongestChain3DOnline in `021-cdq.hpp`. Omission sweep 2026-11-28: implement gallopingIntersection in `015-smalltolarge.hpp`; implement hilbertPoint2D, hilbertNext2D, peanoIndex2D, peanoPoint2D in `016-hilbertorder.hpp`; implement quasiMonteCarloIntegrate, starDiscrepancy, randomSetPartition, randomIntegerPartition in `018-randomized_algorithms.hpp`; implement MonotoneMinimalPerfectHash in `019-hash_families.hpp`; implement dominanceCount4D in `021-cdq.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): hilbertNext2D, peanoPoint2D (`016-hilbertorder.hpp`); quasiMonteCarloIntegrate, starDiscrepancy, randomIntegerPartition (`018-randomized_algorithms.hpp`); MinimalPerfectHash, MonotoneMinimalPerfectHash (`019-hash_families.hpp`)."
+      "note": "Decide the names of the build operations when implementing them: row 15 DsuOnTree: build, row 18 AliasTable: build. Omission sweep 2026-11-27: implement rejectionSample, haltonSequence in `018-randomized_algorithms.hpp`; implement FksHash, MinimalPerfectHash in `019-hash_families.hpp`; implement LongestChain3DOnline in `021-cdq.hpp`. Omission sweep 2026-11-28: implement gallopingIntersection in `015-smalltolarge.hpp`; implement hilbertPoint2D, hilbertNext2D, peanoIndex2D, peanoPoint2D in `016-hilbertorder.hpp`; implement quasiMonteCarloIntegrate, starDiscrepancy, randomSetPartition, randomIntegerPartition in `018-randomized_algorithms.hpp`; implement MonotoneMinimalPerfectHash in `019-hash_families.hpp`; implement dominanceCount4D in `021-cdq.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): hilbertNext2D, peanoPoint2D (`016-hilbertorder.hpp`); quasiMonteCarloIntegrate, starDiscrepancy, randomIntegerPartition (`018-randomized_algorithms.hpp`); MinimalPerfectHash, MonotoneMinimalPerfectHash (`019-hash_families.hpp`).",
+      "followups": [
+        "Weigh the leads the row 001 sweep of 2026-12-22 found for `018-randomized_algorithms.hpp`, reading each exact statement first (they were read through a summarizing fetch): uniform point in a circle (LeetCode 478), in a triangle and on a sphere (NTNU Number2), in disjoint rectangles (LeetCode 497); uniform integer outside a blacklist (LeetCode 710); online draws without replacement with reset (LeetCode 519); uniform set partition into exactly k blocks (ITMO, random combinatorial objects); Metropolis-Hastings, Gibbs, inverse-CDF and best-candidate sampling (NTNU Number2) (filed by MI01)"
+      ]
     },
     {
       "id": "MI06",

@@ -486,3 +486,12 @@ Read by the DS02 follow-up on Data Structures row 005, which found this operatio
 | Filed Copy | Title | URL | SHA-256 | Used for |
 |---|---|---|---|---|
 | `14-Web Pages/081-luogu_p4095-eden_dolls.html` | Luogu P4095 | https://www.luogu.com.cn/problem/P4095 | `1e0d6cdf374668694b3a197649c055829c49f1e49fc8fcb221e63fa8cb2f155b` | 029: `boundedKnapsackExceptItem` |
+
+## MI01 Follow-up Sweep 2026-12-22
+
+`@researcher` on row `001` with `randomPermutation` (5 web searches): no operation missing. Read directly: the ITMO and GeeksforGeeks pages below, and the random modules of [maspypy](https://raw.githubusercontent.com/maspypy/library/main/random/shuffle.hpp), [Nyaan](https://raw.githubusercontent.com/NyaanNyaan/library/master/misc/rng.hpp), [tko919](https://raw.githubusercontent.com/tko919/library/main/Utility/random.hpp), [ei1333](https://raw.githubusercontent.com/ei1333/library/master/other/random-number-generator.hpp) and [titan-23](https://raw.githubusercontent.com/titan-23/Library_py/main/titan_pylib/algorithm/random/random.py). The agent read the modules of noshi91, hitonanode, drken, beet, UFMG, to-omer and yosupo, all covered by the row, through a summarizing fetch. Only the two pages behind the added operation are filed; the modules, which added none, are cited by URL (`95-Resources/00-index.md`, Filing, research pass). Its leads for other rows are follow-ups on MI05 (row `018`) and DS49 (a set with a random element).
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/083-itmo_wiki_863-fisher_yates_random_permutation.txt` | ITMO wiki: Метод генерации случайной перестановки, алгоритм Фишера-Йетса (wikitext) | https://neerc.ifmo.ru/wiki/index.php?curid=863 | `e565b5968480c24f46c5e9ff681702680e4c0bfdb535f9d1a2fefe3229dee9b2` | 001: `randomPermutation` |
+| `14-Web Pages/083-gfg_random_permutation-generate_a_random_permutation_of_1_to_n.html` | GeeksforGeeks: Generate a random permutation of 1 to N | https://www.geeksforgeeks.org/dsa/generate-a-random-permutation-of-1-to-n/ | `b5b624ba5e82469916adae0861a36d4f8794191f1c3b1badf2901e18d789e48b` | 001: `randomPermutation` |

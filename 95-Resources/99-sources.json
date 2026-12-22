@@ -35504,6 +35504,34 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-itmo_wiki_863-fisher_yates_random_permutation.txt",
+      "title": "ITMO wiki: Метод генерации случайной перестановки, алгоритм Фишера-Йетса (wikitext)",
+      "source_page": "https://neerc.ifmo.ru/wiki/index.php?curid=863",
+      "downloaded": "2026-12-22",
+      "bytes": 5957,
+      "sha256": "e565b5968480c24f46c5e9ff681702680e4c0bfdb535f9d1a2fefe3229dee9b2",
+      "cited_in": [
+        "06-Miscellaneous/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-gfg_random_permutation-generate_a_random_permutation_of_1_to_n.html",
+      "title": "GeeksforGeeks: Generate a random permutation of 1 to N",
+      "source_page": "https://www.geeksforgeeks.org/dsa/generate-a-random-permutation-of-1-to-n/",
+      "downloaded": "2026-12-22",
+      "bytes": 784663,
+      "sha256": "b5b624ba5e82469916adae0861a36d4f8794191f1c3b1badf2901e18d789e48b",
+      "cited_in": [
+        "06-Miscellaneous/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

@@ -23,7 +23,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-32 of 424 verified, 419 with work left; the first 8 in order (`plan.py status contest` lists all):
+32 of 424 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
 
 - [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 1 follow-up(s).
@@ -31,21 +31,21 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 3 follow-up(s).
 - [!] **MA01** (opus, M): 05-Mathematics — mod arithmetic, search algorithms, equation solvers; 3 follow-up(s).
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 4 follow-up(s).
-- [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
 - [!] **MI02** (opus, M): 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems; 4 follow-up(s).
+- [!] **GE02** (opus, L): 03-Geometry — closestpair, circle, rotatingcalipers, coordinate transform; 2 follow-up(s).
 
 ### Support
 
-33 of 49 verified, 27 with work left; the first 8 in order (`plan.py status support` lists all):
+33 of 49 verified, 28 with work left; the first 8 in order (`plan.py status support` lists all):
 
+- [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 1 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
-- [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
+- [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 2 follow-up(s).
 - [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 3 follow-up(s).
 - [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
 - [!] **SUP37** (opus, XL): Restructure R2: plan tooling; 2 follow-up(s).
 - [ ] **SUP41** (opus, L): Debug rework: printing protocol and format; 1 follow-up(s).
 - [ ] **SUP42** (opus, M): Debug Lite; 1 follow-up(s); waits for SUP41.
-- [ ] **SUP43** (opus, M): Python debug and __repr__; waits for SUP41, PY49.
 
 ### Research
 

@@ -1,8 +1,12 @@
 # 002-customhash.hpp — Evidence
 
-`002-customhash.hpp` (batch MI01, package MI01) provides seeded SplitMix64 hashing for scalars, 128-bit integers, pointers, strings, pairs, tuples and ordered ranges, with the `safe_unordered_map`, `safe_unordered_set` and `safe_gp_hash_table` aliases. Universal, tabulation and adversarial-resistant hash families belong to MI05 (`19`). Dependency: C01/C15 (template).
+`002-customhash.hpp` (batch MI01, package MI01) provides seeded SplitMix64 hashing for scalars, 128-bit integers, pointers, strings, pairs, tuples and ordered ranges, with the `safe_unordered_map`, `safe_unordered_set` and `safe_gp_hash_table` aliases. Dependency: C01 (template).
 
 ## Contracts
+
+### Scope
+
+The row covers one seeded hash for hash-table keys and the container aliases over it. Zobrist, vector, multiset and FKS hashing belong to the planned row `019-hash_families.hpp`, open-addressing maps and sets to Data Structures `061-hashmap.hpp` ([00-notes.md](00-notes.md)). The Contest profile requires no benchmark here: each operation is one algorithm, with no reduction backend and no dispatch threshold, and no speed claim is made.
 
 ### CustomHash, safe_unordered_map, safe_unordered_set, safe_gp_hash_table
 
@@ -31,17 +35,22 @@ Modes: quick runs the optimized and checked builds with smaller hash dictionarie
 
 ## Commands and Results
 
-Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`); optimized, checked and ASan/UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>). The 2026-11-10 library-wide runs used seed 42, ran beside the other suites and emptied the build cache before each cold run; their times are this tester's.
+Conditions: AMD Ryzen AI 9 HX 370, Linux x86-64 under WSL2, beside another session, GNU++20, `-Wall -Wextra -Wconversion -Werror`, CPython 3.14.4, GCC 16.0.1 20260322 (experimental, Ubuntu's `g++`) and GCC 14.3.0 (`CXX=g++-14`), clang 21.1.8 with llvm-cov; builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>).
 
-| Date | Command | Result |
-|---|---|---|
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 823 MB; optimized 0.3 s compile + 1.2 s run, checked 14.2 s + 1.2 s, ASan-UBSan 18.1 s + 2.3 s; peak 969 MB |
-| 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 886 MB; optimized 0.3 s + 2.0 s, checked 23.6 s + 1.2 s, ASan-UBSan 25.5 s + 2.0 s; peak 1093 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 24.5 s + 16.1 s, checked 19.4 s + 0.3 s; peak 822 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 833 MB; optimized 0.1 s + 1.7 s, checked 5.6 s + 1.4 s, ASan-UBSan 6.7 s + 3.1 s; peak 550 MB |
-| 2026-10-12 (MI01 prune) | `python3 '96-Local Testing/06-Miscellaneous/002-customhash_tester.py' --mode full --seed 20260927` | PASS, 3 configurations, 25,682 exact Python hash cases, 100,000 map/set cases, both two-TU link orders, `MEMORY peak=517MB` |
-| 2026-10-12 (MI01 prune) | the same command with `CXX=g++-14` | PASS, the same counts, `MEMORY peak=545MB` |
-| 2026-10-12 (MI01 prune) | the other MI01 suites, the call-site suites (`007-ordered_set`, `008-sequence_algorithms`, `012-enumeration`), `02-integration.py` and `03-consistency.py` | PASS (2026-10-12) |
+`python3 '96-Local Testing/07-checks.py' MI01 --jobs 5`, 2026-12-22 (seed 1; the header is unchanged since 2026-10-09):
+
+| Stage | Result |
+|---|---|
+| `002-customhash full g++` | PASS, 3 configurations, each with 25,682 exact Python hash cases and 100,000 map, set and `gp_hash_table` cases; both two-TU link orders; `MEMORY peak=1020MB` |
+| `002-customhash full g++-14` | PASS, the same counts, `MEMORY peak=1061MB` |
+| `002-customhash stress` | PASS, 3 configurations, 150,682 hash cases, 500,000 container cases, `MEMORY peak=213MB` |
+| `002-customhash coverage` | PASS, record below |
+| extraction `ops`, `testers`, `lite` | PASS: 6 operations in 4 extractions on g++ and g++-14, the tester's quick run on the extracted build, none of 7 names over 88 lines |
+| quick runs of the testers that include either MI01 header | PASS |
+| `integration` | PASS, 221 standalone and aggregate headers, in a rerun with the Windows ABI part skipped; the first run failed in that part, on `01-Core/07-modint.hpp` under Ubuntu's mingw-w64 GCC 13.2, below the GCC 14 floor (follow-up on SUP18) |
+| `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `31925ea12373`): every branch took both outcomes. gcov counted no execution of lines 8 to 10, the initializer of `rnd`: a compiler artifact of code that runs at static initialization, since the seed is nonzero at run time and the tester checks its address and lifetime. The exact commands are those `07-checks.py --coverage 06-Miscellaneous/002-customhash.hpp` prints.
 
 ## Sources
 
@@ -51,9 +60,7 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 ## Limits and Handoffs
 
-- Hashing is noncryptographic and has no universal collision bound.
-- Universal, tabulation and adversarial-resistant hash families belong to `19`.
-- No benchmark: there is no reduction backend or tuned threshold.
+None.
 
 ## Aliases
 
@@ -67,3 +74,4 @@ Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 自定义
 - 2026-10-12: MI01 prune run (header unchanged); full passed on g++ and g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: MI01 limits recheck (follow-up 1): the scope, the benchmark note and the hash guarantees stand in Contracts, leaving no open limit; header and tests unchanged; full suite passed on g++ and g++-14, stress passed, with the coverage run.
