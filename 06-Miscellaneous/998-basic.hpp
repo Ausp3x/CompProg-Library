@@ -1,5 +1,4 @@
 #pragma once
-// Existing implementations only; planned coverage is listed in 00-index.md.
 #include "001-random.hpp"
 #include "002-customhash.hpp"
 #include "004-compression.hpp"

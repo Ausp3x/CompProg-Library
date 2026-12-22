@@ -10,8 +10,10 @@ Quick/full/stress enumerate ternary texts through lengths 5/7/8, all binary
 text pairs through lengths 3/5/6, and 150/1500/7000 seeded random cases.
 Large unary/periodic (bytes, doubling, sparse lng) inputs have 5000/200000/700000
 symbols. Full/stress add
-ASan/UBSan to optimized NDEBUG and checked builds; checked adds 10 death probes.
+ASan/UBSan to optimized NDEBUG and checked builds; checked adds 11 death probes.
 Builds use -Wall -Wextra -Wshadow -Wconversion -Werror, including T=bool.
+The Lite forms run through the same checks as the operations they copy.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path
@@ -23,4 +25,4 @@ if __name__ == '__main__':
     raise SystemExit(main('007-suffixarray', [
         'negative-lce', 'large-lce', 'negative-second', 'large-second',
         'missing-rmq', 'negative-substring', 'reversed-substring',
-        'large-substring', 'reversed-second', 'repeat-count'], extra=('-Wshadow',)))
+        'large-substring', 'reversed-second', 'repeat-count', 'lite-lce'], extra=('-Wshadow',)))

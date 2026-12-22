@@ -1,14 +1,15 @@
 #include "../../06-Miscellaneous/014-cyclefinding.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, runs = 0, orbits = 0;
 string context;
-void check(bool ok, const string &what) {
+void check(bool ok, string_view what) {
     ++checks;
     if (!ok) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
              << " operation=" << what << " expected=true actual=false\n"; std::exit(1);}}
-template<class T> void checkEqual(const T &actual, const T &expected, const string &what) {
+template<class T> void checkEqual(const T &actual, const T &expected, string_view what) {
     ++checks;
     if (actual != expected) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
@@ -222,11 +223,25 @@ void boundedAndThrowingCases(const string &mode) {
         check(!result.found && !result.evaluations && result.entry == 42, "zero-budget callback untouched");}
     cout << "PASS bounded nonrepeating prefixes, zero budget, successor/equality exceptions\n";}
 
+// Printing (05-testing.md, Coverage).
+void same(const string &what, const string &actual, const string &expected) {
+    if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
+void printing() {
+    auto next = [](int x) { return x == 4 ? 2 : x + 1; };
+    const auto found = brentCycle(0, next, 100), none = brentCycle(7, next, 0);
+    same("CycleResult{} <<", printOf(CycleResult<int>{}), "0 0 0 0 0");
+    same("CycleResult out of budget <<", printOf(none), "0 7 0 0 0");
+    same("CycleResult <<", printOf(found), "1 2 2 3 13");
+    same("CycleResult<string> <<", printOf(CycleResult<string>{true, "ab", 1, 2, 9}), "1 ab 1 2 9");
+    same("CycleResult{} hook", viewOf(CycleResult<int>{}), "found: 0\nentry: 0\ntail: 0\nlength: 0\nevaluations: 0\n");
+    same("CycleResult hook", viewOf(found), "found: 1\nentry: 2\ntail: 2\nlength: 3\nevaluations: 13\n");
+    cout << "PASS printing: << and debugView of CycleResult\n";}
+
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i < argc; ++i) {
         string arg = argv[i];
         if (arg == "--mode") { mode = argv[++i]; }
         if (arg == "--seed") { test_seed = std::stoull(argv[++i]); }}
-    exhaustiveCases(mode); structuredCases(mode); randomCases(mode); genericCases(mode); boundedAndThrowingCases(mode);
+    exhaustiveCases(mode); structuredCases(mode); randomCases(mode); genericCases(mode); boundedAndThrowingCases(mode); printing();
     cout << "PASS cyclefinding orbits=" << orbits << " runs=" << runs << " checks=" << checks << " seed=" << test_seed << '\n';}

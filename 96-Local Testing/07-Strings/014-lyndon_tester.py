@@ -19,6 +19,8 @@ length 20000/300000/1000000, and check lyndonArray on random 256-byte, random
 independent prefix-doubling suffix array (next smaller suffix by sparse table). Builds use -Wall -Wextra -Wshadow -Wconversion
 -Werror. Full/stress add ASan/UBSan (the checked _GLIBCXX_DEBUG build runs stress at full-mode sizes); checked builds run twelve precondition
 probes.
+The Lite forms run through the same checks as the operations they copy.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path

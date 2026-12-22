@@ -1,17 +1,23 @@
 #include "../../07-Strings/013-palindromictree.hpp"
+#include "../../07-Strings/013-palindromictree_lite.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-void check(bool ok, const string &op) {
+// A label is a text or a function that builds it, called only on a failure.
+template<class Op> string label(const Op &op) {
+    if constexpr (std::is_invocable_v<Op>) { return op(); }
+    else { return string(op); }}
+template<class Op> void check(bool ok, const Op &op) {
     ++checks;
     if (ok) { return; }
-    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=true actual=false\n";
+    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op) << " expected=true actual=false\n";
     std::exit(1);}
-void expectEqual(lng actual, lng expected, const string &op) {
+template<class Op> void expectEqual(lng actual, lng expected, const Op &op) {
     ++checks;
     if (actual == expected) { return; }
-    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=" << expected << " actual=" << actual << '\n';
+    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op) << " expected=" << expected << " actual=" << actual << '\n';
     std::exit(1);}
 struct Mod {
     static constexpr int P = 1000000007;
@@ -39,6 +45,8 @@ vector<ulng> brutePartitions(const Sym &s, bool even, bool minimum) {
             if ((even && (i - j) % 2) || !pal(s, j, i) || (minimum && dp[j] == ~0ULL)) { continue; }
             dp[i] = minimum ? min(dp[i], dp[j] + 1) : dp[i] + dp[j];}}
     return dp;}
+// Whether Tree is the full type: the Lite form holds one string and lacks the operations checked under it.
+template<class Tree> constexpr bool whole = requires(Tree t) { t.newString(); };
 // Tree checks against brute force on the symbols of string `which` occupying [l, r) of the joint storage.
 template<class Tree> void verifyTree(const Tree &t, const vector<Sym> &strings) {
     Sym all;
@@ -60,7 +68,7 @@ template<class Tree> void verifyTree(const Tree &t, const vector<Sym> &strings) 
     auto strOf = [&](int v) { auto [l, r] = t.palindrome(v); return Sym(all.begin() + l, all.begin() + r); };
     for (int v = 2; v < t.size(); ++v) {
         Sym p = strOf(v);
-        check(first.count(p) && first[p] == t.palindrome(v), "palindrome first occurrence v=" + std::to_string(v));
+        check(first.count(p) && first[p] == t.palindrome(v), [&] { return "palindrome first occurrence v=" + std::to_string(v); });
         check(!id.count(p), "distinct nodes");
         id[p] = v;
         expectEqual(t.nodes[v].len, int(p.size()), "len");}
@@ -70,8 +78,8 @@ template<class Tree> void verifyTree(const Tree &t, const vector<Sym> &strings) 
     for (int v = 2; v < t.size(); ++v) {
         Sym p = strOf(v);
         int len = int(p.size()), link = longestPalSuffix(p, 1, len);
-        expectEqual(t.nodes[v].link, node(Sym(p.end() - link, p.end())), "link v=" + std::to_string(v));
-        expectEqual(t.nodes[v].parent, len == 1 ? 0 : node(Sym(p.begin() + 1, p.end() - 1)), "parent");
+        expectEqual(t.nodes[v].link, node(Sym(p.end() - link, p.end())), [&] { return "link v=" + std::to_string(v); });
+        if constexpr (whole<Tree>) { expectEqual(t.nodes[v].parent, len == 1 ? 0 : node(Sym(p.begin() + 1, p.end() - 1)), "parent"); }
         expectEqual(t.nodes[v].diff, len - link, "diff");
         vector<int> chain{len};
         while (chain.back() > 0) { chain.push_back(longestPalSuffix(p, len - chain.back() + 1, len)); }
@@ -88,30 +96,37 @@ template<class Tree> void verifyTree(const Tree &t, const vector<Sym> &strings) 
             p.insert(p.begin(), c);
             if (v != 0) { p.push_back(c); }
             int expected = id.count(p) ? id[p] : -1;
-            expectEqual(t.step(v, c), expected, "step v=" + std::to_string(v) + " c=" + std::to_string(c));}}
+            expectEqual(t.step(v, c), expected, [&] { return "step v=" + std::to_string(v) + " c=" + std::to_string(c); });}}
     for (int r = 0; r <= total; ++r) {
-        int v = t.longestSuffixPalindrome(r);
-        if (r == 0) { expectEqual(v, 1, "longestSuffixPalindrome empty"); continue; }
+        int v = r ? t.suffix[r - 1] : 1;
+        if constexpr (whole<Tree>) { expectEqual(t.longestSuffixPalindrome(r), v, "longestSuffixPalindrome reads suffix"); }
+        if (r == 0) { continue; }
         int len = longestPalSuffix(all, own[r - 1], r);
-        expectEqual(v, node(Sym(all.begin() + (r - len), all.begin() + r)), "longestSuffixPalindrome r=" + std::to_string(r));
-        expectEqual(t.suffix[r - 1], v, "suffix field");
-        for (int l = own[r - 1]; l <= r; ++l) { expectEqual(t.substringSuffixPalindrome(l, r), longestPalSuffix(all, l, r), "substringSuffixPalindrome l=" + std::to_string(l) + " r=" + std::to_string(r)); }}
-    vector<int> at = t.occurrencesAt();
+        expectEqual(v, node(Sym(all.begin() + (r - len), all.begin() + r)), [&] { return "longestSuffixPalindrome r=" + std::to_string(r); });
+        if constexpr (!whole<Tree>) { continue; }
+        else { for (int l = own[r - 1]; l <= r; ++l) { expectEqual(t.substringSuffixPalindrome(l, r), longestPalSuffix(all, l, r), [&] { return "substringSuffixPalindrome l=" + std::to_string(l) + " r=" + std::to_string(r); }); }}}
+    vector<int> at(total);
+    if constexpr (whole<Tree>) { at = t.occurrencesAt(); }
+    else {
+        for (int i = 0; i < total; ++i) {
+            for (int v = t.suffix[i]; v > 1; v = t.nodes[v].link) { ++at[i]; }}}
     for (int i = 0; i < total; ++i) {
         int count = 0;
         for (int l = own[i]; l <= i; ++l) { count += pal(all, l, i + 1); }
-        expectEqual(at[i], count, "occurrencesAt i=" + std::to_string(i));}
+        expectEqual(at[i], count, [&] { return "occurrencesAt i=" + std::to_string(i); });}
     vector<pair<int, int>> ranges{{0, total}};
     for (int k = 0; k < int(strings.size()); ++k) { ranges.push_back({begin[k], begin[k] + int(strings[k].size())}); }
     ranges.push_back({total / 3, total - total / 4});
     for (auto [l, r] : ranges) {
-        vector<int> occ = (l == 0 && r == total) ? t.occurrenceCounts() : t.occurrenceCounts(l, r);
+        vector<int> occ = t.occurrenceCounts();
+        if constexpr (whole<Tree>) { occ = (l == 0 && r == total) ? occ : t.occurrenceCounts(l, r); }
+        else if (l || r != total) { continue; }
         expectEqual(int(occ.size()), t.size(), "occurrenceCounts size");
         for (int v = 2; v < t.size(); ++v) {
             Sym p = strOf(v);
             int len = int(p.size()), count = 0;
             for (int e = max(l, len - 1); e < r; ++e) { count += e - len + 1 >= own[e] && Sym(all.begin() + (e - len + 1), all.begin() + (e + 1)) == p; }
-            expectEqual(occ[v], count, "occurrenceCounts [" + std::to_string(l) + "," + std::to_string(r) + ") v=" + std::to_string(v));}}}
+            expectEqual(occ[v], count, [&] { return "occurrenceCounts [" + std::to_string(l) + "," + std::to_string(r) + ") v=" + std::to_string(v); });}}}
 // Partition DPs on the current (last) string.
 template<class Tree> void verifyPartitions(const Tree &t, const Sym &s) {
     int n = int(s.size());
@@ -122,10 +137,10 @@ template<class Tree> void verifyPartitions(const Tree &t, const Sym &s) {
     vector<lng> emin = t.palindromicFactorization(BIG, lng(0), [](lng a, lng b) { return min(a, b); }, [](lng a) { return a == BIG ? a : a + 1; }, true);
     expectEqual(int(len.size()), n + 1, "palindromicLength size");
     for (int i = 0; i <= n; ++i) {
-        expectEqual(len[i], lng(mins[i]), "palindromicLength i=" + std::to_string(i));
-        expectEqual(lng(even[i]), lng(evens[i]), "evenPalindromePartition mod 2^64 i=" + std::to_string(i));
-        expectEqual(lng(all[i]), lng(counts[i]), "palindromicFactorization count mod 2^64 i=" + std::to_string(i));
-        expectEqual(emin[i], even_mins[i] == ~0ULL ? BIG : lng(even_mins[i]), "palindromicFactorization even min i=" + std::to_string(i));}
+        expectEqual(len[i], lng(mins[i]), [&] { return "palindromicLength i=" + std::to_string(i); });
+        expectEqual(lng(even[i]), lng(evens[i]), [&] { return "evenPalindromePartition mod 2^64 i=" + std::to_string(i); });
+        expectEqual(lng(all[i]), lng(counts[i]), [&] { return "palindromicFactorization count mod 2^64 i=" + std::to_string(i); });
+        expectEqual(emin[i], even_mins[i] == ~0ULL ? BIG : lng(even_mins[i]), [&] { return "palindromicFactorization even min i=" + std::to_string(i); });}
     vector<int> best(n + 1, 0);
     for (int i = 1; i <= n; ++i) {
         for (int j = 0; j < i; ++j) {
@@ -133,13 +148,19 @@ template<class Tree> void verifyPartitions(const Tree &t, const Sym &s) {
     vector<int> cuts{n};
     for (int x = n; x;) { cuts.push_back(x = best[x]); }
     reverse(cuts.begin(), cuts.end());
-    check(t.minPalindromePartition() == cuts, "minPalindromePartition witness (longest last piece)");}
+    if constexpr (whole<Tree>) { check(t.minPalindromePartition() == cuts, "minPalindromePartition witness (longest last piece)"); }}
 void verify(const Sym &s, bool dense, const Sym &second = {}) {
     ++cases;
     PalindromicTree t(s);
     verifyTree(t, {s});
     verifyPartitions(t, s);
+    PalindromicTreeLite lite(s);
+    verifyTree(lite, {s});
+    verifyPartitions(lite, s);
     if (dense) {
+        BasicPalindromicTreeLite<3, 0> small(s);
+        verifyTree(small, {s});
+        verifyPartitions(small, s);
         BasicPalindromicTree<3, 0> d(s);
         check(d.size() == t.size() && d.suffix == t.suffix, "dense suffix nodes");
         for (int v = 0; v < t.size(); ++v) {
@@ -185,7 +206,9 @@ void randomCases(const string &mode) {
     PalindromicTree bytes(string_view("\xff\x80\x00\x80\xff\x01", 6));
     context = "byte string with NUL and high bytes";
     verifyTree(bytes, {Sym{255, 128, 0, 128, 255, 1}});
+    verifyTree(PalindromicTreeLite(string("\xff\x80\x00\x80\xff\x01", 6)), {Sym{255, 128, 0, 128, 255, 1}});
     PalindromicTreeDense<> letters("abacabadabacaba");
+    check(PalindromicTreeDenseLite<>("abacabadabacaba").distinctPalindromes() == 15, "Lite dense letters");
     check(letters.distinctPalindromes() == 15 && letters.minPalindromePartition() == vector<int>{0, 15}, "dense letters");
     cout << "PASS random/extreme-symbol/byte/dense trees cases=" << count << '\n';}
 void medium(const string &mode) {
@@ -216,7 +239,7 @@ void large(const string &mode) {
     check(unary.minPalindromePartition() == vector<int>{0, n}, "unary partition");
     vector<Mod> even = unary.evenPalindromePartition<Mod>();
     for (int i = 0, power = 1; i <= n; ++i) {
-        expectEqual(even[i].v, i % 2 ? 0 : i ? power : 1, "unary even partitions 2^(i/2-1) mod p i=" + std::to_string(i));
+        expectEqual(even[i].v, i % 2 ? 0 : i ? power : 1, [&] { return "unary even partitions 2^(i/2-1) mod p i=" + std::to_string(i); });
         if (i % 2 == 0 && i) { power = int(lng(power) * 2 % Mod::P); }}
     string f = "a", g = "ab";
     while (int(g.size()) < n) { string h = g + f; f = g; g = h; }
@@ -224,6 +247,9 @@ void large(const string &mode) {
     context = "large Fibonacci word n=" + std::to_string(n);
     PalindromicTree fw(g);
     vector<int> len = fw.palindromicLength();
+    PalindromicTreeLite lite(g);
+    check(lite.palindromicLength() == len && lite.occurrenceCounts() == fw.occurrenceCounts() && lite.suffix == fw.suffix, "fibonacci Lite");
+    check(lite.evenPalindromePartition<ulng>() == fw.evenPalindromePartition<ulng>(), "fibonacci Lite even partitions");
     check(len[0] == 0 && fw.minPalindromePartition().size() == size_t(len[n]) + 1, "fibonacci partition witness size");
     check(fw.distinctPalindromes() <= n, "distinct palindromes at most n");
     for (int v = 2; v < fw.size(); ++v) {
@@ -234,6 +260,38 @@ void large(const string &mode) {
         const auto &u = fw.nodes[fw.suffix[i]];
         check(u.len <= i + 1 && g[i - u.len + 1] == g[i], "fibonacci suffix ends");}
     cout << "PASS large unary/Fibonacci n=" << n << '\n';}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    auto run = [&]<class Tree>(Tree t, const string &name, const string &next) {
+        same(name + " empty <<", printOf(t), "-1 0 0 0 0 -1\n0 0 0 0 0 -1");
+        same(name + " empty hook", viewOf(t), "nodes: {-1 0 0 0 0 -1, 0 0 0 0 0 -1}\ns: {}\nsuffix: {}\nlast: 1\nstart: 0\n");
+        t.build(vector<int>{5, 6, 5}); t.newString(); t.append(6);
+        // Nodes 2, 3, 4: 5, 6, 565.
+        string lines[]{"-1 0 0 0 0 -1 5 2 6 3", "0 0 0 0 0 -1", "1 1 1 1 0 0", "1 1 1 1 0 1 5 4", "3 2 2 2 3 2"}, rows, list;
+        for (int v = 0; v < 5; ++v) { rows += (v ? "\n" : "") + lines[v]; list += (v ? ", " : "") + lines[v]; }
+        same(name + " <<", printOf(t), rows);
+        same(name + " hook", viewOf(t), "nodes: {" + list + "}\ns: {5, 6, 5, 6}\nsuffix: {2, 3, 4, 3}\nlast: 3\nstart: 3\n");
+        same(name + " Node <<", printOf(t.nodes[3]), lines[3]);
+        same(name + " Node hook", viewOf(t.nodes[3]), "len: 1\nlink: 1\ndiff: 1\nseries: 1\nparent: 0\npos: 1\nnext: " + next + "\n");};
+    string roots = "nodes: {{len: -1, link: 0, diff: 0, series: 0, pos: -1, next: ";
+    same("Lite empty hook", viewOf(PalindromicTreeLite()), roots + "{}}, {len: 0, link: 0, diff: 0, series: 0, pos: -1, next: {}}}\ns: {}\nsuffix: {}\n");
+    same("Lite hook", viewOf(PalindromicTreeDenseLite<2, 5>(vector<int>{6})), roots + "{0, 2}}, {len: 0, link: 0, diff: 0, series: 0, pos: -1, next: {0, 0}}, "
+         "{len: 1, link: 1, diff: 1, series: 1, pos: 0, next: {0, 0}}}\ns: {6}\nsuffix: {2}\n");
+    run(PalindromicTree(), "PalindromicTree", "{(5, 4)}"); run(PalindromicTreeDense<2, 5>(), "PalindromicTreeDense", "{4, 0}");}
+
+#ifdef NDEBUG
+// Symbols outside a dense alphabet get no transition, and the later valid calls keep their answers.
+void violated() {
+    auto run = [&]<class Tree>(Tree t, const string &name) {
+        for (int c : {'a', 'A', 'a', '~', 'a', 'a'}) { t.append(c); }
+        auto counts = t.occurrenceCounts();
+        check(t.step(0, 'A') == -1 && t.step(0, '~') == -1 && counts[t.step(0, 'a')] == 4 && counts[t.step(1, 'a')] == 1, [&] { return name + " NDEBUG foreign symbols"; });};
+    run(PalindromicTreeDense<2>(), "dense"); run(PalindromicTreeDenseLite<2>(), "Lite dense");
+    cout << "PASS NDEBUG foreign symbols\n";}
+#endif
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -255,11 +313,18 @@ int main(int argc, char **argv) {
         if (invalid == "substring-high") { t.substringSuffixPalindrome(0, 4); }
         if (invalid == "counts-high") { t.occurrenceCounts(0, 4); }
         if (invalid == "counts-reversed") { t.occurrenceCounts(2, 1); }
+        if (invalid == "lite-palindrome-root") { PalindromicTreeLite("aba").palindrome(1); }
+        if (invalid == "lite-dense-below") { PalindromicTreeDenseLite<>().append('a' - 1); }
+        if (invalid == "lite-dense-above") { PalindromicTreeDenseLite<>().append('z' + 1); }
         if (invalid == "dense-below") { d.append('a' - 1); }
         if (invalid == "dense-above") { d.append('z' + 1); }
         return 0;}
+#ifdef NDEBUG
+    violated();
+#endif
     exhaustive(mode);
     randomCases(mode);
     medium(mode);
     large(mode);
+    printing();
     cout << "PASS palindromictree seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

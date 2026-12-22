@@ -19,6 +19,7 @@ independent of SA-IS). Builds use
 -Wall -Wextra -Wshadow -Wconversion -Werror. Full/stress add ASan/UBSan (the
 checked _GLIBCXX_DEBUG build runs stress at full-mode sizes); checked builds
 run five precondition probes.
+The Lite forms run through the same checks as the operations they copy.
 """
 import sys
 from pathlib import Path

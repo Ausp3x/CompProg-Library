@@ -1,6 +1,9 @@
 #include "../../07-Strings/009-runlength.hpp"
+#include "../00-print.hpp"
 
-string mode, context;
+string mode;
+// Builds the reproducer of the current case from the case's variables, called only on a failure.
+std::function<string()> context;
 ulng seed = 20260928, cases = 0;
 std::mt19937_64 rng;
 
@@ -19,7 +22,7 @@ template<class T, class U> void check(const T &actual, const U &expected, string
     ++cases;
     if (actual != expected) {
         cerr << "FAIL seed=" << seed << " mode=" << mode << " operation=" << operation
-             << " smallest-known-reproducer=" << context << " expected=" << show(expected)
+             << " smallest-known-reproducer=" << context() << " expected=" << show(expected)
              << " actual=" << show(actual) << '\n'; std::exit(1);}}
 int limit(int a, int b, int c) { return mode == "quick" ? a : mode == "full" ? b : c; }
 
@@ -35,7 +38,7 @@ template<class S> vector<pair<typename S::value_type, lng>> runsOracle(const S &
 
 template<class S> void testSequence(const S &s) {
     using T = typename S::value_type;
-    context = "s=" + show(s); auto expected = runsOracle(s);
+    context = [&] { return string() + "s=" + show(s); }; auto expected = runsOracle(s);
     auto boundaries = boundaryOracle(s); int n = int(s.size());
     lng largest = 0;
     for (auto [x, count] : expected) { largest = max(largest, count); }
@@ -56,7 +59,7 @@ template<class S> void testSequence(const S &s) {
     check(runLengthSpans(runs, spans), true, "spans-status"); check(spans, expected_spans, "spans-boundary-oracle");}
 
 void testEncoding(const vector<pair<int, lng>> &runs, lng cap) {
-    context = "runs=" + show(runs) + " cap=" + show(cap); lll sum = 0; bool ok = true;
+    context = [&] { return string() + "runs=" + show(runs) + " cap=" + show(cap); }; lll sum = 0; bool ok = true;
     for (auto [x, count] : runs) { ok &= count > 0; sum += count; }
     ok &= sum <= cap;
     lng total = 77; check(runLengthSize(runs, total, cap), ok, "size-128bit-status");
@@ -76,7 +79,7 @@ void testEncoding(const vector<pair<int, lng>> &runs, lng cap) {
 
 // Replays ops (count >= 0 pushes x, count < 0 pops -count) on the encoder and a plain vector oracle.
 template<class T> void testEncoder(const vector<pair<T, lng>> &ops) {
-    context = "encoder-ops=" + show(ops); RunLengthEncoder<T> enc; vector<T> naive;
+    context = [&] { return string() + "encoder-ops=" + show(ops); }; RunLengthEncoder<T> enc; vector<T> naive;
     for (auto [x, count] : ops) {
         if (count >= 0) { enc.pushBack(x, count); naive.insert(naive.end(), size_t(count), x); }
         else { enc.popBack(-count); naive.resize(naive.size() - size_t(-count)); }
@@ -89,7 +92,7 @@ template<class T> void testEncoder(const vector<pair<T, lng>> &ops) {
     check(deduced.runs, runsOracle(naive), "encoder-deduced-runs"); check(deduced.length(), lng(naive.size()), "encoder-deduced-length");
     enc = {}; check(enc.length(), 0LL, "encoder-clear-length"); check(enc.runs.empty(), true, "encoder-clear-runs");}
 template<class T> void testEncoderDefaults(T a, T b) {
-    context = "encoder-defaults a=" + show(a) + " b=" + show(b); RunLengthEncoder<T> enc;
+    context = [&] { return string() + "encoder-defaults a=" + show(a) + " b=" + show(b); }; RunLengthEncoder<T> enc;
     check(enc.length(), 0LL, "encoder-empty-length"); check(enc.runs.empty(), true, "encoder-empty-runs");
     enc.popBack(0); enc.pushBack(a, 0); check(enc.runs.empty(), true, "encoder-zero-ops");
     enc.pushBack(a); enc.pushBack(a); enc.pushBack(b);
@@ -104,12 +107,12 @@ template<class T> void testEncoderDefaults(T a, T b) {
     self.pushBack(self.runs[0].first); self.pushBack(self.runs.back().first, self.runs[1].second);
     check(self.runs, vector<pair<T, lng>>{{a, 1}, {b, 1}, {a, 2}}, "encoder-push-aliases-runs"); check(self.length(), 4LL, "encoder-push-aliases-length");}
 void testSpecialSymbols() {
-    context = "encoder-from-string \"aab\\0\\0\""; string text("aab\0\0", 5);
+    context = [&] { return string() + "encoder-from-string \"aab\\0\\0\""; }; string text("aab\0\0", 5);
     RunLengthEncoder from_string(text); RunLengthEncoder<char> from_view(string_view{text});
     vector<pair<char, lng>> expected{{'a', 2}, {'b', 1}, {'\0', 2}};
     check(from_string.runs, expected, "encoder-from-string"); check(from_string.length(), 5LL, "encoder-from-string-length");
     check(from_view.runs, expected, "encoder-from-string-view");
-    context = "floating symbols [0.0,-0.0,NaN,NaN,1.5]"; vector<pair<double, lng>> runs;
+    context = [&] { return string() + "floating symbols [0.0,-0.0,NaN,NaN,1.5]"; }; vector<pair<double, lng>> runs;
     double nan = std::numeric_limits<double>::quiet_NaN();
     check(runLengthEncode(vector<double>{0.0, -0.0, nan, nan, 1.5}, runs), true, "float-encode-status");
     check(int(runs.size()), 4, "float-nan-separate-runs"); check(runs[0].second, 2LL, "float-signed-zero-merged");
@@ -119,7 +122,7 @@ void testSpecialSymbols() {
     vector<double> decoded; check(runLengthDecode(runs, decoded), true, "float-decode-status");
     check(std::signbit(decoded[1]), false, "float-decode-signed-zero");}
 void testEncoderWide() {
-    context = "encoder-int64-counts"; RunLengthEncoder<int> enc;
+    context = [&] { return string() + "encoder-int64-counts"; }; RunLengthEncoder<int> enc;
     enc.pushBack(1, LLONG_MAX - 1); enc.pushBack(1, 1);
     check(enc.length(), LLONG_MAX, "encoder-max-length");
     check(enc.runs, vector<pair<int, lng>>{{1, LLONG_MAX}}, "encoder-max-run");
@@ -129,7 +132,7 @@ void testEncoderWide() {
     enc.popBack(LLONG_MAX - 1); check(enc.runs, vector<pair<int, lng>>{{1, 1}}, "encoder-multi-run-pop");
     enc.popBack(1); check(enc.runs.empty(), true, "encoder-pop-all"); check(enc.length(), 0LL, "encoder-pop-all-length");}
 void testEncoderLarge(int n) {
-    context = "encoder-large n=" + show(n); RunLengthEncoder<int> enc;
+    context = [&] { return string() + "encoder-large n=" + show(n); }; RunLengthEncoder<int> enc;
     for (int i = 0; i < n; ++i) { enc.pushBack(i / 3 % 2); }
     check(enc.length(), lng(n), "encoder-large-length"); check(int(enc.runs.size()), (n + 2) / 3, "encoder-large-runs");
     for (int i = n; i > 0; --i) { enc.popBack(); }
@@ -156,6 +159,25 @@ template<class T> struct TinyAllocator {
     bool operator==(const TinyAllocator &) const = default;
 };
 
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    RunLengthEncoder<char> e; same("empty <<", printOf(e), ""); same("empty hook", viewOf(e), "runs: {}\nn: 0\n");
+    e.pushBack('a', 3); same("one <<", printOf(e), "a 3");
+    e.pushBack('b'); same("<<", printOf(e), "a 3 b 1"); same("hook", viewOf(e), "runs: {(a, 3), (b, 1)}\nn: 4\n");
+    same("int <<", printOf(RunLengthEncoder(vector<int>{-1, -1, 2})), "-1 2 2 1");}
+
+#ifdef NDEBUG
+// Counts outside the domain: a push adds nothing, a pop is clamped, and length() stays the sum of the counts.
+void violated() {
+    context = [&] { return string() + "encoder-NDEBUG"; }; RunLengthEncoder<int> enc; enc.pushBack(1, 3); enc.pushBack(2, 2);
+    enc.pushBack(2, -1); enc.popBack(-4); check(enc.length(), 5LL, "NDEBUG negative counts");
+    check(enc.runs, vector<pair<int, lng>>{{1, 3}, {2, 2}}, "NDEBUG negative counts runs");
+    enc.popBack(9); check(enc.length(), 0LL, "NDEBUG pop past the length"); check(enc.runs.empty(), true, "NDEBUG pop past the length runs");
+    enc.pushBack(3, 2); check(enc.length(), 2LL, "NDEBUG push after it");}
+#endif
+
 int main(int argc, char **argv) {
     if (argc == 3 && string(argv[1]) == "--invalid") {
         string probe = argv[2]; vector<pair<int, lng>> runs; vector<int> out; lng size;
@@ -174,6 +196,9 @@ int main(int argc, char **argv) {
     for (int i = 1; i + 1 < argc; i += 2) {
         if (string(argv[i]) == "--mode") { mode = argv[i + 1]; }
         if (string(argv[i]) == "--seed") { seed = std::stoull(argv[i + 1]); }}
+#ifdef NDEBUG
+    violated();
+#endif
     rng.seed(seed); vector<int> s;
     auto words = [&](auto &&self, int left) -> void {
         testSequence(s); if (!left) { return; }
@@ -209,13 +234,13 @@ int main(int argc, char **argv) {
         runs.clear(); int n = int(rng() % 10);
         for (int i = 0; i < n; ++i) { runs.emplace_back(int(rng() % 3), std::bit_cast<lng>(rng())); }
         testEncoding(runs, LLONG_MAX);}
-    context = "output-capacity=3 runs=[(1,4)]"; vector<int, TinyAllocator<int>> tiny;
+    context = [&] { return string() + "output-capacity=3 runs=[(1,4)]"; }; vector<int, TinyAllocator<int>> tiny;
     check(runLengthDecode(vector<pair<int, lng>>{{1, 4}}, tiny), false, "decode-container-capacity-reject");
     check(tiny.empty(), true, "decode-container-capacity-clear");
-    context = "output-capacity=3 runs=[(1,3)]";
+    context = [&] { return string() + "output-capacity=3 runs=[(1,3)]"; };
     check(runLengthDecode(vector<pair<int, lng>>{{1, 3}}, tiny), true, "decode-container-capacity-exact");
     check(int(tiny.size()), 3, "decode-container-capacity-size");
-    context = "reported-size=INT_MAX values=[7,7]"; vector<pair<int, lng>> bound_runs;
+    context = [&] { return string() + "reported-size=INT_MAX values=[7,7]"; }; vector<pair<int, lng>> bound_runs;
     check(runLengthEncode(ReportedSizeSequence{size_t(INT_MAX), {7, 7}}, bound_runs), true, "encode-source-size-bound");
     check(bound_runs, vector<pair<int, lng>>{{7, 2}}, "encode-source-size-bound-runs");
     vector<int> large(limit(10000, 200000, 1000000), INT_MIN); testSequence(large);
@@ -244,4 +269,5 @@ int main(int argc, char **argv) {
     testEncoderDefaults<bool>(false, true); testEncoderDefaults<ulng>(0, ULLONG_MAX);
     testEncoderDefaults<string>("", "ab"); testEncoderDefaults<pair<int, int>>({0, 1}, {1, 0}); testSpecialSymbols();
     testEncoderWide(); testEncoderLarge(limit(10000, 200000, 1000000));
+    printing();
     cout << "PASS runlength seed=" << seed << " mode=" << mode << " checks=" << cases << '\n';}

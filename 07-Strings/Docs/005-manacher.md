@@ -25,6 +25,16 @@ Correctness: for each parity the loop keeps the rightmost maximal palindrome fou
 | `oddInclusive(i, k)` over inclusive `[l, r]` | `oddInterval(i, k)`, `r - 1` |
 | `evenInclusive(g, k)` over inclusive `[l, r]` | `evenInterval(g, k)`, `r - 1` |
 
+### Printing
+
+`<<` writes two lines, `odd` and `even`, each with its values apart by one space, in O(n) (an empty sequence gives an empty line and `0`); the `debugView` hook records `odd` and `even`.
+
+### Scope
+
+- Not adopted (reasons in [00-notes.md](00-notes.md)): the Library Checker `2n - 1` combined length array (a radius and index conversion), a bulk `enumeratePalindromes` (a loop over the interval methods), the odd-only switch.
+- Exact substring palindrome checks and longest-palindrome extraction stay in `08`, the eertree in `13`, inverse Manacher in `31`.
+- The `n < 2^30` assertions of `centerEnd`, `longestEnding` and `longestStarting` have no probe: an object violating them holds at least 8 GB of radii, above the 4 GB test cap. With `n < 2^30`, every doubled center, loop bound and length (`2n - 2`, `2r - c + 1`, `c - 2l + 1`) stays below `2^31`.
+
 ## Feature-to-Test Map
 
 Runner: [`005-manacher_tester.py`](<../../96-Local Testing/07-Strings/005-manacher_tester.py>). The oracle enumerates every interval and tests it directly, with no mirrored recurrence.
@@ -35,10 +45,41 @@ Runner: [`005-manacher_tester.py`](<../../96-Local Testing/07-Strings/005-manach
 | Manacher(n, match) | The equality predicate matches the sequence constructor array for array on every case; the complement involution `s[j] == (s[i] ^ 1)` is checked on even radii against direct anti-palindrome enumeration. |
 | oddInterval, evenInterval | Maximal and every nested radius on every case, empty and endpoint gaps, the default empty object. |
 | centerEnd, longestEnding, longestStarting | Every doubled center: `[c - e, e]` is a palindrome and one step wider is not or leaves the string (a direct check, not the index formula); per-position maxima of the enumerated palindromes on every case; closed forms on the large unary and alternating strings; the empty object. |
+| `<<` and `debugView` of Manacher | `printing()`: literal text of `<<` and of the hook for the empty sequence and `abbab` |
 
 Checked builds run twelve precondition probes: ten center and radius probes on the interval methods, and `centerEnd` below and above its range.
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 803 tokens identical. Printing: `<<` and the hook of `Manacher`, with the printing test. Other code changes: none. Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the split of its limits.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `005-manacher full g++` | PASS, 3 configurations, each with 13,842 cases and 4,538,777 checks; 12 assertion probes; `MEMORY peak=839MB` |
+| `005-manacher full g++-14` | PASS, 3 configurations, each with 13,842 cases and 4,538,777 checks; 12 assertion probes; `MEMORY peak=899MB` |
+| `005-manacher stress` | PASS, 3 configurations, each with 59,525 cases and 20,834,442 checks; 12 assertion probes; `MEMORY peak=611MB` |
+| `005-manacher coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 10 names measured, none over 88 lines |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `81149fff73be`; `05-testing.md`, Coverage), the stage `005-manacher coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/005-manacher_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 51 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/005-manacher_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 32 branches, 9 with an outcome never taken
+```
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 12, 25, 30, 32, 36, 38, 43, 49, 58.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
@@ -83,10 +124,7 @@ Code is independently implemented.
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reasons in [00-notes.md](00-notes.md)): the Library Checker `2n - 1` combined length array (a radius and index conversion), a bulk `enumeratePalindromes` (a loop over the interval methods), the odd-only switch.
-- Exact substring palindrome checks and longest-palindrome extraction stay in `08`, the eertree in `13`, inverse Manacher in `31`.
-- The `n < 2^30` assertions of `centerEnd`, `longestEnding` and `longestStarting` have no probe: an object violating them holds at least 8 GB of radii, above the 4 GB test cap. With `n < 2^30`, every doubled center, loop bound and length (`2n - 2`, `2r - c + 1`, `c - 2l + 1`) stays below `2^31`.
+None.
 
 ## Aliases
 
@@ -102,3 +140,4 @@ Search aliases (SUP24, grab --find): palindromes, longest palindromic substring;
 - 2026-11-07: SUP24 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-11-14: ST02 re-sweep: no operation added; recorded in `00-sources.md` and `00-notes.md`; no code or test change.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

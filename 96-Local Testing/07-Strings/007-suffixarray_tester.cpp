@@ -1,4 +1,6 @@
 #include "../../07-Strings/007-suffixarray.hpp"
+#include "../../07-Strings/007-suffixarray_lite.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
@@ -42,7 +44,17 @@ template<class T> tuple<int, int, int> commonOracle(const vector<T> &a, const ve
             int len = directLcp(a, i, b, j);
             if (len > best || (len == best && sliceLess(a, i, x, len))) { best = len; x = i; y = j; }}}
     return {x, y, best};}
-template<class T> void patternCheck(const SuffixArray<T> &index, const vector<T> &p) {
+// The Lite form with the interface of SuffixArray that the checks below read.
+template<class S> struct LiteIndex : SuffixArrayLite<S> {
+    using SuffixArrayLite<S>::SuffixArrayLite;
+    int size() const { return int(this->sa.size()); }
+    pair<int, int> patternRange(const S &p) const { return patternRangeLite(this->text, this->sa, p); }
+};
+template<class S> tuple<int, int, int> common(const S &a, const S &b) {
+    auto res = longestCommonSubstring(a, b);
+    check(longestCommonSubstringLite(a, b) == res, "longestCommonSubstringLite");
+    return res;}
+template<class Index, class T> void patternCheck(const Index &index, const vector<T> &p) {
     int n = index.size(), m = int(p.size()), l = 0, r = 0;
     for (int pos : index.sa) {
         int k = directLcp(index.text, pos, p, 0);
@@ -61,6 +73,8 @@ template<class T> void verify(const vector<T> &s, bool byte_case = false) {
     sort(expected.begin(), expected.end(), [&](int i, int j) {
         return std::lexicographical_compare(s.begin() + i, s.end(), s.begin() + j, s.end());});
     check(index.sa == expected && plain.sa == expected, "suffix order naive sorted suffixes");
+    LiteIndex<vector<T>> lite(s);
+    check(lite.text == s && lite.sa == expected && lite.rank == index.rank && lite.lcp == index.lcp, "SuffixArrayLite order, ranks and LCP");
     check(index.text == s && index.indexed && !plain.indexed && plain.rmq.v.empty(), "storage/configuration");
     auto doubled = SuffixArray<T>::doubling(s), doubled_plain = SuffixArray<T>::doubling(s, false);
     SuffixArray<T> rebuilt;
@@ -77,6 +91,7 @@ template<class T> void verify(const vector<T> &s, bool byte_case = false) {
     for (int i = 0; i <= n; ++i) {
         for (int j = 0; j <= n; ++j) {
             expectEqual(index.lce(i, j), directLcp(s, i, s, j), "LCE i=" + std::to_string(i) + " j=" + std::to_string(j));
+            expectEqual(lite.lce(i, j), directLcp(s, i, s, j), "Lite LCE i=" + std::to_string(i) + " j=" + std::to_string(j));
             expectEqual(doubled.lce(i, j), directLcp(s, i, s, j), "doubling LCE");}}
     if (n <= 5) {
         for (int l = 0; l <= n; ++l) {
@@ -86,7 +101,7 @@ template<class T> void verify(const vector<T> &s, bool byte_case = false) {
                         int len = 0;
                         while (l + len < r && a + len < b && s[l + len] == s[a + len]) { ++len; }
                         expectEqual(index.substringLce(l, r, a, b), len, "substring LCE");}}}}}
-    auto testPattern = [&](const vector<T> &p) { patternCheck(index, p); patternCheck(plain, p); };
+    auto testPattern = [&](const vector<T> &p) { patternCheck(index, p); patternCheck(plain, p); patternCheck(lite, p); };
     testPattern({});
     testPattern(vector<T>(n + 2, T(0)));
     testPattern(vector<T>{T(0)});
@@ -116,6 +131,13 @@ template<class T> void verify(const vector<T> &s, bool byte_case = false) {
         check(byte_index.sa == expected && copy.sa == expected && no_rmq.sa == expected, "unsigned byte initialization");
         check(byte_index.lcp == index.lcp && byte_index.rank == index.rank, "byte LCP/ranks");
         check(byte_index.patternRange(string_view(bytes)) == index.patternRange(s), "byte pattern embedded NUL");
+        LiteIndex<string> lite_bytes(bytes);
+        check(lite_bytes.sa == expected && lite_bytes.lcp == index.lcp && lite_bytes.rank == index.rank, "SuffixArrayLite bytes");
+        for (int l = 0; l < n; ++l) {
+            string p = bytes.substr(l, 3);
+            check(lite_bytes.patternRange(p) == byte_index.patternRange(p), "patternRangeLite bytes");
+            p.back() = char(p.back() ^ 0x80);
+            check(lite_bytes.patternRange(p) == byte_index.patternRange(p), "patternRangeLite absent bytes");}
         check(byte_index.patternRange(string_view()) == pair<int, int>{0, n}, "empty byte pattern");}}
 void braceLists() {
     context = "initializer lists starting with literal 0";
@@ -149,8 +171,8 @@ void exhaustive(const string &mode) {
         for (int j = 0; j < int(texts.size()); ++j) {
             context = "binary pair first=" + std::to_string(i) + " second=" + std::to_string(j);
             auto expected = commonOracle(texts[i], texts[j]);
-            check(longestCommonSubstring(texts[i], texts[j]) == expected, "integer LCS length/witness/tie");
-            check(longestCommonSubstring(bytes[i], bytes[j]) == expected, "byte LCS length/witness/tie");}}
+            check(common(texts[i], texts[j]) == expected, "integer LCS length/witness/tie");
+            check(common(bytes[i], bytes[j]) == expected, "byte LCS length/witness/tie");}}
     cout << "PASS exhaustive two-input LCS binary lengths=0.." << pair_bound << '\n';}
 void randomCases(const string &mode) {
     std::mt19937_64 rng(test_seed);
@@ -168,16 +190,16 @@ void randomCases(const string &mode) {
         string a_bytes, b_bytes;
         for (int c : a) { a_bytes += char(c); }
         for (int c : b) { b_bytes += char(c); }
-        check(longestCommonSubstring(a, b) == expected, "random LCS integer");
-        check(longestCommonSubstring(a_bytes, b_bytes) == expected, "random LCS byte");
+        check(common(a, b) == expected, "random LCS integer");
+        check(common(a_bytes, b_bytes) == expected, "random LCS byte");
         vector<lng> signed_a, signed_b;
         vector<ulng> unsigned_a, unsigned_b;
         auto encode = [](int c) { return c % 2 ? std::numeric_limits<lng>::min() + c / 2 : std::numeric_limits<lng>::max() - c / 2; };
         for (int c : a) { signed_a.push_back(encode(c)); unsigned_a.push_back(ulng(encode(c))); }
         for (int c : b) { signed_b.push_back(encode(c)); unsigned_b.push_back(ulng(encode(c))); }
         if (rep < count / 4) { verify(signed_a); verify(unsigned_a); }
-        check(longestCommonSubstring(signed_a, signed_b) == commonOracle(signed_a, signed_b), "signed extreme LCS");
-        check(longestCommonSubstring(unsigned_a, unsigned_b) == commonOracle(unsigned_a, unsigned_b), "unsigned extreme LCS");
+        check(common(signed_a, signed_b) == commonOracle(signed_a, signed_b), "signed extreme LCS");
+        check(common(unsigned_a, unsigned_b) == commonOracle(unsigned_a, unsigned_b), "unsigned extreme LCS");
         SuffixArray index(a);
         vector<int> pattern(int(rng() % 25));
         for (int &c : pattern) { c = int(rng() % alphabet); }
@@ -238,6 +260,9 @@ void large(const string &mode) {
     check(index.longestRepeatedDisjoint() == tuple<int, int, int>{0, n - n / 2, n / 2}, "unary disjoint repeat");
     check(index.patternRange(string(n / 2, char(255))) == pair<int, int>{n / 2 - 1, n}, "long unary pattern");
     check(index.patternRange(string(n + 1, char(255))) == pair<int, int>{n, n}, "long absent pattern");
+    LiteIndex<string> unary_lite(s);
+    check(unary_lite.sa == index.sa && unary_lite.lcp == index.lcp && unary_lite.lce(0, 1) == n - 1, "unary Lite");
+    check(longestCommonSubstringLite(s, s) == tuple<int, int, int>{0, 0, n}, "unary LCS Lite");
     auto unary = SuffixArray<int>::doubling(vector<int>(n, 255), false);
     check(unary.sa == index.sa && unary.lcp == index.lcp && unary.rank == index.rank, "unary doubling");
     for (int i = 0; i < n; ++i) { s[i] = char(i % 3); }
@@ -248,6 +273,8 @@ void large(const string &mode) {
         check(x % 3 < y % 3 || (x % 3 == y % 3 && x > y), "periodic suffix order");
         expectEqual(periodic.lcp[i - 1], x % 3 == y % 3 ? n - max(x, y) : 0, "periodic LCP");}
     expectEqual(periodic.lce(0, 3), n - 3, "periodic LCE");
+    LiteIndex<string> periodic_lite(s);
+    check(periodic_lite.sa == periodic.sa && periodic_lite.lcp == periodic.lcp && periodic_lite.lce(0, 3) == n - 3, "periodic Lite");
     vector<lng> sparse(n);
     for (int i = 0; i < n; ++i) { sparse[i] = lng(i % 3) * 1000000007 - 1000000007; }
     check(SuffixArray<lng>(sparse, false).sa == periodic.sa, "large sparse periodic");
@@ -274,6 +301,7 @@ int invalid(const string &probe) {
     if (probe == "large-lce") { a.lce(4, 0); }
     if (probe == "negative-second") { a.lce(0, -1); }
     if (probe == "large-second") { a.lce(0, 4); }
+    if (probe == "lite-lce") { SuffixArrayLite<string>("aba").lce(4, 0); }
     if (probe == "missing-rmq") { SuffixArray("a", false).lce(0, 0); }
     if (probe == "negative-substring") { a.substringLce(-1, 1, 0, 0); }
     if (probe == "reversed-substring") { a.substringLce(2, 1, 0, 0); }
@@ -281,6 +309,17 @@ int invalid(const string &probe) {
     if (probe == "reversed-second") { a.substringLce(0, 0, 2, 1); }
     if (probe == "repeat-count") { a.longestRepeated(0); }
     return 0;}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    same("empty <<", printOf(SuffixArray<>()), ""); same("empty hook", viewOf(SuffixArray<>()), "text: {}\nsa: {}\nrank: {}\nlcp: {}\n");
+    SuffixArray a("banana"); SuffixArray<lng> b(vector<lng>{-7, 5}, false);
+    same("<<", printOf(a), "5 3 1 0 4 2");
+    same("hook", viewOf(a), "text: {98, 97, 110, 97, 110, 97}\nsa: {5, 3, 1, 0, 4, 2}\nrank: {3, 2, 5, 1, 4, 0}\nlcp: {1, 3, 0, 0, 2}\n");
+    same("Lite hook", viewOf(SuffixArrayLite<vector<int>>(a.text)), viewOf(a));
+    same("no rmq <<", printOf(b), "0 1"); same("no rmq hook", viewOf(b), "text: {-7, 5}\nsa: {0, 1}\nrank: {0, 1}\nlcp: {0}\n");}
+
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -291,4 +330,5 @@ int main(int argc, char **argv) {
     exhaustive(mode);
     randomCases(mode);
     large(mode);
+    printing();
     cout << "PASS suffixarray seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

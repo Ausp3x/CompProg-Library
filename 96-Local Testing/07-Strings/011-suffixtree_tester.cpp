@@ -1,4 +1,6 @@
 #include "../../07-Strings/011-suffixtree.hpp"
+#include "../../07-Strings/011-suffixtree_lite.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0, rng_state = 0;
 lng checks = 0, cases = 0, at_v = -1, at_a = 0, at_b = 0;
@@ -92,6 +94,14 @@ template<class T> void sameTree(const SuffixTree<T> &a, const SuffixTree<T> &b, 
         ok = x.l == y.l && x.r == y.r && x.depth == y.depth && x.parent == y.parent && x.end == y.end;}
     check(ok, op);}
 
+template<class T, class S> void sameLite(const SuffixTree<T> &a, const SuffixTreeLite<S> &b) {
+    bool ok = a.nodes.size() == b.nodes.size() && a.leaf == b.leaf && a.index.sa == b.sa;
+    for (int v = 0; ok && v < int(a.nodes.size()); ++v) {
+        auto x = a.nodes[v];
+        auto y = b.nodes[v];
+        ok = x.l == y.l && x.r == y.r && x.depth == y.depth && x.parent == y.parent && x.end == y.end && a.children(v).size() == b.kids[v].size();}
+    check(ok, "SuffixTreeLite nodes, leaves, suffix order and child counts");}
+
 template<class T> void verify(const vector<T> &s, const vector<T> &symbols) {
     ++cases;
     context = show(s);
@@ -101,6 +111,10 @@ template<class T> void verify(const vector<T> &s, const vector<T> &symbols) {
     SuffixTree<T> reused(vector<T>(3, symbols[0]));
     reused.build(SuffixArray<T>(s, false));
     sameTree(t, reused, "build on a used object");
+    SuffixTreeLite<vector<T>> lite(s);
+    sameLite(t, lite);
+    // Runs the operations both forms have on both.
+    auto both = [&](auto f) { f(t); f(lite); };
     Brute<T> b(s);
     int n = int(s.size()), V = int(b.names.size());
     expectEqual(lng(t.nodes.size()), V, "node count");
@@ -140,19 +154,20 @@ template<class T> void verify(const vector<T> &s, const vector<T> &symbols) {
             for (int u : b.kids[v]) {
                 if (b.names[u][m] == c) { want = u; }}
             at_a = lng(c);
-            expectEqual(t.child(v, c), want, "child(node, a)");}
+            both([&](const auto &x) { expectEqual(x.child(v, c), want, "child(node, a)"); });}
         bool suffix = v && b.occ.at(w).back() + m == n;
         expectEqual(t.leafSuffix(v), suffix ? n - m : -1, "leafSuffix");
         vector<int> starts = b.occ.at(w);
         if (!v) { starts.pop_back(); }
-        check(t.occurrences(v) == starts, "occurrences");
+        both([&](const auto &x) { check(x.occurrences(v) == starts, "occurrences"); });
         for (int len = 0; len <= m; ++len) {
             at_a = len;
             expectEqual(t.weightedAncestor(v, len), b.up(v, len), "weightedAncestor(node, a)");}
         if (!v) { continue; }
         int pd = b.depth(b.parent[v]);
-        auto [x, y] = t.edgeLabel(v);
-        check(y - x == m - pd && x >= pd && y <= n && std::equal(w.begin(), w.end(), s.begin() + (x - pd)), "edgeLabel");
+        both([&](const auto &tree) {
+            auto [x, y] = tree.edgeLabel(v);
+            check(y - x == m - pd && x >= pd && y <= n && std::equal(w.begin(), w.end(), s.begin() + (x - pd)), "edgeLabel");});
         auto link = b.id.find(vector<T>(w.begin() + 1, w.end()));
         check(link != b.id.end(), "oracle: suffix link target is explicit");
         expectEqual(t.suffixLink(v), link->second, "suffixLink");}
@@ -174,8 +189,7 @@ template<class T> void verify(const vector<T> &s, const vector<T> &symbols) {
         at_a = p0, at_b = p0 + m;
         // Cross-validating the two brute-force loci costs O(n^3 * log(n)); texts up to 30 symbols cover it.
         check(!m || n > 30 || b.locus(w) == u, "oracle: extension locus equals ancestor locus of s[a, b)");
-        expectPair(t.locate(w), {u, m}, "locate s[a, b)");
-        check(t.isSubstring(w), "isSubstring s[a, b)");
+        both([&](const auto &x) { expectPair(x.locate(w), {u, m}, "locate s[a, b)"); check(x.isSubstring(w), "isSubstring s[a, b)"); });
         for (T c : symbols) {
             pair<int, int> want{-1, 0};
             for (int p : starts) {
@@ -186,8 +200,9 @@ template<class T> void verify(const vector<T> &s, const vector<T> &symbols) {
         int k = 0;
         while (k < int(p.size()) && b.occ.count(vector<T>(p.begin(), p.begin() + k + 1))) { ++k; }
         at_a = probe, at_b = k;
-        expectPair(t.locate(p), {b.locus(vector<T>(p.begin(), p.begin() + k)), k}, "locate probe a, longest prefix b");
-        check(t.isSubstring(p) == (k == int(p.size())), "isSubstring probe a");}
+        both([&](const auto &x) {
+            expectPair(x.locate(p), {b.locus(vector<T>(p.begin(), p.begin() + k)), k}, "locate probe a, longest prefix b");
+            check(x.isSubstring(p) == (k == int(p.size())), "isSubstring probe a");});}
     vector<int> maximal, supermaximal;
     for (auto &[w, starts] : b.occ) {
         int m = int(w.size());
@@ -207,7 +222,7 @@ template<class T> void verify(const vector<T> &s, const vector<T> &symbols) {
         if (!inside) { supermaximal.push_back(v); }}
     check(t.maximalRepeats() == maximal, "maximalRepeats (maximal pairs)");
     check(t.supermaximalRepeats() == supermaximal, "supermaximalRepeats (maximal repeats in no other)");
-    expectEqual(t.distinctSubstrings(), lng(b.occ.size()) - 1, "distinctSubstrings");}
+    both([&](const auto &x) { expectEqual(x.distinctSubstrings(), lng(b.occ.size()) - 1, "distinctSubstrings"); });}
 
 void verifyBytes(const string &s) {
     vector<int> bytes;
@@ -219,12 +234,15 @@ void verifyBytes(const string &s) {
     SuffixTree w(bytes);
     sameTree(t, w, "string constructor equals unsigned byte vector");
     sameTree(u, w, "string_view constructor equals unsigned byte vector");
+    SuffixTreeLite<string> lite(s);
+    sameLite(w, lite);
     for (int probe = 0; probe < 8; ++probe) {
         string p(nextRandom() % (s.size() + 2), ' ');
         for (char &c : p) { c = "\0\x01\x7f\x80\xff"[nextRandom() % 5]; }
         vector<int> q;
         for (char c : p) { q.push_back(uint8_t(c)); }
         expectPair(t.locate(p), t.locate(q), "locate(string_view) equals byte vector");
+        expectPair(lite.locate(p), t.locate(q), "Lite locate(string) equals byte vector");
         check(t.isSubstring(p) == t.isSubstring(q), "isSubstring(string_view) equals byte vector");}}
 
 // Hand-derived from Gusfield's definitions: maximal and supermaximal repeats as strings, distinct substring counts.
@@ -321,6 +339,7 @@ void large(const string &mode) {
         SuffixArray sa(s);
         SuffixTree t(sa);
         int V = int(t.nodes.size()), ends = 0;
+        sameLite(t, SuffixTreeLite<string>(s));
         check(V <= 2 * n, "at most 2n nodes");
         for (int v = 0; v < V; ++v) {
             const auto &x = t.nodes[v];
@@ -421,6 +440,10 @@ void large(const string &mode) {
 int invalid(const string &probe) {
     SuffixTree t("abab");
     int leaf = t.leaf[0], V = int(t.nodes.size());
+    SuffixTreeLite<string> lite("abab");
+    if (probe == "lite-edge-root") { lite.edgeLabel(0); }
+    if (probe == "lite-child-range") { lite.child(V, 'a'); }
+    if (probe == "lite-occurrences-range") { lite.occurrences(-1); }
     if (probe == "edge-root") { t.edgeLabel(0); }
     if (probe == "link-root") { t.suffixLink(0); }
     if (probe == "ancestor-deep") { t.weightedAncestor(leaf, t.depth(leaf) + 1); }
@@ -440,6 +463,24 @@ int invalid(const string &probe) {
     if (probe == "ancestors-negative") { t.weightedAncestors({{leaf, -1}}); }
     if (probe == "ancestors-node") { t.weightedAncestors({{V, 0}}); }
     return 0;}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    same("empty <<", printOf(SuffixTree<>()), "0 0 0 -1 1"); same("empty hook", viewOf(SuffixTree<>()), "0: 0 0 0 -1 1\n");
+    // Pre-order: root, a, aba, ba.
+    SuffixTree t(string_view("aba"));
+    same("<<", printOf(t), "0 3 0 -1 4\n0 2 1 0 3\n1 2 3 1 3\n2 3 2 0 4");
+    same("hook", viewOf(t), "0: 0 3 0 -1 4\n  1: 0 2 1 0 3\n    2: 1 2 3 1 3\n  3: 2 3 2 0 4\n");
+    SuffixTreeLite<string> lite("aba");
+    same("Lite Node hook", viewOf(lite.nodes[1]), viewOf(t.nodes[1]));
+    auto node = [](int l, int r, int depth, int parent, int end) {
+        return "{l: " + std::to_string(l) + ", r: " + std::to_string(r) + ", depth: " + std::to_string(depth) + ", parent: " + std::to_string(parent)
+               + ", end: " + std::to_string(end) + "}\n";};
+    same("Lite hook", viewOf(lite), "0: " + node(0, 3, 0, -1, 4) + "  1: " + node(0, 2, 1, 0, 3) + "    2: " + node(1, 2, 3, 1, 3) + "  3: " + node(2, 3, 2, 0, 4));
+    same("Lite empty hook", viewOf(SuffixTreeLite<string>("")), "0: " + node(0, 0, 0, -1, 1));
+    same("Node <<", printOf(t.nodes[1]), "0 2 1 0 3"); same("Node hook", viewOf(t.nodes[1]), "l: 0\nr: 2\ndepth: 1\nparent: 0\nend: 3\n");}
+
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -452,4 +493,5 @@ int main(int argc, char **argv) {
     small(mode);
     randomCases(mode);
     large(mode);
+    printing();
     cout << "PASS suffixtree seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

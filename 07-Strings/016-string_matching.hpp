@@ -10,6 +10,7 @@ namespace matching_detail {
     template<class C> int code(C c) { return int(key(c)); }
     template<class S> bool coded(const S &s, int sigma) {
         return std::ranges::all_of(s, [&](auto c) { return std::cmp_greater_equal(key(c), 0) && std::cmp_less(key(c), sigma); });}
+    // R: whether p[l, r) = t[i + l, i + r)
     template<class P, class S> bool same(const P &p, const S &t, int i, int l, int r) {
         while (l < r && p[l] == t[i + l]) { ++l; }
         return l == r;}
@@ -23,6 +24,11 @@ namespace matching_detail {
     template<class P> vector<int> last(const P &p, int sigma, int len) {
         vector<int> res(sigma, -1);
         for (int i = 0; i < len; ++i) { res[code(p[i])] = i; }
+        return res;}
+    // R: res[c] = the shift minus 1 that moves the last c of p[0, len) to index len, len without one
+    template<class P> vector<uint> skips(const P &p, int sigma, int len) {
+        vector<uint> res;
+        for (int i : last(p, sigma, len)) { res.push_back(uint(len - 1 - i)); }
         return res;}
     template<class P> vector<int> goodSuffix(const P &p) {
         int m = int(p.size());
@@ -57,7 +63,6 @@ namespace matching_detail {
         run(p, t, f, [&](int m, int n) {
             auto bad = last(p, sigma, m);
             auto gs = goodSuffix(p);
-            // Galil: after a match the window moves by the period and its first m - period symbols are known.
             for (int i = 0, bound = 0; i <= n - m;) {
                 int j = m - 1;
                 while (j >= bound && p[j] == t[i + j]) { --j; }
@@ -70,15 +75,16 @@ namespace matching_detail {
                     bound = 0;}}});}
     template<class P, class S, class F> void horspool(const P &p, const S &t, int sigma, F f) {
         run(p, t, f, [&](int m, int n) {
-            auto bad = last(p, sigma, m - 1);
-            for (int i = 0; i <= n - m; i += m - 1 - bad[code(t[i + m - 1])]) {
-                if (p[m - 1] == t[i + m - 1] && same(p, t, i, 0, m - 1) && !f(i)) { return; }}});}
+            auto skip = skips(p, sigma, m - 1);
+            for (lng i = 0; i <= n - m; i += lng(1) + skip[code(t[i + m - 1])]) { // guard
+                if (p[m - 1] == t[i + m - 1] && same(p, t, int(i), 0, m - 1) && !f(int(i))) { return; }}});}
     template<class P, class S, class F> void sunday(const P &p, const S &t, int sigma, F f) {
         run(p, t, f, [&](int m, int n) {
-            auto bad = last(p, sigma, m);
-            for (int i = 0; i <= n - m; i += m - bad[code(t[i + m])]) {
-                if (same(p, t, i, 0, m) && !f(i)) { return; }
+            auto skip = skips(p, sigma, m);
+            for (lng i = 0; i <= n - m; i += lng(1) + skip[code(t[i + m])]) { // guard
+                if (same(p, t, int(i), 0, m) && !f(int(i))) { return; }
                 if (i == n - m) { return; }}});}
+    // R: {the start of the greatest suffix minus 1, its period}, by the reversed order if tilde
     template<class P> pair<int, int> maxSuffix(const P &p, bool tilde) {
         int m = int(p.size()), ms = -1, j = 0, k = 1, per = 1;
         while (j + k < m) {
@@ -120,7 +126,8 @@ namespace matching_detail {
             q = aut[q][code(t[i])];
             if (q == m && !f(i + 1 - m)) { return; }}}
     template<class P, class S, class F> void best(const P &p, const S &t, F f) {
-        if constexpr (std::is_same_v<std::decay_t<decltype(p[0])>, char> && std::is_same_v<std::decay_t<decltype(t[0])>, char>) { boyerMoore(p, t, 256, f); }
+        if constexpr (std::is_same_v<std::decay_t<decltype(p[0])>, char> && std::is_same_v<std::decay_t<decltype(t[0])>, char>) {
+            boyerMoore(p, t, 256, f);}
         else { twoWay(p, t, f); }}
     template<class G> vector<int> collect(G scan) {
         vector<int> res;
@@ -128,55 +135,68 @@ namespace matching_detail {
         return res;}
 } // namespace matching_detail
 
-// Every search returns the starts of pattern in text ascending, overlaps included; the empty pattern gives 0..n; n, m < INT_MAX.
-// T: O(n * m), M: O(out); equality-comparable symbols.
+// T: O(n * m); M: O(out)
+// D: n = text.size(), m = pattern.size() < INT_MAX; R: the starts of pattern in text, ascending, 0, ..., n for m = 0
 template<class P, class S> vector<int> naiveSearch(const P &pattern, const S &text) {
     return matching_detail::collect([&](auto f) { matching_detail::naive(pattern, text, f); });}
-// T: O(n + m) expected plus O(m) per hash hit (O(n * m) worst), M: O(out); integral or char symbols; exact (hits verified), seeded base.
+// T: O(n * m), O(n + m * (out + 1)) expected; M: O(out)
+// D: as naiveSearch, integral symbols; R: as naiveSearch
 template<class P, class S> vector<int> rabinKarp(const P &pattern, const S &text, ulng seed = 20261010) {
     return matching_detail::collect([&](auto f) { matching_detail::rabinKarp(pattern, text, seed, f); });}
-// T: O(m + S), M: O(S) returned; res[c] = last i < len with pattern[i] = c, -1 if none; symbols in [0, S) (char as unsigned), len = -1 means m.
+// T: O(m + S); M: O(S)
+// D: S = sigma, symbols in [0, S), len = -1 for m; R: res[c] = the last i < len with pattern[i] = c, or -1
 template<class P> vector<int> badCharacterTable(const P &pattern, int sigma = 256, int len = -1) {
     assert(pattern.size() < INT_MAX && sigma >= 1 && matching_detail::coded(pattern, sigma));
     if (len == -1) { len = int(pattern.size()); }
     assert(0 <= len && len <= int(pattern.size()));
     return matching_detail::last(pattern, sigma, len);}
-// T: O(m), M: O(m) returned; strong good-suffix shift for a mismatch at j after pattern[j + 1, m) matched; res[0] is the smallest period.
+// T: O(m); M: O(m)
+// D: m < INT_MAX; R: res[j] = the shift after a mismatch at j with pattern[j + 1, m) matched, res[0] = the least period
 template<class P> vector<int> goodSuffixTable(const P &pattern) {
     assert(pattern.size() < INT_MAX);
     return matching_detail::goodSuffix(pattern);}
-// T: O(n + m + S) (strong good suffix plus Galil), M: O(m + S + out); symbols of both in [0, S) (char as unsigned).
+// T: O(n + m + S); M: O(m + S + out)
+// D: as naiveSearch, S = sigma, symbols of both in [0, S), char as unsigned; R: as naiveSearch
 template<class P, class S> vector<int> boyerMoore(const P &pattern, const S &text, int sigma = 256) {
     assert(sigma >= 1 && matching_detail::coded(pattern, sigma) && matching_detail::coded(text, sigma));
     return matching_detail::collect([&](auto f) { matching_detail::boyerMoore(pattern, text, sigma, f); });}
-// T: O(n * m + S) worst, O(n / m + m + S) when every window shifts by m, M: O(S + out); symbols of both in [0, S) (char as unsigned).
+// T: O(n * m + S); M: O(S + out)
+// D: as boyerMoore; R: as naiveSearch
 template<class P, class S> vector<int> horspool(const P &pattern, const S &text, int sigma = 256) {
     assert(sigma >= 1 && matching_detail::coded(pattern, sigma) && matching_detail::coded(text, sigma));
     return matching_detail::collect([&](auto f) { matching_detail::horspool(pattern, text, sigma, f); });}
-// T: O(n * m + S) worst, O(n / m + m + S) when every window shifts by m + 1, M: O(S + out); Quick Search, symbols of both in [0, S).
+// T: O(n * m + S); M: O(S + out)
+// D: as boyerMoore; R: as naiveSearch
 template<class P, class S> vector<int> sunday(const P &pattern, const S &text, int sigma = 256) {
     assert(sigma >= 1 && matching_detail::coded(pattern, sigma) && matching_detail::coded(text, sigma));
     return matching_detail::collect([&](auto f) { matching_detail::sunday(pattern, text, sigma, f); });}
-// T: O(n + m), M: O(out) (O(1) workspace); totally ordered symbols (char as unsigned) with == consistent with <.
+// T: O(n + m); M: O(out)
+// D: as naiveSearch, symbols totally ordered; R: as naiveSearch
 template<class P, class S> vector<int> twoWay(const P &pattern, const S &text) {
     return matching_detail::collect([&](auto f) { matching_detail::twoWay(pattern, text, f); });}
-// T: O(n), M: O(out); aut = prefixAutomaton(pattern, S) with m + 1 rows, text symbols in [0, S) (char as unsigned).
+// T: O(n); M: O(out)
+// D: aut = prefixAutomaton(pattern, S), n < INT_MAX, symbols of text in [0, S); R: as naiveSearch
 template<class S> vector<int> dfaSearch(const vector<vector<int>> &aut, const S &text) {
     return matching_detail::collect([&](auto f) { matching_detail::dfa(aut, text, f); });}
-// T: O((m + 1) * S + n), M: O((m + 1) * S + out); symbols of both in [0, S) (char as unsigned).
+// T: O((m + 1) * S + n); M: O((m + 1) * S + out)
+// D: as boyerMoore; R: as naiveSearch
 template<class P, class S> vector<int> dfaSearch(const P &pattern, const S &text, int sigma = 256) {
     assert(pattern.size() < INT_MAX && sigma >= 1 && matching_detail::coded(pattern, sigma));
     vector<int> codes(pattern.size());
     for (int i = 0; i < int(codes.size()); ++i) { codes[i] = matching_detail::code(pattern[i]); }
     return dfaSearch(prefixAutomaton(codes, sigma), text);}
 
-// T: O(n + m), M: O(m + S) for char (Boyer-Moore with Galil), O(1) otherwise (two-way, ordered symbols); smallest start, -1 when absent; isSubstring is firstOccurrence >= 0.
+// T: O(n + m); M: O(m) for char, O(1) for other symbols
+// D: as twoWay; R: the first start of pattern in text; N: -1
 template<class P, class S> int firstOccurrence(const P &pattern, const S &text) {
     int res = -1;
     matching_detail::best(pattern, text, [&](int i) { res = i; return false; });
     return res;}
+// T: as firstOccurrence; M: as firstOccurrence
+// D: as twoWay
 template<class P, class S> bool isSubstring(const P &pattern, const S &text) { return firstOccurrence(pattern, text) >= 0; }
-// T: O(n + m), M: O(m + S) for char, O(1) otherwise (two-way, ordered symbols); overlapping, or the greedy maximum of disjoint occurrences; empty pattern n + 1.
+// T: O(n + m); M: as firstOccurrence
+// D: as twoWay; R: the occurrences, the most disjoint ones unless overlapping, n + 1 for the empty pattern
 template<class P, class S> lng countOccurrences(const P &pattern, const S &text, bool overlapping = true) {
     lng res = 0;
     lng m = lng(pattern.size()), next = 0;

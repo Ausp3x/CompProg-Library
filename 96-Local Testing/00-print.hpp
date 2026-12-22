@@ -18,6 +18,13 @@ struct ViewRecorder {
             int i = 0;
             for (const auto &x : v) { os << (i++ ? ", " : ""); show(os, x); }
             os << '}';
+        } else if constexpr (requires (ViewRecorder &r) { debugView(v, r); }) {  // a value with a hook and no `<<`, in a Lite form's hook
+            ViewRecorder r;
+            debugView(v, r);
+            std::string lines = r.text.str();
+            os << '{';
+            for (size_t i = 0; i + 1 < lines.size(); ++i) { if (lines[i] == '\n') { os << ", "; } else { os << lines[i]; } }
+            os << '}';
         } else {
             os << '(';
             std::apply([&](const auto &...x) { int i = 0; ((os << (i++ ? ", " : ""), show(os, x)), ...); }, v);

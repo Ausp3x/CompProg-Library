@@ -3,6 +3,8 @@
 #include "../../06-Miscellaneous/002-customhash.hpp"
 #pragma GCC diagnostic pop
 #include "../../07-Strings/021-wildcardmatching.hpp"
+#include "../../07-Strings/021-wildcardmatching_lite.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
@@ -66,12 +68,15 @@ template<class S, class W> void checkWildcard(const S &t, const S &p, W w, ulng 
     fallbacks += from + m <= n;
     auto expected = bruteWildcard(t, p, w);
     expect(wildcardMatch(t, p, w, seed), expected, "wildcardMatch");
-    expect(wildcardMatchDeterministic(t, p, w), expected, "wildcardMatchDeterministic");}
+    expect(wildcardMatchDeterministic(t, p, w), expected, "wildcardMatchDeterministic");
+    expect(wildcardMatchLite(t, p, w, seed), expected, "wildcardMatchLite");
+    expect(wildcardMatchDeterministicLite(t, p, w), expected, "wildcardMatchDeterministicLite");}
 void checkGlob(const string &t, const string &p, char any = '?', char star = '*') {
     ++cases;
     context = "text=" + show(t) + " pattern=" + show(p);
     auto table = globTable(t, p, any, star);
     expect(globMatch(t, p, any, star), bool(table.back()), "globMatch");
+    expect(globMatchLite(t, p, any, star), bool(table.back()), "globMatchLite");
     GlobAutomaton g(p, any, star);
     expect(g.accepted(), bool(table[0]), "GlobAutomaton empty prefix");
     for (int i = 0; i < int(t.size()); ++i) { expect(g.step(t[i]), bool(table[i + 1]), "GlobAutomaton::step"); }
@@ -218,7 +223,9 @@ void large(const string &mode) {
         context = "large random n=" + std::to_string(n) + " m=" + std::to_string(m);
         auto expected = bruteWildcard(t, p, '?');
         expect(wildcardMatch(t, p, '?', rng()), expected, "wildcardMatch large");
-        expect(wildcardMatchDeterministic(t, p, '?'), expected, "wildcardMatchDeterministic large");}
+        expect(wildcardMatchDeterministic(t, p, '?'), expected, "wildcardMatchDeterministic large");
+        expect(wildcardMatchLite(t, p, '?', rng()), expected, "wildcardMatchLite large");
+        expect(wildcardMatchDeterministicLite(t, p, '?'), expected, "wildcardMatchDeterministicLite large");}
     string periodic(n, 'a'), p(5000, 'a');
     for (int i = 1; i < n; i += 2) { periodic[i] = 'b'; }
     for (int j = 1; j < 5000; j += 2) { p[j] = j % 7 == 0 ? '?' : 'b'; }
@@ -235,11 +242,28 @@ void large(const string &mode) {
     context = "large glob planted n=" + std::to_string(n);
     expect(globMatch(g, pattern + "*"), true, "globMatch planted");
     expect(globMatch(g, pattern + "*c"), false, "globMatch absent symbol");
+    expect(globMatchLite(g, pattern + "*"), true, "globMatchLite planted");
+    expect(globMatchLite(g, pattern + "*c"), false, "globMatchLite absent symbol");
     GlobAutomaton automaton(pattern + "*");
     bool any = false;
     for (char c : g) { any = automaton.step(c); }
     expect(any, true, "GlobAutomaton planted");
     cout << "PASS large wildcard n=" << n << " (m=41/1000/min(30000, n/4), periodic) and planted glob\n";}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    auto expected = [](int k, int words, char c, const string &at_c, const string &other, const string &tail) {
+        string res = std::to_string(k) + " 256 " + std::to_string(words);
+        for (int x = 0; x < 256; ++x) { res += "\n" + (x == c ? at_c : other); }
+        return res + tail;};
+    GlobAutomaton none(""), a("a*"), wide(string(64, 'b'));
+    same("empty <<", printOf(none), expected(0, 1, 'a', "0", "0", "\n0\n1"));
+    same("<<", printOf(a), expected(1, 1, 'a', "1", "0", "\n2\n1")); a.step('a');
+    same("step <<", printOf(a), expected(1, 1, 'a', "1", "0", "\n2\n2"));
+    same("two words <<", printOf(wide), expected(64, 2, 'b', "18446744073709551615 0", "0 0", "\n0 0\n1 0"));
+    same("hook", viewOf(a), "masks: " + printOf(a.masks) + "\nloops: {2}\nstate: {2}\n");}
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -254,10 +278,12 @@ int main(int argc, char **argv) {
         string longer((1 << 22) + 1, 'a');
         if (invalid == "pattern-limit") { wildcardMatch(longer, longer, '?'); }
         if (invalid == "deterministic-limit") { wildcardMatchDeterministic(longer, longer, '?'); }
+        if (invalid == "lite-pattern-limit") { wildcardMatchLite(longer, longer, '?', 1); }
         if (invalid == "glob-limit") { longer[5] = '?'; globMatch(longer + longer, "*" + longer + "*"); }
         return 0;}
     exhaustive(mode);
     randomWildcard(mode);
     randomGlob(mode);
     large(mode);
+    printing();
     cout << "PASS wildcardmatching seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

@@ -1,4 +1,5 @@
 #include "../../07-Strings/005-manacher.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
@@ -106,6 +107,14 @@ void large(const string &mode) {
     for (int i = 0; i < n; ++i) { expectEqual(e[i], i % 2 ? i : i + 1, "alternating longestEnding"); }
     check(Manacher().longestEnding().empty() && Manacher().longestStarting().empty(), "empty per-position");
     cout << "PASS large unary/alternating and copy/move/reset n=" << n << '\n';}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    same("empty <<", printOf(Manacher()), "\n0"); same("empty hook", viewOf(Manacher()), "odd: {}\neven: {0}\n");
+    Manacher m(string_view("abbab"));
+    same("<<", printOf(m), "1 1 1 2 1\n0 0 2 0 0 0"); same("hook", viewOf(m), "odd: {1, 1, 1, 2, 1}\neven: {0, 0, 2, 0, 0, 0}\n");}
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i < argc; i += 2) {
@@ -129,4 +138,5 @@ int main(int argc, char **argv) {
         if (invalid == "center-end-high") { m.centerEnd(5); }
         return 0;}
     exhaustive(mode); randomCases(mode); large(mode);
+    printing();
     cout << "PASS manacher seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

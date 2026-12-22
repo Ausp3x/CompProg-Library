@@ -49,6 +49,29 @@ Correctness:
 | Gusfield string depth, locus, extended locus | `depth`, `{node, length}`, `locate` |
 | ecnerwala `get_split(l, r)` (LCP and split index of an SA interval) | `lca(leaf[sa[l]], leaf[sa[r - 1]])`; the LCP is its `depth` |
 
+### Printing
+
+`<<` writes one line per node in id order (pre-order), `l r depth parent end`, in O(V); the `debugView` hook records the tree in the same order, one `out.node` per node at its depth in the tree with its id and that text. A `Node` prints the same five fields; its hook records them by name.
+
+### Lite Forms
+
+`011-suffixtree_lite.hpp` holds `SuffixTreeLite<S>`, `S` a `string` (bytes unsigned) or a vector of integers. The full build (SA-IS, LCP intervals, link and jump arrays) does not fit in 88 lines, so the form builds the suffix automaton of the reversed text, whose suffix links are the tree's edges (a state's strings, reversed, end on the edge above its node), and numbers the nodes by a depth-first walk in symbol order: O(n * log(A)) time. Ids, `l`, `r`, `depth`, `parent`, `end` and `leaf` are those of the full tree, and `sa` is the suffix array. The children of a node stand in `kids`, a map per node by first symbol. It offers `child`, `edgeLabel`, `locate`, `isSubstring`, `occurrences` and `distinctSubstrings`. Left out: `step`, `leafSuffix`, `lca`, `weightedAncestor`, `weightedAncestors`, `suffixLink`, `maximalRepeats` and `supermaximalRepeats`, whose index structures or scans take the lines of the operations kept.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard`, with what it protects.
+
+- `vector<int> weightedAncestors(const vector<pair<int, int>> &queries) const`:
+  - Guard, `int d = std::clamp(len, 0, n);`: with assertions off, a length outside `[0, n]` indexes no bucket out of bounds; on the domain `d == len`.
+
+### Scope
+
+- `maximalPairs` is in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
+- `weightedAncestor` is `O(log(n + 1))` online; `weightedAncestors` is the offline batch, and `O(1)`-query weighted-ancestor structures belong to `51` (GLN14, BKPR21).
+- The `lca` range minimum is an inline `O(n)` structure because Data Structures `54` LinearRMQ is still planned; once `54` is verified, it may replace the inline structure if it is not slower.
+- `child` binary-searches the children. Under `-D_GLIBCXX_DEBUG`, `std::lower_bound` also checks that the range is partitioned, which costs `O(deg)` per call in that checked build only.
+- Ukkonen's online construction is row `33`, generalized (multi-document) trees row `28`, and suffix-array queries rows `07` and `22`.
+
 ## Feature-to-Test Map
 
 Runner: [011-suffixtree_tester.py](<../../96-Local Testing/07-Strings/011-suffixtree_tester.py>), with the [C++ suite](<../../96-Local Testing/07-Strings/011-suffixtree_tester.cpp>) on the real header. The small oracle enumerates every substring with its sorted starts, keeps the root, the suffixes and the right-branching substrings as explicit nodes in lexicographic order, takes each node's parent as its longest explicit proper prefix, and takes SA intervals from directly sorted suffixes. Large texts use the verified `07` `SuffixArray` with RMQ. A node interval `[l, r)` is accepted as the range of `s[i, i + len)` when it holds rank `i`, both ends share `len` symbols with suffix `i` by `lce`, and both outer neighbours do not; such ranks are contiguous, so each check is `O(1)`.
@@ -67,10 +90,45 @@ Runner: [011-suffixtree_tester.py](<../../96-Local Testing/07-Strings/011-suffix
 | `maximalRepeats`, `supermaximalRepeats` | Gusfield's definitions directly: a maximal pair over all occurrence pairs, then exclusion of maximal repeats inside another. Hand-derived regressions in every mode: `banana` (`a`, `ana`; `ana`), `mississippi` (`i`, `issi`, `p`, `s`; `issi`, `p`), `abab`, `xabxac`, `aaaa` and empty, with their distinct counts. Large: equal counts on the reversed text, sampled membership of the reversed repeat, supermaximal a subset of maximal, the unary closed form (`a^1..a^(n-1)`; `a^(n-1)`). |
 | `distinctSubstrings` | Size of the substring set. Large: `n(n+1)/2 - sum lcp`. |
 | Alphabets | `int` (negative symbols), `bool`, `lng` extremes, `signed char` extremes, bytes with NUL, 0x7f, 0x80, 0xff. |
-| Preconditions | Eighteen checked subprocesses require an assertion `SIGABRT`: `edgeLabel(0)`, `suffixLink(0)`; `weightedAncestor` beyond the depth, with a negative length or a node out of range; `step` from a non-canonical locus (root with length 1, length equal to the parent depth, length beyond the depth); `leafSuffix(-1)`, `occurrences(V)`, `depth(V)`, `children(-1)`, `child(V, c)`, `lca(V, 0)`, `lca(0, -1)`; `weightedAncestors` with a query beyond the depth (after a valid one), a negative length, and node `V`. |
+| Preconditions | Twenty-one checked subprocesses require an assertion `SIGABRT`: on the Lite form `edgeLabel(0)`, `child(V, c)` and `occurrences(-1)`; on the full type `edgeLabel(0)`, `suffixLink(0)`; `weightedAncestor` beyond the depth, with a negative length or a node out of range; `step` from a non-canonical locus (root with length 1, length equal to the parent depth, length beyond the depth); `leafSuffix(-1)`, `occurrences(V)`, `depth(V)`, `children(-1)`, `child(V, c)`, `lca(V, 0)`, `lca(0, -1)`; `weightedAncestors` with a query beyond the depth (after a valid one), a negative length, and node `V`. |
 | Large and adversarial | Unary, random binary, random 26-letter, Fibonacci, period-3 and Thue–Morse texts of 3,000/200,000/700,000 bytes (quick/full/stress). |
+| `<<` and `debugView` of SuffixTree and Node | `printing()`: literal text of `<<` and of the hook for the empty text and `aba` |
+| Lite form: SuffixTreeLite | Nodes, leaves, suffix order and child counts equal to the full tree on every small text and on the large ones of the string constructor; `child`, `edgeLabel`, `locate`, `isSubstring`, `occurrences` and `distinctSubstrings` through the full type's brute-force checks; the hooks against literal text |
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: the tokens are those of the old header but for data members declared in several statements where they shared one, checked by eye in the diff. Printing: `<<` and the hooks of `SuffixTree` and its `Node`, with the printing test. Other code changes: none. The Lite form is new (Contracts, Lite Forms). Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the split of its limits.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `011-suffixtree full g++` | PASS, 3 configurations, each with 11,142 cases and 32,659,636 checks; 21 assertion probes; `MEMORY peak=848MB` |
+| `011-suffixtree full g++-14` | PASS, 3 configurations, each with 11,142 cases and 32,659,636 checks; 21 assertion probes; `MEMORY peak=1994MB` |
+| `011-suffixtree stress` | PASS, 3 configurations, each with 25,557 cases and 96,221,673 checks; 21 assertion probes; `MEMORY peak=1208MB` |
+| `011-suffixtree coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 22 names measured, 21 over 88 lines, each with its Lite form |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `9dc00a9f5ca6`; `05-testing.md`, Coverage), the stage `011-suffixtree coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/011-suffixtree_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 196 lines with a counter in 2 builds, 1 never executed; Lite form: 62 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/011-suffixtree_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 87 branches, 13 with an outcome never taken; Lite form: 27 branches, 3 with an outcome never taken
+```
+
+Coverage run (2026-12-22, lite blob `e39a0c66b3f4`), the same stage, for `011-suffixtree_lite.hpp`.
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 45, 111, 115, 120, 127, 132, 148, 167, 172, 183, 189, 194, 214; line 109, `root`, which the tester calls, folded into its callers by the compiler, so that g++ keeps no run of it: the constant 0.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 58, 63, 80.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
@@ -134,12 +192,7 @@ The code was written independently from these algorithms; no source code was cop
 
 ## Limits and Handoffs
 
-- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `maximalPairs` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- `weightedAncestor` is `O(log(n + 1))` online; `weightedAncestors` is the offline batch, and `O(1)`-query weighted-ancestor structures belong to `51` (GLN14, BKPR21).
-- The `lca` range minimum is an inline `O(n)` structure because Data Structures `54` LinearRMQ is still planned; once `54` is verified, it may replace the inline structure if it is not slower.
-- `child` binary-searches the children. Under `-D_GLIBCXX_DEBUG`, `std::lower_bound` also checks that the range is partitioned, which costs `O(deg)` per call in that checked build only.
-- Ukkonen's online construction is row `33`, generalized (multi-document) trees row `28`, and suffix-array queries rows `07` and `22`.
+None.
 
 ## Aliases
 
@@ -152,3 +205,4 @@ Search aliases (SUP24, grab --find): 后缀树, 极大重复子串, 本质不同
 - 2026-10-19: ST03, `SuffixArray` construction moved to SA-IS (text constructors `O(n)` for bytes and dense ranges, complexity comment tightened, no API change); full suite passed on g++ and g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

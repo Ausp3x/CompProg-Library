@@ -1,4 +1,5 @@
 #include "../../07-Strings/017-bitap.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
@@ -188,6 +189,13 @@ void bitsetText(const string &mode) {
             if (!m) { expected.resize(r - l + 1); iota(expected.begin(), expected.end(), l); }
             expect(bt.occurrences(p, l, r), expected, "occurrences l=" + std::to_string(l) + " r=" + std::to_string(r));
             expect(bt.count(p, l, r), int(expected.size()), "count");
+            vector<int> scanned, words;
+            bt.scan(p, l, r, [&](int w, ulng x) {
+                words.push_back(w);
+                for (int b = 0; b < 64; ++b) {
+                    if (x >> b & 1) { scanned.push_back(64 * w + b); }}});
+            expect(scanned, expected, "scan");
+            expect(std::is_sorted(words.begin(), words.end()), true, "scan words ascending");
             auto whole = m ? brute(t, p, 0, n) : vector<int>();
             if (!m) { whole.resize(n + 1); iota(whole.begin(), whole.end(), 0); }
             expect(bt.occurrences(p), whole, "occurrences default range");
@@ -234,6 +242,18 @@ void large(const string &mode) {
     context = "large unary";
     expect(int(shiftOrMultiword(p, unary, 1).size()), n - 299, "unary shiftOrMultiword");
     cout << "PASS large binary word-boundary lengths n=" << n << '\n';}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    same("PatternMasks{} <<", printOf(PatternMasks()), "0 0 0"); same("PatternMasks{} hook", viewOf(PatternMasks()), "m: 0\nsigma: 0\nwords: 0\nbits: {}\n");
+    PatternMasks one = patternMasks(vector<int>{1, 0, 1}, 2), two = patternMasks(vector<int>(65, 0), 2);
+    same("PatternMasks <<", printOf(one), "3 2 1\n2\n5"); same("PatternMasks hook", viewOf(one), "m: 3\nsigma: 2\nwords: 1\nbits: {2, 5}\n");
+    same("PatternMasks two words <<", printOf(two), "65 2 2\n18446744073709551615 1\n0 0");
+    same("BitsetText{} <<", printOf(BitsetText()), ""); same("BitsetText{} hook", viewOf(BitsetText()), "text: {}\nsigma: 0\nbits: {}\n");
+    BitsetText b(vector<int>{1, 0, 1}, 2);
+    same("BitsetText <<", printOf(b), "1 0 1"); same("BitsetText hook", viewOf(b), "text: {1, 0, 1}\nsigma: 2\nbits: {2, 5}\n");}
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -259,4 +279,5 @@ int main(int argc, char **argv) {
     randomCases(mode);
     bitsetText(mode);
     large(mode);
+    printing();
     cout << "PASS bitap seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

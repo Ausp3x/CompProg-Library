@@ -14,7 +14,9 @@ ranges, empty sequences, high bytes through the string overloads),
 symbols with 2000/20000/20000 long-prefix queries and point edits. Builds use
 -Wall -Wextra -Wshadow -Wconversion -Werror (-Wshadow is suppressed only
 around 06-Miscellaneous/002-customhash.hpp and 02-Data Structures/019-treap.hpp);
-full/stress add ASan/UBSan; checked builds run ten precondition probes.
+full/stress add ASan/UBSan; checked builds run nineteen precondition probes.
+The Lite forms run through the same checks as the operations they copy.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path
@@ -25,4 +27,7 @@ from _00_contest_runner import main
 if __name__ == '__main__':
     raise SystemExit(main('023-dynamicstringhash', ['point-set', 'point-range', 'point-symbol', 'point-lcp', 'base-small',
                                                    'base-even', 'deque-pop', 'deque-range', 'sequence-range',
-                                                   'sequence-symbol'], extra=('-Wshadow',)))
+                                                   'sequence-symbol', 'lite-point-set', 'lite-point-range',
+                                                   'lite-point-reverse', 'lite-sequence-range', 'lite-deque-pop',
+                                                   'lite-deque-range', 'lite-deque-pop-back', 'lite-point-compare',
+                                                   'deque-pop-back'], extra=('-Wshadow',)))

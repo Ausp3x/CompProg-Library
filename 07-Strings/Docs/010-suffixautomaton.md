@@ -26,6 +26,35 @@
 
 Correctness: the construction is the standard online algorithm (Blumer et al.). States are endpos classes, `len` the longest member, `link` the class of the longest suffix in another class; extending by `c` walks suffix links adding `c` transitions and clones a class when the existing `c`-target is not solid. A new state `cur` adds exactly the suffixes of the new prefix with lengths in `(len(link(cur)), len(cur)]`, and cloning partitions an existing length interval, so the distinct count and total length stay exact. An endpos size is the number of original states (one per prefix end) in a link subtree. Decreasing `len` is a child-before-parent order, since `len(link(v)) < len(v)`, and transitions raise `len`, so the same order computes path counts. Each root path spells one distinct substring, so `paths(root) - 1` counts distinct nonempty substrings and the greedy byte-order descent finds the `k`-th.
 
+### Printing
+
+`<<` of an automaton writes one line per state in id order, the text of the state's `Node`: `len link end`, then `symbol state` for each transition in byte order. The `debugView` hook records `nodes`, `last` and `built`, and once built `cnt` and `last_end`; that of a `Node` records `len`, `link`, `end` and `next`.
+
+### Lite Forms
+
+`010-suffixautomaton_lite.hpp` holds two forms.
+
+- `BasicSuffixAutomatonLite<S, BASE>` with the aliases `SuffixAutomatonLite` and `SuffixAutomatonDenseLite`: the same online construction, then `build()` for `cnt` and `paths`, which the constructor calls; after more `extend` calls the caller calls `build()` again (asserted by the sizes in `occurrenceCount` and `kthSubstringDistinct`; `distinctSubstrings` reads `paths` and needs it too, where the full type counts online). `kthSubstringDistinct` steps over the transitions of each state, O(L * A). Left out, as less used: `kthSubstring` with multiplicity, `lastOccurrence`, `occurrences`, `endposSize` (`cnt`), `minimalLength`, `totalSubstringLength`, `lexicographicWalk`, `matchingStatistics`, `longestCommonSubstring` (form of row `07`), `cyclicShiftOccurrences`, `shortestAbsentString` and `suffixLinkTree` (`link`).
+- `distinctSubstringsOnlineLite(s)`: the full function over `SuffixAutomatonLite`.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard`, with what it protects.
+
+- `void extend(char c)`:
+  - Guard, `if (x < 0 || x >= A) { return; }`: with assertions off, a byte outside the dense alphabet is ignored instead of written outside the row.
+- `pair<int, int> kth(lng k, bool multi) const`:
+  - Guard, `if (!built || k < 0 || k >= w[0] - !multi) { return {-1, 0}; }`: with assertions off, the counts of an automaton extended since `build()` do not cover its new states, and the walk would never end; `!built` answers `{-1, 0}`.
+- `BasicSuffixAutomatonLite::extend`: as `BasicSuffixAutomaton::extend`.
+  - Guard, `if (S && (x < 0 || x >= S)) { return; }`: as in the full type.
+- `BasicSuffixAutomatonLite::kthSubstringDistinct`: as `BasicSuffixAutomaton::kth`.
+  - Guard, `if (paths.size() != nodes.size() || k < 0 || k >= paths[0] - 1) { return {-1, 0}; }`: as in the full type; the sizes tell a stale `paths`.
+
+### Scope
+
+- Byte alphabets only; integer alphabets would need a `map<int, int>` instantiation this row does not promise. Generalized (multi-string) automata are row `28`; rollback, persistence and sliding windows are row `44`.
+- The map variant costs about 48 bytes per transition plus the node; the dense variant `4S` bytes per state.
+
 ## Feature-to-Test Map
 
 Runner: [010-suffixautomaton_tester.py](<../../96-Local Testing/07-Strings/010-suffixautomaton_tester.py>), with the [C++ suite](<../../96-Local Testing/07-Strings/010-suffixautomaton_tester.cpp>) on the real header.
@@ -43,10 +72,47 @@ Runner: [010-suffixautomaton_tester.py](<../../96-Local Testing/07-Strings/010-s
 | `shortestAbsentString` | Length-ordered lexicographic enumeration over the alphabet (dense `S = 2, 3, 26`, map over all 256 bytes); a text containing all 256 bytes (two-byte answer); large unary texts. |
 | `suffixLinkTree` | Children sorted, each edge a link with increasing `len`, `V - 1` edges. |
 | Alphabets and variants | Dense `S = 2 ('a')`, `S = 3 ('a', 'x')`, `S = 26`; map with NUL, 0x01, 0x7f, 0x80, 0xff. |
-| Preconditions | Ten checked subprocesses require an assertion `SIGABRT`: a byte outside the dense alphabet, and each `build()`-dependent query on an unbuilt or extended-after-build automaton. |
+| Preconditions | Thirteen checked subprocesses require an assertion `SIGABRT`: a byte outside the dense alphabet, and each `build()`-dependent query on an unbuilt or extended-after-build automaton; the Lite form a byte outside the alphabet, and `occurrenceCount` and `kthSubstringDistinct` after an `extend`. The build without assertions also runs `violated()`: both kth queries on a stale automaton, and dense symbols outside the alphabet, then the valid answers, on the full type and the Lite form. |
 | Large and adversarial | Unary, random binary, random 26-letter and Fibonacci texts of 3,000/200,000/700,000 bytes (quick/full/stress) against `SuffixArray`, map and dense. |
+| `<<` and `debugView` of BasicSuffixAutomaton and Node | `printing()`: literal text of `<<` and of the hook for the map and the dense layout: the empty automaton, `abb` (with a clone) before and after `build` |
+| Lite forms: BasicSuffixAutomatonLite (SuffixAutomatonLite, SuffixAutomatonDenseLite), distinctSubstringsOnlineLite | The full type's checks (`verify`) of states, `extend`, `step`, `findNode`, occurrences and first starts, distinct counts and `kthSubstringDistinct`, map and dense, on the same texts; the large texts against the full type; the hooks against literal text |
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: the tokens are those of the old header but for data members declared in several statements where they shared one, checked by eye in the diff. Printing: `<<` and the hooks of `BasicSuffixAutomaton` and its `Node`, with the printing test. Other code changes: `extend` ignores a byte outside the alphabet and `kth` answers `{-1, 0}` on a stale automaton (Internals). The Lite form is new (Contracts, Lite Forms). Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the guards of `extend` and `kth` in both forms, with their `NDEBUG` test (`kth` on a stale automaton never ended).
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`, the full and stress runs `SUP35-str3`, after the tester came to build its labels only on a failure; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `010-suffixautomaton full g++` | PASS, 3 configurations, each with 16,164 cases and 7,684,734 checks at most; 13 assertion probes; `MEMORY peak=1607MB` |
+| `010-suffixautomaton full g++-14` | PASS, 3 configurations, each with 16,164 cases and 7,684,734 checks at most; 13 assertion probes; `MEMORY peak=1593MB` |
+| `010-suffixautomaton stress` | PASS, 3 configurations, each with 54,408 cases and 30,802,425 checks at most; 13 assertion probes; `MEMORY peak=1331MB` |
+| `010-suffixautomaton coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 28 names measured, 27 over 88 lines, each with its Lite form |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+The ASan-UBSan stress run took 450 s of its 720 s limit beside other work (load average over 20), 610 s before the tester came to build its labels only on a failure; that change saves 22% of the processor time of the sanitized full run.
+
+Coverage run (2026-12-22, header blob `4768e01a4dee`; `05-testing.md`, Coverage), the stage `010-suffixautomaton coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 202 lines with a counter in 2 builds, none never executed; Lite form: 62 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 93 branches, 10 with an outcome never taken; Lite form: 36 branches, 3 with an outcome never taken
+```
+
+Coverage run (2026-12-22, lite blob `f20fb25967f0`), the same stage, for `010-suffixautomaton_lite.hpp`.
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 57, 110, 124, 128, 132, 145, 198, 218, 262; line 266, the exit of the loop over the transitions in `kth`: `k` is below the count of the state, the sum over its transitions, so one of them takes it.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 66, 72; line 28, the guard of `extend` in the Lite form for a byte below `BASE`, reached only past a violated precondition; the test of foreign symbols takes its other side.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
@@ -90,9 +156,7 @@ The code was written independently from the algorithm; no source code was copied
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Byte alphabets only; integer alphabets would need a `map<int, int>` instantiation this row does not promise. Generalized (multi-string) automata are row `28`; rollback, persistence and sliding windows are row `44`.
-- The map variant costs about 48 bytes per transition plus the node; the dense variant `4S` bytes per state.
+None.
 
 ## Aliases
 
@@ -105,3 +169,4 @@ Search aliases (SUP24, grab --find): SAM (suffix automaton, 后缀自动机); �
 - 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

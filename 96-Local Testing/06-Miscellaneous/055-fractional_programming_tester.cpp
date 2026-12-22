@@ -1,4 +1,6 @@
 #include "../../06-Miscellaneous/055-fractional_programming.hpp"
+#include "../../06-Miscellaneous/055-fractional_programming_lite.hpp"
+#include "../00-print.hpp"
 
 #ifdef _GLIBCXX_DEBUG
 constexpr bool DEBUG_CONTAINERS = true;  // debug containers: stress runs as full
@@ -37,7 +39,8 @@ pair<lll, lll> bruteBest(const vector<lng> &a, const vector<lng> &b, const std::
         if (!ok(std::popcount(uint(mask)), y)) { continue; }
         if (!best.second || compareRatio(x, y, best.first, best.second) > 0) { best = {x, y}; }}
     return best;}
-void checkSelection(const FractionalSelection &got, const vector<lng> &a, const vector<lng> &b, pair<lll, lll> best, int k, lll need) {
+template<class R>
+void checkSelection(const R &got, const vector<lng> &a, const vector<lng> &b, pair<lll, lll> best, int k, lll need) {
     if (!best.second) {
         check(got.den == 0 && got.num == 0 && got.items.empty(), "infeasible sentinel den=0");
         return;}
@@ -58,12 +61,14 @@ void selectCase(const vector<lng> &a, const vector<lng> &b, int k, int seeds = 2
     auto best = bruteBest(a, b, [&](int size, lll) { return size == k; });
     // Two seeds: the ratio is seed-independent (Las Vegas) and each witness must be optimal.
     for (ulng seed : {test_seed + ulng(cases), ~(test_seed + ulng(cases))}) {
-        if (seeds-- > 0) { checkSelection(zeroOneFractionalSelect(a, b, k, seed), a, b, best, k, 0); }}}
+        if (seeds-- > 0) {
+            checkSelection(zeroOneFractionalSelect(a, b, k, seed), a, b, best, k, 0);
+            checkSelection(zeroOneFractionalSelectLite(a, b, k, seed), a, b, best, k, 0);}}}
 // Optimality certificate: at t = num / den the k largest keys a - t * b sum to exactly zero; a second seed must reach the same ratio.
-void certifiedCase(const vector<lng> &a, const vector<lng> &b, int k) {
-    ++cases;
+template<class F>
+void certified(const vector<lng> &a, const vector<lng> &b, int k, F select) {
     int n = int(a.size());
-    auto got = zeroOneFractionalSelect(a, b, k, test_seed + ulng(cases)), other = zeroOneFractionalSelect(a, b, k, ~(test_seed + ulng(cases)));
+    auto got = select(test_seed + ulng(cases)), other = select(~(test_seed + ulng(cases)));
     vector<lll> key(n);
     for (int i = 0; i < n; ++i) { key[i] = lll(got.den) * a[i] - lll(got.num) * b[i]; }
     std::nth_element(key.begin(), key.begin() + (k - 1), key.end(), std::greater<>());
@@ -77,6 +82,11 @@ void certifiedCase(const vector<lng> &a, const vector<lng> &b, int k) {
             check(0 <= res.items[i] && res.items[i] < n && (!i || res.items[i - 1] < res.items[i]), "items in range and strictly increasing");
             x += a[res.items[i]]; y += b[res.items[i]];}
         check(x == res.num && y == res.den && int(res.items.size()) == k, "witness sums and size");}}
+void certifiedCase(const vector<lng> &a, const vector<lng> &b, int k) {
+    ++cases; string shared = context;
+    certified(a, b, k, [&](ulng seed) { return zeroOneFractionalSelect(a, b, k, seed); });
+    context = shared + " Lite"; certified(a, b, k, [&](ulng seed) { return zeroOneFractionalSelectLite(a, b, k, seed); });
+    context = shared;}
 // Tangents to (2^(L+2) - t)^2 at distances 2^(j+1), j < L, r copies each: Dinkelbach needs about L steps from a low start, so the Eppstein-Hirschberg rounds run.
 void tangents(vector<lng> &a, vector<lng> &b, int L, int r) {
     for (int j = 0; j < L; ++j) {
@@ -146,7 +156,8 @@ void exhaustiveCases(const string &mode) {
                 string base = " a=" + show(a) + " b=" + show(b);
                 for (int k = 1; k <= n; ++k) {
                     ++cases; context = "zeroOne" + base + " k=" + std::to_string(k);
-                    checkSelection(zeroOneFractionalSelect(a, b, k, test_seed + ulng(cases)), a, b, by_size[k], k, 0);}
+                    checkSelection(zeroOneFractionalSelect(a, b, k, test_seed + ulng(cases)), a, b, by_size[k], k, 0);
+                    checkSelection(zeroOneFractionalSelectLite(a, b, k, test_seed + ulng(cases)), a, b, by_size[k], k, 0);}
                 for (int W = 1; W <= 3 * n + 1; ++W) {
                     ++cases; context = "ratioKnapsack" + base + " W=" + std::to_string(W);
                     checkSelection(ratioKnapsack(a, b, W), a, b, by_floor[W], -1, W);}
@@ -177,10 +188,12 @@ void regressionCases() {
     context = "hand-checked samples";
     auto talent = ratioKnapsack({21, 11, 31}, {20, 10, 30}, 15);
     check(talent.num == 32 && talent.den == 30 && talent.items == vector<int>{0, 1}, "Talent Show sample 1066");
-    auto drop1 = zeroOneFractionalSelect({5, 0, 2}, {5, 1, 6}, 2);
-    check(drop1.num == 5 && drop1.den == 6 && drop1.items == vector<int>{0, 1}, "POJ 2976 sample 83");
-    auto drop2 = zeroOneFractionalSelect({1, 2, 7, 9}, {5, 6, 7, 9}, 2);
-    check(drop2.num == 16 && drop2.den == 16 && drop2.items == vector<int>{2, 3}, "POJ 2976 sample 100");
+    auto dropTest = [&](auto select, const string &name) {
+        auto drop1 = select(vector<lng>{5, 0, 2}, vector<lng>{5, 1, 6}, 2), drop2 = select(vector<lng>{1, 2, 7, 9}, vector<lng>{5, 6, 7, 9}, 2);
+        check(drop1.num == 5 && drop1.den == 6 && drop1.items == vector<int>{0, 1}, name + " POJ 2976 sample 83");
+        check(drop2.num == 16 && drop2.den == 16 && drop2.items == vector<int>{2, 3}, name + " POJ 2976 sample 100");};
+    dropTest([](const auto &a, const auto &b, int k) { return zeroOneFractionalSelect(a, b, k); }, "full");
+    dropTest([](const auto &a, const auto &b, int k) { return zeroOneFractionalSelectLite(a, b, k); }, "Lite");
     cout << "PASS regressions: singletons, ties, negative and zero values, infeasible W, values near 2^62, weights near and above INT_MAX, judge samples\n";}
 
 void randomCases(const string &mode) {
@@ -285,6 +298,20 @@ void largeCases(const string &mode) {
     check(ra == ratio.num && rb == ratio.den, "large ratioKnapsack witness sums");
     cout << "PASS large zeroOne n=" << n << " (random, duplicates, concurrent lines, tangents; k = n/3, 1, n-1) ratioKnapsack n=" << m << " W=" << W << '\n';}
 
+// Printing (05-testing.md, Coverage).
+void same(const string &what, const string &actual, const string &expected) {
+    if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
+template<class S>
+void printView(const string &what) {
+    const S none{}, some{-3, 7, {0, 2, 5}};
+    same(what + " empty hook", viewOf(none), "num: 0\nden: 0\nitems: {}\n");
+    same(what + " hook", viewOf(some), "num: -3\nden: 7\nitems: {0, 2, 5}\n");}
+void printing() {
+    same("FractionalSelection{} <<", printOf(FractionalSelection{}), "0 0");
+    same("FractionalSelection <<", printOf(FractionalSelection{-3, 7, {0, 2, 5}}), "-3 7 0 2 5");
+    printView<FractionalSelection>("FractionalSelection"); printView<FractionalSelectionLite>("FractionalSelectionLite");
+    cout << "PASS printing: << and debugView of FractionalSelection, debugView of FractionalSelectionLite\n";}
+
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i < argc; ++i) {
@@ -306,6 +333,12 @@ int main(int argc, char **argv) {
             if (probe == "select-weight") { zeroOneFractionalSelect({1, 2}, {1, 0}, 1); }
             if (probe == "select-sum") { zeroOneFractionalSelect({lng(1) << 61, lng(1) << 61}, {1, 1}, 1); }
             if (probe == "select-weight-sum") { zeroOneFractionalSelect({1, 1}, {lng(1) << 61, lng(1) << 61}, 1); }
+            if (probe == "lite-k-zero") { zeroOneFractionalSelectLite({1}, {1}, 0); }
+            if (probe == "lite-k-large") { zeroOneFractionalSelectLite({1}, {1}, 2); }
+            if (probe == "lite-size") { zeroOneFractionalSelectLite({1, 2}, {1}, 1); }
+            if (probe == "lite-weight") { zeroOneFractionalSelectLite({1, 2}, {1, 0}, 1); }
+            if (probe == "lite-sum") { zeroOneFractionalSelectLite({lng(1) << 61, lng(1) << 61}, {1, 1}, 1); }
+            if (probe == "lite-weight-sum") { zeroOneFractionalSelectLite({1, 1}, {lng(1) << 61, lng(1) << 61}, 1); }
             if (probe == "ratio-bound") { ratioKnapsack({1}, {1}, 0); }
             if (probe == "ratio-bound-max") { ratioKnapsack({1}, {1}, INT_MAX); }
             if (probe == "ratio-size") { ratioKnapsack({1}, {1, 2}, 1); }
@@ -314,5 +347,5 @@ int main(int argc, char **argv) {
             if (probe == "ratio-weight-sum") { ratioKnapsack({1, 1}, {lng(1) << 61, lng(1) << 61}, 1); }
             return 1;}}
     if ((DEBUG_CONTAINERS || SANITIZED) && mode == "stress") { mode = "full"; }
-    exhaustiveCases(mode); regressionCases(); randomCases(mode); slowCases(mode); largeCases(mode);
+    printing(); exhaustiveCases(mode); regressionCases(); randomCases(mode); slowCases(mode); largeCases(mode);
     cout << "PASS fractional programming cases=" << cases << " checks=" << checks << " seed=" << test_seed << '\n';}

@@ -34,6 +34,24 @@ A substring with at least `k` occurrences is a common prefix of `k` consecutive 
 | Prefix doubling as the default construction (2026-10-19, omission sweep) | `SuffixArray<T>::doubling(s, with_rmq)`; the constructors use SA-IS |
 | `build(bytes, with_rmq)` byte flag and its `[0, 256)` precondition (2026-10-19) | `build(with_rmq)`: bytes always take the dense shift |
 
+### Printing
+
+`<<` writes `sa` in order, apart by one space (nothing for an empty text), in O(n); the `debugView` hook records `text`, `sa`, `rank` and `lcp`, and leaves out the RMQ, which `lcp` determines.
+
+### Lite Forms
+
+`007-suffixarray_lite.hpp` holds three forms over `S`, a `string` (bytes unsigned) or a vector of integers. All rank the symbols by sorting (`char` symbols are their own codes) and run `saisLite`, the SA-IS of row `12` without its direct sort of short inputs, so their bounds are those of the full operations except that a dense integer range is sorted too, O(n * log(n + 1)).
+
+- `SuffixArrayLite<S>`: `text`, `sa`, `rank`, `lcp` and `lce`, with the sparse table of `lcp` written out as `rmq`. Left out: the constructor flag `with_rmq` with `build` and `buildRmq`, the brace-list constructors, `doubling`, `substringLce` (the minimum of `lce` and both lengths), `longestRepeated` and `longestRepeatedDisjoint`.
+- `patternRangeLite(text, sa, pattern)`: `patternRange` by plain binary search, O(m * log(n + 1)), the full type's bound without RMQ; the O(m + log(n + 1)) search needs `lce` and does not fit in 88 lines with the construction.
+- `longestCommonSubstringLite(a, b)`: the full function's algorithm and ties.
+
+`codesLite` and `saisLite` stand byte for byte alike in the forms of `07`, `14` and `29`, so forms pasted together keep one copy.
+
+### Scope
+
+- SA-IS belongs to ST06 (`012-sais.hpp`); DC3 and a small-input dispatch are not adopted ([00-notes.md](00-notes.md)). Generalized indexes and common substrings of arbitrarily many inputs belong to ST11 (`028-multiple_string.hpp`); distinct-substring counting and kth queries to ST04 (`010-suffixautomaton.hpp`) and ST09 (`022-lexicographic_queries.hpp`); suffix trees and dynamic indexing to their own rows. No Basic suffix-array feature is deferred to those packages.
+
 ## Feature-to-Test Map
 
 Runnable entry: [007-suffixarray_tester.py](<../../96-Local Testing/07-Strings/007-suffixarray_tester.py>), with the actual-header [C++ suite](<../../96-Local Testing/07-Strings/007-suffixarray_tester.cpp>).
@@ -47,11 +65,46 @@ Runnable entry: [007-suffixarray_tester.py](<../../96-Local Testing/07-Strings/0
 | Longest repeated (k), disjoint repeat | Direct enumeration of every distinct substring with its sorted occurrence starts, longest first and lexicographic within a length: `k = 2` for every case, every `k` in `1..n+1` and the disjoint variant for `n <= 24` (all exhaustive ternary texts, binary random texts); unary and period-three closed forms at 5,000/200,000/700,000 for `k` in `{1, 3, n/2, n, n+1}`, `k = 4` and the disjoint witness. |
 | Longest common substring | Direct pair-of-starts LCP oracle, all binary input pairs through lengths 3/5/6, random byte, signed and unsigned inputs, empty and disjoint inputs, canonical ties; a large periodic pair. |
 | Lifecycle, `text`, `size` and query configuration | `text` equals the input and `size()` its length; deferred and repeated `buildRmq`, default empty queries, copy, move destination, reassignment of a moved-from object, assignment of a different index. |
-| Preconditions | Ten checked subprocesses require an assertion `SIGABRT`: negative and past-end LCE positions, absent RMQ, invalid half-open intervals and `longestRepeated(0)`. |
+| Preconditions | Eleven checked subprocesses require an assertion `SIGABRT`: negative and past-end LCE positions (past-end on `SuffixArrayLite` too), absent RMQ, invalid half-open intervals and `longestRepeated(0)`. |
 | Warnings | Every configuration compiles with `-Wall -Wextra -Wshadow -Wconversion -Werror`, the `SuffixArray<bool>` and `signed char` instantiations included. |
 | Large and adversarial shapes | Unary and period-three texts of length 5,000/200,000/700,000 with closed-form suffix, LCP, LCE and witness oracles; `doubling` on both, and the period-three text over sparse `lng` symbols (sorted coding) against the same order. Dependent suites `10`, `11`, `12`, `14`, `15`, `22`, `29` rerun on the new construction. |
+| `<<` and `debugView` of SuffixArray | `printing()`: literal text of `<<` and of the hook for the empty text, bytes, and `lng` symbols without RMQ |
+| Lite forms: SuffixArrayLite, patternRangeLite, longestCommonSubstringLite | On every checked integer and byte text: `sa` against the sorted suffixes, `rank` and `lcp` against the full type, `lce` against the direct scan, patterns and common substrings through the same checks as the full operations; the unary and period-three closed forms at full size; the hook against the full type's |
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 2,773 tokens identical. Printing: `<<` and the hook of `SuffixArray`, with the printing test. Other code changes: `buildIndex` stands under `protected:`, and the comparison of `patternRange` no longer sets `cmp = 0` where it is 0. The Lite form is new (Contracts, Lite Forms). Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the note on `codesLite` and a complexity line on an internal helper.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `007-suffixarray full g++` | PASS, 3 configurations, each with 5,541 cases and 8,497,959 checks; 11 assertion probes; `MEMORY peak=1864MB` |
+| `007-suffixarray full g++-14` | PASS, 3 configurations, each with 5,541 cases and 8,497,959 checks; 11 assertion probes; `MEMORY peak=1841MB` |
+| `007-suffixarray stress` | PASS, 3 configurations, each with 20,352 cases and 34,424,295 checks; 11 assertion probes; `MEMORY peak=1292MB` |
+| `007-suffixarray coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 16 names measured, 15 over 88 lines, each with its Lite form |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `edb04e966c34`; `05-testing.md`, Coverage), the stage `007-suffixarray coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/007-suffixarray_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 159 lines with a counter in 2 builds, none never executed; Lite form: 99 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/007-suffixarray_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 93 branches, 12 with an outcome never taken; Lite form: 53 branches, 2 with an outcome never taken
+```
+
+Coverage run (2026-12-22, lite blob `1f9715c15c41`), the same stage, for `007-suffixarray_lite.hpp`.
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 10, 39, 46, 88, 95, 100, 121, 129, 185; line 197, `y != n` in `longestCommonSubstring`: the separator is the smallest symbol of the joined text, so its suffix stands at `sa[0]` and never at `sa[i + 1]`; line 200, `first` in the walk down: the entry `lcp[0]`, between the separator's suffix and the next, is 0 and below `best`, so the walk ends at 1 or later; line 205, `p > n`: the walk ends past `sa[0]`, the only place of the separator `p = n`.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 16, 84; line 100, the symbols of integer texts in `patternRangeLite`, folded into its callers by the compiler, so that g++ keeps no run of it: a copy.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
@@ -144,8 +197,7 @@ No local suffix-array implementation was found in the inspected notebook monolit
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- SA-IS belongs to ST06 (`012-sais.hpp`); DC3 and a small-input dispatch are not adopted ([00-notes.md](00-notes.md)). Generalized indexes and common substrings of arbitrarily many inputs belong to ST11 (`028-multiple_string.hpp`); distinct-substring counting and kth queries to ST04 (`010-suffixautomaton.hpp`) and ST09 (`022-lexicographic_queries.hpp`); suffix trees and dynamic indexing to their own rows. No Basic suffix-array feature is deferred to those packages.
+None.
 
 ## Aliases
 
@@ -161,3 +213,4 @@ Search aliases (SUP24, grab --find): 后缀数组简介, 最长公共子串, 最
 - 2026-10-19: ST03 omission-sweep apply: SA-IS default construction with dense-range coding, `doubling` static builder, `longestCommonSubstring` through the same coding (O(n + m) for bytes); construction benchmark added, no size dispatch; full passed on g++ and g++-14, stress passed, dependents rerun; independent review: 1 evidence defect and 6 low findings fixed (code-range cutoff measured and set to `4n`, confirmed by the user).
 - 2026-11-07: SUP24 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

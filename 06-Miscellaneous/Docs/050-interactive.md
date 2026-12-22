@@ -16,6 +16,8 @@ Error sentinel: `error` is a `std::optional<lng>`, default `-1`. When it is set,
 
 `judgeErrorExit()` flushes `out` and calls `std::exit(0)`; it never returns. The wrapper never touches `std::ios::sync_with_stdio` or `cin.tie`, and it is correct with the template's untied, unsynchronized streams because it flushes before every read. It is not thread-safe; use one object per protocol.
 
+Printing (`03-cpp.md`, Printing): `<<` writes `budget used error`, apart by one space, without `error` when it is unset; the streams are not printed. The `debugView` hook records the same fields by name. Neither touches `in` or `out`. The protected helper `put` writes the tokens of one argument for `writeLine`.
+
 ### Legacy Mapping
 
 | Removed (prune, 2026-10-13) | Replacement |
@@ -29,11 +31,42 @@ Error sentinel: `error` is a `std::optional<lng>`, default `-1`. When it is set,
 | `writeLine`, `ask`, `answer` formatting | Fixed cases against hand-written expected bytes: `char`, string literal, `string`, `string_view`, `int`, `lng`, `double`, `vector<int>`, empty `vector`, nested `vector<vector<int>>` with an empty inner vector, `array`, `set`, `vector<string>`, empty line, prefix only; seeded random transcripts (200, 5,000 or 50,000 rounds) rebuilt independently. |
 | `ask`, `ask<T>`, `used`, `remaining`, `budget`, `reset` | Return types `lng`, `string`, `int`, `double`; counts after each ask; exact exhaustion at the budget; `answer` not counted; `reset` clears `used` and sets the budget; `budget-zero` and `budget-exceeded` assertion probes. |
 | Flush before every read | Instrumented streams: an output buffer that publishes only on `sync` and an input buffer that serves one byte at a time and records any byte read while output was pending. Every fixed and random case, raw `io.out << ...` writes included, must show zero violations, and an explicit `io.out.flush()` publishes a pending line before any read. Removing the flush from `readReply` fails this check and stalls the pipe game; removing the explicit `io.out.flush()` fails `out.flush publishes`. |
-| `readReply` (int, token), `readLine` | `LLONG_MIN`, `LLONG_MAX`, token `"-1"`, a disabled sentinel returning `-1`, unsigned replies with the sentinel disabled (`ULLONG_MAX`; text `-1` read into `uint` is all-ones), `char`; an unsigned reply with an active default or custom sentinel is the `unsigned-sentinel` or `unsigned-sentinel-custom` assertion probe; `readLine` skips blank lines and leading spaces, keeps inner and trailing spaces, strips `\r`, and works after a token read. |
+| `<<` and `debugView` of `Interactive` | Literal texts with the default sentinel and with none, a budget of 0 included; the wrapped streams stay untouched |
+| `readReply` (int, token), `readLine` | `LLONG_MIN`, `LLONG_MAX`, token `"-1"`, a disabled sentinel returning `-1`, unsigned replies with the sentinel disabled (`ULLONG_MAX`; text `-1` read into `uint` is all-ones), `char`; with the default sentinel active, byte 255 read as `char`, `int8_t` and `uint8_t`, `-1` read as `double` and the line `-1`; an unsigned reply with an active default or custom sentinel is the `unsigned-sentinel` or `unsigned-sentinel-custom` assertion probe; `readLine` skips blank lines and leading spaces, keeps inner and trailing spaces, strips `\r`, and works after a token read. |
 | `judgeErrorExit`, error sentinel, EOF and malformed input | Subprocess scenarios on real stdio, checking exit status 0 and the exact flushed output: integer `-1`, custom sentinel `0`, verdict `-1` after `answer`, EOF on an int, token or line read, malformed token, `int` overflow. Disabling the sentinel test fails two scenarios and the pipe game. |
 | Live protocol | Python interactor over pipes with `cin` untied and stdio sync off: seeded multi-test binary search (n up to 1e18) with `reset` per case and the `ceil(log2 n)` query limit enforced by the interactor, echo of a `readLine` line with spaces and `\r`, verdict reads, and a `-1` mid-case expecting a silent exit 0; 3, 20 or 60 games, 30 s watchdog. |
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 518 tokens identical. Printing: `<<` and the hook of `Interactive`, with the printing test. Other code changes: `readLine` drops the test for an empty string, which skipping the leading white space excludes; `put` is a helper under `protected:`; the streams are spelled `istream` and `ostream`. Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: the test in `readLine`, two contract lines and the cases of replies equal to the default sentinel.
+
+The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`):
+
+| Stage | Result |
+|---|---|
+| `050-interactive full g++` | PASS, 3 configurations, each with 69,501 checks, 8 exit scenarios and 20 piped games; 4 assertion probes; `MEMORY peak=837MB` |
+| `050-interactive full g++-14` | PASS, the same counts, `MEMORY peak=843MB` |
+| `050-interactive stress` | PASS, 3 configurations, each with 693,111 checks; `MEMORY peak=293MB` |
+| `050-interactive coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 13 names measured, none over 88 lines |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `3f73d2621249`; `05-testing.md`, Coverage), the stage `050-interactive coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/06-Miscellaneous/050-interactive_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 42 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/06-Miscellaneous/050-interactive_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 11 branches, 2 with an outcome never taken
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 28 and 40.
+
+Earlier runs:
 
 Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.2.1 20260810 (`g++`) and GCC 14.4.1 20260915 (`CXX=g++-14`); optimized, checked and ASan/UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>). The 2026-11-10 library-wide runs used seed 42, ran beside the other suites and emptied the build cache before each cold run; their times are this tester's.
 
@@ -65,9 +98,7 @@ Catalog sweep by `@researcher` on 2026-10-08 (ledger in [00-sources.md](00-sourc
 - Not adopted (reasons in [00-notes.md](00-notes.md)): `readVerdict`, `readBool`/`readCmp`, comparator adapters, `readVec(n)`, a local interactor (that is `09-Contest Testing/05-interactor.py`).
 - Buffered `FastInput<N>` readers (`01-Core/23-fastio.hpp`) with `N > 1` are not used, since bulk `fread` can block on a live pipe. `iostream` with the flush discipline above is the portable choice; `FastInput<1>` is that header's interactive form.
 - `08-Python` names its counterpart `ask`/`tell`/`finish`; the C++ names follow the inventory row (`ask`/`answer`).
-- Open for the package's next audit: `std::istream`/`std::ostream` qualification, and the C-style cast `(unsigned char)ch` in the tester.
 - `\r` stripping covers Windows line endings that reach the stream untranslated.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -79,3 +110,4 @@ Search aliases (SUP24, grab --find): 交互题.
 - 2026-10-13: prune removed `flushNow` (its case moved to `io.out.flush()`); full passed on g++ and g++-14, integration and consistency clean; `@reviewer` found no correctness defect, 4 findings fixed.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed. For `-Werror` the header gained `[[maybe_unused]]` on names only an `assert` uses, with no logic change.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

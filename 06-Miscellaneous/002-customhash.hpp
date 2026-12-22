@@ -1,16 +1,19 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
-// S: O(1), Q: O(1) scalar, O(L) string, O(k) composite with k recursively visited elements, M: O(1); stack O(nesting depth).
-// Seeded SplitMix64, not cryptographic; pointers hash addresses, strings hash bytes; keep the seed fixed while keys exist.
+// S: O(1); U: NA; Q: O(1), O(L) for a string, O(k) for k nested elements; M: O(1)
+// D: seed fixed while keys are stored; R: a hash of the value, of the bytes of text, of the address of a pointer
 struct CustomHash {
     using ulng = ::ulng;
+    // rnd = the seed of the process: clock ticks xor an address
     static inline const ulng rnd = [] {
         static const char anchor = 0;
-        return ulng(std::chrono::steady_clock::now().time_since_epoch().count()) ^ ulng(reinterpret_cast<std::uintptr_t>(&anchor));}();
+        return ulng(std::chrono::steady_clock::now().time_since_epoch().count())
+               ^ ulng(reinterpret_cast<std::uintptr_t>(&anchor));}();
     ulng seed;
     CustomHash() : seed(rnd) {}
     explicit CustomHash(ulng seed) : seed(seed) {}
+    // R: a bijection of the 64-bit words
     static constexpr ulng splitMix64(ulng x) {
         x += 0x9e3779b97f4a7c15ULL;
         x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
@@ -44,12 +47,15 @@ struct CustomHash {
         ulng h = seed;
         std::apply([&](const auto &...args) { ((h = combine(h, (*this)(args))), ...); }, x);
         return combine(h, sizeof...(Ts));}
+    // D: equal ranges list equal elements in the same order
     template<typename T>
     requires (std::ranges::input_range<const T> && !std::is_convertible_v<T, std::string_view>)
     size_t operator()(const T &x) const {
         ulng h = seed, n = 0;
         for (const auto &y : x) { h = combine(h, (*this)(y)); ++n; }
         return combine(h, n);}
+
+    friend ostream &operator<<(ostream &os, const CustomHash &h) { return os << h.seed; }
 };
 template<typename K, typename V>
 using safe_unordered_map = unordered_map<K, V, CustomHash>;

@@ -25,6 +25,28 @@ Copies are independent; moves transfer state; clear or assign a moved-from trie 
 
 Correctness: every live edge appends its byte to the root-to-node key; `terminal` is that key's multiplicity and `pass` equals `terminal` plus the children's `pass`. Insert changes exactly one root path, and checking the root total before incrementing prevents every subordinate overflow. Erase checks the whole terminal multiplicity first, then subtracts along the same path. A zero-pass suffix of that path has no live branch, since a child's pass never exceeds its parent's, so unlinking it bottom-up and recycling its emptied nodes preserves all other keys; recycled slots have no children and zero counters, which `newNode` relies on. Depth-first traversal emits a node's key before its children in increasing byte order, which is lexicographic order. `forEachPrefixOf` visits exactly the nodes on the root path of `q`, so every reported length is a stored prefix and none is skipped.
 
+### Printing
+
+`<<` of a trie writes one line `word count` per distinct word in byte order (an empty word leaves the line starting with the space), nothing for an empty trie; its `debugView` hook records the tree in pre-order, one `out.node` per node with the byte that leads to it (`root` at the root) and `(terminal, pass)`. `<<` of a `Node` writes `symbol child` for each child in byte order, then `terminal` and `pass`; its hook records `next` (the children as pairs), `terminal` and `pass`. Both take time linear in the text written plus the children scanned.
+
+### Lite Forms
+
+`004-trie_lite.hpp` holds `BasicTrieLite<S, BASE>` with the aliases `TrieLite` and `TrieDenseLite`: the full type's algorithm, bounds and results. Left out: `clear` and `empty` (assign a new trie; `size() == 0`) and both `forEach`, which did not fit beside the queries contests use more. Its assertion keeps an inserted byte inside the dense row; `erase` asserts `k > 0`, and the counts of `insert` are not checked, so `k > 0` and a total up to `INT64_MAX` are the caller's there.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard`, with what it protects.
+
+- `void insert(string_view s, lng k = 1)`:
+  - Guard, `if (S == 0 || (0 <= x && x < S)) { nodes[u].next[uint8_t(x)] = v; }}`: with assertions off, a byte outside the dense alphabet gets a node that nothing links to instead of a write outside the row, which would corrupt later answers.
+- `BasicTrieLite::insert`: as `BasicTrie::insert`.
+  - Guard, `if (S == 0 || (0 <= x && x < S)) { nodes[u].next[uint8_t(x)] = v; }}`: as in the full type.
+
+### Scope
+
+- Not adopted (reasons in [00-notes.md](00-notes.md)): kth key and rank by multiplicity (no catalog source; the Data Structures binary trie and row `24` own ranking), per-key id lists (Aho–Corasick `06` owns pattern ids), parent links.
+- Radix, compressed and persistent tries stay with row `25`, binary integer and XOR tries with Data Structures; `06` `fromTrie` may consume this node cursor.
+
 ## Feature-to-Test Map
 
 Runner: [`004-trie_tester.py`](<../../96-Local Testing/07-Strings/004-trie_tester.py>). One generic suite runs on `Trie`, `TrieDense<26, 'a'>`, `TrieDense<2, 'a'>`, `TrieDense<256, 0>` and `TrieDense<4, 'a'>` against an ordered-map multiset oracle.
@@ -38,10 +60,47 @@ Runner: [`004-trie_tester.py`](<../../96-Local Testing/07-Strings/004-trie_teste
 | forEach (prefix, all) | Ordered enumeration against the oracle on every audit; all 256 one-byte keys plus two-byte complements; cancellation at the first, second, middle and last key; nested reads; a propagated exception. |
 | TrieDense alphabet | Queries and erases with out-of-alphabet bytes on `TrieDense<4, 'a'>` return absence; checked probes reject inserts below and above the alphabet and dense total overflow. |
 | clear, copy, move, counts | Copy independence, move destination, moved-from clear, `INT64_MAX` totals and terminal counts, 100,000-byte keys (10,000 for 256-way dense rows) with erase and slot reuse. |
+| `<<` and `debugView` of BasicTrie and Node | `printing()`: literal text of `<<` and of the hook for the map and two dense layouts: the empty trie, words that share a prefix, the empty word, a trie after an erase |
+| Lite form: BasicTrieLite (TrieLite, TrieDenseLite) | The same generic checks as the full type (`exhaustive`, `special`, `randomCases`), all but `clear`, `empty` and `forEach`, on the map and the dense alphabets of 2, 4 and 256 symbols; its hook against the full type's |
 
-Checked builds run eight assertion probes: nonpositive insert and erase counts, total overflow for both layouts, and dense symbols outside the alphabet.
+Checked builds run twelve assertion probes: nonpositive insert and erase counts, total overflow for both layouts, and dense symbols outside the alphabet; for the Lite form nonpositive erase counts and dense symbols.
+
+The build without assertions also runs `violated()`: inserts with symbols outside a dense alphabet and erases of `k <= 0` copies, then the counts of the valid words, on the full type and the Lite form.
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 1,449 tokens identical. Printing: `<<` and the hooks of `BasicTrie` and its `Node`, with the printing test. Other code changes: `insert` links only a byte of the alphabet (Internals). The Lite form is new (Contracts, Lite Forms). Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: `erase` of the Lite form with a count below 1 of an absent word crashed, now asserted and answered `false`; the guard of `insert` in both forms; the `NDEBUG` test and two probes.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `004-trie full g++` | PASS, 3 configurations, each with 11,174,229 checks at most; 12 assertion probes; `MEMORY peak=1406MB` |
+| `004-trie full g++-14` | PASS, 3 configurations, each with 11,174,229 checks at most; 12 assertion probes; `MEMORY peak=1346MB` |
+| `004-trie stress` | PASS, 3 configurations, each with 42,629,883 checks at most; 12 assertion probes; `MEMORY peak=678MB` |
+| `004-trie coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 19 names measured, 3 over 88 lines, each with its Lite form |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `9ca8224e8d2b`; `05-testing.md`, Coverage), the stage `004-trie coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/004-trie_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 109 lines with a counter in 2 builds, 1 never executed; Lite form: 63 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/004-trie_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 48 branches, 6 with an outcome never taken; Lite form: 29 branches, 1 with an outcome never taken
+```
+
+Coverage run (2026-12-22, lite blob `a0a01fa899a7`), the same stage, for `004-trie_lite.hpp`.
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 49, 61, 74, 76, 91, 135; line 114, `first` in the dense trie, folded into its callers by the compiler, so that g++ keeps no run of it: the constant 0.
+- Lite form, lines never run and branch outcomes never taken: the failure path of the assertion on line 62.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
@@ -94,9 +153,7 @@ Code is independently implemented.
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reasons in [00-notes.md](00-notes.md)): kth key and rank by multiplicity (no catalog source; the Data Structures binary trie and row `24` own ranking), per-key id lists (Aho–Corasick `06` owns pattern ids), parent links.
-- Radix, compressed and persistent tries stay with row `25`, binary integer and XOR tries with Data Structures; `06` `fromTrie` may consume this node cursor.
+None.
 
 ## Aliases
 
@@ -111,3 +168,4 @@ Search aliases (SUP24, grab --find): 字典树 (Trie), 前缀树, 单词查找�
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-11-14: ST02 re-sweep: no operation added; recorded in `00-sources.md` and `00-notes.md`; no code or test change.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

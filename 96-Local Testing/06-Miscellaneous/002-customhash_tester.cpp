@@ -1,4 +1,5 @@
 #include "../../06-Miscellaneous/002-customhash.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 void check(bool ok, const string &what) {
@@ -7,6 +8,15 @@ void check(bool ok, const string &what) {
 enum class Kind : ulng { ZERO, LARGE = UINT64_MAX };
 struct Convertible { ulng x; operator ulng() const { return x; } };
 void functionPointer() {}
+
+// Printing (05-testing.md, Coverage).
+void same(const string &what, const string &actual, const string &expected) {
+    if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
+void printing() {
+    same("CustomHash(0) <<", printOf(CustomHash(0)), "0");
+    same("CustomHash(2^64 - 1) <<", printOf(CustomHash(UINT64_MAX)), "18446744073709551615");
+    same("CustomHash{} <<", printOf(CustomHash{}), std::to_string(CustomHash::rnd));
+    cout << "PASS printing: << of CustomHash\n";}
 
 void oracle() {
     string op;
@@ -63,6 +73,7 @@ int main(int argc, char **argv) {
     check(h(left) == h(right) && h(lp) != h(rp), "C-string arrays text, pointers address");
     check(h(string("text")) == h(string_view("text")) && h("text") == h(string("text")), "string adapter equivalence");
     check(h("a\0b") == h("a") && h(string_view("a\0b", 3)) != h("a"), "embedded NUL contract");
+    check(h(string_view{}) == h(""), "empty view without data");
     for (int n = 0; n < 80; ++n) {
         string s(n, '\xff'); string padded = "x" + s;
         check(h(s) == h(string_view(padded).substr(1)), "unaligned string length=" + std::to_string(n));}
@@ -107,4 +118,5 @@ int main(int argc, char **argv) {
         auto it = gp.find(k); check(it != gp.end() && it->second == value, "gp_hash_table equals ordered reference");}
     safe_gp_hash_table<pair<int, int>, int> gpPairs; gpPairs[{1, 2}] = 3;
     check(gpPairs.find({2, 1}) == gpPairs.end() && gpPairs[{1, 2}] == 3, "gp_hash_table default process seed and pair keys");
+    printing();
     cout << "PASS map/set/gp_hash_table/reference and distinct scalar hashes cases=" << count << '\n';}

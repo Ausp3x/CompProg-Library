@@ -10,6 +10,10 @@ Folder-wide contracts, cross-folder ownership, omissions and legacy accounting. 
 - Dinkelbach fractional programming is owned here (`55`), and Graphs `56`/`57` call it. A minimum-ratio spanning tree (POJ 2728, `dinkelbach` over a dense Prim oracle) belongs beside them in Graphs, planned in GR23's note (user decision 2026-10-24).
 - Capacity-indexed tree (dependency) knapsack is owned here (`29`). Graphs `14` `subtreeMergeDp` is a different algorithm kept beside it (`duplicates.md`, Kept by the Sweep).
 
+## Lite Forms
+
+The Lite forms of this folder (`<prefix>-<stem>_lite.hpp`; `03-cpp.md`, Lite Forms) take their input as 0-based `vector<lng>` and return indices into it. Their number type is fixed to `lng`, as in their full functions, whose exact comparisons multiply two `lng` values in `lll`; a type parameter would have no second type to take.
+
 ## Basic Contracts
 
 - Common rules of headers `08`–`11`: sizes are below `INT_MAX`, and indices and ranges follow `03-cpp.md`. Inputs are borrowed and never mutated unless a contract says so. Ties are deterministic but otherwise arbitrary. Comparators are pure strict weak orders, and equality callbacks are pure equivalences. Projections and predicates are pure and depend on element values, not on addresses or positions. Callback exceptions propagate, with no rollback once mutation has begun. Each bound counts a comparison, projection, copy, move or `Count` operation as O(1).

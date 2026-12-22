@@ -16,6 +16,7 @@ pattern symbols plus a 20000/200000-symbol text, and binary texts of length
 Builds use -Wall -Wextra -Wshadow -Wconversion -Werror. Full/stress add
 ASan/UBSan (the checked _GLIBCXX_DEBUG build runs stress at full-mode sizes);
 checked builds run nine precondition probes.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path

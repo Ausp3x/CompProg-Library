@@ -1,5 +1,7 @@
 #include "../../07-Strings/014-lyndon.hpp"
+#include "../../07-Strings/014-lyndon_lite.hpp"
 #include "../../07-Strings/007-suffixarray.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
@@ -53,6 +55,7 @@ template<class S> void verify(const S &s) {
         check(bruteLyndon(key, 0, split), "standard left factor Lyndon");}
     vector<int> lambda = lyndonArray(s);
     expectEqual(int(lambda.size()), n, "lyndonArray size");
+    check(lyndonArrayLite(s) == lambda, "lyndonArrayLite");
     for (int i = 0; i < n; ++i) { expectEqual(lambda[i], bruteLongest(key, i, n), "lyndonArray i=" + std::to_string(i)); }
     for (int i = 0; i <= n; ++i) { check(suffixFactorization(lambda, i) == bruteCuts(key, i, n), "suffixFactorization i=" + std::to_string(i)); }
     LyndonTree t = lyndonTree(lambda);
@@ -184,11 +187,12 @@ void large(const string &mode) {
     context = "large unary n=" + std::to_string(n);
     vector<int> ones(n + 1);
     iota(ones.begin(), ones.end(), 0);
-    check(duval(s) == ones && lyndonArray(s) == vector<int>(n, 1), "unary factors");
+    check(duval(s) == ones && lyndonArray(s) == vector<int>(n, 1) && lyndonArrayLite(s) == vector<int>(n, 1), "unary factors");
     for (int pass = 0; pass < 3; ++pass) {
         for (int i = 0; i < n; ++i) { s[i] = pass == 0 ? char('a' + rng() % 2) : pass == 1 ? "ab"[i % 7 == 6] : char('a' + __builtin_popcount(uint(i)) % 2); }
         context = string("large ") + (pass == 0 ? "random binary" : pass == 1 ? "a^6 b periodic" : "Thue-Morse");
         vector<int> cuts = duval(s), lambda = lyndonArray(s);
+        check(lyndonArrayLite(s) == lambda, "large lyndonArrayLite");
         IncrementalLyndon<char> inc;
         for (char c : s) { inc.add(c); }
         check(inc.factorize(n) == cuts, "duval versus incremental");
@@ -221,6 +225,30 @@ void largeBytes(const string &mode) {
             if (!end || (j - l >= 1 && min(mn[h][l], mn[h][j - (1 << h)]) < rank[i])) { bad = i; }}
         check(bad < 0, "lyndonArray i=" + std::to_string(bad) + " is the next smaller suffix");}
     cout << "PASS large NUL/high-byte strings versus doubling suffix array n=" << n << '\n';}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    same("LyndonTree empty <<", printOf(LyndonTree()), "\n\n\n\n");
+    same("LyndonTree empty hook", viewOf(LyndonTree()), "l: {}\nr: {}\nleft: {}\nright: {}\nroots: {}\n");
+    // 0 0 1 = (0, (0, 1)): node 3 = [1, 3), node 4 = [0, 3).
+    LyndonTree t = lyndonTree(vector<int>{3, 2, 1});
+    same("LyndonTree <<", printOf(t), "0 1 2 1 0\n1 2 3 3 3\n-1 -1 -1 1 0\n-1 -1 -1 2 3\n4");
+    same("LyndonTree hook", viewOf(t), "l: {0, 1, 2, 1, 0}\nr: {1, 2, 3, 3, 3}\nleft: {-1, -1, -1, 1, 0}\nright: {-1, -1, -1, 2, 3}\nroots: {4}\n");
+    IncrementalLyndon<> a; same("IncrementalLyndon empty <<", printOf(a), ""); same("IncrementalLyndon empty hook", viewOf(a), "s: {}\nmn: {0}\n");
+    a.add(-1); a.add(3); same("IncrementalLyndon <<", printOf(a), "-1 3"); same("IncrementalLyndon hook", viewOf(a), "s: {-1, 3}\nmn: {0, 1, 2}\n");}
+
+#ifdef NDEBUG
+// A prefix length outside [0, n] is clamped, an empty word has no next one.
+void violated() {
+    IncrementalLyndon<> a;
+    for (int c : {1, 0, 1}) { a.add(c); }
+    check(a.factorize(4) == vector<int>{0, 1, 3} && a.factorize(1 << 30) == vector<int>{0, 1, 3} && a.factorize(-1) == vector<int>{0}, "IncrementalLyndon NDEBUG factorize outside [0, n]");
+    vector<int> w;
+    check(!nextLyndonWord(w, 3, 2) && w.empty(), "nextLyndonWord NDEBUG empty word");
+    cout << "PASS NDEBUG factorize and empty word\n";}
+#endif
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -248,6 +276,9 @@ int main(int argc, char **argv) {
         if (invalid == "next-too-long") { nextLyndonWord(w, 0, 2); }
         if (invalid == "words-negative") { lyndonWords(-1, 2, [](const vector<int> &) {}); }
         return 0;}
+#ifdef NDEBUG
+    violated();
+#endif
     exhaustive(mode);
     byteOrder(mode);
     nonByte(mode);
@@ -255,4 +286,5 @@ int main(int argc, char **argv) {
     randomCases(mode);
     large(mode);
     largeBytes(mode);
+    printing();
     cout << "PASS lyndon seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

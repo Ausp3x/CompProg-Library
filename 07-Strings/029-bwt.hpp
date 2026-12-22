@@ -12,6 +12,7 @@ namespace bwt_detail {
             for (int i = 0; i < int(s.size()); ++i) { res[i] = uint8_t(s[i]); }
             return {res, 256};}
         else { return compressAlphabet(vector<std::decay_t<decltype(s[0])>>(s.begin(), s.end())); }}
+    // R: the rows of last by symbol, stable, row d first, d = -1 for none
     template<class S> vector<int> psi(const S &last, int d) {
         auto [r, k] = ranks(last);
         int n = int(r.size());
@@ -30,14 +31,14 @@ namespace bwt_detail {
         return res;}
 } // namespace bwt_detail
 
-// T: O(n) for bytes, O(n * log(n + 1)) otherwise, M: O(n); starts of the sorted rotations of s, equal rotations by ascending start.
+// T: O(n * log(n + 1)), O(n) for char; M: O(n)
+// D: n = s.size() < INT_MAX, char as unsigned; R: the starts of the rotations of s, sorted, equal ones ascending
 template<class S> vector<int> sortCyclicRotations(const S &s) {
     auto [r, k] = bwt_detail::ranks(s);
     int n = int(r.size());
     if (!n) { return {}; }
     auto pi = prefixFunction(r);
     int p = n % (n - pi[n - 1]) ? n : n - pi[n - 1];
-    // Rotations of the primitive root u are distinct and ordered like the suffixes of u + u starting in u.
     vector<int> uu(r.begin(), r.begin() + p), res;
     uu.insert(uu.end(), r.begin(), r.begin() + p);
     for (int i : sais(uu, k - 1)) {
@@ -45,7 +46,8 @@ template<class S> vector<int> sortCyclicRotations(const S &s) {
         for (int j = i; j < n; j += p) { res.push_back(j); }}
     return res;}
 
-// T: O(n), M: O(n) returned; sa = sentinel-free suffix array of s (n entries); n + 1 symbols with the sentinel ranked lowest.
+// T: O(n); M: O(n)
+// D: n < INT_MAX, sa = the suffix array of s; R: as bwt
 template<class S> S bwtFromSuffixArray(const S &s, const vector<int> &sa, typename S::value_type sentinel) {
     assert(s.size() < INT_MAX && sa.size() == s.size());
     int n = int(s.size());
@@ -54,12 +56,14 @@ template<class S> S bwtFromSuffixArray(const S &s, const vector<int> &sa, typena
         if (sa[r]) { res[r + 1] = s[sa[r] - 1]; }}
     if (n) { res[0] = s[n - 1]; }
     return res;}
-// T: O(n) for bytes, O(n * log(n + 1)) otherwise, M: O(n); BWT of s + sentinel (ranked lowest, absent from s), n + 1 symbols.
+// T: O(n * log(n + 1)), O(n) for char; M: O(n)
+// D: as sortCyclicRotations, sentinel not in s; R: the last column of the sorted rotations of s + sentinel
 template<class S> S bwt(const S &s, typename S::value_type sentinel) {
     assert(std::find(s.begin(), s.end(), sentinel) == s.end());
     auto [r, k] = bwt_detail::ranks(s);
     return bwtFromSuffixArray(s, sais(r, max(k - 1, 0)), sentinel);}
-// T: as bwt, M: O(n); last column of the sorted rotation matrix and the smallest row holding s itself (0 when empty).
+// T: as bwt; M: O(n)
+// D: as sortCyclicRotations; R: {the last column of the sorted rotations of s, the first row equal to s, 0 for n = 0}
 template<class S> pair<S, int> bwtPrimary(const S &s) {
     auto order = sortCyclicRotations(s);
     int n = int(order.size()), primary = 0;
@@ -69,29 +73,40 @@ template<class S> pair<S, int> bwtPrimary(const S &s) {
         if (!order[r]) { primary = r; }}
     return {res, primary};}
 
-// T: O(n) for bytes, O(n * log(n + 1)) otherwise, M: O(n); psi[r] = row of the r-th smallest symbol of L (stable); LF is its inverse.
-// The sentinel overloads rank the unique sentinel of L lowest; the others order rows by symbol only (rotation matrices).
+// T: as bwt; M: O(n)
+// D: last.size() < INT_MAX, char as unsigned; R: psi[r] = the row of the r-th least symbol of last, equal ones by row
 template<class S> vector<int> psiMapping(const S &last) { return bwt_detail::psi(last, -1); }
-template<class S> vector<int> psiMapping(const S &last, typename S::value_type sentinel) { return bwt_detail::psi(last, bwt_detail::find(last, sentinel)); }
+// T: as bwt; M: O(n)
+// D: sentinel once in last; R: as psiMapping, the sentinel ranked least
+template<class S> vector<int> psiMapping(const S &last, typename S::value_type sentinel) {
+    return bwt_detail::psi(last, bwt_detail::find(last, sentinel));}
+// T: as bwt; M: O(n)
+// D: as psiMapping; R: the inverse permutation of psiMapping(last)
 template<class S> vector<int> lfMapping(const S &last) {
     auto psi = psiMapping(last);
     vector<int> res(psi.size());
     for (int r = 0; r < int(psi.size()); ++r) { res[psi[r]] = r; }
     return res;}
+// T: as bwt; M: O(n)
+// D: sentinel once in last; R: the inverse permutation of psiMapping(last, sentinel)
 template<class S> vector<int> lfMapping(const S &last, typename S::value_type sentinel) {
     auto psi = psiMapping(last, sentinel);
     vector<int> res(psi.size());
     for (int r = 0; r < int(psi.size()); ++r) { res[psi[r]] = r; }
     return res;}
-// T: O(n) for bytes, O(n * log(n + 1)) otherwise, M: O(n); inverts bwt (unique sentinel in L) and bwtPrimary (primary in [0, n)).
+// T: as bwt; M: O(n)
+// D: last = bwt(s, sentinel); R: s
 template<class S> S inverseBwt(const S &last, typename S::value_type sentinel) {
     int d = bwt_detail::find(last, sentinel);
     return bwt_detail::walk(last, bwt_detail::psi(last, d), d, int(last.size()) - 1);}
+// T: as bwt; M: O(n)
+// D: {last, primary} = bwtPrimary(s); R: s
 template<class S> S inverseBwtPrimary(const S &last, int primary) {
     assert(last.size() < INT_MAX && (last.empty() ? primary == 0 : 0 <= primary && primary < int(last.size())));
     return bwt_detail::walk(last, psiMapping(last), primary, int(last.size()));}
 
-// T: O(n * log(n + 1)), M: O(n); Gil-Scott bijective BWT: last symbols of all rotations of the Lyndon factors in omega order.
+// T: O(n * log(n + 1)); M: O(n)
+// D: as sortCyclicRotations; R: the last symbols of the rotations of the Lyndon factors, by infinite power
 template<class S> S bijectiveBwt(const S &s) {
     auto [r, k] = bwt_detail::ranks(s);
     int n = int(r.size()), classes = k, prev = int(std::set<int>(r.begin(), r.end()).size());
@@ -102,7 +117,6 @@ template<class S> S bijectiveBwt(const S &s) {
         for (int i = cuts[f]; i < cuts[f + 1]; ++i) { begin[i] = cuts[f]; len[i] = cuts[f + 1] - cuts[f]; }}
     auto shift = [&](int i, lng h) { return begin[i] + int((i - begin[i] + h % len[i]) % len[i]); };
     iota(order.begin(), order.end(), 0);
-    // Prefix doubling on omega-words; a partition equal to the previous one is final.
     for (lng h = 1;; h *= 2) {
         auto sortBy = [&](auto key) {
             cnt.assign(classes + 1, 0);
@@ -124,7 +138,8 @@ template<class S> S bijectiveBwt(const S &s) {
     S res = s;
     for (int t = 0; t < n; ++t) { res[t] = s[shift(order[t], len[order[t]] - 1)]; }
     return res;}
-// T: O(n) for bytes, O(n * log(n + 1)) otherwise, M: O(n); cycles of the stable permutation are the Lyndon factors, emitted in nonincreasing order.
+// T: as bwt; M: O(n)
+// D: last.size() < INT_MAX, char as unsigned; R: the s with bijectiveBwt(s) = last
 template<class S> S inverseBijectiveBwt(const S &last) {
     auto order = psiMapping(last);
     int n = int(order.size());

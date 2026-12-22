@@ -11,7 +11,7 @@ Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
-`KIND` is as in `StringHash`: 0 is the default double prime `1e9+7`, `1e9+9`; 1 wraps mod `2^64` and has structured collisions, so it is for speed only; 2 is the Mersenne `2^61 - 1`. A symbol `x` is a `uint`, string bytes read as unsigned, encoded as `x + 1` reduced into the field, with `x < 1000000006` for KIND 0 (asserted). A base must satisfy `StringHash`'s rules (asserted): each residue in `[257, MOD)` for KIND 0, odd and at least 257 for KIND 1, in `[257, 2^61 - 1)` for KIND 2. The default is `StringHash<KIND>::defaultBase()`, and `StringHash<KIND>::randomBase(seed)` draws one. Each structure owns its base for its lifetime; there is no static state.
+`KIND` is as in `StringHash`: 0 is the default double prime `1e9+7`, `1e9+9`; 1 wraps mod `2^64` and has structured collisions, so it is for speed only; 2 is the Mersenne `2^61 - 1`. A symbol `x` is a `uint`, string bytes read as unsigned, encoded as `x + 1` reduced into the field, with `x < 1000000006` for KIND 0 (asserted). A base must satisfy `StringHash`'s rules (asserted): each residue in `[257, MOD)` for KIND 0, odd and at least 257 for KIND 1, in `[257, 2^61 - 1)` for KIND 2. The default is `StringHash<KIND>::defaultBase()`, and `StringHash<KIND>::randomBase(seed)` draws one. Each structure owns its base for its lifetime; there is no static state. The inverse of a base (`dynamic_hash_detail::inverse`) is a power by Fermat's little theorem for each prime of KIND 0 and for KIND 2, and a Newton iteration modulo `2^64` for the odd words of KIND 1.
 
 A `Digest` from any of these structures equals the `StringHash<KIND>` digest of the same string under the same base and encoding (`get`: forward; `reverseGet`: the hash of the reversed range, as `StringHash::reverseGet`). Equal digests are Monte Carlo evidence of equal strings, with the collision bounds of [003-stringhash.md](003-stringhash.md). `lcp`, `lcs` and `compare` are Monte Carlo through them: binary search on digest equality, then one exact symbol comparison for `compare`. Ranges are half-open and asserted.
 
@@ -59,6 +59,40 @@ maspypy `Monoid_Rolling_Hash` and suisen's `DynamicRollingHash` node are `HashMo
 
 Search aliases (SUP24, grab --find): 字符串哈希, 带修改字符串哈希, 动态字符串哈希, 带修哈希, 线段树维护哈希, 平衡树维护哈希, 树状数组维护哈希.
 
+### Printing
+
+`<<` of `PointUpdateHash` and `DequeHash` writes the digest value of the whole string (two residues apart by one space for KIND 0, one word otherwise; zero for the empty string), O(log(n + 1)) and O(1). Their `debugView` hooks record `digest`, `base` and `symbols` or `size`. `HashMonoid` holds no value, and `SequenceHash` prints as the `ImplicitTreap` it derives from, whose hook and `<<` belong to `019-treap.hpp`.
+
+### Lite Forms
+
+`023-dynamicstringhash_lite.hpp` holds forms of the four structs with the field `2^61 - 1` alone (KIND 2, one residue at 64-bit collision odds; KIND 0 needs two and KIND 1 is not sound). `get` and `reverseGet` return the bare hash, not a `Digest`, so the caller compares ranges of equal length; the hashes equal those of `StringHash<2>` under the same base. The default base is fixed: pass a random one in `[257, 2^61 - 1)` where hacks are possible.
+
+- `HashMonoidLite`: every member of `HashMonoid`.
+- `PointUpdateHashLite`: every member but `lcs` (`lcp` on the reversed string).
+- `SequenceHashLite`: the treap written out with `insert`, `erase`, `set`, `split`, `merge`, `reverse`, `size`, `get`, `reverseGet` and `lcp`; the priorities a linear congruential sequence from `seed`. Left out: range assignment (`assignment`, `apply`), `lcs`, `compare`, `at`, `values`, `build` and `leaves`.
+- `DequeHashLite`: every member.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard`, with what it protects.
+
+- `void popBack()`:
+  - Guard, `void popBack() { assert(size() > 0); if (size() > 0) { prefix.pop_back(); } }`: with assertions off, a pop of an empty deque changes nothing; removing the last entry of `prefix` would make the next push read an empty deque.
+- `void popFront()`:
+  - Guard, `void popFront() { assert(size() > 0); if (size() > 0) { prefix.pop_front(); } }`: as in `popBack`.
+- `SequenceHashLite::set`: the assignment of one symbol.
+  - Guard, `void set(int &v, int i, const S &x) { range(v, i, i + 1, [&](int u) { if (u) { t[u].val = t[u].sum = x; } }); }`: with assertions off, a position past the end gives the empty tree 0, whose value every later query reads; it stays unwritten.
+- `DequeHashLite::popBack`: as `DequeHash::popBack`.
+  - Guard, `void popBack() { assert(size() > 0); if (size() > 0) { prefix.pop_back(); } }`: as in the full type.
+- `DequeHashLite::popFront`: as `DequeHash::popFront`.
+  - Guard, `void popFront() { assert(size() > 0); if (size() > 0) { prefix.pop_front(); } }`: as in the full type.
+
+### Scope
+
+- Not adopted (reasons in [00-notes.md](00-notes.md)): `reverseGet`, `lcp` and `compare` on `DequeHash` (no contest catalog asks for them; `47` `DynamicString` answers LCE and comparison under edits), multi-base hashing as a separate operation, period checks.
+- `lcp`, `lcs` and `compare` are O(log^2 n); an O(log n) dynamic LCE is the Optimal Dynamic Strings row `47`.
+- Tests include `06-Miscellaneous/002-customhash.hpp` and `02-Data Structures/019-treap.hpp` first under a `-Wshadow` suppression, since their constructor parameters `seed` shadow members (owned by MI01 and DS10). This header builds with `-Wshadow`.
+
 ## Feature-to-Test Map
 
 Runner: [`023-dynamicstringhash_tester.py`](<../../96-Local Testing/07-Strings/023-dynamicstringhash_tester.py>). Oracle: an independent polynomial hash of a mirrored `vector`/`deque` (per-KIND arithmetic written in the tester), brute prefix and suffix scans and brute lexicographic comparison; `StringHash<KIND>` agreement is supporting evidence. All three KINDs; default and random bases.
@@ -69,9 +103,44 @@ Runner: [`023-dynamicstringhash_tester.py`](<../../96-Local Testing/07-Strings/0
 | SequenceHash (leaf, leaves, assignment, get, reverseGet, lcp, lcs, compare, with insert, erase, set, split, merge, reverse, apply, at, size, values, build) | 20/120/500 rounds of 80 random edits (split checked on both parts, then merge as a rotation; assignment for KIND 0 and 2) with queries after every edit; a high-byte string; large periodic texts against `PointUpdateHash`. |
 | DequeHash (pushFront, pushBack, popFront, popBack, get, size) | 20/150/600 rounds of 300 random end operations with a random range digest after each; 20000/100000/300000 front pushes. |
 | HashMonoid (e, op, reverse, mapping, composition, id) | 100/1000/4000 rounds: identity, associativity, forward, reversed and power fields against the brute hash, reversal, assignment mapping and composition, `mapping(id, x) = x`, `composition` with `id` on either side, `mapping(f, e) = e`; `LazySegmentTree<HashMonoid>` with 400 mixed assignments and products (it applies `id`). |
-| Preconditions | Checked builds abort on ten probes: point index, range, symbol and lcp ranges, a base below 257, an even KIND 1 base, popping an empty deque, a deque range, a sequence lcp range, a sequence symbol. |
+| Preconditions | Checked builds abort on nineteen probes, eight of them on the Lite forms (`PointUpdateHashLite` index, range, reversed range and `compare` on a reversed range, `SequenceHashLite` range, `DequeHashLite` both pops on empty and range): point index, range, symbol and lcp ranges, a base below 257, an even KIND 1 base, popping an empty deque at both ends, a deque range, a sequence lcp range, a sequence symbol. The build without assertions also runs `violated()`: pops of an empty deque and a `set` past the end of a `SequenceHashLite` tree, then valid digests. |
+| `<<` and `debugView` of PointUpdateHash and DequeHash | `printing()`: literal text of `<<` and of the hook for all three KINDs, empty and `ab`, the digest computed in the tester |
+| Lite forms: HashMonoidLite, PointUpdateHashLite, SequenceHashLite, DequeHashLite | The generic tests of the full types at KIND 2 (`pointUpdate`, `sequence`, `doubleEnded`, `monoid`, `large`) against the same independent hash, brute scans and `StringHash<2>` digests; the hooks against the full types' |
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 3,099 tokens identical. Printing: `<<` and the hooks of `PointUpdateHash` and `DequeHash`, with the printing test. Other code changes: the pops of an empty `DequeHash` do nothing (Internals), and the internal `Value` drops an `operator+` nothing instantiates. The Lite form is new (Contracts, Lite Forms). Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: `compare` of `PointUpdateHashLite` out of range read out of bounds, now asserted; the guards of `set` in the Lite form and of the pops in both; the `NDEBUG` test and three probes.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 and, for this header after its last change, again on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str2`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `023-dynamicstringhash full g++` | PASS, 3 configurations, each with 5,880 cases and 1,868,418 checks at most; 19 assertion probes; `MEMORY peak=1293MB` |
+| `023-dynamicstringhash full g++-14` | PASS, 3 configurations, each with 5,880 cases and 1,868,418 checks at most; 19 assertion probes; `MEMORY peak=1422MB` |
+| `023-dynamicstringhash stress` | PASS, 3 configurations, each with 23,600 cases and 7,251,975 checks at most; 19 assertion probes; `MEMORY peak=457MB` |
+| `023-dynamicstringhash coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 33 names measured, 31 over 88 lines, each with its Lite form |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `acfad173b9aa`; `05-testing.md`, Coverage), the stage `023-dynamicstringhash coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/023-dynamicstringhash_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 148 lines with a counter in 2 builds, none never executed; Lite form: 115 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/023-dynamicstringhash_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 40 branches, 13 with an outcome never taken; Lite form: 37 branches, 7 with an outcome never taken
+```
+
+Coverage run (2026-12-22, lite blob `4679d0c7d543`), the same stage, for `023-dynamicstringhash_lite.hpp`.
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 12, 13, 14, 16, 21, 95, 114, 145, 210, 245, 247, 251, 261.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 65, 77, 95, 156, 178, 180, 183; line 35, `id` in the Lite form, folded into its callers by the compiler, so that g++ keeps no run of it: a constant.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H (Linux x86-64) with GNU++20 and CPython 3.14.7.
 
@@ -116,10 +185,7 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reasons in [00-notes.md](00-notes.md)): `reverseGet`, `lcp` and `compare` on `DequeHash` (no contest catalog asks for them; `47` `DynamicString` answers LCE and comparison under edits), multi-base hashing as a separate operation, period checks.
-- `lcp`, `lcs` and `compare` are O(log^2 n); an O(log n) dynamic LCE is the Optimal Dynamic Strings row `47`.
-- Tests include `06-Miscellaneous/002-customhash.hpp` and `02-Data Structures/019-treap.hpp` first under a `-Wshadow` suppression, since their constructor parameters `seed` shadow members (owned by MI01 and DS10). This header builds with `-Wshadow`.
+None.
 
 ## History
 
@@ -127,3 +193,4 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (`ImplicitTreap` stores `HashMonoid` as an empty object; no API change); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 551/558/554 MB.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

@@ -1,4 +1,5 @@
 #include "../../07-Strings/016-string_matching.hpp"
+#include "../../07-Strings/016-string_matching_lite.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
@@ -45,11 +46,17 @@ template<class P, class S> void verify(const P &p, const S &t, int sigma, bool c
     if constexpr (std::is_same_v<P, string>) { expect(boyerMoore(p, t), expected, "boyerMoore default S"); }
     expect(firstOccurrence(p, t), expected.empty() ? -1 : expected[0], "firstOccurrence");
     expect(isSubstring(p, t), !expected.empty(), "isSubstring");
+    expect(rabinKarpLite(p, t), expected, "rabinKarpLite");
+    expect(rabinKarpLite(p, t, test_seed + ulng(cases)), expected, "rabinKarpLite seeded");
+    expect(firstOccurrenceLite(p, t), expected.empty() ? -1 : expected[0], "firstOccurrenceLite");
+    expect(isSubstringLite(p, t), !expected.empty(), "isSubstringLite");
+    expect(countOccurrencesLite(p, t), lng(expected.size()), "countOccurrencesLite overlapping");
     expect(countOccurrences(p, t), lng(expected.size()), "countOccurrences overlapping");
     lng disjoint = 0;
     for (lng i = 0, next = 0; i < lng(expected.size()); ++i) {
         if (expected[i] >= next) { ++disjoint; next = expected[i] + m; }}
     expect(countOccurrences(p, t, false), disjoint, "countOccurrences disjoint");
+    expect(countOccurrencesLite(p, t, false), disjoint, "countOccurrencesLite disjoint");
     if (!coded) { return; }
     expect(boyerMoore(p, t, sigma), expected, "boyerMoore");
     expect(horspool(p, t, sigma), expected, "horspool");
@@ -132,7 +139,10 @@ void large(const string &mode) {
         expect(boyerMoore(p, t), kmp, "boyerMoore");
         expect(twoWay(p, t), kmp, "twoWay");
         expect(dfaSearch(p, t), kmp, "dfaSearch");
-        if (lng(kmp.size()) * lng(p.size()) <= 100000000) { expect(rabinKarp(p, t), kmp, "rabinKarp"); }
+        if (lng(kmp.size()) * lng(p.size()) <= 100000000) { expect(rabinKarp(p, t), kmp, "rabinKarp"); expect(rabinKarpLite(p, t), kmp, "rabinKarpLite"); }
+        expect(firstOccurrenceLite(p, t), kmp.empty() ? -1 : kmp[0], "firstOccurrenceLite");
+        expect(countOccurrencesLite(p, t), expected, "countOccurrencesLite");
+        expect(countOccurrencesLite(p, t, false), countOccurrences(p, t, false), "countOccurrencesLite disjoint");
         expect(countOccurrences(p, t, false), expected ? lng(t.size()) / lng(max<size_t>(p.size(), 1)) : 0, "disjoint");
         vector<int> codes(t.size());
         for (int i = 0; i < n; ++i) { codes[i] = uint8_t(t[i]); }
@@ -152,6 +162,19 @@ void large(const string &mode) {
     expect(sunday(rnd.substr(500, 20), rnd), expected, "sunday");
     expect(naiveSearch(rnd.substr(500, 20), rnd), expected, "naiveSearch");
     cout << "PASS large unary/periodic/random against kmpOccurrences n=" << n << " m=" << m << '\n';}
+#ifdef NDEBUG
+// Symbols one past the alphabet: every search ends, and its starts stay ascending inside the text.
+void violated() {
+    for (int m = 1; m <= 5; ++m) {
+        vector<int> p(m, 0), t(200);
+        for (int i = 0; i < 200; ++i) { t[i] = i % 3; }
+        context = "NDEBUG symbols past the alphabet m=" + std::to_string(m);
+        for (const auto &res : {boyerMoore(p, t, 2), horspool(p, t, 2), sunday(p, t, 2)}) {
+            bool ok = std::is_sorted(res.begin(), res.end());
+            for (int i : res) { ok = ok && 0 <= i && i <= 200 - m; }
+            expect(ok, true, "bounded search");}}
+    cout << "PASS NDEBUG symbols past the alphabet\n";}
+#endif
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -169,6 +192,9 @@ int main(int argc, char **argv) {
         if (invalid == "dfa-text-symbol") { dfaSearch(prefixAutomaton({0, 1}, 2), vector<int>{0, 2}); }
         if (invalid == "dfa-pattern-symbol") { dfaSearch(vector<int>{0, 3}, vector<int>{0, 1}, 2); }
         return 0;}
+#ifdef NDEBUG
+    violated();
+#endif
     exhaustive(mode);
     randomCases(mode);
     large(mode);

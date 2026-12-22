@@ -34,7 +34,7 @@ Online Duval over symbols of type `T` ordered by `<` (for bytes use `T = int` wi
 
 - `add(c)` appends a symbol in amortized O(1); the total is at most the offline Duval work on the final string. `size()` is the length.
 - `minSuffix(m)`, `m` in `[0, size()]` (asserted), is the length of the last Lyndon factor of the length-`m` prefix, its minimal nonempty suffix (0 for `m = 0`).
-- `factorize(m)` returns the cuts of that prefix's factorization in O(number of factors).
+- `factorize(m)`, `m` in `[0, size()]` (asserted, and clamped under `NDEBUG`), returns the cuts of that prefix's factorization in O(number of factors).
 - The fields `s`, `mn`, `i`, `j`, `k` are the Duval state and must not be edited.
 
 Correctness: with the state `s[i, j) = u^t u'`, the factorization of a prefix ending in the current round is the finished factors, then `u^t`, then the factorization of `u'`, which equals that of the earlier prefix ending at `i + |u'|` restricted to `[i, ...)`. Hence `mn[j] = mn[k]` when `|u'| > 0` (with `k = j - |u|`), `mn[j] = |u|` when `u'` is empty, and `mn[j] = j - i` when `s[i, j)` becomes Lyndon. Restarts reprocess positions whose prefix values do not change.
@@ -43,6 +43,30 @@ Correctness: with the state `s[i, j) = u^t u'`, the factorization of a prefix en
 
 - `nextLyndonWord(w, n, k)` turns a Lyndon word `w` over `[0, k)` with `1 <= |w| <= n` (asserted) into the next Lyndon word of length at most `n` in lexicographic order and returns `true`; after the last word (`{k - 1}`) it clears `w` and returns `false`. Under `NDEBUG` an empty `w` returns `false` and an over-long `w` is not extended, so a violated precondition stays bounded. O(n) worst case per call, amortized O(1) over a full enumeration (Berstel–Pocchiola).
 - `lyndonWords(n, k, f, exact = false)` calls `f(const vector<int> &)` for every Lyndon word of length at most `n` (only length `n` when `exact`) in lexicographic order; `n <= 0` or `k <= 0` produce nothing, and negative values also assert. O(n + number of Lyndon words of length at most n) amortized, plus the cost of `f`.
+
+### Printing
+
+`<<` of `LyndonTree` writes five lines, `l`, `r`, `left`, `right` and `roots`, each with its values apart by one space (empty lines for the empty tree), in O(n); its hook records the same fields. `<<` of `IncrementalLyndon` writes the symbols added so far, apart by one space; its hook records `s` and `mn`.
+
+### Lite Forms
+
+`014-lyndon_lite.hpp` holds `lyndonArrayLite(s)`, `s` a `string` (bytes unsigned) or a vector of integers: the full algorithm with `codesLite` and `saisLite` of row `07`'s forms, O(n) for `char` and O(n * log(n + 1)) otherwise. The other operations print in at most 88 lines.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard`, with what it protects.
+
+- `inline vector<int> suffixFactorization(const vector<int> &lambda, int i)`:
+  - Guard, `res.push_back(i += max(lambda[i], 1));}`: with assertions off, an entry below 1 still advances the walk, which then ends in at most `n` steps.
+- `vector<int> factorize(int m) const`:
+  - Guard, `m = std::clamp(m, 0, size());`: with assertions off, a length outside `[0, size()]` would read outside `mn`, and the cuts could grow without bound.
+- `inline bool nextLyndonWord(vector<int> &w, int n, int k)`:
+  - Guard, `for (int i = m; m && i < n; ++i) { w.push_back(w[i - m]); }`: with assertions off, an empty word has no symbol to repeat, and the loop would read past the end.
+
+### Scope
+
+- Not adopted (reasons in [00-notes.md](00-notes.md)): Lyndon-word rank, unrank and k-th word (exponential counts need big integers; no competitive-programming catalog has them).
+- Runs (`26`) can consume `lyndonArray` and `lyndonTree` under both orders; de Bruijn sequences (`41`) can consume `nextLyndonWord`; per-prefix lexicographically minimal suffixes (`22`) are `IncrementalLyndon::minSuffix`.
 
 ## Feature-to-Test Map
 
@@ -57,10 +81,47 @@ Runner: [`014-lyndon_tester.py`](<../../96-Local Testing/07-Strings/014-lyndon_t
 | IncrementalLyndon: add, size, minSuffix, factorize | After every add, `factorize(p)` and `minSuffix(p)` for every prefix `p` against the brute factorization and minimal suffix. |
 | nextLyndonWord, lyndonWords | All words of length up to `n` over `k <= 4` letters, filtered by the brute test and sorted, compared with both enumeration modes for `n <= 6/9/11`; the successor of every word and clearing after the last. |
 | cross-checks at scale | Duval, IncrementalLyndon and `suffixFactorization(lyndonArray(s), 0)` agree on random binary, `a^6 b` periodic and Thue–Morse strings of length 20000/300000/1000000. |
+| `<<` and `debugView` of LyndonTree and IncrementalLyndon | `printing()`: literal text of `<<` and of the hook for the empty values, the tree of `001` and two `int` symbols |
+| Lite form: lyndonArrayLite | Against the brute force on every case and byte order, and the full function on the large texts |
 
 Checked builds run twelve precondition probes: `standardFactorization` on a single letter and on a non-Lyndon word, `lyndonTree` with a zero and an overflowing length, `suffixFactorization` below and above range and through a zero-length entry, `minSuffix` above range, `factorize` below range, `nextLyndonWord` on an empty and an over-long word, `lyndonWords` with negative `n`.
 
+The build without assertions also runs `violated()`: `factorize` below and above range.
+
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 1,822 tokens identical before one declaration of data members was split in two. Printing: `<<` and the hooks of `LyndonTree` and `IncrementalLyndon`, with the printing test. Other code changes: `factorize` clamps its length (Internals). The Lite form is new (Contracts, Lite Forms). Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the clamp of `factorize`, with its `NDEBUG` test (a length out of range allocated without bound). The coverage run then showed the unmarked guard of `nextLyndonWord`, now tagged and tested.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 and, for this header after its last change, again on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str2`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `014-lyndon full g++` | PASS, 3 configurations, each with 51,340 cases and 7,820,336 checks at most; 12 assertion probes; `MEMORY peak=1460MB` |
+| `014-lyndon full g++-14` | PASS, 3 configurations, each with 51,340 cases and 7,820,336 checks at most; 12 assertion probes; `MEMORY peak=1451MB` |
+| `014-lyndon stress` | PASS, 3 configurations, each with 91,023 cases and 20,729,910 checks at most; 12 assertion probes; `MEMORY peak=1081MB` |
+| `014-lyndon coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 17 names measured, 1 over 88 lines, each with its Lite form |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `e88d12bc1a83`; `05-testing.md`, Coverage), the stage `014-lyndon coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/014-lyndon_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 112 lines with a counter in 2 builds, none never executed; Lite form: 51 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/014-lyndon_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 56 branches, 12 with an outcome never taken; Lite form: 31 branches, 1 with an outcome never taken
+```
+
+Coverage run (2026-12-22, lite blob `66de1099a793`), the same stage, for `014-lyndon_lite.hpp`.
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 24, 28, 40, 47, 90, 106, 109, 124, 136, 139, 156, 165.
+- Lite form, lines never run and branch outcomes never taken: the failure path of the assertion on line 16.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
@@ -115,9 +176,7 @@ Code is independently implemented from the invariants above.
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reasons in [00-notes.md](00-notes.md)): Lyndon-word rank, unrank and k-th word (exponential counts need big integers; no competitive-programming catalog has them).
-- Runs (`26`) can consume `lyndonArray` and `lyndonTree` under both orders; de Bruijn sequences (`41`) can consume `nextLyndonWord`; per-prefix lexicographically minimal suffixes (`22`) are `IncrementalLyndon::minSuffix`.
+None.
 
 ## Aliases
 
@@ -130,3 +189,4 @@ Search aliases (SUP24, grab --find): Lyndon 分解, Duval算法, 最小后缀.
 - 2026-10-19: ST03, the large oracle is now `SuffixArray<int>::doubling` (the `07` constructors call SA-IS); full suite passed on g++ and g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

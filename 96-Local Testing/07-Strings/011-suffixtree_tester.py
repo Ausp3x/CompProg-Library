@@ -19,7 +19,9 @@ loci, steps, every suffix link, lca of random and rank-adjacent pairs, a
 weightedAncestors batch of min(n, 200000) queries, occurrences, distinct count)
 and by the reversal symmetry of maximal repeats. Every mode first checks
 hand-derived repeats and counts (banana, mississippi, abab, xabxac, aaaa, empty).
-Full/stress add ASan/UBSan; checked adds 18 death probes.
+Full/stress add ASan/UBSan; checked adds 21 death probes.
+The Lite forms run through the same checks as the operations they copy.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path
@@ -32,4 +34,5 @@ if __name__ == '__main__':
         'edge-root', 'link-root', 'ancestor-deep', 'ancestor-negative', 'ancestor-node',
         'step-root-length', 'step-noncanonical', 'step-deep', 'leaf-range', 'occurrences-range',
         'depth-range', 'children-range', 'child-range', 'lca-range', 'lca-negative',
-        'ancestors-deep', 'ancestors-negative', 'ancestors-node'], extra=('-Wshadow',)))
+        'ancestors-deep', 'ancestors-negative', 'ancestors-node',
+        'lite-edge-root', 'lite-child-range', 'lite-occurrences-range'], extra=('-Wshadow',)))

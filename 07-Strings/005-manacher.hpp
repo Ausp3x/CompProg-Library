@@ -1,9 +1,10 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
-// S: O(n), U: NA, Q: O(1), M: O(n); n < INT_MAX, sentinel-free; odd[i] counts the center, even[g] is the radius at gap g.
-// match(i, j), i < j, must be key(i) == key(j) (an involution s[j] == f(s[i]) keeps only even exact); k = -1 is maximal.
+// S: O(n); U: NA; Q: O(1); M: O(n)
+// D: n < INT_MAX, match(i, j) for i < j is key(i) == key(j)
 struct Manacher {
+    // odd[i] = the palindromes centred on s[i]; even[i] = the nonempty ones centred before s[i], i in [0, n]
     vector<int> odd, even;
 
     Manacher() : even(1) {}
@@ -24,21 +25,25 @@ struct Manacher {
         assert(s.size() < INT_MAX);}
     int size() const { return int(odd.size()); }
 
+    // D: k in [1, odd[i]], -1 for odd[i]; R: {l, r}, s[l, r) = the palindrome of length 2 * k - 1 centred on s[i]
     pair<int, int> oddInterval(int i, int k = -1) const {
         assert(0 <= i && i < size());
         if (k == -1) { k = odd[i]; }
         assert(1 <= k && k <= odd[i]);
         return {i - k + 1, i + k};}
+    // D: k in [0, even[i]], -1 for even[i]; R: {l, r}, s[l, r) = the palindrome of length 2 * k centred before s[i]
     pair<int, int> evenInterval(int i, int k = -1) const {
         assert(0 <= i && i <= size());
         if (k == -1) { k = even[i]; }
         assert(0 <= k && k <= even[i]);
         return {i - k, i + k};}
 
+    // D: n < 2^30, c in [0, 2 * n - 2]; R: the last index of the longest palindrome centred at c / 2
     int centerEnd(int c) const {
         assert(size() < 1 << 30 && 0 <= c && c <= 2 * size() - 2);
         return c % 2 ? (c + 1) / 2 + even[(c + 1) / 2] - 1 : c / 2 + odd[c / 2] - 1;}
-    // T: O(n), M: O(n) returned; n < 2^30; res[r] (res[l]) is the longest palindrome length ending at r (starting at l).
+    // T: O(n); M: O(n)
+    // D: n < 2^30; R: res[r] = the length of the longest palindrome that ends at r
     vector<int> longestEnding() const {
         int n = size();
         assert(n < 1 << 30);
@@ -46,6 +51,8 @@ struct Manacher {
         for (int c = 0, r = 0; c <= 2 * n - 2; ++c) {
             for (int e = centerEnd(c); r <= e; ++r) { res[r] = 2 * r - c + 1; }}
         return res;}
+    // T: O(n); M: O(n)
+    // D: n < 2^30; R: res[l] = the length of the longest palindrome that starts at l
     vector<int> longestStarting() const {
         int n = size();
         assert(n < 1 << 30);
@@ -53,4 +60,11 @@ struct Manacher {
         for (int c = 2 * n - 2, l = n - 1; c >= 0; --c) {
             for (int b = c - centerEnd(c); l >= b; --l) { res[l] = c - 2 * l + 1; }}
         return res;}
+
+    friend ostream &operator<<(ostream &os, const Manacher &a) {
+        for (int i = 0; i < a.size(); ++i) { os << (i ? " " : "") << a.odd[i]; }
+        os << '\n';
+        for (int i = 0; i <= a.size(); ++i) { os << (i ? " " : "") << a.even[i]; }
+        return os;}
+    template<class Out> friend void debugView(const Manacher &a, Out &out) { out("odd", a.odd); out("even", a.even); }
 };

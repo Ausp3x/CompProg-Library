@@ -6,6 +6,7 @@ namespace lyndon_detail {
     template<class S> auto at(const S &s, int i) {
         if constexpr (std::is_same_v<std::decay_t<decltype(s[0])>, char>) { return uint8_t(s[i]); }
         else { return s[i]; }}
+    // R: the cuts of the Lyndon factorization of s[l, n), l and n included
     template<class S> vector<int> cuts(const S &s, int l) {
         int n = int(s.size());
         vector<int> res{l};
@@ -18,8 +19,11 @@ namespace lyndon_detail {
         return res;}
 } // namespace lyndon_detail
 
-// T: O(n), M: O(k) for duval (returned) and standardFactorization, O(1) otherwise; ordered symbols (char as unsigned), n < INT_MAX; cuts 0 = c[0] < ... < c[k] = n.
+// T: O(n); M: O(n)
+// D: n = s.size() < INT_MAX, char as unsigned; R: the cuts 0 = c[0] < ... < c[k] = n of the Lyndon factorization
 template<class S> vector<int> duval(const S &s) { assert(s.size() < INT_MAX); return lyndon_detail::cuts(s, 0); }
+// T: O(n); M: O(1)
+// D: as duval; R: the length of the longest Lyndon prefix, 0 for the empty string
 template<class S> int longestLyndonPrefix(const S &s) {
     assert(s.size() < INT_MAX);
     int n = int(s.size()), j = 1, k = 0;
@@ -27,13 +31,18 @@ template<class S> int longestLyndonPrefix(const S &s) {
         k = lyndon_detail::at(s, k) < lyndon_detail::at(s, j) ? 0 : k + 1;
         ++j;}
     return n ? j - k : 0;}
+// T: O(n); M: O(1)
+// D: as duval; R: whether s is nonempty and less than each of its proper suffixes
 template<class S> bool isLyndon(const S &s) { return !s.empty() && longestLyndonPrefix(s) == int(s.size()); }
+// T: O(n); M: O(n)
+// D: s Lyndon, n >= 2; R: the i for which s[i, n) is the longest proper Lyndon suffix
 template<class S> int standardFactorization(const S &s) {
     assert(s.size() >= 2 && isLyndon(s));
     auto c = lyndon_detail::cuts(s, 1);
     return c[c.size() - 2];}
 
-// T: O(n) for 1-byte integral symbols, else O(n * log(n + 1)), M: O(n); res[i] is the length of the longest Lyndon prefix of s[i, n).
+// T: O(n * log(n + 1)), O(n) for bytes; M: O(n)
+// D: as duval; R: res[i] = the length of the longest Lyndon prefix of s[i, n)
 template<class S> vector<int> lyndonArray(const S &s) {
     assert(s.size() < INT_MAX);
     using C = decltype(lyndon_detail::at(s, 0));
@@ -45,9 +54,9 @@ template<class S> vector<int> lyndonArray(const S &s) {
         vector<int> id(n);
         iota(id.begin(), id.end(), 0);
         sort(id.begin(), id.end(), [&](int i, int j) { return lyndon_detail::at(s, i) < lyndon_detail::at(s, j); });
-        for (int t = 1; t < n; ++t) { code[id[t]] = code[id[t - 1]] + (lyndon_detail::at(s, id[t - 1]) < lyndon_detail::at(s, id[t])); }
+        for (int t = 1; t < n; ++t) {
+            code[id[t]] = code[id[t - 1]] + (lyndon_detail::at(s, id[t - 1]) < lyndon_detail::at(s, id[t]));}
         upper = n ? code[id[n - 1]] : 0;}
-    // code becomes the inverse suffix array.
     for (int r = 0; int i : sais(code, upper)) { code[i] = r++; }
     for (int i = n - 1; i >= 0; --i) {
         while (!st.empty() && code[st.back()] > code[i]) { st.pop_back(); }
@@ -55,11 +64,25 @@ template<class S> vector<int> lyndonArray(const S &s) {
         st.push_back(i);}
     return res;}
 
-// T: NA, M: O(n); node v spans [l[v], r[v]) with children left/right (-1 for leaves).
+// S: NA; U: NA; Q: NA; M: O(n)
 struct LyndonTree {
-    vector<int> l, r, left, right, roots;
+    // l[v] = the start of node v; r[v] = its end; left[v] = its left child, -1 at a leaf; right[v] = its right child
+    vector<int> l, r, left, right;
+    // roots = the nodes of the Lyndon factors, in order
+    vector<int> roots;
+
+    friend ostream &operator<<(ostream &os, const LyndonTree &t) {
+        const char *line = "";
+        for (const auto *a : {&t.l, &t.r, &t.left, &t.right, &t.roots}) {
+            os << line;
+            for (int i = 0; i < int(a->size()); ++i) { os << (i ? " " : "") << (*a)[i]; }
+            line = "\n";}
+        return os;}
+    template<class Out> friend void debugView(const LyndonTree &t, Out &out) {
+        out("l", t.l); out("r", t.r); out("left", t.left); out("right", t.right); out("roots", t.roots);}
 };
-// T: O(n), M: O(n); lambda = lyndonArray(s); leaves i are [i, i + 1), roots are the Lyndon factors left to right.
+// T: O(n); M: O(n)
+// D: lambda = lyndonArray(s); R: the tree of standard factorizations of each Lyndon factor of s, leaf i = [i, i + 1)
 inline LyndonTree lyndonTree(const vector<int> &lambda) {
     int n = int(lambda.size());
     LyndonTree t{vector<int>(n), vector<int>(n), vector<int>(n, -1), vector<int>(n, -1), {}};
@@ -76,22 +99,27 @@ inline LyndonTree lyndonTree(const vector<int> &lambda) {
         t.roots.push_back(u);}
     reverse(t.roots.begin(), t.roots.end());
     return t;}
-// T: O(out), M: O(out) returned; cuts of the Lyndon factorization of s[i, n).
+// T: O(out); M: O(out)
+// D: lambda = lyndonArray(s), i in [0, n]; R: the cuts of the Lyndon factorization of s[i, n), i and n included
 inline vector<int> suffixFactorization(const vector<int> &lambda, int i) {
     int n = int(lambda.size());
     assert(0 <= i && i <= n);
     vector<int> res{i};
     while (i < n) {
         assert(1 <= lambda[i] && lambda[i] <= n - i);
-        res.push_back(i += max(lambda[i], 1));}
+        res.push_back(i += max(lambda[i], 1));} // guard
     return res;}
 
-// S: O(1), U: O(1) amortized, Q: O(1) minSuffix, O(out) factorize, M: O(n); ordered T, n < INT_MAX - 1.
+// S: O(1); U: O(1) amortized; Q: O(out); M: O(n)
+// D: T totally ordered, n = s.size() < INT_MAX
 template<class T = int> struct IncrementalLyndon {
     vector<T> s;
+    // mn[m] = the length of the least nonempty suffix of s[0, m)
     vector<int> mn{0};
+    // i = the start of the open Lyndon power; j = the next symbol to read; k = the symbol s[j] is compared with
     int i = 0, j = 0, k = 0;
 
+    // D: n < INT_MAX - 1; E: c at the end of s
     void add(T c) {
         assert(s.size() < INT_MAX - 1);
         s.push_back(c);
@@ -103,25 +131,36 @@ template<class T = int> struct IncrementalLyndon {
             else { ++k; ++j; mn[j] = (j - i) % (j - k) ? mn[k] : j - k; }}}
 
     int size() const { return int(s.size()); }
+    // T: O(1); M: O(1)
+    // D: m in [0, n]; R: the length of the least nonempty suffix of s[0, m), 0 for m = 0
     int minSuffix(int m) const { assert(0 <= m && m <= size()); return mn[m]; }
+    // D: m in [0, n]; R: the cuts of the Lyndon factorization of s[0, m), 0 and m included
     vector<int> factorize(int m) const {
         assert(0 <= m && m <= size());
+        m = std::clamp(m, 0, size()); // guard
         vector<int> res{m};
         while (m) { res.push_back(m -= mn[m]); }
         reverse(res.begin(), res.end());
         return res;}
+
+    friend ostream &operator<<(ostream &os, const IncrementalLyndon &a) {
+        for (int m = 0; m < a.size(); ++m) { os << (m ? " " : "") << a.s[m]; }
+        return os;}
+    template<class Out> friend void debugView(const IncrementalLyndon &a, Out &out) { out("s", a.s); out("mn", a.mn); }
 };
 
-// T: O(n) per call, O(1) amortized over a full enumeration, M: O(1); w is a Lyndon word over [0, k) with |w| <= n; false clears w after the last word.
+// T: O(n); M: O(1)
+// D: w a Lyndon word over [0, k), 1 <= w.size() <= n; E: w = the next one of length <= n; N: false, w empty
 inline bool nextLyndonWord(vector<int> &w, int n, int k) {
     int m = int(w.size());
     assert(1 <= m && m <= n && k >= 1);
-    for (int i = m; m && i < n; ++i) { w.push_back(w[i - m]); }
+    for (int i = m; m && i < n; ++i) { w.push_back(w[i - m]); } // guard
     while (!w.empty() && w.back() == k - 1) { w.pop_back(); }
     if (w.empty()) { return false; }
     ++w.back();
     return true;}
-// T: O(n + out) amortized, out = Lyndon words of length <= n, M: O(n); f(const vector<int> &) in lexicographic order, only length n if exact.
+// T: O(n + out); M: O(n)
+// D: out = the Lyndon words over [0, k) of length <= n; E: f(w) for each in order, those of length n alone if exact
 template<class F> void lyndonWords(int n, int k, F f, bool exact = false) {
     assert(n >= 0 && k >= 0);
     for (vector<int> w{0}; n > 0 && k > 0;) {

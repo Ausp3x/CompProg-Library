@@ -20,7 +20,9 @@ segments asserted to hand over to the blocks, and large texts of
 30000/300000/1500000 symbols (random, periodic with an analytic oracle,
 planted globs). Builds use -Wall -Wextra -Wshadow -Wconversion -Werror
 (-Wshadow is suppressed only around 06-Miscellaneous/002-customhash.hpp).
-Full/stress add ASan/UBSan; checked builds run three precondition probes.
+Full/stress add ASan/UBSan; checked builds run four precondition probes.
+The Lite forms run through the same checks as the operations they copy.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path
@@ -29,4 +31,4 @@ from _00_contest_runner import main
 
 
 if __name__ == '__main__':
-    raise SystemExit(main('021-wildcardmatching', ['pattern-limit', 'deterministic-limit', 'glob-limit'], extra=('-Wshadow',)))
+    raise SystemExit(main('021-wildcardmatching', ['pattern-limit', 'deterministic-limit', 'glob-limit', 'lite-pattern-limit'], extra=('-Wshadow',)))

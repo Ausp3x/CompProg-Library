@@ -5,6 +5,8 @@
 #pragma GCC diagnostic pop
 #include "../../02-Data Structures/012-lazysegmenttree.hpp"
 #include "../../07-Strings/023-dynamicstringhash.hpp"
+#include "../../07-Strings/023-dynamicstringhash_lite.hpp"
+#include "../00-print.hpp"
 
 using U = vector<uint>;
 ulng test_seed = 0;
@@ -57,7 +59,37 @@ template<int KIND, class Q> void queries(const U &s, typename StringHash<KIND>::
         if (t % 3 == 0 && r - l <= n - a) { b = a + (r - l); }
         q(l, r, a, b, brute<KIND>(s, l, r, base, false), brute<KIND>(s, l, r, base, true),
           brutePrefix(s, l, r, a, b, false), brutePrefix(s, l, r, a, b, true), bruteCompare(s, l, r, a, b));}}
-template<int KIND> void pointUpdate(const string &mode) {
+// The Lite forms, whose hashes are those of KIND = 2, with the digests and constructors the tests below read.
+U symbolsOf(string_view s) {
+    U res;
+    for (char c : s) { res.push_back(uint8_t(c)); }
+    return res;}
+using Digest61 = StringHash<2>::Digest;
+struct PointLite : PointUpdateHashLite {
+    using PointUpdateHashLite::PointUpdateHashLite;
+    explicit PointLite(string_view s) : PointUpdateHashLite(symbolsOf(s)) {}
+    Digest61 get(int l, int r) const { return {PointUpdateHashLite::get(l, r), r - l, base}; }
+    Digest61 reverseGet(int l, int r) const { return {PointUpdateHashLite::reverseGet(l, r), r - l, base}; }
+};
+struct SequenceLite : SequenceHashLite {
+    using SequenceHashLite::SequenceHashLite;
+    vector<S> leaves(const U &s) const {
+        vector<S> res;
+        for (uint x : s) { res.push_back(leaf(x)); }
+        return res;}
+    vector<S> leaves(string_view s) const { return leaves(symbolsOf(s)); }
+    int build(const vector<S> &a) {
+        int v = 0;
+        for (const S &x : a) { insert(v, size(v), x); }
+        return v;}
+    Digest61 get(int &v, int l, int r) { return {SequenceHashLite::get(v, l, r), r - l, base}; }
+    Digest61 reverseGet(int &v, int l, int r) { return {SequenceHashLite::reverseGet(v, l, r), r - l, base}; }
+};
+struct DequeLite : DequeHashLite {
+    using DequeHashLite::DequeHashLite;
+    Digest61 get(int l, int r) const { return {DequeHashLite::get(l, r), r - l, base}; }
+};
+template<int KIND, class Hash = PointUpdateHash<KIND>> void pointUpdate(const string &mode) {
     std::mt19937_64 rng(test_seed + 10 + KIND);
     int rounds = mode == "quick" ? 30 : mode == "full" ? 200 : 800;
     for (int it = 0; it < rounds; ++it) {
@@ -65,7 +97,7 @@ template<int KIND> void pointUpdate(const string &mode) {
         U s(n);
         for (uint &x : s) { x = symbol<KIND>(rng, sigma); }
         auto base = baseFor<KIND>(rng, it);
-        PointUpdateHash<KIND> h(s, base);
+        Hash h(s, base);
         context = "PointUpdateHash<" + std::to_string(KIND) + "> n=" + std::to_string(n) + " it=" + std::to_string(it);
         ++cases;
         for (int step = 0; step < 60; ++step) {
@@ -78,19 +110,19 @@ template<int KIND> void pointUpdate(const string &mode) {
                 expect(h.get(l, r), fw, "PointUpdateHash::get");
                 expect(h.reverseGet(l, r), bw, "PointUpdateHash::reverseGet");
                 expect(h.lcp(l, r, a, b), lcp, "PointUpdateHash::lcp");
-                expect(h.lcs(l, r, a, b), lcs, "PointUpdateHash::lcs");
+                if constexpr (requires { h.lcs(l, r, a, b); }) { expect(h.lcs(l, r, a, b), lcs, "PointUpdateHash::lcs"); }
                 expect(h.compare(l, r, a, b), cmp, "PointUpdateHash::compare");});}
         StringHash<KIND> fixed(s, base);
         expect(h.get(0, n), fixed.get(0, n), "PointUpdateHash agrees with StringHash");}
     string bytes = "\x80\xff\x01z\x80\xff";
-    PointUpdateHash<KIND> hb(bytes);
+    Hash hb(bytes);
     StringHash<KIND> sb(bytes);
     context = "PointUpdateHash bytes";
     expect(hb.get(0, 6), sb.get(0, 6), "PointUpdateHash string_view");
     expect(hb.lcp(0, 2, 4, 6), 2, "PointUpdateHash high bytes lcp");
     expect(hb.compare(3, 4, 0, 1), -1, "PointUpdateHash high bytes order");
-    cout << "PASS PointUpdateHash<" << KIND << "> rounds=" << rounds << '\n';}
-template<int KIND> void sequence(const string &mode) {
+    cout << "PASS PointUpdateHash" << (std::is_same_v<Hash, PointUpdateHash<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
+template<int KIND, class Hash = SequenceHash<KIND>> void sequence(const string &mode) {
     std::mt19937_64 rng(test_seed + 20 + KIND);
     int rounds = mode == "quick" ? 20 : mode == "full" ? 120 : 500;
     for (int it = 0; it < rounds; ++it) {
@@ -98,7 +130,7 @@ template<int KIND> void sequence(const string &mode) {
         U s(n);
         for (uint &x : s) { x = symbol<KIND>(rng, sigma); }
         auto base = baseFor<KIND>(rng, it);
-        SequenceHash<KIND> h(base, rng());
+        Hash h(base, rng());
         int root = h.build(h.leaves(s));
         context = "SequenceHash<" + std::to_string(KIND) + "> it=" + std::to_string(it);
         ++cases;
@@ -117,36 +149,38 @@ template<int KIND> void sequence(const string &mode) {
                 root = h.merge(b, a);
                 std::rotate(s.begin(), s.begin() + i, s.end());}
             else if (op == 5) {
-                if constexpr (KIND != 1) {
+                if constexpr (KIND != 1 && requires { h.assignment(x); }) {
                     h.apply(root, i, j, h.assignment(x));
                     fill(s.begin() + i, s.begin() + j, x);}}
             n = int(s.size());
             expect(h.size(root), n, "SequenceHash::size");
             if (n && step % 10 == 0) {
                 int p = int(rng() % n);
-                expect(h.at(root, p).h, dynamic_hash_detail::code<KIND>(s[p]), "SequenceHash::at");}
+                if constexpr (requires { h.at(root, p); }) { expect(h.at(root, p).h, dynamic_hash_detail::code<KIND>(s[p]), "SequenceHash::at"); }}
             queries<KIND>(s, base, rng, 2, [&](int l, int r, int a, int b, auto fw, auto bw, int lcp, int lcs, int cmp) {
                 expect(h.get(root, l, r), fw, "SequenceHash::get");
                 expect(h.reverseGet(root, l, r), bw, "SequenceHash::reverseGet");
                 expect(h.lcp(root, l, r, a, b), lcp, "SequenceHash::lcp");
-                expect(h.lcs(root, l, r, a, b), lcs, "SequenceHash::lcs");
-                expect(h.compare(root, l, r, a, b), cmp, "SequenceHash::compare");});}
-        auto values = h.values(root);
-        expect(int(values.size()), int(s.size()), "SequenceHash::values size");
-        for (size_t p = 0; p < values.size(); ++p) { expect(values[p].h, dynamic_hash_detail::code<KIND>(s[p]), "SequenceHash::values"); }}
-    SequenceHash<KIND> hb;
+                if constexpr (requires { h.lcs(root, l, r, a, b); }) {
+                    expect(h.lcs(root, l, r, a, b), lcs, "SequenceHash::lcs");
+                    expect(h.compare(root, l, r, a, b), cmp, "SequenceHash::compare");}});}
+        if constexpr (requires { h.values(root); }) {
+            auto values = h.values(root);
+            expect(int(values.size()), int(s.size()), "SequenceHash::values size");
+            for (size_t p = 0; p < values.size(); ++p) { expect(values[p].h, dynamic_hash_detail::code<KIND>(s[p]), "SequenceHash::values"); }}}
+    Hash hb;
     string bytes = "\xff\x80?";
     int rb = hb.build(hb.leaves(bytes));
     context = "SequenceHash bytes";
     expect(hb.get(rb, 0, 3), StringHash<KIND>(bytes).get(0, 3), "SequenceHash leaves(string_view)");
-    expect(hb.compare(rb, 2, 3, 0, 1), -1, "SequenceHash high bytes order");
-    cout << "PASS SequenceHash<" << KIND << "> rounds=" << rounds << '\n';}
-template<int KIND> void doubleEnded(const string &mode) {
+    if constexpr (requires { hb.compare(rb, 2, 3, 0, 1); }) { expect(hb.compare(rb, 2, 3, 0, 1), -1, "SequenceHash high bytes order"); }
+    cout << "PASS SequenceHash" << (std::is_same_v<Hash, SequenceHash<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
+template<int KIND, class Hash = DequeHash<KIND>> void doubleEnded(const string &mode) {
     std::mt19937_64 rng(test_seed + 30 + KIND);
     int rounds = mode == "quick" ? 20 : mode == "full" ? 150 : 600;
     for (int it = 0; it < rounds; ++it) {
         auto base = baseFor<KIND>(rng, it);
-        DequeHash<KIND> h(base);
+        Hash h(base);
         deque<uint> mirror;
         int sigma = it % 4 == 3 ? 0 : 1 + int(rng() % 3);
         context = "DequeHash<" + std::to_string(KIND) + "> it=" + std::to_string(it);
@@ -163,14 +197,25 @@ template<int KIND> void doubleEnded(const string &mode) {
             expect(h.size(), n, "DequeHash::size");
             int l = int(rng() % (n + 1)), r = l + int(rng() % (n - l + 1));
             expect(h.get(l, r), brute<KIND>(s, l, r, base, false), "DequeHash::get");}}
-    cout << "PASS DequeHash<" << KIND << "> rounds=" << rounds << '\n';}
+    cout << "PASS DequeHash" << (std::is_same_v<Hash, DequeHash<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
 // Monoid laws and the range assignment, directly and through LazySegmentTree.
-template<int KIND> void monoid(const string &mode) {
-    using A = HashMonoid<KIND>;
+template<int KIND, class A = HashMonoid<KIND>> void monoid(const string &mode) {
     std::mt19937_64 rng(test_seed + 40 + KIND);
     int rounds = mode == "quick" ? 100 : mode == "full" ? 1000 : 4000;
     auto base = baseFor<KIND>(rng, 1);
-    SequenceHash<KIND> maker(base);
+    SequenceHash<KIND> source(base);
+    // The values and maps of A from those of HashMonoid<KIND>.
+    struct Maker {
+        const SequenceHash<KIND> &from;
+        typename A::S leaf(uint x) const { auto y = from.leaf(x); return {y.h, y.r, y.p}; }
+        typename A::F assignment(uint x) const {
+            if constexpr (KIND != 1) { auto f = from.assignment(x); return {f.k, f.assign}; }
+            else { return {}; }}
+        vector<typename A::S> leaves(const U &s) const {
+            vector<typename A::S> res;
+            for (uint x : s) { res.push_back(leaf(x)); }
+            return res;}
+    } maker{source};
     auto of = [&](const U &s) {
         typename A::S x = A::e();
         for (uint c : s) { x = A::op(x, maker.leaf(c)); }
@@ -216,17 +261,17 @@ template<int KIND> void monoid(const string &mode) {
                 seg.apply(l, r, maker.assignment(x));
                 fill(s.begin() + l, s.begin() + r, x);}
             else { expect(seg.prod(l, r).h, brute<KIND>(s, l, r, base, false).value, "LazySegmentTree<HashMonoid>::prod"); }}}
-    cout << "PASS HashMonoid<" << KIND << "> rounds=" << rounds << '\n';}
+    cout << "PASS HashMonoid" << (std::is_same_v<A, HashMonoid<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
 // Long sequences: periodic texts with long common prefixes, mixed edits against the mirror.
-template<int KIND> void large(const string &mode) {
+template<int KIND, class Point = PointUpdateHash<KIND>, class Sequence = SequenceHash<KIND>, class Deque = DequeHash<KIND>> void large(const string &mode) {
     std::mt19937_64 rng(test_seed + 50 + KIND);
     int n = mode == "quick" ? 20000 : mode == "full" ? 100000 : 300000, q = mode == "quick" ? 2000 : 20000;
     U s(n);
     for (int i = 0; i < n; ++i) { s[i] = uint(i % 7 == 6); }
-    PointUpdateHash<KIND> h(s);
-    SequenceHash<KIND> t;
+    Point h(s);
+    Sequence t;
     int root = t.build(t.leaves(s));
-    DequeHash<KIND> d;
+    Deque d;
     for (uint x : s) { d.pushFront(x); }
     U rev(s.rbegin(), s.rend());
     context = "large n=" + std::to_string(n);
@@ -244,13 +289,66 @@ template<int KIND> void large(const string &mode) {
     for (int it = 0; it < 50; ++it) {
         int l = int(rng() % n), r = l + int(rng() % (n - l + 1));
         expect(d.get(l, r), brute<KIND>(rev, l, r, base, false), "DequeHash::get large");}
-    cout << "PASS large<" << KIND << "> n=" << n << " queries=" << q << '\n';}
+    cout << "PASS large" << (std::is_same_v<Point, PointUpdateHash<KIND>> ? "<" : "Lite<") << KIND << "> n=" << n << " queries=" << q << '\n';}
 template<int KIND> void all(const string &mode) {
     pointUpdate<KIND>(mode);
     sequence<KIND>(mode);
     doubleEnded<KIND>(mode);
     monoid<KIND>(mode);
     large<KIND>(mode);}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    auto run = [&]<int KIND>(std::integral_constant<int, KIND>, const string &name) {
+        using H = StringHash<KIND>;
+        // The digest of the symbols 97, 98 is 98 * B + 99.
+        auto b = H::defaultBase();
+        string line, list, base;
+        if constexpr (KIND == 0) {
+            ulng x = (98ULL * b[0] + 99) % 1000000007, y = (98ULL * b[1] + 99) % 1000000009;
+            line = std::to_string(x) + " " + std::to_string(y); list = "{" + std::to_string(x) + ", " + std::to_string(y) + "}";
+            base = "{" + std::to_string(b[0]) + ", " + std::to_string(b[1]) + "}";}
+        else {
+            line = list = std::to_string(KIND == 1 ? 98 * b + 99 : ulng((ulll(98) * b + 99) % ((1ULL << 61) - 1)));
+            base = std::to_string(b);}
+        string zero = KIND == 0 ? "0 0" : "0", none = KIND == 0 ? "{0, 0}" : "0";
+        PointUpdateHash<KIND> empty(""), p("ab"); DequeHash<KIND> d;
+        same(name + " PointUpdateHash empty <<", printOf(empty), zero);
+        same(name + " PointUpdateHash empty hook", viewOf(empty), "digest: " + none + "\nbase: " + base + "\nsymbols: {}\n");
+        same(name + " PointUpdateHash <<", printOf(p), line);
+        same(name + " PointUpdateHash hook", viewOf(p), "digest: " + list + "\nbase: " + base + "\nsymbols: {97, 98}\n");
+        same(name + " DequeHash empty <<", printOf(d), zero);
+        same(name + " DequeHash empty hook", viewOf(d), "digest: " + none + "\nbase: " + base + "\nsize: 0\n");
+        d.pushBack(98); d.pushFront(97);
+        same(name + " DequeHash <<", printOf(d), line);
+        same(name + " DequeHash hook", viewOf(d), "digest: " + list + "\nbase: " + base + "\nsize: 2\n");
+        if constexpr (KIND == 2) {
+            DequeHashLite lite;
+            lite.pushBack(98); lite.pushFront(97);
+            same("Lite PointUpdateHash hook", viewOf(PointUpdateHashLite(U{97, 98})), viewOf(p));
+            same("Lite DequeHash hook", viewOf(lite), viewOf(d));}};
+    run(std::integral_constant<int, 0>(), "KIND 0"); run(std::integral_constant<int, 1>(), "KIND 1"); run(std::integral_constant<int, 2>(), "KIND 2");}
+
+#ifdef NDEBUG
+// Violated preconditions of the guards: the later valid calls keep their answers.
+void violated() {
+    auto pops = [&]<class Deque>(Deque d, const string &name) {
+        Deque want;
+        want.pushBack(3); want.pushBack(4);
+        d.popBack(); d.popFront(); d.pushBack(3); d.pushBack(4);
+        expect(d.size(), 2, (name + " NDEBUG size after pops of an empty deque").c_str());
+        expect(d.get(0, 2) == want.get(0, 2), true, (name + " NDEBUG get after pops of an empty deque").c_str());};
+    pops(DequeHash<0>(), "DequeHash<0>"); pops(DequeHash<2>(), "DequeHash<2>"); pops(DequeHashLite(), "DequeHashLite");
+    SequenceHashLite t;
+    int v = 0;
+    for (uint x : {5, 6, 7}) { t.insert(v, t.size(v), t.leaf(x)); }
+    ulng want = t.get(v, 0, 3);
+    t.set(v, 3, t.leaf(9));
+    expect(t.get(v, 0, 3), want, "SequenceHashLite NDEBUG get after set past the end");
+    cout << "PASS NDEBUG pops and set past the end\n";}
+#endif
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -265,6 +363,15 @@ int main(int argc, char **argv) {
         PointUpdateHash<0> h(string("abc"));
         if (invalid == "point-set") { h.set(3, 'a'); }
         if (invalid == "point-range") { h.get(2, 1); }
+        if (invalid == "lite-point-set") { PointUpdateHashLite(U{1, 2}).set(2, 1); }
+        if (invalid == "lite-point-range") { PointUpdateHashLite(U{1, 2}).get(0, 3); }
+        if (invalid == "lite-point-reverse") { PointUpdateHashLite(U{1, 2}).reverseGet(2, 1); }
+        if (invalid == "lite-sequence-range") { SequenceHashLite t; int v = 0; t.insert(v, 0, t.leaf(1)); t.get(v, 0, 2); }
+        if (invalid == "lite-deque-pop") { DequeHashLite().popFront(); }
+        if (invalid == "lite-deque-pop-back") { DequeHashLite().popBack(); }
+        if (invalid == "lite-point-compare") { PointUpdateHashLite(U{1, 2}).compare(5, 4, 0, 1); }
+        if (invalid == "deque-pop-back") { DequeHash<0>().popBack(); }
+        if (invalid == "lite-deque-range") { DequeHashLite d; d.pushBack(1); d.get(0, 2); }
         if (invalid == "point-symbol") { h.set(0, 1000000006); }
         if (invalid == "point-lcp") { h.lcp(0, 4, 0, 1); }
         if (invalid == "base-small") { PointUpdateHash<2>(string("a"), 3); }
@@ -274,7 +381,13 @@ int main(int argc, char **argv) {
         if (invalid == "sequence-range") { SequenceHash<0> t; int v = t.build(t.leaves(string("ab"))); t.lcp(v, 0, 3, 0, 1); }
         if (invalid == "sequence-symbol") { SequenceHash<0>().leaf(1000000006); }
         return 0;}
+#ifdef NDEBUG
+    violated();
+#endif
     all<0>(mode);
     all<1>(mode);
     all<2>(mode);
+    pointUpdate<2, PointLite>(mode); sequence<2, SequenceLite>(mode); doubleEnded<2, DequeLite>(mode);
+    monoid<2, HashMonoidLite>(mode); large<2, PointLite, SequenceLite, DequeLite>(mode);
+    printing();
     cout << "PASS dynamicstringhash seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

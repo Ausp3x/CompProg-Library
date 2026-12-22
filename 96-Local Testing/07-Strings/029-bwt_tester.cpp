@@ -1,5 +1,6 @@
 #include "../../07-Strings/007-suffixarray.hpp"
 #include "../../07-Strings/029-bwt.hpp"
+#include "../../07-Strings/029-bwt_lite.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
@@ -73,6 +74,7 @@ template<class S> void verify(const S &s, typename S::value_type sentinel) {
     int n = int(k.size());
     auto order = bruteRotations(k);
     expect(sortCyclicRotations(s), order, "sortCyclicRotations");
+    expect(sortCyclicRotationsLite(s), order, "sortCyclicRotationsLite");
     // Sentinel BWT: rotations of s + sentinel with the sentinel key below every symbol.
     vector<lll> ks = k;
     ks.push_back(std::numeric_limits<lll>::min());
@@ -83,6 +85,7 @@ template<class S> void verify(const S &s, typename S::value_type sentinel) {
         if (p < n) { expected[r] = s[p]; }}
     S b = bwt(s, sentinel);
     expect(b, expected, "bwt sentinel");
+    expect(bwtLite(s, sentinel), expected, "bwtLite");
     vector<int> sa;
     for (int r = 1; r <= n; ++r) { sa.push_back(sorder[r]); }
     expect(bwtFromSuffixArray(s, sa, sentinel), expected, "bwtFromSuffixArray");
@@ -103,6 +106,9 @@ template<class S> void verify(const S &s, typename S::value_type sentinel) {
         if (rotation(k, order[r]) == k) { first = r; }}
     expect(last, cyc, "bwtPrimary last column");
     expect(primary, first, "bwtPrimary primary");
+    auto [lite_last, lite_primary] = bwtPrimaryLite(s);
+    expect(lite_last, cyc, "bwtPrimaryLite last column");
+    expect(lite_primary, first, "bwtPrimaryLite primary");
     expect(inverseBwtPrimary(last, primary), s, "inverseBwtPrimary");
     auto cpsi = brutePsi(keys(last), -1);
     expect(psiMapping(last), cpsi, "psiMapping rotations");
@@ -167,6 +173,9 @@ void large(const string &mode) {
         expect(inverseBwtPrimary(last, primary), s, "large inverseBwtPrimary");
         auto order = sortCyclicRotations(s);
         expect(order[primary], 0, "large primary row");
+        expect(bwtLite(s, '$'), b, "large bwtLite");
+        expect(sortCyclicRotationsLite(s), order, "large sortCyclicRotationsLite");
+        expect(bwtPrimaryLite(s).second, primary, "large bwtPrimaryLite");
         string bij = bijectiveBwt(s);
         expect(inverseBijectiveBwt(bij), s, "large inverseBijectiveBwt");
         string sorted = s, f = bij;

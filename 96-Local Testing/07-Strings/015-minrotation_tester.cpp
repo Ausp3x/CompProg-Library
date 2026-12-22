@@ -73,7 +73,10 @@ template<class S> void verify(const S &s) {
         check(rotationEquivalent(s, t) == rotation, "rotationEquivalent modified");
         S shorter(s.begin(), s.end() - 1);
         expectEqual(rotationOffset(s, shorter), -1, "rotationOffset length mismatch");
-        check(!rotationEquivalent(shorter, s), "rotationEquivalent length mismatch");}}
+        check(!rotationEquivalent(shorter, s), "rotationEquivalent length mismatch");}
+    else {
+        expectEqual(rotationOffset(s, s), 0, "rotationOffset empty");
+        check(rotationEquivalent(s, s), "rotationEquivalent empty");}}
 void exhaustive(const string &mode) {
     int bound = mode == "quick" ? 7 : mode == "full" ? 9 : 10, count = 1;
     for (int n = 0; n <= bound; ++n, count *= 3) {

@@ -6,14 +6,14 @@ Scope: reusable contest algorithms and utilities whose primary API no other topi
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `001-random.hpp` | Basic | Random: result_type, min, max, operator(), randUlng, randLng, randDouble ([0, 1) and [l, r)), shuffle; rng (global instance) | verified; [evidence](Docs/001-random.md) |
+| `001-random.hpp` | Basic | Random: result_type, min, max, operator(), randUlng, randLng, randDouble ([0, 1) and [l, r)), shuffle, <<; rng (global instance) | verified; [evidence](Docs/001-random.md) |
 | `018-randomized_algorithms.hpp` | Advanced | reservoirSample; weightedReservoirSample; sampleWithoutReplacement (Floyd); AliasTable: build, draw; randomNormal; rejectionSample (proposal and accept callbacks, expected 1/p trials; uniform from a smaller uniform source); haltonSequence (prime bases, radical inverse; van der Corput in one dimension); randomSetPartition (uniform, Stam's method) | planned; OI, MAS, HIT, LEETCODE, HOS, CRANDALL, TAOCP, GFG, ITMO, NTNU |
 
 ## Hashing and Sketches
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `002-customhash.hpp` | Basic | CustomHash: splitMix64, combine, operator() (pointer, nullptr, 64/128-bit integer, enum/convertible, string_view, pair, tuple, ordered range); safe_unordered_map; safe_unordered_set; safe_gp_hash_table | verified; [evidence](Docs/002-customhash.md) |
+| `002-customhash.hpp` | Basic | CustomHash: splitMix64, combine, operator() (pointer, nullptr, 64/128-bit integer, enum/convertible, string_view, pair, tuple, ordered range), <<; safe_unordered_map; safe_unordered_set; safe_gp_hash_table | verified; [evidence](Docs/002-customhash.md) |
 | `019-hash_families.hpp` | Advanced | Zobrist: key, setHash (xor), multisetHash (sum); pairHash; vectorHash (random base); FksHash (static, two-level universal hashing, worst-case O(1) lookup): build, find | planned; NYA, SUI, MAS, HIT, MIT6851, CS166, NAVARRO, EOA, ITMO |
 | `045-probabilistic_sketches.hpp` | Esoteric | BloomFilter: insert, mayContain, falsePositiveRate, merge; HyperLogLog: add, estimate, merge; johnsonLindenstrauss (random projection, Gaussian or sparse sign) | planned; OI, CS166, ITMO, WIKI, EOA, YOSUPO, NTNU |
 | `046-streaming_algorithms.hpp` | Esoteric | slidingWindowDistinct; StreamReservoir; slidingWindowMode (smallest value on ties) | planned; OI, EOA, CSES, GFG |
@@ -22,7 +22,7 @@ Scope: reusable contest algorithms and utilities whose primary API no other topi
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `004-compression.hpp` | Basic | compressEndpoints; argsort; stableRanks; compressCounting; stableRanksCounting; PointCompression; compressPoints; EncounterCompression: add, id, value, size, clear; HashedEncounterCompression: add, id, value, size, clear | verified; [evidence](Docs/004-compression.md) |
+| `004-compression.hpp` | Basic | compressEndpoints; argsort; stableRanks; compressCounting; stableRanksCounting; PointCompression: <<; compressPoints; EncounterCompression: add, id, value, size, clear, <<; HashedEncounterCompression: add, id, value, size, clear, << | verified; [evidence](Docs/004-compression.md) |
 | `011-sorting_selection.hpp` | Basic | countingSort (dense signed/unsigned 8–128-bit); stableCountingSort (projected key); radixSort (stable LSD, 8–128-bit key); bucketSort (uniform real keys); binaryInsertionSort (comparator oracle); mergeInsertionSort (Ford–Johnson); tournamentSelect (k smallest); threeWayPartition (Dutch flag); medianOfMedians; pancakeSort (prefix-reversal sequence, at most 2n - 3 flips); bitonicSortNetwork (comparator list); signatureSort (linear time for w >= log^(2+eps) n); smoothsort (in place, O(n) on presorted input); fingerTreeSort (insertion through a finger search tree, O(n log(1 + Inv / n))); adaptiveMergeSort (binary merge sort with finger-search adaptive merging, O(sum log \|Z_i\|) per merge); timsort (stable natural-run merge with galloping, O(n + n log rho)); bubbleSortRounds; bubbleSortAfterRounds; sortBySubarrayReversals (at most n); moveToFrontSortCount | partial; [evidence](Docs/011-sorting_selection.md); missing: bucketSort, binaryInsertionSort, mergeInsertionSort, tournamentSelect, pancakeSort, bitonicSortNetwork, signatureSort, smoothsort, fingerTreeSort, adaptiveMergeSort, timsort, bubbleSortRounds, bubbleSortAfterRounds, sortBySubarrayReversals, moveToFrontSortCount |
 | `044-external_memory.hpp` | Esoteric | externalMergeSort (run generation, k-way merge); kWayMerge; sortMergeJoin; listRanking (independent-set contraction); cacheObliviousTranspose; eytzingerSearch; staticBTreeSearch; LruCache: get, put; beladyEviction (miss count, evicted witness); simulateEviction (LRU, FIFO); LfuCache: get, put (O(1), least recently used among least frequent); funnelsort (cache-oblivious, k-funnel merging); vanEmdeBoasSearch (static search over the layout, O(log_B n) transfers cache-obliviously); FunnelHeap (cache-oblivious priority queue, k-mergers): push, pop, top, size | planned; ALG, THEALGO, MIT6851, MEHTASAHNI, ITMO, NTNU, AOJ, LUOGU, NYA, LEETCODE, CF |
 
@@ -90,14 +90,14 @@ Scope: reusable contest algorithms and utilities whose primary API no other topi
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `014-cyclefinding.hpp` | Basic | CycleResult; floydCycle (budget, custom equality); brentCycle (budget, custom equality); orbitTerm | verified; [evidence](Docs/014-cyclefinding.md) |
+| `014-cyclefinding.hpp` | Basic | CycleResult: <<; floydCycle (budget, custom equality); brentCycle (budget, custom equality); orbitTerm | verified; [evidence](Docs/014-cyclefinding.md) |
 
 ## Contest Utilities
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
 | `049-timer.hpp` | Basic | Timer: reset, elapsed, elapsedUs, elapsedMs, elapsedSec, expired (limit), remaining, progress; ScopedTimer; Timer::measure (f) | partial; [evidence](Docs/049-timer.md); missing: Timer::measure |
-| `050-interactive.hpp` | Basic | Interactive: ask, answer, writeLine, used, remaining, budget, reset, readReply (int, token), readLine, error, judgeErrorExit | verified; [evidence](Docs/050-interactive.md) |
+| `050-interactive.hpp` | Basic | Interactive: ask, answer, writeLine, used, remaining, budget, reset, readReply (int, token), readLine, error, judgeErrorExit, << | verified; [evidence](Docs/050-interactive.md) |
 | `051-grid_utilities.hpp` | Basic | Grid: DIRS4, DIRS8, dirIndex, inBounds, neighbors (4/8), index, rotate90 (k clockwise quarter turns), transpose, flipRows, flipCols, pad; Dice: roll (N, S, E, W), rotate (k clockwise spins), top, bottom, front, back, left, right, orientations, canonical, operator==; knightDistance (infinite board); Dice::orientationGraph; bouncingBallPosition; bouncingBallCycle; knightDistanceToCorner (board bounded only by the target corner) | partial; [evidence](Docs/051-grid_utilities.md); missing: Dice::orientationGraph, bouncingBallPosition, bouncingBallCycle, knightDistanceToCorner |
 | `023-contestallocator.hpp` | Advanced | BumpAllocator: allocate, deallocate; BumpAllocatorStl (std::allocator adapter); globalBumpNewDelete; ObjectPool: create, destroy, clear; SmallPtr (32-bit index pointer); StackUnion (append-only stacks in one node pool, forward star): push, operator[] (top-first range), reserve, size, nodes; ObjectPool: used (slots handed out) | planned; KACTL, EI, NYA, SUI, CPAUX, BENQ, VERN, MAS |
 | `024-memoization.hpp` | Advanced | fix (recursive lambda combinator); memoize (hash-cache wrapper with CustomHash); memoizeDense (array cache with sentinel); MemoTable: get, set, has, clear | planned; OI, BEET, BENQ, OLDYAN, PYRIVAL |
@@ -139,7 +139,7 @@ Scope: reusable contest algorithms and utilities whose primary API no other topi
 | Header | Tier | Operations | Status |
 |---|---|---|---|
 | `038-heuristic_optimization.hpp` | Advanced | SimulatedAnnealing: run (neighbor, score, cooling, budget), accept, best, geometricCooling (per-step decay), linearTimeCooling (start to end temperature over elapsed time); MultipointAnnealing: run (population size, time budget); hillClimb; restartSearch (time-budgeted multi-start); beamSearch (width, expand, score; equal-hash states deduplicated); beamOptimize1D; beamOptimize2D; LocalSearchDriver: incumbent, iterations; MultiArmedBandit (softmax exploration): play, reward, best; diversifiedLateAcceptanceSearch (DLAS; fitness history length, idle-iteration budget) | planned; OI, CPA, MAS, JHUI, NYA, TOOMER, KACTL |
-| `055-fractional_programming.hpp` | Advanced | dinkelbach (integer weights, exact rational); FractionalSelection; zeroOneFractionalSelect (exactly k items); ratioKnapsack (denominator at least W) | verified; [evidence](Docs/055-fractional_programming.md) |
+| `055-fractional_programming.hpp` | Advanced | dinkelbach (integer weights, exact rational); FractionalSelection: <<; zeroOneFractionalSelect (exactly k items); ratioKnapsack (denominator at least W) | verified; [evidence](Docs/055-fractional_programming.md) |
 | `064-approximation_algorithms.hpp` | Esoteric | binPackingHeuristic (next fit, first fit, best fit and their decreasing forms); listScheduling (Graham); setCoverConsecutiveOnes (exact, one block per element on an unknown order, via PQTree) | planned; ALGOWIKI, CLRS, EOA, QOJ, YUKI, SPOJ |
 | `066-floorplanning.hpp` | Esoteric | slicingFloorplan (slicing tree or normalized Polish expression, minimum area by shape curves) | planned; MEHTASAHNI, UVA, BOJ |
 | `068-machine_learning.hpp` | Esoteric | svmTrain (SMO with kernels; Pegasos, linear); collaborativeFiltering (low-rank factorisation, ALS or SGD); frequentItemsets (FP-growth, minimum support); frequentItemsetsApriori (level-wise candidate generation); weightedMajority (deterministic and randomized); perceptron (mistake-driven linear separator) | planned; ALGOWIKI, EOA, CLRS, ITMO, NTNU, CF |

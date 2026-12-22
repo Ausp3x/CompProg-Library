@@ -30,6 +30,12 @@ Takes a `SuffixArray<T>` (from `007-suffixarray.hpp`) built over `s + s` (even l
 |---|---|
 | `minRotation(s)` | `minRotationIndices(s).first` (same algorithm and cost) |
 
+### Scope
+
+- Not adopted (reasons in [00-notes.md](00-notes.md)): `minCyclicShift` (merged: every catalog treats it as `minRotationIndices().first`), minimal rotation of every prefix, a separate rotation-period function (`minRotationIndices().second`, or `27` `wordRoot`), cyclic comparison beyond `rotationEquivalent`.
+- Booth's algorithm is not used: the two-pointer minimum expression has the same O(n) bound with O(1) space and is what KACTL and OI Wiki use.
+- Sorting all cyclic shifts belongs to `29` `sortCyclicRotations`, cyclic-shift occurrence counting to `10`.
+
 ## Feature-to-Test Map
 
 Runner: [`015-minrotation_tester.py`](<../../96-Local Testing/07-Strings/015-minrotation_tester.py>). The oracle materializes every rotation and compares them with `std::vector` ordering.
@@ -44,6 +50,36 @@ Runner: [`015-minrotation_tester.py`](<../../96-Local Testing/07-Strings/015-min
 Checked builds run two precondition probes: an odd-length suffix array and one whose halves differ.
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 715 tokens identical. Printing: no type to print. Other code changes: none. Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the split of its limits. The coverage run then showed `rotationOffset` never called on two empty strings, now tested.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 and, for this header after its last change, again on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str2`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `015-minrotation full g++` | PASS, 3 configurations, each with 38,525 cases and 1,208,196 checks; 2 assertion probes; `MEMORY peak=1010MB` |
+| `015-minrotation full g++-14` | PASS, 3 configurations, each with 38,525 cases and 1,208,196 checks; 2 assertion probes; `MEMORY peak=1058MB` |
+| `015-minrotation stress` | PASS, 3 configurations, each with 148,574 cases and 5,415,570 checks at most; 2 assertion probes; `MEMORY peak=775MB` |
+| `015-minrotation coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 6 names measured, the one over 88 lines with its note in 00-notes.md |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `bc73d0b95ad2`; `05-testing.md`, Coverage), the stage `015-minrotation coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/015-minrotation_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 33 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/015-minrotation_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 21 branches, 2 with an outcome never taken
+```
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 11, 49.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
@@ -91,10 +127,7 @@ Code is independently implemented from the invariants above.
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reasons in [00-notes.md](00-notes.md)): `minCyclicShift` (merged: every catalog treats it as `minRotationIndices().first`), minimal rotation of every prefix, a separate rotation-period function (`minRotationIndices().second`, or `27` `wordRoot`), cyclic comparison beyond `rotationEquivalent`.
-- Booth's algorithm is not used: the two-pointer minimum expression has the same O(n) bound with O(1) space and is what KACTL and OI Wiki use.
-- Sorting all cyclic shifts belongs to `29` `sortCyclicRotations`, cyclic-shift occurrence counting to `10`.
+None.
 
 ## Aliases
 
@@ -108,3 +141,4 @@ Search aliases (SUP24, grab --find): minimum representation (最小表示法, OI
 - 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

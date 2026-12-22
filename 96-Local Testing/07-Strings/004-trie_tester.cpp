@@ -1,4 +1,6 @@
 #include "../../07-Strings/004-trie.hpp"
+#include "../../07-Strings/004-trie_lite.hpp"
+#include "../00-print.hpp"
 
 struct ByteLess {
     bool operator()(const string &a, const string &b) const {
@@ -6,6 +8,9 @@ struct ByteLess {
             [](unsigned char x, unsigned char y) { return x < y; });}
 };
 using Dict = map<string, lng, ByteLess>;
+// Whether the children are a map; the Lite form has neither clear nor forEach, its other operations are the full type's.
+template<class T> constexpr bool mapped = requires(T t) { t.nodes[0].next.find(0); };
+template<class T> constexpr bool whole = requires(T t) { t.clear(); };
 ulng test_seed = 0;
 lng checks = 0;
 string context;
@@ -32,7 +37,7 @@ vector<pair<string, lng>> expectedItems(const Dict &ref, string_view prefix) {
     return out;}
 template<class T> vector<pair<int, int>> children(const T &trie, int u) {
     vector<pair<int, int>> out;
-    if constexpr (std::is_same_v<T, Trie>) {
+    if constexpr (mapped<T>) {
         for (auto [c, v] : trie.nodes[u].next) { out.emplace_back(c, v); }}
     else {
         for (int c = 0; c < int(trie.nodes[u].next.size()); ++c) {
@@ -44,7 +49,7 @@ template<class T> void audit(const T &trie, const Dict &ref, string_view prefix 
     for (const auto &[s, k] : ref) {
         total += k;
         if (s.starts_with(prefix)) { count += k; }}
-    expectEqual(trie.size(), total, "size"); check(trie.empty() == ref.empty(), "empty");
+    expectEqual(trie.size(), total, "size");
     expectEqual(trie.countPrefix(prefix), count, "countPrefix " + hex(prefix));
     auto it = ref.find(string(prefix));
     lng terminal = it == ref.end() ? 0 : it->second;
@@ -69,10 +74,12 @@ template<class T> void audit(const T &trie, const Dict &ref, string_view prefix 
         int calls = 0;
         check(!trie.forEachPrefixOf(prefix, [&](int, lng) { return ++calls < 1; }), "forEachPrefixOf cancel");
         expectEqual(calls, 1, "forEachPrefixOf cancel calls");}
-    auto expected = expectedItems(ref, prefix);
-    vector<pair<string, lng>> actual;
-    check(trie.forEach(prefix, [&](string_view word, lng k) { actual.emplace_back(word, k); return true; }), "completed enumeration");
-    check(actual == expected, "ordered enumeration prefix=" + hex(prefix));
+    if constexpr (whole<T>) {
+        check(trie.empty() == ref.empty(), "empty");
+        auto expected = expectedItems(ref, prefix);
+        vector<pair<string, lng>> actual;
+        check(trie.forEach(prefix, [&](string_view word, lng k) { actual.emplace_back(word, k); return true; }), "completed enumeration");
+        check(actual == expected, "ordered enumeration prefix=" + hex(prefix));}
     current = nullptr;}
 template<class T> void structure(const T &trie) {
     vector<int> seen(trie.nodes.size()), stack{0};
@@ -116,23 +123,10 @@ template<class T> void exhaustive(const string &mode, const string &label) {
                 if (!--ref[s]) { ref.erase(s); }
                 audit(trie, ref);}
             if (ref.contains(s)) { check(trie.erase(s, ref[s]), "erase remainder"); ref.erase(s); }}
-        structure(trie); check(trie.empty(), "fully erased");}
+        structure(trie); check(!trie.size(), "fully erased");}
     cout << "PASS " << label << " exhaustive multiset/map oracle states=" << bound << '\n';}
-// aarch64 g++ 16 flags the unreachable inlined fast path of emplace_back on a full one-node vector (false positive).
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Warray-bounds"
-template<class T> void special(const string &mode, const string &label) {
-    T trie;
-    Dict ref;
-    context = label + " full-byte dictionary";
-    trie.insert("", 3); ref[""] = 3;
-    for (int c = 255; c >= 0; --c) {
-        string s(1, char(c));
-        trie.insert(s, c + 1); ref[s] = c + 1;
-        s += char(255 - c);
-        trie.insert(s); ref[s] = 1;}
-    audit(trie, ref); structure(trie);
-    for (int c = 0; c < 256; c += 15) { audit(trie, ref, string(1, char(c)) + char(255 - c) + "x"); }
+// Cancellation, nested reads and an exception inside forEach.
+template<class T> void callbacks(const T &trie, const Dict &ref) {
     auto expected = expectedItems(ref, {});
     for (int stop : {1, 2, int(expected.size()) / 2, int(expected.size())}) {
         int calls = 0;
@@ -149,14 +143,31 @@ template<class T> void special(const string &mode, const string &label) {
     bool caught = false;
     try { trie.forEach([](string_view, lng) -> bool { throw 17; }); }
     catch (int x) { caught = x == 17; }
-    check(caught, "callback exception propagation"); audit(trie, ref);
+    check(caught, "callback exception propagation"); audit(trie, ref);}
+// aarch64 g++ 16 flags the unreachable inlined fast path of emplace_back on a full one-node vector (false positive).
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Warray-bounds"
+template<class T> void special(const string &mode, const string &label) {
+    T trie;
+    Dict ref;
+    context = label + " full-byte dictionary";
+    trie.insert("", 3); ref[""] = 3;
+    for (int c = 255; c >= 0; --c) {
+        string s(1, char(c));
+        trie.insert(s, c + 1); ref[s] = c + 1;
+        s += char(255 - c);
+        trie.insert(s); ref[s] = 1;}
+    audit(trie, ref); structure(trie);
+    for (int c = 0; c < 256; c += 15) { audit(trie, ref, string(1, char(c)) + char(255 - c) + "x"); }
+    if constexpr (whole<T>) { callbacks(trie, ref); }
     T copy = trie;
     copy.insert("copy"); audit(trie, ref);
     T moved = std::move(copy);
-    copy.clear(); check(copy.empty(), "moved-from clear");
+    copy = T(); check(!copy.size(), "moved-from assignment");
     expectEqual(moved.count("copy"), 1, "move destination");
     moved = trie; audit(moved, ref);
-    trie.clear(); check(trie.empty(), "clear"); structure(trie);
+    if constexpr (whole<T>) { moved.clear(); check(moved.empty(), "clear"); structure(moved); }
+    trie = T();
 
     context = label + " INT64_MAX multiplicity";
     lng limit = std::numeric_limits<lng>::max();
@@ -168,13 +179,14 @@ template<class T> void special(const string &mode, const string &label) {
     trie.insert("x", limit); expectEqual(trie.countPrefix("x"), limit, "maximum terminal");
     check(trie.erase("x", limit), "maximum terminal erase"); structure(trie);
 
-    int n = (mode == "quick" ? 2000 : mode == "full" ? 100000 : 300000) / (std::is_same_v<T, Trie> ? 1 : 10);
+    int n = (mode == "quick" ? 2000 : mode == "full" ? 100000 : 300000) / (mapped<T> ? 1 : 10);
     context = label + " deep key n=" + std::to_string(n);
     string deep(n, '\0');
     trie.insert(deep, 2);
     int slots = int(trie.nodes.size()), calls = 0;
-    check(trie.forEach([&](string_view s, lng k) { check(s == deep && k == 2, "deep enumeration"); ++calls; return true; }), "deep completion");
-    expectEqual(calls, 1, "deep callback count");
+    if constexpr (whole<T>) {
+        check(trie.forEach([&](string_view s, lng k) { check(s == deep && k == 2, "deep enumeration"); ++calls; return true; }), "deep completion");
+        expectEqual(calls, 1, "deep callback count");}
     expectEqual(trie.longestPrefix(deep + "x"), n, "deep longestPrefix");
     check(trie.erase(deep, 2), "deep erase"); structure(trie);
     expectEqual(lng(trie.free.size()), n, "deep erase frees every node");
@@ -223,6 +235,38 @@ template<class T> void randomCases(const string &mode, const string &label, int 
             check(!trie.erase(t), "outside-alphabet erase");}
         if (step % 79 == 0) { audit(trie, ref); structure(trie); }}
     cout << "PASS " << label << " seeded mutation/map oracle operations=" << steps << '\n';}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    auto run = [&]<class Tree>(Tree t, const string &name) {
+        same(name + " empty <<", printOf(t), ""); same(name + " empty hook", viewOf(t), "root: (0, 0)\n");
+        same(name + " empty Node <<", printOf(t.nodes[0]), "0 0");
+        same(name + " empty Node hook", viewOf(t.nodes[0]), "next: {}\nterminal: 0\npass: 0\n");
+        t.insert("ab", 2); t.insert("c"); t.insert(""); t.insert("ad");
+        same(name + " <<", printOf(t), " 1\nab 2\nad 1\nc 1");
+        same(name + " hook", viewOf(t), "root: (1, 5)\n  a: (0, 3)\n    b: (2, 2)\n    d: (1, 1)\n  c: (1, 1)\n");
+        same(name + " Node <<", printOf(t.nodes[0]), "a 1 c 3 1 5");
+        same(name + " Node hook", viewOf(t.nodes[1]), "next: {(b, 2), (d, 4)}\nterminal: 0\npass: 3\n");
+        t.erase("ab", 2); same(name + " erased <<", printOf(t), " 1\nad 1\nc 1");};
+    TrieLite lite;
+    same("Lite empty hook", viewOf(lite), "root: (0, 0)\n");
+    for (string_view s : {"ab", "ab", "c", "", "ad"}) { lite.insert(s); }
+    same("Lite hook", viewOf(lite), "root: (1, 5)\n  a: (0, 3)\n    b: (2, 2)\n    d: (1, 1)\n  c: (1, 1)\n");
+    same("Lite Node hook", viewOf(TrieDenseLite<2>().nodes[0]), "next: {0, 0}\nterminal: 0\npass: 0\n");
+    run(Trie(), "Trie"); run(TrieDense<>(), "TrieDense"); run(TrieDense<256, 0>(), "TrieDense<256, 0>");}
+
+#ifdef NDEBUG
+// Violated preconditions of the guards: no write past a dense row, and the later valid calls keep their answers.
+void violated() {
+    auto run = [&]<class Tree>(Tree t, const string &name) {
+        t.insert("ab"); t.insert("a~"); t.insert("A"); t.insert("ba");
+        check(t.count("ab") == 1 && t.countPrefix("a") == 2 && t.count("ba") == 1 && t.count("A") == 0 && t.countPrefix("b") == 1, name + " NDEBUG foreign symbols");
+        check(!t.erase("bb", 0) && !t.erase("bb", -1) && t.count("ba") == 1, name + " NDEBUG erase of k <= 0 copies");};
+    run(TrieDense<2, 'a'>(), "dense2"); run(TrieDenseLite<2, 'a'>(), "Lite dense2");
+    cout << "PASS NDEBUG foreign symbols and counts\n";}
+#endif
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i < argc; i += 2) {
@@ -240,11 +284,22 @@ int main(int argc, char **argv) {
         if (invalid == "erase-negative") { trie.erase("a", -1); }
         if (invalid == "dense-symbol-high") { dense.insert("abc"); }
         if (invalid == "dense-symbol-low") { dense.insert("a`"); }
+        if (invalid == "lite-symbol-high") { TrieDenseLite<2, 'a'>().insert("abc"); }
+        if (invalid == "lite-symbol-low") { TrieDenseLite<2, 'a'>().insert("a`"); }
+        if (invalid == "lite-erase-zero") { TrieLite().erase("zq", 0); }
+        if (invalid == "lite-erase-negative") { TrieLite().erase("zq", -1); }
         if (invalid == "dense-overflow") { dense.insert("a", std::numeric_limits<lng>::max()); dense.insert("b"); }
         return 0;}
+#ifdef NDEBUG
+    violated();
+#endif
     exhaustive<Trie>(mode, "map"); exhaustive<TrieDense<>>(mode, "dense26"); exhaustive<TrieDense<2, 'a'>>(mode, "dense2");
     special<Trie>(mode, "map"); special<TrieDense<256, 0>>(mode, "dense256");
+    exhaustive<TrieLite>(mode, "Lite map"); exhaustive<TrieDenseLite<2, 'a'>>(mode, "Lite dense2");
+    special<TrieLite>(mode, "Lite map"); special<TrieDenseLite<256, 0>>(mode, "Lite dense256");
+    randomCases<TrieLite>(mode, "Lite map", 256, 0, 0); randomCases<TrieDenseLite<4, 'a'>>(mode, "Lite dense4", 4, 'a', 3);
     randomCases<Trie>(mode, "map", 256, 0, 0);
     randomCases<TrieDense<256, 0>>(mode, "dense256", 256, 0, 0);
     randomCases<TrieDense<4, 'a'>>(mode, "dense4", 4, 'a', 3);
+    printing();
     cout << "PASS trie seed=" << test_seed << " checks=" << checks << '\n';}

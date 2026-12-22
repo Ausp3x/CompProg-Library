@@ -9,6 +9,12 @@ The inventory lists operations; this file holds the rules every row follows. Eac
 - Time and memory bounds include transition storage and alphabet size (`O((m + 1) * sigma)` automata, sparse versus dense Aho tables). Map transitions are the default; dense tables are an explicit opt-in.
 - Sizes are below `INT_MAX` symbols. Counts are exact `lng` unless the row says modular or saturated, and every counting API states which of the three it uses.
 
+## Lite Forms
+
+The Lite forms of this folder (`<prefix>-<stem>_lite.hpp`; `03-cpp.md`, Lite Forms) take a text or pattern as `S`, a `string` or a vector of integers, `char` read as unsigned, with 0-based half-open ranges; the byte automata (`04`, `10`) take `string_view`, `13` also `vector<int>`, and the dynamic hashes (`23`) `vector<uint>`. `codesLite` and `saisLite`, shared by the forms of `07`, `14` and `29`, are the same text in each file.
+
+- `015-minrotation.hpp`: `minRotation` has no Lite form. It reads a caller's `SuffixArray` of `s + s`, and `minRotationIndices` of the same header gives the same start in O(n) and a few lines without one.
+
 ## Problem Classes
 
 - Substring, subsequence, edit-distance and Hamming-distance problems are separate families and never share a function name.

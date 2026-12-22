@@ -176,6 +176,19 @@ CONVERTED = ('01-Core/02-debug.hpp', '01-Core/07-modint.hpp', '01-Core/08-modint
              '04-Graphs/998-basic.hpp', '04-Graphs/999-all.hpp',
              '05-Mathematics/001-mod_arithmetic.hpp', '05-Mathematics/003-equation_solvers.hpp',
              '05-Mathematics/998-basic.hpp', '05-Mathematics/999-all.hpp',
+             '06-Miscellaneous/001-random.hpp', '06-Miscellaneous/002-customhash.hpp', '06-Miscellaneous/004-compression.hpp',
+             '06-Miscellaneous/014-cyclefinding.hpp', '06-Miscellaneous/050-interactive.hpp',
+             '06-Miscellaneous/055-fractional_programming.hpp', '06-Miscellaneous/055-fractional_programming_lite.hpp',
+             '06-Miscellaneous/998-basic.hpp', '06-Miscellaneous/999-all.hpp',
+             '07-Strings/002-z.hpp', '07-Strings/004-trie.hpp', '07-Strings/004-trie_lite.hpp', '07-Strings/005-manacher.hpp',
+             '07-Strings/007-suffixarray.hpp', '07-Strings/007-suffixarray_lite.hpp', '07-Strings/009-runlength.hpp',
+             '07-Strings/010-suffixautomaton.hpp', '07-Strings/010-suffixautomaton_lite.hpp', '07-Strings/011-suffixtree.hpp',
+             '07-Strings/011-suffixtree_lite.hpp', '07-Strings/012-sais.hpp', '07-Strings/013-palindromictree.hpp',
+             '07-Strings/013-palindromictree_lite.hpp', '07-Strings/014-lyndon.hpp', '07-Strings/014-lyndon_lite.hpp',
+             '07-Strings/015-minrotation.hpp', '07-Strings/016-string_matching.hpp', '07-Strings/016-string_matching_lite.hpp',
+             '07-Strings/017-bitap.hpp', '07-Strings/021-wildcardmatching.hpp', '07-Strings/021-wildcardmatching_lite.hpp',
+             '07-Strings/023-dynamicstringhash.hpp', '07-Strings/023-dynamicstringhash_lite.hpp', '07-Strings/029-bwt.hpp',
+             '07-Strings/029-bwt_lite.hpp', '07-Strings/998-basic.hpp', '07-Strings/999-all.hpp',
              )  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):
@@ -552,6 +565,7 @@ def declaration(head):
                 if not depth:
                     break
             text = (text[:m.start()] + ' ' + text[j + 1:]).strip()
+    text = re.sub(r'^requires\b[^(){};=]*?\b(?=(?:struct|class|union)\b)', '', text)  # requires std::is_integral_v<T> struct X
     if not text or re.match(r'static_assert\b', text):
         return 'other', None
     if re.match(r'friend\b', text):

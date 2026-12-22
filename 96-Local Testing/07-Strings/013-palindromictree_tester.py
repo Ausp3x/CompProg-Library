@@ -16,7 +16,9 @@ with NUL and high bytes, medium random/Thue-Morse strings of length 400/2000/
 and Fibonacci words of length 50000/500000/1000000 (structural invariants).
 Builds use -Wall -Wextra -Wshadow -Wconversion -Werror. Full/stress add
 ASan/UBSan (the checked _GLIBCXX_DEBUG build runs stress at full-mode sizes);
-checked builds run ten precondition probes.
+checked builds run thirteen precondition probes.
+The Lite forms run through the same checks as the operations they copy.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path
@@ -28,4 +30,4 @@ if __name__ == '__main__':
     raise SystemExit(main('013-palindromictree', [
         'palindrome-root', 'palindrome-high', 'suffix-negative', 'suffix-high',
         'substring-reversed', 'substring-high', 'counts-high', 'counts-reversed',
-        'dense-below', 'dense-above'], extra=('-Wshadow',)))
+        'dense-below', 'dense-above', 'lite-palindrome-root', 'lite-dense-below', 'lite-dense-above'], extra=('-Wshadow',)))

@@ -5,14 +5,13 @@
 #include "012-sais.hpp"
 
 namespace suffixarray_detail {
-    // T: O(n) if max - min < max(4n, 256), else O(n * log(n + 1)), M: O(n); order-preserving codes in [0, upper], dense ranges shifted, sparse ones sorted.
+    // D: n < INT_MAX; R: {codes in [0, upper], ordered as the symbols, upper}
     template<class T> pair<vector<int>, int> alphabetCodes(const vector<T> &s) {
         assert(s.size() < INT_MAX);
         int n = int(s.size());
         if (!n) { return {{}, 0}; }
         auto [lo, hi] = std::minmax_element(s.begin(), s.end());
         ulll base = ulll(*lo), range = ulll(*hi) - base;
-        // Measured: shifting wins below about 8n (n = 10^6); 4n bounds the SA-IS buckets at 12n ints.
         if (range >= std::clamp(4 * ulll(n), ulll(256), ulll(INT_MAX - 1))) {
             auto res = compressAlphabet(s);
             --res.second;
@@ -22,12 +21,14 @@ namespace suffixarray_detail {
         return {std::move(res), int(range)};}
 } // namespace suffixarray_detail
 
-// S: O(n) without RMQ if max - min < max(4n, 256) (bytes), else O(n * log(n + 1)), U: NA, Q: O(1) lce, O(m + log(n + 1)) patternRange (O(m * log(n + 1)) without RMQ), M: O(n * log(n + 1)) with RMQ, O(n) without.
-// Integral T, n < INT_MAX, sentinel-free (sa omits suffix n, lce accepts it); string input is T = int with unsigned byte order.
+// S: O(n * log(n + 1)), O(n) for bytes without rmq; U: NA; Q: O(1); M: O(n * log(n + 1)), O(n) for no rmq
+// D: n < INT_MAX, a string is T = int with its bytes unsigned
 template<class T = int> requires std::is_integral_v<T>
 struct SuffixArray {
     vector<T> text;
+    // sa[i] = the start of the i-th least nonempty suffix; rank[sa[i]] = i; lcp[i] = lce(sa[i], sa[i + 1])
     vector<int> sa, rank, lcp;
+    // rmq = the range minima of lcp; indexed = whether rmq is built
     SparseTable<Min<int>> rmq;
     bool indexed = true;
 
@@ -39,7 +40,8 @@ struct SuffixArray {
         text.assign(s.begin(), s.end());
         for (int &c : text) { c = uint8_t(c); }
         build(with_rmq);}
-    // T: O(n * log(n + 1)), M: O(n) workspace; prefix doubling with stable counting sorts, same index as the constructor.
+    // T: O(n * log(n + 1)); M: O(n * log(n + 1)), O(n) for no rmq
+    // D: n < INT_MAX; R: SuffixArray(s, with_rmq)
     static SuffixArray doubling(vector<T> s, bool with_rmq = true) {
         assert(s.size() < INT_MAX);
         int n = int(s.size()), classes = 0;
@@ -73,19 +75,14 @@ struct SuffixArray {
         return res;}
     int size() const { return int(text.size()); }
 
+    // E: sa, rank and lcp of text, rmq too if with_rmq
     void build(bool with_rmq) {
         auto [codes, upper] = suffixarray_detail::alphabetCodes(text);
         sa = sais(codes, upper);
         buildIndex(with_rmq);}
-    void buildIndex(bool with_rmq) {
-        rank.resize(sa.size());
-        for (int i = 0; i < size(); ++i) { rank[sa[i]] = i; }
-        lcp = lcpArray(text, sa);
-        indexed = false;
-        rmq = SparseTable<Min<int>>();
-        if (with_rmq) { buildRmq(); }}
     void buildRmq() { rmq = SparseTable<Min<int>>(lcp); indexed = true; }
 
+    // D: rmq built, i, j in [0, n]; R: the length of the longest common prefix of the suffixes at i and j
     int lce(int i, int j) const {
         int n = size();
         assert(indexed && 0 <= i && i <= n && 0 <= j && j <= n);
@@ -93,9 +90,12 @@ struct SuffixArray {
         if (i == n || j == n) { return 0; }
         auto [a, b] = std::minmax(rank[i], rank[j]);
         return rmq.prod(a, b);}
+    // D: rmq built; R: the length of the longest common prefix of text[l, r) and text[a, b)
     int substringLce(int l, int r, int a, int b) const {
         assert(0 <= l && l <= r && r <= size() && 0 <= a && a <= b && b <= size());
         return min({r - l, b - a, lce(l, a)});}
+    // T: O(m * log(n + 1)), O(m + log(n + 1)) for rmq built; M: O(1)
+    // D: m = pattern.size() < INT_MAX; R: {l, r}, sa[l, r) = the occurrences of pattern, l = r at its place if none
     pair<int, int> patternRange(const vector<T> &pattern) const {
         assert(pattern.size() < INT_MAX);
         int n = size(), m = int(pattern.size());
@@ -108,22 +108,23 @@ struct SuffixArray {
                     if (k < matched) { cmp = mid < anchor ? -1 : 1; }}
                 if (!cmp) {
                     while (k < m && k < n - sa[mid] && text[sa[mid] + k] == pattern[k]) { ++k; }
-                    if (k == m) { cmp = 0; }
-                    else if (k == n - sa[mid]) { cmp = -1; }
-                    else { cmp = text[sa[mid] + k] < pattern[k] ? -1 : 1; }
+                    if (k < m) { cmp = k == n - sa[mid] || text[sa[mid] + k] < pattern[k] ? -1 : 1; }
                     if (k >= matched) { matched = k; anchor = mid; }}
                 if (cmp < 0 || (upper && !cmp)) { l = mid + 1; }
                 else { r = mid; }}
             return l;};
         return {bound(false), bound(true)};}
+    // T: as patternRange; M: O(m)
     pair<int, int> patternRange(std::initializer_list<T> pattern) const { return patternRange(vector<T>(pattern)); }
+    // T: as patternRange; M: O(m)
     pair<int, int> patternRange(string_view pattern) const requires std::is_same_v<T, int> {
         assert(pattern.size() < INT_MAX);
         vector<int> p(pattern.begin(), pattern.end());
         for (int &c : p) { c = uint8_t(c); }
         return patternRange(p);}
 
-    // T: O(n), M: O(min(k, n)); {start, length}: smallest longest substring with >= k (overlapping) occurrences, earliest start; {0, 0} if none.
+    // T: O(n); M: O(min(k, n))
+    // D: k >= 1; R: {start, length} of the longest substring with k occurrences, the least, then leftmost; N: {0, 0}
     pair<int, int> longestRepeated(int k = 2) const {
         assert(k >= 1);
         int n = size(), start = 0, length = 0;
@@ -139,7 +140,8 @@ struct SuffixArray {
             while (at && lcp[at - 1] >= length) { start = min(start, sa[--at]); }
             while (at < n - 1 && lcp[at] >= length) { start = min(start, sa[++at]); }}
         return {start, length};}
-    // T: O(n * log(n + 1)), M: O(1); {first, last, length}: smallest longest substring at two disjoint starts, extreme starts; {0, 0, 0} if none.
+    // T: O(n * log(n + 1)); M: O(1)
+    // R: {first start, last start, length} of the longest substring with two disjoint occurrences, the least; N: {0, 0, 0}
     tuple<int, int, int> longestRepeatedDisjoint() const {
         int n = size(), x = 0, y = 0;
         auto find = [&](int len) {
@@ -155,13 +157,29 @@ struct SuffixArray {
         if (!lo) { return {0, 0, 0}; }
         find(lo);
         return {x, y, lo};}
+
+    friend ostream &operator<<(ostream &os, const SuffixArray &a) {
+        for (int i = 0; i < a.size(); ++i) { os << (i ? " " : "") << a.sa[i]; }
+        return os;}
+    template<class Out> friend void debugView(const SuffixArray &a, Out &out) {
+        out("text", a.text); out("sa", a.sa); out("rank", a.rank); out("lcp", a.lcp);}
+
+protected:
+    // D: sa of text; E: rank and lcp, rmq too if with_rmq
+    void buildIndex(bool with_rmq) {
+        rank.resize(sa.size());
+        for (int i = 0; i < size(); ++i) { rank[sa[i]] = i; }
+        lcp = lcpArray(text, sa);
+        indexed = false;
+        rmq = SparseTable<Min<int>>();
+        if (with_rmq) { buildRmq(); }}
 };
 SuffixArray(string_view, bool = true) -> SuffixArray<int>;
 SuffixArray(const string &, bool = true) -> SuffixArray<int>;
 SuffixArray(const char *, bool = true) -> SuffixArray<int>;
 
-// T: O(n + m) if max - min < max(4(n + m), 256), else O((n + m) * log(n + m + 1)), M: O(n + m); n + m + 1 < INT_MAX.
-// {start in a, start in b, length} of the smallest longest common substring, earliest starts; {0, 0, 0} if none.
+// T: O((n + m) * log(n + m + 1)), O(n + m) for bytes; M: O(n + m)
+// D: n + m < INT_MAX - 1; R: {start in a, start in b, length} of the longest, the least, then leftmost; N: {0, 0, 0}
 template<class T> requires std::is_integral_v<T>
 tuple<int, int, int> longestCommonSubstring(const vector<T> &a, const vector<T> &b) {
     assert(a.size() < INT_MAX && b.size() < INT_MAX && a.size() + b.size() < INT_MAX - 1);
@@ -186,7 +204,8 @@ tuple<int, int, int> longestCommonSubstring(const vector<T> &a, const vector<T> 
         if (p < n) { x = min(x, p); }
         else if (p > n) { y = min(y, p - n - 1); }}
     return {x, y, best};}
-// T: O(n + m), M: O(n + m); bytes ordered unsigned.
+// T: O(n + m); M: O(n + m)
+// D: n + m < INT_MAX - 1, bytes unsigned; R: longestCommonSubstring of the vectors
 inline tuple<int, int, int> longestCommonSubstring(string_view a, string_view b) {
     vector<int> x(a.begin(), a.end()), y(b.begin(), b.end());
     for (int &c : x) { c = uint8_t(c); }

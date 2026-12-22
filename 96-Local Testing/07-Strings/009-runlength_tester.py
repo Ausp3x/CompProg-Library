@@ -6,6 +6,7 @@ malformed/nonmaximal runs, limits and aliases; full/stress add sanitizer builds.
 Independent substring-boundary, direct expansion and signed-128-bit size oracles
 cover exact values, full byte/integer alphabets, string/pair/floating symbols and
 signed-64-bit count overflow; encoder push/pop sequences check a plain vector oracle.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path

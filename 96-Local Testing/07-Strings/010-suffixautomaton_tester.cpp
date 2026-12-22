@@ -1,18 +1,24 @@
 #include "../../07-Strings/010-suffixautomaton.hpp"
+#include "../../07-Strings/010-suffixautomaton_lite.hpp"
 #include "../../07-Strings/007-suffixarray.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-void check(bool ok, const string &op) {
+// A label is a text or a function that builds it, called only on a failure.
+template<class Op> string label(const Op &op) {
+    if constexpr (std::is_invocable_v<Op>) { return op(); }
+    else { return string(op); }}
+template<class Op> void check(bool ok, const Op &op) {
     ++checks;
     if (ok) { return; }
-    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=true actual=false\n";
+    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op) << " expected=true actual=false\n";
     std::exit(1);}
-void expectEqual(lll actual, lll expected, const string &op) {
+template<class Op> void expectEqual(lll actual, lll expected, const Op &op) {
     ++checks;
     if (actual == expected) { return; }
-    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op
+    cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op)
          << " expected=" << lng(expected) << " actual=" << lng(actual) << '\n';
     std::exit(1);}
 string show(string_view s) {
@@ -24,85 +30,27 @@ lng countOccurrences(const string &s, const string &w) {
     for (int i = 0; i + int(w.size()) <= int(s.size()); ++i) { res += s.compare(i, w.size(), w) == 0; }
     return res;}
 
-// Every check below uses direct substring enumeration over s.
-template<class Sam> void verify(const string &s, const string &alphabet, const vector<string> &probes) {
-    ++cases;
-    context = show(s);
+// The operations only the full type has, on the substrings occ (starts of each), their sorted list keys and the counts per.
+template<class Sam>
+void verifyWhole(const Sam &sam, const string &s, const string &alphabet, const vector<string> &probes, map<string, vector<int>> &occ,
+                 const vector<string> &keys, const vector<lng> &per) {
     int n = int(s.size());
-    Sam online;
-    for (int i = 0; i < n; ++i) {
-        online.extend(s[i]);
-        set<string> prefix;
-        for (int l = 0; l <= i; ++l) {
-            for (int r = l + 1; r <= i + 1; ++r) { prefix.insert(s.substr(l, r - l)); }}
-        expectEqual(online.distinctSubstrings(), lng(prefix.size()), "online distinct prefix=" + std::to_string(i + 1));
-        expectEqual(online.firstOccurrence(s.substr(0, i + 1)), 0, "online first occurrence");}
-    check(!online.built, "extend clears built");
-    online.build();
-    Sam sam(s);
-    check(sam.built && online.built && sam.nodes.size() == online.nodes.size(), "online versus build(string_view)");
-    map<string, vector<int>> occ;
-    for (int i = 0; i < n; ++i) {
-        for (int len = 1; i + len <= n; ++len) { occ[s.substr(i, len)].push_back(i); }}
-    expectEqual(sam.size(), n, "size");
-    expectEqual(sam.distinctSubstrings(), lng(occ.size()), "distinctSubstrings");
-    lll total = 0;
-    for (auto &[w, starts] : occ) { total += lll(w.size()); }
-    expectEqual(sam.totalSubstringLength(), total, "totalSubstringLength");
-    map<int, vector<int>> lengths;
-    map<vector<int>, int> classes;
-    for (auto &[w, starts] : occ) {
-        int u = sam.findNode(w), m = int(w.size());
-        check(u > 0 && sam.isSubstring(w), "findNode/isSubstring present " + show(w));
-        expectEqual(sam.occurrenceCount(w), lng(starts.size()), "occurrenceCount " + show(w));
-        expectEqual(sam.firstOccurrence(w), starts[0], "firstOccurrence " + show(w));
-        expectEqual(sam.lastOccurrence(w), starts.back(), "lastOccurrence " + show(w));
-        check(sam.occurrences(w) == starts, "occurrences " + show(w));
-        expectEqual(sam.endposSize(u), lng(starts.size()), "endposSize " + show(w));
-        expectEqual(online.occurrenceCount(w), lng(starts.size()), "online occurrenceCount");
-        lengths[u].push_back(m);
-        vector<int> ends;
-        for (int i : starts) { ends.push_back(i + m - 1); }
-        auto [it, fresh] = classes.insert({ends, u});
-        check(it->second == u, "equal endpos share a state " + show(w));}
-    expectEqual(lng(sam.nodes.size()), lng(classes.size()) + 1, "one state per endpos class plus root");
-    for (auto &[u, ls] : lengths) {
-        expectEqual(*std::max_element(ls.begin(), ls.end()), sam.nodes[u].len, "Node len is the longest member");
-        expectEqual(*std::min_element(ls.begin(), ls.end()), sam.minimalLength(u), "minimalLength");
-        expectEqual(lng(ls.size()), sam.nodes[u].len - sam.minimalLength(u) + 1, "state lengths contiguous");
-        int link = sam.nodes[u].link;
-        check(link >= 0 && sam.nodes[link].len == sam.minimalLength(u) - 1, "Node link length");}
-    for (int x : {-1000, -1, Sam::A, Sam::A + 97, 353}) { expectEqual(sam.step(0, x), -1, "step out-of-range code " + std::to_string(x)); }
+    for (int x : {-1000, -1, Sam::A, Sam::A + 97, 353}) { expectEqual(sam.step(0, x), -1, [&] { return "step out-of-range code " + std::to_string(x); }); }
     for (int x = 0; x < Sam::A; ++x) {
         string w(1, char(x + (Sam::A == 256 ? 0 : int(alphabet[0]))));
-        expectEqual(sam.step(0, x), occ.count(w) ? sam.findNode(w) : -1, "step code " + std::to_string(x));}
+        expectEqual(sam.step(0, x), occ.count(w) ? sam.findNode(w) : -1, [&] { return "step code " + std::to_string(x); });}
     expectEqual(sam.minimalLength(0), 0, "root minimalLength");
     expectEqual(sam.endposSize(0), n + 1, "root endposSize");
-    expectEqual(sam.findNode(""), 0, "empty pattern state");
-    expectEqual(sam.occurrenceCount(""), n + 1, "empty occurrenceCount");
-    expectEqual(sam.firstOccurrence(""), 0, "empty firstOccurrence");
     expectEqual(sam.lastOccurrence(""), n, "empty lastOccurrence");
     vector<int> all(n + 1);
     iota(all.begin(), all.end(), 0);
     check(sam.occurrences("") == all, "empty occurrences");
-    for (const string &p : probes) {
-        bool present = s.find(p) != string::npos;
-        check(sam.isSubstring(p) == present, "isSubstring probe " + show(p));
-        if (!present) {
-            check(sam.findNode(p) == -1 && sam.occurrenceCount(p) == 0 && sam.firstOccurrence(p) == -1 && sam.lastOccurrence(p) == -1, "absent pattern " + show(p));
-            check(sam.occurrences(p).empty(), "absent occurrences " + show(p));}}
-    vector<string> keys;
-    for (auto &[w, starts] : occ) { keys.push_back(w); }
-    for (int k = 0; k < int(keys.size()); ++k) {
-        auto [start, len] = sam.kthSubstringDistinct(k);
-        check(len > 0 && s.substr(start, len) == keys[k] && start == occ[keys[k]][0], "kthSubstringDistinct k=" + std::to_string(k));}
-    check(sam.kthSubstringDistinct(-1) == pair<int, int>{-1, 0} && sam.kthSubstringDistinct(lng(keys.size())) == pair<int, int>{-1, 0}, "kthSubstringDistinct out of range");
     vector<string> multi;
     for (auto &[w, starts] : occ) { multi.insert(multi.end(), starts.size(), w); }
     expectEqual(lng(multi.size()), lng(n) * (n + 1) / 2, "multiset size");
     for (int k = 0; k < int(multi.size()); ++k) {
         auto [start, len] = sam.kthSubstring(k);
-        check(len > 0 && s.substr(start, len) == multi[k] && start == occ[multi[k]][0], "kthSubstring k=" + std::to_string(k));}
+        check(len > 0 && s.substr(start, len) == multi[k] && start == occ[multi[k]][0], [&] { return "kthSubstring k=" + std::to_string(k); });}
     check(sam.kthSubstring(-1) == pair<int, int>{-1, 0} && sam.kthSubstring(lng(multi.size())) == pair<int, int>{-1, 0}, "kthSubstring out of range");
     vector<string> walked;
     check(sam.lexicographicWalk([&](string_view w, int u) {
@@ -120,16 +68,16 @@ template<class Sam> void verify(const string &s, const string &alphabet, const v
         for (int j = 0; j < int(t.size()); ++j) {
             int len = 0;
             while (len <= j && occ.count(t.substr(j - len, len + 1))) { ++len; }
-            expectEqual(ms[j], len, "matchingStatistics " + show(t) + " j=" + std::to_string(j));
+            expectEqual(ms[j], len, [&] { return "matchingStatistics " + show(t) + " j=" + std::to_string(j); });
             if (len > best) { best = len; at = j - len + 1; }}
         tuple<int, int, int> expected{0, 0, 0};
         if (best) { expected = {occ[t.substr(at, best)][0], at, best}; }
-        check(sam.longestCommonSubstring(t) == expected, "longestCommonSubstring " + show(t));
+        check(sam.longestCommonSubstring(t) == expected, [&] { return "longestCommonSubstring " + show(t); });
         set<string> rotations;
         for (int i = 0; i < int(t.size()); ++i) { rotations.insert(t.substr(i) + t.substr(0, i)); }
         lng count = t.empty() ? n + 1 : 0;
         for (const string &r : rotations) { count += countOccurrences(s, r); }
-        expectEqual(sam.cyclicShiftOccurrences(t), count, "cyclicShiftOccurrences " + show(t));}
+        expectEqual(sam.cyclicShiftOccurrences(t), count, [&] { return "cyclicShiftOccurrences " + show(t); });}
     string absent;
     for (int len = 1; absent.empty(); ++len) {
         vector<string> words{""};
@@ -140,7 +88,7 @@ template<class Sam> void verify(const string &s, const string &alphabet, const v
             words.swap(longer);}
         for (auto &w : words) {
             if (!occ.count(w)) { absent = w; break; }}}
-    check(sam.shortestAbsentString() == absent, "shortestAbsentString expected=" + show(absent) + " actual=" + show(sam.shortestAbsentString()));
+    check(sam.shortestAbsentString() == absent, [&] { return "shortestAbsentString expected=" + show(absent) + " actual=" + show(sam.shortestAbsentString()); });
     auto tree = sam.suffixLinkTree();
     expectEqual(lng(tree.size()), lng(sam.nodes.size()), "suffixLinkTree size");
     lng edges = 0;
@@ -148,13 +96,84 @@ template<class Sam> void verify(const string &s, const string &alphabet, const v
         check(std::is_sorted(tree[u].begin(), tree[u].end()), "suffixLinkTree children sorted");
         for (int v : tree[u]) { ++edges; check(sam.nodes[v].link == u && sam.nodes[u].len < sam.nodes[v].len, "suffixLinkTree edge"); }}
     expectEqual(edges, lng(sam.nodes.size()) - 1, "suffixLinkTree edge count");
-    auto per = distinctSubstringsOnline(s);
     expectEqual(lng(per.size()), n + 1, "distinctSubstringsOnline size");
     for (int i = 0; i <= n; ++i) {
         set<string> prefix;
         for (int l = 0; l < i; ++l) {
             for (int r = l + 1; r <= i; ++r) { prefix.insert(s.substr(l, r - l)); }}
-        expectEqual(per[i], lng(prefix.size()), "distinctSubstringsOnline i=" + std::to_string(i));}}
+        expectEqual(per[i], lng(prefix.size()), [&] { return "distinctSubstringsOnline i=" + std::to_string(i); });}}
+// Whether Sam is the full type: the Lite form lacks the operations checked under it, and distinctSubstrings needs its build().
+template<class Sam> constexpr bool whole = requires(Sam a) { a.built; };
+// Every check below uses direct substring enumeration over s.
+template<class Sam> void verify(const string &s, const string &alphabet, const vector<string> &probes) {
+    ++cases;
+    context = show(s);
+    int n = int(s.size());
+    Sam online;
+    for (int i = 0; i < n; ++i) {
+        online.extend(s[i]);
+        set<string> prefix;
+        for (int l = 0; l <= i; ++l) {
+            for (int r = l + 1; r <= i + 1; ++r) { prefix.insert(s.substr(l, r - l)); }}
+        if constexpr (!whole<Sam>) { online.build(); }
+        expectEqual(online.distinctSubstrings(), lng(prefix.size()), [&] { return "online distinct prefix=" + std::to_string(i + 1); });
+        expectEqual(online.firstOccurrence(s.substr(0, i + 1)), 0, "online first occurrence");}
+    if constexpr (whole<Sam>) { check(!online.built, "extend clears built"); }
+    online.build();
+    Sam sam(s);
+    check(sam.nodes.size() == online.nodes.size(), "online versus build(string_view)");
+    map<string, vector<int>> occ;
+    for (int i = 0; i < n; ++i) {
+        for (int len = 1; i + len <= n; ++len) { occ[s.substr(i, len)].push_back(i); }}
+    expectEqual(sam.nodes[sam.last].len, n, "size");
+    expectEqual(sam.distinctSubstrings(), lng(occ.size()), "distinctSubstrings");
+    lll total = 0;
+    for (auto &[w, starts] : occ) { total += lll(w.size()); }
+    if constexpr (whole<Sam>) {
+        check(sam.built && online.built && sam.size() == n, "built and size");
+        expectEqual(sam.totalSubstringLength(), total, "totalSubstringLength");}
+    map<int, vector<int>> lengths;
+    map<vector<int>, int> classes;
+    for (auto &[w, starts] : occ) {
+        int u = sam.findNode(w), m = int(w.size());
+        check(u > 0 && sam.isSubstring(w), [&] { return "findNode/isSubstring present " + show(w); });
+        expectEqual(sam.occurrenceCount(w), lng(starts.size()), [&] { return "occurrenceCount " + show(w); });
+        expectEqual(sam.firstOccurrence(w), starts[0], [&] { return "firstOccurrence " + show(w); });
+        if constexpr (whole<Sam>) {
+            expectEqual(sam.lastOccurrence(w), starts.back(), [&] { return "lastOccurrence " + show(w); });
+            check(sam.occurrences(w) == starts, [&] { return "occurrences " + show(w); });
+            expectEqual(sam.endposSize(u), lng(starts.size()), [&] { return "endposSize " + show(w); });}
+        expectEqual(online.occurrenceCount(w), lng(starts.size()), "online occurrenceCount");
+        lengths[u].push_back(m);
+        vector<int> ends;
+        for (int i : starts) { ends.push_back(i + m - 1); }
+        auto [it, fresh] = classes.insert({ends, u});
+        check(it->second == u, [&] { return "equal endpos share a state " + show(w); });}
+    expectEqual(lng(sam.nodes.size()), lng(classes.size()) + 1, "one state per endpos class plus root");
+    for (auto &[u, ls] : lengths) {
+        expectEqual(*std::max_element(ls.begin(), ls.end()), sam.nodes[u].len, "Node len is the longest member");
+        int link = sam.nodes[u].link, shortest = *std::min_element(ls.begin(), ls.end());
+        if constexpr (whole<Sam>) { expectEqual(sam.minimalLength(u), shortest, "minimalLength"); }
+        expectEqual(lng(ls.size()), sam.nodes[u].len - shortest + 1, "state lengths contiguous");
+        check(link >= 0 && sam.nodes[link].len == shortest - 1, "Node link length");}
+    expectEqual(sam.findNode(""), 0, "empty pattern state");
+    expectEqual(sam.occurrenceCount(""), n + 1, "empty occurrenceCount");
+    expectEqual(sam.firstOccurrence(""), 0, "empty firstOccurrence");
+    for (const string &p : probes) {
+        bool present = s.find(p) != string::npos;
+        check(sam.isSubstring(p) == present, [&] { return "isSubstring probe " + show(p); });
+        if (!present) {
+            check(sam.findNode(p) == -1 && sam.occurrenceCount(p) == 0 && sam.firstOccurrence(p) == -1, [&] { return "absent pattern " + show(p); });
+            if constexpr (whole<Sam>) { check(sam.lastOccurrence(p) == -1 && sam.occurrences(p).empty(), [&] { return "absent occurrences " + show(p); }); }}}
+    vector<string> keys;
+    for (auto &[w, starts] : occ) { keys.push_back(w); }
+    for (int k = 0; k < int(keys.size()); ++k) {
+        auto [start, len] = sam.kthSubstringDistinct(k);
+        check(len > 0 && s.substr(start, len) == keys[k] && start == occ[keys[k]][0], [&] { return "kthSubstringDistinct k=" + std::to_string(k); });}
+    check(sam.kthSubstringDistinct(-1) == pair<int, int>{-1, 0} && sam.kthSubstringDistinct(lng(keys.size())) == pair<int, int>{-1, 0}, "kthSubstringDistinct out of range");
+    auto per = distinctSubstringsOnline(s);
+    check(distinctSubstringsOnlineLite(s) == per, "distinctSubstringsOnlineLite");
+    if constexpr (whole<Sam>) { verifyWhole(sam, s, alphabet, probes, occ, keys, per); }}
 
 ulng rng_state;
 ulng nextRandom() {
@@ -184,6 +203,7 @@ void small(const string &mode) {
         for (auto &w : words) {
             verify<SuffixAutomatonDense<3, 'a'>>(w, abc, probesFor(w, abc));
             verify<SuffixAutomaton>(w, string(1, '\0') + abc, probesFor(w, abc));
+            verify<SuffixAutomatonLite>(w, abc, probesFor(w, abc)); verify<SuffixAutomatonDenseLite<3, 'a'>>(w, abc, probesFor(w, abc));
             if (len <= 3) { verify<SuffixAutomatonDense<>>(w, full, probesFor(w, abc)); }}
         vector<string> longer;
         for (auto &w : words) {
@@ -203,7 +223,9 @@ void randomCases(const string &mode) {
         string wide = randomString(n % 14, string("\0\x01\x7f\x80\xff", 5));
         string order;
         for (int c = 0; c < 256; ++c) { order.push_back(char(c)); }
-        verify<SuffixAutomaton>(wide, order, probesFor(wide, string("\0\x01\x7f\x80\xff", 5)));}
+        verify<SuffixAutomaton>(wide, order, probesFor(wide, string("\0\x01\x7f\x80\xff", 5)));
+        verify<SuffixAutomatonLite>(wide, order, probesFor(wide, string("\0\x01\x7f\x80\xff", 5)));
+        verify<SuffixAutomatonDenseLite<3, 'x'>>(tri, "xyz", probesFor(tri, "xyz"));}
     SuffixAutomaton all(bytes + bytes.substr(0, 3));
     string expected;
     for (int x = 0; x < 256 && expected.empty(); ++x) {
@@ -230,6 +252,7 @@ void large(const string &mode) {
         context = "large n=" + std::to_string(n) + " prefix=" + show(s.substr(0, 8));
         SuffixAutomaton sam(s);
         SuffixAutomatonDense<> dense(s);
+        SuffixAutomatonLite lite(s);
         SuffixArray sa(s, false);
         lng distinct = lng(n) * (n + 1) / 2;
         lll total = lll(n) * (n + 1) * (n + 2) / 6;
@@ -248,12 +271,14 @@ void large(const string &mode) {
                 if (left < fresh) { start = sa.sa[i]; len = before + int(left) + 1; break; }
                 left -= fresh;}
             auto [got_start, got_len] = sam.kthSubstringDistinct(k);
-            check(got_len == len && s.compare(got_start, len, s, start, len) == 0, "large kthSubstringDistinct k=" + std::to_string(k));
+            check(got_len == len && s.compare(got_start, len, s, start, len) == 0, [&] { return "large kthSubstringDistinct k=" + std::to_string(k); });
             check(dense.kthSubstringDistinct(k) == pair<int, int>{got_start, got_len}, "large dense kth");
+            check(lite.kthSubstringDistinct(k) == pair<int, int>{got_start, got_len}, "large Lite kth");
             int l = int(nextRandom() % n), m = 1 + int(nextRandom() % min(12, n - l));
             string p = s.substr(l, m);
             auto [lo, hi] = sa.patternRange(p);
             expectEqual(sam.occurrenceCount(p), hi - lo, "large occurrenceCount");
+            check(lite.occurrenceCount(p) == hi - lo && lite.firstOccurrence(p) == sam.firstOccurrence(p), "large Lite occurrences");
             int first = n, last = -1;
             for (int i = lo; i < hi; ++i) { first = min(first, sa.sa[i]); last = max(last, sa.sa[i]); }
             expectEqual(sam.firstOccurrence(p), first, "large firstOccurrence");
@@ -273,6 +298,9 @@ int invalid(const string &probe) {
     a.extend('a');
     if (probe == "dense-domain") { SuffixAutomatonDense<3, 'a'> d; d.extend('d'); }
     if (probe == "unbuilt-count") { a.occurrenceCount("a"); }
+    if (probe == "lite-dense-domain") { SuffixAutomatonDenseLite<3, 'a'>().extend('d'); }
+    if (probe == "lite-unbuilt-count") { SuffixAutomatonLite b; b.extend('a'); b.occurrenceCount("a"); }
+    if (probe == "lite-unbuilt-kth") { SuffixAutomatonLite b; b.extend('a'); b.kthSubstringDistinct(0); }
     if (probe == "unbuilt-last") { a.lastOccurrence("a"); }
     if (probe == "unbuilt-occurrences") { a.occurrences("a"); }
     if (probe == "unbuilt-endpos") { a.endposSize(1); }
@@ -282,6 +310,43 @@ int invalid(const string &probe) {
     if (probe == "unbuilt-absent") { a.shortestAbsentString(); }
     if (probe == "stale-after-extend") { SuffixAutomaton b("ab"); b.extend('c'); b.occurrenceCount("c"); }
     return 0;}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    auto run = [&]<class Automaton>(Automaton a, const string &name, const string &next) {
+        same(name + " empty <<", printOf(a), "0 -1 -1"); same(name + " empty hook", viewOf(a), "nodes: {0 -1 -1}\nlast: 0\nbuilt: 0\n");
+        a.extend('a'); a.extend('b'); a.extend('b');
+        // States: root, a, ab, abb, and the clone b.
+        string lines[]{"0 -1 -1 a 1 b 4", "1 0 0 b 2", "2 4 1 b 3", "3 4 2", "1 0 1 b 3"}, rows, list;
+        for (int v = 0; v < 5; ++v) { rows += (v ? "\n" : "") + lines[v]; list += (v ? ", " : "") + lines[v]; }
+        same(name + " <<", printOf(a), rows); same(name + " unbuilt hook", viewOf(a), "nodes: {" + list + "}\nlast: 3\nbuilt: 0\n");
+        a.build();
+        same(name + " hook", viewOf(a), "nodes: {" + list + "}\nlast: 3\nbuilt: 1\ncnt: {4, 1, 1, 1, 2}\nlast_end: {2, 0, 1, 2, 2}\n");
+        same(name + " Node <<", printOf(a.nodes[1]), lines[1]);
+        same(name + " Node hook", viewOf(a.nodes[1]), "len: 1\nlink: 0\nend: 0\nnext: " + next + "\n");};
+    same("Lite empty hook", viewOf(SuffixAutomatonLite()), "nodes: {{len: 0, link: -1, end: -1, next: {}}}\nlast: 0\ncnt: {1}\n");
+    same("Lite hook", viewOf(SuffixAutomatonDenseLite<2>("ab")), "nodes: {{len: 0, link: -1, end: -1, next: {1, 2}}, {len: 1, link: 0, end: 0, next: {0, 2}}, "
+         "{len: 2, link: 0, end: 1, next: {0, 0}}}\nlast: 2\ncnt: {3, 1, 1}\n");
+    run(SuffixAutomaton(), "SuffixAutomaton", "{(b, 2)}"); run(SuffixAutomatonDense<3>(), "SuffixAutomatonDense", "{0, 2, 0}");}
+
+#ifdef NDEBUG
+// Violated preconditions of the guards: bounded, and the later valid calls keep their answers.
+void violated() {
+    auto stale = [&]<class Sam>(Sam a, const string &name) {
+        a.extend('a');
+        for (lng k = 0; k < 9; ++k) { check(a.kthSubstringDistinct(k) == pair<int, int>{-1, 0}, [&] { return name + " NDEBUG kthSubstringDistinct before build"; }); }
+        if constexpr (requires { a.kthSubstring(1); }) { check(a.kthSubstring(1) == pair<int, int>{-1, 0}, [&] { return name + " NDEBUG kthSubstring before build"; }); }
+        a.build();
+        check(a.kthSubstringDistinct(0) == pair<int, int>{4, 1}, [&] { return name + " kthSubstringDistinct after build"; });};
+    stale(SuffixAutomaton("bbbb"), "map"); stale(SuffixAutomatonLite("bbbb"), "Lite map");
+    auto foreign = [&]<class Sam>(Sam a, const string &name) {
+        for (char c : {'A', '~', 'd'}) { a.extend(c); }
+        check(a.occurrenceCount("a") == 2 && a.occurrenceCount("ab") == 1 && a.occurrenceCount("") == 4 && a.distinctSubstrings() == 5, [&] { return name + " NDEBUG foreign symbols"; });};
+    foreign(SuffixAutomatonDense<3>("aba"), "dense"); foreign(SuffixAutomatonDenseLite<3>("aba"), "Lite dense");
+    cout << "PASS NDEBUG stale queries and foreign symbols\n";}
+#endif
+
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -290,7 +355,11 @@ int main(int argc, char **argv) {
         else if (arg == "--seed") { test_seed = std::stoull(argv[i + 1]); }
         else if (arg == "--invalid") { return invalid(argv[i + 1]); }}
     rng_state = test_seed;
+#ifdef NDEBUG
+    violated();
+#endif
     small(mode);
     randomCases(mode);
     large(mode);
+    printing();
     cout << "PASS suffixautomaton seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

@@ -1,14 +1,33 @@
 #include "../../06-Miscellaneous/001-random.hpp"
+#include "../00-print.hpp"
 
+// Random with its protected helper public.
+struct Open : Random { using Random::Random, Random::randBelow; };
 ulng test_seed = 0;
 void check(bool ok, const string &what) {
     if (!ok) { cerr << "FAIL seed=" << test_seed << " operation=" << what
                     << " expected=true actual=false\n"; std::exit(1);}}
 
+// Printing (05-testing.md, Coverage).
+void same(const string &what, const string &actual, const string &expected) {
+    if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
+// The state of a fresh engine: 312 words and the position 312, in the standard library's text.
+void printing() {
+    for (ulng s : {ulng(0), ulng(5489), test_seed}) {
+        const Random g(s); std::mt19937_64 e(s); std::ostringstream os; os << e;
+        string text = printOf(g);
+        same("Random <<", text, os.str()); same("Random hook", viewOf(g), "rng: " + text + "\n");
+        check(std::count(text.begin(), text.end(), ' ') == 312, "Random << token count");
+        std::istringstream is(text); std::mt19937_64 back(1); is >> back;
+        check(back == g.rng, "Random << replays through the engine's >>");}
+    same("Random(0) << prefix", printOf(Random(0)).substr(0, 41), "0 1 6364136223846793007 13885033948157127");
+    same("Random(5489) << prefix", printOf(Random(5489)).substr(0, 4), "5489");
+    cout << "PASS printing: << and debugView of Random\n";}
+
 void oracle() {
     string op;
     while (cin >> op) {
-        ulng seed; cin >> seed; Random g(seed);
+        ulng seed; cin >> seed; Open g(seed);
         if (op == "d" || op == "dr") {
             string a = "0", b = "1"; int n;
             if (op == "dr") { cin >> a >> b; }
@@ -40,7 +59,7 @@ int main(int argc, char **argv) {
         if (arg == "--mode") { mode = argv[++i]; }
         if (arg == "--seed") { test_seed = std::stoull(argv[++i]); }
         if (arg == "--invalid") {
-            string p = argv[++i]; Random g(1); array<int, 2> a{};
+            string p = argv[++i]; Open g(1); array<int, 2> a{};
             if (p == "below-zero") { g.randBelow(0); }
             if (p == "lng-bounds") { g.randLng(2, 1); }
             if (p == "ulng-bounds") { g.randUlng(2, 1); }
@@ -52,13 +71,13 @@ int main(int argc, char **argv) {
     a.rng.discard(9999);
     check(a.rng() == 9981545732273789042ULL, "MT19937-64 standard 10000th word");
     for (ulng s : {0ULL, 1ULL, 5489ULL, ~0ULL}) {
-        Random x(s), y(s); for (int i = 0; i < 2000; ++i) {
+        Open x(s), y(s); for (int i = 0; i < 2000; ++i) {
             check(x.randLng(INT64_MIN, INT64_MAX) == y.randLng(INT64_MIN, INT64_MAX), "seed replay");}
-        x = Random(s); check(x.rng == std::mt19937_64(s), "reseed by assignment");
+        x = Open(s); check(x.rng == std::mt19937_64(s), "reseed by assignment");
         auto copy = x; auto moved = std::move(copy);
         check(x.randBelow(ulng(1) << 63) == moved.randBelow(ulng(1) << 63), "copy/move state");}
     cout << "PASS standard engine, seed replay, reseed by assignment, copy/move replay\n";
-    Random g(test_seed);
+    Open g(test_seed);
     const int count = mode == "quick" ? 5000 : mode == "full" ? 100000 : 1000000;
     vector<int> freq(7);
     for (int i = 0; i < count; ++i) {
@@ -98,7 +117,12 @@ int main(int argc, char **argv) {
         check(0 <= x && x < 1 && -2.5 <= y && y < 7.5 && z == 1.0, "randDouble half-open ranges");
         total += x; low += y < 2.5;}
     check(std::abs(total / count - 0.5) < 0.02 && std::abs(double(low) / count - 0.5) < 0.02, "randDouble fixed-seed mean regression");
+#ifdef NDEBUG
+    for (auto [l, r] : {pair{1.0, 1.0}, pair{2.0, 1.0}, pair{-DBL_MAX, DBL_MAX}, pair{0.0, double(INFINITY)}}) {
+        check(g.randDouble(l, r) == l, "randDouble outside its domain with assertions off");}
+#endif
     cout << "PASS URBG interface and randDouble domains draws=" << count << '\n';
     rng = Random(test_seed); check(rng.rng() == Random(test_seed).rng(), "global rng reseed by assignment");
-    Random automatic; check(automatic.randBelow(1) == 0, "default clock seed constructor");
+    Open automatic; check(automatic.randBelow(1) == 0, "default clock seed constructor");
+    printing();
     cout << "PASS shuffle empty/duplicates/deque/proxy/move-only and global rng\n";}

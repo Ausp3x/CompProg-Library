@@ -1,5 +1,6 @@
 #include "../../07-Strings/002-z.hpp"
 #include "001-prefix_z_test_support.hpp"
+#include "../00-print.hpp"
 
 struct OversizedSequence {
     size_t size_ = INT_MAX;
@@ -155,7 +156,12 @@ void dequeLarge() {
     for (int i = n; i > 0; --i) {
         if (i % 2) { d.popBack(); } else { d.popFront(); }
         check(d.distinctSubstrings(), lng(i - 1), "deque-large-unary-pop");}
-    for (int i = 0; i < n; ++i) { a.pushBack(i % 2); check(a.distinctSubstrings(), 2LL * i + 1, "deque-large-alternating"); }}
+    for (int i = 0; i < n; ++i) { a.pushBack(i % 2); check(a.distinctSubstrings(), 2LL * i + 1, "deque-large-alternating"); }
+    // Distinct symbols, n(n + 1) / 2 substrings: a total above INT_MAX, from a state assigned instead of n pushes.
+    n = 70000; DistinctSubstringsDeque<int> w; w.s.resize(n); iota(w.s.begin(), w.s.end(), 0); w.total = lng(n) * (n + 1) / 2;
+    w.pushBack(n); check(w.distinctSubstrings(), lng(n + 1) * (n + 2) / 2, "deque-wide-push-back");
+    w.pushFront(-1); check(w.distinctSubstrings(), lng(n + 2) * (n + 3) / 2, "deque-wide-push-front");
+    w.popBack(); w.popFront(); check(w.distinctSubstrings(), lng(n) * (n + 1) / 2, "deque-wide-pops");}
 void dequeCopy() {
     vector<int> pool{0, 1, 2}; DistinctSubstringsDeque<int> d; vector<int> m; string ops;
     for (int i = 0; i < 40; ++i) { ops += apply(d, m, pool, int(rng() % 2), int(rng() % 3)); }
@@ -165,6 +171,16 @@ void dequeCopy() {
     verify(d, m, pool, want, "deque-copy-original"); verify(c, cm, pool, suffixDistinct(cm), "deque-copy-mutated");
     c = d; cm = m; while (!m.empty()) { apply(d, m, pool, 3, 0); }
     verify(d, m, pool, 0, "deque-copy-assigned-source"); verify(c, cm, pool, want, "deque-copy-assigned");}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    auto same = [](const string &what, const string &actual, const string &expected) {
+        if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
+    DistinctSubstringsDeque<char> d; DistinctSubstringsDeque<int> v;
+    same("empty <<", printOf(d), ""); same("empty hook", viewOf(d), "s: {}\ntotal: 0\n");
+    d.pushBack('b'); same("one <<", printOf(d), "b");
+    d.pushBack('a'); d.pushFront('a'); same("<<", printOf(d), "a b a"); same("hook", viewOf(d), "s: {a, b, a}\ntotal: 5\n");
+    v.pushBack(-2); v.pushBack(10); same("int <<", printOf(v), "-2 10");}
+
 int main(int argc, char **argv) {
     if (argc == 3 && string(argv[1]) == "--invalid") {
         if (string(argv[2]) == "length") { zFunction(OversizedSequence{}); }
@@ -219,4 +235,5 @@ int main(int argc, char **argv) {
     dequeExhaustive(); dequeRandom(vector<int>{-2, -1, 0, 1}, "int");
     dequeRandom(vector<lng>{LLONG_MIN, LLONG_MAX, 0, -1}, "lng"); dequeRandom(vector<EqOnly>{{-3}, {0}, {INT_MIN}, {INT_MAX}}, "equality-only");
     dequeBytes(); dequeLarge(); dequeCopy(); comparisonBounds();
+    printing();
     validation(); cout << "PASS z seed=" << seed << " mode=" << mode << " checks=" << cases << '\n';}

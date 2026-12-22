@@ -9,6 +9,7 @@ through lengths 6/8/9, then run 300/2000/15000 random cases and
 unary/alternating lengths 5000/300000/1000000. Builds use -Wall -Wextra
 -Wshadow -Wconversion -Werror. Full/stress add ASan/UBSan to optimized NDEBUG
 and checked builds; checked builds execute twelve precondition probes.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path

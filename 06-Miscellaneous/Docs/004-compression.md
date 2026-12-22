@@ -18,15 +18,24 @@ Both take `vector<lng>` keys whose span `max - min` is below `INT_MAX` (asserted
 
 ### compressPoints
 
-`compressPoints(points, cmp)` compresses the x and y coordinates of `vector<pair<T,T>>` points separately, with the same comparator, and returns `PointCompression{xs, ys, ids}`: the `CoordinateCompression<T,Compare>` of each axis and `ids[i] = (xs.index(x_i), ys.index(y_i))`, inside `[0, xs.size()) x [0, ys.size())`. `n <= INT_MAX` (asserted). O(n log(n+1)) time, O(n) memory. It keeps order and equality per axis, not distances.
+`compressPoints(points, cmp)` compresses the x and y coordinates of `vector<pair<T,T>>` points separately, with the same comparator, and returns `PointCompression{xs, ys, ids}`: the `CoordinateCompression<T,Compare>` of each axis and `ids[i] = (xs.index(x_i), ys.index(y_i))`, inside `[0, xs.size()) x [0, ys.size())`. `n <= INT_MAX` (asserted). O(n log(n+1)) time, O(n) memory. It keeps order and equality per axis, not distances. Printing (`03-cpp.md`, Printing): `<<` of `PointCompression` writes the sorted distinct x, then y, then the ids as `x y` pairs, one line each with the items apart by one space and no newline at the end; the `debugView` hook records `xs`, `ys` and `ids`.
 
 ### EncounterCompression
 
-`EncounterCompression<T,Compare>` is an append-only dictionary of first-appearance ids. `add(x)` returns the existing id or appends the next one; `id(x)` returns `-1` if unseen. New classes never renumber earlier ids. `value(i)` returns the **first** representative encountered; a later append may invalidate its reference. `clear()` invalidates all ids and references, restarts at zero and keeps vector capacity. At most `INT_MAX` distinct classes; at that limit existing classes can still be looked up and added. Encounter ids promise no sorted order or interval queries.
+`EncounterCompression<T,Compare>` is an append-only dictionary of first-appearance ids. `add(x)` returns the existing id or appends the next one; `id(x)` returns `-1` if unseen. New classes never renumber earlier ids. `value(i)` returns the **first** representative encountered; a later append may invalidate its reference. `clear()` invalidates all ids and references, restarts at zero and keeps vector capacity. At most `INT_MAX` distinct classes; at that limit existing classes can still be looked up and added. Encounter ids promise no sorted order or interval queries. Printing of both encounter types: `<<` writes `values`, the first representative of each id in id order, apart by one space (nothing when empty), in O(k); the `debugView` hook records them as one sequence.
 
 `HashedEncounterCompression<T,Hash,Map>` has the same members and contract, with `==` and `Hash` in place of the comparator (default `CustomHash`, the splitmix64 hash of `002-customhash.hpp` with its per-process random seed). `Map` maps keys to id + 1; it is constructed as `Map(0, hash)` and used through `operator[]` (which must value-initialize a new mapped `int` to 0), `find`, `end` and `clear`. The default is `unordered_map<T, int, Hash>`; the Data Structures `HashMap<T, int, Hash>` (`02-Data Structures/061-hashmap.hpp`), 1.3 to 2.1 times faster in its own benchmark, can be passed instead (user decision 2026-11-17: a `HashMap` default would make MI01 and DS49 prerequisites of each other). With either map, `add` takes O(1) expected amortized time and `id` O(1) expected, O(k) worst case, in O(k) memory. The ids do not depend on the hash or seed; `value(i)` keeps the first representative, which matters only when `==` treats unequal objects as equal.
 
 Correctness: the map stores the id assigned at each class's first appearance; lookups never change it and a new id equals the current class count, so ids are consecutive and the inverse vector stays aligned. Clearing both structures restores the empty invariant. The hashed form stores id + 1 >= 1, so the 0 that `operator[]` inserts for an unseen key marks it new, and one lookup serves both the test and the insertion. Ordered form: lookup O(log(k+1)); insertion amortized O(log(k+1)), O(k) worst case on reallocation; `clear` O(k); memory O(peak distinct count).
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects.
+
+- `inline pair<vector<int>, vector<lng>> compressCounting(const vector<lng> &a)`: the span.
+  - Guard, `if (span >= ulng(INT_MAX)) { assert(span < ulng(INT_MAX)); return {}; }`: with assertions off, a wider span would ask for a table of up to `2^64` entries.
+- `inline vector<int> stableRanksCounting(const vector<lng> &a)`: the span.
+  - Guard, `if (span >= ulng(INT_MAX)) { assert(span < ulng(INT_MAX)); return {}; }`: as in `compressCounting`.
 
 ### Legacy Mapping
 
@@ -49,6 +58,7 @@ Correctness: the map stores the id assigned at each class's first appearance; lo
 | `compressPoints` | Points `(a[i], ~a[n-1-i])` of every exhaustive and random array against a `std::set` compression of each axis (`xs`, `ys`, `ids`); the stateful descending comparator with `pointRange` and `index` on the returned axes, length equivalence on strings, empty input; Python per-axis sorted sets on `zip(a, a[::-1])` |
 | `HashedEncounterCompression` (`add`, `id`, `value`, `size`, `clear`) | On every exhaustive and random `lng` array against an ordered first-encounter oracle: ids, `value`, `size`, -1 for absent probes (-3..3 and both extremes), earlier ids kept, stored values equal to the linear first-encounter list, `clear` and reuse; `string` keys (longer than 8 bytes, adding its own stored value, copy and move), an always-zero hash, a stateful hash passed to the constructor, a seeded `CustomHash(7)` on `pair<int,int>`, `lll` keys, `bool` proxy storage, 5000 keys through rehashing; every check runs with both `unordered_map` and `HashMap<T, int, Hash>` as `Map`; Python first-encounter ids |
 | `EncounterCompression` (`add`, `id`, `value`, `size`, `clear`) | Independent first-appearance linear scan, every prior id checked after each append, repeated and equivalent keys, first representative, move and reset, alias of a stored value, `bool` proxy storage; Python first-appearance scan |
+| `<<` and `debugView` of `PointCompression`, `EncounterCompression`, `HashedEncounterCompression` | Literal texts of an empty, a one-item and a larger value, the hashed type with both maps, and `bool` proxy storage |
 | Invalid inputs | Twelve assertion probes: indices -1, `size()` and `size() + 1` for both `value` members, a reversed interval, a span of exactly `INT_MAX` and the full `LLONG_MIN`..`LLONG_MAX` span for each counting build, and `argsort` on `INT_MAX + 1` packed `bool`s (256 MiB). The other size guards are inspected, not tested with over `INT_MAX` elements. Invalid comparators remain caller preconditions. |
 | Include orders | `007-ordered_set.hpp` and `004-compression.hpp` in both orders, compiled and run: `compressEndpoints` equals a direct `CoordinateCompression`, plus `pointRange`, `stableRanks`, encounter ids and the five operations added 2026-11-17 |
 
@@ -57,6 +67,36 @@ The removed `Compression` cases run against `CoordinateCompression` in `007-orde
 Modes: quick takes exhaustive arrays of length 0–4 over five values, 100 random C++ cases and about 100 Python arrays (170,253 C++ and 894 Python checks at seed 1). Full takes length 0–6 (19,531 arrays), 1,000 random C++ cases and 1,508 Python arrays; stress takes length 0–7 (97,656), 10,000 and 15,008. Random arrays include broad 64-bit values and heavy duplication, and random lengths make the C++ count seed-dependent. The counting builds are checked on arrays of span below 2^16 (C++) or 2^20 (Python) and on explicit extreme and wide-span cases.
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 1,592 tokens identical. Printing: `<<` and the hooks of `PointCompression`, `EncounterCompression` and `HashedEncounterCompression`, with the printing test. Other code changes: none. Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: the two guards of the counting builds and their reasons.
+
+The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`):
+
+| Stage | Result |
+|---|---|
+| `004-compression full g++` | PASS, 3 configurations, 12 assertion probes (logs `SUP35-misc1`) |
+| `004-compression full g++-14` | PASS, the same (logs `SUP35-misc1`) |
+| `004-compression stress` | PASS, 3 configurations, each with 25,951,820 C++ checks over 97,656 exhaustive and 10,000 random arrays, 15,008 Python oracle arrays (124,059 checks); 12 assertion probes; `MEMORY peak=903MB` |
+| `004-compression coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 22 names measured, none over 88 lines |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `6a098dde6d62`; `05-testing.md`, Coverage), the stage `004-compression coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/06-Miscellaneous/004-compression_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 85 lines with a counter in 3 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/06-Miscellaneous/004-compression_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 4 binaries> -instr-profile=<merged>   # header: 36 branches, 14 with an outcome never taken
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 10, 13, 21, 49, 63, 91, 113, 119, 139 and 144, and the guards of Internals on lines 52 and 66 (a span of `INT_MAX` or more), each reached only past a violated precondition.
+
+Earlier runs:
 
 MI02 `/finish` runs: Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, optimized, checked and ASan-UBSan builds, beside other suites and subagents.
 
@@ -120,3 +160,4 @@ Search aliases (SUP24, grab --find): discretization (OI Wiki: 离散化), coordi
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-16: MI02 re-audit; completeness sweep found nothing new; full and stress passed on g++ and g++-14.
 - 2026-11-17: MI02 `/finish`; `argsort`, `compressCounting`, `stableRanksCounting`, `PointCompression`/`compressPoints` and `HashedEncounterCompression` added (user decisions 2026-11-17), counting crossover benchmarked, review fixes and two past-end probes; full and stress passed on g++ and g++-14.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

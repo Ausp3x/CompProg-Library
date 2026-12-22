@@ -1,4 +1,5 @@
 #include "../../06-Miscellaneous/050-interactive.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 lng checks = 0;
@@ -39,13 +40,13 @@ struct InBuf : std::streambuf {
         if (!out->pending.empty()) { ++violations; }
         if (pos == data.size()) { return EOF; }
         ch = data[pos++]; setg(&ch, &ch, &ch + 1);
-        return (unsigned char)ch;}
+        return static_cast<unsigned char>(ch);}
 };
 struct Harness {
     OutBuf ob;
     InBuf ib;
-    std::istream in;
-    std::ostream out;
+    istream in;
+    ostream out;
     Interactive io;
     Harness(string replies, lng budget = LLONG_MAX) : ib(std::move(replies), &ob), in(&ib), out(&ob), io(budget, in, out) {}
     void done(const string &expected) {
@@ -98,6 +99,16 @@ void fixedCases() {
         checkEqual(h.io.readReply<string>(), string("next"), "token after line");
         checkEqual(h.io.readLine(), string("last line"), "readLine after token skips the line break");
         checkEqual(h.io.readReply<char>(), 'z', "char reply");
+        h.done("");}
+    {
+        context = "replies the default sentinel -1 never checks";
+        Harness h("\xff\xff\xff -1 -1\n5");
+        checkEqual(int(h.io.readReply<char>()), -1, "char reply equal to the sentinel");
+        checkEqual(int(h.io.readReply<int8_t>()), -1, "int8_t reply equal to the sentinel");
+        checkEqual(int(h.io.readReply<uint8_t>()), 255, "uint8_t reply with an active sentinel");
+        checkEqual(h.io.readReply<double>(), -1.0, "double reply equal to the sentinel");
+        checkEqual(h.io.readLine(), string("-1"), "line equal to the sentinel");
+        checkEqual(h.io.readReply(), 5LL, "reply after the exempt ones");
         h.done("");}
     {
         context = "flush before every read";
@@ -175,6 +186,17 @@ int scenario(const string &name) {
     cout << "UNREACHABLE\n";
     return 0;}
 
+// Printing (05-testing.md, Coverage).
+void same(const string &what, const string &actual, const string &expected) {
+    if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
+void printing() {
+    Harness h("", 5), z("", 0);
+    same("Interactive <<", printOf(h.io), "5 0 -1"); same("Interactive hook", viewOf(h.io), "budget: 5\nused: 0\nerror: -1\n");
+    z.io.error.reset(); z.io.used = 3;
+    same("Interactive without error <<", printOf(z.io), "0 3"); same("Interactive without error hook", viewOf(z.io), "budget: 0\nused: 3\n");
+    h.done(""); z.done("");
+    cout << "PASS printing: << and debugView of Interactive\n";}
+
 int main(int argc, char **argv) {
     string mode = "full";
     for (int i = 1; i < argc; ++i) {
@@ -190,6 +212,6 @@ int main(int argc, char **argv) {
             if (probe == "unsigned-sentinel-custom") { Harness h("7"); h.io.error = 0; h.io.ask<uint>('?'); }
             return 0;}}
     std::mt19937_64 gen(test_seed);
-    fixedCases();
+    fixedCases(); printing();
     randomCases(mode == "quick" ? 200 : mode == "full" ? 5000 : 50000, gen);
     cout << "PASS 050-interactive mode=" << mode << " checks=" << checks << '\n';}

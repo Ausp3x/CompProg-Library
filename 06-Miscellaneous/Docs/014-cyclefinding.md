@@ -8,19 +8,19 @@
 
 `floydCycle(start,next,budget,equal)` and `brentCycle(start,next,budget,equal)` analyze one deterministic successor orbit. The budget is required and may be any unsigned 64-bit value, zero and `ULLONG_MAX` included. It limits **every successor invocation**, across cycle detection, entry recovery and cycle-length recovery; equality checks and state copies are not budgeted. Instrumentation side effects are allowed if they change neither successor results nor the equality relation.
 
-Correctness: Floyd's runners compare `x_t` and `x_(2t)`; inside the cycle they meet when the step difference is a multiple of the least period. Resetting one runner to the start and advancing both equally locates the first cycle state, and walking the cycle gives the least period. Brent compares a moving runner with a stationary anchor in blocks of doubling capacity and finds the least period once an anchored block covers a full cycle; two runners separated by that period then recover the entry. Every transition checks `evaluations==budget` before calling the successor, so even `ULLONG_MAX` cannot wrap; tail increments need two successful calls, and period counts never exceed completed transitions. Brent's block capacity saturates at the unsigned maximum, which cannot invalidate any success reachable within the finite budget.
+Correctness: Floyd's runners compare `x_t` and `x_(2t)`; inside the cycle they meet when the step difference is a multiple of the least period. Resetting one runner to the start and advancing both equally locates the first cycle state, and walking the cycle gives the least period. Brent compares a moving runner with a stationary anchor in blocks of doubling capacity and finds the least period once an anchored block covers a full cycle; two runners separated by that period then recover the entry. Every transition checks `evaluations==budget` before calling the successor, so even `ULLONG_MAX` cannot wrap; tail increments need two successful calls, and period counts never exceed completed transitions. The block capacity `power` is `2^b` after `b` doublings, and its doubling to `2^64` would come only after `2^64 - 1` evaluations, the largest budget, so the next transition fails before the wrapped value is read.
 
 Costs: constant many states and `O(tail+length)` successor and equality calls on success, `O(budget+1)` on failure; state copies and callbacks are extra. A partial successor with an end marker must be adapted to a total transition. Functional-graph decomposition and multi-vertex queries stay with Graphs.
 
 ### CycleResult
 
-`CycleResult<T>` holds `found`, `entry`, `tail`, `length` and `evaluations`. On success, `tail` is the first cycle index, `length>0` the least period, `entry` the actual state `f^tail(start)`, and `evaluations<=budget`. On failure, `found=false`, `entry=start`, `tail=length=0` and `evaluations=budget`. Failure means **budget exhaustion**, not proof that the orbit is acyclic; no partial lengths are advertised.
+`CycleResult<T>` holds `found`, `entry`, `tail`, `length` and `evaluations`. On success, `tail` is the first cycle index, `length>0` the least period, `entry` the actual state `f^tail(start)`, and `evaluations<=budget`. On failure, `found=false`, `entry=start`, `tail=length=0` and `evaluations=budget`. Failure means **budget exhaustion**, not proof that the orbit is acyclic; no partial lengths are advertised. Printing (`03-cpp.md`, Printing): `<<` writes the five fields in declaration order, apart by one space (`found` as 0 or 1, `entry` by its own `<<`), and the `debugView` hook records them by name.
 
 States need copy and move construction and assignment. The successor receives an immutable state and returns another; it must be total and deterministic on the visited domain. Equality defaults to `std::equal_to<T>` but may be any equivalence relation the successor preserves; the cycle is then defined on equivalence classes, while the returned entry stays the concrete state reached from the start. With a custom equality, no default constructor, hash, ordering or built-in equality is needed. Callback exceptions propagate, and all algorithm state is local to a call.
 
 ### orbitTerm
 
-`orbitTerm(start,next,k,equal)` returns `f^k(start)` for any `ulng k`, 0 and `ULLONG_MAX` included, under the same state, successor and equality contract. It runs `brentCycle` with budget `k`. On success with `k>tail` it reduces `k` to `tail + (k - tail) mod length` and walks the remaining steps from `start`; when Brent exhausts the budget, it walks `k` steps directly. That makes at most `2k` successor calls and at most the Brent bound plus `tail+length` calls: `O(min(k, mu + lambda))` with constant state. With a custom equivalence the result is **equivalent** to the true `f^k(start)` (the concrete state reached after the reduced exponent), not necessarily identical. No budget parameter is exposed, since the call count is already bounded by `2k`.
+`orbitTerm(start,next,k,equal)` returns `f^k(start)` for any `ulng k`, 0 and `ULLONG_MAX` included, under the same state, successor and equality contract. It runs `brentCycle` with budget `k`. On success, which spends at least `length + 2 * tail` of the `k` steps and so implies `k > tail`, it reduces `k` to `tail + (k - tail) mod length` and walks the remaining steps from `start`; when Brent exhausts the budget, it walks `k` steps directly. That makes at most `2k` successor calls and at most the Brent bound plus `tail+length` calls: `O(min(k, mu + lambda))` with constant state. With a custom equivalence the result is **equivalent** to the true `f^k(start)` (the concrete state reached after the reduced exponent), not necessarily identical. No budget parameter is exposed, since the call count is already bounded by `2k`.
 
 ## Feature-to-Test Map
 
@@ -30,12 +30,43 @@ States need copy and move construction and assignment. The successor receives an
 | Strict whole-operation budget | Every budget from zero through first success plus one on exhaustive small maps; exact call accounting and closed forms; partial detection and recovery; `ULLONG_MAX`; million-step nonrepeating prefixes. |
 | Generic state, equality and callback contracts | Strings; states without default constructors or `operator==`; a congruent custom equivalence with the exact concrete entry payload; move-only callbacks; immutable callback arguments; reentrancy; successor and equality exceptions. |
 | `orbitTerm` | On every exhaustive, structured and random orbit, against the first-visit path wrapped by the oracle tail and period: every `k` through `2*(tail+period)+2` on exhaustive and small structured fixtures, plus `k` in {0, 1, span-1, span, span+1, 2*span+3, 2^40, 2^64-2, 2^64-1}; call counts at most `2k` and `8*(tail+period)+8`; nonrepeating orbits through 1,000,000 steps; a congruent custom equivalence with a reduced huge exponent. |
+| `<<` and `debugView` of `CycleResult` | Literal texts of a default value, an exhausted budget, a found cycle and a `string` entry |
 | Constant state space | Live-state instrumentation on long orbits, 100,000-state cycles included. |
 | Preconditions | Budget zero is valid. Determinism and congruence of the equivalence are semantic preconditions that cannot be checked in general, so there are no assertion probes. |
 
 A visited-state table is the independent entry, tail and period oracle. Exact invocation counts match closed forms: Floyd `3*t+2*mu+lambda`, where `t` is the least positive multiple of `lambda` at least `mu`; Brent `P-1+2*lambda+2*mu`, where `P` is the least power of two greater than `mu` and at least `lambda`. Quick, full and stress exhaust maps through 3, 5 or 6 states, use power-boundary exponents 8, 14 or 17, add 100, 3,000 or 20,000 random maps and use live-state periods of 1,000, 100,000 or 500,000. Each full configuration runs 20,105 orbits, 436,224 algorithm runs and 70,311,058 non-removable checks.
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 810 tokens identical. Printing: `<<` and the hook of `CycleResult`, with the printing test. Other code changes: `brentCycle` doubles its power without a saturation, which `2^63` successor calls would have to pass first, and `orbitTerm` drops the test `k > res.tail`, which a found cycle implies (Contracts). Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: the saturation of `brentCycle`. The coverage run then showed the test of `orbitTerm` never false, and the tester passes its check labels as views, which cut the ASan-UBSan stress run from over 720 s to 112 s.
+
+The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`, this tester `SUP35-misc4`):
+
+| Stage | Result |
+|---|---|
+| `014-cyclefinding full g++` | PASS, 3 configurations, each with 436,224 runs on 20,105 orbits, 70,311,058 checks; `MEMORY peak=889MB` |
+| `014-cyclefinding full g++-14` | PASS, the same counts, `MEMORY peak=929MB` |
+| `014-cyclefinding stress` | PASS, 3 configurations, each with 7,356,158 runs on 317,086 orbits, 618,362,868 checks; `MEMORY peak=712MB` |
+| `014-cyclefinding coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 5 names measured, none over 88 lines |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `00eb899f583c`; `05-testing.md`, Coverage), the stage `014-cyclefinding coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 49 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/06-Miscellaneous/014-cyclefinding_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 23 branches, none with an outcome never taken
+```
+
+- Branch outcomes never taken: none.
+
+Earlier runs:
 
 Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`); optimized, checked and ASan/UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>). The 2026-11-10 library-wide runs used seed 42, ran beside the other suites and emptied the build cache before each cold run; their times are this tester's.
 
@@ -75,7 +106,7 @@ Inspected on 2026-09-28 (catalog sweep of 2026-10-08 in [00-sources.md](00-sourc
 - Neither the legacy index nor `OLD` holds a general orbit-cycle implementation. The archived Pollard–rho routines use a related technique and stay with Mathematics, unmodified.
 - Not adopted in the 2026-10-08 sweep: hash-map orbit recording (needs hashing or ordering on states and `O(mu+lambda)` memory, while Brent is within a small constant of the minimal call count at constant memory); Gosper's and Nivasch's stack and multistack algorithms (find the period only, need an order, and give expected rather than worst-case space); Sedgewick–Szymanski–Yao and distinguished points (cryptanalytic time-memory trade-offs); orbit monoid folds (Graphs `FunctionalGraphFold` covers array graphs, and implicit orbits compose `CycleResult` with a fold).
 - Graphs `011-functionalgraph.hpp` `functionalOrbit` stays beside these as a different domain, walks that stop ([duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>), GR26).
-- The budgeted `step` and `failed` lambdas are repeated in `floydCycle` and `brentCycle` on purpose: a shared detail helper would need its own complexity line, which would push the header over the 8% comment cap.
+- The budgeted `step` and `failed` lambdas are repeated in `floydCycle` and `brentCycle` on purpose: a shared helper would have to carry `next`, the budget and the count, and would save no line.
 
 ## Aliases
 
@@ -88,3 +119,4 @@ Search aliases (SUP24, grab --find): 判圈算法, Floyd判圈, 弗洛伊德判�
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

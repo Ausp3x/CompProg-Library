@@ -1,7 +1,8 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
-// T: O(n), M: O(r) returned; r = maximal runs, n <= INT_MAX, max_count >= 0; false (a run above max_count) clears runs.
+// T: O(n); M: O(r)
+// D: n <= INT_MAX, max_count >= 0; E: runs = the r maximal runs {symbol, count}; N: false if a count > max_count
 template<class S> requires std::equality_comparable<typename S::value_type> && std::copy_constructible<typename S::value_type>
 bool runLengthEncode(const S &s, vector<pair<typename S::value_type, lng>> &runs,
                      lng max_count = std::numeric_limits<lng>::max()) {
@@ -16,7 +17,8 @@ bool runLengthEncode(const S &s, vector<pair<typename S::value_type, lng>> &runs
             ++runs.back().second;}}
     return true;}
 
-// T: O(r), M: O(1); r = runs.size() <= INT_MAX; false (count <= 0 or total > max_size) sets size = 0.
+// T: O(r); M: O(1)
+// D: r = runs.size() <= INT_MAX, max_size >= 0; E: size = the sum of the counts; N: false if one <= 0 or above max_size
 template<class T>
 bool runLengthSize(const vector<pair<T, lng>> &runs, lng &size, lng max_size = std::numeric_limits<lng>::max()) {
     assert(runs.size() <= INT_MAX && max_size >= 0);
@@ -26,7 +28,8 @@ bool runLengthSize(const vector<pair<T, lng>> &runs, lng &size, lng max_size = s
         n += count;}
     size = n;
     return true;}
-// T: O(r), M: O(r) returned; validates as runLengthSize; false clears spans.
+// T: O(r); M: O(r)
+// D: as runLengthSize; E: spans[i] = the decoded positions [l, r) of runs[i]; N: false as runLengthSize, no spans
 template<class T>
 bool runLengthSpans(const vector<pair<T, lng>> &runs, vector<pair<lng, lng>> &spans,
                     lng max_size = std::numeric_limits<lng>::max()) {
@@ -41,7 +44,8 @@ bool runLengthSpans(const vector<pair<T, lng>> &runs, vector<pair<lng, lng>> &sp
     spans = std::move(res);
     return true;}
 
-// T: O(r + n), M: O(n) returned; r = runs.size(), n = decoded length <= max_size <= INT_MAX; false clears s.
+// T: O(r + n); M: O(n)
+// D: as runLengthSize; E: s = the n decoded symbols; N: false as runLengthSize or n > s.max_size(), s empty
 template<class S>
 bool runLengthDecode(const vector<pair<typename S::value_type, lng>> &runs, S &s, int max_size = INT_MAX) {
     s.clear();
@@ -51,9 +55,11 @@ bool runLengthDecode(const vector<pair<typename S::value_type, lng>> &runs, S &s
     for (const auto &[x, count] : runs) { s.insert(s.end(), int(count), x); }
     return true;}
 
-// S: O(1), O(n) from a sequence, U: O(1) amortized, Q: O(1), M: O(r); r = most runs held so far; ctor needs n <= INT_MAX, pushBack 0 <= count <= INT64_MAX - length(), popBack 0 <= count <= length().
+// S: O(1), O(n) for a sequence; U: O(1) amortized; Q: O(1); M: O(r)
+// D: a sequence of n <= INT_MAX symbols, r = the most runs held so far
 template<class T> requires std::equality_comparable<T> && std::copy_constructible<T> struct RunLengthEncoder {
     vector<pair<T, lng>> runs;
+    // n = the sum of the counts
     lng n = 0;
 
     RunLengthEncoder() = default;
@@ -62,18 +68,26 @@ template<class T> requires std::equality_comparable<T> && std::copy_constructibl
 
     lng length() const { return n; }
 
+    // D: count in [0, 2^63 - 1 - length()]; E: count copies of x at the back
     void pushBack(const T &x, lng count = 1) {
         assert(0 <= count && count <= std::numeric_limits<lng>::max() - n);
-        if (!count) { return; }
+        if (count <= 0) { return; } // guard
         if (runs.empty() || runs.back().first != x) { runs.emplace_back(x, count); }
         else { runs.back().second += count; }
         n += count;}
+    // D: count in [0, length()]; E: count symbols fewer at the back
     void popBack(lng count = 1) {
         assert(0 <= count && count <= n);
+        count = std::clamp(count, lng(0), n); // guard
         n -= count;
-        while (count > 0 && !runs.empty()) {
+        while (count > 0) {
             lng k = min(count, runs.back().second);
             count -= k;
             if (!(runs.back().second -= k)) { runs.pop_back(); }}}
+
+    friend ostream &operator<<(ostream &os, const RunLengthEncoder &a) {
+        for (int i = 0; i < int(a.runs.size()); ++i) { os << (i ? " " : "") << a.runs[i].first << ' ' << a.runs[i].second; }
+        return os;}
+    template<class Out> friend void debugView(const RunLengthEncoder &a, Out &out) { out("runs", a.runs); out("n", a.n); }
 };
 template<class S> RunLengthEncoder(const S &) -> RunLengthEncoder<typename S::value_type>;

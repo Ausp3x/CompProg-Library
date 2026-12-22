@@ -18,6 +18,7 @@ periodic, Fibonacci and random texts of 2000/20000/100000 symbols against the
 linear bounds 2n and 2(n + m).
 Builds use -Wall -Wextra -Wshadow -Wconversion -Werror. Full/stress run
 optimized NDEBUG, checked assertions and ASan/UBSan; seven assertion probes.
+Literal text of << and the debugView hooks is checked in every mode.
 """
 import sys
 from pathlib import Path

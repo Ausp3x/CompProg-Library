@@ -11,8 +11,11 @@
 - Text: `string`, `string_view` and NUL-terminated character arrays hash their bytes, including embedded NUL in explicit-length views. Chunks are read with `memcpy`, so unaligned buffers are valid, and the tail is zero-padded before the length is mixed. Pointer variables (`char *` and function pointers included) hash their address without dereferencing; `nullptr` is supported.
 - Composites: `pair`, `tuple` and const-iterable input ranges mix child hashes in order; tuples and ranges also mix their length. Equality must respect the visited order, so an unordered container is never a key.
 - Cost: O(1) for scalars, O(L) for strings, O(k) for composites with `k` recursively visited elements; O(nesting depth) stack and O(1) stored state.
+- Printing (`03-cpp.md`, Printing): `os << h` writes the seed; one token, so there is no `debugView` hook. The three container aliases name types this header does not define and get no `<<`.
 - Guarantee: no universal or cryptographic collision bound; a known seed permits collision construction. The containers keep exact key equality, so collisions cost time, never correctness: expected O(1) table operations can degrade to O(n) each.
 - `safe_gp_hash_table<K, V>` is `__gnu_pbds::gp_hash_table<K, V, CustomHash>` (open addressing, linear probing, power-of-two sizes). `safe_gp_hash_table<K, V>(CustomHash(seed))` gives a reproducible seed. Under `-D_GLIBCXX_DEBUG`, PB-DS revalidates every key after each operation (roughly quartic total work), so debug-mode stress runs must not use it.
+
+An empty view without data (`string_view{}`) hashes like `""`: the tail is copied only when it has bytes, since `memcpy` from a null pointer is undefined even for length 0.
 
 Correctness: SplitMix64 composes invertible steps (addition modulo 2^64, xorshift-right, multiplication by odd constants).
 
@@ -22,7 +25,8 @@ Correctness: SplitMix64 composes invertible steps (addition modulo 2^64, xorshif
 |---|---|
 | SplitMix, scalars, 128-bit, combine | Arbitrary-precision Python fixtures, boundary and random values, inverse-mixer round trip, 128-bit high-word regression, scalar injectivity sample |
 | Conversions, enums, copies and seeds | Signed and unsigned extrema, scoped enum, bool, custom conversion, valid floats and signed zero, copy/move and the fixed process seed |
-| Pointers and strings | Pointee mutation, distinct addresses with equal values, typed, void, null and function pointers, C-string pointer versus array; lengths across every 8-byte boundary, empty, binary, high-byte, NUL and unaligned buffers, Python byte-order oracle |
+| Pointers and strings | Pointee mutation, distinct addresses with equal values, typed, void, null and function pointers, C-string pointer versus array; lengths across every 8-byte boundary, empty, an empty view without data, binary, high-byte, NUL and unaligned buffers, Python byte-order oracle |
+| `<<` of `CustomHash` | Literal texts for the seeds 0 and `2^64 - 1`, and the process seed |
 | Pairs, tuples, ranges and container aliases | Pair-collision regression; empty and nested tuples; vector, list, forward-list, array, span and vector-bool; seeded `safe_unordered_map` against `std::map`; binary-string set and seed lifetime across rehash |
 | `safe_gp_hash_table` | 100,000 seeded insert/erase operations (40 under `_GLIBCXX_DEBUG`) on keys including `INT64_MIN + [0, 2000]`, compared with `std::map` on erase results, final contents and the stored seed; default-seed pair keys |
 | Header and linkage | Each tester includes only its header; an optimized two-TU test in both link orders checks early hash values, the shared seed address and the global `Random` address. Package integration owns the aggregates. |
@@ -30,6 +34,37 @@ Correctness: SplitMix64 composes invertible steps (addition modulo 2^64, xorshif
 Modes: quick runs the optimized and checked builds with smaller hash dictionaries. Full adds ASan/UBSan, 100,000 C++ hash operations and 25,682 hash oracle cases per configuration. Stress raises the C++ workloads to 500,000 hash operations. The tester has no assertion probes.
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 758 tokens identical. Printing: `<<` of `CustomHash`, with the printing test. Other code changes: none. Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: no change.
+
+The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`):
+
+| Stage | Result |
+|---|---|
+| `002-customhash full g++` | PASS, 3 configurations, each with 25,682 exact Python hash cases and 100,000 map and set cases, both two-TU link orders (logs `SUP35-misc1`) |
+| `002-customhash full g++-14` | PASS, the same counts (logs `SUP35-misc1`) |
+| `002-customhash stress` | PASS, 3 configurations, each with 150,682 Python hash cases and 500,000 map and set cases; `MEMORY peak=205MB` |
+| `002-customhash coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 8 names measured, none over 88 lines |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `bea8f73128f6`; `05-testing.md`, Coverage), the stage `002-customhash coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/06-Miscellaneous/002-customhash_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 39 lines with a counter in 4 builds, 4 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/06-Miscellaneous/002-customhash_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 4 binaries> -instr-profile=<merged>   # header: 3 branches, none with an outcome never taken
+```
+
+- Lines never executed: 9 to 12, the initializer of `rnd`: g++ loses its count under optimization, and in a `-O0 --coverage` build of the same tester gcov counts one run of each line.
+- Branch outcomes never taken: none.
+
+Earlier runs:
 
 Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`); optimized, checked and ASan/UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>). The 2026-11-10 library-wide runs used seed 42, ran beside the other suites and emptied the build cache before each cold run; their times are this tester's.
 
@@ -67,3 +102,4 @@ Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 自定义
 - 2026-10-12: MI01 prune run (header unchanged); full passed on g++ and g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<`, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

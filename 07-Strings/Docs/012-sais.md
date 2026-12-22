@@ -25,6 +25,10 @@
 
 Correctness: positions are typed S (suffix smaller than its successor) or L, the last one L because the virtual sentinel is smaller than every symbol. LMS positions (S preceded by L), seeded at the tails of their first-symbol buckets, induce an order in which LMS substrings are sorted: one left-to-right pass places L-type predecessors at bucket heads, one right-to-left pass places S-type predecessors at bucket tails. Equal LMS substrings (same length and symbols up to and including the next LMS position; the last one, ending at the virtual sentinel, is unique) receive the same name. The reduced string of names, in text order, has at most `n/2` symbols; its suffix array orders the LMS suffixes, and a final induction in that order sorts all suffixes. When all names differ the reduced order is read directly. Each level costs O(n + alphabet) and sizes halve, so the total is linear. Kasai's lower bound `k - 1` for the next text position is the standard argument also recorded in [007-suffixarray.md](007-suffixarray.md).
 
+### Scope
+
+- `upper` drives bucket memory; sparse integer alphabets should use the generic overload. Prefix doubling, RMQ, LCE and pattern search stay in `07`, which builds through `sais` and `lcpArray`; `29` can derive a BWT from `sais`.
+
 ## Feature-to-Test Map
 
 Runnable entry: [012-sais_tester.py](<../../96-Local Testing/07-Strings/012-sais_tester.py>), with the actual-header [C++ suite](<../../96-Local Testing/07-Strings/012-sais_tester.cpp>).
@@ -39,6 +43,36 @@ Runnable entry: [012-sais_tester.py](<../../96-Local Testing/07-Strings/012-sais
 | Preconditions | Four checked subprocesses require an assertion `SIGABRT`: negative `upper`, a symbol above `upper`, a negative symbol, an `lcpArray` size mismatch. |
 
 ## Commands and Results
+
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps, on an Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1, clang 23.1.5 with llvm-cov. Comments and layout: `06-compare.py tokens` found the 1,502 tokens identical. Printing: no type to print. Other code changes: none. Contracts: `## Contracts` above.
+
+Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the split of its limits.
+
+The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+
+| Stage | Result |
+|---|---|
+| `012-sais full g++` | PASS, 3 configurations, each with 283,735 cases and 10,292,701 checks; 4 assertion probes; `MEMORY peak=1272MB` |
+| `012-sais full g++-14` | PASS, 3 configurations, each with 283,735 cases and 10,292,701 checks; 4 assertion probes; `MEMORY peak=1178MB` |
+| `012-sais stress` | PASS, 3 configurations, each with 520,882 cases and 47,853,008 checks; 4 assertion probes; `MEMORY peak=915MB` |
+| `012-sais coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 3 names measured, none over 88 lines |
+| quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
+
+Coverage run (2026-12-22, header blob `3c35e45a5539`; `05-testing.md`, Coverage), the stage `012-sais coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/012-sais_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 80 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/012-sais_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 46 branches, 7 with an outcome never taken
+```
+
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 8, 9, 60, 67, 85; line 19, `i > 0` in `lms`: its one caller starts at 1; line 91, `k < n - j` in `lcpArray`: of two neighbours in `sa` the first is smaller, so when one suffix ends within the match it is the first, and `k < n - i` ends the loop.
+
+Earlier runs:
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20. Integration and consistency are recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results).
 
@@ -97,9 +131,7 @@ No legacy SA-IS implementation exists in `OLD` (archive map and text search).
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- `upper` drives bucket memory; sparse integer alphabets should use the generic overload. Prefix doubling, RMQ, LCE and pattern search stay in `07`, which builds through `sais` and `lcpArray`; `29` can derive a BWT from `sais`.
-- The checked stress run (700,000 symbols) took 55.1 s on g++ on 2026-11-10, within the 720 s limit. The latest g++-14 stress time on record is 187 s (g++ then 157 s), over the former 180 s limit; no g++-14 stress run is recorded since.
+None.
 
 ## Aliases
 
@@ -113,3 +145,4 @@ Search aliases (SUP24, grab --find): SA-IS, suffix array; Library Checker `suffi
 - 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

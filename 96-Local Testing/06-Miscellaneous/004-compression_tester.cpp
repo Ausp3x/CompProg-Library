@@ -1,5 +1,6 @@
 #include "../../06-Miscellaneous/004-compression.hpp"
 #include "../../02-Data Structures/061-hashmap.hpp"
+#include "../00-print.hpp"
 
 ulng test_seed = 0;
 string context;
@@ -169,6 +170,29 @@ void customCases() {
     hashedTypes<StdHashed>(); hashedTypes<FlatHashed>();
     cout << "PASS custom comparators/equivalence, proxy storage, offline endpoint slabs, argsort, counting extrema, points, hashed encounters\n";}
 
+// Printing (05-testing.md, Coverage).
+void same(const string &what, const string &actual, const string &expected) {
+    if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
+template<class E>
+void printEncounter(const string &what) {
+    E e; same(what + " empty <<", printOf(e), ""); same(what + " empty hook", viewOf(e), "{}\n");
+    e.add(7); same(what + " one <<", printOf(e), "7");
+    e.add(-2); e.add(7); e.add(5);
+    same(what + " <<", printOf(e), "7 -2 5"); same(what + " hook", viewOf(e), "{7, -2, 5}\n");}
+void printing() {
+    using Points = vector<pair<lng, lng>>;
+    auto none = compressPoints(Points{}), one = compressPoints(Points{{4, -4}}), some = compressPoints(Points{{5, 1}, {-3, 9}, {5, 9}});
+    same("PointCompression empty <<", printOf(none), "\n\n");
+    same("PointCompression empty hook", viewOf(none), "xs: \nys: \nids: {}\n");
+    same("PointCompression one <<", printOf(one), "4\n-4\n0 0");
+    same("PointCompression <<", printOf(some), "-3 5\n1 9\n1 0 0 1 1 1");
+    same("PointCompression hook", viewOf(some), "xs: -3 5\nys: 1 9\nids: {(1, 0), (0, 1), (1, 1)}\n");
+    printEncounter<EncounterCompression<lng>>("EncounterCompression");
+    printEncounter<StdHashed<lng>>("HashedEncounterCompression"); printEncounter<FlatHashed<lng>>("HashedEncounterCompression HashMap");
+    EncounterCompression<bool> bits; bits.add(true); bits.add(false);
+    same("EncounterCompression<bool> <<", printOf(bits), "1 0");
+    cout << "PASS printing: << and debugView of PointCompression, EncounterCompression and HashedEncounterCompression\n";}
+
 void oracle() {
     int n, q, counting;
     while (cin >> n >> q >> counting) {
@@ -223,7 +247,7 @@ int main(int argc, char **argv) {
             for (auto &x : input) { x = code % 5 - 2; code /= 5; }
             checkVector(input); ++arrays;}}
     cout << "PASS exhaustive arrays=" << arrays << " max_length=" << bound << '\n';
-    customCases(); std::mt19937_64 gen(test_seed);
+    customCases(); printing(); std::mt19937_64 gen(test_seed);
     int count = mode == "quick" ? 100 : mode == "full" ? 1000 : 10000;
     for (int i = 0; i < count; ++i) {
         int n = int(gen() % 101); vector<lng> input(n);
