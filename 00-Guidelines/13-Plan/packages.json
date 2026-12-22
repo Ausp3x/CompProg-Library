@@ -1228,19 +1228,18 @@
       "folder": "support",
       "size": "M",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [
         "SUP41"
       ],
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Debug Lite (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `01-Core/Docs/00-notes.md`, Template and Debug): `01-Core/02-debug_lite.hpp`, a Lite form under the Contest profile on Opus (`03-cpp.md`, Lite Forms), printing the same text as `02-debug.hpp` for every value it handles, without trees, Graphviz and helper functions, in at most 88 lines as `grab` prints it; it calls the `debugView` hooks, printing `out.node` as a flat list, when that fits, else library types through `<<`; if it cannot fit, ask which features drop. Tested against `02-debug.hpp`'s output on shared values; in the notebook.",
-      "evidence": [],
-      "note": "",
-      "followups": [
-        "Lite forms have no << (user decision 2026-12-20, 03-cpp.md, Lite Forms; filed by SUP44): Debug Lite prints a Lite type only through its debugView hooks, so its fallback to << (01-Core/Docs/00-notes.md, Template and Debug) cannot reach Lite types; it must call the hooks or say which Lite types it leaves unprinted"
-      ]
+      "focus": "Debug Lite (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `01-Core/Docs/00-notes.md`, Template and Debug): `01-Core/02-debug_lite.hpp`, a Lite form under the Contest profile on Opus (`03-cpp.md`, Lite Forms), printing the same text as `02-debug.hpp` for every value it handles, without trees, Graphviz and helper functions, in at most 188 lines for the whole file (user decision 2026-12-22, replacing 88); it calls the `debugView` hooks, printing `out.node` as a flat list, when that fits, else library types through `<<`; if it cannot fit, ask which features drop. Tested against `02-debug.hpp`'s output on shared values; in the notebook.",
+      "evidence": [
+        "01-Core/Docs/02-debug.md"
+      ],
+      "note": ""
     },
     {
       "id": "C01",

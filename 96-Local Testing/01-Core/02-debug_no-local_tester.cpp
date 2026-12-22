@@ -1,4 +1,8 @@
+#ifdef DEBUG_LITE
+#include "../../01-Core/02-debug_lite.hpp"
+#else
 #include "../../01-Core/02-debug.hpp"
+#endif
 
 constexpr const char *GREEN = "\033[1;32m";
 constexpr const char *RED = "\033[1;31m";

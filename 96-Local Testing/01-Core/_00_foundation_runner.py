@@ -17,7 +17,8 @@ _00_memory_cap.ensure()
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-NEED = {"02-debug_tester.cpp": (800, 1500), "02-debug_tools_tester.cpp": (700, 1150), "other": (500, 800)}  # a compile's peak MB, plain and sanitized
+NEED = {"02-debug_tester.cpp": (800, 1500), "02-debug_tools_tester.cpp": (700, 1150),
+        "02-debug_lite_tester.cpp": (800, 1500), "02-debug_lite_shared_tester.cpp": (600, 1150), "other": (500, 800)}  # a compile's peak MB, plain and sanitized
 COMPILE_SECONDS = 360  # 02-debug_tester.cpp sanitized took 76 s alone; beside other sessions 155 s, and its plain coverage build 174 s (2026-12-22)
 # The violated preconditions 02-debug_tools_tester.cpp takes as its argument, each an assertion failure in the checked build.
 DEBUG_PRECONDITIONS = ("slice-negative-start", "slice-inverted-range", "tracer-depth", "tree-empty-zoom", "tree-no-levels", "heap-root",
@@ -75,13 +76,13 @@ def run_suite(name, sources, compile_check=None):
             for config, flags in configs:
                 for source in sources:
                     binary, mark = Path(temp) / f"{Path(source).stem}-{config}", builder.stopwatch()
-                    execute([binary], f"{config} run {source}")
+                    execute([binary], f"{config} run {source}", seconds=360)  # the ASan stress run of 02-debug_lite_tester.cpp took 109 s at load 25 on 16 CPUs (2026-12-23)
                     if source == "02-debug_tools_tester.cpp" and config == "checked":
                         for case in DEBUG_PRECONDITIONS:
                             execute([binary, case], f"{config} precondition {case}", expected=-signal.SIGABRT)
                     builder.report(mark, f"{Path(source).stem} {config}", args.mode, compiled[config, source])
             if compile_check:
-                execute([sys.executable, HERE / compile_check], "standalone/multiple-TU/macro compilation", seconds=900)  # its uncached coverage builds took 104 s beside other sessions (2026-12-22)
+                execute([sys.executable, HERE / compile_check], "standalone/multiple-TU/macro compilation", seconds=1800)  # its uncached coverage builds of both debug headers took 531 s at load 30 on 16 CPUs (2026-12-23)
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
         message = str(error)
         if not sys.stderr.isatty():

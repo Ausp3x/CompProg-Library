@@ -130,7 +130,7 @@ test_member_lookup, test_repo_dijkstra_relax, test_access_labels, test_debug_vie
 test_lite_copies_namespaced, test_lite_copies_operators, test_lite_copies_members;
 harness Lite forms (lite, lite_roots, check_ops compiling each Lite file and failing a form, with what it uses, above 88 counted lines: 88
 passes, 89 fails, a file of two independent forms of 88 and 10 lines passes, an overload counts with every form of its name, a hook uncounted;
-Debug Lite and an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic,
+Debug Lite whole: 189 lines fail; an 08-Python _lite.py whole: 88 lines pass, 89 fail) and the lite report (measure over Basic,
 Advanced and notebook-selected implemented rows, template excluded, names declaring nothing left out; formed() by a
 `<name>Lite` of the Lite file, a member through its type's form, a Docs/00-notes.md line naming the header file and the
 operation and saying no Lite form, not one naming another operation or not saying it; report_lite with --check and --filter; py_measure on hand-counted modules: comments, decorators, a class whole for
@@ -1774,7 +1774,7 @@ HARN_FILES = {
     '08-Python/01-py.py': PY_MAIN, '08-Python/01-py_lite.py': 'def scaleLite(x):\n    return x\n',
     '08-Python/02-fit_lite.py': 'class FitLite:\n    def __init__(self):\n' + '        self.x = 0\n' * 86 + '\n    def __repr__(self):\n        return "x"\n',
     '08-Python/03-over_lite.py': 'def overLite(x):\n' + '    x += 1\n' * 87 + '    return x\n\n',
-    '01-Core/02-debug_lite.hpp': '#pragma once\n#define trace(...) 0\n' + '// x\n' * 87,
+    '01-Core/02-debug_lite.hpp': '#pragma once\n#define trace(...) 0\n' + '// x\n' * 187,
     '98-Team Notebook/02-selection.json': json.dumps({'selected': ['01-Core/01-template.hpp', f'{R5_DS}/22-hook.hpp']}) + '\n'}
 
 
@@ -2279,7 +2279,7 @@ class LiteHarness(Base):
         text = re.sub(r'\x1b\[[0-9;]*m', '', out.getvalue())
         fails = [l for l in text.splitlines() if l.startswith('FAIL')]
         self.eq((failures, fails), (3, [f'FAIL {R5_DS}/21-big_lite.hpp: bigLite88 prints 90 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
-                                        'FAIL 01-Core/02-debug_lite.hpp: 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)',
+                                        'FAIL 01-Core/02-debug_lite.hpp: 189 lines, above the Debug Lite cap of 188 (03-cpp.md, Lite Forms)',
                                         'FAIL 08-Python/03-over_lite.py: overLite prints 89 lines, above the Lite cap of 88 (03-cpp.md, Lite Forms)']),
                 out=text, what='each form with what it uses: 88 lines pass, 89 fail, two forms of 88 and 10 lines in one file pass, a one-line '
                                        'overload counts with its name (90 lines), a debugView hook or __repr__ counts nothing')

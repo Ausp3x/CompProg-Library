@@ -15,7 +15,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **C03** (fable, L): 01-Core — modint; 4 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; 1 follow-up(s); waits for C17.
-- [!] **C01** (opus, M): 01-Core — template, debug; 3 follow-up(s); waits for SUP42.
+- [!] **C01** (opus, M): 01-Core — template, debug; 3 follow-up(s).
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp`.
 - [!] **C04** (fable, XL): 01-Core — infint; 10 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22.
@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-34 of 50 verified, 24 with work left; the first 8 in order (`plan.py status support` lists all):
+35 of 50 verified, 23 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
 - [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
-- [ ] **SUP42** (opus, M): Debug Lite; 1 follow-up(s).
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
 - [!] **SUP16** (opus, M): Parallel test runner and integration build; 1 follow-up(s).
 - [!] **SUP08** (opus, L): Documentation site generator, header pages and dependency charts; 4 follow-up(s).
 - [!] **SUP20** (opus, M): Mutation testing of the testers; 2 follow-up(s).
 - [!] **SUP21** (opus, L): Mutation testing in every package; 3 follow-up(s).
+- [-] **SUP03** (opus, S): Online solution coverage and expansion audit; waits for C31.
 
 ### Research
 

@@ -3,7 +3,7 @@
   "title": "Team Notebook",
   "selected": [
     "01-Core/01-template.hpp",
-    "01-Core/02-debug.hpp"
+    "01-Core/02-debug_lite.hpp"
   ],
   "include_notes": true,
   "include_printing": true,

@@ -23,7 +23,7 @@ python3 01-notebook.py build
 
 `save --select` adds the include dependencies of the selected headers, each before the first source that needs it unless it is selected later, and prints them; `--no-deps` keeps the selection as given. `save --clear` removes every selected source. `--notes`/`--no-notes`, `--printing`/`--no-printing` and `--print-mode`/`--no-print-mode` set the three checkboxes. `save --help` lists every control.
 
-The checked-in [selection](02-selection.json) starts with the contest notes, the template and the debug header; add what the team needs for its rules and page budget. The order of the JSON array, like the order of repeated `--select` flags, is print order. [Contest notes](03-notes.md) use a short Markdown subset (`#`, `##`, `-` and plain paragraphs). The generated `04-notebook.tex` and the PDF are build artifacts; rebuild after changing a source or the notes.
+The checked-in [selection](02-selection.json) starts with the contest notes, the template and Debug Lite (`01-Core/02-debug_lite.hpp`, the short form of the debug header); add what the team needs for its rules and page budget. The order of the JSON array, like the order of repeated `--select` flags, is print order. [Contest notes](03-notes.md) use a short Markdown subset (`#`, `##`, `-` and plain paragraphs). The generated `04-notebook.tex` and the PDF are build artifacts; rebuild after changing a source or the notes.
 
 ## Requirements and Behavior
 

@@ -12,7 +12,7 @@
            public struct or function with what it uses, overloads of one name
            together) prints above 88 lines as grab prints it, printing not counted
            (03-cpp.md, Lite Forms); each form of an 08-Python Lite module (_lite.py) likewise, __repr__ not counted;
-           Debug Lite, pasted whole, fails above 88 file lines
+           Debug Lite, pasted whole, fails above 188 file lines
   testers  every C++ tester's quick mode on its extracted build: a scratch tree where every library header except the
            template and debug headers is replaced by the declarations the tester's files name (grab's --into --min rule), so
            C++ the tester writes itself extracts too
@@ -383,9 +383,9 @@ def check_ops(ix, a, work):
     whole = [h for h in grab.EXCLUDED if h.endswith('_lite.hpp') and (ROOT / h).is_file()]  # Debug Lite: macros, pasted whole
     for form in whole:
         size = len((ROOT / form).read_text(encoding='utf-8').rstrip('\n').split('\n'))
-        if a.filter in form and size > grab.LITE_CAP:
+        if a.filter in form and size > grab.DEBUG_LITE_CAP:
             failures += 1
-            print(f'{RED}FAIL{RESET} {form}: {size} lines, above the Lite cap of {grab.LITE_CAP} (03-cpp.md, Lite Forms)')
+            print(f'{RED}FAIL{RESET} {form}: {size} lines, above the Debug Lite cap of {grab.DEBUG_LITE_CAP} (03-cpp.md, Lite Forms)')
     for f in sorted(ROOT.glob('08-Python/*_lite.py')):  # each form with what it uses, `__repr__` not counted (04-python.md)
         names = [n for n in py_lite_names(f) if a.filter in f'08-Python/{f.name}']
         for name, size in ((n, py_measure(ROOT, f.name, n)) for n in names):

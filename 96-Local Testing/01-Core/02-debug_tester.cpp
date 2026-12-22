@@ -1,3 +1,4 @@
+// The literal tests of both headers: 02-debug_lite_tester.cpp includes this file; DEBUG_LITE guards what Debug Lite leaves out.
 #include "02-debug_test_support.hpp"
 
 void testScalars() {
@@ -138,8 +139,10 @@ void testStrings() {
     check(Raw{string(30, '1') + string(941, '2') + string(30, '3')},
           string(30, '1') + "... 941 more ..." + string(30, '3'), "stream text of 1001 characters");
     check(Raw{string(1000, 'x') + "\n\n"}, string(1000, 'x'), "dropped line breaks do not count");
+#ifndef DEBUG_LITE
     check(Debug::all(string(1001, 'x')), '"' + string(1001, 'x') + '"', "all prints a long string in full");
     check(Debug::all(Raw{string(1001, 'x')}), string(1001, 'x'), "all prints a long stream text in full");
+#endif
 
     check(Raw{"ab\ncd\n\n"}, "ab\ncd", "trailing line breaks dropped, inner kept");
     check(Raw{""}, "", "empty stream text");
@@ -156,6 +159,7 @@ void testTuplesAndAggregates() {
     check(tuple<int, string, bool>{1, "a", true}, "(1, \"a\", true)", "tuple");
     check(Custom::TupleLike{2, "x"}, "(2, \"x\")", "custom tuple protocol");
 
+#ifndef DEBUG_LITE
     static_assert(Debug::aggregateSize<Agg0>() == 0 && Debug::aggregateSize<Agg1>() == 1 && Debug::aggregateSize<Agg2>() == 2);
     static_assert(Debug::aggregateSize<Agg7>() == 7 && Debug::aggregateSize<Agg8>() == 8 && Debug::aggregateSize<Agg9>() == 9);
     static_assert(Debug::aggregateSize<Arrays>() == 3 && Debug::aggregateSize<NoDefault>() == 2);
@@ -164,10 +168,13 @@ void testTuplesAndAggregates() {
     check(InitFirst{}, "(3, 4)", "aggregate whose first member has only a default initializer");
     check(InitMiddle{}, "(1, 3, 4)", "aggregate whose middle member has only a default initializer");
     check(InitLast{}, "(1, 2, 3)", "aggregate whose last member has an explicit default constructor");
+#endif
     check(WideFirst{7, 3}, "(7, 3)", "aggregate whose first member converts from anything");
     check(WideLast{3, 7}, "(3, 7)", "aggregate whose last member converts from anything");
     check(Arrays{{1, 2}, 3, {4, 5}}, "({1, 2}, 3, {4, 5})", "aggregate with array members");
+#ifndef DEBUG_LITE
     check(NoDefault{3, 4}, "(3, 4)", "aggregate whose first member has no default");
+#endif
     check(Agg0{}, "{}", "empty aggregate");
     check(Agg1{4}, "(4)", "aggregate size 1");
     check(Agg2{4, "q"}, "(4, \"q\")", "aggregate size 2");
@@ -178,10 +185,14 @@ void testTuplesAndAggregates() {
     check(Agg7{1, 2, 3, 4, 5, 6, 7}, "(1, 2, 3, 4, 5, 6, 7)", "aggregate size 7");
     check(Agg8{1, 2, "c", {3, 4}, {5, 6}, {7, "d", true}, {8, 9}, false}, "(1, 2, \"c\", {3, 4}, (5, 6), (7, \"d\", true), {8, 9}, false)",
           "aggregate size 8");
+#ifndef DEBUG_LITE
     check(Agg9{1, 2, 3, 4, 5, 6, 7, 8, 9}, "<aggregate: provide operator<< or debugView>", "aggregate over supported size");
+#endif
 
     check(std::optional<int>{}, "nullopt", "optional absent");
+#ifndef DEBUG_LITE
     check(std::nullopt, "nullopt", "nullopt tag");
+#endif
     check(std::optional<vector<int>>{{1, 2}}, "optional({1, 2})", "optional vector");
     check(std::optional<std::optional<int>>{std::in_place}, "optional(nullopt)", "nested optional absence");
     check(std::variant<int, string>{3}, "variant[0](3)", "variant first");
@@ -219,10 +230,12 @@ void testRanges() {
     check(std::unordered_multiset<int>{5, 1, 5}, "{1, 5, 5}", "unordered multiset sorted");
     check(std::unordered_map<string, int>{{"b", 2}, {"c", 3}, {"a", 1}}, "{\"a\": 1, \"b\": 2, \"c\": 3}", "unordered map sorted by key");
     check(std::unordered_multimap<int, char>{{7, 'x'}, {3, 'y'}}, "{3: 'y', 7: 'x'}", "unordered multimap sorted by key");
+#ifndef DEBUG_LITE
     std::unordered_set<NoLess> plain{{3}, {1}, {2}};
     vector<int> order;
     for (const NoLess &x : plain) { order.push_back(x.x); }
     check(plain, listed(0, 3, "{", "}", [&](int i) { return "(" + std::to_string(order[i]) + ")"; }), "unordered key without < in iteration order");
+#endif
 
     indexed_set<int> os;
     check(os, "{}", "empty indexed_set");
@@ -252,11 +265,13 @@ void testRanges() {
     check(packed[1], "false", "vector<bool> reference false");
     bitset<4> bs(5);
     expectEq(Debug::to_string(bs[0]) + Debug::to_string(bs[1]), "truefalse", "bitset reference proxies");
-    check(Flag{true}, "true", "bool-convertible class with flip is a bit proxy");
+#ifndef DEBUG_LITE
     static_assert(Debug::IS_BIT_PROXY<vector<bool>::reference> && Debug::IS_BIT_PROXY<bitset<4>::reference> && Debug::IS_BIT_PROXY<Flag>);
     static_assert(!Debug::IS_BIT_PROXY<bool> && !Debug::IS_BIT_PROXY<bitset<4>> && !Debug::IS_BIT_PROXY<vector<bool>> && !Debug::IS_BIT_PROXY<Raw>);
     std::istringstream in("4 5 6 x");
-    check(std::views::istream<int>(in), "{4, 5, 6}", "input-only range");}
+    check(std::views::istream<int>(in), "{4, 5, 6}", "input-only range");
+#endif
+    check(Flag{true}, "true", "bool-convertible class with flip is a bit proxy");}
 
 void testAdaptors() {
     queue<int> q;
@@ -306,6 +321,8 @@ void testLayout() {
     check(map<int, vector<int>>{{1, {5}}, {20, {100}}}, "{  1: {  5},\n  20: {100}}", "keys and values share one width");
     check(map<string, vector<int>>{{"ab", {1, 2}}, {"c", {30}}}, "{\"ab\": { 1,  2},\n \"c\": {30}}", "string keys are not padded");
     check(map<int, vector<vector<int>>>{{1, {{1}, {2}}}, {2, {{3}}}}, "{1: {{1},\n     {2}},\n\n 2: {{3}}}", "a value hangs under its own bracket");
+    check(map<int, vector<vector<int>>>{{-1000, {{1, 2}, {3, 40}}}}, "{-1000: {{ 1,  2},\n         { 3, 40}}}", "a key outside the broken sequence does not widen it");
+    check(map<int, vector<vector<int>>>{{-1000, {{1, 2}, {3, 40}}}, {5, {}}}, "{-1000: {{    1,     2},\n         {    3,    40}},\n\n     5: {}}", "a key inside it does");
     check(map<vector<int>, int>{{{1}, 10}, {{2}, 3}}, "{{1}: 10, {2}: 3}", "sequence keys do not break lines");
 
     check(vector<pair<int, int>>{{1, 2}, {30, 4}}, "{(1, 2), (30, 4)}", "pairs stay inline");
@@ -412,7 +429,7 @@ string debugString(const Outline &x) { return "Outline" + Debug::to_string(x.p);
 struct Sketch { Sketch(const vector<Outline>&) {} Sketch(const FreeHook<int>&) {} };
 template<class Out> void debugView(const Sketch&, Out &out) { out("sketch", 0); }
 struct Slate { Slate(const vector<Outline>&) {} Slate(const FreeHook<int>&) {} };
-void debugView(const Slate&, Debug::Builder::View &out) { out("slate", 0); }
+void debugView(const Slate&, HookView &out) { out("slate", 0); }
 template<typename T> struct FreeText { T x; };
 template<typename T> string debugString(const FreeText<T> &a) { return "F" + std::to_string(a.x); }
 struct Pair { int a, b; };
@@ -468,8 +485,10 @@ void testHooks() {
     check(tuple(One, Two, Tri, Four, Named::Five), "(1, [marked: 2], 3, 4, N5)", "a hook of an integer does not take an enum, the enum's own does");
     check(Catch::Value::X, "V6", "an enum's debugString for every type of its namespace");
     check(CatchView::X, "[any: 7]", "an enum's debugView for every type of its namespace");
+#ifndef DEBUG_LITE
     // Debug::tree asserts the same
     static_assert(!Debug::Builder::OWN_VIEW<vector<FromVector>> && Debug::Builder::OWN_VIEW<Forest<>>);
+#endif
 
     // laying out every field on the line being tried would take time quadratic in their number
     Fields<vector<vector<int>>> blocks;
@@ -477,7 +496,7 @@ void testHooks() {
     for (int i = 0; i < 20000; ++i) {
         blocks.fields.push_back({"a", {{1, 2}, {3, 4}}});
         all += string(i ? "," : "") + "\n  a: {{1, 2},\n      {3, 4}}";}
-    check(Debug::all(blocks), all + "]", "a record of 20000 matrices");
+    check(blocks, all + "]", "a record of 20000 matrices");
 
     // with an exponential layout the 60 levels would not end
     string want;
@@ -509,7 +528,9 @@ void testLimits() {
     string many = "[\n";
     for (int i = 0; i < 20000; ++i) { many += "  f: " + std::to_string(i) + ",\n"; }
     check(Halves{20000, 20000}, many + "  n: 0,\n  n: 1,\n  n: 2,\n  ... 19994 more ...,\n  n: 19997,\n  n: 19998,\n  n: 19999]", "many fields before many nodes");
+#ifndef DEBUG_LITE
     check(Split{6, 994}, Debug::to_string(Debug::all(Split{6, 994})), "1000 nodes in two runs print in full");
+#endif
     check(string(29, 'x') + "é" + string(1000, 'y') + "é" + string(29, 'z'),
           '"' + string(29, 'x') + "é... 1002 more ..." + string(29, 'z') + '"', "a cut keeps UTF-8 characters whole");
     check(string(29, 'x') + "😀" + string(1000, 'y'), '"' + string(29, 'x') + "😀... 970 more ..." + string(30, 'y') + '"', "a cut after the first of four bytes");
@@ -525,15 +546,19 @@ void testLimits() {
     check(std::list<int>(v.begin(), v.end()), CUT, "list over the limit");
     check(set<int>(v.begin(), v.end()), CUT, "set over the limit");
     check(std::unordered_set<int>(v.begin(), v.end()), CUT, "unordered set over the limit is sorted first");
+#ifndef DEBUG_LITE
     check(std::views::iota(0, 1000000000), "{0, 1, 2, ... 999999994 more ..., 999999997, 999999998, 999999999}", "a random-access range is skipped, not walked");
+#endif
     map<int, int> m;
     for (int x : v) { m[x] = 2 * x; }
     check(m, "{0: 0, 1: 2, 2: 4, ... 995 more ..., 998: 1996, 999: 1998, 1000: 2000}", "map over the limit");
     check(map<vector<int>, int>{{v, 5}}, "{" + CUT + ": 5}", "sequence key over the limit");
+#ifndef DEBUG_LITE
     std::stringstream in;
     for (int i = 0; i < 2000; ++i) { in << i << ' '; }
     check(std::views::istream<int>(in), "{0, 1, 2, ... 1994 more ..., 1997, 1998, 1999}", "input-only range over the limit read once");
     require(in.eof(), "input-only range consumed to its end");
+#endif
 
     // 1000 = 994 + 6, 1001 = 995 + 6 = 994 + 7
     auto rows = [](int a, int b) { return vector<vector<int>>{iotaVector(a), iotaVector(b)}; };
@@ -562,6 +587,15 @@ void testLimits() {
     check(pair(vector<int>(600, 1), vector<int>(401, 2)), "({1, 1, 1, ... 594 more ..., 1, 1, 1}, {2, 2, 2, ... 395 more ..., 2, 2, 2})",
           "one count over the whole value");
 
+#ifndef DEBUG_LITE
+    check(Debug::all(iotaVector(1001)), upTo(0, 1001), "all in full");
+    check(Debug::all(vector<vector<int>>{iotaVector(1001)}), "{" + upTo(0, 1001) + "}", "all in full, nested");
+    check(pair(Debug::all(v), 1), "(" + upTo(0, 1001) + ", 1)", "all inside a value");
+    check(pair(Debug::all(v), v), "(" + upTo(0, 1001) + ", " + CUT + ")", "all beside a cut range");
+    vector<int> thousand = iotaVector(1000);
+    check(pair(Debug::all(v), thousand), "(" + upTo(0, 1001) + ", " + upTo(0, 1000) + ")", "all is not counted");
+#endif
+
     vector<tuple<int, string, int>> nodes;
     for (int i = 0; i < 1001; ++i) { nodes.push_back({0, std::to_string(i), i}); }
     check(Forest<>{nodes, 7}, "[n: 7, 0: 0, 1: 1, 2: 2, ... 995 more ..., 998: 998, 999: 999, 1000: 1000]", "1001 nodes, the field before them kept");
@@ -570,14 +604,7 @@ void testLimits() {
     require(text.find("more") == string::npos && std::count(text.begin(), text.end(), '\n') == 1000, "1000 nodes in full, one per line");
     Fields<int> fields;
     for (int i = 0; i < 1001; ++i) { fields.fields.push_back({"f", i}); }
-    require(Debug::to_string(fields).find("more") == string::npos, "fields are never cut");
-
-    check(Debug::all(iotaVector(1001)), upTo(0, 1001), "all in full");
-    check(Debug::all(vector<vector<int>>{iotaVector(1001)}), "{" + upTo(0, 1001) + "}", "all in full, nested");
-    check(pair(Debug::all(v), 1), "(" + upTo(0, 1001) + ", 1)", "all inside a value");
-    check(pair(Debug::all(v), v), "(" + upTo(0, 1001) + ", " + CUT + ")", "all beside a cut range");
-    vector<int> thousand = iotaVector(1000);
-    check(pair(Debug::all(v), thousand), "(" + upTo(0, 1001) + ", " + upTo(0, 1000) + ")", "all is not counted");}
+    require(Debug::to_string(fields).find("more") == string::npos, "fields are never cut");}
 
 // Formatter of nested vectors by whole blocks of lines, sharing no step with the column-based layout under test.
 using Lines = vector<string>;
@@ -664,6 +691,108 @@ void testRandomNesting() {
         fillRandom(d, rng, real);
         check(d, renderOracle(d), "random float depth 4" + label);}}
 
+// D: fn returns the line of its debug calls, which stands as @ in expected
+void checkPrint(const std::function<int()> &fn, const string &expected, const string &label) {
+    int line = 0;
+    string actual = captureCerr([&]() { line = fn(); }), want;
+    for (char c : expected) { want += c == '@' ? "[L" + std::to_string(line) + "]" : string(1, c); }
+    expectEq(actual, want, label);}
+
+void testPrint() {
+#ifndef DEBUG_LITE
+    Debug::color = false;
+#endif
+    Debug::dep = 0;
+    int x = 7;
+    checkPrint([&]() { debug(x, string("bee"), vector<int>{1, 2}); return __LINE__; },
+               "@ [x, string(\"bee\"), vector<int>{1, 2}]: 7 \"bee\" {1, 2}\n", "debug on one line");
+    checkPrint([&]() { debug(); return __LINE__; }, "@ []:\n", "debug without arguments");
+    vector<vector<int>> a{{1, 2}, {3, 4}};
+    checkPrint([&]() { debug(a); return __LINE__; }, "@ [a]:\n{{1, 2},\n {3, 4}}\n", "a tall value starts on the next line");
+    checkPrint([&]() { debug(x, a, "s"); return __LINE__; }, "@ [x, a, \"s\"]:\n7\n{{1, 2},\n {3, 4}}\n\"s\"\n",
+               "beside a tall value each argument takes a line");
+#ifndef DEBUG_LITE
+    checkPrint([&]() { debug(Debug::tree(Debug::heap(vector<int>{0, 1, 2}))); return __LINE__; },
+               "@ [Debug::tree(Debug::heap(vector<int>{0, 1, 2}))]:\n1: 1\n└─ 2: 2\n", "a drawn tree");
+#endif
+    checkPrint([&]() {
+        trace("t");
+        debug(x); debug(a, x); return __LINE__;},
+               ">> t\n  @ [x]: 7\n  @ [a, x]:\n  {{1, 2},\n   {3, 4}}\n  7\n<< t\n", "every line takes the trace indentation");
+#ifndef DEBUG_LITE
+    Debug::color = true;
+    checkPrint([&]() { debug(x); return __LINE__; }, "\033[1;31m@ [x]:\033[0m 7\n", "coloured prefix");
+    checkPrint([&]() { debug(a); return __LINE__; }, "\033[1;31m@ [a]:\033[0m\n{{1, 2},\n {3, 4}}\n", "coloured prefix of a tall value");
+    Debug::color = false;
+#endif
+
+    int evaluations = 0, line = 0;
+    string expected;
+    for (int i = 1; i <= 1000; ++i) { expected += "@ [++evaluations]: " + std::to_string(i) + "\n"; }
+    checkPrint([&]() {
+        for (int i = 0; i < 1003; ++i) { debug(++evaluations); line = __LINE__; }
+        return line;}, expected + "@ [++evaluations]: printed 1000 times, the rest is suppressed\n", "one line prints 1000 times");
+    require(evaluations == 1003, "suppressed calls still evaluate their arguments");
+#ifdef DEBUG_LITE
+    require(Debug::calls.at(line) == 1003, "calls counted per line");
+    Debug::calls.clear();
+#else
+    require(Debug::calls.count.at(line) == 1003, "calls counted per line");
+    Debug::calls.count.clear();
+    expectEq(captureCerr([]() { Debug::Calls calls{{{3, 1000}, {12, 1001}, {15, 1234}}}; }),
+             "[L12]: 1 prints suppressed\n[L15]: 234 prints suppressed\n", "suppressed prints reported at the end");
+#endif
+
+    evaluations = 0;
+    captureCerr([&]() {
+        int answer = true ? (debug(++evaluations), 7) : 0;
+        require(answer == 7 && evaluations == 1, "debug expression once");
+        bool skipped = false && (debug(++evaluations), true);
+        require(!skipped && evaluations == 1, "debug short-circuit context");
+        if (true) debug(++evaluations); else evaluations = 99;
+        require(evaluations == 2, "debug dangling else context");});
+
+    static_assert(std::is_same_v<decltype(debugv(x)), int&> && std::is_same_v<decltype(debugv(x + 1)), int>);
+    static_assert(std::is_same_v<decltype(debugv(std::as_const(x))), const int&>);
+    checkPrint([&]() { require(&debugv(x) == &x, "debugv returns the lvalue itself"); return __LINE__; }, "@ [x]: 7\n", "debugv prints");
+    checkPrint([&]() { x = debugv(x * 2) + 1; return __LINE__; }, "@ [x * 2]: 14\n", "debugv in an expression");
+    require(x == 15, "debugv returns its value");
+    checkPrint([&]() { require(debugv(Custom::MoveOnly(4)).x == 4, "debugv moves an rvalue"); return __LINE__; },
+               "@ [Custom::MoveOnly(4)]: 4\n", "debugv of a move-only value");
+    captureCerr([&]() { require((debugv(vector<int>{1, 2}).size() == 2), "debugv with commas in braces"); });}
+
+void testTracer() {
+    Debug::dep = 0;
+    expectEq(string(Debug::indent()), "", "indent zero");
+    Debug::dep = 3;
+    expectEq(string(Debug::indent()), string(6, ' '), "indent normal");
+    Debug::dep = 100;
+    expectEq(string(Debug::indent()), string(128, ' '), "indent clamp");
+    Debug::dep = std::numeric_limits<int>::max();
+    expectEq(string(Debug::indent()), string(128, ' '), "indent large without overflow");
+    Debug::dep = -1;
+    expectEq(string(Debug::indent()), "", "indent negative clamp");
+    Debug::dep = 0;
+
+    expectEq(captureCerr([]() {
+        {
+            Debug::Tracer t("scope");
+            require(Debug::dep == 1, "tracer increments depth");
+        }
+        require(Debug::dep == 0, "tracer decrements depth");}), ">> scope\n<< scope\n", "direct tracer output");
+    expectEq(captureCerr([]() {
+        Debug::Tracer outer("outer");
+        {
+            Debug::Tracer inner("inner");
+        }}), ">> outer\n  >> inner\n  << inner\n<< outer\n", "nested tracer output");
+#ifndef DEBUG_LITE
+    require(!std::is_copy_constructible_v<Debug::Tracer>, "Tracer must not be copy constructible");
+    require(!std::is_copy_assignable_v<Debug::Tracer>, "Tracer must not be copy assignable");
+    require(!std::is_move_constructible_v<Debug::Tracer>, "Tracer must not be move constructible");
+    require(!std::is_move_assignable_v<Debug::Tracer>, "Tracer must not be move assignable");
+#endif
+    expectEq(captureCerr([]() { trace("a"); trace("b"); }), ">> a\n  >> b\n  << b\n<< a\n", "two trace macros on one line");}
+
 int main() {
     testScalars();
     testFloats();
@@ -676,4 +805,6 @@ int main() {
     testHooks();
     testLimits();
     testRandomNesting();
+    testPrint();
+    testTracer();
     pass();}

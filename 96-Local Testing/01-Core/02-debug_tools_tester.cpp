@@ -288,96 +288,6 @@ void testLibraryHooks() {
     check(Bitset(), "", "empty Bitset");
     check(Bitset(1001), string(30, '0') + "... 941 more ..." + string(30, '0'), "Bitset of 1001 bits");}
 
-// D: fn returns the line of its debug calls, which stands as @ in expected
-void checkPrint(const std::function<int()> &fn, const string &expected, const string &label) {
-    int line = 0;
-    string actual = captureCerr([&]() { line = fn(); }), want;
-    for (char c : expected) { want += c == '@' ? "[L" + std::to_string(line) + "]" : string(1, c); }
-    expectEq(actual, want, label);}
-
-void testPrint() {
-    Debug::color = false;
-    Debug::dep = 0;
-    int x = 7;
-    checkPrint([&]() { debug(x, string("bee"), vector<int>{1, 2}); return __LINE__; },
-               "@ [x, string(\"bee\"), vector<int>{1, 2}]: 7 \"bee\" {1, 2}\n", "debug on one line");
-    checkPrint([&]() { debug(); return __LINE__; }, "@ []:\n", "debug without arguments");
-    vector<vector<int>> a{{1, 2}, {3, 4}};
-    checkPrint([&]() { debug(a); return __LINE__; }, "@ [a]:\n{{1, 2},\n {3, 4}}\n", "a tall value starts on the next line");
-    checkPrint([&]() { debug(x, a, "s"); return __LINE__; }, "@ [x, a, \"s\"]:\n7\n{{1, 2},\n {3, 4}}\n\"s\"\n",
-               "beside a tall value each argument takes a line");
-    checkPrint([&]() { debug(Debug::tree(Debug::heap(vector<int>{0, 1, 2}))); return __LINE__; },
-               "@ [Debug::tree(Debug::heap(vector<int>{0, 1, 2}))]:\n1: 1\n└─ 2: 2\n", "a drawn tree");
-    checkPrint([&]() {
-        trace("t");
-        debug(x); debug(a, x); return __LINE__;},
-               ">> t\n  @ [x]: 7\n  @ [a, x]:\n  {{1, 2},\n   {3, 4}}\n  7\n<< t\n", "every line takes the trace indentation");
-    Debug::color = true;
-    checkPrint([&]() { debug(x); return __LINE__; }, "\033[1;31m@ [x]:\033[0m 7\n", "coloured prefix");
-    checkPrint([&]() { debug(a); return __LINE__; }, "\033[1;31m@ [a]:\033[0m\n{{1, 2},\n {3, 4}}\n", "coloured prefix of a tall value");
-    Debug::color = false;
-
-    int evaluations = 0, line = 0;
-    string expected;
-    for (int i = 1; i <= 1000; ++i) { expected += "@ [++evaluations]: " + std::to_string(i) + "\n"; }
-    checkPrint([&]() {
-        for (int i = 0; i < 1003; ++i) { debug(++evaluations); line = __LINE__; }
-        return line;}, expected + "@ [++evaluations]: printed 1000 times, the rest is suppressed\n", "one line prints 1000 times");
-    require(evaluations == 1003, "suppressed calls still evaluate their arguments");
-    require(Debug::calls.count.at(line) == 1003, "calls counted per line");
-    Debug::calls.count.clear();
-    expectEq(captureCerr([]() { Debug::Calls calls{{{3, 1000}, {12, 1001}, {15, 1234}}}; }),
-             "[L12]: 1 prints suppressed\n[L15]: 234 prints suppressed\n", "suppressed prints reported at the end");
-
-    evaluations = 0;
-    captureCerr([&]() {
-        int answer = true ? (debug(++evaluations), 7) : 0;
-        require(answer == 7 && evaluations == 1, "debug expression once");
-        bool skipped = false && (debug(++evaluations), true);
-        require(!skipped && evaluations == 1, "debug short-circuit context");
-        if (true) debug(++evaluations); else evaluations = 99;
-        require(evaluations == 2, "debug dangling else context");});
-
-    static_assert(std::is_same_v<decltype(debugv(x)), int&> && std::is_same_v<decltype(debugv(x + 1)), int>);
-    static_assert(std::is_same_v<decltype(debugv(std::as_const(x))), const int&>);
-    checkPrint([&]() { require(&debugv(x) == &x, "debugv returns the lvalue itself"); return __LINE__; }, "@ [x]: 7\n", "debugv prints");
-    checkPrint([&]() { x = debugv(x * 2) + 1; return __LINE__; }, "@ [x * 2]: 14\n", "debugv in an expression");
-    require(x == 15, "debugv returns its value");
-    checkPrint([&]() { require(debugv(Custom::MoveOnly(4)).x == 4, "debugv moves an rvalue"); return __LINE__; },
-               "@ [Custom::MoveOnly(4)]: 4\n", "debugv of a move-only value");
-    captureCerr([&]() { require((debugv(vector<int>{1, 2}).size() == 2), "debugv with commas in braces"); });}
-
-void testTracer() {
-    Debug::dep = 0;
-    expectEq(string(Debug::indent()), "", "indent zero");
-    Debug::dep = 3;
-    expectEq(string(Debug::indent()), string(6, ' '), "indent normal");
-    Debug::dep = 100;
-    expectEq(string(Debug::indent()), string(128, ' '), "indent clamp");
-    Debug::dep = std::numeric_limits<int>::max();
-    expectEq(string(Debug::indent()), string(128, ' '), "indent large without overflow");
-    Debug::dep = -1;
-    expectEq(string(Debug::indent()), "", "indent negative clamp");
-    Debug::dep = 0;
-
-    expectEq(captureCerr([]() {
-        {
-            Debug::Tracer t("scope");
-            require(Debug::dep == 1, "tracer increments depth");
-        }
-        require(Debug::dep == 0, "tracer decrements depth");}), ">> scope\n<< scope\n", "direct tracer output");
-    expectEq(captureCerr([]() {
-        Debug::Tracer outer("outer");
-        {
-            Debug::Tracer inner("inner");
-        }}), ">> outer\n  >> inner\n  << inner\n<< outer\n", "nested tracer output");
-    expectEq(captureCerr([]() { trace("a"); trace("b"); }), ">> a\n  >> b\n  << b\n<< a\n", "two trace macros on one line");
-
-    require(!std::is_copy_constructible_v<Debug::Tracer>, "Tracer must not be copy constructible");
-    require(!std::is_copy_assignable_v<Debug::Tracer>, "Tracer must not be copy assignable");
-    require(!std::is_move_constructible_v<Debug::Tracer>, "Tracer must not be move constructible");
-    require(!std::is_move_assignable_v<Debug::Tracer>, "Tracer must not be move assignable");}
-
 int main(int argc, char **argv) {
     if (argc > 1) {
         string which = argv[1];
@@ -403,6 +313,4 @@ int main(int argc, char **argv) {
     testHeapAndRooted();
     testDot();
     testLibraryHooks();
-    testPrint();
-    testTracer();
     pass();}

@@ -1,7 +1,13 @@
-// Types, hooks and helpers the two debug testers share.
+// Types, hooks and helpers the debug testers share; with DEBUG_LITE the header under test is Debug Lite.
 #pragma once
 #define LOCAL
+#ifdef DEBUG_LITE
+#include "../../01-Core/02-debug_lite.hpp"
+using HookView = Debug::Printer::View;
+#else
 #include "../../01-Core/02-debug.hpp"
+using HookView = Debug::Builder::View;
+#endif
 
 constexpr const char *GREEN = "\033[1;32m";
 constexpr const char *RED = "\033[1;31m";

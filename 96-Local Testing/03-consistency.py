@@ -125,7 +125,7 @@ def brace_violations(path):
         out.append(f'Closing brace: {rel}:{stack[-1][0] + 1}: unclosed brace')
     return out
 
-CONVERTED = ('01-Core/02-debug.hpp', '01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
+CONVERTED = ('01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp', '01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
              '02-Data Structures/001-dsu.hpp',
              '02-Data Structures/998-basic.hpp',
              '02-Data Structures/000-monoids.hpp',

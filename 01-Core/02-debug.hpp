@@ -385,8 +385,9 @@ namespace Debug {
         template<typename F>
         static void leaves(const Node &a, F f) {
             if (a.kind == Node::NUMBER || a.kind == Node::REAL) { f(a); }
-            for (const Node &b : a.key) { leaves(b, f); }
-            for (const Node &b : a.kids) { leaves(b, f); }}
+            for (const Node &b : a.kids) {
+                for (const Node &k : b.key) { leaves(k, f); }
+                leaves(b, f);}}
         static int frac(const string &s) { return int(s.size() - min(s.find_first_of(".e"), s.size())); }
         static string number(const Node &a, const Width &w) {
             string s = w.sci && a.kind == Node::REAL ? a.sci : a.s;
@@ -622,10 +623,11 @@ namespace Debug {
         return {(os ? "wrote " : "could not write ") + file};}
 
     inline int dep = 0;
+    inline bool color = string_view(std::getenv("NO_COLOR") ?: "").empty() && string_view(std::getenv("TERM") ?: "") != "dumb" &&
 #ifdef _WIN32
-    inline bool color = _isatty(2);
+                        _isatty(2);
 #else
-    inline bool color = isatty(2);
+                        isatty(2);
 #endif
     inline string_view indent() {
         static constexpr auto SPACES = []() { array<char, 128> v{}; v.fill(' '); return v; }();

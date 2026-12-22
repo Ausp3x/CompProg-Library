@@ -26,7 +26,7 @@ SUFFIXES = {".h", ".hpp", ".hh", ".cpp", ".cc", ".cxx", ".py"}
 DEFAULT = {
     "version": 1,
     "title": "Team Notebook",
-    "selected": ["01-Core/01-template.hpp", "01-Core/02-debug.hpp"],
+    "selected": ["01-Core/01-template.hpp", "01-Core/02-debug_lite.hpp"],
     "include_notes": True,
     "include_printing": True,
     "max_pages": 25,
