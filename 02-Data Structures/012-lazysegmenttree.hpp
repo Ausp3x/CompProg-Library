@@ -3,9 +3,9 @@
 #include "../01-Core/01-template.hpp"
 #include "000-monoids.hpp"
 
-// 0 <= n <= 2^29; A is an acted monoid (op, e, mapping, composition = new after old, id); search predicates hold on e and stay false as the range grows; fold and foldRight take a right (act(x, s)) or left (act(s, x)) action of A.
-// S: O(n + 1), U: O(log(n + 1)), Q: O(log(n + 1)), M: O(n + 1)
-template<typename A>
+// S: O(n + 1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n + 1)
+// D: N <= 2^29, A an acted monoid, composition(f, g) = f after g
+template<typename A, bool ROLLBACK = false>
 struct LazySegmentTree {
     using S = typename A::S;
     using F = typename A::F;
@@ -14,40 +14,39 @@ struct LazySegmentTree {
     int n, lg, base;
     vector<S> d;
     vector<F> lz;
+    struct Record { int k; S x; F f; };
+    // his = the overwritten nodes in order: node, value, pending action
+    [[no_unique_address]] std::conditional_t<ROLLBACK, vector<Record>, tuple<>> his;
 
-    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
-    explicit LazySegmentTree(int N = 0, A mon = {}) : m(std::move(mon)), n(N) { assert(0 <= n && n <= MAX_SIZE); init(); }
-    explicit LazySegmentTree(const vector<S> &v, A mon = {}) : m(std::move(mon)), n(checkedSize(v.size())) {
-        init();
-        std::copy(v.begin(), v.end(), d.begin() + base);
-        for (int k = base - 1; k; --k) { pull(k); }}
-    void init() {
-        for (lg = 0; (1 << lg) < n; ++lg) {}
+    explicit LazySegmentTree(int N = 0, A mon = {}) : m(std::move(mon)), n(N), lg(0) {
+        assert(0 <= n && n <= MAX_SIZE);
+        n = std::clamp(n, 0, MAX_SIZE); // guard
+        while ((1 << lg) < n) { ++lg; }
         base = 1 << lg;
         d.assign(2 * base, m.e());
         lz.assign(base, m.id());}
-
-    void pull(int k) { d[k] = m.op(d[2 * k], d[2 * k + 1]); }
-    void put(int k, const F &f) {
-        d[k] = m.mapping(f, d[k]);
-        if (k < base) { lz[k] = m.composition(f, lz[k]); }}
-    void push(int k) { put(2 * k, lz[k]); put(2 * k + 1, lz[k]); lz[k] = m.id(); }
-    void pushPath(int p) { for (int i = lg; i >= 1; --i) { push(p >> i); }}
-    void pullPath(int p) { for (int i = 1; i <= lg; ++i) { pull(p >> i); }}
-    void pushBounds(int l, int r) {
-        for (int i = lg; i >= 1; --i) {
-            if (((l >> i) << i) != l) { push(l >> i); }
-            if (((r >> i) << i) != r) { push((r - 1) >> i); }}}
+    explicit LazySegmentTree(const vector<S> &v, A mon = {}) : LazySegmentTree(checkedSize(v.size()), std::move(mon)) {
+        std::copy_n(v.begin(), n, d.begin() + base); // guard
+        for (int k = base - 1; k; --k) { pull(k); }}
 
     S get(int p) { assert(0 <= p && p < n); p += base; pushPath(p); return d[p]; }
-    const S &allProd() const { return d[1]; }
-    // T: O(n), M: O(n).
-    vector<S> values() {
-        for (int k = 1; k < base; ++k) { push(k); }
-        return vector<S>(d.begin() + base, d.begin() + base + n);}
+    // T: O(1); M: O(1)
+    typename vector<S>::const_reference allProd() const { return d[1]; }
+    // T: O(n); M: O(n)
+    vector<S> values() const {
+        vector<F> g = lz;
+        vector<S> res(d.begin() + base, d.begin() + base + n);
+        for (int c = 2; c < base + n; ++c) {
+            if (c < base) { g[c] = m.composition(g[c / 2], g[c]); }
+            else { res[c - base] = m.mapping(g[c / 2], res[c - base]); }}
+        return res;}
+    // T: O(1); M: O(1)
+    int snapshot() const requires ROLLBACK { return int(his.size()); }
 
     void set(int p, const S &x) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = x; pullPath(p); }
     void apply(int p, const F &f) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = m.mapping(f, d[p]); pullPath(p); }
+    // R: the element at p becomes op(itself, x)
+    void combine(int p, const S &x) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = m.op(d[p], x); pullPath(p); }
     void apply(int l, int r, const F &f) {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) { return; }
@@ -58,6 +57,15 @@ struct LazySegmentTree {
         for (int i = 1; i <= lg; ++i) {
             if (((l >> i) << i) != l) { pull(l >> i); }
             if (((r >> i) << i) != r) { pull((r - 1) >> i); }}}
+    // T: O(snapshot() - t); M: O(1)
+    // D: no rollback below t since snapshot() returned it; E: undoes every later update
+    void rollback(int t) requires ROLLBACK {
+        assert(0 <= t && t <= snapshot());
+        while (snapshot() > max(t, 0)) { // guard
+            auto &[k, x, f] = his.back();
+            d[k] = x;
+            if (k < base) { lz[k] = f; }
+            his.pop_back();}}
 
     S prod(int l, int r) {
         assert(0 <= l && l <= r && r <= n);
@@ -68,6 +76,7 @@ struct LazySegmentTree {
             if (l & 1) { left = m.op(left, d[l++]); }
             if (r & 1) { right = m.op(d[--r], right); }}
         return m.op(left, right);}
+    // D: act(x, s) a right action of A
     template<typename X, typename G>
     X fold(int l, int r, X x, G act) {
         assert(0 <= l && l <= r && r <= n);
@@ -79,6 +88,7 @@ struct LazySegmentTree {
             if (r & 1) { nodes[k++] = --r; }}
         while (k) { x = act(std::move(x), d[nodes[--k]]); }
         return x;}
+    // D: act(s, x) a left action of A
     template<typename X, typename G>
     X foldRight(int l, int r, X x, G act) {
         assert(0 <= l && l <= r && r <= n);
@@ -90,9 +100,12 @@ struct LazySegmentTree {
             if (r & 1) { x = act(d[--r], std::move(x)); }}
         while (k) { x = act(d[nodes[--k]], std::move(x)); }
         return x;}
+
+    // D: pred(m.e()), pred false on every range holding a failing one
     template<typename G>
     int maxRight(int l, G pred) {
         assert(0 <= l && l <= n && pred(m.e()));
+        l = std::clamp(l, 0, n); // guard
         if (l == n) { return n; }
         l += base; pushPath(l);
         S acc = m.e();
@@ -105,9 +118,11 @@ struct LazySegmentTree {
                 return l - base;}
             acc = m.op(acc, d[l++]);} while ((l & -l) != l);
         return n;}
+    // D: as maxRight
     template<typename G>
     int minLeft(int r, G pred) {
         assert(0 <= r && r <= n && pred(m.e()));
+        r = std::clamp(r, 0, n); // guard
         if (r == 0) { return 0; }
         r += base; pushPath(r - 1);
         S acc = m.e();
@@ -121,10 +136,42 @@ struct LazySegmentTree {
                 return r + 1 - base;}
             acc = m.op(d[r], acc);} while ((r & -r) != r);
         return 0;}
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const LazySegmentTree &a) {
+        int i = 0;
+        for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
+        return os;}
+    template<class Out> friend void debugView(const LazySegmentTree &a, Out &out) { out(a.values()); }
+
+protected:
+    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
+    void pull(int k) { d[k] = m.op(d[2 * k], d[2 * k + 1]); }
+    void put(int k, const F &f) {
+        d[k] = m.mapping(f, d[k]);
+        if (k < base) { lz[k] = m.composition(f, lz[k]); }}
+    // D: k = 1 or push(k / 2) ran in the same operation; E: saves both children for rollback first
+    void push(int k) {
+        if constexpr (ROLLBACK) { save(2 * k); save(2 * k + 1); }
+        put(2 * k, lz[k]); put(2 * k + 1, lz[k]); lz[k] = m.id();}
+    void save(int k) requires ROLLBACK { his.push_back({k, d[k], k < base ? lz[k] : m.id()}); }
+    void pushPath(int p) {
+        if constexpr (ROLLBACK) { save(1); }
+        for (int i = lg; i >= 1; --i) { push(p >> i); }}
+    void pullPath(int p) { for (int i = 1; i <= lg; ++i) { pull(p >> i); }}
+    void pushBounds(int l, int r) {
+        if constexpr (ROLLBACK) { save(1); }
+        for (int i = lg; i >= 1; --i) {
+            if (((l >> i) << i) != l) { push(l >> i); }
+            if (((r >> i) << i) != r) { push((r - 1) >> i); }}}
 };
 
-// 0 <= n <= 2^29; A supplies F, composition (new after old) and id; get returns the composed action at p.
-// S: O(n + 1), U: O(log(n + 1)), Q: O(log(n + 1)), M: O(n + 1)
+// S: O(n + 1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n + (q + 1) * log(n + 1))
+// D: as LazySegmentTree, q = the operations since the snapshot rolled back to, queries included
+template<typename A> using RollbackLazySegmentTree = LazySegmentTree<A, true>;
+
+// S: O(n + 1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n + 1)
+// D: N <= 2^29, A with F, composition(f, g) = f after g and id
 template<typename A>
 struct DualSegmentTree {
     using F = typename A::F;
@@ -133,34 +180,31 @@ struct DualSegmentTree {
     int n, lg, base;
     vector<F> lz;
 
-    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
-    explicit DualSegmentTree(int N = 0, A mon = {}) : m(std::move(mon)), n(N) { assert(0 <= n && n <= MAX_SIZE); init(); }
-    explicit DualSegmentTree(const vector<F> &v, A mon = {}) : m(std::move(mon)), n(checkedSize(v.size())) { init(); std::copy(v.begin(), v.end(), lz.begin() + base); }
-    void init() {
-        for (lg = 0; (1 << lg) < n; ++lg) {}
+    explicit DualSegmentTree(int N = 0, A mon = {}) : m(std::move(mon)), n(N), lg(0) {
+        assert(0 <= n && n <= MAX_SIZE);
+        n = std::clamp(n, 0, MAX_SIZE); // guard
+        while ((1 << lg) < n) { ++lg; }
         base = 1 << lg;
         lz.assign(2 * base, m.id());}
+    explicit DualSegmentTree(const vector<F> &v, A mon = {}) : DualSegmentTree(checkedSize(v.size()), std::move(mon)) {
+        std::copy_n(v.begin(), n, lz.begin() + base);} // guard
 
-    void push(int k) {
-        lz[2 * k] = m.composition(lz[k], lz[2 * k]);
-        lz[2 * k + 1] = m.composition(lz[k], lz[2 * k + 1]);
-        lz[k] = m.id();}
-
+    // R: the composition of every action applied to p
     F get(int p) const {
         assert(0 <= p && p < n);
         F res = lz[p += base];
-        while (p >>= 1) { res = m.composition(lz[p], res); }
+        while ((p >>= 1) > 0) { res = m.composition(lz[p], res); }
         return res;}
-    // T: O(n), M: O(n).
-    vector<F> values() {
-        for (int k = 1; k < base; ++k) { push(k); }
-        return vector<F>(lz.begin() + base, lz.begin() + base + n);}
+    // D: A with mapping; R: the value at p when it started as x
+    template<typename X> auto get(int p, const X &x) const { return m.mapping(get(p), x); }
+    // T: O(n); M: O(n)
+    vector<F> values() const {
+        vector<F> c = lz;
+        for (int k = 2; k < base + n; ++k) { c[k] = m.composition(c[k / 2], c[k]); }
+        return vector<F>(c.begin() + base, c.begin() + base + n);}
 
-    void set(int p, const F &f) {
-        assert(0 <= p && p < n);
-        p += base;
-        for (int i = lg; i >= 1; --i) { push(p >> i); }
-        lz[p] = f;}
+    void set(int p, const F &f) { assert(0 <= p && p < n); p += base; pushPath(p); lz[p] = f; }
+    void apply(int p, const F &f) { assert(0 <= p && p < n); p += base; pushPath(p); lz[p] = m.composition(f, lz[p]); }
     void apply(int l, int r, const F &f) {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) { return; }
@@ -171,10 +215,25 @@ struct DualSegmentTree {
         for (; l < r; l >>= 1, r >>= 1) {
             if (l & 1) { lz[l] = m.composition(f, lz[l]); ++l; }
             if (r & 1) { --r; lz[r] = m.composition(f, lz[r]); }}}
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const DualSegmentTree &a) {
+        int i = 0;
+        for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
+        return os;}
+    template<class Out> friend void debugView(const DualSegmentTree &a, Out &out) { out(a.values()); }
+
+protected:
+    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
+    void push(int k) {
+        lz[2 * k] = m.composition(lz[k], lz[2 * k]);
+        lz[2 * k + 1] = m.composition(lz[k], lz[2 * k + 1]);
+        lz[k] = m.id();}
+    void pushPath(int p) { for (int i = lg; i >= 1; --i) { push(p >> i); }}
 };
 
-// 0 <= n <= 2^29; A supplies F, a commutative composition and id; get returns the composed action at p.
-// S: O(n + 1), U: O(log(n + 1)), Q: O(log(n + 1)), M: O(n + 1)
+// S: O(n + 1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n + 1)
+// D: N <= 2^29, A with F, a commutative composition and id
 template<typename A>
 struct CommutativeDualSegmentTree {
     using F = typename A::F;
@@ -183,26 +242,154 @@ struct CommutativeDualSegmentTree {
     int n;
     vector<F> lz;
 
-    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
-    explicit CommutativeDualSegmentTree(int N = 0, A mon = {}) : m(std::move(mon)), n(N) { assert(0 <= n && n <= MAX_SIZE); lz.assign(2 * n, m.id()); }
-    explicit CommutativeDualSegmentTree(const vector<F> &v, A mon = {}) : m(std::move(mon)), n(checkedSize(v.size())) {
-        lz.assign(2 * n, m.id());
-        std::copy(v.begin(), v.end(), lz.begin() + n);}
+    explicit CommutativeDualSegmentTree(int N = 0, A mon = {}) : m(std::move(mon)), n(N) {
+        assert(0 <= n && n <= MAX_SIZE);
+        n = std::clamp(n, 0, MAX_SIZE); // guard
+        lz.assign(2 * n, m.id());}
+    explicit CommutativeDualSegmentTree(const vector<F> &v, A mon = {})
+        : CommutativeDualSegmentTree(checkedSize(v.size()), std::move(mon)) {
+        std::copy_n(v.begin(), n, lz.begin() + n);} // guard
 
+    // R: the composition of every action applied to p
     F get(int p) const {
         assert(0 <= p && p < n);
         F res = lz[p += n];
-        while (p >>= 1) { res = m.composition(lz[p], res); }
+        while ((p >>= 1) > 0) { res = m.composition(lz[p], res); }
         return res;}
-    // T: O(n), M: O(n).
+    // D: A with mapping; R: the value at p when it started as x
+    template<typename X> auto get(int p, const X &x) const { return m.mapping(get(p), x); }
+    // T: O(n); M: O(n)
     vector<F> values() const {
         vector<F> c = lz;
-        for (int k = 1; k < n; ++k) { c[2 * k] = m.composition(c[k], c[2 * k]); c[2 * k + 1] = m.composition(c[k], c[2 * k + 1]); }
+        for (int k = 2; k < 2 * n; ++k) { c[k] = m.composition(c[k / 2], c[k]); }
         return vector<F>(c.begin() + n, c.end());}
 
+    void set(int p, const F &f) {
+        assert(0 <= p && p < n);
+        p += n;
+        for (int i = int(std::bit_width(uint(p))) - 1; i >= 1; --i) {
+            int k = p >> i;
+            lz[2 * k] = m.composition(lz[k], lz[2 * k]);
+            lz[2 * k + 1] = m.composition(lz[k], lz[2 * k + 1]);
+            lz[k] = m.id();}
+        lz[p] = f;}
+    // T: O(1); M: O(1)
+    void apply(int p, const F &f) { assert(0 <= p && p < n); lz[p + n] = m.composition(f, lz[p + n]); }
     void apply(int l, int r, const F &f) {
         assert(0 <= l && l <= r && r <= n);
         for (l += n, r += n; l < r; l >>= 1, r >>= 1) {
             if (l & 1) { lz[l] = m.composition(f, lz[l]); ++l; }
             if (r & 1) { --r; lz[r] = m.composition(f, lz[r]); }}}
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const CommutativeDualSegmentTree &a) {
+        int i = 0;
+        for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
+        return os;}
+    template<class Out> friend void debugView(const CommutativeDualSegmentTree &a, Out &out) { out(a.values()); }
+
+protected:
+    static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
+};
+
+// S: O(n + 1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n + 1)
+// D: N <= 2^29, M = Min<T> or Max<T>, differences of 0 and the values held at any times fit T
+template<typename T, typename M = Min<T>>
+struct StarrySkyTree {
+    static constexpr int MAX_SIZE = 1 << 29;
+    int n, base;
+    // t[k] = the product under k less the sum of t over the proper ancestors of k
+    vector<T> t;
+
+    explicit StarrySkyTree(int N = 0) : StarrySkyTree(vector<T>(checkedSize(N))) {}
+    explicit StarrySkyTree(const vector<T> &v) : n(checkedSize(v.size())), base(1) {
+        while (base < n) { base *= 2; }
+        t.assign(2 * base, T(0));
+        std::copy_n(v.begin(), n, t.begin() + base); // guard
+        for (int k = base - 1; k; --k) { pull(k); }}
+
+    T get(int p) const { assert(0 <= p && p < n); return t[p + base] + above(p + base); }
+    T allProd() const { return prod(0, n); }
+    // T: O(n); M: O(n)
+    vector<T> values() const {
+        vector<T> c = t;
+        for (int k = 2; k < base + n; ++k) { c[k] += c[k / 2]; }
+        return vector<T>(c.begin() + base, c.begin() + base + n);}
+
+    void set(int p, T x) { add(p, p + 1, x - get(p)); }
+    // R: the element at p becomes op(itself, x)
+    void combine(int p, T x) { set(p, M::op(get(p), x)); }
+    void add(int l, int r, T x) {
+        assert(0 <= l && l <= r && r <= n);
+        if (l == r) { return; }
+        int a = l + base, b = r - 1 + base;
+        t[a] += x;
+        if (a != b) { t[b] += x; }
+        while (a / 2 != b / 2) {
+            if (!(a & 1)) { t[a + 1] += x; }
+            if (b & 1) { t[b - 1] += x; }
+            a /= 2; b /= 2; pull(a); pull(b);}
+        while (a /= 2) { pull(a); }}
+
+    T prod(int l, int r) const {
+        assert(0 <= l && l <= r && r <= n);
+        if (l == r) { return M::e(); }
+        int a = l + base, b = r - 1 + base;
+        T x = t[a], y = t[b];
+        while (a / 2 != b / 2) {
+            if (!(a & 1)) { x = M::op(x, t[a + 1]); }
+            if (b & 1) { y = M::op(t[b - 1], y); }
+            a /= 2; b /= 2; x += t[a]; y += t[b];}
+        return M::op(x, y) + above(a);}
+
+    // D: pred(M::e()), pred false on every range holding a failing one
+    template<typename G>
+    int maxRight(int l, G pred) const {
+        assert(0 <= l && l <= n && pred(M::e()));
+        l = std::clamp(l, 0, n); // guard
+        if (l == n) { return n; }
+        int k = l + base;
+        T up = above(k);
+        while (!(k & 1)) { up -= t[k /= 2]; }
+        while (!pads(k) && pred(t[k] + up)) {
+            while (k > 1 && (k & 1)) { up -= t[k /= 2]; }
+            if (k == 1) { return n; }
+            ++k;}
+        while (k < base) {
+            up += t[k]; k *= 2;
+            if (!pads(k) && pred(t[k] + up)) { ++k; }}
+        return k - base;}
+    // D: as maxRight
+    template<typename G>
+    int minLeft(int r, G pred) const {
+        assert(0 <= r && r <= n && pred(M::e()));
+        r = std::clamp(r, 0, n); // guard
+        if (r == 0) { return 0; }
+        int k = r - 1 + base;
+        T up = above(k);
+        while (k > 1 && (k & 1)) { up -= t[k /= 2]; }
+        while (pred(t[k] + up)) {
+            while (!(k & 1)) { up -= t[k /= 2]; }
+            if (k == 1) { return 0; }
+            --k;}
+        while (k < base) {
+            up += t[k]; k = 2 * k + 1;
+            if (pred(t[k] + up)) { --k; }}
+        return k + 1 - base;}
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const StarrySkyTree &a) {
+        int i = 0;
+        for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
+        return os;}
+    template<class Out> friend void debugView(const StarrySkyTree &a, Out &out) { out(a.values()); }
+
+protected:
+    static int checkedSize(lng n) { assert(0 <= n && n <= MAX_SIZE); return int(std::clamp<lng>(n, 0, MAX_SIZE)); } // guard
+    // E: moves the product of both children, relative to k, into t[k]
+    void pull(int k) { T x = M::op(t[2 * k], t[2 * k + 1]); t[2 * k] -= x; t[2 * k + 1] -= x; t[k] += x; }
+    // R: whether the leaves under k reach past n, where the padding is
+    bool pads(int k) const { return (k + 1) << (std::countl_zero(uint(k)) - std::countl_zero(uint(base))) > base + n; }
+    // R: the sum of t over the proper ancestors of k
+    T above(int k) const { T x = T(0); while (k /= 2) { x += t[k]; } return x; }
 };

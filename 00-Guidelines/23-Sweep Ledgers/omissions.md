@@ -43,7 +43,7 @@ The user decided each item unless its line names the maintainer or a contributor
 
 Left by the SUP26 re-review (2026-11-10) for the owning packages, which put them to the user before implementing (user decision 2026-11-10).
 
-- **DS04/DS05/DS06/DS47** row 12: the point combine (not in the row until named) needs a name, since row 03 `apply(p, x)` combines a value while row 12 `apply` is the action; `applyXorRange` (row 72) needs row 12's internals: a recorded copy or a member hook? maspypy `IntervalsFast` (FastSet backend on [0, n)): keep it for a bounded universe with a benchmark?
+- **DS04/DS05/DS06/DS47** `applyXorRange` (row 72) needs row 12's internals: a recorded copy or a member hook? maspypy `IntervalsFast` (FastSet backend on [0, n)): keep it for a bounded universe with a benchmark?
 - **MI18/MI34** an item whose Operation-names form is a removed or legacy name, which the SUP26 guard forbids: Miscellaneous row 29 `knapsack01` (a dispatcher over the row's 0/1 knapsack algorithms; `OLD` has a `knapsack01`): return it under that name, under another, or not at all? Not in its row until settled.
 - **GE03/GE24/GE25** row 11: keep the decomposition Minkowski sum beside `minkowskiSumReducedConvolution` only with a measured crossover (CGAL: faster with many reflex vertices)?
 - **GR07/GR10/GR11** row 18 `TwoSat::answerLexicographic`: is HDU 1814's loose "minimum sequence" wording enough of a source? It is not in the row until settled.

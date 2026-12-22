@@ -2,6 +2,7 @@
 #include "../../02-Data Structures/003-segmenttree.hpp"
 #include "../../02-Data Structures/012-lazysegmenttree.hpp"
 #include "../../01-Core/07-modint.hpp"
+#include "../../01-Core/08-modintmini.hpp"
 
 namespace {
     ulng seed = 20261017;
@@ -78,18 +79,19 @@ namespace {
             return tuple(m, lng(std::count(a.begin() + l, a.begin() + r, m)));}
         static bool ok(const auto &k, lng t) { return std::get<1>(k) == 0 || (MAX ? std::get<0>(k) <= t : std::get<0>(k) >= t); }
     };
-    struct AffineSum {
-        using A = RangeAffineRangeSum<mint>; using V = lng;
+    template<typename R> struct AffineSumOf {
+        using A = RangeAffineRangeSum<R>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, 0, P - 1); }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             lng x = rnd(rng, 0, P - 1), y = rnd(rng, 0, P - 1);
             for (int i = l; i < r; ++i) { a[i] = (mulmod(x, a[i]) + y) % P; }
-            return A::affine(mint(x), mint(y));}
-        static A::S leaf(int, V v) { return A::leaf(mint(v)); }
+            return A::affine(R(x), R(y));}
+        static A::S leaf(int, V v) { return A::leaf(R(v)); }
         static auto key(const A::S &s) { return tuple(lng(s.sum.val()), lng(s.len.val())); }
         static auto expect(const vector<V> &a, int l, int r) { lng s = 0; for (int i = l; i < r; ++i) { s = (s + a[i]) % P; } return tuple(s, lng(r - l)); }
         static bool ok(const auto &k, lng t) { return std::get<1>(k) <= t; }
     };
+    using AffineSum = AffineSumOf<mint>;
     struct AffineSquares {
         using A = RangeAffineRangeSumSquares<mint>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, 0, P - 1); }
@@ -407,10 +409,10 @@ namespace {
         static A make() { return lambdaAffine(runtimeMod); }
     };
 
-    template<typename C>
-    typename C::A makeMonoid() {
+    template<typename M, typename C>
+    M makeMonoid() {
         if constexpr (requires { C::make(); }) { return C::make(); }
-        else { return typename C::A{}; }}
+        else { return M{}; }}
 
     template<typename C>
     void history(Rng &rng, const string &name, int n, int steps) {
@@ -419,7 +421,7 @@ namespace {
         vector<typename C::V> a(n);
         vector<S> leaves;
         for (int i = 0; i < n; ++i) { a[i] = C::value(rng); leaves.push_back(C::leaf(i, a[i])); }
-        LazySegmentTree<A> t(leaves, makeMonoid<C>());
+        LazySegmentTree<A> t(leaves, makeMonoid<A, C>());
         context = name + " n=" + show(n) + " seed=" + show(seed);
         bool all = n <= 17;
         auto verify = [&](const string &when) {
@@ -756,6 +758,225 @@ namespace {
             return OPPOSITE ? pair(b, b) : pair(f, b);}
     };
 
+    // The raw values of a[l, r) best first under Less, equal ones by position.
+    template<typename Less, typename V>
+    vector<V> ranked(const vector<V> &a, int l, int r) {
+        vector<V> b(a.begin() + l, a.begin() + r);
+        std::stable_sort(b.begin(), b.end(), [](const V &x, const V &y) { return Less()(y, x); });
+        return b;}
+    template<typename Less> struct ByFirst {
+        bool operator()(const auto &x, const auto &y) const { return Less()(x.first, y.first); }
+    };
+    // T = lng, or (value, tag) under ByFirst, whose tags show the order of equal values.
+    template<typename T, int K, typename Less = std::less<T>> struct TopKP {
+        using M = TopK<T, K, Less>; using V = T;
+        static V value(Rng &rng) {
+            if constexpr (std::is_same_v<T, lng>) { return rnd(rng, -3, 3); }
+            else { lng x = rnd(rng, -2, 2); return {x, rnd(rng, 0, 99)}; }}
+        static M::S leaf(int, const V &v) { return M::leaf(v); }
+        static vector<V> key(const M::S &s) { return {s.x.begin(), s.x.begin() + s.cnt}; }
+        static vector<V> expect(const vector<V> &a, int l, int r) {
+            vector<V> b = ranked<Less>(a, l, r);
+            b.resize(min<size_t>(b.size(), K));
+            return b;}
+    };
+    template<int K, typename Less = std::less<lng>> struct TopKDistinctP {
+        using M = TopKDistinct<lng, int, K, Less>; using V = pair<lng, int>;
+        static V value(Rng &rng) { lng x = rnd(rng, -3, 3); return {x, int(rnd(rng, 0, 4))}; }
+        static M::S leaf(int, const V &v) { return M::leaf(v.first, v.second); }
+        static vector<V> key(const M::S &s) { return {s.x.begin(), s.x.begin() + s.cnt}; }
+        static vector<V> expect(const vector<V> &a, int l, int r) {
+            vector<V> res;
+            set<int> keys;
+            for (const V &v : ranked<ByFirst<Less>>(a, l, r)) {
+                if (keys.insert(v.second).second && int(res.size()) < K) { res.push_back(v); }}
+            return res;}
+    };
+    struct AssignP {
+        using M = Assign<lng>; using V = pair<bool, lng>;
+        static V value(Rng &rng) { bool on = rng() % 3 == 0; return {on, on ? rnd(rng, -9, 9) : 0}; }
+        static M::S leaf(int, V v) { return v.first ? M::assign(v.second) : M::e(); }
+        static auto key(const M::S &s) { return tuple(s.assign, M::eval(s, 77), M::eval(s, -77)); }
+        static auto expect(const vector<V> &a, int l, int r) {
+            tuple res(false, lng(77), lng(-77));
+            for (int i = l; i < r; ++i) { if (a[i].first) { res = tuple(true, a[i].second, a[i].second); }}
+            return res;}
+    };
+    // A step (true, d) is floor(y / d), a step (false, c) is y + c; HALF bounds x and every value on the way.
+    using Step = pair<bool, lng>;
+    constexpr lng HALF = 1LL << 61;
+    // The value of x after the steps [l, r) one by one, and whether every value stayed in (-HALF, HALF).
+    pair<lng, bool> floorDivChain(const vector<Step> &a, int l, int r, lng x) {
+        lll y = x;
+        bool inside = -HALF < x && x < HALF;
+        for (int i = l; i < r; ++i) {
+            auto [divide, c] = a[i];
+            y = divide ? y / c - (y % c < 0) : y + c;
+            inside = inside && -HALF < y && y < HALF;}
+        return {lng(y), inside};}
+    struct FloorDivP {
+        using M = AddFloorDivComposite; using V = Step;
+        static V value(Rng &rng) {
+            bool divide = rng() % 2, small = rng() % 4;
+            if (divide) { return {true, small ? rnd(rng, 1, 5) : rnd(rng, 1, 1LL << rnd(rng, 0, 62))}; }
+            return {false, small ? rnd(rng, -9, 9) : rnd(rng, -(1LL << 51), 1LL << 51)};}
+        static M::S leaf(int, V v) { return v.first ? M::floorDiv(v.second) : M::add(v.second); }
+        static vector<lng> probes() {
+            vector<lng> x{-(1LL << 60), -(1LL << 60) / 3, (1LL << 60) / 3, 1LL << 60};
+            for (lng i = -12; i <= 12; ++i) { x.push_back(i); }
+            return x;}
+        static vector<lng> key(const M::S &s) { vector<lng> x = probes(); for (lng &y : x) { y = M::eval(s, y); } return x; }
+        static vector<lng> expect(const vector<V> &a, int l, int r) {
+            vector<lng> x = probes();
+            for (lng &y : x) { y = floorDivChain(a, l, r, y).first; }
+            return x;}
+    };
+    template<int K> struct PermutationP {
+        using M = PermutationComposite<K>; using V = array<int, K>;
+        static V value(Rng &rng) { V p; iota(p.begin(), p.end(), 0); std::shuffle(p.begin(), p.end(), rng); return p; }
+        static M::S leaf(int, const V &v) { return v; }
+        static V key(const M::S &s) { V p; for (int i = 0; i < K; ++i) { p[i] = M::eval(s, i); } return p; }
+        static V expect(const vector<V> &a, int l, int r) {
+            V p;
+            for (int i = 0; i < K; ++i) { p[i] = i; for (int k = l; k < r; ++k) { p[i] = a[k][p[i]]; }}
+            return p;}
+    };
+    // All 27 maps of {0, 1, 2} to itself, the map f numbered f(0) + 3 * f(1) + 9 * f(2), the left one applied first.
+    struct TableP {
+        using M = TableMonoid; using V = int;
+        static array<int, 3> key(int s) { return {s % 3, s / 3 % 3, s / 9}; }
+        static M make() {
+            M m{vector(27, vector<int>(27)), 0 + 3 * 1 + 9 * 2};
+            for (int f = 0; f < 27; ++f) {
+                for (int g = 0; g < 27; ++g) { m.table[f][g] = key(g)[key(f)[0]] + 3 * key(g)[key(f)[1]] + 9 * key(g)[key(f)[2]]; }}
+            return m;}
+        static V value(Rng &rng) { return int(rng() % 27); }
+        static M::S leaf(int, V v) { return v; }
+        static array<int, 3> expect(const vector<V> &a, int l, int r) {
+            array<int, 3> x{0, 1, 2};
+            for (int &y : x) { for (int i = l; i < r; ++i) { y = key(a[i])[y]; }}
+            return x;}
+    };
+    // A stateful noncommutative semigroup without identity: the first and last value and the sum modulo mod.
+    struct Ends {
+        struct S { lng first, last, sum; };
+        lng mod;
+        S op(const S &a, const S &b) const { return {a.first, b.last, (a.sum + b.sum) % mod}; }
+    };
+    struct OptionalP {
+        using M = OptionalMonoid<Ends>; using V = pair<bool, lng>;
+        static M make() { return {{runtimeMod}}; }
+        static V value(Rng &rng) { bool present = rng() % 3; return {present, rnd(rng, 0, runtimeMod - 1)}; }
+        static M::S leaf(int, V v) { return v.first ? M::S({v.second, v.second, v.second}) : M::S(); }
+        static auto key(const M::S &s) { return s ? tuple(true, s->first, s->last, s->sum) : tuple(false, lng(0), lng(0), lng(0)); }
+        static auto expect(const vector<V> &a, int l, int r) {
+            vector<lng> b;
+            for (int i = l; i < r; ++i) { if (a[i].first) { b.push_back(a[i].second); }}
+            return b.empty() ? tuple(false, lng(0), lng(0), lng(0))
+                   : tuple(true, b.front(), b.back(), lng(std::accumulate(b.begin(), b.end(), lll(0)) % runtimeMod));}
+    };
+    lng larger(lng x, lng y) { return max(x, y); }
+    template<typename T, size_t K> array<T, K> larger(array<T, K> x, const array<T, K> &y) {
+        for (size_t i = 0; i < K; ++i) { x[i] = larger(x[i], y[i]); }
+        return x;}
+    // PrefixFold over the monoid of the plain spec B with a maximum N, against the maximum of B's meaning over all prefixes.
+    template<typename B, typename N> struct PrefixP {
+        using M = PrefixFold<typename B::M, N>; using V = typename B::V;
+        static V value(Rng &rng) { return B::value(rng); }
+        static M::S leaf(int i, const V &v) { return M().leaf(B::leaf(i, v)); }
+        static auto key(const M::S &s) { return tuple(B::key(s.total), B::key(s.best)); }
+        static auto expect(const vector<V> &a, int l, int r) {
+            auto best = B::expect(a, l, l);
+            for (int k = l + 1; k <= r; ++k) { best = larger(best, B::expect(a, l, k)); }
+            return tuple(B::expect(a, l, r), best);}
+    };
+
+    // Acted specs whose raw values carry more than the number: a weight, or the history a point set restarts.
+    template<int K> struct AddTopKCount {
+        using A = RangeAddRangeTopKCount<lng, K>; using V = pair<lng, lng>;
+        static V value(Rng &rng) { lng x = rnd(rng, -3, 3); return {x, rng() % 2 ? 1 : rnd(rng, 0, 5)}; }
+        static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
+            lng x = rnd(rng, -2, 2);
+            for (int i = l; i < r; ++i) { a[i].first += x; }
+            return A::add(x);}
+        static A::S leaf(int, V v) { return v.second == 1 ? A::leaf(v.first) : A::leaf(v.first, v.second); }
+        static vector<V> key(const A::S &s) {
+            vector<V> res;
+            for (int i = 0; i < s.size; ++i) { res.push_back({s.x[i], s.cnt[i]}); }
+            return res;}
+        static vector<V> expect(const vector<V> &a, int l, int r) {
+            map<lng, lng, std::greater<lng>> weight;
+            for (int i = l; i < r; ++i) { weight[a[i].first] += a[i].second; }
+            vector<V> res(weight.begin(), weight.end());
+            res.resize(min<size_t>(res.size(), K));
+            return res;}
+        static bool ok(const vector<V> &k, lng t) { return k.empty() || k[0].first <= t; }
+    };
+    // V = (value, the largest value it has had).
+    template<bool ASSIGN> struct HistoricMax {
+        using A = std::conditional_t<ASSIGN, RangeAddAssignRangeMaxHistoricMax<lng>, RangeAddRangeHistoricMax<lng>>;
+        using V = pair<lng, lng>;
+        static V value(Rng &rng) { lng x = rnd(rng, -9, 9); return {x, x}; }
+        static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
+            bool assign = ASSIGN && rng() % 3 == 0;
+            lng x = rnd(rng, -6, 6);
+            for (int i = l; i < r; ++i) { a[i].first = assign ? x : a[i].first + x; a[i].second = max(a[i].second, a[i].first); }
+            if constexpr (ASSIGN) { if (assign) { return A::assign(x); }}
+            return A::add(x);}
+        static A::S leaf(int, V v) { return A::leaf(v.first); }
+        static auto key(const A::S &s) { return tuple(s.x, s.h); }
+        static auto expect(const vector<V> &a, int l, int r) {
+            tuple res(A::LOW, A::LOW);
+            for (int i = l; i < r; ++i) { res = tuple(max(std::get<0>(res), a[i].first), max(std::get<1>(res), a[i].second)); }
+            return res;}
+        static bool ok(const auto &k, lng t) { return std::get<0>(k) <= t; }
+    };
+    // V = (value, the sum of its values at the ticks that covered it).
+    struct HistoricSum {
+        using A = RangeAddRangeHistoricSum<lng>; using V = pair<lng, lng>;
+        static V value(Rng &rng) { return {rnd(rng, -5, 5), 0}; }
+        static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
+            bool tick = rng() % 2;
+            lng x = rnd(rng, -3, 3);
+            for (int i = l; i < r; ++i) { (tick ? a[i].second : a[i].first) += tick ? a[i].first : x; }
+            return tick ? A::tick() : A::add(x);}
+        static A::S leaf(int, V v) { return A::leaf(v.first); }
+        static auto key(const A::S &s) { return tuple(s.sum, s.h, s.len); }
+        static auto expect(const vector<V> &a, int l, int r) {
+            lng s = 0, h = 0;
+            for (int i = l; i < r; ++i) { s += a[i].first; h += a[i].second; }
+            return tuple(s, h, lng(r - l));}
+        static bool ok(const auto &k, lng t) { return std::get<2>(k) <= t; }
+    };
+    template<int K> struct AffinePowers : AffineSquares {
+        using A = RangeAffineRangePowerSums<mint, K>;
+        static A::F draw(Rng &rng, vector<V> &a, int l, int r) { auto f = AffineSquares::draw(rng, a, l, r); return A::affine(f.a, f.b); }
+        static A::S leaf(int, V v) { return A::leaf(mint(v)); }
+        static auto key(const A::S &s) { array<lng, K> res; for (int i = 0; i < K; ++i) { res[i] = s[i].val(); } return res; }
+        static auto expect(const vector<V> &a, int l, int r) {
+            array<lng, K> res{};
+            for (int i = l; i < r; ++i) {
+                lng x = 1;
+                for (int j = 0; j < K; ++j) { res[j] = (res[j] + x) % P; x = mulmod(x, a[i]); }}
+            return res;}
+        static bool ok(const auto &k, lng t) { return k[0] <= t; }
+    };
+    // Range assign over the monoid of the plain spec B.
+    template<typename B> struct AssignProduct {
+        using A = RangeAssignRangeProduct<typename B::M>; using V = typename B::V;
+        static A make() { return {makeMonoid<typename B::M, B>()}; }
+        static V value(Rng &rng) { return B::value(rng); }
+        static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
+            if (rng() % 4 == 0) { return A::id(); }
+            V v = B::value(rng);
+            fill(a.begin() + l, a.begin() + r, v);
+            return A::assign(B::leaf(0, v));}
+        static A::S leaf(int i, const V &v) { return A::leaf(B::leaf(i, v)); }
+        static auto key(const A::S &s) { return tuple(B::key(s.x), s.len); }
+        static auto expect(const vector<V> &a, int l, int r) { return tuple(B::expect(a, l, r), lng(r - l)); }
+        static bool ok(const auto &k, lng t) { return std::get<1>(k) <= t; }
+    };
+
     template<typename C>
     void plain(Rng &rng, const string &name) {
         using M = typename C::M;
@@ -766,7 +987,7 @@ namespace {
             vector<typename C::V> a(n);
             vector<S> leaves;
             for (int i = 0; i < n; ++i) { a[i] = C::value(rng); leaves.push_back(C::leaf(i, a[i])); }
-            M m = [] { if constexpr (requires { C::make(); }) { return C::make(); } else { return M{}; }}();
+            M m = makeMonoid<M, C>();
             SegmentTree<M> t(leaves, m);
             auto same = [&](int l, int r, const string &what) {
                 auto want = C::expect(a, l, r);
@@ -801,10 +1022,13 @@ namespace {
             DualSegmentTree<MonoidAction<AffineComposite<mint>>> affine(n);
             CommutativeDualSegmentTree<MonoidAction<Max<lng>>> chmax(n);
             DualSegmentTree modAdd(n, MonoidAction{modPlus(runtimeMod)});
+            DualSegmentTree<MonoidAction<Assign<lng>>> assign(n);
+            CommutativeDualSegmentTree<MonoidAction<BitwiseComposite<ulng>>> flips(n);
             vector<lng> x0(n), cl(n), mx(n, std::numeric_limits<lng>::lowest()), md(n, 0), af(n);
             vector<ulng> b0(n), bt(n);
             for (int i = 0; i < n; ++i) { x0[i] = cl[i] = rnd(rng, -9, 9); b0[i] = bt[i] = rng(); af[i] = rnd(rng, 0, P - 1); }
-            vector<lng> afStart = af;
+            vector<lng> afStart = af, as = x0;
+            vector<ulng> fl = b0;
             for (int step = 0; step < steps; ++step) {
                 int l = int(rnd(rng, 0, n)), r = int(rnd(rng, 0, n));
                 if (l > r) { swap(l, r); }
@@ -825,8 +1049,17 @@ namespace {
                 lng add = rnd(rng, 0, runtimeMod - 1);
                 modAdd.apply(l, r, add);
                 for (int i = l; i < r; ++i) { md[i] = (md[i] + add) % runtimeMod; }
+                assign.apply(l, r, Assign<lng>::assign(c));
+                for (int i = l; i < r; ++i) { as[i] = c; }
+                flips.apply(l, r, W::xorWith(y));
+                for (int i = l; i < r; ++i) { fl[i] ^= y; }
                 for (int i = 0; i < n; ++i) {
                     string at = "step=" + show(step) + " i=" + show(i);
+                    checkEqual(clamp.get(i, x0[i]), cl[i], at + " clamp get(p, x)");
+                    checkEqual(bits.get(i, b0[i]), bt[i], at + " bitwise get(p, x)");
+                    checkEqual(lng(affine.get(i, mint(afStart[i])).val()), af[i], at + " affine get(p, x)");
+                    checkEqual(assign.get(i, x0[i]), as[i], at + " assign get(p, x)");
+                    checkEqual(flips.get(i, b0[i]), fl[i], at + " commutative xor get(p, x)");
                     checkEqual(C::eval(clamp.get(i), x0[i]), cl[i], at + " clamp");
                     checkEqual(W::eval(bits.get(i), b0[i]), bt[i], at + " bitwise");
                     checkEqual(lng(AffineComposite<mint>::eval(affine.get(i), mint(afStart[i])).val()), af[i], at + " affine");
@@ -860,6 +1093,234 @@ namespace {
         checkEqual(pair(xb.inv(true), xb.op(true, xb.inv(true))), pair(true, false), "Xor<bool> inverse");
         std::cout << "PASS assignment powers, empty-monoid layout and group inverses\n";}
 
+    // The acted-monoid laws on products p and q of leaves with a past, under composed actions, beside the brute meaning.
+    template<typename C>
+    void laws(Rng &rng, const string &name) {
+        using S = typename C::A::S;
+        using F = typename C::A::F;
+        const auto m = makeMonoid<typename C::A, C>();
+        int rounds = mode == "quick" ? 200 : mode == "full" ? 2000 : 10000;
+        for (int round = 0; round < rounds; ++round) {
+            context = name + " laws round=" + show(round) + " seed=" + show(seed);
+            int n = int(rnd(rng, 0, 7)), mid = int(rnd(rng, 0, n));
+            vector<typename C::V> a(n);
+            for (auto &v : a) { v = C::value(rng); }
+            S p = m.e(), q = m.e();
+            auto action = [&] {
+                F f = m.id();
+                for (lng k = rnd(rng, 0, 3); k; --k) { f = m.composition(C::draw(rng, a, 0, n), f); }
+                return f;};
+            vector<S> leaves;
+            for (int i = 0; i < n; ++i) { leaves.push_back(C::leaf(i, a[i])); }
+            F past = action();
+            for (int i = 0; i < n; ++i) { S &side = i < mid ? p : q; side = m.op(side, m.mapping(past, leaves[i])); }
+            auto same = [&](const S &got, const S &want, const string &law) { checkEqual(C::key(got), C::key(want), law); };
+            auto meaning = [&](const S &x, const S &y, const string &when) {
+                checkEqual(C::key(x), C::expect(a, 0, mid), when + " left part");
+                checkEqual(C::key(y), C::expect(a, mid, n), when + " right part");
+                checkEqual(C::key(m.op(x, y)), C::expect(a, 0, n), when + " product");};
+            meaning(p, q, "past");
+            F f = action();
+            S fp = m.mapping(f, p), fq = m.mapping(f, q);
+            meaning(fp, fq, "f");
+            F g = action();
+            meaning(m.mapping(g, fp), m.mapping(g, fq), "g after f");
+            F gf = m.composition(g, f);
+            meaning(m.mapping(gf, p), m.mapping(gf, q), "composition(g, f)");
+            F h = action();
+            meaning(m.mapping(m.composition(h, gf), p), m.mapping(m.composition(m.composition(h, g), f), q), "h(gf) and (hg)f");
+            same(m.op(m.e(), p), p, "left identity"); same(m.op(p, m.e()), p, "right identity");
+            same(m.op(m.op(p, q), fp), m.op(p, m.op(q, fp)), "associativity");
+            same(m.mapping(m.id(), p), p, "mapping(id, x)");
+            same(m.mapping(m.composition(f, m.id()), p), fp, "composition(f, id)");
+            same(m.mapping(m.composition(m.id(), f), p), fp, "composition(id, f)");
+            same(m.mapping(f, m.op(p, q)), m.op(fp, fq), "mapping distributes over op");
+            same(m.mapping(f, m.e()), m.e(), "mapping(f, e)");}
+        std::cout << "PASS laws " << name << '\n';}
+
+    template<typename C>
+    void acted(Rng &rng, const string &name) { preset<C>(rng, name); laws<C>(rng, name); }
+
+    // The product of v[l, r) under a random bracketing with random identities inside.
+    template<typename M, typename S>
+    S bracketed(Rng &rng, const M &m, const vector<S> &v, int l, int r) {
+        if (r - l < 2) { return l == r ? m.e() : v[l]; }
+        int k = int(rnd(rng, l, r));
+        return m.op(bracketed(rng, m, v, l, k), bracketed(rng, m, v, k, r));}
+
+    // The first x in (lo, hi] with above(x), or hi + 1; above is monotone and false at lo.
+    template<typename G>
+    lng firstAbove(lng lo, lng hi, G above) {
+        for (++hi; hi - lo > 1;) { lng mid = lo + (hi - lo) / 2; (above(mid) ? hi : lo) = mid; }
+        return hi;}
+
+    // Checks a chain beside its jumps and at the ends of its domain; returns 3 when the divisors' product is at most 2^62,
+    // else the case of the saturation: 0 when the only jump is at x <= 0, 1 when it is at x > 0, 2 when there is none.
+    int floorDivCheck(Rng &rng, const vector<Step> &a) {
+        using M = AddFloorDivComposite;
+        int n = int(a.size());
+        context = "AddFloorDivComposite steps=" + show(a) + " seed=" + show(seed);
+        vector<M::S> leaves;
+        M::S folded = M::e();
+        lll product = 1;
+        for (auto [divide, c] : a) {
+            leaves.push_back(FloorDivP::leaf(0, {divide, c}));
+            folded = M::op(folded, leaves.back());
+            if (divide) { product = min(product * c, lll(1) << 63); }}
+        M::S other = bracketed(rng, M(), leaves, 0, n);
+        auto value = [&](lng x) { return floorDivChain(a, 0, n, x).first; };
+        auto outside = [&](lng x) { return !floorDivChain(a, 0, n, x).second; };
+        lng hi = firstAbove(0, HALF, outside) - 1, lo = 1 - firstAbove(0, HALF, [&](lng x) { return outside(-x); });
+        auto check = [&](lng x) {
+            checkEqual(M::eval(folded, x), value(x), "eval(" + show(x) + ")");
+            checkEqual(M::eval(other, x), value(x), "bracketed eval(" + show(x) + ")");};
+        check(0); check(hi);
+        for (lng x : {lo, lng(0), rnd(rng, lo, hi), rnd(rng, max(lo, lng(-99)), min(hi, lng(99)))}) {
+            lng jump = firstAbove(x, hi, [&](lng y) { return value(y) > value(x); });
+            check(x); check(jump - 1);
+            if (jump <= hi) { check(jump); }}
+        return product <= lll(1) << 62 ? 3 : value(lo) < value(0) ? 0 : value(hi) > value(0) ? 1 : 2;}
+    void floorDivs(Rng &rng) {
+        const lng B = 1LL << 31, T = HALF - 1;
+        checkEqual(floorDivCheck(rng, {{true, 2 * B}, {true, 2 * B}}), 0, "saturation class, jump at 0");
+        checkEqual(floorDivCheck(rng, {{false, T - 1}, {true, 2 * HALF}, {true, 2}}), 0, "saturation class, lowest jump");
+        checkEqual(floorDivCheck(rng, {{true, B + 1}, {false, B}, {true, B + 1}}), 1, "saturation class, jump above 0");
+        checkEqual(floorDivCheck(rng, {{true, T}, {false, 3}, {true, 4}}), 1, "saturation class, highest jump");
+        checkEqual(floorDivCheck(rng, {{true, 2 * B}, {false, B}, {true, 2 * B}}), 2, "saturation class, no jump");
+        checkEqual(floorDivCheck(rng, {{true, 2 * HALF}, {false, T}, {true, 2 * HALF}, {false, -T}, {true, 2 * HALF}}), 2, "largest divisors");
+        array<int, 4> seen{};
+        int rounds = mode == "quick" ? 3000 : mode == "full" ? 30000 : 60000;
+        for (int round = 0; round < rounds; ++round) {
+            vector<Step> a(rnd(rng, 0, 8));
+            for (auto &[divide, c] : a) {
+                divide = rng() % 2;
+                c = divide ? rnd(rng, 1, 1LL << rnd(rng, 0, 62)) : lng(rng() >> rnd(rng, 3, 63)) * (rng() % 2 ? 1 : -1);}
+            bool inside = true;
+            for (int i = 0; i < int(a.size()); ++i) { inside = inside && floorDivChain(a, i, int(a.size()), 0).second; }
+            if (inside) { ++seen[floorDivCheck(rng, a)]; }}
+        for (int k = 0; k < 4; ++k) { checkEqual(seen[k] > 0, true, "random chains reach class " + show(k)); }
+        std::cout << "PASS AddFloorDivComposite chains, saturated " << show(seen) << '\n';}
+
+    template<typename M> struct Counted : M {
+        lng *calls;
+        typename M::S op(const typename M::S &a, const typename M::S &b) const { ++*calls; return M::op(a, b); }
+    };
+    // C's key of x^k, computed with m and with a stateful copy that counts its calls of op.
+    template<typename C, typename W>
+    void power(const typename C::M &m, const typename C::M::S &x, lng k, const W &want) {
+        lng calls = 0;
+        checkEqual(C::key(monoidPow(x, k, m)), want, "monoidPow k=" + show(k));
+        checkEqual(C::key(monoidPow(x, k, Counted<typename C::M>{m, &calls})), want, "counted monoidPow k=" + show(k));
+        checkEqual(calls <= 2 * std::bit_width(k < 0 ? -ulng(k) : ulng(k)), true, "calls=" + show(calls) + " of op, k=" + show(k));}
+    // x^k against the brute meaning of k equal values, and x^(-k) against that of k inverse values.
+    template<typename C, typename G = std::nullptr_t>
+    void powers(Rng &rng, const string &name, G inverse = {}) {
+        using V = typename C::V;
+        const auto m = makeMonoid<typename C::M, C>();
+        int rounds = mode == "quick" ? 4 : mode == "full" ? 30 : 100;
+        for (int round = 0; round < rounds; ++round) {
+            context = "monoidPow " + name + " round=" + show(round) + " seed=" + show(seed);
+            V v = C::value(rng);
+            for (int k = 0; k <= 41; ++k) {
+                int c = k == 41 ? int(rnd(rng, 42, 700)) : k;
+                power<C>(m, C::leaf(0, v), c, C::expect(vector<V>(c, v), 0, c));
+                if constexpr (!std::is_null_pointer_v<G>) {
+                    power<C>(m, C::leaf(0, v), -c, C::expect(vector<V>(c, inverse(v)), 0, c));}}}}
+    struct WrapSumP { using M = Sum<ulng>; static ulng key(ulng s) { return s; } };
+    void monoidPowers(Rng &rng) {
+        powers<SumP>(rng, "Sum", [](lng x) { return -x; });
+        powers<BitsP<2>>(rng, "Xor", [](ulng x) { return x; });
+        using Perm = PermutationP<5>;
+        powers<Perm>(rng, "PermutationComposite<5>", [](const Perm::V &p) {
+            Perm::V q;
+            for (int i = 0; i < 5; ++i) { q[i] = int(std::find(p.begin(), p.end(), i) - p.begin()); }
+            return q;});
+        powers<MulP>(rng, "Mul"); powers<AffineP>(rng, "AffineComposite"); powers<StringP<true>>(rng, "Opposite<concat>");
+        powers<TableP>(rng, "TableMonoid"); powers<CapturingP>(rng, "Monoid capturing lambda"); powers<OptionalP>(rng, "OptionalMonoid");
+        for (int round = 0; round < (mode == "quick" ? 100 : 2000); ++round) {
+            context = "monoidPow large exponents round=" + show(round) + " seed=" + show(seed);
+            ulng x = rng();
+            Perm::V p = Perm::value(rng);
+            lng y = rnd(rng, 1, P - 1), r = rnd(rng, 0, 20);
+            for (lng k : array<lng, 5>{LLONG_MIN, LLONG_MIN + 1, LLONG_MAX, lng(rng()), rnd(rng, -99, 99)}) {
+                power<WrapSumP>({}, x, k, x * ulng(k));
+                power<BitsP<2>>({}, x, k, k % 2 ? x : 0);
+                int c = int((k % 60 + 60) % 60); // every order in S5 divides 60
+                power<Perm>({}, p, k, Perm::expect(vector<Perm::V>(c, p), 0, c));}
+            power<MulP>({}, mint(y), rnd(rng, 0, 1LL << 32) * (P - 1) + r, MulP::expect(vector<lng>(r, y), 0, int(r)));}
+        context = "monoidPow";
+        checkEqual(monoidPow<Mul<lng>>(3, 4), lng(81), "monoidPow<Mul<lng>>(3, 4)");
+        checkEqual(monoidPow<Mul<lng>>(3, 39), lng(4052555153018976267), "3^39 without a square beyond lng");
+        checkEqual(monoidPow<Sum<ulng>>(3, LLONG_MIN), ulng(1) << 63, "Sum<ulng> at LLONG_MIN");
+        std::cout << "PASS monoidPow\n";}
+
+    // Historic maxima whose sums reach both ends of lng, and which actions MonoidAction maps with.
+    template<typename A> concept Maps = requires(const A &m, const typename A::F &f) { m.mapping(f, lng(0)); };
+    void limits() {
+        context = "limits";
+        const lng TOP = LLONG_MAX;
+        auto run = [&]<typename A>(A, const vector<typename A::F> &steps, const array<pair<lng, lng>, 3> &want) {
+            LazySegmentTree<A> t(vector{A::leaf(-TOP), A::leaf(-1), A::leaf(0)});
+            for (const auto &f : steps) { t.apply(0, 3, f); }
+            for (int i = 0; i < 3; ++i) { checkEqual(pair(t.get(i).x, t.get(i).h), want[i], "get(" + show(i) + ")"); }};
+        using A = RangeAddRangeHistoricMax<lng>;
+        using B = RangeAddAssignRangeMaxHistoricMax<lng>;
+        run(A(), {A::add(TOP), A::add(-TOP)}, {{{-TOP, 0}, {-1, TOP - 1}, {0, TOP}}});
+        run(B(), {B::add(TOP), B::assign(-TOP), B::add(TOP)}, {{{0, 0}, {0, TOP - 1}, {0, TOP}}});
+        checkEqual(pair(Maps<MonoidAction<Max<lng>>>, Maps<MonoidAction<Assign<lng>>>), pair(false, true), "MonoidAction maps with eval only");
+        // The action, not the type of the literal, decides the type of the value.
+        DualSegmentTree<MonoidAction<AffineComposite<lng>>> affine(4);
+        affine.apply(0, 4, {1, 5000000000});
+        checkEqual(affine.get(1, 0), 5000000000, "DualSegmentTree get(p, int)");
+        CommutativeDualSegmentTree<MonoidAction<BitwiseComposite<ulng>>> bits(4);
+        bits.apply(0, 4, BitwiseComposite<ulng>::xorWith(1ULL << 40));
+        checkEqual(bits.get(1, 1), (1ULL << 40) + 1, "CommutativeDualSegmentTree get(p, int)");
+        std::cout << "PASS historic limits and MonoidAction::mapping's presence and type\n";}
+
+    // Chains on int whose values and shifted bounds stay in the domain while the sum of adds leaves it. A clamp's bound moves
+    // with the later steps as a value does, so the tracked values are x and every bound so far.
+    void clampSums(Rng &rng) {
+        context = "clampSums";
+        using M = AddChminChmax<int>;
+        using A = RangeAddChminChmaxRangeMinMax<int>;
+        constexpr lng TOP = INT_MAX - 1;
+        lng wide = 0;
+        for (int round = 0, rounds = mode == "quick" ? 20000 : 200000; round < rounds; ++round) {
+            lng x = rnd(rng, -TOP, TOP), sum = 0;
+            int m = int(rnd(rng, 1, 12));
+            vector<lng> held{x};
+            vector<M::S> f;
+            string text = "x=" + show(x);
+            for (int k = 0; k < m; ++k) {
+                int kind = int(rng() % 5);
+                if (kind < 2) {
+                    auto [lo, hi] = std::minmax_element(held.begin(), held.end());
+                    lng low = -TOP - *lo, high = TOP - *hi, y = std::clamp<lng>(rng() % 2 ? low : high, -TOP, TOP);
+                    if (rng() % 2) { y = rnd(rng, max(low, -TOP), min(high, TOP)); }
+                    for (lng &v : held) { v += y; }
+                    sum += y; f.push_back(M::add(int(y))); text += " add " + show(y);}
+                else {
+                    lng y = rng() % 2 ? rnd(rng, -TOP, TOP) : rnd(rng, -9, 9);
+                    for (lng &v : held) { v = kind == 2 ? min(v, y) : kind == 3 ? max(v, y) : y; }
+                    held.push_back(y); text += (kind == 2 ? " chmin " : kind == 3 ? " chmax " : " assign ") + show(y);
+                    f.push_back(kind == 2 ? M::chmin(int(y)) : kind == 3 ? M::chmax(int(y)) : M::assign(int(y)));}}
+            wide += sum < -TOP || sum > TOP;
+            LazySegmentTree<A> t(vector{A::leaf(int(x)), A::leaf(int(x))});
+            int cut = int(rnd(rng, 0, m));
+            M::S left = M::e(), right = M::e();
+            for (int k = 0; k < m; ++k) { (k < cut ? left : right) = M::op(k < cut ? left : right, f[k]); t.apply(0, 2, f[k]); }
+            checkEqual(lng(M::eval(M::op(left, right), int(x))), held[0], text + " cut=" + show(cut));
+            checkEqual(pair(lng(t.get(1).mn), lng(t.get(1).mx)), pair(held[0], held[0]), text + " lazy tree");}
+        checkEqual(wide >= 1000, true, "chains whose adds sum past int");
+        std::cout << "PASS AddChminChmax<int> with sums of adds past int, " << wide << " chains\n";}
+
+    void invalid(const string &name) {
+        if (name == "power-negative") { (void)monoidPow<Mul<lng>>(3, -1); }
+        else if (name == "floor-div-zero") { (void)AddFloorDivComposite::floorDiv(0); }
+        else if (name == "floor-div-past-lim") { (void)AddFloorDivComposite::floorDiv(AddFloorDivComposite::LIM + 1); }
+        else { throw std::runtime_error("unknown invalid probe " + name); }
+        throw std::runtime_error("invalid precondition survived " + name);}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -873,7 +1334,7 @@ int main(int argc, char **argv) {
             else { throw std::runtime_error("unknown/incomplete argument " + arg); }}
         if (mode != "quick" && mode != "full" && mode != "stress") { throw std::runtime_error("unknown mode " + mode); }
         std::cout << "monoids seed=" << seed << " mode=" << mode << '\n';
-        if (!probe.empty()) { throw std::runtime_error("no assertion probes: the presets assert nothing"); }
+        if (!probe.empty()) { invalid(probe); }
         Rng rng(seed);
         runtimeMod = array<lng, 4>{1000000007, 998244353, 10007, 97}[seed % 4];
         contract();
@@ -889,8 +1350,8 @@ int main(int argc, char **argv) {
         preset<SumMinMaxIndex>(rng, "RangeAffineRangeSumMinMaxIndex");
         preset<AssignSum>(rng, "RangeAssignRangeSum");
         preset<AssignComposite>(rng, "RangeAssignRangeComposite");
-        preset<AssignMaxSubarray>(rng, "RangeAssignRangeMaxSubarray");
-        preset<AssignRunCount>(rng, "RangeAssignRangeRunCount");
+        acted<AssignMaxSubarray>(rng, "RangeAssignRangeMaxSubarray");
+        acted<AssignRunCount>(rng, "RangeAssignRangeRunCount");
         preset<Arithmetic>(rng, "RangeArithmeticAddRangeSum");
         preset<AndOrXor>(rng, "RangeAndOrXorRangeAndOrXor");
         preset<AndOrXorSum<6>>(rng, "RangeAndOrXorRangeSum<6 bits>");
@@ -917,5 +1378,28 @@ int main(int argc, char **argv) {
         plain<CapturingP>(rng, "Monoid capturing lambda (mod " + show(runtimeMod) + ")"); plain<PairP>(rng, "PairMonoid<Sum,Max>");
         plain<ArrayP>(rng, "ArrayMonoid<Min,3>"); plain<StringP<true>>(rng, "Opposite<concat>"); plain<StringP<false>>(rng, "Reversible<concat>");
         monoidActions(rng);
+        plain<TopKP<lng, 1>>(rng, "TopK<1>"); plain<TopKP<lng, 3>>(rng, "TopK<3>");
+        plain<TopKP<lng, 3, std::greater<lng>>>(rng, "TopK<3,greater>");
+        plain<TopKP<pair<lng, lng>, 4, ByFirst<std::less<lng>>>>(rng, "TopK<4> (order of equal values)");
+        plain<TopKDistinctP<1>>(rng, "TopKDistinct<1>"); plain<TopKDistinctP<3>>(rng, "TopKDistinct<3>");
+        plain<TopKDistinctP<3, std::greater<lng>>>(rng, "TopKDistinct<3,greater>");
+        plain<AssignP>(rng, "Assign"); plain<FloorDivP>(rng, "AddFloorDivComposite"); plain<PermutationP<5>>(rng, "PermutationComposite<5>");
+        plain<TableP>(rng, "TableMonoid (maps of 3 points)"); plain<OptionalP>(rng, "OptionalMonoid (stateful semigroup)");
+        plain<PrefixP<SumP, Max<lng>>>(rng, "PrefixFold<Sum,Max>");
+        plain<PrefixP<MaxPlusP, ArrayMonoid<ArrayMonoid<Max<lng>, 3>, 3>>>(rng, "PrefixFold<MaxPlusMatrix,Max>");
+        floorDivs(rng);
+        monoidPowers(rng);
+        laws<AddTopKCount<1>>(rng, "RangeAddRangeTopKCount<1>");
+        acted<AddTopKCount<3>>(rng, "RangeAddRangeTopKCount<3>");
+        acted<HistoricMax<false>>(rng, "RangeAddRangeHistoricMax");
+        acted<HistoricMax<true>>(rng, "RangeAddAssignRangeMaxHistoricMax");
+        acted<HistoricSum>(rng, "RangeAddRangeHistoricSum");
+        laws<AffinePowers<1>>(rng, "RangeAffineRangePowerSums<1>");
+        acted<AffinePowers<5>>(rng, "RangeAffineRangePowerSums<5>");
+        acted<AssignProduct<AffineP>>(rng, "RangeAssignRangeProduct<AffineComposite>");
+        acted<AssignProduct<TableP>>(rng, "RangeAssignRangeProduct<TableMonoid>");
+        limits();
+        clampSums(rng);
+        preset<AffineSumOf<mintmini>>(rng, "RangeAffineRangeSum<mintmini>");
         std::cout << "PASS monoids checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL monoids seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

@@ -35912,6 +35912,104 @@
       "committed": false
     },
     {
+      "file": "14-Web Pages/083-github_toomer_algebra_operations-operations.rs",
+      "title": "to-omer/competitive-library algebra/operations.rs (commit 587bd68)",
+      "source_page": "https://raw.githubusercontent.com/to-omer/competitive-library/master/crates/competitive/src/algebra/operations.rs",
+      "downloaded": "2026-12-22",
+      "bytes": 100636,
+      "sha256": "39c8c059e284546ad9dee48b78d8df878fdfe0d91e28d364923d14b48e73b497",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-github_toomer_algebra_lazy_map-lazy_map.rs",
+      "title": "to-omer/competitive-library algebra/lazy_map.rs (commit 587bd68)",
+      "source_page": "https://raw.githubusercontent.com/to-omer/competitive-library/master/crates/competitive/src/algebra/lazy_map.rs",
+      "downloaded": "2026-12-22",
+      "bytes": 31537,
+      "sha256": "9865c28807c4bcb6f438adc0aa09c71d3de5f444f52ebc970e293f10dba127a0",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-github_toomer_algebra_magma-magma.rs",
+      "title": "to-omer/competitive-library algebra/magma.rs (commit 587bd68)",
+      "source_page": "https://raw.githubusercontent.com/to-omer/competitive-library/master/crates/competitive/src/algebra/magma.rs",
+      "downloaded": "2026-12-22",
+      "bytes": 10610,
+      "sha256": "a8b53abdf80acb59f5b30d9dc4ca4e6a027bd58b83580a2898fa887ae672d999",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-github_nachia_range_add_count_top_k-range_add_count_top_k.hpp",
+      "title": "NachiaVivias/cp-library range-query/range-add-count-top-k.hpp (commit 82b31d5)",
+      "source_page": "https://raw.githubusercontent.com/NachiaVivias/cp-library/main/Cpp/Include/nachia/range-query/range-add-count-top-k.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 3058,
+      "sha256": "f962fa57c86c215d1fdc72ba0f11bff51a404d371c67e4b84b0dc815c3942905",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-github_maspypy_alg_monoid_max2-max2.hpp",
+      "title": "maspypy/library alg/monoid/max2.hpp (commit c9340f6)",
+      "source_page": "https://raw.githubusercontent.com/maspypy/library/main/alg/monoid/max2.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 912,
+      "sha256": "3735a5c1ab0b88631085069d4a1f1b20d76a51dfc8eeb8c58a9594f0866d8843",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-github_noshi91_other_semigroup_to_monoid-semigroup_to_monoid.cpp",
+      "title": "noshi91/Library other/semigroup_to_monoid.cpp (commit 991c68f)",
+      "source_page": "https://raw.githubusercontent.com/noshi91/Library/master/other/semigroup_to_monoid.cpp",
+      "downloaded": "2026-12-22",
+      "bytes": 395,
+      "sha256": "9c8ef1b551f6afca49b8d209570ff42b8a8d2b4bb4a951c5d60bb4ec83ef3ebc",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-github_maspypy_ds_rmq_range_add_range_min-range_add_range_min.hpp",
+      "title": "maspypy/library ds/rmq/range_add_range_min.hpp (commit c9340f6)",
+      "source_page": "https://raw.githubusercontent.com/maspypy/library/main/ds/rmq/range_add_range_min.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 2789,
+      "sha256": "d7db8a68c174572b0b2d135e59cae32efff40bb6b67733759796e1881033952d",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
       "file": "14-Web Pages/084-github_maspypy_poly_ntt_doubling-ntt_doubling.hpp",
       "title": "maspypy/library poly/ntt_doubling.hpp (commit c9340f6)",
       "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/poly/ntt_doubling.hpp",

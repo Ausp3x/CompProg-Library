@@ -582,11 +582,9 @@ Asked which rules, gaps, contradictions and open decisions were still missing, t
 - **`@researcher`** stays without a shell: it lists the pages it needs exactly (curl, a PDF read, a browser), and the main session fetches them (`09-sources.md`, Judge Access).
 - **The Rest.** R1 applies the other verified findings of the checkers as corrections (about 50: stale citations and counts, the reviewer model in `/finish` and `/prune`, support targets in `07-checks.py`, the handoff cut marker in `resume.py`, missing tools in `setup_check.py`, a shell-guard refusal of detached commands and others), following the decisions above, and checks the parts the checkers left unread (the folder notes, the package sections of `duplicates.md`, a side-by-side pass of `02-structure.md`, `03-cpp.md` and `05-testing.md`, the rest of `harness.py` and `shell.py`, planned packages' notes, the plan and testing Docs) while it edits them.
 
-
 ## 2026-12-13 Coverage Reasons
 
 The coverage run of `01-Core/05-modint.hpp` left 99 of 728 branches one-sided, 57 of them for reasons outside the four the rule named: 39 run only in constant evaluation, which static assertions test, and 18 are outcomes no input of the domain reaches at run time (a correction for a target whose `long double` is a `double`, a locale without a character facet, a token more than `INT_MAX` bytes into a buffer, a guard that holds at every call). Asked during `/finish C03` whether to accept the listing, extend the rule or write the tests that can exist, the user accepted the listing and had the rule extended at once, not noted for a later process batch. `05-testing.md` (Coverage) gains two reasons: code that runs only in constant evaluation and that a static assertion tests, and an outcome no input of the domain reaches at run time, listed with the argument or the input it would need. The alternative of a test with a 2 GB token was not taken.
-
 
 ## 2026-12-13 Violated Preconditions in the First Review
 
@@ -830,3 +828,12 @@ Reviewing the decisions `/finish SUP35` made alone for `06-Miscellaneous` and `0
 - **Random by Default, Fixed on Request.** A default seed or base is drawn once per process, and the caller passes a value for a reproducible run (user decision; [03-cpp.md](03-cpp.md), API Contracts). Once per process and not per object, since hashes compare only under one base.
 - **Where It Applies.** Most seeds already follow it. The fixed ones are follow-ups: the string hashes on ST02 and the checks of `016-linear_algebra.hpp` on MA08, where an input can force a wrong answer; `17-sparsematrix.hpp` on C13; and those that affect only the time on SUP35, MA03, MA17 and C11.
 - **Kept as Decided.** Among the others: a `char` beside an integer compares as its unsigned byte (016, 021), rotation sorting takes n < 2^30 (029), and `build` of the palindromic tree copies its vector (013) (user decision).
+
+## 2026-12-22 DS05 Monoid Scope and Names
+
+Asked during `/package DS05`, after the day's two catalog sweeps, the user decided (user decisions 2026-12-22):
+
+- **`combine`.** The point update `x = op(x, y)` of the lazy tree is named `combine`: `apply` takes an action there, and maspypy's `multiply` already means a range multiplication in row 06 (`SqrtRangeSum`). It closes the first item of the open question in `omissions.md`.
+- **`monoidPow` as a Free Function.** It takes any monoid and belongs to no preset, so it joins `batchSqrt` as an exception to the type-header rule (`03-cpp.md`, API Contracts) instead of moving into a companion struct.
+- **Eight Monoids Here, Four in Row 70.** `RangeAffineRangePowerSums`, `RangeAssignRangeProduct`, `TopKDistinct`, `RangeAddRangeTopKCount`, `PrefixFold`, `OptionalMonoid`, `PermutationComposite` and `TableMonoid` are general tools of contest libraries and join `000-monoids.hpp`; four historic sums that each come from the solutions of one problem go to the Esoteric row 70 (DS57), so the Basic header stays general.
+- **`get(p, x)`.** The dual trees also return the value a start value `x` has under the action at `p`, as four contest libraries do.

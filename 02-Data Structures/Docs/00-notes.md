@@ -102,8 +102,10 @@ Rows 01–08 run through `96-Local Testing/_00_contest_runner.py`, which sets th
 Candidates from the 2026-10-08 sweep and the 2026-10-17 monoid sweeps ([00-sources.md](00-sources.md)) left out of rows 00, 11, 12, 13 and 24:
 
 - Fenwick01 `kth` from an offset (MAS): `kth(rank(l) + k)`.
-- Lazy tree `multiply`, generator build and `reset` (MAS): `apply(p, f)` or `set(p, op(get(p), x))`, and constructing a new object.
-- Power sums under range add (MAS): `RangeLinearRangeSum` with a binomial matrix.
+- Lazy tree generator build and `reset` (MAS): constructing a new object. MAS `multiply` is `combine` (user decision 2026-12-22).
+- Prefix, suffix and whole-array range updates (MAS, TITAN `apply_prefix`, `apply_suffix`, `apply_all`): `apply` or `add` on `[0, i)`, `[i, n)` and `[0, n)`.
+- Range minimum with its index in `StarrySkyTree` (MAS `Range_Add_Range_MinIdx`, DRKEN): `LazySegmentTree` over `RangeAddRangeMinIndex`.
+- Range add and range minimum as a point-update tree over differences (MAS `Range_Add_Range_Min`): a second implementation of `StarrySkyTree`, with the same operations, domain and bounds; 11% faster at 1,000 points and 29% slower at 1,000,000 ([012-lazysegmenttree.md](012-lazysegmenttree.md#benchmarks)).
 - Run-based range-assignment tree (MAS): rare; `IntervalMap` (row 24) plus a point-update tree does the same.
 - `Dummy` monoid (MAS): rare; `Monoid` with a user op.
 - Euler-tour diameter monoid (CF 1149C): Graphs owns tree diameters.
@@ -241,7 +243,7 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 
 SUP26 re-reviewed every omission recorded here before 2026-11-08 under `03-cpp.md` (One API per Operation) and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`; [evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The operations it returned are in the inventory rows, including the planned Esoteric rows 70–74, and their omission bullets were deleted (user decision 2026-11-22); every omission still listed here stands.
 
-- Not returned: `GridDSU` ([DS01/DS02 Re-audit Omissions](#ds01ds02-re-audit-omissions)). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
+- Not returned: `GridDSU` ([DS01/DS02 Re-audit Omissions](#ds01ds02-re-audit-omissions)). The `LazySegmentTree` point combine is `combine` (user decision 2026-12-22).
 - The review recorded hitonanode's monotone hull merge as verified in row 22, which never had it. `MonotoneCHT::merge` was then recorded as a missing operation of row 22 (user decision 2026-11-22) and waits in the backlog since SUP38 (source hitonanode).
 
 ## DS01 Sweep 2026-11-11
