@@ -1385,6 +1385,33 @@ class Harness(Fixture):
         self.records(refusal(new, OPUS), request(model=OPUS))
         self.assertNoDeny(self.event(session='m2', proc=False), 'nor before its first reply')
         self.assertIsNone(self.event('PreModelSwitch', proc=False, to_model=OPUS))
+        # the real chain of 2026-12-22 (client 2.1.355) in its recorded order: a retry on the same model, then two records, each before its
+        # fallback's first request; the listed step warns, the unlisted one stops until a completed /model and a request after it
+        self.conf(**listed)
+        far = 'claude-opus-5'
+        retry = {'type': 'user', 'isMeta': True, 'refusalRetry': True, 'message': {'role': 'user', 'content': 'Your response above was stopped'}}
+        first = [PROMPT, request(model=new), retry, request(model=new)]
+        one = [*first, refusal(new, OPUS, 'cryptanalysis', scope='session'), request(model=OPUS)]
+        two = [*one, refusal(OPUS, far, 'cryptanalysis', scope='session'), request(model=far)]
+        full, back = [*two, reply(far, far)], [MODEL_CMD, SET, PROMPT, request(model=new)]
+        cut = reply(new, new, tools=(), text='cut')
+        cut['message']['stop_reason'] = 'refusal'
+        inflight, served = f'the newest request went to {far} in place of {new}', f'served by {far}, requested {new} (refusal category cryptanalysis)'
+        for k, (recs, text) in enumerate(((first, None), ([*first[:2], cut, *first[2:]], None), (two, inflight), (full, served), ([*full, MODEL_CMD, UNKNOWN], served),
+                                          ([*full, *back], None), ([*full, *back, reply(new, new)], None), ([*full, *back[:3]], f'served model {far} is outside'),
+                                          ([*full, *back[:3], request(model=new, source='compact')], f'served model {far} is outside'),
+                                          ([*full, *back[:3], request(model=far)], f'the newest request model {far} is outside'),
+                                          ([*full, *back, reply(far, new)], f'served by {far}, requested {new}'),
+                                          ([*full, *back, *two[4:]], inflight))):
+            self.records(*recs)
+            out = self.event(session=f'real{k}', proc=False)
+            self.assertIsNone(out, k) if text is None else self.assertDeny(out, text, msg=k)
+        self.records(*one)
+        out = self.event(session='one', proc=False)
+        self.assertNoDeny(out)
+        self.assertIn(f'a request to {new} was rerouted to {OPUS}', out['systemMessage'])
+        self.records(*full, *back[:2])
+        self.assertIn(f'served model {far} is outside', self.event('UserPromptSubmit', session='warn', proc=False)['systemMessage'], 'the next prompt still says so')
         # a subagent's: a warning from the main thread, never refused
         self.conf(**listed)
         self.records(request(model=new), reply(new, new))
@@ -2767,6 +2794,10 @@ class Harness(Fixture):
             else:
                 deny = True
         deny = deny or (isinstance(cur, str) and o_base(cur) not in allowed)
+        chosen = max((i for i, e in enumerate(recs) if e is SET), default=-1)
+        if idx is not None and idx < chosen and any(e['type'] == 'api-request' and e['querySource'] == 'repl_main_thread' for e in recs[chosen:]):
+            # settled: before a tool call only the newest request counts, by the chain since that /model and the allowed set
+            deny = isinstance(cur, str) and (o_base(cur) not in allowed or bool(left) and o_undated(cur) == at and not lists(judged, cur))
         rec_entry = next((e['entrypoint'] for e in reversed(recs) if isinstance(e.get('entrypoint'), str)), None)
         order = sorted(slots, key=lambda s: -s['at'])
         drift = any(s['data'].get('atis') not in (None, *HEXES) or not isinstance(s['data'].get('experimentKey'), (str, type(None))) for s in slots)

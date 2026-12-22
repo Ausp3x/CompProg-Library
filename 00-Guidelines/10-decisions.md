@@ -802,7 +802,7 @@ SUP28's reviewer ran 16 hand-made mutants, and the session started a second run 
 
 - **Fable Stops, Others Warn.** A Fable session of 2026-12-17 ran under experiment `ba9b33b1067dcd6b` with 58% less thinking per main-thread reply than usual, which the user noticed only from its behavior. Core full types depend on that thinking, so a Fable session under an experiment nobody accepted stops, keeping only what it needs to explain itself, and any other session warns (user decision; [00-harness-audit.md](13-Plan/Docs/00-harness-audit.md), Experiment Guard).
 - **Acceptance Is the User's.** The acceptance command refuses a shell Claude Code started, as a push does, since a session that could lift its own stop would have none (user decision).
-- **Listed Reroutes Continue.** Opus 5.6's classifiers send cryptanalysis and LLM-research requests to Opus 5.5, a model the library used until this day, so stopping would block the number-theory packages for no gain; cybersecurity (Opus 4.8) and biology (Opus 5) reroutes still stop (user decision; Reroutes there).
+- **Listed Reroutes Continue.** Opus 5.6's classifiers send cryptanalysis and LLM-research requests to Opus 5.5, a model the library used until this day, so stopping would block the number-theory packages for no gain; cybersecurity (Opus 4.8) and biology (Opus 5) reroutes still stop (user decision; Reroutes there). So does a cryptanalysis request that Opus 5.5 flags too and sends on to Opus 5, as the first real reroute did: Opus 5 stays unlisted, since work would go on unnoticed on an older model (user decision 2026-12-22).
 
 ## 2026-12-22 Merge Gates beside Landings
 

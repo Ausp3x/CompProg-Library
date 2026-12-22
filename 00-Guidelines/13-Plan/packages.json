@@ -1085,10 +1085,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "Confirm the first real Opus 5.6 reroute once one happens in ordinary work (user decision 2026-12-22: wait, do not provoke one): check the record Claude Code writes (subtype, scope, timing, originalModel, fallbackModel, requestedInPlaceOf or inPlaceOfModel) and chained reroutes against rerouted() and follow() in harness.py, whether /clear keeps the session on the fallback, and what --resume --model <fallback> records in a rerouted session; the resume with a prompt of a session that was not rerouted is confirmed (filed by the SUP28 follow-up run)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP29",

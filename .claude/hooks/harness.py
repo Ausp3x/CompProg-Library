@@ -510,18 +510,27 @@ def fallbacks(conf):
     return {norm(k): {norm(x) for x in v if isinstance(x, str)} for k, v in obj(conf.get('fallbacks')).items() if isinstance(v, list)}
 
 
-def model_issues(recs, ids, falls=None, st=None):
+def settled(recs, reply):
+    """True when a completed /model follows the reply and a request of the thread follows that /model: the user has answered for
+    the reply, and the call at hand belongs to the new request, whose own reply may not be on disk yet."""
+    later = recs[next((i for i, x in enumerate(recs) if x is reply), len(recs)):]
+    at = next((i for i in reversed(range(len(later))) if chose(later[i])), len(later))
+    return any(e.get('type') == 'api-request' and isinstance(e.get('querySource'), str) and THREAD.match(e['querySource']) for e in later[at:])
+
+
+def model_issues(recs, ids, falls=None, st=None, call=False):
     """[(kind, short, long)] for the newest reply (blind fields, a served model that differs from the requested one,
     either outside the allowed set) and for the newest request, whose reply is not on disk while it is in flight. A
     model value that is not a string is outside the set. A reply or request rerouted to a fallback `falls` lists for the
-    model first asked is a `reroute` warning; any other mismatch is a `model` issue. st is the thread's state (follow())."""
+    model first asked is a `reroute` warning; any other mismatch is a `model` issue. st is the thread's state (follow()).
+    Before a tool call (`call`) a settled() reply is not judged again."""
     out, reply, st = [], newest_reply(recs), st or START
 
     def off(label, v):
         if v is not None and not (isinstance(v, str) and base(v) in ids):
             shape = '' if is_model(v) else ' (unknown shape)'
             out.append(('model', f'off-list {short(v)}', f'{label} {cut(v)}{shape} is outside the allowed set {", ".join(sorted(ids)) or "(empty)"}'))
-    if reply:
+    if reply and not (call and settled(recs, reply)):
         served, want = reply['message'].get('model'), requested(recs, reply)
         if served is None:
             out.append(('blind', 'blind served', 'the newest reply has no message.model'))
@@ -1028,12 +1037,12 @@ def remember(session, name, found=None):
     return old
 
 
-def inspect(path, session=None, model=None, entry=None, version=None, live=None, root=ROOT, guard=False, subagents=False):
+def inspect(path, session=None, model=None, entry=None, version=None, live=None, root=ROOT, guard=False, subagents=False, call=False):
     """Every check for one transcript: {'exp': (id, key, source), 'issues': [(kind, short, long)], 'notes': [text],
     'ids': allowed set, 'hide': {hash: where}, ...}. `live` (default: the transcript is $CLAUDE_CODE_SESSION_ID's)
     lets the checks use this process's environment: the entrypoint, the launch effort and the output-token limit.
     `guard` returns right after a failed model check, so no slower check can delay a deny past the hook timeout.
-    `subagents` (main-thread hooks and the status line of the live session) adds the subagent check."""
+    `subagents` (main-thread hooks and the status line of the live session) adds the subagent check. `call`: model_issues()."""
     path = Path(path) if isinstance(path, (str, Path)) and str(path) else None
     session = session if isinstance(session, str) else None
     model = model if isinstance(model, str) else None
@@ -1067,7 +1076,7 @@ def inspect(path, session=None, model=None, entry=None, version=None, live=None,
     asked = requested(recs, reply) if reply else None
     now = newest_request(recs) or model or asked  # the model at work: the calling reply's request is on disk before the reply
     model = asked or model or now
-    issues, subkeys = model_issues(recs, ids, falls, st), []  # first and on their own: no other check's failure may switch the guard off
+    issues, subkeys = model_issues(recs, ids, falls, st, call), []  # first and on their own: no other check's failure may switch the guard off
     if broken:
         issues.append(('blind', 'blind harness.json', '.claude/harness.json is missing, does not parse (a merge conflict?) or has no `experiment_stop` list: Fable stops under any experiment it does not accept'))
     if subagents and live and path and main == path and not (guard and any(k == 'model' for k, _, _ in issues)):
@@ -1742,7 +1751,7 @@ def hook(data):
         if r['issues'] and (r['entry'] or 'cli') != 'cli':
             return {'systemMessage': redact('Harness: ' + '; '.join(t for _, _, t in r['issues']))}
         return None
-    r = inspect(path, session, live=True, guard=True, subagents=not data.get('agent_id'))  # a subagent's own hook: its thread only
+    r = inspect(path, session, live=True, guard=True, subagents=not data.get('agent_id'), call=event == 'PreToolUse')  # a subagent's own hook: its thread only
     bad, session = [t for k, _, t in r['issues'] if k == 'model'], r['sid']
     if event == 'PreToolUse':
         out = deny(redact('Model guard: ' + '; '.join(bad) + '. The tool call was refused and the turn stopped.' + slipped(r) + ' ' + HOW)) if bad else None
