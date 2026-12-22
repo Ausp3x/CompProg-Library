@@ -99,6 +99,10 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 - The row is `partial`: `jump`, `PreorderLevelAncestor` and `TreeWeightedAncestor` are missing. The O(n)-preprocessing macro-micro variant is planned row 94 (package GR80); online leaf addition stays out ([00-notes.md](00-notes.md#gr70-omissions)).
 
+## Aliases
+
+Search aliases (SUP24, grab --find): level ancestor, k-th ancestor, ladder decomposition; 树上k级祖先, k级祖先, 第k个祖先.
+
 ## History
 
 - 2026-11-04: GR70, new header; review found no correctness defect and 8 findings, all fixed; quick, full on g++ and g++-14, stress (seed 2) and integration passed.
@@ -107,3 +111,4 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 - 2026-11-09: /merge-pr 4 second review round: extraction ops and testers passed.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.
+- 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change; the row lists its missing operations as `Type::member`, or a missing type whole.

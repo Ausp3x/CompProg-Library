@@ -985,12 +985,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-search.md"
       ],
-      "note": "Decisions (user, 2026-11-07) are listed in 00-search.md, Decisions.",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "The zht corpus floor of `09-Contest Testing/_11_search.py` fails at 23b8a27, before the three-digit rename (MRR@10 0.820 < 0.82, recall 0.878): retune the weights or re-floor the corpus as `96-Local Testing/Docs/00-search.md` (Weights and Cutoffs) prescribes",
-        "The oi corpus floor fails on master at 4fd9334 (`14-search_tester.py --mode quick`, test_repo_corpus: recall@5 243/301 = 0.8073 < 0.81; MRR@10 0.688 passes): `graph tree random walk` fell from rank 5 to 6 at 377887e (SUP35) and `ds avl` from 5 to 6 at cda4733 (RE05); restore it with alias lines or a retune as `96-Local Testing/Docs/00-search.md` prescribes (filed by SUP27 on 2026-12-22)"
-      ]
+      "note": "Decisions (user, 2026-11-07) are listed in 00-search.md, Decisions."
     },
     {
       "id": "SUP23",

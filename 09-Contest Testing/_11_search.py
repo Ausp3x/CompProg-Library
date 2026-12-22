@@ -31,16 +31,16 @@ WORD = re.compile(f'([{HAN}]+)|[^\\W\\d_{HAN}]+|\\d+')  # a run of Chinese chara
 TIERS = ('Basic', 'Advanced', 'Esoteric')  # tie order; a 01-Core row outside Basic counts as Advanced
 STATUSES = ('verified', 'partial', 'existing-unverified', 'legacy-reference', 'planned', 'backlog')
 FIELDS = ('stem', 'ident', 'ops', 'qual', 'aliases', 'folder')
-WEIGHTS = {'stem': 1.0, 'ident': 1.0, 'ops': 1.0, 'qual': 0.5, 'aliases': 1.5, 'folder': 4.5}  # chosen on the corpus (00-search.md)
-B, K1 = 0.5, 1.2
-TYPO = {1: 0.85, 2: 0.8}  # factor of a vocabulary token at that edit distance from an unknown query token
-PREFIX = 1.0  # factor of a vocabulary token an unknown query token (PREFIX_MIN letters or more) begins
+WEIGHTS = {'stem': 1.0, 'ident': 0.5, 'ops': 1.5, 'qual': 0.5, 'aliases': 1.5, 'folder': 5.4}  # chosen on the corpus (00-search.md)
+B, K1 = 0.5, 0.9
+TYPO = {1: 0.6, 2: 0.5}  # factor of a vocabulary token at that edit distance from an unknown query token
+PREFIX = 0.9  # factor of a vocabulary token an unknown query token (PREFIX_MIN letters or more) begins
 PHRASE = 1.0  # bonus per adjacent query pair adjacent in a field, times the pair's mean idf
 TOLERANCE = (3, 7)  # an unknown query token tolerates no edit up to the first length, 1 up to the second, then 2
 PREFIX_MIN = 2  # letters an unknown query token needs to match the tokens it begins
-PART = 2  # letters of each known word a header stem splits into
+PART = 1  # letters of each known word a header stem splits into
 STANDING = {'verified': 1.0, 'partial': 1.0, 'existing-unverified': 1.0, 'legacy-reference': 0.9, 'planned': 0.9}  # score
-LEVEL = {'Basic': 1.0, 'Advanced': 1.0, 'Esoteric': 0.9}  # factors by status and tier: finished, simple rows first
+LEVEL = {'Basic': 1.0, 'Advanced': 0.9, 'Esoteric': 0.9}  # factors by status and tier: finished, simple rows first
 STOP = frozenset('a an and as at by for from in into is it of on or the to via with'.split())
 IRREGULAR = {'vertices': 'vertex', 'indices': 'index', 'matrices': 'matrix', 'series': 'series', 'species': 'species', 'tries': 'trie',
              'alias': 'alias', 'aliases': 'alias', 'unite': 'unite', 'unites': 'unite', 'uniting': 'unite'}
@@ -444,7 +444,7 @@ def rows(root=ROOT):
         out.append(Row(header, folder, tier,
                        next((s for s in STATUSES if status.startswith(s)), status.split(';')[0]), offered, tokens(base),
                        {f: [stem(w.lower()) for w in t.split()] if f == 'ident' else tokens(t) for f, t in fields.items()},
-                       notes(cell), items, runs, entries, tuple(x for x in offered if x not in absent)))
+                       notes(cell), items, runs, entries, tuple(x for x in offered if not {x, x.split('::')[0]} & absent)))
     return out
 
 
@@ -605,21 +605,24 @@ class Search:
             alias = bool(matched)
             if not (exact or within or own or alias or s > 0):
                 continue
-            shared = lambda k: sum(max((f * self.idf[t] for t, f in g if t in k), default=0) for g in groups)
-            near = set(r.fields['stem']) | {self.joined[i]}
-            pool = [(x, w) for x, w in zip(r.names, self.name_words[i]) if x in ok]
-            top = max(pool, key=lambda p: (shared(p[1]), len(p[1] & near)), default=None)
-            entry = set().union(*(r.entries.get(t, ()) for t in matched))  # the words of the alias entries the text matched
-            told = max(pool, key=lambda p: len(p[1] & entry), default=None) if entry else None
-            first = next((x for x in r.shown if '::' not in x and x[:1].islower()), r.shown[0]) if r.shown else r.header
-            best = (exact or within or [top[0] if top and (shared(top[1]) or own) else told[0] if told and told[1] & entry
-                                        else first])[0]  # no name shares a word
             cls = 0 if r.header.endswith('.py') or r.status not in STATUSES[:3] else -4 if own else -3 if exact else -2 if alias else -1 if within else 0
             # a module, a planned or a legacy-reference row has nothing grab can copy, so it takes no name class
             plain = (TIERS.index(r.tier) if r.tier in TIERS else len(TIERS),
                      STATUSES.index(r.status) if r.status in STATUSES else len(STATUSES))  # simpler, more finished first
-            ranked.append(((cls, plain if cls else (), -s, plain, r.header), Hit(best, r.header, r.tier, r.status, s)))
-        return [h for _, h in sorted(ranked)[:n]]
+            ranked.append(((cls, plain if cls else (), -s, plain, r.header), i, exact or within, own, matched))
+        out, shared = [], lambda k: sum(max((f * self.idf[t] for t, f in g if t in k), default=0) for g in groups)
+        for (_, _, s, _, _), i, named, own, matched in sorted(ranked)[:n]:  # a name for the rows listed only
+            r = self.rows[i]
+            near = set(r.fields['stem']) | {self.joined[i]}
+            pool = [(x, w) for x, w in zip(r.names, self.name_words[i]) if x in r.shown]
+            top = max(pool, key=lambda p: (shared(p[1]), len(p[1] & near)), default=None)
+            entry = set().union(*(r.entries.get(t, ()) for t in matched))  # the words of the alias entries the text matched
+            told = max(pool, key=lambda p: len(p[1] & entry), default=None) if entry else None
+            first = next((x for x in r.shown if '::' not in x and x[:1].islower()), r.shown[0]) if r.shown else r.header
+            best = (named or [top[0] if top and (shared(top[1]) or own) else told[0] if told and told[1] & entry
+                               else first])[0]  # no name shares a word
+            out.append(Hit(best, r.header, r.tier, r.status, -s))
+        return out
 
 
 def show(hits, held=()):

@@ -109,6 +109,10 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 - The min-plus product should move to Core Matrix `mulSemiring` once that planned operation is verified (follow-up for the Core Matrix package).
 - Bitset transitive closure and the minimum-weight cycle belong to rows 40 and 68.
 
+## Aliases
+
+Search aliases (SUP24, grab --find): all-pairs shortest paths, APSP, Floyd–Warshall, Floyd, Johnson, graph radius, graph center, eccentricity; 全源最短路, 多源最短路, 任意两点间最短路, 弗洛伊德算法, 固定边数最短路, 图的中心, 图的直径, 图的半径.
+
 ## History
 
 - 2026-11-03: GR04 rewrite from the pinned legacy excerpt; full suite passed on g++ and g++-14, stress seed 7; review: apspDijkstra removed (user decision 2026-11-09), 11 findings fixed.
@@ -118,3 +122,4 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 - 2026-11-09: /merge-pr 4 second review round: extraction ops and testers passed.
 - 2026-11-09: tests added: the Johnson exponential ladder, four range probes, `minimaxScaleFixture`.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change.

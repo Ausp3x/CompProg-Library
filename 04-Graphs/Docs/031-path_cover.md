@@ -47,7 +47,7 @@ No legacy code. The row's `maximumAntichain` is the certificate field `dagMinimu
 - NetworkX `antichain_width` and maspypy `maximum_antichain` (on a closed relation) are `antichain.size()` and `antichain`.
 - maspypy `maximum_weighted_antichain` (min cut on a closed relation) is `maximumWeightedAntichain` on the original arcs.
 
-Search aliases (SUP24, grab --find): 序理论, 最小路径覆盖, 最小不相交路径覆盖, 最小可相交路径覆盖, 最小链覆盖, 最长反链, 狄尔沃斯定理, 偏序集, 最大权反链.
+Search aliases (SUP24, grab --find): 序理论, 最小路径覆盖, 最小不相交路径覆盖, 最小可相交路径覆盖, 最小链覆盖, 最长反链, 狄尔沃斯定理, 偏序集, 最大权反链; order theory, partial order, poset, minimum path cover, minimum chain cover, longest antichain, Dilworth's theorem.
 
 ## Feature-to-Test Map
 
@@ -116,3 +116,4 @@ The bitset Hopcroft–Karp layering and the split-DAG cut argument are this pack
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

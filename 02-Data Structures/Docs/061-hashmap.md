@@ -118,10 +118,11 @@ References inspected 2026-10-09 by the completeness sweep ([00-sources.md](00-so
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 手写哈希表, 散列表, 开放寻址, 线性探测, 哈希集合.
+Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 手写哈希表, 散列表, 开放寻址, 线性探测, 哈希集合; associative array, dictionary, unordered map.
 
 ## History
 
 - 2026-10-09: DS49 first verification; the review's 5 findings were fixed; the floor check fixed `06-Miscellaneous/002-customhash.hpp` on GCC 14 with the user's approval; full (seed 20261009) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

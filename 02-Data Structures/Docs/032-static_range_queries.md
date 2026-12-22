@@ -86,7 +86,7 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 - k-majority and Misra–Gries frequent elements: `frequent` with `t = (r - l) / k + 1`. All-distinct test: `staticRangeCountDistinct == r - l`.
 - Online distinct count: row 18 `PersistentDistinctCount` (online, kept by user decision 2026-10-27).
 
-Search aliases (SUP24, grab --find): 主元素问题, 线段树与离线询问, 区间数颜色, 区间不同数个数, 区间出现次数, 区间mex, 区间绝对众数, 区间频率.
+Search aliases (SUP24, grab --find): 主元素问题, 线段树与离线询问, 区间数颜色, 区间不同数个数, 区间出现次数, 区间mex, 区间绝对众数, 区间频率; offline segment tree queries, range distinct count, range majority, range mex, range frequency.
 
 ## Feature-to-Test Map
 
@@ -219,3 +219,4 @@ The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.m
 - 2026-11-03: maintainer `/merge-pr 1`: `03-consistency.py` and `plan.py check` results recorded, the clone-specific limit dropped (SUP17/SUP18/SUP19's note keeps the follow-up); row 17 lists and tests `descend` and `lowerRank`, which `frequent` uses; the gate passed quick, full on g++ and g++-14 and `02-integration.py --sanitizers`.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

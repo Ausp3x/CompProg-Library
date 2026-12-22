@@ -97,7 +97,7 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 划分树, 线段树套平衡树, 树状数组套权值线段树, 归并树, 归并排序树, 区间第k小, 区间排名, 区间前驱后继, 带修区间第k小, 分散层叠, 区间小于k的个数.
+Search aliases (SUP24, grab --find): 划分树, 线段树套平衡树, 树状数组套权值线段树, 归并树, 归并排序树, 区间第k小, 区间排名, 区间前驱后继, 带修区间第k小, 分散层叠, 区间小于k的个数; merge sort tree, balanced tree in segment tree, segment tree in Fenwick tree, segment tree in BIT, range k-th smallest with updates.
 
 ## History
 
@@ -106,3 +106,4 @@ Search aliases (SUP24, grab --find): 划分树, 线段树套平衡树, 树状数
 - 2026-10-12: re-audit fix: `countRange` asserts its index range before the `lo < hi` shortcut in both trees (2 new probes); full suite passed on g++ and g++-14.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `划分树`, `线段树套平衡树` and `树状数组套权值线段树` name related structures answering the same queries, kept as search synonyms (user decision 2026-11-07).
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change; `balanced tree in segment tree`, `segment tree in Fenwick tree` and `segment tree in BIT` name related structures answering the same queries, as their Chinese names do (user decision 2026-11-07).

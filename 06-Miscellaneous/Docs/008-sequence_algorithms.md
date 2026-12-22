@@ -132,7 +132,7 @@ Code written independently from the recurrences and proofs here; no external cod
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): LIS (longest increasing subsequence), two pointers (双指针), sliding window, maximum subarray (Kadane); 主元素问题, 最长上升子序列, 最长递增子序列, 逆序对, 最大子段和, 最长不下降子序列, 最大子矩阵和, 摩尔投票, 尺取法.
+Search aliases (SUP24, grab --find): LIS (longest increasing subsequence), two pointers (双指针), sliding window, maximum subarray (Kadane); 主元素问题, 最长上升子序列, 最长递增子序列, 逆序对, 最大子段和, 最长不下降子序列, 最大子矩阵和, 摩尔投票, 尺取法; majority element, main element, inversions.
 
 ## History
 
@@ -144,3 +144,4 @@ Search aliases (SUP24, grab --find): LIS (longest increasing subsequence), two p
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (`SegmentTree` over the `Monoid` adapter, no API change); full seed 20261017 on g++ and g++-14 and stress seed 7 passed.
 - 2026-11-07: SUP24 added the search aliases, then Chinese names (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; the library-wide runs passed.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

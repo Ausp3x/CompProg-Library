@@ -121,16 +121,16 @@ GRAB_PY = ROOT / '09-Contest Testing/10-grab.py'
 T2S = ROOT / '09-Contest Testing/_11_search_t2s.tsv'
 CORPUS = ROOT / '96-Local Testing/00-Tools/14-search_corpus.json'
 LEDGER = ROOT / '00-Guidelines/Ledgers/library-checker-coverage.json'
-FLOORS = {'lc': (0.88, 0.79), 'cp': (0.96, 0.86), 'oi': (0.81, 0.68), 'abbr': (0.89, 0.86), 'typo': (0.90, 0.90),
-          'simple': (0.98, 0.88), 'py': (0.94, 0.78), 'generated': (0.88, 0.79), 'zh': (0.69, 0.66), 'zhs': (0.87, 0.84),
-          'zht': (0.85, 0.82)}
-# (recall@5, MRR@10) per corpus source: the 2026-11-08 full-mode results (--seed 1) after the third run's retune and
-# the four aliases the user asked for, minus 0.02, rounded down; typo and generated keep their fixed floors
+FLOORS = {'lc': (0.90, 0.79), 'cp': (0.96, 0.87), 'oi': (0.81, 0.68), 'abbr': (0.90, 0.88), 'typo': (0.90, 0.90),
+          'simple': (0.98, 0.90), 'py': (0.98, 0.78), 'generated': (0.88, 0.79), 'zh': (0.71, 0.69), 'zhs': (0.89, 0.87),
+          'zht': (0.87, 0.84)}
+# (recall@5, MRR@10) per corpus source: the 2026-12-22 full-mode results (--seed 1) after that day's retune, minus 0.02,
+# rounded down, never below the floors before it (oi recall); typo and generated keep their fixed floors
 TUNED = {  # the 00-search.md table; the formula tests read the module, this pins its values
-    'WEIGHTS': {'stem': 1.0, 'ident': 1.0, 'ops': 1.0, 'qual': 0.5, 'aliases': 1.5, 'folder': 4.5}, 'B': 0.5, 'K1': 1.2,
-    'TYPO': {1: 0.85, 2: 0.8}, 'PREFIX': 1.0, 'PHRASE': 1.0,
+    'WEIGHTS': {'stem': 1.0, 'ident': 0.5, 'ops': 1.5, 'qual': 0.5, 'aliases': 1.5, 'folder': 5.4}, 'B': 0.5, 'K1': 0.9,
+    'TYPO': {1: 0.6, 2: 0.5}, 'PREFIX': 0.9, 'PHRASE': 1.0,
     'STANDING': {'verified': 1.0, 'partial': 1.0, 'existing-unverified': 1.0, 'legacy-reference': 0.9, 'planned': 0.9},
-    'LEVEL': {'Basic': 1.0, 'Advanced': 1.0, 'Esoteric': 0.9}, 'TOLERANCE': (3, 7), 'PREFIX_MIN': 2, 'PART': 2}
+    'LEVEL': {'Basic': 1.0, 'Advanced': 0.9, 'Esoteric': 0.9}, 'TOLERANCE': (3, 7), 'PREFIX_MIN': 2, 'PART': 1}
 MODE, SEED, ROUNDS = 'full', 42, 3
 
 
@@ -512,7 +512,8 @@ NAME_FX = {'06-Miscellaneous/00-index.md': table([
     ('`09-mst.hpp`', 'kruskal; prim', 'verified'),
     ('`10-wrap.hpp`', 'Wrapper: run; Other', 'verified'),
     ('`11-runs.hpp`', 'RunSum: query; shortestUncommon; longestRun; required: fastRun', 'partial; missing: shortestUncommon'),
-    ('`12-req.hpp`', 'required: zeta; req', 'existing-unverified')]),
+    ('`12-req.hpp`', 'required: zeta; req', 'existing-unverified'),
+    ('`13-gap.hpp`', 'GapTree: build, gapFind; GapList: gapAt, gapPrev; scanAll', 'partial; missing: GapTree, GapList::gapAt')]),
     '06-Miscellaneous/Docs/008-sequence_algorithms.md': 'Aliases: kadane\n', '06-Miscellaneous/Docs/10-wrap.md': 'Aliases: zebra\n',
     '06-Miscellaneous/Docs/11-runs.md': 'Aliases: LR (longest run), 最长连续段, wombat (fast run)\n',
     '06-Miscellaneous/Docs/12-req.md': 'Aliases: quux\n'}
@@ -922,11 +923,15 @@ class Units(Fixtures):
                    default=[])
         self.assertEqual(M.segment(word, known), want if len(want) > 1 else [], info)
 
+    @patch.object(M, 'PART', 2)  # the table's own, whatever --tune chose
     def test_segment_table(self):
         known = {'segment', 'tree', 'block', 'cut', 'seg', 'men', 'ttree', 'ab', 'x'}  # hand-derived for PART = 2
         for w, want in (('segmenttree', ['segment', 'tree']), ('blockcuttree', ['block', 'cut', 'tree']), ('abab', []),
                         ('cutab', ['cut', 'ab']), ('segment', []), ('treex', []), ('abx', []), ('', [])):  # x: shorter than PART
             self.assertEqual(M.segment(w, known), want, w)  # abab: two parts shorter than 3
+        with patch.object(M, 'PART', 1):
+            for w, want in (('treex', ['tree', 'x']), ('xtree', ['x', 'tree']), ('abx', []), ('xtreex', [])):  # one short part at most
+                self.assertEqual(M.segment(w, known), want, w)
         known = {'ri', 'nd', 'ex', 'li', 'chao', 'ab', 'cdefghi', 'jk', 'abc', 'def', 'ghi'}
         for w, want in (('rindex', []), ('lichao', ['li', 'chao']), ('lili', []),
                         ('abcdefghijk', ['abc', 'def', 'ghi', 'jk'])):  # not ab, cdefghi, jk: more parts, one short
@@ -976,7 +981,7 @@ class Units(Fixtures):
         p = tune_params()  # --tune's parameters round-trip to the module constants, inside its bounds
         self.assertEqual(tune_constants(p), TUNED)
         self.assertTrue(tune_valid(p))
-        for k, v in (('t1', 1.0), ('qual', 0), ('phrase', 0), ('folder', 0), ('b', 1.0), ('prefix', 1.0), ('esoteric', 1.0)):
+        for k, v in (('t1', 1.0), ('qual', 0), ('phrase', 0), ('folder', 0), ('b', 1.0), ('prefix', 1.0), ('advanced', 1.0), ('esoteric', p['advanced'])):
             self.assertTrue(tune_valid(dict(p, **{k: v})), (k, v))
         for k, v in (('t1', 1.05), ('t2', 0.9), ('t2', 0), ('prefix', 1.1), ('prefix', 0), ('planned', 1.0), ('planned', 0),
                      ('existing', 0.8), ('existing', 1.1), ('advanced', 0.8), ('advanced', 1.1), ('esoteric', 0), ('b', 0),
@@ -1023,7 +1028,8 @@ class Ranking(Fixtures):
                     self.assertLess(abs(self.hit(hits, s.rows[i].header).score - o), 2e-9, (q, i, kw))
 
     def test_classes_exact_and_within(self):
-        s = flat(self.tree(RANK_FX), weights={**M.WEIGHTS, 'qual': 4.0})  # heavy qualifiers: concept rows score highest
+        weights = {'stem': 1.0, 'ident': 1.0, 'ops': 1.0, 'qual': 4.0, 'aliases': 1.5, 'folder': 4.5}  # the fixture's own;
+        s = flat(self.tree(RANK_FX), weights=weights)  # heavy qualifiers: concept rows score highest
         h = lambda n: f'{DS}/{n}'
         for q, order, names in [('sum', ['01-fenwick.hpp', '03-prefix.hpp', '02-sum_sum.hpp'], ['Fenwick::sum', 'rangeSum', 'total']),
                                 ('bit', ['04-bit_ops.hpp', '05-bit_bit_tricks.hpp'], ['BitOps', 'lowbit']),
@@ -1084,7 +1090,9 @@ class Ranking(Fixtures):
         self.assertEqual([x.header for x in flat(root).find('foo')], [a, b])
         self.assertTrue(base[a] > base[b] > 0.5 * base[a], base)
         hits = flat(root, standing=st).find('foo')
-        self.assertEqual([(x.header, x.score) for x in hits], [(b, base[b]), (a, round(0.5 * base[a], 9))])
+        self.assertEqual([x.header for x in hits], [b, a])
+        self.assertEqual(hits[0].score, base[b])
+        self.assertLess(abs(hits[1].score - 0.5 * base[a]), 2e-9)
 
     def test_class_gate_and_order(self):
         s = flat(self.tree(GATE_FX))  # planned and legacy-reference rows take no name class, even with an exact name
@@ -1107,6 +1115,7 @@ class Ranking(Fixtures):
         self.assertTrue(score[h('02-match.hpp')] > score[h('03-bip_more.hpp')] > score[h('01-bip.hpp')], score)
         self.assertGreater(score[h('05-y.hpp')], score[h('04-x.hpp')])
 
+    @patch.object(M, 'TOLERANCE', (3, 7))  # the fixture's own, whatever --tune chose
     def test_typo(self):
         root = self.tree(FUZZY_FX)
         for typo in (None, {1: 0.4, 2: 0.2}):
@@ -1257,6 +1266,9 @@ class Ranking(Fixtures):
         self.assertEqual(name('wombat', '11-runs.hpp'), 'RunSum')  # never one after `missing:` or `required:` (fastRun), the first on a tie
         self.assertEqual(name('shortestUncommon', '11-runs.hpp'), 'longestRun')
         self.assertEqual(name('quux', '12-req.hpp'), 'req')
+        self.assertEqual(name('gapFind', '13-gap.hpp'), 'GapList')  # a missing type takes its members with it, a missing member only itself
+        self.assertEqual(name('gapAt', '13-gap.hpp'), 'GapList')
+        self.assertEqual(name('gapPrev', '13-gap.hpp'), 'GapList::gapPrev')
 
     def test_shortened_class(self):
         s = flat(self.tree(SHORT_FX), weights={**M.WEIGHTS, 'qual': 4.0})  # heavy qualifiers: the walk row scores highest
@@ -1621,9 +1633,10 @@ GRID = {'stem': [0.5, 1, 1.5, 2, 3], 'ident': [0.5, 1, 1.5, 2, 3], 'ops': [0.5, 
         'aliases': [1, 1.5, 2, 2.5, 3, 4], 'folder': [0, 0.3, 0.6, 0.9, 1.2], 'b': [0.2, 0.3, 0.5, 0.75, 0.9],
         'k1': [0.6, 0.9, 1.2, 1.6, 2.4], 'phrase': [0, 0.5, 1, 1.5, 2], 'prefix': [0.45, 0.6, 0.75, 0.9], 't1': [0.5, 0.6, 0.7, 0.85],
         't2': [0.3, 0.4, 0.5, 0.6, 0.7], 'planned': [0.6, 0.7, 0.8, 0.9], 'existing': [0.8, 0.9, 1.0], 'advanced': [0.8, 0.9, 1.0],
-        'esoteric': [0.6, 0.7, 0.8, 0.9, 1.0], 'tol2': [6, 7, 8, 9], 'prefix_min': [2, 3, 4], 'part': [2, 3]}  # in search order
+        'esoteric': [0.6, 0.7, 0.8, 0.9, 1.0], 'prefix_min': [2, 3, 4], 'part': [2, 3]}  # in search order;
+# tol2 is no parameter of the search: the list misspells with one edit only, so it cannot weigh two (00-search.md)
 STEP = {'stem': 0.5, 'ident': 0.5, 'ops': 0.25, 'qual': 0.1, 'aliases': 1, 'folder': 0.3, 'b': 0.1, 'k1': 0.8, 'phrase': 0.5,
-        'prefix': 0.1, 't1': 0.1, 't2': 0.1, 'planned': 0.1, 'existing': 0.1, 'advanced': 0.1, 'esoteric': 0.1, 'tol2': 1,
+        'prefix': 0.1, 't1': 0.1, 't2': 0.1, 'planned': 0.1, 'existing': 0.1, 'advanced': 0.1, 'esoteric': 0.1,
         'prefix_min': 1, 'part': 1}  # a grid grows by its step past a best value at its edge, while tune_valid holds
 
 
@@ -1652,17 +1665,24 @@ def tune_valid(p):
             and min(p['qual'], p['phrase'], p['folder']) >= 0 and p['tol2'] > M.TOLERANCE[0] and p['prefix_min'] >= 1 and p['part'] >= 1)
 
 
+@functools.cache
+def tune_rows():
+    """The rows, read once per search: tune loads them before it forks, so every evaluation ranks the same rows."""
+    return M.rows(ROOT)
+
+
 def tune_ranks(task):
     """[(source, rank of the first target in the top 10, else 0)] of the queries under parameters p."""
     p, queries = task
     c = tune_constants(p)
     M.TOLERANCE, M.PREFIX_MIN, M.PART = c['TOLERANCE'], c['PREFIX_MIN'], c['PART']  # globals: each evaluation sets them
-    s = M.Search(ROOT, weights=c['WEIGHTS'], b=c['B'], k1=c['K1'], typo=c['TYPO'], prefix=c['PREFIX'], phrase=c['PHRASE'],
+    docs = [r._replace(fields={**r.fields, 'stem': [*r.fields['stem']]}) for r in tune_rows()]  # Search extends the stems
+    s = M.Search(ROOT, docs=docs, weights=c['WEIGHTS'], b=c['B'], k1=c['K1'], typo=c['TYPO'], prefix=c['PREFIX'], phrase=c['PHRASE'],
                  standing=c['STANDING'], level=c['LEVEL'])
     return [(src, next((k + 1 for k, h in enumerate(s.rank(q, 10)) if h.header in t), 0)) for src, q, t in queries]
 
 
-def tune_stats(pool, cands, queries, k=3):
+def tune_stats(pool, cands, queries, k=6):
     """Per parameter set, {source: (recall@5, MRR@10)} over queries, each set's queries in k chunks across the pool."""
     tasks = [(c, queries[j::k]) for c in cands for j in range(k)]
     parts = pool.map(tune_ranks, tasks) if pool else list(map(tune_ranks, tasks))
@@ -1687,6 +1707,7 @@ def tune(half, start, jobs):
     a round moves none. Prints each step, then the values, the module constants, and on all the per-source results and
     the FLOORS they give, on even the odd half's objective of start, the tuned values and the module's constants."""
     queries, module = corpus(), tune_params()  # before a serial evaluation sets the globals
+    tune_rows()
     chosen = queries if half == 'all' else queries[0::2]
     ctx = multiprocessing.get_context('fork') if jobs > 1 and 'fork' in multiprocessing.get_all_start_methods() else None
     with (ctx.Pool(jobs) if ctx else contextlib.nullcontext()) as pool:

@@ -232,7 +232,7 @@ The completeness sweep sources are in [00-sources.md](00-sources.md#fetched-2026
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 图的存储, 邻接表, 邻接矩阵, 前向星, 邻接串列, 线图, 导出子图, 诱导子图, 图的积, 笛卡尔积, 张量积, 强积, 字典积, 补图, 图的幂, 不交并, 图的并, 图的交, 边细分, 自我中心网络; graph product, Cartesian product, Kronecker product, complement graph, graph power, disjoint union, graph join, Mycielski graph, edge subdivision, compose (NetworkX).
+Search aliases (SUP24, grab --find): 图的存储, 邻接表, 邻接矩阵, 前向星, 邻接串列, 线图, 导出子图, 诱导子图, 图的积, 笛卡尔积, 张量积, 强积, 字典积, 补图, 图的幂, 不交并, 图的并, 图的交, 边细分, 自我中心网络; graph product, Cartesian product, Kronecker product, complement graph, graph power, disjoint union, graph join, Mycielski graph, edge subdivision, compose (NetworkX); graph storage, adjacency list, adjacency matrix, forward star.
 
 ## History
 
@@ -247,3 +247,4 @@ Search aliases (SUP24, grab --find): 图的存储, 邻接表, 邻接矩阵, 前�
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium, 11 low) fixed; GraphArc got its own complexity line; past-end probes for both `operator[]`, `inducedSubgraph` and `restrictedView`, a `corona-overflow-window` probe that requires the corona assertion, and an exact `inducedSubgraph` edge-sequence oracle; full suite passed on g++ and g++-14, stress passed. Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
 - 2026-11-27: GR01 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope); the review found the size bounds reachable, so five accepted-bound checks at exactly `INT_MAX` vertices and the `union-overflow`, `mycielskian-overflow` and `subdivide-overflow` probes were added; header unchanged; full suite passed on g++ and g++-14, stress passed, extraction of the tester and integration passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

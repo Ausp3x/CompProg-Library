@@ -148,6 +148,10 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rer
 - `Rerooting` and `subtreeMergeDp` take trees only; for a forest, run them per component (`connectedComponents` and `inducedSubgraph`).
 - Invertible-merge rerooting is a recorded omission ([notes](00-notes.md#gr05-omissions)).
 
+## Aliases
+
+Search aliases (SUP24, grab --find): tree diameter, tree center, tree centroid, tree DP, rerooting, Euler tour, long-path decomposition, virtual tree, auxiliary tree, Prüfer code, Prüfer sequence; 树的直径, 树的中心, 树的重心, 树形DP, 换根DP, 树上背包, 长链剖分, 虚树, Prüfer 序列, 树分块.
+
 ## History
 
 - 2026-11-03: GR05 first implementation (planned row); full suite passed on g++ and g++-14, stress seed 2; testing fixed two `INT_MAX` overflows (`levelRange`, `subtreeMergeDp`); review fixed loops bounded by the BFS order under `NDEBUG`, an exclusive `BfsNumbering::tout` and the `closeVertex` hook name; the row 07 `Forest` now skips revisits under `NDEBUG` (ratified by the maintainer at `/merge-pr 4`, 2026-11-08).
@@ -159,3 +163,4 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rer
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
 - 2026-11-10: SUP27 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed.
 - 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.
+- 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change; the row lists the missing types `LongPathDecomposition` and `OnlineVirtualTree` whole.

@@ -200,7 +200,7 @@ The first two rows were fetched on 2026-10-28 by the completeness sweep ([00-sou
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): convex hull trick, CHT; 斜率优化, 凸包优化, 凸壳优化, 凸包技巧, 动态凸壳.
+Search aliases (SUP24, grab --find): convex hull trick, CHT; 斜率优化, 凸包优化, 凸壳优化, 凸包技巧, 动态凸壳; slope optimization, DP slope optimization.
 
 ## History
 
@@ -214,3 +214,4 @@ Search aliases (SUP24, grab --find): convex hull trick, CHT; 斜率优化, 凸�
 - 2026-12-21: DS11 completeness sweep (user decisions): `RollbackCHT`, `PerMonotoneCHT`, `StaticSegmentCHT`, `MonotoneCHT::merge` and the parabola wrappers added, measured where they overlap row 21 (Benchmarks). The full run's floating `RollbackCHT` test then found the hull test's rounding defect (wrong answers up to 2272 on `long double` lines, shared with `MonotoneCHT`), fixed by comparing neighbouring crossings, with the regression test `inverted`. The Lite forms followed; the coverage run then showed `climb`'s tests of the chain's end never false, and they went.
 - 2026-12-21: DS11 package review: `StaticSegmentCHT` and its Lite form left `x = LLONG_MAX` uncovered by lines (a wrong answer), since a line was stored as `[LLONG_MIN, LLONG_MAX)`; segments now keep closed ends, with the test `segEnds`. The node hulls build through `MonotoneCHT::pushBack` without per-line assertions, the negative-version query probes were added, and `LineContainer`'s division trap on out-of-domain lines under `NDEBUG` is documented (Violated Preconditions).
 - 2026-12-22: `/finish` DS11: a full `@reviewer` audit (no wrong answer) found the parabola wrappers overflowing `lng` in `a * p^2` and `a * x^2` on in-domain inputs; both now go through `cht_detail::plusSquare` in `Wide<T>`, with the tests `parabolaWide`, `floating parabolas` and `floating MonotoneCHT merge`. The closing review found a bad version hanging `PerMonotoneCHT` and its Lite form under `NDEBUG`, now read as the empty one through the guarded `root`; the Lite domain clause gained `abs(m * x)` and the floating domain; `LineContainer`'s division trap stays documented with a measured guard cost. Final checks passed (Commands and Results).
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

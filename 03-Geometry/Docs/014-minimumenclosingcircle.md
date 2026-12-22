@@ -192,7 +192,7 @@ The implementation was written independently. Sources of the completeness sweep 
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 最小圆覆盖, 随机增量法, 最小覆盖圆, 最小包围圆, 最小外接圆.
+Search aliases (SUP24, grab --find): 最小圆覆盖, 随机增量法, 最小覆盖圆, 最小包围圆, 最小外接圆; minimum enclosing circle, smallest enclosing circle, randomized incremental construction, Welzl.
 
 ## History
 
@@ -202,3 +202,4 @@ Search aliases (SUP24, grab --find): 最小圆覆盖, 随机增量法, 最小覆
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full, quick and stress passed.
 - 2026-12-21: SUP35 conversion (comments, access, `<<` and hook, Contracts) and Lite forms; two reviews, 2 findings fixed; final checks passed on g++ and g++-14 with the coverage run.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

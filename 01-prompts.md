@@ -36,9 +36,8 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-33 of 49 verified, 28 with work left; the first 8 in order (`plan.py status support` lists all):
+33 of 49 verified, 27 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 3 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
 - [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
 - [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 3 follow-up(s).
@@ -46,6 +45,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **SUP37** (opus, XL): Restructure R2: plan tooling; 2 follow-up(s).
 - [ ] **SUP41** (opus, L): Debug rework: printing protocol and format; 1 follow-up(s).
 - [ ] **SUP42** (opus, M): Debug Lite; 1 follow-up(s); waits for SUP41.
+- [ ] **SUP43** (opus, M): Python debug and __repr__; waits for SUP41, PY49.
 
 ### Research
 

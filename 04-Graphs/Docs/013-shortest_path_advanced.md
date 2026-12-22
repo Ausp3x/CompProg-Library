@@ -189,6 +189,10 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 - The `NDEBUG` bounded returns follow from the code: each nonnegative or bounded-weight engine checks its weights once at entry and returns before its main loop. Optimized builds receive only in-domain inputs (`05-testing.md`, Memory Safety), so no test exercises these returns.
 - `dialDijkstra` allocates C + 1 bucket vectors (24 bytes each), so C near 2^31 needs about 48 GiB and Θ(n·C) bucket steps; it pays off only for small C. The tester covers C up to the largest value that fits its memory cap, and the domain bound by the INT_MAX probe.
 
+## Aliases
+
+Search aliases (SUP24, grab --find): SPFA (shortest path faster), D'Esopo–Pape, Dial, second shortest path, shortest path counting, shortest path DAG, widest path; 次短路, 严格次短路, 最短路计数, 最短路图, 最宽路径.
+
 ## History
 
 - 2026-11-03: GR04 rewrite from the pinned legacy excerpt; `top2Dijkstra` added; tester found `aStar` with negative h(t) and the scaling's false negative cycles, both fixed; review: 11 findings fixed (NDEBUG bounded returns, complexity lines, refine reuses its round graph); full suite passed on g++ and g++-14, stress seed 7.
@@ -197,3 +201,4 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, correctly sized `NDEBUG` results for `secondShortestPath` and `top2Dijkstra`; `fallbackTieFixtures`, `aStarCallFixture` and `scalingScaleFixtures` added.
 - 2026-11-09: `/merge-pr 4` second review round: comments of `noTopTwo` and `topTwo` only in the header, tie fixture labelled white-box; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change.

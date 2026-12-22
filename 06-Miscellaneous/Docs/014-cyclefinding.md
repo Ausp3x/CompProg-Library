@@ -79,7 +79,7 @@ Inspected on 2026-09-28 (catalog sweep of 2026-10-08 in [00-sources.md](00-sourc
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 判圈算法, Floyd判圈, 弗洛伊德判圈, 龟兔赛跑算法, 布伦特判圈, 循环节.
+Search aliases (SUP24, grab --find): 判圈算法, Floyd判圈, 弗洛伊德判圈, 龟兔赛跑算法, 布伦特判圈, 循环节; tortoise and hare, Floyd's cycle finding, Brent's cycle finding.
 
 ## History
 
@@ -87,3 +87,4 @@ Search aliases (SUP24, grab --find): 判圈算法, Floyd判圈, 弗洛伊德判�
 - 2026-10-08: re-audit added `orbitTerm`, restyled for the comment cap and closing braces, inlined the budget helper and fixed 2 findings; full suites, g++-14 full and the benchmark passed.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

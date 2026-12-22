@@ -137,7 +137,7 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): binary heap, leftist tree (左偏树), leftist heap, skew heap, pairing heap, Fibonacci heap, mergeable heap; 二叉堆, 配对堆, 堆, 堆简介, 优先队列, 可并堆, 斜堆, 斐波那契堆, 可删除堆, 双端优先队列, 对顶堆, 堆积.
+Search aliases (SUP24, grab --find): binary heap, leftist tree (左偏树), leftist heap, skew heap, pairing heap, Fibonacci heap, mergeable heap; 二叉堆, 配对堆, 堆, 堆简介, 优先队列, 可并堆, 斜堆, 斐波那契堆, 可删除堆, 双端优先队列, 对顶堆, 堆积; priority queue, double-ended priority queue.
 
 ## History
 
@@ -147,3 +147,4 @@ Search aliases (SUP24, grab --find): binary heap, leftist tree (左偏树), left
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.

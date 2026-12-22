@@ -100,7 +100,7 @@ Under `NDEBUG`, termination still holds. With `lo >= hi` every segment is empty,
 
 Catalog aliases: `chmin_line`, `update`, `add` → `addLine`; `get`, `get_val`, `getmin`, `operator()` → `query`; ei1333 `persistent-dynamic-li-chao-tree`, maspypy `PERSISTENT` flag → `PerLiChaoTree`; Nyaan `li-chao-tree-abstruct`, maspypy `FUNC` → the `F` parameter; Library Checker `line_add_get_min`, `segment_add_get_min` → `LiChaoTree` or `LiChaoTreeCompressed` (half-open segments); to-omer `OfflineLiChaoTree` (query points known in advance) → `LiChaoTreeCompressed`; hitonanode `add_convex_parabola`, `parabola_lower_bound` → `addParabola`, `queryParabola`.
 
-Search aliases (SUP24, grab --find): 斜率优化, 李超线段树, 李超树, 李超树合并, 可持久化李超树, 插入线段求最值, 一次函数最值.
+Search aliases (SUP24, grab --find): 斜率优化, 李超线段树, 李超树, 李超树合并, 可持久化李超树, 插入线段求最值, 一次函数最值; Li Chao tree, slope optimization.
 
 ### Internals
 
@@ -188,3 +188,4 @@ Fetched 2026-10-28 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 - 2026-12-21: SUP35 conversion (`03-cpp.md`, Comments, Conversion): `06-compare.py tokens` against commit e3d16c3 gave IDENTICAL; helpers under `protected:` (3 structs), `<<` and the `debugView` hook with their printing test, `## Contracts`; the folder review's changes (the Lite forms' empty-history guard of `undo`, the `UNDO = false` memory bound of `PerLiChaoTree`, the guards under Internals, the Lite printing claim, why `PerLiChaoTree` prints every function); `07-checks.py --headers` passed every stage of this header.
 - 2026-12-21: DS11 follow-ups: real slopes (`Line<T>`, Lite coordinates `lng` with `T` values, the bound of Floating Values) and the parabola reduction; tests added for both. From the completeness sweep of the same day (user decisions): the smallest-id tie rule of the compressed trees and the parabola wrappers of every tree over lines.
 - 2026-12-22: `/finish` DS11: a full `@reviewer` audit (no wrong answer) found the parabola wrappers overflowing `T` in `a * p^2` and `a * x^2` on in-domain inputs; both now go through `lichao_detail::plusSquare` (`lll` for integer `T`; the Lite forms' `W`), with the test `parabolaWide`. The helper `node` became `newNode`, since grab tied the recorder's `out.node` to it; five version probes added; documentation corrected (fetch dates, midpoint, grab counts, superseded runs). Final checks passed (Commands and Results).
+- 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
