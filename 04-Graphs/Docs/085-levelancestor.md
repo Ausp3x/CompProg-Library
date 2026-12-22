@@ -43,6 +43,10 @@ Tester: [085-levelancestor_tester.cpp](<../../96-Local Testing/04-Graphs/085-lev
 
 ## Commands and Results
 
+Call sites (SUP35, 2026-12-22): the conversion of `007-lca.hpp` moved its helpers under `protected:`, so `query` and `levelAncestorOffline` assert the vertex range themselves instead of calling `lca_detail::Forest::check`; no contract and no result changed. `07-checks.py` (logs `~/.cache/cp-checks/headers-f7b72b55`) passed its full stages on g++ and g++-14 (3 configurations, 50,076,758 checks per configuration), stress, coverage and extraction `ops` and `testers`, all with seed 1. The stress run first passed its 720 s limit in the sanitized build while other sessions held the load near 30; the rerun on a quieter machine passed. Its `migration` and `lite` stages fail: the row is partial, and its package converts the header and writes its Lite forms.
+
+Coverage run (2026-12-22, header blob `7eddfdac522e`; `05-testing.md`, Coverage), the stage `085-levelancestor coverage` of that run: `python3 '96-Local Testing/07-checks.py' --coverage 04-Graphs/085-levelancestor.hpp`. 37 lines with a counter in 2 builds, none never executed; 24 branches, 5 with an outcome never taken: the failure paths of the assertions on lines 31, 42 and 45; and `k < 0` at line 32 and `0 <= k` false at line 52, reached only past a violated assertion with assertions off.
+
 Machines: the 2026-11-10 runs on Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, seed 42, beside the other suites with the build cache emptied before each cold run; the 2026-11-04 runs on AMD Ryzen AI 9 HX 370, GCC 16.0.1 20260322 and GCC 14.3.0, CPython 3.14. Both used the runner's optimized, checked and ASan/UBSan builds with `-Werror`.
 
 | Date | Command | Result |
@@ -102,3 +106,4 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `levelAncestorOffline` name restored, out-of-domain `NDEBUG` tests removed.
 - 2026-11-09: /merge-pr 4 second review round: extraction ops and testers passed.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.

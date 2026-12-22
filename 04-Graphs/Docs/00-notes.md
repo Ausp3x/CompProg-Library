@@ -8,6 +8,10 @@
 - Heuristic engines (SPFA, D'Esopo–Pape, Howard, k-pop Dijkstra) carry their worst-case bound in the contract and are never advertised as generally faster.
 - Exponential exact engines (clique, coloring, Hamiltonian, treewidth, feedback sets, isomorphism canonical forms, linear extensions) state their size limit and failure mode.
 
+## Lite Forms
+
+Every graph Lite form (`03-cpp.md`, Lite Forms; user decision 2026-12-19) takes 0-based adjacency lists: `vector<vector<int>>` without weights, `vector<vector<pair<int, lng>>>` with entries `(to, w)` with them. An undirected graph lists each edge in both lists. No form takes `Graph`, `CsrGraph` or `GraphLite`; without edge IDs, a form returns vertices where its header returns arc or edge IDs. `GraphLite` (`001-graph_lite.hpp`) stands alone: the edge list with IDs and the adjacency of `(to, edge id)` pairs, for solutions that need edge IDs.
+
 ## Verification Rules
 
 - Cross-check small graphs by brute force: shortest paths against Floyd–Warshall, MST against subset enumeration, lowlink against edge/vertex deletion, flow against cuts, matching against enumeration. Include disconnected graphs, loops and multiedges.

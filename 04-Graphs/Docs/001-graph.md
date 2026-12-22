@@ -8,9 +8,13 @@ Owned by package GR01 (graph foundations, with `002-traversal.hpp` through `006-
 
 The row covers graph storage, construction and graph operations; `Graph::addEdge` may grow a graph between queries. Algorithms that maintain their answers under edge updates belong to their own rows: `026-dynamic_connectivity.hpp`, `063-fully_dynamic_connectivity.hpp`, `070-incrementalscc.hpp` and `071-dynamicmst.hpp` ([00-notes.md](00-notes.md#placement-decisions-recorded)).
 
+### Symbols
+
+In a complexity line `n` and `m` count the vertices and logical edges of the argument, for an operation on two graphs those of both together, and `out` the vertices and edges of the result. With `n_g`, `m_g` and `n_h`, `m_h` the counts of `g` and `h`, the results hold: `cartesianProduct` `n_g * n_h` vertices and `m_g * n_h + n_g * m_h` edges, `tensorProduct` `n_g * n_h` and at most `2 * m_g * m_h`, `strongProduct` the edges of both, `lexicographicProduct` at most `m_g * n_h^2 + n_g * m_h`, `rootedProduct` `n_g * n_h` and `m_g + n_g * m_h`, `coronaProduct` `n_g * (n_h + 1)` vertices and `m_g + n_g * m_h + n_g * n_h` edges, twice the last term when directed. The arcs of every graph, results included, must fit `int`; `addEdge` asserts it.
+
 ### GraphEdge and GraphArc
 
-`GraphEdge {u, v, w}` is a logical edge in insertion order. `GraphArc {from, to, id, rev, w}` is an oriented arc: `id` is its logical edge, `rev` the reciprocal arc of an undirected edge and `-1` for a directed arc. An undirected edge, including a loop, has two distinct reciprocal arcs `a` and `a + 1`.
+`GraphEdge {u, v, w}` is a logical edge in insertion order. `GraphArc {from, to, id, rev, w}` is an oriented arc: `id` is its logical edge, `rev` the reciprocal arc of an undirected edge and `-1` for a directed arc. An undirected edge, including a loop, has two distinct reciprocal arcs `a` and `a + 1`. Printing (`03-cpp.md`, Printing): `<<` writes the fields in declaration order, `u v w` and `from to id rev w`, and the hooks record them by name.
 
 ### Graph
 
@@ -22,17 +26,19 @@ Correctness: `Graph` owns zero-based vertices, insertion-ordered logical edges a
 
 Correctness of `fromAdjacency`: undirected entries become records `(u, v, w)` of the listing vertex `u`. A least-significant-digit radix sort by weight (eight 8-bit passes on the sign-flipped value, each skipped when its byte is constant), then stable counting sorts by `max(u, v)` and by `min(u, v)`, order them by `(min(u, v), max(u, v), w)` in O(n + m). A group of equal keys holds exactly the entries of the edges with that key: for `u < v` the forward entries (listed at `u`) and the backward ones must be equally many, and a loop group, all forward, must be even. Multiset symmetry is exactly this group-wise condition, so the assertion accepts every valid input and rejects every other, and a valid group yields one edge per mirrored pair (`forward` edges, `forward / 2` for a loop). Under `NDEBUG` an asymmetric input with in-range entries still terminates, with at most one edge per forward entry; an out-of-range entry is undefined there, as in `addEdge`. Directed lists and matrices are direct scans; the unweighted overload skips the weight passes. `fromMatrix` checks row sizes and symmetry in one pass, so with assertions enabled an undirected matrix costs one extra O(n^2) pass with strided reads.
 
+Printing: `<<` of `Graph` and `CsrGraph` writes one edge per line in ID order as `u v w`, nothing for a graph without edges, in O(m); the vertex count and the directedness are not written. The `debugView` hook records one list per vertex under the vertex's number: the heads of its arcs in insertion order, or pairs `(head, weight)` when some weight of the graph differs from 1, in O(n + m). An undirected loop stands twice in its vertex's list. Both types share `graph_detail::writeLines`, which writes each argument from a new line on (a value or a list on one line, a list of lists or of edges on one line per item; an empty list leaves its line empty) and which other headers' records use, and `graph_detail::viewAdjacency`.
+
 ### CsrGraph
 
 An immutable owning snapshot of a `Graph` with contiguous adjacency, keeping arc IDs, edge IDs and adjacency order. `operator[]` returns a `std::span` that borrows this object and expires on its assignment or destruction. Construction needs O(1) workspace beyond the result; `reverse()` is O(n + m) including a transient adjacency-list graph.
 
 ### DenseGraph
 
-Owns a copy of the full multigraph in `graph` plus `best[u][v]`: the arc index of the lightest `u -> v` arc, or the heaviest when constructed with `maximum = true`, and `-1` when there is none. Equal weights choose the earliest arc. There are no implicit diagonal entries; loops are stored like any other arc. `dijkstraDense` requires the minimum view; `primDense` builds a minimum or maximum forest according to `maximum`. Because the full graph is kept, the O(n²) projection loses no parallel-edge provenance.
+Owns a copy of the full multigraph in `graph` plus `best[u][v]`: the arc index of the lightest `u -> v` arc, or the heaviest when constructed with `maximum = true`, and `-1` when there is none. Equal weights choose the earliest arc. There are no implicit diagonal entries; loops are stored like any other arc. `dijkstraDense` requires the minimum view; `primDense` builds a minimum or maximum forest according to `maximum`. Because the full graph is kept, the O(n²) projection loses no parallel-edge provenance. `<<` writes `best` as a grid, one row per line; the hook records `graph`, `maximum` and `best`.
 
 ### Subgraph, lineGraph, inducedSubgraph, contract and simplify
 
-`Subgraph {graph, vertex, edge}` maps each new vertex `i` to the source vertex `vertex[i]` and each new edge `i` to the source edge `edge[i]`. `inducedSubgraph` and `egoGraph` relabel vertices; the other builders keep the numbering, so `vertex` is the identity there. Every utility in this file accepts `Graph` or `CsrGraph` (two-graph operations take any mix) and returns a new owning `Graph`.
+`Subgraph {graph, vertex, edge}` maps each new vertex `i` to the source vertex `vertex[i]` and each new edge `i` to the source edge `edge[i]`. `inducedSubgraph` and `egoGraph` relabel vertices; the other builders keep the numbering, so `vertex` is the identity there. Every utility in this file accepts `Graph` or `CsrGraph` (two-graph operations take any mix) and returns a new owning `Graph`. `<<` of `Subgraph` writes the edges of `graph` one per line, then `vertex` and `edge` on a line each; its hook records the three fields.
 
 - `lineGraph(g)` has one vertex per source edge and edges of weight 1. Directed: an arc `i -> j` for every pair of arcs with `head(i) == tail(j)`, so a directed loop gives a line-graph loop. Undirected: one edge for every vertex `v` and every unordered pair of distinct edges incident to `v` (a loop counts once); parallel edges give two parallel line edges, and `simplify(lineGraph(g))` is the simple line graph. Edge order (user decision 2026-11-14): directed, arc `i` in ID order, then the arcs leaving `head(i)` in adjacency (ID) order; undirected, vertex `v` in increasing order, its incident edge IDs `e_0 < e_1 < ...`, and for each `i` then each `j < i` the edge `(e_j, e_i)`. Cost O(n + m + out) with `out` the line-graph edge count; `addEdge` asserts that it fits `int`.
 - `inducedSubgraph(g, vs)` takes distinct in-range vertices (asserted). New vertex `i` is `vs[i]`, so the caller's list is the vertex map. Kept edges are those with both ends in `vs`, with orientation and weight preserved, ordered by the position in `vs` of the scanning endpoint (`u` for undirected edges) and then by adjacency order. Cost O(n + k + d) with `d` the degree sum of `vs`; the O(n) term is the position array.
@@ -78,21 +84,45 @@ Every product asserts equal directedness and that `n_g * n_h` fits `int`, number
 - `lexicographicProduct(g, h)` (`g[h]`): per `g` edge `e`, an edge `(e.u, x)-(e.v, y)` for every `x`, `y` (an undirected loop uses each unordered pair `x <= y` once), then the `h` edges of every layer as in the Cartesian product. O(n_g * n_h + m_g * n_h^2 + n_g * m_h).
 - `rootedProduct(g, h, root)` with `0 <= root < h.n`: each `g` edge joins `(u, root)` and `(v, root)`, then the `h` edges of every layer (NetworkX `rooted_product`).
 - `coronaProduct(g, h)`: `g` on vertices `[0, g.n)`, then for each `u` a copy of `h` on `g.n + u * h.n + x` followed by weight-1 edges `u-(copy of x)` for every `x` (arcs both ways when directed); `g.n * (h.n + 1)` must fit `int`.
-- `modularProduct(g, h)`: undirected only; a weight-1 edge between `(u, x) < (v, y)` iff `u != v`, `x != y` and `u, v` are adjacent in `g` exactly when `x, y` are adjacent in `h` (adjacency as a set: loops and multiplicities ignored). Its cliques are the common induced subgraphs, so maximum common induced subgraph reduces to maximum clique (row 49). Boolean adjacency matrices give O(n_g^2 * n_h^2 + m_g + m_h) time and O(n_g^2 + n_h^2) workspace.
+- `modularProduct(g, h)`: undirected only; a weight-1 edge between `(u, x) < (v, y)` iff `u != v`, `x != y` and `u, v` are adjacent in `g` exactly when `x, y` are adjacent in `h` (adjacency as a set: loops and multiplicities ignored). Its cliques are the common induced subgraphs, so maximum common induced subgraph reduces to maximum clique (row 49). Boolean adjacency matrices, built even when the product is empty, give O(n_g^2 * n_h^2 + n_g^2 + n_h^2 + m_g + m_h) time and O(n_g^2 + n_h^2) workspace.
 
 Correctness: each product is the direct construction of its definition over edge lists (Hammack, Imrich and Klavžar, *Handbook of Product Graphs*, as summarized by NetworkX's operator documentation), so every product edge is emitted exactly once per generating edge or edge pair.
+
+### subdivideEdges
+
+`subdivideEdges(g)` asserts that `n + m` fits `int` and splits edge `i` at the new vertex `n + i`: edge `2 * i` runs from `u` to `n + i` with the edge's weight and edge `2 * i + 1` from `n + i` to `v` with weight 0, directed as `g` is, so that path weights are kept. A loop becomes two parallel edges when undirected, a 2-cycle when directed. O(n + m).
 
 ### mycielskian
 
 `mycielskian(g)` (undirected, `2n + 1` fitting `int`): vertices `v`, copies `n + v` and the apex `2n`. `g`'s edges keep their IDs; then, per edge `(u, v)` in ID order, the edges `(n + u, v)` and `(u, n + v)` with its weight; then `(n + v, 2n)` of weight 1 per `v`. On a loopless graph it raises the chromatic number by one and keeps a triangle-free graph triangle-free; a loop yields two parallel edges `(n + u, u)`. O(n + m).
 
+### Lite Forms
+
+`001-graph_lite.hpp` (`03-cpp.md`, Lite Forms) holds `GraphLite`, for solutions that need edge IDs (user decision 2026-12-19); it prints in 39 lines, printing not counted. It keeps `Graph`'s fields `n`, `directed` and `edges` (`GraphEdgeLite {u, v, w}`, by ID) and, instead of the arcs, `adj[u]` as pairs `(to, edge ID)` in insertion order, an undirected edge in both lists and an undirected loop twice in its own. Weights are `lng` as in the header.
+
+- `addEdge(u, v, w = 1)` returns the new edge ID, and `read(in, n, m, directed, weighted, base)` takes the same input as `Graph::read`. The hook of `GraphLite` records the same text as that of `Graph` for the same edges, the one of `GraphEdgeLite` that of `GraphEdge`.
+- Kept assertions: `N >= 0`, the vertex range of `addEdge`, and in `read` a successful extraction with both ends at least `base`, so that `u - base` neither overflows nor leaves the range `addEdge` checks. Dropped, since none keeps memory access in bounds: `m >= 0` and `base` in {0, 1} in `read` (a negative `m` reads nothing) and the edge count bound of `addEdge`.
+- Left out by the user's decision that it holds nothing else: `arcs` with their reciprocals, `operator[]` (read `adj[u]`), `reverse` (add each edge turned round), `addPath`, `addCycle`, `addStar`, `fromAdjacency`, `fromMatrix`, `CsrGraph`, `DenseGraph` and `<<`. No other operation of the row prints more than 88 lines (`05-extraction.py lite`).
+
 ### Legacy Mapping
 
 - `GraphLabels<T>(labels)` → `CoordinateCompression<T>(labels)` (`02-Data Structures/007-ordered_set.hpp`, same strict ordering): `index(x)` returns -1 for an absent label where `GraphLabels` asserted, `value(i)` is `decode(i)` and `labels` is `v`.
 
+### Internals
+
+- `void countingSort(vector<GraphEdge> &es, int k, F key)`
+  - Guard, `if (es.empty() || start[key(es[0]) + 1] == int(es.size())) { return; }`: a time-only shortcut: edges whose keys are all equal stay in place without the `k` prefix sums and the copy, which skips the constant bytes of the weight passes of `fromAdjacency`. Without it the stable sort gives the same order; `es.empty()` keeps the shortcut itself from reading `es[0]`.
+- `static Graph fromAdjacency(const vector<vector<E>> &adj, bool directed = false)`
+  - Guard, `if (directed) { return res; }`: a time-only shortcut: a directed graph is complete here and `es` is empty, so the sorts and the grouping after it would only allocate their O(n) counters.
+  - Guard, `if constexpr (!std::is_same_v<E, int>) {`: a time-only shortcut: the weights of an unweighted list are all 1, so each of the eight weight passes would count the edges once and change nothing.
+- `int addCycle(const vector<int> &vs, lng w = 1)`
+  - Guard, `if (!vs.empty()) { addEdge(vs.back(), vs[0], w); }`: past the assertion `!vs.empty()` under `NDEBUG`, an empty list adds nothing instead of reading `vs.back()` of an empty vector.
+- `Subgraph simplify(const G &g)`
+  - Guard, `if (v == u || (!g.directed && v < u)) { continue; }`: `v == u` drops the loops; the second half is a time-only shortcut. The scan from the larger end of an undirected pair would find the same edge of least `(w, id)` again and mark it a second time.
+
 ## Feature-to-Test Map
 
-`96-Local Testing/04-Graphs/001-graph_tester.py` uses the shared contest runner: optimized `-O2 -DNDEBUG`, checked `-g -D_GLIBCXX_DEBUG` (`-O0` in quick, `-O1` in full and stress), and `-O1` ASan/UBSan in full and stress. Quick tests exhaustive graphs through two vertices, 70 random cases, 100 builder cases and one random second factor per graph (11.4 million checks). Full extends to three vertices (606 exhaustive graphs), 500 random multigraphs, 1,000 builder cases and two second factors (117 million checks). Stress uses 4,000 random and 8,000 builder cases.
+`96-Local Testing/04-Graphs/001-graph_tester.py` uses the shared contest runner: optimized `-O2 -DNDEBUG`, checked `-g -D_GLIBCXX_DEBUG` (`-O0` in quick, `-O1` in full and stress), and `-O1` ASan/UBSan in full and stress. Quick tests exhaustive graphs through two vertices, 70 random cases, 100 builder cases and one random second factor per graph (11.5 million checks). Full extends to three vertices (606 exhaustive graphs), 500 random multigraphs, 1,000 builder cases and two second factors (124 million checks). Stress uses 4,000 random and 8,000 builder cases.
 
 | Operation | Test | Oracle |
 |---|---|---|
@@ -117,33 +147,55 @@ Correctness: each product is the direct construction of its definition over edge
 | `disjointUnion`, `graphJoin`, `cartesianProduct`, `tensorProduct`, `strongProduct`, `lexicographicProduct`, `rootedProduct` (every root), `coronaProduct`, `modularProduct` | Each graph with random second factors of 0–3 vertices on both sides; fixtures (K2 × K2 as C4, 2K2 and K4; P4 squared; corona as a triangle) | Exact expected edge sequence from the definition, and an adjacency-count identity from the factors' matrices |
 | `graphUnion`, `graphIntersection`, `graphDifference`, `graphSymmetricDifference` | Both argument orders and each graph with itself | Count-map matching per endpoint pair; max, min, excess and absolute-difference pair counts |
 | Size bounds | `disjointUnion`, `cartesianProduct`, `coronaProduct`, `mycielskian` and `subdivideEdges` with a result of exactly `INT_MAX` vertices, on a graph type holding only `n`, `directed` and `edges`, in a child process limited to 1 GiB of address space (optimized and checked builds; not under ASan, whose shadow memory needs more) | The call passes every assertion and ends in `bad_alloc` |
-| Preconditions | 85 assertion probes, among them `induced-negative`, `induced-end`, `induced-duplicate`, `contract-size`, `contract-count`, `contract-negative`, `contract-end`, `adjacency-negative`, `adjacency-end`, `adjacency-asymmetric`, `adjacency-multiplicity`, `adjacency-loop-once`, `adjacency-weight`, `adjacency-loop-weight`, `matrix-ragged`, `matrix-asymmetric` | Expected assertion failure |
+| `<<`, `debugView` of `GraphEdge`, `GraphArc`, `Graph`, `CsrGraph`, `DenseGraph`, `Subgraph` | `printing` | Literal text of empty values, a graph without edges, unit and other weights, loops and parallel edges, directed and undirected, both views of `DenseGraph` and an empty and a nonempty `Subgraph` |
+| `GraphLite: addEdge, read`, `GraphEdgeLite`, their `debugView` | `storage` and `identical` on every graph of `verify`, its adjacency expanded to the arcs it stands for (`LiteView`); the `read` cases of `Graph`; `printing` | The edge-list records of `Graph`; `Graph` itself, arc by arc and in its hook text; literal text |
+| Preconditions | 96 assertion probes, among them the eleven `lite-*` ones, which are the probes of `Graph` for the assertions `GraphLite` keeps, `induced-negative`, `induced-end`, `induced-duplicate`, `contract-size`, `contract-count`, `contract-negative`, `contract-end`, `adjacency-negative`, `adjacency-end`, `adjacency-asymmetric`, `adjacency-multiplicity`, `adjacency-loop-once`, `adjacency-weight`, `adjacency-loop-weight`, `matrix-ragged`, `matrix-asymmetric` | Expected assertion failure |
 
 Probe design: the `*-past-end` probes (for `operator[]` of both graphs, `inducedSubgraph` and `restrictedView`) and the root probes use operands past the end or edgeless graphs, so no later assertion can stand in for the checked one. `corona-overflow-window` (65535 × 32768) also requires the failing assertion to name `coronaProduct` on stderr, since a weakened check would end at Graph's `n >= 0` assertion instead; `union-overflow`, `mycielskian-overflow` and `subdivide-overflow` do the same one vertex past the bound of `disjointUnion`, `mycielskian` and `subdivideEdges`, on the storage-free graph type of the size-bound row.
 
 ## Commands and Results
 
-2026-11-27 (GR01 limits recheck, experiment none) for the tester runs, extraction of the tester and integration; 2026-11-14 (GR01) for the rows so marked, the header being unchanged since. Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
-| Run | Result |
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 6,846 tokens identical. Printing: `<<` and the `debugView` hook of every struct, `writeLines` and `viewAdjacency` in `graph_detail` for the whole folder, with the tester's printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `001-graph_lite.hpp` (Lite Forms above), tested through the same test functions.
+
+Review (2026-12-22): one `@reviewer` pass over the conversion found no wrong answer on valid input; its findings changed the bound of `modularProduct` for an empty factor and the result clause of `fromMatrix` for undirected graphs.
+
+The final checks, `07-checks.py` on the ten converted headers of this folder and on `014`, `027` and `085`, whose call sites changed, ran on 2026-12-22 on the final code in two parts (logs `~/.cache/cp-checks/headers-f7b72b55`). Every stage of this header passed:
+
+| Stage | Result |
 |---|---|
-| Full, seed 20261127, g++ | PASS, all three builds, 113,094,467 checks (optimized, checked) and 113,094,462 (ASan-UBSan, which skips the five size bounds), 85 probes; optimized 1.9 s, checked 6.1 s, ASan-UBSan 25.9 s; pre-flight quick peak 1,090 MB; peak 1,575 MB |
-| Full, seed 20261127, `CXX=g++-14` | PASS, same counts; optimized 3.1 s, checked 5.5 s, ASan-UBSan 23.9 s; peak 1,560 MB |
-| Stress, seed 7 | PASS, all three builds, 906,034,952 checks (906,034,947 under ASan-UBSan), 85 probes; optimized 10.4 s, checked 35.9 s, ASan-UBSan 188.8 s; peak 687 MB |
-| `05-extraction.py ops --filter 04-Graphs/001-graph.hpp` (2026-11-14) | PASS on g++ and g++-14 |
-| `05-extraction.py testers --filter 001-graph_tester` | PASS |
-| `02-integration.py` (192 standalone and aggregate headers, scalar and AVX2 multi-TU linkage, workspace) | PASS, peak 3,438 MB |
-| `03-consistency.py` | No errors |
+| `001-graph full g++` | PASS, 3 configurations, 123,612,248 to 123,612,253 checks per configuration, 96 assertion probes; `MEMORY peak=1620MB` |
+| `001-graph full g++-14` | PASS, the same counts, `MEMORY peak=1615MB` |
+| `001-graph stress` | PASS, 3 configurations, 911,321,664 to 911,321,669 checks per configuration, `MEMORY peak=777MB` |
+| `001-graph coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `integration`, `workspace`, `consistency`, `braces` | PASS |
+
+The `migration` stage fails on `014`, `027` and `085` alone: only their call sites changed here, and the packages of those partial rows convert them.
 
 ```bash
-python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode full --seed 20261127
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode full --seed 20261127
-python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode stress --seed 7
-python3 '96-Local Testing/05-extraction.py' ops --filter '04-Graphs/001-graph.hpp'
-python3 '96-Local Testing/05-extraction.py' testers --filter 001-graph_tester
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 6 --only '^extraction (ops|lite)'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 7 --only '^(?!extraction (ops|lite))'
+python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-22, header blob `91dfac46a143`; `05-testing.md`, Coverage), the stage `001-graph coverage` of the run above:
+
+Coverage run (2026-12-22, lite blob `26615f531c1a`), the same stage, for `001-graph_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 368 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 30 lines, the same
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/001-graph_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 180 branches, 30 with an outcome never taken; Lite: 9 branches, 3
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 77, 87, 94, 100, 118, 121, 122, 128, 132, 148, 189, 258, 271, 272, 303, 323, 333, 398, 424, 434, 435, 474, 541, 551, 566, 583 and 594, and in the Lite form 21, 31 and 37; and the two halves of `bool(in >> w) && ok` false at line 86 (malformed input, which the assertion after it rejects), and the guard of `addCycle` at line 150 (an empty list).
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
 
@@ -194,3 +246,4 @@ Search aliases (SUP24, grab --find): 图的存储, 邻接表, 邻接矩阵, 前�
 - 2026-11-14: GR01, added `Graph::addPath`, `addCycle`, `addStar`, `Subgraph::vertex`, `edgeSubgraph`, `restrictedView`, `subdivideEdges`, `complementGraph`, `disjointUnion`, `graphJoin`, the four edge-set operations, seven products, `mycielskian`, `graphPower`, `toUndirected`, `toDirected`, `inDegrees`, `edgeId`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed.
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium, 11 low) fixed; GraphArc got its own complexity line; past-end probes for both `operator[]`, `inducedSubgraph` and `restrictedView`, a `corona-overflow-window` probe that requires the corona assertion, and an exact `inducedSubgraph` edge-sequence oracle; full suite passed on g++ and g++-14, stress passed. Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
 - 2026-11-27: GR01 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope); the review found the size bounds reachable, so five accepted-bound checks at exactly `INT_MAX` vertices and the `union-overflow`, `mycielskian-overflow` and `subdivide-overflow` probes were added; header unchanged; full suite passed on g++ and g++-14, stress passed, extraction of the tester and integration passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

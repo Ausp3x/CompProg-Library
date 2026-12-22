@@ -16,7 +16,9 @@ against independent oracles: exact edge sequences built from the definitions,
 multiplicity-matrix product identities, Floyd hop distances, count maps, and
 hand-computed named fixtures (C4, K4, C5, P4 squared, triangle corona). Every
 mode checks that results of exactly INT_MAX vertices pass the size assertions
-(a bad_alloc under a 1 GiB address-space limit, not under ASan).
+(a bad_alloc under a 1 GiB address-space limit, not under ASan). GraphLite runs
+through the storage, identity, input and probe functions of Graph; << and the
+debugView hooks are compared with literal text.
 The shared driver adds checked precondition probes and ASan/UBSan in full/stress.
 """
 import sys
@@ -40,4 +42,6 @@ if __name__ == '__main__':
         'modular-directed', 'modular-mixed', 'product-overflow', 'corona-overflow', 'corona-overflow-window', 'mycielskian-directed',
         'union-overflow', 'mycielskian-overflow', 'subdivide-overflow',
         'set-union-size', 'set-union-direction', 'set-intersection-size', 'set-intersection-direction',
-        'set-difference-size', 'set-difference-direction', 'set-symmetric-size', 'set-symmetric-direction']))
+        'set-difference-size', 'set-difference-direction', 'set-symmetric-size', 'set-symmetric-direction',
+        'lite-negative-size', 'lite-add-negative', 'lite-add-end', 'lite-add-past-end', 'lite-input-negative-size', 'lite-input-truncated',
+        'lite-input-weight-truncated', 'lite-input-low', 'lite-input-high', 'lite-input-extreme-low', 'lite-input-extreme-high']))

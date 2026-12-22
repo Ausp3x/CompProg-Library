@@ -87,6 +87,10 @@ Search aliases (SUP24, grab --find): BCC (biconnected components), round-square 
 
 ## Commands and Results
 
+Call sites (SUP35, 2026-12-22): the conversion of `007-lca.hpp` moved its helpers under `protected:`, so the queries call `LCA::isAncestor` instead of `LCA::covers`; no contract and no result changed. `07-checks.py` (logs `~/.cache/cp-checks/headers-f7b72b55`) passed its full stages on g++ and g++-14 (3 configurations, 3,760,807 checks per configuration), stress, coverage and extraction `ops` and `testers`, all with seed 1. Its `migration` and `lite` stages fail: the row is partial, and its package converts the header and writes its Lite forms.
+
+Coverage run (2026-12-22, header blob `3f85ec8ea9dd`; `05-testing.md`, Coverage), the stage `027-blockcuttree coverage` of that run: `python3 '96-Local Testing/07-checks.py' --coverage 04-Graphs/027-blockcuttree.hpp`. 115 lines with a counter in 2 builds, none never executed; 83 branches, 10 with an outcome never taken: the failure paths of the assertions on lines 19, 28, 34, 38, 83, 89, 93, 140 and 143; and the condition of the loop at line 156 false, which always ends by its `break`.
+
 Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`, floor), the runner's optimized, checked and ASan/UBSan builds with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run.
 
 | Date | Command | Result |
@@ -151,3 +155,4 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (call sites of `lca`, `distanceWeighted`, `size`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.

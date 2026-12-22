@@ -3,7 +3,8 @@
 #include "001-graph.hpp"
 #include "../02-Data Structures/001-dsu.hpp"
 
-// T: O(n + m * alpha(n)) amortized, M: O(n); weak components when directed, alpha = inverse Ackermann.
+// T: O(n + m * alpha(n)); M: O(n)
+// D: alpha = the inverse Ackermann function; R: one set per component, weakly connected if g is directed
 template<class G = Graph>
 DSU graphComponents(const G &g) {
     DSU res(g.n);

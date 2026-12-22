@@ -7,7 +7,7 @@
 #include "../02-Data Structures/062-xorbasis.hpp"
 
 namespace cycle_basis_detail {
-    // T: O(n + m), M: O(n); BFS forest from each unreached vertex in increasing order, parent_edge -1 at roots; returns the BFS order.
+    // R: the BFS order from each unreached vertex in increasing order; E: parent_edge = -1 at a root, depth = its distance
     template<class G = Graph>
     vector<int> bfsForest(const G &g, vector<int> &parent_edge, vector<int> &depth) {
         assert(!g.directed);
@@ -22,7 +22,7 @@ namespace cycle_basis_detail {
                     if (depth[v] == -1) { depth[v] = depth[order[i]] + 1; parent_edge[v] = g.arcs[a].id; order.push_back(v); }}}}
         return order;}
 
-    // T: O(path), M: O(1); calls f(e, side) for each forest edge on the u-v path, climbing from u (side 0) and v (side 1).
+    // D: u and v connected; E: f(e, side) per forest edge of the path u to v, side = 0 climbing from u, 1 from v
     template<class G = Graph, class F>
     void forestPath(const G &g, const vector<int> &parent_edge, const vector<int> &depth, int u, int v, F f) {
         while (u != v) {
@@ -32,17 +32,27 @@ namespace cycle_basis_detail {
             f(e, side); x ^= g.edges[e].u ^ g.edges[e].v;}}
 } // namespace cycle_basis_detail
 
-// T: O(1), M: O(n + out); cycles[i] is the edge walk of chords[i] from its u to its v, then back along the forest.
+// T: O(1); M: O(n + out)
 struct CycleBasis {
+    // parent_edge = the BFS forest edge to the parent, -1 at a root; depth = the distance from it; chords = the other edges
     vector<int> parent_edge, depth, chords;
+    // cycles[i] = the edge walk along chords[i] from its u to its v, then back through the forest
     vector<vector<int>> cycles;
+
+    // T: O(n + out); M: O(1)
+    friend ostream &operator<<(ostream &os, const CycleBasis &a) {
+        return graph_detail::writeLines(os, a.parent_edge, a.depth, a.chords, a.cycles);}
+    template<class Out> friend void debugView(const CycleBasis &a, Out &out) {
+        out("parent_edge", a.parent_edge); out("depth", a.depth); out("chords", a.chords); out("cycles", a.cycles);}
 };
 
-// T: O(n + m + out), M: O(n + out); undirected, out = total cycle length.
+// T: O(n + m + out); M: O(n + out)
+// D: g undirected, out = the total cycle length
 template<class G = Graph>
 CycleBasis fundamentalCycleBasis(const G &g) {
     CycleBasis res;
     cycle_basis_detail::bfsForest(g, res.parent_edge, res.depth);
+    if (g.directed) { return res; } // guard
     vector<char> tree(g.edges.size());
     for (int e : res.parent_edge) {
         if (e != -1) { tree[e] = 1; }}
@@ -56,17 +66,27 @@ CycleBasis fundamentalCycleBasis(const G &g) {
         cycle.insert(cycle.end(), down.rbegin(), down.rend());}
     return res;}
 
-// T: O(1), M: O(n + out); cuts[i] lists, ascending, the edges crossing the split of tree[i]'s component by removing it.
+// T: O(1); M: O(n + out)
 struct CutBasis {
+    // parent_edge = the BFS forest edge to the parent, -1 at a root; depth = the distance from it; tree = the forest edges
     vector<int> parent_edge, depth, tree;
+    // cuts[i] = the edges, ascending, between the two sides of the forest without tree[i]
     vector<vector<int>> cuts;
+
+    // T: O(n + out); M: O(1)
+    friend ostream &operator<<(ostream &os, const CutBasis &a) {
+        return graph_detail::writeLines(os, a.parent_edge, a.depth, a.tree, a.cuts);}
+    template<class Out> friend void debugView(const CutBasis &a, Out &out) {
+        out("parent_edge", a.parent_edge); out("depth", a.depth); out("tree", a.tree); out("cuts", a.cuts);}
 };
 
-// T: O(n + m + out), M: O(n + m + out); undirected, same forest as fundamentalCycleBasis, out = total cut size.
+// T: O(n + m + out); M: O(n + m + out)
+// D: g undirected, out = the total cut size
 template<class G = Graph>
 CutBasis fundamentalCuts(const G &g) {
     CutBasis res;
     cycle_basis_detail::bfsForest(g, res.parent_edge, res.depth);
+    if (g.directed) { return res; } // guard
     vector<int> index(g.edges.size(), -1);
     for (int e : res.parent_edge) {
         if (e != -1) { index[e] = 0; }}
@@ -79,16 +99,18 @@ CutBasis fundamentalCuts(const G &g) {
                                        [&](int f, bool) { res.cuts[index[f]].push_back(e); });}
     return res;}
 
-// T: O(n + m), M: O(n); undirected, m - n + (number of components).
+// T: O(n + m); M: O(n)
+// D: g undirected; R: m - n + the number of components
 template<class G = Graph>
 int cycleSpaceDimension(const G &g) {
     return int(g.edges.size()) - g.n + connectedComponents(g).count;}
 
-// T: O(k * r * m / 64 + s), M: O(r * m / 64); k sets of total size s, r = min(k, m); repeated IDs cancel.
+// T: O(k * r * m / 64 + s); M: O(r * m / 64)
+// D: k edge ID sets of total size s, a repeated ID cancels, r = min(k, m); R: no nonempty subfamily has XOR 0
 template<class G = Graph>
 bool isIndependentF2(const G &g, const vector<vector<int>> &sets) {
     int m = int(g.edges.size()), words = (m + 63) / 64;
-    if (sets.size() > size_t(m)) { return false; }
+    if (sets.size() > size_t(m)) { return false; } // guard
     vector<vector<ulng>> rows; vector<int> pivot;
     for (const auto &set : sets) {
         vector<ulng> x(words);
@@ -103,10 +125,13 @@ bool isIndependentF2(const G &g, const vector<vector<int>> &sets) {
         pivot.push_back(64 * j + std::countr_zero(x[j])); rows.push_back(std::move(x));}
     return true;}
 
-// S: O(n + m * 64), Q: O(64), M: O(n + m); undirected, walk values XOR edge weight bit patterns; dist from each component's minimum vertex.
+// S: O(n + m * 64); Q: O(64); M: O(n + m)
+// D: g undirected; R: a walk value is the XOR of the bit patterns ulng(w) along a walk, repeated edges included
 struct XorWalk {
     vector<int> component;
+    // dist = the forest path value from the minimum vertex of the component
     vector<ulng> dist;
+    // basis[c] = the span of the cycle values of component c
     vector<XorBasis<false>> basis;
 
     template<class G = Graph>
@@ -119,25 +144,43 @@ struct XorWalk {
             component[v] = component[p]; dist[v] = dist[p] ^ ulng(e.w);}
         for (int e = 0; e < int(g.edges.size()); ++e) {
             auto [u, v, w] = g.edges[e];
-            if (parent_edge[u] != e && parent_edge[v] != e) { basis[component[u]].insert(dist[u] ^ dist[v] ^ ulng(w)); }}}
+            if (parent_edge[u] != e && parent_edge[v] != e) { basis[component[u]].insert(dist[u] ^ dist[v] ^ ulng(w)); }}} // guard
 
+    // R: the number of distinct u to v walk values
     ulll count(int u, int v) const {
         assert(0 <= u && u < int(dist.size()) && 0 <= v && v < int(dist.size()));
         return component[u] != component[v] ? 0 : ulll(1) << basis[component[u]].size();}
     bool contains(int u, int v, ulng x) const {
         return count(u, v) && basis[component[u]].contains(x ^ dist[u] ^ dist[v]);}
+    // D: u and v connected
     ulng minXorWalk(int u, int v) const {
         assert(count(u, v)); return basis[component[u]].reduce(dist[u] ^ dist[v]);}
+    // D: u and v connected
     ulng maxXorWalk(int u, int v) const {
         assert(count(u, v)); return basis[component[u]].max(dist[u] ^ dist[v]);}
+    // D: k < count(u, v); R: the k-th smallest walk value, 0-based
     ulng kth(int u, int v, ulng k) const {
         assert(k < count(u, v));
         const auto &b = basis[component[u]];
         return b.reduce(dist[u] ^ dist[v]) ^ b.kth(k);}
+
+    // T: O(n + m); M: O(n + m)
+    friend ostream &operator<<(ostream &os, const XorWalk &a) {
+        return graph_detail::writeLines(os, a.component, a.dist, a.rows());}
+    template<class Out> friend void debugView(const XorWalk &a, Out &out) {
+        out("component", a.component); out("dist", a.dist); out("basis", a.rows());}
+
+protected:
+    vector<vector<ulng>> rows() const {
+        vector<vector<ulng>> res;
+        for (const auto &x : basis) { res.push_back(x.b); }
+        return res;}
 };
 
-// S: O(n + m), Q: O(min(k, 64)^2), M: O(n + m); undirected, Monte Carlo: a false true has probability below 2^(k - 64).
+// S: O(n + m); Q: O(min(k, 64)^2); M: O(n + m)
+// D: g undirected, k = edges.size()
 struct CutSpaceHash {
+    // label[e] = random at a chord, the XOR of the chords leaving its subtree at a forest edge
     vector<ulng> label;
 
     template<class G = Graph>
@@ -147,18 +190,25 @@ struct CutSpaceHash {
         vector<ulng> acc(g.n);
         for (int e = 0; e < int(g.edges.size()); ++e) {
             int u = g.edges[e].u, v = g.edges[e].v;
-            if (parent_edge[u] != e && parent_edge[v] != e) { label[e] = CustomHash::splitMix64(CustomHash::splitMix64(seed) + ulng(e)); acc[u] ^= label[e]; acc[v] ^= label[e]; }}
-        // A forest edge carries the XOR of the chords leaving its subtree, so every cut XORs to zero.
+            if (parent_edge[u] != e && parent_edge[v] != e) {
+                label[e] = CustomHash::splitMix64(CustomHash::splitMix64(seed) + ulng(e));
+                acc[u] ^= label[e]; acc[v] ^= label[e];}}
         for (int i = g.n - 1; i >= 0; --i) {
             int v = order[i], e = parent_edge[v];
             if (e != -1) { label[e] = acc[v]; acc[g.edges[e].u ^ g.edges[e].v ^ v] ^= acc[v]; }}}
 
+    // D: distinct edge IDs; R: removing them splits a component, a wrong true with probability below 2^(k - 64)
     bool disconnects(const vector<int> &edges) const {
-        if (edges.size() > 64) { return true; }
+        if (edges.size() > 64) { return true; } // guard
         assert([&] { auto sorted = edges; sort(sorted.begin(), sorted.end()); return std::ranges::adjacent_find(sorted) == sorted.end(); }());
         XorBasis<false> b;
         for (int e : edges) {
             assert(0 <= e && e < int(label.size()));
             if (!b.insert(label[e])) { return true; }}
         return false;}
+
+    // T: O(m); M: O(1)
+    friend ostream &operator<<(ostream &os, const CutSpaceHash &a) {
+        return graph_detail::writeLines(os, a.label);}
+    template<class Out> friend void debugView(const CutSpaceHash &a, Out &out) { out("label", a.label); }
 };

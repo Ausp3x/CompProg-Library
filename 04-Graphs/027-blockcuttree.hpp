@@ -33,12 +33,12 @@ struct BlockCutTree {
     bool connectedAfterRemovingVertex(int u, int v, int x) const {
         check(u); check(v); check(x); assert(x != u && x != v);
         int l = lca.lca(u, v);
-        return l != -1 && !(lca.covers(l, x) && (lca.covers(x, u) || lca.covers(x, v)));}
+        return l != -1 && !(lca.isAncestor(l, x) && (lca.isAncestor(x, u) || lca.isAncestor(x, v)));}
     int componentSizeAfterRemovingVertex(int v, int x) const {
         check(v); check(x); assert(v != x);
         int r = lca.component[v];
         if (lca.component[x] != r) { return size[r]; }
-        if (!lca.covers(x, v)) { return size[r] - size[x]; }
+        if (!lca.isAncestor(x, v)) { return size[r] - size[x]; }
         auto it = std::upper_bound(child.begin() + start[x], child.begin() + start[x + 1], lca.t_in[v],
             [&](int t, int c) { return t < lca.t_in[c]; });
         return size[*prev(it)];}
@@ -88,12 +88,12 @@ struct BridgeTree {
     bool connectedAfterRemovingEdge(int u, int v, int e) const {
         assert(0 <= u && u < int(node.size()) && 0 <= v && v < int(node.size()) && 0 <= e && e < int(tree_edge.size()));
         int a = node[u], b = node[v], i = tree_edge[e];
-        return lca.component[a] == lca.component[b] && (i == -1 || lca.covers(lower(i), a) == lca.covers(lower(i), b));}
+        return lca.component[a] == lca.component[b] && (i == -1 || lca.isAncestor(lower(i), a) == lca.isAncestor(lower(i), b));}
     int componentSizeAfterRemovingEdge(int v, int e) const {
         assert(0 <= v && v < int(node.size()) && 0 <= e && e < int(tree_edge.size()));
         int a = node[v], r = lca.component[a], i = tree_edge[e];
         if (i == -1 || lca.component[tree.edges[i].u] != r) { return size[r]; }
-        return lca.covers(lower(i), a) ? size[lower(i)] : size[r] - size[lower(i)];}
+        return lca.isAncestor(lower(i), a) ? size[lower(i)] : size[r] - size[lower(i)];}
 };
 
 // T: O(n + m), M: O(n + m); undirected, loops and multiedges allowed; bridges in ascending ID order.

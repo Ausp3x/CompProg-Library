@@ -12,9 +12,11 @@ Correctness of the heap sorts: Kahn may emit any ready vertex next, and every pr
 
 A topological order is unique exactly when every consecutive pair is joined by an arc. If a consecutive pair `x, y` has no arc `x -> y`, no path joins them either (it would pass through vertices strictly between them), so swapping them gives a second order; conversely, a Hamiltonian path fixes the order. `toposort_detail::ordered` checks this in O(n + m) for Kahn and DFS orders.
 
+Printing (`03-cpp.md`, Printing): `<<` writes `acyclic`, `order`, the vertices of `cycle`, its arcs and `unique`, one line each (an empty list an empty line); the `debugView` hook records the four fields by name, `cycle` as a `CycleWitness`. Both are O(n).
+
 ### GenerationsResult and topologicalGenerations
 
-`topologicalGenerations(g)` returns `layers`, where `layers[i]` holds, in increasing vertex order, the vertices whose longest incoming path has exactly `i` arcs (NetworkX `topological_generations`). Each layer is an antichain and the layer count equals the vertex count of a longest path, so the layers are a minimum antichain partition (Mirsky's theorem). On a cycle `acyclic` is false, `layers` is empty and `cycle` is the witness of `topologicalSort`. A longest-path DP along the FIFO order computes the levels and a bucket pass emits them sorted, O(n + m).
+`topologicalGenerations(g)` returns `layers`, where `layers[i]` holds, in increasing vertex order, the vertices whose longest incoming path has exactly `i` arcs (NetworkX `topological_generations`). Each layer is an antichain and the layer count equals the vertex count of a longest path, so the layers are a minimum antichain partition (Mirsky's theorem). On a cycle `acyclic` is false, `layers` is empty and `cycle` is the witness of `topologicalSort`. A longest-path DP along the FIFO order computes the levels and a bucket pass emits them sorted, O(n + m). `<<` writes `acyclic`, each layer, the vertices of `cycle` and its arcs, one line each; the `debugView` hook records the three fields by name.
 
 ### allTopologicalSorts
 
@@ -22,13 +24,30 @@ A topological order is unique exactly when every consecutive pair is joined by a
 
 Enumeration is Varol and Rotem's algorithm (Knuth, TAOCP 7.2.1.2, Algorithm V; user decision 2026-11-14, replacing Knuth–Szwarcfiter backtracking, which cost Θ(n + m) per order on a dense DAG). Vertices are relabelled by their position in the Kahn order, so the identity is a topological order. Element `k` (from `n - 1` down) moves one place left past its neighbour `l` unless `l -> k` is an arc; when it cannot move, it rotates back to its home position `k` and the next smaller element tries. Invariant: while `k` moves, every larger element is at home to its right, so its left neighbour `l` is smaller. The elements below `k` keep their relative order during its sweep, so the sweeps form a mixed-radix counter in which every linear extension appears exactly once. Two neighbours in a linear extension are comparable only through a direct arc, since a path between them would pass through a vertex placed between them, so one arc test per step suffices: a lookup of the label pair `l * n + k` in a `HashSet<lng>` (`02-Data Structures/061-hashmap.hpp`) of the relabelled arcs, parallel arcs stored once, O(1) expected. Each output costs O(n) for its copy, O(n) for the failed tests of the larger elements, and the rotations, which earlier moves pay for, so the bound is O(n + m + limit * n) expected time and O(n + m + limit * n) memory with the output. The hash set replaced binary search in sorted predecessor lists, O(log n) per test, on the 2026-11-27 counter A/B ([Benchmarks](#benchmarks)). The search is iterative.
 
+### Lite Forms
+
+`003-toposort_lite.hpp` (`03-cpp.md`, Lite Forms) holds a form of every function of the row, over adjacency lists `g` of the heads of each vertex in `[0, n)` (`00-notes.md`, Lite Forms). Every form gives the header's results on the graph whose arcs have the lists' order, with one field changed: `cycle` is the closed list of vertices `v, ..., v` of the header's witness, without its arcs, since the lists hold no arc IDs. Grab prints, printing not counted:
+
+- `topologicalSortLite` 49 lines, `topologicalSortSmallestLite` and `topologicalSortLargestLite` 57 each, `topologicalSortEarliestLite` 62, `topologicalSortDfsLite` 38: the header's algorithms, returning `TopologicalResultLite` (`acyclic`, `order`, `cycle`, `unique`). They share `inDegreesLite`, `kahnHeapLite` (Kahn over a `priority_queue`), `dfsOrderLite` (one iterative DFS giving the reverse finishing order, or the first cycle it closes, which is `dfsForest`'s) and `orderedLite`, which counts the consecutive pairs joined by an arc by scanning each vertex's list once.
+- `topologicalGenerationsLite` 71 lines, returning `GenerationsResultLite` (`acyclic`, `layers`, `cycle`).
+- `allTopologicalSortsLite` 80 lines: Varol and Rotem's enumeration with the header's output order, its arc set an `unordered_set` under a time-seeded mixing hash in place of `HashSet`, so the bound stays O(n + m + limit * n) expected. A negative limit is outside its domain and not asserted.
+
+Kept assertion: every head lies in `[0, n)`, checked where the lists are first read (`inDegreesLite`, `dfsOrderLite`, the reversal of `topologicalSortEarliestLite`). The hooks of the two result structs record their own fields; the forms have no `<<`.
+
 ### Legacy Mapping
 
 - `topologicalSort(g, true)` → `topologicalSortSmallest(g)` (flags choosing between operations become named mirrors, user decision 2026-11-14); `topologicalSort(g, false)` → `topologicalSort(g)`.
 
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects.
+
+- `allTopologicalSorts`
+  - Guard, `if (limit <= 0 || !t.acyclic) { return res; }`: a negative limit, which the assertion rejects, returns no order under `NDEBUG`; with `limit == 0` in its place it would return one.
+
 ## Feature-to-Test Map
 
-`96-Local Testing/04-Graphs/003-toposort_tester.py` uses the shared contest runner: optimized `-O2 -DNDEBUG`, checked `-g -D_GLIBCXX_DEBUG` (`-O0` in quick, `-O1` in full and stress), and `-O1` ASan/UBSan in full and stress. Full runs 4,697 exhaustive graphs (loopless through four vertices, looped through three) and 1,200 random graphs, each with a parallel-edge variant when it has an edge. Quick uses smaller exhaustive domains, 100 random cases and 10,000-vertex chains, to stay inside the 10 s quick bound; stress raises random counts to 10,000 and chains to 500,000. Every operation also runs on `CsrGraph`. The all-ready heap fixture has 2,000 vertices because checked libstdc++ validates the whole heap on each operation; the 200,000-vertex deep cases remain.
+`96-Local Testing/04-Graphs/003-toposort_tester.py` uses the shared contest runner: optimized `-O2 -DNDEBUG`, checked `-g -D_GLIBCXX_DEBUG` (`-O0` in quick, `-O1` in full and stress), and `-O1` ASan/UBSan in full and stress. Full runs 4,697 exhaustive graphs (loopless through four vertices, looped through three) and 1,200 random graphs, each with a parallel-edge variant when it has an edge. Quick uses smaller exhaustive domains, 100 random cases and 4,000-vertex chains, to stay inside the 10 s quick bound; stress raises random counts to 10,000 and chains to 500,000. Every operation also runs on `CsrGraph`. The all-ready heap fixture has 2,000 vertices because checked libstdc++ validates the whole heap on each operation; the 200,000-vertex deep cases remain.
 
 | Operation | Test | Oracle |
 |---|---|---|
@@ -39,30 +58,53 @@ Enumeration is Varol and Rotem's algorithm (Knuth, TAOCP 7.2.1.2, Algorithm V; u
 | `TopologicalResult: unique` | Same corpus; a chain with skip arcs, with and without one missing link | Fewer than two valid permutations |
 | `GenerationsResult`, `topologicalGenerations` | Same corpus, deep chains, cyclic cases with witnesses | Longest incoming path per vertex by n rounds of arc relaxation |
 | `allTopologicalSorts` | Limits 0, 1, count − 1, count and `INT_MAX`; cyclic graphs; n = 0; a 20-vertex antichain at limit 1,000; two disjoint chains (all C(2a, a) orders, and limit 1,000 at a = 10); a transitive tournament of `c` vertices with some doubled arcs beside `f` free vertices ((c + 1)⋯(c + f) orders: all of them at c = 8 (quick) or 30, f = 3, and limit 1,000 at c = 300, f = 8 outside quick) | The set of valid permutations; distinctness, validity, `min(limit, count)` outputs, first order equal to `topologicalSort` |
-| Preconditions | Eight assertion probes: every sort, `topologicalGenerations` and `allTopologicalSorts` on undirected graphs, and `allTopologicalSorts` with limit −1 | Expected assertion failure |
+| `TopologicalResult`, `GenerationsResult`: `<<` and `debugView` | `printing()`: a default value, an acyclic and a cyclic result of each, and the hooks of `TopologicalResultLite` and `GenerationsResultLite` on the same three | Literal expected text |
+| Lite forms: `topologicalSortLite`, `topologicalSortSmallestLite`, `topologicalSortLargestLite`, `topologicalSortEarliestLite`, `topologicalSortDfsLite`, `topologicalGenerationsLite`, `allTopologicalSortsLite` | Every `Graph` case above, through the same test functions (`graphCase<Lite>`, `enumerations<Lite>`) | The oracles above, and identity with the header's result, the cycle's vertices included |
+| Preconditions | 14 assertion probes: every sort, `topologicalGenerations` and `allTopologicalSorts` on undirected graphs, `allTopologicalSorts` with limit −1, and a head n and a head −1 in the lists of `topologicalSortLite`, `topologicalSortEarliestLite` and `topologicalSortDfsLite` | Expected assertion failure |
 
 ## Commands and Results
 
-2026-11-27 (GR01 limits recheck, hashed arc test, experiment none): Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
-| Run | Result |
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 1,529 tokens identical. Printing: `<<` and hooks of `TopologicalResult` and `GenerationsResult`, with the printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `003-toposort_lite.hpp` (Lite Forms above), tested through the same test functions.
+
+Review (2026-12-22): one `@reviewer` pass over the conversion found no wrong answer on valid input; its findings changed the cost lines of `<<` and the tester's docstring; the quick sizes of the chain and width tests also shrank to keep the checked quick run short.
+
+The final checks, `07-checks.py` on the ten converted headers of this folder and on `014`, `027` and `085`, whose call sites changed, ran on 2026-12-22 on the final code in two parts (logs `~/.cache/cp-checks/headers-f7b72b55`). Every stage of this header passed:
+
+| Stage | Result |
 |---|---|
-| Full, seed 20261127, g++ | PASS, all three builds, 6,959 cases; 8,938,410 checks (optimized, ASan-UBSan) and 8,938,412 (checked, whose debug-heap fixture adds two), 8 probes; optimized 5.2 s, checked 23.3 s, ASan-UBSan 36.8 s; pre-flight quick peak 855 MB; peak 1,224 MB |
-| Full, seed 20261127, `CXX=g++-14` | PASS, same counts; optimized 3.5 s, checked 21.3 s, ASan-UBSan 29.6 s; peak 1,178 MB |
-| Stress, seed 7 | PASS, all three builds, 89,130 cases and 34,937,011 checks per build; optimized 9.8 s, checked 67.0 s, ASan-UBSan 134.6 s; peak 1,616 MB |
-| `05-extraction.py ops --filter 04-Graphs/003-toposort.hpp`; `testers --filter 003-toposort_tester` | PASS on g++ and g++-14 (12 operations in 9 extractions); PASS |
-| `02-integration.py` (192 standalone and aggregate headers, scalar and AVX2 multi-TU linkage, workspace) | PASS, peak 3,438 MB |
-| `03-consistency.py` | No errors |
+| `003-toposort full g++` | PASS, 3 configurations, 13,348,043 to 13,348,046 checks per configuration, 14 assertion probes; `MEMORY peak=1155MB` |
+| `003-toposort full g++-14` | PASS, the same counts, `MEMORY peak=1173MB` |
+| `003-toposort stress` | PASS, 3 configurations, 52,306,471 checks per configuration, `MEMORY peak=1628MB` |
+| `003-toposort coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `integration`, `workspace`, `consistency`, `braces` | PASS |
+
+The `migration` stage fails on `014`, `027` and `085` alone: only their call sites changed here, and the packages of those partial rows convert them.
 
 ```bash
-python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode full --seed 20261127
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode full --seed 20261127
-python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode stress --seed 7
-python3 '96-Local Testing/05-extraction.py' ops --filter '04-Graphs/003-toposort.hpp'
-python3 '96-Local Testing/05-extraction.py' testers --filter 003-toposort_tester
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 6 --only '^extraction (ops|lite)'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 7 --only '^(?!extraction (ops|lite))'
+python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-22, header blob `9720756adc44`; `05-testing.md`, Coverage), the stage `003-toposort coverage` of the run above:
+
+Coverage run (2026-12-22, lite blob `061531b2b1b1`), the same stage, for `003-toposort_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 87 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 96 lines, the same
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/003-toposort_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 38 branches, 7 with an outcome never taken; Lite: 42 branches, 4
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 67, 80, 87, 94, 103 and 127, and in the Lite form 25, 46 and 83; and the exit of `while (true)` at line 138 and, in the Lite form, line 134, a constant.
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
 
@@ -112,3 +154,4 @@ Search aliases (SUP24, grab --find): 拓扑排序, 有向无环图, 拓扑序, �
 - 2026-11-14: GR01, flag ruling (user decision 2026-11-14): `topologicalSort(g, true)` became `topologicalSortSmallest`; added `topologicalSortLargest`, `topologicalSortEarliest`, `topologicalGenerations` and `allTopologicalSorts`; full suite passed on g++ and g++-14, stress passed; independent review: 8 findings (allTopologicalSorts unbounded under NDEBUG for a negative limit, comment cap, missing complexity symbols and output terms, addCycle on an empty list under NDEBUG, duplicated in-degree and layer loops, evidence wording, an unqualified std name) fixed.
 - 2026-11-14: /finish GR01, independent audit: 12 findings (1 medium, 11 low) fixed; `allTopologicalSorts` became Varol–Rotem enumeration with binary-searched predecessor lists (user decision 2026-11-14), O(n log n) per order instead of Θ(n + m); the direct `001-graph.hpp` include; an exact recursive oracle for `topologicalSortDfs` and dense tournament enumerations; full suite passed on g++ and g++-14, stress passed. Review of the fix diff: 8 low findings (evidence wording, probe text match, stderr restore, a notes line for the bounded BFS) fixed.
 - 2026-11-27: GR01 limits recheck (experiment none): the review found the stale reason for keeping binary search in `allTopologicalSorts`; a counter A/B on GCC 15 adopted a `HashSet` arc test (dense DAGs 9–17% fewer cycles, no row over 3% slower), O(n + m + limit * n) expected; batch prerequisite DS49 added; full suite passed on g++ and g++-14, stress passed, extraction passed, integration passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

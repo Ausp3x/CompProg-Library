@@ -3,6 +3,8 @@
 
 Oracles: naive AHU strings (sorted child strings per root), brute-force
 permutation automorphisms, mapping validation (bijection, edges onto edges).
+Every call also requires the Lite form's result on the adjacency lists to equal
+the header's.
 quick: every labelled tree n<=6 with every root, 300 random pairs per n,
 200 symmetric families, 20000-vertex path/star/binary/six shapes with
 relabelled copies and degree-changing non-isomorphic pairs. full: n<=7,
@@ -19,4 +21,5 @@ from _00_contest_runner import main
 
 if __name__ == '__main__':
     raise SystemExit(main('017-treeisomorphism', ['directed', 'root-range', 'cycle', 'disconnected', 'empty',
-        'hash-root', 'iso-root', 'automorphism-root', 'unrooted-cycle']))
+        'hash-root', 'iso-root', 'automorphism-root', 'unrooted-cycle', 'lite-root', 'lite-root-negative',
+        'lite-neighbour', 'lite-disconnected', 'lite-empty']))

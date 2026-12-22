@@ -246,7 +246,7 @@ struct VirtualTree {
     explicit VirtualTree(const G &g, int root = -1) : lca(g, root) {}
 
     VirtualTreeResult build(vector<int> vs) const {
-        for (int v : vs) { lca.check(v); }
+        for (int v : vs) { assert(0 <= v && v < lca.n); (void)v; }
         auto byTin = [&](int u, int v) { return lca.t_in[u] < lca.t_in[v]; };
         sort(vs.begin(), vs.end(), byTin); vs.erase(unique(vs.begin(), vs.end()), vs.end());
         for (int i = 0, k = int(vs.size()); i + 1 < k; ++i) {

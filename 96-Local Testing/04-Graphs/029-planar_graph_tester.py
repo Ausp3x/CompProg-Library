@@ -35,9 +35,10 @@ stress: 5x rounds with a 450x450 grid and 600000-vertex tree and cycle in the
 optimized build; 2x rounds with the full-mode grid and 200000-vertex tree and
 cycle in ASan/UBSan, and 2x rounds with the quick-size mid drawings and grid
 and 200000-vertex tree and cycle in the checked build. The
-checked build runs 17 assertion probes; the genus probes (K3,3, genus-1 K4,
+checked build runs 24 assertion probes; the genus probes (K3,3, genus-1 K4,
 and s, t inside the K3,3 of a triangle + K3,3 graph) die on the genus of s's
-component.
+component. Every simple graph of these sections also builds the Lite forms, which run through
+the same checks and must equal the header (its edges renumbered in arc order).
 """
 import sys
 from pathlib import Path
@@ -48,4 +49,5 @@ if __name__ == '__main__':
     raise SystemExit(main('029-planar_graph', ['directed', 'common-same', 'common-range',
         'cut-same', 'cut-range', 'cut-genus-k33', 'cut-genus-k4', 'cut-genus-mixed', 'cut-no-common-face', 'cut-negative',
         'cut-negative-weight', 'cut-cap-size', 'drawing-loop', 'drawing-parallel', 'drawing-coincident',
-        'drawing-range', 'drawing-size']))
+        'drawing-range', 'drawing-size', 'lite-neighbour', 'lite-one-sided', 'lite-common-range', 'lite-cut-range',
+        'lite-cut-no-common-face', 'lite-drawing-neighbour', 'lite-drawing-size']))

@@ -1,4 +1,5 @@
 #include "../../04-Graphs/017-treeisomorphism.hpp"
+#include "../../04-Graphs/017-treeisomorphism_lite.hpp"
 #include "../../01-Core/07-modint.hpp"
 
 namespace {
@@ -126,9 +127,41 @@ namespace {
             res += ok;}
         return res;}
 
+    // Each operation of the header, its Lite form on the adjacency lists of the same tree required equal on every call.
+    template<class G>
+    vector<vector<int>> lists(const G &g) {
+        vector<vector<int>> adj(g.n);
+        for (int u = 0; u < g.n; ++u) { for (int a : g[u]) { adj[u].push_back(g.arcs[a].to); }}
+        return adj;}
+    bool lite_runs = true;  // false on the large shapes the checked and sanitized builds leave to the header alone
+    template<class T, class F>
+    T agreed(T full, F lite, const string &operation) {
+        if (lite_runs) { check(full == lite(), operation + "Lite equals the header"); }
+        return full;}
+    template<class G>
+    vector<int> classes(const G &g, int root) {
+        return agreed(rootedTreeClassification(g, root), [&] { return rootedTreeClassificationLite(lists(g), root); }, "rootedTreeClassification");}
+    template<class G>
+    vector<ulng> hashes(const G &g, int root, ulng s) {
+        return agreed(rootedTreeHash(g, root, s), [&] { return rootedTreeHashLite(lists(g), root, s); }, "rootedTreeHash");}
+    template<class G>
+    vector<int> orbits(const G &g) { return agreed(allRootsClassification(g), [&] { return allRootsClassificationLite(lists(g)); }, "allRootsClassification"); }
+    template<class G, class H>
+    vector<int> rootedMap(const G &g, int r, const H &h, int s) {
+        return agreed(rootedTreeIsomorphism(g, r, h, s), [&] { return rootedTreeIsomorphismLite(lists(g), r, lists(h), s); }, "rootedTreeIsomorphism");}
+    template<class G, class H>
+    vector<int> unrootedMap(const G &g, const H &h) {
+        return agreed(unrootedTreeIsomorphism(g, h), [&] { return unrootedTreeIsomorphismLite(lists(g), lists(h)); }, "unrootedTreeIsomorphism");}
+    template<class G>
+    string canon(const G &g, int root = -1) {
+        return agreed(treeCanonicalString(g, root), [&] { return treeCanonicalStringLite(lists(g), root); }, "treeCanonicalString");}
+    template<class M, class G>
+    M automorphisms(const G &g, int root = -1) {
+        return agreed(automorphismCount<M>(g, root), [&] { return automorphismCountLite<M>(lists(g), root); }, "automorphismCount");}
+
     // Classification ids: contiguous, equal iff naive strings equal, ordered by (height, sorted child ids).
     void verifyClasses(const Graph &g, const Naive &nv, int r) {
-        auto id = rootedTreeClassification(g, r);
+        auto id = classes(g, r);
         auto sub = nv.subtrees(r);
         check(samePartition(id, sub), "rootedTreeClassification partition");
         int k = *std::max_element(id.begin(), id.end()) + 1;
@@ -145,7 +178,7 @@ namespace {
         for (int v = 0; v < g.n; ++v) { sort(kids[v].begin(), kids[v].end()); key[v] = {height[v], kids[v]}; }
         for (int u = 0; u < g.n; ++u) {
             for (int v = 0; v < g.n; ++v) { check((id[u] < id[v]) == (key[u] < key[v]), "canonical id order"); }}
-        auto h1 = rootedTreeHash(g, r, seed), h2 = rootedTreeHash(CsrGraph(g), r, seed ^ 0x9e37);
+        auto h1 = hashes(g, r, seed), h2 = hashes(CsrGraph(g), r, seed ^ 0x9e37);
         check(samePartition(h1, sub) && samePartition(h2, sub), "rootedTreeHash partition");}
 
     void exhaustive() {
@@ -162,24 +195,24 @@ namespace {
                 Naive nv(n, es);
                 ++cases; context = "exhaustive " + show(n, es);
                 all.push_back(es);
-                string nu = nv.unrooted(), cu = treeCanonicalString(g);
+                string nu = nv.unrooted(), cu = canon(g);
                 check(int(cu.size()) == 2 * n, "canonical length");
                 check(unrootedA.emplace(nu, cu).fi->se == cu && unrootedB.emplace(cu, nu).fi->se == nu, "treeCanonicalString unrooted iff isomorphic");
                 vector<string> rootedNaive(n);
                 for (int r = 0; r < n; ++r) {
                     rootedNaive[r] = nv.rooted(r);
-                    string cr = treeCanonicalString(g, r);
+                    string cr = canon(g, r);
                     check(rootedA.emplace(rootedNaive[r], cr).fi->se == cr && rootedB.emplace(cr, rootedNaive[r]).fi->se == rootedNaive[r], "treeCanonicalString rooted iff isomorphic");
-                    ulng h = rootedTreeHash(g, r, seed)[r];
+                    ulng h = hashes(g, r, seed)[r];
                     check(rootHash.emplace(rootedNaive[r], h).fi->se == h, "rootedTreeHash comparable across trees");
                     if (n <= 6 || r == 0) { verifyClasses(g, nv, r); }}
-                check(samePartition(allRootsClassification(g), rootedNaive), "allRootsClassification orbits");
+                check(samePartition(orbits(g), rootedNaive), "allRootsClassification orbits");
                 if (n <= 6 || rng() % 16 == 0) {
                     lng a = bruteAut(n, es, -1);
-                    check(lng(automorphismCount<lll>(g)) == a, "automorphismCount unrooted");
+                    check(lng(automorphisms<lll>(g)) == a, "automorphismCount unrooted");
                     check(autCount.emplace(nu, a).fi->se == a, "automorphism count is an invariant");
                     int r = rnd(n);
-                    check(lng(automorphismCount<lll>(CsrGraph(g), r)) == bruteAut(n, es, r), "automorphismCount rooted");}
+                    check(lng(automorphisms<lll>(CsrGraph(g), r)) == bruteAut(n, es, r), "automorphismCount rooted");}
                 int j = n - 3;
                 while (j >= 0 && seq[j] == n - 1) { seq[j--] = 0; }
                 if (j < 0) { break; }
@@ -192,22 +225,29 @@ namespace {
                 auto c = rng() % 2 ? relabel(n, b, perm) : b;
                 Naive na(n, a), nc(n, c);
                 context = "pair " + show(n, a) + " | " + show(n, c);
-                auto f = unrootedTreeIsomorphism(build(n, a), CsrGraph(build(n, c)));
+                auto f = unrootedMap(build(n, a), CsrGraph(build(n, c)));
                 check(f.empty() != (na.unrooted() == nc.unrooted()), "unrootedTreeIsomorphism decision");
                 check(f.empty() || validMap(n, a, c, f, -1, -1), "unrootedTreeIsomorphism mapping");
                 int r = rnd(n), s = rnd(n);
-                auto fr = rootedTreeIsomorphism(build(n, a), r, build(n, c), s);
+                auto fr = rootedMap(build(n, a), r, build(n, c), s);
                 check(fr.empty() != (na.rooted(r) == nc.rooted(s)), "rootedTreeIsomorphism decision");
                 check(fr.empty() || validMap(n, a, c, fr, r, s), "rootedTreeIsomorphism mapping");}}
         cout << "PASS every labelled tree n<=" << bound << " (all roots), random pairs\n";}
 
     // Symmetric families: copies of one rooted tree on a center or across a central edge.
+    void lite() {
+        context = "lite default seed";
+        vector<vector<int>> cherry{{1, 2}, {0}, {0}}, path{{1}, {0, 2}, {1}};
+        auto a = rootedTreeHashLite(cherry, 0), b = rootedTreeHashLite(path, 1), c = rootedTreeHashLite(path, 0);
+        check(a[0] == b[1] && a[0] != c[0] && a[1] == b[0], "rootedTreeHashLite is comparable across calls");
+        cout << "PASS lite default seed\n";}
+
     void randomCases() {
         int rounds = mode == "quick" ? 80 : mode == "full" || CHECKED ? 2000 : 10000;
         // Saved regression: child hash sums agree here ({1 leaf, 3 leaves} against {2 leaves, 2 leaves}); products differ.
         Graph a = build(7, {{0, 1}, {1, 2}, {0, 3}, {3, 4}, {3, 5}, {3, 6}}), b = build(7, {{0, 1}, {1, 2}, {1, 3}, {0, 4}, {4, 5}, {4, 6}});
         context = "regression additive hash collision";
-        check(rootedTreeHash(a, 0, seed)[0] != rootedTreeHash(b, 0, seed)[0] && rootedTreeIsomorphism(a, 0, b, 0).empty(), "rooted hash separates the sum-collision pair");
+        check(hashes(a, 0, seed)[0] != hashes(b, 0, seed)[0] && rootedMap(a, 0, b, 0).empty(), "rooted hash separates the sum-collision pair");
         for (int t = 0; t < rounds; ++t) {
             int base = 1 + rnd(t % 4 == 0 ? 40 : 8), copies = 1 + rnd(4), kind = rnd(3);
             auto es = shaped(base, rnd(6));
@@ -227,17 +267,17 @@ namespace {
             verifyClasses(g, nv, r);
             vector<string> rooted(n);
             for (int v = 0; v < n; ++v) { rooted[v] = nv.rooted(v); }
-            check(samePartition(allRootsClassification(g), rooted), "allRootsClassification orbits");
+            check(samePartition(orbits(g), rooted), "allRootsClassification orbits");
             vector<int> p2;
             auto other = relabel(n, shuffled, p2);
-            auto f = unrootedTreeIsomorphism(g, build(n, other));
+            auto f = unrootedMap(g, build(n, other));
             check(validMap(n, shuffled, other, f, -1, -1), "unrootedTreeIsomorphism on a relabelled copy");
             auto bigger = other;
             bigger.push_back({rnd(n), n});
-            check(unrootedTreeIsomorphism(g, build(n + 1, bigger)).empty() && rootedTreeIsomorphism(g, r, build(n + 1, bigger), rnd(n + 1)).empty(), "sizes differ: no mapping");
-            check(treeCanonicalString(g) == treeCanonicalString(build(n, other)), "canonical string relabel invariant");
-            check(automorphismCount<mint>(g) == automorphismCount<mint>(build(n, other)), "automorphism count relabel invariant");
-            if (n <= 9) { check(lng(automorphismCount<lll>(g)) == bruteAut(n, shuffled, -1), "automorphismCount symmetric family"); }}
+            check(unrootedMap(g, build(n + 1, bigger)).empty() && rootedMap(g, r, build(n + 1, bigger), rnd(n + 1)).empty(), "sizes differ: no mapping");
+            check(canon(g) == canon(build(n, other)), "canonical string relabel invariant");
+            check(automorphisms<mint>(g) == automorphisms<mint>(build(n, other)), "automorphism count relabel invariant");
+            if (n <= 9) { check(lng(automorphisms<lll>(g)) == bruteAut(n, shuffled, -1), "automorphismCount symmetric family"); }}
         cout << "PASS symmetric families rounds=" << rounds << '\n';}
 
     void large() {
@@ -246,38 +286,39 @@ namespace {
         for (int v = 1; v < n; ++v) { path.push_back({v - 1, v}); }
         Graph p = build(n, path);
         context = "large path n=" + std::to_string(n);
-        auto id = rootedTreeClassification(p, 0);
+        auto id = classes(p, 0);
         for (int v = 0; v < n; ++v) { check(id[v] == n - 1 - v, "path ids are heights"); }
-        auto orb = allRootsClassification(p);
+        auto orb = orbits(p);
         for (int v = 0; v < n; ++v) { check(orb[v] == orb[n - 1 - v], "path orbits pair mirror vertices"); }
         check(int(set<int>(orb.begin(), orb.begin() + (n + 1) / 2).size()) == (n + 1) / 2, "path half has distinct orbits");
-        check(automorphismCount<mint>(p) == mint(2) && automorphismCount<mint>(p, 0) == mint(1), "path automorphisms");
+        check(automorphisms<mint>(p) == mint(2) && automorphisms<mint>(p, 0) == mint(1), "path automorphisms");
         Graph star(n);
         for (int v = 1; v < n; ++v) { star.addEdge(0, v); }
         mint fact = 1;
         for (int i = 2; i < n; ++i) { fact *= i; }
-        check(automorphismCount<mint>(star) == fact && automorphismCount<mint>(star, 1) == fact / (n - 1), "star automorphisms");
+        check(automorphisms<mint>(star) == fact && automorphisms<mint>(star, 1) == fact / (n - 1), "star automorphisms");
         int d = int(std::bit_width(uint(n))) - 1, m = (1 << d) - 1, moved_pairs = 0;
         Graph bin(m);
         for (int v = 1; v < m; ++v) { bin.addEdge((v - 1) / 2, v); }
         context = "large complete binary tree n=" + std::to_string(m);
-        check(automorphismCount<mint>(bin) == pow(mint(2), (1 << (d - 1)) - 1), "complete binary automorphisms");
-        auto bid = rootedTreeClassification(bin, 0);
+        check(automorphisms<mint>(bin) == pow(mint(2), (1 << (d - 1)) - 1), "complete binary automorphisms");
+        auto bid = classes(bin, 0);
         for (int v = 1; v < m; ++v) { check(bid[v] == bid[(v - 1) / 2] - 1, "binary ids by depth"); }
         for (int shape = 0; shape < 6; ++shape) {
             auto es = shaped(n, shape);
             vector<int> perm;
             auto other = relabel(n, es, perm);
             Graph g = build(n, es), h = build(n, other);
+            lite_runs = !CHECKED || shape < 2;
             context = "large shape=" + std::to_string(shape) + " n=" + std::to_string(n);
-            auto f = unrootedTreeIsomorphism(g, h);
+            auto f = unrootedMap(g, h);
             check(validMap(n, es, other, f, -1, -1), "large unrootedTreeIsomorphism mapping");
-            auto fr = rootedTreeIsomorphism(g, 0, h, perm[0]);
+            auto fr = rootedMap(g, 0, h, perm[0]);
             check(validMap(n, es, other, fr, 0, perm[0]), "large rootedTreeIsomorphism mapping");
-            check(treeCanonicalString(g) == treeCanonicalString(h) && treeCanonicalString(g, 0) == treeCanonicalString(h, perm[0]), "large canonical strings");
-            check(rootedTreeHash(g, 0, seed)[0] == rootedTreeHash(h, perm[0], seed)[perm[0]], "large rooted hash");
-            check(automorphismCount<mint>(g) == automorphismCount<mint>(h), "large automorphism invariant");
-            auto og = allRootsClassification(g), oh = allRootsClassification(h);
+            check(canon(g) == canon(h) && canon(g, 0) == canon(h, perm[0]), "large canonical strings");
+            check(hashes(g, 0, seed)[0] == hashes(h, perm[0], seed)[perm[0]], "large rooted hash");
+            check(automorphisms<mint>(g) == automorphisms<mint>(h), "large automorphism invariant");
+            auto og = orbits(g), oh = orbits(h);
             map<int, int> link;
             for (int v = 0; v < n; ++v) { check(link.emplace(og[v], oh[f[v]]).fi->se == oh[f[v]], "orbits map onto orbits"); }
             // Moving a leaf off a vertex of degree >= 3 onto another leaf changes the degree multiset.
@@ -293,8 +334,9 @@ namespace {
             if (x == -1 || q == -1) { continue; }
             es[x].se = q;
             Graph moved = build(n, es);
-            check(unrootedTreeIsomorphism(moved, h).empty() && treeCanonicalString(moved) != treeCanonicalString(h), "large non-isomorphic pair");
+            check(unrootedMap(moved, h).empty() && canon(moved) != canon(h), "large non-isomorphic pair");
             ++moved_pairs;}
+        lite_runs = true;
         cout << "PASS large path/star/binary/six shapes n=" << n << " non-isomorphic pairs=" << moved_pairs << '\n';}
 
     void invalid(const string &name) {
@@ -309,6 +351,11 @@ namespace {
         else if (name == "iso-root") { rootedTreeIsomorphism(g, 0, g, 5); }
         else if (name == "automorphism-root") { automorphismCount<lng>(g, -2); }
         else if (name == "unrooted-cycle") { unrootedTreeIsomorphism(g, cyc); }
+        else if (name == "lite-root") { rootedTreeClassificationLite({{1}, {0}}, 2); }
+        else if (name == "lite-root-negative") { treeCanonicalStringLite({{1}, {0}}, -2); }
+        else if (name == "lite-neighbour") { allRootsClassificationLite({{1}, {0, 2}}); }
+        else if (name == "lite-disconnected") { unrootedTreeIsomorphismLite({{1}, {0}, {}}, {{1}, {0, 2}, {1}}); }
+        else if (name == "lite-empty") { treeCanonicalStringLite({}); }
         else { throw std::runtime_error("unknown invalid probe " + name); }}
 } // namespace
 
@@ -320,7 +367,7 @@ int main(int argc, char **argv) {
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); return 2; }}
         rng.seed(seed);
-        exhaustive(); randomCases(); large();
+        exhaustive(); lite(); randomCases(); large();
         cout << "PASS treeiso seed=" << seed << " mode=" << mode << " cases=" << cases << " checks=" << checks << '\n';}
     catch (const std::exception &e) {
         cerr << "FAIL treeiso seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

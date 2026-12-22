@@ -8,7 +8,9 @@ reachability chains of components, and its exact documented witness) and
 the reachability realization (closure validity; minimum versus the
 weak-component count formula, which an exhaustive search over all arc
 subsets confirms for n<=4; the exact documented arc order, with a fixed
-pair of 2-cycles whose closing arcs sort differently by first and last).
+pair of 2-cycles whose closing arcs sort differently by first and last),
+and runs the Lite forms of 008-scc_lite.hpp, whose results must equal the
+header's.
 
 quick: directed loopless n<=3, looped n<=2, 150 random graphs, 20000-node
 chains/cycles. full: loopless n<=4, looped n<=3, all two-node graphs with
@@ -26,4 +28,4 @@ if __name__ == '__main__':
         'condensation-undirected', 'condensation-size', 'attracting-undirected', 'attracting-size',
         'semi-undirected', 'semi-size', 'augment-undirected', 'augment-size', 'walk-negative', 'walk-size',
         'realize-undirected', 'condensation-size-large', 'attracting-size-large', 'semi-size-large',
-        'walk-size-large']))
+        'walk-size-large', 'lite-head', 'lite-head-negative']))

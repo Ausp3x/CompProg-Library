@@ -13,7 +13,8 @@ triples against the common vertex of the three BFS paths and lcaSet every
 vertex subset through n=6 (200 random multisets above), each in given and
 reversed-plus-duplicate order, against parent-walk ancestor intersections, on
 LCA, LCAFold, EulerLCA and SparseTableLCA; the chain checks both on random
-triples and sets. Full/stress include optimized, checked and ASan/UBSan
+triples and sets. The Lite forms run through the same test functions, and
+their fields equal the header's. Full/stress include optimized, checked and ASan/UBSan
 builds through the shared driver.
 """
 import sys
@@ -27,4 +28,6 @@ if __name__ == '__main__':
         'ancestor-negative', 'jump-negative', 'reroot-end', 'euler-query-end',
         'offline-query-end', 'euler-cycle', 'offline-cycle', 'intersection-end',
         'fold-size', 'fold-query-end', 'sparse-query-end', 'sparse-cycle', 'meet-end', 'set-end',
-        'root-beyond', 'euler-query-first', 'intersection-first', 'intersection-second'], timeout=1000))
+        'root-beyond', 'euler-query-first', 'intersection-first', 'intersection-second',
+        'lite-root-end', 'lite-root-negative', 'lite-neighbour', 'lite-query', 'lite-kth', 'lite-ancestor',
+        'lite-euler-query', 'lite-sparse-query', 'lite-offline-query', 'lite-set', 'lite-fold-size'], timeout=1000))

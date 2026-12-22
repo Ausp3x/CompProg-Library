@@ -1,4 +1,9 @@
+#include "../../01-Core/01-template.hpp"
+// A stream << for lll, declared before the header, makes the records with lll fields writable (Docs/005-shortest_path.md, Printing).
+ostream &operator<<(ostream &os, lll n);
 #include "../../04-Graphs/005-shortest_path.hpp"
+#include "../../04-Graphs/005-shortest_path_lite.hpp"
+#include "../00-print.hpp"
 
 static ulng seed = 20260927;
 // Debug-mode push_heap and pop_heap verify the whole heap, so the checked build shrinks the Voronoi adversaries.
@@ -17,6 +22,7 @@ string decimal(lll x) {
     string s;
     while (x) { s.push_back(char('0' + x % 10)); x /= 10; }
     if (negative) { s.push_back('-'); } reverse(s.begin(), s.end()); return s;}
+ostream &operator<<(ostream &os, lll n) { return os << decimal(n); }
 void require(bool ok, const string &message) {
     ++checks;
     if (!ok) {
@@ -123,6 +129,37 @@ void validateResult(const G &g, const vector<int> &sources, const ShortestPathRe
         for (int v : out.negative_cycle.vertices) { require(out.negative[v] && out.reachable[v], "cycle reachability"); }}
     else { require(out.negative_cycle.vertices.empty(), "absent cycle vertices"); }}
 
+// The Lite forms (03-cpp.md, Lite Forms) take the lists of g and return the header's results without arc IDs; the adapters
+// supply an arc of the needed weight per step, so that the header's validators check them.
+vector<vector<pair<int, lng>>> lists(const Graph &g) {
+    vector<vector<pair<int, lng>>> adj(g.n);
+    for (int u = 0; u < g.n; ++u) { for (int a : g[u]) { adj[u].push_back({g.arcs[a].to, g.arcs[a].w}); }}
+    return adj;}
+// The lightest (heaviest when longest) arc u -> v.
+int arcOf(const Graph &g, int u, int v, bool longest = false) {
+    int best = -1;
+    for (int a : g[u]) {
+        if (g.arcs[a].to == v && (best == -1 || (longest ? g.arcs[a].w > g.arcs[best].w : g.arcs[a].w < g.arcs[best].w))) { best = a; }}
+    require(best != -1, "Lite step without an arc"); return best;}
+vector<int> arcsOf(const Graph &g, const vector<int> &vertices, bool longest = false) {
+    vector<int> arcs;
+    for (int i = 0; i + 1 < int(vertices.size()); ++i) { arcs.push_back(arcOf(g, vertices[i], vertices[i + 1], longest)); }
+    return arcs;}
+ShortestPathResult widen(const Graph &g, const ShortestPathResultLite &r, bool longest = false) {
+    ShortestPathResult out(g.n);
+    out.dist = r.dist; out.reachable = r.reachable; out.negative = r.negative; out.parent = r.parent;
+    for (int v = 0; v < g.n; ++v) { if (r.parent[v] != -1) { out.parent_arc[v] = arcOf(g, r.parent[v], v, longest); }}
+    out.negative_cycle = {r.negative_cycle, arcsOf(g, r.negative_cycle)};
+    for (int v = 0; v < g.n; ++v) {
+        require(r.finite(v) == out.finite(v) && r.path(v) == out.path(g, v).vertices, "Lite finite and path vertex=" + std::to_string(v));}
+    return out;}
+// A Lite result against the oracle and against the header's: distances and marks, and the parents where one scan order fixes them.
+void checkLite(const Graph &g, const vector<int> &sources, const ShortestPathResultLite &r, const ShortestPathResult &full,
+               const Expected &expected, bool parents, bool longest = false) {
+    validateResult(g, sources, widen(g, r, longest), expected);
+    require(r.reachable == full.reachable && r.negative == full.negative && (!parents || r.parent == full.parent), "Lite marks and parents");
+    for (int v = 0; v < g.n; ++v) { require(!r.finite(v) || r.dist[v] == full.dist[v], "Lite distance vertex=" + std::to_string(v)); }}
+
 // Cells: the smallest center at minimum Floyd distance; tree arcs stay inside one cell and are tight.
 template<class G>
 void checkVoronoi(const G &g, const vector<int> &centers, const FloydOracle &oracle) {
@@ -168,7 +205,16 @@ void checkEgo(const G &g, const FloydOracle &oracle) {
                     && sub.graph.arcs.size() == induced.graph.arcs.size(), "ego subgraph dimensions" + at);
             for (int i = 0; i < int(sub.edge.size()); ++i) {
                 auto e = sub.graph.edges[i], f = g.edges[sub.edge[i]];
-                require(vs[e.u] == f.u && vs[e.v] == f.v && e.w == f.w, "ego edge mapping" + at);}}}}
+                require(vs[e.u] == f.u && vs[e.v] == f.v && e.w == f.w, "ego edge mapping" + at);}
+            if constexpr (std::is_same_v<G, Graph>) {
+                auto adj = lists(g); auto [vertex, graph] = egoGraphWeightedLite(adj, c, r); auto full = lists(sub.graph);
+                for (int i = 0; i < int(vs.size()); ++i) {  // the kept entries of vs[i], as listed
+                    vector<pair<int, lng>> kept;
+                    for (auto [v, w] : adj[vs[i]]) {
+                        if (in[v]) { kept.push_back({int(std::find(vs.begin(), vs.end(), v) - vs.begin()), w}); }}
+                    require(i < int(graph.size()) && graph[i] == kept, "egoGraphWeightedLite list order" + at);}
+                for (auto *side : {&graph, &full}) { for (auto &a : *side) { sort(a.begin(), a.end()); }}
+                require(vertex == vs && graph == full, "egoGraphWeightedLite identical to the header's" + at);}}}}
 
 // AOE oracle: path maxima by enumerating every path of the DAG (longestOracle) from in-degree-0 vertices and to out-degree-0 ones.
 void checkCritical(const Graph &g, bool acyclic, bool variants) {
@@ -200,7 +246,12 @@ void checkCritical(const Graph &g, bool acyclic, bool variants) {
         require(r.length == length, "critical length expected=" + decimal(length) + " actual=" + decimal(r.length));
         require(r.earliest == early && r.latest == latest, "critical earliest/latest");
         require(r.critical == critical, "critical arcs");};
-    validate(g, criticalPath(g));
+    auto r = criticalPath(g); validate(g, r);
+    auto lite = criticalPathLite(lists(g)); vector<pair<int, int>> ends;
+    for (int u = 0; u < g.n; ++u) {
+        for (int a : g[u]) { if (binary_search(r.critical.begin(), r.critical.end(), a)) { ends.push_back({u, g.arcs[a].to}); }}}
+    require(lite.critical == ends && ends.size() == r.critical.size(), "criticalPathLite arcs by tail, then as listed");
+    validate(g, {lite.acyclic, lite.length, lite.earliest, lite.latest, r.critical, r.cycle});
     if (variants) { CsrGraph csr(g); validate(csr, criticalPath(csr)); }}
 
 // Whole-graph longest path: enumerated simple-path maxima from every start; witness weight and smallest end.
@@ -225,7 +276,10 @@ void checkDagLongest(const Graph &g, bool acyclic, bool variants) {
             int a = p.arcs[i]; require(0 <= a && a < int(h.arcs.size()), "dag longest arc index");
             auto e = h.arcs[a]; require(e.from == p.vertices[i] && e.to == p.vertices[i + 1], "dag longest orientation"); weight += e.w;}
         require(weight == length, "dag longest witness weight=" + decimal(weight));};
-    validate(g, dagLongestPath(g));
+    auto r = dagLongestPath(g); validate(g, r);
+    auto lite = dagLongestPathLite(lists(g));
+    require(lite.path == r.path.vertices, "dagLongestPathLite path identical to the header's");
+    validate(g, {lite.acyclic, lite.length, {!lite.path.empty(), lite.path, arcsOf(g, lite.path, true)}, r.cycle});
     if (variants) { CsrGraph csr(g); validate(csr, dagLongestPath(csr)); }}
 
 // The dispatcher's result equals the engine its weights select, field by field.
@@ -236,7 +290,8 @@ void checkDispatch(const G &g, const vector<int> &sources, const Expected &expec
     require(any.reachable == engine.reachable && any.negative == engine.negative && any.parent == engine.parent
             && any.parent_arc == engine.parent_arc, "shortestPaths dispatch fields");
     for (int v = 0; v < g.n; ++v) { require(!any.finite(v) || any.dist[v] == engine.dist[v], "shortestPaths dispatch distance"); }
-    require(any.negative_cycle.arcs == engine.negative_cycle.arcs && any.negative_cycle.vertices == engine.negative_cycle.vertices, "shortestPaths dispatch cycle");}
+    require(any.negative_cycle.arcs == engine.negative_cycle.arcs && any.negative_cycle.vertices == engine.negative_cycle.vertices, "shortestPaths dispatch cycle");
+    if constexpr (std::is_same_v<G, Graph>) { checkLite(g, sources, shortestPathsLite(lists(g), sources), any, expected, nonnegative); }}
 
 void checkGraph(const Graph &g, const vector<int> &sources, bool variants = true) {
     describe(g, sources, "oracle"); FloydOracle oracle(g), hops(g, true); auto expected = oracle.from(sources);
@@ -256,6 +311,8 @@ void checkGraph(const Graph &g, const vector<int> &sources, bool variants = true
     bool negative = std::find(global.negative.begin(), global.negative.end(), char(true)) != global.negative.end();
     auto witness = findNegativeCycle(g); require(!witness.arcs.empty() == negative, "global cycle existence");
     if (negative) { validateCycle(g, witness, true); }
+    auto lite = findNegativeCycleLite(lists(g)); require(!lite.empty() == negative, "findNegativeCycleLite existence");
+    if (negative) { validateCycle(g, {lite, arcsOf(g, lite)}, true); }
     if (variants) {
         CsrGraph csr(g); validateResult(csr, sources, bellmanFord(csr, sources), expected);
         validateResult(csr, sources, bfsShortestPaths(csr, sources), hops.from(sources), true);
@@ -269,17 +326,22 @@ void checkGraph(const Graph &g, const vector<int> &sources, bool variants = true
     if (g.directed) {
         bool acyclic = acyclicOracle(g); checkCritical(g, acyclic, variants); checkDagLongest(g, acyclic, variants);
         auto shortest = dagShortestPaths(g, sources), longest = dagLongestPathsFrom(g, sources);
+        auto low = dagShortestPathsLite(lists(g), sources), top = dagLongestPathsFromLite(lists(g), sources);
         require(shortest.acyclic == acyclic && longest.acyclic == acyclic, "DAG acyclic status");
+        require(low.acyclic == acyclic && top.acyclic == acyclic, "Lite DAG acyclic status");
         if (acyclic) {
             require(shortest.cycle.arcs.empty() && longest.cycle.arcs.empty(), "DAG cycle should be absent");
             validateResult(g, sources, shortest.paths, expected);
             auto high = longestOracle(g, sources); validateResult(g, sources, longest.paths, high);
+            checkLite(g, sources, low.paths, shortest.paths, expected, true); checkLite(g, sources, top.paths, longest.paths, high, true, true);
             if (variants) {
                 CsrGraph csr(g); validateResult(csr, sources, dagShortestPaths(csr, sources).paths, expected);
                 validateResult(csr, sources, dagLongestPathsFrom(csr, sources).paths, high);}}
         else {
             validateCycle(g, shortest.cycle, false); validateCycle(g, longest.cycle, false);
-            for (int v = 0; v < g.n; ++v) { require(!shortest.paths.reachable[v] && !longest.paths.reachable[v], "failed DAG paths"); }}}}
+            for (int v = 0; v < g.n; ++v) {
+                require(!shortest.paths.reachable[v] && !longest.paths.reachable[v], "failed DAG paths");
+                require(!low.paths.reachable[v] && !top.paths.reachable[v], "failed Lite DAG paths");}}}}
 
 void fixtures() {
     for (bool directed : {false, true}) {
@@ -419,6 +481,9 @@ void largeTests(const string &mode) {
     auto longest = dagLongestPathsFrom(path, {0});
     require(longest.acyclic && longest.paths.dist.back() == out.dist.back(), "large DAG longest");
     auto bf = bellmanFord(path, {0}); require(bf.dist.back() == out.dist.back(), "large BF early exit");
+    auto path_lists = lists(path); auto lite = dijkstraLite(path_lists, {0});
+    require(lite.dist == out.dist && int(lite.path(n - 1).size()) == n && dagLongestPathsFromLite(path_lists, {0}).paths.dist == out.dist
+            && dagShortestPathsLite(path_lists, {0}).paths.dist == out.dist && bellmanFordLite(path_lists, {0}).dist == out.dist, "large Lite paths");
     Graph binary(n, true);
     for (int u = 1; u < n; ++u) { binary.addEdge(u - 1, u, u % 2); }
     auto zo = zeroOneBfs(binary, {0}); require(zo.dist.back() == n / 2, "large 01 chain");
@@ -426,14 +491,19 @@ void largeTests(const string &mode) {
     for (int u = 1; u < n; ++u) { huge.addEdge(u - 1, u, u % 2 ? c : 0); }
     context = "large {0, LLONG_MAX} chain, voronoi, ego n=" + std::to_string(n);
     zo = zeroOneBfs(huge, {0}); require(zo.dist.back() == lll(n / 2) * c && shortestPaths(huge, {0}).dist == zo.dist, "large {0, c} chain");
+    require(shortestPathsLite(lists(huge), {0}).dist == zo.dist, "large Lite {0, c} chain");
     auto cells = voronoiCells(huge, {0, n - 1}); int mid = (n - 1) / 2;
     require(cells.center[0] == 0 && cells.center[n - 1] == n - 1 && cells.paths.dist[mid] == min(zo.dist[mid], zo.dist.back() - zo.dist[mid]), "large voronoi");
     auto ball = egoGraphWeighted(huge, 0, lll(10) * c);
     require(int(ball.vertex.size()) == 21 && *std::max_element(ball.vertex.begin(), ball.vertex.end()) == 20 && int(ball.edge.size()) == 20, "large ego ball");
+    require(egoGraphWeightedLite(lists(huge), 0, lll(10) * c).first == ball.vertex, "large Lite ego ball");
     context = "large critical chain n=" + std::to_string(n);
     auto cp = criticalPath(path);
     require(cp.acyclic && cp.length == out.dist.back() && cp.earliest == out.dist && cp.latest == out.dist && int(cp.critical.size()) == n - 1, "large critical chain");
-    auto whole = dagLongestPath(path);
+    auto critical = criticalPathLite(path_lists);
+    require(critical.length == cp.length && critical.earliest == cp.earliest && critical.latest == cp.latest
+            && critical.critical.size() == cp.critical.size(), "large Lite critical chain");
+    auto whole = dagLongestPath(path); require(dagLongestPathLite(path_lists).path == whole.path.vertices, "large dagLongestPathLite path");
     require(whole.acyclic && whole.length == out.dist.back() && int(whole.path.arcs.size()) == n - 1, "large dag longest path");
     // Label-correcting orders (every arc to one end of the deque, or the ends swapped) are superlinear here.
     int K = mode == "quick" ? 2000 : 100000; context = "0-1 BFS deque-order adversaries K=L=" + std::to_string(K);
@@ -445,6 +515,7 @@ void largeTests(const string &mode) {
     for (int v = 0; v < lifo.n; ++v) {
         lll want = v <= K ? v : v <= 2 * K + 1 ? v - K - 1 : v == x ? 0 : 1;
         require(lifo_out.dist[v] == want, "LIFO adversary distance");}
+    require(shortestPathsLite(lists(lifo), {0}).dist == lifo_out.dist, "LIFO adversary Lite distances");
     Graph fifo(4 * K + 3, true); int z = K + 1; x = z + 2 * K + 1;  // y_a -> z_{2a} (0), zero chain z -> x, x -> K tails
     for (int a = 0; a < K; ++a) { fifo.addEdge(a, a + 1, 1); }
     for (int a = 0; a <= K; ++a) { fifo.addEdge(a, z + 2 * a, 0); }
@@ -453,15 +524,17 @@ void largeTests(const string &mode) {
     for (int j = 0; j < K; ++j) { fifo.addEdge(x, x + 1 + j, 1); }
     auto fifo_out = zeroOneBfs(fifo, {0});
     for (int v = 0; v < fifo.n; ++v) { require(fifo_out.dist[v] == (v <= K ? v : v <= x ? 0 : 1), "FIFO adversary distance"); }
+    require(shortestPathsLite(lists(fifo), {0}).dist == fifo_out.dist, "FIFO adversary Lite distances");
     // A hub improved k times before it settles, each stale label rescanning its k out-arcs: from one center, then by
     // ever smaller centers at one distance.
-    int k = mode == "quick" || CHECKED ? 2000 : 200000; context = "voronoi stale-label adversaries k=" + std::to_string(k);
+    int k = mode == "quick" ? 500 : CHECKED ? 2000 : 200000; context = "voronoi stale-label adversaries k=" + std::to_string(k);
     Graph hub(2 * k + 2, true); int h = k + 1;  // chain 0..k (1), i -> h (4k - 2i), h -> k tails (1)
     for (int i = 1; i <= k; ++i) { hub.addEdge(i - 1, i, 1); hub.addEdge(i, h, 4 * lng(k) - 2 * i); }
     for (int j = 0; j < k; ++j) { hub.addEdge(h, h + 1 + j, 1); }
     auto hub_out = voronoiCells(hub, {0});
     for (int v = 0; v < hub.n; ++v) {
         require(hub_out.center[v] == 0 && hub_out.paths.dist[v] == (v <= k ? v : v == h ? 3 * k : 3 * k + 1), "hub adversary");}
+    if (!CHECKED) { require(shortestPathsLite(lists(hub), {0}).dist == hub_out.paths.dist, "hub adversary Lite distances"); }
     Graph ties(3 * k + 1, true); vector<int> centers(k); iota(centers.begin(), centers.end(), 0); h = 2 * k;
     for (int i = 0; i < k; ++i) { ties.addEdge(i, k + i, k - i); ties.addEdge(k + i, h, i); }  // every center reaches h at k
     for (int j = 0; j < k; ++j) { ties.addEdge(h, h + 1 + j, 1); }
@@ -501,10 +574,91 @@ void adjacencyInputs() {
     require(!helper.relax(edge, 0, true) && helper.dist[1] == 5, "relax helper maximum keeps an equal value");
     ShortestPathResult into_zero(2, {1}); GraphArc back{1, 0, 1, -1, 4};
     require(into_zero.relax(back, 1) && into_zero.dist[0] == 4 && into_zero.parent[0] == 1 && into_zero.parent_arc[0] == 1, "relax helper into vertex 0 by arc 1");
+    // Weights below the domain: every vertex settles once and the parents stay a forest.
+    for (const auto &bad : {zeroOneBfsLite({{{1, -1}}, {{0, 0}}}, {0}), dijkstraLite({{{1, -1}}, {{0, 0}}}, {0})}) {
+        require(bad.path(1) == vector<int>({0, 1}) && bad.path(0) == vector<int>{0}, "Lite forms end on a negative cycle");}
+    vector<vector<pair<int, lng>>> loop(20000); loop[0] = {{0, -1}};
+    auto looped = bellmanFordLite(loop, {0});
+    require(looped.negative[0] && looped.negative_cycle == vector<int>({0, 0}), "bellmanFordLite on empty lists");
     DagPathResult dag_default; DagLongestPathResult longest_default; CriticalPathResult critical_default;
     require(!dag_default.acyclic && !longest_default.acyclic && longest_default.length == 0 && !critical_default.acyclic
         && critical_default.length == 0, "default-constructed results");
     cout << "PASS adjacency inputs: weighted and unweighted lists, one vertex, repeated runs, beyond INF64, relax helper\n";}
+
+// Printing (05-testing.md, Coverage): a record field with a hook of its own reads [name: value, ...].
+template<class T> void put(std::ostream &os, const T &v);
+struct FieldList {
+    std::ostringstream text;
+    int k = 0;
+    template<class T> void operator()(const char *name, const T &v) { text << (k++ ? ", " : "") << name << ": "; put(text, v); }
+};
+template<class T> void put(std::ostream &os, const T &v) {
+    if constexpr (requires(FieldList &f) { debugView(v, f); }) { FieldList f; debugView(v, f); os << '[' << f.text.str() << ']'; }
+    else { ViewRecorder::show(os, v); }}
+struct RecordView : ViewRecorder {
+    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+};
+template<class T> string viewRecord(const T &x) { RecordView r; debugView(x, r); return r.text.str(); }
+void printing() {
+    context = "printing"; ++cases;
+    Graph g(3, true); g.addEdge(0, 1, 5);
+    Graph ring(2, true); ring.addEdge(0, 1, 1); ring.addEdge(1, 0, 1);
+    Graph big(3, true); big.addEdge(0, 1, std::numeric_limits<lng>::max()); big.addEdge(1, 2, std::numeric_limits<lng>::max());
+    ShortestPathResult down(2, {0});
+    down.dist = {-1, -(lll(1) << 100)}; down.reachable = down.negative = {true, true}; down.parent = down.parent_arc = {1, 0};
+    down.negative_cycle = {{0, 1, 0}, {0, 1}};
+    const string sp = "0 5 0\n1 1 0\n0 0 0\n-1 0 -1\n-1 0 -1\n\n";
+    require(printOf(PathWitness{}) == "0\n\n" && printOf(dijkstra(g, {0}).path(g, 1)) == "1\n0 1\n0", "PathWitness <<");
+    require(printOf(ShortestPathResult()) == "\n\n\n\n\n\n" && printOf(dijkstra(g, {0})) == sp, "ShortestPathResult <<");
+    require(printOf(dijkstra(big, {0})) == "0 9223372036854775807 18446744073709551614\n1 1 1\n0 0 0\n-1 0 1\n-1 0 1\n\n", "wide ShortestPathResult <<");
+    require(printOf(down) == "-1 -1267650600228229401496703205376\n1 1\n1 1\n1 0\n1 0\n0 1 0\n0 1", "negative ShortestPathResult <<");
+    require(printOf(VoronoiResult()) == "\n\n\n\n\n\n\n" && printOf(voronoiCells(g, {0})) == sp + "\n0 0 -1", "VoronoiResult <<");
+    require(printOf(DagPathResult()) == "0\n\n\n\n\n\n\n\n\n" && printOf(dagShortestPaths(g, {0})) == "1\n" + sp + "\n\n"
+            && printOf(dagShortestPaths(ring, {0})) == "0\n0 0\n0 0\n0 0\n-1 -1\n-1 -1\n\n\n0 1 0\n0 1", "DagPathResult <<");
+    require(printOf(DagLongestPathResult{}) == "0\n0\n0\n\n\n\n" && printOf(dagLongestPath(g)) == "1\n5\n1\n0 1\n0\n\n"
+            && printOf(dagLongestPath(ring)) == "0\n0\n0\n\n\n0 1 0\n0 1", "DagLongestPathResult <<");
+    require(printOf(CriticalPathResult{}) == "0\n0\n\n\n\n\n" && printOf(criticalPath(g)) == "1\n5\n0 5 0\n0 5 5\n0\n\n"
+            && printOf(criticalPath(ring)) == "0\n0\n\n\n\n0 1 0\n0 1", "CriticalPathResult <<");
+
+    const string none = "[vertices: {}, arcs: {}]", loop = "[vertices: {0, 1, 0}, arcs: {0, 1}]";
+    auto paths = [&](const string &dist, const string &reachable, const string &negative, const string &parent, const string &cycle) {
+        return "[dist: " + dist + ", reachable: " + reachable + ", negative: " + negative + ", parent: " + parent + ", parent_arc: " + parent
+            + ", negative_cycle: " + cycle + "]";};
+    const string empty = paths("{}", "{}", "{}", "{}", none), some = paths("{0, 5, 0}", "{1, 1, 0}", "{0, 0, 0}", "{-1, 0, -1}", none);
+    require(viewOf(PathWitness{}) == "exists: 0\nvertices: {}\narcs: {}\n"
+            && viewOf(dijkstra(g, {0}).path(g, 1)) == "exists: 1\nvertices: {0, 1}\narcs: {0}\n", "PathWitness hook");
+    require(viewRecord(ShortestPathResult()) == "dist: {}\nreachable: {}\nnegative: {}\nparent: {}\nparent_arc: {}\nnegative_cycle: " + none + "\n"
+            && viewRecord(down) == "dist: {-1, -1267650600228229401496703205376}\nreachable: {1, 1}\nnegative: {1, 1}\nparent: {1, 0}\n"
+                                   "parent_arc: {1, 0}\nnegative_cycle: " + loop + "\n", "ShortestPathResult hook");
+    require(viewRecord(VoronoiResult()) == "paths: " + empty + "\ncenter: {}\n"
+            && viewRecord(voronoiCells(g, {0})) == "paths: " + some + "\ncenter: {0, 0, -1}\n", "VoronoiResult hook");
+    require(viewRecord(DagPathResult()) == "acyclic: 0\npaths: " + empty + "\ncycle: " + none + "\n"
+            && viewRecord(dagShortestPaths(g, {0})) == "acyclic: 1\npaths: " + some + "\ncycle: " + none + "\n", "DagPathResult hook");
+    require(viewRecord(DagLongestPathResult{}) == "acyclic: 0\nlength: 0\npath: [exists: 0, vertices: {}, arcs: {}]\ncycle: " + none + "\n"
+            && viewRecord(dagLongestPath(g)) == "acyclic: 1\nlength: 5\npath: [exists: 1, vertices: {0, 1}, arcs: {0}]\ncycle: " + none + "\n",
+            "DagLongestPathResult hook");
+    require(viewRecord(CriticalPathResult{}) == "acyclic: 0\nlength: 0\nearliest: {}\nlatest: {}\ncritical: {}\ncycle: " + none + "\n"
+            && viewRecord(criticalPath(g)) == "acyclic: 1\nlength: 5\nearliest: {0, 5, 0}\nlatest: {0, 5, 5}\ncritical: {0}\ncycle: " + none + "\n"
+            && viewRecord(criticalPath(ring)) == "acyclic: 0\nlength: 0\nearliest: {}\nlatest: {}\ncritical: {}\ncycle: " + loop + "\n",
+            "CriticalPathResult hook");
+
+    Graph sink(2, true); sink.addEdge(0, 1, -1); sink.addEdge(1, 0, 0); auto low = bellmanFordLite(lists(sink), {0});
+    auto lite = [](const string &dist, const string &reachable, const string &negative, const string &parent, const string &cycle) {
+        return "[dist: " + dist + ", reachable: " + reachable + ", negative: " + negative + ", parent: " + parent
+            + ", negative_cycle: " + cycle + "]";};
+    require(viewOf(ShortestPathResultLite()) == "dist: {}\nreachable: {}\nnegative: {}\nparent: {}\nnegative_cycle: {}\n"
+            && viewOf(dijkstraLite(lists(g), {0})) == "dist: {0, 5, 0}\nreachable: {1, 1, 0}\nnegative: {0, 0, 0}\nparent: {-1, 0, -1}\nnegative_cycle: {}\n"
+            && viewOf(low) == "dist: {-2, -2}\nreachable: {1, 1}\nnegative: {1, 1}\nparent: {1, 0}\nnegative_cycle: {0, 1, 0}\n",
+            "ShortestPathResultLite hook");
+    require(viewRecord(DagPathResultLite()) == "acyclic: 0\npaths: " + lite("{}", "{}", "{}", "{}", "{}") + "\n"
+            && viewRecord(dagShortestPathsLite(lists(g), {0})) == "acyclic: 1\npaths: "
+                + lite("{0, 5, 0}", "{1, 1, 0}", "{0, 0, 0}", "{-1, 0, -1}", "{}") + "\n", "DagPathResultLite hook");
+    require(viewOf(DagLongestPathResultLite{}) == "acyclic: 0\nlength: 0\npath: {}\n"
+            && viewOf(dagLongestPathLite(lists(g))) == "acyclic: 1\nlength: 5\npath: {0, 1}\n", "DagLongestPathResultLite hook");
+    require(viewOf(CriticalPathResultLite{}) == "acyclic: 0\nlength: 0\nearliest: {}\nlatest: {}\ncritical: {}\n"
+            && viewOf(criticalPathLite(lists(g))) == "acyclic: 1\nlength: 5\nearliest: {0, 5, 0}\nlatest: {0, 5, 5}\ncritical: {(0, 1)}\n",
+            "CriticalPathResultLite hook");
+    cout << "PASS printing: << and debugView of the result records and their Lite forms\n";}
 
 void invalid(const string &which) {
     Graph g(2, true); g.addEdge(0, 1, 2);
@@ -535,6 +689,20 @@ void invalid(const string &which) {
     if (which == "relax-from-past") { ShortestPathResult bad(2, {0}); bad.relax({3, 1, 0, -1, 0}, 0); }
     if (which == "relax-unreached") { ShortestPathResult bad(2); bad.relax({0, 1, 0, -1, 0}, 0); }
     if (which == "relax-arc") { ShortestPathResult bad(2, {0}); bad.relax({0, 1, 0, -1, 0}, -1); }
+    if (which == "lite-source") { (void)shortestPathsLite({{}, {}}, {2}); }
+    if (which == "lite-source-negative") { (void)shortestPathsLite({{}, {}}, {-1}); }
+    if (which == "lite-relax") { (void)dijkstraLite({{{2, 1}}, {}}, {0}); }
+    if (which == "lite-relax-negative") { (void)dijkstraLite({{{-1, 1}}, {}}, {0}); }
+    if (which == "lite-relax-from") { ShortestPathResultLite(2, {0}).relax(2, 1, 1); }
+    if (which == "lite-relax-from-negative") { ShortestPathResultLite(2, {0}).relax(-1, 1, 1); }
+    if (which == "lite-finite") { (void)dijkstraLite({{}, {}}, {0}).finite(2); }
+    if (which == "lite-path-negative") { (void)dijkstraLite({{}, {}}, {0}).path(-1); }
+    if (which == "lite-dag-head") { (void)criticalPathLite({{{2, 1}}, {}}); }
+    if (which == "lite-dag-head-negative") { (void)criticalPathLite({{{-1, 1}}, {}}); }
+    if (which == "lite-ego-center") { (void)egoGraphWeightedLite({{}, {}}, 2, 0); }
+    if (which == "lite-ego-center-negative") { (void)egoGraphWeightedLite({{}, {}}, -1, 0); }
+    if (which == "lite-ego-head") { (void)egoGraphWeightedLite({{{2, 1}}, {}}, 0, 0); }
+    if (which == "lite-ego-head-negative") { (void)egoGraphWeightedLite({{{-1, 1}}, {}}, 0, 0); }
     std::exit(2);}
 
 int main(int argc, char **argv) {
@@ -545,5 +713,5 @@ int main(int argc, char **argv) {
         if (arg == "--mode") { mode = argv[++i]; }
         if (arg == "--seed") { seed = std::stoull(argv[++i]); }}
     rng.seed(seed);
-    fixtures(); newOperationFixtures(); exhaustive(mode); randomTests(mode); zeroOneTests(mode); largeTests(mode); adjacencyInputs();
+    fixtures(); newOperationFixtures(); exhaustive(mode); randomTests(mode); zeroOneTests(mode); largeTests(mode); adjacencyInputs(); printing();
     cout << "PASS shortest paths mode=" << mode << " seed=" << seed << " cases=" << cases << " checks=" << checks << '\n';}

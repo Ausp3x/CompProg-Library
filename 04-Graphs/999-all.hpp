@@ -1,5 +1,4 @@
 #pragma once
-// Existing implementations only, including unchanged unverified excerpts; see 00-index.md.
 #include "001-graph.hpp"
 #include "002-traversal.hpp"
 #include "003-toposort.hpp"

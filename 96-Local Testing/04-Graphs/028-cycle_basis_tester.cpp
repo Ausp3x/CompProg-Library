@@ -1,4 +1,6 @@
+#include "../00-print.hpp"
 #include "../../04-Graphs/028-cycle_basis.hpp"
+#include "../../04-Graphs/028-cycle_basis_lite.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -48,6 +50,29 @@ namespace {
     // Adjacency order then differs from edge-ID order, which the documented forest must follow.
     void shuffleAdj(Graph &g, std::mt19937_64 &rng) {
         for (auto &l : g.adj) { std::shuffle(l.begin(), l.end(), rng); }}
+    vector<vector<pair<int, lng>>> weighted(const Graph &g) {
+        vector<vector<pair<int, lng>>> adj(g.n);
+        for (int u = 0; u < g.n; ++u) { for (int a : g[u]) { adj[u].push_back({g.arcs[a].to, g.arcs[a].w}); }}
+        return adj;}
+    vector<vector<int>> plain(const Graph &g) {
+        vector<vector<int>> adj(g.n);
+        for (int u = 0; u < g.n; ++u) { for (int a : g[u]) { adj[u].push_back(g.arcs[a].to); }}
+        return adj;}
+    // CutSpaceHashLite behind the header's edge IDs, each edge given as its vertex pair in either order.
+    struct LiteHash {
+        const Graph &g;
+        CutSpaceHashLite h;
+        LiteHash(const Graph &g, ulng s) : g(g), h(plain(g), s) {}
+        bool disconnects(const vector<int> &es) const {
+            vector<pair<int, int>> pairs;
+            for (int e : es) { pairs.push_back(e % 2 ? pair(g.edges[e].u, g.edges[e].v) : pair(g.edges[e].v, g.edges[e].u)); }
+            return h.disconnects(pairs);}
+    };
+    // The basis rows, decreasing, as XorWalkLite holds them.
+    vector<vector<ulng>> rowsOf(const XorWalk &a) {
+        vector<vector<ulng>> res;
+        for (const auto &x : a.basis) { res.push_back(x.b); }
+        return res;}
     struct Dsu {
         vector<int> p;
         explicit Dsu(int n) : p(n) { iota(p.begin(), p.end(), 0); }
@@ -335,6 +360,8 @@ namespace {
         int m = int(g.edges.size()), c = componentsWithout(g, {});
         ulng s1 = seed * 3 + rng() % 1000, s2 = s1 + 1 + rng() % 1000;
         CutSpaceHash h1(g, s1), h2(g, s2), hd(g);
+        LiteHash l1(g, s1), l2(g, s2);
+        check(CutSpaceHashLite(plain(g), s1).label == l1.h.label, "CutSpaceHashLite same seed same label");
         at = "";
         same(CutSpaceHash(g, s1).label, h1.label, "CutSpaceHash same seed same label (repeat)");
         same(CutSpaceHash(CsrGraph(g), s1).label, h1.label, "CutSpaceHash same seed same label (CsrGraph)");
@@ -347,6 +374,8 @@ namespace {
             auto where = [&] { return " removed=" + str(es); };
             same(h1.disconnects(es), expected, "CutSpaceHash::disconnects versus deletion DSU", where);
             same(h2.disconnects(es), expected, "CutSpaceHash::disconnects versus deletion DSU (second seed)", where);
+            same(l1.disconnects(es), expected, "CutSpaceHashLite::disconnects versus deletion DSU", where);
+            same(l2.disconnects(es), expected, "CutSpaceHashLite::disconnects versus deletion DSU (second seed)", where);
             if (all) { same(hd.disconnects(es), expected, "CutSpaceHash::disconnects default seed", [&] { return where() + " default_seed=" + std::to_string(CustomHash::rnd); }); }};
         if (m <= 8) {
             for (int mask = 0; mask < (1 << m); ++mask) {
@@ -360,8 +389,8 @@ namespace {
                 std::shuffle(ids.begin(), ids.end(), rng);
                 test(vector<int>(ids.begin(), ids.begin() + int(rng() % ulng(min(6, m) + 1))), t % 7 == 0);}}
         at = "";}
-    void verifyXorSmall(const Graph &g, int B) {
-        XorWalk xw(g);
+    template<class W>
+    void verifyXorSmall(const Graph &g, const W &xw, int B) {
         for (int u = 0; u < g.n; ++u) {
             auto vals = walkValues(g, u, B);
             for (int v = 0; v < g.n; ++v) {
@@ -383,6 +412,9 @@ namespace {
         same(xc.component, xw.component, "XorWalk CsrGraph component"); same(xc.dist, xw.dist, "XorWalk CsrGraph dist");
         same(int(xc.basis.size()), int(xw.basis.size()), "XorWalk CsrGraph basis count");
         for (int k = 0; k < int(xw.basis.size()) && k < int(xc.basis.size()); ++k) { same(xc.basis[k].b, xw.basis[k].b, "XorWalk CsrGraph basis"); }
+        XorWalkLite xl(weighted(g));
+        same(xl.component, xw.component, "XorWalkLite component"); same(xl.dist, xw.dist, "XorWalkLite dist");
+        same(xl.basis, rowsOf(xw), "XorWalkLite basis");
         XorOracle o(g); auto f = refForest(g);
         int c; auto ids = componentIds(g, c);
         same(xw.component, ids, "XorWalk::component ids by increasing minimum vertex");
@@ -392,7 +424,7 @@ namespace {
         same(xw.dist, d, "XorWalk::dist along the BFS forest");
         same(int(xw.basis.size()), c, "XorWalk::basis one per component");
         for (int k = 0; k < c && k < int(xw.basis.size()); ++k) { same(xw.basis[k].b, o.rref(k), "XorWalk::basis fully reduced decreasing (stack-forest RREF)"); }
-        auto query = [&](int u, int v) {
+        auto ask = [&](const auto &xw, int u, int v) {
             at = " u=" + std::to_string(u) + " v=" + std::to_string(v);
             int k = ids[u]; ulll cnt = xw.count(u, v);
             if (ids[v] != k) {
@@ -424,6 +456,7 @@ namespace {
                 check(o.low(k, val ^ x0) == 0, "XorWalk::kth is a walk value");
                 check(i == 0 || val > prev, "XorWalk::kth strictly increasing");
                 prev = val;}};
+        auto query = [&](int u, int v) { ask(xw, u, v); ask(xl, u, v); };
         if (queries < 0) {
             for (int u = 0; u < g.n; ++u) {
                 for (int v = 0; v < g.n; ++v) { query(u, v); }}}
@@ -444,7 +477,7 @@ namespace {
         context = show(g);
         CycleBasis cb; CutBasis cu;
         verifyBases(g, -1, cb, cu, rng); verifyDimension(g); verifyIndependence(g, rng, cb, cu);
-        verifyHash(g, rng, cb.chords); verifyXorSmall(g, B);
+        verifyHash(g, rng, cb.chords); verifyXorSmall(g, XorWalk(g), B); verifyXorSmall(g, XorWalkLite(weighted(g)), B);
         Graph h = reweight(g, rng); context = show(h);
         verifyXorFull(h, rng, g.n <= 12 ? -1 : 3000); ++cases;}
     Graph randomGraph(std::mt19937_64 &rng, int n, int m, int B) {
@@ -516,13 +549,14 @@ namespace {
         context = show(full);
         CycleBasis cb; CutBasis cu;
         verifyBases(full, -1, cb, cu, rng); verifyDimension(full); verifyIndependence(full, rng, cb, cu); verifyHash(full, rng, cb.chords); verifyXorFull(full, rng, -1);
-        XorWalk xw(full);
-        same(xw.count(0, 1), ulll(1) << 64, "rank 64: count = 2^64");
-        same(xw.minXorWalk(0, 0), ulng(0), "rank 64: min"); same(xw.maxXorWalk(0, 1), ~ulng(0), "rank 64: max");
-        same(xw.kth(0, 1, ~ulng(0)), ~ulng(0), "rank 64: kth(2^64 - 1)");
-        for (int t = 0; t < 1000; ++t) {
-            ulng k = rng();
-            same(xw.kth(0, 1, k), k, "rank 64: kth(k) = k"); same(xw.kth(0, 0, k), k, "rank 64: closed kth(k) = k");}
+        auto wide = [&](const auto &xw) {
+            same(xw.count(0, 1), ulll(1) << 64, "rank 64: count = 2^64");
+            same(xw.minXorWalk(0, 0), ulng(0), "rank 64: min"); same(xw.maxXorWalk(0, 1), ~ulng(0), "rank 64: max");
+            same(xw.kth(0, 1, ~ulng(0)), ~ulng(0), "rank 64: kth(2^64 - 1)");
+            for (int t = 0; t < 1000; ++t) {
+                ulng k = rng();
+                same(xw.kth(0, 1, k), k, "rank 64: kth(k) = k"); same(xw.kth(0, 0, k), k, "rank 64: closed kth(k) = k");}};
+        wide(XorWalk(full)); wide(XorWalkLite(weighted(full)));
         context = "square with vertex 0's adjacency reversed";
         same(fundamentalCycleBasis(square(true)).parent_edge, vector<int>{-1, 0, 2, 3}, "forest follows adjacency order, not edge IDs");
         same(fundamentalCuts(square(true)).tree, vector<int>{0, 2, 3}, "fundamentalCuts forest follows adjacency order");
@@ -565,7 +599,8 @@ namespace {
         cout << "PASS random multigraphs with loops n<=7 m<=12 (1% medium n<=44 m<=119, a third with shuffled adjacency) rounds=" << rounds << elapsed() << '\n';}
     struct Tally { int exact = 0, yes = 0, onesided = 0; };
     // Sizes up to 40 (44 for fixed seeds, false-true odds below 2^-20 per set, deterministic) compare exactly; above, a false true has probability up to 2^(k - 64), so only true answers are checked.
-    void hashSet(const CutSpaceHash &h, const Graph &g, int c, vector<int> es, std::mt19937_64 &rng, Tally &tally, const char *op, bool fixed = true) {
+    template<class H>
+    void hashSet(const H &h, const Graph &g, int c, vector<int> es, std::mt19937_64 &rng, Tally &tally, const char *op, bool fixed = true) {
         bool expected = componentsWithout(g, es) > c;
         std::shuffle(es.begin(), es.end(), rng);
         bool got = h.disconnects(es);
@@ -613,10 +648,12 @@ namespace {
             Graph g = randomGraph(rng, n, m, 1);
             if (r % 2) { shuffleAdj(g, rng); }
             context = show(g) + " hash_seed=" + std::to_string(seed + ulng(r));
-            CutSpaceHash h(g, seed + ulng(r));
+            CutSpaceHash h(g, seed + ulng(r)); LiteHash l(g, seed + ulng(r));
             auto cb = fundamentalCycleBasis(g); auto cu = fundamentalCuts(g);
             int c = componentsWithout(g, {});
-            for (auto &es : midSets(g, rng, cb, cu, 15)) { hashSet(h, g, c, es, rng, tally, "CutSpaceHash::disconnects 7..64 edges versus deletion DSU"); }
+            for (auto &es : midSets(g, rng, cb, cu, 15)) {
+                hashSet(h, g, c, es, rng, tally, "CutSpaceHash::disconnects 7..64 edges versus deletion DSU");
+                hashSet(l, g, c, es, rng, tally, "CutSpaceHashLite::disconnects 7..64 edges versus deletion DSU"); }
             if (r % 10 == 0) {
                 CutSpaceHash hd(g); context = show(g) + " default_seed=" + std::to_string(CustomHash::rnd);
                 for (auto &es : midSets(g, rng, cb, cu, 5)) { hashSet(hd, g, c, es, rng, tally, "CutSpaceHash::disconnects 7..64 edges default seed", false); }}
@@ -653,7 +690,7 @@ namespace {
             if (part.size() >= 2) {
                 part.push_back(part[0]); part.back().insert(part.back().end(), part[1].begin(), part[1].end());
                 same(isIndependentF2(g, part), false, "large isIndependentF2 cycles plus a sum");}
-            CutSpaceHash h(g, seed + ulng(shape));
+            CutSpaceHash h(g, seed + ulng(shape)); LiteHash l(g, seed + ulng(shape));
             int c = componentsWithout(g, {}), yes = 0;
             for (int t = 0; t < sets; ++t) {
                 int k = 1 + int(rng() % 6), s = int(rng() % ulng(m));
@@ -664,7 +701,8 @@ namespace {
                 vector<int> list(es.begin(), es.end());
                 bool expected = componentsWithout(g, list) > c;
                 at = " removed=" + str(list); yes += expected;
-                same(h.disconnects(list), expected, "large CutSpaceHash::disconnects versus deletion DSU");}
+                same(h.disconnects(list), expected, "large CutSpaceHash::disconnects versus deletion DSU");
+                same(l.disconnects(list), expected, "large CutSpaceHashLite::disconnects versus deletion DSU");}
             if (shape <= 1) {
                 for (int t = 0; t < 5000; ++t) {
                     int a = int(rng() % ulng(m)), b = int(rng() % ulng(m));
@@ -672,12 +710,57 @@ namespace {
                     same(h.disconnects({a}), shape == 0, "large CutSpaceHash path/cycle single edge");
                     if (a != b) { same(h.disconnects({a, b}), true, "large CutSpaceHash path/cycle two edges"); }}}
             Tally tally;
-            for (auto &es : midSets(g, rng, cb, cu, mode == "quick" ? 15 : 30)) { hashSet(h, g, c, es, rng, tally, "large CutSpaceHash::disconnects 7..64 edges versus deletion DSU"); }
+            for (auto &es : midSets(g, rng, cb, cu, mode == "quick" ? 15 : 30)) { 
+                hashSet(h, g, c, es, rng, tally, "large CutSpaceHash::disconnects 7..64 edges versus deletion DSU");
+                hashSet(l, g, c, es, rng, tally, "large CutSpaceHashLite::disconnects 7..64 edges versus deletion DSU"); }
             if (m > 64) {
                 vector<int> many(65); iota(many.begin(), many.end(), 0);
-                at = " removed=[0,65)"; same(h.disconnects(many), true, "large CutSpaceHash more than 64 edges report true");}
+                at = " removed=[0,65)"; same(h.disconnects(many), true, "large CutSpaceHash more than 64 edges report true"); same(l.disconnects(many), true, "large CutSpaceHashLite more than 64 edges report true");}
             at = "";
             cout << "PASS large " << names[shape] << " n=" << n << " m=" << m << " chords=" << cb.chords.size() << " disconnecting_sets=" << yes << "/" << sets << " mid_exact=" << tally.exact << " (disconnecting " << tally.yes << ") mid_one_sided=" << tally.onesided << elapsed() << '\n';}}
+    void text(const string &actual, const string &expected, const char *op) {
+        ++checks;
+        if (actual != expected) { throw std::runtime_error(string("printing operation=") + op + " expected=" + expected + " actual=" + actual); }}
+    // Printing (05-testing.md, Coverage): literal text of every struct on a triangle with a loop and a tail, and of the empty graph.
+    void printing() {
+        context = "printing"; at = "";
+        Graph g(5), none(0); g.addEdge(0, 1, 1); g.addEdge(1, 2, 2); g.addEdge(2, 0, 4); g.addEdge(3, 3, 8); g.addEdge(3, 4, -1);
+        const string bfs = "-1 0 2 -1 4\n0 1 1 0 1\n", view = "parent_edge: {-1, 0, 2, -1, 4}\ndepth: {0, 1, 1, 0, 1}\n";
+        const string empty = "parent_edge: {}\ndepth: {}\n";
+        text(printOf(fundamentalCycleBasis(g)), bfs + "1 3\n1 2 0\n3", "CycleBasis <<");
+        text(viewOf(fundamentalCycleBasis(g)), view + "chords: {1, 3}\ncycles: {{1, 2, 0}, {3}}\n", "CycleBasis hook");
+        text(printOf(fundamentalCycleBasis(none)), "\n\n", "empty CycleBasis <<");
+        text(viewOf(fundamentalCycleBasis(none)), empty + "chords: {}\ncycles: {}\n", "empty CycleBasis hook");
+        text(printOf(fundamentalCuts(g)), bfs + "0 2 4\n0 1\n1 2\n4", "CutBasis <<");
+        text(viewOf(fundamentalCuts(g)), view + "tree: {0, 2, 4}\ncuts: {{0, 1}, {1, 2}, {4}}\n", "CutBasis hook");
+        text(printOf(fundamentalCuts(none)), "\n\n", "empty CutBasis <<");
+        text(viewOf(fundamentalCuts(none)), empty + "tree: {}\ncuts: {}\n", "empty CutBasis hook");
+        const string walk = "component: {0, 0, 0, 1, 1}\ndist: {0, 1, 4, 0, 18446744073709551615}\nbasis: {{7}, {8}}\n";
+        const string nowalk = "component: {}\ndist: {}\nbasis: {}\n";
+        text(printOf(XorWalk(g)), "0 0 0 1 1\n0 1 4 0 18446744073709551615\n7\n8", "XorWalk <<");
+        text(viewOf(XorWalk(g)), walk, "XorWalk hook"); text(viewOf(XorWalkLite(weighted(g))), walk, "XorWalkLite hook");
+        text(printOf(XorWalk(none)), "\n", "empty XorWalk <<");
+        text(viewOf(XorWalk(none)), nowalk, "empty XorWalk hook"); text(viewOf(XorWalkLite(weighted(none))), nowalk, "empty XorWalkLite hook");
+        // A basis of two rows, decreasing, and a component without a cycle: an empty last line.
+        Graph two(5); two.addEdge(0, 1, 1); two.addEdge(1, 2, 2); two.addEdge(2, 0, 4); two.addEdge(0, 1, 2); two.addEdge(3, 4, 1);
+        const string rows = "component: {0, 0, 0, 1, 1}\ndist: {0, 1, 4, 0, 1}\nbasis: {{4, 3}, {}}\n";
+        text(printOf(XorWalk(two)), "0 0 0 1 1\n0 1 4 0 1\n4 3\n", "XorWalk << two rows and none");
+        text(viewOf(XorWalk(two)), rows, "XorWalk hook two rows and none"); text(viewOf(XorWalkLite(weighted(two))), rows, "XorWalkLite hook two rows and none");
+        CutSpaceHash h(g, 1); h.label = {5, 0, ~ulng(0)};
+        text(printOf(h), "5 0 18446744073709551615", "CutSpaceHash <<"); text(viewOf(h), "label: {5, 0, 18446744073709551615}\n", "CutSpaceHash hook");
+        text(printOf(CutSpaceHash(none, 1)), "", "empty CutSpaceHash <<"); text(viewOf(CutSpaceHash(none, 1)), "label: {}\n", "empty CutSpaceHash hook");
+        CutSpaceHashLite l(plain(g), 1);
+        for (auto &[e, x] : l.label) { x.first = ulng(e.first); }
+        text(viewOf(l), "label: {((0, 1), (0, 1)), ((0, 2), (0, 1)), ((1, 2), (1, 1)), ((3, 3), (3, 2)), ((3, 4), (3, 1))}\n", "CutSpaceHashLite hook");
+        text(viewOf(CutSpaceHashLite(plain(none), 1)), "label: {}\n", "empty CutSpaceHashLite hook");
+        cout << "PASS printing\n";}
+    // What the shared functions cannot reach: parallel edges counted by copies, and the default seed.
+    void lite() {
+        context = "lite cycle_basis"; at = "";
+        CutSpaceHashLite h(vector<vector<int>>{{1, 1}, {0, 0, 2}, {1, 2, 2}});
+        check(!h.disconnects({{0, 1}}) && h.disconnects({{0, 1}, {1, 0}}) && h.disconnects({{2, 1}}), "CutSpaceHashLite parallel copies");
+        check(!h.disconnects({{2, 2}}) && !h.disconnects({}), "CutSpaceHashLite loop and empty set");
+        cout << "PASS lite parallel edges, loops and default seed\n";}
     void invalid(const string &name) {
         Graph g(4); g.addEdge(0, 1, 1); g.addEdge(1, 2, 2); g.addEdge(2, 0, 4);
         if (name == "directed") { fundamentalCycleBasis(Graph(2, true)); }
@@ -687,6 +770,13 @@ namespace {
         else if (name == "disconnects-duplicate") { CutSpaceHash(g, 1).disconnects({1, 1}); }
         else if (name == "disconnects-range") { CutSpaceHash(g, 1).disconnects({3}); }
         else if (name == "count-range") { XorWalk(g).count(0, 4); }
+        else if (name == "lite-walk-neighbour") { XorWalkLite({{{1, 0}}}); }
+        else if (name == "lite-count-range") { XorWalkLite(weighted(g)).count(0, 4); }
+        else if (name == "lite-min-disconnected") { XorWalkLite(weighted(g)).minXorWalk(0, 3); }
+        else if (name == "lite-max-disconnected") { XorWalkLite(weighted(g)).maxXorWalk(0, 3); }
+        else if (name == "lite-kth-range") { XorWalkLite(weighted(g)).kth(0, 1, 2); }
+        else if (name == "lite-hash-neighbour") { CutSpaceHashLite(vector<vector<int>>{{1}}, 1); }
+        else if (name == "lite-hash-edge") { CutSpaceHashLite(plain(g), 1).disconnects({{0, 3}}); }
         else { throw std::runtime_error("unknown invalid probe " + name); }}
 } // namespace
 
@@ -697,7 +787,7 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); return 2; }}
-        validateOracles(); special(); exhaustive(); randomCases(); midHash(); large();
+        validateOracles(); printing(); lite(); special(); exhaustive(); randomCases(); midHash(); large();
         cout << "PASS cycle_basis seed=" << seed << " mode=" << mode << " cases=" << cases << " checks=" << checks << '\n';}
     catch (const std::exception &e) {
         cerr << "FAIL cycle_basis seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

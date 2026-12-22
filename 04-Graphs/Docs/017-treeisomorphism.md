@@ -90,6 +90,14 @@ The string is canonical but not the lexicographically smallest encoding.
 
 `M` needs `M(int)` and `*=`. Use `lll` or a big integer for exact counts below its range, or a modint for counts modulo a prime (`mint`: mod 998244353).
 
+### Lite Forms
+
+`017-treeisomorphism_lite.hpp` (`03-cpp.md`, Lite Forms) holds a form of each of the row's seven functions over the folder's `vector<vector<int>>` adjacency lists ([00-notes.md](00-notes.md#lite-forms)), with the header's algorithms, bounds and results: on the lists `g[u]` in the header's adjacency order every result is identical. Grab prints: `rootedTreeClassificationLite` 50 lines, `rootedTreeHashLite` 34, `allRootsClassificationLite` 71, `rootedTreeIsomorphismLite` 64, `unrootedTreeIsomorphismLite` 74, `treeCanonicalStringLite` 67, `automorphismCountLite` 67.
+
+- The shared helpers are the header's: `rootedLite` (the BFS, written out), `centeredLite`, `ClassesLite` (the per-height tries, whose node arrays grow as nodes are made) and `matchLite`.
+- `rootedTreeHashLite` writes out SplitMix64 and gives the header's hashes for the same `seed`. Its default `rndLite`, the clock at program start, is another value than `CustomHash::rnd`, so hashes under the two defaults are not comparable.
+- Kept assertions: the root and every neighbour in range (which also rejects an empty tree), and that the BFS reaches every vertex. Dropped: the edge count, so a connected graph with a cycle is read as its BFS tree instead of being rejected.
+
 ## Aliases
 
 - Library Checker `rooted_tree_isomorphism_classification` and "count distinct subtrees" (UOJ 763) are `rootedTreeClassification` and its `K`.
@@ -119,36 +127,54 @@ Oracles:
 | `unrootedTreeIsomorphism` | Same pairs (second graph as CSR); symmetric families relabelled and against a tree one vertex larger; large relabelled copies; large degree-changing non-isomorphic pairs (5 in full) | Mapping valid iff naive unrooted strings (minimum over roots) are equal; empty when sizes differ or the degree multiset changes |
 | `treeCanonicalString` | Every labelled tree, rooted at every vertex and unrooted; families; large copies | Bijection with naive strings over all trees of each n; length `2n`; relabelling invariance |
 | `automorphismCount` | Every labelled tree n ≤ 6, plus 1 in 16 trees at n = 7 (`lll`, rooted and unrooted); families n ≤ 9; large star `(n-1)!`, path 2 and 1, complete binary tree `2^(2^(d-1)-1)` (`mint`) | Brute-force permutations; closed forms |
-| Preconditions | 9 probes: directed, root out of range, cycle, disconnected, empty, hash root, isomorphism root, automorphism root, unrooted cycle | Expected assertion failure |
+| Lite forms (all seven) | Every call the tester makes to a header function above, on the same tree as adjacency lists, but for the large shapes: all six in the optimized build, the first two in the checked and sanitized builds; `lite`: the default seed across calls | Equal to the header's result, which the rows above check |
+| Preconditions | 14 probes, 5 of them on the Lite forms (`lite-root`, `lite-root-negative`, `lite-neighbour`, `lite-disconnected`, `lite-empty`): directed, root out of range, cycle, disconnected, empty, hash root, isomorphism root, automorphism root, unrooted cycle | Expected assertion failure |
 
 The checked build (`-O1 -D_GLIBCXX_DEBUG`) runs full and stress at n ≤ 7, 2,000 families and 50,000-vertex shapes, and the ASan/UBSan build runs stress at n ≤ 7, 2,000 families and 200,000-vertex shapes, so each run stayed inside the runner's former 180 s timeout.
 
 ## Commands and Results
 
-Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`). The 2026-11-10 runs used seed 42, beside the other suites, with the build cache emptied before each cold run.
+Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
-| Date | Command | Result |
-|---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 950 MB; optimized 0.1 s compile + 15.7 s run, checked 15.8 + 83.6 s, ASan-UBSan 18.2 + 123.4 s; MEMORY peak 1324 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 947 MB; optimized 0.3 + 36.2 s, checked 39.2 + 194.9 s, ASan-UBSan 40.9 + 288.1 s; MEMORY peak 1308 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 22.8 + 0.5 s, checked 22.1 + 27.0 s; MEMORY peak 944 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 56 MB; optimized 0.1 + 99.3 s, checked 11.0 + 50.4 s, ASan-UBSan 11.7 + 78.2 s; MEMORY peak 921 MB |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-16 | `017-treeisomorphism_tester.py --mode quick` | PASS 2 configurations, 1,642 cases, 639,138 checks, 9 probes; MEMORY peak 528 MB |
-| 2026-10-16 | `017-treeisomorphism_tester.py --mode full --seed 1` | PASS 3 configurations, 20,249 cases, 4,664,734 checks (optimized; 3,366,430 in the capped checked build), 9 probes; 5 large non-isomorphic pairs; MEMORY peak 889 MB |
-| 2026-10-16 | `CXX=g++-14 017-treeisomorphism_tester.py --mode full --seed 2` | PASS 3 configurations, 20,249 cases, 4,805,639 checks, 9 probes; MEMORY peak 884 MB |
-| 2026-10-16 | `017-treeisomorphism_tester.py --mode stress --seed 3` | PASS 3 configurations, 290,393 cases, 39,646,926 checks (optimized: every labelled tree n ≤ 8, 10,000 families, 1,000,000-vertex shapes; ASan/UBSan 4,810,977 and checked 3,512,673 at their caps), 9 probes; MEMORY peak 896 MB |
-| 2026-10-16 | `02-integration.py --sanitizers` | PASS 144 standalone and aggregate headers (each header alone, `999-all`), multi-TU, workspace, sanitizer self-tests; MEMORY peak 2,763 MB |
-| 2026-10-16 | `03-consistency.py` | No errors |
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 2,391 tokens identical. The row names no struct, so the header needs no access label and no printing, and its tokens stay identical to the version before the conversion. Contracts: `## Contracts` above. It also wrote the Lite forms of `017-treeisomorphism_lite.hpp` (Lite Forms above), tested through the same test functions.
+
+Review (2026-12-22): one `@reviewer` pass over the conversion found no wrong answer on valid input; its findings changed the contract lines of `rootedTreeIsomorphism` and `rootedTreeHash`, and the Lite comparisons on the large shapes, which the checked and sanitized builds now run on two of the six.
+
+The final checks, `07-checks.py` on the ten converted headers of this folder and on `014`, `027` and `085`, whose call sites changed, ran on 2026-12-22 on the final code in two parts (logs `~/.cache/cp-checks/headers-f7b72b55`). Every stage of this header passed:
+
+| Stage | Result |
+|---|---|
+| `017-treeisomorphism full g++` | PASS, 3 configurations, 3,801,146 to 5,099,510 checks per configuration, 14 assertion probes; `MEMORY peak=1678MB` |
+| `017-treeisomorphism full g++-14` | PASS, the same counts, `MEMORY peak=1690MB` |
+| `017-treeisomorphism stress` | PASS, 3 configurations, 3,801,146 to 45,426,146 checks per configuration, `MEMORY peak=964MB` |
+| `017-treeisomorphism coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `integration`, `workspace`, `consistency`, `braces` | PASS |
+
+The `migration` stage fails on `014`, `027` and `085` alone: only their call sites changed here, and the packages of those partial rows convert them.
 
 ```bash
-python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode quick
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 6 --only '^extraction (ops|lite)'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 7 --only '^(?!extraction (ops|lite))'
 python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode full --seed 1
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode full --seed 2
-python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/02-integration.py' --sanitizers
-python3 '96-Local Testing/03-consistency.py'
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-22, header blob `0958fd2e8328`; `05-testing.md`, Coverage), the stage `017-treeisomorphism coverage` of the run above:
+
+Coverage run (2026-12-22, lite blob `d2fb26d3bd8c`), the same stage, for `017-treeisomorphism_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 112 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 118 lines, the same
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/017-treeisomorphism_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 48 branches, 2 with an outcome never taken; Lite: 50 branches, 3
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 11 and 13, and in the Lite form 8, 12 and 14.
 
 ## Benchmarks
 
@@ -183,3 +209,4 @@ The per-height trie with `mark` sharing is this library's formulation of the lin
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph, class H = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

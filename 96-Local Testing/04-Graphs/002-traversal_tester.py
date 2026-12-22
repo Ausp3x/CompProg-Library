@@ -9,7 +9,9 @@ quick: n<=3 simple graphs, 100 random graphs, 20000-vertex chains;
 full: directed n<=3 / undirected n<=4, ternary n=3 multigraphs, 1800
 random graphs and 200000-vertex chains, all three build configurations;
 stress: directed/undirected n<=4, 12000 random graphs, 500000-vertex chains.
-Every mode also runs hand-derived arc labels (parallel edges, forward, cross, loop).
+Every mode also runs hand-derived arc labels (parallel edges, forward, cross, loop)
+and the literal text of << and the debugView hooks of the result structs.
+dfsLite and dfsForestLite run through the checks of dfs and dfsForest on every case.
 """
 import sys
 from pathlib import Path
@@ -22,4 +24,5 @@ if __name__ == '__main__':
         'components-directed', 'bipartite-directed', 'classify-size',
         'classify-bfs-result', 'classify-bfs-size', 'classify-small', 'classify-order-short',
         'classify-bfs-small', 'classify-bfs-dfs-result', 'ego-negative-radius',
-        'ego-center-large', 'ego-center-past-end', 'ego-center-negative']))
+        'ego-center-large', 'ego-center-past-end', 'ego-center-negative', 'lite-dfs-negative',
+        'lite-dfs-large', 'lite-dfs-past-end', 'lite-head-negative', 'lite-head-large']))

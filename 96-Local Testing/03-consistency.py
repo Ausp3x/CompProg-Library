@@ -163,6 +163,13 @@ CONVERTED = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
              '03-Geometry/007-rotatingcalipers.hpp', '03-Geometry/007-rotatingcalipers_lite.hpp',
              '03-Geometry/014-minimumenclosingcircle.hpp', '03-Geometry/014-minimumenclosingcircle_lite.hpp',
              '03-Geometry/054-fixed_radius_queries.hpp', '03-Geometry/054-fixed_radius_queries_lite.hpp',
+             '04-Graphs/001-graph.hpp', '04-Graphs/001-graph_lite.hpp', '04-Graphs/002-traversal.hpp',
+             '04-Graphs/002-traversal_lite.hpp', '04-Graphs/003-toposort.hpp', '04-Graphs/003-toposort_lite.hpp',
+             '04-Graphs/004-dsu.hpp', '04-Graphs/005-shortest_path.hpp', '04-Graphs/005-shortest_path_lite.hpp',
+             '04-Graphs/007-lca.hpp', '04-Graphs/007-lca_lite.hpp', '04-Graphs/008-scc.hpp', '04-Graphs/008-scc_lite.hpp',
+             '04-Graphs/017-treeisomorphism.hpp', '04-Graphs/017-treeisomorphism_lite.hpp', '04-Graphs/028-cycle_basis.hpp',
+             '04-Graphs/028-cycle_basis_lite.hpp', '04-Graphs/029-planar_graph.hpp', '04-Graphs/029-planar_graph_lite.hpp',
+             '04-Graphs/998-basic.hpp', '04-Graphs/999-all.hpp',
              )  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
 def comment_of(line, mark='//'):

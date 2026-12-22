@@ -28,7 +28,7 @@ struct LevelAncestor : lca_detail::Forest {
         for (int &x : jumps) { x = pos[x]; }}
 
     int query(int u, lng k) const {
-        check(u); assert(k >= 0);
+        assert(0 <= u && u < n && k >= 0);
         if (k < 0 || k > dep[u]) { return -1; }
         int b = bottom[u], d = int(k) + dep[b] - dep[u];
         if (d == 0) { return u; }
@@ -42,7 +42,7 @@ vector<int> levelAncestorOffline(const G &g, const vector<pair<int, lng>> &queri
     assert(queries.size() <= size_t(INT_MAX)); lca_detail::Forest f(g, root);
     int q = int(queries.size());
     vector<int> res(q, -1), head(g.n + 1), ids(q), path(g.n);
-    for (auto [u, k] : queries) { f.check(u); assert(k >= 0); ++head[u]; }
+    for (auto [u, k] : queries) { assert(0 <= u && u < g.n && k >= 0); ++head[u]; }
     for (int u = 0; u < g.n; ++u) { head[u + 1] += head[u]; }
     for (int i = q - 1; i >= 0; --i) { ids[--head[queries[i].first]] = i; }
     for (int u : f.order) {

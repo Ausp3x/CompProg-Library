@@ -4,23 +4,37 @@
 #include "002-traversal.hpp"
 #include "../02-Data Structures/061-hashmap.hpp"
 
-// T: O(1), M: O(n); on a cycle order is empty and cycle is a directed witness.
+// T: O(1); M: O(n)
+// R: unique = whether order is the only one; N: acyclic = false, order empty, unique = false, cycle = a directed cycle
 struct TopologicalResult {
     bool acyclic = true;
     vector<int> order;
     CycleWitness cycle;
     bool unique = false;
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const TopologicalResult &r) {
+        return graph_detail::writeLines(os, r.acyclic, r.order, r.cycle, r.unique);}
+    template<class Out> friend void debugView(const TopologicalResult &r, Out &out) {
+        out("acyclic", r.acyclic); out("order", r.order); out("cycle", r.cycle); out("unique", r.unique);}
 };
 
-// T: O(1), M: O(n); layers[i] holds the vertices whose longest incoming path has i arcs, in increasing order.
+// T: O(1); M: O(n)
+// R: layers[i] = the vertices whose longest incoming path has i arcs, increasing; N: acyclic = false, layers empty
 struct GenerationsResult {
     bool acyclic = true;
     vector<vector<int>> layers;
     CycleWitness cycle;
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const GenerationsResult &r) {
+        return graph_detail::writeLines(os, r.acyclic, r.layers, r.cycle);}
+    template<class Out> friend void debugView(const GenerationsResult &r, Out &out) {
+        out("acyclic", r.acyclic); out("layers", r.layers); out("cycle", r.cycle);}
 };
 
 namespace toposort_detail {
-    // T: O(n + m), M: O(n); a complete order is the only one iff arcs join all consecutive vertices, else the cycle result.
+    // D: order = a topological order of g, or fewer than n vertices when g has a cycle; R: its result
     template<class G = Graph>
     TopologicalResult ordered(const G &g, vector<int> order) {
         if (int(order.size()) != g.n) { return {false, {}, dfsForest(g).cycle}; }
@@ -31,7 +45,7 @@ namespace toposort_detail {
         bool unique = std::count(linked.begin(), linked.end(), true) + 1 >= g.n;
         return {true, std::move(order), {}, unique};}
 
-    // T: O(m + n * log(n + 1)), M: O(n); Kahn taking the ready vertex first under the heap order of cmp.
+    // R: the Kahn order that takes the maximum ready vertex under cmp first, fewer than n vertices when g has a cycle
     template<class G, class C>
     vector<int> kahnHeap(const G &g, C cmp) {
         vector<int> degree = inDegrees(g), ready, order;
@@ -46,7 +60,8 @@ namespace toposort_detail {
         return order;}
 } // namespace toposort_detail
 
-// T: O(n + m), M: O(n); directed only, Kahn with a FIFO queue.
+// T: O(n + m); M: O(n)
+// D: directed g
 template<class G = Graph>
 TopologicalResult topologicalSort(const G &g) {
     assert(g.directed);
@@ -58,19 +73,22 @@ TopologicalResult topologicalSort(const G &g) {
             if (--degree[v] == 0) { order.push_back(v); }}}
     return toposort_detail::ordered(g, std::move(order));}
 
-// T: O(m + n * log(n + 1)), M: O(n); directed only, lexicographically smallest order.
+// T: O(m + n * log(n + 1)); M: O(n)
+// D: directed g; R: the lexicographically smallest order
 template<class G = Graph>
 TopologicalResult topologicalSortSmallest(const G &g) {
     assert(g.directed);
     return toposort_detail::ordered(g, toposort_detail::kahnHeap(g, std::greater<int>{}));}
 
-// T: O(m + n * log(n + 1)), M: O(n); directed only, lexicographically largest order.
+// T: O(m + n * log(n + 1)); M: O(n)
+// D: directed g; R: the lexicographically largest order
 template<class G = Graph>
 TopologicalResult topologicalSortLargest(const G &g) {
     assert(g.directed);
     return toposort_detail::ordered(g, toposort_detail::kahnHeap(g, std::less<int>{}));}
 
-// T: O(m + n * log(n + 1)), M: O(n + m); directed only, lexicographically smallest position array (vertex 0 earliest, then 1, ...).
+// T: O(m + n * log(n + 1)); M: O(n + m)
+// D: directed g; R: the order of the lexicographically smallest position array (vertex 0 earliest, then vertex 1, ...)
 template<class G = Graph>
 TopologicalResult topologicalSortEarliest(const G &g) {
     assert(g.directed);
@@ -78,7 +96,8 @@ TopologicalResult topologicalSortEarliest(const G &g) {
     reverse(order.begin(), order.end());
     return toposort_detail::ordered(g, std::move(order));}
 
-// T: O(n + m), M: O(n); directed only, reverse DFS finishing order.
+// T: O(n + m); M: O(n)
+// D: directed g; R: the reverse finishing order of dfsForest(g)
 template<class G = Graph>
 TopologicalResult topologicalSortDfs(const G &g) {
     assert(g.directed);
@@ -87,7 +106,8 @@ TopologicalResult topologicalSortDfs(const G &g) {
     reverse(traversal.postorder.begin(), traversal.postorder.end());
     return toposort_detail::ordered(g, std::move(traversal.postorder));}
 
-// T: O(n + m), M: O(n); directed only, Kahn layers: each layer an antichain, as many as the longest chain (Mirsky).
+// T: O(n + m); M: O(n)
+// D: directed g
 template<class G = Graph>
 GenerationsResult topologicalGenerations(const G &g) {
     auto topo = topologicalSort(g);
@@ -100,13 +120,14 @@ GenerationsResult topologicalGenerations(const G &g) {
     for (int u = 0; u < g.n; ++u) { res.layers[level[u]].push_back(u); }
     return res;}
 
-// T: O(n + m + limit * n) expected, M: O(n + m + limit * n); directed only, up to limit distinct orders (Varol–Rotem), empty iff limit == 0 or g has a cycle.
+// T: O(n + m + limit * n) expected; M: O(n + m + limit * n)
+// D: directed g, limit >= 0; R: min(limit, their number) distinct topological orders, empty for a cyclic g
 template<class G = Graph>
 vector<vector<int>> allTopologicalSorts(const G &g, int limit) {
     assert(limit >= 0);
     vector<vector<int>> res;
     auto t = topologicalSort(g);
-    if (limit <= 0 || !t.acyclic) { return res; }
+    if (limit <= 0 || !t.acyclic) { return res; } // guard
     int n = g.n;
     vector<int> label(n), a(n), pos(n), order(n);
     for (int i = 0; i < n; ++i) { label[t.order[i]] = i; }
@@ -121,7 +142,6 @@ vector<vector<int>> allTopologicalSorts(const G &g, int limit) {
         int k = n - 1;
         for (; k >= 0; --k) {
             int j = pos[k];
-            // k may pass its left neighbour l < k unless l -> k is an arc; adjacent comparable elements always share one.
             if (j > 0 && !arc.contains(lng(a[j - 1]) * n + k)) {
                 int l = a[j - 1]; a[j - 1] = k; a[j] = l; pos[k] = j - 1; pos[l] = j;
                 break;}

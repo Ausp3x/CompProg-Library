@@ -12,6 +12,10 @@ The row covers single- and multi-source shortest paths, negative cycles anywhere
 
 Every weighted algorithm uses exact signed-integer weights from the full `lng` range and `lll` accumulated distances. Status fields distinguish absent, finite and unbounded answers without reserving a numeric weight. Fractional and custom-weight instantiations of the archived notebook templates are outside this integer API.
 
+### Printing
+
+Each `<<` (`03-cpp.md`, Printing) writes the record's fields in declaration order, one line per scalar or list, an empty list an empty line, and a nested record as its own `<<` does; `reachable` and `negative` print as 0 and 1. Each `debugView` hook records the fields by name, a nested record as itself. Both cost O(1) plus the length of the lists. The `<<` of a record holding `lll` values (`ShortestPathResult`, `VoronoiResult`, `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult`) is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide; until SUP35 converts the template they print through `debugView` alone. `PathWitness` always has its `<<`.
+
 ### PathWitness and ShortestPathResult
 
 `PathWitness.exists` distinguishes an absent path from a source's zero-edge path, whose `vertices` holds that one source. `ShortestPathResult(n, sources)` asserts in-range sources and marks them reachable at distance 0. `dist[v]` is meaningful only when `finite(v)`. `reachable` includes negative-infinite vertices, and `negative` marks exactly those. Parents of finite vertices lead to a source, whose parent is `-1`. `negative_cycle` is one reachable negative directed arc-cycle; an undirected negative edge can contribute both of its reciprocal arcs. `path(g, v)` returns an existence flag and the oriented vertex and arc sequence; it needs the unchanged graph that produced the result, which it uses only in an assert (`[[maybe_unused]]`). `relax(e, a, longest)` is the public relaxation step: it asserts in-range endpoints, a reachable `e.from` and `a >= 0`, and needs a representable candidate sum. The algorithms use the unchecked `shortest_path_detail::relax` after validating their input once at entry.
@@ -60,12 +64,48 @@ Correctness: forward relaxation in topological order computes the maxima into ea
 
 Correctness: an improvement in pass n is reachable from a negative cycle, and every vertex reachable from such a vertex is marked negative-infinite. Stepping n predecessors from the last changed vertex reaches a negative cycle, recovered with its original arc orientation; an undirected negative edge legitimately supplies both reciprocal arcs of one logical edge. Strict relaxations keep finite parent chains free of spurious zero-weight cycles.
 
+### Lite Forms
+
+`005-shortest_path_lite.hpp` (`03-cpp.md`, Lite Forms) holds seven forms over adjacency lists `g` of pairs `(to, w)`, `to` in `[0, n)` and `w` any `lng` unless said otherwise (`00-notes.md`, Lite Forms). Distances are `lll`, as in the header, so no path sum overflows and the domain is the header's. The lists hold no arc IDs: `parent_arc` is left out, a path or a cycle is its list of vertices, and a critical arc is its pair `(u, v)`. Grab prints, printing not counted:
+
+- `shortestPathsLite` 78 lines: the header's dispatch, with `bellmanFordLite`, `zeroOneBfsLite` and `dijkstraLite` (43, 33 and 32 lines alone), each the header's algorithm in the header's bound. `zeroOneBfsLite` and `dijkstraLite` settle each vertex once and never relax into a settled one: on the domain that skips only relaxations that would fail, and with a weight below it (the forms check none) both still end and the parents stay a forest, so `path` ends too. Bellman–Ford scans the arcs vertex by vertex, over the vertices with a nonempty list only, not by arc ID, so among several shortest paths it may keep another parent than the header, and it may find another negative cycle; the other two keep the header's parents.
+- `findNegativeCycleLite` 49 lines: `bellmanFordLite` from every vertex, returning the closed vertex list, empty when there is no negative cycle.
+- `dagShortestPathsLite` and `dagLongestPathsFromLite` 49 lines each, through `dagPathsLite`: `DagPathResultLite` (`acyclic`, `paths`) with the header's distances and parents.
+- `dagLongestPathLite` 68 lines: `acyclic`, `length` and the header's `path` as vertices, empty where the header's is absent.
+- `egoGraphWeightedLite` 20 lines: `{vertex, graph}`, the header's ball in its order and the lists of the induced subgraph over positions in `vertex`, without the `edge` IDs. It checks no weight and takes nonnegative ones only.
+- `criticalPathLite` 40 lines: `acyclic`, `length`, `earliest`, `latest` as in the header and `critical` as pairs `(u, v)` by increasing `u`, then in list order.
+
+`ShortestPathResultLite` keeps `finite`, `relax(u, v, w, longest)` and `path(v)`. The DAG forms leave out the header's cycle witness, which `topologicalSortLite` (`003-toposort_lite.hpp`) gives on the unweighted lists. `bfsShortestPaths`, `dijkstraDense` and `voronoiCells` have no form: grab prints each within 88 lines from the header. Kept assertions, each keeping an index in bounds: the sources, the vertex of `finite` and `path`, both ends of every relaxed arc, the heads `dagOrderLite` counts, the center and the heads `egoGraphWeightedLite` scans. Dropped: the weight checks and the radius check.
+
 ### Legacy Mapping
 
 - `Dijkstra(n).runDijkstra(sources, adj)` (vertices `[0, n]`) → `dijkstra(Graph::fromAdjacency(adj, true), sources)` and `dis[u] = reachable[u] ? dist[u] : INF64`. `adj` must hold exactly `n + 1` lists, because lists past `n + 1` become vertices: resize it first. `is_proc` is `reachable`; every call returns a fresh result, so nothing needs a reset; distances have no `INF64` bound. `runGraph(sources, g)` → `dijkstra(g, sources)`.
 - `dagLongestPaths(g, sources)` and `dagShortestPaths(g, sources, true)` (flag removed by GR02, user decision 2026-11-14) → `dagLongestPathsFrom(g, sources)`; `dagLongestPaths(g, s)` → `dagLongestPathsFrom(g, {s})`.
 - `bellman_ford(src)` and `has_negative_cycle()` (`OLD/Team Notebook/src/graph/old_bellman-ford.cpp`) → `bellmanFord(g, {src})` and its `negative_cycle` witness.
 - The single-source overloads `bfsShortestPaths(g, s)`, `zeroOneBfs(g, s)`, `dijkstra(g, s)`, `dijkstraDense(g, s)`, `dagShortestPaths(g, s)` and `bellmanFord(g, s)` → the same call with `{s}`.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects.
+
+- `zeroOneBfs`
+  - Guard, `if (!ok) { return out; }`: under `NDEBUG` a weight outside {0, c} returns the sources-only result, where a negative cycle would loop.
+  - Guard, `if (d != out.dist[u]) { continue; }`: skips a stale deque entry, whose rescan could improve nothing; it saves time only.
+- `shortest_path_detail::dijkstra`
+  - Guard, `if constexpr (bounded) { order.push_back(u); }`: keeps the order bookkeeping out of `dijkstra`, which discards it.
+  - Guard, `if constexpr (bounded) { if (e.w < 0) { return false; }}`: keeps the weight check out of `dijkstra`, which has checked every weight at entry.
+- `dijkstra`
+  - Guard, `if (ok) { shortest_path_detail::dijkstra<false>(g, out, 0, order); }`: under `NDEBUG` a negative weight returns the sources-only result, where a negative cycle would loop.
+- `voronoiCells`
+  - Guard, `if (!ok) { return res; }`: as in `dijkstra`, with the centers-only result.
+- `egoGraphWeighted`
+  - Guard, `return inducedSubgraph(g, ok ? order : vector<int>{center});`: under `NDEBUG` a negative scanned arc returns the subgraph on `center` alone, not one on a partial ball.
+- `bellmanFord`
+  - Guard, `if (i == g.n - 1 && !out.negative[e.to]) {`: a vertex improved again in the last pass enters `ready` once, so that the propagation scans its arcs once.
+- `zeroOneBfsLite`
+  - Guard, `if (done[u]) { continue; }`: skips a second deque entry of a settled vertex, whose rescan could improve nothing; it saves time only.
+- `bellmanFordLite`
+  - Guard, `if (i == n - 1 && !out.negative[v]) {`: as in `bellmanFord`.
 
 ## Feature-to-Test Map
 
@@ -81,36 +121,62 @@ Correctness: an improvement in pass n is reachable from a negative cycle, and ev
 | `DagLongestPathResult`, `dagLongestPath` | Every DAG case, cyclic inputs, n = 0, a long chain | Enumerated path maxima from every start; smallest end vertex; witness weight |
 | `bellmanFord` (negative reachability marks, exact `lll` totals) | Signed digraphs, full-range sums | Floyd reachability and distances, negative-cycle closure |
 | `findNegativeCycle` | Oriented negative-cycle witnesses | Negative-cycle closure |
-| `VoronoiResult`, `voronoiCells` | Every source list (empty, duplicates) and all vertices as centers; ties, a center 0 away from a smaller one; a long chain; two stale-label adversaries with k = 200,000 (2,000 in quick and in the checked build, whose debug heap checks every push) | Floyd multi-source distances; smallest nearest center; tight in-cell tree arcs; witnesses start at the cell's center |
+| `VoronoiResult`, `voronoiCells` | Every source list (empty, duplicates) and all vertices as centers; ties, a center 0 away from a smaller one; a long chain; two stale-label adversaries with k = 200,000 (500 in quick, 2,000 in the checked build of the other modes, whose debug heap checks every push) | Floyd multi-source distances; smallest nearest center; tight in-cell tree arcs; witnesses start at the cell's center |
 | `egoGraphWeighted` | Every center with radius 0, each distance d and d − 1, 2^100 | Floyd membership; center first, nondecreasing distance; `inducedSubgraph` and brute-force induced edges |
 | `CriticalPathResult`, `criticalPath` | Every directed case; a hand-checked textbook network, n = 0, isolated vertices, parallel arcs, negative durations, an n-arc chain | Path enumeration from in-degree 0 and to out-degree 0 vertices; cycle witnesses |
 | `shortestPaths` (dispatch) | Signed, {0, c} and nonnegative graphs | Floyd with negative marks; field-for-field equality with the engine the weights select |
 | `dijkstra` on `Graph::fromAdjacency` lists (the removed `Dijkstra` cases) | Weighted and unweighted lists, repeated and empty source lists, one vertex, distances beyond `INF64` | Floyd distances; expected values |
-| Preconditions | 27 assertion probes, including `source-past`, `zero-one-smaller` ({3, 2}), `finite-past`, `relax-to-past`, `path-small-graph`, `path-large-graph`, `relax-from-end`, `relax-from-past`, `zero-one` ({2, 3}), `zero-one-negative`, `voronoi-negative`, `voronoi-center`, `ego-negative-radius`, `ego-center`, `ego-negative`, `critical-undirected`, `dag-longest-undirected` | Expected assertion failure |
+| `PathWitness`, `ShortestPathResult`, `VoronoiResult`, `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult`: `<<` and `debugView` | `printing()`: the empty value and a reached and an unreached vertex of each, distances beyond 64 bits of both signs, a negative cycle, cyclic DAG results, and the hooks of the four Lite result structs; the tester declares a stream `<<` for `lll` before the header | Literal expected text |
+| Lite forms: `shortestPathsLite`, `bellmanFordLite`, `zeroOneBfsLite`, `dijkstraLite`, `ShortestPathResultLite::finite`, `relax`, `path`, `findNegativeCycleLite`, `dagShortestPathsLite`, `dagLongestPathsFromLite`, `dagLongestPathLite`, `egoGraphWeightedLite`, `criticalPathLite` | Every graph of `checkGraph` through the validators above (`checkLite`, `checkDispatch`, `checkEgo`, `checkCritical`, `checkDagLongest`); the long chains, both deque-order adversaries and, outside the checked build, the Voronoi hub | The oracles above, and identity with the header's distances, marks, parents (Bellman–Ford's apart), paths, ball and critical arcs |
+| Lite forms outside their weight domain, and empty lists | `zeroOneBfsLite` and `dijkstraLite` on the negative cycle 0 -> 1 (-1), 1 -> 0 (0) end with a finite `path` (memory-safe, bounded by one scan per vertex); `bellmanFordLite` on 20,000 vertices, all but one without arcs, with a negative loop | Expected values |
+| Preconditions | 41 assertion probes, 14 of them on the Lite forms (a source, a relaxed head, a relaxed tail, a DAG head, an ego center and an ego head at n and at −1, `finite` at n, `path` at −1), including `source-past`, `zero-one-smaller` ({3, 2}), `finite-past`, `relax-to-past`, `path-small-graph`, `path-large-graph`, `relax-from-end`, `relax-from-past`, `zero-one` ({2, 3}), `zero-one-negative`, `voronoi-negative`, `voronoi-center`, `ego-negative-radius`, `ego-center`, `ego-negative`, `critical-undirected`, `dag-longest-undirected` | Expected assertion failure |
 | Default-constructed `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult` | One fixture | `acyclic` false, `length` 0 |
 
 ## Commands and Results
 
-2026-11-15 (GR02), Linux x86-64, Intel Core i9-11900H shared with other sessions, GCC 16.2.1 20260810 and GCC 14.4.1 20260915 (`CXX=g++-14`), CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
-| Run | Result |
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 3,653 tokens identical. Printing: `<<` and hooks of the result records, with the printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `005-shortest_path_lite.hpp` (Lite Forms above), tested through the same test functions.
+
+Review (2026-12-22): one `@reviewer` pass over the conversion found no wrong answer on valid input; its findings changed the Lite forms: `bellmanFordLite` loops only over vertices with arcs, `zeroOneBfsLite` and `dijkstraLite` never relax into a settled vertex, so the parent links stay a forest even past a forbidden weight, and `relax` asserts both ends; tests of the list order, of weights below the domain and of empty lists; and smaller quick sizes for the Voronoi adversaries.
+
+The final checks, `07-checks.py` on the ten converted headers of this folder and on `014`, `027` and `085`, whose call sites changed, ran on 2026-12-22 on the final code in two parts (logs `~/.cache/cp-checks/headers-f7b72b55`). Every stage of this header passed:
+
+| Stage | Result |
 |---|---|
-| Full, seed 20261115, g++ | PASS, all three builds, 35,823 cases; 14,549,836 checks on the optimized and ASan-UBSan builds, 13,559,836 on the checked build (smaller Voronoi adversaries); 27 probes; optimized 1.6 s, checked 9.9 s, ASan-UBSan 31.7 s beside other work; peak 1,225 MB |
-| Full, seed 20261115, `CXX=g++-14` | PASS, all three builds, same counts; optimized 1.8 s, checked 10.1 s, ASan-UBSan 23.9 s; peak 1,221 MB |
-| Stress, seed 7 | PASS, all three builds, 67,506 cases; 38,093,330 checks (37,103,330 checked); optimized 3.6 s, checked 21.8 s, ASan-UBSan 85.6 s beside other work; peak 1,191 MB |
-| `05-extraction.py ops --filter 005-shortest_path.hpp`; `testers --filter 005-shortest_path_tester` | PASS on g++ and g++-14 (21 operations in 21 extractions); PASS |
-| `02-integration.py` | PASS, 190 standalone and aggregate headers, multi-TU, workspace |
-| `dijkstra` counter A/B against the master header (`perf stat -e cycles:u,instructions:u -r 5`, `-O2 -DNDEBUG -falign-functions=64 -falign-loops=32`; 200,000 vertices, 10^6 random arcs, five sources, graph construction included) | Instructions 1.515 G before GR02, 1.549 G with the shared engine, 1.540 G with its bounded bookkeeping compiled out (adopted); cycles in three alternating rounds 4.78 / 4.62, 4.36 / 4.54, 4.20 / 4.25 G (master / adopted), within noise |
+| `005-shortest_path full g++` | PASS, 3 configurations, 17,509,218 to 18,499,219 checks per configuration, 41 assertion probes; `MEMORY peak=1428MB` |
+| `005-shortest_path full g++-14` | PASS, the same counts, `MEMORY peak=1503MB` |
+| `005-shortest_path stress` | PASS, 3 configurations, 45,290,278 to 46,280,279 checks per configuration, `MEMORY peak=1113MB` |
+| `005-shortest_path coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `integration`, `workspace`, `consistency`, `braces` | PASS |
+
+The `migration` stage fails on `014`, `027` and `085` alone: only their call sites changed here, and the packages of those partial rows convert them.
 
 ```bash
-python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 20261115
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 20261115
-python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode stress --seed 7
-python3 '96-Local Testing/05-extraction.py' ops --filter 005-shortest_path.hpp
-python3 '96-Local Testing/05-extraction.py' testers --filter 005-shortest_path_tester
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 6 --only '^extraction (ops|lite)'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 7 --only '^(?!extraction (ops|lite))'
+python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-22, header blob `8c632bba2ddb`; `05-testing.md`, Coverage), the stage `005-shortest_path coverage` of the run above:
+
+Coverage run (2026-12-22, lite blob `aacd11830bc8`), the same stage, for `005-shortest_path_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 205 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 144 lines, the same
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 105 branches, 20 with an outcome never taken; Lite: 90 branches, 8
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 30, 32, 35, 41, 72, 73, 93, 129, 154, 173, 176, 182 and 183, and in the Lite form 15, 17, 20, 48, 66, 115, 172 and 181; and the branches that need a weight outside the domain, each behind or beside an assertion: lines 92 and 94 (`zeroOneBfs`), 118 and 177 (`egoGraphWeighted`), 130 (`dijkstra`) and 155 (`voronoiCells`).
+
+Counter A/B of `dijkstra` on 2026-11-15, the evidence for compiling the bounded bookkeeping out (`perf stat -e cycles:u,instructions:u -r 5`, `-O2 -DNDEBUG -falign-functions=64 -falign-loops=32`; 200,000 vertices, 10^6 random arcs, five sources, graph construction included): instructions 1.515 G before GR02, 1.549 G with the shared engine, 1.540 G with its bounded bookkeeping compiled out (adopted); cycles in three alternating rounds 4.78 / 4.62, 4.36 / 4.54, 4.20 / 4.25 G (master / adopted), within noise.
 
 ## Benchmarks
 
@@ -167,3 +233,4 @@ Search aliases (SUP24, grab --find): 0-1 BFS, 0-c BFS, single-source shortest pa
 - 2026-11-15: GR02 review fixes: `criticalPath` takes `length` over out-degree 0 vertices (the virtual-sink rule, which differs from the maximum `earliest` once a duration is negative); `DagPathResult` and `DagLongestPathResult` fields initialised; the out-of-domain negative-arc `egoGraphWeighted` fixture removed; CSR sampling stated.
 - 2026-11-15: /finish GR02: `dijkstra` runs the engine's unbounded form, compiling out the radius bookkeeping (counter A/B); `findNegativeCycle` runs on every graph; two 0-1 BFS deque-order and two Voronoi stale-label adversaries, the `finite-past`, `relax-to-past` and `zero-one-smaller` probes and an equal-value `relax` check added; the benchmark gained an adversarial complete graph; user decisions recorded (tie parents and cycle start unspecified, the `relax` flag kept, the smallest-center Voronoi rule).
 - 2026-11-27: GR02 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

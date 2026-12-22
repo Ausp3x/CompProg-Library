@@ -1,4 +1,6 @@
 #include "../../04-Graphs/002-traversal.hpp"
+#include "../../04-Graphs/002-traversal_lite.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -126,19 +128,48 @@ namespace {
                     check(sub.vertex[e.u] == s.u && sub.vertex[e.v] == s.v && e.w == s.w,
                           "egoGraph edge endpoints/orientation/weight" + where);}}}}
     template<class G>
+    vector<vector<int>> lists(const G &g) {
+        vector<vector<int>> res(g.n);
+        for (int u = 0; u < g.n; ++u) { for (int a : g[u]) { res[u].push_back(g.arcs[a].to); }}
+        return res;}
+    // A Lite result with the arcs its vertices stand for (the first arc into each child, the first closing arc that is no tree
+    // edge), so that the checks of the full result apply; it must also equal the header's.
+    template<class G>
+    TraversalResult lifted(const G &g, const TraversalResultLite &r, const TraversalResult &full) {
+        auto arc = [&](int u, int v, int id) {
+            for (int a : g[u]) { if (g.arcs[a].to == v && g.arcs[a].id != id) { return a; }}
+            return -1;};
+        TraversalResult res(g.n);
+        res.order = r.order; res.parent = r.parent; res.depth = r.depth; res.root = r.root; res.postorder = r.postorder;
+        for (int v : r.order) { if (r.parent[v] != -1) { res.parent_arc[v] = arc(r.parent[v], v, -1); }}
+        res.cycle.vertices = r.cycle;
+        for (int i = 1; i < int(r.cycle.size()); ++i) {
+            int u = r.cycle[i - 1], b = res.parent_arc[u];
+            res.cycle.arcs.push_back(i + 1 < int(r.cycle.size()) ? res.parent_arc[r.cycle[i]]
+                                     : arc(u, r.cycle[i], b == -1 || g.directed ? -1 : g.arcs[b].id));}
+        same(res.order, full.order, "Lite order"); same(res.postorder, full.postorder, "Lite postorder");
+        same(res.parent, full.parent, "Lite parent"); same(res.parent_arc, full.parent_arc, "Lite parent arcs");
+        same(res.depth, full.depth, "Lite depth"); same(res.root, full.root, "Lite root");
+        same(res.cycle.vertices, full.cycle.vertices, "Lite cycle"); same(res.cycle.arcs, full.cycle.arcs, "Lite cycle arcs");
+        return res;}
+    template<class G>
     void graphCase(const G &g, const vector<vector<int>> &distance, bool cyclic, bool bipartite) {
         vector<int> all(g.n); iota(all.begin(), all.end(), 0);
         vector<vector<int>> seeds{{}, all};
         if (g.n) { seeds.push_back({0}); seeds.push_back({g.n - 1}); seeds.push_back({g.n - 1, 0, g.n - 1}); }
+        auto adj = lists(g);
         string graph = show(g) + (std::is_same_v<G, CsrGraph> ? " csr" : "");
         for (const auto &sources : seeds) {
             context = graph + " sources=";
             for (int s : sources) { context += std::to_string(s) + ','; }
             auto b = bfs(g, sources), d = dfs(g, sources);
             traversal(g, b, sources, distance, true); traversal(g, d, sources, distance, false);
-            if (!d.cycle.arcs.empty()) { witness(g, d.cycle, true); }}
+            if (!d.cycle.arcs.empty()) { witness(g, d.cycle, true); }
+            traversal(g, lifted(g, dfsLite(adj, sources, g.directed), d), sources, distance, false);}
         context = graph + " dfsForest";
         auto forest = dfsForest(g); traversal(g, forest, all, distance, false);
+        auto lite = lifted(g, dfsForestLite(adj, g.directed), forest); traversal(g, lite, all, distance, false);
+        witness(g, lite.cycle, cyclic);
         context = graph; ego(g, distance);
         witness(g, forest.cycle, cyclic);
         if (g.directed) { return; }
@@ -234,6 +265,7 @@ namespace {
         vector<int> all(g.n); iota(all.begin(), all.end(), 0);
         auto b = bfs(g, {0}), d = dfsForest(g);
         check(d.order == all && b.order == all, "long chain preorder/BFS");
+        lifted(g, dfsForestLite(lists(g), g.directed), d);
         auto sub = egoGraph(g, 0, g.n / 2);
         check(sub.vertex == vector<int>(all.begin(), all.begin() + g.n / 2 + 1) && int(sub.edge.size()) == g.n / 2,
               "long chain egoGraph prefix");
@@ -269,6 +301,32 @@ namespace {
         auto copied = dfsForest(g); auto moved = std::move(copied);
         check(moved.order == dfsForest(g).order, "result copy/move");
         cout << "PASS iterative chain/closed-chain n=" << n << " and disconnected late cycle\n";}
+    // Literal text of << and of the hooks: empty results, a path without a cycle, unreached vertices, cycles, one and several groups.
+    void printing() {
+        context = "printing";
+        auto prints = [](const auto &x, const string &text, const string &view) {
+            check(printOf(x) == text, "<< " + text + " got " + printOf(x)); check(viewOf(x) == view, "debugView " + view + " got " + viewOf(x));};
+        Graph g(5); g.addEdge(1, 0); g.addEdge(1, 2); g.addEdge(2, 0); g.addEdge(3, 3);
+        Graph path(3); path.addEdge(0, 2);
+        prints(CycleWitness(), "\n", "vertices: {}\narcs: {}\n");
+        prints(dfsForest(g).cycle, "0 1 2 0\n1 2 4", "vertices: {0, 1, 2, 0}\narcs: {1, 2, 4}\n");
+        prints(TraversalResult(0), "\n\n\n\n\n\n\n",
+               "order: {}\nparent: {}\nparent_arc: {}\ndepth: {}\nroot: {}\npostorder: {}\ncycle: \n\n");
+        prints(bfs(path, {2}), "2 0\n2 -1 -1\n1 -1 -1\n1 -1 0\n2 -1 2\n\n\n",
+               "order: {2, 0}\nparent: {2, -1, -1}\nparent_arc: {1, -1, -1}\ndepth: {1, -1, 0}\nroot: {2, -1, 2}\npostorder: {}\ncycle: \n\n");
+        prints(dfs(g, {0}), "0 1 2\n-1 0 1 -1 -1\n-1 1 2 -1 -1\n0 1 2 -1 -1\n0 0 0 -1 -1\n2 1 0\n0 1 2 0\n1 2 4",
+               "order: {0, 1, 2}\nparent: {-1, 0, 1, -1, -1}\nparent_arc: {-1, 1, 2, -1, -1}\ndepth: {0, 1, 2, -1, -1}\n"
+               "root: {0, 0, 0, -1, -1}\npostorder: {2, 1, 0}\ncycle: 0 1 2 0\n1 2 4\n");
+        check(viewOf(TraversalResultLite()) == "order: {}\nparent: {}\ndepth: {}\nroot: {}\npostorder: {}\ncycle: {}\n", "empty Lite hook");
+        check(viewOf(dfsLite(lists(g), {0})) == "order: {0, 1, 2}\nparent: {-1, 0, 1, -1, -1}\ndepth: {0, 1, 2, -1, -1}\n"
+              "root: {0, 0, 0, -1, -1}\npostorder: {2, 1, 0}\ncycle: {0, 1, 2, 0}\n", "Lite hook");
+        prints(ComponentsResult(), "0\n", "count: 0\nid: {}\ngroups: {}\n");
+        prints(connectedComponents(path), "2\n0 1 0\n0 2\n1", "count: 2\nid: {0, 1, 0}\ngroups: {{0, 2}, {1}}\n");
+        prints(BipartiteResult(), "1\n\n\n", "ok: 1\ncolor: {}\ncycle: \n\n");
+        prints(bipartiteCheck(path), "1\n0 0 1\n\n", "ok: 1\ncolor: {0, 0, 1}\ncycle: \n\n");
+        Graph loop(2); loop.addEdge(0, 0);
+        prints(bipartiteCheck(loop), "0\n0 -1\n0 0\n0", "ok: 0\ncolor: {0, -1}\ncycle: 0 0\n0\n");
+        cout << "PASS printing: << and debugView of every result struct, the Lite one included\n";}
     void invalid(const string &name) {
         Graph g(2), directed(2, true);
         if (name == "result-negative") { TraversalResult r(-1); }
@@ -279,6 +337,11 @@ namespace {
         else if (name == "dfs-negative") { dfs(g, vector<int>{0, -1}); }
         else if (name == "dfs-large") { dfs(g, {2}); }
         else if (name == "dfs-past-end") { dfs(g, {3}); }
+        else if (name == "lite-dfs-negative") { dfsLite(lists(g), {0, -1}); }
+        else if (name == "lite-dfs-large") { dfsLite(lists(g), {2}); }
+        else if (name == "lite-dfs-past-end") { dfsLite(lists(g), {3}); }
+        else if (name == "lite-head-negative") { dfsLite({{-1}}, {0}, true); }
+        else if (name == "lite-head-large") { dfsForestLite({{1}, {0, 2}}); }
         else if (name == "components-directed") { connectedComponents(directed); }
         else if (name == "bipartite-directed") { bipartiteCheck(directed); }
         else if (name == "classify-size") { classifyArcs(g, dfsForest(Graph(3))); }
@@ -302,6 +365,6 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); return 2; }}
-        exhaustive(); randomCases(); boundaries();
+        printing(); exhaustive(); randomCases(); boundaries();
         cout << "PASS traversal seed=" << seed << " mode=" << mode << " cases=" << cases << " checks=" << checks << '\n';} catch (const std::exception &e) {
         cerr << "FAIL traversal seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

@@ -1,4 +1,15 @@
+#include "../../01-Core/01-template.hpp"
+
+// 01-template.hpp gives lll no stream << yet, so PlanarCut prints only where one exists (03-cpp.md, Printing).
+inline ostream &operator<<(ostream &os, lll x) {
+    string s; bool neg = x < 0; ulll u = neg ? -ulll(x) : ulll(x);
+    do { s += char('0' + int(u % 10)); u /= 10; } while (u);
+    if (neg) { s += '-'; }
+    return os << string(s.rbegin(), s.rend());}
+
+#include "../00-print.hpp"
 #include "../../04-Graphs/029-planar_graph.hpp"
+#include "../../04-Graphs/029-planar_graph_lite.hpp"
 #include "../../04-Graphs/019-max_flow.hpp"
 
 namespace {
@@ -117,7 +128,73 @@ namespace {
                 if (fails(g.arcs[f[i]].to == g.arcs[f[(i + 1) % f.size()]].from)) { check(false, "oracle: face boundary is a closed walk"); }}}
         eq(total, k, "oracle: face lengths sum to 2m");
         return o;}
-    void compare(const PlanarEmbedding &e, const Graph &g, const Oracle &o, const vector<int> &outer) {
+    // g with the same rotations and its edges u < v in arc order, so that forests greedy in edge order and in arc order agree.
+    Graph inArcOrder(const Graph &g) {
+        Graph res(g.n); vector<int> name(g.arcs.size());
+        for (int v = 0; v < g.n; ++v) {
+            for (int a : g.adj[v]) {
+                if (v > g.arcs[a].to) { continue; }
+                name[a] = 2 * res.addEdge(v, g.arcs[a].to, g.arcs[a].w); name[g.arcs[a].rev] = name[a] + 1;}}
+        for (int v = 0; v < g.n; ++v) {
+            res.adj[v].clear();
+            for (int a : g.adj[v]) { res.adj[v].push_back(name[a]); }}
+        return res;}
+    bool isSimple(const Graph &g) {
+        set<pair<int, int>> seen;
+        return std::ranges::all_of(g.edges, [&](const GraphEdge &e) { return e.u != e.v && seen.insert(std::minmax(e.u, e.v)).second; });}
+    vector<vector<int>> plainLists(const Graph &g) {
+        vector<vector<int>> res(g.n);
+        for (int v = 0; v < g.n; ++v) { for (int a : g.adj[v]) { res[v].push_back(g.arcs[a].to); }}
+        return res;}
+    vector<vector<pair<int, lng>>> lists(const Graph &g) {
+        vector<vector<pair<int, lng>>> res(g.n);
+        for (int v = 0; v < g.n; ++v) { for (int a : g.adj[v]) { res[v].push_back({g.arcs[a].to, g.arcs[a].w}); }}
+        return res;}
+    // PlanarEmbeddingLite of a simple graph from inArcOrder behind the interface of PlanarEmbedding, its arcs renamed to those of g.
+    struct LiteEmbedding {
+        PlanarEmbeddingLite l;
+        int n, m, components;
+        vector<GraphArc> arcs;
+        // at[a] = the arc of g that is arc a of l
+        vector<int> at, first, next, prev, face, component, outer, genus;
+        vector<vector<int>> faces;
+        // arc[{u, v}] = the arc of g from u to v
+        map<pair<int, int>, int> arc;
+
+        LiteEmbedding(const Graph &g, const PlanarEmbeddingLite &e) : l(e), n(l.n), m(int(l.to.size()) / 2), components(l.components), arcs(g.arcs),
+            first(n, -1), next(g.arcs.size()), prev(g.arcs.size()), face(g.arcs.size()), component(l.component), outer(l.outer), genus(l.genus), faces(l.faces) {
+            for (int v = 0; v < n; ++v) {
+                if (!g.adj[v].empty()) { first[v] = g.adj[v][0]; }
+                for (int a : g.adj[v]) { at.push_back(a); }}
+            eq(int(at.size()), int(l.to.size()), "lite arc count"); eq(l.offset.back(), int(at.size()), "lite offset[n]");
+            for (int a = 0; a < int(at.size()); ++a) {
+                auto x = g.arcs[at[a]]; arc[{x.from, x.to}] = at[a];
+                if (fails(x.from == l.from[a] && x.to == l.to[a] && x.rev == at[l.rev[a]])) { check(false, "lite from, to and rev of arc " + str(a)); }
+                next[at[a]] = at[l.next[a]]; prev[at[a]] = at[l.prev[a]]; face[at[a]] = l.face[a];}
+            for (auto &f : faces) { for (int &a : f) { a = at[a]; }}}
+        explicit LiteEmbedding(const Graph &g) : LiteEmbedding(g, PlanarEmbeddingLite(lists(g))) {}
+
+        int eulerCharacteristic() const { return l.eulerCharacteristic(); }
+        int commonFace(int u, int v) const { return l.commonFace(u, v); }
+        TreeCotree treeCotree() const {
+            auto t = treeCotreeLite(l); TreeCotree res;
+            auto put = [&](vector<int> &to, const vector<pair<int, int>> &es) { for (auto e : es) { to.push_back(arcs[arc.at(e)].id); }};
+            put(res.tree, t.tree); put(res.cotree, t.cotree); put(res.leftover, t.leftover);
+            return res;}
+        PlanarCut planarMinCutDual(int s, int t, const vector<lng> &cap = {}) {
+            for (int a = 0; a < int(at.size()); ++a) { l.w[a] = cap.empty() ? arcs[at[a]].w : cap[at[a]]; }
+            auto c = planarMinCutDualLite(l, s, t); PlanarCut res;
+            res.value = c.value; res.flow.resize(m);
+            for (auto e : c.arcs) { res.arcs.push_back(arc.at(e)); }
+            sort(res.arcs.begin(), res.arcs.end());
+            if (fails(c.flow.size() == at.size())) { check(false, "lite flow size"); }
+            for (int a = 0; a < int(at.size()); ++a) {
+                if (fails(c.flow[a] == -c.flow[l.rev[a]])) { check(false, "lite flow is antisymmetric at arc " + str(a)); }
+                if (at[a] % 2 == 0) { res.flow[at[a] / 2] = c.flow[a]; }}
+            return res;}
+    };
+    template<class P>
+    void compare(const P &e, const Graph &g, const Oracle &o, const vector<int> &outer) {
         eq(e.n, g.n, "n"); eq(e.m, int(g.edges.size()), "m"); eq(e.components, o.components, "components");
         eq(int(e.arcs.size()), int(g.arcs.size()), "arcs.size()");
         for (int a = 0; a < int(g.arcs.size()); ++a) {
@@ -130,7 +207,8 @@ namespace {
         check(chi <= 2 * o.components && (2 * o.components - chi) % 2 == 0, "eulerCharacteristic = 2 * components - 2 * genus, genus >= 0");
         eq(e.genus, o.genus, "genus per component (oracle orbit counts)");
         eq(2 * std::accumulate(e.genus.begin(), e.genus.end(), 0), 2 * e.components - e.eulerCharacteristic(), "2 * sum(genus) = 2 * components - eulerCharacteristic");}
-    void sameEmbedding(const PlanarEmbedding &a, const PlanarEmbedding &b, const string &operation) {
+    template<class P>
+    void sameEmbedding(const P &a, const PlanarEmbedding &b, const string &operation) {
         check(a.n == b.n && a.m == b.m && a.components == b.components && a.first == b.first && a.next == b.next && a.prev == b.prev, operation);
         check(a.face == b.face && a.component == b.component && a.outer == b.outer && a.faces == b.faces && a.genus == b.genus, operation);}
     int commonFaceBrute(const Graph &g, const Oracle &o, int u, int v) {
@@ -139,14 +217,26 @@ namespace {
             for (int a : o.faces[f]) { hu |= g.arcs[a].from == u; hv |= g.arcs[a].from == v; }
             if (hu && hv) { return f; }}
         return -1;}
-    void verifyDualTree(const PlanarEmbedding &e, const Graph &g, const Oracle &o) {
-        int n = g.n, m = int(g.edges.size()), k = int(o.faces.size());
+    // Each arc of g once in the list of its left face, and the lists of the header's dual graph in another order.
+    void verifyDual(const LiteEmbedding &e, const Graph &g, const Oracle &o) {
+        vector<vector<pair<int, lng>>> want(o.faces.size());
+        for (int a : e.at) { want[o.face[a]].push_back({o.face[g.arcs[a].rev], g.arcs[a].w}); }
+        auto have = dualGraphLite(e.l), full = lists(PlanarEmbedding(g).dualGraph());
+        check(have == want, "dualGraphLite lists");
+        for (auto *x : {&have, &full}) { for (auto &l : *x) { sort(l.begin(), l.end()); }}
+        check(have == full, "dualGraphLite equals dualGraph as lists");}
+    void verifyDual(const PlanarEmbedding &e, const Graph &g, const Oracle &o) {
+        int m = int(g.edges.size()), k = int(o.faces.size());
         for (int rep = 0; rep < 2; ++rep) {
             Graph d = e.dualGraph();
             check(d.n == k && !d.directed && int(d.edges.size()) == m, "dualGraph shape");
             for (int i = 0; i < m; ++i) {
                 auto x = d.edges[i];
-                if (fails(x.u == o.face[2 * i] && x.v == o.face[2 * i + 1] && x.w == g.edges[i].w)) { check(false, "dualGraph edge " + str(i) + " joins face[2e], face[2e+1] with weight w"); }}}
+                if (fails(x.u == o.face[2 * i] && x.v == o.face[2 * i + 1] && x.w == g.edges[i].w)) { check(false, "dualGraph edge " + str(i) + " joins face[2e], face[2e+1] with weight w"); }}}}
+    template<class P>
+    void verifyDualTree(const P &e, const Graph &g, const Oracle &o) {
+        int n = g.n, m = int(g.edges.size()), k = int(o.faces.size());
+        verifyDual(e, g, o);
         TreeCotree want; Uf primal(n), dual(k);
         for (int i = 0; i < m; ++i) {
             if (primal.unite(g.edges[i].u, g.edges[i].v)) { want.tree.push_back(i); }}
@@ -160,7 +250,8 @@ namespace {
         eq(int(want.tree.size()), n - o.components, "|tree| = n - components");
         eq(int(want.cotree.size()), k - o.components, "|cotree| = faces - components");
         eq(int(want.leftover.size()), 2 * o.components - e.eulerCharacteristic(), "|leftover| = 2 * genus");}
-    void verifyCommon(const PlanarEmbedding &e, const Graph &g, const Oracle &o) {
+    template<class P>
+    void verifyCommon(const P &e, const Graph &g, const Oracle &o) {
         for (int u = 0; u < g.n; ++u) {
             for (int v = 0; v < g.n; ++v) {
                 if (u != v) { eq(e.commonFace(u, v), commonFaceBrute(g, o, u, v), "commonFace(" + str(u) + "," + str(v) + ")"); }}}}
@@ -186,7 +277,8 @@ namespace {
         MaxFlow<lng> mf(g.n);
         for (int i = 0; i < int(g.edges.size()); ++i) { mf.addEdge(g.edges[i].u, g.edges[i].v, capOf(g, cap, 2 * i), capOf(g, cap, 2 * i + 1)); }
         return mf.flow(s, t);}
-    void verifyCut(const PlanarEmbedding &e, const Graph &g, const vector<lng> &cap, int s, int t, lll expected) {
+    template<class P>
+    void verifyCut(P &e, const Graph &g, const vector<lng> &cap, int s, int t, lll expected) {
         int n = g.n, m = int(g.edges.size()), k = int(g.arcs.size());
         auto res = e.planarMinCutDual(s, t, cap); ++cut_queries;
         auto op = [&]() { return "planarMinCutDual(" + str(s) + "," + str(t) + (cap.empty() ? ",{})" : ",cap)") + (cap.empty() || k > 64 ? "" : " cap=" + str(cap)) + " arcs=" + str(res.arcs); };
@@ -222,7 +314,8 @@ namespace {
         for (int v = 0; v < n; ++v) {
             lll want = v == s ? expected : v == t ? -expected : lll(0);
             if (fails(net[v] == want)) { eq(net[v], want, op() + " net flow out of vertex " + str(v) + " flow=" + str(res.flow)); }}}
-    void verifyDisconnected(const PlanarEmbedding &e, const Graph &g, const vector<lng> &cap, int s, int t) {
+    template<class P>
+    void verifyDisconnected(P &e, const Graph &g, const vector<lng> &cap, int s, int t) {
         auto res = e.planarMinCutDual(s, t, cap); ++cut_queries;
         if (fails(res.value == 0 && res.arcs.empty() && res.flow == vector<lng>(g.edges.size(), 0))) { check(false, "planarMinCutDual(" + str(s) + "," + str(t) + ") disconnected gives value 0, no arcs, zero flow"); }}
     vector<vector<lng>> capVariants(std::mt19937_64 &rng, const Graph &g) {
@@ -234,7 +327,8 @@ namespace {
             else { res[1][a] = rng() % 3 ? lng(rng() % 6) : 0; }}
         return res;}
     // All ordered pairs: brute min cut when they share a face in a genus-0 component, the zero answer when disconnected.
-    void verifyCutsBrute(const PlanarEmbedding &e, const Graph &g, const Oracle &o, std::mt19937_64 &rng) {
+    template<class P>
+    void verifyCutsBrute(P &e, const Graph &g, const Oracle &o, std::mt19937_64 &rng) {
         vector<vector<char>> share(g.n, vector<char>(g.n));
         for (int s = 0; s < g.n; ++s) {
             for (int t = 0; t < g.n; ++t) { share[s][t] = s != t && commonFaceBrute(g, o, s, t) != -1; }}
@@ -310,6 +404,41 @@ namespace {
             if (l == -1 || pair(xy[v].second, xy[v].first) < pair(xy[l].second, xy[l].first)) { l = v; }}
         for (int c = 0; c < o.components; ++c) { res[c] = rot[low[c]].empty() ? o.outer[c] : o.face[rot[low[c]].back()]; }
         return res;}
+    vector<pair<int, int>> facePairs(std::mt19937_64 &rng, const Graph &g, const auto &e, int count) {
+        vector<pair<int, int>> res;
+        while (int(res.size()) < count) {
+            auto &f = e.faces[rng() % e.faces.size()];
+            if (f.size() < 2) { continue; }
+            int s = g.arcs[f[rng() % f.size()]].from, t = g.arcs[f[rng() % f.size()]].from;
+            if (s != t) { res.push_back({s, t}); }}
+        return res;}
+    // The Lite forms of a simple graph through the checks of the full type, and equal to it; of a drawing when xy is given, by any rotation.
+    void verifyLite(const Graph &given, std::mt19937_64 rng, bool brute, const vector<Pt> &xy = {}) {
+        if (!isSimple(given)) { return; }
+        string before = std::exchange(context, context + " Lite forms");
+        Graph g = given;
+        if (!xy.empty()) { g.adj = drawingRotation(g, xy, false); }
+        g = inArcOrder(g);
+        Graph any = g;
+        for (auto &l : any.adj) { std::shuffle(l.begin(), l.end(), rng); }
+        Oracle o = orbit(g, g.adj);
+        LiteEmbedding e(g, xy.empty() ? PlanarEmbeddingLite(lists(g)) : fromDrawingLite(lists(any), xy));
+        compare(e, g, o, xy.empty() ? o.outer : drawingOuter(xy, g.adj, o));
+        auto unit = xy.empty() ? PlanarEmbeddingLite(plainLists(g)) : fromDrawingLite(plainLists(any), xy);
+        check(unit.to == e.l.to && unit.next == e.l.next && unit.outer == e.l.outer && unit.w == vector<lng>(e.at.size(), 1), "lite lists without weights");
+        auto full = xy.empty() ? PlanarEmbedding(g) : PlanarEmbedding::fromDrawing(any, xy);
+        sameEmbedding(e, full, "Lite embedding equals the header's");
+        if (g.n <= 12) { verifyCommon(e, g, o); }
+        verifyDualTree(e, g, o);
+        if (brute) { verifyCutsBrute(e, g, o, rng); }
+        if (g.edges.empty()) { context = before; return; }
+        for (auto [s, t] : facePairs(rng, g, e, 4)) {
+            eq(e.commonFace(s, t), full.commonFace(s, t), "Lite commonFace equals the header's");
+            if (o.genus[o.component[s]] != 0) { continue; }
+            for (auto &cap : capVariants(rng, g)) {
+                auto a = e.planarMinCutDual(s, t, cap), b = full.planarMinCutDual(s, t, cap);
+                check(a.value == b.value && a.flow == b.flow, "Lite cut value and flow equal the header's");}}
+        context = before;}
     // Full check of a drawing: embedding against the oracle, area signs, Euler, commonFace, dual, tree-cotree, and cuts when brute is set.
     PlanarEmbedding verifyDrawing(const Drawing &d, std::mt19937_64 &rng, bool small, bool brute) {
         const Graph &g = d.g;
@@ -332,6 +461,7 @@ namespace {
             verifyCommon(e, g, o);}
         verifyDualTree(e, g, o);
         if (brute) { verifyCutsBrute(e, g, o, rng); }
+        verifyLite(g, rng, brute, d.xy);
         return e;}
     // Triangle 0-1-2 (genus 0) and K3,3 on 3..8 (default rotation, genus >= 1), unit weights.
     Graph triangleK33() {
@@ -458,17 +588,11 @@ namespace {
                 vector<int> size(o.components);
                 for (int v = 0; v < n; ++v) { size[o.component[v]] += o.genus[o.component[v]] == 0; }
                 if (!mixed && std::ranges::any_of(size, [](int k) { return k >= 2; })) { mixed = true; ++mixed_rotations; verifyCutsBrute(e, g, o, rng); }}
+            verifyLite(g, rng, true);
             ++cases;}
         cout << "PASS random rotations of multigraphs with loops n<=7 m<=10 rounds=" << rounds << " (orbits, genus, CSR, commonFace, dual, tree-cotree; brute cuts on " << genus0_rotations << " genus-0 rotations and in the genus-0 components of " << mixed_rotations << " mixed-genus rotations)\n";}
-    vector<pair<int, int>> facePairs(std::mt19937_64 &rng, const Graph &g, const PlanarEmbedding &e, int count) {
-        vector<pair<int, int>> res;
-        while (int(res.size()) < count) {
-            auto &f = e.faces[rng() % e.faces.size()];
-            if (f.size() < 2) { continue; }
-            int s = g.arcs[f[rng() % f.size()]].from, t = g.arcs[f[rng() % f.size()]].from;
-            if (s != t) { res.push_back({s, t}); }}
-        return res;}
-    void verifyCutsFlow(const PlanarEmbedding &e, const Graph &g, std::mt19937_64 &rng, int pairs, lng cmax) {
+    template<class P>
+    void verifyCutsFlow(P &e, const Graph &g, std::mt19937_64 &rng, int pairs, lng cmax) {
         int k = int(g.arcs.size());
         for (auto [s, t] : facePairs(rng, g, e, pairs)) {
             check(e.commonFace(s, t) != -1, "sampled pair shares a face");
@@ -517,6 +641,7 @@ namespace {
             compare(pe, g, o, o.outer);
             eq(int(pe.faces.size()), shape ? 2 : 1, "faces count");
             verifyDualTree(pe, g, o);
+            verifyLite(g, rng, false);
             for (int q = 0; q < 3; ++q) {
                 int s = int(rng() % ulng(big)), t = int(rng() % ulng(big));
                 if (s == t) { continue; }
@@ -577,6 +702,7 @@ namespace {
             check(e.genus[e.component[qv[0]]] >= 1, "mixed: K3,3 or K4 component has genus >= 1");
             for (int v : pv) { check(e.genus[e.component[v]] == 0, "mixed: drawing components have genus 0"); }
             verifyDualTree(e, g, o);
+            verifyLite(g, rng, false);
             for (auto &cap : capVariants(rng, g)) {
                 vector<lng> sub(cap.empty() ? 0 : d.g.arcs.size());
                 for (int a = 0; a < int(sub.size()); ++a) { sub[a] = cap[2 * pe[a / 2] + a % 2]; }
@@ -595,6 +721,40 @@ namespace {
                     verifyDisconnected(e, g, cap, S, T); verifyDisconnected(e, g, cap, T, S);}}
             ++cases;}
         cout << "PASS mixed-genus graphs (drawing n<=10 plus K3,3 or genus-1 K4) rounds=" << rounds << " (genus per component, orbits, dual, tree-cotree; cuts in the planar component versus brute and MaxFlow; cross-component zero cuts) cut_queries=" << cut_queries - before << "\n";}
+    void text(const string &actual, const string &expected, const string &op) {
+        ++checks;
+        if (actual != expected) { throw std::runtime_error("printing operation=" + op + " expected=" + expected + " actual=" + actual); }}
+    // Printing (05-testing.md, Coverage): literal text of every struct on a drawn triangle beside an isolated vertex, and of empty values.
+    void printing() {
+        context = "printing";
+        Graph g(4), none(0); g.addEdge(0, 1, 1); g.addEdge(1, 2, 2); g.addEdge(2, 0, 3);
+        const vector<Pt> xy{{0, 0}, {1, 0}, {0, 1}, {5, 5}};
+        auto e = PlanarEmbedding::fromDrawing(g, xy);
+        const string tail = "face: {0, 1, 0, 1, 0, 1}\n", ends = "component: {0, 0, 0, 1}\nouter: {1, 2}\ngenus: {0, 0}\n";
+        const string no_tail = "next: {}\nprev: {}\nface: {}\nfaces: {}\ncomponent: {}\nouter: {}\ngenus: {}\n";
+        text(printOf(e), "0 2 4\n5 3 1\n", "PlanarEmbedding <<");
+        text(viewOf(e), "first: {0, 2, 4, -1}\nnext: {2, 5, 4, 1, 0, 3}\nprev: {4, 3, 0, 5, 2, 1}\n" + tail + "faces: {{0, 2, 4}, {5, 3, 1}, {}}\n" + ends, "PlanarEmbedding hook");
+        text(printOf(PlanarEmbedding(none)), "", "empty PlanarEmbedding <<");
+        text(viewOf(PlanarEmbedding(none)), "first: {}\n" + no_tail, "empty PlanarEmbedding hook");
+        text(printOf(e.treeCotree()), "0 1\n2\n", "TreeCotree <<");
+        text(viewOf(e.treeCotree()), "tree: {0, 1}\ncotree: {2}\nleftover: {}\n", "TreeCotree hook");
+        text(printOf(TreeCotree()), "\n\n", "empty TreeCotree <<");
+        text(viewOf(TreeCotree()), "tree: {}\ncotree: {}\nleftover: {}\n", "empty TreeCotree hook");
+        text(printOf(e.planarMinCutDual(0, 1)), "3\n0 3\n1 -2 -2", "PlanarCut <<");
+        text(viewOf(e.planarMinCutDual(0, 1)), "value: 3\narcs: {0, 3}\nflow: {1, -2, -2}\n", "PlanarCut hook");
+        text(printOf(PlanarCut()), "0\n\n", "empty PlanarCut <<");
+        text(viewOf(PlanarCut()), "value: 0\narcs: {}\nflow: {}\n", "empty PlanarCut hook");
+        auto l = fromDrawingLite(lists(g), xy);
+        text(viewOf(l), "offset: {0, 2, 4, 6, 6}\nto: {1, 2, 2, 0, 0, 1}\nw: {1, 3, 2, 1, 3, 2}\nnext: {2, 5, 4, 1, 0, 3}\nprev: {4, 3, 0, 5, 2, 1}\n" + tail + "faces: {{0, 2, 4}, {1, 5, 3}, {}}\n" + ends, "PlanarEmbeddingLite hook");
+        text(viewOf(PlanarEmbeddingLite(lists(none))), "offset: {0}\nto: {}\nw: {}\n" + no_tail, "empty PlanarEmbeddingLite hook");
+        text(viewOf(treeCotreeLite(l)), "tree: {(0, 1), (0, 2)}\ncotree: {(1, 2)}\nleftover: {}\n", "TreeCotreeLite hook");
+        text(viewOf(TreeCotreeLite()), "tree: {}\ncotree: {}\nleftover: {}\n", "empty TreeCotreeLite hook");
+        text(viewOf(planarMinCutDualLite(l, 0, 1)), "value: 3\narcs: {(2, 1), (0, 1)}\nflow: {1, 2, -2, -1, -2, 2}\n", "PlanarCutLite hook");
+        // A negative capacity is outside the domain and must still end: the form asserts none of them.
+        const PlanarEmbeddingLite negative(vector<vector<pair<int, lng>>>{{{1, -1}}, {{0, -1}}});
+        check(planarMinCutDualLite(negative, 0, 1).value == 0, "planarMinCutDualLite ends on negative capacities");
+        text(viewOf(PlanarCutLite()), "value: 0\narcs: {}\nflow: {}\n", "empty PlanarCutLite hook");
+        cout << "PASS printing\n";}
     void invalid(const string &name) {
         Graph tri(3); tri.addEdge(0, 1); tri.addEdge(1, 2); tri.addEdge(2, 0);
         PlanarEmbedding te(tri);
@@ -624,6 +784,15 @@ namespace {
         else if (name == "drawing-coincident") { PlanarEmbedding::fromDrawing(tri, {{0, 0}, {0, 0}, {1, 1}}); }
         else if (name == "drawing-range") { PlanarEmbedding::fromDrawing(tri, {{0, 0}, {lng(1) << 62, 0}, {0, 1}}); }
         else if (name == "drawing-size") { PlanarEmbedding::fromDrawing(tri, {{0, 0}, {1, 0}}); }
+        else if (name == "lite-neighbour") { PlanarEmbeddingLite(vector<vector<int>>{{1}}); }
+        else if (name == "lite-one-sided") { PlanarEmbeddingLite(vector<vector<int>>{{1}, {}}); }
+        else if (name == "lite-common-range") { PlanarEmbeddingLite(lists(tri)).commonFace(0, 3); }
+        else if (name == "lite-cut-range") { planarMinCutDualLite(PlanarEmbeddingLite(lists(tri)), 0, 3); }
+        else if (name == "lite-cut-no-common-face") {
+            std::mt19937_64 rng(1); auto d = grid(rng, 4, 4, 0, 1, {0, 0}, 1);
+            planarMinCutDualLite(fromDrawingLite(lists(d.g), d.xy), 0, 10);}
+        else if (name == "lite-drawing-neighbour") { fromDrawingLite(vector<vector<int>>{{1, 2}, {0}}, {{0, 0}, {1, 0}}); }
+        else if (name == "lite-drawing-size") { fromDrawingLite(lists(tri), {{0, 0}, {1, 0}}); }
         else { throw std::runtime_error("unknown invalid probe " + name); }}
 } // namespace
 
@@ -634,7 +803,7 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); return 2; }}
-        handCases(); randomDrawings(); hugeDrawings(); randomRotations(); mixedComponents(); midDrawings(); large();
+        printing(); handCases(); randomDrawings(); hugeDrawings(); randomRotations(); mixedComponents(); midDrawings(); large();
         cout << "PASS planar_graph seed=" << seed << " mode=" << mode << " cases=" << cases << " cut_queries=" << cut_queries << " checks=" << checks << '\n';}
     catch (const std::exception &e) {
         cerr << "FAIL planar_graph seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

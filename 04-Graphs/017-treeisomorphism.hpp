@@ -5,7 +5,7 @@
 #include "../06-Miscellaneous/002-customhash.hpp"
 
 namespace treeiso_detail {
-    // T: O(n), M: O(n); BFS parents (-1 at r) and top-down order of the tree g rooted at r.
+    // D: g an undirected tree, r in [0, n); R: the parents, -1 at r, and a top-down order
     template<class G = Graph>
     pair<vector<int>, vector<int>> rooted(const G &g, int r) {
         assert(!g.directed && 0 <= r && r < g.n && g.arcs.size() == 2 * size_t(g.n - 1));
@@ -13,7 +13,7 @@ namespace treeiso_detail {
         assert(int(t.order.size()) == g.n);
         return {std::move(t.parent), std::move(t.order)};}
 
-    // T: O(n), M: O(n); rooted at the center, or at a virtual vertex n joined to both centers.
+    // D: g an undirected tree, n >= 1; R: as rooted at its center, or at a virtual vertex n joined to both centers
     template<class G = Graph>
     pair<vector<int>, vector<int>> centered(const G &g) {
         auto [par, order] = rooted(g, rooted(g, 0).se.back());
@@ -24,10 +24,11 @@ namespace treeiso_detail {
         if (k % 2 == 0) { par.pb(-1); par[c] = par[path[k / 2]] = g.n; order.insert(order.begin(), g.n); }
         return {par, order};}
 
-    // T: O(n), M: O(n); per-height tries order classes by height, then sorted child ids (prefix first); kids sorted by id.
     struct Classes {
+        // id[v] = the class rank by height, then by sorted child ids; kids = the children of v by id from start[v] on
         vector<int> id, start, kids;
 
+        // D: par[v] = -1 at a root, order holds each vertex before its children
         Classes(const vector<int> &par, const vector<int> &order) {
             int n = int(par.size()), h = 0, nodes, k = 0;
             vector<int> height(n), pos;
@@ -58,7 +59,7 @@ namespace treeiso_detail {
                     for (int u = head[t]; u != -1; u = sib[u]) { st.pb(u); }}}}
     };
 
-    // T: O(n), M: O(n); maps the first rooted tree onto the second (shifted past it), empty when the roots' classes differ.
+    // D: a, b as rooted or centered, n = the vertices of a, not counting a virtual one; N: {} when a and b differ
     inline vector<int> match(pair<vector<int>, vector<int>> a, const pair<vector<int>, vector<int>> &b, int n) {
         auto &[par, order] = a;
         int m = int(par.size()), r = order[0];
@@ -78,13 +79,15 @@ namespace treeiso_detail {
         return res;}
 } // namespace treeiso_detail
 
-// T: O(n), M: O(n); tree g, root in [0, n); ids in [0, K) equal iff subtrees are isomorphic, ordered as Classes.
+// T: O(n); M: O(n)
+// D: g an undirected tree, root in [0, n); R: ids 0, 1, ..., equal iff the subtrees are isomorphic, by height first
 template<class G = Graph>
 vector<int> rootedTreeClassification(const G &g, int root) {
     auto [par, order] = treeiso_detail::rooted(g, root);
     return treeiso_detail::Classes(par, order).id;}
 
-// T: O(n), M: O(n); Monte Carlo prod(x[height] + child) mod 2^61 - 1, x from seed; a non-isomorphic pair collides w.p. <= n / (2^61 - 1).
+// T: O(n); M: O(n)
+// D: as rootedTreeClassification; R: a hash per subtree, equal if isomorphic, else with probability < n / (2^61 - 1)
 template<class G = Graph>
 vector<ulng> rootedTreeHash(const G &g, int root, ulng seed = CustomHash::rnd) {
     constexpr ulng P = (ulng(1) << 61) - 1;
@@ -101,7 +104,8 @@ vector<ulng> rootedTreeHash(const G &g, int root, ulng seed = CustomHash::rnd) {
         res[p] = z >= P ? z - P : z;}
     return res;}
 
-// T: O(n), M: O(n); tree g; ids in [0, K) equal iff g rooted at u and at v are isomorphic (automorphism orbits).
+// T: O(n); M: O(n)
+// D: g an undirected tree, n >= 1; R: ids 0, 1, ..., equal for u and v iff g rooted at u and at v are isomorphic
 template<class G = Graph>
 vector<int> allRootsClassification(const G &g) {
     auto [par, order] = treeiso_detail::centered(g);
@@ -118,18 +122,21 @@ vector<int> allRootsClassification(const G &g) {
     for (int &x : orbit) { x -= m - g.n; }
     return orbit;}
 
-// T: O(n), M: O(n); trees g rooted at r and h rooted at s; res[v] in h for each v of g, empty when not isomorphic.
+// T: O(n); M: O(n)
+// D: g, h undirected trees with roots r and s, n = the vertices of both; R: the vertex of h for each vertex of g; N: {}
 template<class G = Graph, class H = Graph>
 vector<int> rootedTreeIsomorphism(const G &g, int r, const H &h, int s) {
     return treeiso_detail::match(treeiso_detail::rooted(g, r), treeiso_detail::rooted(h, s), g.n);}
 
-// T: O(n), M: O(n); trees g and h; res[v] in h for each v of g, empty when not isomorphic.
+// T: O(n); M: O(n)
+// D: g and h undirected trees, n >= 1; R: the vertex of h for each vertex of g; N: {}
 template<class G = Graph, class H = Graph>
 vector<int> unrootedTreeIsomorphism(const G &g, const H &h) {
     if (g.n != h.n) { return {}; }
     return treeiso_detail::match(treeiso_detail::centered(g), treeiso_detail::centered(h), g.n);}
 
-// T: O(n), M: O(n); tree g; root = -1 is unrooted: the center's string, or both halves' strings for two centers.
+// T: O(n); M: O(n)
+// D: g an undirected tree, n >= 1, root in [-1, n); R: equal iff the trees are isomorphic, for root = -1 without a root
 template<class G = Graph>
 string treeCanonicalString(const G &g, int root = -1) {
     auto [par, order] = root == -1 ? treeiso_detail::centered(g) : treeiso_detail::rooted(g, root);
@@ -142,7 +149,8 @@ string treeCanonicalString(const G &g, int root = -1) {
         for (int i = cl.start[v + 1] - 1; i >= cl.start[v]; --i) { st.pb(cl.kids[i]); }}
     return res;}
 
-// T: O(n), M: O(n); tree g; root = -1 counts all automorphisms, else those fixing root; M needs M(int) and *=.
+// T: O(n); M: O(n)
+// D: g an undirected tree, n >= 1, root in [-1, n), M has M(int) and *=; R: those that fix root, all for root = -1
 template<class M, class G = Graph>
 M automorphismCount(const G &g, int root = -1) {
     auto [par, order] = root == -1 ? treeiso_detail::centered(g) : treeiso_detail::rooted(g, root);

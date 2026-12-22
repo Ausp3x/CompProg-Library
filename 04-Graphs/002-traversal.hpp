@@ -1,14 +1,22 @@
 #pragma once
+
 #include "../01-Core/01-template.hpp"
 #include "001-graph.hpp"
 
-// T: O(1), M: O(n); closed walk vertices[0..k] along arcs[0..k), both empty when absent.
+// T: O(1); M: O(n)
+// R: arcs[i] = an arc vertices[i] -> vertices[i + 1], back to vertices[0], no vertex twice before; N: both empty
 struct CycleWitness {
     vector<int> vertices, arcs;
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const CycleWitness &c) { return graph_detail::writeLines(os, c.vertices, c.arcs); }
+    template<class Out> friend void debugView(const CycleWitness &c, Out &out) { out("vertices", c.vertices); out("arcs", c.arcs); }
 };
 
-// T: O(n), M: O(n); unreached parent, parent_arc, depth and root entries are -1.
+// T: O(n); M: O(n)
+// D: n >= 0
 struct TraversalResult {
+    // parent[v], parent_arc[v] = the tree edge into v, -1 without one; depth[v], root[v] = -1 where v is unreached
     vector<int> order, parent, parent_arc, depth, root, postorder;
     CycleWitness cycle;
 
@@ -16,13 +24,19 @@ struct TraversalResult {
         assert(n >= 0);
         parent.assign(n, -1); parent_arc.assign(n, -1);
         depth.assign(n, -1); root.assign(n, -1);}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const TraversalResult &t) {
+        return graph_detail::writeLines(os, t.order, t.parent, t.parent_arc, t.depth, t.root, t.postorder, t.cycle);}
+    template<class Out> friend void debugView(const TraversalResult &t, Out &out) {
+        out("order", t.order); out("parent", t.parent); out("parent_arc", t.parent_arc); out("depth", t.depth);
+        out("root", t.root); out("postorder", t.postorder); out("cycle", t.cycle);}
 };
 
 namespace traversal_detail {
-    // T: O(n), M: O(n); tree path from the LCA of arc a's ends to a.from, then a, then back.
+    // D: a closes a cycle with tree arcs; R: the tree path from the common ancestor to a.from, a, the path back
     template<class G = Graph>
-    CycleWitness treeCycle(const G &g, const vector<int> &parent_arc,
-                           const vector<int> &depth, int a) {
+    CycleWitness treeCycle(const G &g, const vector<int> &parent_arc, const vector<int> &depth, int a) {
         int u = g.arcs[a].from, v = g.arcs[a].to;
         vector<int> left, right;
         while (u != v) {
@@ -38,7 +52,8 @@ namespace traversal_detail {
         return out;}
 } // namespace traversal_detail
 
-// T: O(n + m + k), M: O(n); k sources seeded first in order, ties follow source then arc order.
+// T: O(n + m + k); M: O(n)
+// D: sources in [0, n), k = sources.size(); R: the order of a FIFO queue, postorder and cycle empty
 template<class G = Graph>
 TraversalResult bfs(const G &g, const vector<int> &sources) {
     TraversalResult out(g.n);
@@ -56,7 +71,8 @@ TraversalResult bfs(const G &g, const vector<int> &sources) {
             out.order.push_back(v);}}
     return out;}
 
-// T: O(n + m + k), M: O(n); iterative recursive-order DFS from each unreached source in turn.
+// T: O(n + m + k); M: O(n)
+// D: sources in [0, n), k = sources.size(); R: the recursive orders, cycle = the first one closed, if any
 template<class G = Graph>
 TraversalResult dfs(const G &g, const vector<int> &sources) {
     TraversalResult out(g.n);
@@ -68,7 +84,7 @@ TraversalResult dfs(const G &g, const vector<int> &sources) {
         state[s] = 1; path.push_back(s); out.order.push_back(s);
         while (!path.empty()) {
             int u = path.back(), next = -1;
-            int skip = g.directed || out.parent_arc[u] == -1 ? -1 : g.arcs[out.parent_arc[u]].rev;
+            int skip = out.parent_arc[u] == -1 ? -1 : g.arcs[out.parent_arc[u]].rev;
             const auto &adj = g[u];
             while (next == -1 && pos[u] < int(adj.size())) {
                 int a = adj[pos[u]++], v = g.arcs[a].to;
@@ -83,20 +99,28 @@ TraversalResult dfs(const G &g, const vector<int> &sources) {
                 state[u] = 2; out.postorder.push_back(u); path.pop_back();}}}
     return out;}
 
-// T: O(n + m), M: O(n); DFS from every vertex in order, and its first cycle.
+// T: O(n + m); M: O(n)
+// R: dfs from every vertex in order, cycle = a cycle of g, if any
 template<class G = Graph>
 TraversalResult dfsForest(const G &g) {
     vector<int> sources(g.n); iota(sources.begin(), sources.end(), 0);
     return dfs(g, sources);}
 
-// T: O(1), M: O(n); components numbered by increasing minimum vertex.
+// T: O(1); M: O(n)
 struct ComponentsResult {
     int count = 0;
+    // id[v] = the component of v, by increasing least vertex; groups[i] = the vertices of component i
     vector<int> id;
     vector<vector<int>> groups;
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const ComponentsResult &c) { return graph_detail::writeLines(os, c.count, c.id, c.groups); }
+    template<class Out> friend void debugView(const ComponentsResult &c, Out &out) {
+        out("count", c.count); out("id", c.id); out("groups", c.groups);}
 };
 
-// T: O(n + m), M: O(n); undirected only.
+// T: O(n + m); M: O(n)
+// D: undirected g
 template<class G = Graph>
 ComponentsResult connectedComponents(const G &g) {
     assert(!g.directed);
@@ -111,14 +135,21 @@ ComponentsResult connectedComponents(const G &g) {
                 if (out.id[v] == -1) { out.id[v] = out.id[s]; group.push_back(v); }}}}
     return out;}
 
-// T: O(1), M: O(n); on failure color is partial (-1 unvisited) and cycle is odd.
+// T: O(1); M: O(n)
+// R: color = a coloring in {0, 1}; N: ok = false, color partial (-1 unvisited), cycle = an odd cycle
 struct BipartiteResult {
     bool ok = true;
     vector<int> color;
     CycleWitness cycle;
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const BipartiteResult &b) { return graph_detail::writeLines(os, b.ok, b.color, b.cycle); }
+    template<class Out> friend void debugView(const BipartiteResult &b, Out &out) {
+        out("ok", b.ok); out("color", b.color); out("cycle", b.cycle);}
 };
 
-// T: O(n + m), M: O(n); undirected only.
+// T: O(n + m); M: O(n)
+// D: undirected g
 template<class G = Graph>
 BipartiteResult bipartiteCheck(const G &g) {
     assert(!g.directed);
@@ -141,7 +172,8 @@ BipartiteResult bipartiteCheck(const G &g) {
 
 enum class ArcKind { None = -1, Tree, Back, Forward, Cross };
 
-// T: O(n + m), M: O(n + m); t from dfs or dfsForest of g; both arcs of an undirected tree edge are Tree, a loop is Back.
+// T: O(n + m); M: O(n + m)
+// D: t = dfs or dfsForest of g; R: a kind per arc, both arcs of an undirected tree edge Tree, a loop Back
 template<class G = Graph>
 vector<ArcKind> classifyArcs(const G &g, const TraversalResult &t) {
     assert(int(t.parent_arc.size()) == g.n && t.order.size() == t.postorder.size());
@@ -160,7 +192,8 @@ vector<ArcKind> classifyArcs(const G &g, const TraversalResult &t) {
 
 enum class BfsArcKind { None = -1, Tree, Level, Forward, Reverse };
 
-// T: O(n + m), M: O(m); t from bfs of g; both arcs of an undirected tree edge are Tree, a loop is Level.
+// T: O(m); M: O(m)
+// D: t = bfs of g; R: a kind per arc, both arcs of an undirected tree edge Tree, a loop Level
 template<class G = Graph>
 vector<BfsArcKind> classifyBfsArcs(const G &g, const TraversalResult &t) {
     assert(int(t.depth.size()) == g.n && t.postorder.empty());
@@ -174,7 +207,8 @@ vector<BfsArcKind> classifyBfsArcs(const G &g, const TraversalResult &t) {
         else { res[a] = BfsArcKind::Reverse; }}
     return res;}
 
-// T: O(n + d), M: O(n + d); radius >= 0, induced on the vertices within radius hops of center (out-arcs), in BFS order; d = degree sum of those vertices.
+// T: O(n + d); M: O(n + d)
+// D: radius >= 0, d = the degree sum of the vertices kept; R: induced on the vertices within radius hops, in BFS order
 template<class G = Graph>
 Subgraph egoGraph(const G &g, int center, int radius) {
     assert(0 <= center && center < g.n && radius >= 0);

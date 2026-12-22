@@ -1,4 +1,6 @@
 #include "../../04-Graphs/008-scc.hpp"
+#include "../../04-Graphs/008-scc_lite.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -19,7 +21,32 @@ namespace {
         for (int k = 0; k < g.n; ++k) { for (int i = 0; i < g.n; ++i) {
             for (int j = 0; j < g.n; ++j) { r[i][j] |= r[i][k] && r[k][j]; }}}
         return r;}
-    template<class G>
+    // The operations under test: the header's, and the Lite forms behind the header's interface, each result required
+    // identical to the header's.
+    struct Full {
+        static constexpr bool LITE = false;
+        template<class G> static auto tarjan(const G &g) { return tarjanScc(g); }
+        template<class G> static auto kosaraju(const G &g) { return kosarajuScc(g); }
+        template<class G> static auto augment(const G &g, const SccResult &r) { return strongConnectivityAugmentation(g, r); }
+        template<class G> static auto realize(const G &g) { return reachabilityRealization(g); }
+    };
+    struct Lite {
+        static constexpr bool LITE = true;
+        static vector<vector<int>> heads(const Graph &g) {
+            vector<vector<int>> adj(g.n);
+            for (const auto &e : g.edges) { adj[e.u].push_back(e.v); }
+            return adj;}
+        static SccResult tarjan(const Graph &g) {
+            auto r = tarjanSccLite(heads(g)); auto full = tarjanScc(g);
+            check(r.component == full.component && r.groups == full.groups, "tarjanSccLite identical to the header's");
+            return {r.component, r.groups};}
+        static auto augment(const Graph &g, const SccResult &r) { return strongConnectivityAugmentation(g, r); }
+        static auto realize(const Graph &g) {
+            auto r = reachabilityRealizationLite(heads(g));
+            check(r == reachabilityRealization(g), "reachabilityRealizationLite identical to the header's");
+            return r;}
+    };
+    template<class E = Full, class G>
     void result(const G &g, const SccResult &r, const vector<vector<uint8_t>> &reach) {
         check(int(r.component.size()) == g.n, "component domain");
         int k = int(r.groups.size()); vector<int> count(g.n);
@@ -56,7 +83,7 @@ namespace {
         for (int c = 0; c < k; ++c) { if (sink[c]) { attracting.push_back(c); }}
         check(attractingComponents(g, r) == attracting, "attracting components (closure)");
         check(isSemiconnected(g, r) == semi, "semiconnected iff every pair comparable (closure)");
-        auto added = strongConnectivityAugmentation(g, r);
+        auto added = E::augment(g, r);
         if (k >= 2) { check(!reach[added[0].first][added[0].second], "first augmentation arc is unreachable (CSES 1682 witness)"); }
         int sources = int(std::count(source.begin(), source.end(), 1)), sinks = int(attracting.size());
         check(int(added.size()) == (k <= 1 ? 0 : max(sources, sinks)), "augmentation size max(sources, sinks)");
@@ -166,10 +193,11 @@ namespace {
         sort(closing.begin(), closing.end());
         for (auto [u, v] : closing) { res.push_back({v, u}); }
         return res;}
-    template<class G>
+    template<class E = Full, class G>
     void graphCase(const G &g, const vector<vector<uint8_t>> &reach) {
-        result(g, tarjanScc(g), reach); result(g, kosarajuScc(g), reach);
-        auto arcs = reachabilityRealization(g); Graph h(g.n, true);
+        result<E>(g, E::tarjan(g), reach);
+        if constexpr (!E::LITE) { result(g, E::kosaraju(g), reach); }
+        auto arcs = E::realize(g); Graph h(g.n, true);
         for (auto [u, v] : arcs) {
             check(0 <= u && u < g.n && 0 <= v && v < g.n && u != v, "realization arc domain, no loops");
             h.addEdge(u, v);}
@@ -178,7 +206,8 @@ namespace {
         int count = realizationCount(g, reach);
         if (g.n <= 4) { check(exhaustiveRealization(g) == count, "count formula equals exhaustive minimum"); }
         check(int(arcs.size()) == count, "realization minimum");
-        check(arcs == realizationOrder(g, reach), "realization exact documented order");}
+        check(arcs == realizationOrder(g, reach), "realization exact documented order");
+        if constexpr (!E::LITE && std::is_same_v<G, Graph>) { graphCase<Lite>(g, reach); }}
     void runCase(const Graph &g) {
         ++cases; context = show(g); auto reach = closure(g);
         std::mt19937_64 rng(seed ^ ulng(cases) * 0x9E3779B97F4A7C15ULL); weight.assign(g.n, 0);
@@ -222,24 +251,24 @@ namespace {
                 for (auto e : g.edges) { relabeled.addEdge(permutation[e.u], permutation[e.v], 0); }
                 runCase(relabeled);}}
         cout << "PASS random multigraph closure, reversal/relabeling and extreme ignored weights rounds=" << rounds << '\n';}
-    template<class G>
+    template<class E = Full, class G>
     void largeCase(const G &g, bool cycle) {
         vector<lng> w(g.n); lll total = 0;
         for (int u = 0; u < g.n; ++u) { w[u] = (lng(1) << 62) - u; total += w[u]; }
-        for (int method = 0; method < 2; ++method) {
-            auto r = method ? kosarajuScc(g) : tarjanScc(g);
+        for (int method = 0; method < (E::LITE ? 1 : 2); ++method) {
+            auto r = method ? kosarajuScc(g) : E::tarjan(g);
             check(int(r.groups.size()) == (cycle ? 1 : g.n), "large partition size");
             for (int u = 0; u < g.n; ++u) { check(r.component[u] == (cycle ? 0 : u), "large component order"); }
             auto dag = condensationDag(g, r);
             check(int(dag.edges.size()) == (cycle ? 0 : g.n - 1), "large condensation size");
             check(attractingComponents(g, r) == vector<int>{cycle ? 0 : g.n - 1}, "large attracting component");
             check(isSemiconnected(g, r), "large semiconnected");
-            check(strongConnectivityAugmentation(g, r) == (cycle ? vector<pair<int, int>>{} : vector<pair<int, int>>{{g.n - 1, 0}}),
+            check(E::augment(g, r) == (cycle ? vector<pair<int, int>>{} : vector<pair<int, int>>{{g.n - 1, 0}}),
                   "large augmentation closes the chain");
             auto [value, walk] = maximumWeightWalk(g, r, w);
             check(value == total && walk.size() == r.groups.size(), "large walk takes every vertex");
             for (int i = 0; i < int(walk.size()); ++i) { check(walk[i] == i, "large walk order"); }}
-        auto arcs = reachabilityRealization(g);
+        auto arcs = E::realize(g);
         check(int(arcs.size()) == (cycle ? g.n : g.n - 1), "large realization size");
         // Chain: the only minimum realization is the chain. Cycle: n arcs with distinct tails tracing one Hamiltonian cycle.
         vector<int> succ(g.n, -1);
@@ -250,7 +279,8 @@ namespace {
         for (int i = 0; i < (cycle ? g.n : g.n - 1); ++i) {
             check(!seen[u] && (cycle || succ[u] == u + 1), "large realization traces the chain or a Hamiltonian cycle");
             seen[u] = 1; u = succ[u];}
-        check(u == (cycle ? 0 : g.n - 1), "large realization closes");}
+        check(u == (cycle ? 0 : g.n - 1), "large realization closes");
+        if constexpr (!E::LITE && std::is_same_v<G, Graph>) { largeCase<Lite>(g, cycle); }}
     void boundaries() {
         int n = mode == "quick" ? 20000 : mode == "full" ? 200000 : 500000;
         Graph g(n, true);
@@ -270,6 +300,17 @@ namespace {
         twin.addEdge(0, 3); twin.addEdge(3, 0); twin.addEdge(1, 2); twin.addEdge(2, 1);
         runCase(twin);
         cout << "PASS stack-safe chains/cycles n=" << n << " with sink/semiconnected/augmentation/walk/realization, cross-edge regression, result ownership and graph mutation\n";}
+    // Printing (05-testing.md, Coverage).
+    void printing() {
+        context = "printing";
+        Graph g(4, true); g.addEdge(3, 1); g.addEdge(1, 3); g.addEdge(1, 0); g.addEdge(0, 2);
+        auto r = tarjanScc(g);
+        check(printOf(SccResult{}) == "", "empty SccResult <<");
+        check(printOf(r) == "1 0 2 0\n3 1\n0\n2", "SccResult <<");
+        check(viewOf(SccResult{}) == "component: {}\ngroups: {}\n" && viewOf(SccResultLite{}) == viewOf(SccResult{}), "empty SccResult hooks");
+        check(viewOf(r) == "component: {1, 0, 2, 0}\ngroups: {{3, 1}, {0}, {2}}\n"
+              && viewOf(tarjanSccLite(Lite::heads(g))) == viewOf(r), "SccResult hooks");
+        cout << "PASS printing: << and debugView of SccResult and its Lite form\n";}
     void invalid(const string &name) {
         Graph g(2);
         if (name == "tarjan-undirected") { tarjanScc(g); }
@@ -289,6 +330,8 @@ namespace {
         else if (name == "attracting-size-large") { attractingComponents(Graph(2, true), SccResult{vector<int>(3), {{0, 1}}}); }
         else if (name == "semi-size-large") { isSemiconnected(Graph(2, true), SccResult{vector<int>(3), {{0, 1}}}); }
         else if (name == "walk-size-large") { Graph d(2, true); maximumWeightWalk(d, tarjanScc(d), {0, 0, 0}); }
+        else if (name == "lite-head") { reachabilityRealizationLite({{2}, {}}); }
+        else if (name == "lite-head-negative") { reachabilityRealizationLite({{-1}, {}}); }
         else { throw std::runtime_error("unknown invalid probe " + name); }}
 } // namespace
 
@@ -299,6 +342,6 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); return 2; }}
-        exhaustive(); randomCases(); boundaries();
+        exhaustive(); randomCases(); boundaries(); printing();
         cout << "PASS SCC seed=" << seed << " mode=" << mode << " cases=" << cases << " checks=" << checks << '\n';} catch (const std::exception &e) {
         cerr << "FAIL SCC seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

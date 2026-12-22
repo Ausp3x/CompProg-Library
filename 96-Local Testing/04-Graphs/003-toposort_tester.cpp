@@ -1,4 +1,6 @@
 #include "../../04-Graphs/003-toposort.hpp"
+#include "../../04-Graphs/003-toposort_lite.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -53,23 +55,63 @@ namespace {
         check(r.cycle.vertices.empty() && r.cycle.arcs.empty(), name + " DAG empty cycle");
         check(valid(g, r.order), name + " permutation with every arc forward");
         if (exact) { check(r.order == *exact, name + " order equals the enumerated extreme"); }}
-    template<class G>
+    // The operations under test: the header's, and the Lite forms behind the header's interface, each result required
+    // identical to the header's (a Lite cycle gives the vertices, whose arcs the tree walk of the header's supplies).
+    struct Full {
+        static constexpr bool LITE = false;
+        template<class G> static auto sort(const G &g) { return topologicalSort(g); }
+        template<class G> static auto smallest(const G &g) { return topologicalSortSmallest(g); }
+        template<class G> static auto largest(const G &g) { return topologicalSortLargest(g); }
+        template<class G> static auto earliest(const G &g) { return topologicalSortEarliest(g); }
+        template<class G> static auto dfs(const G &g) { return topologicalSortDfs(g); }
+        template<class G> static auto layers(const G &g) { return topologicalGenerations(g); }
+        template<class G> static auto all(const G &g, int limit) { return allTopologicalSorts(g, limit); }
+    };
+    vector<vector<int>> heads(const Graph &g) {
+        vector<vector<int>> adj(g.n);
+        for (const auto &e : g.edges) { adj[e.u].push_back(e.v); }
+        return adj;}
+    struct Lite {
+        static constexpr bool LITE = true;
+        static CycleWitness cycle(const vector<int> &vertices, const CycleWitness &full, const string &name) {
+            check(vertices == full.vertices, name + " cycle identical to the header's");
+            return {vertices, full.arcs};}
+        static TopologicalResult result(const TopologicalResultLite &r, const TopologicalResult &full, const string &name) {
+            check(r.acyclic == full.acyclic && r.order == full.order && r.unique == full.unique, name + " identical to the header's");
+            return {r.acyclic, r.order, cycle(r.cycle, full.cycle, name), r.unique};}
+        static auto sort(const Graph &g) { return result(topologicalSortLite(heads(g)), topologicalSort(g), "topologicalSortLite"); }
+        static auto smallest(const Graph &g) {
+            return result(topologicalSortSmallestLite(heads(g)), topologicalSortSmallest(g), "topologicalSortSmallestLite");}
+        static auto largest(const Graph &g) {
+            return result(topologicalSortLargestLite(heads(g)), topologicalSortLargest(g), "topologicalSortLargestLite");}
+        static auto earliest(const Graph &g) {
+            return result(topologicalSortEarliestLite(heads(g)), topologicalSortEarliest(g), "topologicalSortEarliestLite");}
+        static auto dfs(const Graph &g) { return result(topologicalSortDfsLite(heads(g)), topologicalSortDfs(g), "topologicalSortDfsLite"); }
+        static GenerationsResult layers(const Graph &g) {
+            auto r = topologicalGenerationsLite(heads(g)); auto full = topologicalGenerations(g);
+            return {r.acyclic, r.layers, cycle(r.cycle, full.cycle, "topologicalGenerationsLite")};}
+        static auto all(const Graph &g, int limit) {
+            auto r = allTopologicalSortsLite(heads(g), limit);
+            check(r == allTopologicalSorts(g, limit), "allTopologicalSortsLite identical to the header's");
+            return r;}
+    };
+    template<class E, class G>
     void generations(const G &g, const Expect &x) {
-        auto r = topologicalGenerations(g);
+        auto r = E::layers(g);
         check(r.acyclic == x.acyclic, "topologicalGenerations acyclic");
         if (!x.acyclic) {
             check(r.layers.empty(), "topologicalGenerations cyclic sentinel");
             witness(g, r.cycle, "topologicalGenerations"); return;}
         check(r.cycle.vertices.empty() && r.cycle.arcs.empty(), "topologicalGenerations DAG empty cycle");
         check(r.layers == x.layers, "topologicalGenerations longest-incoming-path layers");}
-    template<class G>
+    template<class E, class G>
     void allSorts(const G &g, const Expect &x, const vector<int> &first) {
-        check(allTopologicalSorts(g, 0).empty(), "allTopologicalSorts limit 0 empty");
+        check(E::all(g, 0).empty(), "allTopologicalSorts limit 0 empty");
         if (!x.acyclic) {
-            check(allTopologicalSorts(g, 1).empty() && allTopologicalSorts(g, UNLIMITED).empty(), "allTopologicalSorts empty on a cycle");
+            check(E::all(g, 1).empty() && E::all(g, UNLIMITED).empty(), "allTopologicalSorts empty on a cycle");
             return;}
         auto some = [&](int limit) {
-            auto r = allTopologicalSorts(g, limit);
+            auto r = E::all(g, limit);
             check(r.size() == size_t(x.count < 0 ? limit : min<lng>(x.count, limit)), "allTopologicalSorts min(limit, total) orders");
             check(r.front() == first, "allTopologicalSorts first order is topologicalSort's");
             // Valid and distinct makes each a member of the complete enumeration.
@@ -82,14 +124,14 @@ namespace {
         check(some(UNLIMITED) == x.orders, "allTopologicalSorts equals enumerated set");
         some(int(x.count));
         if (x.count >= 2) { some(int(x.count - 1)); }}
-    template<class G>
+    template<class E = Full, class G>
     void graphCase(const G &g, const Expect &x) {
-        auto fifo = topologicalSort(g);
+        auto fifo = E::sort(g);
         result(g, fifo, x, nullptr, "topologicalSort");
-        result(g, topologicalSortSmallest(g), x, &x.smallest, "topologicalSortSmallest");
-        result(g, topologicalSortLargest(g), x, &x.largest, "topologicalSortLargest");
-        result(g, topologicalSortEarliest(g), x, &x.earliest, "topologicalSortEarliest");
-        auto by_dfs = topologicalSortDfs(g);
+        result(g, E::smallest(g), x, &x.smallest, "topologicalSortSmallest");
+        result(g, E::largest(g), x, &x.largest, "topologicalSortLargest");
+        result(g, E::earliest(g), x, &x.earliest, "topologicalSortEarliest");
+        auto by_dfs = E::dfs(g);
         result(g, by_dfs, x, nullptr, "topologicalSortDfs");
         if (fifo.acyclic && g.n <= 2000) {
             // Recursive DFS, roots in increasing order and arcs in adjacency order.
@@ -101,7 +143,8 @@ namespace {
             for (int u = 0; u < g.n; ++u) { if (!seen[u]) { visit(visit, u); }}
             reverse(post.begin(), post.end());
             check(by_dfs.order == post, "topologicalSortDfs reverse recursive finishing order");}
-        generations(g, x); allSorts(g, x, fifo.order);}
+        generations<E>(g, x); allSorts<E>(g, x, fifo.order);
+        if constexpr (!E::LITE && std::is_same_v<G, Graph>) { graphCase<Lite>(g, x); }}
     // Enumerating vertex permutations does not use indegrees, heaps or DFS states.
     Expect brute(const Graph &g) {
         Expect x; vector<int> permutation(g.n), best; iota(permutation.begin(), permutation.end(), 0);
@@ -209,7 +252,7 @@ namespace {
         check(brute(zigzagGraph(8)).count == 1680, "zigzag order count 8!/4!");}
     void boundaries() {
         closedForms();
-        int n = mode == "quick" ? 10000 : mode == "full" ? 200000 : 500000;
+        int n = mode == "quick" ? 4000 : mode == "full" ? 200000 : 500000;
         Graph g(n, true); vector<int> least(n); iota(least.begin(), least.end(), 0);
         for (int i = 1; i < n; ++i) { g.addEdge(i - 1, i); }
         context = "chain n=" + std::to_string(n);
@@ -230,7 +273,7 @@ namespace {
         graphCase(g, cyclic); graphCase(CsrGraph(g), cyclic);
         // Checked libstdc++ validates the entire heap at every pop; bound the all-ready
         // fixtures separately so that their debug cost stays practical.
-        int width = mode == "quick" ? 500 : mode == "full" ? 2000 : 5000, zigzag = DEBUG_HEAP ? width : n;
+        int width = mode == "quick" ? 200 : mode == "full" ? 2000 : 5000, zigzag = DEBUG_HEAP ? width : n;
         Graph empty(width, true); least.resize(width);
         context = "edgeless width=" + std::to_string(width);
         Expect flat; flat.count = -1; flat.smallest = flat.earliest = least; flat.layers = {least};
@@ -246,9 +289,10 @@ namespace {
         fixture.addEdge(2, 3); runCase(fixture);
         cout << "PASS iterative chains/cycle n=" << n << " edgeless width=" << width << " zigzag n=" << zigzag
              << ", heap extremes, generations, limited enumeration\n";}
+    template<class E>
     void enumerations() {
         context = "antichain n=20 limit=1000";
-        Graph wide(20, true); auto r = allTopologicalSorts(wide, 1000);
+        Graph wide(20, true); auto r = E::all(wide, 1000);
         vector<int> id(20); iota(id.begin(), id.end(), 0);
         check(r.size() == 1000 && r.front() == id, "allTopologicalSorts exactly limit orders, first FIFO");
         for (const auto &o : r) { check(valid(wide, o), "allTopologicalSorts antichain permutation"); }
@@ -261,16 +305,17 @@ namespace {
         for (int i = 1; i < a; ++i) { two.addEdge(i - 1, i); two.addEdge(a + i - 1, a + i); }
         context = "two chains a=" + std::to_string(a);
         auto check_all = [&](const auto &g) {
-            auto all = allTopologicalSorts(g, UNLIMITED);
+            auto all = E::all(g, UNLIMITED);
             check(lng(all.size()) == binomial && all.front() == topologicalSort(g).order, "allTopologicalSorts binomial count, first FIFO");
             for (const auto &o : all) { check(valid(g, o), "allTopologicalSorts interleaving valid"); }
             sort(all.begin(), all.end());
             check(std::adjacent_find(all.begin(), all.end()) == all.end(), "allTopologicalSorts interleavings distinct");};
-        check_all(two); check_all(CsrGraph(two));
+        check_all(two);
+        if constexpr (!E::LITE) { check_all(CsrGraph(two)); }
         Graph ten(20, true);
         for (int i = 1; i < 10; ++i) { ten.addEdge(i - 1, i); ten.addEdge(9 + i, 10 + i); }
         context = "two chains a=10 limit=1000";
-        r = allTopologicalSorts(ten, 1000);
+        r = E::all(ten, 1000);
         check(r.size() == 1000, "allTopologicalSorts exactly limit of 184756 orders");
         for (const auto &o : r) { check(valid(ten, o), "allTopologicalSorts limited interleaving valid"); }
         sort(r.begin(), r.end());
@@ -282,7 +327,7 @@ namespace {
             for (int u = 0; u < c; ++u) {
                 for (int v = u + 1; v < c; ++v) { dense.addEdge(v, u); if ((u + v) % 7 == 0) { dense.addEdge(v, u); }}}
             context = "tournament c=" + std::to_string(c) + " f=" + std::to_string(f);
-            auto all = allTopologicalSorts(dense, limit);
+            auto all = E::all(dense, limit);
             lng total = 1;
             for (int i = 1; i <= f; ++i) { total = min<lng>(total * (c + i), INT_MAX); }
             check(lng(all.size()) == min<lng>(limit, total) && all.front() == topologicalSort(dense).order, "allTopologicalSorts dense count, first FIFO");
@@ -291,7 +336,47 @@ namespace {
             check(std::adjacent_find(all.begin(), all.end()) == all.end(), "allTopologicalSorts dense distinct");};
         tournament(mode == "quick" ? 8 : 30, 3, UNLIMITED);
         if (mode != "quick") { tournament(300, 8, 1000); }
-        cout << "PASS allTopologicalSorts antichain limit 1000, two chains a=" << a << " all " << binomial << " orders, dense tournaments\n";}
+        cout << "PASS " << (E::LITE ? "allTopologicalSortsLite" : "allTopologicalSorts") << " antichain limit 1000, two chains a=" << a << " all " << binomial << " orders, dense tournaments\n";}
+    // Printing (05-testing.md, Coverage): a record field with a hook of its own reads [name: value, ...].
+    template<class T> void put(std::ostream &os, const T &v);
+    struct FieldList {
+        std::ostringstream text;
+        int k = 0;
+        template<class T> void operator()(const char *name, const T &v) { text << (k++ ? ", " : "") << name << ": "; put(text, v); }
+    };
+    template<class T> void put(std::ostream &os, const T &v) {
+        if constexpr (requires(FieldList &f) { debugView(v, f); }) { FieldList f; debugView(v, f); os << '[' << f.text.str() << ']'; }
+        else { ViewRecorder::show(os, v); }}
+    struct RecordView : ViewRecorder {
+        template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+    };
+    template<class T> string viewRecord(const T &x) { RecordView r; debugView(x, r); return r.text.str(); }
+    void printing() {
+        context = "printing";
+        Graph dag(3, true); dag.addEdge(2, 0); dag.addEdge(0, 1);
+        Graph wide(3, true); wide.addEdge(2, 0);
+        Graph loop(3, true); loop.addEdge(0, 1); loop.addEdge(1, 2); loop.addEdge(2, 1);
+        check(printOf(TopologicalResult{}) == "1\n\n\n\n0", "empty TopologicalResult <<");
+        check(printOf(topologicalSort(dag)) == "1\n2 0 1\n\n\n1", "TopologicalResult <<");
+        check(printOf(topologicalSort(loop)) == "0\n\n1 2 1\n1 2\n0", "cyclic TopologicalResult <<");
+        check(printOf(GenerationsResult{}) == "1\n\n", "empty GenerationsResult <<");
+        check(printOf(topologicalGenerations(wide)) == "1\n1 2\n0\n\n", "GenerationsResult <<");
+        check(printOf(topologicalGenerations(loop)) == "0\n1 2 1\n1 2", "cyclic GenerationsResult <<");
+        check(viewRecord(TopologicalResult{}) == "acyclic: 1\norder: {}\ncycle: [vertices: {}, arcs: {}]\nunique: 0\n", "empty TopologicalResult hook");
+        check(viewRecord(topologicalSort(dag)) == "acyclic: 1\norder: {2, 0, 1}\ncycle: [vertices: {}, arcs: {}]\nunique: 1\n", "TopologicalResult hook");
+        check(viewRecord(topologicalSort(loop)) == "acyclic: 0\norder: {}\ncycle: [vertices: {1, 2, 1}, arcs: {1, 2}]\nunique: 0\n",
+              "cyclic TopologicalResult hook");
+        check(viewRecord(GenerationsResult{}) == "acyclic: 1\nlayers: {}\ncycle: [vertices: {}, arcs: {}]\n", "empty GenerationsResult hook");
+        check(viewRecord(topologicalGenerations(wide)) == "acyclic: 1\nlayers: {{1, 2}, {0}}\ncycle: [vertices: {}, arcs: {}]\n", "GenerationsResult hook");
+        check(viewRecord(topologicalGenerations(loop)) == "acyclic: 0\nlayers: {}\ncycle: [vertices: {1, 2, 1}, arcs: {1, 2}]\n",
+              "cyclic GenerationsResult hook");
+        check(viewOf(TopologicalResultLite{}) == "acyclic: 1\norder: {}\ncycle: {}\nunique: 0\n", "empty TopologicalResultLite hook");
+        check(viewOf(topologicalSortLite(heads(dag))) == "acyclic: 1\norder: {2, 0, 1}\ncycle: {}\nunique: 1\n", "TopologicalResultLite hook");
+        check(viewOf(topologicalSortLite(heads(loop))) == "acyclic: 0\norder: {}\ncycle: {1, 2, 1}\nunique: 0\n", "cyclic TopologicalResultLite hook");
+        check(viewOf(GenerationsResultLite{}) == "acyclic: 1\nlayers: {}\ncycle: {}\n", "empty GenerationsResultLite hook");
+        check(viewOf(topologicalGenerationsLite(heads(wide))) == "acyclic: 1\nlayers: {{1, 2}, {0}}\ncycle: {}\n", "GenerationsResultLite hook");
+        check(viewOf(topologicalGenerationsLite(heads(loop))) == "acyclic: 0\nlayers: {}\ncycle: {1, 2, 1}\n", "cyclic GenerationsResultLite hook");
+        cout << "PASS printing: << and debugView of the result records and their Lite forms\n";}
     void invalid(const string &name) {
         Graph g(2);
         if (name == "kahn-undirected") { topologicalSort(g); }
@@ -302,6 +387,12 @@ namespace {
         else if (name == "generations-undirected") { topologicalGenerations(g); }
         else if (name == "all-undirected") { allTopologicalSorts(g, 1); }
         else if (name == "all-negative-limit") { allTopologicalSorts(Graph(2, true), -1); }
+        else if (name == "lite-head") { topologicalSortLite({{2}, {}}); }
+        else if (name == "lite-head-negative") { topologicalSortLite({{-1}, {}}); }
+        else if (name == "lite-earliest-head") { topologicalSortEarliestLite({{2}, {}}); }
+        else if (name == "lite-earliest-head-negative") { topologicalSortEarliestLite({{-1}, {}}); }
+        else if (name == "lite-dfs-head") { topologicalSortDfsLite({{2}, {}}); }
+        else if (name == "lite-dfs-head-negative") { topologicalSortDfsLite({{-1}, {}}); }
         else { throw std::runtime_error("unknown invalid probe " + name); }}
 } // namespace
 
@@ -312,6 +403,6 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); return 2; }}
-        exhaustive(); randomCases(); boundaries(); enumerations();
+        exhaustive(); randomCases(); boundaries(); enumerations<Full>(); enumerations<Lite>(); printing();
         cout << "PASS topological seed=" << seed << " mode=" << mode << " cases=" << cases << " checks=" << checks << '\n';} catch (const std::exception &e) {
         cerr << "FAIL topological seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

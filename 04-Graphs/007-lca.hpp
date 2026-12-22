@@ -6,10 +6,12 @@
 #include "../02-Data Structures/004-sparsetable.hpp"
 
 namespace lca_detail {
-    // S: O(n), Q: O(1), M: O(n); iterative DFS forest with inclusive [t_in, t_out] subtree intervals.
+    // D: g an undirected forest, r in [-1, n); E: r roots its component, the minimum vertex every other one
     struct Forest {
         int n, root, timer = 0;
+        // parent = -1 at a root; component = its root; t_in = its preorder time; t_out = the last t_in of its subtree
         vector<int> parent, parent_edge, component, dep, t_in, t_out, order, postorder;
+        // weight = the sum of w from its root
         vector<lll> weight;
 
         template<class G = Graph>
@@ -31,30 +33,42 @@ namespace lca_detail {
                     auto e = g.arcs[g[u][i++]];
                     if (e.id == parent_edge[u]) { continue; }
                     assert(component[e.to] == -1);
-                    if (component[e.to] != -1) { continue; }
+                    if (component[e.to] != -1) { continue; } // guard
                     visit(e.to, u, e.id, s, e.w);}};
             if (root != -1) { traverse(root); }
             for (int u = 0; u < n; ++u) { if (component[u] == -1) { traverse(u); }}}
 
+        // T: O(1); M: O(1)
+        bool isAncestor(int u, int v) const { check(u); check(v); return covers(u, v); }
+
+        // T: O(n); M: O(1)
+        friend ostream &operator<<(ostream &os, const Forest &f) {
+            for (int u = 0; u < f.n; ++u) { os << (u ? " " : "") << f.parent[u]; }
+            return os;}
+        template<class Out> friend void debugView(const Forest &f, Out &out) {
+            out("parent", f.parent); out("parent_edge", f.parent_edge); out("component", f.component); out("dep", f.dep);
+            out("t_in", f.t_in); out("t_out", f.t_out); out("weight", f.weight);}
+
+    protected:
         void check(int u) const { assert(0 <= u && u < n); (void)u; }
         bool covers(int u, int v) const { return t_in[u] <= t_in[v] && t_out[v] <= t_out[u]; }
-        bool isAncestor(int u, int v) const { check(u); check(v); return covers(u, v); }
     };
 
-    // T: O(1), M: O(1); the SparseTable monoid of SparseTableLCA.
     struct MinInt { using S = int; static S op(S a, S b) { return min(a, b); } };
 
-    // T: O(1) lca queries per call, M: O(1); path queries shared by the LCA structs D through D::lca.
+    // D: the struct D derives from Paths<D> and has lca(u, v), -1 across components
     template<class D>
     struct Paths : Forest {
         using Forest::Forest;
 
         int distance(int u, int v) const {
             int a = static_cast<const D &>(*this).lca(u, v); return a == -1 ? -1 : (dep[u] - dep[a]) + (dep[v] - dep[a]);}
+        // N: false across components, out unchanged
         bool distanceWeighted(int u, int v, lll &out) const {
             int a = static_cast<const D &>(*this).lca(u, v);
             if (a == -1) { return false; }
             out = weight[u] + weight[v] - 2 * weight[a]; return true;}
+        // R: the LCA under root r; N: -1 unless u, v, r are connected
         int rerootedLCA(int u, int v, int r) const {
             const D &t = static_cast<const D &>(*this);
             check(r); int a = t.lca(u, v);
@@ -64,10 +78,11 @@ namespace lca_detail {
     };
 } // namespace lca_detail
 
-// Undirected simple forest, lng weights; root=-1 roots each component at its minimum; no answer is -1.
-// S: O(n * log(n)), Q: O(log(n)), M: O(n * log(n)); isAncestor is O(1).
+// S: O(n * log(n)); Q: O(log(n)); M: O(n * log(n))
+// D: g an undirected forest, root in [-1, n); E: root roots its component, the minimum vertex every other one; N: -1
 struct LCA : lca_detail::Paths<LCA> {
     int l;
+    // up[u][j] = the 2^j-th ancestor of u, its root past that
     vector<vector<int>> up;
 
     template<class G = Graph>
@@ -77,18 +92,20 @@ struct LCA : lca_detail::Paths<LCA> {
             up[u][0] = parent[u] == -1 ? u : parent[u];
             for (int j = 1; j <= l; ++j) { up[u][j] = up[up[u][j - 1]][j - 1]; }}}
 
+    // D: k >= 0; N: -1 above the root
     int kthAncestor(int u, lng k) const {
         check(u); assert(k >= 0);
-        if (k < 0 || k > dep[u]) { return -1; }
+        if (k < 0 || k > dep[u]) { return -1; } // guard
         for (int j = 0; k; ++j, k >>= 1) { if (k & 1) { u = up[u][j]; }}
         return u;}
     int lca(int u, int v) const {
         check(u); check(v);
-        if (component[u] != component[v]) { return -1; }
+        if (component[u] != component[v]) { return -1; } // guard
         if (covers(u, v)) { return u; }
-        if (covers(v, u)) { return v; }
+        if (covers(v, u)) { return v; } // guard
         for (int j = l; j >= 0; --j) { if (!covers(up[u][j], v)) { u = up[u][j]; }}
         return parent[u];}
+    // D: k >= 0; R: the vertex k edges from u on the path to v; N: -1 past v or across components
     int jump(int u, int v, lng k) const {
         assert(k >= 0); int a = lca(u, v);
         if (a == -1) { return -1; }
@@ -96,12 +113,13 @@ struct LCA : lca_detail::Paths<LCA> {
         return k > length ? -1 : k <= left ? kthAncestor(u, k) : kthAncestor(v, length - k);}
 };
 
-// Labels on vertices, or on child vertices for edges (edges=true skips the LCA), under a monoid M (S, op, e); path order u -> v.
-// S: O(n * log(n)), Q: O(log(n)), M: O(n * log(n)); no answer is {false, e()}.
+// S: O(n * log(n)); Q: O(log(n)); M: O(n * log(n))
+// D: g and root as LCA, values[u] the label of vertex u or of the edge to its parent, M a monoid
 template<class M>
 struct LCAFold : LCA {
     using S = typename M::S;
     [[no_unique_address]] M m;
+    // rise[u][j] = the fold of 2^j labels from u upward; fall[u][j] = the same labels downward
     vector<vector<S>> rise, fall;
 
     template<class G = Graph>
@@ -113,6 +131,7 @@ struct LCAFold : LCA {
                 int v = up[u][j - 1];
                 rise[u][j] = m.op(rise[u][j - 1], rise[v][j - 1]); fall[u][j] = m.op(fall[v][j - 1], fall[u][j - 1]);}}}
 
+    // R: {true, the fold from u to v}, edges = true without the label of the LCA; N: {false, m.e()}
     pair<bool, S> pathFold(int u, int v, bool edges = false) const {
         int a = lca(u, v);
         if (a == -1) { return {false, m.e()}; }
@@ -121,14 +140,28 @@ struct LCAFold : LCA {
         for (int k = dep[v] - dep[a], j = 0; k; ++j, k >>= 1) { if (k & 1) { right = m.op(fall[v][j], right); v = up[v][j]; }}
         if (!edges) { left = m.op(left, rise[a][0]); }
         return {true, m.op(left, right)};}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const LCAFold &f) {
+        os << static_cast<const Forest &>(f) << '\n';
+        for (int u = 0; u < f.n; ++u) { os << (u ? " " : "") << f.rise[u][0]; }
+        return os;}
+    template<class Out> friend void debugView(const LCAFold &f, Out &out) {
+        debugView(static_cast<const Forest &>(f), out);
+        vector<S> values(f.n);
+        for (int u = 0; u < f.n; ++u) { values[u] = f.rise[u][0]; }
+        out("values", values);}
 };
 
-// Same contract as LCA with 2 * n + 1 <= INT_MAX; Farach-Colton-Bender RMQ, no kthAncestor or jump.
-// S: O(n), Q: O(1), M: O(n).
+// S: O(n); Q: O(1); M: O(n)
+// D: g and root as LCA, 2 * n + 1 <= INT_MAX; N: -1
 struct EulerLCA : lca_detail::Paths<EulerLCA> {
     int block_size;
+    // first[u] = an index of u in tour; tour = the Euler tour, -1 above the roots; mask[b] = the ascents of block b
     vector<int> first, tour, mask;
+    // table[j][b] = the tour index of the least height in blocks [b, b + 2^j)
     vector<vector<int>> table;
+    // micro[s][l * block_size + r] = the offset of the least height in [l, r] of a block with mask s
     vector<vector<uint8_t>> micro;
 
     template<class G = Graph>
@@ -149,7 +182,7 @@ struct EulerLCA : lca_detail::Paths<EulerLCA> {
                 if (height(start + j) > height(start + j - 1)) { mask[b] |= 1 << (j - 1); }
                 best = better(best, start + j);}
             table[0][b] = best; auto &local = micro[mask[b]];
-            if (!local.empty()) { continue; }
+            if (!local.empty()) { continue; } // guard
             local.resize(block_size * block_size); vector<int> h(block_size);
             for (int j = 1; j < block_size; ++j) { h[j] = h[j - 1] + ((mask[b] >> (j - 1) & 1) ? 1 : -1); }
             for (int l = 0; l < block_size; ++l) {
@@ -162,12 +195,9 @@ struct EulerLCA : lca_detail::Paths<EulerLCA> {
             for (int i = 0; i < int(table[j].size()); ++i) {
                 table[j][i] = better(table[j - 1][i], table[j - 1][i + (1 << (j - 1))]);}}}
 
-    int height(int i) const { return tour[i] == -1 ? -1 : dep[tour[i]]; }
-    int better(int i, int j) const { return height(i) <= height(j) ? i : j; }
-    int inside(int b, int l, int r) const { return b * block_size + micro[mask[b]][l * block_size + r]; }
     int lca(int u, int v) const {
         check(u); check(v);
-        if (component[u] != component[v]) { return -1; }
+        if (component[u] != component[v]) { return -1; } // guard
         int l = first[u], r = first[v]; if (l > r) { swap(l, r); }
         int a = l / block_size, b = r / block_size;
         if (a == b) { return tour[inside(a, l % block_size, r % block_size)]; }
@@ -176,11 +206,17 @@ struct EulerLCA : lca_detail::Paths<EulerLCA> {
             int j = int(std::bit_width(uint(b - a - 1))) - 1;
             best = better(best, better(table[j][a + 1], table[j][b - (1 << j)]));}
         return tour[best];}
+
+protected:
+    int height(int i) const { return tour[i] == -1 ? -1 : dep[tour[i]]; }
+    int better(int i, int j) const { return height(i) <= height(j) ? i : j; }
+    int inside(int b, int l, int r) const { return b * block_size + micro[mask[b]][l * block_size + r]; }
 };
 
-// Same contract as LCA; the LCA of u != v is the parent with the least t_in over preorder (t_in[u], t_in[v]], no kthAncestor or jump.
-// S: O(n * log(n)), Q: O(1), M: O(n * log(n)).
+// S: O(n * log(n)); Q: O(1); M: O(n * log(n))
+// D: g and root as LCA; N: -1
 struct SparseTableLCA : lca_detail::Paths<SparseTableLCA> {
+    // table[i] = t_in of the parent of order[i], -1 at a root
     SparseTable<lca_detail::MinInt> table;
 
     template<class G = Graph>
@@ -198,15 +234,15 @@ struct SparseTableLCA : lca_detail::Paths<SparseTableLCA> {
         return order[table.prod(l + 1, r + 1)];}
 };
 
-// Same forest contract as LCA; answers keep query order, -1 across components.
-// T: O((n + q) * alpha(n)) amortized, M: O(n + q); alpha is inverse Ackermann.
+// T: O((n + q) * alpha(n)); M: O(n + q)
+// D: g and root as LCA, q = queries.size(), alpha = the inverse Ackermann function; N: -1
 template<class G = Graph>
 vector<int> lcaOffline(const G &g, const vector<pair<int, int>> &queries, int root = -1) {
     assert(queries.size() <= size_t(INT_MAX)); lca_detail::Forest f(g, root);
     vector<vector<pair<int, int>>> adj(g.n); vector<int> res(queries.size(), -1), ancestor(g.n);
     vector<bool> done(g.n); DSU dsu(g.n); iota(ancestor.begin(), ancestor.end(), 0);
     for (int i = 0; i < int(queries.size()); ++i) {
-        auto [u, v] = queries[i]; f.check(u); f.check(v);
+        auto [u, v] = queries[i]; assert(0 <= u && u < g.n && 0 <= v && v < g.n);
         adj[u].push_back({v, i}); adj[v].push_back({u, i});}
     for (int u : f.postorder) {
         done[u] = true;
@@ -216,28 +252,28 @@ vector<int> lcaOffline(const G &g, const vector<pair<int, int>> &queries, int ro
         if (p != -1) { dsu.uniteSets(u, p); ancestor[dsu.findSet(p)] = p; }}
     return res;}
 
-// Median of a, b, c (the vertex on all three pairwise paths), for any LCA struct here; -1 unless all three are connected.
-// T: O(1) LCA queries, M: O(1).
+// T: O(log(n)), O(1) for EulerLCA and SparseTableLCA; M: O(1)
+// R: the vertex on all three pairwise paths; N: -1 unless a, b, c are connected
 template<class L = LCA>
 int meet(const L &t, int a, int b, int c) { return t.rerootedLCA(a, b, c); }
 
-// LCA of a vertex set, for any LCA struct here; -1 when empty or across components.
-// T: O(k) plus one LCA query for k vertices, M: O(1).
+// T: O(k + log(n)), O(k) for EulerLCA and SparseTableLCA; M: O(1)
+// D: k = vs.size(); N: -1 when vs is empty or not connected
 template<class L = LCA>
 int lcaSet(const L &t, const vector<int> &vs) {
     if (vs.empty()) { return -1; }
     int lo = vs[0], hi = vs[0]; bool same = true;
     for (int u : vs) {
-        t.check(u); same &= t.component[u] == t.component[lo];
+        assert(0 <= u && u < t.n); same &= t.component[u] == t.component[lo];
         if (t.t_in[u] < t.t_in[lo]) { lo = u; }
         if (t.t_in[u] > t.t_in[hi]) { hi = u; }}
-    return same ? t.lca(lo, hi) : -1;}
+    return same ? t.lca(lo, hi) : -1;} // guard
 
-// Endpoints of path(a, b) & path(c, d), nearest c first, for any LCA struct here; empty is {-1, -1}.
-// T: O(1) LCA queries, M: O(1).
+// T: O(log(n)), O(1) for EulerLCA and SparseTableLCA; M: O(1)
+// R: the ends, nearest c first, of the vertices the paths a to b and c to d share; N: {-1, -1}
 template<class L = LCA>
 pair<int, int> pathIntersection(const L &t, int a, int b, int c, int d) {
-    t.check(a); t.check(b); t.check(c); t.check(d);
+    for (int u : {a, b, c, d}) { assert(0 <= u && u < t.n); (void)u; }
     int k = t.component[a];
     if (t.component[b] != k || t.component[c] != k || t.component[d] != k) { return {-1, -1}; }
     int x = meet(t, a, b, c), y = meet(t, a, b, d);

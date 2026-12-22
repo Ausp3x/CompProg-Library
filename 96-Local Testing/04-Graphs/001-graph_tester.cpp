@@ -1,4 +1,6 @@
 #include "../../04-Graphs/001-graph.hpp"
+#include "../../04-Graphs/001-graph_lite.hpp"
+#include "../00-print.hpp"
 #include "../../02-Data Structures/007-ordered_set.hpp"
 #include <fcntl.h>
 #include <sys/resource.h>
@@ -45,6 +47,19 @@ void storage(const G &g, int n, bool directed, const Edges &edges) {
                     "reciprocal arc involution and edge ID");}}}
     for (int count : seen) { require(count == 1, "each arc occurs exactly once in adjacency"); }
     for (int count : per_edge) { require(count == multiple, "each logical edge has required multiplicity"); }}
+// GraphLite as the arcs it stands for (undirected edge i as arcs 2 * i and 2 * i + 1), so that storage and identical check it as a Graph.
+struct LiteView {
+    int n; bool directed; vector<GraphEdgeLite> edges; vector<GraphArc> arcs; vector<vector<int>> adj;
+    explicit LiteView(const GraphLite &g) : n(g.n), directed(g.directed), edges(g.edges), adj(g.adj.size()) {
+        require(int(adj.size()) == n, "GraphLite adjacency size");
+        arcs.assign(edges.size() * (directed ? 1 : 2), {-1, -1, -1, -1, 0});
+        for (int u = 0; u < n; ++u) {
+            for (auto [v, id] : g.adj[u]) {
+                require(0 <= id && id < int(edges.size()), "GraphLite adjacency edge ID");
+                int a = directed ? id : 2 * id + (edges[id].u != u || arcs[2 * id].from != -1);
+                arcs[a] = {u, v, id, directed ? -1 : a ^ 1, edges[id].w}; adj[u].push_back(a);}}}
+    const vector<int> &operator[](int u) const { return adj[u]; }
+};
 Edges listed(const Graph &g) {
     Edges res;
     for (auto e : g.edges) { res.emplace_back(e.u, e.v, e.w); }
@@ -379,10 +394,15 @@ void identical(const G &g, const H &h) {
     for (int u = 0; u < g.n; ++u) {
         vector<int> a(g[u].begin(), g[u].end()), b(h[u].begin(), h[u].end());
         require(a == b, "snapshot exact adjacency order");}}
-void verify(int n, bool directed, const Edges &edges) {
-    describe(n, directed, edges); Graph g(n, directed);
+template<class G>
+G added(int n, bool directed, const Edges &edges) {
+    G g(n, directed);
     for (int i = 0; i < int(edges.size()); ++i) {
         auto [u, v, w] = edges[i]; require(g.addEdge(u, v, w) == i, "returned insertion edge ID");}
+    return g;}
+void verify(int n, bool directed, const Edges &edges) {
+    describe(n, directed, edges); auto g = added<Graph>(n, directed, edges); auto lite = added<GraphLite>(n, directed, edges);
+    storage(LiteView(lite), n, directed, edges); identical(g, LiteView(lite)); require(viewOf(lite) == viewOf(g), "GraphLite hook text");
     storage(g, n, directed, edges); CsrGraph csr(g); storage(csr, n, directed, edges); identical(g, csr);
     auto back = edges;
     if (directed) { for (auto &[u, v, w] : back) { swap(u, v); } }
@@ -474,6 +494,38 @@ void fixtures() {
     auto view = restrictedView(p3, {1, 1}, {0, 0});
     require(view.vertex == vector<int>({0, 1, 2}) && view.edge.empty() && view.graph.n == 3, "restrictedView duplicates");
     std::cout << "PASS named fixtures: subdivision, products, complement, power, Mycielskian, corona, rooted, join, set operations\n";}
+// read as V sees it: exactly the records of want, the number after them left in the stream.
+template<class G, class V>
+void readCase(const string &text, int n, const Edges &want, bool directed, bool weights, int base) {
+    std::istringstream in(text); auto g = G::read(in, n, int(want.size()), directed, weights, base);
+    storage(V(g), n, directed, want); int tail = 0; in >> tail;
+    require(tail == 12345, "input adapter consumes exactly m records");}
+// Literal text of << and of the hooks: empty values, no edges, unit and other weights, loops, parallel edges, both directions.
+void printing() {
+    context = "printing";
+    auto prints = [](const auto &x, const string &text, const string &view) {
+        require(printOf(x) == text, "<<", text, printOf(x)); require(viewOf(x) == view, "debugView", view, viewOf(x));};
+    auto graphs = [&](const Edges &edges, bool directed, const string &text, const string &view) {
+        auto g = added<Graph>(3, directed, edges); prints(g, text, view); prints(CsrGraph(g), text, view);
+        auto lite = added<GraphLite>(3, directed, edges); require(viewOf(lite) == view, "GraphLite debugView", view, viewOf(lite));};
+    Edges unit{{0, 1, 1}, {2, 2, 1}, {0, 1, 1}}, weighted{{0, 1, 1}, {2, 0, -5}, {1, 1, 7}, {0, 1, 4}};
+    graphs({}, false, "", "0: {}\n1: {}\n2: {}\n");
+    graphs(unit, false, "0 1 1\n2 2 1\n0 1 1", "0: {1, 1}\n1: {0, 0}\n2: {2, 2}\n");
+    graphs(unit, true, "0 1 1\n2 2 1\n0 1 1", "0: {1, 1}\n1: {}\n2: {2}\n");
+    graphs(weighted, false, "0 1 1\n2 0 -5\n1 1 7\n0 1 4",
+        "0: {(1, 1), (2, -5), (1, 4)}\n1: {(0, 1), (1, 7), (1, 7), (0, 4)}\n2: {(0, -5)}\n");
+    graphs(weighted, true, "0 1 1\n2 0 -5\n1 1 7\n0 1 4", "0: {(1, 1), (1, 4)}\n1: {(1, 7)}\n2: {(0, -5)}\n");
+    prints(Graph(), "", ""); prints(CsrGraph(Graph()), "", ""); require(viewOf(GraphLite()).empty(), "empty GraphLite debugView");
+    auto g = added<Graph>(3, false, weighted); string text = "0 1 1\n2 0 -5\n1 1 7\n0 1 4";
+    prints(g.edges[1], "2 0 -5", "u: 2\nv: 0\nw: -5\n"); prints(g.arcs[2], "2 0 1 3 -5", "from: 2\nto: 0\nid: 1\nrev: 3\nw: -5\n");
+    prints(added<Graph>(3, true, weighted).arcs[3], "0 1 3 -1 4", "from: 0\nto: 1\nid: 3\nrev: -1\nw: 4\n");
+    require(viewOf(added<GraphLite>(3, false, weighted).edges[1]) == "u: 2\nv: 0\nw: -5\n", "GraphEdgeLite debugView");
+    prints(DenseGraph(Graph()), "", "graph: \nmaximum: 0\nbest: {}\n");
+    prints(DenseGraph(g), "-1 0 3\n1 4 -1\n2 -1 -1", "graph: " + text + "\nmaximum: 0\nbest: {{-1, 0, 3}, {1, 4, -1}, {2, -1, -1}}\n");
+    prints(DenseGraph(g, true), "-1 6 3\n7 4 -1\n2 -1 -1", "graph: " + text + "\nmaximum: 1\nbest: {{-1, 6, 3}, {7, 4, -1}, {2, -1, -1}}\n");
+    prints(inducedSubgraph(g, {}), "\n", "graph: \nvertex: {}\nedge: {}\n");
+    prints(simplify(g), "0 1 1\n2 0 -5\n0 1 2\n0 1", "graph: 0 1 1\n2 0 -5\nvertex: {0, 1, 2}\nedge: {0, 1}\n");
+    std::cout << "PASS printing: << and debugView of every struct, GraphLite included\n";}
 void adapters() {
     fixtures();
     context = "input and label adapters";
@@ -484,11 +536,11 @@ void adapters() {
             in << u + base << ' ' << v + base;
             if (weights) { in << ' ' << w; } else { w = 1; }
             in << '\n';}
-        in << "12345"; auto g = Graph::read(in, 3, int(want.size()), directed, weights, base);
-        storage(g, 3, directed, want); int tail = 0; in >> tail;
-        require(tail == 12345, "input adapter consumes exactly m records");}}}
+        in << "12345"; readCase<Graph, Graph>(in.str(), 3, want, directed, weights, base);
+        readCase<GraphLite, LiteView>(in.str(), 3, want, directed, weights, base);}}}
     std::istringstream empty; auto g = Graph::read(empty, 0, 0); storage(g, 0, false, {});
-    Graph default_graph; storage(default_graph, 0, false, {});
+    storage(LiteView(GraphLite::read(empty, 0, 0)), 0, false, {});
+    Graph default_graph; storage(default_graph, 0, false, {}); storage(LiteView(GraphLite()), 0, false, {});
     // Vertex labels on CoordinateCompression; absent labels give -1.
     CoordinateCompression<lng> labels({7, -3, 7, std::numeric_limits<lng>::min(), std::numeric_limits<lng>::max(), 0});
     vector<lng> expected{std::numeric_limits<lng>::min(), -3, 0, 7, std::numeric_limits<lng>::max()};
@@ -596,13 +648,24 @@ void expectAssertion(const char *want) {
     if (pipe(fds) != 0 || fcntl(fds[0], F_SETFL, O_NONBLOCK) != 0) { throw std::runtime_error("probe pipe"); }
     probe_err = dup(2); dup2(fds[1], 2); probe_pipe = fds[0]; probe_want = want;
     std::signal(SIGABRT, probeAbort);}
-void invalid(const string &probe) {
-    Graph g(2); CsrGraph csr(g);
-    using Lists = vector<vector<int>>; using Weighted = vector<vector<pair<int, lng>>>;
-    if (probe == "negative-size") { Graph bad(-1); }
+// The probes Graph and GraphLite share ("lite-" before the name).
+template<class G>
+void storageProbes(const string &probe) {
+    G g(2); std::istringstream empty;
+    if (probe == "negative-size") { G bad(-1); }
     if (probe == "add-negative") { g.addEdge(-1, 0); }
     if (probe == "add-end") { g.addEdge(0, 2); }
     if (probe == "add-past-end") { g.addEdge(3, 0); }
+    if (probe == "input-negative-size") { (void)G::read(empty, -1, 0); }
+    map<string, string> input{{"input-truncated", "1"}, {"input-weight-truncated", "1 2"},
+        {"input-low", "0 2"}, {"input-high", "1 3"}, {"input-extreme-low", "-9223372036854775808 1"},
+        {"input-extreme-high", "1 9223372036854775807"}};
+    if (input.count(probe)) {
+        std::istringstream in(input[probe]); (void)G::read(in, 2, 1, false, probe == "input-weight-truncated");}}
+void invalid(const string &probe) {
+    if (probe.starts_with("lite-")) { storageProbes<GraphLite>(probe.substr(5)); }
+    storageProbes<Graph>(probe); Graph g(2); CsrGraph csr(g);
+    using Lists = vector<vector<int>>; using Weighted = vector<vector<pair<int, lng>>>;
     if (probe == "row-negative") { (void)g[-1]; }
     if (probe == "row-end") { (void)g[2]; }
     if (probe == "row-past-end") { (void)g[3]; }
@@ -679,15 +742,9 @@ void invalid(const string &probe) {
     if (probe == "set-symmetric-size") { (void)graphSymmetricDifference(three, g); }
     if (probe == "set-symmetric-direction") { (void)graphSymmetricDifference(d, g); }
     std::istringstream empty;
-    if (probe == "input-negative-size") { (void)Graph::read(empty, -1, 0); }
     if (probe == "input-negative-count") { (void)Graph::read(empty, 2, -1); }
     if (probe == "input-base") { (void)Graph::read(empty, 2, 0, false, false, 2); }
     if (probe == "input-base-negative") { (void)Graph::read(empty, 2, 0, false, false, -1); }
-    map<string, string> input{{"input-truncated", "1"}, {"input-weight-truncated", "1 2"},
-        {"input-low", "0 2"}, {"input-high", "1 3"}, {"input-extreme-low", "-9223372036854775808 1"},
-        {"input-extreme-high", "1 9223372036854775807"}};
-    if (input.count(probe)) {
-        std::istringstream in(input[probe]); (void)Graph::read(in, 2, 1, false, probe == "input-weight-truncated");}
     if (probe_err != -1) { dup2(probe_err, 2); }
     throw std::runtime_error("unknown or unasserted precondition=" + probe);}
 int main(int argc, char **argv) {
@@ -699,6 +756,6 @@ int main(int argc, char **argv) {
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); }}
         // Quick pairs each graph with one random second factor instead of two (10 s quick bound).
-        factor_rounds = mode == "quick" ? 1 : 2; adapters(); exhaustive(mode); randomCases(mode); builderCases(mode); sizeBounds();
+        factor_rounds = mode == "quick" ? 1 : 2; printing(); adapters(); exhaustive(mode); randomCases(mode); builderCases(mode); sizeBounds();
         std::cout << "PASS graph checks=" << checks << " seed=" << seed << '\n'; return 0;} catch (const std::exception &error) {
         std::cerr << "FAIL graph seed=" << seed << " mode=" << mode << ' ' << error.what() << '\n'; return 1;}}

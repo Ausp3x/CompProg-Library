@@ -45,8 +45,9 @@ builds. full: every simple graph n<=5, 3000 random rounds, 400 hash graphs,
 200000-vertex shapes, plus ASan/UBSan. stress: 15000 rounds, 1500 hash graphs,
 300000-vertex shapes in the optimized and ASan/UBSan builds; the checked build
 (-D_GLIBCXX_DEBUG) keeps full-mode rounds and shapes in stress so it stays
-far below the runner's former 180 s limit. The checked build runs the 7 assertion
-probes.
+far below the runner's former 180 s limit. The checked build runs the 14 assertion
+probes. The Lite forms run through the same XorWalk and CutSpaceHash checks, with
+XorWalkLite's fields equal to the header's.
 """
 import sys
 from pathlib import Path
@@ -55,4 +56,5 @@ from _00_contest_runner import main
 
 if __name__ == '__main__':
     raise SystemExit(main('028-cycle_basis', ['directed', 'independent-range', 'max-disconnected', 'kth-range',
-        'disconnects-duplicate', 'disconnects-range', 'count-range']))
+        'disconnects-duplicate', 'disconnects-range', 'count-range', 'lite-walk-neighbour', 'lite-count-range',
+        'lite-min-disconnected', 'lite-max-disconnected', 'lite-kth-range', 'lite-hash-neighbour', 'lite-hash-edge']))

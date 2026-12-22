@@ -18,6 +18,8 @@ Owned by package GR13; omissions are in [00-notes.md](00-notes.md#gr13-omissions
 
 Construction costs O(n + m) time and memory. `eulerCharacteristic()` is `n − m + F` in O(1); the total genus `Σ genus[c]` is `(2 · components − eulerCharacteristic()) / 2`.
 
+**Printing.** `os << e` writes the faces, one line per face with its arc IDs in boundary order (an empty line for an isolated vertex), in O(n + m). The `debugView` hook records `first`, `next`, `prev`, `face`, `faces`, `component`, `outer` and `genus`, one line per field, by index and without following `next`.
+
 ### fromDrawing
 
 `PlanarEmbedding::fromDrawing(g, xy)` takes a crossing-free straight-line drawing of a simple graph with distinct integer points and `|x|, |y| ≤ 2^61`. The coordinate bound and the absence of zero and repeated directions around each vertex (loops, coincident edge endpoints, parallel edges) are asserted in O(n + m); coincident points that share no edge, and crossings, are not checked. Each rotation is sorted by exact counter-clockwise angle from direction (1, 0) inclusive: half 0 is `[0, π)`, half 1 is `[π, 2π)`, and ties are broken by the sign of an `lll` cross product of differences, which stay below 2^62. A zero vector goes to half 2, so the comparator stays a strict weak order under `NDEBUG`. The embedding then sets `outer[c]` to the face with nonpositive doubled signed area: bounded faces trace counter-clockwise with positive area, the outer face traces clockwise, and a tree's single face has area 0. The area sum wraps in `ulll`, which is exact because the final value is bounded by the bounding-box area, below 2^125. O(n + m log m).
@@ -40,6 +42,8 @@ Three lists of edge IDs, ascending, that partition `[0, m)`:
 
 Euler's formula gives `|leftover| = 2 · Σ genus[c]`, so planar embeddings have no leftovers, and the dual of the complement of a primal spanning tree is then a spanning tree. This is Eppstein's tree–cotree decomposition (2003, §3); he notes the planar case and reads the genus off the leftover count, but does not write the count out. O((n + m + F) · α).
 
+`<<` writes the three lists on a line each, in this order; the hook has one line per list.
+
 ### PlanarCut and planarMinCutDual
 
 `planarMinCutDual(s, t, cap = {})` asserts that `s ≠ t` are in range and, when they are connected, that their component has genus 0 (`genus`, an O(1) check, so other components may be non-planar; user decision 2026-10-28) and that they share a face (`commonFace`). `cap[a] ≥ 0` is the capacity of arc `a`, so directed networks are allowed, up to `LLONG_MAX`; an empty `cap` gives both arcs the edge weight (undirected). If `s` and `t` are disconnected, the result is a zero cut with zero flow. Under `NDEBUG`, a missing common face returns the zero cut, and negative capacities (or a `cap` of the wrong size, which falls back to the weights) are clamped to 0, so Dijkstra never meets a negative cycle.
@@ -54,6 +58,30 @@ Result:
 
 Faces of other components get no flow. O((n + m) log(n + m)).
 
+`<<` writes `value`, `arcs` and `flow` on a line each, and exists only where a stream `<<` for `lll` does; the hook has one line per field.
+
+### Lite Forms
+
+`029-planar_graph_lite.hpp` (`03-cpp.md`, Lite Forms) takes the folder's adjacency lists ([00-notes.md](00-notes.md#lite-forms)), `vector<vector<int>>` (weight 1) or `vector<vector<pair<int, lng>>>`, with `g[v]` counter-clockwise. Without edge IDs only a simple graph has one reading as a rotation system, so loops and parallel edges are outside the domain. Arcs are numbered by tail, then by place in its list: `offset[v] + i` is the arc to `g[v][i]`, and its weight `w` is its own capacity, so a directed network gives the two directions different weights (0 where there is no arc). Grab prints, printing not counted: `PlanarEmbeddingLite` 55 lines, `fromDrawingLite` 67, `dualGraphLite` 50, `treeCotreeLite` 68, `planarMinCutDualLite` 87. The builder and the queries are free functions beside the struct, since one struct with all of them would not fit in 88 lines.
+
+- `PlanarEmbeddingLite(g)`: `offset`, `from`, `to`, `rev`, `w`, `next`, `prev`, `face`, `faces`, `component`, `components`, `outer`, `genus`, `eulerCharacteristic` and `commonFace`, with the header's numbering of faces and components. It pairs each arc with its reciprocal in O(n + m): the arcs into `v` come sorted by tail, and one pass over them sorts the arcs out of every vertex by head.
+- `fromDrawingLite(g, xy)`: `fromDrawing`, the lists in any order.
+- `dualGraphLite(e)`: the dual as adjacency lists, one entry per arc in the list of its left face, so a bridge stands twice in the list of its face.
+- `treeCotreeLite(e)`: the three lists as vertex pairs `u < v`, greedy in arc order; the header's result when its edge IDs follow the same order.
+- `planarMinCutDualLite(e, s, t)`: `value`, the cut arcs as vertex pairs from the `s` side to the `t` side, and `flow` per arc (`flow[rev[a]] = -flow[a]`). Capacities are the weights `e.w`, which may be changed between calls.
+- Kept assertions: neighbors in range, as many arcs into as out of each vertex, vertices in range, `s != t`, a common face, the size of `xy`. Dropped, since none keeps memory access in bounds: genus 0 of the component of `s`, the signs of the capacities (a negative one counts as 0 in the search, as in the header under `NDEBUG`, so the search ends), `u != v` in `commonFace`, the coordinate bound and the repeated directions.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects. All four matter only past an assertion under `NDEBUG`.
+
+- `PlanarEmbedding`: the face tracing.
+  - Guard, `if (g.directed) { return; }`: the arcs of a directed graph have `rev = -1`, which would index `next` out of range.
+- `PlanarEmbedding::planarMinCutDual`: the common face and the dual arcs.
+  - Guard, `if (f == -1) { return res; }`: without a common face the walk over `faces[f]` would read out of range; the result is the zero cut.
+  - Guard, `lng c = cap.size() == arcs.size() ? cap[a] : arcs[a].w;`: a `cap` of the wrong size falls back to the weights instead of being read out of range.
+  - Guard, `max<lng>(c, 0)`: a negative capacity counts as 0, so Dijkstra never meets a negative cycle.
+
 ## Aliases
 
 - NetworkX `traverse_face`, Boost `planar_face_traversal`, maspypy `get_face_data` are `faces`. OGDF `rightFace` and maspypy `left_face` are `face`. OGDF `findCommonFace` is `commonFace`, and OGDF `externalFace` and maspypy face 0 are `outer`.
@@ -64,7 +92,7 @@ Search aliases (SUP24, grab --find): 平面图, 对偶图, 平面图最小割, �
 
 ## Feature-to-Test Map
 
-`96-Local Testing/04-Graphs/029-planar_graph_tester.py` runs on the shared contest runner with `-Werror` warnings: optimized, checked with 17 assertion probes, and ASan/UBSan in full and stress.
+`96-Local Testing/04-Graphs/029-planar_graph_tester.py` runs on the shared contest runner with `-Werror` warnings: optimized, checked with 24 assertion probes, 7 of them on the Lite forms, and ASan/UBSan in full and stress.
 
 | Operation | Test | Oracle |
 |---|---|---|
@@ -75,34 +103,55 @@ Search aliases (SUP24, grab --find): 平面图, 对偶图, 平面图最小割, �
 | `dualGraph` | Every embedding, repeated | Endpoints from the oracle faces, weights, bridges as loops |
 | `treeCotree`, `TreeCotree` | Every embedding, repeated | Own greedy DSU over vertices then faces; sizes `n − c`, `F − c`, `2 · Σ genus[c]` |
 | `planarMinCutDual`, `PlanarCut` | Every ordered face-sharing pair on drawings n ≤ 12 and genus-0 multigraph rotations, undirected plus directed capacities (zeros, up to 2^61, capacities up to `LLONG_MAX`, totals beyond 64 bits); sampled pairs on mid drawings and the grid; trees and cycles; disconnected pairs; `mixedComponents` (a drawing beside K3,3 or a genus-1 K4) and genus-0 components of mixed-genus rotations | Brute minimum over vertex subsets, `MaxFlow` (row 19), closed forms on trees and cycles; cut arcs sum to `value`, leave no positive s→t path and point away from the s side; flow bounds, conservation, net `value`, zero flow outside the s–t component |
-| Assertion probes | `--invalid` | directed input, `commonFace(u, u)` and range, `s = t`, range, genus-1 rotations (K3,3, K4, and s, t inside the K3,3 of a mixed graph), no common face, negative capacity or weight, `cap` size, `xy` size, drawing loop, parallel edge, coincident points, coordinate 2^62 |
+| `<<` and `debugView` of `PlanarEmbedding`, `PlanarCut`, `TreeCotree`; hooks of the Lite structs | `printing()` | Literal text on a drawn triangle beside an isolated vertex, and on empty values |
+| Lite forms: `PlanarEmbeddingLite`, `fromDrawingLite`, `dualGraphLite`, `treeCotreeLite`, `planarMinCutDualLite` | `verifyLite` on every simple graph of the sections above (drawings, rotations of any genus, mixed components, grid, tree, cycle), lists with and without weights, drawings with shuffled lists | The same checks as the header's (`compare`, `verifyCommon`, `verifyDualTree`, `verifyCutsBrute`) through an adapter that renames the arcs; every field, `commonFace`, cut value and flow equal to the header's |
+| Assertion probes | `--invalid` | directed input, `commonFace(u, u)` and range, `s = t`, range, genus-1 rotations (K3,3, K4, and s, t inside the K3,3 of a mixed graph), no common face, negative capacity or weight, `cap` size, `xy` size, drawing loop, parallel edge, coincident points, coordinate 2^62; on the Lite forms a neighbor out of range (both builders), an arc without its reciprocal, vertices out of range (`commonFace`, cut), no common face, `xy` size |
 
 ## Commands and Results
 
-Machine: Intel Core i9-11900H, GCC 16.2 (`g++`) and GCC 14.4.1 (`g++-14`). The 2026-11-10 library-wide runs used GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run.
+Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
-| Date | Command | Result |
-|---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 949 MB; optimized 0.3 s compile + 9.7 s run, checked 28.1 + 37.4 s, ASan-UBSan 32.6 + 109.4 s; MEMORY peak 1201 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 944 MB; optimized 0.2 + 11.3 s, checked 39.7 + 51.4 s, ASan-UBSan 42.2 + 146.2 s; MEMORY peak 1196 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 30.6 + 0.8 s, checked 22.8 + 34.1 s; MEMORY peak 931 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 55 MB; optimized 0.1 + 17.5 s, checked 13.2 + 29.4 s, ASan-UBSan 15.8 + 78.3 s; MEMORY peak 887 MB |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-28 | `029-planar_graph_tester.py --mode quick` | PASS, 2 configurations, 17 probes; memory peak 532 MB |
-| 2026-10-28 | `029-planar_graph_tester.py --mode full --seed 1` | PASS, 3 configurations; 442,357 cut queries (optimized, ASan), 440,138 (checked); memory peak 882 MB |
-| 2026-10-28 | `CXX=g++-14 029-planar_graph_tester.py --mode full --seed 2` | PASS, 3 configurations; 440,434 cut queries (optimized, ASan), 438,213 (checked); memory peak 898 MB |
-| 2026-10-28 | `029-planar_graph_tester.py --mode stress --seed 3` | PASS, 3 configurations; 2,176,068 cut queries (optimized), 867,736 (checked), 872,355 (ASan); memory peak 954 MB |
-| 2026-10-28 | `02-integration.py` | PASS, 180 standalone and aggregate headers, multi-TU, workspace |
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 2,246 tokens identical. Printing: `<<` and hooks of the embedding and its result records, with the printing test. Contracts: `## Contracts` above. It also wrote the Lite forms of `029-planar_graph_lite.hpp` (Lite Forms above), tested through the same test functions.
 
-`MaxFlow` cross-checks run only when every capacity is at most 2^61, because `MaxFlow::addEdge` asserts `cap + rev_cap ≤ LLONG_MAX`; the brute subset cuts cover the rest. The checked build uses quick-size mid drawings and a 40×40 grid, because libstdc++ debug mode re-checks the heap on every push and makes Dijkstra quadratic. In stress the checked and ASan builds run 2× rounds, and the optimized build 5× rounds with a 450×450 grid and 600,000-vertex trees and cycles.
+Review (2026-12-22): one `@reviewer` pass over the conversion found no wrong answer on valid input; its findings changed `planarMinCutDualLite`, whose search now counts a negative capacity as 0 and ends, with a test, the cost lines of `<<` and the list of dropped assertions under Lite Forms.
+
+The final checks, `07-checks.py` on the ten converted headers of this folder and on `014`, `027` and `085`, whose call sites changed, ran on 2026-12-22 on the final code in two parts (logs `~/.cache/cp-checks/headers-f7b72b55`). Every stage of this header passed:
+
+| Stage | Result |
+|---|---|
+| `029-planar_graph full g++` | PASS, 3 configurations, 47,066,893 to 62,312,088 checks per configuration, 24 assertion probes; `MEMORY peak=1548MB` |
+| `029-planar_graph full g++-14` | PASS, the same counts, `MEMORY peak=1522MB` |
+| `029-planar_graph stress` | PASS, 3 configurations, 77,242,975 to 248,191,538 checks per configuration, `MEMORY peak=1188MB` |
+| `029-planar_graph coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| `integration`, `workspace`, `consistency`, `braces` | PASS |
+
+The `migration` stage fails on `014`, `027` and `085` alone: only their call sites changed here, and the packages of those partial rows convert them.
 
 ```bash
-python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode quick
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 6 --only '^extraction (ops|lite)'
+python3 '96-Local Testing/07-checks.py' --headers 04-Graphs/001-graph.hpp 04-Graphs/002-traversal.hpp 04-Graphs/003-toposort.hpp 04-Graphs/004-dsu.hpp 04-Graphs/005-shortest_path.hpp 04-Graphs/007-lca.hpp 04-Graphs/008-scc.hpp 04-Graphs/014-tree_algorithms.hpp 04-Graphs/017-treeisomorphism.hpp 04-Graphs/027-blockcuttree.hpp 04-Graphs/028-cycle_basis.hpp 04-Graphs/029-planar_graph.hpp 04-Graphs/085-levelancestor.hpp --jobs 7 --only '^(?!extraction (ops|lite))'
 python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode full --seed 1
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode full --seed 2
-python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/02-integration.py'
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-22, header blob `6e4e69ac0aad`; `05-testing.md`, Coverage), the stage `029-planar_graph coverage` of the run above:
+
+Coverage run (2026-12-22, lite blob `69b2f9872c87`), the same stage, for `029-planar_graph_lite.hpp`.
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 106 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 111 lines, the same
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 58 branches, 13 with an outcome never taken; Lite: 56 branches, 7
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 51, 74, 75, 85, 101, 137, 141, 143 and 152, and in the Lite form 21, 27, 52, 69, 74, 138 and 142; and the guards of Internals at lines 54 (a directed graph) and 144 (no common face), reached only past a violated assertion with assertions off; `d.second` false at line 78, which needs an arc of zero direction, outside the domain; and the end of the loop at line 145, which always breaks, since the common face holds an arc from `t`.
+
+`MaxFlow` cross-checks run only when every capacity is at most 2^61, because `MaxFlow::addEdge` asserts `cap + rev_cap ≤ LLONG_MAX`; the brute subset cuts cover the rest. The checked build uses quick-size mid drawings and a 40×40 grid, because libstdc++ debug mode re-checks the heap on every push and makes Dijkstra quadratic. In stress the checked and ASan builds run 2× rounds, and the optimized build 5× rounds with a 450×450 grid and 600,000-vertex trees and cycles.
 
 ## Benchmarks
 
@@ -135,3 +184,4 @@ Luogu P7916 (CSP-S 2021 交通规划), read on 2026-11-22 ([00-sources.md](00-so
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

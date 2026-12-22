@@ -107,6 +107,10 @@ Tester: [`014-tree_algorithms_tester.cpp`](../../96-Local%20Testing/04-Graphs/01
 
 ## Commands and Results
 
+Call sites (SUP35, 2026-12-22): the conversion of `007-lca.hpp` moved its helpers under `protected:`, so `VirtualTree::build` asserts the vertex range itself instead of calling `LCA::check`; no contract and no result changed. `07-checks.py` (logs `~/.cache/cp-checks/headers-f7b72b55`) passed its full stages on g++ and g++-14 (3 configurations, 21,922,690 to 68,488,707 checks per configuration), stress, coverage and extraction `ops` and `testers`, all with seed 1. Its `migration` and `lite` stages fail: the row is partial, and its package converts the header and writes its Lite forms.
+
+Coverage run (2026-12-22, header blob `a76d7c44fc06`; `05-testing.md`, Coverage), the stage `014-tree_algorithms coverage` of that run: `python3 '96-Local Testing/07-checks.py' --coverage 04-Graphs/014-tree_algorithms.hpp`. 202 lines with a counter in 2 builds, none never executed; 94 branches, 23 with an outcome never taken: the failure paths of the assertions on lines 11, 13, 33, 63, 86, 123, 146, 152, 194, 196, 198, 216, 249, 266, 281 and 283; and the `g.n == 0` returns at lines 34, 64 and 87, reached only past a violated assertion with assertions off; `f.parent[...] == u` false at line 137, since the edge that is the parent edge of a vertex leads there only from its parent; and `ptr < n - 1` false at lines 271, 275 and 291, since a tree of two or more vertices always keeps a leaf below `n - 1`.
+
 Each run builds optimized (`-O2 -DNDEBUG`) and checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the assertion probes); full and stress add ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide rows (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) give this tester's stage times as compile + run. The 2026-11-05 to 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
 
 | Date | Command | Result |
@@ -154,3 +158,4 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rer
 - 2026-11-09: `/merge-pr 4` second review round: `n = 0` guard in `treeEccentricities` with the probe `eccentricity-empty`, probe `centroid-empty`; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
 - 2026-11-10: SUP27 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed.
+- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.

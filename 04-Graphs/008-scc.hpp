@@ -3,14 +3,19 @@
 #include "001-graph.hpp"
 #include "004-dsu.hpp"
 
-// T: O(1), M: O(n); owning partition, IDs source-to-sink: every arc between components goes to a larger ID.
+// T: O(1); M: O(n)
+// R: component[u] = the index of the group of u, an arc between two groups goes to the larger index
 struct SccResult {
     vector<int> component;
     vector<vector<int>> groups;
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const SccResult &r) { return graph_detail::writeLines(os, r.component, r.groups); }
+    template<class Out> friend void debugView(const SccResult &r, Out &out) { out("component", r.component); out("groups", r.groups); }
 };
 
-// Directed Graph/CsrGraph, loops and multiedges allowed; iterative Tarjan.
-// T: O(n + m), M: O(n) including output.
+// T: O(n + m); M: O(n)
+// D: directed g
 template<class G = Graph>
 SccResult tarjanScc(const G &g) {
     assert(g.directed);
@@ -40,7 +45,8 @@ SccResult tarjanScc(const G &g) {
     for (int &id : out.component) { id = k - 1 - id; }
     reverse(out.groups.begin(), out.groups.end()); return out;}
 
-// T: O(n + m), M: O(n + m) including transpose; same contract as tarjanScc, iterative two-pass Kosaraju.
+// T: O(n + m); M: O(n + m)
+// D: directed g
 template<class G = Graph>
 SccResult kosarajuScc(const G &g) {
     assert(g.directed);
@@ -69,8 +75,8 @@ SccResult kosarajuScc(const G &g) {
                 if (out.component[v] == -1) { out.component[v] = id; path.push_back(v); }}}}
     return out;}
 
-// scc is a valid SCC result for g; returns the simple unit-weight DAG on component IDs.
-// T: O(n + m), M: O(k + d) for k components and d returned edges.
+// T: O(n + m); M: O(k + d)
+// D: scc of directed g, k groups, d returned arcs; R: the simple unit-weight DAG on the group indices
 template<class G = Graph>
 Graph condensationDag(const G &g, const SccResult &scc) {
     assert(g.directed && scc.component.size() == size_t(g.n));
@@ -82,8 +88,8 @@ Graph condensationDag(const G &g, const SccResult &scc) {
                 if (d != c && seen[d] != c) { seen[d] = c; dag.addEdge(c, d); }}}}
     return dag;}
 
-// scc is a valid SCC result for g; IDs of the sink components (no arc leaves them), increasing.
-// T: O(n + m), M: O(k) for k components.
+// T: O(n + m); M: O(k)
+// D: scc of directed g, k groups; R: the indices of the groups no arc leaves, increasing
 template<class G = Graph>
 vector<int> attractingComponents(const G &g, const SccResult &scc) {
     assert(g.directed && scc.component.size() == size_t(g.n));
@@ -95,8 +101,8 @@ vector<int> attractingComponents(const G &g, const SccResult &scc) {
     for (int c = 0; c < k; ++c) { if (!left[c]) { res.push_back(c); }}
     return res;}
 
-// scc is a valid SCC result for g; true when every pair has a path one way (true on the empty graph).
-// T: O(n + m), M: O(k) for k components.
+// T: O(n + m); M: O(k)
+// D: scc of directed g, k groups; R: whether each two vertices have a path one way, true for n = 0
 template<class G = Graph>
 bool isSemiconnected(const G &g, const SccResult &scc) {
     assert(g.directed && scc.component.size() == size_t(g.n));
@@ -106,8 +112,8 @@ bool isSemiconnected(const G &g, const SccResult &scc) {
         if (scc.component[a.to] == c + 1 && !next[c]) { next[c] = 1; ++linked; }}
     return linked >= k - 1;}
 
-// scc is a valid SCC result for g; a minimum arc set making g strongly connected, between representatives groups[c][0].
-// T: O(n + m), M: O(k + d) for k components and d condensation edges.
+// T: O(n + m); M: O(k + d)
+// D: scc of directed g, k groups, d arcs of its DAG; R: fewest arcs, between vertices groups[c][0], that make g one SCC
 template<class G = Graph>
 vector<pair<int, int>> strongConnectivityAugmentation(const G &g, const SccResult &scc) {
     Graph dag = condensationDag(g, scc); int k = dag.n;
@@ -118,7 +124,6 @@ vector<pair<int, int>> strongConnectivityAugmentation(const G &g, const SccResul
     for (const auto &a : dag.arcs) { ++indeg[a.to]; }
     for (int s = 0; s < k; ++s) {
         if (indeg[s]) { continue; }
-        // Greedy DFS over unseen vertices: every seen vertex reaches a matched sink, every unmatched sink is reached from a matched source.
         int found = -1; seen[s] = 1; path = {s};
         while (!path.empty() && found == -1) {
             int u = path.back();
@@ -138,8 +143,8 @@ vector<pair<int, int>> strongConnectivityAugmentation(const G &g, const SccResul
     for (int i = both; i < int(sinks.size()); ++i) { add(sinks[i], heads[0]); }
     return res;}
 
-// scc is a valid SCC result for g, w[u] >= 0; {largest weight of the distinct vertices of a walk, its components in walk order, ties to smaller IDs}, {0, {}} iff n == 0.
-// T: O(n + m), M: O(k + d) for k components and d condensation edges.
+// T: O(n + m); M: O(k + d)
+// D: scc of directed g, k groups, d arcs of its DAG, n weights >= 0; R: {weight, groups} of a heaviest walk; N: {0, {}}
 template<class G = Graph>
 pair<lll, vector<int>> maximumWeightWalk(const G &g, const SccResult &scc, const vector<lng> &w) {
     assert(w.size() == size_t(g.n) && std::all_of(w.begin(), w.end(), [](lng x) { return x >= 0; }));
@@ -156,14 +161,13 @@ pair<lll, vector<int>> maximumWeightWalk(const G &g, const SccResult &scc, const
     reverse(path.begin(), path.end());
     return {best[path.back()], path};}
 
-// Requests are the arcs of g (loops need nothing); a minimum arc set with a path a -> b for every request (a, b), chain arcs then closing arcs by head.
-// T: O((n + m) * alpha(n)), M: O(n).
+// T: O((n + m) * alpha(n)); M: O(n)
+// D: directed g, alpha = the inverse Ackermann function; R: fewest arcs with a path u -> v for every arc (u, v) of g
 template<class G = Graph>
 vector<pair<int, int>> reachabilityRealization(const G &g) {
     auto scc = tarjanScc(g); auto dsu = graphComponents(g);
     vector<int> first(g.n, -1), last(g.n, -1); vector<uint8_t> cyclic(g.n);
     vector<pair<int, int>> res;
-    // A topological chain through each weak component, closed into a cycle when it holds a nontrivial SCC.
     for (const auto &group : scc.groups) {
         for (int u : group) {
             int r = dsu.findSet(u);
