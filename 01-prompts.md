@@ -40,7 +40,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 - [!] **SUP18** (opus, L): Repository portability — setup check, README, CONTRIBUTING, license; 2 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
-- [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
+- [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 2 follow-up(s).
 - [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
 - [!] **SUP37** (opus, XL): Restructure R2: plan tooling; 2 follow-up(s).
 - [ ] **SUP42** (opus, M): Debug Lite; 1 follow-up(s).
