@@ -1122,7 +1122,6 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
         "15-harness_tester.py test_integrity_fail_open fails when run as root, which writes into its chmod 0o555 folder: guard that part with os.geteuid(), as 09-setup_tester.py test_undeclared_cache does (found by the review of SUP18's follow-ups under unshare -r, 2026-12-22)"
       ]
     },

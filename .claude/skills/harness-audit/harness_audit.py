@@ -19,6 +19,7 @@ import functools
 import hashlib
 import itertools
 import json
+import math
 import os
 import re
 import sys
@@ -39,6 +40,10 @@ EARLY = 0.9  # an automatic compaction below this share of autoCompactWindow is 
 SHARE = 0.99  # the lowest 1-hour share of cache writes that is not a finding
 STARTUP = 88000  # a new session's first request above this many tokens of context is a finding (SUP33; 46-51k on 2026-11-19)
 SKILL_LINE = re.compile(r'^- ([^\s:]+(?::[^\s:]+)?):\s', re.M)  # a skill listing's entry: `- name: …`, a plugin's `- plugin:name: …`
+RECOUNT = 240  # seconds of a scan spent on recount(); the entries left keep their counts until the next scan
+DETECT = 2  # raised with every change of what counts as a `directives` sighting: recount() then reads older entries again
+TOOLS_USED = re.compile(r'\A([^<]*)<system-reminder>\s*<tools-used-before-summary>[^<]*</tools-used-before-summary>\s*</system-reminder>')
+# the client's own reminder in a compaction summary, before any other tag (286 of 302 on this clone, 2026-12-22)
 DYNAMIC = 20  # an attachment type with this many distinct texts holds session data: listed, never a finding
 HEXRUN = re.compile(r'\b(?=[0-9a-f]*\d)[0-9a-f]{8,}\b', re.I)
 RECORD = ('record_types', 'attachment_types', 'system_subtypes', 'record_keys', 'message_keys', 'model_attachment_keys', 'usage_keys',
@@ -107,20 +112,25 @@ def scanned(texts, prompt=None):
     """The tags of harness.py's instruction-like blocks and the `prose:<kind>` of its unwrapped directives in texts,
     one per occurrence, within harness.py's per-response budget; with the prompt of a WebFetch call, its self-quotes
     are skipped as the hook skips them (H.fetch_blocks())."""
-    out, left = [], H.SCAN_CAP
+    out, bounds = [], H.Bounds(seconds=math.inf)
     for s in texts:
-        if left <= 0:
-            break
-        if isinstance(s, str):
-            blocks, lines = H.scan(s[:left])
-            blocks = H.fetch_blocks(s[:left], blocks, prompt) if prompt is not None else blocks
-            left -= len(s)
+        if isinstance(s, str) and bounds.chars > 0:
+            part = s[:bounds.chars]
+            bounds.chars -= len(s)
+            blocks, lines = H.scan(part, bounds=bounds)
+            blocks = H.fetch_blocks(part, blocks, prompt) if prompt is not None else blocks
             out += [b[2] for b in blocks] + [f'prose:{x[2]}' for x in lines]
     return out
 
 
 def text_of(v):
     return v if isinstance(v, str) else ''
+
+
+def blocks_of(e, kind):
+    """The content blocks of a type in a record's message."""
+    c = H.obj(e.get('message')).get('content')
+    return [b for b in c if isinstance(b, dict) and b.get('type') == kind] if isinstance(c, list) else []
 
 
 def epoch(v):
@@ -216,6 +226,16 @@ def follow(st, e, now, sub=False):
             st['latches'].append([st['top'], a])
 
 
+def upto(f, end):
+    """The lines of f's first end bytes; fewer when the file was cut short meanwhile."""
+    f.seek(0)
+    for line in f:
+        end -= len(line)
+        if end < 0:
+            return
+        yield line
+
+
 def upgrade(entry, path, now):
     """A cache entry written before 2026-12-22 held a session's newest latch alone: read the times and latches of a main
     transcript's scanned bytes again, or let that id count for every time when the file is gone or was rewritten (path
@@ -229,10 +249,9 @@ def upgrade(entry, path, now):
             head, end = f.read(4096), entry.get('offset', 0)
             if not end or bhash(head[:end]) != entry.get('head') or os.fstat(f.fileno()).st_size < end:
                 raise OSError
-            f.seek(0)
-            while f.tell() < end:
+            for line in upto(f, end):
                 with contextlib.suppress(ValueError, RecursionError):
-                    e = json.loads(f.readline())
+                    e = json.loads(line)
                     if isinstance(e, dict):
                         follow(new, e, now)
     except OSError:
@@ -276,16 +295,10 @@ class Reader:
         if t in ('attachment', 'system'):
             for h, where in H.hide_texts([e], None).items():
                 self.s['metrics']['hide'].setdefault(h, [where, self.hide_sentence(e, h)])
+        self.sight(e, t, ts)
         if t == 'attachment':
             a = H.obj(e.get('attachment'))
             self.see('attachment_types', str(a.get('type')), ts)
-            for tool, tag in H.integrity_items(a):  # the PostToolUse context-integrity notes (SUP30)
-                self.see('directives', f'note {tool} {tag}', ts)
-            for why in H.outward_items(a):  # an outward call that ran after a flag (user decision 2026-11-12)
-                self.see('directives', f'outward {why}', ts)
-            if any(k in FILE_KEYS for d in H.parts(a) for k in d):  # an @-mentioned or loaded file, as the model read it
-                for tag in scanned(H.strings(a)):
-                    self.see('directives', f'file {a.get("type")} {tag}', ts)
             if a.get('type') == 'model':  # harness.py reads its identity.modelId
                 for p in paths(a):
                     self.see('model_attachment_keys', p, ts)
@@ -335,6 +348,45 @@ class Reader:
         elif t == 'user':
             self.results(e)
 
+    def sight(self, e, t, ts):
+        """Count the `directives` sightings of a record of type t (SUP30); recount() calls it on its own."""
+        if t == 'attachment':
+            a = H.obj(e.get('attachment'))
+            for tool, tag in H.integrity_items(a):  # the PostToolUse context-integrity notes
+                self.see('directives', f'note {tool} {tag}', ts)
+            for why in H.outward_items(a):  # an outward call that ran after a flag (user decision 2026-11-12)
+                self.see('directives', f'outward {why}', ts)
+            if any(k in FILE_KEYS for d in H.parts(a) for k in d):  # an @-mentioned or loaded file, as the model read it
+                for tag in scanned(H.strings(a)):
+                    self.see('directives', f'file {a.get("type")} {tag}', ts)
+            if a.get('type') == 'queued_command' and a.get('commandMode') == 'task-notification':  # a background job's or agent's result
+                for tag in scanned(H.strings(a.get('prompt'))):
+                    self.see('directives', f'queued task-notification {tag}', ts)
+        elif t == 'assistant':  # the tool names its results need
+            for b in blocks_of(e, 'tool_use'):
+                if isinstance(b.get('id'), str):
+                    self.st['tools'][digest(b['id'])] = clean(str(b.get('name')))  # ids are stored as digests
+                    if b.get('name') == 'WebFetch':
+                        self.fetch[b['id']] = H.obj(b.get('input')).get('prompt')
+            if len(self.st['tools']) > 200:
+                self.st['tools'] = dict(list(self.st['tools'].items())[-200:])
+        elif t == 'user':
+            if e.get('isCompactSummary'):  # the text a compacted session goes on from
+                for tag in scanned([TOOLS_USED.sub(r'\1', s) for s in H.strings(H.obj(e.get('message')).get('content'))]):
+                    self.see('directives', f'summary {tag}', ts)
+            for b in blocks_of(e, 'tool_result'):
+                tool, body = self.result(b)
+                if tool not in H.TRUSTED and tool not in H.FILE_TOOLS:  # untrusted output as the model saw it
+                    prompt = self.fetch.pop(str(b.get('tool_use_id')), '') if tool == 'WebFetch' else None
+                    for tag in scanned([H.CLIENT.sub(H.blank, body)], prompt):  # the client's own wrapper is no sighting
+                        self.see('directives', f'result {tool} {tag}', ts)
+
+    def result(self, b):
+        """(tool, text) of a tool_result block."""
+        body = b.get('content')
+        return (self.st['tools'].get(digest(str(b.get('tool_use_id'))), '?'),
+                text_of(body) if not isinstance(body, list) else '\n'.join(text_of(H.obj(x).get('text')) for x in body))
+
     def hide_sentence(self, e, h):
         for s in H.strings([H.obj(e.get('attachment')), e.get('rendered'), e.get('content')]):
             for hh, sentence in hide_matches(s):
@@ -378,13 +430,6 @@ class Reader:
         self.see('served_models', str(m.get('model')), ts)
         self.see('efforts', f'reply {e.get("effort")}', ts)
         self.see('efforts', f'per-turn {e.get("perTurnEffort")}', ts)
-        for b in m.get('content') or () if isinstance(m.get('content'), list) else ():
-            if isinstance(b, dict) and b.get('type') == 'tool_use' and isinstance(b.get('id'), str):
-                st['tools'][digest(b['id'])] = clean(str(b.get('name')))  # ids are stored as digests
-                if b.get('name') == 'WebFetch':
-                    self.fetch[b['id']] = H.obj(b.get('input')).get('prompt')
-        if len(st['tools']) > 200:
-            st['tools'] = dict(list(st['tools'].items())[-200:])
         if m.get('model') == '<synthetic>' or not isinstance(m.get('id'), str) or not u:
             return
         mid = digest(m['id'])
@@ -415,17 +460,8 @@ class Reader:
             st['mids'] = dict(list(st['mids'].items())[-64:])
 
     def results(self, e):
-        c = H.obj(e.get('message')).get('content')
-        for b in c if isinstance(c, list) else ():
-            if not (isinstance(b, dict) and b.get('type') == 'tool_result'):
-                continue
-            body = b.get('content')
-            body = text_of(body) if not isinstance(body, list) else '\n'.join(text_of(H.obj(x).get('text')) for x in body)
-            tool = self.st['tools'].get(digest(str(b.get('tool_use_id'))), '?')
-            if tool not in H.TRUSTED and tool not in H.FILE_TOOLS:  # untrusted output as the model saw it (SUP30)
-                prompt = self.fetch.pop(str(b.get('tool_use_id')), '') if tool == 'WebFetch' else None
-                for tag in scanned([H.CLIENT.sub(H.blank, body)], prompt):  # the client's own wrapper is no sighting
-                    self.see('directives', f'result {tool} {tag}', self.st['ts'])
+        for b in blocks_of(e, 'tool_result'):
+            tool, body = self.result(b)
             hi, lo, p, cut = self.s['metrics']['tools'].get(tool, [None, None, 0, 0])
             big = re.match(r'\s*<persisted-output>\s*Output too large \(([\d.]+)\s*(K|M)?B\)', body)  # the client's wrapper opens
             # the result; one quoted inside a file or command output is content
@@ -507,7 +543,7 @@ def read_file(path, entry, latches, texts, st):
         off = entry.get('offset', 0)
         if not off or st.st_size < off or entry.get('head') != bhash(head[:off]):  # new, shrunk or rewritten
             entry.clear()
-            entry.update(sum=empty(), state={'ts': min(st.st_mtime_ns / 1e9, time.time()), 'top': 0, 'latches': [], 'tools': {}, 'mids': {}, 'shapes': [],
+            entry.update(detect=DETECT, sum=empty(), state={'ts': min(st.st_mtime_ns / 1e9, time.time()), 'top': 0, 'latches': [], 'tools': {}, 'mids': {}, 'shapes': [],
                                              'first': False})  # a state cached before SUP33 has no 'first': its first reply was read
             off = 0
         f.seek(off)
@@ -528,6 +564,28 @@ def read_file(path, entry, latches, texts, st):
     entry.update(size=st.st_size, mtime=st.st_mtime_ns, offset=end, head=bhash(head[:end]))
     merge(entry['sum'], r.s)
     return r.s
+
+
+def recount(entry, path, delta):
+    """Count the sightings of an entry an older detector read again, over the bytes scanned so far (sight() alone, a third
+    of a full read's time), and add those it missed to delta. An entry whose transcript shrank or was rewritten is left to
+    read_file(), which starts it over."""
+    if entry.get('detect') == DETECT or 'sum' not in entry:
+        return
+    end = entry.get('offset', 0)
+    with open(path, 'rb') as f:
+        if os.fstat(f.fileno()).st_size < end or bhash(f.read(4096)[:end]) != entry.get('head'):
+            return
+        r = Reader({'ts': min(entry['mtime'] / 1e9, time.time()), 'top': 0, 'latches': [], 'tools': {}}, [], {})
+        for line in upto(f, end):
+            with contextlib.suppress(Exception):  # read_file() reports a record it cannot read
+                e = json.loads(line)
+                follow(r.st, e, r.now, True)
+                r.sight(e, e.get('type'), r.st['ts'])
+    got, had = r.s['record'].get('directives', {}), entry['sum']['record'].get('directives', {})
+    more = {k: [n - had.get(k, [0])[0], a, b] for k, (n, a, b) in got.items() if n > had.get(k, [0])[0]}
+    merge(delta, {**empty(), 'record': {'directives': more} if more else {}})
+    entry['sum']['record']['directives'], entry['detect'] = got, DETECT
 
 
 def snapshot(texts):
@@ -879,7 +937,7 @@ def run_scan(now):
     cache.setdefault('files', {})
     texts = H.load(AUDIT / 'texts.json')
     delta, seen, changed, read_errors = empty(), set(), 0, 0
-    rows, listed = transcripts(), {}
+    rows, listed, start = transcripts(), {}, time.monotonic()
     for key, path, main_key in rows:  # a subagent is read up to its size now, a main transcript later and so further: every
         if main_key:  # latch written before a reply is known when the reply is counted
             with contextlib.suppress(OSError):
@@ -892,6 +950,8 @@ def run_scan(now):
         entry = cache['files'].setdefault(key, {})
         latches = (cache['files'].get(main_key) or {}).get('state', {}).get('latches', []) if main_key else None
         try:
+            if time.monotonic() - start < RECOUNT:
+                recount(entry, path, delta)
             part = read_file(path, entry, latches, texts, listed.get(key) or path.stat())
         except OSError:  # deleted or unreadable since the listing: an earlier summary stays
             read_errors += 1

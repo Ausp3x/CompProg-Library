@@ -213,7 +213,8 @@ def decisions(base, head):
 
 def instructions(base, head):
     """(path, line, label) of every instruction-like block or unwrapped directive (harness.py's scan, uncapped) of a
-    text file changed from base to head whose lines include an added one; the generated 01-prompts.md is skipped."""
+    text file changed from base to head whose lines include an added one, and a file the scan read only in part (tags
+    nested too deep); the generated 01-prompts.md is skipped."""
     H = module('merge_harness', ROOT / '.claude/hooks/harness.py')
     lines = {}
     for path, n, _ in added(base, head):
@@ -226,12 +227,15 @@ def instructions(base, head):
         text = raw.decode(errors='replace')
         breaks = [i for i, c in enumerate(text) if c == '\n']
         at = lambda i: bisect.bisect_left(breaks, i) + 1  # the line of offset i
-        blocks, prose = H.scan(text, cap=False)
+        bounds = H.Bounds(cap=False)
+        blocks, prose = H.scan(text, bounds=bounds)
         spans = [(a, b, f'{tag} ({kind})') for a, b, tag, kind in blocks] + [(a, b, f'prose {kind}') for a, b, kind in prose]
         for a, b, label in sorted(spans):
             hit = next((k for k in range(at(a), at(max(b - 1, a)) + 1) if k in nums), None)
             if hit is not None:
                 out.append((path, hit, label))
+        if bounds.missed:  # deeper nesting of unclosed tags than the scan follows
+            out.append((path, min(nums), 'read only in part'))
     return out
 
 
