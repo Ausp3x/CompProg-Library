@@ -235,15 +235,13 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://oi-wiki.org/ds/block-array/ | 06: `SortedBlocks`, `assign` |
 | https://cp-algorithms.com/data_structures/sqrt_decomposition.html | 06: `SortedBlocks`, `assign` |
 | https://nyaannyaan.github.io/library/data-structure/square-root-decomposition.hpp | 06: `BlockDecomp`, `apply` |
-| https://nyaannyaan.github.io/library/ | 06: `BlockDecomp`, `apply`; 20: `RBST`, `build`; 39: `StaticTopTree`, `edgeUpdate` |
+| https://nyaannyaan.github.io/library/rbst/rbst-base.hpp | 20: `RBST`, `build` |
+| https://nyaannyaan.github.io/library/tree/static-top-tree-edge-based.hpp | 39: `StaticTopTree`, `edgeUpdate` |
 | https://oi-wiki.org/ds/block-list/ | 06: `BlockList`, `insert`; 20: `Rope` |
-| https://oi-wiki.org/ds/ | 06: `BlockList`, `insert` |
-| https://suisen-cp.github.io/cp-library-cpp/ | 08: `largestBinarySquare`; 20: `OrderedMonoidMap`, `insert`, `ImplicitSplay`, `build` |
+| https://suisen-cp.github.io/cp-library-cpp/library/datastructure/dynamic_sequence.hpp | 20: `ImplicitSplay`, `build` |
 | https://suisen-cp.github.io/cp-library-cpp/library/algorithm/maximum_square.hpp | 08: `largestBinarySquare` |
 | https://suisen-cp.github.io/cp-library-cpp/library/algorithm/maximum_rectangle.hpp | 08: `maximalHistogramRectangles`, `maximalBinaryRectangles` |
 | https://tko919.github.io/library/Algorithm/maximalrect.hpp | 08: `maximalHistogramRectangles`, `maximalBinaryRectangles` |
-| https://tko919.github.io/library/ | 08: `maximalHistogramRectangles`, `maximalBinaryRectangles` |
-| https://cses.fi/problemset/ | 08: `countBinaryRectangles` |
 | https://cses.fi/problemset/task/1148 | 08: `countBinaryRectangles` |
 | https://hitonanode.github.io/cplib-cpp/segmenttree/range-add-range-min.hpp | 12: `StarrySkyTree` |
 | https://github.com/hitonanode/cplib-cpp/tree/master/segmenttree | 12: `StarrySkyTree` |
@@ -260,10 +258,8 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://ei1333.github.io/library/structure/bbst/lazy-red-black-tree.hpp | 20: `implicit`, `variants` |
 | https://ei1333.github.io/library/structure/bbst/lazy-weight-balanced-tree.hpp | 20: `implicit`, `variants`, `WeightBalancedTree` |
 | https://maspypy.github.io/library/ds/weight_balanced_tree/wbt_base.hpp | 20: `implicit`, `variants` |
-| https://ei1333.github.io/library/ | 20: `implicit`, `variants`; 39: `Diameter`; 44: `PartiallyRetroactivePriorityQueue` |
 | https://maspypy.github.io/library/ds/splaytree/splaytree.hpp | 20: `ImplicitSplay`, `build` |
 | https://maspypy.github.io/library/ds/randomized_bst/rbst_acted_monoid.hpp | 20: `RBST`, `build` |
-| https://maspypy.github.io/library/ | 20: `RBST`, `build`; 59: `staticRangeInversionsFenwick` |
 | https://oi-wiki.org/ds/wblt/ | 20: `WeightBalancedTree` |
 | https://en.algorithmica.org/hpc/data-structures/ | 20: `BTree`, `insert` |
 | https://en.algorithmica.org/hpc/data-structures/b-tree/ | 20: `BTree`, `insert` |
@@ -282,7 +278,7 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://cp-algorithms.com/data_structures/sqrt-tree.html | 34: `SqrtTree`, `assign` |
 | https://oi-wiki.org/ds/sqrt-tree/ | 34: `SqrtTree`, `assign` |
 | https://nyaannyaan.github.io/library/data-structure/w-ary-tree.hpp | 36: `WAryTreeSet` |
-| https://noshi91.github.io/Library/ | 36: `WAryTreeSet`; 45: `ParametricHeap`, `insert`; 47: `PersistentQueue` |
+| https://noshi91.github.io/Library/data_structure/w_ary_tree_set.cpp | 36: `WAryTreeSet` |
 | https://nyaannyaan.github.io/library/lct/link-cut-base.hpp | 37: `parent` |
 | https://maspypy.github.io/library/graph/ds/link_cut_tree.hpp | 37: `parent`, `depth`, `pathMaxRight`, `ctor` |
 | https://ei1333.github.io/library/structure/dynamic-tree/link-cut-tree.hpp | 37: `pathMaxRight`, `ctor` |
@@ -314,7 +310,8 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://www.cnblogs.com/zltzlt-blog/p/18089260 | 45: `KineticMaxSubarray`, `maxSubarray` |
 | https://shanlunjiajian.github.io/2022/04/13/matroid/ | 46: `CographicMatroid`, `independent` |
 | https://oi-wiki.org/math/matroid/ | 46: `CographicMatroid`, `independent`, `maxWeightBasis` |
-| https://hitonanode.github.io/cplib-cpp/ | 46: `GraphicMatroid`, `TransversalMatroid`; 59: `OnlineRangeInversions`, `count` |
+| https://hitonanode.github.io/cplib-cpp/combinatorial_opt/matroids/graphic_matroid.hpp | 46: `GraphicMatroid` |
+| https://hitonanode.github.io/cplib-cpp/combinatorial_opt/matroids/transversal_matroid.hpp | 46: `TransversalMatroid` |
 | https://tko919.github.io/library/Algorithm/matroid.hpp | 46: `GraphicMatroid`, `TransversalMatroid` |
 | https://noshi91.github.io/Library/data_structure/realtime_queue.cpp | 47: `PersistentQueue` |
 | https://nyaannyaan.github.io/library/data-structure/persistent-queue.hpp | 47: `PersistentJumpQueue` |
@@ -554,3 +551,47 @@ The completeness sweep of rows 21 and 22 by DS11 (two `@researcher` passes), rea
 | Codeforces blog 130766, *[Tutorial] Li Chao Tree Extended 2*, https://codeforces.com/blog/entry/130766; `14-Web Pages/078-codeforces_blog_130766-tutorial_li_chao_tree_extended_2.json` | `b639ebfacc7e03b4d55a1858a993ea24a9155b9a19ddfa730aafac9a4204cf6c` | the parts on the use given | The k-th best line at a point: the planned Esoteric row |
 | VNOI Wiki *Li-chao Tree*, https://wiki.vnoi.info/algo/data-structures/lichao-tree; `14-Web Pages/078-vnoi_wiki_algo_data_structures_lichao_tree-lichao_tree.md` | `77dc54f31df37bbf9f0204de31f2100cc879b6c11f8d3b3d6ae9d3bbc70c0537` | the parts on the use given | The k-th best line at a point: the planned Esoteric row; the other operations are in row 21 already |
 | Luogu P4097 *【模板】李超线段树 / [HEOI2013] Segment*, https://www.luogu.com.cn/problem/P4097; `14-Web Pages/078-luogu_p4097-heoi2013_segment_li_chao_template.html` | `721662a071297850725482e04f54b4987c8b87f3ec9c0a5380bae7e07d6015dd` | the parts on the use given | The smallest-id tie rule of `LiChaoTreeCompressed::query` |
+
+## Fetched 2026-12-22 (Index Re-read)
+
+RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-index-reread.md)); each source below states or implements the operations it is listed for. Library files are at the named commit.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/079-github_maspypy_other_all_but_one_products-all_but_one_products.hpp` | maspypy/library other/all_but_one_products.hpp (commit a00811c) | https://maspypy.github.io/library/other/all_but_one_products.hpp | `a3dddec869dbe53f4c7e3d53f1cdaebcc31e8bbfafbc3ed02892770b782b13e8` | 005: `productsExceptSelf` |
+| `14-Web Pages/079-github_suisen_cp_datastructure_union_find_persistent_union_find-persistent_union_find.hpp` | suisen-cp/cp-library-cpp library/datastructure/union_find/persistent_union_find.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/datastructure/union_find/persistent_union_find.hpp | `ba72e62799d14fe86d9f0ff7a32ee8fce31942b82bbcade685424fba68325c9b` | 010: `PersistentDSU::groups` |
+| `14-Web Pages/079-github_suisen_cp_datastructure_fenwick_tree_rectangle_add_rectangle_sum-rectangle_add_rectangle_sum.hpp` | suisen-cp/cp-library-cpp library/datastructure/fenwick_tree/rectangle_add_rectangle_sum.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/datastructure/fenwick_tree/rectangle_add_rectangle_sum.hpp | `d25e053b949ac308b12891f607d10f0c51de8740a29278cbf2bef015fe09970b` | 011: `CompressedFenwick2DRangeAdd` |
+| `14-Web Pages/079-github_suisen_cp_datastructure_segment_tree_segment_tree_2d_sparse-segment_tree_2d_sparse.hpp` | suisen-cp/cp-library-cpp library/datastructure/segment_tree/segment_tree_2d_sparse.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/datastructure/segment_tree/segment_tree_2d_sparse.hpp | `3a38e92407ac265a08ddda44671cbf3a093ed0404b465aff73cc74fed6de8e82` | 015: `SegmentTree2DSparse::maxUp`, `SegmentTree2DSparse::minDown` |
+| `14-Web Pages/079-github_hitonanode_segmenttree_merge_sort_tree-merge_sort_tree.hpp` | hitonanode/cplib-cpp segmenttree/merge_sort_tree.hpp (commit d6b5225) | https://hitonanode.github.io/cplib-cpp/segmenttree/merge_sort_tree.hpp | `e5cd1c5daeed08274c1cf3db15adb2a33f412968215d0fb6856a1d15cbb56ac4` | 016: `MergeSortTree::countGeq` |
+| `14-Web Pages/079-github_maspypy_ds_wavelet_matrix_wavelet_matrix_2d_range-wavelet_matrix_2d_range.hpp` | maspypy/library ds/wavelet_matrix/wavelet_matrix_2d_range.hpp (commit a00811c) | https://maspypy.github.io/library/ds/wavelet_matrix/wavelet_matrix_2d_range.hpp | `34b3cb585283c6ed265c949dfb4f35fe907eca1558df5e3458b2e74da9ee6b54` | 017: `WaveletMatrixMonoid::maxRight` |
+| `14-Web Pages/079-github_maspypy_ds_segtree_dynamic_dual_segtree-dynamic_dual_segtree.hpp` | maspypy/library ds/segtree/dynamic_dual_segtree.hpp (commit a00811c) | https://maspypy.github.io/library/ds/segtree/dynamic_dual_segtree.hpp | `0c931091cf56e5704bb8f75b19805d285b66952c4b0ce2f42d87aca58979e264` | 018: `PersistentDualSegmentTree::copyRange` |
+| `14-Web Pages/079-github_maspypy_ds_weight_balanced_tree_wbt_acted_monoid-wbt_acted_monoid.hpp` | maspypy/library ds/weight_balanced_tree/wbt_acted_monoid.hpp (commit a00811c) | https://maspypy.github.io/library/ds/weight_balanced_tree/wbt_acted_monoid.hpp | `dba85380829d015ab17e6c3c4071c23a753ee51ce4260f3ba9d35b6737f44a5a` | 020: `ImplicitWeightBalancedTree::reverse`, `ImplicitWeightBalancedTree::maxRight` |
+| `14-Web Pages/079-github_suisen_cp_datastructure_bbst_red_black_reversible_lazy_segment_tree-red_black_reversible_lazy_segment_tree.hpp` | suisen-cp/cp-library-cpp library/datastructure/bbst/red_black_reversible_lazy_segment_tree.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/datastructure/bbst/red_black_reversible_lazy_segment_tree.hpp | `c50b84a8270aedcdbcd2bcb631c272d728330d5718e9edef8c79081e0f0380d2` | 020: `ImplicitRedBlackTree::reverse` |
+| `14-Web Pages/079-github_nyaannyaan_segment_tree_rbst_segment_tree-rbst_segment_tree.hpp` | NyaanNyaan/library segment-tree/rbst-segment-tree.hpp (commit b3981ad) | https://nyaannyaan.github.io/library/segment-tree/rbst-segment-tree.hpp | `8c856d47821e2b00938e40202ddc5ac985767591802c5d6180fd73e3c49f7923` | 020: `OrderedMonoidMap::maxRight`, `OrderedMonoidMap::minLeft`, `OrderedMonoidMap::shiftKeys` |
+| `14-Web Pages/079-github_hitonanode_utilities_integer_segments-integer_segments.hpp` | hitonanode/cplib-cpp utilities/integer_segments.hpp (commit d6b5225) | https://hitonanode.github.io/cplib-cpp/utilities/integer_segments.hpp | `b9eb34fa878a53e35c00ccb915c5214c91eb6c6d82138f0abc3891f1e20b0cc1` | 024: `IntervalSet::kth`, `IntervalSet::rank`, `IntervalSet::prev` |
+| `14-Web Pages/079-cses_1163-traffic_lights.html` | CSES 1163 Traffic Lights | https://cses.fi/problemset/task/1163 | `21b0a9353ff9a9a636987125f3487512b028dcad149cf26ace0c674c559a7965` | 024: `LongestGap` |
+| `14-Web Pages/079-github_maspypy_ds_double_ended_queue_const_add-double_ended_queue_const_add.hpp` | maspypy/library ds/double_ended_queue_const_add.hpp (commit a00811c) | https://maspypy.github.io/library/ds/double_ended_queue_const_add.hpp | `dc0e86cf41a6a60418dfcc8c239398b5d86db219e5f34522dc316e66f407c298` | 025: `DoubleEndedPriorityQueue::applyAdd`, `DoubleEndedPriorityQueue::values` |
+| `14-Web Pages/079-github_hitonanode_utilities_momentum_deque-momentum_deque.hpp` | hitonanode/cplib-cpp utilities/momentum_deque.hpp (commit d6b5225) | https://hitonanode.github.io/cplib-cpp/utilities/momentum_deque.hpp | `f4c528ec9f36a66f98430f51e3e4aafa4fcfb94923754f5a05a1c2dfd1ec2cd3` | 025: `MomentDeque` |
+| `14-Web Pages/079-cses_1077-sliding_window_cost.html` | CSES 1077 Sliding Window Cost | https://cses.fi/problemset/task/1077 | `9dcfe551243b8a3d289492ab921e8479c28c9be0d080981987f9c57ae110c057` | 025: `RunningMedian::absoluteDeviationSum` |
+| `14-Web Pages/079-cses_1655-maximum_xor_subarray.html` | CSES 1655 Maximum Xor Subarray | https://cses.fi/problemset/task/1655 | `dc655c40ee9be0d2963c095dbc7e04e1708479989790f222c288fa2301541826` | 026: `maximumXorSubarray` |
+| `14-Web Pages/079-cses_3314-mountain_range.html` | CSES 3314 Mountain Range | https://cses.fi/problemset/task/3314 | `5305df5ba561c72230f1593fe89ab14b0ad0179d49758b887974c72a5f66f220` | 027: `longestGlide` |
+| `14-Web Pages/079-github_suisen_cp_datastructure_segment_tree_compressed_segment_tree-compressed_segment_tree.hpp` | suisen-cp/cp-library-cpp library/datastructure/segment_tree/compressed_segment_tree.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/datastructure/segment_tree/compressed_segment_tree.hpp | `9918e2db53400b3a46fad74279ca252f759fb4fd07a83ecb3753c1f6e8128dd4` | 043: `RangeTreeK::set`, `RangeTreeK::apply`, `RangeTreeK::prod` |
+| `14-Web Pages/057-github_noshi91_data_structure_persistent_stack-persistent_stack.cpp` | noshi91/Library data_structure/persistent_stack.cpp (commit 991c68f) | https://noshi91.github.io/Library/data_structure/persistent_stack.cpp | `25a1fa6b36f08dac075e5e0dea9789bb494ed5a65538d43896ad76045be2c5cd` | 047: `PersistentStack::reverse` |
+| `14-Web Pages/079-github_maspypy_seq_inversion-inversion.hpp` | maspypy/library seq/inversion.hpp (commit a00811c) | https://maspypy.github.io/library/seq/inversion.hpp | `283423c855371b348480d60945ff411ee3d2ecc46ba137a9b0fb67aa8db137a9` | 059: `rangeInversionTable` |
+| `14-Web Pages/079-github_ei1333_dp_range_weighted_longest_increasing_subsequence-range_weighted_longest_increasing_subsequence.hpp` | ei1333/library dp/range-weighted-longest-increasing-subsequence.hpp (commit 5b877b0) | https://ei1333.github.io/library/dp/range-weighted-longest-increasing-subsequence.hpp | `1e863dbcff0b4d476b3243e86cc5bec26b45b3896a31713ca47974609025893f` | 059: `staticRangeWeightedLIS` |
+| `14-Web Pages/079-github_tko919_datastructure_rangeweightedlis-rangeweightedlis.hpp` | tko919/library DataStructure/rangeweightedlis.hpp (commit 7673e9a) | https://tko919.github.io/library/DataStructure/rangeweightedlis.hpp | `3a8dd09e6a4e034a5945221b7ad3b2424647ef6d8d7d53483e39f6afea99bc9c` | 059: `staticRangeWeightedLIS` |
+| `14-Web Pages/079-github_maspypy_alg_monoid_add_chmin_chmax_with_cost-add_chmin_chmax_with_cost.hpp` | maspypy/library alg/monoid/add_chmin_chmax_with_cost.hpp (commit a00811c) | https://maspypy.github.io/library/alg/monoid/add_chmin_chmax_with_cost.hpp | `fc6f91ed99a6154dfb294e94c1126c7b3109c2d8bcc08d24b7d0c6ff64c25c7b` | 070: `AddChminChmaxCost` |
+| `14-Web Pages/079-github_maspypy_alg_monoid_arithmetic_expression-arithmetic_expression.hpp` | maspypy/library alg/monoid/arithmetic_expression.hpp (commit a00811c) | https://maspypy.github.io/library/alg/monoid/arithmetic_expression.hpp | `23d7f2ceb002c00693adeb4b37b5a0f9b76f7636e192aa1f2fb4ae5769bb817b` | 070: `ArithmeticExpression` |
+| `14-Web Pages/079-cses_2206-pizzeria_queries.html` | CSES 2206 Pizzeria Queries | https://cses.fi/problemset/task/2206 | `0010cd22f9fe8e7d2fe3ee4732de9f75f11fa5f8c8c65c36d2121be9c2c38b4c` | 071: `DistanceMinSegmentTree` |
+| `14-Web Pages/057-github_maspypy_ds_piecewise_constant_piecewise_constant-piecewise_constant.hpp` | maspypy/library ds/piecewise_constant/piecewise_constant.hpp (commit a00811c) | https://maspypy.github.io/library/ds/piecewise_constant/piecewise_constant.hpp | `53a510cdc518b3329816e8cc5dcea8204662670909ca4ed6c25321c571e933ff` | 071: `PiecewiseConstantSlide::get`, `PiecewiseConstantSlide::extendLeft` |
+| `14-Web Pages/079-cses_3356-distinct_values_queries_ii.html` | CSES 3356 Distinct Values Queries II | https://cses.fi/problemset/task/3356 | `73e88864d73255b41372c33f59e5a22bf2ff5deec276ebd4e1830e9671a2eb64` | 071: `PointSetRangeAllDistinct` |
+| `14-Web Pages/079-github_maspypy_ds_monotone_prefix_add_append_get_max-prefix_add_append_get_max.hpp` | maspypy/library ds/monotone/prefix_add_append_get_max.hpp (commit a00811c) | https://maspypy.github.io/library/ds/monotone/prefix_add_append_get_max.hpp | `530a35825c4387e06c49ee69e952cc8aa6070b9d26bb83a21abf82468c19ee7b` | 071: `PrefixAddAppendMax` |
+| `14-Web Pages/079-github_maspypy_ds_rmq_suffix_max-suffix_max.hpp` | maspypy/library ds/rmq/suffix_max.hpp (commit a00811c) | https://maspypy.github.io/library/ds/rmq/suffix_max.hpp | `f167322ec7255940044d233f49fd112ed6ab482f074c4ea6d64fc4dc661125b9` | 071: `SuffixMax` |
+| `14-Web Pages/079-github_maspypy_ds_rmq_suffix_min-suffix_min.hpp` | maspypy/library ds/rmq/suffix_min.hpp (commit a00811c) | https://maspypy.github.io/library/ds/rmq/suffix_min.hpp | `274b48acb515227c619ef93bfb22783b7926ae923bfb9bb15ff18a508168a91a` | 071: `SuffixMin` |
+| `14-Web Pages/079-cses_2184-missing_coin_sum_queries.html` | CSES 2184 Missing Coin Sum Queries | https://cses.fi/problemset/task/2184 | `7c40f1f27a281613967906c8357fbfa3fc3c1933b734775e263ffdd0649be8e8` | 073: `RangeMissingCoinSum` |
+| `14-Web Pages/079-cses_2416-increasing_array_queries.html` | CSES 2416 Increasing Array Queries | https://cses.fi/problemset/task/2416 | `6ec437b3ff926c7b74240966a34d3da68cf9d928f46c1b80c7ead7c00ff1ccaa` | 073: `rangeNondecreasingCost` |
+| `14-Web Pages/079-github_maspypy_seq_cycle_decomposition-cycle_decomposition.hpp` | maspypy/library seq/cycle_decomposition.hpp (commit a00811c) | https://maspypy.github.io/library/seq/cycle_decomposition.hpp | `96c58b40669807e72b11803586cc181d8e6b3d60b81ccb7e780486f039d3ce3e` | 075: `DynamicPermutationCycles` |
+| `14-Web Pages/079-github_noshi91_data_structure_randomized_queue-randomized_queue.cpp` | noshi91/Library data_structure/randomized_queue.cpp (commit 991c68f) | https://noshi91.github.io/Library/data_structure/randomized_queue.cpp | `9297d41fcd2c8f5986cdd17eff35a67d9e6930b9291ebdbf3e41a2e7b9186d49` | 076: `RandomizedQueue` |
+| `14-Web Pages/057-github_noshi91_data_structure_xor_linked_list-xor_linked_list.cpp` | noshi91/Library data_structure/xor_linked_list.cpp (commit 991c68f) | https://noshi91.github.io/Library/data_structure/xor_linked_list.cpp | `e9587421f720ca6c92aa3b7f747d85cce5f2b3e9992fcf453cf0d8a7e1e56d05` | 076: `XorLinkedList::concat` |
+| `14-Web Pages/079-cses_1702-tree_traversals.html` | CSES 1702 Tree Traversals | https://cses.fi/problemset/task/1702 | `74cc536730f8088d56c0937c2e4c281cc2e231e4c99cf66473ac1d519ce43ff3` | 076: `treeFromTraversals` |
+| `14-Web Pages/079-github_oi_wiki_docs_graph_tree_basic-tree_basic.md` | OI-wiki/OI-wiki docs/graph/tree-basic.md (commit baa9908) | https://oi-wiki.org/graph/tree-basic/ | `253f926fdb344b79ea5198d0381e560ef2723a5d0c04e5aa15eb487939f29c0a` | 076: `treeFromTraversals` |

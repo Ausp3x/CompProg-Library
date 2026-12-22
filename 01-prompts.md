@@ -23,22 +23,22 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-32 of 423 verified, 416 with work left; the first 8 in order (`plan.py status contest` lists all):
+32 of 424 verified, 420 with work left; the first 8 in order (`plan.py status contest` lists all):
 
-- [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 2 follow-up(s).
+- [!] **DS02** (opus, M): 02-Data Structures — prefix sum, sqrt decomposition, ordered set, monotone stack; 1 follow-up(s).
+- [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
+- [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 3 follow-up(s).
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 2 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 2 follow-up(s).
 - [!] **MA01** (opus, M): 05-Mathematics — mod arithmetic, search algorithms, equation solvers; 3 follow-up(s).
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 3 follow-up(s).
 - [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
-- [!] **MI02** (opus, M): 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems; 3 follow-up(s).
-- [!] **GE02** (opus, L): 03-Geometry — closestpair, circle, rotatingcalipers, coordinate transform; 2 follow-up(s).
 
 ### Support
 
 31 of 48 verified, 34 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 1 follow-up(s).
+- [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 2 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
 - [!] **SUP26** (opus, L): Duplicate re-review under the 2026-11-08 One API rule; 1 follow-up(s).
 - [!] **SUP27** (opus, L): Operation-name renames under the 2026-11-08 vocabulary; 1 follow-up(s).
@@ -49,9 +49,9 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Research
 
-4 of 5 verified, 1 with work left:
+5 of 5 verified, 0 with work left:
 
-- [ ] **RE05** (opus, L): Full index re-read of the catalogs SUP23's 02-07 Fetched rows cite.
+- none
 
 <!-- plan:end -->
 

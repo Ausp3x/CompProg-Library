@@ -81,9 +81,10 @@ Each folder's `Docs/00-sources.md`, section Fetched 2026-11-08 (Omission Sweep).
 
 ## Limits and Handoffs
 
-- Failed fetches were logged per folder (03: 39, 04: 67, 05: 80, 06: 24, 07: 25; 02 not logged), but the logs were not kept. The maspypy, Nyaan, ei1333 and hitonanode index pages were read only in part, and some Fetched rows cite an index URL rather than the operation's own page. RE05 re-reads those four indexes in full against `02`–`07` and re-cites those rows (user decision 2026-12-19).
+None.
 
 ## History
 
 - 2026-11-08: sweep 02–07 applied, rule follow-ups made, /finish SUP23 (review: 12 defects fixed, 8 decisions asked; diff review: 8 fixed, 3 decisions asked).
 - 2026-12-19: Limits recheck (follow-up 1): the old limits done, moved to Contracts or deleted as done elsewhere, the name, status-cell and `legacy:` checks tightened with `--rows` and `test_rows`, index re-reads handed to RE05; review: 8 findings fixed, 3 decisions asked.
+- 2026-12-22: the partly read indexes, the lost logs of failed fetches and the rows that cited an index URL settled by RE05 ([00-index-reread.md](00-index-reread.md)).

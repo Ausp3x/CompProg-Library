@@ -185,10 +185,8 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://maspypy.github.io/library/geo/dynamic_upper_hull.hpp | 20: `DynamicUpperHull`, `ctor`; 53: `DynamicHull`, `neighbours` |
 | https://doc.cgal.org/latest/Bounding_volumes/group__PkgBoundingVolumesRef.html | 21: `rectangularPCenter` |
 | https://cses.fi/problemset/task/3410 | 21: `ManhattanFarthest`, `insert` |
-| https://cses.fi/problemset/ | 21: `ManhattanFarthest`, `insert` |
 | https://cp-algorithms.com/geometry/manhattan-distance.html | 21: `ManhattanFarthest`, `insert` |
 | https://en.wikipedia.org/wiki/Power_diagram | 23: `circleUnionAreaPower`; 46: `powerCellsHalfplane` |
-| https://maspypy.github.io/library/ | 24: `apollonianCircle`; 29: `angularSweep`; 46: `convexPolygonEdgeVoronoi` |
 | https://maspypy.github.io/library/geo/apollonian_circle.hpp | 24: `apollonianCircle` |
 | https://doc.cgal.org/latest/Circular_kernel_3/index.html | 26: `sphereSphereIntersectionApprox`, `threeSphereIntersectionApprox`; 27: `sphericalCircleIntersectionApprox` |
 | https://maspypy.github.io/library/geo3d/cross_point.hpp | 26: `intersectLines3`, `Line3`, `contains` |
@@ -460,3 +458,13 @@ Four `@researcher` passes, one per GE01 row, then the library files behind each 
 | NTNU | 演算法筆記 Graphics (直線, 簡單多邊形) | https://web.ntnu.edu.tw/~algo/Graphics.html | `057-ntnu_algo_graphics-graphics.html` | `4ff201f8c9293242296fb79ce3f8399e1b57b5e6f4928226049e1c822dd33047` | Graphics page: 直線 (Bresenham, DDA) and 簡單多邊形 (scanline fill, 試誤法) sections | `bresenhamLine`, `ddaLineApprox` (DDA, rounded steps), `rasterizePolygon` (scanline fill), `rasterizePolygonNaive` (試誤法) |
 
 The researchers' other fetches (catalog indexes, statements behind follow-ups on other packages, aliases) are cited by URL in the plan follow-ups and the folder notes, not filed (`95-Resources/00-index.md`, Filing).
+
+## Fetched 2026-12-22 (Index Re-read)
+
+RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-index-reread.md)); each source below states or implements the operations it is listed for. Library files are at the named commit.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/079-github_maspypy_convex_line_min_function-line_min_function.hpp` | maspypy/library convex/line_min_function.hpp (commit a00811c) | https://maspypy.github.io/library/convex/line_min_function.hpp | `39522245033a0eed49241199e2e2530a3d4639994035adc7bbe6cb308aecf196` | 041: `lowerEnvelope`, `upperEnvelope` |
+| `14-Web Pages/079-github_maspypy_enumerate_triangulation-triangulation.hpp` | maspypy/library enumerate/triangulation.hpp (commit a00811c) | https://maspypy.github.io/library/enumerate/triangulation.hpp | `f792c1353c39a0f24d66e18f1c1a9ff42084c6a3f39a48f0f9b02590ed7289ee` | 083: `forEachTriangulation` |
+| `14-Web Pages/079-github_maspypy_convex_lower_integer_hull-lower_integer_hull.hpp` | maspypy/library convex/lower_integer_hull.hpp (commit a00811c) | https://maspypy.github.io/library/convex/lower_integer_hull.hpp | `35992600cd4dbbea48beb81dbbe48d623352e293298373196343433e14a40e7d` | 088: `lowerIntegerSlopeHull` |

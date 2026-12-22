@@ -30,7 +30,7 @@ Scope: planar and solid geometry with exact integral predicates and explicitly a
 | `004-convexhull.hpp` | Basic | convexHull (integral; Andrew monotone chain, keep_collinear); convexHullApprox (floating T, keep_collinear); convexHullSorted (lexicographically presorted input, O(n)); convexHullIndices (first-occurrence indices, keep_collinear); convexHullGraham (keep_collinear); convexHullMelkman (simple polyline or polygon, O(n)); convexHullJarvis (gift wrapping, O(n h)); lowerHull, upperHull; lowerHullSorted, upperHullSorted (presorted input, O(n)); lowerHullIndices, upperHullIndices (first-occurrence indices) | verified; [evidence](Docs/004-convexhull.md) |
 | `020-convex_hull_updates.hpp` | Advanced | IncrementalHull: insert, contains, vertices, area2 (maintained); OfflineHullActivation: activate, deactivate, query; HullSegtree: ctor (n, f), set (i, exist, x, y), side, minDot (whole, range [L, R)), hull; DecrementalUpperHull: ctor (sorted distinct points), erase, size, empty, hull; convexLayers; DynamicUpperHull: ctor (points, active flags), insert, erase, hull (output-sensitive) | planned; MAS, SUI, EI, LC, NOWCODER, SHOHAG |
 | `064-disk_hull.hpp` | Advanced | DiskHullArc: lo, hi, disk; diskHull (divide and conquer over angular support functions); diskHullPerimeterApprox | planned; KOO |
-| `041-geometric_duality.hpp` | Esoteric | dualPoint; dualLine; lowerEnvelope (lines); upperEnvelope (lines); chanHull (output-sensitive O(n log h)); rotatingSwaps (allowable sequence); convexPolygonDpOrder; halfspaceRangeCount; lineTransversal (segments, dual double-wedge intersection, O(n log n)) | planned; MAS, CGAL, OI, DEBERG, HDCG, ITMO, CPA, NOWCODER, LOJ, POJ |
+| `041-geometric_duality.hpp` | Esoteric | dualPoint; dualLine; lowerEnvelope (lines); upperEnvelope (lines); chanHull (output-sensitive O(n log h)); rotatingSwaps (allowable sequence); convexPolygonDpOrder; halfspaceRangeCount; lineTransversal (segments, dual double-wedge intersection, O(n log n)); lowerEnvelope (integer domain, lines y = (a x + b) / c); upperEnvelope (integer domain) | planned; MAS, CGAL, OI, DEBERG, HDCG, ITMO, CPA, NOWCODER, LOJ, POJ |
 | `053-dynamicconvexhull.hpp` | Esoteric | DynamicHull: insert, erase, contains, isVertex, bridge, vertices (Overmars–van Leeuwen); DynamicHullLogarithmic (logarithmic method over deletion-only hulls): insert, erase, contains; DynamicHullRebuild (semi-static, Graham rebuild on hull change): insert, erase, contains; DynamicHullBrodalJacob (amortised O(log n)): insert, erase | planned; CGAL, MAS, ITMO |
 
 ## Proximity
@@ -87,7 +87,7 @@ Scope: planar and solid geometry with exact integral predicates and explicitly a
 | Header | Tier | Operations | Status |
 |---|---|---|---|
 | `018-polygontriangulation.hpp` | Advanced | earClipping; monotonePartition; triangulateMonotone; triangulatePolygon (O(n log n)); triangulateWithHoles (bridging); convexPartition (Hertel–Mehlhorn); trapezoidalDecomposition; minimumWeightTriangulation (simple polygon, O(n^3) DP); artGalleryGuards (Fisk triangulation 3-colouring, at most floor(n/3) vertex guards); triangulatePolygonSeidel (randomized trapezoidation, expected O(n log* n)); optimalTriangulation (min max triangle area) | planned; MAS, CGAL, OI, CPA, MEHTASAHNI, EOA, DEBERG, HDCG, OROURKE, NTNU, ITMO, UVA, SPOJ |
-| `083-crossing_free_structures.hpp` | Esoteric | countCrossingFreeSpanningTrees (point set); countTriangulations (simple polygon, O(n^3) DP) | planned; EOA, HDCG, CF, ENDLESS, CPA |
+| `083-crossing_free_structures.hpp` | Esoteric | countCrossingFreeSpanningTrees (point set); countTriangulations (simple polygon, O(n^3) DP); forEachTriangulation (convex polygon) | planned; EOA, HDCG, CF, ENDLESS, CPA, MAS |
 | `090-optimal_triangulation.hpp` | Esoteric | minMaxAngleTriangulation (point set, edge insertion, O(n^2 log n)) | planned; EOA, HDCG, NTNU |
 
 ## Lattice Geometry
@@ -95,7 +95,7 @@ Scope: planar and solid geometry with exact integral predicates and explicitly a
 | Header | Tier | Operations | Status |
 |---|---|---|---|
 | `019-lattice_geometry.hpp` | Advanced | latticeUnderLine (floor-sum reduction); latticeInRationalPolygon (open, closed); latticeInHalfplanePolygon (open, closed); latticePolynomialSumInHalfplanePolygon (sums of x^i y^j for i <= K1, j <= K2, optional p^x q^y weight); latticeInDisk (rational centre); latticeInDiskHull (rational centre, O(r^(2/3) log r) convex-curve hull) | partial; [evidence](Docs/019-lattice_geometry.md); missing: latticePolynomialSumInHalfplanePolygon |
-| `088-lattice_polytopes.hpp` | Esoteric | latticePointCountBarvinok (rational polytope, fixed dimension, short rational generating functions) | planned; HDCG, NTNU |
+| `088-lattice_polytopes.hpp` | Esoteric | latticePointCountBarvinok (rational polytope, fixed dimension, short rational generating functions); lowerIntegerSlopeHull | planned; HDCG, NTNU, MAS |
 
 ## Manhattan Geometry
 

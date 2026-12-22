@@ -132,7 +132,7 @@ Handoffs: `36` FM-index builds on `bwt` and `lfMapping`; `46` counts runs of `bw
 Operations left out by the research (sources in [00-sources.md](00-sources.md)):
 
 - `21`: Kalai's one-convolution randomized matcher handles pattern-only wildcards, a domain `wildcardMatch` covers with the same bound and a constant factor (seen in search results only). The single-backtrack iterative glob (Krauss, Cantatore) is `O(n * m)` in the worst case and returns the same answers as the greedy `globMatch`. Dynamic wildcard matching (arXiv 2601.16182) and wildcard indexing (arXiv 1110.5236) are research structures with no catalog source. `GlobAutomaton` simulates variable-length stars bit-parallel, and `globMatch` uses greedy leftmost segments, asymptotically better than a star DP.
-- `22`: maspypy's two-string `all_pairs_lcp` table is an `O(n * m)` DP, not a suffix-array query.
+- `22`: maspypy's two-string `all_pairs_lcp` table is an `O(n * m)` DP, not a suffix-array query; row `19` owns it as `allPairsLcp`.
 - `23`: `reverseGet`, `lcp` and `compare` on `DequeHash` are left out: no contest catalog asks for them, and `47` `DynamicString` answers LCE and comparison under edits. Multi-base hashing is a template choice, not an operation. Period checks are digest equalities of `get`.
 
 Handoffs: `24` may compile globs through `GlobAutomaton`'s `PatternMasks`; `28` generalizes `StringCollection` into a generalized suffix index; `47` owns the `O(log n)` dynamic LCE structure.
@@ -163,6 +163,10 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Fingerprint, triangle-inequality and inverted-index similarity search (MEHTASAHNI): indexes for the threshold search that `bitboundSearch` answers, with no better worst-case bound (`03-cpp.md`, One API per Operation); `bitboundSearch` of row `58` waits in the backlog since SUP38, as does `XorFilter` of Miscellaneous `45`.
 - The position heap (MEHTASAHNI): a second implementation of row 11 `SuffixTree` locate and occurrences (and the suffix-array search) with no better bound (`03-cpp.md`, One API per Operation).
 - Parallel text algorithms (JEWELS): single-threaded contest execution is the baseline (`01-principles.md`, Profiles); run sequentially, each PRAM algorithm is a second implementation of a kept operation (`DictionaryOfBasicFactors`, `prefixFunction`, `huffmanCodes`, `levenshtein`; `03-cpp.md`, One API per Operation).
+
+## Omission Sweep 2026-12-22
+
+RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 003, 019, 022, 024, 031, each named in its owning package's plan note or follow-up.
 
 ## Backlog
 

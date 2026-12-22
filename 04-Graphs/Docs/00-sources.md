@@ -251,7 +251,7 @@ The header was written independently from these descriptions; no catalog code wa
 | NetworkX shortest paths, distance measures | https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html; https://networkx.org/documentation/stable/reference/algorithms/distance_measures.html | 2026-11-03 | `johnson`, `floyd_warshall_predecessor_and_distance`, `astar_path`, `bidirectional_dijkstra`, `goldberg_radzik`; eccentricity, radius, diameter, center, periphery |
 | OI Wiki shortest paths | https://oi-wiki.org/graph/shortest-path/ | 2026-11-03 | Johnson reweighting, SPFA variants (not adopted), Floyd-based minimum cycle and closure (rows 68, 40) |
 | ei1333, Nyaan, hitonanode, KACTL, maspypy indexes | https://ei1333.github.io/library/; https://nyaannyaan.github.io/library/; https://hitonanode.github.io/cplib-cpp/; https://github.com/kth-competitive-programming/kactl/tree/main/content/graph; https://maspypy.github.io/library/ | 2026-11-03 | Aliases: warshall-floyd, radix-heap Dijkstra, SPFA, Dial; ei1333 and Nyaan indexes read to 100k and 200k characters |
-| CSES problem set | https://cses.fi/problemset/ | 2026-11-03 | Investigation (count, minimum and maximum arcs over shortest paths) |
+| CSES problem set | https://cses.fi/problemset/task/1202 | 2026-11-03 | Investigation (count, minimum and maximum arcs over shortest paths) |
 
 The headers were written independently from these descriptions; no catalog code was copied.
 
@@ -305,12 +305,12 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://maspypy.github.io/library/graph/fast_lca.hpp | 07: `SparseTableLCA`, `lca` |
 | https://ei1333.github.io/library/graph/tree/rmq-lowest-common-ancestor.hpp | 07: `SparseTableLCA`, `lca` |
 | https://cses.fi/problemset/task/1685 | 08: `strongConnectivityAugmentation` |
-| https://cses.fi/problemset/ | 08: `strongConnectivityAugmentation`; 13: `nearestTwoSources`, `mandatoryOnShortestPaths`; 14: `LongPathDecomposition`, `build`, `treeMaximumMatching`; 53: `countDagPaths`; 73: `countHamiltonianPaths`, `knightsTour` |
+| https://cses.fi/problemset/task/2080 | 14: `LongPathDecomposition`, `build` |
+| https://cses.fi/problemset/task/1681 | 53: `countDagPaths` |
 | https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html | 12: `apspBfs`; 13: `bidirectionalBfs` |
 | https://networkx.org/documentation/stable/reference/algorithms/distance_measures.html | 12: `barycenter` |
 | https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.centroid.html | 12: `barycenter` |
 | https://maspypy.github.io/library/graph/shortest_path/top2_dijkstra.hpp | 13: `nearestTwoSources` |
-| https://maspypy.github.io/library/ | 13: `nearestTwoSources`; 14: `subtreeDiameter`, `subtreeMergeDp`; 39: `tournamentFromScores`; 43: `implicitTopologicalSort`; 49: `vertexCoverAtMost`; 53: `countSpanningTreesAllSubsets`; 68: `findOddCycle`; 77: `outerplanarHamiltonianCycle` |
 | https://cses.fi/problemset/task/3303 | 13: `nearestTwoSources` |
 | https://cses.fi/problemset/task/1203 | 13: `mandatoryOnShortestPaths` |
 | https://oi-wiki.org/graph/tree-diameter/ | 14: `treeDiameter` |
@@ -323,7 +323,6 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://maspypy.github.io/library/graph/tree_dp/subtree_depth_sum.hpp | 14: `Rerooting`, `dpParent` |
 | https://nyaannyaan.github.io/library/tree/euler-tour.hpp | 14: `EulerTour`, `pathRanges`; 15: `TreeGroup`, `pathSum` |
 | https://suisen-cp.github.io/cp-library-cpp/library/tree/euler_tour.hpp | 14: `EulerTour`, `pathRanges` |
-| https://oi-wiki.org/ds/ | 15: `GlobalBalancedTree`, `lca` |
 | https://oi-wiki.org/ds/global-bst/ | 15: `GlobalBalancedTree`, `lca` |
 | https://maspypy.github.io/library/graph/tree.hpp | 15: `maxPath` |
 | https://maspypy.github.io/library/graph/ds/tree_abeliangroup.hpp | 15: `TreeGroup`, `pathSum` |
@@ -391,7 +390,6 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://oi-wiki.org/graph/stoer-wagner/ | 47: `stoerWagnerSparse`, `stoerWagnerDense` |
 | https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/graph/GlobalMinCut.h | 47: `stoerWagnerSparse`, `stoerWagnerDense` |
 | https://hitonanode.github.io/cplib-cpp/combinatorial_opt/matroid_union.hpp | 48: `matroidUnion` |
-| https://hitonanode.github.io/cplib-cpp/ | 48: `matroidUnion`; 68: `shortestCycleThroughVertex` |
 | https://tko919.github.io/library/Algorithm/matroid.hpp | 48: `weightedMatroidIntersection` |
 | https://oi-wiki.org/math/matroid/ | 48: `weightedMatroidIntersection` |
 | https://maspypy.github.io/library/graph/find_vertex_cover.hpp | 49: `vertexCoverAtMost` |
@@ -400,7 +398,6 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://cp-algorithms.com/graph/second_best_mst.html | 52: `secondBestMst` |
 | https://oi-wiki.org/graph/mst/ | 52: `secondBestMst` |
 | https://tko919.github.io/library/Graph/shortestpathremedge.hpp | 52: `replacementPaths` |
-| https://tko919.github.io/library/ | 52: `replacementPaths`; 88: `TreeWaveletMatrix`, `countRange` |
 | https://networkx.org/documentation/stable/reference/algorithms/tree.html | 52: `kBestSpanningTrees` |
 | https://maspypy.github.io/library/graph/count/count_tree_subgraph.hpp | 53: `countSpanningTreesAllSubsets` |
 | https://networkx.org/documentation/stable/reference/algorithms/isomorphism.html | 54: `subgraphMonomorphism`, `allIsomorphisms`, `isomorphism`, `subgraphIsomorphism`, `canonicalForm` |
@@ -578,7 +575,7 @@ Completeness sweeps of rows 07–10 (three `@researcher` passes and a gap rechec
 - <https://cses.fi/problemset/task/1682> — 08: Flight Routes Check (alias: the first witness arc of `strongConnectivityAugmentation`)
 - <https://networkx.org/documentation/stable/reference/algorithms/component.html>, <https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/graph/SCC.h>, <https://nyaannyaan.github.io/library/graph/strongly-connected-components.hpp>, <https://ei1333.github.io/library/graph/connected-components/strongly-connected-components.hpp>, <https://hitonanode.github.io/cplib-cpp/graph/strongly_connected_components.hpp>, <https://github.com/maspypy/library/blob/main/graph/strongly_connected_component.hpp> — 08: aliases (`is_strongly_connected`, `number_*`, `condensation`, `scc_dag`, `GenerateTopologicalGraph`)
 - <https://networkx.org/documentation/stable/reference/algorithms/bridges.html>, <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bridges.local_bridges.html> — 09: `localBridges` (edge in no triangle; `with_span`, `weight`), `has_bridges`/`bridges` aliases
-- <https://cses.fi/problemset/> — 09: Even Outdegree Edges (`evenOutdegreeOrientation`); the task page was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check))
+- <https://cses.fi/problemset/task/2179> — 09: Even Outdegree Edges (`evenOutdegreeOrientation`); the task page was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check))
 - <https://oi-wiki.org/graph/bcc/> — 09: bridges over an edge stream in O(n) memory (LOJ #2788; two union-find spanning forests, `BridgesStreaming`), difference-array bridges (dominated)
 - <https://oi-wiki.org/graph/euler/>, <https://cp-algorithms.com/graph/euler_path.html>, <https://networkx.org/documentation/stable/reference/algorithms/euler.html>, <https://hitonanode.github.io/cplib-cpp/graph/eulerian_trail.hpp>, <https://suisen-cp.github.io/cp-library-cpp/library/graph/undirected_eulerian_graph.hpp>, <https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/graph/EulerWalk.h> — 10: aliases; adjacency-matrix Hierholzer (dominated)
 - Index pages read in full on the recheck: <https://maspypy.github.io/library/>, <https://ei1333.github.io/library/>, <https://nyaannyaan.github.io/library/>, <https://hitonanode.github.io/cplib-cpp/>, <https://suisen-cp.github.io/cp-library-cpp/>, <https://cp-algorithms.com/>; listings possibly partial: <https://github.com/yosupo06/library-checker-problems/tree/master/graph> and `tree`, <https://github.com/kth-competitive-programming/kactl/tree/main/content/graph>
@@ -672,3 +669,36 @@ The user returned these general forms from the backlog to their rows as planned 
 | 013 | `shortestPathLexicographic` with nonnegative weights | unit lengths only, UVa 1599 https://onlinejudge.org/external/15/1599.pdf |
 | 071 | `mstWeightChange` (any new weight) | raise-only or delete-only single-edge queries, HDU 4126 https://acm.hdu.edu.cn/showproblem.php?pid=4126 |
 | 041 | `cactusDiameter` with edge weights | unit-length cactus diameter, Luogu P4244 https://www.luogu.com.cn/problem/P4244 |
+
+## Fetched 2026-12-22 (Index Re-read)
+
+RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-index-reread.md)); each source below states or implements the operations it is listed for. Library files are at the named commit.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/079-cses_3357-fixed_length_walk_queries.html` | CSES 3357 Fixed Length Walk Queries | https://cses.fi/problemset/task/3357 | `f75a886acd10d74998434747a693c66e3f90927a0c7250eacc4df1c84fea8c99` | 002: `walkOfLengthExists` |
+| `14-Web Pages/079-cses_3111-transfer_speeds_sum.html` | CSES 3111 Transfer Speeds Sum | https://cses.fi/problemset/task/3111 | `bb2e3beb87185406500c28e769f9990c50ad4a68d078dcc38049cde4783972b5` | 006: `pathMinimumSumAllPairs` |
+| `14-Web Pages/079-github_maspypy_alg_monoid_diameter-diameter.hpp` | maspypy/library alg/monoid/diameter.hpp (commit a00811c) | https://maspypy.github.io/library/alg/monoid/diameter.hpp | `31dfd0ce0dd38d483c7cf1b98ba379c2269f4004a52f4ed7799b17c146296129` | 014: `TreeDiameterMonoid` |
+| `14-Web Pages/079-github_hitonanode_convolution_convolution_on_tree-convolution_on_tree.hpp` | hitonanode/cplib-cpp convolution/convolution_on_tree.hpp (commit d6b5225) | https://hitonanode.github.io/cplib-cpp/convolution/convolution_on_tree.hpp | `3809989ccd2e8eab743f0afda71bd0ab7a1f82ce6f2cb41017438868f9010ff4` | 014: `convolutionOnTree` |
+| `14-Web Pages/079-cses_1752-creating_offices.html` | CSES 1752 Creating Offices | https://cses.fi/problemset/task/1752 | `03978e4b30766cc260387547e6fa7fca993e40790251dca94aa2f144146a2427` | 014: `maximumDispersionTree` |
+| `14-Web Pages/079-cses_3114-tree_coin_collecting_i.html` | CSES 3114 Tree Coin Collecting I | https://cses.fi/problemset/task/3114 | `cacd76fb0b90b34e0d3b36eede63a452501d39612827cc14ff360a3399ed4ad9` | 014: `treePathThroughMarked` |
+| `14-Web Pages/079-cses_3149-tree_coin_collecting_ii.html` | CSES 3149 Tree Coin Collecting II | https://cses.fi/problemset/task/3149 | `960dad550708e23d138c6304b26ea13904e77ecb66c36645bd3df079ef731679` | 014: `treePathCoveringMarked` |
+| `14-Web Pages/079-github_maspypy_graph_ds_distance_sum-distance_sum.hpp` | maspypy/library graph/ds/distance_sum.hpp (commit a00811c) | https://maspypy.github.io/library/graph/ds/distance_sum.hpp | `07f74afdb304e4aa7e866a67fb473c1808a89b8ab4afa08dbce4f4d42cb29661` | 016: `DistanceSum::allPairs`, `DistanceSum::set` |
+| `14-Web Pages/079-github_ei1333_graph_flow_bipartite_matching-bipartite_matching.hpp` | ei1333/library graph/flow/bipartite-matching.hpp (commit 5b877b0) | https://ei1333.github.io/library/graph/flow/bipartite-matching.hpp | `8b872e1f9b2eb65058c78c850f229e547f00459d79388aa04b2543824a6ca645` | 021: `BipartiteMatching::addVertex`, `BipartiteMatching::eraseVertex` |
+| `14-Web Pages/079-github_maspypy_graph_tournament-tournament.hpp` | maspypy/library graph/tournament.hpp (commit a00811c) | https://maspypy.github.io/library/graph/tournament.hpp | `300cb9895c23e86b572a37f0ecc0c85e6fd7789eb4778149cb46398bf986600e` | 039: `tournamentFromScores` |
+| `14-Web Pages/079-github_maspypy_graph_decompose_complete-decompose_complete.hpp` | maspypy/library graph/decompose_complete.hpp (commit a00811c) | https://maspypy.github.io/library/graph/decompose_complete.hpp | `5a95031ead9a9d136b5a76347d97f7ca3ad039cc9e4a85706da932250fe79ef2` | 042: `completeGraphDecomposition` |
+| `14-Web Pages/079-github_oi_wiki_docs_graph_color-color.md` | OI-wiki/OI-wiki docs/graph/color.md (commit baa9908) | https://oi-wiki.org/graph/color/ | `a7077dcf45978c2735bce252d6ce34bf8f2d73f2573d7c0ae28836edb7ab34cf` | 042: `greedyColoring` |
+| `14-Web Pages/079-cses_3158-bus_companies.html` | CSES 3158 Bus Companies | https://cses.fi/problemset/task/3158 | `32699ff73cc267c4f934e6dc96822786c05454e1552077d50dd5d6e744a9aaa2` | 043: `groupShortestPaths` |
+| `14-Web Pages/079-github_hitonanode_combinatorial_opt_basepolyhedron-basepolyhedron.hpp` | hitonanode/cplib-cpp combinatorial_opt/basepolyhedron.hpp (commit d6b5225) | https://hitonanode.github.io/cplib-cpp/combinatorial_opt/basepolyhedron.hpp | `2d6e7bcfe8252cc179c758cf48404f20233e4cd7e113bed9a8c58a52814ec2fa` | 048: `basePolyhedronLinearOptimum` |
+| `14-Web Pages/079-github_maspypy_matroid_k_forest-k_forest.hpp` | maspypy/library matroid/K_forest.hpp (commit a00811c) | https://maspypy.github.io/library/matroid/K_forest.hpp | `eaaf3af5f2b92840d0d97446591740b301b3e444ac9ae0197ad52bb9a3af4750` | 048: `isKForestPartitionable` |
+| `14-Web Pages/079-cses_3407-mst_edge_check.html` | CSES 3407 MST Edge Check | https://cses.fi/problemset/task/3407 | `a6df1870fb9d9779b4ea44a0d461dfd2a25dfa640b1a6627a9d98abd1dc8f429` | 052: `mstContainsEdges` (one-edge sets) |
+| `14-Web Pages/079-cses_3408-mst_edge_set_check.html` | CSES 3408 MST Edge Set Check | https://cses.fi/problemset/task/3408 | `0b7e01df944676b12dd2ec0ea1ef4bdd0d12478f3cf00807f139503a451b7d40` | 052: `mstContainsEdges` |
+| `14-Web Pages/057-github_maspypy_graph_count_count_independent_set-count_independent_set.hpp` | maspypy/library graph/count/count_independent_set.hpp (commit a00811c) | https://maspypy.github.io/library/graph/count/count_independent_set.hpp | `18cf701ab6f165c7e89b05b86df5620dc0b76914517c9f5cb3940b79ae2e6364` | 053: `countIndependentSetsBySize` |
+| `14-Web Pages/079-github_hitonanode_tsp_calc_lkh_alpha-calc_lkh_alpha.hpp` | hitonanode/cplib-cpp tsp/calc_lkh_alpha.hpp (commit d6b5225) | https://hitonanode.github.io/cplib-cpp/tsp/calc_lkh_alpha.hpp | `e1b5781c3aac7f9d74c17dbf20cfc420380d24322c0f28660239bdadb6c0d67e` | 073: `alphaNearness` |
+| `14-Web Pages/057-github_hitonanode_tsp_symmetric_tsp-symmetric_tsp.hpp` | hitonanode/cplib-cpp tsp/symmetric_tsp.hpp (commit d6b5225) | https://hitonanode.github.io/cplib-cpp/tsp/symmetric_tsp.hpp | `fe79120c400c8585acd4554226a6917ebe09934e19e759617a8f0f21596714d7` | 073: `threeOptTour`, `doubleBridgeKick` |
+| `14-Web Pages/079-cses_1756-acyclic_graph_edges.html` | CSES 1756 Acyclic Graph Edges | https://cses.fi/problemset/task/1756 | `b4c4066a6986d4e18a11dc60413dff7d71fab5a42734a3b0381551c9d018312d` | 095: `acyclicOrientation` |
+| `14-Web Pages/079-github_oi_wiki_docs_basic_construction-construction.md` | OI-wiki/OI-wiki docs/basic/construction.md (commit baa9908) | https://oi-wiki.org/basic/construction/ | `2cfb91354123294a42edd7844c0dedb981f0513879ea869ff233d4e089ae692c` | 095: `equalNeighbourSumGraph` |
+| `14-Web Pages/079-cses_2402-two_stacks_sorting.html` | CSES 2402 Two Stacks Sorting | https://cses.fi/problemset/task/2402 | `848d6227e431fea0a31e9ecd802683518ee1d29d9ff763bb7b2106ac5196af4e` | 095: `twoStackSort` |
+| `14-Web Pages/079-github_maspypy_flow_dynamic_mcf_on_line-dynamic_mcf_on_line.hpp` | maspypy/library flow/dynamic_mcf_on_line.hpp (commit a00811c) | https://maspypy.github.io/library/flow/dynamic_mcf_on_line.hpp | `7a3d08db6af54ae9664338b04e136ea4dda23be02a29f6986b0680f26038ff8b` | 096: `DynamicMinCostFlowOnLine` |
+| `14-Web Pages/079-cses_1189-food_division.html` | CSES 1189 Food Division | https://cses.fi/problemset/task/1189 | `7b2eb7d2c8cccfb2590e7986ca18bec77eae0b8bafa5534156fff3d5cec30a37` | 096: `circularTransportCost` |
+| `14-Web Pages/079-cses_3217-knight_moves_grid.html` | CSES 3217 Knight Moves Grid | https://cses.fi/problemset/task/3217 | `e489fabe9f2afd029dfa1a5938d979bddc9f27a98470af10b9ea39859537466d` | 043: `gridBfs` (knight moves) |

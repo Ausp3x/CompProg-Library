@@ -65,7 +65,7 @@ Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in the Lim
 
 | Source | URL | Used for |
 |---|---|---|
-| CSES problem set | https://cses.fi/problemset/ | `08` Increasing Subsequence II (`countIncreasingSubsequences`), Towers (dual cover of `increasingSubsequenceLengths`); `09` Nested Ranges Check/Count (`removeNestedIntervals`, `nestedIntervalCounts`) |
+| CSES 1748, 1073, 2168, 2169 | https://cses.fi/problemset/task/1748, https://cses.fi/problemset/task/1073, https://cses.fi/problemset/task/2168, https://cses.fi/problemset/task/2169 | `08` Increasing Subsequence II (`countIncreasingSubsequences`), Towers (dual cover of `increasingSubsequenceLengths`); `09` Nested Ranges Check/Count (`removeNestedIntervals`, `nestedIntervalCounts`) |
 | cp-algorithms LIS | https://cp-algorithms.com/dynamic_programming/longest_increasing_subsequence.html | `08` per-index lengths and the minimum non-increasing cover |
 | maspypy `seq/inversion.hpp`, `seq/longest_increasing_subsequence.hpp` | https://github.com/maspypy/library/blob/main/seq/inversion.hpp, https://github.com/maspypy/library/blob/main/seq/longest_increasing_subsequence.hpp | `08` `adjacentSwapDistance` (inversion_between), LIS dp array; the all-range inversion table is not adopted |
 | KACTL `content/various` (IntervalCover.h, ConstantIntervals.h) | https://github.com/kth-competitive-programming/kactl/tree/main/content/various | `09` `intervalCover`; ConstantIntervals not adopted |
@@ -84,7 +84,7 @@ Fetched by `@researcher` for rows `12`–`14`. Adoption decisions are in [00-not
 | hitonanode `number/enumerate_partitions` | https://hitonanode.github.io/cplib-cpp/number/enumerate_partitions.hpp | `12` alternative partition interface (all `m <= N`), not adopted |
 | cp-algorithms combinations, submasks | https://cp-algorithms.com/combinatorics/generating_combinations.html, https://cp-algorithms.com/algebra/all-submasks.html | `12` `forEachGrayCombination` (revolving door), `forEachSubmaskPair` |
 | KACTL FastKnapsack, maspypy `knapsack/subset_sum`, Nyaan `dp/knapsack01` | https://github.com/kth-competitive-programming/kactl/blob/main/content/various/FastKnapsack.h, https://maspypy.github.io/library/knapsack/subset_sum.hpp, https://nyaannyaan.github.io/library/dp/knapsack01.hpp | `13` Pisinger subset sum and adaptive 0/1 dispatch, handed to `29` |
-| CSES problem set (1634, 1635) | https://cses.fi/problemset/ | `13` `minimumCoins`, `compositionCountTable` (ordered ways) |
+| CSES problem set (1634, 1635) | https://cses.fi/problemset/task/1634, https://cses.fi/problemset/task/1635 | `13` `minimumCoins`, `compositionCountTable` (ordered ways) |
 | Wikipedia cycle detection, Nivasch stack algorithm, cp-algorithms tortoise and hare | https://en.wikipedia.org/wiki/Cycle_detection, https://www.gabrielnivasch.org/fun/cycle-detection, https://cp-algorithms.com/others/tortoise_and_hare.html | `14` algorithm survey; hashing, Gosper, stack and trade-off methods not adopted |
 | oraclesqlpuzzle library index §032 | https://oraclesqlpuzzle.ninja-web.net/kyoupro/02-library/index.html | `14` `orbitTerm` (ABC167 D, ABC179 E, ABC258 E, Typical90 058 uses) |
 
@@ -127,11 +127,11 @@ Fetched by `@researcher` for rows `29`, `54` and `55`. Adoption decisions are in
 | OI Wiki 背包 DP (mirror) and 背包 DP 进阶 | https://next.oi-wiki.org/dp/knapsack/, https://oi-wiki.org/dp/knapsack/advanced/ | `29` group, two-dimensional, dependency, undo (counting only), kth-best (strict, HDU 2639) and optimal-count variants |
 | cp-algorithms knapsack | https://cp-algorithms.com/dynamic_programming/knapsack.html | `29` monotone-queue bounded knapsack |
 | KACTL FastKnapsack | https://github.com/kth-competitive-programming/kactl/blob/main/content/various/FastKnapsack.h | `29` `pisingerSubsetSum` |
-| maspypy `knapsack/` (knapsack01, knapsack_branch_bound, subset_sum, subset_sum_count, ancestor_closed_set_knapsack, connected_set_knapsack, independent_set_knapsack), `mod/modular_subset_sum` | https://maspypy.github.io/library/ | `29` branch and bound, Pisinger witness, tree knapsack, `connectedSetKnapsack`, `modularSubsetSum`; row `57` `independentSetKnapsack` |
-| Nyaan `dp/knapsack01`, `dp/branch-and-bound` | https://nyaannyaan.github.io/library/ | `29` adaptive 0/1 dispatch (not adopted), branch and bound |
-| ei1333 `dp/knapsack`, `dp/knapsack-limitations`, `dp/knapsack-limitations-2` | https://ei1333.github.io/library/ | `29` monotone queue; `boundedKnapsackSmallValue` (AOJ DPL_1_I) |
-| hitonanode `other_algorithms/bounded_knapsack` | https://hitonanode.github.io/cplib-cpp/ | `29` Pisinger bounded form |
-| noshi91 `algorithm/axiotis_tzamos_knapsack`, `axiotis_tzamos_unbounded_knapsack` | https://noshi91.github.io/Library/ | `29` `smallWeightKnapsack` (concave max-plus per weight class), `unboundedKnapsackLargeCapacity` |
+| maspypy `knapsack/` (knapsack01, knapsack_branch_bound, subset_sum, subset_sum_count, ancestor_closed_set_knapsack, connected_set_knapsack, independent_set_knapsack), `mod/modular_subset_sum` | https://maspypy.github.io/library/knapsack/knapsack01.hpp, https://maspypy.github.io/library/knapsack/knapsack_branch_bound.hpp, https://maspypy.github.io/library/knapsack/subset_sum.hpp, https://maspypy.github.io/library/knapsack/subset_sum_count.hpp, https://maspypy.github.io/library/knapsack/ancestor_closed_set_knapsack.hpp, https://maspypy.github.io/library/knapsack/connected_set_knapsack.hpp, https://maspypy.github.io/library/knapsack/independent_set_knapsack.hpp, https://maspypy.github.io/library/mod/modular_subset_sum.hpp | `29` branch and bound, Pisinger witness, tree knapsack, `connectedSetKnapsack`, `modularSubsetSum`; row `57` `independentSetKnapsack` |
+| Nyaan `dp/knapsack01`, `dp/branch-and-bound` | https://nyaannyaan.github.io/library/dp/knapsack01.hpp, https://nyaannyaan.github.io/library/dp/branch-and-bound.hpp | `29` adaptive 0/1 dispatch (not adopted), branch and bound |
+| ei1333 `dp/knapsack`, `dp/knapsack-limitations`, `dp/knapsack-limitations-2` | https://ei1333.github.io/library/dp/knapsack.hpp, https://ei1333.github.io/library/dp/knapsack-limitations.hpp, https://ei1333.github.io/library/dp/knapsack-limitations-2.hpp | `29` monotone queue; `boundedKnapsackSmallValue` (AOJ DPL_1_I) |
+| hitonanode `other_algorithms/bounded_knapsack` | https://hitonanode.github.io/cplib-cpp/other_algorithms/bounded_knapsack.hpp | `29` Pisinger bounded form |
+| noshi91 `algorithm/axiotis_tzamos_knapsack`, `axiotis_tzamos_unbounded_knapsack` | https://noshi91.github.io/Library/algorithm/axiotis_tzamos_knapsack.cpp, https://noshi91.github.io/Library/algorithm/axiotis_tzamos_unbounded_knapsack.cpp | `29` `smallWeightKnapsack` (concave max-plus per weight class), `unboundedKnapsackLargeCapacity` |
 | Library Checker problem repository | https://github.com/yosupo06/library-checker-problems | `sharp_p_subset_sum` is Mathematics `12` `subsetSumCount`; `29` keeps only the multiplicity form |
 | maspypy `convex/nth_element_from_sorted_lists`, `convex/nth_element_from_sorted_matrix` | https://maspypy.github.io/library/convex/nth_element_from_sorted_lists.hpp, https://maspypy.github.io/library/convex/nth_element_from_sorted_matrix.hpp | `54` `kSmallestSortedMatrix`, `kSmallestSortedLists` |
 | OI Wiki 堆, 可持久化可并堆 | https://oi-wiki.org/ds/heap/, https://oi-wiki.org/ds/persistent-heap/ | `54` frontier heaps; persistent-heap k-best paths are Graphs `32` |
@@ -154,11 +154,9 @@ Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission
 |---|---|
 | https://maspypy.github.io/library/enumerate/xor_range.hpp | 06: `xorRangeBlocks` |
 | https://hitonanode.github.io/cplib-cpp/utilities/xor_of_interval.hpp | 06: `xorRangeBlocks` |
-| https://noshi91.github.io/Library/ | 06: `select` |
 | https://noshi91.github.io/Library/other/select64.cpp | 06: `select` |
 | https://oi-wiki.org/math/permutation/ | 07: `permutationRankMod` |
 | https://www.luogu.com.cn/problem/P5367 | 07: `permutationRankMod` |
-| https://cses.fi/problemset/ | 08: `maximumAverageSubarrayLengths`; 32: `binPackingDP`; 35: `nQueensCount`; 39: `kMachineIntervalSchedule` |
 | https://cses.fi/problemset/task/3301 | 08: `maximumAverageSubarrayLengths` |
 | https://cp-algorithms.com/schedules/schedule-with-completion-duration.html | 09: `intervalPartitionMachines` (left out; row 09 `intervalPartitionAssignment` owns it) |
 | https://github.com/yosupo06/library-checker-problems/tree/master/data_structure | 10: `rangeSumOffline` |
@@ -179,7 +177,6 @@ Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission
 | https://oi-wiki.org/search/dlx/ | 25: `repeatedCover` |
 | https://howardhinnant.github.io/date_algorithms.html | 27: `nthWeekdayOfMonth`, `lastWeekdayOfMonth`, `isoWeekFromCivil`, `civilFromIsoWeek`, `daysFromJulian`, `julianFromDays`, `dayOfWeek` |
 | https://nyaannyaan.github.io/library/misc/base64.hpp | 28: `base64EncodeArray`, `base64DecodeArray` |
-| https://nyaannyaan.github.io/library/ | 28: `base64EncodeArray`, `base64DecodeArray`; 38: `MultipointAnnealing`, `MultiArmedBandit`, `play` |
 | https://maspypy.github.io/library/knapsack/knapsack01.hpp | 30: `knapsackMitm` |
 | https://nyaannyaan.github.io/library/dp/knapsack01.hpp | 30: `knapsackMitm` |
 | https://maspypy.github.io/library/knapsack/subset_sum_count.hpp | 30: `subsetSumCountBySize` |
@@ -190,7 +187,6 @@ Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission
 | https://oi-wiki.org/dp/plug/ | 33: `dominoTilingCount`, `brokenProfileTiling`, `PlugDP`, `bestCycle`, `ColoredGridStates`, `encode` |
 | https://maspypy.github.io/library/other/connected_dp.hpp | 33: `PolygonGridStates` |
 | https://oi-wiki.org/search/astar/ | 35: `aStar` (left out; Graphs row 13 owns it) |
-| https://oi-wiki.org/search/ | 35: `aStar` |
 | https://maspypy.github.io/library/other/sliding_puzzle_solver.hpp | 35: `slidingPuzzleConstruct` |
 | https://cses.fi/problemset/task/1624 | 35: `nQueensCount` |
 | https://oi-wiki.org/misc/expression/ | 37: `recursiveDescent`, `Ast`, `toPrefix` |
@@ -208,7 +204,6 @@ Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission
 | https://oi-wiki.org/basic/greedy/ | 39: `unitJobProfitSchedule` |
 | https://en.wikipedia.org/wiki/Huffman_coding | 40: `huffmanCostSorted`, `lengthLimitedHuffman`, `huffmanCost` |
 | https://researchwith.njit.edu/en/publications/finding-a-minimum-weight-k-link-path-in-graphs-with-monge-propert/ | 40: `lengthLimitedHuffman` |
-| https://maspypy.github.io/library/ | 42: `RollbackArray`, `checkpoint`; 53: `bracketForest`, `spans`; 56: `greedyChange`, `greedyCounterexample` |
 | https://maspypy.github.io/library/ds/rollback_array.hpp | 42: `RollbackArray`, `checkpoint` |
 | https://maspypy.github.io/library/ds/segtree/rollback_lazy_segtree.hpp | 42: `RollbackArray`, `checkpoint` |
 | https://maspypy.github.io/library/ds/node_pool.hpp | 43: `PersistentArena`, `clone` |
@@ -396,3 +391,82 @@ The user returned these general forms from the backlog to their rows as planned 
 | 021 | `dynamicInversionCount` (insertions and deletions; replaces the deletions-only `inversionCountDeletions`) | deletions only, Luogu P3157 https://www.luogu.com.cn/problem/P3157 |
 | 025 | `DancingLinks::count` on any matrix | n-queens counting only, LeetCode 52 https://leetcode.com/problems/n-queens-ii/ |
 | 019 | `Zobrist::multisetHash` (sum) | no contest source found |
+
+## Fetched 2026-12-22 (Index Re-read)
+
+RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-index-reread.md)); each source below states or implements the operations it is listed for. Library files are at the named commit.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/079-cses_2217-collecting_numbers_ii.html` | CSES 2217 Collecting Numbers II | https://cses.fi/problemset/task/2217 | `5a08dbeb2a17d0c8ff21c1756667fd699b3bbf87e9397474af6941583902a05b` | 007: `DynamicCollectingNumbers` |
+| `14-Web Pages/079-github_suisen_cp_number_factorial_number-factorial_number.hpp` | suisen-cp/cp-library-cpp library/number/factorial_number.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/number/factorial_number.hpp | `afb47d2094d40c65904b362218788ec8bd81b52ba47dc584e1ed23db342aaf84` | 007: `FactorialNumber` |
+| `14-Web Pages/079-cses_1191-cyclic_array.html` | CSES 1191 Cyclic Array | https://cses.fi/problemset/task/1191 | `86264d7c4e73f2fb328631237e71ba018eb5d59ffbf2af2d8e3f2bb3eea4090a` | 008: `circularMinSegments` |
+| `14-Web Pages/079-cses_3421-distinct_values_subsequences.html` | CSES 3421 Distinct Values Subsequences | https://cses.fi/problemset/task/3421 | `f7bc4ee6e8f2371c0e064bd17b5e97cdde1085d3468db822f7272fc225129985` | 008: `countSubsequencesDistinctElements` |
+| `14-Web Pages/079-cses_3190-distinct_values_splits.html` | CSES 3190 Distinct Values Splits | https://cses.fi/problemset/task/3190 | `e089e18b2adf6f8af9aeddbf10d2b036bc3a2343ff45c2caf0b8bc2dfd58e382` | 008: `distinctSegmentSplitCount` |
+| `14-Web Pages/079-github_maspypy_seq_inversion-inversion.hpp` | maspypy/library seq/inversion.hpp (commit a00811c) | https://maspypy.github.io/library/seq/inversion.hpp | `283423c855371b348480d60945ff411ee3d2ecc46ba137a9b0fb67aa8db137a9` | 008: `inversionCountRotations` |
+| `14-Web Pages/079-cses_1085-array_division.html` | CSES 1085 Array Division | https://cses.fi/problemset/task/1085 | `4e7ac76cf04db869dcb859234f90846f84f674aa177d54de7ea64dca269dceb3` | 008: `minimizeMaximumSegmentSum` |
+| `14-Web Pages/079-cses_1074-stick_lengths.html` | CSES 1074 Stick Lengths | https://cses.fi/problemset/task/1074 | `43bf8d5b9fe70f17a9495d7cf981194c565f3a6cb222ed15cc5e1b62a734d7b9` | 008: `minimumDistanceSum` |
+| `14-Web Pages/079-cses_1094-increasing_array.html` | CSES 1094 Increasing Array | https://cses.fi/problemset/task/1094 | `8887a67a327f39f63d9abc284b16945e7c32193f686b780060f06cb848b804bd` | 008: `nondecreasingIncrementCost` |
+| `14-Web Pages/079-cses_1084-apartments.html` | CSES 1084 Apartments | https://cses.fi/problemset/task/1084 | `997b2c4e4fccf74f9b637ed353b5dcd316a813a8d389ca0488490a28f4773e73` | 008: `pairWithinTolerance` |
+| `14-Web Pages/079-cses_1090-ferris_wheel.html` | CSES 1090 Ferris Wheel | https://cses.fi/problemset/task/1090 | `79bdbed37cc9b1ac533754624780f7b38999bacc67815fab7c126f8aae86dd53` | 008: `pairUnderCapacity` |
+| `14-Web Pages/079-cses_1747-pyramid_array.html` | CSES 1747 Pyramid Array | https://cses.fi/problemset/task/1747 | `d852be3b6d6f40a0fce5c372f7884c335753587b1a597184929cff150b62a0c7` | 008: `pyramidSwaps` |
+| `14-Web Pages/079-cses_1743-string_reorder.html` | CSES 1743 String Reorder | https://cses.fi/problemset/task/1743 | `01daa708528123cc9f3f7841024b63679a0540c7cdfcccfe9d6f8f5ca2da1619` | 008: `rearrangeNoEqualAdjacent` |
+| `14-Web Pages/079-cses_2183-missing_coin_sum.html` | CSES 2183 Missing Coin Sum | https://cses.fi/problemset/task/2183 | `ecb6ee343a436ac48333e44ab462219a1045e81f6d4e29eaf63b423bbdcfa412` | 008: `smallestMissingSubsetSum` |
+| `14-Web Pages/079-cses_3150-distinct_values_sum.html` | CSES 3150 Distinct Values Sum | https://cses.fi/problemset/task/3150 | `23a8e367783bd9b92fbb6b27f6e120034cf7e3930fd4c104e1efbc22561e4fce` | 008: `sumOfDistinctCounts` |
+| `14-Web Pages/079-cses_3151-bubble_sort_rounds_i.html` | CSES 3151 Bubble Sort Rounds I | https://cses.fi/problemset/task/3151 | `1ab885c840892536f94b44f26a12fdd4b8301fb19961bb0b87d5d9e8c4b396ee` | 011: `bubbleSortRounds` |
+| `14-Web Pages/079-cses_3152-bubble_sort_rounds_ii.html` | CSES 3152 Bubble Sort Rounds II | https://cses.fi/problemset/task/3152 | `6098eea66d43454f96db004192a64c320aed214e9a1ce02ddcf299b5fabeaaca` | 011: `bubbleSortAfterRounds` |
+| `14-Web Pages/079-cses_1162-sorting_methods.html` | CSES 1162 Sorting Methods | https://cses.fi/problemset/task/1162 | `52d4a863ae777cb1acf3fbf196b7b616a2f9eb1e14bc49abc62d8ef749b0d61a` | 011: `moveToFrontSortCount` |
+| `14-Web Pages/079-cses_2075-reversal_sorting.html` | CSES 2075 Reversal Sorting | https://cses.fi/problemset/task/2075 | `3286c0760be7cb073e32c0e414118b4af2dc982c1986f2f4c05a4ac1ad52aeb1` | 011: `sortBySubarrayReversals` |
+| `14-Web Pages/079-github_maspypy_ds_offline_query_offline_set_intersection-offline_set_intersection.hpp` | maspypy/library ds/offline_query/offline_set_intersection.hpp (commit a00811c) | https://maspypy.github.io/library/ds/offline_query/offline_set_intersection.hpp | `03407c2b28b04337e91a9fbe2fe8912f34430ab1551a09f36c92d2f805a42fa9` | 022: `setIntersectionOffline` |
+| `14-Web Pages/079-cses_1637-removing_digits.html` | CSES 1637 Removing Digits | https://cses.fi/problemset/task/1637 | `1b17635dbd769a73f1a53f2d323a3fae83ef76c83a49f52f7099498d94a00ce8` | 031: `digitRemovalSteps` |
+| `14-Web Pages/079-cses_2174-removing_digits_ii.html` | CSES 2174 Removing Digits II | https://cses.fi/problemset/task/2174 | `add198439b6d30ae9fe2adae5937ce1e0b02edbd6a12f46de0eda23d2b9baecd` | 031: `digitRemovalSteps` |
+| `14-Web Pages/079-cses_3425-same_sum_subsets.html` | CSES 3425 Same Sum Subsets | https://cses.fi/problemset/task/3425 | `1621c4cae9b7d805983e8b1dc1a1a864581d4b34451487f6b3e110ba20d0ec96` | 032: `equalSumDisjointSubsets` |
+| `14-Web Pages/079-github_maspypy_setfunc_maxmin_partition-maxmin_partition.hpp` | maspypy/library setfunc/maxmin_partition.hpp (commit a00811c) | https://maspypy.github.io/library/setfunc/maxmin_partition.hpp | `a73b67a505b2f1bdd153c67142b904462c02b524ede6ce49c8af2e8750f842a2` | 032: `maxMinGroupPartition` |
+| `14-Web Pages/079-github_nyaannyaan_marathon_top_k-top_k.hpp` | NyaanNyaan/library marathon/top-k.hpp (commit b3981ad) | https://nyaannyaan.github.io/library/marathon/top-k.hpp | `0662a83e7faea55d3711a303700dd66813c87857e73a20c5418727d287cba8d0` | 038: `beamSearch` |
+| `14-Web Pages/079-cses_3224-sliding_window_mode.html` | CSES 3224 Sliding Window Mode | https://cses.fi/problemset/task/3224 | `756b6b2871188d8e9a778f1fbdc44df4b8ffff940464a8de34f4d9dc131a4871` | 046: `slidingWindowMode` |
+| `14-Web Pages/079-cses_3215-bouncing_ball_steps.html` | CSES 3215 Bouncing Ball Steps | https://cses.fi/problemset/task/3215 | `ced5ec4ad409a54d841c868d18f417caeab21561b20c47d8782138d3d89b02c3` | 051: `bouncingBallPosition` |
+| `14-Web Pages/079-cses_3216-bouncing_ball_cycle.html` | CSES 3216 Bouncing Ball Cycle | https://cses.fi/problemset/task/3216 | `6a3e04959e32d03ca94335e4f1c0a35425cc1f54ab5c62e52700eca4e8e364bc` | 051: `bouncingBallCycle` |
+| `14-Web Pages/079-cses_3218-knight_moves_queries.html` | CSES 3218 Knight Moves Queries | https://cses.fi/problemset/task/3218 | `14bae5262fbac801975753d8efc669ba3d26916b86bf503c5c98c61e03d5f68d` | 051: `knightDistanceToCorner` |
+| `14-Web Pages/079-cses_1080-empty_string.html` | CSES 1080 Empty String | https://cses.fi/problemset/task/1080 | `c07f48a6ec4ce8e48b1e353dc638b71aa4e1ec0dfeff7dae26ebb29859c5bf26` | 052: `adjacentPairRemovalCount` |
+| `14-Web Pages/079-cses_1097-removal_game.html` | CSES 1097 Removal Game | https://cses.fi/problemset/task/1097 | `3cdac0f9a87df4ef7e1c76a900417e3a4e811f8538c41ba4be9d2d3b1e5c031f` | 052: `endRemovalScore` |
+| `14-Web Pages/079-cses_1744-rectangle_cutting.html` | CSES 1744 Rectangle Cutting | https://cses.fi/problemset/task/1744 | `24ceedbb980a1bd17fe7534e5210aae4e01dd85f6ee7824940f93b445977078f` | 052: `minimumSquareCuts` |
+| `14-Web Pages/079-cses_2414-list_of_sums.html` | CSES 2414 List of Sums | https://cses.fi/problemset/task/2414 | `71302fc51fb10a0040de5a9f225cf32c117541587977089625d1de3c84897c3c` | 057: `arrayFromPairSums` |
+| `14-Web Pages/079-cses_2430-binary_subsequences.html` | CSES 2430 Binary Subsequences | https://cses.fi/problemset/task/2430 | `8a262109afa0c53513ee897c4aa23e12435551a5a6b8ac68d882cbd9654571fb` | 057: `binaryStringWithSubsequences` |
+| `14-Web Pages/079-cses_3399-raab_game_i.html` | CSES 3399 Raab Game I | https://cses.fi/problemset/task/3399 | `70b11e2dee71622b4c83b160c35ec2a84f45ee96e5e56ec7c5488ee4ffd79701` | 057: `cardGameWithScores` |
+| `14-Web Pages/079-cses_3417-border_subgrid_count_i.html` | CSES 3417 Border Subgrid Count I | https://cses.fi/problemset/task/3417 | `c73daa7178c5cc3ed557ee677bb1f8c9856d5f924cc9148709378c71efc1756e` | 057: `countBorderSquares` |
+| `14-Web Pages/079-cses_3418-border_subgrid_count_ii.html` | CSES 3418 Border Subgrid Count II | https://cses.fi/problemset/task/3418 | `34fe957032ef0c5e4685bb6950129943d1038da1aec5efd602ecb10adda74c19` | 057: `countBorderRectangles` |
+| `14-Web Pages/079-cses_3415-all_letter_subgrid_count_i.html` | CSES 3415 All Letter Subgrid Count I | https://cses.fi/problemset/task/3415 | `b1d82d61d5ce4b29db803905c5742afd1547dd3ab1446b19b73c985ac14f120a` | 057: `countSubgridsWithAllLetters` |
+| `14-Web Pages/079-cses_3416-all_letter_subgrid_count_ii.html` | CSES 3416 All Letter Subgrid Count II | https://cses.fi/problemset/task/3416 | `ef3ea28a0495af2d95577781bf9f47c1eaf63170333942f2e4befbb4aa2eb0b6` | 057: `countSubgridsWithAllLetters` |
+| `14-Web Pages/079-github_maspypy_other_solve_hukumenzan-solve_hukumenzan.hpp` | maspypy/library other/solve_hukumenzan.hpp (commit a00811c) | https://maspypy.github.io/library/other/solve_hukumenzan.hpp | `df59f1fc58be3fec5d74bfda3c3ffd632e829c4114589b6ef2f41f319aa9d4df` | 057: `cryptarithmAll` |
+| `14-Web Pages/079-cses_3424-distinct_sums_grid.html` | CSES 3424 Distinct Sums Grid | https://cses.fi/problemset/task/3424 | `85cddc9818c93509021e55ecf0f82829e5b2f258ab284c326765257a29aa80ef` | 057: `distinctLineSumsGrid` |
+| `14-Web Pages/079-cses_2186-special_substrings.html` | CSES 2186 Special Substrings | https://cses.fi/problemset/task/2186 | `05afd0c6a60e7331094ff6f939081a33f556707bfd6632627f6e4a9aee59d013` | 057: `equalFrequencySubstringCount` |
+| `14-Web Pages/079-github_maspypy_other_equal_4square_sum_grid-equal_4square_sum_grid.hpp` | maspypy/library other/equal_4square_sum_grid.hpp (commit a00811c) | https://maspypy.github.io/library/other/equal_4square_sum_grid.hpp | `5f0f9a5bf7b37b1d9b075934484bea9fa6e14c885e34363e065b67f60c1cac3f` | 057: `equalSquareSumGrid` |
+| `14-Web Pages/079-cses_3311-grid_coloring_i.html` | CSES 3311 Grid Coloring I | https://cses.fi/problemset/task/3311 | `3ff4776ac7903ccf299d3eb52c02dddb530705be49af15203314e4c1bd14d80b` | 057: `gridRecolor` |
+| `14-Web Pages/079-cses_2427-letter_pair_move_game.html` | CSES 2427 Letter Pair Move Game | https://cses.fi/problemset/task/2427 | `554d07bf2385ef3ed1a353cd0d8c64f893d4c3f4842397c8bea5cf566848480b` | 057: `letterPairMoves` |
+| `14-Web Pages/079-cses_3359-minimal_grid_path.html` | CSES 3359 Minimal Grid Path | https://cses.fi/problemset/task/3359 | `7bd970d5933023a84b5878505efcdc54998c4f3d1e857c03e00909a172500496` | 057: `lexMinGridPath` |
+| `14-Web Pages/079-github_maspypy_other_min_cost_cycle_interval_permutation-min_cost_cycle_interval_permutation.hpp` | maspypy/library other/min_cost_cycle_interval_permutation.hpp (commit a00811c) | https://maspypy.github.io/library/other/min_cost_cycle_interval_permutation.hpp | `a07241e908a9bf98c13163ed6e89c98f3cdc75e84dd9be83d4987a15c2cee55f` | 057: `minCostCyclicPairing` |
+| `14-Web Pages/079-cses_1071-number_spiral.html` | CSES 1071 Number Spiral | https://cses.fi/problemset/task/1071 | `455b09bddc8e9a31d71c1ff9d1239ec8009335d62175030aa8d2208becd78d92` | 057: `numberSpiralValue` |
+| `14-Web Pages/079-cses_1072-two_knights.html` | CSES 1072 Two Knights | https://cses.fi/problemset/task/1072 | `9c7fc24167d8b925a6f716afb31ee1621285ead3a1edfbb879d45985c2102ff6` | 057: `twoKnightsCount` |
+| `14-Web Pages/079-cses_1083-missing_number.html` | CSES 1083 Missing Number | https://cses.fi/problemset/task/1083 | `dd8cd71dcd602b5ea0240067d8d1f467582a0b4fa1d0bc937fabb690dbbef74b` | 057: `missingNumber` |
+| `14-Web Pages/079-cses_1092-two_sets.html` | CSES 1092 Two Sets | https://cses.fi/problemset/task/1092 | `511db74e9aa70d38aa887c046e0f032b60475f96321c1dab165007eac479caf7` | 057: `equalSumSplit` |
+| `14-Web Pages/079-cses_1625-grid_path_description.html` | CSES 1625 Grid Path Description | https://cses.fi/problemset/task/1625 | `4550ac3aed468fb8afa392450e93a0169f37d858364faea5db084774c6098265` | 057: `gridPathDescriptionCount` |
+| `14-Web Pages/079-cses_1754-coin_piles.html` | CSES 1754 Coin Piles | https://cses.fi/problemset/task/1754 | `93140db9df9cadb11d163d185a3e2b25a3bcc721ee5acfe5d6e9733f894256ce` | 057: `coinPilesEmptiable` |
+| `14-Web Pages/079-cses_3419-mex_grid_construction.html` | CSES 3419 Mex Grid Construction | https://cses.fi/problemset/task/3419 | `09940d335e3551b8e1dc072725c617e4aa0b5001491c22002c2ce76dd95de2ae` | 057: `mexGridValue` |
+| `14-Web Pages/079-cses_3140-inversion_sorting.html` | CSES 3140 Inversion Sorting | https://cses.fi/problemset/task/3140 | `ba07c13a3af6a397e303574d59227d2e8cb27fa3ecfca4cc4af4d0e491679665` | 057: `sortByReversalsInversionOracle` |
+| `14-Web Pages/079-cses_3228-permuted_binary_strings.html` | CSES 3228 Permuted Binary Strings | https://cses.fi/problemset/task/3228 | `4b36c58f040fcd55ea2a841c4cefa2a0f784affd3102e182a3684311ec517cde` | 057: `permutationFromBinaryQueries` |
+| `14-Web Pages/079-cses_3273-colored_chairs.html` | CSES 3273 Colored Chairs | https://cses.fi/problemset/task/3273 | `b3fa1eaf29f629767e15c21c7c1195450945e0427e838c0b130713c6ed4926a5` | 057: `equalNeighboursOnOddCycle` |
+| `14-Web Pages/079-cses_3159-replace_with_difference.html` | CSES 3159 Replace with Difference | https://cses.fi/problemset/task/3159 | `3bec35647adc08dc46fa39d867c2c70a19f869db2d7ef18593ea05c055632cd2` | 057: `reduceToZeroByDifferences` |
+| `14-Web Pages/079-cses_3401-stick_difference.html` | CSES 3401 Stick Difference | https://cses.fi/problemset/task/3401 | `d7ee9f4928e59f69d05812bacc79d04c2ad24973159a1f094f54ee2f9e053499` | 057: `stickCutDifferences` |
+| `14-Web Pages/079-cses_3422-third_permutation.html` | CSES 3422 Third Permutation | https://cses.fi/problemset/task/3422 | `4ae4c800090f1ca7f7e246032a268c633ff922dfdae87739868c98146c06fc45` | 057: `thirdPermutation` |
+| `14-Web Pages/079-cses_2423-filling_trominos.html` | CSES 2423 Filling Trominos | https://cses.fi/problemset/task/2423 | `a0e4fe63cb7d447c889ef204bb7c1e302f40b36b71826186a1a712eb0264803a` | 057: `trominoTiling` |
+| `14-Web Pages/079-cses_2426-programmers_and_artists.html` | CSES 2426 Programmers and Artists | https://cses.fi/problemset/task/2426 | `1636015ef342924ee2f57e40e0b868ce498941c700deae964aeb4dc351923cf1` | 057: `twoRoleSelection` |
+| `14-Web Pages/079-cses_2180-coin_arrangement.html` | CSES 2180 Coin Arrangement | https://cses.fi/problemset/task/2180 | `ec9f729f06a5ce00ae042f81c2a0ff880ed5ed1b014306eba4393bb6a7e37e15` | 057: `twoRowCoinMoves` |
+| `14-Web Pages/079-cses_1070-permutations.html` | CSES 1070 Permutations | https://cses.fi/problemset/task/1070 | `a4f73215ed62b8a84e792f399de99829dd39d271616f04e565f04bafdf58b0d1` | 060: `beautifulPermutation` |
+| `14-Web Pages/079-cses_1075-counting_permutations.html` | CSES 1075 Counting Permutations | https://cses.fi/problemset/task/1075 | `7fa869f32d0356101452e1ba0ed258c2f874dcc174bad1442dd46fe6c2cc354e` | 060: `beautifulPermutationCount` |
+| `14-Web Pages/079-cses_3175-beautiful_permutation_ii.html` | CSES 3175 Beautiful Permutation II | https://cses.fi/problemset/task/3175 | `3262363b1145c44b1e4443d0a113e3c5143928bc02d139de21402309b0adec9e` | 060: `beautifulPermutation` |
+| `14-Web Pages/079-github_oi_wiki_docs_basic_construction-construction.md` | OI-wiki/OI-wiki docs/basic/construction.md (commit baa9908) | https://oi-wiki.org/basic/construction/ | `2cfb91354123294a42edd7844c0dedb981f0513879ea869ff233d4e089ae692c` | 060: `permutationDistinctPrefixSums`, `permutationDistinctPrefixProducts`; 057: `unitFractionTriple`, `knapsackWithSolutionCount` |
+| `14-Web Pages/079-cses_2215-monotone_subsequences.html` | CSES 2215 Monotone Subsequences | https://cses.fi/problemset/task/2215 | `47b5c10c65b55943b45c504179803e4a382d0bcc24fad73ea77efb9b79261d89` | 060: `permutationWithMonotoneLength` |
+| `14-Web Pages/079-cses_3423-permutation_prime_sums.html` | CSES 3423 Permutation Prime Sums | https://cses.fi/problemset/task/3423 | `2668cf7dc0f7f9d2d463dbd0d1bb0427353bf2b5d577f1c4c2333b8c5db381e8` | 060: `permutationsPrimeSums` |
+| `14-Web Pages/057-github_maspypy_seq_famous_simple_permutations-simple_permutations.hpp` | maspypy/library seq/famous/simple_permutations.hpp (commit a00811c) | https://maspypy.github.io/library/seq/famous/simple_permutations.hpp | `99bbb2484b28f34283b37a988e31682befe2aa43966839624d71a1e5f769f36d` | 060: `simplePermutation` |
+| `14-Web Pages/079-cses_1665-coding_company.html` | CSES 1665 Coding Company | https://cses.fi/problemset/task/1665 | `c63d5b8ce5bc8963f20ebfce32a20f2014aa1b0aed18f75629633694864ee51b` | 061: `teamSpreadPartitionCount` |
+| `14-Web Pages/057-github_suisen_cp_library_datastructure_zdd-zdd.hpp` | suisen-cp/cp-library-cpp library/datastructure/ZDD.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/datastructure/ZDD.hpp | `26172c61cf59851782988b012fd44ff2a61ee325d8f546fe0a8984edb4ababee` | 063: `Zdd::change`, `Zdd::onset0`, `Zdd::onset1`, `Zdd::offset`, `Zdd::symmetricDifference`, `Zdd::restrict`, `Zdd::permit`, `Zdd::longestSet` |

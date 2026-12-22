@@ -224,6 +224,10 @@ Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-s
 - **Handed to Other Packages (follow-ups):** L1 and L-infinity point distances to row 21 (GE09, NEAL); cylindrical coordinates to row 27 (GE18, OI 坐标系); the angular range count of ATCODER ABC442 E to row 29 (GE32); `segmentInPolygon`, now asked by ITMOTB and JHUI, to row 30's backlog line (GE06); diagonal splits into region cycles to row 18 (GE26, TRUNG, TOOMER); the longest segment inside a polygon, simple polygonization of a point set, the smallest regular polygon through three points, the largest polygon from side lengths, the star polygon area and the Bentley–Faust–Preparata approximate hull to row 80 (GE71).
 - **Backlog (unconfirmed leads):** `sectionPoint` (OI Wiki vector page states a formula only), Xiaolin Wu antialiased lines (NTNU links them without code), listing every grid cell a segment crosses (no contest source found), voxel DDA traversal (NTNU ray marching, rows 26 or 28) and the relative convex hull (NTNU Geodesic heading only).
 
+## Omission Sweep 2026-12-22
+
+RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 041, 083, 088, each named in its owning package's plan note or follow-up.
+
 ## Backlog
 
 Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 03-Geometry, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 507 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

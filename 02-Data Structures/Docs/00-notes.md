@@ -61,7 +61,7 @@ Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.m
 - Dual 2D dense segment tree variants beyond row 15, mo_3d naming (MAS): covered by the operations of rows 15 and 23.
 - Offline set intersection (MAS): waits in the backlog under Miscellaneous row 22 (SUP38).
 - Light forward list, linked list, stream (NOSHI, HIT, TKO): no operation beyond the standard library; the xor linked list, whose O(1) whole-list reverse `std::list` lacks, is row 76 `XorLinkedList`.
-- Randomized queue, ternary treap (NOSHI): no contest family; ternary search tries are Strings `052-ternarysearchtree.hpp`.
+- Ternary treap (NOSHI): no contest family; the randomized queue joined row 76 on 2026-12-22; ternary search tries are Strings `052-ternarysearchtree.hpp`.
 - Dynamic and static bitset utilities (NYA, SUI, HIT, MAS bit_array): Core `21-bitset.hpp`.
 - Fenwick tree on a wavelet matrix as a separate header (NYA): folded into row 17 as `WaveletMatrixMonoid`.
 - Variable-length hash map (NYA): row 61 covers resizing; the fixed-capacity variant is `HashMapFixed`.
@@ -241,7 +241,7 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 
 SUP26 re-reviewed every omission recorded here before 2026-11-08 under `03-cpp.md` (One API per Operation) and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`; [evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The operations it returned are in the inventory rows, including the planned Esoteric rows 70–74, and their omission bullets were deleted (user decision 2026-11-22); every omission still listed here stands.
 
-- Not returned: `setIntersectionOffline` (maspypy; it waits in the backlog since SUP38) and `GridDSU` ([DS01/DS02 Re-audit Omissions](#ds01ds02-re-audit-omissions)). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
+- Not returned: `GridDSU` ([DS01/DS02 Re-audit Omissions](#ds01ds02-re-audit-omissions)). The `LazySegmentTree` point combine waits for its name (`omissions.md`, Open Questions, DS04/DS05/DS06/DS47).
 - The review recorded hitonanode's monotone hull merge as verified in row 22, which never had it. `MonotoneCHT::merge` was then recorded as a missing operation of row 22 (user decision 2026-11-22) and waits in the backlog since SUP38 (source hitonanode).
 
 ## DS01 Sweep 2026-11-11
@@ -298,6 +298,15 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Most-specific-range matching (MEHTASAHNI, a reference): for nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of `IntervalTree::stabMax` with priority minus length, which waits in the backlog (SUP38).
 - LOUDS lowest common ancestor (NAVARRO): slower (O(depth)) than row 41 `BalancedParenthesesTree::lca` and DFUDS lca in the same domain; Priority admits no slower second form here (`01-principles.md`, Priority).
 - Secondary-memory succinct structures (NAVARRO): disk layouts of the in-memory rows 40, 60, 41, 43 and Strings 36 with the same operations and no better RAM-model bound.
+
+## Omission Sweep 2026-12-22
+
+RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 005, 010, 011, 015, 016, 017, 018, 020, 024, 025, 026, 027, 043, 047, 059, 070, 071, 073, 075, 076, each named in its owning package's plan note or follow-up.
+
+Left out:
+
+- `Fenwick::maxRight` with the end index in the predicate (MAS `max_right_with_index`): `maxRight` over a (sum, count) value type passes the same length to the predicate (`03-cpp.md`, One API per Operation).
+- Range minimum and maximum of `PiecewiseConstantSlide` (MAS `piecewise_constant_acted_RMQ`): the file stores the aggregate but has no query that returns it.
 
 ## Backlog
 

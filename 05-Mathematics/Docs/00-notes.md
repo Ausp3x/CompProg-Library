@@ -314,6 +314,10 @@ Left out:
 - `circulantDeterminant` (backlog row 44): the shift instance of `permutantDeterminant`, which joined row 44; it left the backlog.
 - `connectedComponentsBySubset` (MAS): left row 66, since Graphs row 53 `countConnectedSubgraphs` owns it (user decision 2026-12-20).
 
+## Omission Sweep 2026-12-22
+
+RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 008, 012, 014, 015, 016, 018, 020, 022, 024, 026, 028, 032, 034, 037, 038, 039, 040, 050, 051, 054, 057, 065, 066, 067, 070, 075, 077, 088, each named in its owning package's plan note or follow-up.
+
 ## Backlog
 
 Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 05-Mathematics, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 545 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)); two returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-user-decision-2026-12-18)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

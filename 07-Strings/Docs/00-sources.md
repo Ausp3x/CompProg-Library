@@ -150,9 +150,9 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://en.wikipedia.org/wiki/Bitap_algorithm | 17: `myersSearch` |
 | https://en.wikipedia.org/wiki/Approximate_string_matching | 17: `myersSearch`; 38: `hammingDistances`, `kMismatch`, `approximateOccurrences` |
 | https://www.mi.fu-berlin.de/en/inf/groups/abi/teaching/theses/master_dipl/langner_bitvector/dipl_thesis_langner.pdf | 18: `bandedMyersBitVector`, `optimalStringAlignmentBitVector` |
-| https://cses.fi/problemset/task/3404, https://cses.fi/problemset/ | 19: `huntSzymanskiWitness` |
+| https://cses.fi/problemset/task/3404 | 19: `huntSzymanskiWitness` |
 | https://oi-wiki.org/string/seq-automaton/ | 20: `shortestUncommonSubsequence` |
-| https://oi-wiki.org/dp/dp-of-dp/, https://oi-wiki.org/misc/ | 24: `Dfa::fromDp` |
+| https://oi-wiki.org/dp/dp-of-dp/ | 24: `Dfa::fromDp` |
 | https://en.wikipedia.org/wiki/DFA_minimization | 24: `Dfa::minimize`, `Dfa::isEmpty` |
 | https://en.wikipedia.org/wiki/Regular_language | 24: `Dfa::star`, `Dfa::isEmpty`, `Dfa::countAccepted` |
 | https://en.wikipedia.org/wiki/Glushkov%27s_construction_algorithm | 24: `Nfa::fromRegex` |
@@ -307,3 +307,19 @@ The user returned these general forms from the backlog to their rows as planned 
 | 028 | `overlapMatrix` (every ordered pair of k strings) | one pair, TopCoder 17863 https://archive.topcoder.com/SRM/ProblemStatement/pm/17863/index.html |
 | 028 | `GeneralizedSuffixArray::documentOf` | the owner of a suffix over two strings, CP4 sa_lcp.cpp https://github.com/stevenhalim/cpbook-code/blob/master/ch6/sa_lcp.cpp |
 | 022 | `occurrenceCountInRange` (any pattern per query) | one fixed pattern, Codeforces 1016B https://codeforces.com/contest/1016/problem/B |
+
+## Fetched 2026-12-22 (Index Re-read)
+
+RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-index-reread.md)); each source below states or implements the operations it is listed for. Library files are at the named commit.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/079-github_maspypy_graph_ds_rolling_hash_on_tree-rolling_hash_on_tree.hpp` | maspypy/library graph/ds/rolling_hash_on_tree.hpp (commit a00811c) | https://maspypy.github.io/library/graph/ds/rolling_hash_on_tree.hpp | `1984a23fa47c55b5697de3b46c584665a52191122b3cadbf8b9f05cdf25aff84` | 003: `TreePathHash` |
+| `14-Web Pages/079-github_maspypy_string_all_pairs_lcp-all_pairs_lcp.hpp` | maspypy/library string/all_pairs_lcp.hpp (commit a00811c) | https://maspypy.github.io/library/string/all_pairs_lcp.hpp | `c0e710a4fc89ae014f7f39b4f12138c26662d7b97e1516939cc88900390aff25` | 019: `allPairsLcp` |
+| `14-Web Pages/079-github_oi_wiki_docs_dp_opt_state-state.md` | OI-wiki/OI-wiki docs/dp/opt/state.md (commit baa9908) | https://oi-wiki.org/dp/opt/state/ | `1688bd5203dff850063d7619820bf6028ec650605eec8914eaa8907938be7199` | 019: `lcsShort` |
+| `14-Web Pages/079-github_suisen_cp_string_substring_set-substring_set.hpp` | suisen-cp/cp-library-cpp library/string/substring_set.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/string/substring_set.hpp | `105400425364e9557f79e61368ebd841dff7eb993fa41de2738398451512d55a` | 022: `SubstringOrder::distinctSubstringRank`, `SubstringOrder::distinctSubstringCountLeq`, `SubstringOrder::minGeq`, `SubstringOrder::maxLess` |
+| `14-Web Pages/079-loj_2064-haoi2016_equal_substrings.json` | LOJ 2064 「HAOI2016」找相同字符 | https://loj.ac/p/2064 | `083b4390e0a00deacd73c1533cc259650dabf2bf5c86dc1a436916593838d416` | 022: `commonSubstringPairCount` |
+| `14-Web Pages/079-uoj_131-noi2015_wine_tasting.html` | UOJ 131 【NOI2015】品酒大会 | https://uoj.ac/problem/131 | `a90fc90d241d9b5bd7c89cfa771385cbf0d49c9f615b1028a501435ff73400e1` | 022: `lcpPairStatistics` |
+| `14-Web Pages/079-github_oi_wiki_docs_string_sa-sa.md` | OI-wiki/OI-wiki docs/string/sa.md (commit baa9908) | https://oi-wiki.org/string/sa/ | `2ed8b6bf58547719f742875d8dacd9bbbf64afc910ca331c7fba8574cf5b683b` | 022: `lexMinFromEnds`; 022: `lcpPairStatistics`, `commonSubstringPairCount` |
+| `14-Web Pages/079-github_maspypy_other_dfa-dfa.hpp` | maspypy/library other/DFA.hpp (commit a00811c) | https://maspypy.github.io/library/other/DFA.hpp | `6ef4cdeb4f390c54e6e64a5956b88d98b35605c03eb21e4d6e47a6d0c5f445b6` | 024: `Dfa::inferFromOutputs` |
+| `14-Web Pages/079-cses_1755-palindrome_reorder.html` | CSES 1755 Palindrome Reorder | https://cses.fi/problemset/task/1755 | `5064925ac4281b88229dd44bf6e5002410211ddfd003db65053d988efcd620ba` | 031: `palindromeRearrangement` |

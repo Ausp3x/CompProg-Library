@@ -75,7 +75,7 @@ The 2026-10-07 sweep ([sources](00-sources.md#fetched-2026-10-07-gr03gr26-re-aud
 - Two-edge-connectivity augmentation and extended block-cut trees: row 27 (block-cut and bridge trees).
 - Exporting the functional graph's reverse forest as a tree: `successor`, `depth` and `tin`/`tout` already describe it.
 - `stepUntil` (smallest step where a monotone predicate becomes true): `maxStep` of the negated predicate plus one.
-- Counting functional graphs (CSES Functional Graph Distribution): combinatorics, not a graph operation.
+- Counting functional graphs (CSES 2415, Functional Graph Distribution): combinatorics, owned by Mathematics `40` `functionalGraphCount`.
 
 ## GR07/GR10/GR11 Omissions
 
@@ -290,6 +290,10 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Repeated capacity scaling (AMO): Orlin's enhanced capacity scaling solves the same strongly polynomial domain with a better bound.
 - Tardos's strongly polynomial minimum-cost circulation (SCHRIJVER): Orlin's enhanced capacity scaling has a better strongly polynomial bound on the same domain.
 - Eades's spring embedder (EOA): the force model that Fruchterman–Reingold refines on the same domain; it is neither lighter by half, wider, measured faster nor more capable.
+
+## Omission Sweep 2026-12-22
+
+RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 002, 006, 014, 016, 021, 039, 042, 043, 048, 052, 053, 073, 095, 096, each named in its owning package's plan note or follow-up.
 
 ## Backlog
 

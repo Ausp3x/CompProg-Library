@@ -1,0 +1,3214 @@
+# Every catalog entry RE05 read on 2026-12-22, with its verdict (00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md). Row numbers are folder/header prefix.
+key	entry	verdict	owner or reason
+MAS	alg/acted_monoid/cntsum_add.hpp	owned	02/000
+MAS	alg/acted_monoid/cntsum_affine.hpp	owned	02/000
+MAS	alg/acted_monoid/max_add.hpp	owned	02/000
+MAS	alg/acted_monoid/max_assign.hpp	owned	02/000
+MAS	alg/acted_monoid/max_max.hpp	owned	02/000
+MAS	alg/acted_monoid/max_min.hpp	owned	02/000
+MAS	alg/acted_monoid/maxidx_add.hpp	owned	02/000
+MAS	alg/acted_monoid/min_add.hpp	owned	02/000
+MAS	alg/acted_monoid/min_assign.hpp	owned	02/000
+MAS	alg/acted_monoid/min_max.hpp	owned	02/000
+MAS	alg/acted_monoid/min_min.hpp	owned	02/000
+MAS	alg/acted_monoid/minidx_add.hpp	owned	02/000
+MAS	alg/acted_monoid/minmax_add.hpp	owned	02/000
+MAS	alg/acted_monoid/minmincnt_add.hpp	owned	02/000
+MAS	alg/acted_monoid/sum_add.hpp	owned	02/000
+MAS	alg/acted_monoid/sum_affine.hpp	owned	02/000
+MAS	alg/acted_monoid/sum_assign.hpp	owned	02/000
+MAS	alg/acted_monoid/sum_mul.hpp	owned	02/000
+MAS	alg/acted_monoid/summax_add.hpp	owned	02/000
+MAS	alg/acted_monoid/summax_assign.hpp	owned	02/000
+MAS	alg/acted_monoid/summin_add.hpp	owned	02/000
+MAS	alg/acted_monoid/summin_assign.hpp	owned	02/000
+MAS	alg/acted_set/affine.hpp	owned	02/000
+MAS	alg/acted_set/from_monoid.hpp	owned	02/000
+MAS	alg/default_prod.hpp	infra	library plumbing
+MAS	alg/monoid/add.hpp	owned	02/000
+MAS	alg/monoid/add_array.hpp	owned	02/000
+MAS	alg/monoid/add_chmax.hpp	owned	02/000
+MAS	alg/monoid/add_chmin.hpp	owned	02/000
+MAS	alg/monoid/add_chmin_chmax.hpp	owned	02/000
+MAS	alg/monoid/add_chmin_chmax_with_cost.hpp	adopted	02/070
+MAS	alg/monoid/add_divide.hpp	owned	02/000
+MAS	alg/monoid/add_pair.hpp	owned	02/000
+MAS	alg/monoid/affine.hpp	owned	02/000
+MAS	alg/monoid/and.hpp	owned	02/000
+MAS	alg/monoid/arithmetic_expression.hpp	adopted	02/070
+MAS	alg/monoid/assign.hpp	owned	02/000
+MAS	alg/monoid/bitwise_function.hpp	owned	02/000
+MAS	alg/monoid/diameter.hpp	adopted	04/014
+MAS	alg/monoid/dihedral.hpp	owned	02/070
+MAS	alg/monoid/dummy.hpp	omitted	dummy placeholder monoid, no operation
+MAS	alg/monoid/gcd.hpp	owned	02/000
+MAS	alg/monoid/lcm.hpp	owned	02/000
+MAS	alg/monoid/max.hpp	owned	02/000
+MAS	alg/monoid/max2.hpp	owned	02/000
+MAS	alg/monoid/maxidx.hpp	owned	02/000
+MAS	alg/monoid/maxplus_matrix.hpp	owned	02/000
+MAS	alg/monoid/min.hpp	owned	02/000
+MAS	alg/monoid/min2.hpp	owned	02/000
+MAS	alg/monoid/minidx.hpp	owned	02/000
+MAS	alg/monoid/minmax.hpp	owned	02/000
+MAS	alg/monoid/minmincnt.hpp	owned	02/000
+MAS	alg/monoid/minplus_matrix.hpp	owned	02/000
+MAS	alg/monoid/monoid_for_floor_sum.hpp	owned	05/055
+MAS	alg/monoid/monoid_for_floor_sum_pq.hpp	owned	05/055
+MAS	alg/monoid/monoid_reverse.hpp	owned	02/000
+MAS	alg/monoid/mul.hpp	owned	02/000
+MAS	alg/monoid/or.hpp	owned	02/000
+MAS	alg/monoid/rolling_hash.hpp	owned	02/000
+MAS	alg/monoid/summax.hpp	owned	02/000
+MAS	alg/monoid/summin.hpp	owned	02/000
+MAS	alg/monoid/xor.hpp	owned	02/000
+MAS	alg/monoid_pow.hpp	owned	02/000
+MAS	convex/static_segment_cht.hpp	owned	02/022
+MAS	ds/binary_trie.hpp	owned	02/026
+MAS	ds/binary_trie_compressed.hpp	omitted	Patricia-compressed trie, recorded in 02 notes
+MAS	ds/bit_array.hpp	owned	01/21
+MAS	ds/bit_vector.hpp	owned	02/040
+MAS	ds/csr.hpp	infra	CSR container, no operation
+MAS	ds/cumsum_2d.hpp	owned	02/005
+MAS	ds/decremental_fastset.hpp	owned	02/036
+MAS	ds/double_ended_queue.hpp	owned	02/025
+MAS	ds/double_ended_queue_const_add.hpp	adopted	02/025
+MAS	ds/doubling.hpp	owned	04/011
+MAS	ds/dummy_data_structure.hpp	infra	container
+MAS	ds/dynamic_array.hpp	owned	02/035
+MAS	ds/fastset.hpp	owned	02/036
+MAS	ds/fenwicktree/dual_fenwicktree.hpp	owned	02/011
+MAS	ds/fenwicktree/dual_fenwicktree_2d.hpp	owned	02/011
+MAS	ds/fenwicktree/fenwicktree.hpp	omitted	02 notes, Omission Sweep 2026-12-22; the rest is 02/002
+MAS	ds/fenwicktree/fenwicktree_01.hpp	owned	02/011
+MAS	ds/fenwicktree/fenwicktree_2d.hpp	owned	02/011
+MAS	ds/fenwicktree/fenwicktree_2d_dense.hpp	owned	02/011
+MAS	ds/fenwicktree/fenwicktree_range_add.hpp	owned	02/011
+MAS	ds/hashmap.hpp	owned	02/061
+MAS	ds/hashset.hpp	owned	02/061
+MAS	ds/incremental_rectangle_union.hpp	owned	03/013
+MAS	ds/index_compression.hpp	owned	06/004
+MAS	ds/intervals.hpp	owned	02/024
+MAS	ds/kdtree/dual_kdtree_monoid.hpp	owned	02/015
+MAS	ds/kdtree/kdtree.hpp	owned	03/028
+MAS	ds/kdtree/kdtree_acted_monoid.hpp	owned	02/015
+MAS	ds/kdtree/kdtree_monoid.hpp	owned	02/015
+MAS	ds/meldable_heap.hpp	owned	02/025
+MAS	ds/monotone/prefix_add_append_get_max.hpp	adopted	02/071
+MAS	ds/my_deque.hpp	infra	plain deque container
+MAS	ds/my_multiset.hpp	owned	02/013
+MAS	ds/node_pool.hpp	owned	06/043
+MAS	ds/offline_query/add_remove_query.hpp	owned	02/063
+MAS	ds/offline_query/coefficient_query_2d.hpp	owned	02/033
+MAS	ds/offline_query/mo.hpp	owned	02/023
+MAS	ds/offline_query/mo_3d.hpp	owned	02/023
+MAS	ds/offline_query/offline_set_intersection.hpp	adopted	06/022
+MAS	ds/offline_query/parallel_binary_search.hpp	owned	06/020
+MAS	ds/offline_query/point_add_rectangle_sum.hpp	owned	02/033
+MAS	ds/offline_query/range_xor_basis_query.hpp	owned	02/062
+MAS	ds/offline_query/rectangle_add_point_sum.hpp	owned	02/033
+MAS	ds/offline_query/rectangle_add_rectangle_sum.hpp	owned	02/033
+MAS	ds/offline_query/rollback_mo.hpp	owned	02/023
+MAS	ds/offline_query/static_monoid_products.hpp	owned	02/028
+MAS	ds/offset_vector.hpp	infra	container
+MAS	ds/pbds.hpp	owned	02/007
+MAS	ds/piecewise_constant/piecewise_constant.hpp	adopted	02/071
+MAS	ds/piecewise_constant/piecewise_constant_acted.hpp	owned	02/071
+MAS	ds/piecewise_constant/piecewise_constant_acted_RMQ.hpp	adopted	02/071
+MAS	ds/piecewise_constant/piecewise_constant_basic.hpp	owned	02/071
+MAS	ds/point_set_range_sum_sqrt.hpp	owned	02/006
+MAS	ds/power_query.hpp	owned	05/001 FixedBasePower
+MAS	ds/prefix_sum.hpp	owned	02/005
+MAS	ds/randomized_bst/rbst.hpp	owned	02/019
+MAS	ds/randomized_bst/rbst_acted_monoid.hpp	owned	02/019
+MAS	ds/randomized_bst/rbst_acted_set.hpp	owned	02/019
+MAS	ds/randomized_bst/rbst_commutative_monoid.hpp	owned	02/019
+MAS	ds/randomized_bst/rbst_monoid.hpp	owned	02/019
+MAS	ds/range_add_range_sum.hpp	owned	02/011
+MAS	ds/range_max_change.hpp	owned	02/071
+MAS	ds/range_mex_change.hpp	owned	02/071
+MAS	ds/range_min_change.hpp	owned	02/071
+MAS	ds/rectangle_union.hpp	owned	03/013
+MAS	ds/removable_queue.hpp	owned	02/025
+MAS	ds/rmq/range_add_range_max.hpp	owned	02/012
+MAS	ds/rmq/range_add_range_maxidx.hpp	owned	02/012
+MAS	ds/rmq/range_add_range_min.hpp	owned	02/012
+MAS	ds/rmq/range_add_range_minidx.hpp	owned	02/012
+MAS	ds/rmq/static_rmq.hpp	owned	02/004
+MAS	ds/rollback_array.hpp	owned	06/042
+MAS	ds/segtree/beats_kinetic.hpp	owned	02/045
+MAS	ds/segtree/beats_multiset_chmin.hpp	owned	02/071
+MAS	ds/segtree/beats_summax_chmin.hpp	owned	02/014
+MAS	ds/segtree/beats_summin_chmax.hpp	owned	02/014
+MAS	ds/segtree/beats_summinmax_chminchmax.hpp	owned	02/014
+MAS	ds/segtree/dual_segtree.hpp	owned	02/012
+MAS	ds/segtree/dual_segtree_2d_dense.hpp	owned	02/015
+MAS	ds/segtree/dynamic_dual_segtree.hpp	adopted	02/018
+MAS	ds/segtree/dynamic_lazy_segtree.hpp	owned	02/013
+MAS	ds/segtree/dynamic_lazy_segtree_sparse.hpp	omitted	sparse one-node-per-key variant, recorded in 02 notes
+MAS	ds/segtree/dynamic_segtree.hpp	owned	02/013
+MAS	ds/segtree/dynamic_segtree_sparse.hpp	omitted	sparse one-node-per-key variant, recorded in 02 notes
+MAS	ds/segtree/greedy_subtract_segtree.hpp	owned	02/071
+MAS	ds/segtree/lazy_segtree.hpp	owned	02/012
+MAS	ds/segtree/prefix_max_segtree.hpp	owned	02/071
+MAS	ds/segtree/range_add_make_decreasing.hpp	owned	02/071
+MAS	ds/segtree/range_add_make_increasing.hpp	owned	02/071
+MAS	ds/segtree/range_assignment_segtree.hpp	owned	02/024
+MAS	ds/segtree/range_max.hpp	owned	02/003
+MAS	ds/segtree/range_min.hpp	owned	02/003
+MAS	ds/segtree/range_minmax.hpp	owned	02/003
+MAS	ds/segtree/rollback_lazy_segtree.hpp	owned	02/012
+MAS	ds/segtree/segtree.hpp	owned	02/003
+MAS	ds/segtree/segtree_2d.hpp	owned	02/015
+MAS	ds/segtree/segtree_2d_dense.hpp	owned	02/015
+MAS	ds/segtree/segtree_beats.hpp	owned	02/014
+MAS	ds/segtree/sortable_segtree.hpp	owned	02/051
+MAS	ds/segtree/xor_segtree.hpp	owned	02/072
+MAS	ds/slide_split_sum.hpp	owned	02/025 PrioritySum
+MAS	ds/sliding_window_aggregation.hpp	owned	02/030
+MAS	ds/sortable_array.hpp	owned	02/051
+MAS	ds/sparse_table/disjoint_sparse_table.hpp	owned	02/028
+MAS	ds/sparse_table/sparse_table.hpp	owned	02/004
+MAS	ds/sparse_table/sparse_table_on_segtree.hpp	owned	02/071
+MAS	ds/sparse_table/xor_disjoint_sparse_table.hpp	owned	02/072
+MAS	ds/splaytree/splaytree.hpp	owned	02/020
+MAS	ds/splaytree/splaytree_acted_monoid.hpp	owned	02/020
+MAS	ds/splaytree/splaytree_acted_set.hpp	owned	02/020
+MAS	ds/splaytree/splaytree_basic.hpp	owned	02/020
+MAS	ds/splaytree/splaytree_commutative_monoid.hpp	owned	02/020
+MAS	ds/splaytree/splaytree_monoid.hpp	owned	02/020
+MAS	ds/sqrt_tree.hpp	owned	02/034
+MAS	ds/static_range_frequency.hpp	owned	02/032
+MAS	ds/static_range_product.hpp	omitted	blocked static range product, recorded in 02 notes
+MAS	ds/static_range_product_group.hpp	owned	02/005 PrefixProduct
+MAS	ds/static_vector.hpp	infra	plumbing
+MAS	ds/sum_over_bit_positions.hpp	owned	02/073
+MAS	ds/to_small_key.hpp	owned	06/004
+MAS	ds/unionfind/dual_unionfind.hpp	owned	02/065
+MAS	ds/unionfind/dynamic_unionfind.hpp	owned	02/065
+MAS	ds/unionfind/parallel_unionfind.hpp	owned	02/052
+MAS	ds/unionfind/potentialized_unionfind.hpp	owned	02/029
+MAS	ds/unionfind/rollback_potentialized_unionfind.hpp	owned	02/029
+MAS	ds/unionfind/rollback_unionfind.hpp	owned	02/009
+MAS	ds/unionfind/unionfind.hpp	owned	02/001
+MAS	ds/wavelet_matrix/wavelet_matrix.hpp	owned	02/017
+MAS	ds/wavelet_matrix/wavelet_matrix_2d_range.hpp	adopted	02/017
+MAS	ds/wavelet_matrix/wavelet_matrix_old.hpp	omitted	wavelet xor queries recorded omitted; the rest is 02/017
+MAS	ds/weight_balanced_tree/wbt_acted_monoid.hpp	adopted	02/020
+MAS	ds/weight_balanced_tree/wbt_base.hpp	owned	02/020
+MAS	ds/weight_balanced_tree/wbt_basic.hpp	adopted	02/020
+MAS	ds/weight_balanced_tree/wbt_monoid.hpp	adopted	02/020
+MAS	graph/ds/contour_query_range.hpp	owned	04/016
+MAS	graph/ds/range_edge_connected_component_query.hpp	owned	04/026 rangeEdgeComponentCount
+MAS	linalg/adjugate_matrix.hpp	owned	05/016
+MAS	linalg/basis.hpp	owned	05/016
+MAS	linalg/bitset/det.hpp	owned	01/15
+MAS	linalg/bitset/mat_inv.hpp	owned	01/15
+MAS	linalg/bitset/matrix_mul_and_or.hpp	owned	01/15
+MAS	linalg/bitset/matrix_mul_mod_2.hpp	owned	01/15
+MAS	linalg/bitset/matrix_pow.hpp	owned	01/15
+MAS	linalg/bitset/solve_linear.hpp	owned	01/15
+MAS	linalg/blackbox/det.hpp	owned	05/044
+MAS	linalg/blackbox/min_poly.hpp	owned	05/044
+MAS	linalg/blackbox/pascal.hpp	owned	05/044
+MAS	linalg/blackbox/solve_linear.hpp	owned	01/17
+MAS	linalg/blackbox/vandermonde.hpp	owned	05/044
+MAS	linalg/characteristic_poly.hpp	owned	05/044
+MAS	linalg/det.hpp	owned	05/016
+MAS	linalg/det_A_plus_xB.hpp	owned	05/044
+MAS	linalg/diagonalize_triangular_matrix.hpp	omitted	Core jordanForm decision recorded
+MAS	linalg/ecottea_matrix_dp.hpp	owned	05/085
+MAS	linalg/frobenius.hpp	owned	01/13
+MAS	linalg/hafnian.hpp	owned	05/048
+MAS	linalg/integer_programming.hpp	adopted	05/028
+MAS	linalg/matrix_inv.hpp	owned	05/016
+MAS	linalg/matrix_lowrank_update.hpp	adopted	05/016
+MAS	linalg/matrix_mul.hpp	owned	05/016
+MAS	linalg/matrix_pow.hpp	owned	05/016
+MAS	linalg/matrix_rank.hpp	owned	05/016
+MAS	linalg/maximum_weighted_basis.hpp	adopted	05/016
+MAS	linalg/rank_for_all_column_subset.hpp	owned	05/048
+MAS	linalg/rot90.hpp	owned	06/051
+MAS	linalg/solve_linear.hpp	owned	05/016
+MAS	linalg/solve_linear_lower.hpp	owned	05/016
+MAS	linalg/solve_linear_real.hpp	owned	05/016
+MAS	linalg/transpose.hpp	owned	06/051
+MAS	linalg/xor/basis.hpp	owned	02/062
+MAS	linalg/xor/mat_inv.hpp	owned	01/15
+MAS	linalg/xor/maximum_weighted_basis.hpp	owned	02/072
+MAS	linalg/xor/solve_linear.hpp	owned	01/15
+MAS	linalg/xor/transpose.hpp	owned	01/15
+MAS	linalg/xor/vector_space.hpp	owned	02/062
+MAS	mod/max_of_linear_segments.hpp	owned	05/018 minOfModOfLinearSegments
+MAS	mod/min_of_linear_segments.hpp	owned	05/018 minOfModOfLinearSegments
+MAS	seq/famous/stirling_number_query.hpp	owned	05/012 StirlingSmallPrime
+NYA	data-structure-2d/2d-binary-indexed-tree.hpp	owned	02/011
+NYA	data-structure-2d/2d-cumulative-sum.hpp	owned	02/005
+NYA	data-structure-2d/2d-segment-tree.hpp	owned	02/015
+NYA	data-structure-2d/abstract-range-tree.hpp	omitted	pluggable range trees, recorded in 02 notes
+NYA	data-structure-2d/dynamic-binary-indexed-tree-2d.hpp	owned	02/011
+NYA	data-structure-2d/fenwick-tree-on-range-tree.hpp	owned	02/011
+NYA	data-structure-2d/fenwick-tree-on-wavelet-matrix.hpp	omitted	Fenwick nodes in wavelet, constant-factor variant (02 notes)
+NYA	data-structure-2d/rectangle-add-rectangle-sum.hpp	owned	02/033
+NYA	data-structure-2d/rectangle-sum.hpp	owned	02/017
+NYA	data-structure-2d/segment-tree-on-range-tree.hpp	owned	02/015
+NYA	data-structure-2d/segment-tree-on-wavelet-matrix.hpp	owned	02/017
+NYA	data-structure-2d/wavelet-matrix.hpp	owned	02/017
+NYA	data-structure/binary-indexed-tree.hpp	owned	02/002
+NYA	data-structure/binary-trie.hpp	owned	02/026
+NYA	data-structure/divide-interval.hpp	owned	02/003 prodIds
+NYA	data-structure/dynamic-binary-indexed-tree.hpp	owned	02/011
+NYA	data-structure/dynamic-bitset.hpp	owned	01/21
+NYA	data-structure/dynamic-union-find.hpp	owned	02/065
+NYA	data-structure/erasable-priority-queue.hpp	owned	02/025
+NYA	data-structure/hash-map-variable-length.hpp	owned	02/061
+NYA	data-structure/line-container-2d.hpp	omitted	Geometry 03/020 and 03/041 own the task
+NYA	data-structure/line-container.hpp	owned	02/022
+NYA	data-structure/parallel-union-find.hpp	owned	02/052
+NYA	data-structure/persistent-array.hpp	owned	02/035
+NYA	data-structure/persistent-queue.hpp	owned	02/047
+NYA	data-structure/persistent-union-find.hpp	owned	02/010
+NYA	data-structure/radix-heap.hpp	owned	02/031
+NYA	data-structure/range-sum-range-add-bit.hpp	owned	02/011
+NYA	data-structure/range-union-find.hpp	owned	02/065
+NYA	data-structure/rollback-union-find.hpp	owned	02/009
+NYA	data-structure/segment-set.hpp	owned	02/024
+NYA	data-structure/skew-heap.hpp	owned	02/025
+NYA	data-structure/slide-window-aggregation-deque.hpp	owned	02/030
+NYA	data-structure/slide-window-aggregation.hpp	owned	02/030
+NYA	data-structure/sliding-window-minimum.hpp	owned	02/008
+NYA	data-structure/slope-trick-weighted.hpp	owned	06/034
+NYA	data-structure/slope-trick.hpp	owned	06/034
+NYA	data-structure/sparse-table.hpp	owned	02/004
+NYA	data-structure/square-root-decomposition.hpp	owned	02/006
+NYA	data-structure/union-find-enumerate.hpp	owned	02/065
+NYA	data-structure/union-find-with-potential.hpp	owned	02/029
+NYA	data-structure/union-find.hpp	owned	02/001
+NYA	data-structure/van-emde-boas-tree.hpp	owned	02/042
+NYA	data-structure/w-ary-tree.hpp	owned	02/036
+NYA	segment-tree/dynamic-li-chao-tree.hpp	owned	02/021
+NYA	segment-tree/dynamic-segment-tree.hpp	owned	02/013
+NYA	segment-tree/lazy-segment-tree-utility.hpp	owned	02/012
+NYA	segment-tree/lazy-segment-tree.hpp	owned	02/012
+NYA	segment-tree/li-chao-tree-abstruct.hpp	owned	02/021
+NYA	segment-tree/li-chao-tree.hpp	owned	02/021
+NYA	segment-tree/persistent-segment-tree.hpp	owned	02/018
+NYA	segment-tree/range-weighted-add-range-sum-lazyseg.hpp	owned	02/000 RangeAddRangeSum
+NYA	segment-tree/rbst-segment-tree.hpp	adopted	02/020
+NYA	segment-tree/rbst-sequence.hpp	owned	02/019
+NYA	segment-tree/segment-tree-beats-abstract.hpp	owned	02/014
+NYA	segment-tree/segment-tree-beats.hpp	owned	02/014
+NYA	segment-tree/segment-tree-max-of-interval.hpp	owned	02/000 MaxSubarray
+NYA	segment-tree/segment-tree.hpp	owned	02/003
+EI	math/combinatorics/binomial-prefix-sum-query.hpp	owned	05/012 BinomialPrefixSumTable
+EI	structure/bbst/lazy-red-black-tree.hpp	owned	02/020
+EI	structure/bbst/lazy-reversible-splay-tree.hpp	owned	02/020
+EI	structure/bbst/lazy-weight-balanced-tree.hpp	owned	02/020
+EI	structure/bbst/persistent-lazy-red-black-tree.hpp	owned	02/058
+EI	structure/bbst/persistent-lazy-weight-balanced-tree.hpp	owned	02/058
+EI	structure/bbst/persistent-red-black-tree.hpp	owned	02/058
+EI	structure/bbst/persistent-weight-balanced-tree.hpp	owned	02/058
+EI	structure/bbst/randomized-binary-search-tree-lazy.hpp	owned	02/019
+EI	structure/bbst/randomized-binary-search-tree-set.hpp	owned	02/019
+EI	structure/bbst/randomized-binary-search-tree.hpp	owned	02/019
+EI	structure/bbst/red-black-tree.hpp	owned	02/020
+EI	structure/bbst/reversible-splay-tree.hpp	owned	02/020
+EI	structure/bbst/weight-balanced-tree.hpp	owned	02/020
+EI	structure/class/act.hpp	owned	02/000
+EI	structure/class/acted-monoid.hpp	owned	02/000
+EI	structure/class/affine.hpp	owned	02/000
+EI	structure/class/beats-monoid.hpp	owned	02/014
+EI	structure/class/monoid.hpp	owned	02/000
+EI	structure/class/point-add-rectangle-sum.hpp	owned	02/039
+EI	structure/class/point-set-range-composite.hpp	owned	02/000
+EI	structure/class/range-add-range-min.hpp	owned	02/000
+EI	structure/class/range-affine-range-sum.hpp	owned	02/000
+EI	structure/class/range-chmin-chmax-add-range-sum.hpp	owned	02/014
+EI	structure/convex-hull-trick/convex-hull-trick-add-monotone.hpp	owned	02/022
+EI	structure/convex-hull-trick/dynamic-li-chao-tree.hpp	owned	02/021
+EI	structure/convex-hull-trick/li-chao-tree.hpp	owned	02/021
+EI	structure/convex-hull-trick/persistent-dynamic-li-chao-tree.hpp	owned	02/021
+EI	structure/dynamic-tree/diameter.hpp	owned	02/039
+EI	structure/dynamic-tree/dynamic-tree-builder-for-edge.hpp	owned	02/039
+EI	structure/dynamic-tree/dynamic-tree-builder-for-vertex.hpp	owned	02/039
+EI	structure/dynamic-tree/lazy-link-cut-tree.hpp	owned	02/037
+EI	structure/dynamic-tree/lazy-top-tree.hpp	owned	02/039
+EI	structure/dynamic-tree/link-cut-tree-for-subtree.hpp	owned	02/037
+EI	structure/dynamic-tree/link-cut-tree.hpp	owned	02/037
+EI	structure/dynamic-tree/subtree-add-subtree-sum.hpp	owned	02/039
+EI	structure/dynamic-tree/top-tree.hpp	owned	02/039
+EI	structure/dynamic-tree/vertex-set-path-composite.hpp	owned	02/037
+EI	structure/dynamic-tree/vertex-set-path-sum.hpp	owned	02/037
+EI	structure/dynamic-tree/vertex-set-subtree-sum.hpp	owned	02/039
+EI	structure/dynamic-tree/vertex-set-tree-path-composite-sum.hpp	owned	04/084 pathCompositeSum
+EI	structure/heap/erasable-heap.hpp	owned	02/025
+EI	structure/heap/fibonacchi-heap.hpp	owned	02/025
+EI	structure/heap/leftist-heap.hpp	owned	02/025
+EI	structure/heap/partially-retroactive-priority-queue.hpp	owned	02/044
+EI	structure/heap/persistent-leftist-heap.hpp	owned	02/048
+EI	structure/heap/radix-heap.hpp	owned	02/031
+EI	structure/heap/skew-heap.hpp	owned	02/025
+EI	structure/others/abstract-2d-binary-indexed-tree-compressed.hpp	owned	02/011
+EI	structure/others/abstract-binary-indexed-tree.hpp	owned	02/002
+EI	structure/others/binary-indexed-tree.hpp	owned	02/002
+EI	structure/others/decremental-upper-hull.hpp	owned	cited
+EI	structure/others/deque-operate-aggregation.hpp	owned	02/030
+EI	structure/others/disjoint-sparse-table.hpp	owned	02/028
+EI	structure/others/generalized-slope-trick.hpp	owned	06/034
+EI	structure/others/linear-rmq.hpp	owned	02/054
+EI	structure/others/permutation-tree.hpp	owned	02/055
+EI	structure/others/persistent-array.hpp	owned	02/035
+EI	structure/others/plus-minus-one-rmq.hpp	owned	02/054
+EI	structure/others/priority-sum-structure.hpp	owned	02/025
+EI	structure/others/queue-operate-aggregation.hpp	owned	02/030
+EI	structure/others/slope-trick.hpp	owned	06/034
+EI	structure/others/sparse-table.hpp	owned	02/004
+EI	structure/others/sqrt-decomposition.hpp	owned	02/071
+EI	structure/others/union-rectangle.hpp	owned	03/013
+EI	structure/segment-tree/dual-segment-tree.hpp	owned	02/012
+EI	structure/segment-tree/lazy-segment-tree.hpp	owned	02/012
+EI	structure/segment-tree/persistent-segment-tree.hpp	owned	02/018
+EI	structure/segment-tree/range-linear-add-range-min-segment-tree.hpp	owned	02/045
+EI	structure/segment-tree/range-tree.hpp	omitted	pluggable range trees, recorded in 02 notes
+EI	structure/segment-tree/segment-tree-beats.hpp	owned	02/014
+EI	structure/segment-tree/segment-tree-fractional-cascading.hpp	owned	02/016
+EI	structure/segment-tree/segment-tree.hpp	owned	02/003
+EI	structure/trie/binary-trie.hpp	owned	02/026
+EI	structure/trie/persistent-binary-trie.hpp	owned	02/026
+EI	structure/trie/trie.hpp	owned	07/004
+EI	structure/union-find/bipartite-graph.hpp	owned	02/029 ParityDSU
+EI	structure/union-find/partially-persistent-union-find.hpp	owned	02/010
+EI	structure/union-find/persistent-union-find.hpp	owned	02/010
+EI	structure/union-find/union-find-undo.hpp	owned	02/009
+EI	structure/union-find/union-find.hpp	owned	02/001
+EI	structure/union-find/weighted-union-find.hpp	owned	02/029
+EI	structure/wavelet/succinct-indexable-dictionary.hpp	owned	02/040
+EI	structure/wavelet/wavelet-matrix-point-add-rectangle-sum.hpp	owned	02/017
+EI	structure/wavelet/wavelet-matrix-rectangle-sum.hpp	owned	02/017
+EI	structure/wavelet/wavelet-matrix.hpp	owned	02/017
+EI	structure/wavelet/wavelet-tree.hpp	owned	02/017
+HIT	convex_hull_trick/add-get-monotone_cht.hpp	owned	02/022
+HIT	convex_hull_trick/add-monotone_cht.hpp	owned	02/022
+HIT	convex_hull_trick/convex_hull_trick.hpp	owned	02/022
+HIT	convex_hull_trick/li_chao_tree.hpp	owned	02/021
+HIT	data_structure/area_of_union_of_rectangles.hpp	owned	03/013
+HIT	data_structure/binary_trie.hpp	owned	02/026
+HIT	data_structure/dynamic_bitset.hpp	owned	01/21
+HIT	data_structure/fast_hash_map.hpp	owned	02/061
+HIT	data_structure/fast_set.hpp	owned	02/036
+HIT	data_structure/fibonacci_heap.hpp	owned	02/025
+HIT	data_structure/kd_tree_2d.hpp	owned	03/028
+HIT	data_structure/lazy_rbst.hpp	owned	02/019
+HIT	data_structure/light_forward_list.hpp	infra	plumbing
+HIT	data_structure/link_cut_tree.hpp	owned	02/037
+HIT	data_structure/offline_dynamic_connectivity.hpp	owned	04/026
+HIT	data_structure/persistent_array.hpp	owned	02/035
+HIT	data_structure/persistent_queue.hpp	owned	02/047
+HIT	data_structure/radix_heap.hpp	owned	02/031
+HIT	data_structure/radix_heap_array.hpp	owned	02/031
+HIT	data_structure/range_kth_smallest_offline.hpp	owned	02/017
+HIT	data_structure/rectangle_add_rectangle_sum.hpp	owned	02/033
+HIT	data_structure/rectangle_sum.hpp	owned	02/033
+HIT	data_structure/sliding_window_aggregation.hpp	owned	02/030
+HIT	data_structure/static_range_inversion.hpp	owned	02/059
+HIT	data_structure/static_toptree.hpp	owned	02/039
+HIT	data_structure/wavelet_matrix.hpp	owned	02/017
+HIT	graph/segment_edge_shortest_path.hpp	owned	04/043
+HIT	segmenttree/acl_beats.hpp	owned	02/014
+HIT	segmenttree/acl_lazysegtree.hpp	owned	02/012
+HIT	segmenttree/acl_segtree.hpp	owned	02/003
+HIT	segmenttree/binary_indexed_tree.hpp	owned	02/002
+HIT	segmenttree/binary_indexed_tree_2d.hpp	owned	02/011
+HIT	segmenttree/merge_sort_tree.hpp	adopted	02/016
+HIT	segmenttree/persistent_segtree.hpp	owned	02/018
+HIT	segmenttree/point-update-range-get_nonrecursive.hpp	owned	02/003
+HIT	segmenttree/range-add-range-min.hpp	owned	02/012
+HIT	segmenttree/range_minimum_query.hpp	owned	02/003
+HIT	segmenttree/rangetree.hpp	omitted	pluggable range trees, recorded in 02 notes
+HIT	segmenttree/rangetree_bit.hpp	owned	02/011
+HIT	segmenttree/trees/acl_range-add-chmax-range-min.hpp	owned	02/000
+HIT	segmenttree/trees/acl_range-affine-range-sum.hpp	owned	02/000
+HIT	segmenttree/trees/acl_range-bitwiseandor-range-max.hpp	owned	02/014
+HIT	segmenttree/trees/acl_range-update-gcd-range-max-sum.hpp	owned	02/014
+HIT	segmenttree/trees/acl_range-update-range-sum-min.hpp	owned	02/000
+HIT	segmenttree/trees/range-chmax-add-range-sum.hpp	owned	02/014
+HIT	segmenttree/trees/range-chmax-range-sum.hpp	owned	02/014
+HIT	segmenttree/trees/range-chmin-chmax-add-range-sum.hpp	owned	02/014
+HIT	sparse_table/disjoint_sparse_table.hpp	owned	02/028
+HIT	sparse_table/rmq_sparse_table.hpp	owned	02/004
+HIT	sparse_table/sparse_table.hpp	owned	02/004
+HIT	sparse_table/sparse_table_2d.hpp	owned	02/004
+HIT	unionfind/fully_persistent_uf.hpp	owned	02/010
+HIT	unionfind/grid_unionfind.hpp	omitted	GridDSU, recorded in 02 notes
+HIT	unionfind/partially_persistent_uf.hpp	owned	02/010
+HIT	unionfind/potentialized_unionfind.hpp	owned	02/029
+HIT	unionfind/undo_monoid_unionfind.hpp	owned	02/009
+HIT	unionfind/undo_unionfind.hpp	owned	02/009
+HIT	unionfind/unionfind.hpp	owned	02/001
+HIT	utilities/integer_segments.hpp	adopted	02/024
+NOSHI	data_structure/bankers_queue.cpp	owned	02/047
+NOSHI	data_structure/bit_vector.cpp	owned	02/040
+NOSHI	data_structure/dual_segment_tree.cpp	owned	02/012
+NOSHI	data_structure/erasable_heap.cpp	owned	02/025
+NOSHI	data_structure/fenwick_tree.cpp	owned	02/002
+NOSHI	data_structure/incremental_bridge_connectivity.cpp	owned	04/026
+NOSHI	data_structure/lazy_segment_tree.cpp	owned	02/012
+NOSHI	data_structure/pairing_heap.cpp	owned	02/025
+NOSHI	data_structure/parametric_heap.hpp	owned	02/045
+NOSHI	data_structure/parametric_heap_i64.cpp	owned	02/045
+NOSHI	data_structure/partially_persistent_union_find.cpp	owned	02/010
+NOSHI	data_structure/partially_retroactive_queue.cpp	owned	02/044
+NOSHI	data_structure/persistent_skew_binary_random_access_list.cpp	owned	02/047
+NOSHI	data_structure/persistent_stack.cpp	adopted	02/047
+NOSHI	data_structure/physicists_queue.cpp	owned	02/047
+NOSHI	data_structure/potentialized_union_find.cpp	owned	02/029
+NOSHI	data_structure/queue_aggregation.cpp	owned	02/030
+NOSHI	data_structure/radix_heap.cpp	owned	02/031
+NOSHI	data_structure/randomized_queue.cpp	adopted	02/076
+NOSHI	data_structure/range_mode_query.cpp	owned	02/053
+NOSHI	data_structure/realtime_queue.cpp	owned	02/047
+NOSHI	data_structure/segment_tree.cpp	owned	02/003
+NOSHI	data_structure/stack_aggregation.cpp	owned	02/030
+NOSHI	data_structure/stream.cpp	infra	lazy stream helper
+NOSHI	data_structure/ternary_treap.cpp	omitted	ternary treap, 02 notes; 07/052 owns the task
+NOSHI	data_structure/union_enumerate.cpp	owned	02/065
+NOSHI	data_structure/union_find.cpp	owned	02/001
+NOSHI	data_structure/w_ary_tree_set.cpp	owned	02/036
+NOSHI	data_structure/wavelet_matrix.cpp	owned	02/017
+NOSHI	data_structure/xor_linked_list.cpp	adopted	02/076
+SUI	library/datastructure/ZDD.hpp	adopted	06/063
+SUI	library/datastructure/bbst/implicit_treap.hpp	owned	02/019
+SUI	library/datastructure/bbst/implicit_treap_base.hpp	owned	02/019
+SUI	library/datastructure/bbst/implicit_treap_segtree.hpp	owned	02/019
+SUI	library/datastructure/bbst/persistent_red_black_lazy_segment_tree.hpp	owned	02/058
+SUI	library/datastructure/bbst/persistent_red_black_reversible_lazy_segment_tree.hpp	owned	02/058
+SUI	library/datastructure/bbst/persistent_red_black_segment_tree.hpp	owned	02/058
+SUI	library/datastructure/bbst/persistent_red_black_tree.hpp	owned	02/058
+SUI	library/datastructure/bbst/persistent_red_black_tree_base.hpp	owned	02/058
+SUI	library/datastructure/bbst/red_black_lazy_segment_tree.hpp	owned	02/020
+SUI	library/datastructure/bbst/red_black_reversible_lazy_segment_tree.hpp	adopted	02/020
+SUI	library/datastructure/bbst/red_black_segment_tree.hpp	owned	02/020
+SUI	library/datastructure/bbst/red_black_tree.hpp	owned	02/020
+SUI	library/datastructure/bbst/red_black_tree_base.hpp	owned	02/020
+SUI	library/datastructure/bbst/reversible_implicit_treap.hpp	owned	02/019
+SUI	library/datastructure/bbst/reversible_implicit_treap_base.hpp	owned	02/019
+SUI	library/datastructure/bbst/reversible_implicit_treap_dual_segtree.hpp	owned	02/019
+SUI	library/datastructure/bbst/reversible_implicit_treap_lazy_segtree.hpp	owned	02/019
+SUI	library/datastructure/bbst/reversible_implicit_treap_segtree.hpp	owned	02/019
+SUI	library/datastructure/binary_trie.hpp	owned	02/026
+SUI	library/datastructure/binary_trie_patricia.hpp	omitted	Patricia-compressed trie, recorded in 02 notes
+SUI	library/datastructure/bit_vector.hpp	owned	02/040
+SUI	library/datastructure/cartesian_tree.hpp	owned	02/027
+SUI	library/datastructure/compressed_wavelet_matrix.hpp	owned	02/017
+SUI	library/datastructure/convex_hull_trick.hpp	owned	02/022
+SUI	library/datastructure/deque_aggregation.hpp	owned	02/030
+SUI	library/datastructure/double_ended_priority_queue.hpp	owned	02/025
+SUI	library/datastructure/dynamic_sequence.hpp	owned	02/020
+SUI	library/datastructure/fenwick_tree/compressed_fenwick_tree.hpp	adopted	02/043
+SUI	library/datastructure/fenwick_tree/compressed_fenwick_tree_prefix.hpp	adopted	02/043
+SUI	library/datastructure/fenwick_tree/fenwick_tree.hpp	owned	02/002
+SUI	library/datastructure/fenwick_tree/fenwick_tree_2d.hpp	owned	02/011
+SUI	library/datastructure/fenwick_tree/fenwick_tree_2d_sparse.hpp	owned	02/011
+SUI	library/datastructure/fenwick_tree/fenwick_tree_prefix.hpp	owned	02/011
+SUI	library/datastructure/fenwick_tree/fenwick_tree_set.hpp	owned	02/011
+SUI	library/datastructure/fenwick_tree/offline_rectangle_add_point_get.hpp	owned	02/033
+SUI	library/datastructure/fenwick_tree/persistent_fenwick_tree.hpp	owned	02/011
+SUI	library/datastructure/fenwick_tree/rectangle_add_rectangle_sum.hpp	adopted	02/011
+SUI	library/datastructure/fenwick_tree/static_rectangle_add_rectangle_sum.hpp	owned	02/033
+SUI	library/datastructure/heap/binary_heap.hpp	owned	02/025
+SUI	library/datastructure/heap/heap_tag.hpp	infra	plumbing
+SUI	library/datastructure/heap/interval_heap.hpp	owned	02/025
+SUI	library/datastructure/lazy_eval_dynamic_sequence.hpp	owned	02/020
+SUI	library/datastructure/lazy_eval_map.hpp	owned	02/020
+SUI	library/datastructure/monotonic_convex_hull_trick.hpp	owned	02/022
+SUI	library/datastructure/permutation_tree.hpp	owned	02/055
+SUI	library/datastructure/persistent_array.hpp	owned	02/035
+SUI	library/datastructure/priority_queue.hpp	infra	plumbing
+SUI	library/datastructure/queue_aggregation.hpp	owned	02/030
+SUI	library/datastructure/range_foldable_dynamic_sequence.hpp	owned	02/020
+SUI	library/datastructure/range_foldable_map.hpp	owned	02/020
+SUI	library/datastructure/segment_tree/commutative_dual_segment_tree.hpp	owned	02/012
+SUI	library/datastructure/segment_tree/compressed_segment_tree.hpp	adopted	02/043
+SUI	library/datastructure/segment_tree/dual_segment_tree.hpp	owned	02/012
+SUI	library/datastructure/segment_tree/lazy_segment_tree.hpp	owned	02/012
+SUI	library/datastructure/segment_tree/li_chao_segment_tree.hpp	owned	02/021
+SUI	library/datastructure/segment_tree/persistent_commutative_dual_segment_tree.hpp	owned	02/018
+SUI	library/datastructure/segment_tree/persistent_dual_segment_tree.hpp	owned	02/018
+SUI	library/datastructure/segment_tree/persistent_lazy_segment_tree.hpp	owned	02/018
+SUI	library/datastructure/segment_tree/persistent_segment_tree.hpp	owned	02/018
+SUI	library/datastructure/segment_tree/segment_tree.hpp	owned	02/003
+SUI	library/datastructure/segment_tree/segment_tree_2d.hpp	owned	02/015
+SUI	library/datastructure/segment_tree/segment_tree_2d_sparse.hpp	adopted	02/015
+SUI	library/datastructure/segment_tree/segment_tree_beats.hpp	owned	02/014
+SUI	library/datastructure/segment_tree/sortable_segment_tree.hpp	owned	02/051
+SUI	library/datastructure/segment_tree/sparse_lazy_segment_tree.hpp	owned	02/013
+SUI	library/datastructure/segment_tree/sparse_segment_tree.hpp	owned	02/013
+SUI	library/datastructure/sliding_window_minimum.hpp	owned	02/008
+SUI	library/datastructure/slope_trick.hpp	owned	06/034
+SUI	library/datastructure/sparse_table.hpp	owned	02/004
+SUI	library/datastructure/splay_tree_map.hpp	owned	02/020
+SUI	library/datastructure/splay_tree_set.hpp	owned	02/020
+SUI	library/datastructure/union_find/linked_union_find.hpp	owned	02/065
+SUI	library/datastructure/union_find/merge_history_forest.hpp	owned	02/065
+SUI	library/datastructure/union_find/persistent_union_find.hpp	adopted	02/010
+SUI	library/datastructure/union_find/undo_union_find.hpp	owned	02/009
+SUI	library/datastructure/union_find/undo_union_find_component_sum.hpp	owned	02/009
+SUI	library/datastructure/union_find/union_find.hpp	owned	02/001
+SUI	library/datastructure/union_find/union_find_component_sum.hpp	owned	02/065
+SUI	library/datastructure/union_find/union_find_lazy.hpp	owned	02/065
+SUI	library/datastructure/union_find/weighted_union_find.hpp	owned	02/029
+SUI	library/datastructure/util/dynamic_bitset.hpp	owned	01/21
+SUI	library/datastructure/util/priority_sum.hpp	owned	02/025
+SUI	library/datastructure/util/range_set.hpp	owned	02/024
+SUI	library/datastructure/util/static_bitset.hpp	owned	01/21
+SUI	library/datastructure/wavelet_matrix.hpp	omitted	wavelet xor queries recorded omitted; the rest is 02/017
+SUI	library/graph/segment_tree_graph.hpp	owned	04/043
+SUI	library/range_query/range_chmin_chmax_add_range_sum.hpp	owned	02/014
+SUI	library/range_query/range_set_range_composite.hpp	owned	02/024
+SUI	library/range_query/static range_count_distinct.hpp	owned	02/032
+SUI	library/range_query/static_range_inversion_number_query.hpp	owned	02/059
+SUI	library/range_query/static_range_mode_query.hpp	owned	02/053
+SUI	library/range_query/static_range_xored_mex_query.hpp	owned	02/073
+TKO	DataStructure/2dbit.hpp	owned	02/011
+TKO	DataStructure/2dsegtree.hpp	owned	02/015
+TKO	DataStructure/bit.hpp	owned	02/002
+TKO	DataStructure/chtmonotone.hpp	owned	02/022
+TKO	DataStructure/dequeswag.hpp	owned	02/030
+TKO	DataStructure/disjointsparsetable.hpp	owned	02/028
+TKO	DataStructure/dualsegtree.hpp	owned	02/012
+TKO	DataStructure/dynamiclazysegtree.hpp	owned	02/013
+TKO	DataStructure/dynamicrectsum.hpp	owned	02/033
+TKO	DataStructure/dynamicsegtree.hpp	owned	02/013
+TKO	DataStructure/fastset.hpp	owned	02/036
+TKO	DataStructure/hashmap.hpp	owned	02/061
+TKO	DataStructure/lazykdtree.hpp	owned	02/015
+TKO	DataStructure/lazysegtree.hpp	owned	02/012
+TKO	DataStructure/lichaotree.hpp	owned	02/021
+TKO	DataStructure/linkedlist.hpp	infra	std::list equivalent
+TKO	DataStructure/manhattanmst.hpp	owned	03/021
+TKO	DataStructure/persistentarray.hpp	owned	02/035
+TKO	DataStructure/persistentlazysegtree.hpp	owned	02/018
+TKO	DataStructure/persistentrbstset.hpp	owned	02/058
+TKO	DataStructure/persistentunionfind.hpp	owned	02/010
+TKO	DataStructure/pointsetrangefreq.hpp	owned	02/016
+TKO	DataStructure/rangelinearaddrangemin.hpp	owned	02/045
+TKO	DataStructure/rangelis.hpp	owned	02/059
+TKO	DataStructure/rangeparalleluf.hpp	owned	02/052
+TKO	DataStructure/rangeunionset.hpp	owned	02/024
+TKO	DataStructure/rangeweightedlis.hpp	adopted	02/059
+TKO	DataStructure/rbstset.hpp	owned	02/019
+TKO	DataStructure/rollbackunionfind.hpp	owned	02/009
+TKO	DataStructure/segtree.hpp	owned	02/003
+TKO	DataStructure/segtreebeats.hpp	owned	02/014
+TKO	DataStructure/slopetrick.hpp	owned	06/034
+TKO	DataStructure/sortablesegtree.hpp	owned	02/051
+TKO	DataStructure/staticrectaddrectsum.hpp	owned	02/033
+TKO	DataStructure/staticrectsum.hpp	owned	02/033
+TKO	DataStructure/swag.hpp	owned	02/030
+TKO	DataStructure/unionfind.hpp	owned	02/001
+TKO	DataStructure/unionrect.hpp	owned	03/013
+TKO	DataStructure/wavelet.hpp	owned	02/017
+TKO	DataStructure/weightedunionfind.hpp	owned	02/029
+TKO	Math/binomquery.hpp	owned	05/012
+TKO	Math/stirlingquery.hpp	owned	05/012
+MAS	ds/rmq/suffix_max.hpp	adopted	02/071
+MAS	ds/rmq/suffix_min.hpp	adopted	02/071
+MAS	poly/sum_of_prefix_suffix_products.hpp	owned	05/014
+MAS	string/aho_corasick_for_general_trie.hpp	owned	07/006
+MAS	string/all_pairs_lcp.hpp	adopted	07/019
+MAS	string/basic_substring_structure.hpp	owned	07/055
+MAS	string/count_subsequence.hpp	owned	07/020
+MAS	string/count_unbordered_string.hpp	owned	07/027
+MAS	string/deque_rolling_hash.hpp	owned	07/023
+MAS	string/double_ended_palindromic_tree.hpp	owned	07/045
+MAS	string/edit_distance.hpp	owned	07/018
+MAS	string/enumerate_occurrences.hpp	owned	07/001
+MAS	string/find_runs.hpp	owned	07/026
+MAS	string/generalized_suffix_automaton.hpp	owned	07/028
+MAS	string/inverse_manacher.hpp	owned	07/031
+MAS	string/inverse_suffix_array.hpp	owned	07/031
+MAS	string/inverse_z_algorithm.hpp	owned	07/031
+MAS	string/is_subsequence.hpp	owned	07/020
+MAS	string/is_substring.hpp	owned	07/016
+MAS	string/kmp.hpp	owned	07/001
+MAS	string/lex_max_suffix_for_all_prefix.hpp	owned	07/022
+MAS	string/lex_min_suffix_for_all_prefix.hpp	owned	07/022
+MAS	string/longest_common_subsequence.hpp	owned	07/019
+MAS	string/longest_common_substring.hpp	owned	07/007
+MAS	string/lyndon.hpp	owned	07/014
+MAS	string/manacher.hpp	owned	07/005
+MAS	string/many_string_compare.hpp	owned	07/022
+MAS	string/minimum_cyclic_shift.hpp	owned	07/015
+MAS	string/non_dominated_suffix.hpp	owned	07/055
+MAS	string/online_z_algorithm.hpp	owned	07/030
+MAS	string/palindrome_decomposition_dp.hpp	owned	07/013
+MAS	string/palindromic_tree.hpp	owned	07/013
+MAS	string/periods.hpp	owned	07/001
+MAS	string/prefix_substring_LCS.hpp	owned	07/048
+MAS	string/rolling_hash.hpp	owned	07/003
+MAS	string/rolling_hash_2d.hpp	owned	07/032
+MAS	string/rolling_hash_field.hpp	owned	07/003
+MAS	string/run_length.hpp	owned	07/009
+MAS	string/sort_substrings.hpp	owned	07/022
+MAS	string/split.hpp	infra	plumbing
+MAS	string/substring_abundant_string.hpp	owned	07/050
+MAS	string/substring_shortest_border.hpp	owned	07/027
+MAS	string/suffix_array.hpp	owned	07/007
+MAS	string/suffix_automaton.hpp	owned	07/010
+MAS	string/suffix_lcp_change.hpp	owned	07/055
+MAS	string/suffix_tree.hpp	owned	07/011
+MAS	string/trie.hpp	owned	07/004
+MAS	string/trie_map.hpp	owned	07/004
+MAS	string/wildcard_pattern_matching.hpp	owned	07/021
+MAS	string/z_algorithm.hpp	owned	07/002
+NYA	string/aho-corasick.hpp	owned	07/006
+NYA	string/manacher.hpp	owned	07/005
+NYA	string/number-of-subsequences.hpp	owned	07/020
+NYA	string/rolling-hash-2d.hpp	owned	07/032
+NYA	string/rolling-hash-on-segment-tree.hpp	owned	07/023
+NYA	string/rolling-hash.hpp	owned	07/003
+NYA	string/run-enumerate.hpp	owned	07/026
+NYA	string/run-length-encoding.hpp	owned	07/009
+NYA	string/string-search.hpp	owned	07/007
+NYA	string/suffix-array.hpp	owned	07/007
+NYA	string/suffix-automaton.hpp	owned	07/010
+NYA	string/trie.hpp	owned	07/004
+NYA	string/wildcard-pattern-matching.hpp	owned	07/021
+NYA	string/z-algorithm.hpp	owned	07/002
+EI	string/aho-corasick.hpp	owned	07/006
+EI	string/lcp-array.hpp	owned	07/012
+EI	string/longest-common-substring.hpp	owned	07/007
+EI	string/manacher.hpp	owned	07/005
+EI	string/palindromic-tree.hpp	owned	07/013
+EI	string/rolling-hash.hpp	owned	07/003
+EI	string/suffix-array.hpp	owned	07/007
+EI	string/wildcard-pattern-matching.hpp	owned	07/021
+EI	string/z-algorithm.hpp	owned	07/002
+HIT	string/aho_corasick.hpp	owned	07/006
+HIT	string/aho_corasick_online.hpp	owned	07/034
+HIT	string/incremental_matching.hpp	owned	07/034
+HIT	string/longest_common_prefix.hpp	owned	07/007
+HIT	string/lyndon.hpp	owned	07/014
+HIT	string/manacher.hpp	owned	07/005
+HIT	string/mp_algorithm.hpp	owned	07/001
+HIT	string/palindromic_tree.hpp	owned	07/013
+HIT	string/rolling_hash_1d.hpp	owned	07/003
+HIT	string/rolling_hash_2d.hpp	owned	07/032
+HIT	string/suffix_array.hpp	owned	07/007
+HIT	string/suffix_array_doubling.hpp	owned	07/007
+HIT	string/trie_light.hpp	owned	07/004
+HIT	string/z_algorithm.hpp	owned	07/002
+HIT	syntactic_analysis/ll1parser.hpp	owned	06/037
+HIT	syntactic_analysis/parsetree.hpp	owned	06/037
+SUI	library/string/aho_corasick.hpp	owned	07/006
+SUI	library/string/aho_corasick_array.hpp	owned	07/006
+SUI	library/string/compare_substring.hpp	owned	07/022
+SUI	library/string/dynamic_rolling_hash.hpp	owned	07/023
+SUI	library/string/manacher.hpp	owned	07/005
+SUI	library/string/morris_pratt.hpp	owned	07/001
+SUI	library/string/palindromic_tree.hpp	owned	07/013
+SUI	library/string/rolling_hash.hpp	owned	07/003
+SUI	library/string/rolling_hash_field.hpp	owned	07/003
+SUI	library/string/run_enumerate.hpp	owned	07/026
+SUI	library/string/substring_set.hpp	adopted	07/022
+SUI	library/string/suffix_automaton.hpp	owned	07/010
+SUI	library/string/trie_array.hpp	owned	07/004
+SUI	library/string/trie_map.hpp	owned	07/004
+TKO	String/ahocorasick.hpp	owned	07/006
+TKO	String/manacher.hpp	owned	07/005
+TKO	String/palindromictree.hpp	owned	07/013
+TKO	String/prefixsubstrlcs.hpp	owned	07/048
+TKO	String/rollinghash.hpp	owned	07/003
+TKO	String/suffixarray.hpp	owned	07/007
+TKO	String/suffixautomaton.hpp	owned	07/010
+TKO	String/trie.hpp	owned	07/004
+TKO	String/zalgo.hpp	owned	07/002
+OI	ds/aa-tree.md	owned	cited
+OI	ds/avl.md	owned	cited
+OI	ds/balanced-in-seg.md	owned	cited
+OI	ds/binary-heap.md	owned	cited
+OI	ds/bit-in-block-array.md	owned	cited
+OI	ds/block-array.md	owned	cited
+OI	ds/block-list.md	owned	cited
+OI	ds/bst.md	owned	02/020
+OI	ds/cartesian-tree.md	owned	cited
+OI	ds/cat-tree.md	owned	cited
+OI	ds/decompose.md	owned	cited
+OI	ds/divide-combine.md	owned	cited
+OI	ds/dividing.md	owned	02/017
+OI	ds/dsu-complexity.md	infra	proof article, no operation
+OI	ds/dsu.md	owned	cited
+OI	ds/ett.md	owned	cited
+OI	ds/fenwick.md	owned	cited
+OI	ds/finger-tree.md	owned	cited
+OI	ds/global-bst.md	owned	cited
+OI	ds/hash.md	owned	cited
+OI	ds/heap.md	owned	cited
+OI	ds/huffman-tree.md	owned	cited
+OI	ds/index.md	owned	cited
+OI	ds/kdt.md	owned	cited
+OI	ds/kinetic-tournament-tree.md	owned	cited
+OI	ds/lct.md	owned	cited
+OI	ds/leftist-tree.md	owned	cited
+OI	ds/li-chao-tree.md	owned	cited
+OI	ds/linked-list.md	infra	overview article, no operation
+OI	ds/llrbt.md	owned	02/020
+OI	ds/monotonic-queue.md	owned	02/008
+OI	ds/monotonic-stack.md	owned	02/008
+OI	ds/pairing-heap.md	owned	cited
+OI	ds/persistent-balanced.md	owned	cited
+OI	ds/persistent-block-array.md	omitted	persistent block array, recorded in 02 notes
+OI	ds/persistent-heap.md	owned	cited
+OI	ds/persistent-seg.md	owned	cited
+OI	ds/persistent-trie.md	owned	cited
+OI	ds/persistent.md	owned	cited
+OI	ds/pq-tree.md	owned	cited
+OI	ds/queue.md	infra	overview article, no operation
+OI	ds/rbtree.md	owned	cited
+OI	ds/sbt.md	owned	cited
+OI	ds/seg-beats.md	owned	cited
+OI	ds/seg-in-balanced.md	owned	02/016
+OI	ds/seg-in-bit.md	owned	cited
+OI	ds/seg-in-seg.md	owned	cited
+OI	ds/seg-merge-split.md	owned	cited
+OI	ds/seg.md	owned	cited
+OI	ds/sgt.md	owned	cited
+OI	ds/skiplist.md	owned	cited
+OI	ds/sparse-table.md	owned	cited
+OI	ds/splay.md	owned	cited
+OI	ds/sqrt-tree.md	owned	cited
+OI	ds/stack.md	infra	overview article, no operation
+OI	ds/top-tree.md	owned	cited
+OI	ds/treap.md	owned	cited
+OI	ds/tree-decompose.md	owned	cited
+OI	ds/wblt.md	owned	cited
+OI	string/ac-automaton.md	owned	cited
+OI	string/basic.md	infra	overview article, no operation
+OI	string/bm.md	owned	cited
+OI	string/general-sam.md	owned	cited
+OI	string/hash.md	owned	cited
+OI	string/index.md	owned	cited
+OI	string/kmp.md	owned	cited
+OI	string/lib-func.md	omitted	standard library page
+OI	string/lyndon.md	owned	cited
+OI	string/main-lorentz.md	owned	cited
+OI	string/manacher.md	owned	cited
+OI	string/match.md	owned	cited
+OI	string/minimal-string.md	owned	cited
+OI	string/pam.md	owned	cited
+OI	string/sa-optimal-inplace.md	owned	cited
+OI	string/sa.md	adopted	07/022
+OI	string/sam.md	owned	cited
+OI	string/seq-automaton.md	owned	cited
+OI	string/suffix-bst.md	owned	cited
+OI	string/suffix-tree.md	owned	cited
+OI	string/trie.md	owned	cited
+OI	string/z-func.md	owned	cited
+CSES	1646	owned	02/005
+CSES	1647	owned	02/004
+CSES	1648	owned	02/002
+CSES	1649	owned	02/003
+CSES	1650	owned	02/005
+CSES	1651	owned	02/011
+CSES	1652	owned	02/005
+CSES	1143	owned	02/003 maxRight
+CSES	1749	owned	02/002
+CSES	1144	owned	02/002
+CSES	2166	owned	02/000 MaxSubarray
+CSES	2206	adopted	02/071
+CSES	3304	owned	02/071 prefixMaxCount
+CSES	3163	owned	02/017 countRange
+CSES	1190	owned	02/000 MaxSubarray
+CSES	3226	owned	02/000 MaxSubarray
+CSES	1734	owned	02/032
+CSES	3356	adopted	02/071
+CSES	2416	adopted	02/073
+CSES	1664	owned	06/009
+CSES	1739	owned	02/011
+CSES	1735	owned	02/000 RangeAffineRangeSum
+CSES	1736	owned	02/011 FenwickRangeArithmeticAdd
+CSES	1737	owned	02/018 copyRange
+CSES	2184	adopted	02/073
+CSES	1731	owned	07/004
+CSES	1753	owned	07/001
+CSES	1732	owned	07/027
+CSES	1733	owned	07/027
+CSES	1110	owned	07/015
+CSES	1111	owned	07/008
+CSES	3138	owned	07/005 longestEnding
+CSES	1112	owned	07/006
+CSES	2420	owned	07/023
+CSES	2102	owned	07/016
+CSES	2103	owned	07/006
+CSES	2104	owned	07/006
+CSES	2105	owned	07/010
+CSES	1149	owned	07/019
+CSES	2106	owned	07/007
+CSES	2107	owned	07/002 and 07/001
+CSES	3225	owned	07/031
+CSES	1113	owned	07/029
+CSES	2108	owned	07/010 and 07/022
+CSES	2109	owned	07/010 and 07/022
+CSES	2110	owned	07/022
+CSES	1628	owned	06/030
+CSES	2136	owned	05/056
+CSES	3360	owned	06/022 bitsetPairCount
+CSES	2137	owned	06/022
+CSES	2138	owned	04/040
+CSES	2143	owned	04/040
+CSES	2072	owned	02/019
+CSES	2073	owned	02/019
+CSES	2074	owned	02/019
+CSES	2076	owned	04/009
+CSES	2077	owned	04/009
+CSES	2078	owned	04/028 cycleSpaceDimension
+CSES	2084	owned	05/027 convexHullTrickDp
+CSES	2085	owned	05/027 convexHullTrickDp
+CSES	2086	owned	05/027 divideConquerDp
+CSES	2087	owned	05/027 divideConquerDp
+CSES	2088	owned	05/027 knuthDp
+CSES	2111	owned	05/013
+CSES	2112	owned	05/013 crossCorrelation
+CSES	2113	owned	05/013 crossCorrelation
+CSES	2101	owned	02/065 earliestConnectTime
+CSES	2133	owned	04/026
+CSES	2121	owned	04/020 MinCostFlow
+CSES	2129	owned	04/023 hungarian
+CSES	2130	owned	cited
+CSES	3220	owned	02/005
+CSES	3221	owned	02/008
+CSES	3426	owned	02/005
+CSES	3405	owned	02/030
+CSES	3222	owned	06/046
+CSES	3224	adopted	06/046
+CSES	3219	owned	02/032 rangeMex
+CSES	1076	owned	02/025 RunningMedian
+CSES	1077	adopted	02/025
+CSES	3223	owned	02/059 staticRangeInversions
+CSES	3227	owned	02/073
+MAS	geo/angle_sort.hpp	owned	cited
+MAS	geo/apollonian_circle.hpp	owned	cited
+MAS	geo/base.hpp	owned	cited
+MAS	geo/closest_pair.hpp	owned	cited
+MAS	geo/convex_hull.hpp	owned	cited
+MAS	geo/convex_layers.hpp	owned	cited
+MAS	geo/convex_polygon.hpp	owned	cited
+MAS	geo/convex_polygon_dp_order.hpp	owned	cited
+MAS	geo/convex_polygon_edge_voronoi.hpp	owned	cited
+MAS	geo/convex_polygon_maximum_incircle.hpp	owned	03/046 edge Voronoi, 03/010 chebyshevCenterApprox
+MAS	geo/convex_polygon_union_area.hpp	owned	cited
+MAS	geo/count_points_in_triangles.hpp	owned	cited
+MAS	geo/cross_point.hpp	owned	cited
+MAS	geo/definite_integral.hpp	owned	cited
+MAS	geo/delaunay_triangulation.hpp	owned	03/031 delaunay
+MAS	geo/delaunay_triangulation_of_convex_polygon.hpp	owned	cited
+MAS	geo/distance.hpp	owned	03/001 and 03/002 primitives, lines, distances
+MAS	geo/dynamic_upper_hull.hpp	owned	cited
+MAS	geo/furthest_pair.hpp	owned	cited
+MAS	geo/incircle.hpp	owned	03/006, 03/009, 03/036 circle and predicate operations
+MAS	geo/incremental_convex_hull.hpp	owned	cited
+MAS	geo/inside_polygon.hpp	owned	cited
+MAS	geo/lower_convex_hull_segtree.hpp	owned	cited
+MAS	geo/manhattan_mst.hpp	owned	03/021 Manhattan MST
+MAS	geo/manhattan_nns.hpp	owned	cited
+MAS	geo/max_norm_sum.hpp	owned	cited
+MAS	geo/min_slope_sum.hpp	owned	cited
+MAS	geo/minimum_enclosing_circle.hpp	owned	cited
+MAS	geo/minimum_three_distance_sum.hpp	owned	cited
+MAS	geo/minkowski_sum.hpp	owned	cited
+MAS	geo/modint_real.hpp	omitted	03 notes: recorded omission
+MAS	geo/outcircle.hpp	owned	03/006, 03/009, 03/036 circle and predicate operations
+MAS	geo/perpendicular_bisector.hpp	owned	03/006, 03/009, 03/036 circle and predicate operations
+MAS	geo/pick_formula.hpp	owned	03/003 and 03/015 polygon operations
+MAS	geo/polygon.hpp	owned	cited
+MAS	geo/polygon_triangulation.hpp	owned	cited
+MAS	geo/projection.hpp	owned	03/001 and 03/002 primitives, lines, distances
+MAS	geo/range_closest_pair_query.hpp	owned	cited
+MAS	geo/reflection.hpp	owned	03/001 and 03/002 primitives, lines, distances
+MAS	geo/rotating_swaps.hpp	owned	cited
+MAS	geo/triangle_area.hpp	owned	cited
+MAS	seq/geometric_sequence_sum.hpp	owned	05/038 geometricProgressionSum, sumOfExponentialTimesPolynomial
+MAS	seq/geometric_sequence_sum_formula.hpp	adopted	05/038
+NYA	geometry/circle.hpp	owned	cited
+NYA	geometry/geometry-base.hpp	owned	cited
+NYA	geometry/integer-geometry.hpp	owned	cited
+NYA	geometry/line.hpp	owned	cited
+NYA	geometry/polygon.hpp	owned	cited
+NYA	geometry/segment.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/angle.hpp	owned	cited
+EI	geometry/area.hpp	owned	03/003 and 03/015 polygon operations
+EI	geometry/base.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/ccw.hpp	owned	cited
+EI	geometry/circle.hpp	owned	cited
+EI	geometry/common_area_cp.hpp	owned	cited
+EI	geometry/contains.hpp	owned	03/003 and 03/015 polygon operations
+EI	geometry/convex-layers.hpp	owned	cited
+EI	geometry/convex_hull.hpp	owned	03/004 convexHull
+EI	geometry/convex_polygon_contains.hpp	owned	cited
+EI	geometry/convex_polygon_cut.hpp	owned	cited
+EI	geometry/convex_polygon_diameter.hpp	owned	03/007 farthestPair
+EI	geometry/cross_point_cc.hpp	owned	03/006 circle intersections
+EI	geometry/cross_point_cl.hpp	owned	03/006 circle intersections
+EI	geometry/cross_point_cs.hpp	owned	03/006 circle intersections
+EI	geometry/cross_point_ll.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/distance_ll.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/distance_lp.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/distance_pp.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/distance_sp.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/distance_ss.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/integer/point.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/is_convex_polygon.hpp	owned	03/003 and 03/015 polygon operations
+EI	geometry/is_intersect_cl.hpp	owned	03/006 circle intersections
+EI	geometry/is_intersect_cp.hpp	owned	03/006 circle intersections
+EI	geometry/is_intersect_cs.hpp	owned	03/006 circle intersections
+EI	geometry/is_intersect_ll.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/is_intersect_lp.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/is_intersect_ls.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/is_intersect_sp.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/is_intersect_ss.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/is_orthogonal.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/is_parallel.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/line.hpp	owned	cited
+EI	geometry/point.hpp	owned	cited
+EI	geometry/polygon.hpp	owned	cited
+EI	geometry/projection.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/reflection.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/segment.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	geometry/template.hpp	owned	03/001 and 03/002 primitives, lines, distances
+EI	math/combinatorics/sum-of-geometric-sequence.hpp	owned	05/038 geometricProgressionSum, sumOfExponentialTimesPolynomial
+HIT	geometry/geometry.hpp	owned	cited
+HIT	geometry/point2d_w_error.hpp	owned	03/036 IntervalPoint2
+HIT	geometry/point3d.hpp	owned	03/026 3D primitives
+HIT	geometry/problem_of_apollonius.hpp	owned	cited
+HIT	geometry/sort_by_argument.hpp	owned	03/001 angular order
+HIT	geometry/triangle.hpp	owned	cited
+SUI	library/geom/closest_pair.hpp	owned	cited
+SUI	library/geom/convex_hull.hpp	owned	cited
+SUI	library/geom/geometry.hpp	owned	cited
+SUI	library/geom/geometry3d.hpp	owned	cited
+SUI	library/geom/segment_intersections.hpp	owned	cited
+SUI	library/integral_geom/closest_pair.hpp	owned	03/005 closestPair
+SUI	library/integral_geom/convex_hull.hpp	owned	03/004 convexHull
+SUI	library/integral_geom/convex_hull_inclusion.hpp	owned	03/003 and 03/015 polygon operations
+SUI	library/integral_geom/count_lattice_point.hpp	owned	03/003 and 03/015 polygon operations
+SUI	library/integral_geom/farthest_pair.hpp	owned	03/007 farthestPair
+SUI	library/integral_geom/geometry.hpp	owned	03/001 and 03/002 primitives, lines, distances
+SUI	library/integral_geom/inclusion.hpp	owned	03/003 and 03/015 polygon operations
+SUI	library/integral_geom/point.hpp	owned	03/001 and 03/002 primitives, lines, distances
+SUI	library/integral_geom/sort_points_by_argument.hpp	owned	03/001 angular order
+TKO	FPS/interpolategeom.hpp	owned	05/022 interpolateGeometric
+TKO	FPS/multievalgeom.hpp	owned	05/022 multipointEvaluateGeometric
+TKO	Geometry/Enclosing.hpp	owned	cited
+TKO	Geometry/FracCoord.hpp	owned	03/001 and 03/002 primitives, lines, distances
+TKO	Geometry/geometry.hpp	owned	cited
+TKO	Geometry/intCoord.hpp	owned	03/001 and 03/002 primitives, lines, distances
+MAS	convex/monge/monge_shortest_path.hpp	owned	05/027 optimization
+MAS	convex/monge/monge_shortest_path_d_edge.hpp	owned	05/027 optimization
+MAS	flow/binary_optimization.hpp	owned	cited
+MAS	flow/bipartite_matching.hpp	owned	04/021 bipartite matching family
+MAS	flow/bipartite_matching_dense.hpp	owned	cited
+MAS	flow/convex_min_cost_flow.hpp	owned	04/020 MinCostFlow
+MAS	flow/cyclic_b_flow.hpp	owned	cited
+MAS	flow/dual_mcf.hpp	owned	cited
+MAS	flow/dynamic_mcf_on_line.hpp	adopted	04/096
+MAS	flow/gomory_hu_tree.hpp	owned	04/046 gomoryHuTree
+MAS	flow/hungarian.hpp	owned	04/023 hungarian
+MAS	flow/incremental_maxflow.hpp	owned	04/019 MaxFlow
+MAS	flow/k_ary_optimization.hpp	owned	cited
+MAS	flow/longest_shortest_path.hpp	owned	cited
+MAS	flow/maxflow.hpp	owned	cited
+MAS	flow/maxflow_with_lower_bound.hpp	owned	cited
+MAS	flow/min_cost_b_flow.hpp	owned	cited
+MAS	flow/min_cost_flow.hpp	owned	04/020 MinCostFlow
+MAS	flow/min_cost_matching_on_line.hpp	owned	cited
+MAS	flow/path_matching.hpp	owned	04/095 pathWeightedMatching, every k
+MAS	flow/rank_maximal_bipartite_matching.hpp	owned	cited
+MAS	flow/unbalanced_transportation.hpp	owned	cited
+MAS	game/graph_game.hpp	owned	cited
+MAS	game/graph_path_game.hpp	owned	cited
+MAS	graph/all_cycle_common_vertices.hpp	owned	cited
+MAS	graph/annulus_walk_generating_function.hpp	adopted	05/040
+MAS	graph/base.hpp	owned	cited
+MAS	graph/bipartite_balanced_edge_coloring.hpp	owned	cited
+MAS	graph/bipartite_edge_coloring.hpp	owned	cited
+MAS	graph/bipartite_vertex_coloring.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+MAS	graph/bipartite_vertex_coloring_ng1.hpp	owned	cited
+MAS	graph/bitset/bfs_bitset.hpp	owned	cited
+MAS	graph/bitset/scc_bitset.hpp	owned	cited
+MAS	graph/bitset/transitive_closure.hpp	owned	cited
+MAS	graph/bitset/transitive_reduction.hpp	owned	cited
+MAS	graph/blackbox/bfs.hpp	owned	cited
+MAS	graph/blackbox/complement_graph_bfs.hpp	owned	cited
+MAS	graph/blackbox/complement_graph_distance.hpp	owned	04/043 implicit graphs
+MAS	graph/blackbox/complement_graph_unionfind.hpp	owned	04/043 implicit graphs
+MAS	graph/blackbox/interval_graph_unionfind.hpp	owned	cited
+MAS	graph/blackbox/mst.hpp	owned	cited
+MAS	graph/blackbox/scc.hpp	owned	cited
+MAS	graph/blackbox/toposort.hpp	owned	cited
+MAS	graph/blackbox/unionfind.hpp	owned	04/043 implicit graphs
+MAS	graph/block_cut.hpp	owned	cited
+MAS	graph/bracket_graph.hpp	owned	cited
+MAS	graph/cactus.hpp	owned	cited
+MAS	graph/centroid_decomposition.hpp	owned	cited
+MAS	graph/centroid_decomposition_old.hpp	owned	04/016 centroid decomposition
+MAS	graph/characteristic_poly_of_tree_adjacency_matrix.hpp	adopted	05/040
+MAS	graph/chromatic.hpp	owned	cited
+MAS	graph/compress_tree.hpp	owned	cited
+MAS	graph/count/BEST.hpp	owned	05/023 matrix-tree and BEST counts
+MAS	graph/count/count_C3_C4.hpp	owned	cited
+MAS	graph/count/count_K4.hpp	owned	04/035 and 04/049 subgraphs and cliques
+MAS	graph/count/count_P3_P4_P5.hpp	owned	04/035 and 04/049 subgraphs and cliques
+MAS	graph/count/count_biconnected_subgraph.hpp	owned	cited
+MAS	graph/count/count_bridgeless_subgraph.hpp	owned	cited
+MAS	graph/count/count_clique.hpp	owned	cited
+MAS	graph/count/count_connected_intervals.hpp	owned	cited
+MAS	graph/count/count_connected_subgraph.hpp	owned	cited
+MAS	graph/count/count_cycle.hpp	owned	cited
+MAS	graph/count/count_independent_set.hpp	adopted	04/053
+MAS	graph/count/count_labeled_biconnected.hpp	owned	cited
+MAS	graph/count/count_labeled_bipartite.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_bridgeless.hpp	owned	cited
+MAS	graph/count/count_labeled_connected.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_dag.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_eulerian.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_forest.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_strong_digraph.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_strong_tournament.hpp	owned	cited
+MAS	graph/count/count_labeled_tree.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_undirected.hpp	owned	05/040 countLabeledGraphs
+MAS	graph/count/count_labeled_unicyclic.hpp	owned	cited
+MAS	graph/count/count_spanning_tree.hpp	owned	cited
+MAS	graph/count/count_tree_by_root_degree.hpp	adopted	05/040
+MAS	graph/count/count_tree_subgraph.hpp	owned	cited
+MAS	graph/count/count_unlabeled_tree.hpp	owned	cited
+MAS	graph/count_matching_on_tree.hpp	owned	cited
+MAS	graph/dag_path_cover.hpp	owned	cited
+MAS	graph/decompose_complete.hpp	adopted	04/042
+MAS	graph/degree_sequence.hpp	owned	cited
+MAS	graph/directed_mst.hpp	owned	cited
+MAS	graph/dominator_tree.hpp	owned	cited
+MAS	graph/ds/bfs_numbering.hpp	owned	cited
+MAS	graph/ds/distance_sum.hpp	adopted	04/016
+MAS	graph/ds/dual_tree_monoid.hpp	owned	04/015 TreeMonoid
+MAS	graph/ds/dynamic_rerooting_tree_dp.hpp	owned	cited
+MAS	graph/ds/dynamic_tree_dp.hpp	owned	04/084 dynamic tree DP, 02/039 top tree
+MAS	graph/ds/fundamental_cut.hpp	owned	cited
+MAS	graph/ds/grid_decremental_connectivity.hpp	owned	cited
+MAS	graph/ds/incremental_bridge_connectivity.hpp	owned	04/009 BridgesStreaming, 04/026 IncrementalBridge
+MAS	graph/ds/incremental_centroid.hpp	owned	cited
+MAS	graph/ds/lazy_tree_monoid.hpp	owned	cited
+MAS	graph/ds/lct_node_base.hpp	owned	04/051 and 02/037 link-cut trees
+MAS	graph/ds/lct_node_commutative_monoid.hpp	owned	04/051 and 02/037 link-cut trees
+MAS	graph/ds/lct_node_monoid.hpp	owned	04/051 and 02/037 link-cut trees
+MAS	graph/ds/link_cut_tree.hpp	owned	cited
+MAS	graph/ds/mo_on_tree.hpp	owned	02/023 TreeMo
+MAS	graph/ds/remove_one_edge_connectivity.hpp	owned	cited
+MAS	graph/ds/remove_one_vertex_connectivity.hpp	owned	cited
+MAS	graph/ds/rolling_hash_on_tree.hpp	adopted	07/003
+MAS	graph/ds/static_toptree.hpp	owned	cited
+MAS	graph/ds/static_tree_monoid.hpp	owned	04/015 TreeMonoid
+MAS	graph/ds/tree_abeliangroup.hpp	owned	cited
+MAS	graph/ds/tree_monoid.hpp	owned	cited
+MAS	graph/ds/tree_wavelet_matrix.hpp	owned	cited
+MAS	graph/euler_walk.hpp	owned	cited
+MAS	graph/fast_lca.hpp	owned	cited
+MAS	graph/find_C4.hpp	owned	04/035 and 04/049 subgraphs and cliques
+MAS	graph/find_centroid.hpp	owned	cited
+MAS	graph/find_cycle.hpp	owned	cited
+MAS	graph/find_even_cycle.hpp	owned	cited
+MAS	graph/find_nontransitive_triple.hpp	owned	04/077 tournaments
+MAS	graph/find_odd_cycle.hpp	owned	cited
+MAS	graph/find_path_through_specified.hpp	owned	cited
+MAS	graph/find_vertex_cover.hpp	owned	cited
+MAS	graph/functional_graph.hpp	owned	cited
+MAS	graph/grid_hamiltonian_path.hpp	owned	cited
+MAS	graph/incremental_scc.hpp	owned	04/070 IncrementalScc
+MAS	graph/is_cactus.hpp	owned	cited
+MAS	graph/maximum_antichain.hpp	owned	cited
+MAS	graph/maximum_independent_set.hpp	owned	04/049 maximumIndependentSet
+MAS	graph/maximum_independent_set_weighted.hpp	owned	04/049 maximumIndependentSet
+MAS	graph/maximum_matching.hpp	owned	04/022 general matching
+MAS	graph/maximum_matching_ai.hpp	owned	04/022 general matching
+MAS	graph/maximum_matching_between_vertex_edge.hpp	owned	cited
+MAS	graph/maximum_matching_of_line_graph.hpp	owned	04/022 lineGraphMatching
+MAS	graph/maximum_matching_size.hpp	owned	04/022 general matching
+MAS	graph/maximum_weighted_antichain.hpp	owned	cited
+MAS	graph/maximum_weighted_matching_ai.hpp	owned	04/064 general weighted matching
+MAS	graph/minimum_cost_cycle.hpp	owned	04/068 minimumCostCycle
+MAS	graph/minimum_hamiltonian_cycle.hpp	owned	cited
+MAS	graph/minimum_spanning_tree.hpp	owned	cited
+MAS	graph/optimal_product_on_tree.hpp	owned	cited
+MAS	graph/outerplanar.hpp	owned	cited
+MAS	graph/path_cycle_decomposition.hpp	owned	cited
+MAS	graph/planar_graph.hpp	owned	cited
+MAS	graph/prufer_code.hpp	owned	cited
+MAS	graph/reachability.hpp	owned	cited
+MAS	graph/restore_euler_tour.hpp	owned	cited
+MAS	graph/reverse_graph.hpp	owned	04/001 Graph, CsrGraph, reverse, simplify
+MAS	graph/scc_tournament_by_indegrees.hpp	owned	04/077 tournaments
+MAS	graph/series_parallel.hpp	owned	cited
+MAS	graph/shortest_path/K_shortest_path.hpp	owned	04/059 kShortestSimplePaths
+MAS	graph/shortest_path/K_shortest_walk.hpp	owned	04/032 k shortest walks
+MAS	graph/shortest_path/bellman_ford.hpp	owned	cited
+MAS	graph/shortest_path/bfs_01.hpp	owned	cited
+MAS	graph/shortest_path/dial.hpp	owned	04/013 and 04/005 Dial, radix heap, 0-1 BFS
+MAS	graph/shortest_path/dijkstra.hpp	owned	cited
+MAS	graph/shortest_path/goldberg_radzik.hpp	omitted	04 notes: recorded omission
+MAS	graph/shortest_path/grid_bfs.hpp	owned	04/043 implicit graphs
+MAS	graph/shortest_path/nonzero_group_product_shortest_path.hpp	owned	cited
+MAS	graph/shortest_path/restore_path.hpp	owned	04/005 shortest paths and witnesses
+MAS	graph/shortest_path/top2_dijkstra.hpp	owned	cited
+MAS	graph/shortest_path/warshall_floyd.hpp	owned	04/012 floydWarshall
+MAS	graph/st_numbering.hpp	owned	cited
+MAS	graph/stable_matching.hpp	owned	04/038 stable matching
+MAS	graph/stable_roommates.hpp	owned	cited
+MAS	graph/steiner_tree.hpp	owned	cited
+MAS	graph/strongly_connected_component.hpp	owned	cited
+MAS	graph/to_directed_tree.hpp	owned	04/014 rooted trees, diameter, Prufer
+MAS	graph/toposort.hpp	owned	cited
+MAS	graph/tournament.hpp	adopted	04/039
+MAS	graph/tree.hpp	owned	cited
+MAS	graph/tree_all_distances.hpp	owned	04/016 centroid decomposition
+MAS	graph/tree_center.hpp	owned	cited
+MAS	graph/tree_diameter.hpp	owned	cited
+MAS	graph/tree_dp/O_NK_rerooting_tree_dp.hpp	owned	cited
+MAS	graph/tree_dp/rerooting_dp.hpp	owned	cited
+MAS	graph/tree_dp/subtree_depth_sum.hpp	owned	cited
+MAS	graph/tree_dp/subtree_diameter.hpp	owned	cited
+MAS	graph/tree_dp/subtree_hash.hpp	owned	cited
+MAS	graph/tree_of_unionfind.hpp	owned	cited
+MAS	graph/tree_walk_generating_function.hpp	adopted	05/040
+MAS	graph/tutte_polynomial.hpp	owned	04/053 tuttePolynomial
+MAS	graph/two_edge_component.hpp	owned	04/009 lowlink
+MAS	graph/twosat.hpp	owned	cited
+MAS	graph/unicyclic_graph.hpp	owned	cited
+MAS	graph/vs_to_es.hpp	omitted	04 notes: recorded omission
+MAS	matroid/K_forest.hpp	adopted	04/048
+MAS	matroid/graphic_matroid.hpp	owned	02/046 oracles, 04/048 matroidIntersection
+MAS	matroid/matroid_intersection.hpp	owned	02/046 oracles, 04/048 matroidIntersection
+MAS	matroid/partition_matroid.hpp	owned	02/046 oracles, 04/048 matroidIntersection
+MAS	random/random_graph.hpp	omitted	06 notes: generators belong to 09-Contest Testing
+NYA	dp/monge-d-edge-shortest-path-enumerate.hpp	owned	cited
+NYA	dp/monge-d-edge-shortest-path.hpp	owned	cited
+NYA	dp/monge-shortest-path.hpp	owned	cited
+NYA	flow/flow-on-bipartite-graph.hpp	owned	cited
+NYA	graph/biconnected-components.hpp	owned	04/009 lowlink
+NYA	graph/chromatic-number.hpp	owned	04/067 exact coloring
+NYA	graph/cycle-detection.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+NYA	graph/dimension-expanded-graph.hpp	owned	cited
+NYA	graph/functional-graph.hpp	owned	04/011 FunctionalGraph
+NYA	graph/graph-template.hpp	owned	cited
+NYA	graph/graph-utility.hpp	owned	cited
+NYA	graph/kruskal.hpp	owned	cited
+NYA	graph/lowlink.hpp	owned	04/009 lowlink
+NYA	graph/max-independent-set.hpp	owned	04/049 maximumIndependentSet
+NYA	graph/minimum-cost-arborescence.hpp	owned	04/025 directed MST
+NYA	graph/namori.hpp	owned	cited
+NYA	graph/offline-dynamic-connectivity.hpp	owned	cited
+NYA	graph/static-graph.hpp	owned	04/001 Graph, CsrGraph, reverse, simplify
+NYA	graph/strongly-connected-components.hpp	owned	cited
+NYA	graph/topological-sort.hpp	owned	cited
+NYA	graph/two-edge-connected-components.hpp	owned	04/009 lowlink
+NYA	lct/lazy-reversible-bbst-base.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/link-cut-base.hpp	owned	cited
+NYA	lct/link-cut-tree-lazy.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/link-cut-tree-subtree-add.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/link-cut-tree-subtree.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/link-cut-tree.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/reversible-bbst-base.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/splay-base.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/splay-lazy-reversible.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	lct/splay-reversible.hpp	owned	04/051 and 02/037 link-cut trees
+NYA	random_graph/gen.hpp	omitted	06 notes: generators belong to 09-Contest Testing
+NYA	random_graph/graph.hpp	omitted	06 notes: generators belong to 09-Contest Testing
+NYA	random_graph/random.hpp	omitted	06 notes: generators belong to 09-Contest Testing
+NYA	shortest-path/bellman-ford.hpp	owned	04/005 shortest paths and witnesses
+NYA	shortest-path/bfs-restore.hpp	owned	04/005 shortest paths and witnesses
+NYA	shortest-path/bfs01.hpp	owned	04/013 and 04/005 Dial, radix heap, 0-1 BFS
+NYA	shortest-path/dijkstra-abstruct.hpp	owned	04/005 shortest paths and witnesses
+NYA	shortest-path/dijkstra-fast.hpp	owned	04/005 shortest paths and witnesses
+NYA	shortest-path/dijkstra-radix-heap.hpp	owned	04/013 and 04/005 Dial, radix heap, 0-1 BFS
+NYA	shortest-path/dijkstra-skew-heap.hpp	omitted	04 notes: another heap for the same Dijkstra or Prim
+NYA	shortest-path/dijkstra-with-restore.hpp	owned	04/005 shortest paths and witnesses
+NYA	shortest-path/dijkstra.hpp	owned	04/005 shortest paths and witnesses
+NYA	shortest-path/dual-of-shortest-path.hpp	owned	04/044 differenceConstraints
+NYA	shortest-path/restore-shortest-path.hpp	owned	04/005 shortest paths and witnesses
+NYA	shortest-path/warshall-floyd.hpp	owned	04/012 floydWarshall
+NYA	tree/auxiliary-tree.hpp	owned	cited
+NYA	tree/block-cut-tree.hpp	owned	cited
+NYA	tree/cartesian-tree.hpp	owned	cited
+NYA	tree/centroid-decomposition.hpp	owned	cited
+NYA	tree/centroid.hpp	owned	04/014 treeCentroid
+NYA	tree/convert-tree.hpp	owned	04/014 rooted trees, diameter, Prufer
+NYA	tree/dsu-on-tree.hpp	owned	06/015 DsuOnTree
+NYA	tree/dynamic-diameter.hpp	owned	04/084 dynamic tree DP, 02/039 top tree
+NYA	tree/dynamic-rerooting.hpp	owned	cited
+NYA	tree/euler-tour.hpp	owned	cited
+NYA	tree/frequency-table-of-tree-distance.hpp	owned	04/016 centroid decomposition
+NYA	tree/heavy-light-decomposition.hpp	owned	cited
+NYA	tree/inclusion-tree.hpp	owned	cited
+NYA	tree/process-of-merging-tree.hpp	owned	02/065 MergeHistoryForest
+NYA	tree/pruefer-code.hpp	owned	04/014 rooted trees, diameter, Prufer
+NYA	tree/rerooting.hpp	owned	cited
+NYA	tree/rooted-tree-hash.hpp	owned	cited
+NYA	tree/static-top-tree-edge-based.hpp	owned	04/084 dynamic tree DP, 02/039 top tree
+NYA	tree/static-top-tree-vertex-based.hpp	owned	04/084 dynamic tree DP, 02/039 top tree
+NYA	tree/tree-hash.hpp	owned	cited
+NYA	tree/tree-query.hpp	owned	cited
+EI	graph/connected-components/bi-connected-components.hpp	owned	04/009 lowlink
+EI	graph/connected-components/incremental-bridge-connectivity.hpp	owned	cited
+EI	graph/connected-components/strongly-connected-components.hpp	owned	cited
+EI	graph/connected-components/three-edge-connected-components.hpp	owned	04/074 threeEdgeConnectedComponents
+EI	graph/connected-components/two-edge-connected-components.hpp	owned	04/009 lowlink
+EI	graph/flow/bipartite-flow.hpp	owned	cited
+EI	graph/flow/bipartite-matching.hpp	adopted	04/021
+EI	graph/flow/burn-bury.hpp	owned	04/037 project selection
+EI	graph/flow/dinic-capacity-scaling.hpp	owned	04/019 MaxFlow
+EI	graph/flow/dinic.hpp	owned	cited
+EI	graph/flow/ford-fulkerson.hpp	omitted	04 notes: recorded omission
+EI	graph/flow/gabow-edmonds.hpp	owned	04/022 general matching
+EI	graph/flow/global-minimum-cut-of-dynamic-star-augmented-graph.hpp	owned	cited
+EI	graph/flow/hungarian.hpp	owned	04/023 hungarian
+EI	graph/flow/maxflow-lower-bound.hpp	owned	cited
+EI	graph/flow/primal-dual.hpp	owned	cited
+EI	graph/flow/push-relabel.hpp	owned	04/019 MaxFlow
+EI	graph/graph-template.hpp	owned	cited
+EI	graph/mst/boruvka.hpp	owned	cited
+EI	graph/mst/directed-mst.hpp	owned	cited
+EI	graph/mst/kruskal.hpp	owned	04/006 minimum spanning forest
+EI	graph/mst/manhattan-mst.hpp	owned	03/021 Manhattan MST
+EI	graph/mst/prim-fibonacchi-heap.hpp	omitted	04 notes: another heap for the same Dijkstra or Prim
+EI	graph/mst/prim.hpp	owned	04/006 minimum spanning forest
+EI	graph/others/bipartite-graph-edge-coloring.hpp	owned	cited
+EI	graph/others/block-cut-tree.hpp	owned	cited
+EI	graph/others/cartesian-tree.hpp	owned	cited
+EI	graph/others/chromatic-number.hpp	owned	04/067 exact coloring
+EI	graph/others/cycle-detection.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+EI	graph/others/dominator-tree.hpp	owned	cited
+EI	graph/others/enumerate-cliques.hpp	owned	04/035 and 04/049 subgraphs and cliques
+EI	graph/others/enumerate-triangles.hpp	owned	cited
+EI	graph/others/eulerian-trail.hpp	owned	04/010 eulerianTrail
+EI	graph/others/extreme-vertex-set.hpp	owned	cited
+EI	graph/others/low-link.hpp	owned	04/009 lowlink
+EI	graph/others/maximum-clique.hpp	owned	04/035 and 04/049 subgraphs and cliques
+EI	graph/others/maximum-independent-set.hpp	owned	04/049 maximumIndependentSet
+EI	graph/others/minimum-steiner-tree.hpp	owned	04/036 steinerTree
+EI	graph/others/namori-graph.hpp	owned	cited
+EI	graph/others/offline-dag-reachability.hpp	owned	cited
+EI	graph/others/topological-sort.hpp	owned	04/003 topologicalSort
+EI	graph/others/tree-decomposition-width-2.hpp	owned	04/050 tree decomposition
+EI	graph/others/two-satisfiability.hpp	owned	cited
+EI	graph/shortest-path/bellman-ford.hpp	owned	04/005 shortest paths and witnesses
+EI	graph/shortest-path/bfs.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+EI	graph/shortest-path/complement-shotest-path.hpp	owned	cited
+EI	graph/shortest-path/dijkstra-fibonacchi-heap.hpp	omitted	04 notes: another heap for the same Dijkstra or Prim
+EI	graph/shortest-path/dijkstra-radix-heap.hpp	owned	04/013 and 04/005 Dial, radix heap, 0-1 BFS
+EI	graph/shortest-path/dijkstra.hpp	owned	04/005 shortest paths and witnesses
+EI	graph/shortest-path/grid-bfs.hpp	owned	cited
+EI	graph/shortest-path/k-shortest-path.hpp	owned	cited
+EI	graph/shortest-path/k-shortest-walk.hpp	owned	cited
+EI	graph/shortest-path/shortest-nonzero-path.hpp	owned	cited
+EI	graph/shortest-path/shortest-path-faster-algorithm.hpp	owned	04/005 shortest paths and witnesses
+EI	graph/shortest-path/warshall-floyd.hpp	owned	04/012 floydWarshall
+EI	graph/tree/centroid-decomposition.hpp	owned	cited
+EI	graph/tree/centroid.hpp	owned	04/014 treeCentroid
+EI	graph/tree/convert-rooted-tree.hpp	owned	04/014 rooted trees, diameter, Prufer
+EI	graph/tree/disjoint-set-union-on-tree.hpp	owned	06/015 DsuOnTree
+EI	graph/tree/doubling-lowest-common-ancestor.hpp	owned	04/007 LCA
+EI	graph/tree/heavy-light-decomposition.hpp	owned	cited
+EI	graph/tree/offline-lca.hpp	owned	cited
+EI	graph/tree/pmormq-lowest-common-ancestor.hpp	owned	04/007 LCA
+EI	graph/tree/rerooting.hpp	owned	cited
+EI	graph/tree/rmq-lowest-common-ancestor.hpp	owned	cited
+EI	graph/tree/static-top-tree-dp.hpp	owned	cited
+EI	graph/tree/static-top-tree.hpp	owned	04/084 dynamic tree DP, 02/039 top tree
+EI	graph/tree/tree-diameter.hpp	owned	cited
+EI	graph/tree/tree-isomorphism.hpp	owned	cited
+HIT	combinatorial_opt/basepolyhedron.hpp	adopted	04/048
+HIT	combinatorial_opt/convex_sum.hpp	owned	cited
+HIT	combinatorial_opt/edge_disjoint_min_spanning_forests.hpp	owned	cited
+HIT	combinatorial_opt/linear_matroid_parity.hpp	owned	cited
+HIT	combinatorial_opt/linear_sum_assignment.hpp	owned	cited
+HIT	combinatorial_opt/matroid_intersection.hpp	owned	cited
+HIT	combinatorial_opt/matroid_intersection_dijkstra.hpp	owned	cited
+HIT	combinatorial_opt/matroid_union.hpp	owned	cited
+HIT	combinatorial_opt/matroids/binary_matroid.hpp	owned	cited
+HIT	combinatorial_opt/matroids/graphic_matroid.hpp	owned	cited
+HIT	combinatorial_opt/matroids/matroid_example.hpp	owned	cited
+HIT	combinatorial_opt/matroids/partition_matroid.hpp	owned	cited
+HIT	combinatorial_opt/matroids/transversal_matroid.hpp	owned	cited
+HIT	combinatorial_opt/simplex.hpp	owned	05/028 simplex
+HIT	flow/b-flow.hpp	owned	cited
+HIT	flow/maxflow.hpp	owned	cited
+HIT	flow/maxflow_lowerbound.hpp	owned	cited
+HIT	flow/maxflow_pushrelabel.hpp	owned	cited
+HIT	flow/mcf_costscaling.hpp	owned	cited
+HIT	flow/mincostflow.hpp	owned	cited
+HIT	flow/mincostflow_nonegativeloop.hpp	owned	04/020 MinCostFlow
+HIT	flow/networksimplex.hpp	owned	cited
+HIT	flow/submodular_optimization_via_graph_cut.hpp	owned	cited
+HIT	graph/bipartite_matching.hpp	owned	cited
+HIT	graph/chromatic_number.hpp	owned	04/067 exact coloring
+HIT	graph/directed_mst.hpp	owned	cited
+HIT	graph/dulmage_mendelsohn_decomposition.hpp	owned	04/021 bipartite matching family
+HIT	graph/enumerate_cliques.hpp	owned	04/035 and 04/049 subgraphs and cliques
+HIT	graph/eulerian_trail.hpp	owned	cited
+HIT	graph/extended_block_cut_trees.hpp	owned	cited
+HIT	graph/general_matching.hpp	owned	cited
+HIT	graph/grid_graph_template.hpp	owned	cited
+HIT	graph/incremental_bridge_connectivity.hpp	owned	cited
+HIT	graph/incremental_scc.hpp	owned	04/070 IncrementalScc
+HIT	graph/lowlink.hpp	owned	04/009 lowlink
+HIT	graph/manhattan_mst.hpp	owned	03/021 Manhattan MST
+HIT	graph/max_weight_independent_set.hpp	owned	cited
+HIT	graph/maximum_independent_set.hpp	owned	04/049 maximumIndependentSet
+HIT	graph/minimum_steiner_tree.hpp	owned	cited
+HIT	graph/nonzero_path_of_group_labeled_graph.hpp	owned	cited
+HIT	graph/paths_of_length_two_decomposition.hpp	owned	04/022 lineGraphMatching
+HIT	graph/shortest_cycle.hpp	owned	cited
+HIT	graph/shortest_cycle01.hpp	owned	cited
+HIT	graph/shortest_path.hpp	owned	cited
+HIT	graph/strongly_connected_components.hpp	owned	cited
+HIT	graph/strongly_connected_components_bitset.hpp	owned	04/040 sccDense
+HIT	other_algorithms/monge_d_edge_shortest_paths_enum.hpp	owned	cited
+HIT	other_algorithms/monge_shortest_path.hpp	owned	cited
+HIT	tree/auxiliary_tree.hpp	owned	cited
+HIT	tree/cartesian_tree.hpp	owned	cited
+HIT	tree/centroid_decomposition.hpp	owned	cited
+HIT	tree/diameter.hpp	owned	cited
+HIT	tree/euler_tour.hpp	owned	cited
+HIT	tree/frequency_table_of_tree_distance.hpp	owned	04/016 centroid decomposition
+HIT	tree/guni.hpp	owned	06/015 DsuOnTree
+HIT	tree/heavy_light_decomposition.hpp	owned	cited
+HIT	tree/lca_rmq.hpp	owned	04/007 LCA
+HIT	tree/lowest_common_ancestor.hpp	owned	cited
+HIT	tree/preorder_tree_dfs.hpp	owned	04/014 rooted trees, diameter, Prufer
+HIT	tree/rerooting.hpp	owned	cited
+HIT	tree/tree_isomorphism.hpp	owned	cited
+HIT	tsp/calc_lkh_alpha.hpp	adopted	04/073
+HIT	tsp/csr_distance_matrix.hpp	infra	template, IO, wrapper or tester
+HIT	tsp/dense_distance_matrix.hpp	infra	template, IO, wrapper or tester
+HIT	tsp/held_karp.hpp	owned	cited
+HIT	tsp/minimum_one_tree.hpp	owned	cited
+HIT	tsp/mst_edges.hpp	owned	cited
+HIT	tsp/symmetric_tsp.hpp	adopted	04/073
+SUI	library/graph/assignment_problem.hpp	owned	04/023 hungarian
+SUI	library/graph/bfs.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+SUI	library/graph/bfs01.hpp	owned	04/013 and 04/005 Dial, radix heap, 0-1 BFS
+SUI	library/graph/bfs_complement.hpp	owned	04/043 implicit graphs
+SUI	library/graph/biconnected_components.hpp	owned	04/009 lowlink
+SUI	library/graph/bipartite_graph_recognition.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+SUI	library/graph/bipartite_matching.hpp	owned	cited
+SUI	library/graph/block_cut_forest.hpp	owned	04/027 blockCutTree
+SUI	library/graph/chromatic_number.hpp	owned	04/067 exact coloring
+SUI	library/graph/csr_graph.hpp	owned	04/001 Graph, CsrGraph, reverse, simplify
+SUI	library/graph/cycle_detection.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+SUI	library/graph/dijkstra.hpp	owned	04/005 shortest paths and witnesses
+SUI	library/graph/directed_eulerian_graph.hpp	owned	04/010 eulerianTrail
+SUI	library/graph/dulmage_mendelsohn_decomposition.hpp	owned	04/021 bipartite matching family
+SUI	library/graph/edge_coloring_of_bipartite_graph.hpp	owned	04/034 edge coloring
+SUI	library/graph/enumerate_cliques.hpp	owned	04/035 and 04/049 subgraphs and cliques
+SUI	library/graph/enumerate_triangles.hpp	owned	cited
+SUI	library/graph/functional_graph.hpp	owned	cited
+SUI	library/graph/kruscal.hpp	owned	04/006 minimum spanning forest
+SUI	library/graph/low_link.hpp	owned	cited
+SUI	library/graph/manhattan_minimum_distances.hpp	owned	03/029 manhattanNearestNeighbour
+SUI	library/graph/manhattan_mst.hpp	owned	03/021 Manhattan MST
+SUI	library/graph/maximum_clique.hpp	owned	04/035 and 04/049 subgraphs and cliques
+SUI	library/graph/maximum_independent_set.hpp	owned	04/049 maximumIndependentSet
+SUI	library/graph/min_cost_flow.hpp	owned	cited
+SUI	library/graph/minimum_vertex_cover.hpp	owned	04/021 bipartite matching family
+SUI	library/graph/minmax_floyd_warshall.hpp	owned	cited
+SUI	library/graph/remove_multiedges.hpp	owned	04/001 Graph, CsrGraph, reverse, simplify
+SUI	library/graph/scc_tournament.hpp	owned	cited
+SUI	library/graph/single_source_shortest_path_dag.hpp	owned	04/005 shortest paths and witnesses
+SUI	library/graph/topological_sort.hpp	owned	cited
+SUI	library/graph/tree_decomposition_tw2.hpp	owned	04/050 tree decomposition
+SUI	library/graph/tree_decomposition_tw2_dp.hpp	owned	04/050 tree decomposition
+SUI	library/graph/two_edge_connected_components.hpp	owned	04/009 lowlink
+SUI	library/graph/undirected_eulerian_graph.hpp	owned	cited
+SUI	library/tree/auxiliary_tree.hpp	owned	cited
+SUI	library/tree/centroid_decomposition.hpp	owned	cited
+SUI	library/tree/contour_sum.hpp	owned	04/016 centroid decomposition
+SUI	library/tree/euler_tour.hpp	owned	cited
+SUI	library/tree/find_centroid.hpp	owned	04/014 treeCentroid
+SUI	library/tree/frequency_table_of_tree_distance.hpp	owned	04/016 centroid decomposition
+SUI	library/tree/get_path.hpp	owned	04/014 rooted trees, diameter, Prufer
+SUI	library/tree/heavy_light_decomposition.hpp	owned	cited
+SUI	library/tree/level_ancestor.hpp	owned	cited
+SUI	library/tree/link_cut_tree.hpp	owned	04/051 and 02/037 link-cut trees
+SUI	library/tree/link_cut_tree_base.hpp	owned	04/051 and 02/037 link-cut trees
+SUI	library/tree/link_cut_tree_path_foldable.hpp	owned	04/051 and 02/037 link-cut trees
+SUI	library/tree/link_cut_tree_path_foldable_lazy.hpp	owned	04/051 and 02/037 link-cut trees
+SUI	library/tree/lowest_common_ancestor.hpp	owned	cited
+SUI	library/tree/rerooting.hpp	owned	cited
+SUI	library/tree/rerooting_invertible.hpp	owned	cited
+SUI	library/tree/static_top_tree.hpp	owned	04/084 dynamic tree DP, 02/039 top tree
+SUI	library/tree/tree_isomorphism_classification.hpp	owned	cited
+TKO	Algorithm/matroid.hpp	owned	cited
+TKO	Graph/auxiliarytree.hpp	owned	04/014 VirtualTree
+TKO	Graph/bimatching.hpp	owned	04/021 bipartite matching family
+TKO	Graph/bipolar.hpp	owned	cited
+TKO	Graph/blockcut.hpp	owned	cited
+TKO	Graph/centroid.hpp	owned	04/016 centroid decomposition
+TKO	Graph/chromatic.hpp	owned	04/067 chromaticNumber
+TKO	Graph/chromaticpoly.hpp	owned	04/067 chromaticPolynomial
+TKO	Graph/contour.hpp	owned	04/016 centroid decomposition
+TKO	Graph/counteuler.hpp	owned	05/023 matrix-tree and BEST counts
+TKO	Graph/countspanning.hpp	owned	05/023 matrix-tree and BEST counts
+TKO	Graph/cycledetect.hpp	owned	04/002 traversal, 04/005 bfsShortestPaths
+TKO	Graph/diameter.hpp	owned	04/014 rooted trees, diameter, Prufer
+TKO	Graph/dmdecomp.hpp	owned	04/021 bipartite matching family
+TKO	Graph/edgecoloring.hpp	owned	04/034 edge coloring
+TKO	Graph/enumcliques.hpp	owned	04/035 and 04/049 subgraphs and cliques
+TKO	Graph/enumtriangle.hpp	owned	cited
+TKO	Graph/euler.hpp	owned	04/010 eulerianTrail
+TKO	Graph/general.hpp	owned	04/022 general matching
+TKO	Graph/generalweightedmatching.hpp	owned	04/064 general weighted matching
+TKO	Graph/hld.hpp	owned	cited
+TKO	Graph/hungarian.hpp	owned	04/023 hungarian
+TKO	Graph/lca.hpp	owned	04/007 LCA
+TKO	Graph/linkcut.hpp	owned	04/051 and 02/037 link-cut trees
+TKO	Graph/lowlink.hpp	owned	04/009 lowlink
+TKO	Graph/maxflow.hpp	owned	04/019 MaxFlow
+TKO	Graph/maxindependentset.hpp	owned	04/049 maximumIndependentSet
+TKO	Graph/mincostflow.hpp	owned	cited
+TKO	Graph/opttoposort.hpp	owned	cited
+TKO	Graph/prufer.hpp	owned	04/014 rooted trees, diameter, Prufer
+TKO	Graph/rerooting.hpp	owned	cited
+TKO	Graph/scc.hpp	owned	04/008 tarjanScc
+TKO	Graph/shortestpathremedge.hpp	owned	cited
+TKO	Graph/statictoptree.hpp	owned	04/084 dynamic tree DP, 02/039 top tree
+TKO	Graph/steiner.hpp	owned	04/036 steinerTree
+MAS	datetime/datetime.hpp	owned	06/027 calendar
+MAS	enumerate/asymmetric_unlabeled_tree.hpp	owned	cited
+MAS	enumerate/bits.hpp	owned	cited
+MAS	enumerate/ceil_range.hpp	owned	05/018 quotient blocks
+MAS	enumerate/clique.hpp	owned	04/035 and 04/049 subgraphs and cliques
+MAS	enumerate/floor_range.hpp	owned	05/018 quotient blocks
+MAS	enumerate/labeled_tree.hpp	owned	cited
+MAS	enumerate/maximal_independent_set.hpp	owned	cited
+MAS	enumerate/multiset.hpp	owned	cited
+MAS	enumerate/partition.hpp	owned	cited
+MAS	enumerate/permutation.hpp	owned	06/007; std::next_permutation loop
+MAS	enumerate/product.hpp	owned	cited
+MAS	enumerate/triangle.hpp	owned	04/035 and 04/049 subgraphs and cliques
+MAS	enumerate/triangulation.hpp	adopted	03/083
+MAS	enumerate/unlabeled_tree.hpp	owned	cited
+MAS	enumerate/xor_range.hpp	owned	cited
+MAS	game/solve_partizan_game.hpp	owned	cited
+MAS	geo3d/base.hpp	owned	cited
+MAS	geo3d/cross_point.hpp	owned	cited
+MAS	graph/range_to_range_graph.hpp	owned	cited
+MAS	heuristic/beam_search.hpp	owned	cited
+MAS	knapsack/ancestor_closed_set_knapsack.hpp	owned	06/029 treeKnapsack
+MAS	knapsack/connected_set_knapsack.hpp	owned	cited
+MAS	knapsack/independent_set_knapsack.hpp	owned	cited
+MAS	knapsack/knapsack01.hpp	owned	cited
+MAS	knapsack/knapsack_branch_bound.hpp	owned	cited
+MAS	knapsack/subset_sum.hpp	owned	cited
+MAS	knapsack/subset_sum_count.hpp	owned	cited
+MAS	my_template.hpp	owned	cited
+MAS	other/DFA.hpp	adopted	07/024
+MAS	other/TLE.hpp	infra	template, IO, wrapper or tester
+MAS	other/all_but_one_products.hpp	adopted	02/005
+MAS	other/anulus_scheduling.hpp	omitted	06 notes: problem-specific, no reusable family
+MAS	other/binary_search_real_abs_rel.hpp	owned	cited
+MAS	other/connected_dp.hpp	owned	cited
+MAS	other/count_seq_with_fixed_xor_value.hpp	adopted	05/012
+MAS	other/cuboid_union_volume.hpp	owned	cited
+MAS	other/dice.hpp	owned	cited
+MAS	other/dyadic_intervals.hpp	owned	cited
+MAS	other/equal_4square_sum_grid.hpp	adopted	06/057
+MAS	other/exp_search.hpp	owned	cited
+MAS	other/fibonacci_search.hpp	owned	cited
+MAS	other/golden_search.hpp	owned	05/002 searches, 05/017 solveQuadratic
+MAS	other/greedy_coin_counter_example.hpp	owned	cited
+MAS	other/io.hpp	owned	cited
+MAS	other/io2.hpp	infra	template, IO, wrapper or tester
+MAS	other/io_mmap.hpp	infra	template, IO, wrapper or tester
+MAS	other/io_old.hpp	infra	template, IO, wrapper or tester
+MAS	other/knight_distance.hpp	owned	cited
+MAS	other/magic_square.hpp	owned	cited
+MAS	other/manhattan_path.hpp	owned	06/057 manhattanWalk, list of step lengths
+MAS	other/manhattan_walk.hpp	owned	cited
+MAS	other/merge_sort.hpp	owned	06/011 stable merge sorts
+MAS	other/mex.hpp	owned	06/008 mex
+MAS	other/mhc_template_directory/generate.py	infra	template, IO, wrapper or tester
+MAS	other/mhc_template_directory/main.cpp	infra	template, IO, wrapper or tester
+MAS	other/mhc_template_directory/para.cpp	infra	template, IO, wrapper or tester
+MAS	other/mhc_template_directory/para2.cpp	infra	template, IO, wrapper or tester
+MAS	other/min_cost_cycle_interval_permutation.hpp	adopted	06/057
+MAS	other/optimize_1d_beam.hpp	owned	cited
+MAS	other/optimize_2d.hpp	owned	cited
+MAS	other/poker.hpp	owned	cited
+MAS	other/reduce_intervals.hpp	owned	06/009 removeNestedIntervals
+MAS	other/sliding_puzzle_solver.hpp	owned	cited
+MAS	other/solve_hukumenzan.hpp	adopted	06/057
+MAS	other/timer.hpp	owned	cited
+MAS	other/todd_coxeter.hpp	owned	05/064 toddCoxeter
+MAS	random/base.hpp	owned	cited
+MAS	random/hash_pair.hpp	owned	cited
+MAS	random/hash_vector.hpp	owned	cited
+MAS	random/random_bracket.hpp	owned	cited
+MAS	random/random_monge.hpp	omitted	06 notes: generators belong to 09-Contest Testing
+MAS	random/random_real.hpp	owned	cited
+MAS	random/shuffle.hpp	owned	cited
+MAS	seq/cartesian_tree.hpp	owned	cited
+MAS	seq/common_interval_decomposition.hpp	owned	02/055 CommonIntervalTree
+MAS	seq/count_grid_path.hpp	owned	cited
+MAS	seq/cycle_decomposition.hpp	adopted	02/075
+MAS	seq/domino_standard_tableaux.hpp	owned	cited
+MAS	seq/factorial_digit_system.hpp	owned	cited
+MAS	seq/famous/bernoulli.hpp	owned	05/038 bernoulliTable, bernoulliNumber
+MAS	seq/famous/de_bruijn.hpp	owned	cited
+MAS	seq/famous/faulhaber.hpp	owned	cited
+MAS	seq/famous/fibonacci.hpp	owned	05/005 fibonacciPair
+MAS	seq/famous/gray_code.hpp	owned	06/006 grayCode
+MAS	seq/famous/harmonic.hpp	owned	05/037 harmonic numbers
+MAS	seq/famous/indecomposable_permutations.hpp	owned	05/012 indecomposablePermutations
+MAS	seq/famous/narayana.hpp	adopted	05/067
+MAS	seq/famous/riemann_zeta_even.hpp	adopted	05/038
+MAS	seq/famous/simple_permutations.hpp	adopted	06/060
+MAS	seq/famous/surjection.hpp	owned	05/012 surjectionCount
+MAS	seq/find_linear_rec.hpp	owned	cited
+MAS	seq/hook_length_formula.hpp	owned	05/060 hookLengthCount
+MAS	seq/interpolate_linear_rec.hpp	owned	05/015 interpolateLinearRecurrence
+MAS	seq/interpolate_periodic_sequence.hpp	adopted	05/015
+MAS	seq/inversion.hpp	adopted	06/008, 02/059
+MAS	seq/kth_next_permutation.hpp	owned	cited
+MAS	seq/kth_root_permutation.hpp	owned	cited
+MAS	seq/longest_increasing_subsequence.hpp	owned	cited
+MAS	seq/p_recursive.hpp	owned	cited
+MAS	seq/permutation_group_basis.hpp	owned	cited
+MAS	seq/reeds_sloane.hpp	owned	cited
+MAS	seq/rsk_correspondence.hpp	owned	cited
+MAS	seq/sidon_sequence.hpp	owned	cited
+MAS	seq/sum_of_powers.hpp	owned	05/038 powerSumsAllExponents, 05/043 rational sums
+NYA	bundle.py	infra	template, IO, wrapper or tester
+NYA	compress.py	infra	template, IO, wrapper or tester
+NYA	dp/branch-and-bound.hpp	owned	cited
+NYA	dp/golden-section-search.hpp	owned	cited
+NYA	dp/inversion-counting.hpp	owned	06/008 inversionCount, adjacentSwapDistance
+NYA	dp/knapsack01.hpp	owned	cited
+NYA	dp/longest-increasing-sequence.hpp	owned	06/008 longestIncreasingSubsequence
+NYA	dp/maximal-rectangle.hpp	owned	02/008 largest rectangles
+NYA	dp/monotone-minima.hpp	owned	cited
+NYA	game/impartial-game.hpp	owned	cited
+NYA	game/partisan-game.hpp	owned	cited
+NYA	hashmap/hashmap-base.hpp	owned	cited
+NYA	hashmap/hashmap-unerasable.hpp	owned	cited
+NYA	hashmap/hashmap.hpp	owned	02/061 HashMap, 06/002 CustomHash
+NYA	hashmap/hashset.hpp	owned	cited
+NYA	internal/internal-hash-function.hpp	owned	02/061 HashMap, 06/002 CustomHash
+NYA	internal/internal-hash.hpp	owned	cited
+NYA	internal/internal-seed.hpp	infra	template, IO, wrapper or tester
+NYA	internal/internal-type-traits.hpp	infra	template, IO, wrapper or tester
+NYA	marathon/log_table.hpp	owned	06/038 accept; a table for its logarithm
+NYA	marathon/multi-armed-bandit.hpp	owned	cited
+NYA	marathon/sa-manager.hpp	owned	cited
+NYA	marathon/simulated-annealing.hpp	owned	cited
+NYA	marathon/top-k.hpp	adopted	06/038
+NYA	misc/all.hpp	infra	template, IO, wrapper or tester
+NYA	misc/base64.hpp	owned	cited
+NYA	misc/bitset-find-prev.hpp	owned	01/21 Bitset findPrev
+NYA	misc/compress.hpp	owned	cited
+NYA	misc/doubling.hpp	owned	04/011 FunctionalGraphFold
+NYA	misc/fastio.hpp	owned	cited
+NYA	misc/int_div.hpp	owned	cited
+NYA	misc/interval-union.hpp	owned	06/009 mergeIntervals
+NYA	misc/mo-fast.hpp	owned	02/023 Mo, RollbackMo
+NYA	misc/mo.hpp	owned	02/023 Mo, RollbackMo
+NYA	misc/rng.hpp	owned	cited
+NYA	misc/simd.hpp	infra	template, IO, wrapper or tester
+NYA	misc/timer.hpp	owned	cited
+NYA	misc/vector-pool.hpp	owned	cited
+NYA	orderedmap/orderedmap-base.hpp	owned	02/020 balanced BSTs
+NYA	orderedmap/orderedmap.hpp	owned	02/020 balanced BSTs
+NYA	rbst/lazy-reversible-rbst.hpp	owned	cited
+NYA	rbst/rbst-base.hpp	owned	02/020 balanced BSTs
+NYA	rbst/treap.hpp	owned	cited
+NYA	set-function/enumerate-set.hpp	owned	cited
+NYA	set-function/exp-of-set-power-series.hpp	owned	cited
+EI	dp/cumulative-sum-2d.hpp	owned	02/005 prefix sums
+EI	dp/cumulative-sum.hpp	owned	02/005 prefix sums
+EI	dp/divide-and-conquer-optimization.hpp	owned	05/027 optimization
+EI	dp/edit-distance.hpp	owned	cited
+EI	dp/knapsack-01-2.hpp	owned	06/013 knapsack DPs
+EI	dp/knapsack-01.hpp	owned	06/013 knapsack DPs
+EI	dp/knapsack-limitations-2.hpp	owned	06/013 knapsack DPs
+EI	dp/knapsack-limitations.hpp	owned	06/013 knapsack DPs
+EI	dp/knapsack.hpp	owned	06/013 knapsack DPs
+EI	dp/largest-rectangle.hpp	owned	02/008 largest rectangles
+EI	dp/longest-increasing-subsequence.hpp	owned	06/008 longestIncreasingSubsequence
+EI	dp/monotone-minima.hpp	owned	cited
+EI	dp/online-offline-dp.hpp	owned	cited
+EI	dp/range-weighted-longest-increasing-subsequence.hpp	adopted	02/059
+EI	dp/smawk.hpp	owned	cited
+EI	other/area-of-union-of-rectangles.hpp	owned	03/013 rectangle union
+EI	other/ceil-div.hpp	owned	cited
+EI	other/chrono-timer.hpp	owned	cited
+EI	other/compress.hpp	owned	cited
+EI	other/connected-grid-states.hpp	owned	06/033 ConnectedGridStates
+EI	other/dice.hpp	owned	cited
+EI	other/dynamic-point-add-rectangle-sum.hpp	owned	02/033 offline rectangle queries
+EI	other/dynamic-rectangle-add-point-get.hpp	owned	02/033 offline rectangle queries
+EI	other/floor-div.hpp	owned	05/001 floorDiv, ceilDiv
+EI	other/mo-rollback.hpp	owned	02/023 Mo, RollbackMo
+EI	other/mo-tree.hpp	owned	02/023 TreeMo
+EI	other/mo.hpp	owned	02/023 Mo, RollbackMo
+EI	other/offline-dynamic-connectivity.hpp	owned	cited
+EI	other/offline-rmq.hpp	owned	cited
+EI	other/poyopoyo-pudding.hpp	infra	template, IO, wrapper or tester
+EI	other/printer.hpp	owned	cited
+EI	other/scanner.hpp	owned	cited
+EI	other/static-point-add-rectangle-sum.hpp	owned	cited
+EI	other/static-range-count-distinct.hpp	owned	cited
+EI	other/static-range-frequency.hpp	owned	02/032 StaticRangeFrequency
+EI	other/static-rectangle-add-point-get.hpp	owned	02/033 offline rectangle queries
+EI	other/static-rectangle-add-rectangle-sum.hpp	owned	02/033 offline rectangle queries
+EI	other/timer.hpp	owned	cited
+EI	other/vector-pool.hpp	owned	cited
+EI	other/xor-shift.hpp	owned	06/001 random generators
+HIT	generate_snippet_conf.py	infra	template, IO, wrapper or tester
+HIT	heuristic/exponential_dist_sampler.hpp	owned	06/038 accept; a table for its logarithm
+HIT	heuristic/multivariate_gaussian.hpp	owned	cited
+HIT	other_algorithms/binary_lifting.hpp	owned	cited
+HIT	other_algorithms/bisect.hpp	owned	cited
+HIT	other_algorithms/bounded_knapsack.hpp	owned	06/029 pisingerSubsetSum
+HIT	other_algorithms/doubling.hpp	owned	cited
+HIT	other_algorithms/dual_slope_trick.hpp	owned	cited
+HIT	other_algorithms/enumerate_triangles.hpp	owned	cited
+HIT	other_algorithms/hilbert_order_mos.hpp	owned	cited
+HIT	other_algorithms/hilbert_order_mos_3d.hpp	owned	cited
+HIT	other_algorithms/longest_increasing_subsequence.hpp	owned	06/008 longestIncreasingSubsequence
+HIT	other_algorithms/monge_checker.hpp	owned	cited
+HIT	other_algorithms/monotone_minima.hpp	owned	05/027 optimization
+HIT	other_algorithms/mos_algorithm.hpp	owned	02/023 Mo, RollbackMo
+HIT	other_algorithms/north_east_lattice_paths.hpp	owned	cited
+HIT	other_algorithms/permutation_tree.hpp	owned	cited
+HIT	other_algorithms/slope_trick.hpp	owned	cited
+HIT	other_algorithms/smawk.hpp	owned	cited
+HIT	other_algorithms/tree_pop_order_optimization.hpp	owned	04/079 01 on tree
+HIT	random/custom_hash.hpp	owned	cited
+HIT	random/rand_nondeterministic.hpp	owned	cited
+HIT	random/shuffle_container.hpp	owned	06/001 shuffle
+HIT	random/xorshift.hpp	owned	06/001 random generators
+HIT	utilities/floor_sum.hpp	owned	cited
+HIT	utilities/gnu_pbds.hpp	infra	template, IO, wrapper or tester
+HIT	utilities/groupby.hpp	infra	template, IO, wrapper or tester
+HIT	utilities/int128.hpp	infra	template, IO, wrapper or tester
+HIT	utilities/int_kth_root.hpp	owned	cited
+HIT	utilities/kth_power_sum.hpp	owned	cited
+HIT	utilities/momentum_deque.hpp	adopted	02/025
+HIT	utilities/multidim_index.hpp	owned	cited
+HIT	utilities/multiprecision_int.hpp	owned	01/09 InfInt
+HIT	utilities/next_combination.hpp	owned	cited
+HIT	utilities/offline_sum_of_linear.hpp	owned	cited
+HIT	utilities/pow.hpp	owned	02/000 monoidPow, 05/001 intPow
+HIT	utilities/pow_op.hpp	owned	02/000 monoidPow, 05/001 intPow
+HIT	utilities/pow_sum.hpp	owned	cited
+HIT	utilities/product_embedding.hpp	adopted	05/037
+HIT	utilities/quadratic_solver.hpp	owned	05/002 searches, 05/017 solveQuadratic
+HIT	utilities/quotients.hpp	owned	cited
+HIT	utilities/reader.hpp	owned	cited
+HIT	utilities/readline.hpp	infra	template, IO, wrapper or tester
+HIT	utilities/rotate90.hpp	owned	cited
+HIT	utilities/run_length_encoding.hpp	owned	cited
+HIT	utilities/segtree_range_covering_nodes.hpp	owned	02/003 prodIds
+HIT	utilities/static_bitset_size_dispatch.hpp	infra	template, IO, wrapper or tester
+HIT	utilities/timer.hpp	owned	cited
+HIT	utilities/transpose.hpp	infra	template, IO, wrapper or tester
+HIT	utilities/writer.hpp	infra	template, IO, wrapper or tester
+HIT	utilities/xor_of_interval.hpp	owned	cited
+NOSHI	algorithm/axiotis_tzamos_knapsack.cpp	owned	06/029 smallWeightKnapsack
+NOSHI	algorithm/axiotis_tzamos_unbounded_knapsack.cpp	owned	06/029 unboundedKnapsackLargeCapacity
+NOSHI	algorithm/larsch.cpp	owned	cited
+NOSHI	algorithm/smawk.cpp	owned	05/027 optimization
+NOSHI	algorithm/three_edge_connected_component_decomposition.cpp	owned	04/074 threeEdgeConnectedComponents
+NOSHI	other/affine.cpp	owned	02/000 monoids and adapters
+NOSHI	other/bit_width.cpp	owned	06/006 BitOps
+NOSHI	other/cartesian_product_monoid.cpp	owned	02/000 monoids and adapters
+NOSHI	other/ceildiv.cpp	owned	05/001 floorDiv, ceilDiv
+NOSHI	other/countl_zero.cpp	owned	06/006 BitOps
+NOSHI	other/countr_zero.cpp	owned	06/006 BitOps
+NOSHI	other/fast_ios.cpp	infra	template, IO, wrapper or tester
+NOSHI	other/int_alias.cpp	infra	template, IO, wrapper or tester
+NOSHI	other/less_equal_ordered_set.cpp	owned	02/000 monoids and adapters
+NOSHI	other/ll_ext.cpp	owned	05/001 checkedAdd, saturatingAdd; type wrapper
+NOSHI	other/min_assign_action.cpp	owned	02/000 monoids and adapters
+NOSHI	other/min_semigroup.cpp	owned	02/000 monoids and adapters
+NOSHI	other/modint.cpp	owned	01/05-08 modint and Montgomery
+NOSHI	other/montgomery_modint.cpp	owned	01/05-08 modint and Montgomery
+NOSHI	other/multiplies_monoid.cpp	owned	02/000 monoids and adapters
+NOSHI	other/opposite_monoid.cpp	owned	02/000 monoids and adapters
+NOSHI	other/opposite_ordered_set.cpp	owned	02/000 monoids and adapters
+NOSHI	other/plus_group.cpp	owned	02/000 monoids and adapters
+NOSHI	other/plus_monoid.cpp	owned	02/000 monoids and adapters
+NOSHI	other/popcount.cpp	owned	06/006 BitOps
+NOSHI	other/random_integer.cpp	owned	06/001 random generators
+NOSHI	other/right_zero_semigroup.cpp	owned	02/000 Assign
+NOSHI	other/select64.cpp	owned	cited
+NOSHI	other/semigroup_to_monoid.cpp	owned	02/000 monoids and adapters
+NOSHI	other/sum_affine_action.cpp	owned	02/000 monoids and adapters
+NOSHI	other/suspension.cpp	infra	template, IO, wrapper or tester
+SUI	library/algorithm/area_of_union_of_rectangles.hpp	owned	03/013 rectangle union
+SUI	library/algorithm/dynamic_convex_hull_offline.hpp	owned	cited
+SUI	library/algorithm/horn_sat.hpp	owned	cited
+SUI	library/algorithm/maximum_rectangle.hpp	owned	cited
+SUI	library/algorithm/maximum_square.hpp	owned	cited
+SUI	library/algorithm/mo.hpp	owned	02/023 Mo, RollbackMo
+SUI	library/algorithm/monotone_minima.hpp	owned	05/027 optimization
+SUI	library/algorithm/offline_dynamic_connectivity.hpp	owned	cited
+SUI	library/algorithm/offline_dynamic_connectivity_component_sum.hpp	owned	cited
+SUI	library/algorithm/rmq_pm1.hpp	owned	02/054 PlusMinusOneRMQ
+SUI	library/algorithm/rmq_pm1_with_index.hpp	owned	cited
+SUI	library/algorithm/two_sat.hpp	owned	cited
+SUI	library/dp/grid_connectivity.hpp	owned	06/033 ConnectedGridStates
+SUI	library/dp/longest_increasing_subsequence.hpp	owned	06/008 longestIncreasingSubsequence
+SUI	library/icpc/parsing.hpp	owned	cited
+SUI	library/io/input_stream.hpp	infra	template, IO, wrapper or tester
+SUI	library/io/output_stream.hpp	infra	template, IO, wrapper or tester
+SUI	library/optimization/alien_dp.hpp	owned	05/027 optimization
+SUI	library/optimization/k_project_selection_problem.hpp	owned	04/037 project selection
+SUI	library/optimization/project_selection_problem.hpp	owned	04/037 project selection
+SUI	library/sequence/binomial_coefficient.hpp	owned	05/012 composite-modulus binomials
+SUI	library/sequence/binomial_coefficient_small_r_offline.hpp	adopted	05/012
+SUI	library/sequence/binomial_coefficitnt_enumeration.hpp	owned	cited
+SUI	library/sequence/powers.hpp	owned	05/008 multiplicativeTable, i^k instance
+SUI	library/sequence/sum_of_powers.hpp	owned	cited
+SUI	library/template.cpp	owned	cited
+SUI	library/template.hpp	owned	cited
+SUI	library/tree/point_add_range_contour_sum.hpp	owned	04/016 centroid decomposition
+SUI	library/tree/point_add_range_contour_sum_invertible.hpp	owned	04/016 centroid decomposition
+SUI	library/tree/point_get_range_contour_add_invertible.hpp	owned	04/016 centroid decomposition
+SUI	library/tree/point_get_range_contour_operate.hpp	owned	cited
+SUI	library/tree/point_set_range_contour_sum.hpp	owned	04/016 centroid decomposition
+SUI	library/tree/range_contour_sum_invertible.hpp	owned	04/016 centroid decomposition
+SUI	library/util/bit_utils.hpp	owned	cited
+SUI	library/util/container_utils.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/coordinate_compressor.hpp	owned	cited
+SUI	library/util/cumulative_sum.hpp	owned	02/005 prefix sums
+SUI	library/util/cumulative_sum_2d.hpp	owned	02/005 prefix sums
+SUI	library/util/default_operator.hpp	owned	cited
+SUI	library/util/default_vector.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/grid_utils.hpp	owned	cited
+SUI	library/util/hashes.hpp	owned	02/061 HashMap, 06/002 CustomHash
+SUI	library/util/iter_util.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/object_pool.hpp	owned	cited
+SUI	library/util/pair_ops.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/permutation.hpp	owned	cited
+SUI	library/util/pointer_32bit.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/rot90.hpp	owned	cited
+SUI	library/util/run_length_encoder.hpp	owned	cited
+SUI	library/util/search.hpp	owned	05/002 searches, 05/017 solveQuadratic
+SUI	library/util/step_sum.hpp	owned	cited
+SUI	library/util/step_view.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/subset_iterator.hpp	owned	cited
+SUI	library/util/sum_count.hpp	adopted	05/018
+SUI	library/util/timer.hpp	owned	cited
+SUI	library/util/transpose.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/tuple_ops.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/update_proxy_object.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/variant_utils.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/vector_ops.hpp	infra	template, IO, wrapper or tester
+SUI	library/util/zobrist_hash.hpp	owned	cited
+TKO	Algorithm/cartesian.hpp	owned	02/027 cartesianTree
+TKO	Algorithm/fibonacci.hpp	owned	05/002 searches, 05/017 solveQuadratic
+TKO	Algorithm/kprojectselection.hpp	owned	04/037 project selection
+TKO	Algorithm/maximalrect.hpp	owned	cited
+TKO	Algorithm/mo.hpp	owned	02/023 Mo, RollbackMo
+TKO	Algorithm/mongedp.hpp	owned	05/027 optimization
+TKO	Algorithm/monotoneminima.hpp	owned	05/027 optimization
+TKO	Algorithm/projectselection.hpp	owned	04/037 project selection
+TKO	Algorithm/rollbackmo.hpp	owned	02/023 Mo, RollbackMo
+TKO	Algorithm/wildcardpatternmatching.hpp	owned	07/021 wildcard matching
+TKO	Utility/expander.py	infra	template, IO, wrapper or tester
+TKO	Utility/fastio.hpp	infra	template, IO, wrapper or tester
+TKO	Utility/random.hpp	owned	06/001 random generators
+TKO	Utility/timer.hpp	owned	cited
+TKO	Utility/visualizer.hpp	infra	template, IO, wrapper or tester
+OI	basic/amortized-analysis.md	infra	article, no operation
+OI	basic/binary-lifting.md	owned	02/004 SparseTable, 04/007 LCA
+OI	basic/binary.md	owned	cited
+OI	basic/bubble-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
+OI	basic/bucket-sort.md	owned	cited
+OI	basic/complexity.md	infra	article, no operation
+OI	basic/construction.md	adopted	06/060, 06/057, 04/095
+OI	basic/counting-sort.md	owned	06/011 countingSort
+OI	basic/divide-and-conquer.md	infra	article, no operation
+OI	basic/enumerate.md	owned	cited
+OI	basic/greedy.md	owned	cited
+OI	basic/heap-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
+OI	basic/index.md	infra	section index page, no operation
+OI	basic/insertion-sort.md	owned	06/011 binaryInsertionSort
+OI	basic/merge-sort.md	owned	06/011 merge sorts, 06/008 inversionCount
+OI	basic/prefix-sum.md	owned	cited
+OI	basic/quick-sort.md	owned	cited
+OI	basic/radix-sort.md	owned	cited
+OI	basic/selection-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
+OI	basic/shell-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
+OI	basic/simulate.md	infra	article, no operation
+OI	basic/sort-intro.md	owned	cited
+OI	basic/stl-sort.md	owned	06/011; standard library
+OI	basic/tim-sort.md	owned	cited
+OI	basic/tournament-sort.md	owned	cited
+OI	basic/use-of-sort.md	infra	article, no operation
+OI	geometry/2d.md	owned	cited
+OI	geometry/3d.md	owned	cited
+OI	geometry/convex-hull.md	owned	cited
+OI	geometry/distance.md	owned	cited
+OI	geometry/half-plane.md	owned	cited
+OI	geometry/index.md	infra	section index page, no operation
+OI	geometry/inverse.md	owned	cited
+OI	geometry/nearest-points.md	owned	cited
+OI	geometry/pick.md	owned	cited
+OI	geometry/random-incremental.md	owned	cited
+OI	geometry/rotating-calipers.md	owned	cited
+OI	geometry/scanning.md	owned	cited
+OI	geometry/smallest-enclosing-circle.md	owned	03/014 minimumEnclosingCircle
+OI	geometry/triangulation.md	owned	03/031 Delaunay and Voronoi
+OI	graph/2-sat.md	owned	04/018 TwoSat
+OI	graph/bcc.md	owned	cited
+OI	graph/bfs.md	owned	cited
+OI	graph/bi-graph.md	owned	04/002 bipartiteCheck
+OI	graph/block-forest.md	owned	cited
+OI	graph/chord.md	owned	cited
+OI	graph/color.md	adopted	04/042
+OI	graph/concept.md	owned	cited
+OI	graph/connectivity.md	owned	04/045 edgeConnectivity, vertexConnectivity
+OI	graph/cut.md	owned	cited
+OI	graph/dag.md	owned	cited
+OI	graph/dfs.md	owned	cited
+OI	graph/diff-constraints.md	owned	04/044 differenceConstraints
+OI	graph/dmst.md	owned	cited
+OI	graph/dominator-tree.md	owned	cited
+OI	graph/dsu-on-tree.md	owned	06/015 DsuOnTree
+OI	graph/dynamic-tree-divide.md	owned	cited
+OI	graph/euler.md	owned	cited
+OI	graph/flow/bound.md	owned	cited
+OI	graph/flow/max-flow.md	owned	cited
+OI	graph/flow/min-cost.md	owned	cited
+OI	graph/flow/min-cut.md	owned	04/019 minimum cut, 04/037 closure
+OI	graph/flow.md	owned	cited
+OI	graph/graph-matching/bigraph-match.md	owned	cited
+OI	graph/graph-matching/bigraph-weight-match.md	owned	cited
+OI	graph/graph-matching/general-match.md	owned	cited
+OI	graph/graph-matching/general-weight-match.md	owned	cited
+OI	graph/graph-matching/graph-match.md	owned	04/021, 04/022, 04/064 matchings
+OI	graph/graph-matching/stable-match.md	owned	cited
+OI	graph/graph-random-walk.md	owned	cited
+OI	graph/hamilton.md	owned	cited
+OI	graph/hld.md	owned	cited
+OI	graph/index.md	infra	section index page, no operation
+OI	graph/kth-path.md	owned	cited
+OI	graph/lca.md	owned	cited
+OI	graph/lgv.md	owned	04/053 lgvNonintersectingPaths
+OI	graph/matrix-tree.md	owned	cited
+OI	graph/max-clique.md	owned	cited
+OI	graph/mdst.md	owned	cited
+OI	graph/min-cycle.md	owned	cited
+OI	graph/mod-shortest-path.md	owned	cited
+OI	graph/mst.md	owned	cited
+OI	graph/node.md	owned	04/043 productGraph, 04/019 split-vertex flow
+OI	graph/planar.md	owned	cited
+OI	graph/prufer.md	owned	04/014 pruferEncode, pruferDecode
+OI	graph/rings-count.md	owned	cited
+OI	graph/save.md	owned	cited
+OI	graph/scc.md	owned	cited
+OI	graph/shortest-path.md	owned	cited
+OI	graph/steiner-tree.md	owned	cited
+OI	graph/stoer-wagner.md	owned	cited
+OI	graph/topo.md	owned	cited
+OI	graph/tree-ahu.md	owned	cited
+OI	graph/tree-basic.md	adopted	02/076
+OI	graph/tree-center.md	owned	04/014 treeEccentricities center
+OI	graph/tree-centroid.md	owned	cited
+OI	graph/tree-diameter.md	owned	cited
+OI	graph/tree-divide.md	owned	cited
+OI	graph/tree-hash.md	owned	cited
+OI	graph/tree-random-walk.md	owned	05/026 randomWalkExpectedSteps
+OI	graph/virtual-tree.md	owned	04/014 VirtualTree
+OI	misc/15-puzzle.md	owned	06/035 sliding puzzle
+OI	misc/cc-basic.md	infra	article, no operation
+OI	misc/cdq-divide.md	owned	cited
+OI	misc/discrete.md	owned	cited
+OI	misc/endianness.md	infra	article, no operation
+OI	misc/expression.md	owned	cited
+OI	misc/frac-programming.md	owned	cited
+OI	misc/fsm.md	owned	cited
+OI	misc/garsia-wachs.md	owned	cited
+OI	misc/hill-climbing.md	owned	cited
+OI	misc/hoverline.md	owned	cited
+OI	misc/index.md	infra	section index page, no operation
+OI	misc/job-order.md	owned	06/039 penaltyOrder
+OI	misc/josephus.md	owned	05/019 josephus
+OI	misc/kahan-summation.md	owned	05/017 kahanSum
+OI	misc/main-element.md	owned	cited
+OI	misc/mo-algo-2dimen.md	owned	cited
+OI	misc/mo-algo-intro.md	owned	02/023 Mo
+OI	misc/mo-algo-on-tree.md	owned	cited
+OI	misc/mo-algo-secondary-offline.md	owned	cited
+OI	misc/mo-algo-with-bitset.md	owned	02/023 Mo with a bitset state
+OI	misc/mo-algo.md	owned	cited
+OI	misc/modifiable-mo-algo.md	owned	cited
+OI	misc/odt.md	owned	cited
+OI	misc/offline.md	infra	article, no operation
+OI	misc/parallel-binsearch.md	owned	cited
+OI	misc/rand-technique.md	owned	cited
+OI	misc/random.md	owned	cited
+OI	misc/rollback-mo-algo.md	owned	02/023 RollbackMo
+OI	misc/simulated-annealing.md	owned	cited
+OI	misc/space-optimization.md	infra	article, no operation
+OI	misc/two-pointer.md	owned	06/008 monotoneWindowEnds, 04/011 functionalOrbit
+OI	search/alpha-beta.md	owned	cited
+OI	search/astar.md	owned	cited
+OI	search/backtracking.md	owned	cited
+OI	search/bfs.md	infra	article, no operation
+OI	search/bidirectional.md	owned	cited
+OI	search/dfs.md	infra	article, no operation
+OI	search/dlx.md	owned	cited
+OI	search/heuristic.md	owned	04/013 aStar
+OI	search/idastar.md	owned	cited
+OI	search/index.md	infra	section index page, no operation
+OI	search/iterative.md	owned	cited
+OI	search/opt.md	infra	article, no operation
+OI	topic/bracket.md	owned	cited
+OI	topic/dsu-app.md	owned	02/001 DSU, 04/006 KruskalReconstruction
+OI	topic/rmq.md	owned	cited
+OI	topic/segment-tree-offline.md	owned	cited
+CSES	1068	owned	05/075 collatzSteps
+CSES	1083	adopted	06/057
+CSES	1069	owned	02/000 LongestRun
+CSES	1094	adopted	06/008
+CSES	1070	adopted	06/060
+CSES	1071	adopted	06/057
+CSES	1072	adopted	06/057
+CSES	1092	adopted	06/057
+CSES	1617	owned	05/001 modPow
+CSES	1618	owned	05/012 factorialValuation
+CSES	1754	adopted	06/057
+CSES	1755	adopted	07/031
+CSES	2205	owned	06/006 grayCode
+CSES	2165	owned	06/057 hanoiMoves
+CSES	1622	owned	06/007 distinct arrangements, std::next_permutation
+CSES	1623	owned	06/030 closestSubsetSum
+CSES	1624	owned	06/035 nQueensCount
+CSES	3399	adopted	06/057
+CSES	3419	adopted	06/057
+CSES	3217	owned	04/043 gridBfs (any move set)
+CSES	3311	adopted	06/057
+CSES	2431	owned	06/031 champernowneDigit
+CSES	1743	adopted	06/008
+CSES	1625	adopted	06/057
+CSES	1621	owned	06/004 compressEndpoints
+CSES	1084	adopted	06/008
+CSES	1090	adopted	06/008
+CSES	1091	owned	02/007 OrderedMultiSetOffline maxLeq
+CSES	1619	owned	06/009 maximumIntervalOverlap
+CSES	1629	owned	06/009 maximumIntervalSchedule
+CSES	1640	owned	06/008 sortedPairSum
+CSES	1643	owned	06/008 maximumSubarray
+CSES	1074	adopted	06/008
+CSES	2183	adopted	06/008
+CSES	2216	owned	06/007 collectingNumbers
+CSES	2217	adopted	06/007
+CSES	1141	owned	06/008 monotoneWindowEnds
+CSES	1073	owned	06/008 increasingSubsequenceLengths dual cover
+CSES	1163	adopted	02/024
+CSES	3420	owned	06/008 monotoneWindowEnds
+CSES	3421	adopted	06/008
+CSES	2162	owned	05/019 josephusOrder
+CSES	2163	owned	05/019 josephusOrder
+CSES	2168	owned	06/009 removeNestedIntervals
+CSES	2169	owned	06/009 nestedIntervalCounts
+CSES	1164	owned	06/009 intervalPartitionAssignment
+CSES	1620	owned	05/002 firstTrue
+CSES	1630	owned	06/039 smithOrder
+CSES	1631	owned	06/039 openShopTwoMachines, equal times
+CSES	1641	owned	06/008 threeSum
+CSES	1642	owned	06/008 fourSum
+CSES	1645	owned	02/008 previousSmaller
+CSES	1660	owned	06/008 subarraySumCount
+CSES	1661	owned	06/008 subarraySumCount
+CSES	1662	owned	06/008 subarraySumDivisibleCount
+CSES	2428	owned	06/008 monotoneWindowEnds
+CSES	1085	adopted	06/008
+CSES	1632	owned	06/039 kMachineIntervalSchedule
+CSES	1644	owned	06/008 boundedMaximumSubarray
+CSES	1192	owned	04/043 gridBfs
+CSES	1193	owned	04/043 gridBfs
+CSES	1666	owned	04/002 connectedComponents
+CSES	1667	owned	04/005 bfsShortestPaths
+CSES	1668	owned	04/002 bipartiteCheck
+CSES	1669	owned	04/002 dfs cycle witness
+CSES	1194	owned	04/002 bfs multi-source, run twice
+CSES	1671	owned	04/005 dijkstra
+CSES	1672	owned	04/012 floydWarshall
+CSES	1673	owned	04/005 bellmanFord reachability marks
+CSES	1195	owned	04/043 productGraph
+CSES	1197	owned	04/005 findNegativeCycle
+CSES	1196	owned	04/032 k shortest walks
+CSES	1678	owned	04/002 dfs cycle witness
+CSES	1679	owned	04/003 topologicalSort
+CSES	1680	owned	04/005 dagLongestPathsFrom
+CSES	1681	owned	04/053 countDagPaths
+CSES	1202	owned	04/013 countShortestPaths; arc counts recorded omission
+CSES	1750	owned	04/011 jump
+CSES	1160	owned	04/011 distance
+CSES	1751	owned	04/011 depth and cycle length
+CSES	1675	owned	04/006 kruskal
+CSES	1676	owned	02/001 DSU count, size
+CSES	1682	owned	04/008 tarjanScc
+CSES	1683	owned	04/008 tarjanScc
+CSES	1684	owned	04/018 TwoSat
+CSES	1686	owned	04/008 maximumWeightWalk
+CSES	1691	owned	04/010 eulerianTrail
+CSES	1692	owned	07/041 deBruijnSequence
+CSES	1693	owned	04/010 eulerianTrail
+CSES	1690	owned	04/073 countHamiltonianPaths
+CSES	1689	owned	04/073 knightsTour
+CSES	1694	owned	04/019 MaxFlow
+CSES	1695	owned	04/045 minimumEdgeCut
+CSES	1696	owned	04/021 hopcroftKarp
+CSES	1711	owned	04/045 edgeDisjointPaths
+CSES	1674	owned	04/014 subtreeDp
+CSES	1130	owned	04/014 treeMaximumMatching
+CSES	1131	owned	04/014 treeDiameter
+CSES	1132	owned	04/014 treeEccentricities
+CSES	1133	owned	04/014 sumOfDistances
+CSES	1687	owned	04/007 kthAncestor
+CSES	1688	owned	04/007 lca
+CSES	1135	owned	04/007 distance
+CSES	1136	owned	04/015 pathAddOffline
+CSES	1137	owned	04/015 TreeGroup subtreeSum
+CSES	1138	owned	04/015 TreeGroup pathSum
+CSES	2134	owned	04/015 TreeMonoid pathFold
+CSES	1139	owned	06/015 DsuOnTree
+CSES	2079	owned	04/014 treeCentroid
+CSES	2080	owned	04/014 LongPathDecomposition depthDp
+CSES	2081	owned	04/016 countPathsWithin
+CSES	2189	owned	03/001 orient
+CSES	2190	owned	03/002 intersect
+CSES	2191	owned	03/003 polygon area
+CSES	2192	owned	03/003 contains
+CSES	2193	owned	03/003 Pick counts
+CSES	2194	owned	03/005 closestPair
+CSES	2195	owned	03/004 convexHull
+CSES	3410	owned	03/021 ManhattanFarthest
+CSES	3411	owned	03/021 manhattanDistanceSum
+CSES	1740	owned	03/060 orthogonalIntersectionCountWordRam, 03/013
+CSES	3427	owned	02/022 StaticSegmentCHT
+CSES	3428	owned	02/022 StaticSegmentCHT
+CSES	3429	owned	02/021 LiChaoTree
+CSES	3430	owned	02/021 addSegment
+CSES	1741	owned	03/013 rectangle union area
+CSES	1742	owned	03/012 firstSelfIntersection
+CSES	3112	owned	05/002 firstTrue with 06/050 Interactive
+CSES	3139	owned	06/011 mergeInsertionSort, binaryInsertionSort
+CSES	3305	owned	06/054 kthOfTwoSorted
+CSES	3228	adopted	06/057
+CSES	3273	adopted	06/057
+CSES	3140	adopted	06/057
+CSES	1146	owned	06/006 countOnesUpTo
+CSES	1655	adopted	02/026
+CSES	3191	owned	02/062 max
+CSES	3211	owned	02/062 rank
+CSES	3192	owned	02/062 kth, repeated by multiplicity
+CSES	3233	adopted	05/024
+CSES	2419	adopted	05/024
+CSES	3194	adopted	05/024
+CSES	3195	adopted	05/024
+CSES	1654	owned	05/024 subsetZeta, supersetZeta
+CSES	3141	adopted	05/024
+CSES	2214	owned	06/060 permutationWithInversions
+CSES	2215	adopted	06/060
+CSES	3422	adopted	06/057
+CSES	3423	adopted	06/060
+CSES	1697	owned	04/039 havelHakimi
+CSES	3424	adopted	06/057
+CSES	2423	adopted	06/057
+CSES	2418	owned	04/073 gridHamiltonianPath
+CSES	3303	owned	04/013 top2Dijkstra
+CSES	1134	owned	04/014 pruferDecode
+CSES	1702	adopted	02/076
+CSES	1757	owned	04/003 topologicalSortEarliest
+CSES	1756	adopted	04/095
+CSES	2177	owned	04/009 strongOrientation
+CSES	2179	owned	04/009 evenOutdegreeOrientation
+CSES	1707	owned	04/068 girth
+CSES	3357	adopted	04/002
+CSES	3111	adopted	04/006
+CSES	3407	owned	04/052 mstContainsEdges (one-edge sets)
+CSES	3408	adopted	04/052
+CSES	3409	owned	04/052 mstForcedEdge
+CSES	1677	owned	02/001 DSU over reversed deletions
+CSES	3114	adopted	04/014
+CSES	3149	adopted	04/014
+CSES	1700	owned	04/017 rootedTreeIsomorphism
+CSES	1701	owned	04/017 unrootedTreeIsomorphism
+CSES	1699	owned	04/008 reachabilityRealization
+CSES	1703	owned	04/024 dominatorTree
+CSES	1203	owned	04/013 mandatoryOnShortestPaths
+CSES	3308	owned	04/067 chromaticNumberWitness
+CSES	3158	adopted	04/043
+CSES	3358	owned	04/031 dagMinimumPathCover
+CSES	1704	owned	04/027 twoEdgeConnectivityAugmentation
+CSES	1705	owned	04/027 connectedAfterRemovingVertex
+CSES	1752	adopted	04/014
+CSES	1685	owned	04/008 strongConnectivityAugmentation
+MAS	bigint/base.hpp	owned	01/09 bigint
+MAS	bigint/binary.hpp	owned	01/09 bigint, base conversion
+MAS	bigint/redundant_binary_number.hpp	owned	02/077 TrygubNumber, base 2
+MAS	convex/alien_trick.hpp	owned	cited
+MAS	convex/cht.hpp	owned	cited
+MAS	convex/cht_monotone.hpp	owned	cited
+MAS	convex/cht_monotone_F.hpp	owned	cited
+MAS	convex/dynamic_lichao.hpp	owned	cited
+MAS	convex/extended_lichao_1.hpp	owned	cited
+MAS	convex/extended_lichao_2.hpp	owned	cited
+MAS	convex/fenchel.hpp	owned	cited
+MAS	convex/larsch.hpp	owned	05/027 monotone minima, SMAWK, LARSCH
+MAS	convex/lattice_point_count.hpp	owned	cited
+MAS	convex/lattice_point_sum_polynomial.hpp	owned	cited
+MAS	convex/lattice_point_sum_polynomial_pq.hpp	owned	cited
+MAS	convex/lichao.hpp	owned	02/021 Li Chao tree
+MAS	convex/line_min_function.hpp	adopted	03/041
+MAS	convex/lower_integer_hull.hpp	adopted	03/088
+MAS	convex/maxplus_convolution.hpp	owned	cited
+MAS	convex/minplus_convolution.hpp	owned	cited
+MAS	convex/minplus_convolution_of_triples.hpp	owned	cited
+MAS	convex/monge/check_monge.hpp	owned	05/027 Monge operations
+MAS	convex/monge/monge_dp_update.hpp	owned	05/027 Monge operations
+MAS	convex/monge/monge_matrix_product.hpp	owned	cited
+MAS	convex/monotone_minima.hpp	owned	05/027 Monge operations
+MAS	convex/nth_element_from_sorted_lists.hpp	owned	cited
+MAS	convex/nth_element_from_sorted_matrix.hpp	owned	cited
+MAS	convex/slope_trick/slope_trick_0.hpp	owned	cited
+MAS	convex/slope_trick/slope_trick_1.hpp	owned	cited
+MAS	convex/slope_trick/slope_trick_super.hpp	owned	cited
+MAS	convex/smawk.hpp	owned	05/027 monotone minima, SMAWK, LARSCH
+MAS	game/dyadic_rational.hpp	owned	cited
+MAS	game/number_and_star.hpp	owned	cited
+MAS	mod/O1_inverse.hpp	owned	cited
+MAS	mod/all_inverse.hpp	owned	05/009 inverse table; 05/037 fast factorial
+MAS	mod/barrett.hpp	owned	01/03-08 Barrett reduction
+MAS	mod/binomial.hpp	owned	05/005 and 05/012 binomials
+MAS	mod/binomial_u64.hpp	owned	cited
+MAS	mod/crt3.hpp	owned	cited
+MAS	mod/dynamic_modint.hpp	owned	01/03-08 modint types
+MAS	mod/dynamic_modint_64.hpp	owned	01/03-08 modint types
+MAS	mod/factorial107.hpp	owned	05/009 inverse table; 05/037 fast factorial
+MAS	mod/factorial998.hpp	owned	cited
+MAS	mod/first_mod_range_of_linear.hpp	owned	cited
+MAS	mod/floor_monoid_product.hpp	owned	cited
+MAS	mod/floor_sum_of_linear.hpp	owned	cited
+MAS	mod/floor_sum_of_linear_polynomial.hpp	owned	cited
+MAS	mod/floor_sum_of_linear_polynomial_pq.hpp	owned	cited
+MAS	mod/min_of_linear.hpp	owned	cited
+MAS	mod/mod_inv.hpp	owned	05/009 inverse; 05/001 power
+MAS	mod/mod_inv_u64.hpp	owned	05/009 inverse; 05/001 power
+MAS	mod/mod_kth_root.hpp	owned	cited
+MAS	mod/mod_log.hpp	owned	cited
+MAS	mod/mod_log_u64.hpp	owned	cited
+MAS	mod/mod_pow.hpp	owned	05/009 inverse; 05/001 power
+MAS	mod/mod_pow_u64.hpp	owned	05/009 inverse; 05/001 power
+MAS	mod/mod_sqrt.hpp	owned	05/011 modular square root
+MAS	mod/mod_sum_of_linear.hpp	owned	05/018 floor sums, countModInRange
+MAS	mod/modfast.hpp	adopted	05/054
+MAS	mod/modint.hpp	owned	01/03-08 modint types
+MAS	mod/modint61.hpp	owned	01/03-08 modint types
+MAS	mod/modint_64bit.hpp	owned	01/03-08 modint types
+MAS	mod/modint_common.hpp	owned	cited
+MAS	mod/modular_subset_sum.hpp	owned	cited
+MAS	mod/montgomery_modint.hpp	owned	01/03-08 modint types
+MAS	mod/multiplicative_convolution_mod_2n.hpp	owned	cited
+MAS	mod/multiplicative_convolution_mod_p.hpp	owned	05/065 multiplicative convolution
+MAS	mod/power_table.hpp	owned	cited
+MAS	mod/prefix_sum_of_binom.hpp	owned	cited
+MAS	mod/primitive_root.hpp	owned	cited
+MAS	mod/q_analogue.hpp	owned	cited
+MAS	mod/range_freq_mod.hpp	owned	05/018 floor sums, countModInRange
+MAS	mod/range_freq_of_linear.hpp	owned	05/018 floor sums, countModInRange
+MAS	mod/tetration.hpp	owned	cited
+MAS	new_poly/base.hpp	infra	formal power series base aliases, 05/014
+MAS	nt/EGZ.hpp	owned	cited
+MAS	nt/GF2.hpp	owned	cited
+MAS	nt/all_lcm.hpp	owned	cited
+MAS	nt/array_on_divisors.hpp	owned	cited
+MAS	nt/array_on_floor.hpp	owned	cited
+MAS	nt/convex_floor_sum.hpp	owned	cited
+MAS	nt/coprime_factorization.hpp	owned	cited
+MAS	nt/count_by_factor_type.hpp	owned	cited
+MAS	nt/crt.hpp	owned	cited
+MAS	nt/digit_frequency.hpp	owned	cited
+MAS	nt/digit_sum.hpp	owned	06/031 digit DP and digit sums
+MAS	nt/dirichlet.hpp	adopted	05/032
+MAS	nt/discrete_log.hpp	owned	cited
+MAS	nt/divisors.hpp	owned	cited
+MAS	nt/euler_phi.hpp	owned	05/008 totient functions
+MAS	nt/ext_gcd.hpp	owned	05/001 extended gcd
+MAS	nt/factor.hpp	owned	05/004, 05/006, 05/007 sieve, SPF, factorization
+MAS	nt/factor_interval.hpp	owned	05/004, 05/006, 05/007 sieve, SPF, factorization
+MAS	nt/find_coprime_pair.hpp	owned	cited
+MAS	nt/four_square.hpp	owned	cited
+MAS	nt/gaussian_integers.hpp	owned	cited
+MAS	nt/gcd_convolution.hpp	owned	05/008 and 05/024 divisor transforms, Mobius
+MAS	nt/hurwitz.hpp	owned	cited
+MAS	nt/integer_kth_root.hpp	owned	cited
+MAS	nt/is_prime.hpp	owned	05/004, 05/006, 05/007 sieve, SPF, factorization
+MAS	nt/lcm_convolution.hpp	owned	05/008 and 05/024 divisor transforms, Mobius
+MAS	nt/mertens.hpp	owned	cited
+MAS	nt/mobius_table.hpp	owned	05/008 and 05/024 divisor transforms, Mobius
+MAS	nt/multiplicative_sum.hpp	owned	cited
+MAS	nt/nimber/base.hpp	owned	cited
+MAS	nt/nimber/nimber_impl.hpp	owned	cited
+MAS	nt/nimber/nimber_log.hpp	owned	cited
+MAS	nt/nimber/solve_quadratic.hpp	owned	cited
+MAS	nt/pell_equation.hpp	owned	05/034 Pell equation; search form omitted
+MAS	nt/prime_sum.hpp	owned	05/031 prime counting and sums
+MAS	nt/prime_sum_mod4.hpp	owned	cited
+MAS	nt/prime_sum_mod6.hpp	owned	cited
+MAS	nt/prime_table.hpp	owned	cited
+MAS	nt/pythagorean_triple.hpp	owned	05/034 Pythagorean triples
+MAS	nt/range_rational_count.hpp	owned	05/020 countRationalsInRange, fareyKth
+MAS	nt/rational.hpp	owned	01/11 rational
+MAS	nt/rational_binary_search.hpp	owned	cited
+MAS	nt/sigma_0_sum.hpp	owned	cited
+MAS	nt/spf_table.hpp	owned	05/004, 05/006, 05/007 sieve, SPF, factorization
+MAS	nt/stern_brocot_tree.hpp	adopted	05/020
+MAS	nt/three_square.hpp	owned	05/034 sums of squares and triangular numbers
+MAS	nt/three_triangular.hpp	owned	05/034 sums of squares and triangular numbers
+MAS	nt/two_square.hpp	owned	05/034 sums of squares and triangular numbers
+MAS	nt/zeta.hpp	owned	cited
+MAS	poly/2d/compositional_inverse_2d.hpp	owned	cited
+MAS	poly/2d/convolution2d.hpp	owned	05/013 convolution2d; 05/050 multivariate inverse
+MAS	poly/2d/fps_exp_2d.hpp	owned	cited
+MAS	poly/2d/fps_inv_2d.hpp	owned	05/013 convolution2d; 05/050 multivariate inverse
+MAS	poly/2d/fps_log_2d.hpp	owned	cited
+MAS	poly/2d/fps_pow_1_2d.hpp	adopted	05/050
+MAS	poly/2d/fps_pow_2d.hpp	owned	cited
+MAS	poly/coef_of_rational_fps.hpp	owned	01/19 and 05/015 Bostan-Mori
+MAS	poly/coef_of_rational_fps_2d.hpp	owned	cited
+MAS	poly/composed_product.hpp	owned	cited
+MAS	poly/composed_sum.hpp	owned	cited
+MAS	poly/composition.hpp	owned	cited
+MAS	poly/composition_f_1_minus_ex.hpp	owned	cited
+MAS	poly/composition_f_a_plus_bx.hpp	owned	05/040 composition family
+MAS	poly/composition_f_a_plus_bx_div_c_plus_dx.hpp	owned	cited
+MAS	poly/composition_f_ex.hpp	owned	cited
+MAS	poly/composition_f_ex_minus_1.hpp	owned	cited
+MAS	poly/composition_f_log_1_minus_x.hpp	owned	cited
+MAS	poly/composition_f_x_plus_1x.hpp	adopted	05/040
+MAS	poly/compositional_inverse.hpp	owned	05/040 composition family
+MAS	poly/compositional_inverse_old.hpp	owned	05/040 composition family
+MAS	poly/convolution.hpp	owned	cited
+MAS	poly/convolution_all.hpp	owned	05/014 productTree
+MAS	poly/convolution_fft.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/convolution_huge.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/convolution_karatsuba.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/convolution_leq.hpp	owned	cited
+MAS	poly/convolution_mod_2.hpp	owned	cited
+MAS	poly/convolution_naive.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/convolution_u64.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/count_terms.hpp	infra	counts nonzero terms, no operation
+MAS	poly/differentiate.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/egf_convolution.hpp	owned	05/014 egf product, a scaled convolution
+MAS	poly/fft.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/find_roots_of_polynomial.hpp	owned	05/046 and 01/19 roots modulo a prime
+MAS	poly/fps_div.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/fps_exp.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/fps_inv.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/fps_log.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/fps_pow.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/fps_sqrt.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/from_log_differentiation.hpp	adopted	05/051
+MAS	poly/integrate.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/lagrange_interpolate_iota.hpp	owned	cited
+MAS	poly/middle_product.hpp	owned	01/19 and 05/013 middle product
+MAS	poly/mod_2/convolution.hpp	owned	cited
+MAS	poly/mod_2/fps_inv.hpp	owned	cited
+MAS	poly/mod_2/power_projection.hpp	adopted	05/065
+MAS	poly/multipoint.hpp	owned	05/022 multipoint evaluation
+MAS	poly/multipoint_evaluation_for_prefix_product.hpp	owned	cited
+MAS	poly/multivar_convolution.hpp	owned	05/050 multivariate convolution
+MAS	poly/multivar_convolution_cyclic.hpp	owned	05/050 multivariate convolution
+MAS	poly/ntt.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/ntt_doubling.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/online/online_convolution.hpp	owned	cited
+MAS	poly/online/online_convolution_garner.hpp	owned	cited
+MAS	poly/online/online_division.hpp	owned	cited
+MAS	poly/online/online_exp.hpp	owned	cited
+MAS	poly/online/online_exp_garner.hpp	owned	05/052 relaxed exp
+MAS	poly/online/online_inv.hpp	owned	cited
+MAS	poly/online/online_log.hpp	owned	cited
+MAS	poly/online/online_pow.hpp	owned	cited
+MAS	poly/online/online_square.hpp	owned	cited
+MAS	poly/partial_frac_decomposition_1.hpp	owned	cited
+MAS	poly/poly_divmod.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/poly_gcd.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/poly_mod_pow.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/poly_taylor_shift.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/power_projection.hpp	owned	cited
+MAS	poly/prefix_product_of_poly.hpp	owned	cited
+MAS	poly/prefix_sum_of_polynomial.hpp	owned	05/014 prefixSumOfPolynomial
+MAS	poly/product_of_f_rk_x.hpp	owned	05/014 product of f(r^k x)
+MAS	poly/product_of_one_minus_xn.hpp	omitted	recorded note on rows 05/012 and 05/040 subsetSumCount
+MAS	poly/product_of_one_plus_xn.hpp	omitted	recorded note on rows 05/012 and 05/040 subsetSumCount
+MAS	poly/product_of_pow_of_linear.hpp	owned	cited
+MAS	poly/schroder.hpp	adopted	05/040
+MAS	poly/simd_ntt.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/slice_rational_fps.hpp	owned	05/014 and 01/19 series and polynomial basics
+MAS	poly/sparse_exp_of_div.hpp	owned	cited
+MAS	poly/sum_of_C_negative.hpp	adopted	05/012
+MAS	poly/sum_of_exp_bx.hpp	owned	01/19 transposedEvalMulti
+MAS	poly/sum_of_power_of_roots.hpp	owned	05/014 powerSumsOfRoots
+MAS	poly/sum_of_rationals.hpp	owned	cited
+MAS	poly/transposed_ntt.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/typical_divide_conquer.hpp	adopted	05/014
+MAS	random/random_matrix.hpp	infra	random test generators, 09-Contest Testing
+MAS	random/random_polygon.hpp	infra	random test generators, 09-Contest Testing
+MAS	seq/famous/bell_number.hpp	owned	05/012 and 05/005 famous counting sequences
+MAS	seq/famous/bell_number_large.hpp	owned	05/012 and 05/005 famous counting sequences
+MAS	seq/famous/catalan_convolution.hpp	owned	cited
+MAS	seq/famous/eulerian_number.hpp	owned	05/012 and 05/005 famous counting sequences
+MAS	seq/famous/partition_number.hpp	owned	05/012 and 05/005 famous counting sequences
+MAS	seq/famous/stirling_number_1.hpp	adopted	05/012
+MAS	seq/famous/stirling_number_2.hpp	owned	05/012 and 05/005 famous counting sequences
+MAS	seq/interpolate_poly_exp.hpp	owned	05/038 polynomial times exponential sums
+MAS	seq/interpolate_poly_exp_sum.hpp	owned	05/038 polynomial times exponential sums
+MAS	seq/limit_poly_exp_sum.hpp	owned	05/038 polynomial times exponential sums
+MAS	setfunc/all_k_subset.hpp	owned	06/012 forEachCombinationSubmask
+MAS	setfunc/and_convolution.hpp	owned	05/024 bitwise transforms, convolutions
+MAS	setfunc/bitwise_transform.hpp	owned	05/024 bitwise transforms, convolutions
+MAS	setfunc/boolean_range_add_point_get.hpp	owned	cited
+MAS	setfunc/count_surjection.hpp	owned	cited
+MAS	setfunc/division_free_xor_convolution.hpp	owned	cited
+MAS	setfunc/hadamard.hpp	owned	05/024 bitwise transforms, convolutions
+MAS	setfunc/maxmin_partition.hpp	adopted	06/032
+MAS	setfunc/online/online_or_convolution.hpp	owned	cited
+MAS	setfunc/online/online_subset_mobius.hpp	owned	cited
+MAS	setfunc/online/online_subset_zeta.hpp	owned	cited
+MAS	setfunc/or_convolution.hpp	owned	05/024 bitwise transforms, convolutions
+MAS	setfunc/power_projection_of_sps.hpp	adopted	05/066
+MAS	setfunc/ranked_zeta.hpp	owned	cited
+MAS	setfunc/sperner.hpp	owned	cited
+MAS	setfunc/sps_composition.hpp	owned	cited
+MAS	setfunc/sps_exp.hpp	owned	cited
+MAS	setfunc/sps_inv.hpp	owned	cited
+MAS	setfunc/sps_log.hpp	owned	05/066 set power series
+MAS	setfunc/subset_convolution.hpp	owned	05/066 set power series
+MAS	setfunc/xor_convolution.hpp	owned	05/024 bitwise transforms, convolutions
+MAS	setfunc/xor_submask_lower_bound.hpp	owned	cited
+MAS	setfunc/zeta.hpp	owned	05/024 bitwise transforms, convolutions
+NYA	dp/concave-min-plus-convolution.hpp	owned	cited
+NYA	fps/arbitrary-fps.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/berlekamp-massey.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/composite-exp.hpp	owned	cited
+NYA	fps/differential-equation.hpp	owned	cited
+NYA	fps/dual-fps.hpp	infra	dual-number wrapper; 05/017 owns differentiation
+NYA	fps/fast-interpolate.hpp	owned	cited
+NYA	fps/fast-multieval.hpp	owned	cited
+NYA	fps/fft2d.hpp	owned	05/013 convolution2d
+NYA	fps/find-p-recursive.hpp	owned	05/051 P-recursive recurrence finding
+NYA	fps/formal-power-series.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/fps-circular.hpp	owned	05/013 and 05/050 cyclic convolution
+NYA	fps/fps-composition-fast-old.hpp	owned	05/040 composition and inverse
+NYA	fps/fps-composition-old.hpp	owned	05/040 composition and inverse
+NYA	fps/fps-composition.hpp	owned	05/040 composition and inverse
+NYA	fps/fps-compositional-inverse.hpp	owned	05/040 composition and inverse
+NYA	fps/fps-famous-series.hpp	owned	cited
+NYA	fps/fps-fraction.hpp	adopted	05/014
+NYA	fps/fps-sqrt.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/fps-utility.hpp	owned	05/014 productTree; rest series basics
+NYA	fps/fualhuber.hpp	owned	05/014 prefixSumOfPolynomial
+NYA	fps/inversion-formula.hpp	owned	05/014 and 05/040; second implementation
+NYA	fps/kitamasa.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/lagrange-interpolation-point.hpp	owned	05/022 multipoint, interpolation, shift
+NYA	fps/middle-product.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/mod-pow.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/multipoint-evaluation.hpp	owned	05/022 multipoint, interpolation, shift
+NYA	fps/multivariate-fps.hpp	owned	05/050 multivariate power series
+NYA	fps/newton-method.hpp	owned	cited
+NYA	fps/nth-term.hpp	owned	cited
+NYA	fps/ntt-friendly-fps.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/online-fps.hpp	owned	cited
+NYA	fps/partial-fraction-decomposition.hpp	owned	cited
+NYA	fps/pascal-matrix.hpp	owned	05/044 blackBoxPascal
+NYA	fps/polynomial-gcd.hpp	owned	05/014, 05/015, 01/19 series basics
+NYA	fps/polynomial-interpolation.hpp	owned	05/022 multipoint, interpolation, shift
+NYA	fps/pow-enumerate.hpp	owned	cited
+NYA	fps/root-finding.hpp	owned	05/046 and 01/19 roots modulo a prime
+NYA	fps/sample-point-shift.hpp	owned	05/022 multipoint, interpolation, shift
+NYA	fps/sparse-fps.hpp	owned	05/014 sparse series operations
+NYA	fps/stirling-matrix.hpp	owned	cited
+NYA	fps/sum-of-exponential-times-poly.hpp	owned	05/038 polynomial times exponential sums
+NYA	fps/taylor-shift.hpp	owned	01/19 Taylor shift
+NYA	game/surreal-number.hpp	owned	cited
+NYA	internal/internal-math.hpp	owned	05/001 gcd; 05/009 inverse
+NYA	math-fast/binary-search.hpp	omitted	fast_bs form; recorded infra note
+NYA	math-fast/gcd.hpp	owned	05/001 gcd; 05/009 inverse
+NYA	math-fast/inv-o1.hpp	owned	cited
+NYA	math-fast/inv.hpp	owned	05/001 gcd; 05/009 inverse
+NYA	math-fast/mat-prod-strassen.hpp	owned	01/13 and 05/016 matrix product, elimination
+NYA	math-fast/radix-sort.hpp	owned	06/011 radix sort
+NYA	math-fast/subset-convolution.hpp	owned	05/066 subset convolution
+NYA	math-fast/vectorize-modint.hpp	infra	SIMD wrappers; 01/03-08
+NYA	math/affine-transformation.hpp	owned	02/000 affine monoid
+NYA	math/bigint-all.hpp	owned	01/09 bigint
+NYA	math/bigint-binary.hpp	owned	01/09 bigint
+NYA	math/bigint-garner.hpp	owned	cited
+NYA	math/bigint-gcd.hpp	owned	01/09 bigint
+NYA	math/bigint-rational.hpp	owned	01/09 bigint
+NYA	math/bigint-to-hex.hpp	owned	01/09 bigint
+NYA	math/bigint.hpp	owned	01/09 bigint
+NYA	math/constexpr-primitive-root.hpp	owned	05/011 primitive root
+NYA	math/elementary-function.hpp	owned	05/009 power and inverse tables
+NYA	math/enumerate-convex.hpp	owned	cited
+NYA	math/enumerate-quotient.hpp	owned	cited
+NYA	math/f2.hpp	owned	02/062 linear basis over GF(2)
+NYA	math/float-binomial.hpp	owned	cited
+NYA	math/floor-sum.hpp	owned	cited
+NYA	math/garner.hpp	owned	05/010 Garner
+NYA	math/gaussian-integer.hpp	owned	cited
+NYA	math/gray-code.hpp	owned	cited
+NYA	math/grundy-number.hpp	owned	05/025 Grundy values
+NYA	math/inv-mod.hpp	owned	05/001 gcd; 05/009 inverse
+NYA	math/isqrt.hpp	owned	cited
+NYA	math/kth-root-integral.hpp	owned	cited
+NYA	math/nimber-to-field.hpp	owned	cited
+NYA	math/nimber.hpp	owned	cited
+NYA	math/primitive-root-ll.hpp	owned	05/011 primitive root
+NYA	math/rational-binomial.hpp	owned	cited
+NYA	math/rational-fps.hpp	owned	05/014 rational series, exact field coefficients
+NYA	math/rational.hpp	owned	01/11 rational
+NYA	math/sat-solver.hpp	owned	cited
+NYA	math/semiring-linear-recursive.hpp	owned	05/015 linearRecurrenceSemiring
+NYA	math/semiring.hpp	owned	05/053 semirings
+NYA	math/stern-brocot-tree-binary-search.hpp	owned	cited
+NYA	math/stern-brocot-tree.hpp	owned	cited
+NYA	math/sweep-restore.hpp	owned	02/062 linear basis over GF(2)
+NYA	math/sweep.hpp	owned	02/062 linear basis over GF(2)
+NYA	math/two-sat.hpp	owned	cited
+NYA	math/two-square.hpp	owned	cited
+NYA	matrix/black-box-linear-algebra.hpp	owned	cited
+NYA	matrix/characteristric-polynomial.hpp	owned	05/044 characteristic polynomial
+NYA	matrix/determinant-arbitrary-mod.hpp	owned	05/016 determinant for any modulus
+NYA	matrix/f2-matrix.hpp	owned	01/15 bit matrix
+NYA	matrix/gauss-elimination.hpp	owned	01/13 and 05/016 dense matrix algebra
+NYA	matrix/hafnian.hpp	owned	05/048 hafnian
+NYA	matrix/inverse-matrix.hpp	owned	01/13 and 05/016 dense matrix algebra
+NYA	matrix/linear-equation-hashmap.hpp	owned	01/17 sparseGauss
+NYA	matrix/linear-equation.hpp	owned	01/13 and 05/016 dense matrix algebra
+NYA	matrix/matrix-fast.hpp	owned	01/13 and 05/016 dense matrix algebra
+NYA	matrix/matrix-tree.hpp	owned	05/023 matrix-tree theorem
+NYA	matrix/matrix.hpp	owned	01/13 and 05/016 dense matrix algebra
+NYA	matrix/polynomial-matrix-determinant.hpp	owned	cited
+NYA	matrix/polynomial-matrix-prefix-prod.hpp	owned	cited
+NYA	modint/adjunction-modint.hpp	adopted	05/057
+NYA	modint/arbitrary-modint.hpp	owned	01/03-08 modint types
+NYA	modint/arbitrary-montgomery-modint.hpp	owned	01/03-08 modint types
+NYA	modint/barrett-reduction.hpp	owned	01/03-08 modint types
+NYA	modint/modint-2-61m1.hpp	owned	01/03-08 modint types
+NYA	modint/modint-cpp11.hpp	owned	01/03-08 modint types
+NYA	modint/modint.hpp	owned	01/03-08 modint types
+NYA	modint/montgomery-modint.hpp	owned	01/03-08 modint types
+NYA	modint/simd-montgomery.hpp	infra	SIMD wrappers; 01/03-08
+NYA	modint/vectorize-modint.hpp	infra	SIMD wrappers; 01/03-08
+NYA	modulo/arbitrary-mod-binomial-large.hpp	owned	05/012 binomials for any modulus
+NYA	modulo/arbitrary-mod-binomial.hpp	owned	05/012 binomials for any modulus
+NYA	modulo/binomial-table.hpp	owned	cited
+NYA	modulo/binomial.hpp	owned	cited
+NYA	modulo/factorial.hpp	owned	cited
+NYA	modulo/fastpow.hpp	owned	05/009 power table
+NYA	modulo/gauss-elimination-fast.hpp	owned	01/13 and 05/016 matrix product, elimination
+NYA	modulo/mod-kth-root.hpp	owned	05/011 modular k-th root
+NYA	modulo/mod-log.hpp	owned	cited
+NYA	modulo/mod-sqrt.hpp	owned	05/011 modular square root
+NYA	modulo/multipoint-binomial-sum.hpp	owned	05/012 binomialPrefixSumQueries
+NYA	modulo/quadratic-equation.hpp	owned	cited
+NYA	modulo/strassen.hpp	owned	01/13 and 05/016 matrix product, elimination
+NYA	modulo/tetration.hpp	owned	cited
+NYA	multiplicative-function/count-square-free.hpp	owned	05/031 squarefreeCount
+NYA	multiplicative-function/divisor-multiple-transform.hpp	owned	05/008 and 05/024 divisor transforms, gcd convolution
+NYA	multiplicative-function/enamurate-multiplicative-function.hpp	owned	05/008 multiplicativeTable
+NYA	multiplicative-function/enumerate-sum-of-multiplicative-function.hpp	owned	05/031 multiplicative and prime sums
+NYA	multiplicative-function/gcd-convolution.hpp	owned	05/008 and 05/024 divisor transforms, gcd convolution
+NYA	multiplicative-function/mf-famous-series.hpp	owned	05/008 multiplicativeTable
+NYA	multiplicative-function/prime-counting-faster.hpp	owned	05/031 multiplicative and prime sums
+NYA	multiplicative-function/prime-counting-o2d3.hpp	owned	05/031 multiplicative and prime sums
+NYA	multiplicative-function/prime-counting.hpp	owned	05/031 multiplicative and prime sums
+NYA	multiplicative-function/sum-of-multiplicative-function.hpp	owned	05/031 multiplicative and prime sums
+NYA	multiplicative-function/sum-of-totient.hpp	owned	05/031 multiplicative and prime sums
+NYA	ntt/arbitrary-ntt-mod18446744069414584321.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/arbitrary-ntt.hpp	owned	cited
+NYA	ntt/chirp-z.hpp	owned	cited
+NYA	ntt/complex-fft.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/convolution-large.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/cooley-tukey-ntt.hpp	owned	cited
+NYA	ntt/karatsuba.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/multidimensional-ntt.hpp	adopted	05/024
+NYA	ntt/multiplicative-convolution-mod-p.hpp	owned	05/065 multiplicative convolution
+NYA	ntt/multivariate-circular-convolution.hpp	owned	05/050 multivariate convolution
+NYA	ntt/multivariate-multiplication.hpp	owned	05/050 multivariate convolution
+NYA	ntt/ntt-64bit.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/ntt-avx2.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/ntt-cpp11.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/ntt-sse42.hpp	owned	05/013 and 01/19 transforms
+NYA	ntt/ntt.hpp	owned	cited
+NYA	ntt/rader-ntt.hpp	owned	cited
+NYA	ntt/relaxed-convolution.hpp	owned	05/052 relaxed convolution
+NYA	ntt/schoenhage-strassen-radix2.hpp	owned	cited
+NYA	prime/factor-enumerate.hpp	owned	05/004 smallest prime factor sieve
+NYA	prime/fast-factorize.hpp	owned	cited
+NYA	prime/miller-rabin.hpp	owned	05/007 primality
+NYA	prime/osak.hpp	owned	05/004 smallest prime factor sieve
+NYA	prime/prime-enumerate.hpp	owned	cited
+NYA	prime/prime-sieve.hpp	owned	05/004 sieve
+NYA	set-function/and-convolution.hpp	owned	05/024 bitwise transforms
+NYA	set-function/or-convolution.hpp	owned	05/024 bitwise transforms
+NYA	set-function/polynomial-composite-set-power-series.hpp	owned	05/066 set power series
+NYA	set-function/subset-convolution.hpp	owned	05/066 set power series
+NYA	set-function/walsh-hadamard-transform.hpp	owned	05/024 bitwise transforms
+NYA	set-function/xor-convolution.hpp	owned	05/024 bitwise transforms
+NYA	set-function/zeta-mobius-transform.hpp	owned	05/024 bitwise transforms
+EI	dp/min-plus-convolution-concave-arbitary.hpp	owned	05/027 min-plus convolution
+EI	dp/min-plus-convolution-convex-arbitary.hpp	owned	05/027 min-plus convolution
+EI	math/combinatorics/arbitrary-mod-int.hpp	owned	01/03-08 modint types
+EI	math/combinatorics/bell-number.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/combinatorics/binomial-table.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/combinatorics/binomial.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/combinatorics/count-bounded-increasing-sequences.hpp	owned	05/067 bounded monotone sequences
+EI	math/combinatorics/enumeration.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/combinatorics/factorial.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/combinatorics/lagrange-polynomial-2.hpp	owned	cited
+EI	math/combinatorics/lagrange-polynomial-3.hpp	owned	05/022 sample-point interpolation and shift
+EI	math/combinatorics/lagrange-polynomial.hpp	owned	05/022 sample-point interpolation and shift
+EI	math/combinatorics/mod-log.hpp	owned	05/011 discrete logarithm
+EI	math/combinatorics/mod-pow.hpp	owned	05/001 power
+EI	math/combinatorics/mod-sqrt.hpp	owned	05/011 modular square root
+EI	math/combinatorics/mod-tetration.hpp	owned	cited
+EI	math/combinatorics/modint-2-61m1.hpp	owned	01/03-08 modint types
+EI	math/combinatorics/montgomery-mod-int.hpp	owned	01/03-08 modint types
+EI	math/combinatorics/montmort.hpp	owned	cited
+EI	math/combinatorics/partition-table.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/combinatorics/sample-point-shift.hpp	owned	05/022 sample-point interpolation and shift
+EI	math/combinatorics/stirling-number-second.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/combinatorics/sum-of-arithmetic-sequence.hpp	owned	cited
+EI	math/combinatorics/vectorize-mod-int.hpp	infra	SIMD wrapper
+EI	math/fft/arbitrary-mod-convolution-long.hpp	owned	05/013 convolution
+EI	math/fft/arbitrary-mod-convolution.hpp	owned	05/013 convolution
+EI	math/fft/bitwise-and-convolution.hpp	owned	05/024 bitwise transforms
+EI	math/fft/bitwise-or-convolution.hpp	owned	05/024 bitwise transforms
+EI	math/fft/bitwise-xor-convolution.hpp	owned	05/024 bitwise transforms
+EI	math/fft/fast-fourier-transform.hpp	owned	05/013 convolution
+EI	math/fft/fast-walsh-hadamard-transform.hpp	owned	05/024 bitwise transforms
+EI	math/fft/number-theoretic-transform-friendly-mod-int.hpp	owned	05/013 convolution
+EI	math/fft/number-theoretic-transform.hpp	owned	05/013 convolution
+EI	math/fft/subset-convolution.hpp	owned	05/066 subset convolution
+EI	math/fft/subset-zeta-moebius-transform.hpp	owned	05/024 bitwise transforms
+EI	math/fft/superset-zeta-moebius-transform-simd.hpp	owned	05/024 bitwise transforms
+EI	math/fft/superset-zeta-moebius-transform.hpp	owned	05/024 bitwise transforms
+EI	math/fps/bell.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/fps/berlekamp-massey.hpp	owned	01/19 and 05/015 linear recurrences
+EI	math/fps/bernoulli.hpp	owned	cited
+EI	math/fps/binomial-prefix-sum.hpp	owned	cited
+EI	math/fps/coeff-of-rational-function.hpp	owned	cited
+EI	math/fps/composition-of-formal-power-series.hpp	owned	05/040 composition and inverse
+EI	math/fps/compositional-inverse-of-formal-power-series.hpp	owned	05/040 composition and inverse
+EI	math/fps/count-subset-sum.hpp	owned	05/012 subsetSumCount
+EI	math/fps/enumerate-coefficients-of-powers.hpp	owned	05/052 powerProjection
+EI	math/fps/eulerian.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/fps/formal-power-series-friendly-ntt.hpp	owned	05/014 and 01/19 series basics
+EI	math/fps/formal-power-series.hpp	owned	05/014 and 01/19 series basics
+EI	math/fps/kth-term-of-linearly-recurrent-sequence.hpp	owned	01/19 and 05/015 linear recurrences
+EI	math/fps/multipoint-evaluation.hpp	owned	05/022 multipoint and interpolation
+EI	math/fps/partition.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/fps/polynomial-interpolation.hpp	owned	05/022 multipoint and interpolation
+EI	math/fps/sparse-matrix.hpp	owned	05/044 sparse matrix
+EI	math/fps/stirling-first.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/fps/stirling-second.hpp	owned	05/012 and 05/005 famous counting sequences
+EI	math/fps/subproduct-tree.hpp	owned	cited
+EI	math/matrix/binary-basis.hpp	owned	cited
+EI	math/matrix/matrix.hpp	owned	01/13 matrix
+EI	math/matrix/square-matrix.hpp	owned	01/13 matrix
+EI	math/number-theory/convert-base.hpp	owned	cited
+EI	math/number-theory/divisor.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/enumerate-primes.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/enumerate-quotients.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/euler-phi-table.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/euler-phi.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/extgcd.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/fast-prime-factorization.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/is-prime.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/kth-root-integer.hpp	owned	cited
+EI	math/number-theory/moebius-mu-table.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/prime-count.hpp	owned	cited
+EI	math/number-theory/prime-factor.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/prime-table.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
+EI	math/number-theory/sum-of-floor-of-linear.hpp	owned	05/018 floor sum
+EI	math/rational/rational.hpp	owned	01/11 rational
+EI	other/random-number-generator.hpp	infra	random generator, 09-Contest Testing
+HIT	combinatorics/hook_length_formula.hpp	owned	cited
+HIT	convolution/convolution_on_tree.hpp	adopted	04/014
+HIT	convolution/convolutive_translation_2d.hpp	owned	cited
+HIT	convolution/fft_arbitrary_mod.hpp	owned	05/013, 05/024, 05/050 convolutions
+HIT	convolution/fft_double.hpp	owned	05/013, 05/024, 05/050 convolutions
+HIT	convolution/hadamard.hpp	owned	05/013, 05/024, 05/050 convolutions
+HIT	convolution/multivar_ntt.hpp	owned	05/013, 05/024, 05/050 convolutions
+HIT	convolution/ntt.hpp	owned	cited
+HIT	convolution/relaxed_multiplication.hpp	owned	05/052 relaxed convolution
+HIT	convolution/semirelaxed_multiplication.hpp	owned	05/052 relaxed convolution
+HIT	formal_power_series/coeff_of_rational_function.hpp	owned	01/19 and 05/015 Bostan-Mori
+HIT	formal_power_series/factorial_power.hpp	adopted	05/022
+HIT	formal_power_series/formal_power_series.hpp	owned	05/014 and 01/19 series basics
+HIT	formal_power_series/lagrange_interpolation.hpp	owned	05/022 multipoint and interpolation
+HIT	formal_power_series/linear_recurrence.hpp	owned	cited
+HIT	formal_power_series/multipoint_evaluation.hpp	owned	05/022 multipoint and interpolation
+HIT	formal_power_series/polynomial_divmod.hpp	owned	05/014 and 01/19 series basics
+HIT	formal_power_series/sparse_fps.hpp	owned	05/014 and 01/19 series basics
+HIT	formal_power_series/sum_of_exponential_times_polynomial.hpp	owned	05/038 polynomial times exponential sums
+HIT	formal_power_series/sum_of_exponential_times_polynomial_limit.hpp	owned	05/038 polynomial times exponential sums
+HIT	linear_algebra_matrix/blackbox_algorithm.hpp	owned	05/044 black-box linear algebra
+HIT	linear_algebra_matrix/blackbox_matrices.hpp	owned	05/044 black-box linear algebra
+HIT	linear_algebra_matrix/characteristic_poly.hpp	owned	05/044 characteristic polynomial
+HIT	linear_algebra_matrix/circular_binary_expansion.hpp	adopted	05/070
+HIT	linear_algebra_matrix/determinant_of_first_degree_poly_mat.hpp	owned	cited
+HIT	linear_algebra_matrix/f2_linear_space.hpp	owned	cited
+HIT	linear_algebra_matrix/hafnian.hpp	owned	05/048 hafnian and pfaffian
+HIT	linear_algebra_matrix/hessenberg_reduction.hpp	owned	cited
+HIT	linear_algebra_matrix/hessenberg_system.hpp	owned	cited
+HIT	linear_algebra_matrix/levinson.hpp	owned	01/13 toeplitzSolve
+HIT	linear_algebra_matrix/linalg_bitset.hpp	owned	01/13, 01/15, 05/016 matrix algebra
+HIT	linear_algebra_matrix/linalg_longlong.hpp	owned	01/13, 01/15, 05/016 matrix algebra
+HIT	linear_algebra_matrix/matrix.hpp	owned	01/13, 01/15, 05/016 matrix algebra
+HIT	linear_algebra_matrix/pfaffian.hpp	owned	05/048 hafnian and pfaffian
+HIT	linear_algebra_matrix/system_of_linear_equations.hpp	owned	01/13, 01/15, 05/016 matrix algebra
+HIT	linear_algebra_matrix/upper_triangular_matrix.hpp	owned	01/13 static matrix, special case
+HIT	modint.hpp	owned	cited
+HIT	number/acl_modint.hpp	owned	01/03-08 modint types
+HIT	number/arithmetic_cumsum.hpp	adopted	05/032
+HIT	number/bare_mod_algebra.hpp	owned	01/03-08 modint types
+HIT	number/big_combination_logarithm.hpp	owned	cited
+HIT	number/binary_gcd.hpp	owned	05/001 binary gcd
+HIT	number/bs_sieve.hpp	owned	cited
+HIT	number/combination.hpp	owned	05/012 binomials
+HIT	number/count_primes.hpp	owned	05/031 prime counting
+HIT	number/cyclotomic_polynomials.hpp	adopted	05/014
+HIT	number/discrete_logarithm.hpp	owned	cited
+HIT	number/dual_number.hpp	owned	05/017 dual numbers
+HIT	number/dyadic_rational.hpp	owned	cited
+HIT	number/enumerate_partitions.hpp	owned	cited
+HIT	number/euler_totient_phi.hpp	owned	05/008 totient
+HIT	number/factorize.hpp	owned	cited
+HIT	number/gaussian_integer.hpp	owned	cited
+HIT	number/min_max_semiring.hpp	owned	cited
+HIT	number/min_plus_semiring.hpp	owned	cited
+HIT	number/modint_mersenne61.hpp	owned	01/03-08 modint types
+HIT	number/modint_runtime.hpp	owned	01/03-08 modint types
+HIT	number/nimber.hpp	owned	cited
+HIT	number/pow_mod.hpp	owned	05/001 power; 05/011 primitive root
+HIT	number/primitive_root.hpp	owned	05/001 power; 05/011 primitive root
+HIT	number/rational_approximation.hpp	owned	05/020 rational approximation
+HIT	number/sieve.hpp	owned	cited
+HIT	number/sqrt_mod.hpp	owned	05/011 modular square root
+HIT	number/square_sums.hpp	owned	cited
+HIT	number/stern_brocot_tree.hpp	owned	cited
+HIT	number/zeta_moebius_transform.hpp	owned	cited
+HIT	rational/rational_number.hpp	owned	01/11 rational, infinity form
+HIT	set_power_series/subset_convolution.hpp	owned	05/066 set power series
+HIT	multithread/parallel_runner.hpp	infra	thread runner, no operation
+NOSHI	algorithm/concave_max_plus_convolution.cpp	owned	cited
+NOSHI	algorithm/divisor_mobius_transform.cpp	owned	05/008 divisor and multiple transforms
+NOSHI	algorithm/divisor_zeta_transform.cpp	owned	05/008 divisor and multiple transforms
+NOSHI	algorithm/max_plus_convolution.cpp	owned	cited
+NOSHI	algorithm/multiple_mobius_transform.cpp	owned	05/008 divisor and multiple transforms
+NOSHI	algorithm/multiple_zeta_transform.cpp	owned	05/008 divisor and multiple transforms
+NOSHI	algorithm/subset_mobius_transform.cpp	owned	05/024 subset and superset transforms
+NOSHI	algorithm/subset_zeta_transform.cpp	owned	05/024 subset and superset transforms
+NOSHI	algorithm/superset_mobius_transform.cpp	owned	05/024 subset and superset transforms
+NOSHI	algorithm/superset_zeta_transform.cpp	owned	05/024 subset and superset transforms
+SUI	library/algebra/field/nimber.hpp	owned	05/047 nimber
+SUI	library/algebra/monoid/affine.hpp	owned	02/000 affine and clamp monoids
+SUI	library/algebra/monoid/affine_clamp.hpp	owned	02/000 affine and clamp monoids
+SUI	library/algorithm/inversion_number.hpp	owned	06/008 inversion count
+SUI	library/convolution/and_convolution.hpp	owned	05/024 bitwise convolutions
+SUI	library/convolution/arbitrary_mod_convolution.hpp	owned	05/013 convolution
+SUI	library/convolution/array_subset_convolution.hpp	owned	05/066 subset convolution
+SUI	library/convolution/convolution.hpp	owned	cited
+SUI	library/convolution/convolution_2_64.hpp	owned	05/013 convolution
+SUI	library/convolution/convolution_large.hpp	owned	05/013 convolution
+SUI	library/convolution/convolution_naive.hpp	owned	05/013 convolution
+SUI	library/convolution/dirichlet_convolution.hpp	adopted	05/008
+SUI	library/convolution/gcd_convolution.hpp	owned	05/024 gcd and lcm convolution
+SUI	library/convolution/lcm_convolution.hpp	owned	05/024 gcd and lcm convolution
+SUI	library/convolution/min_plus_convolution.hpp	owned	cited
+SUI	library/convolution/multi_variate_convolution.hpp	owned	05/050 multivariate convolution
+SUI	library/convolution/multi_variate_convolution_circular.hpp	owned	05/050 multivariate convolution
+SUI	library/convolution/multiplicative_convolution_mod_2^n.hpp	owned	cited
+SUI	library/convolution/or_convolution.hpp	owned	05/024 bitwise convolutions
+SUI	library/convolution/polynomial_eval.hpp	owned	cited
+SUI	library/convolution/polynomial_eval_multipoint_eval.hpp	owned	cited
+SUI	library/convolution/relaxed_convolution.hpp	owned	cited
+SUI	library/convolution/relaxed_convolution_ntt.hpp	owned	05/052 relaxed convolution
+SUI	library/convolution/semi_relaxed_convolution.hpp	owned	cited
+SUI	library/convolution/semi_relaxed_convolution_ntt.hpp	owned	05/052 relaxed convolution
+SUI	library/convolution/subset_convolution.hpp	owned	05/066 subset convolution
+SUI	library/convolution/xor_convolution.hpp	owned	05/024 bitwise convolutions
+SUI	library/dp/number_of_subsequences.hpp	owned	cited
+SUI	library/linear_algebra/array_matrix.hpp	owned	01/13 and 05/016 dense matrix algebra
+SUI	library/linear_algebra/characteristic_polynomial.hpp	owned	05/044 characteristic polynomial
+SUI	library/linear_algebra/circulant_matrix.hpp	owned	cited
+SUI	library/linear_algebra/count_spanning_trees.hpp	owned	05/023 matrix-tree theorem
+SUI	library/linear_algebra/gaussian_elimination.hpp	owned	01/13 and 05/016 dense matrix algebra
+SUI	library/linear_algebra/gaussian_elimination_f2.hpp	owned	01/15 bit matrix
+SUI	library/linear_algebra/hafnian.hpp	owned	05/048 hafnian
+SUI	library/linear_algebra/hessenberg_reduction.hpp	owned	cited
+SUI	library/linear_algebra/matrix.hpp	owned	01/13 and 05/016 dense matrix algebra
+SUI	library/linear_algebra/matrix_f2.hpp	owned	01/15 bit matrix
+SUI	library/linear_algebra/xor_base.hpp	owned	cited
+SUI	library/math/array_set_power_series.hpp	owned	05/066 set power series
+SUI	library/math/bigint.hpp	owned	01/09 bigint
+SUI	library/math/binomial_coefficient_sum.hpp	owned	cited
+SUI	library/math/factorial.hpp	owned	05/005 factorials
+SUI	library/math/factorial_embeded.hpp	owned	05/005 factorials
+SUI	library/math/factorial_large.hpp	owned	cited
+SUI	library/math/inv_mods.hpp	owned	05/009 inverse and power tables
+SUI	library/math/modint_extension.hpp	infra	modint helper aliases
+SUI	library/math/pow_mods.hpp	owned	05/009 inverse and power tables
+SUI	library/math/product_of_differences.hpp	adopted	05/022
+SUI	library/math/set_power_series.hpp	owned	cited
+SUI	library/math/sum_i^d_r^i.hpp	owned	05/038 polynomial times exponential sums
+SUI	library/math/unsigned_bigint.hpp	owned	01/09 bigint
+SUI	library/math/util.hpp	adopted	05/067
+SUI	library/number/barrett_reduction.hpp	owned	01/03-08 modint types
+SUI	library/number/bezout_equation.hpp	owned	05/003 linear Diophantine box
+SUI	library/number/count_square_free.hpp	owned	05/031 squarefreeCount
+SUI	library/number/deterministic_miller_rabin.hpp	owned	05/007 primality and factorization
+SUI	library/number/deterministic_miller_rabin_simd.hpp	owned	05/007 primality and factorization
+SUI	library/number/discrete_logarithm.hpp	owned	cited
+SUI	library/number/enumerate_quotient.hpp	owned	05/018 quotient ranges
+SUI	library/number/ext_gcd.hpp	owned	05/001 extended gcd
+SUI	library/number/factorial_number.hpp	adopted	06/007
+SUI	library/number/factorized_form.hpp	infra	factorized number helper
+SUI	library/number/fast_discrete_logarithm.hpp	owned	cited
+SUI	library/number/fast_factorize.hpp	owned	05/007 primality and factorization
+SUI	library/number/find_denominators.hpp	adopted	05/018
+SUI	library/number/garner.hpp	owned	05/010 Garner
+SUI	library/number/internal_eratosthenes.hpp	owned	05/004 sieve
+SUI	library/number/kth_root_round.hpp	owned	cited
+SUI	library/number/linear_sieve.hpp	owned	cited
+SUI	library/number/min_of_mod_of_linear.hpp	owned	05/018 minimum of linear modulo
+SUI	library/number/mobius_function.hpp	owned	05/008 Mobius function
+SUI	library/number/mod_sqrt.hpp	owned	05/011 modular square root
+SUI	library/number/modint.hpp	owned	01/03-08 modint types
+SUI	library/number/modint_2^61m1.hpp	owned	01/03-08 modint types
+SUI	library/number/montogomery.hpp	owned	01/03-08 modint types
+SUI	library/number/order_Z_mZ.hpp	omitted	recorded MA05 note
+SUI	library/number/primitive_root.hpp	owned	05/011 primitive root
+SUI	library/number/rational.hpp	adopted	05/020
+SUI	library/number/sieve_of_eratosthenes.hpp	owned	cited
+SUI	library/number/sieve_of_eratosthenes_constexpr.hpp	owned	05/004 sieve
+SUI	library/number/stern_brocot_tree.hpp	adopted	05/020
+SUI	library/number/sum_of_mobius_function.hpp	owned	05/031 sums of Mobius and totient
+SUI	library/number/sum_of_totient_function.hpp	owned	05/031 sums of Mobius and totient
+SUI	library/number/tetration_mod.hpp	owned	cited
+SUI	library/number/util.hpp	infra	small integer helpers, 05/001
+SUI	library/polynomial/array_fps_naive.hpp	owned	05/014 and 01/19 series basics
+SUI	library/polynomial/berlekamp_massey.hpp	owned	01/19 and 05/015 linear recurrences
+SUI	library/polynomial/bostan_mori.hpp	owned	01/19 and 05/015 linear recurrences
+SUI	library/polynomial/compose.hpp	owned	05/040 composition and inverse
+SUI	library/polynomial/compose_exp.hpp	owned	cited
+SUI	library/polynomial/compose_inv.hpp	owned	05/040 composition and inverse
+SUI	library/polynomial/convert_to_newton_basis.hpp	owned	05/022 Newton interpolation basis
+SUI	library/polynomial/formal_power_series.hpp	owned	05/014 and 01/19 series basics
+SUI	library/polynomial/formal_power_series_relaxed.hpp	owned	cited
+SUI	library/polynomial/fps.hpp	owned	05/014 and 01/19 series basics
+SUI	library/polynomial/fps_naive.hpp	owned	05/014 and 01/19 series basics
+SUI	library/polynomial/lagrange_interpolation.hpp	owned	05/022 multipoint, interpolation, shift
+SUI	library/polynomial/multi_point_eval.hpp	owned	05/022 multipoint, interpolation, shift
+SUI	library/polynomial/polynomial_gcd.hpp	owned	05/014 and 01/19 gcd and Taylor shift
+SUI	library/polynomial/polynomial_interpolation.hpp	owned	05/022 multipoint, interpolation, shift
+SUI	library/polynomial/polynomial_taylor_shift.hpp	owned	05/014 and 01/19 gcd and Taylor shift
+SUI	library/polynomial/prod_f(r^k_x).hpp	owned	05/014 product of f(r^k x)
+SUI	library/polynomial/rational_fps.hpp	adopted	05/014
+SUI	library/polynomial/rook_polynomial.hpp	owned	cited
+SUI	library/polynomial/shift_of_sampling_points.hpp	owned	05/022 multipoint, interpolation, shift
+SUI	library/polynomial/subset_sum.hpp	owned	05/012 subsetSumCount
+SUI	library/polynomial/vec_sparse_fps.hpp	adopted	05/015
+SUI	library/sequence/bell_number.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/bernoulli_number.hpp	owned	cited
+SUI	library/sequence/binomial_coefficient_small_prime_mod.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/eulerian_number.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/montmort_number.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/partition_number.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/stirling_number1.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/stirling_number1_small_prime_mod.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/stirling_number2.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/sequence/stirling_number2_small_prime_mod.hpp	owned	05/012 and 05/005 famous counting sequences
+SUI	library/transform/chirp_z_transform.hpp	owned	01/19 and 05/022 chirp z-transform
+SUI	library/transform/divisor.hpp	owned	05/008 divisor and multiple transforms
+SUI	library/transform/kronecker.hpp	adopted	05/024
+SUI	library/transform/kronecker_power.hpp	owned	cited
+SUI	library/transform/multiple.hpp	owned	05/008 divisor and multiple transforms
+SUI	library/transform/subset.hpp	owned	cited
+SUI	library/transform/supset.hpp	owned	05/024 superset and Hadamard transforms
+SUI	library/transform/walsh_hadamard.hpp	owned	05/024 superset and Hadamard transforms
+TKO	Convolution/arbitrary.hpp	owned	05/013 convolution
+TKO	Convolution/bitwise.hpp	owned	05/024 bitwise transforms
+TKO	Convolution/convexminplus.hpp	owned	05/027 min-plus convolution
+TKO	Convolution/divisor.hpp	owned	05/008 divisor transforms
+TKO	Convolution/fft.hpp	owned	05/013 convolution
+TKO	Convolution/multivariate.hpp	owned	05/050 multivariate convolution
+TKO	Convolution/multivariatecyclic.hpp	owned	05/050 multivariate convolution
+TKO	Convolution/ntt.hpp	owned	cited
+TKO	Convolution/relax.hpp	owned	cited
+TKO	Convolution/subset.hpp	adopted	05/066
+TKO	FPS/arbitraryfps.hpp	owned	05/014, 05/022, 01/19 series basics
+TKO	FPS/berlekampmassey.hpp	owned	01/19 and 05/015 linear recurrences
+TKO	FPS/compexp.hpp	owned	cited
+TKO	FPS/compinv.hpp	owned	05/040 composition and inverse
+TKO	FPS/composition.hpp	owned	05/040 composition and inverse
+TKO	FPS/derivation-comp.hpp	adopted	05/040
+TKO	FPS/eulertransform.hpp	owned	cited
+TKO	FPS/factlarge.hpp	owned	05/037 fast factorial
+TKO	FPS/factorize.hpp	owned	05/046 polynomial factorization
+TKO	FPS/famous.hpp	owned	05/012 and 05/005 famous counting sequences
+TKO	FPS/findroots.hpp	owned	05/046 and 01/19 roots modulo a prime
+TKO	FPS/fps.hpp	owned	05/014, 05/022, 01/19 series basics
+TKO	FPS/halfgcd.hpp	owned	05/014, 05/022, 01/19 series basics
+TKO	FPS/incseqcount.hpp	owned	05/067 bounded monotone sequences
+TKO	FPS/interpolate.hpp	owned	05/022 multipoint, interpolation, shift
+TKO	FPS/middle-product.hpp	owned	01/19 middle product
+TKO	FPS/mobius.hpp	owned	cited
+TKO	FPS/multieval.hpp	owned	05/022 multipoint, interpolation, shift
+TKO	FPS/nthterm.hpp	owned	01/19 and 05/015 linear recurrences
+TKO	FPS/p-recursive.hpp	owned	05/051 P-recursive sequences
+TKO	FPS/powenum.hpp	owned	cited
+TKO	FPS/prefixsumofpoly.hpp	owned	05/038 polynomial and exponential sums
+TKO	FPS/prefixsumofpowers.hpp	owned	cited
+TKO	FPS/prodoffrkx.hpp	owned	cited
+TKO	FPS/prodofpolys.hpp	owned	05/014, 05/022, 01/19 series basics
+TKO	FPS/resultant.hpp	owned	cited
+TKO	FPS/samplepointshift.hpp	owned	05/022 multipoint, interpolation, shift
+TKO	FPS/sumofRationals.hpp	owned	cited
+TKO	FPS/sumofpolyexp.hpp	owned	05/038 polynomial and exponential sums
+TKO	FPS/sumofpowers.hpp	owned	01/19 transposedEvalMulti
+TKO	Math/F2vector.hpp	owned	02/062 linear basis over GF(2)
+TKO	Math/algebra.hpp	infra	algebra wrappers
+TKO	Math/bbla.hpp	owned	05/044 black-box, characteristic, linear determinant
+TKO	Math/bigint.hpp	owned	01/09 bigint
+TKO	Math/charpoly.hpp	owned	05/044 black-box, characteristic, linear determinant
+TKO	Math/comb.hpp	owned	05/012 binomials and Catalan
+TKO	Math/countsquarefree.hpp	owned	05/031 squarefreeCount
+TKO	Math/detaplusbx.hpp	owned	05/044 black-box, characteristic, linear determinant
+TKO	Math/dirichlet.hpp	owned	05/032 Dirichlet series
+TKO	Math/dynamic.hpp	owned	01/03-08 dynamic modint
+TKO	Math/enumerate.hpp	owned	06/012 enumeration
+TKO	Math/enumquotient.hpp	owned	05/018 quotient ranges, floor sum
+TKO	Math/fastdiv.hpp	owned	01/03 fast division
+TKO	Math/floorsum.hpp	owned	05/018 quotient ranges, floor sum
+TKO	Math/fraction.hpp	owned	01/11 rational
+TKO	Math/gaussian.hpp	owned	cited
+TKO	Math/hafnian.hpp	owned	05/048 hafnian and pfaffian
+TKO	Math/hash.hpp	owned	07/003 hashing; 01/07 modint
+TKO	Math/invsum.hpp	adopted	05/039
+TKO	Math/kthroot.hpp	owned	05/021 integer k-th root
+TKO	Math/linearequation.hpp	owned	01/13 and 05/016 matrix algebra
+TKO	Math/lpftable.hpp	owned	05/004 sieve
+TKO	Math/lucydp.hpp	owned	05/031 prime sums
+TKO	Math/matrix.hpp	owned	01/13 and 05/016 matrix algebra
+TKO	Math/miller.hpp	owned	05/007 primality and factorization
+TKO	Math/mobius.hpp	owned	05/008 Mobius, multiplicative table, totient
+TKO	Math/modfast.hpp	adopted	05/054
+TKO	Math/modint.hpp	owned	01/03-08 modint
+TKO	Math/multiplicative.hpp	owned	05/008 Mobius, multiplicative table, totient
+TKO	Math/multiplicative2.hpp	owned	05/031 multiplicativeSumLarge
+TKO	Math/nimber.hpp	owned	cited
+TKO	Math/partizangame.hpp	owned	cited
+TKO	Math/pfaffian.hpp	owned	05/048 hafnian and pfaffian
+TKO	Math/pisano.hpp	owned	05/012 Pisano period
+TKO	Math/pollard.hpp	owned	05/007 primality and factorization
+TKO	Math/powertable.hpp	owned	05/009 power table
+TKO	Math/prefixbinom.hpp	owned	05/012 binomialPrefixSumQueries
+TKO	Math/primitive.hpp	owned	05/011 primitive root
+TKO	Math/qbinom.hpp	owned	05/012 q-binomials
+TKO	Math/scarysum.hpp	owned	05/055 lattice sum
+TKO	Math/sieve.hpp	owned	05/004 sieve
+TKO	Math/sternbrocot.hpp	owned	05/020 Stern-Brocot
+TKO	Math/totient.hpp	owned	05/008 Mobius, multiplicative table, totient
+TKO	Math/twosat.hpp	owned	04/018 2-SAT
+TKO	Math/twosquare.hpp	owned	05/034 sum of two squares
+OI	dp/basic.md	owned	cited
+OI	dp/count.md	owned	05/012 partitions and compositions
+OI	dp/dag.md	owned	04/005 dagLongestPath
+OI	dp/dp-of-dp.md	owned	cited
+OI	dp/dynamic.md	owned	cited
+OI	dp/index.md	owned	cited
+OI	dp/interval.md	owned	cited
+OI	dp/knapsack/advanced.md	owned	cited
+OI	dp/knapsack/basic.md	owned	06/013 knapsack
+OI	dp/memo.md	infra	article on memoization, no operation
+OI	dp/number.md	owned	06/031 DigitDP
+OI	dp/opt/dp-opt.md	infra	index article; 05/027 owns the methods
+OI	dp/opt/monotonic-queue-stack.md	owned	cited
+OI	dp/opt/quadrangle.md	owned	cited
+OI	dp/opt/slope-trick.md	owned	cited
+OI	dp/opt/slope.md	owned	cited
+OI	dp/opt/state.md	adopted	07/019
+OI	dp/opt/wqs-binary-search.md	owned	05/027 aliensTrick
+OI	dp/plug.md	owned	cited
+OI	dp/probability.md	adopted	05/026
+OI	dp/state.md	owned	cited
+OI	dp/tree.md	owned	cited
+OI	math/algebra/basic.md	infra	definitions, no operation
+OI	math/algebra/field-theory.md	owned	05/042 finite fields; 05/011 square roots
+OI	math/algebra/group-theory.md	owned	cited
+OI	math/algebra/ring-theory.md	infra	definitions, no operation
+OI	math/algebra/schreier-sims.md	owned	cited
+OI	math/berlekamp-massey.md	owned	05/015 Berlekamp-Massey
+OI	math/bignum.md	owned	01/09 bigint
+OI	math/binary-exponentiation.md	owned	cited
+OI	math/binary-set.md	owned	cited
+OI	math/bit.md	owned	cited
+OI	math/boolean-algebra.md	infra	definitions; normal-form minimizer is in the backlog
+OI	math/combinatorics/bell.md	owned	cited
+OI	math/combinatorics/bernoulli.md	owned	cited
+OI	math/combinatorics/catalan.md	owned	cited
+OI	math/combinatorics/combination.md	owned	cited
+OI	math/combinatorics/derangement.md	owned	cited
+OI	math/combinatorics/drawer-principle.md	infra	pigeonhole principle, no operation
+OI	math/combinatorics/entringer.md	owned	cited
+OI	math/combinatorics/eulerian.md	owned	05/012 famous counting sequences
+OI	math/combinatorics/fibonacci.md	owned	05/012 Fibonacci, zeckendorf, pisanoPeriod
+OI	math/combinatorics/graph-enumeration.md	owned	cited
+OI	math/combinatorics/inclusion-exclusion-principle.md	owned	cited
+OI	math/combinatorics/partition.md	owned	cited
+OI	math/combinatorics/polya.md	owned	cited
+OI	math/combinatorics/stirling.md	owned	05/012 famous counting sequences
+OI	math/combinatorics/vandermonde-convolution.md	infra	identity article, no operation
+OI	math/complex.md	infra	complex-number basics
+OI	math/coordinate.md	owned	cited
+OI	math/game-theory/impartial-game.md	owned	cited
+OI	math/game-theory/intro.md	infra	definitions, no operation
+OI	math/game-theory/partizan-game.md	owned	cited
+OI	math/game-theory/zero-sum-game.md	owned	cited
+OI	math/index.md	owned	cited
+OI	math/linear-algebra/basis.md	owned	cited
+OI	math/linear-algebra/char-poly.md	owned	05/044 and 01/13 characteristic polynomial, Hessenberg
+OI	math/linear-algebra/determinant.md	owned	05/016 and 01/13 elimination, determinant
+OI	math/linear-algebra/diagonalization.md	owned	05/044 and 01/13 characteristic polynomial, Hessenberg
+OI	math/linear-algebra/elementary-operations.md	infra	definitions, no operation
+OI	math/linear-algebra/index.md	owned	cited
+OI	math/linear-algebra/jordan.md	owned	01/13 jordanForm; Smith form in the backlog
+OI	math/linear-algebra/linear-mapping.md	infra	definitions, no operation
+OI	math/linear-algebra/matrix.md	owned	cited
+OI	math/linear-algebra/product.md	owned	03 vector products and 01/13
+OI	math/linear-algebra/vector-space.md	infra	definitions, no operation
+OI	math/linear-algebra/vector.md	owned	cited
+OI	math/linear-programming.md	owned	05/028 simplex
+OI	math/matroid.md	owned	cited
+OI	math/number-theory/basic.md	owned	cited
+OI	math/number-theory/bezouts.md	owned	cited
+OI	math/number-theory/congruence-equation.md	owned	05/033 polynomialCongruenceRoots
+OI	math/number-theory/continued-fraction.md	owned	cited
+OI	math/number-theory/crt.md	owned	05/010 crt; Lucas and CRT composition 05/012
+OI	math/number-theory/dirichlet.md	owned	cited
+OI	math/number-theory/discrete-logarithm.md	owned	cited
+OI	math/number-theory/euclidean.md	owned	cited
+OI	math/number-theory/euler-totient.md	owned	05/008 totient and Mobius
+OI	math/number-theory/factorial.md	owned	cited
+OI	math/number-theory/fermat.md	owned	cited
+OI	math/number-theory/gcd.md	owned	cited
+OI	math/number-theory/hyperbola.md	owned	cited
+OI	math/number-theory/inverse.md	owned	05/009 modular inverses
+OI	math/number-theory/lift-the-exponent.md	owned	cited
+OI	math/number-theory/linear-equation.md	owned	cited
+OI	math/number-theory/lucas.md	owned	05/012 binomialLucas and prime powers
+OI	math/number-theory/min-25.md	owned	cited
+OI	math/number-theory/mobius.md	owned	05/008 totient and Mobius
+OI	math/number-theory/mod-arithmetic.md	owned	05/001 modular arithmetic; 01/03-08 reductions
+OI	math/number-theory/pell-equation.md	owned	cited
+OI	math/number-theory/pollard-rho.md	owned	cited
+OI	math/number-theory/powerful-number.md	owned	cited
+OI	math/number-theory/prime-counting.md	owned	cited
+OI	math/number-theory/prime.md	owned	cited
+OI	math/number-theory/primitive-root.md	owned	cited
+OI	math/number-theory/quad-residue.md	owned	cited
+OI	math/number-theory/quadratic.md	owned	cited
+OI	math/number-theory/residue.md	owned	cited
+OI	math/number-theory/sieve.md	owned	cited
+OI	math/number-theory/sqrt-decomposition.md	owned	05/018 floor-quotient blocks
+OI	math/number-theory/stern-brocot.md	owned	cited
+OI	math/number-theory/zhou.md	owned	cited
+OI	math/numeral-sys/balanced-ternary.md	owned	06/031 balancedTernaryEncode, balancedTernaryDecode
+OI	math/numeral-sys/base.md	owned	cited
+OI	math/numeral-sys/gray-code.md	owned	cited
+OI	math/numeral-sys/intro.md	infra	definitions, no operation
+OI	math/numerical/gauss.md	owned	05/016 and 01/13 elimination, determinant
+OI	math/numerical/integral.md	owned	cited
+OI	math/numerical/interp.md	owned	cited
+OI	math/numerical/newton.md	owned	cited
+OI	math/order-theory.md	owned	cited
+OI	math/permutation.md	owned	cited
+OI	math/poly/comp-rev.md	owned	05/040 composition and inverse
+OI	math/poly/czt.md	owned	cited
+OI	math/poly/egf.md	owned	cited
+OI	math/poly/elementary-func.md	owned	cited
+OI	math/poly/fft.md	owned	05/013 fft
+OI	math/poly/fundamental.md	owned	05/029 polyRootsApprox; quadratic factoring is a second implementation
+OI	math/poly/fwt.md	owned	cited
+OI	math/poly/intro.md	owned	cited
+OI	math/poly/lagrange-inversion.md	owned	cited
+OI	math/poly/linear-recurrence.md	owned	cited
+OI	math/poly/multipoint-eval-interpolation.md	owned	05/022 multipoint and interpolation
+OI	math/poly/newton.md	owned	cited
+OI	math/poly/ntt.md	owned	cited
+OI	math/poly/ogf.md	owned	05/014 and 05/040 generating functions
+OI	math/poly/shift.md	adopted	05/037
+OI	math/poly/symbolic-method.md	owned	cited
+OI	math/probability/basic-conception.md	infra	definitions, no operation
+OI	math/probability/concentration-inequality.md	infra	definitions, no operation
+OI	math/probability/conditional-probability.md	infra	definitions, no operation
+OI	math/probability/exp-var.md	owned	cited
+OI	math/probability/random-variable.md	infra	definitions, no operation
+OI	math/simplex.md	owned	cited
+OI	math/young-tableau.md	owned	cited
+CSES	1633	owned	06/013 compositionCountTable; 05/015 linear recurrence
+CSES	1634	owned	06/013 minimumCoins
+CSES	1635	owned	06/013 compositionCountTable (ordered)
+CSES	1636	owned	06/013 KnapsackCounts (unordered)
+CSES	1637	adopted	06/031
+CSES	1638	owned	05/067 gridPathsBlocked
+CSES	1158	owned	06/013 KnapsackDP
+CSES	1746	adopted	05/067
+CSES	2413	owned	05/015 linear recurrence f = 6f - 7f
+CSES	1639	owned	07/018 levenshtein
+CSES	3403	owned	07/019 lcs
+CSES	1744	adopted	06/052
+CSES	3359	adopted	06/057
+CSES	1745	owned	06/013 knapsackFeasible
+CSES	1097	adopted	06/052
+CSES	1093	owned	06/013 equalPartitionCount
+CSES	3314	adopted	02/027
+CSES	1145	owned	06/008 longestIncreasingSubsequence
+CSES	1140	owned	06/009 weightedIntervalSchedule
+CSES	1653	owned	06/032 binPackingDP
+CSES	2181	owned	06/033 brokenProfileTiling
+CSES	2220	owned	06/031 DigitDP
+CSES	1748	owned	06/008 countIncreasingSubsequences
+CSES	2164	owned	05/019 josephusKth
+CSES	1095	owned	05/001 modular power
+CSES	1712	owned	05/030 powerTowerMod
+CSES	1713	owned	05/007 divisorCount
+CSES	1081	adopted	05/075
+CSES	1082	owned	05/031 sigmaKSummatory
+CSES	2182	owned	05/007 divisorCount, divisorSum, divisorProductMod
+CSES	2185	owned	05/012 inclusionExclusion
+CSES	2417	adopted	05/008
+CSES	3396	owned	05/007 nextPrime
+CSES	1079	owned	05/005 PrimeCombinatorics
+CSES	1715	owned	06/007 distinctPermutationCount
+CSES	1716	owned	05/005 starsBars
+CSES	1717	owned	05/005 derangement
+CSES	3397	owned	06/007 permutationOrder, permutationOrderMod
+CSES	3398	owned	06/007 permutationOrder, permutationOrderMod
+CSES	2064	owned	05/005 catalan
+CSES	2187	owned	06/053 countBalanced
+CSES	2209	owned	05/040 necklaceCount
+CSES	2210	adopted	05/040
+CSES	1722	owned	05/005 fibonacci
+CSES	1096	owned	05/015 linear recurrence
+CSES	1723	owned	04/053 countWalks
+CSES	1724	owned	04/012 fixedLengthShortestPath
+CSES	3154	owned	05/016 solveLinear
+CSES	3355	owned	05/034 fourSquares
+CSES	3406	adopted	05/034
+CSES	1725	adopted	05/026
+CSES	1726	adopted	05/026
+CSES	1727	adopted	05/026
+CSES	1728	adopted	05/026
+CSES	1729	owned	05/025 subtractionGame
+CSES	1730	owned	05/025 nimSum
+CSES	1098	owned	05/025 subtractionGame, nimSum
+CSES	1099	owned	05/025 staircaseNim
+CSES	2207	owned	05/088 grundysGame
+CSES	2208	adopted	05/088
+CSES	3413	owned	02/008 countBinarySquares, countBinaryRectanglesTotal, per letter
+CSES	3414	owned	02/008 countBinarySquares, countBinaryRectanglesTotal, per letter
+CSES	3415	adopted	06/057
+CSES	3416	adopted	06/057
+CSES	3417	adopted	06/057
+CSES	3418	adopted	06/057
+CSES	3400	adopted	05/012
+CSES	1080	adopted	06/052
+CSES	2229	adopted	05/012
+CSES	2176	owned	05/075 placingBishopsCount
+CSES	2228	owned	05/012 surjectionCount
+CSES	1078	owned	05/067 gridPathsAvoidingPoints
+CSES	1075	adopted	06/060
+CSES	2429	adopted	05/077
+CSES	2421	adopted	05/012
+CSES	3232	adopted	05/040
+CSES	3157	owned	05/012 eulerianRow
+CSES	2415	adopted	05/040
+CSES	1087	owned	07/020 shortestAbsentSubsequence
+CSES	3150	adopted	06/008
+CSES	3190	adopted	06/008
+CSES	1670	owned	06/035 bidirectionalSearch
+CSES	3175	adopted	06/060
+CSES	2422	owned	06/054 kthSmallestSortedMatrix, implicit matrix
+CSES	3151	adopted	06/011
+CSES	3152	adopted	06/011
+CSES	3306	owned	03/029 manhattanNearestNeighbour
+CSES	3307	owned	03/029 manhattanNearestNeighbour
+CSES	1142	owned	02/008 largestHistogramRectangle
+CSES	2186	adopted	06/057
+CSES	3169	adopted	05/075
+CSES	3193	adopted	05/075
+CSES	3294	owned	02/029 WeightedDSU over prefix sums
+CSES	3213	adopted	05/075
+CSES	3214	adopted	05/075
+CSES	2425	owned	02/000 BracketBalance monoid over plus and minus ones
+CSES	3301	owned	06/008 maximumAverageSubarrayLengths
+CSES	3302	owned	06/013 KnapsackCounts after shifting by the average
+CSES	3361	owned	06/055 dinkelbach
+CSES	1747	adopted	06/008
+CSES	3404	owned	07/019 huntSzymanskiWitness
+CSES	1188	owned	02/000 LongestRun monoid
+CSES	1086	owned	06/031 countDigitOccurrences
+CSES	2427	adopted	06/057
+CSES	1147	owned	02/008 largestBinaryRectangle
+CSES	1162	adopted	06/011
+CSES	1191	adopted	06/008
+CSES	2414	adopted	06/057
+CSES	3215	adopted	06/051
+CSES	3216	adopted	06/051
+CSES	3218	adopted	06/051
+CSES	3108	owned	06/054 kSmallestSubsetSums, kSmallestFixedSizeSubsetSums
+CSES	3109	owned	06/054 kSmallestSubsetSums, kSmallestFixedSizeSubsetSums
+CSES	2132	owned	06/034 SlopeTrick
+CSES	1189	adopted	04/096
+CSES	1698	owned	06/007 swapRoundSort
+CSES	2430	adopted	06/057
+CSES	1706	owned	06/022 bitsetSubsetSum over 02/001 DSU component sizes
+CSES	1709	owned	04/021 konig vertex cover
+CSES	3312	owned	04/018 2-SAT
+CSES	2426	adopted	06/057
+CSES	2174	adopted	06/031
+CSES	2180	adopted	06/057
+CSES	3159	adopted	06/057
+CSES	2432	owned	04/039 galeRyser
+CSES	2131	owned	04/020 min-cost flow
+CSES	2115	adopted	05/014
+CSES	2075	adopted	06/011
+CSES	1159	owned	06/029 boundedKnapsackMonotoneQueue
+CSES	3161	adopted	05/008
+CSES	3402	owned	06/008 maximumNonAdjacentSums on sorted gaps
+CSES	3425	adopted	06/032
+CSES	1157	owned	05/025 nimSum; the grid is a XOR table
+CSES	1148	owned	02/008 countBinaryRectangles
+CSES	1161	owned	06/040 huffmanCost
+CSES	3401	adopted	06/057
+CSES	1665	adopted	06/061
+CSES	2402	adopted	04/095

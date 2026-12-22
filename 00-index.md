@@ -94,7 +94,7 @@ Every topic of the folder inventories with the folders holding its rows and how 
 | Other Geometry | [03 Geometry](<03-Geometry/00-index.md#other-geometry>) 4 |
 | Other Graph Algorithms | [04 Graphs](<04-Graphs/00-index.md#other-graph-algorithms>) 2 |
 | Other Problems | [06 Miscellaneous](<06-Miscellaneous/00-index.md#other-problems>) 4 |
-| Other Structures | [02 Data Structures](<02-Data Structures/00-index.md#other-structures>) 5 |
+| Other Structures | [02 Data Structures](<02-Data Structures/00-index.md#other-structures>) 6 |
 | Palindromes | [07 Strings](<07-Strings/00-index.md#palindromes>) 5, [08 Python](<08-Python/00-index.md#palindromes>) 1 |
 | Parsing and Formats | [06 Miscellaneous](<06-Miscellaneous/00-index.md#parsing-and-formats>) 3 |
 | Pattern Matching | [07 Strings](<07-Strings/00-index.md#pattern-matching>) 10, [08 Python](<08-Python/00-index.md#pattern-matching>) 1 |
