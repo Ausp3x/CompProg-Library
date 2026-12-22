@@ -2,7 +2,8 @@
 """End what ended Claude Code sessions of this project left running, and delete stale test temporaries (/reap).
 
 Processes (this user's only). Claude Code puts CLAUDE_PID, its session's claude pid, into the environment of every process
-a session starts, so ownership survives reparenting. A process is related to this project when its cwd, executable or an
+a session starts, so ownership survives reparenting; a claude process is one Proc.claude recognizes, a session of the
+background service included. A process is related to this project when its cwd, executable or an
 argument lies under the main checkout (worktrees included), a scratch root of this project (the main checkout's or a
 worktree's), or the temp cp-* tree; a sibling checkout whose path merely starts with this one's is not.
 - ended: a related process whose CLAUDE_PID names no live claude process started before it (its session ended). A capped
@@ -77,6 +78,13 @@ class Proc:
         pid = self.env.get('CLAUDE_PID', '')
         return int(pid) if re.fullmatch('[0-9]+', pid) else 0  # another tool's or a test's text is no owner
 
+    @property
+    def claude(self):
+        """Whether p is Claude Code: named claude or, as a session of its background service is, after the version file it
+        runs (.../claude/versions/2.1.354). The tools built into that file, such as rg, start under their own names."""
+        name = Path(self.args[0]).name.split(' ')[0] if self.args else ''
+        return self.comm == 'claude' or ('/claude/versions/' in self.exe and name in ('claude', Path(self.exe).name))
+
 
 def main_checkout(here):
     """The main checkout of the repository holding here (a worktree's included)."""
@@ -141,7 +149,7 @@ def classify(table, me, markers, now, own=False):
     my_shell = next((q for q in mine if table.get(q) and table[q].ppid == session), None)
     end, report = {}, []
     for p in table.values():
-        if p.pid in mine or p.comm == 'claude':
+        if p.pid in mine or p.claude:
             continue
         up, owner = chain(table, p.pid), p.owner
         parent = table.get(p.ppid)
@@ -155,7 +163,7 @@ def classify(table, me, markers, now, own=False):
                 report.append((p.pid, 'reparented, started outside Claude Code'))
             continue
         host = table.get(owner)
-        if host is None or host.comm != 'claude' or host.start > p.start:
+        if host is None or not host.claude or host.start > p.start:
             if related(p, markers):
                 end[p.pid] = f"its session {p.env.get('CLAUDE_CODE_SESSION_ID', '?')[:8]} ended"
             elif reparented:
@@ -279,7 +287,7 @@ def size(path):
 def temporaries(tmp, table, now, grace):
     """(kind, path, bytes) of every stale temporary directly in tmp."""
     used = references(table, tmp)
-    workers = [p.start for p in table.values() if p.comm != 'claude' and (
+    workers = [p.start for p in table.values() if not p.claude and (
         p.comm in COMPILERS or p.owner or any(t in ' '.join(p.args) for t in ('96-Local Testing', '97-Online Testing')))]
     first = min(workers, default=float('inf'))
     out = []
@@ -305,14 +313,14 @@ def live_sessions(table, home):
     claude's processes."""
     live = set()
     for p in table.values():
-        if p.comm == 'claude':
+        if p.claude:
             live |= {m[1] for s in paths(p) if (m := SESSION.search(s))}
             try:
                 live.add(json.loads(Path(home, '.claude/sessions', f'{p.pid}.json').read_text())['sessionId'])
             except (OSError, ValueError, KeyError, TypeError):
                 pass
         host = table.get(p.owner)
-        if p.env.get('CLAUDE_CODE_SESSION_ID') and host is not None and host.comm == 'claude' and host.start <= p.start:
+        if p.env.get('CLAUDE_CODE_SESSION_ID') and host is not None and host.claude and host.start <= p.start:
             live.add(p.env['CLAUDE_CODE_SESSION_ID'])
     return live
 

@@ -13,6 +13,9 @@ liveness read from /proc.
 Feature map:
 an ended session's related process and its children, a CLAUDE_PID reused by a non-claude process or by a claude started
 later -> test_classify, test_e2e_ended, test_e2e_ended_scope (whole-scope cgroup.kill);
+a session of Claude Code's background service, named after its version file, is live like any other, the rg built into
+that file is not Claude Code, and the claude that runs this tester, if any, is recognized -> test_background,
+test_scratchpads;
 another live session: attached processes untouched, reparented ones and tool commands over an hour reported, short
 ones silent -> test_classify, test_e2e_live_other;
 this session: the reaper's own chain and claude never touched, a non-shell child of claude (hook) never ended,
@@ -72,6 +75,7 @@ spec = json.loads(sys.argv[1])
 ctypes.CDLL(None).prctl(15, b'claude')
 env = dict(os.environ, CLAUDECODE='1', CLAUDE_PID=str(os.getpid()), CLAUDE_CODE_SESSION_ID=spec['sid'])
 env.pop('CP_MEMORY_SUPERVISOR', None)
+env.pop('CP_REAP_KEEP', None)  # set for a run /reap must spare, which would spare the fixtures too
 shell = subprocess.Popen(['bash', '-c', f": {spec['snap']}; sleep 60; true"], cwd=spec['dir'], env=env)
 pre = ['systemd-run', '--user', '--scope', '--quiet', '--'] if spec['scope'] else []
 launch = ('import subprocess, sys; p = subprocess.Popen(sys.argv[1:], start_new_session=True, stdin=subprocess.DEVNULL, '
@@ -96,10 +100,10 @@ def alive(pid):
         return False
 
 
-def P(pid, ppid, comm='python3', start=1000.0, args=(), cwd='', owner=None, sid='s', keep=False):
+def P(pid, ppid, comm='python3', start=1000.0, args=(), cwd='', owner=None, sid='s', keep=False, exe=''):
     env = ({'CLAUDECODE': '1', 'CLAUDE_PID': str(owner), 'CLAUDE_CODE_SESSION_ID': sid} if owner else {}) | (
         {'CP_REAP_KEEP': '1'} if keep else {})
-    return reap.Proc(pid, ppid, comm, start, args=list(args), cwd=cwd, env=env)
+    return reap.Proc(pid, ppid, comm, start, args=list(args), cwd=cwd, exe=exe, env=env)
 
 
 class Reap(unittest.TestCase):
@@ -162,6 +166,28 @@ class Reap(unittest.TestCase):
         self.assertIn('reparented', end[316])
 
     # ---- temporaries on a fixture directory
+    def test_background(self):
+        now, R, V = 100000.0, '/r', '/h/.local/share/claude/versions/2.1.354'
+        for title in 'claude bg-spare', V:
+            rows = [
+                P(10, 1, 'systemd', 0), P(50, 10, 'bash', 50), P(100, 50, 'claude', 100), P(102, 100, 'python3', 102, ['reap.py'], R, 100),
+                P(500, 10, '2.1.354', 500, [title, '--session-id', 'x'], R, exe=V),
+                P(501, 500, 'bash', 501, ['/bin/bash', '-c', f'source {SNAP}'], R, 500, 'G'),
+                P(502, 501, 'python3', now - 60, [f'{R}/t.py'], R, 500, 'G'), P(503, 10, 'python3', 503, ['x'], R, 500, 'G'),
+                P(504, 10, '2.1.354', 504, ['rg', 'x'], R, 999, 'dead', exe=V),  # a leftover of an ended session
+                P(505, 10, 'python3', 505, ['x'], R, 504, 'dead'),
+                P(506, 10, '2.1.354', 506, [], R, 999, 'dead', exe='/h/tool/2.1.354')]
+            table = {p.pid: p for p in rows}
+            for own in False, True:  # --own concerns session 100 alone
+                end, report = reap.classify(table, 102, ([R], []), now, own)
+                self.assertEqual((sorted(end), [p for p, _ in report]), ([504, 505, 506], [503]), title)
+            end, _ = reap.classify(table, 502, ([R], []), now, own=True)  # the background session's own cleanup
+            self.assertEqual(sorted(end), [503, 504, 505, 506], title)
+        pid = os.environ.get('CLAUDE_PID', '')
+        if pid.isdigit() and alive(int(pid)):  # a Claude Code release that renames its processes fails here first
+            p = reap.read(int(pid), reap.boot_time())
+            self.assertTrue(p.claude, f'the session running this test is not recognized: {p.comm} {p.exe} {p.args[:1]}')
+
     def item(self, name, mtime=1e9, folder=False, body=b'x' * 100):
         p = self.tmp / name
         if folder:
@@ -222,8 +248,8 @@ class Reap(unittest.TestCase):
     def test_scratchpads(self):
         home, co, now = self.tmp / 'home', self.tmp / 'co', time.time()
         sid = {k: str(uuid.UUID(int=i)) for i, k in enumerate(
-            'ended reg dead env stale_env used named ledger wt sib other recent_t recent_f'.split(), 1)}
-        roots = [('-r', sid[k]) for k in ('ended', 'reg', 'dead', 'env', 'stale_env', 'used', 'named', 'ledger', 'recent_t')] + [
+            'ended reg dead env stale_env used named ledger wt sib other recent_t recent_f bg'.split(), 1)}
+        roots = [('-r', sid[k]) for k in ('ended', 'reg', 'dead', 'env', 'stale_env', 'used', 'named', 'ledger', 'recent_t', 'bg')] + [
             ('-r--claude-worktrees-W', sid['wt']), ('-r2', sid['sib']), ('-other', sid['other'])]
         pads = self.pads(roots, home)
         pads |= self.pads([('-r', sid['recent_f'])], home, deep=now - 60)
@@ -239,6 +265,8 @@ class Reap(unittest.TestCase):
             (co / '.claude' / d).mkdir(parents=True)
             (co / '.claude' / d / f).write_text(text)
         table = {7: P(7, 1, 'claude', 1), 8: P(8, 1, 'claude', 1),
+                 13: P(13, 1, '2.1.354', 1, ['claude bg-spare'], exe='/h/claude/versions/2.1.354'),
+                 14: P(14, 13, 'bash', 2, owner=13, sid=sid['bg']),
                  10: P(10, 7, 'bash', 2, owner=7, sid=sid['env']),
                  11: P(11, 1, 'bash', 0.5, owner=8, sid=sid['stale_env']),  # its claude started after it: pid reused
                  12: P(12, 1, 'drv', 3, [f"{pads[sid['used']]}/scratchpad/drv"])}
