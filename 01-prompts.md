@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-34 of 49 verified, 26 with work left; the first 8 in order (`plan.py status support` lists all):
+34 of 49 verified, 25 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
-- [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
 - [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 2 follow-up(s).
 - [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
 - [!] **SUP37** (opus, XL): Restructure R2: plan tooling; 2 follow-up(s).
 - [ ] **SUP42** (opus, M): Debug Lite; 1 follow-up(s).
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
 - [!] **SUP16** (opus, M): Parallel test runner and integration build; 1 follow-up(s).
+- [!] **SUP08** (opus, L): Documentation site generator, header pages and dependency charts; 4 follow-up(s).
 
 ### Research
 

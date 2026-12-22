@@ -1120,10 +1120,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "15-harness_tester.py test_integrity_fail_open fails when run as root, which writes into its chmod 0o555 folder: guard that part with os.geteuid(), as 09-setup_tester.py test_undeclared_cache does (found by the review of SUP18's follow-ups under unshare -r, 2026-12-22)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP32",
@@ -2663,7 +2660,8 @@
       "followups": [
         "Limits recheck: make each Limits and Handoffs item of this package's evidence done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by restructure R2 (SUP37) when this batch became a package of its own, its limits having been covered until then by the open work of MA06/MA12.",
         "Open work from the note of MA06, whose batch this was until restructure R2 (SUP37) made it a package of its own: The next run rechecks the probe passes of rows 13, 24 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: measure the Stockham and four-step FFT layouts for `fft` and `ntt` in `013-convolution.hpp` and keep the faster correct form; measure the discrete Galois transform for `convolutionLong` and `convolutionArbitraryMod` in `013-convolution.hpp` and keep the faster correct form; measure Kronecker binary segmentation for `convolutionLong` and `convolutionArbitraryMod` in `013-convolution.hpp` and keep the faster correct form.",
-        "Omission sweep 2026-12-20: in `013-convolution.hpp`, implement convolutionArbitraryModSplitFft, measured against three-prime NTT and kept only on a measured crossover on its precision domain (Priority, faster below a crossover; user decision 2026-12-20)."
+        "Omission sweep 2026-12-20: in `013-convolution.hpp`, implement convolutionArbitraryModSplitFft, measured against three-prime NTT and kept only on a measured crossover on its precision domain (Priority, faster below a crossover; user decision 2026-12-20).",
+        "Core-only operations: implement transposedNttDoubling in `013-convolution.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
       ]
     },
     {
@@ -2853,7 +2851,10 @@
         "05-Mathematics/Docs/014-polynomial_algorithms.md",
         "05-Mathematics/Docs/015-linear_recurrence.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement fpsNewton, mobiusSubstitution in `014-polynomial_algorithms.hpp`. The next run rechecks the probe passes of rows 14, 15 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement LaurentSeries in `014-polynomial_algorithms.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): mobiusSubstitution (`014-polynomial_algorithms.hpp`). Omission sweep 2026-12-20: in `014-polynomial_algorithms.hpp`, implement mobiusSubstitution, iteratedPrefixSum, iteratedDifference, productOfDilations, productOfLinearPowers, sumOfPrefixSuffixProducts, fpsExpSparseRational; mobiusSubstitution returns from the backlog; in `015-linear_recurrence.hpp`, implement nthTermInhomogeneousLinearRecurrence. Omission sweep 2026-12-22 (RE05): implement interpolateDifferencePeriodicSequence, linearRecurrenceKthClustered in `015-linear_recurrence.hpp`; RationalFps, cyclotomicPolynomialTable, prefixSuffixProductCoefficients, subarrayCountsByOnes in `014-polynomial_algorithms.hpp`. Keep `linearRecurrenceKthClustered` only on a measured crossover against one `bostanMori` call per block (`01-principles.md`, Priority)."
+      "note": "Omission sweep 2026-11-08: implement fpsNewton, mobiusSubstitution in `014-polynomial_algorithms.hpp`. The next run rechecks the probe passes of rows 14, 15 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement LaurentSeries in `014-polynomial_algorithms.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): mobiusSubstitution (`014-polynomial_algorithms.hpp`). Omission sweep 2026-12-20: in `014-polynomial_algorithms.hpp`, implement mobiusSubstitution, iteratedPrefixSum, iteratedDifference, productOfDilations, productOfLinearPowers, sumOfPrefixSuffixProducts, fpsExpSparseRational; mobiusSubstitution returns from the backlog; in `015-linear_recurrence.hpp`, implement nthTermInhomogeneousLinearRecurrence. Omission sweep 2026-12-22 (RE05): implement interpolateDifferencePeriodicSequence, linearRecurrenceKthClustered in `015-linear_recurrence.hpp`; RationalFps, cyclotomicPolynomialTable, prefixSuffixProductCoefficients, subarrayCountsByOnes in `014-polynomial_algorithms.hpp`. Keep `linearRecurrenceKthClustered` only on a measured crossover against one `bostanMori` call per block (`01-principles.md`, Priority).",
+      "followups": [
+        "Core-only operations: implement fpsCircular, fpsSin, fpsCos, fpsTan, fpsAsin, fpsAcos, fpsAtan, powerSumsOfValues in `014-polynomial_algorithms.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
+      ]
     },
     {
       "id": "ST08",
@@ -4019,7 +4020,10 @@
       "evidence": [
         "05-Mathematics/Docs/016-linear_algebra.md"
       ],
-      "note": "SUP26 re-review 2026-11-10: implement solveLinearDetermined in `016-linear_algebra.hpp`. The next run rechecks the probe passes of row 16 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement EsperEstimator, jacobiIteration, gaussSeidelIteration in `016-linear_algebra.hpp`. Omission sweep 2026-11-28: implement booleanProductWitness, booleanProductMinimumWitness in `016-linear_algebra.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): booleanProductWitness, booleanProductMinimumWitness (`016-linear_algebra.hpp`). Omission sweep 2026-12-20: in `016-linear_algebra.hpp`, implement sorIteration, kaczmarzIteration, leastSquares; leastSquares is the scalar Mathematics form beside Core Matrix (02-structure.md, Tiers and Core Order). Omission sweep 2026-12-22 (RE05): implement DynamicMatrixRank, MaxWeightFieldBasis in `016-linear_algebra.hpp`."
+      "note": "SUP26 re-review 2026-11-10: implement solveLinearDetermined in `016-linear_algebra.hpp`. The next run rechecks the probe passes of row 16 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement EsperEstimator, jacobiIteration, gaussSeidelIteration in `016-linear_algebra.hpp`. Omission sweep 2026-11-28: implement booleanProductWitness, booleanProductMinimumWitness in `016-linear_algebra.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): booleanProductWitness, booleanProductMinimumWitness (`016-linear_algebra.hpp`). Omission sweep 2026-12-20: in `016-linear_algebra.hpp`, implement sorIteration, kaczmarzIteration, leastSquares; leastSquares is the scalar Mathematics form beside Core Matrix (02-structure.md, Tiers and Core Order). Omission sweep 2026-12-22 (RE05): implement DynamicMatrixRank, MaxWeightFieldBasis in `016-linear_algebra.hpp`.",
+      "followups": [
+        "Core-only operations: implement matrixProductGf2, matrixPowerGf2, matrixRankGf2, determinantGf2, inverseGf2, solveLinearGf2, matrixProductBoolean on packed rows in `016-linear_algebra.hpp` (the five modulo 2 matrix problems of Library Checker); a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
+      ]
     },
     {
       "id": "DS11",
@@ -9109,7 +9113,8 @@
       "evidence": [],
       "note": "SUP38 (R3, 2026-12-15) researched row 43 (05-Mathematics/Docs/00-sources.md, Fetched 2026-12-15): follow-up 1 holds its question on the Core duplicates; fetch the pages the research could read only in summary (Codeforces blogs 73629, 101628, 98386; BOJ 18617; QOJ 8699). Omission sweep 2026-12-20: in `043-rationalreconstruction.hpp`, implement rationalReconstructLeastDenominator.",
       "followups": [
-        "SUP38 (R3, 2026-12-15): decide under One API per Operation whether 043 padeApproximant, sumOfRationals and partialFractionSimple stay beside Core 19-poly pade, sumOfRationals and partialFractions, and whether partial fractions with repeated linear factors (Nyaan, yukicoder 1510) join row 43"
+        "SUP38 (R3, 2026-12-15): decide under One API per Operation whether 043 padeApproximant, sumOfRationals and partialFractionSimple stay beside Core 19-poly pade, sumOfRationals and partialFractions, and whether partial fractions with repeated linear factors (Nyaan, yukicoder 1510) join row 43",
+        "Core-only operations: implement partialFractions (repeated linear denominators) and sumOfExponentials in `043-rationalreconstruction.hpp`; padeApproximant, sumOfRationals and partialFractionSimple stay beside their Core forms, which settles SUP38's question; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
       ]
     },
     {
@@ -9134,7 +9139,10 @@
       "support_targets": [],
       "focus": "Advanced determinant algorithms; MA08/C07 as appropriate.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement bareissDeterminant, bareissRref, hessenbergSolve in `044-determinant_advanced.hpp`. Omission sweep 2026-11-27: implement permutantDeterminant in `044-determinant_advanced.hpp`. Omission sweep 2026-11-28: implement blockLanczosGf2 in `044-determinant_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bareissDeterminant, bareissRref, permutantDeterminant (`044-determinant_advanced.hpp`). Omission sweep 2026-12-20: in `044-determinant_advanced.hpp`, implement permutantDeterminant, circulantPower, vandermondeInverse, determinantRankOneShift, toeplitzSolve; implement vandermondeSolveTransposed; permutantDeterminant and toeplitzSolve return from the backlog."
+      "note": "Omission sweep 2026-11-08: implement bareissDeterminant, bareissRref, hessenbergSolve in `044-determinant_advanced.hpp`. Omission sweep 2026-11-27: implement permutantDeterminant in `044-determinant_advanced.hpp`. Omission sweep 2026-11-28: implement blockLanczosGf2 in `044-determinant_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bareissDeterminant, bareissRref, permutantDeterminant (`044-determinant_advanced.hpp`). Omission sweep 2026-12-20: in `044-determinant_advanced.hpp`, implement permutantDeterminant, circulantPower, vandermondeInverse, determinantRankOneShift, toeplitzSolve; implement vandermondeSolveTransposed; permutantDeterminant and toeplitzSolve return from the backlog.",
+      "followups": [
+        "Core-only operations: implement FrobeniusForm (ctor, pow, polyEval, characteristicPolynomial), diagonalizeTriangular, solveLinearSparse in `044-determinant_advanced.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
+      ]
     },
     {
       "id": "MA31",
@@ -9276,7 +9284,10 @@
       "support_targets": [],
       "focus": "Online, relaxed and semi-relaxed convolution and associated FPS/composition operations.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement fpsSqrtOnline, newtonDifferentialEquation in `052-relaxed_convolution.hpp`; minPlusConvolutionConvexArbitrarySimple, minPlusConvolutionConcaveArbitrary in `053-semiring_convolution.hpp`. SUP26 re-review 2026-11-10: implement orConvolutionOnline in `052-relaxed_convolution.hpp`. Omission sweep 2026-12-20: in `052-relaxed_convolution.hpp`, implement SubsetZetaOnline (set, assume), SubsetMobiusOnline (set, assume), RelaxedConvolutionNaive (push, coefficient)."
+      "note": "Omission sweep 2026-11-08: implement fpsSqrtOnline, newtonDifferentialEquation in `052-relaxed_convolution.hpp`; minPlusConvolutionConvexArbitrarySimple, minPlusConvolutionConcaveArbitrary in `053-semiring_convolution.hpp`. SUP26 re-review 2026-11-10: implement orConvolutionOnline in `052-relaxed_convolution.hpp`. Omission sweep 2026-12-20: in `052-relaxed_convolution.hpp`, implement SubsetZetaOnline (set, assume), SubsetMobiusOnline (set, assume), RelaxedConvolutionNaive (push, coefficient).",
+      "followups": [
+        "Core-only operations: implement fpsCompositionalInverseByProjection in `052-relaxed_convolution.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
+      ]
     },
     {
       "id": "MA37",
