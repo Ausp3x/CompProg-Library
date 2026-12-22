@@ -5,7 +5,9 @@ multigraphs, and a 1000-vertex chain. Full uses n=4, 400 random graphs, and a
 100000-vertex chain; stress adds 2500 random graphs and a 300000-vertex chain.
 Every small graph uses forest-subset enumeration, minimax/maximin Floyd and
 threshold transitive closure. The F-heavy filter runs on 400, 6000 and 30000
-random forests (quick, full, stress) against forest walks; ultrametricTree on
+random forests (quick, full, stress) against forest walks, and the linear forests
+on 20, 500 and 2500 graphs of 8 to 300 vertices against the cycle property;
+ultrametricTree on
 every small matrix over a few values and 60 (400 in full and stress) random
 ones up to n = 60, 700 and 1500. Every mode checks that the union tree accepts
 n = 2^30 (a bad_alloc under a 1 GiB address-space limit, not under ASan).
@@ -23,4 +25,5 @@ INDEX = ['bottleneck-negative', 'bottleneck-end', 'bottleneck-first-end', 'bottl
 if __name__ == '__main__':
     raise SystemExit(main('006-mst', ['directed-kruskal', 'directed-prim-sparse', 'directed-prim-dense', 'directed-boruvka',
         'directed-reconstruction', 'directed-linear', 'too-many-nodes', 'ragged', 'lite-ragged',
+        'lite-head-tree', 'lite-head-tree-negative', 'lite-head-linear', 'lite-head-linear-negative',
         *INDEX, *['lite-' + p for p in INDEX]]))

@@ -279,7 +279,7 @@ The GR02 sweeps ([sources](00-sources.md#fetched-2026-11-14-gr02)) added `shorte
 
 Copied code (`03-cpp.md`, One API per Operation): `voronoiCells` runs its own Dijkstra over (distance, center) keys, since `dijkstra` breaks distance ties by settle order and cannot give the smallest nearest center. `dijkstra` and `egoGraphWeighted` share `shortest_path_detail::dijkstra`, whose bounded form stops at the radius, so the ball costs O(n + d * log(d + 1)) rather than a whole Dijkstra. `criticalPath` repeats the forward relaxation of `dagLongestPathsFrom` because its backward pass needs the same topological order: composing would sort twice and build parent arrays and a `PathWitness`-ready result it never reads.
 
-Follow-ups 1 and 2 (2026-12-22) added `kargerKleinTarjan` and `ultrametricTree`. A `kargerKleinTarjanMaximum` stays out for now (decided by GR02 on 2026-12-22; adding the mirror is the maintainer's to settle): the row and its source (Library Checker `minimum_spanning_tree`) ask for the minimum forest only, and `kruskalMaximum`, `primSparseMaximum` and `boruvkaMaximum` cover the maximum one.
+On 2026-12-22 `kargerKleinTarjan` and `ultrametricTree` joined `006-mst.hpp`, with the mirror `kargerKleinTarjanMaximum` (user decision 2026-12-22): its source, Library Checker `minimum_spanning_tree`, asks for the minimum forest only, but every other forest algorithm of the row has a maximum form.
 
 ## Omission Sweep 2026-11-27
 

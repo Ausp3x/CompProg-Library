@@ -176,20 +176,83 @@ void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
             int node = tree.componentAt(u, threshold);
             require(0 <= node && node < count && leaves[node] == want, "inclusive threshold component against transitive closure");}}}
 // The Lite forest as a SpanningForest, each edge matched to an unused source edge with its ends and weight.
-SpanningForest unlite(const Graph &g, const vector<tuple<int, int, lng>> &es) {
-    SpanningForest res; res.components = g.n; std::map<tuple<int, int, lng>, vector<int>> ids;
-    for (int id = int(g.edges.size()) - 1; id >= 0; --id) { auto e = g.edges[id]; ids[{min(e.u, e.v), max(e.u, e.v), e.w}].push_back(id); }
-    for (auto e : es) {
-        auto &same = ids[e]; require(!same.empty(), "Lite forest edge is an unused source edge");
-        res.edges.push_back(same.back()); same.pop_back(); res.weight += lll(std::get<2>(e)); --res.components;}
+SpanningForest unlite(const Graph &g, vector<tuple<int, int, lng>> es) {
+    SpanningForest res; res.components = g.n; vector<tuple<int, int, lng, int>> all; int m = int(g.edges.size()), i = 0;
+    for (int id = 0; id < m; ++id) { auto e = g.edges[id]; all.push_back({min(e.u, e.v), max(e.u, e.v), e.w, id}); }
+    sort(all.begin(), all.end()); sort(es.begin(), es.end());
+    for (auto [u, v, w] : es) {
+        while (i < m && all[i] < tuple(u, v, w, 0)) { ++i; }
+        bool found = false; int id = -1;
+        if (i < m) { auto [a, b, c, k] = all[i++]; id = k; found = tuple(a, b, c) == tuple(u, v, w); }
+        require(found, "Lite forest edge is an unused source edge");
+        res.edges.push_back(id); res.weight += lll(w); --res.components;}
     return res;}
+template<class G>
+SpanningForest linear(const G &g, bool maximum, ulng s) { return maximum ? kargerKleinTarjanMaximum(g, s) : kargerKleinTarjan(g, s); }
+vector<SpanningForest> liteForests(const Graph &g, const Lists &adj, bool maximum, ulng s) {
+    if (maximum) { return {unlite(g, kargerKleinTarjanMaximumLite(adj, s)), unlite(g, kruskalMaximumLite(adj)), unlite(g, boruvkaMaximumLite(adj))}; }
+    return {unlite(g, kargerKleinTarjanLite(adj, s)), unlite(g, kruskalLite(adj)), unlite(g, boruvkaLite(adj))};}
+// The two contraction steps alone, since n <= 7 leaves no edge to sample; sampledForests reaches the rest.
 void linearForest(const Graph &g, const Oracle &oracle) {
-    auto want = kruskal(g).edges; sort(want.begin(), want.end()); CsrGraph csr(g); Lists adj = lists(g);
-    for (ulng s = 0; s < 4; ++s) {
-        for (const auto &result : {kargerKleinTarjan(g, seed + s), kargerKleinTarjan(csr, seed + s)}) {
-            forest(g, result, oracle); require(result.edges == want, "same canonical forest for every seed, ascending IDs");}
-        forest(g, unlite(g, kargerKleinTarjanLite(adj, seed + s)), oracle);}
-    forest(g, kargerKleinTarjan(g), oracle);}
+    CsrGraph csr(g); Lists adj = lists(g);
+    for (bool maximum : {false, true}) {
+        auto want = (maximum ? kruskalMaximum(g) : kruskal(g)).edges; sort(want.begin(), want.end());
+        for (const auto &result : {linear(g, maximum, seed), linear(csr, maximum, seed)}) {
+            forest(g, result, oracle, maximum); require(result.edges == want, "canonical linear forest, ascending IDs");}
+        for (const auto &lite : liteForests(g, adj, maximum, seed)) { forest(g, lite, oracle, maximum); }}
+    forest(g, kargerKleinTarjan(g), oracle); forest(g, kargerKleinTarjanMaximum(g), oracle, true);}
+// Optimality by the cycle property: the edges ids are acyclic, join both ends of every edge of g, and no edge of g comes
+// before one on its ends' path, by weight and then, when ties, by ID, which makes ids the one canonical forest.
+void certify(const Graph &g, const vector<int> &ids, bool maximum, bool ties) {
+    vector<vector<pair<int, int>>> adj(g.n); vector<int> parent(g.n, -1), up(g.n, -1), depth(g.n, -1), order; int roots = 0;
+    for (int id : ids) { auto e = g.edges[id]; adj[e.u].push_back({e.v, id}); adj[e.v].push_back({e.u, id}); }
+    for (int s = 0; s < g.n; ++s) {
+        if (depth[s] != -1) { continue; }
+        ++roots; depth[s] = 0; order = {s};
+        for (int i = 0; i < int(order.size()); ++i) {
+            int u = order[i];
+            for (auto [v, id] : adj[u]) { if (depth[v] == -1) { depth[v] = depth[u] + 1; parent[v] = u; up[v] = id; order.push_back(v); }}}}
+    require(roots + int(ids.size()) == g.n, "certified forest is acyclic");
+    bool joined = true, least = true;
+    for (int id = 0; id < int(g.edges.size()); ++id) {
+        auto e = g.edges[id]; int u = e.u, v = e.v;
+        while (u != v && joined) {
+            if (depth[u] < depth[v]) { swap(u, v); }
+            if (!depth[u]) { joined = false; break; }
+            lng x = e.w, y = g.edges[up[u]].w;
+            least = least && !(x == y ? ties && id < up[u] : maximum ? x > y : x < y); u = parent[u];}}
+    require(joined, "certified forest joins the ends of every edge"); require(least, "no edge precedes one on its forest path");}
+// Graphs large enough that edges are left to sample after the two contraction steps.
+void sampledForests(const string &mode) {
+    int count = mode == "quick" ? 20 : mode == "full" ? 500 : 2500, sampled = 0; std::mt19937_64 rng(seed ^ 55);
+    lng low = std::numeric_limits<lng>::min(), high = std::numeric_limits<lng>::max();
+    for (int test = 0; test < count; ++test) {
+        int n = 8 + int(rng() % (test % 9 ? 120 : 293)), parts = 1 + int(rng() % 4), kind = test % 4; Graph g(n);
+        auto weight = [&](int i) {
+            return kind == 0 ? lng(rng() % 3) - 1 : kind == 1 ? (rng() % 2 ? low : high) : kind == 2 ? lng(std::countr_zero(uint(i + 1))) : lng(rng());};
+        if (rng() % 2) { for (int v = parts; v < n; ++v) { g.addEdge(v - parts, v, weight(v)); }}
+        for (int i = int(rng() % (4 * n)); i > 0; --i) { // the ends agree modulo parts: several components, loops, parallel edges
+            int u = int(rng() % n), v = u % parts + parts * int(rng() % ((n - 1 - u % parts) / parts + 1)); g.addEdge(u, v, weight(i));}
+        context = "sampled forest test=" + std::to_string(test) + " n=" + std::to_string(n) + " m=" + std::to_string(g.edges.size());
+        int left = n; vector<mst_detail::KeyEdge> es;
+        for (int id = 0; id < int(g.edges.size()); ++id) { auto e = g.edges[id]; if (e.u != e.v) { es.push_back({e.u, e.v, {e.w, id}}); }}
+        for (int step = 0; step < 2; ++step) { mst_detail::contractLeast(left, es); }
+        sampled += !es.empty(); CsrGraph csr(g); Lists adj = lists(g);
+        for (bool maximum : {false, true}) {
+            auto want = linear(g, maximum, 0); certify(g, want.edges, maximum, true); lll sum = 0;
+            for (int id : want.edges) { sum += lll(g.edges[id].w); }
+            require(is_sorted(want.edges.begin(), want.edges.end()) && want.weight == sum &&
+                    want.components == n - int(want.edges.size()), "linear forest fields");
+            auto lites = liteForests(g, adj, maximum, 0);
+            for (const auto &lite : lites) {
+                certify(g, lite.edges, maximum, false);
+                require(lite.weight == sum && lite.components == want.components, "Lite forest totals");}
+            for (ulng s : {seed, rng(), ~ulng(0)}) {
+                require(linear(g, maximum, s).edges == want.edges && linear(csr, maximum, s).edges == want.edges, "same forest for every seed");
+                auto lite = maximum ? kargerKleinTarjanMaximumLite(adj, s) : kargerKleinTarjanLite(adj, s);
+                require(unlite(g, lite).edges == lites[0].edges, "same Lite forest for every seed");}}}
+    require(sampled > count / 4, "edges are left to sample");
+    std::cout << "PASS sampled linear forests against the cycle property cases=" << count << " sampled=" << sampled << '\n';}
 void verify(const Graph &g) {
     context = "n=" + std::to_string(g.n) + " edges=";
     for (auto e : g.edges) {
@@ -380,10 +443,12 @@ void large(const string &mode) {
             std::mt19937_64 rng(seed + part); g = Graph(n / part);
             for (int i = 0; i < 2 * n; ++i) { g.addEdge(int(rng() % g.n), int(rng() % g.n), lng(rng() % (part == 1 ? 1000 : ~0ULL))); }}
         context = "large graph part=" + std::to_string(part) + " n=" + std::to_string(g.n);
-        auto want = kruskal(g), got = kargerKleinTarjan(g, seed); sort(want.edges.begin(), want.edges.end());
-        require(got.edges == want.edges && got.weight == want.weight && got.components == want.components, "large linear forest");
-        auto lite = unlite(g, kargerKleinTarjanLite(lists(g), seed));
-        require(lite.weight == want.weight && lite.components == want.components, "large Lite linear forest");}
+        Lists adj = lists(g);
+        for (bool maximum : {false, true}) {
+            auto want = maximum ? kruskalMaximum(g) : kruskal(g), got = linear(g, maximum, seed); sort(want.edges.begin(), want.edges.end());
+            require(got.edges == want.edges && got.weight == want.weight && got.components == want.components, "large linear forest");
+            for (const auto &lite : liteForests(g, adj, maximum, seed)) {
+                require(lite.weight == want.weight && lite.components == want.components, "large Lite forest");}}}
     std::cout << "PASS sparse minimum/maximum algorithms, triangle chain and deep reconstruction forest n=" << n << '\n';}
 // n = 2^30, the largest size the reconstruction accepts, in a child limited to 1 GiB: it must pass the assertion and fail only to allocate.
 void sizeBound() {
@@ -409,6 +474,9 @@ void invalid(const string &probe) {
     if (probe == "directed-prim-dense") { (void)primDense(DenseGraph(directed)); }
     if (probe == "directed-boruvka") { (void)boruvka(directed); }
     if (probe == "directed-linear") { (void)kargerKleinTarjan(directed); }
+    if (probe.starts_with("lite-head")) { // a neighbour past the end or below 0
+        Lists bad(3); bad[0].push_back({probe.ends_with("negative") ? -1 : 3, 1});
+        if (probe.starts_with("lite-head-tree")) { KruskalReconstructionLite tree(bad); } else { (void)kargerKleinTarjanLite(bad); }}
     if (probe == "ragged") { (void)ultrametricTree({{0, 1}, {1}}); }
     if (probe == "lite-ragged") { (void)ultrametricTreeLite({{0, 1}, {1}}); }
     if (probe == "directed-reconstruction") { KruskalReconstruction bad(directed); }
@@ -443,6 +511,6 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); }}
-        fixtures(); exhaustive(mode); randomCases(mode); heavyFilter(mode); ultrametricCases(mode); printing(); large(mode); sizeBound();
+        fixtures(); exhaustive(mode); randomCases(mode); heavyFilter(mode); sampledForests(mode); ultrametricCases(mode); printing(); large(mode); sizeBound();
         std::cout << "PASS MST checks=" << checks << " seed=" << seed << '\n'; return 0;} catch (const std::exception &error) {
         std::cerr << "FAIL MST seed=" << seed << " mode=" << mode << ' ' << error.what() << '\n'; return 1;}}

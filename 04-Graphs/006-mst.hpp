@@ -82,7 +82,7 @@ namespace mst_detail {
 
     struct KeyEdge {
         int u, v;
-        // key = {w, ID}
+        // key = {w, ID}, {~w, ID} for a maximum forest
         pair<lng, int> key;
     };
     struct Least {
@@ -177,6 +177,21 @@ namespace mst_detail {
             for (int i = 0; i < q; ++i) { if (light[i]) { es[count++] = es[i]; }}
             es.erase(es.begin() + count, es.end());}
     };
+
+    template<class G = Graph>
+    SpanningForest kargerKleinTarjan(const G &g, bool maximum, ulng seed) {
+        assert(!g.directed);
+        int m = int(g.edges.size()); lng flip = maximum ? -1 : 0;
+        vector<KeyEdge> es; es.reserve(m);
+        for (int id = 0; id < m; ++id) {
+            auto e = g.edges[id];
+            if (e.u != e.v) { es.push_back({e.u, e.v, {e.w ^ flip, id}}); }}
+        LinearForest forest{seed, vector<char>(m), {}};
+        forest.run(g.n, std::move(es));
+        SpanningForest res; res.components = g.n;
+        for (int id = 0; id < m; ++id) {
+            if (forest.chosen[id]) { res.weight += lll(g.edges[id].w); res.edges.push_back(id); --res.components; }}
+        return res;}
 } // namespace mst_detail
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
@@ -232,19 +247,13 @@ SpanningForest boruvkaMaximum(const G &g) { return mst_detail::boruvka(g, true);
 // T: O(n + m) expected; M: O(n + m) expected
 // D: g undirected; R: the minimum-weight spanning forest, ties by ID, edges ascending, the same for every seed
 template<class G = Graph>
-SpanningForest kargerKleinTarjan(const G &g, ulng seed = CustomHash::rnd) {
-    assert(!g.directed);
-    int m = int(g.edges.size());
-    vector<mst_detail::KeyEdge> es; es.reserve(m);
-    for (int id = 0; id < m; ++id) {
-        auto e = g.edges[id];
-        if (e.u != e.v) { es.push_back({e.u, e.v, {e.w, id}}); }}
-    mst_detail::LinearForest forest{seed, vector<char>(m), {}};
-    forest.run(g.n, std::move(es));
-    SpanningForest res; res.components = g.n;
-    for (int id = 0; id < m; ++id) {
-        if (forest.chosen[id]) { res.weight += lll(g.edges[id].w); res.edges.push_back(id); --res.components; }}
-    return res;}
+SpanningForest kargerKleinTarjan(const G &g, ulng seed = CustomHash::rnd) { return mst_detail::kargerKleinTarjan(g, false, seed); }
+
+// T: O(n + m) expected; M: O(n + m) expected
+// D: g undirected; R: the maximum-weight spanning forest, ties by ID, edges ascending, the same for every seed
+template<class G = Graph>
+SpanningForest kargerKleinTarjanMaximum(const G &g, ulng seed = CustomHash::rnd) {
+    return mst_detail::kargerKleinTarjan(g, true, seed);}
 
 // T: O(1); M: O(1)
 struct BottleneckResult {
