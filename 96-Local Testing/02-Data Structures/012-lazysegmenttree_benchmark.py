@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Times StarrySkyTree against a tree of differences and LazySegmentTree on random range add and range min (median of 5 passes)."""
+"""Times StarrySkyTree, plain and with the index, against its alternatives on random range add and range min (median of 5 passes)."""
 import os
 from pathlib import Path
 import subprocess

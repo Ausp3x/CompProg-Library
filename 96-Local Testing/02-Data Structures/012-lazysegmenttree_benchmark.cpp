@@ -34,6 +34,20 @@ namespace {
         using LazySegmentTree<RangeAddRangeMin<lng>>::LazySegmentTree;
         void add(int l, int r, lng x) { apply(l, r, x); }
     };
+    // The minimum with its leftmost index: stored in the nodes, on the lazy tree, or searched for after the plain minimum.
+    using Index = MinIndex<lng>;
+    struct Stored : StarrySkyTree<lng, Index> { using StarrySkyTree<lng, Index>::StarrySkyTree; };
+    struct LazyIndex : LazySegmentTree<RangeAddRangeMinIndex<lng>> {
+        static vector<Index::S> leaves(const vector<lng> &v) { vector<Index::S> s; for (lng x : v) { s.push_back(Index::leaf(lng(s.size()), x)); } return s; }
+        explicit LazyIndex(const vector<lng> &v) : LazySegmentTree<RangeAddRangeMinIndex<lng>>(leaves(v)) {}
+        void add(int l, int r, lng x) { apply(l, r, x); }
+    };
+    struct Searched : StarrySkyTree<lng> {
+        using StarrySkyTree<lng>::StarrySkyTree;
+        Index::S prod(int l, int r) const { lng x = StarrySkyTree<lng>::prod(l, r); return {x, maxRight(l, [&](lng y) { return y > x; })}; }
+    };
+    ulng digest(lng x) { return ulng(x); }
+    ulng digest(const Index::S &s) { return ulng(s.x) * 1000003 + ulng(s.i); }
     template<typename T> pair<double, ulng> run(int n) {
         std::mt19937_64 rng(20261222);
         vector<lng> v(n);
@@ -44,21 +58,25 @@ namespace {
             int l = int(rng() % ulng(n)), r = int(rng() % ulng(n));
             if (l > r) { swap(l, r); }
             if (rng() & 1) { t.add(l, r + 1, lng(rng() % 2001) - 1000); }
-            else { h = h * 31 + ulng(t.prod(l, r + 1)); }}
+            else { h = h * 31 + digest(t.prod(l, r + 1)); }}
         return {std::chrono::duration<double, std::milli>(Clock::now() - start).count(), h};}
 } // namespace
 
-int main() {
-    const vector<pair<string, pair<double, ulng> (*)(int)>> work = {
-        {"StarrySkyTree", run<StarrySkyTree<lng>>}, {"differences", run<Differences>}, {"LazySegmentTree", run<Lazy>}};
+using Work = vector<pair<string, pair<double, ulng> (*)(int)>>;
+bool table(const Work &work) {
     for (int n : {1000, 200000, 1000000}) {
         vector<vector<double>> ms(work.size());
         ulng h0 = 0;
         for (int rep = 0; rep < 5; ++rep) {
             for (size_t k = 0; k < work.size(); ++k) {
                 auto [time, h] = work[k].second(n);
-                if ((rep || k) && h != h0) { std::cerr << "checksum mismatch " << work[k].first << " n=" << n << '\n'; return 1; }
+                if ((rep || k) && h != h0) { std::cerr << "checksum mismatch " << work[k].first << " n=" << n << '\n'; return false; }
                 h0 = h; ms[k].push_back(time);}}
         for (size_t k = 0; k < work.size(); ++k) {
             sort(ms[k].begin(), ms[k].end());
-            std::cout << work[k].first << " n=" << n << " q=" << Q << " median_ms=" << std::fixed << std::setprecision(1) << ms[k][2] << " checksum=" << h0 << '\n';}}}
+            std::cout << work[k].first << " n=" << n << " q=" << Q << " median_ms=" << std::fixed << std::setprecision(1) << ms[k][2] << " checksum=" << h0 << '\n';}}
+    return true;}
+
+int main() {
+    return !(table({{"StarrySkyTree", run<StarrySkyTree<lng>>}, {"differences", run<Differences>}, {"LazySegmentTree", run<Lazy>}})
+             && table({{"StarrySkyTree MinIndex", run<Stored>}, {"StarrySkyTree and maxRight", run<Searched>}, {"LazySegmentTree MinIndex", run<LazyIndex>}}));}

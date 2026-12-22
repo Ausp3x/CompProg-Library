@@ -181,7 +181,7 @@ protected:
 };
 
 // S: O(n + 1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n + 1)
-// D: n <= 2^29, differences of 0 and the values held at any times fit T
+// D: n <= 2^29, differences of 0 and the values held at any times exact in T
 template<typename T>
 struct StarrySkyTreeLite {
     int n, base = 1;
@@ -206,7 +206,7 @@ struct StarrySkyTreeLite {
     void set(int p, T x) { add(p, p + 1, x - get(p)); }
     void add(int l, int r, T x) {
         assert(0 <= l && l <= r && r <= n);
-        if (l == r) { return; }
+        if (l >= r) { return; } // guard
         int a = l + base, b = r - 1 + base;
         t[a] += x;
         if (a != b) { t[b] += x; }
@@ -219,7 +219,7 @@ struct StarrySkyTreeLite {
     // R: the minimum; N: the numeric maximum for l = r
     T prod(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
-        if (l == r) { return std::numeric_limits<T>::max(); }
+        if (l >= r) { return std::numeric_limits<T>::max(); } // guard
         int a = l + base, b = r - 1 + base;
         T x = t[a], y = t[b];
         while (a / 2 != b / 2) {

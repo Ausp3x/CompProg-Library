@@ -36338,6 +36338,21 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/083-github_maspypy_ds_rmq_range_add_range_minidx-range_add_range_minidx.hpp",
+      "title": "maspypy/library ds/rmq/range_add_range_minidx.hpp (commit 242b131)",
+      "source_page": "https://raw.githubusercontent.com/maspypy/library/main/ds/rmq/range_add_range_minidx.hpp",
+      "downloaded": "2026-12-23",
+      "bytes": 2399,
+      "sha256": "5209dffc2ea8ab6c8e5f766962f116c9f673999db0121b3907d8a734a55daf88",
+      "cited_in": [
+        "02-Data Structures/Docs/012-lazysegmenttree.md",
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

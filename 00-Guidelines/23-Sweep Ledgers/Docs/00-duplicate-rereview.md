@@ -26,7 +26,7 @@ An item whose source or name is still an open question is not added to its row. 
 
 | Package | Held items | State on 2026-12-22 |
 |---|---|---|
-| DS04/DS05/DS06/DS47 | `LazySegmentTree` point combine | open |
+| DS04/DS05/DS06/DS47 | `LazySegmentTree` point combine | settled as `combine` (user decision 2026-12-22) |
 | GR07/GR10/GR11 | `TwoSat::answerLexicographic` | open |
 | MI18/MI34 | Miscellaneous row 29 `knapsack01`, whose conforming name is a legacy one | open |
 | GE23 | `TriangleApprox::circumcircle` and `incircle`, removed names | settled as `circumcircleApprox` and `incircleApprox` (user decision 2026-11-14) |

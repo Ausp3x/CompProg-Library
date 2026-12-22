@@ -30,10 +30,10 @@ Both store an action per point: `get(p)` returns the composition of every action
 
 ### StarrySkyTree<T, M = Min<T>>
 
-Range add and range minimum, or maximum with `M = Max<T>`, without propagation and with one `T` per node (the lazy tree holds a value and an action). `t[k]` is the product under `k` less the sum of `t` over the proper ancestors of `k`, so the product of two siblings is 0 after every `pull`, and a node's true product is `t[k] + above(k)`.
+Range add and range minimum, or maximum with `M = Max<T>`, without propagation and with one `M::S` per node (the lazy tree holds a value and an action). With `M = MinIndex<T>` or `MaxIndex<T>` a node also holds the leftmost index of its extreme, and `prod` and `allProd` return `{x, i}`, `i = -1` for an empty range; `get`, `values`, `set`, `combine` and `add` still take and return values, and a search's predicate takes `{x, i}`, true on `i = -1` (user decision 2026-12-23). `t[k]` is the product under `k` less the sum of `t` over the proper ancestors of `k`, so the product of two siblings is 0 after every `pull`, and a node's true product is `t[k] + above(k)`.
 
 - `get`, `allProd`, `values`, `set(p, x)`, `combine(p, x)` (chmin or chmax at one point), `add(l, r, x)`, `prod(l, r)` (`M::e()` for an empty range), `maxRight`, `minLeft` as in the lazy tree; `allProd` is `prod(0, n)`, O(log(n)), because the root also covers the padding.
-- Padding leaves hold 0, which is why the difference of 0 and any value must fit `T`, beside the difference of any two values, held at the same time or not (an `add` moves a node before its sibling is compared). They reach no product, since canonical nodes lie inside `[0, n)`, and `maxRight` never tests a node that covers one (`pads`): it goes to the left child instead, and ends at `n` when every element passes.
+- Padding leaves hold 0, which is why the difference of 0 and any value must be exact in `T`, beside the difference of any two values, held at the same time or not (an `add` moves a node before its sibling is compared). They reach no product, since canonical nodes lie inside `[0, n)`, and `maxRight` never tests a node that covers one (`pads`): it goes to the left child instead, and ends at `n` when every element passes. For the same reason a floating `T` holds integers or other values whose differences do not round; for the rest use `LazySegmentTree<RangeAddRangeMin<T>>`, which stores the values themselves.
 - The searches test each node alone, without the product of the part already passed: a predicate that is false on every range holding a failing element is decided by the elements for `min` and `max`, whose product is one of them. It need not be monotone in the value: `x != allProd()` finds the first or last position of the extreme.
 
 ### Lite Forms
@@ -42,7 +42,7 @@ Range add and range minimum, or maximum with `M = Max<T>`, without propagation a
 
 - `LazySegmentTreeLite<T, U, F, Map, Comp>` (88 lines): `get`, `allProd`, `values`, `set`, `apply` (point and range), `prod`, `maxRight`. Left out for the limit: `minLeft` (the mirror of `maxRight`), `fold`, `foldRight`, `combine` and the size constructor (pass `vector<T>(n, x)`).
 - `RollbackLazySegmentTreeLite<T, U, F, Map, Comp>` (88 lines): the same with `snapshot` and `rollback` in place of `maxRight`.
-- `StarrySkyTreeLite<T>` (73 lines): the minimum only (negate the values for the maximum), with `get`, `values`, `set`, `add`, `prod`, `maxRight`; `minLeft`, `combine` and `allProd` are left out as rarer.
+- `StarrySkyTreeLite<T>` (73 lines): the minimum only (negate the values for the maximum), with `get`, `values`, `set`, `add`, `prod`, `maxRight`; `minLeft`, `combine`, `allProd` and the index are left out as rarer. An empty range gives the numeric maximum also on a floating `T`, where the full type gives `inf`.
 
 ### Internals
 
@@ -63,8 +63,10 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 - `CommutativeDualSegmentTree::CommutativeDualSegmentTree`
   - Guard, `n = std::clamp(n, 0, MAX_SIZE)`: with `NDEBUG` it keeps the build within `2^30` nodes for any size.
   - Guard, `std::copy_n(v.begin(), n, lz.begin() + n)`: with `NDEBUG` an oversized vector is copied only as far as the tree reaches.
-- `StarrySkyTree::StarrySkyTree`
-  - Guard, `std::copy_n(v.begin(), n, t.begin() + base)`: with `NDEBUG` an oversized vector is copied only as far as the tree reaches.
+- `StarrySkyTree::add`
+  - Guard, `if (l >= r) { return; }`: with `NDEBUG` a reversed range counts as empty, so that it changes no element.
+- `StarrySkyTree::prod`
+  - Guard, `if (l >= r) { return M::e(); }`: with `NDEBUG` a reversed range counts as empty, whose product is `M::e()`.
 - `StarrySkyTree::maxRight`
   - Guard, `l = std::clamp(l, 0, n)`: with `NDEBUG` a start outside `[0, n]` is moved to its nearer end, so the climb ends.
 - `StarrySkyTree::minLeft`
@@ -84,12 +86,16 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 - `StarrySkyTreeLite::StarrySkyTreeLite`
   - Guard, `n = std::clamp(n, 0, 1 << 29)`: with `NDEBUG` an oversized vector is cut to `2^29` elements, so `base` cannot overflow.
   - Guard, `std::copy_n(v.begin(), n, t.begin() + base)`: with `NDEBUG` an oversized vector is copied only as far as the tree reaches.
+- `StarrySkyTreeLite::add`
+  - Guard, `if (l >= r) { return; }`: with `NDEBUG` a reversed range counts as empty, so that it changes no element.
+- `StarrySkyTreeLite::prod`
+  - Guard, `if (l >= r) { return std::numeric_limits<T>::max(); }`: with `NDEBUG` a reversed range counts as empty, whose product is the numeric maximum.
 - `StarrySkyTreeLite::maxRight`
   - Guard, `l = std::clamp(l, 0, n)`: with `NDEBUG` a start outside `[0, n]` is moved to its nearer end, so the climb ends.
 
 ### Violated Preconditions
 
-With `NDEBUG` a size outside `[0, 2^29]` is clamped, so construction stays bounded; an oversized vector keeps its first `2^29` elements. `rollback(t)` with a negative `t` stops at the build, and one above `snapshot()` does nothing. A search start outside `[0, n]` is clamped, and every loop ends for any index or predicate; an index outside the array still reads or writes outside its vectors.
+With `NDEBUG` a size outside `[0, 2^29]` is clamped, so construction stays bounded; an oversized vector keeps its first `2^29` elements. `rollback(t)` with a negative `t` stops at the build, and one above `snapshot()` does nothing. A search start outside `[0, n]` is clamped, and every loop ends for any index or predicate, and a range with `l > r` counts as empty. An index outside `[0, n)` may read or write outside the vectors; one between `n` and `base` lands on the padding inside them, and a write there may change later products and searches of the lazy trees.
 
 ### Correctness and Cost
 
@@ -105,11 +111,11 @@ Tester `96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.cpp`, ent
 | LazySegmentTree, RollbackLazySegmentTree and both lazy Lite forms, one template | `history` | The four presets (the composite over `mint` and `mintmini`), `RangeAddRangeMin` (scalar) and `RangeFlipRangeInversion` (`F = bool`). `combine` with random elements (with `e()` where a real one would change the leaf's length). Every range is asked on a copy or a state rolled back, so pending actions stay in the tree; at most `3 * lg + 4` predicate calls a search; `values()` through a const reference, leaving the arrays unchanged. The Lite forms take capturing lambdas with every template argument deduced, and the default function pointers |
 | `snapshot`, `rollback` | `history`, `edges` | Random nested snapshots against saved vectors; the log grows by at most `1 + 4 * lg` an operation; `rollback(0)` equals a fresh build node by node |
 | DualSegmentTree, CommutativeDualSegmentTree | `dual`, `dualHistory` | Over `mint` and `mintmini`: per-point affine pairs composed in order, per-point sums, flips: point and range `apply`, `set`, `get`, `get(p, x)`, `values`; every `n` from 0 to 40 (9 in quick) |
-| StarrySkyTree with `Min` and `Max`, StarrySkyTreeLite | `starryHistory` | Searches with thresholds and with "differs from the extreme"; every operation and both constructors on `int`, values in `[-5, 5]`, `[-2^30, 2^30 - 1]`, `[0, INT_MAX]` and `[-INT_MAX, 0]` with both ends drawn; `n` 0 to 100, every range and search start for `n <= 17` |
+| StarrySkyTree with `Min`, `Max`, `MinIndex` and `MaxIndex`, StarrySkyTreeLite | `starryHistory` | The indexed trees take the same steps as the plain ones, against the leftmost position a scan finds. Searches with thresholds and with "differs from the extreme"; every operation and both constructors on `int`, values in `[-5, 5]`, `[-2^30, 2^30 - 1]`, `[0, INT_MAX]` and `[-INT_MAX, 0]` with both ends drawn; `n` 0 to 100, every range and search start for `n <= 17` |
 | `<<` | `printing` | Literal texts for every full type; the Lite forms have none |
 | Empty tree, constructors by size, copy and move, folds that push one boundary | `edges` | Direct values |
 | Preconditions with assertions | `--invalid` | 77 probes over all seven types |
-| Preconditions under `NDEBUG` | `bounded` | Search starts -100, -1, `n + 1` and `n + 100` under a predicate always true and always false, for `n` 0, 1, 2 and 5; Sizes -5, `2^30 + 1` and `INT_MAX`, `rollback(-1)` and `rollback(INT_MAX)`; in full mode vectors past `2^29`. The vector constructors of `StarrySkyTree` and `StarrySkyTreeLite` have no such run, since theirs needs over 1.5 GB: the full type's clamp is `checkedSize`, tested by size, and the Lite form's is the line the other Lite forms run |
+| Preconditions under `NDEBUG` | `bounded` | `add` and `prod` with `l > r` on both starry sky trees; search starts -100, -1, `n + 1` and `n + 100` under a predicate always true and always false, for `n` 0, 1, 2 and 5; Sizes -5, `2^30 + 1` and `INT_MAX`, `rollback(-1)` and `rollback(INT_MAX)`; in full mode vectors past `2^29`. The vector constructors of `StarrySkyTree` and `StarrySkyTreeLite` have no such run, since theirs needs over 1.5 GB: the full type's clamp is `checkedSize`, tested by size, and the Lite form's is the line the other Lite forms run |
 
 
 ## Commands and Results
@@ -118,39 +124,52 @@ Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner
 
 | Command or stage | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1` (GCC 16.2.1) | PASS, 3 configurations, 28,567,793 checks in the optimized build and 28,568,130 in the others, 77 assertion probes, MEMORY peak 2418 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1` (GCC 14.4.1, floor) | PASS, the same counts, MEMORY peak 2442 MB |
-| `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode stress --seed 1` | PASS, 83,328,446 checks in the optimized build and 83,328,109 in the others, MEMORY peak 1313 MB |
-| `python3 '96-Local Testing/02-integration.py'` | PASS, 224 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 5875 MB |
+| `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1` (GCC 16.2.1) | PASS, 3 configurations, 30,965,476 checks in the optimized build and 30,965,051 in the others, 77 assertion probes, MEMORY peak 2446 MB |
+| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1` (GCC 14.4.1, floor) | PASS, the same counts, MEMORY peak 2497 MB |
+| `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode stress --seed 1` | PASS, 91,251,747 checks in the optimized build and 91,251,322 in the others, MEMORY peak 1559 MB |
+| `python3 '96-Local Testing/02-integration.py'` | PASS, 224 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 5529 MB |
 | Quick mode of the 31 other testers that include a target | all passed |
 | Extraction of every operation and of the tester, Lite forms, migration, validator, braces, workspace | all passed |
 
-Coverage run (2026-12-23, header blob `94f9e2663dad`; `05-testing.md`, Coverage), the stage `012-lazysegmenttree coverage` of that run:
+Coverage run (2026-12-23, header blob `a9baf586f2ac`; `05-testing.md`, Coverage), the stage `012-lazysegmenttree coverage` of that run:
 
-Coverage run (2026-12-23, lite blob `da3abc4099c1`), the same stage, for `012-lazysegmenttree_lite.hpp`.
+Coverage run (2026-12-23, lite blob `7f2dd996b658`), the same stage, for `012-lazysegmenttree_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 277 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 177 lines, the same
+gcov -b -c --json-format --stdout <counts of each build>   # header: 282 lines with a counter in 2 builds, 1 never executed; no function body without a counter; Lite: 177 lines, none never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 135 branches, 31 with an outcome never taken; Lite: 88 branches, 16
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 136 branches, 31 with an outcome never taken; Lite: 88 branches, 16
 ```
 
-- Branch outcomes never taken: the failure paths of the assertions alone, in the header on lines 22, 32, 46, 47, 49, 51, 63, 71, 82, 94, 107, 124, 148, 184, 194, 206, 207, 209, 227, 246, 255, 268, 277, 279, 292, 311, 323, 335, 348, 365 and 388, in the Lite form on lines 20, 27, 37, 42, 53, 65, 112, 119, 132, 137, 149, 156, 192, 208, 221 and 233.
+- Line never executed: 392 (`StarrySkyTree::val`). Every operation calls it, but g++ folds it into its callers, so gcov records no count there (a code placement the compiler decides); Clang records 2.27 million calls in quick mode (seed 1).
+- Branch outcomes never taken: the failure paths of the assertions alone, in the header on lines 22, 32, 46, 47, 49, 51, 63, 71, 82, 94, 107, 124, 148, 184, 194, 206, 207, 209, 227, 246, 255, 268, 277, 279, 292, 312, 324, 337, 350, 367 and 390, in the Lite form on lines 20, 27, 37, 42, 53, 65, 112, 119, 132, 137, 149, 156, 192, 208, 221 and 233.
 
 ## Benchmarks
 
-`StarrySkyTree` against the two other ways to add on a range and ask its minimum. Driver `012-lazysegmenttree_benchmark.py` with `012-lazysegmenttree_benchmark.cpp`, 2026-12-22, run alone: 10^6 operations, half range `add` and half `prod` on random ranges, `lng` values, build included, seed 20261222, median of 5 interleaved passes without a warm-up, equal answer checksums, GNU++20 `-O2 -DNDEBUG`, GCC 16.2.1, Intel Core i9-11900H, MEMORY peak 325 MB. "Differences" is a point-update tree over the array's differences, as in maspypy `range_add_range_min.hpp`.
+Driver `012-lazysegmenttree_benchmark.py` with `012-lazysegmenttree_benchmark.cpp`, 2026-12-23, with the machine reserved (`_00_memory_cap.py --alone`): 10^6 operations, half range `add` and half `prod` on random ranges, `lng` values, build included, seed 20261222, median of 5 interleaved passes without a warm-up, equal answer checksums in each table, GNU++20 `-O2 -DNDEBUG`, GCC 16.2.1, Intel Core i9-11900H, MEMORY peak 337 MB.
+
+The range minimum. "Differences" is a point-update tree over the array's differences, as in maspypy `range_add_range_min.hpp`.
 
 | n | `StarrySkyTree` | Differences | `LazySegmentTree<RangeAddRangeMin<lng>>` |
 |---|---|---|---|
-| 1,000 | 90.2 ms | 79.9 ms | 141.7 ms |
-| 200,000 | 156.2 ms | 150.6 ms | 269.7 ms |
-| 1,000,000 | 206.1 ms | 265.6 ms | 370.8 ms |
+| 1,000 | 87.4 ms | 77.0 ms | 134.0 ms |
+| 200,000 | 126.8 ms | 117.0 ms | 213.1 ms |
+| 1,000,000 | 158.9 ms | 209.5 ms | 333.7 ms |
 
-`StarrySkyTree` takes 56% to 64% of the lazy tree's time, which is why the row keeps it. The tree of differences is 11% faster at 1,000 points, level at 200,000 and 29% slower at 1,000,000; it stays out ([00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions)).
+`StarrySkyTree` takes 48% to 65% of the lazy tree's time, which is why the row keeps it. The tree of differences is 12% faster at 1,000 points, 8% faster at 200,000 and 32% slower at 1,000,000; it stays out ([00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions)).
+
+The range minimum with its leftmost index: stored in the nodes, found by `maxRight` after the plain `prod`, or on the lazy tree.
+
+| n | `StarrySkyTree<lng, MinIndex<lng>>` | `StarrySkyTree<lng>`, `prod` then `maxRight` | `LazySegmentTree<RangeAddRangeMinIndex<lng>>` |
+|---|---|---|---|
+| 1,000 | 122.3 ms | 115.6 ms | 169.0 ms |
+| 200,000 | 204.2 ms | 180.3 ms | 293.3 ms |
+| 1,000,000 | 312.3 ms | 260.0 ms | 452.8 ms |
+
+The stored index takes 69% to 72% of the lazy tree's time. The search on the plain tree, whose nodes are half as wide, takes 5% to 17% less than the stored index: `x = t.prod(l, r)`, then `t.maxRight(l, [&](lng y) { return y > x; })`, for a nonempty range whose minimum is below the numeric maximum.
 
 ## Sources
 
@@ -161,6 +180,7 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 | OI Wiki segment tree (https://oi-wiki.org/ds/seg/) | Lazy propagation reference. |
 | hitonanode `range-add-range-min.hpp`, maspypy `rollback_lazy_segtree.hpp` (`95-Resources/14-Web Pages/057-github_hitonanode_segmenttree_range_add_range_min-range_add_range_min.hpp`, `057-github_maspypy_ds_segtree_rollback_lazy_segtree-rollback_lazy_segtree.hpp`) | `StarrySkyTree` add, get and prod; the operations of the rollback tree and its snapshot unit. |
 | maspypy `range_add_range_min.hpp` (`95-Resources/14-Web Pages/083-github_maspypy_ds_rmq_range_add_range_min-range_add_range_min.hpp`) | `StarrySkyTree` set, combine, allProd, values and searches; the difference tree of the benchmark. |
+| maspypy `range_add_range_minidx.hpp` (`95-Resources/14-Web Pages/083-github_maspypy_ds_rmq_range_add_range_minidx-range_add_range_minidx.hpp`) | The minimum with its leftmost index: `prod`, `prod_all`, `-1` for an empty range. |
 
 Fetch dates and URLs: [00-sources.md](00-sources.md) (the 2026-10-08 and 2026-12-22 sections, and the 2026-10-18 section for the folds).
 
@@ -170,7 +190,7 @@ None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): lazy segtree, lazy propagation; Library Checker `range_affine_range_sum`, `range_set_range_composite`; 线段树基础, 懒标记线段树, 懒标记, 懒惰标记, 延迟标记, 区间修改区间查询, 区间加区间和, 区间修改单点查询, 区间仿射, 标记永久化; starry sky tree, range add range min, `Range_Add_Range_Min` (maspypy), `range_add_range_min` (hitonanode), non-propagating segment tree; `Rollback_Lazy_SegTree` (maspypy), undo; `multiply` (maspypy) for `combine`; dual segment tree, 对偶线段树.
+Search aliases (SUP24, grab --find): lazy segtree, lazy propagation; Library Checker `range_affine_range_sum`, `range_set_range_composite`; 线段树基础, 懒标记线段树, 懒标记, 懒惰标记, 延迟标记, 区间修改区间查询, 区间加区间和, 区间修改单点查询, 区间仿射, 标记永久化; starry sky tree, range add range min, `Range_Add_Range_Min` (maspypy), `range_add_range_min` (hitonanode), non-propagating segment tree, `Range_Add_Range_MinIdx` (maspypy); `Rollback_Lazy_SegTree` (maspypy), undo; `multiply` (maspypy) for `combine`; dual segment tree, 对偶线段树.
 
 ## History
 
@@ -184,3 +204,4 @@ Search aliases (SUP24, grab --find): lazy segtree, lazy propagation; Library Che
 - 2026-11-07: SUP24 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide full, quick and stress runs (seed 42) passed.
 - 2026-12-23: DS05: `RollbackLazySegmentTree`, both dual trees' `get(p, x)`, `StarrySkyTree`, `combine`, the missing constructors and accessors, printing and the Lite forms; independent review of rows 00 and 12 (11 findings, 3 of them wrong answers, all fixed); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2418/2442/1313 MB.
+- 2026-12-23: `/finish DS05`: second full review (11 findings over rows 00 and 12, 3 of them wrong answers at the ends of a domain) and a review of the fixes (8 findings), all fixed; `StarrySkyTree` with its leftmost index (user decision 2026-12-23); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2446/2497/1559 MB.

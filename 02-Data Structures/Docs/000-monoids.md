@@ -43,14 +43,23 @@ The presets stand in groups, from single values to actions (user decision 2026-1
 6. **Adapters.** `Monoid` to `MonoidAction`.
 7. **Acted Presets by Action.** Add, with progressions and history; affine and linear maps; assign and flip; bitwise; gcd and lcm; clamp.
 
+### Internals
+
+Notes on the internals the header's comments no longer hold, by declaration (`03-cpp.md`, Comments).
+
+- `AddFloorDivComposite::floorDiv`
+  - Guard, `return {0, std::clamp<lng>(d, 1, LIM), 0}`: with `NDEBUG` a divisor outside `[1, LIM]` is moved to its nearer end, so that a later `op` or `eval` never divides by 0.
+
 ### Plain Presets
+
+`T` may be narrower than `int`: every result is converted back to `T`, while a product or a sum of products is computed on `int` and must fit it.
 
 `leaf` builders exist where a leaf needs derived fields (lengths, indices, counts); function composites take their builders or `{a, b}` directly. Every value bound is part of the domain.
 
 | Preset | `S` | Identity | Domain and notes |
 |---|---|---|---|
 | `Sum<T>`, `Mul<T>` | `T` | `T(0)`, `T(1)` | ring or modular `T`; `Sum::inv` is negation |
-| `Min<T>`, `Max<T>` | `T` | numeric max, lowest | `T` with numeric limits |
+| `Min<T>`, `Max<T>` | `T` | numeric max, lowest; `inf`, `-inf` where `T` has infinities | `T` with numeric limits; infinite values allowed |
 | `MinMax<T>` | `{mn, mx}` | `mn > mx` | as `Min`/`Max` |
 | `Gcd<T>`, `Lcm<T>` | `T` | `0`, `1` | values `>= 0` (gcd) and `>= 1` with every lcm fitting `T` (lcm); `gcd(0, x) = abs(x)` breaks the identity on negative values |
 | `Xor<T>`, `And<T>`, `Or<T>` | `T` | `0`, all ones, `0` | integral `T`; `Xor::inv` is the identity map |
@@ -67,12 +76,12 @@ The presets stand in groups, from single values to actions (user decision 2026-1
 | `MajorityVote<T>` | `{x, cnt}` | `cnt = 0` | Boyer–Moore candidate. `op` is not associative: every bracketing returns the strict majority of the range when one exists and an arbitrary value otherwise, so the caller verifies the candidate's count (for example with per-value position lists). The only preset outside the associativity contract, adopted by user decision. |
 | `Assign<T>` | `{assign, x}` | `assign = false` | the last assignment wins; every value of `T` can be assigned; `eval(f, x)`, `assign(x)`; needs `T()` |
 | `AffineComposite<T>` | `{a, b}` (`x -> a x + b`) | `{1, 0}` | `op(f, g)` applies `f` first (Library Checker order); `eval(f, x)`; defaulted `operator==` when `T` has one, so row 18 skips copies under the identity action of the affine presets (user decision 2026-10-27, DS23) |
-| `AddChminChmax<T>` | `{a, lo, hi}` (`x -> max(min(x + a, hi), lo)`) | `{0, lowest, max}` | composite of add, chmin, chmax and assign (`add`, `chmin`, `chmax`, `assign`, `eval`); values and shifted bounds stay strictly inside (lowest, max), the sentinels, and the sum of adds fits `W = common_type_t<T, lng>` |
+| `AddChminChmax<T>` | `{a, lo, hi}` (`x -> max(min(x + a, hi), lo)`) | `{0, lowest, max}` | composite of add, chmin, chmax and assign (`add`, `chmin`, `chmax`, `assign`, `eval`); values and shifted bounds stay strictly inside (lowest, max), the sentinels, and every sum of consecutive adds fits `W = common_type_t<T, lng>`, alone and plus each of them, which on `lng` always holds while values and sums stay below `2^62` in absolute value (user decision 2026-12-23: a check for the overflow beyond took 2,950 million cycles in place of 2,020, `perf stat` user cycles on GCC 16.2.1 `-O2`, 7 trees of 20,000 elements with 200,000 random range updates and queries each). `add` takes a `W`, so `add(-3)` subtracts on `uint`; on `ulng` it wraps |
 | `BitwiseComposite<T = ulng>` | `{a, b}` (`x -> (x & a) ^ b`) | `{~0, 0}` | composite of and, or, xor and assign (`andWith`, `orWith`, `xorWith`, `assign`, `eval`) |
 | `AddFloorDivComposite` | `{a, b, c}` (`x -> floor((x + a) / b) + c`, `0 <= a < b`) | `{0, 1, 0}` | composite of additions and floor divisions (`add`, `floorDiv` with a divisor in `[1, 2^62]`, `eval`) on `lng`. The start value, the value every composite gives at 0 and every intermediate value stay strictly inside `(-2^61, 2^61)`; `op` works in 128 bits, and a divisor past `LIM = 2^62` is replaced by `LIM` |
 | `PermutationComposite<K>` | `array<int, K>` | `i -> i` | `op(f, g)` applies `f` first; `inv`, `eval(f, i)`; the values are a permutation of `[0, K)` |
 | `MatrixProduct<T, K>` | `array<array<T, K>, K>` | identity matrix | ring `T`; `op(a, b) = a * b` in `O(K^3)` |
-| `MaxPlusMatrix<T, K>` | `array<array<T, K>, K>` | `0` diagonal, lowest elsewhere | `(max, +)` product for segment-tree DP; numeric lowest means no entry; finite sums fit `T`; min-plus on negated entries |
+| `MaxPlusMatrix<T, K>` | `array<array<T, K>, K>` | `0` diagonal, lowest elsewhere | `(max, +)` product for segment-tree DP; numeric lowest means no entry; finite sums fit `T` and stay above it; min-plus on negated entries |
 | `TableMonoid` | `int` | `unit` | elements of a finite monoid by index, `op(a, b) = table[a][b]`; built as `TableMonoid{table, unit}`; the table is associative and `unit` its identity |
 
 ### Acted Presets
@@ -162,9 +171,12 @@ Tester `96-Local Testing/02-Data Structures/000-monoids_tester.cpp`, entry `000-
 | `AddFloorDivComposite` at its limits | `floorDivs` | Random and explicit chains, folded from the left and under random brackets, evaluated on both sides of each jump and at the ends of the domain; each of the three saturation cases reached; divisors up to `2^62` |
 | `monoidPow` | `monoidPowers` | `k` 0 to 40 and one up to 700 against the meaning of `k` equal values, on 9 monoids; negative `k` on `Sum`, `Xor` and `PermutationComposite`, `LLONG_MIN` and `LLONG_MAX` included; at most `2 * bit_width(k)` calls of `op`, counted by a stateful monoid passed as the argument; `3^39`, which an extra squaring would overflow |
 | `RangeAddRangeTopKCount`, `RangeAddRangeHistoricMax`, `RangeAddRangeHistoricSum`, `RangeAddAssignRangeMaxHistoricMax`, `RangeAffineRangePowerSums`, `RangeAssignRangeProduct` | `lazy <Preset>`, `laws` | Every element and its history updated after each action, ticks of a subrange included; weights 0 included. `laws`: identities, associativity, `mapping(id, x)`, `mapping(f, e)`, distribution over `op`, and composition against mapping twice, on operands with a past. K = 1 of the two K presets runs in `laws` alone. `RangeAssignRangeMaxSubarray` and `RangeAssignRangeRunCount` run in `laws` too, which maps an assignment onto `e()` |
+| `AddFloorDivComposite::floorDiv` under `NDEBUG` | `floorDivs` | Divisors 0, -1 and `LLONG_MIN` act as 1, `LIM + 1` and `LLONG_MAX` as `LIM` |
+| `Min`, `Max`, `MinMax` on `double` | `infinities` | Ranges of infinities, and the identities beside `-inf`, finite values and `inf`; `e()` on `lng` and `uint8_t` |
+| The 18 acted presets that add to, scale or assign numbers, `MatrixProduct` and `MaxPlusMatrix`, on `short` | `narrow <Preset>`; `RangeAddChminChmaxRangeMinMax<uint>` beside them | The same preset on `lng`, whose own group has the brute oracle: products of leaves under composed actions; values and products stay inside `short` |
 | Historic maxima at `-LLONG_MAX` and `LLONG_MAX`; `MonoidAction::mapping` present exactly where M has `eval`, its type that of `eval` | `limits` | Direct values; `get(p, x)` of both dual trees with an `int` literal and an answer past `int` |
-| `AddChminChmax<int>`, `RangeAddChminChmaxRangeMinMax<int>` | `clampSums` | Chains whose values and shifted bounds stay inside `int` while the adds sum past it, against the steps taken one by one on `lng`; folded in two parts and through the lazy tree |
-| Rings beside `mint` | `lazy RangeAffineRangeSum<mintmini>` | As the `mint` group |
+| `AddChminChmax<T>`, `RangeAddChminChmaxRangeMinMax<T>` for `int` and `lng` | `clampSums` | Chains whose sums of adds pass the largest value, with values up to one below the sentinels and sums up to the end of `lng`, against the steps taken one by one on `lll`; folded in two parts and through the lazy tree |
+| Types beside `mint`, `ulng` and `lng` | `lazy` or `plain`: `RangeAffineRangeSum`, `Mul`, `AffineComposite` and `MatrixProduct` on `mintmini`. `laws`: `RangeAffineRangeSumSquares`, `RangeAffineRangePowerSums` and `RangeLinearRangeSum` on `mintmini`, `RangeAndOrXorRangeAndOrXor` on `int` and `uint8_t`, `RangeAndOrXorRangeSum` on `int`, `RangeGcdLcmRangeGcdLcm` on `int` and `short` | As the group of the first type |
 | Assignment powers, empty-monoid layout, group inverses at the domain edges | `contract` | Composite power 1000 and `RangeAssignFlip` power 700 against direct values; `sizeof` against a mirror struct without the monoid member; `inv` of `Sum<ulng>`, `Sum<uint8_t>` (wrapping), `Sum<mint>`, `Sum<lng>` at `LLONG_MAX` and `Xor<bool>` against direct values |
 
 Every consumer tester also runs a stateful monoid (runtime modulus, key array or comparator flag) beside its static presets, as its own evidence records.
@@ -175,26 +187,26 @@ Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner
 
 | Command or stage | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1` (GCC 16.2.1) | PASS, 3 configurations, 20,046,950 checks per configuration, 3 assertion probes, MEMORY peak 2125 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1` (GCC 14.4.1, floor) | PASS, 20,046,950 checks per configuration, MEMORY peak 2372 MB |
-| `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode stress --seed 1` | PASS, 50,213,984 checks per configuration, MEMORY peak 1281 MB |
-| `python3 '96-Local Testing/02-integration.py'` | PASS, 224 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 5875 MB |
+| `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1` (GCC 16.2.1) | PASS, 3 configurations, 21,736,050 checks in the optimized build and 21,736,045 in the others, 3 assertion probes, MEMORY peak 2294 MB |
+| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1` (GCC 14.4.1, floor) | PASS, the same counts, MEMORY peak 2550 MB |
+| `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode stress --seed 1` | PASS, 53,820,757 checks in the optimized build and 53,820,752 in the others, MEMORY peak 1087 MB |
+| `python3 '96-Local Testing/02-integration.py'` | PASS, 224 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 5529 MB |
 | Quick mode of the 31 other testers that include a target | all passed |
 | Extraction of every operation and of the tester, Lite forms, migration, validator, braces, workspace | all passed |
 
-Coverage run (2026-12-23, header blob `d7acea4488a4`; `05-testing.md`, Coverage), the stage `000-monoids coverage` of that run:
+Coverage run (2026-12-23, header blob `a57e8c12ee8a`; `05-testing.md`, Coverage), the stage `000-monoids coverage` of that run:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # 442 lines with a counter in 2 builds, 12 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # 447 lines with a counter in 2 builds, 15 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 152 branches, 1 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 154 branches, 1 with an outcome never taken
 ```
 
-- Lines never executed: 101 (`Xor::inv`), 530, 542, 554, 566, 579 and 606 (`add`), 689, 706 and 737 (`affine`), 815 (`RangeAssignRangeComposite::assign`) and 893 (`RangeFlipRangeInversion::flip`). Each runs, since the tests call it, but g++ folds its one return into the caller, so gcov records no count there (a code placement the compiler decides). Clang, which counts before inlining, records 94 to 2,680 calls of each in quick mode (seed 1).
-- Branch outcomes never taken: the failure path of the assertion on line 347.
+- Lines never executed: 8, 10, 13 and 15 (`monoid_detail::highest` and `lowest`), 112 (`Xor::inv`), 542, 554, 566, 578, 591 and 618 (`add`), 701, 718 and 749 (`affine`) and 905 (`RangeFlipRangeInversion::flip`). Each runs, since the tests call it, but g++ folds its one return into the caller, so gcov records no count there (a code placement the compiler decides). Clang, which counts before inlining, records 94 to 183,000 calls of each in quick mode (seed 1).
+- Branch outcomes never taken: the failure path of the assertion on line 359.
 
 ## Sources
 
@@ -225,3 +237,4 @@ None.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide full, quick and stress runs (seed 42) passed.
 - 2026-12-23: DS05: `TopK` and 7 further plain presets and adapters, 6 acted presets, `monoidPow` public; presets grouped by topic (user decision 2026-12-23); independent review of rows 00 and 12 (11 findings, 3 of them wrong answers, all fixed); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2125/2372/1281 MB.
+- 2026-12-23: `/finish DS05`: second full review (11 findings over rows 00 and 12, 3 of them wrong answers at the ends of a domain) and a review of the fixes (8 findings), all fixed: infinite identities, narrow `T`, the domains of `AddChminChmax` and `MaxPlusMatrix`, `floorDiv` without assertions; full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2294/2550/1087 MB.

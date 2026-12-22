@@ -837,3 +837,9 @@ Asked during `/package DS05`, after the day's two catalog sweeps, the user decid
 - **`monoidPow` as a Free Function.** It takes any monoid and belongs to no preset, so it joins `batchSqrt` as an exception to the type-header rule (`03-cpp.md`, API Contracts) instead of moving into a companion struct.
 - **Eight Monoids Here, Four in Row 70.** `RangeAffineRangePowerSums`, `RangeAssignRangeProduct`, `TopKDistinct`, `RangeAddRangeTopKCount`, `PrefixFold`, `OptionalMonoid`, `PermutationComposite` and `TableMonoid` are general tools of contest libraries and join `000-monoids.hpp`; four historic sums that each come from the solutions of one problem go to the Esoteric row 70 (DS57), so the Basic header stays general.
 - **`get(p, x)`.** The dual trees also return the value a start value `x` has under the action at `p`, as four contest libraries do.
+
+Asked during `/finish DS05`, after its full review, the user decided (user decisions 2026-12-23):
+
+- **Domain of `AddChminChmax`.** A value or bound plus any sum of consecutive adds must fit 64 bits. The overflow check that would allow more cost about 45% more cycles on every input, and contest values stay far below the limit.
+- **`StarrySkyTree` with an Index.** The range minimum or maximum with its leftmost position joins row 012 through `MinIndex` and `MaxIndex`, instead of being left to the lazy tree.
+- **No Prefix, Suffix or Whole-Array Updates.** They differ from the range `apply` only in the shape of their arguments (`03-cpp.md`, One API per Operation).

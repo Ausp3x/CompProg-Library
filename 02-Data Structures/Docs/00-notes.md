@@ -103,9 +103,8 @@ Candidates from the 2026-10-08 sweep and the 2026-10-17 monoid sweeps ([00-sourc
 
 - Fenwick01 `kth` from an offset (MAS): `kth(rank(l) + k)`.
 - Lazy tree generator build and `reset` (MAS): constructing a new object. MAS `multiply` is `combine` (user decision 2026-12-22).
-- Prefix, suffix and whole-array range updates (MAS, TITAN `apply_prefix`, `apply_suffix`, `apply_all`): `apply` or `add` on `[0, i)`, `[i, n)` and `[0, n)`.
-- Range minimum with its index in `StarrySkyTree` (MAS `Range_Add_Range_MinIdx`, DRKEN): `LazySegmentTree` over `RangeAddRangeMinIndex`.
-- Range add and range minimum as a point-update tree over differences (MAS `Range_Add_Range_Min`): a second implementation of `StarrySkyTree`, with the same operations, domain and bounds; 11% faster at 1,000 points and 29% slower at 1,000,000 ([012-lazysegmenttree.md](012-lazysegmenttree.md#benchmarks)).
+- Prefix, suffix and whole-array range updates (MAS, TITAN `apply_prefix`, `apply_suffix`, `apply_all`): `apply` or `add` on `[0, i)`, `[i, n)` and `[0, n)` (user decision 2026-12-23).
+- Range add and range minimum as a point-update tree over differences (MAS `Range_Add_Range_Min`): a second implementation of `StarrySkyTree`, with the same operations, domain and bounds; 12% faster at 1,000 points and 32% slower at 1,000,000 ([012-lazysegmenttree.md](012-lazysegmenttree.md#benchmarks)).
 - Run-based range-assignment tree (MAS): rare; `IntervalMap` (row 24) plus a point-update tree does the same.
 - `Dummy` monoid (MAS): rare; `Monoid` with a user op.
 - Euler-tour diameter monoid (CF 1149C): Graphs owns tree diameters.

@@ -3,10 +3,21 @@
 #include "../01-Core/01-template.hpp"
 
 namespace monoid_detail {
+    // R: the least x with x >= y for every y of T, an infinity where T has one
+    template<typename T>
+    constexpr T highest() {
+        using L = std::numeric_limits<T>;
+        return L::has_infinity ? L::infinity() : L::max();}
+    // R: the greatest x with x <= y for every y of T, an infinity where T has one
+    template<typename T>
+    constexpr T lowest() {
+        using L = std::numeric_limits<T>;
+        return L::has_infinity ? T(-L::infinity()) : L::lowest();}
+
     template<typename T>
     struct SumLen {
         struct S { T sum, len; };
-        static S op(const S &a, const S &b) { return {a.sum + b.sum, a.len + b.len}; }
+        static S op(const S &a, const S &b) { return {T(a.sum + b.sum), T(a.len + b.len)}; }
         static S e() { return {T(0), T(0)}; }
         static S leaf(T x) { return {x, T(1)}; }
     };
@@ -51,7 +62,7 @@ template<typename T>
 struct Min {
     using S = T;
     static S op(const S &a, const S &b) { return min(a, b); }
-    static S e() { return std::numeric_limits<T>::max(); }
+    static S e() { return monoid_detail::highest<T>(); }
 };
 
 // T: O(1) per call; M: O(1)
@@ -60,7 +71,7 @@ template<typename T>
 struct Max {
     using S = T;
     static S op(const S &a, const S &b) { return max(a, b); }
-    static S e() { return std::numeric_limits<T>::lowest(); }
+    static S e() { return monoid_detail::lowest<T>(); }
 };
 
 // T: O(1) per call; M: O(1)
@@ -69,7 +80,7 @@ template<typename T>
 struct MinMax {
     struct S { T mn, mx; };
     static S op(const S &a, const S &b) { return {min(a.mn, b.mn), max(a.mx, b.mx)}; }
-    static S e() { return {std::numeric_limits<T>::max(), std::numeric_limits<T>::lowest()}; }
+    static S e() { return {monoid_detail::highest<T>(), monoid_detail::lowest<T>()}; }
     static S leaf(T x) { return {x, x}; }
 };
 
@@ -208,7 +219,8 @@ struct MaxSubarray {
     static S op(const S &a, const S &b) {
         if (!a.len) { return b; }
         if (!b.len) { return a; }
-        return {a.sum + b.sum, max(a.pre, a.sum + b.pre), max(b.suf, b.sum + a.suf), max({a.best, b.best, a.suf + b.pre}), a.len + b.len};}
+        return {T(a.sum + b.sum), max(a.pre, T(a.sum + b.pre)), max(b.suf, T(b.sum + a.suf)), max({a.best, b.best, T(a.suf + b.pre)}),
+                a.len + b.len};}
     static S e() { return {T(0), T(0), T(0), T(0), 0}; }
     static S leaf(T x) { return {x, x, x, x, 1}; }
 };
@@ -292,13 +304,13 @@ template<typename T>
 struct AffineComposite {
     // S = the map x -> a * x + b
     struct S { T a, b; friend bool operator==(const S &, const S &) = default; };
-    static S op(const S &f, const S &g) { return {g.a * f.a, g.a * f.b + g.b}; }
+    static S op(const S &f, const S &g) { return {T(g.a * f.a), T(g.a * f.b + g.b)}; }
     static S e() { return {T(1), T(0)}; }
-    static T eval(const S &f, const T &x) { return f.a * x + f.b; }
+    static T eval(const S &f, const T &x) { return T(f.a * x + f.b); }
 };
 
 // T: O(1) per call; M: O(1)
-// D: values and shifted bounds in (LOW, HIGH), every sum of adds fits W; R: op(f, g) = g after f
+// D: values and shifted bounds in (LOW, HIGH), sums of adds fit W alone and beside them; R: op(f, g) = g after f
 template<typename T>
 struct AddChminChmax {
     using W = std::common_type_t<T, lng>;
@@ -309,7 +321,7 @@ struct AddChminChmax {
         return {W(f.a + g.a), f.lo == LOW ? g.lo : eval(g, f.lo), f.hi == HIGH ? g.hi : eval(g, f.hi)};}
     static S e() { return {W(0), LOW, HIGH}; }
     static T eval(const S &f, const T &x) { return T(max(min(W(x + f.a), W(f.hi)), W(f.lo))); }
-    static S add(T x) { return {W(x), LOW, HIGH}; }
+    static S add(W x) { return {x, LOW, HIGH}; }
     static S chmin(T x) { return {W(0), LOW, x}; }
     static S chmax(T x) { return {W(0), x, HIGH}; }
     static S assign(T x) { return {W(0), x, x}; }
@@ -344,7 +356,7 @@ struct AddFloorDivComposite {
     static S e() { return {0, 1, 0}; }
     static lng eval(const S &f, lng x) { x += f.a; return x / f.b - (x % f.b < 0) + f.c; }
     static S add(lng x) { return {0, 1, x}; }
-    static S floorDiv(lng d) { assert(1 <= d && d <= LIM); return {0, d, 0}; }
+    static S floorDiv(lng d) { assert(1 <= d && d <= LIM); return {0, std::clamp<lng>(d, 1, LIM), 0}; } // guard
 };
 
 // T: O(K) per call; M: O(1)
@@ -374,7 +386,7 @@ struct MatrixProduct {
         S res{};
         for (int i = 0; i < K; ++i) {
             for (int k = 0; k < K; ++k) {
-                for (int j = 0; j < K; ++j) { res[i][j] += a[i][k] * b[k][j]; }}}
+                for (int j = 0; j < K; ++j) { res[i][j] += T(a[i][k] * b[k][j]); }}}
         return res;}
     static S e() {
         S res{};
@@ -383,7 +395,7 @@ struct MatrixProduct {
 };
 
 // T: O(K^3) per op; M: O(K^2)
-// D: finite sums fit T; R: op(a, b)[i][j] = max of a[i][k] + b[k][j] over k
+// D: finite sums fit T, above NONE; R: op(a, b)[i][j] = max of a[i][k] + b[k][j] over k
 template<typename T, int K>
 struct MaxPlusMatrix {
     using S = array<array<T, K>, K>;
@@ -524,8 +536,8 @@ template<typename T>
 struct RangeAddRangeSum : monoid_detail::SumLen<T> {
     using S = typename monoid_detail::SumLen<T>::S;
     using F = T;
-    static S mapping(const F &f, const S &x) { return {x.sum + f * x.len, x.len}; }
-    static F composition(const F &f, const F &g) { return f + g; }
+    static S mapping(const F &f, const S &x) { return {T(x.sum + f * x.len), x.len}; }
+    static F composition(const F &f, const F &g) { return T(f + g); }
     static F id() { return T(0); }
     static F add(T x) { return x; }
 };
@@ -536,8 +548,8 @@ template<typename T>
 struct RangeAddRangeMin : Min<T> {
     using S = T;
     using F = T;
-    static S mapping(const F &f, const S &x) { return x == Min<T>::e() ? x : x + f; }
-    static F composition(const F &f, const F &g) { return f + g; }
+    static S mapping(const F &f, const S &x) { return x == Min<T>::e() ? x : T(x + f); }
+    static F composition(const F &f, const F &g) { return T(f + g); }
     static F id() { return T(0); }
     static F add(T x) { return x; }
 };
@@ -548,8 +560,8 @@ template<typename T>
 struct RangeAddRangeMax : Max<T> {
     using S = T;
     using F = T;
-    static S mapping(const F &f, const S &x) { return x == Max<T>::e() ? x : x + f; }
-    static F composition(const F &f, const F &g) { return f + g; }
+    static S mapping(const F &f, const S &x) { return x == Max<T>::e() ? x : T(x + f); }
+    static F composition(const F &f, const F &g) { return T(f + g); }
     static F id() { return T(0); }
     static F add(T x) { return x; }
 };
@@ -560,8 +572,8 @@ template<typename T, typename Less = std::less<T>>
 struct RangeAddRangeMinIndex : MinIndex<T, Less> {
     using S = typename MinIndex<T, Less>::S;
     using F = T;
-    static S mapping(const F &f, const S &a) { return a.i < 0 ? a : S{a.x + f, a.i}; }
-    static F composition(const F &f, const F &g) { return f + g; }
+    static S mapping(const F &f, const S &a) { return a.i < 0 ? a : S{T(a.x + f), a.i}; }
+    static F composition(const F &f, const F &g) { return T(f + g); }
     static F id() { return T(0); }
     static F add(T x) { return x; }
 };
@@ -573,8 +585,8 @@ template<typename T, typename Less = std::less<T>>
 struct RangeAddRangeMinCount : MinCount<T, Less> {
     using S = typename MinCount<T, Less>::S;
     using F = T;
-    static S mapping(const F &f, const S &a) { return a.cnt ? S{a.x + f, a.cnt} : a; }
-    static F composition(const F &f, const F &g) { return f + g; }
+    static S mapping(const F &f, const S &a) { return a.cnt ? S{T(a.x + f), a.cnt} : a; }
+    static F composition(const F &f, const F &g) { return T(f + g); }
     static F id() { return T(0); }
     static F add(T x) { return x; }
 };
@@ -600,7 +612,7 @@ struct RangeAddRangeTopKCount {
     static S mapping(const F &f, S a) {
         for (int i = 0; i < a.size; ++i) { a.x[i] += f; }
         return a;}
-    static F composition(const F &f, const F &g) { return f + g; }
+    static F composition(const F &f, const F &g) { return T(f + g); }
     static F id() { return T(0); }
     static S leaf(T x, lng w = 1) { S res = e(); res.x[0] = x; res.cnt[0] = w; res.size = 1; return res; }
     static F add(T x) { return x; }
@@ -614,13 +626,13 @@ struct RangeArithmeticAddRangeSum {
     struct S { T sum, len, idx; };
     // F = the action adding b + d * i at index i
     struct F { T b, d; };
-    static S op(const S &a, const S &b) { return {a.sum + b.sum, a.len + b.len, a.idx + b.idx}; }
+    static S op(const S &a, const S &b) { return {T(a.sum + b.sum), T(a.len + b.len), T(a.idx + b.idx)}; }
     static S e() { return {T(0), T(0), T(0)}; }
-    static S mapping(const F &f, const S &x) { return {x.sum + f.b * x.len + f.d * x.idx, x.len, x.idx}; }
-    static F composition(const F &f, const F &g) { return {f.b + g.b, f.d + g.d}; }
+    static S mapping(const F &f, const S &x) { return {T(x.sum + f.b * x.len + f.d * x.idx), x.len, x.idx}; }
+    static F composition(const F &f, const F &g) { return {T(f.b + g.b), T(f.d + g.d)}; }
     static F id() { return {T(0), T(0)}; }
     static S leaf(lng i, T x) { return {x, T(1), T(i)}; }
-    static F progression(lng l, T a, T d) { return {a - d * T(l), d}; }
+    static F progression(lng l, T a, T d) { return {T(a - d * T(l)), d}; }
 };
 
 // T: O(1) per call; M: O(1)
@@ -634,8 +646,8 @@ struct RangeAddRangeHistoricMax {
     struct F { T a, up; };
     static S op(const S &a, const S &b) { return {max(a.x, b.x), max(a.h, b.h)}; }
     static S e() { return {LOW, LOW}; }
-    static S mapping(const F &f, const S &s) { return s.x == LOW ? s : S{s.x + f.a, max(s.h, s.x + f.up)}; }
-    static F composition(const F &f, const F &g) { return {g.a + f.a, max(g.up, g.a + f.up)}; }
+    static S mapping(const F &f, const S &s) { return s.x == LOW ? s : S{T(s.x + f.a), max(s.h, T(s.x + f.up))}; }
+    static F composition(const F &f, const F &g) { return {T(g.a + f.a), max(g.up, T(g.a + f.up))}; }
     static F id() { return {T(0), T(0)}; }
     static S leaf(T x) { return {x, x}; }
     static F add(T x) { return {x, max(x, T(0))}; }
@@ -649,10 +661,10 @@ struct RangeAddRangeHistoricSum {
     struct S { T sum, h, len; };
     // F = the map (x, h) -> (x + b, h + t * x + c)
     struct F { T t, b, c; };
-    static S op(const S &x, const S &y) { return {x.sum + y.sum, x.h + y.h, x.len + y.len}; }
+    static S op(const S &x, const S &y) { return {T(x.sum + y.sum), T(x.h + y.h), T(x.len + y.len)}; }
     static S e() { return {T(0), T(0), T(0)}; }
-    static S mapping(const F &f, const S &x) { return {x.sum + f.b * x.len, x.h + f.t * x.sum + f.c * x.len, x.len}; }
-    static F composition(const F &f, const F &g) { return {g.t + f.t, g.b + f.b, g.c + f.c + f.t * g.b}; }
+    static S mapping(const F &f, const S &x) { return {T(x.sum + f.b * x.len), T(x.h + f.t * x.sum + f.c * x.len), x.len}; }
+    static F composition(const F &f, const F &g) { return {T(g.t + f.t), T(g.b + f.b), T(g.c + f.c + f.t * g.b)}; }
     static F id() { return {T(0), T(0), T(0)}; }
     static S leaf(T x) { return {x, T(0), T(1)}; }
     static F add(T x) { return {T(0), x, T(0)}; }
@@ -668,10 +680,10 @@ struct RangeAddAssignRangeMaxHistoricMax : RangeAddRangeHistoricMax<T> {
     // F = the map (x, h) -> ((assign ? 0 : x) + a, max(h, x + up, top))
     struct F { bool assign; T a, up, top; };
     static S mapping(const F &f, const S &s) {
-        return s.x == LOW ? s : S{f.assign ? f.a : s.x + f.a, max({s.h, s.x + f.up, f.top})};}
+        return s.x == LOW ? s : S{f.assign ? f.a : T(s.x + f.a), max({s.h, T(s.x + f.up), f.top})};}
     static F composition(const F &f, const F &g) {
-        if (g.assign) { return {true, f.assign ? f.a : g.a + f.a, g.up, max({g.top, g.a + f.up, f.top})}; }
-        return {f.assign, f.assign ? f.a : g.a + f.a, max(g.up, g.a + f.up), max(g.top, f.top)};}
+        if (g.assign) { return {true, f.assign ? f.a : T(g.a + f.a), g.up, max({g.top, T(g.a + f.up), f.top})}; }
+        return {f.assign, f.assign ? f.a : T(g.a + f.a), max(g.up, T(g.a + f.up)), max(g.top, f.top)};}
     static F id() { return {false, T(0), T(0), LOW}; }
     static F add(T x) { return {false, x, max(x, T(0)), LOW}; }
     static F assign(T x) { return {true, x, T(0), x}; }
@@ -683,7 +695,7 @@ template<typename T>
 struct RangeAffineRangeSum : monoid_detail::SumLen<T> {
     using S = typename monoid_detail::SumLen<T>::S;
     using F = typename AffineComposite<T>::S;
-    static S mapping(const F &f, const S &x) { return {f.a * x.sum + f.b * x.len, x.len}; }
+    static S mapping(const F &f, const S &x) { return {T(f.a * x.sum + f.b * x.len), x.len}; }
     static F composition(const F &f, const F &g) { return AffineComposite<T>::op(g, f); }
     static F id() { return AffineComposite<T>::e(); }
     static F affine(T a, T b) { return {a, b}; }
@@ -696,13 +708,13 @@ struct RangeAffineRangeSumSquares {
     // sq = the sum of squares
     struct S { T sum, sq, len; };
     using F = typename AffineComposite<T>::S;
-    static S op(const S &x, const S &y) { return {x.sum + y.sum, x.sq + y.sq, x.len + y.len}; }
+    static S op(const S &x, const S &y) { return {T(x.sum + y.sum), T(x.sq + y.sq), T(x.len + y.len)}; }
     static S e() { return {T(0), T(0), T(0)}; }
     static S mapping(const F &f, const S &x) {
-        return {f.a * x.sum + f.b * x.len, f.a * f.a * x.sq + T(2) * f.a * f.b * x.sum + f.b * f.b * x.len, x.len};}
+        return {T(f.a * x.sum + f.b * x.len), T(f.a * f.a * x.sq + T(2) * f.a * f.b * x.sum + f.b * f.b * x.len), x.len};}
     static F composition(const F &f, const F &g) { return AffineComposite<T>::op(g, f); }
     static F id() { return AffineComposite<T>::e(); }
-    static S leaf(T x) { return {x, x * x, T(1)}; }
+    static S leaf(T x) { return {x, T(x * x), T(1)}; }
     static F affine(T a, T b) { return {a, b}; }
 };
 
@@ -723,16 +735,16 @@ struct RangeAffineRangePowerSums {
         S c = e(), res = e();
         c[0] = T(1);
         for (int i = 0; i < K; ++i) {
-            for (int j = 0; j <= i; ++j) { res[i] += c[j] * x[j]; }
-            for (int j = min(i + 1, K - 1); j; --j) { c[j] = f.b * c[j] + f.a * c[j - 1]; }
-            c[0] = f.b * c[0];}
+            for (int j = 0; j <= i; ++j) { res[i] += T(c[j] * x[j]); }
+            for (int j = min(i + 1, K - 1); j; --j) { c[j] = T(f.b * c[j] + f.a * c[j - 1]); }
+            c[0] = T(f.b * c[0]);}
         return res;}
     static F composition(const F &f, const F &g) { return AffineComposite<T>::op(g, f); }
     static F id() { return AffineComposite<T>::e(); }
     static S leaf(T x) {
         S res;
         res[0] = T(1);
-        for (int i = 1; i < K; ++i) { res[i] = res[i - 1] * x; }
+        for (int i = 1; i < K; ++i) { res[i] = T(res[i - 1] * x); }
         return res;}
     static F affine(T a, T b) { return {a, b}; }
 };
@@ -747,7 +759,7 @@ struct RangeAffineRangeSumMinMaxIndex {
     static S op(const S &a, const S &b) {
         if (!a.len) { return b; }
         if (!b.len) { return a; }
-        S res{a.sum + b.sum, a.mx, a.mn, a.len + b.len, a.lo, a.mxi, a.mni};
+        S res{T(a.sum + b.sum), a.mx, a.mn, a.len + b.len, a.lo, a.mxi, a.mni};
         if (a.mx < b.mx) { res.mx = b.mx; res.mxi = b.mxi; }
         if (b.mn < a.mn) { res.mn = b.mn; res.mni = b.mni; }
         return res;}
@@ -755,10 +767,10 @@ struct RangeAffineRangeSumMinMaxIndex {
     static S mapping(const F &f, const S &x) {
         if (!x.len || (f.a == T(1) && f.b == T(0))) { return x; }
         S res = x;
-        res.sum = f.a * x.sum + f.b * T(x.len);
+        res.sum = T(f.a * x.sum + f.b * T(x.len));
         if (f.a == T(0)) { res.mx = res.mn = f.b; res.mxi = res.mni = x.lo; }
-        else if (f.a < T(0)) { res.mx = f.a * x.mn + f.b; res.mn = f.a * x.mx + f.b; res.mxi = x.mni; res.mni = x.mxi; }
-        else { res.mx = f.a * x.mx + f.b; res.mn = f.a * x.mn + f.b; }
+        else if (f.a < T(0)) { res.mx = T(f.a * x.mn + f.b); res.mn = T(f.a * x.mx + f.b); res.mxi = x.mni; res.mni = x.mxi; }
+        else { res.mx = T(f.a * x.mx + f.b); res.mn = T(f.a * x.mn + f.b); }
         return res;}
     static F composition(const F &f, const F &g) { return AffineComposite<T>::op(g, f); }
     static F id() { return AffineComposite<T>::e(); }
@@ -780,7 +792,7 @@ struct RangeLinearRangeSum {
     static S mapping(const F &f, const S &x) {
         S res{};
         for (int i = 0; i < K; ++i) {
-            for (int j = 0; j < K; ++j) { res[i] += f[i][j] * x[j]; }}
+            for (int j = 0; j < K; ++j) { res[i] += T(f[i][j] * x[j]); }}
         return res;}
     static F composition(const F &f, const F &g) { return MatrixProduct<T, K>::op(f, g); }
     static F id() { return MatrixProduct<T, K>::e(); }
@@ -792,7 +804,7 @@ template<typename T>
 struct RangeAssignRangeSum : monoid_detail::SumLen<T> {
     using S = typename monoid_detail::SumLen<T>::S;
     struct F { bool assign; T x; };
-    static S mapping(const F &f, const S &x) { return f.assign ? S{f.x * x.len, x.len} : x; }
+    static S mapping(const F &f, const S &x) { return f.assign ? S{T(f.x * x.len), x.len} : x; }
     static F composition(const F &f, const F &g) { return f.assign ? f : g; }
     static F id() { return {false, T(0)}; }
     static F assign(T x) { return {true, x}; }
@@ -805,7 +817,7 @@ struct RangeAssignRangeComposite {
     // S = the map x -> a * x + b of len elements
     struct S { T a, b; lng len; };
     struct F { bool assign; T a, b; };
-    static S op(const S &p, const S &q) { return {q.a * p.a, q.a * p.b + q.b, p.len + q.len}; }
+    static S op(const S &p, const S &q) { return {T(q.a * p.a), T(q.a * p.b + q.b), p.len + q.len}; }
     static S e() { return {T(1), T(0), 0}; }
     static S mapping(const F &f, const S &x) {
         return f.assign ? monoidPow(S{f.a, f.b, 1}, x.len, RangeAssignRangeComposite()) : x;}
@@ -838,7 +850,7 @@ struct RangeAssignRangeMaxSubarray : MaxSubarray<T> {
     struct F { bool assign; T x; };
     static S mapping(const F &f, const S &x) {
         if (!f.assign || !x.len) { return x; }
-        T sum = f.x * T(x.len), top = f.x > T(0) ? sum : f.x;
+        T sum = T(f.x * T(x.len)), top = f.x > T(0) ? sum : f.x;
         return {sum, top, top, top, x.len};}
     static F composition(const F &f, const F &g) { return f.assign ? f : g; }
     static F id() { return {false, T(0)}; }
@@ -987,7 +999,7 @@ struct RangeAddChminChmaxRangeMinMax : MinMax<T> {
         return x.mx < x.mn ? x : S{AddChminChmax<T>::eval(f, x.mn), AddChminChmax<T>::eval(f, x.mx)};}
     static F composition(const F &f, const F &g) { return AddChminChmax<T>::op(g, f); }
     static F id() { return AddChminChmax<T>::e(); }
-    static F add(T x) { return AddChminChmax<T>::add(x); }
+    static F add(typename AddChminChmax<T>::W x) { return AddChminChmax<T>::add(x); }
     static F chmin(T x) { return AddChminChmax<T>::chmin(x); }
     static F chmax(T x) { return AddChminChmax<T>::chmax(x); }
     static F assign(T x) { return AddChminChmax<T>::assign(x); }

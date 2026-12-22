@@ -12,6 +12,7 @@ namespace {
     using Rng = std::mt19937_64;
     using Mat = array<array<lng, 3>, 3>;
     lng rnd(Rng &rng, lng lo, lng hi) { return lo + lng(rng() % ulng(hi - lo + 1)); }
+    string show(lll x) { return std::to_string(lng(x)); }
     template<typename T> string show(const T &x) { std::ostringstream s; s << x; return s.str(); }
     template<typename T, typename U> string show(const pair<T, U> &p) { return "(" + show(p.first) + "," + show(p.second) + ")"; }
     template<typename T, size_t K> string show(const array<T, K> &a) {
@@ -92,14 +93,14 @@ namespace {
         static bool ok(const auto &k, lng t) { return std::get<1>(k) <= t; }
     };
     using AffineSum = AffineSumOf<mint>;
-    struct AffineSquares {
-        using A = RangeAffineRangeSumSquares<mint>; using V = lng;
+    template<typename R> struct AffineSquaresOf {
+        using A = RangeAffineRangeSumSquares<R>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, 0, P - 1); }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             lng x = rnd(rng, 0, P - 1), y = rnd(rng, 0, P - 1);
             for (int i = l; i < r; ++i) { a[i] = (mulmod(x, a[i]) + y) % P; }
-            return A::affine(mint(x), mint(y));}
-        static A::S leaf(int, V v) { return A::leaf(mint(v)); }
+            return A::affine(R(x), R(y));}
+        static A::S leaf(int, V v) { return A::leaf(R(v)); }
         static auto key(const A::S &s) { return tuple(lng(s.sum.val()), lng(s.sq.val()), lng(s.len.val())); }
         static auto expect(const vector<V> &a, int l, int r) {
             lng s = 0, q = 0;
@@ -107,6 +108,7 @@ namespace {
             return tuple(s, q, lng(r - l));}
         static bool ok(const auto &k, lng t) { return std::get<2>(k) <= t; }
     };
+    using AffineSquares = AffineSquaresOf<mint>;
     struct AssignSum {
         using A = RangeAssignRangeSum<lng>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, 0, 6); }
@@ -197,42 +199,45 @@ namespace {
     ulng bitwiseMeaning(int kind, ulng v, ulng x) { return kind == 0 ? v & x : kind == 1 ? v | x : kind == 2 ? v ^ x : x; }
     template<typename A>
     typename A::F drawBitwise(Rng &rng, vector<ulng> &a, int l, int r, ulng mask) {
-        ulng x = (rng() % 3 ? rng() % 16 : rng()) & mask;
+        ulng w = (rng() % 3 ? rng() % 16 : rng()) & mask;
+        const auto x = decltype(A::F::a)(w);
         int kind = int(rng() % 4);
-        for (int i = l; i < r; ++i) { a[i] = bitwiseMeaning(kind, a[i], x); }
+        for (int i = l; i < r; ++i) { a[i] = bitwiseMeaning(kind, a[i], w); }
         return kind == 0 ? A::andWith(x) : kind == 1 ? A::orWith(x) : kind == 2 ? A::xorWith(x) : A::assign(x);}
-    struct AndOrXor {
-        using A = RangeAndOrXorRangeAndOrXor<ulng>; using V = ulng;
-        static V value(Rng &rng) { return rng() % 3 ? rng() % 16 : rng(); }
-        static A::F draw(Rng &rng, vector<V> &a, int l, int r) { return drawBitwise<A>(rng, a, l, r, ~ulng(0)); }
-        static A::S leaf(int, V v) { return A::leaf(v); }
-        static auto key(const A::S &s) { return s.len ? tuple(s.band, s.bor, s.bxor, s.len) : tuple(~ulng(0), ulng(0), ulng(0), lng(0)); }
+    template<typename T = ulng> struct AndOrXor {
+        using A = RangeAndOrXorRangeAndOrXor<T>; using V = ulng;
+        static constexpr ulng MASK = std::make_unsigned_t<T>(-1);
+        static ulng bits(T x) { return std::make_unsigned_t<T>(x); }
+        static V value(Rng &rng) { return (rng() % 3 ? rng() % 16 : rng()) & MASK; }
+        static A::F draw(Rng &rng, vector<V> &a, int l, int r) { return drawBitwise<A>(rng, a, l, r, MASK); }
+        static A::S leaf(int, V v) { return A::leaf(T(v)); }
+        static auto key(const A::S &s) { return s.len ? tuple(bits(s.band), bits(s.bor), bits(s.bxor), s.len) : tuple(MASK, ulng(0), ulng(0), lng(0)); }
         static auto expect(const vector<V> &a, int l, int r) {
-            ulng x = ~ulng(0), y = 0, z = 0;
+            ulng x = MASK, y = 0, z = 0;
             for (int i = l; i < r; ++i) { x &= a[i]; y |= a[i]; z ^= a[i]; }
             return tuple(x, y, z, lng(r - l));}
         static bool ok(const auto &k, lng t) { return (std::get<0>(k) & ulng(t & 15)) == ulng(t & 15); }
     };
-    template<int B> struct AndOrXorSum {
-        using A = RangeAndOrXorRangeSum<ulng, B>; using V = ulng;
+    template<int B, typename T = ulng> struct AndOrXorSum {
+        using A = RangeAndOrXorRangeSum<T, B>; using V = ulng;
         static constexpr ulng MASK = B == 64 ? ~ulng(0) : (ulng(1) << B) - 1;
         static V value(Rng &rng) { return (rng() % 3 ? rng() % 16 : rng()) & MASK; }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) { return drawBitwise<A>(rng, a, l, r, MASK); }
-        static A::S leaf(int, V v) { return A::leaf(v); }
-        static auto key(const A::S &s) { return tuple(A::sum(s), s.len); }
+        static A::S leaf(int, V v) { return A::leaf(T(v)); }
+        static auto key(const A::S &s) { return tuple(ulng(A::sum(s)), s.len); }
         static auto expect(const vector<V> &a, int l, int r) { ulng s = 0; for (int i = l; i < r; ++i) { s += a[i]; } return tuple(s, lng(r - l)); }
         static bool ok(const auto &k, lng t) { return std::get<1>(k) <= t; }
     };
-    template<bool LCM> struct GcdLcm {
-        using A = RangeGcdLcmRangeGcdLcm<lng, LCM>; using V = lng;
+    template<bool LCM, typename T = lng> struct GcdLcm {
+        using A = RangeGcdLcmRangeGcdLcm<T, LCM>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, 0, 12); }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             lng x = rnd(rng, 0, 12);
             int kind = int(rng() % 3);
             for (int i = l; i < r; ++i) { a[i] = kind == 0 ? gcd(a[i], x) : kind == 1 ? lcm(a[i], x) : x; }
-            return kind == 0 ? A::gcdWith(x) : kind == 1 ? A::lcmWith(x) : A::assign(x);}
-        static A::S leaf(int, V v) { return A::leaf(v); }
-        static auto key(const A::S &s) { return s.len ? tuple(s.g, s.l, s.len) : tuple(lng(0), lng(0), lng(0)); }
+            return kind == 0 ? A::gcdWith(T(x)) : kind == 1 ? A::lcmWith(T(x)) : A::assign(T(x));}
+        static A::S leaf(int, V v) { return A::leaf(T(v)); }
+        static auto key(const A::S &s) { return s.len ? tuple(lng(s.g), lng(s.l), s.len) : tuple(lng(0), lng(0), lng(0)); }
         static auto expect(const vector<V> &a, int l, int r) {
             if (l == r) { return tuple(lng(0), lng(0), lng(0)); }
             lng g = 0, m = 1;
@@ -331,8 +336,8 @@ namespace {
         static auto expect(const vector<V> &a, int l, int r) { return std::tuple_cat(longest(a, l, r, 1), longest(a, l, r, 0), tuple(lng(r - l))); }
         static bool ok(const auto &k, lng t) { return std::get<4>(k) <= t; }
     };
-    struct Linear {
-        using A = RangeLinearRangeSum<mint, 3>; using V = array<lng, 3>;
+    template<typename R> struct LinearOf {
+        using A = RangeLinearRangeSum<R, 3>; using V = array<lng, 3>;
         static V value(Rng &rng) { return {1, rnd(rng, 0, P - 1), rnd(rng, 0, P - 1)}; }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             Mat m{};
@@ -344,11 +349,11 @@ namespace {
                 for (int i = 0; i < 3; ++i) {
                     for (int j = 0; j < 3; ++j) { v[i] = (v[i] + mulmod(m[i][j], a[k][j])) % P; }}
                 a[k] = v;}
-            A::F f;
+            typename A::F f;
             for (int i = 0; i < 3; ++i) {
-                for (int j = 0; j < 3; ++j) { f[i][j] = mint(m[i][j]); }}
+                for (int j = 0; j < 3; ++j) { f[i][j] = R(m[i][j]); }}
             return f;}
-        static A::S leaf(int, V v) { return {mint(v[0]), mint(v[1]), mint(v[2])}; }
+        static A::S leaf(int, V v) { return {R(v[0]), R(v[1]), R(v[2])}; }
         static auto key(const A::S &s) { return tuple(lng(s[0].val()), lng(s[1].val()), lng(s[2].val())); }
         static auto expect(const vector<V> &a, int l, int r) {
             V s{};
@@ -357,6 +362,7 @@ namespace {
             return tuple(s[0], s[1], s[2]);}
         static bool ok(const auto &k, lng t) { return std::get<0>(k) <= t; }
     };
+    using Linear = LinearOf<mint>;
     // Function-adapter and stateful acted monoids: range add range min through lambdas, affine sums modulo a runtime runtimeMod.
     inline constexpr auto addMin = [](lng f, lng x) { return x == std::numeric_limits<lng>::max() ? x : x + f; };
     inline constexpr auto addAdd = [](lng f, lng g) { return f + g; };
@@ -494,13 +500,14 @@ namespace {
         static auto key(lng s) { return s; }
         static lng expect(const vector<V> &a, int l, int r) { return std::accumulate(a.begin() + l, a.begin() + r, lng(0)); }
     };
-    struct MulP {
-        using M = Mul<mint>; using V = lng;
+    template<typename R> struct MulPOf {
+        using M = Mul<R>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, 0, P - 1); }
-        static M::S leaf(int, V v) { return mint(v); }
-        static lng key(const mint &s) { return s.val(); }
+        static M::S leaf(int, V v) { return R(v); }
+        static lng key(const R &s) { return s.val(); }
         static lng expect(const vector<V> &a, int l, int r) { lng s = 1; for (int i = l; i < r; ++i) { s = mulmod(s, a[i]); } return s; }
     };
+    using MulP = MulPOf<mint>;
     template<bool MAX> struct ExtremeP : Numeric<lng, Min<lng>, -9, 9> {
         using M = std::conditional_t<MAX, Max<lng>, Min<lng>>;
         static lng key(lng s) { return s; }
@@ -540,17 +547,18 @@ namespace {
             for (int i = l; i < r; ++i) { m = m / euclid(m, a[i]) * a[i]; }
             return m;}
     };
-    struct AffineP {
-        using M = AffineComposite<mint>; using V = pair<lng, lng>;
+    template<typename R> struct AffinePOf {
+        using M = AffineComposite<R>; using V = pair<lng, lng>;
         static V value(Rng &rng) { return {rnd(rng, 0, P - 1), rnd(rng, 0, P - 1)}; }
-        static M::S leaf(int, V v) { return {mint(v.first), mint(v.second)}; }
-        static auto key(const M::S &s) { return tuple(lng(s.a.val()), lng(s.b.val()), lng(M::eval(s, mint(12345)).val())); }
+        static M::S leaf(int, V v) { return {R(v.first), R(v.second)}; }
+        static auto key(const M::S &s) { return tuple(lng(s.a.val()), lng(s.b.val()), lng(M::eval(s, R(12345)).val())); }
         static auto expect(const vector<V> &a, int l, int r) {
             auto [ca, cb, len] = composite(a, l, r, false);
             lng x = 12345;
             for (int i = l; i < r; ++i) { x = (mulmod(a[i].first, x) + a[i].second) % P; }
             return tuple(ca, cb, x);}
     };
+    using AffineP = AffinePOf<mint>;
     // A clamp chain value: kind 0 add, 1 chmin, 2 chmax, 3 assign; probes from -40 to 40 determine the slope-1 clamp map.
     struct ClampP {
         using M = AddChminChmax<lng>; using V = pair<int, lng>;
@@ -657,10 +665,10 @@ namespace {
                 else { ++close; }}
             return tuple(open, close);}
     };
-    struct MatrixP {
-        using M = MatrixProduct<mint, 3>; using V = Mat;
+    template<typename R> struct MatrixPOf {
+        using M = MatrixProduct<R, 3>; using V = Mat;
         static V value(Rng &rng) { V m; for (auto &row : m) { for (lng &x : row) { x = rng() % 2 ? rnd(rng, 0, 3) : rnd(rng, 0, P - 1); }} return m; }
-        static M::S leaf(int, const V &v) { M::S m; for (int i = 0; i < 3; ++i) { for (int j = 0; j < 3; ++j) { m[i][j] = mint(v[i][j]); }} return m; }
+        static M::S leaf(int, const V &v) { typename M::S m; for (int i = 0; i < 3; ++i) { for (int j = 0; j < 3; ++j) { m[i][j] = R(v[i][j]); }} return m; }
         static Mat key(const M::S &s) { Mat m; for (int i = 0; i < 3; ++i) { for (int j = 0; j < 3; ++j) { m[i][j] = s[i][j].val(); }} return m; }
         static Mat expect(const vector<V> &a, int l, int r) {
             Mat c{};
@@ -673,6 +681,7 @@ namespace {
                 c = d;}
             return c;}
     };
+    using MatrixP = MatrixPOf<mint>;
     struct MaxPlusP {
         using M = MaxPlusMatrix<lng, 3>; using V = Mat;
         static constexpr lng NO = std::numeric_limits<lng>::lowest();
@@ -948,10 +957,10 @@ namespace {
             return tuple(s, h, lng(r - l));}
         static bool ok(const auto &k, lng t) { return std::get<2>(k) <= t; }
     };
-    template<int K> struct AffinePowers : AffineSquares {
-        using A = RangeAffineRangePowerSums<mint, K>;
-        static A::F draw(Rng &rng, vector<V> &a, int l, int r) { auto f = AffineSquares::draw(rng, a, l, r); return A::affine(f.a, f.b); }
-        static A::S leaf(int, V v) { return A::leaf(mint(v)); }
+    template<int K, typename R = mint> struct AffinePowers : AffineSquaresOf<R> {
+        using A = RangeAffineRangePowerSums<R, K>; using V = lng;
+        static A::F draw(Rng &rng, vector<V> &a, int l, int r) { auto f = AffineSquaresOf<R>::draw(rng, a, l, r); return A::affine(f.a, f.b); }
+        static A::S leaf(int, V v) { return A::leaf(R(v)); }
         static auto key(const A::S &s) { array<lng, K> res; for (int i = 0; i < K; ++i) { res[i] = s[i].val(); } return res; }
         static auto expect(const vector<V> &a, int l, int r) {
             array<lng, K> res{};
@@ -1181,6 +1190,13 @@ namespace {
             if (jump <= hi) { check(jump); }}
         return product <= lll(1) << 62 ? 3 : value(lo) < value(0) ? 0 : value(hi) > value(0) ? 1 : 2;}
     void floorDivs(Rng &rng) {
+#ifdef NDEBUG
+        context = "NDEBUG floorDiv";
+        for (lng d : vector<lng>{0, -1, LLONG_MIN}) {
+            using M = AddFloorDivComposite;
+            checkEqual(M::eval(M::op(M::add(1), M::floorDiv(d)), 7), 8, "divisor " + show(d) + " taken as 1");}
+        for (lng d : vector<lng>{AddFloorDivComposite::LIM + 1, LLONG_MAX}) { checkEqual(AddFloorDivComposite::floorDiv(d).b, AddFloorDivComposite::LIM, "divisor past LIM"); }
+#endif
         const lng B = 1LL << 31, T = HALF - 1;
         checkEqual(floorDivCheck(rng, {{true, 2 * B}, {true, 2 * B}}), 0, "saturation class, jump at 0");
         checkEqual(floorDivCheck(rng, {{false, T - 1}, {true, 2 * HALF}, {true, 2}}), 0, "saturation class, lowest jump");
@@ -1277,42 +1293,146 @@ namespace {
         checkEqual(bits.get(1, 1), (1ULL << 40) + 1, "CommutativeDualSegmentTree get(p, int)");
         std::cout << "PASS historic limits and MonoidAction::mapping's presence and type\n";}
 
-    // Chains on int whose values and shifted bounds stay in the domain while the sum of adds leaves it. A clamp's bound moves
-    // with the later steps as a value does, so the tracked values are x and every bound so far.
-    void clampSums(Rng &rng) {
-        context = "clampSums";
-        using M = AddChminChmax<int>;
-        using A = RangeAddChminChmaxRangeMinMax<int>;
-        constexpr lng TOP = INT_MAX - 1;
+    // Chains whose values and shifted bounds stay in [-top, top] while the sums of adds leave it. A clamp's bound moves with the
+    // later steps as a value does, so the tracked values are x and every bound so far. The sums of the first k adds stay in a
+    // window as wide as LLONG_MAX - top, so every sum of consecutive adds fits lng, alone and beside a tracked value.
+    template<typename T>
+    void clampSums(Rng &rng, const string &name) {
+        context = "clampSums " + name;
+        using M = AddChminChmax<T>;
+        using A = RangeAddChminChmaxRangeMinMax<T>;
+        constexpr lll TOP = lll(std::numeric_limits<T>::max()) - 1;
+        auto draw = [&](lll lo, lll hi) { return lo + lll(ulll(rng()) % ulll(hi - lo + 1)); };
         lng wide = 0;
         for (int round = 0, rounds = mode == "quick" ? 20000 : 200000; round < rounds; ++round) {
-            lng x = rnd(rng, -TOP, TOP), sum = 0;
+            const lll top = rng() % 4 ? draw(1, TOP) : TOP, first = -draw(0, LLONG_MAX - top), last = first + LLONG_MAX - top;
+            lll x = draw(-top, top), sum = 0;
             int m = int(rnd(rng, 1, 12));
-            vector<lng> held{x};
-            vector<M::S> f;
+            vector<lll> held{x};
+            vector<typename M::S> f;
             string text = "x=" + show(x);
+            bool past = false;
             for (int k = 0; k < m; ++k) {
                 int kind = int(rng() % 5);
                 if (kind < 2) {
                     auto [lo, hi] = std::minmax_element(held.begin(), held.end());
-                    lng low = -TOP - *lo, high = TOP - *hi, y = std::clamp<lng>(rng() % 2 ? low : high, -TOP, TOP);
-                    if (rng() % 2) { y = rnd(rng, max(low, -TOP), min(high, TOP)); }
-                    for (lng &v : held) { v += y; }
-                    sum += y; f.push_back(M::add(int(y))); text += " add " + show(y);}
+                    lll low = max({-top - *lo, -TOP, first - sum}), high = min({top - *hi, TOP, last - sum});
+                    lll y = rng() % 2 ? draw(low, high) : rng() % 2 ? low : high;
+                    for (lll &v : held) { v += y; }
+                    sum += y; past |= x + sum < -top || x + sum > top;
+                    f.push_back(M::add(T(y))); text += " add " + show(y);}
                 else {
-                    lng y = rng() % 2 ? rnd(rng, -TOP, TOP) : rnd(rng, -9, 9);
-                    for (lng &v : held) { v = kind == 2 ? min(v, y) : kind == 3 ? max(v, y) : y; }
+                    lll y = rng() % 2 ? draw(-top, top) : draw(-min(top, lll(9)), min(top, lll(9)));
+                    for (lll &v : held) { v = kind == 2 ? min(v, y) : kind == 3 ? max(v, y) : y; }
                     held.push_back(y); text += (kind == 2 ? " chmin " : kind == 3 ? " chmax " : " assign ") + show(y);
-                    f.push_back(kind == 2 ? M::chmin(int(y)) : kind == 3 ? M::chmax(int(y)) : M::assign(int(y)));}}
-            wide += sum < -TOP || sum > TOP;
-            LazySegmentTree<A> t(vector{A::leaf(int(x)), A::leaf(int(x))});
+                    f.push_back(kind == 2 ? M::chmin(T(y)) : kind == 3 ? M::chmax(T(y)) : M::assign(T(y)));}}
+            wide += past;
+            LazySegmentTree<A> t(vector{A::leaf(T(x)), A::leaf(T(x))});
             int cut = int(rnd(rng, 0, m));
-            M::S left = M::e(), right = M::e();
+            typename M::S left = M::e(), right = M::e();
             for (int k = 0; k < m; ++k) { (k < cut ? left : right) = M::op(k < cut ? left : right, f[k]); t.apply(0, 2, f[k]); }
-            checkEqual(lng(M::eval(M::op(left, right), int(x))), held[0], text + " cut=" + show(cut));
-            checkEqual(pair(lng(t.get(1).mn), lng(t.get(1).mx)), pair(held[0], held[0]), text + " lazy tree");}
-        checkEqual(wide >= 1000, true, "chains whose adds sum past int");
-        std::cout << "PASS AddChminChmax<int> with sums of adds past int, " << wide << " chains\n";}
+            const lng want = lng(held[0]);
+            checkEqual(lng(M::eval(M::op(left, right), T(x))), want, text + " cut=" + show(cut));
+            checkEqual(pair(lng(t.get(1).mn), lng(t.get(1).mx)), pair(want, want), text + " lazy tree");}
+        checkEqual(wide >= 1000, true, "chains whose sums leave the range of the values");
+        std::cout << "PASS AddChminChmax<" << name << "> with sums past the values, " << wide << " chains\n";}
+
+    // Identities on a type with infinities, whose values may be infinite.
+    void infinities() {
+        context = "infinities";
+        const double INF = std::numeric_limits<double>::infinity();
+        checkEqual(SegmentTree<Min<double>>(vector{INF, INF, 3.0}).prod(0, 2), INF, "Min of infinities");
+        checkEqual(SegmentTree<Max<double>>(vector{-INF, -INF, 3.0}).prod(0, 2), -INF, "Max of infinities");
+        for (double x : {-INF, -1.5, 0.0, INF}) {
+            checkEqual(pair(Min<double>::op(x, Min<double>::e()), Max<double>::op(x, Max<double>::e())), pair(x, x), "identity beside " + show(x));
+            auto s = MinMax<double>::op(MinMax<double>::e(), MinMax<double>::leaf(x));
+            checkEqual(pair(s.mn, s.mx), pair(x, x), "MinMax identity beside " + show(x));}
+        checkEqual(pair(Min<lng>::e(), Max<lng>::e()), pair(LLONG_MAX, LLONG_MIN), "identities on lng");
+        checkEqual(pair(Min<uint8_t>::e(), Max<uint8_t>::e()), pair(uint8_t(255), uint8_t(0)), "identities on uint8_t");
+        std::cout << "PASS identities beside infinities\n";}
+
+    // A preset on short against itself on lng: products of leaves with a past under composed actions; view lists a node's fields.
+    template<template<typename> class A>
+    void narrow(Rng &rng, const string &name, auto leaf, auto draw, auto view) {
+        const A<short> p; const A<lng> q;
+        for (int round = 0, rounds = mode == "quick" ? 200 : 4000; round < rounds; ++round) {
+            context = name + " on short, round=" + show(round) + " seed=" + show(seed);
+            auto s = p.e(); auto t = q.e();
+            auto act = [&] {
+                if constexpr (requires { q.id(); }) {
+                    auto f = p.id(); auto g = q.id();
+                    for (int k = 0; k < 3; ++k) {
+                        int kind = int(rng() % 2);
+                        lng x = rnd(rng, -1, 1), y = rnd(rng, -3, 3);
+                        f = p.composition(draw(p, short(), kind, x, y), f); g = q.composition(draw(q, lng(), kind, x, y), g);}
+                    s = p.mapping(f, s); t = q.mapping(g, t); checkEqual(view(s), view(t), "mapping");}};
+            for (int i = 0, n = int(rnd(rng, 1, 7)); i < n; ++i) {
+                lng x = rnd(rng, -9, 9);
+                s = p.op(s, leaf(p, short(), i, x)); t = q.op(t, leaf(q, lng(), i, x)); checkEqual(view(s), view(t), "op");
+                if (rng() % 3 == 0) { act(); }}
+            act();}
+        std::cout << "PASS narrow " << name << '\n';}
+    template<typename T> using LinearOn = RangeLinearRangeSum<T, 2>;
+    template<typename T> using TopKOn = RangeAddRangeTopKCount<T, 2>;
+    template<typename T> using MatrixOn = MatrixProduct<T, 2>;
+    template<typename T> using MaxPlusOn = MaxPlusMatrix<T, 2>;
+    template<typename T> using SquaresOn = RangeAffineRangeSumSquares<T>;
+    template<typename T> using PowersOn = RangeAffineRangePowerSums<T, 3>;
+    void narrows(Rng &rng) {
+        auto plainLeaf = []<typename T>(auto a, T, int, lng x) { return a.leaf(T(x)); };
+        auto indexLeaf = []<typename T>(auto a, T, int i, lng x) { return a.leaf(i, T(x)); };
+        auto valueLeaf = []<typename T>(auto, T, int, lng x) { return T(x); };
+        auto add = []<typename T>(auto a, T, int, lng, lng y) { return a.add(T(y)); };
+        auto affine = []<typename T>(auto a, T, int, lng x, lng y) { return a.affine(T(x), T(y)); };
+        auto assign = []<typename T>(auto a, T, int kind, lng, lng y) { return kind ? a.assign(T(y)) : a.id(); };
+        auto value = [](const auto &s) { return lng(s); };
+        auto sumLen = [](const auto &s) { return tuple(lng(s.sum), lng(s.len)); };
+        auto history = [](const auto &s) { return tuple(lng(s.x), lng(s.h)); };
+        narrow<RangeAddRangeSum>(rng, "RangeAddRangeSum", plainLeaf, add, sumLen);
+        narrow<RangeAddRangeMin>(rng, "RangeAddRangeMin", valueLeaf, add, value);
+        narrow<RangeAddRangeMax>(rng, "RangeAddRangeMax", valueLeaf, add, value);
+        narrow<RangeAddRangeMaxIndex>(rng, "RangeAddRangeMaxIndex", indexLeaf, add, [](const auto &s) { return tuple(lng(s.x), s.i); });
+        narrow<RangeAddRangeMaxCount>(rng, "RangeAddRangeMaxCount", plainLeaf, add, [](const auto &s) { return tuple(lng(s.x), s.cnt); });
+        narrow<RangeArithmeticAddRangeSum>(rng, "RangeArithmeticAddRangeSum", indexLeaf,
+            []<typename T>(auto a, T, int kind, lng x, lng y) { return a.progression(kind, T(y), T(x)); },
+            [](const auto &s) { return tuple(lng(s.sum), lng(s.len), lng(s.idx)); });
+        narrow<RangeAddRangeHistoricMax>(rng, "RangeAddRangeHistoricMax", plainLeaf, add, history);
+        narrow<RangeAddAssignRangeMaxHistoricMax>(rng, "RangeAddAssignRangeMaxHistoricMax", plainLeaf,
+            []<typename T>(auto a, T, int kind, lng, lng y) { return kind ? a.add(T(y)) : a.assign(T(y)); }, history);
+        narrow<RangeAddRangeHistoricSum>(rng, "RangeAddRangeHistoricSum", plainLeaf,
+            []<typename T>(auto a, T, int kind, lng, lng y) { return kind ? a.add(T(y)) : a.tick(); },
+            [](const auto &s) { return tuple(lng(s.sum), lng(s.h), lng(s.len)); });
+        narrow<RangeAffineRangeSum>(rng, "RangeAffineRangeSum", plainLeaf, affine, sumLen);
+        narrow<SquaresOn>(rng, "RangeAffineRangeSumSquares", plainLeaf, affine, [](const auto &s) { return tuple(lng(s.sum), lng(s.sq), lng(s.len)); });
+        narrow<PowersOn>(rng, "RangeAffineRangePowerSums<3>", plainLeaf, affine, [](const auto &s) { return tuple(lng(s[0]), lng(s[1]), lng(s[2])); });
+        narrow<RangeAffineRangeSumMinMaxIndex>(rng, "RangeAffineRangeSumMinMaxIndex", indexLeaf, affine,
+            [](const auto &s) { return tuple(lng(s.sum), lng(s.mx), lng(s.mn), s.len, s.mxi, s.mni); });
+        narrow<RangeAssignRangeSum>(rng, "RangeAssignRangeSum", plainLeaf, assign, sumLen);
+        narrow<RangeAssignRangeComposite>(rng, "RangeAssignRangeComposite",
+            []<typename T>(auto a, T, int, lng x) { return a.leaf(T(x % 2), T(x)); },
+            []<typename T>(auto a, T, int kind, lng x, lng y) { return kind ? a.assign(T(x), T(y)) : a.id(); },
+            [](const auto &s) { return tuple(lng(s.a), lng(s.b), s.len); });
+        narrow<RangeAssignRangeMaxSubarray>(rng, "RangeAssignRangeMaxSubarray", plainLeaf, assign,
+            [](const auto &s) { return tuple(lng(s.sum), lng(s.pre), lng(s.suf), lng(s.best), s.len); });
+        auto pairOf = [](const auto &s) { return tuple(lng(s[0]), lng(s[1])); };
+        narrow<LinearOn>(rng, "RangeLinearRangeSum<2>", []<typename T>(auto, T, int, lng x) { return array<T, 2>{T(1), T(x)}; },
+            []<typename T>(auto, T, int, lng x, lng y) { return array<array<T, 2>, 2>{array<T, 2>{T(1), T(0)}, array<T, 2>{T(y), T(x)}}; }, pairOf);
+        narrow<TopKOn>(rng, "RangeAddRangeTopKCount<2>", plainLeaf, add,
+            [](const auto &s) { return tuple(s.size, s.size > 0 ? lng(s.x[0]) : 0, s.size > 1 ? lng(s.x[1]) : 0, s.cnt[0], s.cnt[1]); });
+        auto matrixLeaf = []<typename T>(auto a, T, int i, lng x) {
+            auto res = a.e();
+            res[0][1] = T(x % 2); res[1][0] = T(x > 0); res[1][1] = T(i % 2);
+            return res;};
+        auto matrixView = [](const auto &s) {
+            auto at = [](auto v) { return v == std::numeric_limits<decltype(v)>::lowest() ? -99999 : lng(v); };
+            return tuple(at(s[0][0]), at(s[0][1]), at(s[1][0]), at(s[1][1]));};
+        narrow<MatrixOn>(rng, "MatrixProduct<2>", matrixLeaf, nullptr, matrixView);
+        narrow<MaxPlusOn>(rng, "MaxPlusMatrix<2>", matrixLeaf, nullptr, matrixView);
+        context = "unsigned clamp";
+        using M = AddChminChmax<uint>;
+        using A = RangeAddChminChmaxRangeMinMax<uint>;
+        checkEqual(M::eval(M::op(M::add(-3), M::chmax(1)), 5u), 2u, "subtract on uint");
+        checkEqual(A::mapping(A::add(-3), A::leaf(5)).mx, 2u, "subtract on uint, range form");}
 
     void invalid(const string &name) {
         if (name == "power-negative") { (void)monoidPow<Mul<lng>>(3, -1); }
@@ -1353,7 +1473,7 @@ int main(int argc, char **argv) {
         acted<AssignMaxSubarray>(rng, "RangeAssignRangeMaxSubarray");
         acted<AssignRunCount>(rng, "RangeAssignRangeRunCount");
         preset<Arithmetic>(rng, "RangeArithmeticAddRangeSum");
-        preset<AndOrXor>(rng, "RangeAndOrXorRangeAndOrXor");
+        preset<AndOrXor<>>(rng, "RangeAndOrXorRangeAndOrXor");
         preset<AndOrXorSum<6>>(rng, "RangeAndOrXorRangeSum<6 bits>");
         preset<AndOrXorSum<64>>(rng, "RangeAndOrXorRangeSum<64 bits>");
         preset<GcdLcm<false>>(rng, "RangeGcdLcmRangeGcdLcm<gcd>");
@@ -1399,7 +1519,17 @@ int main(int argc, char **argv) {
         acted<AssignProduct<AffineP>>(rng, "RangeAssignRangeProduct<AffineComposite>");
         acted<AssignProduct<TableP>>(rng, "RangeAssignRangeProduct<TableMonoid>");
         limits();
-        clampSums(rng);
+        clampSums<int>(rng, "int"); clampSums<lng>(rng, "lng");
+        infinities();
+        narrows(rng);
         preset<AffineSumOf<mintmini>>(rng, "RangeAffineRangeSum<mintmini>");
+        laws<AffineSquaresOf<mintmini>>(rng, "RangeAffineRangeSumSquares<mintmini>");
+        laws<AffinePowers<5, mintmini>>(rng, "RangeAffineRangePowerSums<mintmini,5>");
+        laws<LinearOf<mintmini>>(rng, "RangeLinearRangeSum<mintmini,3>");
+        plain<MulPOf<mintmini>>(rng, "Mul<mintmini>"); plain<AffinePOf<mintmini>>(rng, "AffineComposite<mintmini>");
+        plain<MatrixPOf<mintmini>>(rng, "MatrixProduct<mintmini,3>");
+        laws<AndOrXor<int>>(rng, "RangeAndOrXorRangeAndOrXor<int>"); laws<AndOrXor<uint8_t>>(rng, "RangeAndOrXorRangeAndOrXor<uint8_t>");
+        laws<AndOrXorSum<6, int>>(rng, "RangeAndOrXorRangeSum<int,6 bits>");
+        laws<GcdLcm<false, int>>(rng, "RangeGcdLcmRangeGcdLcm<int,gcd>"); laws<GcdLcm<true, short>>(rng, "RangeGcdLcmRangeGcdLcm<short,gcd,lcm>");
         std::cout << "PASS monoids checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL monoids seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}

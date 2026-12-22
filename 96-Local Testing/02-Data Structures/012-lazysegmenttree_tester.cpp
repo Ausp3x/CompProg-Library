@@ -496,6 +496,31 @@ namespace {
                     checkEqual(C::got(t, i, x), C::run(a[i], x), [&] { return at + " get(" + show(i) + ",x=" + show(x) + ")"; });}}}
         std::cout << "PASS " << name << " point apply, set, get(p, x) n<=" << limit << '\n';}
 
+    // StarrySkyTree with the index beside the extreme, taken through the same steps as the plain tree and the array a.
+    template<typename T, typename M> struct Indexed {
+        using I = std::conditional_t<std::is_same_v<M, Min<T>>, MinIndex<T>, MaxIndex<T>>;
+        using Tree = StarrySkyTree<T, I>;
+        static pair<T, lng> key(const typename I::S &s) { return {s.i < 0 ? M::e() : s.x, s.i}; }
+        static pair<T, lng> expect(const vector<T> &a, int l, int r) {
+            pair<T, lng> res{M::e(), -1};
+            for (int i = l; i < r; ++i) { if (res.second < 0 || (M::op(res.first, a[i]) == a[i] && a[i] != res.first)) { res = {a[i], i}; }}
+            return res;}
+        static void check(const Tree &u, const vector<T> &a, int l, T th, const string &when) {
+            int n = int(a.size());
+            for (int r = l; r <= n; ++r) { checkEqual(key(u.prod(l, r)), expect(a, l, r), [&] { return when + " indexed prod(" + show(l) + "," + show(r) + ")"; }); }
+            checkEqual(key(u.allProd()), expect(a, 0, n), when + " indexed allProd");
+            checkEqual(u.values() == a, true, when + " indexed values");
+            if (l < n) { checkEqual(u.get(l), a[l], when + " indexed get"); }
+            auto pass = [&](T x) { return M::op(x, th) == th; };
+            auto pred = [&](const typename I::S &s) { return s.i < 0 || (s.x == a[s.i] && pass(s.x)); };
+            int want = l;
+            while (want < n && pass(a[want])) { ++want; }
+            checkEqual(u.maxRight(l, pred), want, when + " indexed maxRight(" + show(l) + ")");
+            want = l;
+            while (want > 0 && pass(a[want - 1])) { --want; }
+            checkEqual(u.minLeft(l, pred), want, when + " indexed minLeft(" + show(l) + ")");}
+    };
+
     // Every range and every search start after each step for n <= 17, a random one of each beyond; values stay in [lo, hi], where
     // differences of values and of 0 fit T, and reach both ends.
     template<typename T, typename M, bool LITE> void starryHistory(Rng &rng, int n, T lo, T hi, int steps) {
@@ -509,6 +534,9 @@ namespace {
             for (T &x : a) { x = draw(); }
             t = Tree(a);}
         else if constexpr (!LITE) { t = Tree(n); }
+        using X = Indexed<T, M>;
+        typename X::Tree u(n);
+        if (LITE || n % 3) { u = typename X::Tree(a); }
         auto searches = [&](int i, const string &when) {
             lng near = n ? lng(a[rng() % n]) + rnd(rng, -1, 1) : 0;
             T th = rng() % 8 ? T(std::clamp<lng>(near, lo, hi)) : M::e();
@@ -541,7 +569,8 @@ namespace {
                 for (int r = l; r <= n; ++r) {
                     checkEqual(t.prod(l, r), want, [&] { return when + " prod(" + show(l) + "," + show(r) + ")"; });
                     if (r < n) { want = M::op(want, a[r]); }}
-                searches(l, when);}
+                searches(l, when);
+                if constexpr (!LITE) { X::check(u, a, l, n && rng() % 8 ? a[rng() % n] : M::e(), when); }}
             for (int i = 0; i < n; ++i) { checkEqual(t.get(i), a[i], [&] { return when + " get(" + show(i) + ")"; }); }
             if constexpr (!LITE) { checkEqual(t.allProd(), std::accumulate(a.begin(), a.end(), M::e(), M::op), when + " allProd"); }
             if (when == "build" || rng() % 4 == 0) { checkEqual(t.values() == a, true, when + " values"); }};
@@ -552,11 +581,11 @@ namespace {
             string at = "step=" + show(step);
             switch (rng() % 5) {
                 case 0:
-                    if (n) { a[p] = draw(); t.set(p, a[p]); at += " set(" + show(p) + "," + show(a[p]) + ")"; }
+                    if (n) { a[p] = draw(); t.set(p, a[p]); u.set(p, a[p]); at += " set(" + show(p) + "," + show(a[p]) + ")"; }
                     break;
                 case 1:
                     if constexpr (!LITE) {
-                        if (n) { T x = draw(); a[p] = M::op(a[p], x); t.combine(p, x); at += " combine(" + show(p) + "," + show(x) + ")"; }}
+                        if (n) { T x = draw(); a[p] = M::op(a[p], x); t.combine(p, x); u.combine(p, x); at += " combine(" + show(p) + "," + show(x) + ")"; }}
                     break;
                 default: {
                     lng low = 0, high = 0; // every x in [low, high] keeps a[l, r) in [lo, hi]
@@ -566,7 +595,7 @@ namespace {
                     int k = int(rng() % 8);
                     T x = T(k == 0 ? low : k == 1 ? high : rnd(rng, low, high));
                     for (int i = l; i < r; ++i) { a[i] += x; }
-                    t.add(l, r, x); at += " add(" + show(l) + "," + show(r) + "," + show(x) + ")";}}
+                    t.add(l, r, x); u.add(l, r, x); at += " add(" + show(l) + "," + show(r) + "," + show(x) + ")";}}
             verify(at);}}
     template<typename T, typename M, bool LITE = false> void starry(Rng &rng, const string &name) {
         constexpr T TOP = std::numeric_limits<T>::max(), HALF = TOP / 2;
@@ -810,8 +839,18 @@ template<typename Mk> static void boundedRollback() {
     t.rollback(INT_MAX); checkEqual(t.snapshot(), s, "above snapshot() keeps the log");
     checkEqual(t.values() == b, true, "above snapshot()");
     t.rollback(-1); checkEqual(t.snapshot(), 0, "rollback(-1) empties the log"); checkEqual(t.values() == a, true, "rollback(-1)");}
+// A range with l > r is taken as empty.
+template<typename T> static void boundedReversed(const string &name) {
+    context = "NDEBUG " + name + " l > r";
+    const vector<lng> a{10, 12, 14};
+    T t(a);
+    for (int l = 0; l <= 3; ++l) {
+        for (int r = 0; r < l; ++r) {
+            checkEqual(t.prod(l, r), LLONG_MAX, "prod(" + show(l) + "," + show(r) + ")");
+            t.add(l, r, 5); checkEqual(t.values() == a, true, "add(" + show(l) + "," + show(r) + ")");}}}
 static void bounded() {
     constexpr int MAX = 1 << 29;
+    boundedReversed<StarrySkyTree<lng>>("StarrySkyTree"); boundedReversed<StarrySkyTreeLite<lng>>("StarrySkyTreeLite");
     for (int N : {-5, (1 << 30) + 1, INT_MAX}) {
         int want = std::clamp(N, 0, MAX);
         boundedTree(LazySegmentTree<ClearOr>(N), want, false, "lazy");
@@ -828,7 +867,7 @@ static void bounded() {
         vector<lng> a(n, 1);
         boundedSearch(LazySegmentTree<A>(a), "lazy"); boundedSearch(RollbackLazySegmentTree<A>(a), "rollback");
         boundedSearch(AsLite<LazyLite>::make<A>(a), "lite");
-        boundedSearch(StarrySkyTree<lng>(a), "StarrySkyTree"); boundedSearch(StarrySkyTreeLite<lng>(a), "StarrySkyTreeLite");}
+        boundedSearch(StarrySkyTree<lng>(a), "StarrySkyTree"); boundedSearch(StarrySkyTree<lng, MinIndex<lng>>(a), "StarrySkyTree MinIndex"); boundedSearch(StarrySkyTreeLite<lng>(a), "StarrySkyTreeLite");}
     if (mode != "quick") {
         vector<bool> a(MAX + 3);
         a.back() = true; a[MAX - 1] = true;
@@ -837,7 +876,7 @@ static void bounded() {
         boundedTree(AsLite<RollbackLite>::make<ClearOr>(a), MAX, true, "rollback-lite vector past 2^29");
         boundedDual(DualSegmentTree<ClearOr>(a), MAX, "dual vector past 2^29");
         boundedDual(CommutativeDualSegmentTree<ClearOr>(a), MAX, "commutative dual vector past 2^29");}
-    std::cout << "PASS sizes, search starts and rollback targets bounded without assertions\n";}
+    std::cout << "PASS sizes, reversed ranges, search starts and rollback targets bounded without assertions\n";}
 #else
 static void bounded() {}
 #endif
@@ -879,6 +918,7 @@ int main(int argc, char **argv) {
         printing<AsFull<false>>(); printing<AsFull<true>>(); printing<AsLite<LazyLite>>(); printing<AsLite<RollbackLite>>();
         dualPrinting<DualSegmentTree>("DualSegmentTree"); dualPrinting<CommutativeDualSegmentTree>("CommutativeDualSegmentTree");
         starryPrinting<StarrySkyTree<lng>, true>("StarrySkyTree"); starryPrinting<StarrySkyTreeLite<lng>, false>("StarrySkyTreeLite");
+        starryPrinting<StarrySkyTree<lng, MaxIndex<lng>>, true>("StarrySkyTree MaxIndex");
         bounded();
         std::cout << "PASS lazysegmenttree checks=" << checks << '\n'; return 0;} catch (const std::exception &e) {
         std::cerr << "FAIL lazysegmenttree seed=" << seed << " mode=" << mode << " " << e.what() << '\n'; return 1;}}
