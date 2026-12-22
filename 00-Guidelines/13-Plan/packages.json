@@ -928,11 +928,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "",
-      "followups": [
-        "CONTRIBUTING.md, Platforms: say that on Windows Claude Code itself runs inside WSL, started from the WSL terminal in the clone and never from Windows through \\\\wsl.localhost and wsl.exe (which passes none of the session variables the push and submit guards and harness.py --selftest read), and that the clone belongs to a normal WSL user, not root (the setup report of a WSL contributor clone, 2026-12-22; filed at the user's request, 2026-12-22)",
-        "setup_check.py: warn when it runs as root, and probe that Chromium starts headless instead of only finding it on PATH; a WSL clone used as root printed every required tool OK, then 03-notebook_tester.py failed test_page_script_ticks_dependencies_in_chromium because Chromium refuses to start as root, which stopped 01-run.py before any C++ suite was reported (setup report, 2026-12-22; filed at the user's request, 2026-12-22)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP19",
@@ -952,7 +948,10 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "Follow-ups 1 to 4 done 2026-12-20, uncommitted in the main checkout; next is /finish SUP19, whose step 2 owes one full audit (the review found a wrong answer, fixed: kept copies now merged three ways). SUP19's files: worktree.py, 13-Plan/00-index.md, Docs/00-contribution.md, Docs/00-landing.md, 10-decisions.md (2026-12-20 SUP19 Landing beside Live Sessions), .gitignore, merge_pr.py, the finish and merge-pr SKILL.md, 10-merge_tester.py, and the plan entries of SUP17, SUP18 (follow-ups closed) and SUP19; 03-Geometry/001-point.hpp and 002-line_segment.hpp belong to another session. Dry-run script and log: .claude/finish/SUP19-proto/."
+      "note": "Follow-ups 1 to 4 done 2026-12-20, uncommitted in the main checkout; next is /finish SUP19, whose step 2 owes one full audit (the review found a wrong answer, fixed: kept copies now merged three ways). SUP19's files: worktree.py, 13-Plan/00-index.md, Docs/00-contribution.md, Docs/00-landing.md, 10-decisions.md (2026-12-20 SUP19 Landing beside Live Sessions), .gitignore, merge_pr.py, the finish and merge-pr SKILL.md, 10-merge_tester.py, and the plan entries of SUP17, SUP18 (follow-ups closed) and SUP19; 03-Geometry/001-point.hpp and 002-line_segment.hpp belong to another session. Dry-run script and log: .claude/finish/SUP19-proto/.",
+      "followups": [
+        "10-merge_tester.py test_finish_late_and_failures fails when run as root, which writes its chmod 0o444 packages.json: guard the not-writable case with os.geteuid(), as 09-setup_tester.py test_undeclared_cache does (found by the review of SUP18's follow-ups under unshare -r, 2026-12-22)"
+      ]
     },
     {
       "id": "SUP22",
@@ -1123,7 +1122,8 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "15-harness_tester.py test_integrity_fail_open fails when run as root, which writes into its chmod 0o555 folder: guard that part with os.geteuid(), as 09-setup_tester.py test_undeclared_cache does (found by the review of SUP18's follow-ups under unshare -r, 2026-12-22)"
       ]
     },
     {

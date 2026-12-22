@@ -34,7 +34,9 @@ ccache --print-stats against its limit (below, at and over 90% by exact fraction
 garbled, partial or empty stats, an unrunnable or failing ccache, CONFIGURED); site engine; fonts; TeX packages through kpsewhich; qemu without and with a cross
 compiler and QEMU_LD_PREFIX; bwrap overlay probe (exact command in a /var/tmp/cp-setup- scratch directory removed afterwards,
 the file in the upper layer only, a failing or silent bwrap, the real bwrap); mewt exact pin from 04-mutation.py (match,
-other version, silent or missing); cargo against 04-mutation.py's RUST_FLOOR (below, at, above, a three-digit minor,
+other version, silent or missing); Chromium started headless (exact command with its own profile and TMPDIR, removed afterwards; the
+script-made title, a refusal as root, a silent or unrunnable browser, exit 0 without the page, with its script not run or with only the profile's name, a title on a failing exit; the
+real browser), CONFIGURED; cargo against 04-mutation.py's RUST_FLOOR (below, at, above, a three-digit minor,
 unparsable, a patched floor); gcov of each installed g++'s version (named by -print-prog-name, Ubuntu's gcov-<n>, PATH's gcov; an
 absent compiler skipped, a mismatch named); clang++'s coverage build (flags, a profile written, no profile, build and run
 failures); llvm-cov and llvm-profdata against clang++'s major version (match, mismatch, unknown, no clang++); version
@@ -44,6 +46,7 @@ test_platform_*;
 clone_check (ext4 root; a 9p, drvfs and v9fs drive holding the clone WARNs naming the drive's mount point; a deeper
 Linux mount under the drive; the last of two mounts on one point; an escaped space in a mount point; no mount table
 SKIPs; this machine) -> test_clone_*;
+user_check (a normal user, root WARNs naming CONTRIBUTING, no user ids SKIPs, this process) -> test_user_*;
 role_check (unset, contributor, maintainer, invalid, read in ROOT not the cwd) -> test_role_*;
 hook_check (unset, relative, elsewhere, the main checkout's absolute .claude/githooks with and without a trailing slash,
 read from a linked worktree, a path needing shell quotes whose printed command, run by sh, enables it, no git, not a git
@@ -65,7 +68,7 @@ untracked and deleted skipped, modified read from the worktree, sorted output, r
 CLI (rows, labels, WARN for optional, platform, the grab alias and the commit hook, Install lines for the distribution, exit code and last line, a
 missing, off-pin or unversioned mewt as a WARN row with its install step (in process and on a fake PATH), bad
 distribution exits 2, no git on PATH, random fake PATHs, a cargo below or at its floor as a WARN or OK row, a full ccache
-as a WARN row without an install line, this machine)
+or a Chromium that does not start as a WARN row without an install line, this machine)
 -> test_cli_*;
 focus_check (SKIP outside an editor's terminal, outside KDE (XDG_CURRENT_DESKTOP's entries), without a D-Bus tool or
 journalctl; the probe script equal to notify.py's activation script in probe mode for ROOT's window folder with a
@@ -106,7 +109,7 @@ SETUP_PY = ROOT / '.claude/skills/setup-check/setup_check.py'
 NOTEBOOK_PY = ROOT / '98-Team Notebook/01-notebook.py'
 MUTATION_PY = ROOT / '96-Local Testing/04-mutation.py'
 MODE, SEED, ROUNDS = 'full', 42, 6
-FULL = {'test_probe_real_compilers', 'test_cli_real', 'test_cli_real_ubuntu', 'test_install_random', 'test_commands_random',
+FULL = {'test_probe_real_compilers', 'test_probe_chromium_real', 'test_cli_real', 'test_cli_real_ubuntu', 'test_install_random', 'test_commands_random',
         'test_cli_random'}
 REQUIRED = {'g++', 'g++-14', 'python3', 'git', 'rg', 'bwrap', 'systemd-run', 'lscpu', 'gh', 'gcov', 'clang++', 'llvm-cov', 'llvm-profdata', 'curl', 'pdftotext', 'iconv'}
 # the mewt install step per distribution: that distribution's Python package, then 04-mutation.py install
@@ -127,6 +130,9 @@ STATS = {'roomy': 'cache_size_kibibyte\t6025508\ncleanups_performed\t928\nmax_ca
 # a fake bwrap that does what the overlay probe needs: the file lands in the upper layer (shell builtins only)
 BWRAP_OVERLAY = 'while [ $# -gt 0 ]; do [ "$1" = --overlay ] && upper=$2; shift; done\n: > "$upper/probe"\n'
 BOOM = 'fatal: boom'
+CHROMIUM_ROOT = '[1:1:ERROR:zygote_host_impl_linux.cc:117] Running as root without --no-sandbox is not supported. See https://crbug.com/638180.'
+CHROMIUM_PAGE = '<html><head><script>document.title="cp-"+"setup"</script><title>cp-setup</title></head><body></body></html>'
+CHROMIUM_FAILS = '{} does not start headless ({}); 03-notebook_tester.py fails until it does'
 
 
 def load(path, name):
@@ -269,6 +275,8 @@ def role_env(role):
 ALIAS_NEED = 'grab from any folder'
 CLONE_NEED = 'Linux filesystem clone'
 HOOK_NEED = 'rule checks on every commit'
+USER_NEED = 'Chromium and file permission tests'
+ROOT_USER = 'running as root: use a normal user that owns the clone (CONTRIBUTING)'
 FOCUS_NEED, EXT_NEED = 'KWin finds the window', 'a click shows the terminal'  # the click to focus probe and the terminal-focus extension rows
 OUTSIDE = 'not in the terminal of VS Code or an editor built from it'
 
@@ -284,6 +292,12 @@ def o_clone():
     kind = kinds[-1]
     return (False, f'{kind} at {point}: a Windows drive; clone onto the Linux filesystem, for example ~/src (CONTRIBUTING)') \
         if kind in ('9p', 'drvfs', 'v9fs') else (True, f'{kind} at {point}')
+
+
+def o_user():
+    """user_check's row for this process: its effective uid from /proc/self/status."""
+    uid = int(re.search(r'^Uid:\t\d+\t(\d+)', Path('/proc/self/status').read_text(), re.M)[1])
+    return (True, f'uid {uid}') if uid else (False, ROOT_USER)
 
 
 def o_hook(env, root=ROOT):
@@ -735,6 +749,37 @@ class Probe(Base):
             with self.path_only():
                 self.eq(S.probe(TOOL['mewt'], 'mewt'), want, output=output, what='real helper on a fake mewt')
 
+    def test_probe_chromium(self):
+        UNRUN = CHROMIUM_PAGE.replace('<title>cp-setup</title>', '')  # the page as sent, its script not run
+        for exe in TOOL['Chromium'].exes:
+            for result, why in (((0, CHROMIUM_PAGE), None), ((1, 'first line\n' + CHROMIUM_ROOT), CHROMIUM_ROOT), ((1, ''), 'exit 1'), ((0, ''), 'exit 0'),
+                                ((None, 'No such file'), 'No such file'), ((0, '<html></html>'), '<html></html>'), ((0, UNRUN), UNRUN), ((0, 'cannot write /tmp/cp-setup-x/profile'), 'cannot write /tmp/cp-setup-x/profile'),
+                                ((-6, CHROMIUM_PAGE), CHROMIUM_PAGE)):
+                seen = []
+
+                def fake(cmd, **kw):
+                    seen.append((cmd, kw, os.path.isdir(kw['env']['TMPDIR'])))
+                    return result
+                with patch.object(S, 'out', fake):
+                    self.eq(S.probe(TOOL['Chromium'], exe), [CHROMIUM_FAILS.format(exe, why)] if why else [], out=result, exe=exe)
+                (cmd, kw, existed), = seen
+                d = kw['env']['TMPDIR']
+                self.eq(cmd, [exe, '--headless', '--disable-gpu', f'--user-data-dir={d}/profile', '--dump-dom',
+                              'data:text/html,<script>document.title="cp-"+"setup"</script>'])
+                self.eq((set(kw), {k: v for k, v in kw['env'].items() if k != 'TMPDIR'}), ({'env'}, {k: v for k, v in os.environ.items() if k != 'TMPDIR'}))
+                self.assertTrue(existed and not os.path.exists(d) and os.path.basename(d).startswith('cp-setup-'), self.info(dir=d))
+        self.assertIn('chromium', S.CONFIGURED, 'a browser that does not start needs no package: no install line')
+
+    def test_probe_chromium_real(self):
+        exe = next((e for e in TOOL['Chromium'].exes if shutil.which(e)), None)
+        if exe is None:
+            print('\nSKIP chromium: not installed; its probe ran only on stand-ins', flush=True)
+            self.skipTest('SKIP chromium not installed')
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:  # oracle: a blank page in its own profile
+            r = REAL_RUN([exe, '--headless', '--disable-gpu', f'--user-data-dir={d}/p', '--dump-dom', 'about:blank'], capture_output=True, text=True,
+                         timeout=120, env={**os.environ, 'TMPDIR': d})
+        self.eq(S.probe(TOOL['Chromium'], exe) == [], r.returncode == 0 and '<body>' in r.stdout, stdout=r.stdout, stderr=r.stderr[-600:])
+
     def test_probe_cargo(self):
         # `cargo --version` against 04-mutation.py's RUST_FLOOR, compared numerically on major.minor
         a, b = RUST_FLOOR
@@ -869,6 +914,20 @@ class Clone(Base):
 
     def test_clone_real(self):
         self.eq(S.clone_check(), o_clone())
+
+
+class User(Base):
+    def test_user_ids(self):
+        for uid, want in ((1000, (True, 'uid 1000')), (1, (True, 'uid 1')), (0, (False, ROOT_USER))):
+            with patch.object(S.os, 'geteuid', return_value=uid):
+                self.eq(S.user_check(), want, uid=uid)
+
+    def test_user_no_ids(self):
+        with patch.object(S, 'os', SimpleNamespace()):
+            self.eq(S.user_check(), (None, 'no user ids'))
+
+    def test_user_real(self):
+        self.eq(S.user_check(), o_user())
 
 
 class Role(Base):
@@ -1268,11 +1327,12 @@ def main(cmd, var, name):
             cache.write_text(json.dumps({'analysis': data['analysis'], 'entries': poisoned}))
             self.eq(S.undeclared(repo, cache)[0][1], 'undecl9', what='a hit is trusted: the key is the content digest, so only a forged entry misleads')
             cache.unlink()
-            self.tmp.chmod(0o555)
-            try:
-                self.eq(S.undeclared(repo, cache), want, what='an unwritable cache')
-            finally:
-                self.tmp.chmod(0o755)
+            if os.geteuid():  # root writes there all the same
+                self.tmp.chmod(0o555)
+                try:
+                    self.eq(S.undeclared(repo, cache), want, what='an unwritable cache')
+                finally:
+                    self.tmp.chmod(0o755)
             self.assertFalse(cache.exists() or any(p.name.startswith('.lint.json.') for p in self.tmp.iterdir()), self.info(what='no temporary file left'))
 
     def test_commands_random(self):
@@ -1347,6 +1407,8 @@ class Cli(Base):
                 sh(f, f'case "$1" in\n{cases}esac\necho "/tex/$1"\n')
             elif exe == 'bwrap':  # '' does the overlay, 'noop' exits 0 without the file
                 sh(f, 'exit 0\n' if value == 'noop' else BWRAP_OVERLAY)
+            elif exe in TOOL['Chromium'].exes:  # value: 'root' refuses as Chromium does as root, else it prints the page
+                sh(f, f'echo {shlex.quote(CHROMIUM_ROOT)} >&2\nexit 1\n' if value == 'root' else f'printf "%s\\n" {shlex.quote(CHROMIUM_PAGE)}\n')
             elif exe == 'mewt':
                 sh(f, f'[ "$1" = --version ] && printf "mewt %s\\n" {shlex.quote(value)}\nexit 0\n')
             elif exe == 'cargo':
@@ -1381,6 +1443,8 @@ class Cli(Base):
                 problems = ['not logged in: gh auth login']
             elif exe == 'lualatex' and 'kpsewhich' in spec:
                 problems = [f'TeX package {n} missing' for n in sorted(kpse_missing)]
+            elif exe in TOOL['Chromium'].exes and spec[exe] == 'root':
+                problems = [CHROMIUM_FAILS.format(exe, CHROMIUM_ROOT)]
             elif exe == 'mewt' and spec[exe] != PIN:
                 problems = [f"mewt {spec[exe] if re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+', spec[exe]) else 'of unknown version'}, needs exactly {PIN}"]
             elif exe == 'cargo' and (len(o_version(spec[exe]) or ()) < 2 or o_version(spec[exe])[:2] < RUST_FLOOR):
@@ -1398,12 +1462,12 @@ class Cli(Base):
         ok_platform = o_platform()
         role_row = (True, role or 'contributor') if role in (None, '', 'contributor', 'maintainer') else \
             (False, f'git config compprog.role is {role!r}; set contributor or maintainer')
-        lines = [o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS] + [o_row('clone filesystem', CLONE_NEED, *o_clone()), o_row('role', None, *role_row),
+        lines = [o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS] + [o_row('clone filesystem', CLONE_NEED, *o_clone()), o_row('user', USER_NEED, *o_user()), o_row('role', None, *role_row),
                                                                          o_row('grab alias', ALIAS_NEED, *o_alias(self.alias_env())),
                                                                          o_row('commit hook', HOOK_NEED, *o_hook(role_env(role) | {'PATH': str(self.bin)})),
                                                                          o_row('click to focus', FOCUS_NEED, None, OUTSIDE), o_row('terminal focus', EXT_NEED, None, OUTSIDE)]
-        # a failed gh, systemd-run or ccache probe (login, delegation, cache limit) is configuration: install lines only when absent
-        missing = [t for t in S.TOOLS if not rows[t.name][0] and (rows[t.name][1] == 'not found' or t.exes[0] not in ('gh', 'systemd-run', 'ccache'))]
+        # a failed gh, systemd-run, ccache or Chromium probe (login, delegation, cache limit, root) is configuration: install lines only when absent
+        missing = [t for t in S.TOOLS if not rows[t.name][0] and (rows[t.name][1] == 'not found' or t.exes[0] not in ('gh', 'systemd-run', 'ccache', 'chromium'))]
         if missing:
             lines += ['Install:', *o_install(missing, where)]
         failed = not role_row[0] or any(not rows[t.name][0] and t.need is None for t in S.TOOLS)
@@ -1426,7 +1490,7 @@ class Cli(Base):
         self.eq(lines[1:], want, **info)
 
     def test_cli_fake_path(self):
-        spec = {'g++': '15.2.0', 'python3': '3.11.0', 'rg': '', 'ccache': 'over', 'bwrap': '', 'lscpu': '', 'gh': '0', 'node': '', 'mewt': '3.9.9',
+        spec = {'g++': '15.2.0', 'python3': '3.11.0', 'rg': '', 'ccache': 'over', 'bwrap': '', 'lscpu': '', 'gh': '0', 'node': '', 'mewt': '3.9.9', 'chromium-browser': 'root',
                 'cargo': f'{RUST_FLOOR[0]}.{RUST_FLOOR[1] - 1}.0'}
         for choice in ('ubuntu', 'arch', ''):
             self.check_cli(spec, 'maintainer', choice)
@@ -1438,13 +1502,14 @@ class Cli(Base):
                          'WARN  PyPy (PyPy runs): not found', 'OK    Node.js (notebook page test): node', '  arch: AUR: gcc14 gcc14-libs',
                          f'WARN  mewt (mutation runs on request): mewt 3.9.9, needs exactly {PIN}', MEWT_INSTALL['arch'], 'OK    role: maintainer',
                          f'WARN  Rust (mewt build on arm64): cargo {RUST_FLOOR[0]}.{RUST_FLOOR[1] - 1}, needs {RUST_FLOOR[0]}.{RUST_FLOOR[1]}',
+                         'WARN  Chromium (headless pages): ' + CHROMIUM_FAILS.format('chromium-browser', CHROMIUM_ROOT),
                          f'WARN  ccache (test build cache): 5.1 of 5.0 GiB used: {CACHE_HINT}'} <= set(want)
-                        and not any(l.startswith('  arch:') and ' ccache' in l for l in want)
+                        and not any(l.startswith('  arch:') and (' ccache' in l or ' chromium' in l) for l in want)
                         and any(l.startswith('  arch: sudo pacman -S ') and l.endswith(' rust') for l in want) and want[-1] == FAIL_LINE and code == 1, self.info(want=want, what='oracle sanity'))
 
     def test_cli_fake_required_pass(self):
         spec = {'g++': '', 'g++-14': '', 'python3': '3.13.1', 'rg': '', 'ccache': 'at90', 'bwrap': '', 'lscpu': '', 'gh': '0',
-                'systemd-run': '67108864', 'pypy3': '3.10.0', 'lualatex': '', 'kpsewhich': '', 'mewt': PIN,
+                'systemd-run': '67108864', 'pypy3': '3.10.0', 'lualatex': '', 'kpsewhich': '', 'mewt': PIN, 'chromium': '',
                 'cargo': '.'.join(map(str, RUST_FLOOR))}
         self.check_cli(spec, 'contributor', 'arch', kpse_missing=('xcolor',))
         shutil.rmtree(self.bin)
@@ -1461,36 +1526,38 @@ class Cli(Base):
                                 ((True, 'x86'), (True, 'contributor'), {'GCC 14', 'GCC 16', 'GitHub CLI'}),
                                 ((True, 'x86'), (True, 'contributor'), {'ccache', 'git', 'systemd user manager'}),
                                 ((True, 'x86'), (True, 'contributor'), {'Node.js', 'PyPy', 'ccache'}),  # sorted, ccache gets the probe problem
+                                ((True, 'x86'), (True, 'contributor'), {'Chromium', 'Node.js', 'PyPy'}),
                                 ((True, 'x86'), (True, 'maintainer'), {'mewt', 'PyPy'})):
-            # failure kinds: every failed row gets an install line except a probe problem of gh, systemd-run or ccache (configuration)
+            # failure kinds: every failed row gets an install line except a probe problem of gh, systemd-run, ccache or Chromium (configuration)
             rows = {t.name: (True, f'detail {t.name}') for t in S.TOOLS}
             alias = (len(bad) % 2 == 0, f'alias detail {len(bad)}')  # never FAILs, never an install line
             hook = (len(bad) % 3 == 0, f'hook detail {len(bad)}')  # likewise
             focus = ((None, True, False)[len(bad) % 3], f'focus detail {len(bad)}')  # SKIP, OK or WARN; never FAILs
             ext = ((False, None, True)[len(bad) % 3], f'extension detail {len(bad)}')
             clone = ((True, 'ext4 at /'), (False, '9p at /mnt/c: drive'), (None, 'no table'))[len(bad) % 3]  # OK, WARN or SKIP; never FAILs
-            for k, n in enumerate(sorted(bad)):
+            user = ((True, 'uid 1000'), (False, 'running as root'), (None, 'no user ids'))[len(bad) % 3]  # OK, WARN or SKIP; never FAILs
+            for k, n in enumerate(sorted(bad, key=lambda n: (n == 'Chromium', n))):  # Chromium last, so third: the probe problem
                 rows[n] = (False, ['not found', 'x 1.0, needs 9', f'probe problem {n}'][k % 3])
             buf = io.StringIO()
             with patch.object(S, 'platform_check', return_value=plat), patch.object(S, 'role_check', return_value=role), \
                     patch.object(S, 'alias_check', return_value=alias), patch.object(S, 'hook_check', return_value=hook), \
                     patch.object(S, 'focus_check', return_value=focus), patch.object(S, 'extension_check', return_value=ext), \
-                    patch.object(S, 'clone_check', return_value=clone), \
+                    patch.object(S, 'clone_check', return_value=clone), patch.object(S, 'user_check', return_value=user), \
                     patch.object(S, 'check', side_effect=lambda t: rows[t.name]), patch.object(sys, 'argv', ['setup_check.py', 'arch']), \
                     contextlib.redirect_stdout(buf):
                 code = S.main()
             failed = not role[0] or any(TOOL[n].need is None for n in bad)
             missing = [t for t in S.TOOLS if t.name in bad
-                       and not (rows[t.name][1].startswith('probe problem') and t.exes[0] in ('systemd-run', 'gh', 'ccache'))]
-            want = [o_row('platform', None, *plat), *(o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS), o_row('clone filesystem', CLONE_NEED, *clone),
+                       and not (rows[t.name][1].startswith('probe problem') and t.exes[0] in ('systemd-run', 'gh', 'ccache', 'chromium'))]
+            want = [o_row('platform', None, *plat), *(o_row(t.name, t.need, *rows[t.name]) for t in S.TOOLS), o_row('clone filesystem', CLONE_NEED, *clone), o_row('user', USER_NEED, *user),
                     o_row('role', None, *role), o_row('grab alias', ALIAS_NEED, *alias),
                     o_row('commit hook', HOOK_NEED, *hook), o_row('click to focus', FOCUS_NEED, *focus), o_row('terminal focus', EXT_NEED, *ext),
                     *(['Install:', *o_install(missing, 'arch')] if missing else []), FAIL_LINE if failed else PASS_LINE]
             self.eq((code, buf.getvalue().splitlines()), (int(failed), want), platform=plat, role=role, bad=bad)
         self.eq((o_row('platform', None, False, 'arm')[:4], o_row('grab alias', ALIAS_NEED, False, 'x')[:4], o_row('commit hook', HOOK_NEED, False, 'x')[:4],
                  o_row('click to focus', FOCUS_NEED, None, 'x')[:4], o_row('terminal focus', EXT_NEED, False, 'x')[:4],
-                 o_row('clone filesystem', CLONE_NEED, False, 'x')[:4]),
-                ('WARN', 'WARN', 'WARN', 'SKIP', 'WARN', 'WARN'), what='oracle sanity')
+                 o_row('clone filesystem', CLONE_NEED, False, 'x')[:4], o_row('user', USER_NEED, False, 'x')[:4]),
+                ('WARN', 'WARN', 'WARN', 'SKIP', 'WARN', 'WARN', 'WARN'), what='oracle sanity')
 
     def test_cli_main_room(self):
         """main()'s report fits the room of /setup-check's SKILL.md (SUP34): whole when it fits, else OK and SKIP rows go
@@ -1511,7 +1578,7 @@ class Cli(Base):
 
         def run(size):
             buf = io.StringIO()
-            extra = [patch.object(S, f, return_value=(True, f)) for f in ('focus_check', 'extension_check', 'clone_check') if hasattr(S, f)]
+            extra = [patch.object(S, f, return_value=(True, f)) for f in ('focus_check', 'extension_check', 'clone_check', 'user_check') if hasattr(S, f)]
             with patch.object(S, 'platform_check', return_value=(True, 'x86')), patch.object(S, 'role_check', return_value=(True, 'maintainer')), \
                     patch.object(S, 'alias_check', return_value=(True, 'alias')), patch.object(S, 'hook_check', return_value=(True, 'hook')), \
                     patch.object(S, 'check', side_effect=lambda t: rows[t.name]), patch.object(sys, 'argv', ['setup_check.py', 'arch']), \
@@ -1558,12 +1625,12 @@ class Cli(Base):
             with patch.object(S, 'platform_check', return_value=(True, 'x86')), patch.object(S, 'role_check', return_value=(True, 'maintainer')), \
                     patch.object(S, 'alias_check', return_value=(True, 'in ~/.bashrc')), patch.object(S, 'hook_check', return_value=(True, 'h')), \
                     patch.object(S, 'focus_check', return_value=(None, 'f')), patch.object(S, 'extension_check', return_value=(None, 'e')), \
-                    patch.object(S, 'clone_check', return_value=(True, 'c')), \
+                    patch.object(S, 'clone_check', return_value=(True, 'c')), patch.object(S, 'user_check', return_value=(True, 'u')), \
                     patch.object(S, 'check', side_effect=lambda t: rows[t.name]), patch.object(sys, 'argv', ['setup_check.py', 'ubuntu']), \
                     contextlib.redirect_stdout(buf):
                 code = S.main()
             lines = buf.getvalue().splitlines()
-            got = (code, [l for l in lines if l.startswith(('OK    mewt', 'FAIL  mewt', 'WARN  mewt'))], lines[len(S.TOOLS) + 7:])
+            got = (code, [l for l in lines if l.startswith(('OK    mewt', 'FAIL  mewt', 'WARN  mewt'))], lines[len(S.TOOLS) + 8:])
             self.eq(got, (want_code, [line], install + [last]), row=row, stdout=lines)
         for spec_mewt, line in ((None, f'WARN  {m}: not found'), ('3.9.9', f'WARN  {m}: mewt 3.9.9, needs exactly {PIN}'), (PIN, f'OK    {m}: mewt')):
             shutil.rmtree(self.bin)
@@ -1590,7 +1657,7 @@ class Cli(Base):
                    'python3': ['3.10.14', '3.11.0', '3.14.2', '2.7.18', '4.0', ''], 'pypy3': ['3.9.18', '3.10.14', '3.12.1', 'x'],
                    'gh': ['0', '1'], 'systemd-run': ['67108864', 'max', '134217728', ''], 'bwrap': ['', '', 'noop'],
                    'mewt': [PIN, PIN, '3.9.9', ''], 'cargo': ['1.85.0', '1.84.1', '1.99.1', '1.185.0', '0.99.0', 'nightly', ''],
-                   'ccache': ['', *STATS]}
+                   'ccache': ['', *STATS], 'chromium': ['', 'root'], 'chromium-browser': ['', 'root']}
         plain = ['bash', 'rg', 'lscpu', 'oj-bundle', 'kpsewhich', 'lualatex', 'node', 'nodejs', 'aarch64-linux-gnu-g++', 'qemu-aarch64']
         for r in range(self.rounds()):
             shutil.rmtree(self.bin)
@@ -1606,9 +1673,9 @@ class Cli(Base):
         lines = r.stdout.splitlines()
         self.assertTrue(lines and lines[-1] in (PASS_LINE, FAIL_LINE), self.info(stdout=r.stdout))
         self.eq(r.returncode, int(lines[-1] == FAIL_LINE), stdout=r.stdout, stderr=r.stderr)
-        rows, rest = lines[:len(S.TOOLS) + 7], lines[len(S.TOOLS) + 7:-1]
-        names = ['platform'] + [t.name for t in S.TOOLS] + ['clone filesystem', 'role', 'grab alias', 'commit hook', 'click to focus', 'terminal focus']
-        needs = [None] + [t.need for t in S.TOOLS] + [CLONE_NEED, None, ALIAS_NEED, HOOK_NEED, FOCUS_NEED, EXT_NEED]
+        rows, rest = lines[:len(S.TOOLS) + 8], lines[len(S.TOOLS) + 8:-1]
+        names = ['platform'] + [t.name for t in S.TOOLS] + ['clone filesystem', 'user', 'role', 'grab alias', 'commit hook', 'click to focus', 'terminal focus']
+        needs = [None] + [t.need for t in S.TOOLS] + [CLONE_NEED, USER_NEED, None, ALIAS_NEED, HOOK_NEED, FOCUS_NEED, EXT_NEED]
         failed = False
         for line, name, need in zip(rows, names, needs):
             label, head = line[:6].rstrip(), line[6:]
@@ -1623,8 +1690,9 @@ class Cli(Base):
         if BASH:
             self.eq(rows[-4], o_row('grab alias', ALIAS_NEED, *o_alias(ISOLATED)), what='alias row read-only from the real HOME')
         self.eq(rows[-3], o_row('commit hook', HOOK_NEED, *o_hook(ISOLATED)), what='commit hook row of this clone')
+        self.eq(rows[-6], o_row('user', USER_NEED, *o_user()), what='user row of this process')
         missing = [t for t, line in zip(S.TOOLS, rows[1:]) if not line.startswith('OK')
-                   and (line.endswith(': not found') or t.exes[0] not in ('gh', 'systemd-run', 'ccache'))]
+                   and (line.endswith(': not found') or t.exes[0] not in ('gh', 'systemd-run', 'ccache', 'chromium'))]
         return missing, rows, rest
 
     def test_cli_real(self):
@@ -1855,7 +1923,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
-    for case in (Tools, Version, Probe, Platform, Clone, Role, Hook, Distro, Install, Lint, Cli, Isa, Alias, Focus):
+    for case in (Tools, Version, Probe, Platform, Clone, User, Role, Hook, Distro, Install, Lint, Cli, Isa, Alias, Focus):
         suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n not in FULL)
     print(f"setup checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else 2 if MODE == 'full' else '-'} "
           f"tests={suite.countTestCases()}", flush=True)

@@ -3,7 +3,7 @@
 
 TOOLS declares each tool once: what needs it (required, or the optional feature), its executables, its floor, and its
 Ubuntu 26.04 and Arch packages. Probes compile, link and run where a version proves nothing (sanitizers, static libc,
-the systemd memory cap, the arm64 emulator, clang's coverage build), and match versions that must agree (each g++ and its
+the systemd memory cap, the arm64 emulator, clang's coverage build, headless Chromium), and match versions that must agree (each g++ and its
 gcov, clang++ and llvm-cov and llvm-profdata); ccache warns once its cache holds at least 90% of its limit (user decision
 2026-11-12). A required failure exits 1; an optional one warns. Both print the install command for this distribution (the
 argument, else /etc/os-release), except for a probe that found configuration (CONFIGURED). --lint lists every executable a tracked Python script
@@ -100,7 +100,7 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
 ]
 LD_PREFIX = '/usr/aarch64-linux-gnu'  # arm64 sysroot of the cross packages on both distributions, for QEMU_LD_PREFIX
 PY_VERSION = 'import sys; print(*sys.version_info[:3], sep=".")'
-CONFIGURED = ('systemd-run', 'gh', 'ccache')  # their probes check configuration (delegation, login, cache limit), which no package fixes
+CONFIGURED = ('systemd-run', 'gh', 'ccache', 'chromium')  # their probes check configuration (delegation, login, cache limit, root or snapd), and their rows say what to do
 SUBPROCESS = {'run', 'Popen', 'call', 'check_call', 'check_output'}
 
 
@@ -198,6 +198,12 @@ def probe(tool, exe):
         mutation = module('setup_mutation', MUTATION)
         have = mutation.mewt_version()
         return [] if have == mutation.MEWT_VERSION else [f"mewt {have or 'of unknown version'}, needs exactly {mutation.MEWT_VERSION}"]
+    if tool.name == 'Chromium':  # started as 03-notebook_tester.py starts it: it refuses to run as root, and Ubuntu's package needs a working snapd
+        with tempfile.TemporaryDirectory(prefix='cp-setup-', ignore_cleanup_errors=True) as d:
+            code, text = out([exe, '--headless', '--disable-gpu', f'--user-data-dir={d}/profile', '--dump-dom',
+                              'data:text/html,<script>document.title="cp-"+"setup"</script>'], env={**os.environ, 'TMPDIR': d})
+        return [] if code == 0 and '<title>cp-setup</title>' in text else [
+            f'{exe} does not start headless ({(text.splitlines() or [f"exit {code}"])[-1]}); 03-notebook_tester.py fails until it does']
     if exe == 'cargo':  # 04-mutation.py install builds mewt from source on arm64
         floor = module('setup_mutation', MUTATION).RUST_FLOOR
         m = re.search(r'(\d+)\.(\d+)', out(['cargo', '--version'])[1])
@@ -276,6 +282,15 @@ def clone_check(root=ROOT, mounts=Path('/proc/self/mounts')):
     if kind in ('9p', 'drvfs', 'v9fs'):
         return False, f'{kind} at {point}: a Windows drive; clone onto the Linux filesystem, for example ~/src (CONTRIBUTING)'
     return True, f'{kind} at {point}'
+
+
+def user_check():
+    """(ok, detail), ok None without user ids: the scripts run as a normal user. As root Chromium refuses to start, and
+    testers whose cases need a file or folder root may not read or write skip or fail (CONTRIBUTING, Platforms)."""
+    if not hasattr(os, 'geteuid'):
+        return None, 'no user ids'
+    uid = os.geteuid()
+    return uid != 0, f'uid {uid}' if uid else 'running as root: use a normal user that owns the clone (CONTRIBUTING)'
 
 
 def role_check():
@@ -551,7 +566,8 @@ def main():
         return write_alias()
     missing, failed = [], False
     rows = [(None, 'platform', None, platform_check()), *((t, t.name, t.need, check(t)) for t in TOOLS),
-            (None, 'clone filesystem', 'Linux filesystem clone', clone_check()), (None, 'role', None, role_check()), (None, 'grab alias', 'grab from any folder', alias_check()),
+            (None, 'clone filesystem', 'Linux filesystem clone', clone_check()),
+            (None, 'user', 'Chromium and file permission tests', user_check()), (None, 'role', None, role_check()), (None, 'grab alias', 'grab from any folder', alias_check()),
             (None, 'commit hook', 'rule checks on every commit', hook_check()),
             (None, 'click to focus', 'KWin finds the window', focus_check()), (None, 'terminal focus', 'a click shows the terminal', extension_check())]
     out = []
