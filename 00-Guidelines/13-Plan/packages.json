@@ -1139,10 +1139,7 @@
         "00-Guidelines/13-Plan/Docs/00-harness-review.md",
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
-      ]
+      "note": ""
     },
     {
       "id": "SUP33",

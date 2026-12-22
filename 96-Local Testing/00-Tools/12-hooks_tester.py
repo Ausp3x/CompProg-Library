@@ -166,7 +166,9 @@ entry wins) and window() picking the deepest folder of a workspace window -> tes
 guard.py refuses Edit, Write and NotebookEdit under any .git (config, hooks, a worktree's .git file, another repository,
 relative, through a symlink, any case), reads and look-alike names pass -> test_guard_git; experiments only the user accepts (guard.py on Edit and Write, shell.py post
 on commands) -> test_accepted_experiments; pre refuses .git/config,
-.git/hooks and worktree config paths in any case and with repeated slashes or /./, and git config includes -> test_pre_push.
+.git/hooks and worktree config paths in any case and with repeated slashes or /./, git config includes, a quoted hooks-path
+key and the GIT_CONFIG_* variables that hand git a setting -> test_pre_push. git commit -n in its spellings, and
+long texts of slashes, options and redirections -> test_guard_commit.
 """
 import argparse
 import base64
@@ -813,8 +815,19 @@ class Hooks(unittest.TestCase):
                   ("sh -c 'unset CLAUDE_CODE_CHILD_SESSION; ls'", 'CLAUDE_CODE_CHILD_SESSION'),
                   ('git commit -q --no-verify -m x', '--no-verify'), ("sh -c 'git push --no-verify o b'", '--no-verify'),
                   ('git -c core.hooksPath=/x push', 'core.hooksPath='), ("sh -c 'git -c core.hookspath = /x push'", 'core.hookspath ='),
-                  ('git config core.hooksPath /x', 'core.hooksPath /'), ("GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/x'\" ls", "core.hooksPath'="),
-                  ('GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x ls', 'core.hooksPath G'),
+                  ('git config core.hooksPath /x', 'core.hooksPath /'), ("GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/x'\" ls", 'GIT_CONFIG_PARAMETERS'),
+                  ('GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x ls', 'GIT_CONFIG_COUNT'),
+                  ('export GIT_CONFIG_KEY_0=core.hooksPath; ls', 'GIT_CONFIG_KEY_0'), ("export 'GIT_CONFIG_VALUE_12=/x'; ls", 'GIT_CONFIG_VALUE_12'),
+                  ("git config 'core.hooksPath' /x", "core.hooksPath' /"), ('git config set --local "core.hooksPath" /x', 'core.hooksPath" /'),
+                  ('sh -c "git config \\"core.hooksPath\\" /x"', 'core.hooksPath\\" /'), ("git -c 'core.hooksPath'=/x commit", "core.hooksPath'="),
+                  ("git config --unset 'core.hooksPath'", "--unset 'core.hooksPath"), ('git config unset "core.hooksPath"', 'unset "core.hooksPath'),
+                  ('git config unset --local core.hooksPath', 'unset --local core.hooksPath'), ('git config unset --all core.hooksPath', 'unset --all core.hooksPath'),
+                  ('git config --unset-all --local core.hooksPath', '--unset-all --local core.hooksPath'), ('git config remove-section core', 'remove-section core'),
+                  ('git config --remove-section --local core', '--remove-section --local core'), ('git config rename-section core x', 'rename-section core'),
+                  ("git config --rename-section 'core' x", "--rename-section 'core"), ('git config core.hooksPath 2>/dev/null /x', 'core.hooksPath 2'),
+                  ('git config core.hooksPath --local /x', 'core.hooksPath --local /'), ('git config core.hooksPath \\\n/x', 'core.hooksPath \\\n/'),
+                  ("env -S 'git push o b'", 'env -S'), ("env -u X -vS'git push'", 'env -u X -vS'), ("env --split-string='git push'", 'env --split-string'),
+                  ('env --unset X -i sh', 'env --unset X -i'),
                   ('git config --unset core.hooksPath', '--unset core.hooksPath'), ('git config unset core.hookspath', 'unset core.hookspath'),
                   ('git config --unset-all core.hooksPath', '--unset-all core.hooksPath'), ('git config --remove-section core', '--remove-section core'),
                   ("env -i sh -c 'git push o b'", 'env -i'), ('env -u X -i git status', 'env -u X -i'), ('env --ignore-environment ls', 'env --ignore-environment'),
@@ -831,6 +844,10 @@ class Hooks(unittest.TestCase):
                 self.assertEqual(self.hook('shell.py', 'pre', payload=payload), deny(text), (tool, cmd))
                 self.assertFalse((self.repo / '.claude/hooks/.state/toolu_u.json').exists(), cmd)
         for cmd in ('echo CP_USERS', 'echo XCP_USER', 'echo MY_CP_USER_2', 'git config core.hooksPath', 'git config --get core.hooksPath; ls',
+                    "git config --get 'core.hooksPath'; ls", 'git config "core.hooksPath"', 'GIT_CONFIG_NOSYSTEM=1 git status',
+                    'git config --get core.hooksPath 2>/dev/null', "git config --get 'core.hooksPath' > f 2>&1; ls", 'git config core.hooksPath # note',
+                    'git config --get core.hooksPath\nls', 'git config --get core.hooksPath --show-origin', 'unset X; echo y', 'git config --remove-section core.x',
+                    'git commit -q -m -n', 'git commit -mn', 'git commit -qam -n -- x', 'git commit -uno -q -- -n', 'git log -n 3', 'git commit -Cn && ls -n', 'echo GIT_CONFIG_COUNTS',
                     'echo --no-verifyx', 'echo CLAUDE_CODE_CHILD_SESSIONS', 'env A=1 grep -i x f', 'environ -i', 'env -u X ls',
                     'git config --get-regexp core', 'ls .github/workflows', 'cat .gitconfig.bak', 'ls .git/refs', 'ls .git/.hooks',
                     'ls .git/worktrees/wt/HEAD', 'echo included.path', 'ls .gitconfig', 'cat src/config'):
@@ -848,6 +865,22 @@ class Hooks(unittest.TestCase):
         payload = {'session_id': 's', 'tool_use_id': 'toolu_m', 'tool_name': 'Monitor', 'tool_input': {'command': 'tail -f log'}}
         self.assertIsNone(self.hook('shell.py', 'pre', payload=payload))
         self.assertFalse((self.repo / '.claude/hooks/.state/toolu_m.json').exists(), 'Monitor gets no snapshot: post runs for Bash only')
+
+    def test_guard_commit(self):
+        """`pre` refuses a git commit that skips the commit hook (-n in its spellings), and its text pattern stays fast on
+        texts with many separators or options (SUP32)."""
+        for cmd, word in (('git commit -n -m x', '-n'), ('git commit -nm x', '-nm'), ('git commit -m x -qan', '-qan'), ('git commit -m x --no-verif', '--no-verif'),
+                          ('ls && git -C . commit -m "a b" -n', '-n'), ('git commit -mn -n', '-n')):
+            payload = {'session_id': 's', 'tool_use_id': 'toolu_n', 'tool_name': 'Bash', 'tool_input': {'command': cmd}}
+            self.assertEqual(self.hook('shell.py', 'pre', payload=payload), {'hookSpecificOutput': {
+                'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason':
+                f'This `git commit` skips the commit hook (`{word}`), which is never bypassed (CLAUDE.md, Start Here): fix what the hook reports and '
+                'commit without it.'}}, cmd)
+        start = time.monotonic()  # texts that backtrack in a pattern with two ways to read a part
+        for cmd in ('echo .git' + '/' * 4000 + 'x', 'env' + ' -u A=b' * 2000 + ' x', 'core.hooksPath' + ' 2>a1' * 2000 + ' ;', 'core.hooksPath' + ' -x' * 2000):
+            payload = {'session_id': 's', 'tool_use_id': 'toolu_r', 'tool_name': 'Monitor', 'tool_input': {'command': cmd}}
+            self.assertIsNone(self.hook('shell.py', 'pre', payload=payload), cmd[:20])
+        self.assertLess(time.monotonic() - start, 20, 'the guard text is matched in polynomial time')
 
     def script(self, name, *args, raw='', cwd=None, env=None):
         """(exit code, stdout, stderr) of a hook copy run with raw on stdin."""

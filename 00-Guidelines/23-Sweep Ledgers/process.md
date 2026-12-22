@@ -6,7 +6,7 @@ Line format: `- YYYY-MM-DD | package | idea | the rule text it replaces, or why 
 
 ## Open
 
-(none)
+- 2026-12-22 | SUP32 | Give another reason for `/exit` in `/finish` step 7: client 2.1.355 does run SessionEnd in a removed directory. | `.claude/skills/finish/SKILL.md`, step 7: "(SessionEnd does not run in a removed directory)" | live run, `00-Guidelines/13-Plan/Docs/00-harness-review.md`, Commands and Results
 
 ## Recorded Decisions
 

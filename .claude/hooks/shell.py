@@ -17,9 +17,11 @@ failed commands too (PostToolUseFailure), since they change files as well. A bac
 own options between, and the options of env and sudo), since pushing is the user's (CLAUDE.md, Git), and `97-Online
 Testing/04-submit.py` run in command position (directly or after a python or pypy interpreter and its options), since
 submitting is the user's (01-principles.md, Scope Discipline); quoted text and heredoc bodies are not commands, and an
-encoded command can still get past these checks, which only stop the plain spellings. It also refuses any command whose
+encoded command can still get past these checks, which only stop the plain spellings. It refuses a `git commit` in command
+position that skips the commit hook with `-n` or an abbreviated `--no-verify` (unhooked()). It also refuses any command whose
 text names CP_USER (the user's override below), CLAUDE_CODE_CHILD_SESSION, `--no-verify`, a value for core.hooksPath or
-its removal, `env -i` (which would clear the environment the guards read), a path into .git/config, .git/hooks or a
+its removal, quoted or not, a variable that hands git a setting (GIT_CONFIG_COUNT, _KEY_<n>, _VALUE_<n> and _PARAMETERS),
+`env -i` (which would clear the environment the guards read), `env -S` (which hides a command in one word), a path into .git/config, .git/hooks or a
 worktree's config in any case, with repeated slashes or `/./`, or a git config include (GUARD_TEXT; guard.py refuses Edit,
 Write and NotebookEdit under any .git). It refuses commands that only mention those texts too, and a path reached by `cd
 .git` or `$(git rev-parse --git-dir)` gets past it. `pre` runs for the Monitor tool too, whose commands carry the same environment; only Bash commands get the
@@ -195,10 +197,15 @@ PREFIXES = {'env', 'sudo', 'command', 'exec', 'nohup', 'time', 'then', 'do', 'el
 DETACHERS = {'nohup', 'setsid', 'disown'}
 OPTARG = {'-u', '-C', '-g', '-S', '--unset', '--chdir', '--split-string', '--user', '--group'}  # prefix options taking a word
 # the override, the variable the guards read, and the ways around the git hooks: refused wherever they appear (SUP32)
-GUARD_TEXT = re.compile(r'\b(?:%s|CLAUDE_CODE_CHILD_SESSION)\b|--no-verify\b|(?i:core\.hookspath)(?:[\'"]?\s*=|\s+[^\s;&|)-])'
-                        r'|(?i:(?:--unset(?:-all)?|\bunset)\s+core\.hookspath|--remove-section\s+[\'"]?core\b)'
-                        r'|\benv(?:\s+(?:-[uCS]\s+\S+|--\w[\w-]*=\S*|-\S+|\w+=\S*))*?\s+(?:-i|--ignore-environment|-)(?=\s|$)'
-                        r'|(?i:\.git(?:/+\.?)*/+(?:config|hooks|worktrees/+[^/\s]+/+config)|\binclude(?:\.path|if\.))\b' % ('CP' + '_USER'))
+GUARD_TEXT = re.compile(r'\b(?:%s|CLAUDE_CODE_CHILD_SESSION|GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+))\b|--no-verify\b'
+                        # the key and a value: past options, and past redirections unless only they follow (a read)
+                        r'|(?i:core\.hookspath)(?:\\?[\'"])?(?:\s*=|(?!(?:[ \t]+\d*[<>]+&?[ \t]*[^\s;&|()<>]+)*[ \t]*(?:$|[\n;&|)}#]))'
+                        r'(?:[ \t]|\\\n)+(?:-\S*(?:[ \t]|\\\n)+)*[^\s;&|)}#-])'
+                        r'|(?i:(?:--)?\bunset(?:-all)?\b[^\n;&|]{0,200}?core\.hookspath'
+                        r'|(?:--)?\b(?:remove|rename)-section\b[^\n;&|]{0,200}?[\s\'"]core\b(?!\.))'
+                        r'|\benv(?:\s+(?:(?:-[uC]|--unset|--chdir)\s+\S+|-(?!(?:[uC]|-unset|-chdir)\s)\S+|\w+=\S*))*?'
+                        r'\s+(?:-[v0]*[iS]|--ignore-environment\b|--split-string\b|-(?=\s|$))'
+                        r'|(?i:\.git(?:/\.?)*/(?:config|hooks|worktrees/+[^/\s]+/+config)|\binclude(?:\.path|if\.))\b' % ('CP' + '_USER'))
 
 
 COMPILER = re.compile(r'(?:[\w.+]+-)*(?:g\+\+|gcc|c\+\+|cc|clang\+\+|clang)(?:-[\d.]+)?')
@@ -292,16 +299,39 @@ def unsubstituted(command):
     return ''.join(out)
 
 
-def pushes(command):
-    """True when command runs `git push` in command position; unparsable text never counts."""
+def git_calls(command):
+    """(subcommand, its words up to the next separator) of each git command in command position; none in unparsable text."""
     for ws, i, w in commands(command):
         if w == 'git' or w.endswith('/git'):
             j = i + 1
             while j < len(ws) and ws[j].startswith('-'):
                 j += 1 + (ws[j] in ('-C', '-c') and j + 1 < len(ws))
-            if j < len(ws) and ws[j] == 'push':
-                return True
-    return False
+            if j < len(ws):
+                yield ws[j], ws[j + 1:next((k for k in range(j + 1, len(ws)) if ws[k] in SEPARATORS), len(ws))]
+
+
+def pushes(command):
+    """True when command runs `git push` in command position."""
+    return any(sub == 'push' for sub, _ in git_calls(command))
+
+
+def unhooked(command):
+    """The option with which a `git commit` in command position skips the commit hook, or '': `-n`, also in a cluster
+    (`-anm`), or an abbreviated `--no-verify`. An option's value (`-m -n`, `-mn`) and paths after `--` are none."""
+    for sub, args in git_calls(command):
+        value = False
+        for a in args if sub == 'commit' else ():
+            if value:
+                value = False
+            elif a == '--':
+                break
+            elif a.startswith('--no-ver') and '--no-verify'.startswith(a):
+                return a
+            elif m := re.match(r'-[^-mFCctuS]*', a):  # the flags before one that takes a value
+                if 'n' in m[0]:
+                    return a
+                value = len(a) == m.end() + 1 and a[-1] in 'mFCct'
+    return ''
 
 
 def submits(command):
@@ -376,6 +406,9 @@ def pre(data):
         return deny(f'This command names {m[0]!r}, which would get past the push and submit guards or the git hooks '
                     '(CLAUDE.md, Git and Start Here): pushing and submitting are the user\'s, and the hooks are never bypassed. '
                     'Read, search or edit such text with the Read, Grep or Edit tools.')
+    if word := unhooked(command):
+        return deny(f'This `git commit` skips the commit hook (`{word}`), which is never bypassed (CLAUDE.md, Start Here): fix what the hook '
+                    'reports and commit without it.')
     if pushes(command):
         return deny("Pushing is the user's (CLAUDE.md, Git): print the push command for them to run instead.")
     if submits(command):
