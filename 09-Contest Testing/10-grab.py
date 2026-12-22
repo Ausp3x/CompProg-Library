@@ -539,7 +539,7 @@ class Index:
             for (h, k, f), rec in zip(todo, pool.map(index_header, [root] * len(todo), [t[0] for t in todo])):
                 self.records[h] = rec
                 if f and not changed(closure(self.graph, h)):
-                    f.parent.mkdir(exist_ok=True)
+                    f.parent.mkdir(parents=True, exist_ok=True)
                     tmp = f.with_suffix(f'.{os.getpid()}.tmp')
                     tmp.write_text(json.dumps({'key': k, 'record': rec}))
                     os.replace(tmp, f)
