@@ -183,6 +183,17 @@
         ]
       }
     ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=.claude/hooks/report.py; d=\"$CLAUDE_PROJECT_DIR\"; [ -f \"$d/$f\" ] || d=\"${d%/.claude/worktrees/*}\"; [ -f \"$d/$f\" ] && exec python3 \"$d/$f\"; echo '{\"systemMessage\": \"Report hook: report.py is missing, so Not Done lists go unchecked.\"}'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "SessionEnd": [
       {
         "matcher": "prompt_input_exit|logout|other",

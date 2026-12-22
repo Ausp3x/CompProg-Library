@@ -333,11 +333,12 @@ def own_uncommitted(root, key, entry, exclude):
 
 
 def reap(root):
-    """Remove the folders and worktree records of land.py runs whose process has ended (a kill skips their cleanup)."""
+    """Remove the folders and worktree records of land.py runs whose process has ended (a kill skips their cleanup), also
+    one a killed `git worktree add` left locked and too incomplete for `git worktree remove`."""
     for d in (root / '.claude/finish').glob('land-*-*'):
         pid = d.name.split('-')[1]
         if pid.isdigit() and not Path(f'/proc/{pid}').exists():
-            git('worktree', 'remove', '--force', str(d / 'tree'), cwd=root, check=False)
+            git('worktree', 'unlock', str(d / 'tree'), cwd=root, check=False)
             shutil.rmtree(d, ignore_errors=True)
     git('worktree', 'prune', cwd=root, check=False)
 
@@ -428,7 +429,7 @@ def main():
             signal.pthread_sigmask(signal.SIG_UNBLOCK, STOPS)
             attempt += 1
         finally:
-            git('worktree', 'remove', '--force', str(tree), cwd=root, check=False)
+            git('worktree', 'unlock', str(tree), cwd=root, check=False)
             shutil.rmtree(scratch, ignore_errors=True)
             git('worktree', 'prune', cwd=root, check=False)
     report.update(unreadable_sessions=unreadable, own_uncommitted=waiting, index_kept=[])

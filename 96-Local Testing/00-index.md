@@ -36,7 +36,7 @@ python3 '96-Local Testing/00-Tools/08-plan_tester.py' --mode full
 python3 '96-Local Testing/00-Tools/09-setup_tester.py' --mode full    # setup_check.py and the x86 target gate
 python3 '96-Local Testing/00-Tools/10-merge_tester.py' --mode full    # /merge-pr and worktree.py's packages.json merge
 python3 '96-Local Testing/00-Tools/11-mutation_tester.py' --mode full # 04-mutation.py
-python3 '96-Local Testing/00-Tools/12-hooks_tester.py' --mode full    # the Bash hook shell.py and consistency.py's entry
+python3 '96-Local Testing/00-Tools/12-hooks_tester.py' --mode full    # the Bash and commit hook shell.py, consistency.py's entry and the Stop hook report.py
 python3 '96-Local Testing/00-Tools/13-grab_tester.py' --mode full     # 10-grab.py and 05-extraction.py's functions
 python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode full   # _11_search.py and grab --find (Docs/00-search.md)
 python3 '96-Local Testing/00-Tools/15-harness_tester.py' --mode full  # the model guard harness.py, its status line warnings and the weekly audit scan

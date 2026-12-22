@@ -1972,12 +1972,12 @@ class Harness(Fixture):
         self.assertTrue(self.mod.registered(ls, 'PostToolUse', every=True) and self.mod.registered(ls, 'PostToolUseFailure', every=True))
         for e in ('UserPromptSubmit', 'SessionStart', 'PreModelSwitch'):
             self.assertTrue(self.mod.registered(ls, e), e)
-        for e in ('Stop', 'SubagentStop'):  # dropped (user decision 2026-12-12)
+        for e in ('Stop', 'SubagentStop'):  # harness.py's dropped (user decision 2026-12-12); Stop runs report.py (SUP49, 12-hooks_tester.py)
             self.assertFalse(self.mod.registered(ls, e), e)
         self.assertEqual(self.mod.hooks_off(ls), [])
         run = 'python3 "$CLAUDE_PROJECT_DIR/'
         entries = {e: [(g.get('matcher'), h.get('command'), h.get('timeout')) for g in s['hooks'].get(e, []) for h in g['hooks']]
-                   for e in ('PreCompact', 'Notification', 'SessionEnd', 'PreModelSwitch', 'PostToolUse', 'PostToolUseFailure')}
+                   for e in ('PreCompact', 'Notification', 'SessionEnd', 'Stop', 'PreModelSwitch', 'PostToolUse', 'PostToolUseFailure')}
         for e, matcher, cmd in (('PreCompact', None, run + '.claude/hooks/resume.py" precompact'),
                                 ('Notification', 'permission_prompt|idle_prompt', run + '.claude/hooks/notify.py"'),
                                 ('SessionEnd', 'prompt_input_exit|logout|other', 'd="$CLAUDE_PROJECT_DIR"; [ -f "$d/.claude/skills/reap/reap.py" ] '
@@ -1989,6 +1989,7 @@ class Harness(Fixture):
             self.assertTrue((ROOT / cmd.split('/', 1)[1].split('"')[0]).is_file(), cmd)
         for e in ('PostToolUse', 'PostToolUseFailure'):  # SUP33: shell.py post also after a failed Bash call, with the same timeout
             self.assertEqual([x for x in entries[e] if 'shell.py' in str(x[1])], [('Bash', run + '.claude/hooks/shell.py" post', 150)], e)
+        self.assertEqual([c.count('report.py') for _, c, _ in entries['Stop']], [2], 'one Stop hook, which names its file once and in its notice')
         reap = [t for _, c, t in entries['SessionEnd'] if 'reap.py' in c]
         self.assertEqual(len(reap), 1, entries['SessionEnd'])
         self.assertTrue(isinstance(reap[0], int) and 10 <= reap[0] <= 60, f'SessionEnd reap timeout {reap[0]!r} (10 to 60 s)')

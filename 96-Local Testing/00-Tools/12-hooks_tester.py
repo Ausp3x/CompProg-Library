@@ -4,7 +4,9 @@
 shared source folders resume.py links into a linked worktree at startup.
 
 Every case runs copies of both hooks in a temporary `git init` repository with a stub `96-Local Testing/03-consistency.py`
-(logs each run to HOOK_LOG; fails with the lines of HOOK_FAIL when that file exists, and lists the lines of
+(logs each run with its checkout to HOOK_LOG; fails with the lines of HOOK_FAIL when that file exists, and with 'Missing
+<path>' for each `need <path>` line of its checkout's 05-M/00-index.md whose file that checkout lacks, 'Unplanned <id>' for
+each `plan <id>` line its packages.json lacks, crashes or sleeps for a `crash` or `sleep <path>` line, and lists the lines of
 HOOK_FAIL.reattach as skill_reattach warnings) and a stub
 `97-Online Testing/03-workspace.py` (`--check` passes only for template.cpp reading 'generated'). A "command" is
 `shell.py pre`, then file operations done here, then `shell.py post`, with the same tool_use_id. The real repository is
@@ -76,7 +78,18 @@ validator on watched staged paths only, its failure refused with its lines; a st
 deleted from the index while its working copy stays is refused without running the validator; a partial commit (`git commit -- <path>`)
 checks only its paths, `commit -a` all; the first commit (no HEAD); a package worktree runs the validator in its own
 checkout; a /merge-pr worktree (.claude/worktrees/PR<N>) gets the path rules only and its own copy of the hook never
-runs; an internal error refuses -> test_commit, test_commit_worktrees, test_commit_error; shell.py range <base> (the CI
+runs; an internal error refuses -> test_commit, test_commit_worktrees, test_commit_error; a commit to master that leaves changes uncommitted (untracked
+files, unstaged edits, a file staged beside a partial commit): the validator also on a checkout of the staged tree, its
+errors less HEAD's (those named on stderr), a first commit too, none on another branch, a detached HEAD, a clean checkout,
+an empty commit or one refused before, status.showUntrackedFiles off, and no folder, worktree or index change left ->
+test_commit_clean_tree, test_commit_first, test_commit_random; errors the uncommitted plan entries resolve passed and named,
+a validator that crashes or times out excusing nothing, a held index.lock, staged files changed during the check, SIGTERM's
+cleanup, and land.py's reap of what a SIGKILL leaves -> test_commit_clean_faults;
+report.py: the last Not Done list of a reply in every label form, bullets, numbers, nesting, continuation lines, an
+introduction, inline text, fenced blocks, what ends it, `none`, prose that is no list -> test_report_items; each tag with
+and without its proof, in any case and markup -> test_report_tags; the hook itself: block and reason, silent passes, a
+missing field, garbage and an unreadable plan said to the user, follow-ups of its own checkout, the settings command run by
+bash in a checkout, in a removed worktree and with no copy of the hook left -> test_report_hook; shell.py range <base> (the CI
 path check) over commits made without the hook: protected changes named with exit 1, an excerpt deletion and other
 paths exit 0, the CI workflow calls it -> test_range; random staging and commits
 against a model of HEAD, index and working tree -> test_commit_random;
@@ -90,7 +103,7 @@ wrong-typed stdin; the compact mode reading the same target and ledger, injectin
 ledger_rows: a done row and a note are not rows, blank lines not counted) with '(N closed rows[ and M lines that are not
 rows] not shown; open rows)', '(none)' without open rows, 40 rows then '... k more in the ledger', the migration lines
 last and whole, a brief past the cap cut before them -> test_precompact;
-the real gaps.target() and pause.py (SUP34), on committed copies of the real resume.py, gaps.py, pause.py, plan.py and
+the real gaps.target() and pause.py (SUP34), on committed copies of the real resume.py, report.py, gaps.py, pause.py, plan.py and
 worktree.py over a plan of SUP32, SUP33 and C18: target() taking arg before the branch and worktree names, the first
 whole-token id in a name, ids in any case, a warning for an arg naming none, a branch with a slash as key, detached HEAD, a linked
 worktree's folder name, claim branches <id>-<user> and <id>-FU<yymmdd>-<user>, a typed id kept -> test_gaps_target;
@@ -186,11 +199,20 @@ TEMPLATE = '99-Workspace/template.cpp'
 FILES = {'OLD/00-index.md': 'old index\n', 'OLD/a.cpp': 'old a\n', '97-Legacy/00-index.md': 'top legacy\n', '97-Legacy/t.cpp': 'top\n',
          '05-M/97-Legacy/00-index.md': 'legacy index\n', '05-M/97-Legacy/x.cpp': 'legacy x\n', TEMPLATE: 'generated\n',
          '05-M/00-index.md': 'rows\n', '05-M/01-a.hpp': '#pragma once\n', '08-Python/01-a.py': 'a = 1\n', 'tools/t.py': 't\n',
-         '00-Guidelines/13-Plan/packages.json': '{}\n', 'notes.txt': 'n\n', '.gitignore': '__pycache__/\n.claude/hooks/.state/\n'}
-VALIDATOR = '''import json, os, sys
-open(os.environ['HOOK_LOG'], 'a').write('validate\\n')
+         '00-Guidelines/13-Plan/packages.json': '{}\n', 'notes.txt': 'n\n', '.gitignore': '__pycache__/\n.claude/hooks/.state/\n.claude/finish/\n'}
+VALIDATOR = '''import json, os, subprocess, sys, time
+open(os.environ['HOOK_LOG'], 'a').write(f'validate {os.getcwd()}\\n')
 f = os.environ['HOOK_FAIL']
 bad = [l for l in open(f).read().splitlines() if l] if os.path.exists(f) else []
+index = open('05-M/00-index.md').read().splitlines() if os.path.exists('05-M/00-index.md') else []
+bad += ['Missing ' + l[5:] for l in index if l.startswith('need ') and not os.path.exists(l[5:])]
+bad += ['Unplanned ' + l[5:] for l in index if l.startswith('plan ') and l[5:] not in open('00-Guidelines/13-Plan/packages.json').read()]
+if any(l.startswith('crash ') and not os.path.exists(l[6:]) for l in index):
+    sys.exit('Traceback: crash')
+if any(l.startswith('sleep ') and not os.path.exists(l[6:]) for l in index):
+    time.sleep(60)
+if os.environ.get('HOOK_RACE') and os.path.isdir('.git'):
+    subprocess.run(['git', '-C', os.getcwd(), 'add', os.environ['HOOK_RACE']], env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')}, check=True)
 r = f + '.reattach'
 print(json.dumps({'errors': bad, 'skill_reattach': [l for l in open(r).read().splitlines() if l] if os.path.exists(r) else []}))
 sys.exit(1 if bad else 0)
@@ -942,9 +964,9 @@ class Hooks(unittest.TestCase):
             self.assertIn(out, (want(),) if dict_like else ('', want()), raw)
 
     def real_finish(self):
-        """Commit copies of the real resume.py, gaps.py, pause.py, plan.py and worktree.py with a plan of SUP32, SUP33 and C18
+        """Commit copies of the real resume.py, report.py, gaps.py, pause.py, plan.py and worktree.py with a plan of SUP32, SUP33 and C18
         and an empty finish log."""
-        for rel in ('.claude/hooks/resume.py', '.claude/skills/finish/gaps.py', '.claude/skills/pause/pause.py',
+        for rel in ('.claude/hooks/resume.py', '.claude/hooks/report.py', '.claude/skills/finish/gaps.py', '.claude/skills/pause/pause.py',
                     '00-Guidelines/13-Plan/plan.py', '00-Guidelines/13-Plan/worktree.py'):
             self.write(rel, (ROOT / rel).read_text())
         self.write(PLAN_DIR + 'packages.json', json.dumps({'packages': [{'id': i} for i in ('SUP32', 'SUP33', 'C18')]}))
@@ -2205,6 +2227,108 @@ class Hooks(unittest.TestCase):
         self.assertEqual(cmds['PostToolBatch'], {(None, validator)}, 'PostToolBatch takes no matcher')
         self.assertFalse(any(c == validator for ev in ('PreToolUse', 'PostToolUse') for _, c in cmds[ev]), 'one run per batch, not per edit')
 
+    def report(self):
+        """The real report.py as a module."""
+        spec = importlib.util.spec_from_file_location('real_report', HOOKS / 'report.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_report_items(self):
+        items = self.report().items
+        for label in ('**Not Done:**', '**Not Done**:', '**Not Done**', '## Not Done', '### Not Done:', '## **Not Done**', '## 7. Not Done', 'Not Done',
+                      'Not Done:', '__Not Done__', '- **Not Done:**', '**Not Done** (two):', '**Not Done (two):**', '**Not done:**', '**Not Done** —',
+                      '**NOT DONE**', '*Not Done:*', '**Not Done.**', '## Not Done, by Package', '## Not Done.'):
+            self.assertEqual(items(f'Done.\n\n{label}\n- one\n- two\n'), ['one', 'two'], label)
+            self.assertEqual(items(f'Done.\n\n{label}\n\n* one\n\n* two'), ['one', 'two'], label)
+            self.assertEqual(items(f'Done.\n{label}\nnone'), [], label)
+        for text, want in (
+                ('**Not Done:** pushing it.', ['pushing it.']), ('**Decided Alone:** none. **Not Done:** the push.', ['the push.']),
+                ('**Decided Alone:** none. **Not Done:** none.', []), ('**Not Done:** none', []), ('**Not Done:** None.', []), ('**Not Done:** `none`', []),
+                ('**Not Done**\n\n- none\n', []), ('**Not Done:** none.\nWant me to push?', []), ('**Not Done:** none of the tests ran', ['none of the tests ran']),
+                ('Not Done\n1. one\n2) two', ['one', 'two']), ('Not Done\n- one\n  more\n- two\nlazy', ['one more', 'two lazy']),
+                ('Not Done\n- one\n  - sub\n\n  para\n- two', ['one - sub para', 'two']), ('Not Done\n  - one\n  - two\n- three', ['one', 'two', 'three']),
+                ('**Not Done:** two items:\n- one\n- two', ['one', 'two']), ('**Not Done**\n\nTwo, each with its reason.\n\n- one\n- two', ['one', 'two']),
+                ('> **Not Done:**\n> - one\n> - two', []), ('**Not Done:**\n- one\n\n> **Not Done:**\n> - old', ['one']), ('**Decided Alone:** none **Not Done:** x', ['x']), ('**Not Done.** x', ['x']),
+                ('Ran:\n- ```bash\n  run\n  ```\n\n**Not Done:**\n- one', ['one']),
+                ('The full run is at 40%. Not done — it needs 10 more minutes.', []), ('I ran quick mode. Not done: full mode, which I start next.', []),
+                ('Not done: full mode, next.', []), ('Not Done\ntext\ngoes on\n\nMore', ['text goes on']),
+                ('Not Done\n- one\n\nWant me to:\n- do a\n- do b', ['one']), ('Not Done\n- one\n## Next\n- x', ['one']),
+                ('Not Done\n- one\n**Next:** x', ['one']), ('Not Done\n- one\n**Next Step**\n- x', ['one']), ('## Not Done\n\n## Next\n- x', []),
+                ('Not Done\n- one\n```bash\nrun\n\n- x\n```\n- two', ['one `fenced`', 'two']), ('Not Done\n- one\n\n  ```\n  run\n  ```', ['one `fenced`']),
+                ('Not Done\n| item | why |\n|---|---|\n| a | b |', ['| item | why | |---|---| | a | b |']),
+                ('Not Done\n- old\n\n## Not Done\n- new', ['new']), ('```\nNot Done\n- quoted\n```\nText.', []), ('```\nNot Done\n- open fence', []),
+                ('The **Not Done** list is empty.', []), ('- checks Not Done lists\n- x', []), ('Not done yet.\n- x', []), ('## Not Done Reasons\n- x', []),
+                ('**Not Done**, the second list, holds what is left.\n- x', []), ('The push is **not done**: you do it.', []), ('**Not done.** I go on now.', []),
+                ('It is **not done.** I go on now.', []), ('Text.\n**Not Done** (one): x', ['x']), ('- **Not Done.** x', ['x']),
+                ('```07-checks.py``` ran.\n\n**Not Done:**\n- one', ['one']), ('```a``` and ```b```\nNot Done\n- one', ['one']),
+                ('````\n```\nNot Done\n- in it\n````\nText.', []), ('~~~ `x`\nNot Done\n- in it\n~~~', []),
+                ('| New hook that checks Not Done lists | x |\n- y', []), ('', []), ('ok', [])):
+            self.assertEqual(items(text), want, text)
+
+    def test_report_tags(self):
+        untagged = self.report().untagged
+        plan = [{'id': 'SUP28', 'followups': ['Guard: the Workflow transcript gap (found 2026-12-22)', 'the window of pow']}, {'id': 'SUP2', 'followups': ['the Workflow transcript gap']},
+                {'id': 'C03', 'followups': []}, {'id': 'DS20'}]
+        good = ('asked: the table, postponed 2026-12-22', '**asked:** x (user decision 2026-12-22)', '`asked`: 2026-12-22, x', 'Asked: declined 2026-12-22',
+                'waits: the full run of C03: `07-checks.py C03`', 'waits: the search budget, `/package C03` once it resets', '**waits**: the run `fenced`',
+                'blocked: the push', 'blocked: `shell.py` refuses it', '**blocked:** OLD/ is immutable', 'blocked: the pre-commit check', 'blocked: submitting it',
+                'blocked: the guard hook', 'blocked: 01-principles.md forbids it', 'follow-up on SUP28: the gap (`workflow  TRANSCRIPT gap`)',
+                '**follow-up on SUP28:** "Workflow transcript gap"', 'follow-up on SUP28: “the Workflow transcript” is lost',
+                'Follow-up on sup28: Guard: the Workflow transcript gap (found 2026-12-22)', 'follow-up on SUP28: "pow", "Workflow transcript"',
+                'follow-up on `SUP28`: "Workflow transcript"', 'asked (2026-12-22): x', 'blocked: `97-Legacy/x.cpp` stays',
+                'blocked (the push guard): x')
+        for item in good:
+            self.assertEqual(untagged(item, plan), '', item)
+        for item, why in (('the push is yours', 'no reason tag'), ('declined: x 2026-12-22', 'no reason tag'), ('asked x 2026-12-22', 'no reason tag'),
+                          ('the user asked: x 2026-12-22', 'no reason tag'), ('follow-up: x', 'no reason tag'), ('filed on SUP28: "Workflow transcript"', 'no reason tag'),
+                          ('follow-up on SUP28 and C03: "Workflow transcript"', 'no reason tag'), ('', 'no reason tag'), ('asked: the table', 'no date'),
+                          ('waits: the full run', 'no command'), ('blocked: too long', 'no hook or rule'), ('blocked: the old benchmark is slow', 'no hook or rule'), ('blocked: I pushed it to tomorrow', 'no hook or rule'), ('blocked:', 'no hook or rule'), ('blocked (for now): x', 'no hook or rule'),
+                          ('follow-up on SUP28: the Workflow transcript gap', 'no open follow-up of SUP28'), ('follow-up on SUP28: "pow"', 'no open follow-up of SUP28'),
+                          ('follow-up on C03: "Workflow transcript"', 'no open follow-up of C03'), ('follow-up on DS20: "Workflow transcript"', 'no open follow-up of DS20'),
+                          ('follow-up on SUP99: "Workflow transcript"', 'no open follow-up of SUP99'), ('follow-up on SUP2: "found 2026-12-22", SUP28', 'no open follow-up of SUP2')):
+            self.assertIn(why, untagged(item, plan), item)
+        self.assertEqual(untagged('follow-up on SUP28: x', None), '', 'no plan to look in')
+
+    def test_report_hook(self):
+        self.write('.claude/hooks/report.py', (HOOKS / 'report.py').read_text())
+        plan = {'packages': [{'id': 'SUP28', 'followups': ['the Workflow transcript gap']}]}
+        self.write(PLAN_DIR + 'packages.json', json.dumps(plan))
+        stop = lambda text, **kw: self.hook('report.py', payload={'hook_event_name': 'Stop', 'stop_hook_active': False, 'last_assistant_message': text} | kw)
+        self.assertIsNone(stop('Done.'))
+        self.assertIsNone(stop(''))
+        self.assertIsNone(stop(None), 'a turn without text')
+        self.assertIsNone(stop('**Not Done:**\n- blocked: the push\n- follow-up on SUP28: "Workflow transcript"'))
+        for again in (False, True):
+            out = stop('**Not Done:**\n- blocked: the push\n- the table\n- follow-up on SUP28: "another thing"', stop_hook_active=again)
+            self.assertEqual((set(out), out['decision']), ({'decision', 'reason'}, 'block'))
+            self.assertIn('- the table\n  starts with no reason tag\n- follow-up on SUP28: "another thing"\n  quotes no open follow-up of SUP28', out['reason'])
+            self.assertNotIn('- blocked: the push', out['reason'])
+        for payload in ({'hook_event_name': 'Stop'}, []):
+            out = self.hook('report.py', payload=payload)
+            self.assertEqual(list(out), ['systemMessage'], out)
+            self.assertIn('no last_assistant_message', out['systemMessage'])
+        for raw in ('', 'garbage'):
+            out = self.hook('report.py', raw=raw)
+            self.assertTrue(list(out) == ['systemMessage'] and out['systemMessage'].startswith('Report hook failed ('), out)
+        self.assertIn('failed', self.hook('report.py', payload={'last_assistant_message': 7})['systemMessage'])
+        self.write(PLAN_DIR + 'packages.json', '{')
+        out = stop('Not Done\n- follow-up on SUP28: "another thing"')
+        self.assertEqual(list(out), ['systemMessage'])
+        self.assertIn('cited follow-ups go unchecked', out['systemMessage'])
+        self.assertEqual(stop('Not Done\n- follow-up on SUP28: "another thing"\n- x')['decision'], 'block')
+        self.assertIsNone(stop('Not Done\n- blocked: the push'), 'the plan is read only for a follow-up')
+        entry, = json.loads((ROOT / '.claude/settings.json').read_text())['hooks']['Stop']
+        command, = entry['hooks']
+        self.assertNotIn('matcher', entry)
+        self.assertEqual((command['type'], command['timeout']), ('command', 10))
+        for project in (self.repo, self.repo / '.claude/worktrees/GONE'):  # /finish removes the worktree before its report
+            r = subprocess.run(['bash', '-c', command['command']], input=json.dumps({'last_assistant_message': 'Not Done\n- x'}), capture_output=True,
+                               text=True, env=self.env | {'CLAUDE_PROJECT_DIR': str(project)}, timeout=60)
+            self.assertEqual((r.returncode, r.stderr, json.loads(r.stdout)['decision']), (0, '', 'block'), project)
+        r = subprocess.run(['bash', '-c', command['command']], input='{}', capture_output=True, text=True, env=self.env | {'CLAUDE_PROJECT_DIR': str(self.tmp / 'none')})
+        self.assertEqual((r.returncode, r.stderr, list(json.loads(r.stdout))), (0, '', ['systemMessage']), 'no copy left: said, never exit 2, which holds the turn')
+
     def enable_commit_hook(self):
         self.write('.claude/githooks/pre-commit', (ROOT / '.claude/githooks/pre-commit').read_text())
         (self.repo / '.claude/githooks/pre-commit').chmod(0o755)
@@ -2238,7 +2362,7 @@ class Hooks(unittest.TestCase):
         self.refused(self.stage(('OLD/a.cpp', 'c\n')), 'Protected files: OLD/a.cpp', "git restore --staged -- OLD/a.cpp")
         git(self.repo, 'restore', '--staged', '--worktree', '--', 'OLD/a.cpp')
         self.refused(self.stage(('OLD/n.cpp', 'new\n')), 'OLD/n.cpp')
-        git(self.repo, 'rm', '-q', '--cached', 'OLD/n.cpp')
+        git(self.repo, 'rm', '-q', '-f', 'OLD/n.cpp')
         self.refused(self.stage(('OLD/a.cpp', None)), 'OLD/a.cpp')
         git(self.repo, 'restore', '--staged', '--worktree', '--', 'OLD/a.cpp')
         self.assertEqual(self.stage(('OLD/00-index.md', 'i2\n'))[:2], (0, ''))
@@ -2269,7 +2393,10 @@ class Hooks(unittest.TestCase):
         self.refused(got, 'Consistency validator FAILED:\nMissing row: x\nBad link: y')
         self.assertTrue(got[2])
         git(self.repo, 'reset', '-q', '--', '05-M/00-index.md')
-        self.assertEqual(self.stage(('notes.txt', 'v3\n')), (0, '', False), 'unwatched paths commit while the validator fails')
+        got = self.stage(('notes.txt', 'v3\n'))  # 05-M/00-index.md stays unstaged: the clean checkout fails as HEAD does
+        self.assertEqual(got, (0, '2 validator error(s) already on master:\nMissing row: x\nBad link: y\n', True), 'unwatched paths commit while the validator fails')
+        git(self.repo, 'checkout', '--', '05-M/00-index.md')
+        self.assertEqual(self.stage(('notes.txt', 'v4\n')), (0, '', False), 'nothing left uncommitted: no run')
         self.fail_file.unlink()
         self.write('05-M/02-b.md', 'broken\n')
         git(self.repo, 'add', '05-M/02-b.md')
@@ -2286,8 +2413,196 @@ class Hooks(unittest.TestCase):
         self.assertEqual(self.commit(), (0, '', True), 'deleted on disk too')
         self.write('OLD/a.cpp', 'unstaged\n')
         self.write('tools/t.py', 'partial\n')
-        self.assertEqual(self.commit('--', 'tools/t.py'), (0, '', False), 'a partial commit checks its own paths')
+        self.assertEqual(self.commit('--', 'tools/t.py'), (0, '', True), 'a partial commit checks its own paths, the validator on them alone')
         self.refused(self.commit('-a'), 'OLD/a.cpp')
+
+    def test_commit_clean_tree(self):
+        """SUP49: 44c387d committed an index row without the files it needs, which the working copy held."""
+        self.enable_commit_hook()
+        runs = lambda: sorted('in place' if l.split(' ', 1)[1] == str(self.repo) else 'clean' for l in self.log.read_text().splitlines()) if self.log.exists() else []
+        alone = 'Consistency validator FAILED on the staged files alone'
+
+        def tidy():
+            self.assertEqual(list((self.repo / '.claude/finish').glob('*')), [], 'no folder left')
+            self.assertEqual(len(git(self.repo, 'worktree', 'list').splitlines()), 1, 'no worktree left')
+        need = ('05-M/00-index.md', 'need 05-M/02-b.md\n')
+        self.write('05-M/02-b.md', 'b\n')  # untracked, so the validator passes in place
+        before = self.head()
+        got = self.stage(need)
+        self.refused(got, alone, 'Missing 05-M/02-b.md', 'Stage the files these lines need')
+        self.assertEqual((self.head(), runs()), (before, ['clean', 'clean', 'in place']), "the staged tree's and HEAD's checkouts")
+        self.assertEqual(git(self.repo, 'diff', '--cached', '--name-only').split(), ['05-M/00-index.md'], 'the index stays')
+        tidy()
+        git(self.repo, 'config', 'status.showUntrackedFiles', 'no')
+        self.refused(self.commit(), alone)
+        git(self.repo, 'config', '--unset', 'status.showUntrackedFiles')
+        git(self.repo, 'add', '05-M/02-b.md')
+        self.assertEqual((self.commit()[:2], runs()), ((0, ''), ['in place']), 'nothing left behind: one run')
+        self.write('05-M/00-index.md', 'rows\n')
+        git(self.repo, 'rm', '-q', '--cached', '05-M/02-b.md')
+        (self.repo / '05-M/02-b.md').unlink()
+        self.refused(self.commit(), alone, 'Missing 05-M/02-b.md')  # the row dropped only in the working copy
+        self.assertEqual(self.commit('-a')[:2], (0, ''))
+        self.write('05-M/02-b.md', 'b\n')
+        git(self.repo, 'add', '05-M/02-b.md')
+        self.write(*need)
+        self.refused(self.commit('--', need[0]), alone)  # a partial commit leaves the staged file out
+        self.assertEqual(git(self.repo, 'diff', '--cached', '--name-only').split(), ['05-M/02-b.md'], 'its index stays')
+        self.write('notes.txt', 'later\n')
+        self.assertEqual((self.commit('-a')[:2], runs()), ((0, ''), ['in place']))
+        self.write('notes.txt', 'unstaged\n')
+        self.assertEqual(self.stage(('05-M/01-a.hpp', 'v2\n')), (0, '', True))
+        self.assertEqual(runs(), ['clean', 'in place'], 'an unstaged edit alone')
+        self.assertEqual((self.commit(), runs()), ((0, '', False), []), 'an empty commit')
+        self.write('OLD/a.cpp', 'c\n')
+        git(self.repo, 'add', 'OLD/a.cpp')
+        self.assertEqual((self.commit()[0], runs()), (1, []), 'refused before')
+        git(self.repo, 'restore', '--staged', '--worktree', '--', 'OLD/a.cpp')
+        (self.repo / '05-M/02-b.md').unlink()
+        git(self.repo, 'add', '-A')  # a master broken before this check, made without git commit
+        broken = git(self.repo, 'commit-tree', '-p', 'HEAD', '-m', 'broken', git(self.repo, 'write-tree').strip()).strip()
+        git(self.repo, 'update-ref', 'HEAD', broken)
+        self.write('notes.txt', 'more\n')
+        code, err, _ = self.stage(('tools/t.py', 'v3\n'))
+        self.assertEqual((code, err), (0, '1 validator error(s) already on master:\nMissing 05-M/02-b.md\n'), "HEAD's own error")
+        self.write(need[0], 'crash 05-M/02-b.md\nneed 05-M/02-b.md\n')
+        git(self.repo, 'add', need[0])
+        broken = git(self.repo, 'commit-tree', '-p', 'HEAD', '-m', 'crash', git(self.repo, 'write-tree').strip()).strip()
+        git(self.repo, 'update-ref', 'HEAD', broken)
+        self.write('05-M/02-b.md', 'b\n')
+        code, err, _ = got = self.stage(need)
+        self.refused(got, alone, 'Missing 05-M/02-b.md')  # HEAD's run crashes, so it excuses nothing
+        self.assertNotIn('already on master', err)
+        git(self.repo, 'add', '05-M/02-b.md')
+        self.assertEqual(self.commit()[:2], (0, ''))
+        for args in (('switch', '-q', '-c', 'side'), ('switch', '-q', '--detach')):
+            git(self.repo, *args)
+            self.assertEqual((self.stage(('tools/t.py', args[-1] + '\n')), runs()), ((0, '', False), []), args)
+        tidy()
+
+    def test_commit_clean_faults(self):
+        self.enable_commit_hook()
+        spec = importlib.util.spec_from_file_location('real_consistency', HOOKS / 'consistency.py')
+        consistency = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(consistency)
+        index, finish = '05-M/00-index.md', self.repo / '.claude/finish'
+        plan = lambda **notes: json.dumps({'packages': [{'id': i, 'note': notes.get(i, '')} for i in ['AA01', 'BB01', *sorted(set(notes) - {'AA01', 'BB01'})]]})
+        self.write('.claude/skills/finish/land.py', (ROOT / '.claude/skills/finish/land.py').read_text())
+        self.write(PLAN_DIR + 'packages.json', plan())
+        self.write(PLAN_DIR + 'plan.py', "import sys\n\n\ndef claude_process(folder):\n    return [7, '1'] if (folder / '7.json').is_file() else None\n\n\n"
+                   "if __name__ == '__main__':\n    open('01-prompts.md', 'w').write('rendered\\n')\n"
+                   f"    sys.exit(sys.argv[1:] != ['render'] or 'BROKEN' in open('{PLAN_DIR}packages.json').read())\n")
+        git(self.repo, 'add', '-A')
+        self.assertEqual(self.commit()[:2], (0, ''))
+        home = self.env['HOME'] = str(self.tmp / 'home')
+        self.env['CLAUDE_CODE_SESSION_ID'] = 'me'
+        journal = self.repo / '.claude/hooks/.state/plan-journal.jsonl'
+        journal.parent.mkdir(parents=True, exist_ok=True)
+        journal.write_text(json.dumps({'session': 'me', 'ids': ['AA01']}) + '\n' + json.dumps({'session': 'other', 'ids': ['BB01']}) + '\n'
+                           + json.dumps({'session': 'me', 'ids': ['BB01'], 'unsure': True}) + '\n')
+        waits = '1 validator error(s) wait for the uncommitted plan entries, to land next (/finish step 7):\nUnplanned '
+
+        def entry(text, **notes):
+            """The commit of a row that needs text in the plan, with the entries of notes uncommitted; the commit is undone."""
+            self.write(PLAN_DIR + 'packages.json', plan(**notes))
+            before, got = self.head(), self.stage((index, f'plan {text}\n'))
+            git(self.repo, 'reset', '-q', '--soft', before)
+            return got[:2]
+        both = {'AA01': 'own text', 'BB01': 'held text'}
+        self.assertEqual(entry('own text', **both), (0, waits + 'own text\n'), "this session's entry lands next, through land.py")
+        self.refused((*entry('held text', **both), None), 'FAILED on the staged files alone', 'Unplanned held text')  # it would stay off master
+        self.assertEqual(entry('CC01', CC01='', **both), (0, waits + 'CC01\n'), 'a filing of any session lands')
+        self.refused((*entry('own text', AA01='own text', CC01='BROKEN'), None), 'Unplanned own text')  # the plan does not render: nothing excused
+        self.write('.claude/finish/keep', '')
+        (Path(home) / '.claude/sessions').mkdir(parents=True)
+        (Path(home) / '.claude/sessions/7.json').write_text(json.dumps({'name': 'bb01 land'}))
+        self.assertEqual(entry('held text', **both), (0, waits + 'held text\n'), 'the entry the session is named after')
+        (Path(home) / '.claude/sessions/7.json').unlink()
+        self.write(PLAN_DIR + 'packages.json', '{')
+        self.refused(self.stage((index, 'plan own text\n')), 'Unplanned own text')
+        self.write(PLAN_DIR + 'packages.json', plan(AA01='XX01'))
+        got = self.stage((index, 'plan XX01\n'))
+        self.assertEqual(got[:2], (0, waits + 'XX01\n'))
+        self.write('05-M/02-b.md', 'b\n')
+        got = self.stage((index, 'plan XX01\nneed 05-M/02-b.md\n'))
+        self.refused(got, 'FAILED on the staged files alone', 'Missing 05-M/02-b.md')
+        self.assertNotIn('uncommitted:\nUnplanned', got[1])
+        got = self.stage((index, 'crash 05-M/02-b.md\n'))
+        self.refused(got, consistency.UNFINISHED + 'exit code 1', 'Traceback: crash')
+        self.assertEqual(len(self.log.read_text().splitlines()), 2, 'no HEAD run after a crash')
+        git(self.repo, 'reset', '-q', '--hard')
+        (self.repo / '05-M/02-b.md').unlink()
+        self.fail_file.write_text('E\n')
+        self.write(index, 'sleep x\n')
+        env, os.environ['HOOK_LOG'] = os.environ.get('HOOK_LOG'), str(self.log)
+        os.environ['HOOK_FAIL'] = str(self.fail_file)
+        try:
+            self.assertEqual(consistency.results(self.repo, seconds=1), (consistency.UNFINISHED + 'timed out after 1 s', []))
+        finally:
+            del os.environ['HOOK_LOG'], os.environ['HOOK_FAIL']
+            os.environ.update({'HOOK_LOG': env} if env else {})
+        self.fail_file.unlink()
+        git(self.repo, 'checkout', '--', index)
+        self.write('notes.txt', 'left\n')
+        self.write('tools/t.py', 'locked\n')
+        git(self.repo, 'add', 'tools/t.py')
+        lock = self.repo / '.git/index.lock'
+        lock.touch()
+        direct = subprocess.run([sys.executable, str(self.repo / '.claude/hooks/shell.py'), 'commit'], cwd=self.repo, capture_output=True, text=True, env=self.env)
+        lock.unlink()
+        self.assertEqual(direct.returncode, 0, direct.stderr)
+        self.write(index, 'rows 2\n')
+        git(self.repo, 'add', index)
+        self.env['HOOK_RACE'] = 'notes.txt'
+        self.refused(self.commit(), 'Another git command changed the staged files during this check')
+        del self.env['HOOK_RACE']
+        git(self.repo, 'reset', '-q', '--hard')
+        git(self.repo, 'config', 'filter.slow.smudge', 'false')  # the clean checkout itself fails
+        git(self.repo, 'config', 'filter.slow.required', 'true')
+        git(self.repo, 'config', 'filter.slow.clean', 'cat')
+        self.write('.gitattributes', 'slow.txt filter=slow\n')
+        self.write('slow.txt', 's\n')
+        self.write('left.txt', 'left\n')
+        git(self.repo, 'add', '.gitattributes', 'slow.txt')
+        self.refused(self.commit(), 'shell.py commit failed (CalledProcessError')
+        (finish / 'keep').unlink()
+        self.assertEqual((list(finish.glob('*')), len(git(self.repo, 'worktree', 'list').splitlines())), ([], 1), 'cleaned up after an error')
+        finish.rmdir()
+        finish.write_text('')
+        self.refused(self.commit(), 'shell.py commit failed (FileExistsError')
+        finish.unlink()
+        started = self.tmp / 'started'
+        self.write('.claude/githooks/reference-transaction', '#!/bin/sh\n[ -z "$HOOK_REFS" ] || { : > "$HOOK_REFS"; sleep 60; }\nexit 0\n')
+        (self.repo / '.claude/githooks/reference-transaction').chmod(0o755)
+        self.write(index, 'sleep 05-M/none.md\n')  # in both checkouts, so the hook must not wait for the run in place
+        git(self.repo, 'add', index)
+        spec = importlib.util.spec_from_file_location('real_land', ROOT / '.claude/skills/finish/land.py')
+        land = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(land)
+        for sig, left, at in ((signal.SIGTERM, 0, 'refs'), (signal.SIGTERM, 0, 'smudge'), (signal.SIGTERM, 0, 'run'), (signal.SIGKILL, 1, 'run'),
+                              (signal.SIGKILL, 1, 'refs')):  # while `git worktree add` holds its record locked, in the checkout, in the validator
+            self.log.unlink(missing_ok=True)
+            started.unlink(missing_ok=True)
+            git(self.repo, 'config', 'filter.slow.smudge', f"touch '{started}'; sleep 60" if at == 'smudge' else 'cat')
+            p = subprocess.Popen(['git', 'commit', '-q', '-m', 's'], cwd=self.repo, env=self.env | ({'HOOK_REFS': str(started)} if at == 'refs' else {}), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            for _ in range(400):
+                if started.exists() if at != 'run' else self.log.exists() and '/tree' in self.log.read_text():
+                    break
+                time.sleep(0.05)
+            hook = int(next(finish.glob('land-*')).name.split('-')[1])
+            self.assertEqual('locked' in git(self.repo, 'worktree', 'list', '--porcelain'), at == 'refs', at)
+            os.kill(hook, sig)
+            self.assertNotEqual(p.wait(timeout=30), 0)
+            for _ in range(200):
+                if not Path(f'/proc/{hook}').exists():
+                    break
+                time.sleep(0.05)
+            self.assertFalse(Path(f'/proc/{hook}').exists(), 'the hook ends without waiting for the validator in place')
+            self.assertEqual((len(list(finish.glob('land-*'))), len(git(self.repo, 'worktree', 'list').splitlines())), (left, 1 + left), (sig, at))
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)  # the sleeping commands it orphans
+            land.reap(self.repo)
+            self.assertEqual((list(finish.glob('land-*')), len(git(self.repo, 'worktree', 'list').splitlines())), ([], 1), 'the next land.py run')
 
     def test_commit_first(self):
         fresh = self.tmp / 'fresh'
@@ -2300,8 +2615,14 @@ class Hooks(unittest.TestCase):
         git(fresh, 'config', 'core.hooksPath', str(fresh / '.claude/githooks'))
         for k, v in (('user.name', 'T'), ('user.email', 't@example.invalid')):
             git(fresh, 'config', k, v)
-        git(fresh, 'add', 'notes.txt')
-        self.assertEqual(self.commit(cwd=fresh), (0, '', False))
+        shutil.copytree(self.repo / '96-Local Testing', fresh / '96-Local Testing')
+        (fresh / '05-M').mkdir()
+        (fresh / '05-M/00-index.md').write_text('need 05-M/02-b.md\n')
+        git(fresh, 'add', '-A')
+        (fresh / '05-M/02-b.md').write_text('b\n')
+        self.refused(self.commit(cwd=fresh), 'FAILED on the staged files alone', 'Missing 05-M/02-b.md')  # no HEAD to compare with
+        git(fresh, 'add', '05-M')
+        self.assertEqual(self.commit(cwd=fresh), (0, '', True))
         (fresh / 'OLD').mkdir()
         (fresh / 'OLD/a.cpp').write_text('a\n')
         git(fresh, 'add', 'OLD/a.cpp')
@@ -2377,7 +2698,7 @@ class Hooks(unittest.TestCase):
                 for _ in range(rng.randint(1, 4)):
                     p, kind = rng.choice(paths), rng.choice(['write', 'write', 'delete', 'stage', 'stage'])
                     if kind == 'write':
-                        work[p] = rng.choice(['a\n', 'generated\n', FILES.get(p, 'x\n')])
+                        work[p] = rng.choice(['a\n', 'generated\n', FILES.get(p, 'x\n'), 'need 05-M/02-b.md\n'])
                         self.write(p, work[p])
                     elif kind == 'delete' and work.get(p) is not None:
                         (self.repo / p).unlink()
@@ -2393,10 +2714,16 @@ class Hooks(unittest.TestCase):
                 template = TEMPLATE in staged and (index.get(TEMPLATE) != work.get(TEMPLATE) or work.get(TEMPLATE) != 'generated\n')
                 watched = any(o_watched(p) for p in staged)
                 stale = {p for p in staged if o_watched(p) and index.get(p) != work.get(p)}
+                missing = lambda t: (t.get('05-M/00-index.md') or '').startswith('need ') and t.get('05-M/02-b.md') is None
+                beside = bool(staged) and not (bad or template or stale) and any(index.get(p) != work.get(p) for p in set(index) | set(work))
+                inplace = watched and not stale and (failing or missing(work))
+                alone = beside and missing(index) and not missing(head)
                 code, err, ran = self.commit()
                 info = f'seed={SEED} mode={MODE} round={r} commit={c} failing={failing} history={history}'
-                self.assertEqual(code, int(bool(bad or template or stale or (watched and failing))), f'{err}; {info}')
-                self.assertEqual(ran, watched and not stale, info)
+                self.assertEqual(code, int(bool(bad or template or stale or inplace or alone)), f'{err}; {info}')
+                self.assertEqual(ran, watched and not stale or beside, info)
+                self.assertEqual('FAILED on the staged files alone' in err, alone, info)
+                self.assertEqual(list((self.repo / '.claude/finish').glob('*')), [], info)
                 for p in stale:
                     self.assertIn(p, err, info)
                 for p in bad:

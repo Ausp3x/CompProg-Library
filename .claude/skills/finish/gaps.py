@@ -12,11 +12,11 @@ gaps.py --start <id>, run by /package's `!` line, records once per key the files
 starts (.claude/finish/<key>.start.json, deleted with the ledger), which a package without targets leaves out of its review
 while they keep that content: in the main checkout they are other work's (SUP34).
 gaps.py --not-done <id> prints the Not Done list of /finish's report (step 9) from the ledger's rows in the four
-Not Done states, each with its reason (01-principles.md, Scope Discipline; user decision 2026-12-11), and refuses with exit 1,
+Not Done states, each starting with its reason tag (01-principles.md, Scope Discipline; user decision 2026-12-11), and refuses with exit 1,
 printing them, while a row is open or asked, while the user is away or a decision made meanwhile is unseen (unless the
 latest `away` row's gap ends `; may land`: the user allowed landing meanwhile, user decision 2026-12-22), and while a
-`filed` row names no package whose open follow-up it quotes or a `waiting` row lacks its reset time or its command in
-backticks: the landing check.
+`declined` row lacks the decision's date, a `waiting` row its reset time or its command in backticks, a `blocked` row the
+hook or rule, or a `filed` row names no package whose open follow-up it quotes (.claude/hooks/report.py): the landing check.
 gaps.py --decided <id> prints the Decided Alone list from the rows `alone` and `unseen`.
 Ledger states for the user's absence (01-principles.md, Scope Discipline, Away): a row
 `<id> | decision | - | left <date time>[; may land] | user | away` records that the user left (and allowed landing); on their return its gap gains `; back <date time>` and its state becomes `back`. A decision
@@ -41,8 +41,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / '00-Guidelines/13-Plan'))
+sys.path[:0] = [str(Path(__file__).resolve().parents[3] / d) for d in ('00-Guidelines/13-Plan', '.claude/hooks')]
 import plan  # noqa: E402
+import report  # noqa: E402
 from worktree import uncommitted  # noqa: E402
 
 LIMIT_HEADING = re.compile(r'^#+ .*\b(limit|handoff|open|gap|omission|todo|remaining|known)', re.I)
@@ -55,8 +56,7 @@ MARKER = re.compile(r'(#|//|<!--|^\s*([-*]\s*)?)\s*(TODO|FIXME|XXX)\b')
 ROW_ID = re.compile(r'[A-Za-z0-9][\w.-]*')
 STATES = ('open', 'ask', 'waiting', 'away', 'unseen', 'fixed', 'answered', 'alone', 'back', 'declined', 'filed', 'blocked')  # SKILL.md, Ledger
 SHOWN = STATES[:5]  # the rows the facts and the compaction hook show: open work and the user's absence
-NOT_DONE = {'declined': 'declined or postponed by the user', 'waiting': 'waits for a running job or a limit that resets',  # 01-principles.md, Scope Discipline
-            'filed': 'filed as a follow-up', 'blocked': 'stopped by a deliberate blocker'}
+NOT_DONE = {'declined': 'asked', 'waiting': 'waits', 'filed': 'follow-up on', 'blocked': 'blocked'}  # state: tag (report.py)
 LINES = 12  # printed lines per section; the facts file holds up to 400, and every recorded limit
 
 
@@ -100,7 +100,6 @@ def ledger_lines(ledger, root):
 
 
 RESET = re.compile(r'\b\d{4}-\d\d-\d\d\b|\b\d{1,2}:\d\d\b|\b(reset|resets|ends|finishes|completes)\b|\bin \d+ ?(s|min|minutes?|h|hours?|days?)\b', re.I)
-QUOTED = re.compile(r'`([^`]+)`|"([^"]+)"|“([^”]+)”')
 
 
 def ledger_fields(ledger):
@@ -108,24 +107,27 @@ def ledger_fields(ledger):
     return [(state, [x.strip() for x in line.split('|')]) for line in ledger.read_text(errors='replace').splitlines() if (state := row(line))]
 
 
-def unproven(state, f, packages):
-    """Why a `filed` or `waiting` row does not show its Not Done reason (01-principles.md, Scope Discipline), else ''. A
-    filed row names a package (its id) whose open follow-up it quotes (a span in backticks or quotes) or repeats, or that
-    repeats its gap; a waiting row says when it resets (a date, a time, `resets`, `in 3 h`) and gives a command in backticks."""
-    text, flat = ' | '.join(f[1:]), lambda x: ' '.join(re.sub(r'[`"“”]', '', x).lower().split())
+def tagged(state, f, packages):
+    """(a Not Done row as an item of the report, why it does not show its reason or ''): the tag, the gap, the source, what
+    the state says beside its word and the row's id, held to report.py's rule. A filed row names a package (its id) whose
+    open follow-up it quotes or repeats, or that its gap repeats; a waiting row also says when it resets (a date, a time,
+    `resets`, `in 3 h`)."""
+    text, tag, gap, more = ' | '.join(f[1:]), NOT_DONE[state], f[3], f[5][len(state):].strip(' :.')
     if state == 'filed':
-        quotes = [flat(q) for q in [*(q for g in QUOTED.findall(text) for q in g), f[3]] if len(q.strip()) >= 8]
-        follow = [flat(x) for p in packages if p['id'] in set(plan.ID.findall(text)) for x in plan.followups(p)]
-        if not any(x in flat(text) or any(q in x for q in quotes) for x in follow):
-            return 'names no package with an open follow-up it quotes (plan.py follow-up <id> \'<text>\')'
-    if state == 'waiting' and not (RESET.search(text) and re.search(r'`[^`]+`', text)):
-        return 'gives no reset time or no command in backticks'
-    return ''
+        if not (hit := report.followup(text, packages, [gap])):
+            return '', 'names no package with an open follow-up it quotes (plan.py follow-up <id> \'<text>\')'
+        tag, more = f'{tag} {hit[0]}', '' if report.flat(hit[1]) == report.flat(gap) else f'"{hit[1]}"'
+        gap = gap if more else f'"{hit[1]}"'
+    if state == 'waiting' and not RESET.search(text):
+        return '', 'gives no reset time'
+    item = f'{tag}: {gap} ({"; ".join(filter(None, (f[4], more)))}) [{f[0]}]'
+    why = report.untagged(item, packages)
+    return item, why and f'{why} in its gap, source or state' or ('' if report.items(f'Not Done\n- {item}') == [item] else 'holds a Not Done label')
 
 
 def not_done(ledger, packages=()):
     """/finish step 9 and the landing check: (exit status, lines) of the report's Not Done list, or of the refusal naming
-    the rows still open or asked, the user's absence and unseen decisions, or the filed and waiting rows without proof."""
+    the rows still open or asked, the user's absence and unseen decisions, or the Not Done rows without their reason."""
     if not ledger.is_file():
         return 1, [f'REFUSED: no ledger {ledger.name}: step 2 writes it']
     rows = ledger_fields(ledger)
@@ -137,10 +139,10 @@ def not_done(ledger, packages=()):
         return 1, ['REFUSED: the user is away, or has not seen the decisions made meanwhile: on their return record it (`back`), walk '
                    'them through `gaps.py --decided` and mark each seen (`alone`); nothing lands before, unless the `away` row\'s gap ends '
                    '`; may land` (01-principles.md, Scope Discipline, Away)', *away]
-    if bad := [f'{line(f)}  <- {why}' for state, f in rows if (why := unproven(state, f, packages))]:
+    items = [(f, *tagged(state, f, packages)) for state, f in rows if state in NOT_DONE]
+    if bad := [f'{line(f)}  <- {why}' for f, _, why in items if why]:
         return 1, [f'REFUSED: {len(bad)} Not Done row(s) without their proof (01-principles.md, Scope Discipline)', *bad]
-    items = [f'- {f[3]} ({NOT_DONE[state]}; {f[4]}) [{f[0]}]' for state, f in rows if state in NOT_DONE]
-    return 0, ['Not Done', *(items or ['none'])]
+    return 0, ['Not Done', *([f'- {item}' for _, item, _ in items] or ['none'])]
 
 
 def decided(ledger):

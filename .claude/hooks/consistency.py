@@ -30,20 +30,23 @@ def context(text):
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolBatch', 'additionalContext': text}}))
 
 
-def results(root=ROOT):
+UNFINISHED = 'The validator did not finish: '  # starts the lines of a run that timed out or crashed, which judged nothing
+
+
+def results(root=ROOT, env=None, seconds=60):
     """(the validator's error lines joined, or '' when it passes; its skill_reattach warnings) for the checkout at root."""
     try:
         run = subprocess.run([sys.executable, '96-Local Testing/03-consistency.py'], cwd=root,
-                             capture_output=True, text=True, timeout=60)
+                             capture_output=True, text=True, timeout=seconds, env=env)
     except subprocess.TimeoutExpired:
-        return 'timed out after 60 s', []
+        return f'{UNFINISHED}timed out after {seconds} s', []
     except OSError as exc:
-        return str(exc), []
+        return f'{UNFINISHED}{exc}', []
     try:
         out = json.loads(run.stdout)
         lines, notes = out['errors'], out.get('skill_reattach') or []
     except (ValueError, KeyError, TypeError, AttributeError):
-        lines, notes = (run.stdout + run.stderr).strip().splitlines()[-20:], []
+        lines, notes = [f'{UNFINISHED}exit code {run.returncode}', *(run.stdout + run.stderr).strip().splitlines()[-20:]], []
     return ('\n'.join(lines) or f'exit code {run.returncode}') if run.returncode else '', notes
 
 
@@ -69,9 +72,9 @@ def changed_only(err, session=None, state=STATE):
     return '\n'.join(new + [f'({same} line{"s" * (same != 1)} unchanged since the previous report)'] * bool(same))
 
 
-def validate(root=ROOT):
+def validate(root=ROOT, env=None, seconds=60):
     """The validator's error lines joined, or '' when it passes, for the checkout at root."""
-    return results(root)[0]
+    return results(root, env, seconds)[0]
 
 
 def watched(rel):

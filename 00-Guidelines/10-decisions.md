@@ -788,7 +788,7 @@ The process batch's `/reflect` read the sessions of 2026-12-19 to 2026-12-22 and
 - **Follow-up Sweeps.** A follow-up run of a verified package does `/package` step 3 for each row its follow-ups add to or change (`/package`, Workflow; `plan.py show`), after DS11's skipped sweep would have missed four operations.
 - **Sweep Marks Its Package.** An omission sweep that is a plan package sets it verified for the same commit (`/omission-sweep`, step 7).
 - **Pinned Download URLs.** A manifest `download_url` names content that cannot change: a GitHub file at a commit SHA or `refs/tags/<tag>`, which `00-sources.py file` and the validator (through `check`) enforce, a blob page refused too, and none for a live page or API response (`95-Resources/00-index.md`, Storage), after a contributor's `fetch` failed on two changed pages; the gcc 15.2.0 entry moved to its `refs/tags/` form (same SHA-256).
-- **Mechanical Checks.** The Not Done reason tags with a Stop hook (`process.md`, SUP44) and the clean-tree check of direct commits (`process.md`, SUP35) are approved and built together as SUP49.
+- **Mechanical Checks.** The Not Done reason tags with a Stop hook (`process.md`, SUP44) and the clean-tree check of direct commits (`process.md`, SUP35) are approved and built together as SUP49 ([00-mechanical-checks.md](13-Plan/Docs/00-mechanical-checks.md)). The tags are `asked:`, `waits:`, `follow-up on <id>:` and `blocked:` (`01-principles.md`, Scope Discipline); this Stop hook reads the reply alone, unlike the model guard's Stop hook dropped on 2026-12-12.
 
 ## 2026-12-22 Opus 5.6
 

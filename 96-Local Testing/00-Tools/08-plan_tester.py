@@ -136,8 +136,9 @@ gaps.py not_done (no ledger refused; an open or asked row refused with every suc
 (01-principles.md, Scope Discipline, Away), passed when the latest away row's gap ends '; may land'
 and only then; then a filed
 row naming no package id whose open follow-up it quotes or repeats (or that
-repeats its gap, quotes of 8 characters or more, case and spacing ignored) and a waiting row without a reset time or a
-backticked command; otherwise 'Not Done' then each row in a Not Done state as '- gap (reason; source) [id]' in ledger
+repeats its gap, quotes of 8 characters or more, case and spacing ignored), a waiting row without a reset time or a
+backticked command, a declined row without a date and a blocked row naming no hook or rule; otherwise 'Not Done' then each
+row in a Not Done state as '- tag: gap (source; what its state adds) [id]', which passes report.py's rule, in ledger
 order, fixed and answered rows and stray lines left out, 'none' without any) -> test_gaps_not_done; decided (alone and
 unseen rows, the unseen marked, 'none') -> test_gaps_decided; both through the CLI with the plan's follow-ups ->
 test_gaps_ledger_cli;
@@ -1335,10 +1336,10 @@ class Facts(Base):
                     'A5 | decision | f:5 | gap five | user | answered', 'A6 | defect | f:6 | gap six | hook | blocked',
                     'A7 | decision | f:7 | kept the table: or none | alone | alone']
             ledger.write_text('\n'.join(rows) + '\n')
-            self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', '- gap two (declined or postponed by the user; user) [A2]',
-                                                             '- gap three (waits for a running job or a limit that resets; review) [A3]',
-                                                             '- gap four (filed as a follow-up; review) [A4]',
-                                                             '- gap six (stopped by a deliberate blocker; hook) [A6]']), 'ledger order, reasons')
+            self.assertEqual(GAPS.not_done(ledger, pk), (0, ['Not Done', '- asked: gap two (user; 2026-12-11) [A2]',
+                                                             '- waits: gap three (review; for gate17, ends about 18:30: `07-checks.py C03 --only gate`) [A3]',
+                                                             '- follow-up on SUP05: gap four (review; "time the window size of pow") [A4]',
+                                                             '- blocked: gap six (hook) [A6]']), 'ledger order, tags')
             ledger.write_text(rows[0] + '\n' + rows[4] + '\nA7 | defect | f:7 | g | s | ask the user\n  A8 | defect | f:8 | g | s | open  \n')
             self.assertEqual(GAPS.not_done(ledger, pk), (1, ['REFUSED: 2 row(s) still open or asked: fix or ask each (steps 3 to 5) before the report',
                                                              'A7 | defect | f:7 | g | s | ask the user', 'A8 | defect | f:8 | g | s | open']))
@@ -1370,7 +1371,14 @@ class Facts(Base):
                      'B7 | defect | f | gap | review | filed SUP05: "TIME the  window size"': '',  # a quote, case and spaces aside
                      'B8 | defect | f | gap | review | filed SUP05: `pow`': 'names no package',  # a quote under 8 characters
                      'C1 | defect | f | gap | review | waiting for gate17': 'no reset time',
-                     'C2 | defect | f | gap | review | waiting, resets 2026-12-15': 'no reset time',  # no command
+                     'C2 | defect | f | gap | review | waiting, resets 2026-12-15': 'no command',
+                     'D1 | decision | f | gap | user | declined': 'no date',
+                     'D2 | decision | f | gap | user decision 2026-12-11 | declined': '',
+                     'E1 | defect | f | gap | review | blocked': 'no hook or rule',
+                     'E2 | defect | f | gap | review | blocked: OLD/': '',
+                     'E3 | defect | OLD/x.cpp | gap | review | blocked': 'no hook or rule in its gap, source or state',
+                     'E4 | defect | f | half landed. Not done: the push | review | blocked': '',
+                     'E5 | defect | f | half landed. **Not Done:** the push | review | blocked': 'holds a Not Done label',
                      'C3 | defect | f | gap | `plan.py next` | waiting for the usage limit: resets in 3 h': '',
                      'C4 | defect | f | gap | review | waiting until 21:05 then `gaps.py --not-done C03`': '',
                      'C5 | defect | f | gap | review | waiting: `x` soon': 'no reset time'}
@@ -1382,6 +1390,7 @@ class Facts(Base):
                     self.assertTrue(lines[1].startswith(line + '  <- ') and why in lines[1], (line, lines))
                 else:
                     self.assertEqual((status, lines[0]), (0, 'Not Done'), (line, lines))
+                    self.assertEqual([GAPS.report.untagged(i, pk) for i in GAPS.report.items('\n'.join(lines))], [''], ('passes the Stop hook as printed', lines))
 
     def test_gaps_decided(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2929,7 +2938,7 @@ class Synthetic(Base):
         self.assertIn('names no package with an open follow-up', r.stdout)
         self.assertEqual(self.run_py(self.cli, 'follow-up', 'ST01', 'recheck the table of x', cwd=self.root, role='maintainer').returncode, 0)
         r = run('--not-done')
-        self.assertEqual((r.returncode, r.stdout), (0, 'Not Done\n- g (filed as a follow-up; review) [A2]\n'), r.stderr)
+        self.assertEqual((r.returncode, r.stdout), (0, 'Not Done\n- follow-up on ST01: g (review; "recheck the table") [A2]\n'), r.stderr)
 
     def test_gaps_sources(self):
         """gaps.py's Sources section (95-Resources/00-index.md, Filing; user decision 2026-11-27): 00-sources.py check of

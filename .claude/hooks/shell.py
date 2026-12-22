@@ -42,7 +42,10 @@ variables compared, 2026-11-22), so the user's own push or submission inside a s
 `commit` is the git pre-commit hook (.claude/githooks/pre-commit), which holds every commit, by any agent or person, to the
 same rules (user decision 2026-11-16): it refuses a commit whose staged changes, against HEAD, touch a protected file, stage
 a template.cpp that differs from its working copy or fails `--check`, stage a watched file that differs from its working
-copy (the validator reads the working tree), or touch a watched file while the validator fails.
+copy (the validator reads the working tree), or touch a watched file while the validator fails. A commit to master that
+leaves other changes uncommitted (unstaged or untracked files) also passes the validator, `plan.py check` included, on a
+clean checkout of the staged tree, side by side with the run in place, since files left behind can hide what the commit
+lacks (SUP49, user decision 2026-12-22: 44c387d broke master so); clean_errors() says which errors are only listed.
 It checks the checkout git runs it in (its working directory), with the main checkout's copy of this script, since
 core.hooksPath names that one; in a /merge-pr worktree (.claude/worktrees/PR<N>) only the path rules apply, as running
 its validator or generator would run the pull request's untrusted code (`merge_pr.py gates` runs them sandboxed). The
@@ -55,8 +58,12 @@ import json
 import os
 import re
 import shlex
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -75,9 +82,9 @@ def git(*args):
     return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, timeout=20).stdout
 
 
-def blob(rel):
+def blob(rel, root=ROOT):
     """The git blob id of rel's current content (a symlink's target), or None when it is absent."""
-    p = ROOT / rel
+    p = root / rel
     data = os.readlink(p).encode('utf-8', 'surrogateescape') if p.is_symlink() else p.read_bytes() if p.is_file() else None
     return None if data is None else hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
 
@@ -439,6 +446,7 @@ def post(data):
 
 
 EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+SECONDS = 180  # a commit's limit for each validator run, about 20 s on an idle machine
 
 
 def changes(root, *args):
@@ -461,6 +469,73 @@ def pushed(base):
     return int(bool(bad))
 
 
+def index_tree(root):
+    """The tree of the index git commits (a partial commit's or `commit -a`'s own), written from a copy of it, so that another
+    git command holding index.lock does not matter."""
+    git = lambda *args, **env: subprocess.run(['git', *args], cwd=root, env=os.environ | env, capture_output=True, text=True,
+                                              timeout=60, check=True).stdout.strip()
+    with tempfile.TemporaryDirectory() as tmp:
+        return git('write-tree', GIT_INDEX_FILE=shutil.copyfile(root / git('rev-parse', '--git-path', 'index'), f'{tmp}/index'))
+
+
+def next_plan(root, clean):
+    """The text of the plan land.py would land next for this session: clean's with the working copy's filings (new packages
+    and follow-ups) and the entries this session changed (plan.py's journal) or is named after. Another session's held
+    entries stay out, since master would lack them. None when that changes nothing or cannot be told."""
+    try:
+        spec = importlib.util.spec_from_file_location('land', ROOT / '.claude/skills/finish/land.py')
+        land = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(land)
+        base, work = (json.loads((d / PLAN).read_text()) for d in (clean, root))
+        folder, sid = Path.home() / '.claude/sessions', os.environ.get('CLAUDE_CODE_SESSION_ID')
+        proc = land.own_process(folder)
+        mine = land.edited(root, [proc] if proc else [], {sid} if sid else set(), sure=True)
+        if proc and (record := folder / f'{proc[0]}.json').is_file():
+            mine |= set(re.split(r'[^A-Z0-9]+', (json.loads(record.read_text()).get('name') or '').upper()))
+        plan = land.classify(base, work, None, mine.__contains__)[0]
+    except Exception:  # it then excuses nothing
+        return None
+    return None if plan == base else json.dumps(plan, indent=2, ensure_ascii=False) + '\n'
+
+
+def clean_errors(root, head, tree):
+    """The validator's error lines on a clean checkout of tree, the commit's, less those that go away with next_plan() (its
+    entries land right after the package's own files: land.py) and those head has too, both listed on stderr. A run that did
+    not finish excuses nothing. The checkout lies in a folder named like land.py's, whose next run removes one that a kill
+    leaves; its files are written by a git process of its own, which a signal ends before the folder is removed."""
+    env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE', 'GIT_PREFIX')}
+    run = lambda *args, cwd=root, env=env, check=True: subprocess.run(['git', *args], cwd=cwd, env=env, capture_output=True, text=True,
+                                                                      timeout=60, check=check).stdout.strip()
+    validate = lambda: consistency.validate(clean, env, SECONDS).splitlines()
+    finished = lambda lines: not (lines and lines[0].startswith(consistency.UNFINISHED))
+
+    def excuse(lines, excused, why):
+        if out := [l for l in lines if l in excused]:
+            print(f'{len(out)} validator error(s) {why}:', *out, sep='\n', file=sys.stderr)
+        return [l for l in lines if l not in excused]
+    (root / '.claude/finish').mkdir(parents=True, exist_ok=True)
+    scratch = Path(tempfile.mkdtemp(prefix=f'land-{os.getpid()}-', dir=root / '.claude/finish'))
+    clean = scratch / 'tree'
+    try:
+        run('worktree', 'add', '-q', '--no-checkout', '--detach', str(clean), run('commit-tree', '-m', 'staged tree', tree, env=None))
+        run('reset', '-q', '--hard', cwd=clean)
+        err = validate()
+        if err and finished(err) and (plan := next_plan(root, clean)):
+            (clean / PLAN).write_text(plan)
+            if not subprocess.run([sys.executable, '00-Guidelines/13-Plan/plan.py', 'render'], cwd=clean, env=env,
+                                  capture_output=True, timeout=60).returncode and finished(still := validate()):
+                err = excuse(err, set(err) - set(still), 'wait for the uncommitted plan entries, to land next (/finish step 7)')
+        if err and finished(err) and head != EMPTY_TREE:
+            run('checkout', '-q', '--force', '--detach', head, cwd=clean)
+            if finished(known := validate()):
+                err = excuse(err, set(known), 'already on master')
+        return '\n'.join(err)
+    finally:
+        run('worktree', 'unlock', str(clean), check=False)  # a killed `add` leaves its record locked and too incomplete for `remove`
+        shutil.rmtree(scratch, ignore_errors=True)
+        run('worktree', 'prune', check=False)
+
+
 def commit():
     """Exit code of the pre-commit check of the checkout in the working directory; reasons go to stderr."""
     root = Path.cwd()
@@ -477,13 +552,28 @@ def commit():
     if TEMPLATE in staged and not untrusted and (staged[TEMPLATE] == 'D' or run('diff', '--name-only', '--', TEMPLATE) or subprocess.run(
             [sys.executable, '97-Online Testing/03-workspace.py', '--check'], cwd=root, capture_output=True, timeout=60).returncode):
         errors.append(f"{TEMPLATE} is generated: run python3 '97-Online Testing/03-workspace.py', then stage the whole file.")
-    if (watched := [p for p in staged if consistency.watched(p)]) and not untrusted:
+    stale, watched = [], [] if untrusted else [p for p in staged if consistency.watched(p)]
+    if watched:
         dirty = set(run('diff', '--name-only', '-z').decode('utf-8', 'surrogateescape').split('\0'))
         if stale := sorted(p for p in watched if p in dirty or (staged[p] == 'D' and (root / p).exists())):
             errors.append('Staged files differ from their working copies, which the validator reads: ' + ', '.join(stale)
                           + '. Stage their current versions: git add -A -- ' + ' '.join(map(shlex.quote, stale)))
-        elif err := consistency.validate(root):
+    beside = (staged and not errors and run('symbolic-ref', '-q', 'HEAD', check=False) == b'refs/heads/master\n'
+              and any(e[1:2] not in (b' ', b'') for e in run('status', '--porcelain=v1', '-z', '-unormal', '--no-renames').split(b'\0')))
+    result = []  # of the run in place, on a daemon thread, so that a signal ends the hook without waiting for it
+    inplace = threading.Thread(target=lambda: result.append(consistency.validate(root, None, SECONDS)), daemon=True)
+    if watched and not stale:
+        inplace.start()
+    alone = clean_errors(root, head, tree := index_tree(root)) if beside else ''
+    if inplace.ident:
+        inplace.join()
+        if err := result[0] if result else consistency.UNFINISHED + 'its thread failed':
             errors.append('Consistency validator FAILED:\n' + err)
+    if beside and index_tree(root) != tree:
+        errors.append('Another git command changed the staged files during this check: commit again.')
+    if alone:
+        errors.append('Consistency validator FAILED on the staged files alone, without the changes this checkout leaves uncommitted:\n'
+                      + alone + '\nStage the files these lines need, or leave out the changes that need them.')
     if errors:
         print('Commit refused by .claude/hooks/shell.py commit (CLAUDE.md, Start Here):', *errors, sep='\n', file=sys.stderr)
     return int(bool(errors))
@@ -498,10 +588,11 @@ if __name__ == '__main__':
                      "user's (CLAUDE.md, Git). Typed yourself with `!`? Run it as `CP_USER=1 git push ...`.")
         sys.exit(0)
     if sys.argv[1:] == ['commit']:
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # the temporary checkout is still removed
         try:
             sys.exit(commit())
         except Exception as exc:  # unchecked commits are what this hook exists to stop
-            sys.exit(f'Commit refused: .claude/hooks/shell.py commit failed ({exc!r}); fix the cause and commit again.')
+            sys.exit(f'Commit refused: .claude/hooks/shell.py commit failed ({exc!r}{getattr(exc, "stderr", None) or ""}); fix the cause and commit again.')
     try:
         (pre if sys.argv[1:] == ['pre'] else post if sys.argv[1:] == ['post'] else None)(json.load(sys.stdin))
     except Exception:  # A hook must never fail the tool call.

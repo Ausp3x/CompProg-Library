@@ -12227,11 +12227,13 @@
       "support_targets": [],
       "size": "M",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "tiers": [],
       "prerequisites": [],
       "focus": "Files: `.claude/hooks/` (a new Stop hook), `.claude/hooks/shell.py` and `.claude/githooks/pre-commit`. Two process ideas the user approved in the /reflect of 2026-12-22, built as one package. (1) Each Not Done item of a final report starts with a reason tag (`asked:` with the decision date, `waits:` with the job or limit and its resume command, `follow-up on <id>:` naming an open follow-up, `blocked:` with the hook or rule), and a Stop hook under `.claude/hooks/` reads the session's last reply, finds its **Not Done** list and refuses the stop while an item lacks a tag or cites a follow-up `plan.py` does not show as open; it enforces `01-principles.md` (Scope Discipline, the four reasons); evidence: SUP44's `/tidy` report of 2026-12-20 listed five items with no valid reason (fixed in aa18475). (2) A direct commit to master from a checkout that holds other uncommitted work runs `plan.py check` and the validator on the staged tree in a clean worktree (as `land.py` does for plan entries) before it stands, in the pre-commit hook (`shell.py commit`); evidence: 44c387d (SUP35) committed DS11's `CONVERTED` entry and package DS67 without their files, so `plan.py check` failed on a clean master and blocked DS23's landing (fixed by c13f183 and a9a0f87). Each hook gets tests of the formats it reads (`01-principles.md`, Impact).",
-      "evidence": [],
+      "evidence": [
+        "00-Guidelines/13-Plan/Docs/00-mechanical-checks.md"
+      ],
       "note": ""
     }
   ]
