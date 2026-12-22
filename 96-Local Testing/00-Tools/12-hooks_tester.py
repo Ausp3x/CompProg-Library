@@ -65,6 +65,9 @@ bodies (quoted, <<- with tabs, two on one line), other git subcommands and unpar
 04-submit.py refused by pre without a snapshot when run directly or through python/pypy (versioned, by path, with options
 and -X/-W values between, after separators, prefixes and assignments); reading, staging, compiling or testing it, other
 scripts, quoted text and heredoc bodies allowed -> test_submit;
+the same refusals and `git commit -n` behind wsl (options, paths, joined words, nested shells), cmd, powershell, eval, a
+shell's -c and the heredoc, here-string, echoed or substituted text a shell reads, in PowerShell's quoting too, past comments, line
+continuations, runners, keywords and arithmetic; the PowerShell tool, its `&` no detach; other wsl commands, mentions and heredocs written to files allowed; long commands in bounded time -> test_inner_shells;
 the pre-push hook through real pushes to a bare remote (plain, `sh -c` and variable forms): refused with
 CLAUDE_CODE_CHILD_SESSION=1 unless CP_USER=1, allowed outside it, with CLAUDECODE alone or another CP_USER value refused,
 the remote untouched by refusals; pre, for Bash and Monitor, refuses commands naming CP_USER, CLAUDE_CODE_CHILD_SESSION,
@@ -658,6 +661,120 @@ class Hooks(unittest.TestCase):
             self.assertIsNone(self.hook('shell.py', 'pre', payload=payload), cmd)
             self.assertIsNone(self.hook('shell.py', 'post', payload=payload), cmd)
 
+    def test_inner_shells(self):
+        """pre looks behind wsl.exe, cmd, powershell, eval and a shell's -c, heredoc or piped text for pushes, submissions and
+        `git commit -n`, past comments, line continuations, runners and keywords; its time on long commands."""
+        spec = importlib.util.spec_from_file_location('shell_copy', HOOKS / 'shell.py')
+        sh = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sh)
+        P, Q, N = 'git' + ' push', "'97-Online Testing/04-submit.py'", 'git commit -anm x'
+        E = "<<'EOF'\n"
+        refused = {'push': (
+            f'wsl {P}', f'wsl.exe -d Ubuntu -- {P} origin master', f'wsl -d Ubuntu -u me --cd "/srv/My Repo" {P}', f'wsl ~ -- {P}', f'WSL.EXE {P}',
+            f'/c/Windows/System32/wsl.exe -e {P}', f'wsl.exe -- sudo -u me {P}', f'x=$(wsl {P})', f'x=`wsl {P}`', f'out="$(wsl {P} 2>&1)"',
+            f'timeout 60 wsl {P}', f'wsl timeout 60 {P}', f'timeout 5 env A=1 {P}', f'wsl "cd x; {P}"', f'wsl cd x\\; {P}', f'wsl cd x \\&\\& {P}',
+            'wsl git --git-dir /x/.git --work-tree /x push', 'git.exe push', f'wsl bash -lc "cd x && {P}"', f"wsl.exe -e bash -lc 'cd \"/a b\" && {P} 2>&1 | tail'",
+            f'bash -c "wsl {P}"', f'sh -c "{P}"', f'wsl sh -ce "{P}"', f'wsl bash -cl "{P}"', f"wsl bash -c -- '{P}'", f'bash -o pipefail -c "{P}"',
+            f'wsl bash -c "bash -c \'{P}\'"', f'wsl $SHELL -lc "{P}"', f'wsl eval "{P}"', f"bash -c $'cd x\\n{P}'",
+            f'wsl bash -lc "if {P}; then echo ok; fi"', f'wsl bash -lc "until {P}; do sleep 2; done"', f"wsl bash -lc '(cd x); {P}'",
+            f"wsl bash -lc 'b=$(git branch --show-current); {P} origin $b'",
+            f'cmd.exe //c wsl {P}', f'cmd /c "wsl {P}"', f'cmd.exe /V:ON /c "{P}"', f'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "wsl -- {P}"',
+            f'powershell.exe -WindowStyle Hidden "{P}"', f'powershell.exe -Command "& {{cd C:\\x; {P}}}"',
+            f'wsl {E}cd x\n{P}\nEOF', f'wsl -d U bash -s {E}{P}\nEOF', f'cat <<EOF | wsl bash\n{P}\nEOF', f'bash <<EOF\n{P}\nEOF', f'wsl bash <<< "{P}"',
+            f'wsl -d U <<EOF 2>&1 | tail -5\n{P}\nEOF', f'wsl -d U <<EOF > o.txt\n{P}\nEOF', f'echo "{P}" | wsl bash', f'printf "cd x\\n{P}\\n" | bash',
+            f'wsl bash -lc "cat > f {E}x\nEOF\n{P}"', f'bash <<EOF\nx\n{P}', f'cat <<A <<B\n1\nA\n2\nB\n{P}',
+            f'git commit -m "$(cat {E}It\'s "x" (y\nEOF\n)" && {P}', f'wsl -- \\\n  bash -lc \\\n  "{P}"', 'wsl git -C x \\\n push', 'git \\\npush',
+            f'echo a\\\\\n{P}', f"# don't\n{P}", f'echo a # b\n{P}', f'echo ${{v#*:}} a#b $#; {P}', f'wsl bash -lc "cd ~/r  # the clone\n{P}"',
+            f"wsl bash -lc '\n# sync first\ncd ~/r\n{P}\n'",
+            f'wsl bash -euo pipefail -c "{P}"', f'bash -c -o pipefail "{P}"', f'wsl bash -euo pipefail {E}{P}\nEOF', f'wsl --cd $(wslpath -w .) -- {P}',
+            'wsl git -C "$(pwd)" push', "wsl bash -lc 'git -C $(git rev-parse --show-toplevel) push'", f'wsl bash -c "echo $(date)#x; {P}"',
+            f'winpty wsl {P}', f'wsl sudo -iu me {P}', f'wsl su - me -c "{P}"', f'wsl ssh-agent bash -c "ssh-add k && {P}"', f'wsl script -qec "{P}" /dev/null',
+            f'wsl setsid {P}', f'start wsl {P}', f'wsl timeout "$T" {P}', f'wsl bash -lc ">log {P}"', f'wsl bash -lc "2>log {P}"', f'echo -e "{P}" | wsl bash',
+            f"printf '%s' '{P}' | wsl bash", f"(echo 'cd x'; echo '{P}') | wsl bash", f'cat <<END-1\nx\nEND-1\n{P}', f'x=$(( 1 << n )); {P}',
+            f'(( x << 2 )); {P}', f'(( 1 << n ))\n{P}', f'while (( n-- )) do {P}; done', f'echo $(( $({P}) ))', f'x=$(({P}) 2>&1)', f'(({P}) 2>&1)',
+            f'echo "$(case a in a) {P};; esac)"', f'x=$(case a in (b) ;; a) ls;; esac; {P})', f'echo "$(echo then in case)"; {P}',
+            f'wsl bash -lc "$(cat {E}cd x\n{P}\nEOF\n)"', f'bash -c "$(printf \'%s\' \'{P}\')"', f'eval "`echo {P}`"', f'$(echo {P})',
+            f'wsl -- /usr/bin/env bash -lc "{P}"', f'wsl /usr/bin/sudo {P}', f"if true; then echo '{P}' | wsl bash; fi", f"for b in a b; do echo '{P}' | wsl bash; done",
+            f"for b in a b; do echo '{P}'; done | wsl bash", f"echo '{P}' | (cd x; bash)", f"echo '{P}' |\n  wsl bash", f"echo '{P}' | while read x; do bash; done",
+            f"wsl bash < <(echo '{P}')", f"bash <(echo '{P}')", f"source <(echo '{P}')", f'cat <({P})', f'wsl bash 0{E}{P}\nEOF', f"wsl bash -c 'cat | bash' {E}{P}\nEOF",
+            f'bash - {E}{P}\nEOF', f"echo '{P}' | bash /dev/stdin", f'powershell.exe -NoProfile -Command - {E}wsl {P}\nEOF', f"powershell.exe {E}$x = wsl {P}\nEOF",
+            f'cmd /c start /b {P}', f'cmd /c start "" /wait wsl {P}', f'cmd /c call {P}', f"cmd /c 'cd \"C:\\My Repo\\\" && {P}'", f"cmd /c 'wsl bash -lc \"cd \\\"a b\\\" && {P}\"'",
+            f'wsl runuser -u me -- {P}', f'wsl runuser -u me {P}', f'wsl flock /tmp/l {P}', f'flock -w 5 /tmp/l -c "{P}"', f'cat <<E"O"F\nx\nEOF\n{P}',
+            f"cat <<'EOF'\r\nx\r\nEOF\r\n{P}", f"echo '{P}' 2>/dev/null | bash", f'command -p {P}', f"echo a; echo '{P}' >&1 | bash",
+            f'case $x in (a) wsl {P};; esac', f'if (cd x) then wsl {P}; fi', f'while (true) do wsl {P}; done', 'cmd /c "for %i in (a b) do wsl git -C %i push"',
+            f'x=$(( (1 << 3) |\n (1 << 4) ))\n{P}', f'((\n x = 1 << 3\n))\n{P}', f'y=${{x%%<<*}}\n{P}', f'y=${{x//<</ }}\n{P}', f'dp[1<<k]=3\n{P}', f'x=$[1<<k]\n{P}',
+            f'x=$(echo ${{y%%(*}}); {P}', f'x="${{y:-it\'s}}"; {P}', f'x=${{y:-$({P})}}', f'x=${{ {P}; }}', f"x=${{y:-'}}'}}; {P}",
+            f'bash -login -c "{P}"', f'wsl bash -login -c "{P}"', f'bash -norc {E}{P}\nEOF', f'cmd /c start "my sync" {P}', f'/usr/bin/time -f "%e s" {P}', f'/usr/bin/time -o log {P}',
+            f"timeout 5 echo '{P}' | bash", f'v="${{y#*\'"\'}}"; v="${{v%\'"\'*}}"; wsl {P}', f'x="${{y//\'"\'/}}"; wsl {P}',
+            f'cat > n.md <<EOF\nrun `wsl {P}` now\nEOF', f'cat > n.md <<EOF\n"a" $(wsl {P})\nEOF', f'x=$[ 1 << 2 ]\n{P}', f'dp[ 1 << 2 ]=3\n{P}', f'a[i]=3 {P}', f'(( $({P}) <(1) ))',
+            f'cmd /c start /wait "my sync" wsl {P}', f'start "my sync" wsl {P}', f'/usr/bin/time -ao log {P}', f'timeout ${{T:-60}} wsl {P}', f'timeout $((5*60)) wsl {P}',
+            f'cmd /c \'echo "net start " && {P} && echo "done"\'', f'${{ echo {P}; }}', f'bash -c "${{ echo {P}; }}"', f'x="${{ {{ echo a; }}; {P}; }}"', f'bash -rcfile f -c "{P}"',
+            f'coproc {P}', f"builtin echo '{P}' | bash", f'(cd r && bash) {E}{P}\nEOF', f'if true; then bash; fi {E}{P}\nEOF', f'{{ (wsl bash -s); }} {E}{P}\nEOF', f'(cat) {E}{P}\nEOF\n(cat {E}{P}\nEOF\n) | wsl bash'),
+            'submit': (f'wsl python3 {Q} all', f'wsl.exe -d U -- bash -lc "cd ~/lib && python3 {Q} --yes"', f'wsl bash <<EOF\npython3 {Q}\nEOF',
+                       f'wsl timeout 600 python3 {Q} all', f'python.exe {Q} all', f'powershell.exe -c "py {Q} all"',
+                       "powershell.exe -c \"python '97-Online Testing\\04-submit.py' all\"", f'wsl bash -lc "cd x # y\npython3 {Q}"'),
+            'commit': (f'wsl {N}', f'wsl bash -lc "cd x && {N}"', f"sh -c '{N}'", f'wsl timeout 60 {N}', f'if {N}; then ls; fi', 'wsl git commit -m $(date) -n')}
+        allowed = ('wsl', 'wsl --list --verbose', 'wsl git status', 'wsl -d push git status', 'wsl git stash push', f'wsl echo "{P}"', f'echo wsl {P}',
+                   'wsl bash -lc "git log --grep=push"', f'wsl git commit -m "x; {P}"', f'git commit -m "wsl {P}"', f'git commit -m "a\n{P}"',
+                   f'git commit -m "$(cat {E}Don\'t "{P}" yet) (x\n{P}\nEOF\n)"', f"python3 -c 'x\n{P}'", f'rg "wsl {P}" .', f'wsl cat {Q}', f'rg -n cmd {Q} x.py',
+                   f'git log -S wsl --oneline -- {Q}', 'grep -n cmd 04-submit.py', f'# wsl {P}\nls', f'ls # {P}; {P}', f"echo '# x' \"# {P}\" \\# y",
+                   f'cat {E}{P}\nEOF', f'cat {E}{P} \\\nEOF',
+                   f"cat <<'EOF' | wsl tee docs.md\n{P}\nEOF", f'bash x.sh\ncat > d.md <<EOF\n{P}\nEOF', f'bash setup.sh && cat > R.md {E}{P}\nEOF', f'bash x.sh {E}{P}\nEOF',
+                   f"wsl bash -c 'cat > ~/n.md' {E}{P}\nEOF", f'wsl bash -lc "cat > n.md <<EOF\n{P}\nEOF"', f'echo "{P}" | tee x', "echo 'x",
+                   'cat $(pwd)/04-submit.py', f'echo $(date) {P}', f"echo ';' {P}", f'cat <<END-1\n{P}\nEND-1', f'(echo {P}; ls) | tee x',
+                   f'cat <<EOF\nx\n{P}', f"cat > a.md <<'EOF'\r\n{P}\r\nEOF\r\n", f'bash -n {E}{P}\nEOF', f"echo '{P}' | bash -n", f"(echo '{P}' >> a.md; cat b.sh) | bash",
+                   f"(echo '{P}') > a.sh | bash", f"echo '{P}' > a.md; echo ls | bash", f"echo '{P}' | cat; echo ls | bash", f'command -v {P}',
+                   f'bash -c "git commit -m \\"$(cat {E}{P}\nEOF\n)\\""', f"bash -c 'cat > n.md' {E}{P}\nEOF", f'(( x = 1 )); echo {P}', f'cat <(echo {P})',
+                   f'(cat > a.md) {E}{P}\nEOF', f'(bash x.sh; cat) {E}{P}\nEOF', f'echo "${{x:-; {P}}}"', f"cat > n.md <<'EOF'\nrun `{P}` now\nEOF",
+                   f'cat > n.md <<EOF\nrun \\`{P}\\` now\nEOF')
+        powershell = ((f'$o = wsl {P} 2>&1', True), (f"'cd x; {P}' | wsl bash", True), (f"@'\n{P}\n'@ | wsl bash", True), (f'cd "C:\\repo\\"; wsl {P}', True),
+                      (f'if ($?) {{wsl {P}}}', True), (f'wsl git -C /x `\n  push', True), (f'iex "wsl {P}"', True), (f'"a $(wsl {P})"', True),
+                      (f"# don't\nwsl {P}", True), (f'<# sync #> wsl {P}', True), (f"Start-Process wsl -ArgumentList '{P}'", True), ('Start-Process -FilePath git -ArgumentList push -Wait', True),
+                      (f"Start-Process -WindowStyle Hidden wsl @('bash', '-lc', '\"{P}\"')", True), (f"'{P}' | iex", True), ('Start-Process git -ArgumentList push,origin', True), ("Start-Process -FilePath 'C:\\Program Files\\Git\\cmd\\git.exe' -ArgumentList push", True),
+                      ("Start-Process -WorkingDir 'C:\\My Repo' git push", True), (f'"cd x`n{P}" | wsl bash', True), (f'"run `$(wsl {P}) yourself"', False), (f'"a ""{P}"" b"', False), ("Start-Process -WorkingDirectory 'C:\\My Repo' git push", True),
+                      (f'Add-Content a.md "``{P}``"', False), (f'$b = @"\n```\n{P}\n```\n"@\nls', False), (f"Write-Output '{P}' | wsl bash", True),
+                      (f'<#\nwsl {P}\n#>\nls', False), (f"$b = @'\nIt's\n{P}\nx\n'@; Set-Content a.md $b", False), (f"Write-Output 'it''s; {P}'", False),
+                      (f'Set-Content C:\\a\\ "x `"; {P}"', False))
+
+        def kinds(cmd):
+            lines = sh.layers(cmd)
+            return {k for k, f in (('push', sh.pushes), ('submit', sh.submits), ('commit', sh.unhooked)) if any(map(f, lines))}
+        for kind, cmds in refused.items():
+            for cmd in cmds:
+                self.assertEqual(kinds(cmd), {kind}, (cmd, sh.layers(cmd)))
+        for cmd in allowed:
+            self.assertEqual(kinds(cmd), set(), (cmd, sh.layers(cmd)))
+        for cmd, ok in powershell:
+            self.assertEqual(kinds(sh.posix(cmd)), {'push'} if ok else set(), (cmd, sh.posix(cmd)))
+        self.assertEqual(sh.uncapped("x=$(sed 's/)//;s/(//' f); ls"), '')
+        self.assertTrue(sh.uncapped('x=$(date); g++ a.cpp'))
+        for cmd in ('g++ --version 2>&1 | head -1', 'g++ --version > v.txt', 'command -v g++', 'command -pV g++', 'while (( n /= 2 )); do echo $n; done', '(( x = a / b ))', "rg '<(g++ a)' f", 'git commit -m "<(./x y) fixed"'):
+            self.assertEqual(sh.uncapped(cmd), '', cmd)
+        for cmd in ('g++ a.cpp 2>&1', 'g++ 2>log a.cpp', 'command g++ a.cpp', 'diff <(./nope_a < i) f', 'cmp <(g++ -E a.cpp) f'):
+            self.assertTrue(sh.uncapped(cmd), cmd)
+        self.assertRaises(RecursionError, sh.layers, '"$(' * 2000)
+        self.assertIn('nests', self.hook('shell.py', 'pre', payload={'tool_input': {'command': '"$(' * 2000}})['hookSpecificOutput']['permissionDecisionReason'])
+        for cmd, word in ((f'cat {E}a & \\\nEOF', ''), ("rg '&' f", ''), ('echo \\&', ''), ('cat <<END-1\na & b\nEND-1', ''), ('x=$((a & b))', ''), ('(nohup true)', 'nohup'), ('foo & # bg\nwait', ''), ('# run\nnohup x', 'nohup'), ('x=$(cat <<EOF\na & b\nEOF)', ''), ('(a &)', '&'),
+                          ('a &> x', ''), ('b >& x 2>&1', ''), ('echo $(x &)', '&'), ('for i in 1 2; do if (( i & 1 )); then echo $i; fi; done', ''),
+                          ('((x &= 3))', ''), ('while (( i & 7 )); do :; done', ''), ('for (( i = 8; i & 7; i-- )); do :; done', ''), ('((a &) ; b)', '&'), ('((x & 1)); y &', '&'),
+                          ('command -v nohup', ''), ('for ((i=0;i<(n&3);i++)); do echo; done', ''), ('(( (a&1)<(b&1) ))', ''), ('echo $(( i<(n&3) ))', ''), ('y=${x//&/and}', ''), ('for ((i=0; i <(n&3); i++)); do :; done', ''), ('echo $(( i <(n&3) ))', ''), ('a[i&1]=3', ''), ('a[$i&1]+=3', ''), ('((cat | bash) < <(x &))', '&'), ('y=${x}&', '&'), ('/usr/bin/nohup x', 'nohup'), ('cat <(x &)', '&')):
+            self.assertEqual(sh.detaches(cmd), word, cmd)
+        reasons = {'push': "Pushing is the user's", 'submit': "Submitting is the user's", 'commit': 'This `git commit` skips the commit hook (`-anm`)'}
+        for kind, cmds in refused.items():  # through the hook itself
+            out = self.hook('shell.py', 'pre', payload={'session_id': 's', 'tool_use_id': 'toolu_i', 'tool_name': 'Bash', 'tool_input': {'command': cmds[1]}})
+            self.assertEqual(out['hookSpecificOutput']['permissionDecision'], 'deny', cmds[1])
+            self.assertTrue(out['hookSpecificOutput']['permissionDecisionReason'].startswith(reasons[kind]), out)
+        self.assertIsNone(self.hook('shell.py', 'pre', payload={'session_id': 's', 'tool_use_id': 'toolu_j', 'tool_name': 'Bash', 'tool_input': {'command': allowed[2]}}))
+        for cmd, ok in ((f'wsl {P}', False), (P, False), ("& 'C:\\x y\\t.exe' -a", True), ('Get-ChildItem', True)):  # `&` calls a program there
+            out = self.hook('shell.py', 'pre', payload={'session_id': 's', 'tool_use_id': 'toolu_k', 'tool_name': 'PowerShell', 'tool_input': {'command': cmd}})
+            self.assertEqual(out is None, ok, (cmd, out))
+        body = '\n'.join(f'cout << x{i} << 1;' for i in range(1500))
+        for cmd in (f"bash -c 'cat > a.cpp <<EOF\n{body}\nEOF'", f'python3 -c "{body}"', body, 'wsl ' * 200, '"$(' * 100, "'\" " * 2000, '`' * 3000, 'cat <<A\nx\nA\n' * 500, 'echo a | ' * 2000, 'cat | ' * 2000, 'wsl cat <<A | ' * 200,
+                    '((' * 3000, '((' * 1000 + '))' * 1000, '$((' * 90, '"$(echo ' * 90, '$(echo ' * 90 + ')' * 90, 'case a in ' * 2000, 'if ' * 3000, '(echo a; ' * 500 + ')|' * 500, "<(" * 90, '${' * 900, '${ a; ' * 90 + '}' * 90, 'x[' * 3000, '"${x:-' * 90, '(bash; ' * 300 + ') <<A\nls\nA\n' * 300):
+            start = time.process_time()
+            kinds(cmd)
+            self.assertLess(time.process_time() - start, 5, cmd[:20])  # the hook's timeout is 30 s
+
     def test_memory_cap_note(self):
         """SUP34: `pre` adds a non-blocking note naming _00_memory_cap.py to a command that compiles or runs a built binary in
         command position, and to nothing else: text that mentions a compiler, a compiler query, a wrapped command, a tester
@@ -1155,6 +1272,13 @@ class Hooks(unittest.TestCase):
         self.assertEqual([key(wt), key(wt, typed('finish', 'C18')), key(r, typed('finish'))], ['SUP32', 'C18', 'master'],
                          'a linked worktree on a claim branch: its name without a typed command, the typed one with it')
 
+    def linux_notify(self):
+        """notify.py in the scratch repository on its Linux route, also on a WSL kernel (detect(): test_notify_platforms)."""
+        text = (HOOKS / 'notify.py').read_text()
+        line = 'SYSTEM = detect(os.environ, platform.uname().release, sys.platform)\n'
+        self.assertEqual(text.count(line), 1)
+        self.write('.claude/hooks/notify.py', text.replace(line, "SYSTEM = 'linux'\n"))
+
     def notify(self, payload=None, raw=None, cwd=None, path=None, via=None, pre=(), **env):
         """(exit code, stdout and stderr, [argv of each notify-send call]) of notify.py, the fake notify-send first on PATH.
         It runs as the child of a shell (via: another copy of one, as a fake editor; pre: that shell's own arguments) whose
@@ -1174,7 +1298,7 @@ class Hooks(unittest.TestCase):
         return rc, out + err, calls
 
     def test_notify(self):
-        self.write('.claude/hooks/notify.py', (HOOKS / 'notify.py').read_text())
+        self.linux_notify()
         fake = self.tmp / 'bin/notify-send'
         fake.parent.mkdir()
         fake.write_text(FAKE_NOTIFY)
@@ -1251,17 +1375,18 @@ class Hooks(unittest.TestCase):
 
     @staticmethod
     def wait(path, seconds=20):
+        """True once path holds text: a fake's `>` creates the file before it writes it."""
         end = time.monotonic() + seconds
-        while not path.exists() and time.monotonic() < end:
+        while not (done := path.exists() and path.stat().st_size > 0) and time.monotonic() < end:
             time.sleep(0.05)
-        return path.exists()
+        return done
 
     def test_notify_click(self):
         """Linux in VS Code's terminal: the hook returns at once, a detached helper in its own session notifies with a
         default action and, on a click, runs `code <window folder>` without the session's variables and inherited
         activation tokens; on KDE KWin first activates the window whose title names that folder. The editor is found from
         the hook's ancestors (a fake editor: a copy of the shell beside a product.json) before the askpass script."""
-        self.write('.claude/hooks/notify.py', (HOOKS / 'notify.py').read_text())
+        self.linux_notify()
         path = self.fakes()
         log, code_log, gate, sid = self.tmp / 'notify.log', self.tmp / 'code.log', self.tmp / 'gate', self.tmp / 'sid'
         spaced = self.repo / 'My Repo'
@@ -1629,7 +1754,7 @@ class Hooks(unittest.TestCase):
     def test_notify_end(self):
         """The helper ended by SIGTERM or SIGHUP (/reap, the SessionEnd hook) before a click sends SIGINT to its notify-send,
         which closes the notification, exits 0 and runs no launcher."""
-        self.write('.claude/hooks/notify.py', (HOOKS / 'notify.py').read_text())
+        self.linux_notify()
         self.fakes()
         hold, log, code_log = self.tmp / 'hold-send', self.tmp / 'hold.log', self.tmp / 'code.log'
         hold.write_text(f'#!{sys.executable}\nimport os, signal, sys, time\n'
@@ -2254,7 +2379,7 @@ class Hooks(unittest.TestCase):
     def test_settings(self):
         hooks = json.loads((ROOT / '.claude/settings.json').read_text())['hooks']
         cmds = {ev: {(h.get('matcher'), x['command']) for h in hooks[ev] for x in h['hooks']} for ev in ('PreToolUse', 'PostToolUse', 'PostToolBatch')}
-        self.assertIn(('Bash|Monitor', 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/shell.py" pre'), cmds['PreToolUse'])
+        self.assertIn(('Bash|Monitor|PowerShell', 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/shell.py" pre'), cmds['PreToolUse'])
         self.assertIn(('Bash', 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/shell.py" post'), cmds['PostToolUse'])
         self.assertIn(('Edit|Write|Read|NotebookEdit', 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py"'), cmds['PreToolUse'])
         validator = 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/consistency.py"'

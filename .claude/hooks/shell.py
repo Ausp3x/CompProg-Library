@@ -13,18 +13,20 @@ nothing. `post` also blocks when the command lifted the stop under a server-side
 holds it, since that is the user's (harness.py --accept), and when core.hooksPath changed during the command and git no longer runs this checkout's hooks,
 naming the command the user types to restore it (SUP33); a push the same command made has already run. `post` runs after
 failed commands too (PostToolUseFailure), since they change files as well. A background command is compared when it starts, so edits it makes later are not checked. `pre` also refuses a
-`git push` in command position (after a separator, variable assignments and env/sudo/command/exec/nohup/time, with git's
-own options between, and the options of env and sudo), since pushing is the user's (CLAUDE.md, Git), and `97-Online
+`git push` in command position (after a separator, assignments, redirections, PREFIXES and RUNNERS with their options, and
+git's own options), since pushing is the user's (CLAUDE.md, Git), and `97-Online
 Testing/04-submit.py` run in command position (directly or after a python or pypy interpreter and its options), since
-submitting is the user's (01-principles.md, Scope Discipline); quoted text and heredoc bodies are not commands, and an
-encoded command can still get past these checks, which only stop the plain spellings. It refuses a `git commit` in command
-position that skips the commit hook with `-n` or an abbreviated `--no-verify` (unhooked()). It also refuses any command whose
+submitting is the user's (01-principles.md, Scope Discipline); quoted text, comments and heredoc bodies are not commands, and
+an encoded command can still get past these checks, which only stop the plain spellings. It refuses a `git commit` in command
+position that skips the commit hook with `-n` or an abbreviated `--no-verify` (unhooked()). These three checks also read the
+command lines a command hands to wsl, cmd, powershell, eval or a shell (walk(), layers(); the PowerShell tool's text through posix()): wsl.exe passes on no session
+variable, so behind it neither the pre-push hook nor claude_shell() knows the session. It also refuses any command whose
 text names CP_USER (the user's override below), CLAUDE_CODE_CHILD_SESSION, `--no-verify`, a value for core.hooksPath or
 its removal, quoted or not, a variable that hands git a setting (GIT_CONFIG_COUNT, _KEY_<n>, _VALUE_<n> and _PARAMETERS),
 `env -i` (which would clear the environment the guards read), `env -S` (which hides a command in one word), a path into .git/config, .git/hooks or a
 worktree's config in any case, with repeated slashes or `/./`, or a git config include (GUARD_TEXT; guard.py refuses Edit,
 Write and NotebookEdit under any .git). It refuses commands that only mention those texts too, and a path reached by `cd
-.git` or `$(git rev-parse --git-dir)` gets past it. `pre` runs for the Monitor tool too, whose commands carry the same environment; only Bash commands get the
+.git` or `$(git rev-parse --git-dir)` gets past it. `pre` runs for the Monitor and PowerShell tools too, whose commands carry the same environment; only Bash commands get the
 snapshot, since `post` runs for Bash alone. A command that compiles (g++, gcc, clang++, c++, cc, any version or target
 prefix, also after timeout, nice, ccache and the like; a call of only version and print queries apart) or runs a built binary (a path
 in command position to an ELF file, or to a missing file without a script or source suffix, outside the system folders) gets a
@@ -38,7 +40,7 @@ note saying these checks did not run.
 
 `push` is the git pre-push hook (.claude/githooks/pre-push) and `claude_shell()` the guard 04-submit.py loads (SUP32, user
 decision 2026-11-23): both refuse in a shell Claude Code started (CLAUDE_CODE_CHILD_SESSION=1), which closes the spellings
-`pre` misses (`sh -c "git push"`, `g=git; $g push`). A `!` command the user types shares that environment exactly (all 89
+`pre` misses (`g=git; $g push`, a script file). A `!` command the user types shares that environment exactly (all 89
 variables compared, 2026-11-22), so the user's own push or submission inside a session sets CP_USER=1 (CLAUDE.md, Git).
 
 `commit` is the git pre-commit hook (.claude/githooks/pre-commit), which holds every commit, by any agent or person, to the
@@ -54,6 +56,7 @@ its validator or generator would run the pull request's untrusted code (`merge_p
 template and the validator are checked in the working tree, so other files' unstaged edits still count; the CI workflow
 (.github/workflows/checks.yml) checks the pushed tree itself, with `range <base>` for the path rules over the push. An
 internal error refuses the commit."""
+import functools
 import hashlib
 import importlib.util
 import json
@@ -192,10 +195,18 @@ def protected(rel, now):
     return '/97-Legacy/' in '/' + rel and not rel.endswith('97-Legacy/00-index.md') and now is not None
 
 
-SEPARATORS = {';', '&&', '||', '|', '&', '(', ')', '{', '}', '!', '|&', ';;'}
-PREFIXES = {'env', 'sudo', 'command', 'exec', 'nohup', 'time', 'then', 'do', 'else'}
+SEPARATORS = {';', '&&', '||', '|', '&', '(', ')', '{', '}', '!', '|&', ';;', ';&', ';;&'}
+PREFIXES = {'env', 'sudo', 'command', 'exec', 'nohup', 'time', 'then', 'do', 'else', 'if', 'elif', 'while', 'until', 'builtin', 'coproc'}
+SHELLS = {'sh', 'bash', 'dash', 'zsh', 'ksh', '$shell', '${shell}'}  # as program() gives them
+LONG = {'login', 'norc', 'noprofile', 'noediting', 'posix', 'restricted', 'verbose', 'debugger'}  # bash takes them after one dash too
+HOSTS = {'wsl', 'cmd', 'powershell', 'pwsh', 'eval', 'iex', 'invoke-expression'}  # run the words after their options as one command line; wsl.exe drops the session's variables
+HOSTARG = {'-d', '--distribution', '--distribution-id', '-u', '--user', '--cd', '--shell-type', '-executionpolicy', '-ep', '-ex',
+           '-exec', '-windowstyle', '-w', '-workingdirectory', '-wd'}  # their options taking a word
+SYSTEM_BIN = re.compile(r'(?:/usr(?:/local)?)?/bin/')  # /usr/bin/env is env
+OPENERS, CLOSERS = {'if', 'while', 'until', 'for', 'select', 'case'}, {'fi', 'done', 'esac'}
 DETACHERS = {'nohup', 'setsid', 'disown'}
-OPTARG = {'-u', '-C', '-g', '-S', '--unset', '--chdir', '--split-string', '--user', '--group'}  # prefix options taking a word
+OPTARG = {'-u', '-C', '-g', '-S', '--unset', '--chdir', '--split-string', '--user', '--group',
+          '-f', '-o', '--format', '--output'}  # prefix options taking a word
 # the override, the variable the guards read, and the ways around the git hooks: refused wherever they appear (SUP32)
 GUARD_TEXT = re.compile(r'\b(?:%s|CLAUDE_CODE_CHILD_SESSION|GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+))\b|--no-verify\b'
                         # the key and a value: past options, and past redirections unless only they follow (a read)
@@ -210,9 +221,10 @@ GUARD_TEXT = re.compile(r'\b(?:%s|CLAUDE_CODE_CHILD_SESSION|GIT_CONFIG_(?:COUNT|
 
 COMPILER = re.compile(r'(?:[\w.+]+-)*(?:g\+\+|gcc|c\+\+|cc|clang\+\+|clang)(?:-[\d.]+)?')
 QUERY = re.compile(r'--?(?:version|v|dumpversion|dumpfullversion|dumpmachine|print-[\w-]+(?:=.*)?)')  # compiler queries, no build
-RUNNERS = {'timeout', 'nice', 'ionice', 'ccache', 'taskset', 'stdbuf', 'chrt', 'perf', 'valgrind', 'setarch'}  # run their argument
+RUNNERS = {'timeout', 'nice', 'ionice', 'ccache', 'taskset', 'stdbuf', 'chrt', 'perf', 'valgrind', 'setarch', 'winpty', 'setsid', 'unbuffer',
+           'start', 'call', 'ssh-agent', 'xargs', 'flock'}  # run their argument
 VALUED = {'timeout': {'-s', '--signal', '-k', '--kill-after'}, 'nice': {'-n', '--adjustment'}, 'ionice': {'-c', '-n', '-p', '-t'},
-          'taskset': {'-c', '-p'}, 'stdbuf': {'-i', '-o', '-e'}, 'chrt': {'-p'}, 'perf': {'-e', '-o', '-r', '-x', '-p', '-C', '-G'}}  # options taking the next word
+          'taskset': {'-c', '-p'}, 'stdbuf': {'-i', '-o', '-e'}, 'chrt': {'-p'}, 'start': {'/d', '//d', '/D', '//D'}, 'flock': {'-w', '--timeout', '-E'}, 'xargs': {'-n', '-P', '-I', '-L', '-d', '-s', '-a', '-E'}, 'perf': {'-e', '-o', '-r', '-x', '-p', '-C', '-G'}}  # options taking the next word
 SUBWORD = {'perf', 'setarch'}  # the word after the runner is its subcommand (perf stat) or architecture (setarch x86_64)
 SYSTEM = ('/usr/', '/bin/', '/sbin/', '/opt/', '/snap/', '/nix/', '/etc/', '/proc/', '/dev/', '/sys/')
 CAP_NOTE = ("This command {what} ({word}) outside the memory cap. Run compiles, scratch binaries and probes as "
@@ -220,47 +232,188 @@ CAP_NOTE = ("This command {what} ({word}) outside the memory cap. Run compiles, 
             "so a runaway process dies alone and the memory gate admits it beside other sessions' runs.")
 
 
-HEREDOC = re.compile(r'(?<!<)<<(-?)\s*([\'"]?)([A-Za-z_]\w*)\2')
+PLAIN = re.compile(r'[^\s\'"\\;&|()<>`$#]+')
+OPERATOR = re.compile(r'&&|\|\||\|&|;;&|;;|;&|&>>|&>|>&|<&|>>|>\||<>|<<<|<<|[;&|()<>]')
+SUBSCRIPT = re.compile(r'[A-Za-z_]\w*\[(?:[^\]\n\'"`\\$]|\$(?!\())*\]\+?=')  # a[i&1]=, whose operators are arithmetic
+HEREDOC = re.compile(r'<<(-?)[ \t]*(?:([\'"])([^\'"\n]+)\2|\\?([^\s;&|()<>\'"\\]+))(?=[\s;&|()<>]|\Z)')
+REDIRECT = {'<', '>', '>>', '>&', '<&', '&>', '&>>', '>|', '<>', '<<'}
 
 
-def code(command):
-    """command without its heredoc bodies, which are data."""
-    out, lines, i = [], command.split('\n'), 0
-    while i < len(lines):
-        out.append(lines[i])
-        for m in HEREDOC.finditer(lines[i]):
+class Op(str):
+    """An operator token; a quoted or escaped `&` is a plain word."""
+
+
+class Doc(str):
+    """A token holding a heredoc's body, which is data."""
+
+
+def separator(w):
+    """True for a token between commands: an operator, or `{`, `}` or `!` as a word."""
+    return w in SEPARATORS and (isinstance(w, Op) or w in ('{', '}', '!'))
+
+
+def substitution(text, i, subs):
+    """The end of the command substitution at i (`$(...)`, backticks), process substitution (`<(...)`), parameter expansion
+    (`${...}`) or `$[...]`, or of the character there when it opens none. Its command goes to subs; an arithmetic or parameter
+    expansion gives only the substitutions in it."""
+    if text.startswith('(', i + 1) and text[i] in '$<>':
+        found, nested, end = scan(text, i + 2, True)
+        subs += nested if found is None else [text[i + 2:end - 1]]
+        return end
+    if text.startswith('${', i):
+        j, inner, runs, depth = i + 2, [], bool(re.match(r'[\s|]', text[i + 2:i + 3])), 0  # runs: `${ command; }` of bash 5.3
+        while j < len(text) and (text[j] != '}' or depth):
+            if text[j] == '"':
+                j = quoted(text, j + 1, inner)[1]
+            elif m := re.compile(r"\$'(?:[^'\\]|\\.)*'|'[^']*'", re.S).match(text, j):
+                j = m.end()
+            elif text[j] in '$`':
+                j = substitution(text, j, inner)
+            else:
+                depth += runs and (text[j] == '{') - (text[j] == '}')
+                j += 1 + (text[j] == '\\')
+        subs += [text[i + 2:j]] if runs else inner
+        return j + 1
+    m = re.compile(r'`((?:[^`\\]|\\.)*)`|\$\[(?:[^\]\n`$]|\$(?!\())*\]', re.S).match(text, i)
+    subs += [m[1]] if m and m[1] is not None else []
+    return m.end() if m else i + 1
+
+
+def quoted(text, i, subs, stop='"'):
+    """(value, end) of the double-quoted text whose content starts at i, or with stop '' of a heredoc's body; its command
+    substitutions go to subs."""
+    out = []
+    while i < len(text) and text[i] != stop:
+        if m := re.compile(r'[^"\\$`]+' if stop else r'[^\\$`]+').match(text, i):
+            out.append(m[0])
+            i = m.end()
+        elif text[i] == '\\':
+            out.append('' if text[i + 1:i + 2] == '\n' else text[i + 1:i + 2] if text[i + 1:i + 2] in '$`"\\' else text[i:i + 2])
+            i += 2
+        else:
+            end = substitution(text, i, subs)
+            out.append(text[i:end])
+            i = end
+    return ''.join(out), i + 1
+
+
+def scan(text, i=0, nested=False):
+    """(tokens, commands of its substitutions, end) of the shell text from i, up to the `)` that closes it when nested (tokens
+    None when that ends an arithmetic expansion): words without their quotes, a substitution or `((...))` kept as it is
+    written, operators (a newline as `;`) as Op, and each heredoc as Doc. Comments and line continuations are dropped, and an
+    unterminated quote or heredoc runs to the end of the text."""
+    out, subs, docs, word, first = [], [], [], None, i
+    opened, closed = [], (-1, -1)  # (position, index in out, may open `((`, index in subs) of each open `(`, position None for a case; the last closed pair
+    procs = []  # the indices in subs of process substitutions, which arithmetic has none of: `i <(n&3)`
+
+    def compare(k):
+        """Drops the process substitutions from subs[k] on: they stand in arithmetic."""
+        while procs and procs[-1] >= k:
+            del subs[procs.pop()]
+
+    def leads(k):
+        """True when out[k] would be in command position."""
+        return k == 0 or separator(out[k - 1]) or out[k - 1] in PREFIXES
+
+    while i < len(text):
+        c, start = text[i], i
+        if word is None and (m := SUBSCRIPT.match(text, i)) and leads(len(out)):
+            word, i = m[0], m.end()
+        elif m := PLAIN.match(text, i):
+            word, i = (word or '') + m[0], m.end()
+        elif c == '\\':
+            word, i = word if text[i + 1:i + 2] == '\n' else (word or '') + text[i + 1:i + 2], i + 2
+        elif c == "'":
+            i = (text.find("'", i + 1) + 1 or len(text) + 1)
+            word = (word or '') + text[start + 1:i - 1]
+        elif text.startswith("$'", i):
+            m = re.compile(r"(?:[^'\\]|\\.)*", re.S).match(text, i + 2)
+            word, i = (word or '') + m[0].replace('\\n', '\n').replace("\\'", "'"), m.end() + 1
+        elif c == '"':
+            value, i = quoted(text, i + 1, subs)
+            word = (word or '') + value
+        elif c == '#' and word is None:
+            i = (text.find('\n', i) + 1 or len(text) + 1) - 1
+        elif c in '#$`' or c in '<>' and text.startswith('(', i + 1) and (i == 0 or text[i - 1] in ' \t\n=(;&|<>'):
+            known = len(subs)
+            i = substitution(text, i, subs)
+            procs += range(known, len(subs)) if c in '<>' else ()
+            word = (word or '') + text[start:i]
+        else:
+            if word is not None:
+                if word == 'in' and out[-2:-1] == ['case'] and leads(len(out) - 2):
+                    opened.append((None, len(out), False, 0))
+                elif word == 'esac' and opened and opened[-1][0] is None and (leads(len(out)) or out[-1] == 'in'):
+                    opened.pop()
+                out.append(word)
+                word = None
             i += 1
-            while i < len(lines) and (lines[i].lstrip('\t') if m[1] else lines[i]) != m[3]:
-                i += 1
-        i += 1
-    return '\n'.join(out)
+            if c == '\n':
+                out.append(Op(';'))
+                i = start
+                shift = any(double or nested and at == first for at, _, double, _ in opened)  # in an open arithmetic expression
+                for k, m in docs:  # the bodies follow the line in order; there `<<` is a shift
+                    end = re.compile(r'\n%s%s(?=\r?(?:[\n)]|\Z))' % (r'\t*' * bool(m[1]), re.escape(m[3] or m[4]))).search(text, i)
+                    if end or not shift:
+                        out[k], i = Doc(text[i + 1:end.start() if end else len(text)]), end.end() if end else len(text)
+                        if m[4] and '\\' not in m[0]:  # an unquoted end word: bash runs the substitutions of the body
+                            quoted(out[k], 0, subs, '')
+                docs, i = [], i + (i == start)
+            elif m := OPERATOR.match(text, start):
+                if m[0] == '<<' and (doc := HEREDOC.match(text, start)):
+                    docs.append((len(out), doc))
+                    m = doc
+                i = m.end()
+                if c == '(':
+                    opened.append((start, len(out), text.startswith('(', i) and (leads(len(out)) or out[-1] == 'for'), len(subs)))
+                elif c == ')' and not opened and nested:
+                    if closed == (first, start - 1):
+                        compare(0)
+                        return None, subs, i
+                    return out, subs, i
+                elif c == ')' and opened and opened[-1][0] is not None:
+                    at, k, double, mark = opened.pop()
+                    if double and closed == (at + 1, start - 1):  # ((...)) is arithmetic: its `&` and `<<` are no operators
+                        out[k:], docs = [text[at:i]], [d for d in docs if d[0] < k]
+                        compare(mark)
+                        m = [';']
+                    closed = at, start
+                out.append(Op('<<' if m[0].startswith('<<') and m[0] != '<<<' else m[0]))
+    return out + [word] * (word is not None), subs, i
+
+
+@functools.lru_cache(maxsize=None)
+def tokens(command):
+    """(tokens, commands of its substitutions) of command."""
+    return scan(command)[:2]
 
 
 def words(command):
-    """The shell words of command without heredoc bodies, separators as their own words; None when unparsable."""
-    try:
-        lex = shlex.shlex(code(command).replace('\n', ' ; '), posix=True, punctuation_chars=True)
-        lex.whitespace_split = True
-        return list(lex)
-    except ValueError:
-        return None
+    """The shell words of command without heredocs and comments, separators as their own words."""
+    return [w for w in tokens(command)[0] if not isinstance(w, Doc)]
 
 
 def commands(command, prefixes=False):
-    """(words, index, word) of each word in command position, after separators, prefixes with their options, and variable
+    """(words, index, word) of each word in command position of a command or its words, after separators, prefixes with their options, and variable
     assignments; with prefixes, each prefix in command position too."""
-    ws, start, prefixed, skip = words(command) or [], True, False, False
+    ws, start, prefixed, skip = command if isinstance(command, list) else words(command), True, False, False
     for i, w in enumerate(ws):
-        if w in SEPARATORS:
+        if separator(w):
             start, prefixed, skip = True, False, False
         elif skip:
             skip = False
-        elif start and (w in PREFIXES or re.fullmatch(r'[A-Za-z_]\w*=.*', w)):
-            prefixed = prefixed or w in PREFIXES
-            if prefixes and w in PREFIXES:
+        elif start and isinstance(w, Op):  # a redirection before the command
+            skip = True
+        elif start and w.isdigit() and isinstance(next(iter(ws[i + 1:i + 2]), ''), Op) and ws[i + 1] in REDIRECT:
+            pass
+        elif start and (SYSTEM_BIN.sub('', w, 1) in PREFIXES or re.match(r'[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=', w)):
+            prefixed = prefixed or '=' not in w
+            if prefixes and '=' not in w:
                 yield ws, i, w
+        elif start and prefixed and re.fullmatch(r'-p?[vV]', w) and ws[i - 1].endswith('command'):  # only looks its word up
+            start = False
         elif start and prefixed and w.startswith('-') and w != '-':
-            skip = w in OPTARG
+            skip = w in OPTARG or bool(re.fullmatch(r'-[A-Za-z]+[ugfo]', w))  # sudo -iu me
         elif start:
             start = False
             yield ws, i, w
@@ -269,45 +422,227 @@ def commands(command, prefixes=False):
 def detaches(command):
     """The detaching word of command, or '': a lone `&` ending a command with no `wait` in command position after it, or
     nohup, setsid or disown in command position."""
-    ws = words(command) or []
+    ws = words(command)
     found = [(i, w) for _, i, w in commands(command, prefixes=True) if w.rsplit('/', 1)[-1] in DETACHERS]
     if found:
         return found[0][1].rsplit('/', 1)[-1]
     waits = [i for _, i, w in commands(command) if w == 'wait']
-    return '&' if any(re.fullmatch(r'&[;)]*', w) and not any(j > i for j in waits) for i, w in enumerate(ws)) else ''  # `a &)` is one word
+    if word := next(filter(None, map(detaches, tokens(command)[1])), ''):
+        return word
+    return '&' if any(w == '&' and isinstance(w, Op) and not any(j > i for j in waits) for i, w in enumerate(ws)) else ''
 
 
-def unsubstituted(command):
-    """command with each command substitution and arithmetic expansion (`$(...)`, `$((...))`, backticks) replaced by `$_`."""
-    out, i = [], 0
-    while i < len(command):
-        if command.startswith('$(', i):
-            depth, j = 0, i + 1
-            while j < len(command):
-                depth += (command[j] == '(') - (command[j] == ')')
-                if not depth:
-                    break
-                j += 1
-            out.append('$_')
-            i = j + 1
-        elif command[i] == '`' and (j := command.find('`', i + 1)) > 0:
-            out.append('$_')
-            i = j + 1
-        else:
-            out.append(command[i])
+def program(word):
+    """The program word names: its last path component in lower case, without `.exe`."""
+    return re.split(r'[/\\]', word)[-1].lower().removesuffix('.exe')
+
+
+def target(ws, i):
+    """The index of the command that ws[i], a word in command position, finally runs: past runners (`timeout -s KILL 10 x`,
+    `perf stat -e y x`, `ccache x`) with their options, and the prefixes and assignments after them."""
+    while i < len(ws) and program(ws[i]) in RUNNERS:
+        at, runner, i = i, program(ws[i]), i + 1
+        i += runner in SUBWORD and i < len(ws) and not ws[i].startswith('-')
+        operand = r'[\d.]+[smhd]?|0x[\da-fA-F]+' + {'timeout': r'|\$(?:\{?\w+\}?|\(.*|\{\w+:?-.*)', 'start': r'|//?\w+|[^\\/]*\s[^\\/]*|'}.get(runner, '')
+        while i < len(ws) and (ws[i].startswith('-') or re.fullmatch(operand, ws[i])):
+            i += 1 + (ws[i] in VALUED.get(runner, ()) and i + 1 < len(ws))
+        if runner == 'flock':  # its lock file, then a command or `-c` and a command line, which handed() reads
             i += 1
-    return ''.join(out)
+            if ws[i:i + 1] in (['-c'], ['--command']):
+                return at
+        i += next((k for _, k, _ in commands(ws[i:])), 0)
+    return i
+
+
+POWERSHELL = re.compile(r"""@'\r?\n(?P<a>.*?)\r?\n'@|'(?P<b>(?:[^']|'')*)'|@"\r?\n(?P<c>.*?)\r?\n"@|"(?P<d>(?:[^"`]|`.|"")*)\"|(?P<note><#.*?#>|(?<![^\s;(){}|&])#[^\n]*)"""
+                        r"""|`(?P<e>\r?\n|.)|(?P<set>\$[\w:.]+\s*\+?=)|(?P<brace>[{}])|(?P<list>(?<=['"])\s*,\s*(?=['"])|@\((?=\s*['"]))|\\""", re.S)
+
+
+def posix(command):
+    """The PowerShell text command as scan() reads it: its strings and here-strings in bash's quotes, backslashes literal,
+    braces as separators, a list of strings as words, and a leading `$name =`, comments and backtick escapes dropped."""
+    def inside(m):
+        c = m[1] or m[0]
+        return {'n': '\n', 'r': '', 't': '\t'}.get(c, c) if c not in '\\"`$' else '\\' + c
+
+    def one(m):
+        text = m['a'] if m['a'] is not None else m['b']
+        if text is not None:
+            return shlex.quote(text if m['b'] is None else text.replace("''", "'"))
+        text = m['c'] if m['c'] is not None else m['d']
+        if text is not None:
+            return '"%s"' % re.sub(r'`(.)|["\\`]', inside, text if m['d'] is None else text.replace('""', '`"'), flags=re.S)
+        return ' ; ' if m['brace'] else '\\\\' if m[0] == '\\' else ' ' if m['note'] or m['set'] or m['list'] or m['e'].strip() == '' else m['e']
+    return POWERSHELL.sub(one, command)
+
+
+def joined(args):
+    """args as one command line."""
+    return args[0] if len(args) == 1 else ' '.join(shlex.quote(a) if not a or re.search(r'[\s\'"\\]', a) else a for a in args)
+
+
+def handed(ws):
+    """(command lines that one simple command, its words without redirections, hands to another shell, the function that
+    turns its standard input into command lines for that shell or None). Two lines are two readings of the same one."""
+    i = target(ws, next((i for _, i, _ in commands(ws)), len(ws)))
+    name, args = program(ws[i]) if i < len(ws) else '', ws[i + 1:]
+    if name in SHELLS or name in ('source', '.'):
+        reads = text = False
+        while args and args[0][:1] in ('-', '+') and args[0] != '-':
+            option = args.pop(0)
+            letters = option[1:] if option[1:].isalpha() and option[1:] not in LONG else ''
+            if 'n' in letters and option[0] == '-':  # only checks the syntax
+                return [], None
+            reads, text = reads or 's' in letters, text or 'c' in letters
+            if letters[-1:] in ('o', 'O') or option.lstrip('-') in ('rcfile', 'init-file'):  # -euo pipefail
+                args = args[1:]
+            if option == '--':
+                break
+        if text:
+            return args[:1], None
+        if args and args[0].startswith('<('):
+            return written(args[0]), None
+        return [], str if reads or not args or args[0] in ('-', '/dev/stdin') else None  # else an argument is a script file
+    if name in ('su', 'runuser', 'script', 'flock'):
+        k = next((k for k, a in enumerate(args) if re.fullmatch(r'-[A-Za-z]*c|--(?:session-)?command', a)), len(args))
+        if k + 1 < len(args):
+            return [args[k + 1]], None
+        if name == 'runuser' and args[:1] in (['-u'], ['--user']):
+            return [joined(args[3 if args[2:3] == ['--'] else 2:])], None
+        return [], str if name in ('su', 'runuser') else None
+    if name in ('start-process', 'saps'):  # hands its arguments on joined by spaces, unquoted
+        line, args = [], iter(args)
+        for a in args:
+            key = a[1:].lower() if a[0:1] == '-' and len(a) > 2 else ' '  # a parameter may be cut short
+            if any(p.startswith(key) for p in ('windowstyle', 'workingdirectory', 'verb', 'credential', 'redirectstandardinput', 'redirectstandardoutput', 'redirectstandarderror')):
+                next(args, None)
+            elif not any(p.startswith(key) for p in ('filepath', 'argumentlist', 'args', 'wait', 'nonewwindow', 'passthru')):
+                line.append(a.replace(',', ' ') if not re.search(r'\s', a) else a if line else shlex.quote(a))  # the program's path may hold spaces
+        line = ' '.join(line)
+        return [line.replace('\\', '\\\\'), line], None
+    if name not in HOSTS:
+        return [], None
+    read = posix if name in ('powershell', 'pwsh', 'iex', 'invoke-expression') else str
+    given = next((k for k, a in enumerate(args) if name in ('powershell', 'pwsh') and len(a) > 1 and '-command'.startswith(a.lower())), None)
+    if given is not None:
+        args = args[given + 1:]
+    while args and given is None and re.fullmatch(r'-.*|//?\w(:\w+)?|~', args[0], re.S):
+        args = args[1 + (args[0].lower() in HOSTARG):]
+    if not args or args == ['-']:
+        return [], read
+    line = joined(args)
+    if name == 'cmd':
+        line = re.sub(r"""(?i)((?:^|[&|(])\s*start\s+(?://?\w+\s+)*)(?:"[^"]*"|'[^']*')""", r'\1', line)  # a quoted first word of start is a title
+    return [read(line)] + [line.replace('\\"', '\\\\"')] * (name == 'cmd' and '\\"' in line), None  # cmd: a folder's last `\` before its quote
+
+
+@functools.lru_cache(maxsize=None)
+def walk(command, fed=()):
+    """([(command line, its standard input)] that command, whose standard input holds the texts fed, hands to other shells, the
+    texts it may write): the words after wsl, cmd, powershell or eval and their options, the argument of -c of a shell, su or
+    script, the heredoc, here-string, piped or substituted text a shell reads, and the substitutions. No git hook knows the
+    session behind wsl, so there only these checks stop a push or a submission."""
+    found, subs = tokens(command)
+    lines = [(s, ()) for s in subs]
+    # each open group or compound command: its opener, its input, what it writes (a dict as an ordered set), what handed() gave in it
+    stack, closed = [('', fed, {}, [])], []
+    ws, docs, away, given, wrote, k = [], [], False, None, None, 0  # given: the texts of the pipe before; wrote and closed: those and the last of the group just closed
+
+    def close():
+        nonlocal wrote, closed
+        _, _, wrote, closed = stack.pop()
+        stack[-1][3].extend(closed)
+
+    found = [*found, Op(';')]
+    while k < len(found):
+        w, k = found[k], k + 1
+        if isinstance(w, Doc) or isinstance(w, Op) and (w == '<<<' or w in REDIRECT):
+            fd = ws.pop() if ws and ws[-1].isdigit() else ''
+            to = found[k] if k < len(found) and not isinstance(w, Doc) and not isinstance(found[k], (Op, Doc)) else None
+            k += to is not None
+            if isinstance(w, Doc):
+                docs.append(w)
+            elif to is not None and w == '<<<':
+                docs.append(to)
+            elif to is not None and w == '<' and to.startswith('<('):
+                docs += written(to)
+            elif '>' in w and w != '<>' and fd in ('', '1') and to not in ('1', '/dev/stdout'):
+                away = True  # to a file, not to the pipe
+            continue
+        if not separator(w):
+            ws.append(w)
+            continue
+        if ws and wrote is not None:  # `(...) then ...`
+            stack[-1][2].update(wrote)
+            wrote = None
+        if ws or docs or away or wrote is not None:
+            at = next((i for _, i, _ in commands(ws)), len(ws))
+            for word in ws[:at + 1]:
+                if word in OPENERS:
+                    stack.append((word, stack[-1][1] if given is None else given, {}, []))
+                    given = None
+            if ws[at:at + 1] and ws[at] in CLOSERS and stack[-1][0] in OPENERS:
+                close()
+            if wrote is not None:  # a heredoc after the group is its commands' input
+                lines += [(line, tuple(docs)) for new, _ in closed for line in new if docs] + [(read(t), ()) for _, read in closed for t in docs if read]
+                wrote.update(dict.fromkeys(docs))
+            else:
+                texts = (*docs, *(stack[-1][1] if given is None else given))
+                new, read = handed(ws)
+                if new or read:
+                    stack[-1][3].append((new, read))
+                lines += [(line, texts) for line in new] + [(read(t), ()) for t in texts if read]
+                if ws[at:at + 1] and ws[at].startswith(('$(', '`', '${')):  # runs what the substitution writes
+                    lines += [(t, ()) for t in written(ws[at])]
+                at = target(ws, at)
+                args = ws[at + 1:]
+                if ws[at:at + 1] and program(ws[at]) in ('echo', 'printf', 'write-output'):
+                    while args and re.fullmatch(r'-[neE]+', args[0]):
+                        args.pop(0)
+                    texts = [t.replace('\\n', '\n') for t in (' '.join(args), *args * (program(ws[at]) == 'printf'))]
+                else:
+                    texts = (*texts, *ws[at:] * (len(ws) == at + 1))  # 'text' | wsl bash, in PowerShell
+                wrote = dict.fromkeys(texts)
+            wrote = {} if away else wrote
+            given = tuple(wrote) if w in ('|', '|&') else None
+            if given is None:
+                stack[-1][2].update(wrote)
+            ws, docs, away, wrote = [], [], False, None
+        if w in ('(', '{'):
+            stack.append((w, stack[-1][1] if given is None else given, {}, []))
+            given = None
+        elif (stack[-1][0], w) in (('(', ')'), ('{', '}')):
+            close()
+    return lines, [t for _, _, texts, _ in stack for t in texts]
+
+
+def written(word):
+    """The texts that the substitutions of word may write."""
+    return [t for sub in tokens(word)[1] for t in walk(sub)[1]]
+
+
+def layers(command):
+    """command and every command line it hands to another shell, however deep."""
+    found = {(command, ()): None}
+    lines = list(found)
+    for line in lines:
+        for new in walk(*line)[0]:
+            if new not in found:
+                found[new] = None
+                lines.append(new)
+    return list(dict.fromkeys(line for line, _ in lines))
 
 
 def git_calls(command):
-    """(subcommand, its words up to the next separator) of each git command in command position; none in unparsable text."""
-    for ws, i, w in commands(command):
-        if w == 'git' or w.endswith('/git'):
+    """(subcommand, its words up to the next separator) of each git command in command position."""
+    for ws, i, _ in commands(command):
+        i = target(ws, i)
+        if i < len(ws) and program(ws[i]) == 'git':
             j = i + 1
             while j < len(ws) and ws[j].startswith('-'):
-                j += 1 + (ws[j] in ('-C', '-c') and j + 1 < len(ws))
+                j += 1 + (ws[j] in ('-C', '-c', '--git-dir', '--work-tree', '--namespace') and j + 1 < len(ws))
             if j < len(ws):
-                yield ws[j], ws[j + 1:next((k for k in range(j + 1, len(ws)) if ws[k] in SEPARATORS), len(ws))]
+                yield ws[j], ws[j + 1:next((k for k in range(j + 1, len(ws)) if separator(ws[k])), len(ws))]
 
 
 def pushes(command):
@@ -336,13 +671,15 @@ def unhooked(command):
 
 def submits(command):
     """True when command runs 04-submit.py itself or through a python or pypy interpreter (options between)."""
-    for ws, i, w in commands(command):
-        if re.fullmatch(r'(python|pypy)[\d.]*', w.rsplit('/', 1)[-1]):
+    for ws, i, _ in commands(command):
+        i = target(ws, i)
+        w = ws[i] if i < len(ws) else ''
+        if re.fullmatch(r'(python|pypy|py)[\d.]*', program(w)):
             i += 1
             while i < len(ws) and ws[i].startswith('-') and ws[i] != '-':
                 i += 1 + (ws[i] in ('-X', '-W') and i + 1 < len(ws))
             w = ws[i] if i < len(ws) else ''
-        if w.rsplit('/', 1)[-1] == SUBMIT:
+        if program(w) == SUBMIT:
             return True
     return False
 
@@ -351,7 +688,7 @@ def binary(word):
     """True when word, in command position, names a built program: an ELF file, or a missing path without a script
     suffix; never a system program or an interpreter."""
     name = word.rsplit('/', 1)[-1]
-    if '/' not in word or word.startswith(SYSTEM) or re.fullmatch(r'(?:python|pypy|node|perl|ruby|bash|sh)[\d.]*', name) or re.search(r'[$*?\[`]', word):
+    if '/' not in word or word.startswith((*SYSTEM, '((')) or re.fullmatch(r'(?:python|pypy|node|perl|ruby|bash|sh)[\d.]*', name) or re.search(r'[$*?\[`]', word):
         return False
     path = Path(os.path.expanduser(word))
     if path.is_file():  # a regular file only: opening a FIFO or device could block the hook
@@ -364,14 +701,16 @@ def binary(word):
 
 
 def uncapped(command):
-    """CAP_NOTE for the first compile or built-binary run in command position, else ''."""
-    for ws, i, w in commands(unsubstituted(command)):
-        while w in RUNNERS:  # timeout -s KILL 10 ./a.out, perf stat -e x ./a.out, ccache g++ ...: the runner's options skipped
-            runner, i = w, i + 1 + (w in SUBWORD and i + 1 < len(ws) and not ws[i + 1].startswith('-'))
-            while i < len(ws) and (ws[i].startswith('-') or re.fullmatch(r'[\d.]+[smhd]?|0x[\da-fA-F]+', ws[i])):
-                i += 1 + (ws[i] in VALUED.get(runner, ()) and i + 1 < len(ws))
-            w = ws[i] if i < len(ws) and ws[i] not in SEPARATORS else ''
-        args = ws[i + 1:next((j for j in range(i + 1, len(ws)) if ws[j] in SEPARATORS), len(ws))]
+    """CAP_NOTE for the first compile or built-binary run in command position, process substitutions included and command
+    substitutions not, else ''."""
+    for w in words(command):
+        if w.startswith(('<(', '>(')) and w[2:-1] in tokens(command)[1] and (note := uncapped(w[2:-1])):
+            return note
+    for ws, i, w in commands(command):
+        i = target(ws, i)
+        w = ws[i] if i < len(ws) and not separator(ws[i]) else ''
+        args = ws[i + 1:next((j for j in range(i + 1, len(ws)) if separator(ws[j]) or isinstance(ws[j], Op)), len(ws))]
+        args = args[:-1] if args and args[-1].isdigit() else args  # 2>&1
         if COMPILER.fullmatch(w.rsplit('/', 1)[-1]) and not (args and all(QUERY.fullmatch(a) for a in args)):
             return CAP_NOTE.format(what='compiles', word=w[:80])
         if binary(w):
@@ -395,7 +734,7 @@ def deny(reason):
 
 
 def pre(data):
-    """Bash and Monitor: the text checks; Bash alone also the snapshot `post` compares against."""
+    """Bash, Monitor and PowerShell: the text checks; Bash alone also the snapshot `post` compares against."""
     command = (data.get('tool_input') or {}).get('command')
     if not isinstance(command, str):
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': (
@@ -406,15 +745,21 @@ def pre(data):
         return deny(f'This command names {m[0]!r}, which would get past the push and submit guards or the git hooks '
                     '(CLAUDE.md, Git and Start Here): pushing and submitting are the user\'s, and the hooks are never bypassed. '
                     'Read, search or edit such text with the Read, Grep or Edit tools.')
-    if word := unhooked(command):
+    if data.get('tool_name') == 'PowerShell':
+        command = posix(command)
+    try:
+        lines = layers(command)
+    except RecursionError:
+        return deny('This command nests substitutions too deeply for the push and submission checks (.claude/hooks/shell.py): split it.')
+    if word := next(filter(None, map(unhooked, lines)), ''):
         return deny(f'This `git commit` skips the commit hook (`{word}`), which is never bypassed (CLAUDE.md, Start Here): fix what the hook '
                     'reports and commit without it.')
-    if pushes(command):
+    if any(map(pushes, lines)):
         return deny("Pushing is the user's (CLAUDE.md, Git): print the push command for them to run instead.")
-    if submits(command):
+    if any(map(submits, lines)):
         return deny("Submitting is the user's (01-principles.md, Scope Discipline): ask them to run 04-submit.py themselves, "
                     "for example with `! CP_USER=1 python3 '97-Online Testing/04-submit.py'`.")
-    if word := detaches(command):
+    if data.get('tool_name') != 'PowerShell' and (word := detaches(command)):  # there `&` calls a program
         return deny(f'This command detaches (`{word}`), so it would outlive the session and send no completion notice (CLAUDE.md, '
                     'Commands): run it in the foreground with a timeout of up to 600000 ms, or with the Bash tool\'s run_in_background.')
     if note := uncapped(command):  # a note, never a refusal

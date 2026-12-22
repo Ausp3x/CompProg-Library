@@ -1135,11 +1135,7 @@
         "00-Guidelines/13-Plan/Docs/00-harness-review.md",
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "Push and submit guards miss commands sent through wsl.exe: with Claude Code on Windows, shell.py pushes() does not see a push behind wsl.exe (with or without -d, -- or bash -lc), and claude_shell(), which the pre-push hook and 04-submit.py rely on, reads a variable wsl.exe does not pass on; make pre look behind wsl.exe for pushes and submissions, with tests in 12-hooks_tester.py (probed on a64dc62, 2026-12-22; filed at the user's request, 2026-12-22)",
-        "12-hooks_tester.py fails on every WSL machine: test_notify and test_notify_click expect notify-send, and their environment drops WSL_DISTRO_NAME, but notify.py detect() also reads the kernel release (microsoft) and takes the PowerShell route, so nothing reaches the fake notify-send and 01-run.py --mode quick stops before any C++ suite; make both tests run the Linux route on a WSL kernel, keeping the detection itself (a WSL contributor run and a reproduction with a faked kernel release on 15eb6be, 2026-12-22; filed at the user's request, 2026-12-22)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP33",
