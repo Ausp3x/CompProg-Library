@@ -35220,6 +35220,170 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-codeforces_me_555e-case_of_computer_network.html",
+      "title": "Codeforces 555E Case of Computer Network",
+      "source_page": "https://codeforces.me/contest/555/problem/E",
+      "downloaded": "2026-12-22",
+      "bytes": 62118,
+      "sha256": "f796274dd24c0f74bf48598288e6531b5fea684d7a2572c01aba4ed675acfe7e",
+      "cited_in": [
+        "04-Graphs/Docs/009-bridges_articulation.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-luogu_p4652-ceoi2017_one_way_streets.html",
+      "title": "Luogu P4652 [CEOI 2017] One-Way Streets",
+      "source_page": "https://www.luogu.com.cn/problem/P4652",
+      "downloaded": "2026-12-22",
+      "bytes": 21583,
+      "sha256": "11480df1da9f3ae3a149d0bb1ea1b4b4e2d274377635bad9bb182f12ed489935",
+      "cited_in": [
+        "04-Graphs/Docs/009-bridges_articulation.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-codeforces_me_732f-tourist_reform.html",
+      "title": "Codeforces 732F Tourist Reform",
+      "source_page": "https://codeforces.me/contest/732/problem/F",
+      "downloaded": "2026-12-22",
+      "bytes": 61291,
+      "sha256": "af41d303b2f134d28e7510328d66c4d3fbf092bc19e24bc5504c85b4b8910b3c",
+      "cited_in": [
+        "04-Graphs/Docs/009-bridges_articulation.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-ptezoj_poj_1438-one_way_traffic.html",
+      "title": "POJ 1438 One-way Traffic (PTEZOJ copy)",
+      "source_page": "https://www.ptezoj.com/d/poj/p/P1438",
+      "downloaded": "2026-12-22",
+      "bytes": 20624,
+      "sha256": "898599b6ac1fd9a2775f78881f7cae7a12f0219ba9146d5212d998f109f5ec5e",
+      "cited_in": [
+        "04-Graphs/Docs/009-bridges_articulation.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-hdu_5348-mz_loves_endless_loop.html",
+      "title": "HDU 5348 MZL's endless loop",
+      "source_page": "http://acm.hdu.edu.cn/showproblem.php?pid=5348",
+      "downloaded": "2026-12-22",
+      "bytes": 8872,
+      "sha256": "2dd5fac9864907a173a88a59daef710f0921a10fde02f299e8447bd9f0de8145",
+      "cited_in": [
+        "04-Graphs/Docs/010-euleriantrail.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-hdu_3018-ant_trip.html",
+      "title": "HDU 3018 Ant Trip",
+      "source_page": "http://acm.hdu.edu.cn/showproblem.php?pid=3018",
+      "downloaded": "2026-12-22",
+      "bytes": 9216,
+      "sha256": "626bd017c1367417ed9487105c64f2507147456cdb5fa0a75d6ae0bbed35cba8",
+      "cited_in": [
+        "04-Graphs/Docs/010-euleriantrail.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-luogu_p1636-einstein_draws.html",
+      "title": "Luogu P1636 Einstein学画画",
+      "source_page": "https://www.luogu.com.cn/problem/P1636",
+      "downloaded": "2026-12-22",
+      "bytes": 15317,
+      "sha256": "78c825885d1c7d2587aabdb9fb27c44a6172b24f70742ca67ff6af1a9753488a",
+      "cited_in": [
+        "04-Graphs/Docs/010-euleriantrail.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-luogu_cf209c-trails_and_glades.html",
+      "title": "Codeforces 209C Trails and Glades (Luogu copy)",
+      "source_page": "https://www.luogu.com.cn/problem/CF209C",
+      "downloaded": "2026-12-22",
+      "bytes": 22653,
+      "sha256": "89d476635594147fd707170cfdd459ff1a206e592efa17474e7bf944e5a5e361",
+      "cited_in": [
+        "04-Graphs/Docs/010-euleriantrail.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-ei1333_graph_others_eulerian_trail.html",
+      "title": "ei1333 library, graph/others/eulerian-trail.hpp",
+      "source_page": "https://ei1333.github.io/library/graph/others/eulerian-trail.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 18755,
+      "sha256": "a378949f3eecadd4dbdfc11a64e5189fa8de20b83d1eac28706785176d7a5f41",
+      "cited_in": [
+        "04-Graphs/Docs/010-euleriantrail.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-github_tko919_graph_euler-euler.hpp",
+      "title": "tko919 library, Graph/euler.hpp",
+      "source_page": "https://raw.githubusercontent.com/tko919/library/main/Graph/euler.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 2483,
+      "sha256": "08114322efcdf9485c19cfc7eeb82922ed7ba0ed81222744118cf6ad62d3a44b",
+      "cited_in": [
+        "04-Graphs/Docs/010-euleriantrail.md",
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-qoj_4000-dynamic_reachability.pdf",
+      "title": "QOJ 4000 Dynamic Reachability (statement)",
+      "source_page": "https://relia.uk/problem/4000",
+      "downloaded": "2026-12-22",
+      "bytes": 115571,
+      "sha256": "e245247c0f352c88957bec26c36e6d1f094e9820bf49313decf1ca226bce79f4",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

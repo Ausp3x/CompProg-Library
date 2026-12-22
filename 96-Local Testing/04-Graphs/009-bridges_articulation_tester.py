@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lowlink, vertex/edge blocks, Robbins orientation, streaming bridges, even
-out-degree orientation and local bridges against independent oracles.
+out-degree orientation, local bridges and reachability, max-min reach, mixed and
+k-arc-connected orientations, and their Lite forms, against independent oracles.
 
 quick: all looped simple graphs n<=3, multiplicity<=2 n<=2, 100 random
 n<=7 multigraphs, 20000-vertex chains/cycles/stars, a 20000-vertex stream
@@ -15,7 +16,11 @@ removal, delete each edge/vertex, and close the returned orientation's reachabil
 every stream prefix meets an edge-list deletion oracle (large: a tester Tarjan it
 validates), orientations meet component edge parity, and local bridges meet
 explicit neighbour sets with Bellman-Ford on the graph minus the edge (unit, 0..3
-and near-INT64_MAX weights, Graph and CsrGraph).
+and near-INT64_MAX weights, Graph and CsrGraph). The new orientations meet the
+bridge sides, all 2^m orientations (m <= 6), all 3^m mixed choices (at most 5
+two-way edges) and every vertex cut; quick/full/stress add 60/600/3000 dense
+multigraphs for k-arc orientation and circulant and random graphs on 24/60/60
+vertices checked by arc-disjoint paths.
 """
 import sys
 from pathlib import Path
@@ -26,4 +31,7 @@ if __name__ == '__main__':
     raise SystemExit(main('009-bridges_articulation', ['lowlink-directed',
         'lowlink-csr-directed', 'orientation-directed', 'orientation-csr-directed',
         'adjacency-endpoint', 'stream-end', 'even-directed', 'local-directed',
-        'local-negative']))
+        'local-negative', 'reach-directed', 'reach-range', 'maxmin-directed',
+        'mixed-directed', 'mixed-size', 'karc-directed', 'karc-negative', 'lite-head',
+        'lite-odd-loop', 'lite-one-list', 'lite-local-head', 'lite-local-negative',
+        'lite-reach-range', 'lite-karc-head']))

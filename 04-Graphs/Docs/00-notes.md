@@ -266,6 +266,15 @@ Copied code (`03-cpp.md`, One API per Operation):
 - `SparseTableLCA` uses the verified `SparseTable` with a one-line `lca_detail::MinInt` monoid instead of `Min<int>` from `000-monoids.hpp`, whose package DS05 is open.
 - `BridgesStreaming::bridges` runs a bridge-only lowlink on its kept edges instead of calling `lowlink`, whose `Graph` copy and full result lift the peak at the LOJ #2788 bounds from 9 MB to 33 MB, over its 16 MiB ([009-bridges_articulation.md](009-bridges_articulation.md#bridgesstreaming)).
 
+## GR03 Follow-Ups (2026-12-22)
+
+The completeness research for rows 09 and 10 ([sources](00-sources.md#fetched-2026-12-22-gr03-follow-ups)) added `reachabilityOrientation`, `maxMinReachOrientation` and `mixedStrongOrientation` to row 09, and `eulerianTrails`, `minimumTrailDecomposition` and `eulerianAugmentation` to row 10, beside `kArcConnectedOrientation` and `eulerianOrientation` from the omission sweep. Count-only forms (HDU 3018, Luogu P1636, Codeforces 555E) are the size or the flag of these results. Candidates of other rows are follow-ups on their packages.
+
+Copied code (`03-cpp.md`, One API per Operation):
+
+- `mixedStrongOrientation` runs its own DFS instead of calling `lowlink`, which has no one-way edges.
+- `lowlink_detail::smallCut` contracts by capped maximum adjacency orders instead of calling a global minimum cut (rows 46 and 47): it stops at the first cut below its bound, excepts the cut around one vertex, and shares the order with the sparse certificate.
+
 ## GR02 Omissions
 
 The GR02 sweeps ([sources](00-sources.md#fetched-2026-11-14-gr02)) added `shortestPaths` and `dagLongestPath` to row 05 (user decision 2026-11-14). `shortestPaths` dispatches to `bellmanFord`, `zeroOneBfs` or `dijkstra` only: Dial belongs to row 13, which includes row 05, and the recorded benchmark ([005-shortest_path.md](005-shortest_path.md#benchmarks)) found no density threshold for `dijkstraDense`. The other candidates stay out:

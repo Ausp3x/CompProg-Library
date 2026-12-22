@@ -4,14 +4,33 @@
 #include "002-traversal.hpp"
 #include "../02-Data Structures/001-dsu.hpp"
 
-// T: O(1), M: O(n + m); blocks are vertex-biconnected: bridges dyads, loops alone, isolates empty.
+// T: O(1); M: O(n + m)
 struct LowlinkResult {
-    vector<int> tin, low, parent_arc, roots, bridges, component, edge_block, orientation, cut_components;
+    // tin[u] = the discovery time
+    vector<int> tin;
+    // low[u] = the least of tin[u] and each tin a back edge of u's subtree reaches; parent_arc[u] = -1 at roots
+    vector<int> low, parent_arc, roots, bridges;
+    // component[u] = the 2-edge-connected component; edge_block[e] = the block; orientation[e] = an arc of e
+    vector<int> component, edge_block, orientation;
+    // cut_components[u] = the number of components of g without u
+    vector<int> cut_components;
     vector<bool> is_bridge, is_art;
+    // components[c] = the vertices of component c; block_edges[b] = {} at an isolated vertex, one edge at a loop or bridge
     vector<vector<int>> components, block_edges, block_vertices;
+
+    // T: O(n + m); M: O(1)
+    friend ostream &operator<<(ostream &os, const LowlinkResult &r) {
+        return graph_detail::writeLines(os, r.tin, r.low, r.parent_arc, r.roots, r.bridges, r.component, r.edge_block, r.orientation,
+                                        r.cut_components, r.is_bridge, r.is_art, r.components, r.block_edges, r.block_vertices);}
+    template<class Out> friend void debugView(const LowlinkResult &r, Out &out) {
+        out("tin", r.tin); out("low", r.low); out("parent_arc", r.parent_arc); out("roots", r.roots); out("bridges", r.bridges);
+        out("component", r.component); out("edge_block", r.edge_block); out("orientation", r.orientation);
+        out("cut_components", r.cut_components); out("is_bridge", r.is_bridge); out("is_art", r.is_art);
+        out("components", r.components); out("block_edges", r.block_edges); out("block_vertices", r.block_vertices);}
 };
 
-// T: O(n + m), M: O(n + m) including output; undirected Graph/CsrGraph, loops and multiedges allowed.
+// T: O(n + m); M: O(n + m)
+// D: undirected g
 template<class G = Graph>
 LowlinkResult lowlink(const G &g) {
     assert(!g.directed);
@@ -69,16 +88,29 @@ LowlinkResult lowlink(const G &g) {
                     out.component[v] = out.component[s]; group.push_back(v);}}}}
     return out;}
 
-// T: O(1), M: O(n + m); arcs[e] orients edge e with minimum SCC count; ok iff connected and bridgeless.
+// T: O(1); M: O(n + m)
 struct StrongOrientationResult {
+    // ok = whether the orientation is strongly connected
     bool ok = true;
+    // count = the number of SCCs; bridge = a bridge, -1 if none
     int count = 0, bridge = -1;
+    // disconnected = two vertices of different components, {-1, -1} if none
     pair<int, int> disconnected = {-1, -1};
+    // arcs[e] = the arc that orients edge e; component[u] = the SCC of u
     vector<int> arcs, component;
     vector<vector<int>> groups;
+
+    // T: O(n + m); M: O(1)
+    friend ostream &operator<<(ostream &os, const StrongOrientationResult &r) {
+        return graph_detail::writeLines(os, r.ok, r.count, r.bridge, array{r.disconnected.first, r.disconnected.second},
+                                        r.arcs, r.component, r.groups);}
+    template<class Out> friend void debugView(const StrongOrientationResult &r, Out &out) {
+        out("ok", r.ok); out("count", r.count); out("bridge", r.bridge); out("disconnected", r.disconnected);
+        out("arcs", r.arcs); out("component", r.component); out("groups", r.groups);}
 };
 
-// T: O(n + m), M: O(n + m) including output and the transient lowlink result.
+// T: O(n + m); M: O(n + m)
+// D: undirected g; R: an orientation with the fewest SCCs
 template<class G = Graph>
 StrongOrientationResult strongOrientation(const G &g) {
     auto low = lowlink(g); StrongOrientationResult out;
@@ -88,11 +120,13 @@ StrongOrientationResult strongOrientation(const G &g) {
     out.component = std::move(low.component); out.groups = std::move(low.components);
     return out;}
 
-// S: O(n), U: O(alpha(n)) amortized, Q: O(n), M: O(n); an edge stream on n vertices (loops, multiedges allowed), indices from 0.
-// Keeps a spanning forest and a spanning forest of the rest, which hold every bridge of the stream; bridges() lists their indices, increasing.
+// S: O(n); U: O(alpha(n)) amortized; Q: O(n); M: O(n)
+// D: alpha = the inverse Ackermann function; R: bridges() = the indices, from 0, of the bridges so far, increasing
 struct BridgesStreaming {
     int n, count = 0;
+    // first = a spanning forest of the stream; second = one of the edges first rejects
     DSU first, second;
+    // kept[i] = {u, v, index} of an edge in one of the forests
     vector<array<int, 3>> kept;
 
     explicit BridgesStreaming(int N) : n(N), first(N), second(N) {}
@@ -109,7 +143,6 @@ struct BridgesStreaming {
         for (int u = 0; u < n; ++u) { start[u + 1] += start[u]; }
         for (int e = k; e--;) { adj[--start[kept[e][0]]] = e; adj[--start[kept[e][1]]] = e; }
         vector<int> pos(start.begin(), start.end() - 1);
-        // Iterative DFS without a stack: up[u] is the tree edge to u's parent, -1 at a root.
         for (int r = 0; r < n; ++r) {
             if (tin[r] != -1) { continue; }
             tin[r] = low[r] = timer++; up[r] = -1;
@@ -125,9 +158,14 @@ struct BridgesStreaming {
                     low[p] = min(low[p], low[u]); bridge[e] = low[u] > tin[p]; u = p;}}}
         for (int e = 0; e < k; ++e) { if (bridge[e]) { res.push_back(kept[e][2]); }}
         return res;}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const BridgesStreaming &b) { return graph_detail::writeLines(os, b.kept); }
+    template<class Out> friend void debugView(const BridgesStreaming &b, Out &out) { out("count", b.count); out("kept", b.kept); }
 };
 
-// T: O(n + m), M: O(n + m); arcs[e] orients edge e; true iff all out-degrees are even, else only each odd-edge component's smallest vertex is odd.
+// T: O(n + m); M: O(n + m)
+// D: undirected g; R: whether all out-degrees are even, else one per component of odd m is odd; E: arcs[e] orients e
 template<class G = Graph>
 bool evenOutdegreeOrientation(const G &g, vector<int> &arcs) {
     assert(!g.directed);
@@ -138,7 +176,6 @@ bool evenOutdegreeOrientation(const G &g, vector<int> &arcs) {
     for (int a = 0; a < int(g.arcs.size()); ++a) {
         int e = g.arcs[a].id;
         if (!tree[e] && arcs[e] == -1) { arcs[e] = a; odd[g.arcs[a].from] ^= 1; }}
-    // Children before parents: the edge to the parent fixes the child's parity.
     for (int i = g.n - 1; i >= 0; --i) {
         int v = forest.order[i], a = forest.parent_arc[v];
         if (a == -1) { continue; }
@@ -146,8 +183,8 @@ bool evenOutdegreeOrientation(const G &g, vector<int> &arcs) {
         arcs[g.arcs[a].id] = a; odd[g.arcs[a].from] ^= 1;}
     return std::find(odd.begin(), odd.end(), 1) == odd.end();}
 
-// T: O(n + m * sqrt(m) + b * (n + m)), weighted O(n + m * sqrt(m) + b * (n + m) * log(n + m)), b the vertex pairs searched (pairs of local bridges that are not bridges; unweighted, only single edges); M: O(n + m).
-// {e, span} for each non-loop edge e = (u, v) in no triangle, increasing: span is the fewest edges (weighted: least weight, w >= 0) from u to v without e, -1 if none.
+// T: O(n + m * sqrt(m) + b * (n + m) * log(n + m)), O(n + m * sqrt(m) + b * (n + m)) for unit weights; M: O(n + m)
+// D: undirected g, w >= 0 if weighted, b searched pairs; R: {e, span} per e = {u, v} in no triangle; N: span = -1
 template<class G = Graph>
 vector<pair<int, lll>> localBridges(const G &g, bool weighted = false) {
     assert(!g.directed);
@@ -157,7 +194,6 @@ vector<pair<int, lll>> localBridges(const G &g, bool weighted = false) {
     auto rank = [&](int u) { return pair(g[u].size(), u); };
     for (int x = 0; x < n; ++x) {
         for (int a : g[x]) { mark[g.arcs[a].to] = x; }
-        // Each distinct pair scans its lower-ranked endpoint once: O(min degree) per pair.
         for (int a : g[x]) {
             int y = g.arcs[a].to;
             if (rank(y) >= rank(x)) { continue; }
@@ -178,7 +214,6 @@ vector<pair<int, lll>> localBridges(const G &g, bool weighted = false) {
         if (s == t || tri[e]) { continue; }
         if (low.is_bridge[e]) { span[e] = -1; }
         if (span[e] == -2) {
-            // The pair's copies, listed from its lower-degree end, share one search that skips them all.
             int x = g[s].size() <= g[t].size() ? s : t; copies.clear();
             for (int a : g[x]) { if (g.arcs[a].to == s + t - x) { copies.push_back(g.arcs[a].id); }}
             reach(s, 0);
@@ -208,3 +243,190 @@ vector<pair<int, lll>> localBridges(const G &g, bool weighted = false) {
             seen.clear();}
         res.push_back({e, span[e]});}
     return res;}
+
+// T: O(1); M: O(m)
+struct ReachabilityOrientationResult {
+    // ok = whether an orientation exists; arcs[e] = the arc that orients edge e
+    bool ok = true;
+    vector<int> arcs;
+    // forced[e] = whether every orientation that serves the pairs has arcs[e]
+    vector<bool> forced;
+
+    // T: O(m); M: O(1)
+    friend ostream &operator<<(ostream &os, const ReachabilityOrientationResult &r) {
+        return graph_detail::writeLines(os, r.ok, r.arcs, r.forced);}
+    template<class Out> friend void debugView(const ReachabilityOrientationResult &r, Out &out) {
+        out("ok", r.ok); out("arcs", r.arcs); out("forced", r.forced);}
+};
+
+// T: O(n + m + q); M: O(n + m)
+// D: undirected g, q pairs in [0, n); R: an orientation with a path x -> y per pair (x, y); N: ok = false, the rest {}
+template<class G = Graph>
+ReachabilityOrientationResult reachabilityOrientation(const G &g, const vector<pair<int, int>> &pairs) {
+    auto low = lowlink(g); int n = g.n;
+    ReachabilityOrientationResult out{true, std::move(low.orientation), vector<bool>(g.edges.size())};
+    vector<int> order(n), size(n, 1), least[2], most[2];
+    for (int u = 0; u < n; ++u) { order[low.tin[u]] = u; }
+    for (int d : {0, 1}) { least[d].assign(n, n); most[d].assign(n, -1); }
+    for (auto [x, y] : pairs) {
+        assert(0 <= x && x < n && 0 <= y && y < n);
+        int t[2] = {low.tin[x], low.tin[y]};
+        for (int d : {0, 1}) {
+            least[d][t[d]] = min(least[d][t[d]], t[!d]); most[d][t[d]] = max(most[d][t[d]], t[!d]);}}
+    for (int i = n - 1; i >= 0; --i) {
+        int a = low.parent_arc[order[i]];
+        bool up = least[0][i] < i || most[0][i] >= i + size[i], down = least[1][i] < i || most[1][i] >= i + size[i];
+        if (a == -1 ? up || down : up && down && low.is_bridge[g.arcs[a].id]) { return {false, {}, {}}; }
+        if (a == -1) { continue; }
+        int e = g.arcs[a].id, p = low.tin[g.arcs[a].from];
+        if (low.is_bridge[e]) {
+            out.forced[e] = up || down;
+            if (up) { out.arcs[e] = g.arcs[a].rev; }}
+        size[p] += size[i];
+        for (int d : {0, 1}) { least[d][p] = min(least[d][p], least[d][i]); most[d][p] = max(most[d][p], most[d][i]); }}
+    return out;}
+
+// T: O(n + m); M: O(n + m)
+// D: undirected g; R: {r, arcs}, r = the most vertices an orientation lets every vertex reach, itself included
+template<class G = Graph>
+pair<int, vector<int>> maxMinReachOrientation(const G &g) {
+    auto low = lowlink(g); int res = g.n;
+    vector<int> arcs = std::move(low.orientation);
+    for (int e : low.bridges) { arcs[e] = g.arcs[arcs[e]].rev; }
+    auto size = [&](int u) { return int(low.components[low.component[u]].size()); };
+    for (const auto &group : connectedComponents(g).groups) {
+        int t = *std::max_element(group.begin(), group.end(), [&](int u, int v) { return size(u) < size(v); });
+        res = min(res, size(t));
+        for (int a = low.parent_arc[t]; a != -1; a = low.parent_arc[g.arcs[a].from]) { arcs[g.arcs[a].id] = a; }}
+    return {res, arcs};}
+
+// T: O(n + m); M: O(n + m)
+// D: undirected g, e one-way u -> v if fixed[e]; R: whether g is strongly connected; E: arcs[e] = -1 on bridges alone
+template<class G = Graph>
+bool mixedStrongOrientation(const G &g, const vector<bool> &fixed, vector<int> &arcs) {
+    assert(!g.directed && fixed.size() == g.edges.size());
+    int n = g.n, m = int(g.edges.size());
+    vector<int> res(m, -1);
+    for (int e = 0; e < m; ++e) { if (fixed[e]) { res[e] = 2 * e; }}
+    for (bool flip : {false, true}) {
+        vector<int> tin(n, -1), low(n), pos(n), via(n, -1), path;
+        int timer = 0;
+        if (n) { tin[0] = timer++; path.push_back(0); }
+        while (!path.empty()) {
+            int u = path.back(), p = via[u];
+            if (pos[u] == int(g[u].size())) {
+                path.pop_back();
+                if (p == -1) { continue; }
+                int e = g.arcs[p].id, v = g.arcs[p].from;
+                if (low[u] < tin[u]) { res[e] = flip ? g.arcs[p].rev : p; }
+                else if (res[e] != -1) { return false; }
+                low[v] = min(low[v], low[u]);
+                continue;}
+            int a = g[u][pos[u]++], e = g.arcs[a].id, v = g.arcs[a].to, b = flip ? g.arcs[a].rev : a;
+            if ((p != -1 && a == g.arcs[p].rev) || (res[e] != -1 && res[e] != b)) { continue; }
+            if (tin[v] == -1) { via[v] = a; tin[v] = low[v] = timer++; path.push_back(v); }
+            else { res[e] = b; low[u] = min(low[u], tin[v]); }}
+        if (timer < n) { return false; }}
+    arcs = std::move(res);
+    return true;}
+
+namespace lowlink_detail {
+    using Ends = vector<pair<int, int>>;
+
+    // D: s in [0, n), c > 0; R: {t, degree of t}, t last in a maximum adjacency order from s; E: index = edge ranks
+    inline pair<int, int> adjacencyOrder(int n, const Ends &es, int s, int c, vector<int> &index) {
+        int m = int(es.size()), last = s;
+        vector<int> start(n + 1), adj(2 * size_t(m)), rank(n);
+        for (auto [a, b] : es) { ++start[a]; ++start[b]; }
+        for (int u = 0; u < n; ++u) { start[u + 1] += start[u]; }
+        for (int i = 0; i < m; ++i) { adj[--start[es[i].first]] = i; adj[--start[es[i].second]] = i; }
+        vector<vector<int>> bucket(c + 1); bucket[0] = graph_detail::identity(n); bucket[c].push_back(s);
+        vector<uint8_t> done(n); index.assign(m, 0);
+        for (int top = c; top >= 0;) {
+            if (bucket[top].empty()) { --top; continue; }
+            int u = bucket[top].back(); bucket[top].pop_back();
+            if (done[u]) { continue; }
+            done[u] = 1; last = u;
+            for (int i = start[u]; i < start[u + 1]; ++i) {
+                int e = adj[i], v = es[e].first ^ es[e].second ^ u;
+                if (done[v]) { continue; }
+                index[e] = ++rank[v];
+                if (rank[v] <= c) { bucket[rank[v]].push_back(v); top = max(top, rank[v]); }}}
+        return {last, rank[last]};}
+
+    // D: n > 1, c > 0, z = -1 or of degree below c; R: a side without z of a cut below c edges but the one around z; N: {}
+    inline vector<int> smallCut(int n, Ends es, int z, int c) {
+        vector<int> label = graph_detail::identity(n), index;
+        for (int k = n, s = max(z, 0); k > 1;) {
+            auto [t, degree] = adjacencyOrder(k, es, s, c, index);
+            if (degree < c) {
+                vector<int> side;
+                for (int u = 0; u < n; ++u) { if (label[u] == t) { side.push_back(u); }}
+                return k == 2 && z != -1 ? vector<int>{} : side;}
+            DSU dsu(k); vector<int> id(k, -1);
+            for (int i = 0; i < int(es.size()); ++i) { if (index[i] >= c) { dsu.uniteSets(es[i].first, es[i].second); }}
+            k = 0;
+            for (int &u : label) {
+                int r = dsu.findSet(u);
+                if (id[r] == -1) { id[r] = k++; }
+                u = id[r];}
+            s = label[max(z, 0)];
+            Ends next;
+            for (auto [a, b] : es) {
+                a = id[dsu.findSet(a)]; b = id[dsu.findSet(b)];
+                if (a != b) { next.push_back({a, b}); }}
+            es = std::move(next);}
+        return {};}
+} // namespace lowlink_detail
+
+// T: O(n^3 * k^3 + n * m); M: O(n * k + m)
+// D: undirected g, k >= 0; R: whether g is 2k-edge-connected; E: arcs orients g, k disjoint paths u -> v for all u, v
+template<class G = Graph>
+bool kArcConnectedOrientation(const G &g, int k, vector<int> &arcs) {
+    assert(!g.directed && k >= 0);
+    int n = g.n, m = int(g.edges.size());
+    if (n > 1 && k > m) { return false; }
+    int c = n > 1 && k > 0 ? 2 * k : 0;
+    lowlink_detail::Ends ends, es;
+    vector<int> live, index;
+    vector<array<int, 4>> parts;
+    for (const auto &e : g.edges) {
+        if (e.u != e.v) { live.push_back(int(ends.size())); es.push_back({e.u, e.v}); }
+        ends.push_back({e.u, e.v});}
+    if (c && !lowlink_detail::smallCut(n, es, -1, c).empty()) { return false; }
+    for (int z = n - 1; c && z > 0; --z) {
+        es.clear();
+        for (int e : live) { es.push_back(ends[e]); }
+        int t = lowlink_detail::adjacencyOrder(z + 1, es, 0, c, index).first;
+        vector<int> rest, at;
+        for (int i = 0; i < int(live.size()); ++i) {
+            if (index[i] > c) { continue; }
+            auto &[a, b] = ends[live[i]];
+            for (int *x : {&a, &b}) { *x = *x == t ? z : *x == z ? t : *x; }
+            (a == z || b == z ? at : rest).push_back(live[i]);}
+        auto other = [&](int e) { return ends[e].first ^ ends[e].second ^ z; };
+        while (!at.empty()) {
+            int e = at.back(), u = other(e); at.pop_back();
+            vector<uint8_t> bad(z + 1);
+            for (int i = int(at.size()); i--;) {
+                int f = at[i], v = other(f);
+                if (bad[v]) { continue; }
+                es.clear();
+                for (int x : rest) { es.push_back(ends[x]); }
+                for (int x : at) { if (x != f) { es.push_back(ends[x]); }}
+                if (u != v) { es.push_back({u, v}); }
+                auto cut = lowlink_detail::smallCut(z + 1, es, z, c);
+                for (int x : cut) { bad[x] = 1; }
+                if (!cut.empty()) { continue; }
+                parts.push_back({e, ends[e].first == z, f, ends[f].second == z});
+                if (u != v) { rest.push_back(int(ends.size())); }
+                ends.push_back({u, v}); at.erase(at.begin() + i);
+                break;}}
+        live = std::move(rest);}
+    vector<int> back(ends.size());
+    for (int i = int(parts.size()); i--;) {
+        auto [e, x, f, y] = parts[i];
+        back[e] = back[m + i] ^ x; back[f] = back[m + i] ^ y;}
+    arcs.resize(m);
+    for (int e = 0; e < m; ++e) { arcs[e] = 2 * e + back[e]; }
+    return true;}

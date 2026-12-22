@@ -38,7 +38,7 @@ Every topic of the folder inventories with the folders holding its rows and how 
 | Cliques, Coloring and Subgraphs | [04 Graphs](<04-Graphs/00-index.md#cliques-coloring-and-subgraphs>) 6, [08 Python](<08-Python/00-index.md#cliques-coloring-and-subgraphs>) 1 |
 | Combinatorics | [05 Mathematics](<05-Mathematics/00-index.md#combinatorics>) 8, [08 Python](<08-Python/00-index.md#combinatorics>) 1 |
 | Compression and Text Indexes | [07 Strings](<07-Strings/00-index.md#compression-and-text-indexes>) 7, [08 Python](<08-Python/00-index.md#compression-and-text-indexes>) 1 |
-| Connectivity | [04 Graphs](<04-Graphs/00-index.md#connectivity>) 10, [08 Python](<08-Python/00-index.md#connectivity>) 1 |
+| Connectivity | [04 Graphs](<04-Graphs/00-index.md#connectivity>) 11, [08 Python](<08-Python/00-index.md#connectivity>) 1 |
 | Contest Utilities | [06 Miscellaneous](<06-Miscellaneous/00-index.md#contest-utilities>) 6, [08 Python](<08-Python/00-index.md#contest-utilities>) 2 |
 | Continued Fractions | [05 Mathematics](<05-Mathematics/00-index.md#continued-fractions>) 3, [08 Python](<08-Python/00-index.md#continued-fractions>) 1 |
 | Convex Hull Trick | [02 Data Structures](<02-Data Structures/00-index.md#convex-hull-trick>) 4, [08 Python](<08-Python/00-index.md#convex-hull-trick>) 1 |
