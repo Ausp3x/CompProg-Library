@@ -80,6 +80,7 @@ vector<vector<lng>> bottlenecks(const Graph &g, bool maximum, Reach &has) {
             d[u][v] = candidate; has[u][v] = true;}}}}
     return d;}
 using Lists = vector<vector<pair<int, lng>>>;
+using Lists2 = vector<vector<int>>;
 Lists lists(const Graph &g) {
     Lists res(g.n);
     for (auto e : g.edges) { res[e.u].push_back({e.v, e.w}); res[e.v].push_back({e.u, e.w}); }
@@ -130,10 +131,9 @@ void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
         require(p == -1 || (u < p && p < count), "parent ID increases or root");
         if (p == -1) { ++roots; require(tree.root[u] == u && tree.depth[u] == 0, "root identity/depth"); }
         else { require(tree.root[u] == tree.root[p] && tree.depth[u] == tree.depth[p] + 1, "root propagation/depth"); }
-        for (int j = 0; j < int(tree.up.size()); ++j) {
-            int a = u;
-            for (int step = 0; step < (1 << j) && tree.parent[a] != -1; ++step) { a = tree.parent[a]; }
-            require(tree.up[j][u] == a, "binary ancestor table against parent chain");}}
+        int a = p == -1 ? u : p;
+        while (a != tree.jump[u] && tree.parent[a] != -1) { a = tree.parent[a]; }
+        require(a == tree.jump[u], "jump pointer is a proper ancestor, the root itself at a root");}
     require(roots == oracle.components, "one reconstruction root per component"); forest(g, chosen, oracle, maximum);
     vector<int> order = tree.leaves; sort(order.begin(), order.end());
     vector<int> identity(g.n); iota(identity.begin(), identity.end(), 0);
@@ -161,6 +161,18 @@ void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
         int node = tree.lca(u, v); auto [a, b] = tree.child[node];
         require(binary_search(leaves[a].begin(), leaves[a].end(), u) != binary_search(leaves[a].begin(), leaves[a].end(), v),
             "bottleneck merge separates queried vertices");}}
+    if constexpr (FULL) {
+        auto table = tree.bottleneckTable(); bool same = int(table.size()) == g.n;
+        for (int u = 0; u < g.n; ++u) { for (int v = 0; v < g.n; ++v) { // the first node over both, by the leaf sets
+            int want = 0;
+            while (want < count && !(binary_search(leaves[want].begin(), leaves[want].end(), u) && binary_search(leaves[want].begin(), leaves[want].end(), v))) { ++want; }
+            same = same && table[u][v] == (want < count ? want : -1);}}
+        require(same, "bottleneck table");
+        for (int u = 0; u < g.n; ++u) { // the ancestor sizes strictly increase, so the first large enough is the smallest
+            for (int size = 0; size <= g.n + 1; ++size) {
+                int want = u;
+                while (want != -1 && int(leaves[want].size()) < size) { want = tree.parent[want]; }
+                require(tree.componentOfSize(u, size) == want, "smallest component of a size", std::to_string(want), std::to_string(tree.componentOfSize(u, size)));}}}
     vector<lng> thresholds{std::numeric_limits<lng>::min(), -1, 0, 1, std::numeric_limits<lng>::max()};
     vector<int> ids(g.edges.size()); iota(ids.begin(), ids.end(), 0);
     for (auto e : g.edges) {
@@ -169,7 +181,9 @@ void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
         if (e.w != std::numeric_limits<lng>::max()) { thresholds.push_back(e.w + 1); }}
     sort(thresholds.begin(), thresholds.end()); thresholds.erase(unique(thresholds.begin(), thresholds.end()), thresholds.end());
     for (lng threshold : thresholds) {
-        Reach r = reachability(g, ids, true, threshold, maximum);
+        Reach r = reachability(g, ids, true, threshold, maximum); lng joined = 0;
+        for (int u = 0; u < g.n; ++u) { joined += std::count(r[u].begin(), r[u].begin() + u, true); }
+        require(tree.pairCount(threshold) == joined, "pairs within the threshold", std::to_string(joined), std::to_string(tree.pairCount(threshold)));
         for (int u = 0; u < g.n; ++u) {
             vector<int> want;
             for (int v = 0; v < g.n; ++v) { if (r[u][v]) { want.push_back(v); } }
@@ -253,6 +267,183 @@ void sampledForests(const string &mode) {
                 require(unlite(g, lite).edges == lites[0].edges, "same Lite forest for every seed");}}}
     require(sampled > count / 4, "edges are left to sample");
     std::cout << "PASS sampled linear forests against the cycle property cases=" << count << " sampled=" << sampled << '\n';}
+Lists2 plain(const Graph &g) {
+    Lists2 res(g.n);
+    for (auto e : g.edges) { res[e.u].push_back(e.v); res[e.v].push_back(e.u); }
+    return res;}
+void same(lll got, lll want, const string &operation) { require(got == want, operation, show(want), show(got)); }
+// The pair sums of path minima and maxima of g by its edges, or by a when it is given, in every form.
+void pairSums(const Graph &g, const std::optional<vector<lng>> &weights, lll least, lll most) {
+    CsrGraph csr(g);
+    if (!weights) {
+        for (lll got : {pathMinimumSumAllPairs(g), pathMinimumSumAllPairs(csr), pathMinimumSumAllPairsLite(lists(g))}) { same(got, least, "path minimum sum"); }
+        for (lll got : {pathMaximumSumAllPairs(g), pathMaximumSumAllPairs(csr), pathMaximumSumAllPairsLite(lists(g))}) { same(got, most, "path maximum sum"); }
+        return;}
+    const vector<lng> &a = *weights;
+    for (lll got : {pathMinimumSumAllPairs(g, a), pathMinimumSumAllPairs(csr, a), pathMinimumSumAllPairsLite(plain(g), a)}) { same(got, least, "vertex path minimum sum"); }
+    for (lll got : {pathMaximumSumAllPairs(g, a), pathMaximumSumAllPairs(csr, a), pathMaximumSumAllPairsLite(plain(g), a)}) { same(got, most, "vertex path maximum sum"); }}
+// The bottleneck sums on any small graph: by edges against the Floyd closure, by vertices against reachability inside each threshold set.
+void closureSums(const Graph &g) {
+    int n = g.n; vector<lll> sum(2); vector<vector<lll>> rows(2, vector<lll>(n));
+    for (int maximum = 0; maximum < 2; ++maximum) {
+        Reach has; auto d = bottlenecks(g, !maximum, has);
+        for (int u = 0; u < n; ++u) { for (int v = 0; v < n; ++v) { if (u != v && has[u][v]) { rows[maximum][u] += d[u][v]; sum[maximum] += u < v ? d[u][v] : 0; }}}
+        require(KruskalReconstruction(g, !maximum).bottleneckSums() == rows[maximum], "bottleneck sums");
+        require(KruskalReconstructionLite(lists(g), !maximum).bottleneckSums() == rows[maximum], "Lite bottleneck sums");}
+    pairSums(g, std::nullopt, sum[0], sum[1]);
+    std::mt19937_64 rng(seed ^ g.edges.size()); lng low = std::numeric_limits<lng>::min(), high = std::numeric_limits<lng>::max();
+    for (int kind = 0; kind < 2; ++kind) {
+        vector<lng> a(n);
+        for (auto &x : a) { x = kind == 0 ? lng(rng() % 4) - 2 : rng() % 3 ? lng(rng()) : rng() % 2 ? low : high; }
+        vector<lll> most(n); vector<lll> total(2);
+        for (int maximum = 0; maximum < 2; ++maximum) {
+            vector<lng> order = a; sort(order.begin(), order.end());
+            if (!maximum) { reverse(order.begin(), order.end()); }
+            Reach done(n, vector<bool>(n));
+            for (lng t : order) { // the vertices on t's side join the pairs whose bottleneck is t
+                vector<int> ids;
+                auto in = [&](int v) { return maximum ? a[v] <= t : a[v] >= t; };
+                for (int id = 0; id < int(g.edges.size()); ++id) { if (in(g.edges[id].u) && in(g.edges[id].v)) { ids.push_back(id); }}
+                Reach r = reachability(g, ids);
+                for (int u = 0; u < n; ++u) { for (int v = 0; v < n; ++v) {
+                    if (!in(u) || !in(v) || !r[u][v] || done[u][v]) { continue; }
+                    done[u][v] = true; most[u] += maximum ? lll(t) : 0; total[maximum] += u < v ? lll(t) : 0;}}}}
+        pairSums(g, a, total[0], total[1]);
+        require(pathMaximumSums(g, a) == most && pathMaximumSums(CsrGraph(g), a) == most && pathMaximumSumsLite(plain(g), a) == most, "path maximum sums");}}
+// Every acyclic edge subset, for the forests of k components and those with an open vertex per component.
+void forestChoices(const Graph &g) {
+    int n = g.n, m = int(g.edges.size()); std::mt19937_64 rng(seed + m); vector<lng> cost(n);
+    for (auto &x : cost) { x = lng(rng() % 12) - 3; }
+    vector<std::optional<lll>> best(n + 2), heaviest(n + 2); std::optional<lll> open;
+    for (uint mask = 0; mask < (1U << m); ++mask) {
+        vector<int> label(n); iota(label.begin(), label.end(), 0); lll sum = 0; bool acyclic = true;
+        for (int i = 0; i < m && acyclic; ++i) {
+            if (!(mask >> i & 1U)) { continue; }
+            auto e = g.edges[i]; int x = label[e.u], y = label[e.v]; acyclic = x != y; sum += e.w;
+            for (int &l : label) { if (l == x) { l = y; }}}
+        if (!acyclic) { continue; }
+        int k = 0; lll opened = sum;
+        for (int l = 0; l < n; ++l) {
+            lng least = std::numeric_limits<lng>::max(); bool any = false;
+            for (int v = 0; v < n; ++v) { if (label[v] == l) { any = true; least = min(least, cost[v]); }}
+            if (any) { ++k; opened += least; }}
+        if (!best[k] || sum < *best[k]) { best[k] = sum; }
+        if (!heaviest[k] || sum > *heaviest[k]) { heaviest[k] = sum; }
+        if (!open || opened < *open) { open = opened; }}
+    auto forests = [&](const auto &h, bool maximum, int k) { return maximum ? kruskalComponentsMaximum(h, k) : kruskalComponents(h, k); };
+    for (int i = -2; i < 2 * n + 4; ++i) {
+        bool maximum = i & 1; int k = i >> 1; const auto &opt = maximum ? heaviest : best;
+        bool exists = k >= 0 && opt[k].has_value(); lll want = exists ? *opt[k] : 0;
+        auto lite = maximum ? kruskalComponentsMaximumLite(lists(g), k) : kruskalComponentsLite(lists(g), k);
+        for (const auto &got : {forests(g, maximum, k), forests(CsrGraph(g), maximum, k)}) {
+            require(got.has_value() == exists, "k-component forest exists");
+            if (!got) { continue; }
+            lll sum = 0;
+            for (int id : got->edges) { sum += g.edges[id].w; }
+            require(components(reachability(g, got->edges)) == k && got->components == k && int(got->edges.size()) == n - k && sum == got->weight, "k-component forest");
+            same(got->weight, want, "k-component forest weight");}
+        require(lite.has_value() == exists, "Lite k-component forest exists");
+        if (lite) { auto got = unlite(g, *lite); require(got.components == k, "Lite k-component forest"); same(got.weight, want, "Lite k-component forest weight"); }}
+    for (const auto &got : {kruskalVertexCosts(g, cost), kruskalVertexCosts(CsrGraph(g), cost)}) {
+        vector<int> ids, opened; lll sum = 0;
+        for (int id : got.edges) { (id < m ? ids : opened).push_back(id < m ? id : id - m); sum += id < m ? g.edges[id].w : cost[id - m]; }
+        Reach r = reachability(g, ids); vector<int> held(n);
+        for (int u : opened) { for (int v = 0; v < n; ++v) { held[v] += r[u][v]; }}
+        require(held == vector<int>(n, 1) && got.components == int(opened.size()) && int(ids.size()) == n - got.components, "one open vertex per component");
+        same(sum, *open, "vertex cost forest"); same(got.weight, *open, "vertex cost forest weight");}
+    auto lite = kruskalVertexCostsLite(lists(g), cost); lll sum = 0; vector<tuple<int, int, lng>> kept;
+    for (auto [u, v, w] : lite) {
+        sum += w;
+        if (v == n) { require(w == cost[u], "Lite opening cost"); }
+        else { kept.push_back({u, v, w}); }}
+    require(int(lite.size()) == n && unlite(g, kept).components == n - int(kept.size()), "Lite vertex cost forest"); same(sum, *open, "Lite vertex cost forest weight");}
+// Every pairing of up to five entries, the lists disjoint unless no weight is negative.
+void matchings(const Graph &g) {
+    std::mt19937_64 rng(seed + 3 * g.edges.size()); Reach has; auto d = bottlenecks(g, false, has);
+    bool nonnegative = std::all_of(g.edges.begin(), g.edges.end(), [](const GraphEdge &e) { return e.w >= 0; });
+    for (int test = 0; test < 3; ++test) {
+        bool any = nonnegative && test && g.n; int k = any || g.n > 1 ? int(rng() % 6) : 0, cut = g.n > 1 ? 1 + int(rng() % (g.n - 1)) : 1;
+        vector<int> a(k), b(k), p(k), name(g.n);
+        iota(name.begin(), name.end(), 0); std::shuffle(name.begin(), name.end(), rng); iota(p.begin(), p.end(), 0);
+        for (int i = 0; i < k; ++i) { a[i] = name[any ? rng() % g.n : rng() % cut]; b[i] = name[any ? rng() % g.n : cut + rng() % (g.n - cut)]; }
+        bool exists = false; lll want = 0;
+        do {
+            lll sum = 0; bool ok = true;
+            for (int i = 0; i < k; ++i) { int u = a[i], v = b[p[i]]; ok = ok && has[u][v]; sum += u == v ? 0 : d[u][v]; }
+            if (ok && (!exists || sum < want)) { exists = true; want = sum; }} while (std::next_permutation(p.begin(), p.end()));
+        for (const auto &got : {bottleneckMatchingSum(g, a, b), bottleneckMatchingSum(CsrGraph(g), a, b), bottleneckMatchingSumLite(lists(g), a, b)}) {
+            require(got.has_value() == exists, "bottleneck matching exists");
+            if (got) { same(*got, want, "bottleneck matching sum"); }}}}
+Graph make(int n, const vector<array<int, 3>> &es) {
+    Graph g(n);
+    for (auto [u, v, w] : es) { g.addEdge(u, v, w); }
+    return g;}
+// The judges' samples.
+void samples() {
+#ifdef NDEBUG // a neighbour past the end stays bounded: no allocation, no access out of range, the edge is dropped
+    for (const Lists &bad : {Lists{{}, {{2, 7}}}, Lists{{{1, 3}}, {{0, 3}, {4, 5}}, {}}, Lists{{{4, 1}}, {}, {{3, 9}}, {{2, 9}}}}) {
+        context = "neighbour past the end"; KruskalReconstructionLite tree(bad);
+        for (int u = 0; u < tree.n; ++u) { int node = tree.componentAt(u, 100); require(0 <= node && node < int(tree.child.size()), "bounded climb"); }}
+#endif
+    context = "samples"; pairSums(make(4, {{0, 1, 5}, {1, 2, 1}, {1, 3, 2}}), std::nullopt, 12, 20); // CSES 3111
+    same(pathMaximumSumAllPairs(make(3, {{0, 1, 10}, {1, 2, 20}})), 50, "ABC214 D"); same(pathMaximumSumAllPairs(make(5, {{0, 1, 1}, {1, 2, 2}, {3, 1, 5}, {2, 4, 14}})), 76, "ABC214 D");
+    same(pathRangeSumAllPairs(make(4, {{0, 1, 0}, {0, 2, 0}, {0, 3, 0}}), {2, 2, 3, 1}), 6, "CF 915F");
+    same(2 * pathMinimumSumAllPairs(make(4, {{0, 2, 0}, {1, 2, 0}, {3, 2, 0}}), {10, 20, 30, 40}), 200, "CF 437D"); // 16.666667 * 12
+    same(*bottleneckMatchingSum(make(4, {{0, 2, 2}, {2, 3, 1}, {1, 3, 5}, {0, 3, 4}}), {0, 0, 2}, {3, 3, 1}), 8, "ABC383 E");
+    same(minimumCompleteGraphWeight(make(3, {{0, 1, 4}, {1, 2, 7}})), 19, "Kattis inventing"); same(minimumCompleteGraphWeight(make(4, {{0, 1, 1}, {0, 2, 1}, {0, 3, 2}})), 12, "Kattis inventing");
+    same(kruskalVertexCosts(make(3, {{0, 1, 1}, {1, 2, 1}}), {1, 2, 2}).weight, 3, "LeetCode 1168");
+    same(pathRangeSumAllPairs(Graph(0), {}), 0, "empty path range sum"); same(pathRangeSumAllPairsLite(Lists2(), {}), 0, "Lite empty path range sum");
+    same(kruskalComponentsMaximum(make(5, {{0, 1, 10}, {0, 2, 9}, {1, 2, 7}, {3, 4, 3}}), 5 - 3)->weight, 22, "three heaviest edges without a cycle");
+    for (int n : {0, 1}) { same(minimumCompleteGraphWeight(Graph(n)), 0, "trivial complete graph"); same(minimumCompleteGraphWeightLite(Lists(n)), 0, "Lite trivial complete graph"); }}
+// The queries of one tree against walks up its parents, on random nodes, thresholds at, below and above its weights, and sizes.
+template<class Tree>
+void climbs(const Graph &g, bool maximum, std::mt19937_64 &rng) {
+    Tree tree = build<Tree>(g, maximum); int count = int(tree.child.size());
+    for (int i = 0; i < 60; ++i) {
+        int x = int(rng() % count), y = int(rng() % count), u = int(rng() % g.n), want = -1; vector<bool> above(count);
+        for (int a = x; a != -1; a = tree.parent[a]) { above[a] = true; }
+        for (int a = y; a != -1 && want == -1; a = tree.parent[a]) { if (above[a]) { want = a; }}
+        require(tree.lca(x, y) == want, "lca against parent walks", std::to_string(want), std::to_string(tree.lca(x, y)));
+        lng t = tree.value[int(rng() % count)];
+        if (i % 3 == 1 && t != std::numeric_limits<lng>::min()) { --t; }
+        if (i % 3 == 2 && t != std::numeric_limits<lng>::max()) { ++t; }
+        want = u;
+        while (tree.parent[want] != -1 && (maximum ? tree.value[tree.parent[want]] >= t : tree.value[tree.parent[want]] <= t)) { want = tree.parent[want]; }
+        require(tree.componentAt(u, t) == want, "componentAt against a parent walk", std::to_string(want), std::to_string(tree.componentAt(u, t)));
+        if constexpr (std::is_same_v<Tree, KruskalReconstruction>) {
+            int size = int(rng() % (g.n + 2)); want = u;
+            while (want != -1 && tree.leaf_count[want] < size) { want = tree.parent[want]; }
+            require(tree.componentOfSize(u, size) == want, "componentOfSize against a parent walk", std::to_string(want), std::to_string(tree.componentOfSize(u, size)));}}}
+// The sums on forests against a walk from every vertex.
+void pathSums(const string &mode) {
+    samples(); int count = mode == "quick" ? 30 : mode == "full" ? 400 : 2000; std::mt19937_64 rng(seed ^ 77);
+    lng low = std::numeric_limits<lng>::min(), high = std::numeric_limits<lng>::max();
+    for (int test = 0; test < count; ++test) {
+        int n = 1 + int(rng() % 150), shape = test % 4, kind = int(rng() % 3); Graph g(n); vector<int> name(n); vector<lng> a(n);
+        auto weight = [&] { return kind == 0 ? lng(rng() % 5) - 2 : kind == 1 ? (rng() % 2 ? low : high) : lng(rng()); };
+        iota(name.begin(), name.end(), 0); std::shuffle(name.begin(), name.end(), rng);
+        for (auto &x : a) { x = weight(); }
+        for (int v = 1; v < n; ++v) { // a path, a star, a random tree, a random forest
+            int p = shape == 0 ? v - 1 : shape == 1 ? 0 : int(rng() % v); lng w = weight();
+            if (shape == 3 && rng() % 8 == 0) { continue; }
+            g.addEdge(name[p], name[v], w);}
+        context = "path sums test=" + std::to_string(test) + " n=" + std::to_string(n); Lists adj = lists(g);
+        lll least = 0, most = 0, low_a = 0, high_a = 0, complete = 0; vector<lll> rows(n);
+        for (int s = 0; s < n; ++s) {
+            vector<array<lng, 6>> st = {{s, -1, high, low, a[s], a[s]}};
+            while (!st.empty()) {
+                auto [u, p, x, y, c, d] = st.back(); st.pop_back(); rows[s] += lll(d);
+                if (u > s) { least += lll(x); most += lll(y); low_a += lll(c); high_a += lll(d); complete += p == s ? lll(y) : lll(y) + 1; }
+                for (auto [v, w] : adj[u]) { if (v != p) { st.push_back({v, u, min(x, w), max(y, w), min(c, a[v]), max(d, a[v])}); }}}}
+        pairSums(g, std::nullopt, least, most); pairSums(g, a, low_a, high_a);
+        for (bool maximum : {false, true}) { climbs<KruskalReconstruction>(g, maximum, rng); climbs<KruskalReconstructionLite>(g, maximum, rng); }
+        same(pathRangeSumAllPairs(g, a), high_a - low_a, "path range sum"); same(pathRangeSumAllPairs(CsrGraph(g), a), high_a - low_a, "CSR path range sum");
+        same(pathRangeSumAllPairsLite(plain(g), a), high_a - low_a, "Lite path range sum");
+        require(pathMaximumSums(g, a) == rows && pathMaximumSumsLite(plain(g), a) == rows, "path maximum sums on a forest");
+        if (int(g.edges.size()) == n - 1) {
+            same(minimumCompleteGraphWeight(g), complete, "complete graph weight"); same(minimumCompleteGraphWeight(CsrGraph(g)), complete, "CSR complete graph weight");
+            same(minimumCompleteGraphWeightLite(adj), complete, "Lite complete graph weight");}}
+    std::cout << "PASS path sums and complete graphs on forests cases=" << count << '\n';}
 void verify(const Graph &g) {
     context = "n=" + std::to_string(g.n) + " edges=";
     for (auto e : g.edges) {
@@ -263,7 +454,7 @@ void verify(const Graph &g) {
     for (auto result : {kruskalMaximum(g), primSparseMaximum(g), primDense(heavy), boruvkaMaximum(g), kruskalMaximum(csr),
                         primSparseMaximum(csr), boruvkaMaximum(csr)}) {
         forest(g, result, oracle, true);}
-    linearForest(g, oracle);
+    linearForest(g, oracle); closureSums(g); forestChoices(g); matchings(g);
     for (bool maximum : {false, true}) {
         reconstruction<KruskalReconstruction>(g, oracle, maximum); reconstruction<KruskalReconstructionLite>(g, oracle, maximum);}}
 // The filter alone, since a heavy edge it kept would cost only time: against the path maxima of a walk through the forest.
@@ -429,8 +620,18 @@ void large(const string &mode) {
         KruskalReconstruction tree(g, maximum); auto result = tree.bottleneck(0, n - 1);
         require(result.connected && !result.empty && result.value == (maximum ? 1 - n / 2 : n - 1 - n / 2),
             "long union-tree bottleneck without recursion");
+        int longest = 0;
+        for (int u = 0; u < int(tree.child.size()); ++u) {
+            int steps = 0;
+            for (int a = u; tree.parent[a] != -1; a = tree.jump[a]) { ++steps; }
+            longest = max(longest, steps);}
+        require(longest <= 2 * int(std::bit_width(uint(n))), "jump pointers reach the root of a chain in O(log(n)) steps");
         int node = tree.componentAt(maximum ? n - 1 : 0, 0);
         require(tree.leaf_count[node] == (maximum ? n - n / 2 + 1 : n / 2 + 1), "long chain inclusive threshold");}
+    lll least = 0, most = 0, pairs = lll(n) * (n - 1) / 2; Graph extreme(n);
+    for (int i = 1; i < n; ++i) { // edge i is the maximum of i pairs and the minimum of n - i
+        least += lll(i - n / 2) * (n - i); most += lll(i - n / 2) * i; extreme.addEdge(0, i, std::numeric_limits<lng>::min());}
+    pairSums(g, std::nullopt, least, most); pairs *= std::numeric_limits<lng>::min(); pairSums(extreme, std::nullopt, pairs, pairs);
     for (int i = 2; i < n; i += 2) { g.addEdge(i - 2, i, 0); }
     lll lighter = expected, heavier = expected;
     for (int i = 2; i < n; i += 2) {
@@ -474,6 +675,35 @@ void invalid(const string &probe) {
     if (probe == "directed-prim-dense") { (void)primDense(DenseGraph(directed)); }
     if (probe == "directed-boruvka") { (void)boruvka(directed); }
     if (probe == "directed-linear") { (void)kargerKleinTarjan(directed); }
+    if (probe == "directed-path-sum") { (void)pathMinimumSumAllPairs(directed); }
+    if (probe == "directed-matching") { (void)bottleneckMatchingSum(directed, {0}, {1}); }
+    Graph edge(2); edge.addEdge(0, 1, 1); Lists2 near = plain(edge); Lists pair = lists(edge);
+    if (probe == "vertex-weights") { (void)pathMinimumSumAllPairs(edge, {1}); }
+    if (probe == "lite-vertex-weights") { (void)pathMinimumSumAllPairsLite(near, {1}); }
+    if (probe == "lite-vertex-head") { (void)pathMinimumSumAllPairsLite({{2}, {}}, {1, 1}); }
+    if (probe == "vertex-costs") { (void)kruskalVertexCosts(edge, {1}); }
+    if (probe == "lite-vertex-costs") { (void)kruskalVertexCostsLite(pair, {1}); }
+    if (probe == "lite-vertex-costs-head") { (void)kruskalVertexCostsLite({{{2, 1}}, {}}, {1, 1}); }
+    if (probe == "matching-sizes") { (void)bottleneckMatchingSum(edge, {0}, {}); }
+    if (probe == "matching-first") { (void)bottleneckMatchingSum(edge, {2}, {0}); }
+    if (probe == "matching-second") { (void)bottleneckMatchingSum(edge, {0}, {-1}); }
+    if (probe == "lite-matching-sizes") { (void)bottleneckMatchingSumLite(pair, {0}, {}); }
+    if (probe == "lite-matching-first") { (void)bottleneckMatchingSumLite(pair, {2}, {0}); }
+    if (probe == "lite-matching-second") { (void)bottleneckMatchingSumLite(pair, {0}, {-1}); }
+    if (probe == "complete-forest") { (void)minimumCompleteGraphWeight(Graph(2)); }
+    if (probe == "complete-cycle") { (void)minimumCompleteGraphWeight(make(2, {{0, 1, 1}, {0, 1, 2}})); }
+    if (probe == "complete-triangle") { (void)minimumCompleteGraphWeight(make(4, {{0, 1, 1}, {1, 2, 2}, {2, 0, 3}})); }
+    if (probe == "range-cycle") { (void)pathRangeSumAllPairs(make(3, {{0, 1, 0}, {1, 2, 0}, {2, 0, 0}}), {1, 2, 3}); }
+    if (probe == "directed-vertex-sum") { (void)pathMinimumSumAllPairs(directed, {1, 1}); }
+    if (probe == "directed-vertex-costs") { (void)kruskalVertexCosts(directed, {1, 1}); }
+    if (probe == "directed-components") { (void)kruskalComponents(directed, 1); }
+    if (probe == "matching-first-negative") { (void)bottleneckMatchingSum(edge, {-1}, {0}); }
+    if (probe == "matching-second-end") { (void)bottleneckMatchingSum(edge, {0}, {2}); }
+    if (probe == "lite-matching-first-negative") { (void)bottleneckMatchingSumLite(pair, {-1}, {0}); }
+    if (probe == "lite-matching-second-end") { (void)bottleneckMatchingSumLite(pair, {0}, {2}); }
+    Graph below(2); below.addEdge(0, 1, -5);
+    if (probe == "matching-shared") { (void)bottleneckMatchingSum(below, {0, 1}, {0, 1}); }
+    if (probe == "lite-matching-shared") { (void)bottleneckMatchingSumLite(lists(below), {0, 1}, {0, 1}); }
     if (probe.starts_with("lite-head")) { // a neighbour past the end or below 0
         Lists bad(3); bad[0].push_back({probe.ends_with("negative") ? -1 : 3, 1});
         if (probe.starts_with("lite-head-tree")) { KruskalReconstructionLite tree(bad); } else { (void)kargerKleinTarjanLite(bad); }}
@@ -500,6 +730,8 @@ void invalid(const string &probe) {
         if (probe == "leaf-range-negative") { (void)tree.leafRange(-1); }
         if (probe == "leaf-range-end") { (void)tree.leafRange(5); }
         if (probe == "leaf-range-past") { (void)tree.leafRange(6); }};
+    if (probe == "size-negative") { (void)KruskalReconstruction(path).componentOfSize(-1, 1); }
+    if (probe == "size-end") { (void)KruskalReconstruction(path).componentOfSize(3, 1); }
     if (probe.starts_with("lite-")) { indices(KruskalReconstructionLite(lists(path)), probe.substr(5)); }
     else { indices(KruskalReconstruction(path), probe); }
     throw std::runtime_error("unknown or unasserted precondition=" + probe);}
@@ -511,6 +743,7 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); }}
-        fixtures(); exhaustive(mode); randomCases(mode); heavyFilter(mode); sampledForests(mode); ultrametricCases(mode); printing(); large(mode); sizeBound();
+        fixtures(); exhaustive(mode); randomCases(mode); heavyFilter(mode); sampledForests(mode); pathSums(mode);
+        ultrametricCases(mode); printing(); large(mode); sizeBound();
         std::cout << "PASS MST checks=" << checks << " seed=" << seed << '\n'; return 0;} catch (const std::exception &error) {
         std::cerr << "FAIL MST seed=" << seed << " mode=" << mode << ' ' << error.what() << '\n'; return 1;}}

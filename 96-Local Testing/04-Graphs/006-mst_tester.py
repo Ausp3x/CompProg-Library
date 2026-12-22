@@ -7,6 +7,9 @@ Every small graph uses forest-subset enumeration, minimax/maximin Floyd and
 threshold transitive closure. The F-heavy filter runs on 400, 6000 and 30000
 random forests (quick, full, stress) against forest walks, and the linear forests
 on 20, 500 and 2500 graphs of 8 to 300 vertices against the cycle property;
+the path sums on every small graph against closures and on 30, 400 and 2000
+forests of up to 150 vertices against walks; k-component and vertex cost forests
+against every acyclic edge subset, bottleneck matchings against every pairing;
 ultrametricTree on
 every small matrix over a few values and 60 (400 in full and stress) random
 ones up to n = 60, 700 and 1500. Every mode checks that the union tree accepts
@@ -24,6 +27,10 @@ INDEX = ['bottleneck-negative', 'bottleneck-end', 'bottleneck-first-end', 'bottl
 
 if __name__ == '__main__':
     raise SystemExit(main('006-mst', ['directed-kruskal', 'directed-prim-sparse', 'directed-prim-dense', 'directed-boruvka',
-        'directed-reconstruction', 'directed-linear', 'too-many-nodes', 'ragged', 'lite-ragged',
-        'lite-head-tree', 'lite-head-tree-negative', 'lite-head-linear', 'lite-head-linear-negative',
+        'directed-reconstruction', 'directed-linear', 'directed-path-sum', 'directed-matching', 'too-many-nodes', 'ragged', 'lite-ragged',
+        'vertex-weights', 'lite-vertex-weights', 'lite-vertex-head', 'vertex-costs', 'lite-vertex-costs', 'lite-vertex-costs-head',
+        'matching-sizes', 'matching-first', 'matching-second', 'lite-matching-sizes', 'lite-matching-first', 'lite-matching-second',
+        'size-negative', 'size-end', 'complete-forest', 'complete-cycle', 'complete-triangle', 'range-cycle', 'directed-vertex-sum', 'directed-vertex-costs',
+        'directed-components', 'matching-first-negative', 'matching-second-end', 'matching-shared', 'lite-matching-first-negative',
+        'lite-matching-second-end', 'lite-matching-shared', 'lite-head-tree', 'lite-head-tree-negative', 'lite-head-linear', 'lite-head-linear-negative',
         *INDEX, *['lite-' + p for p in INDEX]]))

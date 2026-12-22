@@ -270,6 +270,7 @@ Copied code (`03-cpp.md`, One API per Operation):
 
 The GR02 sweeps ([sources](00-sources.md#fetched-2026-11-14-gr02)) added `shortestPaths` and `dagLongestPath` to row 05 (user decision 2026-11-14). `shortestPaths` dispatches to `bellmanFord`, `zeroOneBfs` or `dijkstra` only: Dial belongs to row 13, which includes row 05, and the recorded benchmark ([005-shortest_path.md](005-shortest_path.md#benchmarks)) found no density threshold for `dijkstraDense`. The other candidates stay out:
 
+- From the 2026-12-22 sweep ([sources](00-sources.md#fetched-2026-12-22-gr02)), excluded by `01-principles.md` (Priority): Kruskal by relabelling without a DSU, slower than `primSparse`, which needs none either; Fibonacci-heap Prim, whose bound `kargerKleinTarjan` beats. The spanning tree with exactly k marked edges and the minimum-product tree are follow-ups on GR18 for row 52.
 - Prim on a cost oracle (maspypy `mst_prim(N, cost)`, hitonanode `mst_edges`): an implicit-graph engine, a follow-up on GR58 for row 43 beside `implicitBoruvka`.
 - XOR minimum spanning tree (CF888G, named by OI Wiki): a one-problem composition of row 43's `implicitBoruvka`, which stays in row 43 (`02-structure.md`, Tiers and Core Order); a follow-up on GR58.
 - Camerini's O(m) minimum bottleneck spanning tree, Filter-Kruskal, presorted Kruskal and reverse-delete: only Wikipedia names them, no swept catalog; any MST is a bottleneck tree, and `KruskalReconstruction` answers bottleneck queries.

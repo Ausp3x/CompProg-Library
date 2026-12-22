@@ -714,3 +714,27 @@ RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/
 | `14-Web Pages/057-codeforces_me_272e-dima_and_horses.html` | Codeforces 272E: Dima and Horses (codeforces.me copy) | https://codeforces.me/contest/272/problem/E | `9f80d3336988aa4728d8a91c2f4d902601a243147f89f720df1202b94db522a4` | 095: `unfriendlyPartition` |
 | `14-Web Pages/057-boj_9470-strahler.html` | BOJ Strahler 순서 | https://www.acmicpc.net/problem/9470 | `3b365de73d30f5951061e44b3f99f59e140bc9130f3b6a41a643244ccd26cfd7` | 095: `strahlerNumber` |
 | `14-Web Pages/057-qoj_1481-strahler_order.pdf` | QOJ 1481 Strahler Order | https://relia.uk/problem/1481 | `9e87dbdb2888418c8be7392c9c0aedcda40f0dae8eb95cbe9c0215d454d3b338` | 095: `strahlerNumber` |
+
+## Fetched 2026-12-22 (GR02)
+
+Completeness sweep of row 06 (one `@researcher` pass; every statement below read by the session). CSES 3111 is filed under the index re-read above.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/082-atcoder_abc214_d-sum_of_maximum_weights.html` | AtCoder ABC214 D Sum of Maximum Weights | https://atcoder.jp/contests/abc214/tasks/abc214_d | `aacdc3b1094a3a26f2b22a527e80c45d9d149d61338f6bb7fae60ce961a67f2d` | 006: `pathMaximumSumAllPairs` |
+| `14-Web Pages/082-codeforces_me_915f-imbalance_value_of_a_tree.html` | Codeforces 915F Imbalance Value of a Tree | https://codeforces.me/contest/915/problem/F | `ada59cb9c8dcffde6075ef7c7591f628c1200325d67dcaae9d47dbb8a775371c` | 006: `pathRangeSumAllPairs` |
+| `14-Web Pages/082-codeforces_me_437d-the_child_and_zoo.html` | Codeforces 437D The Child and Zoo | https://codeforces.me/contest/437/problem/D | `96f89d7285cb4e266ab08644d4042dc291632f236b34eadf88fc7fa830960729` | 006: `pathMinimumSumAllPairs` (vertex weights) |
+| `14-Web Pages/082-codeforces_me_1213g-path_queries.html` | Codeforces 1213G Path Queries | https://codeforces.me/contest/1213/problem/G | `92f40f9dfa91fa585d769b0eea9f25cd607bbcd2feb1b6f4f983f3b2455e69c4` | 006: `KruskalReconstruction: pairCount` |
+| `14-Web Pages/082-luogu_p15098-dangerous_city.html` | Luogu P15098 [ICPC 2025 LAC] Dangerous City | https://www.luogu.com.cn/problem/P15098 | `1767322cc7d45e819962062bf5f2e0a00c69dff9bd329c58238e4481fe97913f` | 006: `pathMaximumSums` |
+| `14-Web Pages/082-hdu_4424-conquer_a_new_region.html` | HDU 4424 Conquer a New Region | https://acm.hdu.edu.cn/showproblem.php?pid=4424 | `9886fd2442cb457277b49c61e1af6168d63f4ef0d8c686f1e66dacdf59ac2182` | 006: `KruskalReconstruction: bottleneckSums` |
+| `14-Web Pages/082-hdu_3938-portal.html` | HDU 3938 Portal | https://acm.hdu.edu.cn/showproblem.php?pid=3938 | `1fe11dc4c5b1004b0fecd7f90beec4603d582e086eded0cc07e69f56ebc20168` | 006: `KruskalReconstruction: pairCount` |
+| `14-Web Pages/082-hdu_4750-count_the_pairs.html` | HDU 4750 Count The Pairs | https://acm.hdu.edu.cn/showproblem.php?pid=4750 | `8ff225012b2ec98e7da30df937fd0ecdc7b00fd2bb1f40aa3e92863388f4584c` | 006: `KruskalReconstruction: pairCount` |
+| `14-Web Pages/082-atcoder_abc383_e-sum_of_max_matching.html` | AtCoder ABC383 E Sum of Max Matching | https://atcoder.jp/contests/abc383/tasks/abc383_e | `d2463a0aded31c7b5420a2c43303d7023ac1ac00baa709ea6284869b919d81fe` | 006: `bottleneckMatchingSum` |
+| `14-Web Pages/082-kattis_inventing-inventing_test_data.html` | Kattis inventing, Inventing Test Data (IPSC 2008) | https://open.kattis.com/problems/inventing | `8a368975d1436131e37d57015d2f5c347fdff1562a9e67bf4cb988e89bfd3e75` | 006: `minimumCompleteGraphWeight` |
+| `14-Web Pages/082-luogu_p1195-kou_dai_de_tian_kong.html` | Luogu P1195 口袋的天空 | https://www.luogu.com.cn/problem/P1195 | `58fcdcb089e5f489a59e6b14a8654f32f3c1cb768f8cd6bf0f871d805dafcfc7` | 006: `kruskalComponents` |
+| `14-Web Pages/082-leetcode_ca_1168-optimize_water_distribution.html` | LeetCode 1168 Optimize Water Distribution in a Village (leetcode.ca copy) | https://leetcode.ca/all/1168.html | `16de25351ae5aa7b3064538d495dd9aaee534ac17f2f99329763df52bf34fb52` | 006: `kruskalVertexCosts` |
+| `14-Web Pages/082-luogu_p2121-chai_di_tan.html` | Luogu P2121 拆地毯 | https://www.luogu.com.cn/problem/P2121 | `e44df926eeaf2c79a02ad32ae06f30c2caeb0484ae2f5b63edbfe5cf9751d65b` | 006: `kruskalComponentsMaximum` |
+| `14-Web Pages/082-luogu_p3101-ski_course_rating.html` | Luogu P3101 [USACO14JAN] Ski Course Rating G | https://www.luogu.com.cn/problem/P3101 | `ebaf9be102ae9927165c2d380ed0e2b5afc4e60d0d5611b7cb374db62a6f0c35` | 006: `KruskalReconstruction: componentOfSize` |
+| `14-Web Pages/082-ntnu_algo_spanningtree2-spanning_tree.html` | NTNU 演算法筆記, spanning tree | https://web.ntnu.edu.tw/~algo/SpanningTree2.html | `91323f8b6afbb55020f8aa05c3787b089297fedbaf6de448b4693797ad0ecd55` | 006: `KruskalReconstruction: bottleneckTable` (minimum bottleneck path of every pair) |
+| `14-Web Pages/082-luogu_p2619-tree_i.html` | Luogu P2619 Tree I | https://www.luogu.com.cn/problem/P2619 | `06b434411f38dce0c547ba7555dff33ead74a259518f732d48445750960b7b8f` | 052: follow-up on GR18 |
+| `14-Web Pages/082-luogu_p5540-minimum_product_spanning_tree.html` | Luogu P5540 [BalkanOI 2011] timeismoney | https://www.luogu.com.cn/problem/P5540 | `3c085a4f86980b1af7ed0f5455a5514d21a01c22ba8e62817bef03b12532e59e` | 052: follow-up on GR18 |

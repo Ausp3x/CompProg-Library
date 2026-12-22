@@ -2,7 +2,9 @@
 
 #include "../01-Core/01-template.hpp"
 #include "001-graph.hpp"
+#include "../02-Data Structures/000-monoids.hpp"
 #include "../02-Data Structures/001-dsu.hpp"
+#include "../02-Data Structures/004-sparsetable.hpp"
 #include "../06-Miscellaneous/002-customhash.hpp"
 
 // T: O(1); M: O(n)
@@ -32,13 +34,21 @@ namespace mst_detail {
         sort(order.begin(), order.end(), [&](int a, int b) { return edgeLess(g, a, b, maximum); });
         return order;}
 
+    // R: a forest of the optimal weight with k components, or with the fewest when that is more
     template<class G = Graph>
-    SpanningForest kruskal(const G &g, bool maximum) {
+    SpanningForest kruskal(const G &g, bool maximum, int k = 0) {
         assert(!g.directed); DSU dsu(g.n); SpanningForest res; res.components = g.n;
         for (int id : edgeOrder(g, maximum)) {
+            if (res.components == k) { break; }
             auto e = g.edges[id];
             if (dsu.uniteSets(e.u, e.v)) {
                 res.weight += lll(e.w); res.edges.push_back(id); --res.components;}}
+        return res;}
+
+    template<class G = Graph>
+    std::optional<SpanningForest> kruskalComponents(const G &g, bool maximum, int k) {
+        auto res = kruskal(g, maximum, k);
+        if (res.components != k) { return std::nullopt; }
         return res;}
 
     template<class G = Graph>
@@ -192,6 +202,31 @@ namespace mst_detail {
         for (int id = 0; id < m; ++id) {
             if (forest.chosen[id]) { res.weight += lll(g.edges[id].w); res.edges.push_back(id); --res.components; }}
         return res;}
+
+    struct EdgeGraph {
+        int n; bool directed; vector<GraphEdge> edges;
+    };
+
+    // R: the edges of g, each of weight min(a[u], a[v]), max(a[u], a[v]) when maximum
+    template<class G = Graph>
+    EdgeGraph vertexWeighted(const G &g, const vector<lng> &a, bool maximum) {
+        assert(!g.directed && int(a.size()) == g.n); EdgeGraph res{g.n, false, g.edges};
+        for (auto &e : res.edges) { e.w = maximum ? max(a[e.u], a[e.v]) : min(a[e.u], a[e.v]); }
+        return res;}
+
+    template<class G = Graph>
+    bool isForest(const G &g) {
+        DSU dsu(g.n);
+        return std::all_of(g.edges.begin(), g.edges.end(), [&](const GraphEdge &e) { return dsu.uniteSets(e.u, e.v); });}
+
+    // R: pathMaximumSumAllPairs when maximum, else pathMinimumSumAllPairs
+    template<class G = Graph>
+    lll pathSumAllPairs(const G &g, bool maximum) {
+        assert(!g.directed); DSU dsu(g.n); lll res = 0;
+        for (int id : edgeOrder(g, !maximum)) {
+            auto e = g.edges[id]; lll pairs = lll(dsu.size(e.u)) * dsu.size(e.v);
+            if (dsu.uniteSets(e.u, e.v)) { res += pairs * e.w; }}
+        return res;}
 } // namespace mst_detail
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
@@ -268,21 +303,25 @@ struct BottleneckResult {
         out("connected", a.connected); out("empty", a.empty); out("value", a.value); out("edge", a.edge);}
 };
 
-// S: O(m * log(m + 1) + n * log(n + 1)); Q: O(log(n + 1)); M: O(n * log(n + 1))
+// S: O(m * log(m + 1) + n * log(n + 1)); Q: O(log(n + 1)), O(1) for lca and bottleneck; M: O(n * log(n + 1))
 // D: g undirected, n <= (INT_MAX + 1) / 2; R: node i < n is vertex i, i >= n merges child[i] by edge[i]
 struct KruskalReconstruction {
     int n;
     bool maximum;
     vector<array<int, 2>> child;
-    vector<int> parent, edge, leaf_count, depth, root, start, leaves;
+    // jump[u] = an ancestor of u, u at roots, by which every ancestor is O(log(n + 1)) steps away
+    vector<int> parent, edge, leaf_count, depth, root, start, leaves, jump;
     vector<lng> value;
-    vector<vector<int>> up;
+    // joint = over each i the node merging leaves[i] and leaves[i + 1], 0 between two trees
+    SparseTable<Max<int>> joint;
+    // pairs[i] = the vertex pairs the first i merges join
+    vector<lng> pairs;
 
     template<class G = Graph>
     explicit KruskalReconstruction(const G &g, bool maximum = false) : n(g.n), maximum(maximum) {
         assert(!g.directed && 0 <= n && 2 * lng(n) <= lng(INT_MAX) + 1);
         child.assign(n, {-1, -1}); parent.assign(n, -1); edge.assign(n, -1);
-        value.assign(n, 0); leaf_count.assign(n, 1);
+        value.assign(n, 0); leaf_count.assign(n, 1); pairs.assign(1, 0);
         DSU dsu(n); vector<int> top(n); iota(top.begin(), top.end(), 0);
         for (int id : mst_detail::edgeOrder(g, maximum)) {
             auto e = g.edges[id]; int u = dsu.findSet(e.u), v = dsu.findSet(e.v);
@@ -290,29 +329,27 @@ struct KruskalReconstruction {
             int a = top[u], b = top[v], node = int(child.size());
             child.push_back({a, b}); parent.push_back(-1); edge.push_back(id); value.push_back(e.w);
             leaf_count.push_back(leaf_count[a] + leaf_count[b]); parent[a] = parent[b] = node;
+            pairs.push_back(pairs.back() + lng(leaf_count[a]) * leaf_count[b]);
             dsu.uniteSets(u, v); top[dsu.findSet(u)] = node;}
-        int count = int(child.size()), levels = max(1, int(std::bit_width(uint(count))));
-        depth.resize(count); root.resize(count); start.resize(count); leaves.resize(n);
-        up.assign(levels, vector<int>(count));
+        int count = int(child.size()); vector<int> merge(max(n - 1, 0));
+        depth.resize(count); root.resize(count); start.resize(count); leaves.resize(n); jump.resize(count);
         for (int u = count - 1, next = 0; u >= 0; --u) {
             int p = parent[u]; root[u] = p == -1 ? u : root[p]; depth[u] = p == -1 ? 0 : depth[p] + 1;
-            up[0][u] = p == -1 ? u : p;
-            if (p == -1) { start[u] = next; next += leaf_count[u]; }
-            else { start[u] = start[p] + (child[p][0] == u ? 0 : leaf_count[child[p][0]]); }
+            if (p == -1) { jump[u] = u; start[u] = next; next += leaf_count[u]; }
+            else {
+                int a = jump[p], b = jump[a];
+                jump[u] = depth[p] - depth[a] == depth[a] - depth[b] ? b : p;
+                start[u] = start[p] + (child[p][0] == u ? 0 : leaf_count[child[p][0]]);}
             if (u < n) { leaves[start[u]] = u; }
-            for (int j = 1; j < levels; ++j) { up[j][u] = up[j - 1][up[j - 1][u]]; }}}
+            else { merge[start[u] + leaf_count[child[u][0]] - 1] = u; }}
+        joint = SparseTable<Max<int>>(std::move(merge));}
 
     // D: u and v nodes; N: -1 when their trees differ
     int lca(int u, int v) const {
         assert(0 <= u && u < int(child.size()) && 0 <= v && v < int(child.size()));
         if (root[u] != root[v]) { return -1; }
-        if (depth[u] < depth[v]) { swap(u, v); }
-        int delta = depth[u] - depth[v];
-        for (int j = int(up.size()) - 1; j >= 0; --j) { if (delta >> j & 1) { u = up[j][u]; }}
-        if (u == v) { return u; }
-        for (int j = int(up.size()) - 1; j >= 0; --j) {
-            if (up[j][u] != up[j][v]) { u = up[j][u]; v = up[j][v]; }}
-        return up[0][u];}
+        int l = min(start[u], start[v]), r = max(start[u] + leaf_count[u], start[v] + leaf_count[v]) - 1;
+        return l == r ? u : joint.prod(l, r);}
     // D: u and v vertices; R: the least maximum edge over the u-v paths, the greatest minimum edge when maximum
     BottleneckResult bottleneck(int u, int v) const {
         assert(0 <= u && u < n && 0 <= v && v < n);
@@ -322,14 +359,39 @@ struct KruskalReconstruction {
     // D: u a vertex; R: the node whose leaves u reaches by edges <= threshold, >= threshold when maximum
     int componentAt(int u, lng threshold) const {
         assert(0 <= u && u < n);
-        for (int j = int(up.size()) - 1; j >= 0; --j) {
-            int a = up[j][u];
-            if (a >= n && (maximum ? value[a] >= threshold : value[a] <= threshold)) { u = a; }}
-        return u;}
+        return climb(u, [&](int a) { return maximum ? value[a] >= threshold : value[a] <= threshold; });}
+    // D: u a vertex; R: the smallest node above u with at least size vertices below it; N: -1 when its tree has fewer
+    int componentOfSize(int u, int size) const {
+        assert(0 <= u && u < n);
+        if (leaf_count[root[u]] < size) { return -1; }
+        return size <= 1 ? u : parent[climb(u, [&](int a) { return leaf_count[a] < size; })];}
     // T: O(1); M: O(1)
     // R: [l, r), the vertices below node are leaves[l..r)
     pair<int, int> leafRange(int node) const {
         assert(0 <= node && node < int(child.size())); return {start[node], start[node] + leaf_count[node]};}
+    // R: the pairs u < v whose bottleneck value is <= threshold, >= threshold when maximum
+    lng pairCount(lng threshold) const {
+        auto it = std::partition_point(value.begin() + n, value.end(), [&](lng w) { return maximum ? w >= threshold : w <= threshold; });
+        return pairs[it - value.begin() - n];}
+    // T: O(n^2); M: O(n^2)
+    // R: res[u][v] = lca(u, v) for all vertices, so value[res[u][v]] is the bottleneck of u != v joined by a path
+    vector<vector<int>> bottleneckTable() const {
+        vector<vector<int>> res(n, vector<int>(n, -1));
+        for (int u = 0; u < n; ++u) { res[u][u] = u; }
+        for (int node = n; node < int(child.size()); ++node) {
+            auto [a, b] = leafRange(child[node][0]); auto [l, r] = leafRange(child[node][1]);
+            for (int i = a; i < b; ++i) {
+                for (int j = l; j < r; ++j) { res[leaves[i]][leaves[j]] = res[leaves[j]][leaves[i]] = node; }}}
+        return res;}
+    // T: O(n); M: O(n)
+    // R: for each vertex u the sum of bottleneck(u, v).value over the vertices v
+    vector<lll> bottleneckSums() const {
+        vector<lll> res(child.size());
+        for (int u = int(child.size()) - 1; u >= n; --u) {
+            auto [a, b] = child[u];
+            res[a] = res[u] + lll(value[u]) * leaf_count[b]; res[b] = res[u] + lll(value[u]) * leaf_count[a];}
+        res.resize(n);
+        return res;}
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const KruskalReconstruction &a) {
@@ -343,6 +405,13 @@ struct KruskalReconstruction {
             if (u < a.n) { out.node(a.depth[u], "vertex", u); continue; }
             out.node(a.depth[u], std::to_string(u), a.value[u]);
             st.push_back(a.child[u][1]); st.push_back(a.child[u][0]);}}
+
+protected:
+    // D: pred holds on the ancestors of u up to one of them; R: that one, u when it holds on none
+    template<class F>
+    int climb(int u, F pred) const {
+        while (parent[u] != -1 && pred(parent[u])) { u = pred(jump[u]) ? jump[u] : parent[u]; }
+        return u;}
 };
 
 // T: O(n^2); M: O(n * log(n + 1))
@@ -368,3 +437,85 @@ inline std::optional<KruskalReconstruction> ultrametricTree(const vector<vector<
         for (int i = a; i < b; ++i) {
             for (int j = l; j < r; ++j) { if (d[res.leaves[i]][res.leaves[j]] != res.value[u]) { return std::nullopt; }}}}
     return res;}
+
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g undirected; R: sum over connected u < v of the greatest minimum edge of a u-v path, the path's minimum in a tree
+template<class G = Graph>
+lll pathMinimumSumAllPairs(const G &g) { return mst_detail::pathSumAllPairs(g, false); }
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g undirected, a[v] the weight of vertex v; R: as above with the least vertex of a path, its ends included
+template<class G = Graph>
+lll pathMinimumSumAllPairs(const G &g, const vector<lng> &a) {
+    return mst_detail::pathSumAllPairs(mst_detail::vertexWeighted(g, a, false), false);}
+
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g undirected; R: sum over connected u < v of the least maximum edge of a u-v path, the path's maximum in a tree
+template<class G = Graph>
+lll pathMaximumSumAllPairs(const G &g) { return mst_detail::pathSumAllPairs(g, true); }
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g undirected, a[v] the weight of vertex v; R: as above with the greatest vertex of a path, its ends included
+template<class G = Graph>
+lll pathMaximumSumAllPairs(const G &g, const vector<lng> &a) {
+    return mst_detail::pathSumAllPairs(mst_detail::vertexWeighted(g, a, true), true);}
+
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g a forest, a[v] the weight of vertex v; R: sum over connected u < v of the u-v path's greatest a minus its least
+template<class G = Graph>
+lll pathRangeSumAllPairs(const G &g, const vector<lng> &a) {
+    assert(mst_detail::isForest(g));
+    return pathMaximumSumAllPairs(g, a) - pathMinimumSumAllPairs(g, a);}
+
+// T: O(m * log(m + 1) + n * log(n + 1)); M: O(m + n * log(n + 1))
+// D: as KruskalReconstruction; R: res[u] = the sum over v u reaches, u included, of the least maximum a of a u-v path
+template<class G = Graph>
+vector<lll> pathMaximumSums(const G &g, const vector<lng> &a) {
+    auto res = KruskalReconstruction(mst_detail::vertexWeighted(g, a, true)).bottleneckSums();
+    for (int u = 0; u < g.n; ++u) { res[u] += a[u]; }
+    return res;}
+
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g undirected; R: a minimum-weight forest of g with exactly k components; N: nullopt when g has none
+template<class G = Graph>
+std::optional<SpanningForest> kruskalComponents(const G &g, int k) { return mst_detail::kruskalComponents(g, false, k); }
+
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g undirected; R: a maximum-weight forest of g with exactly k components; N: nullopt when g has none
+template<class G = Graph>
+std::optional<SpanningForest> kruskalComponentsMaximum(const G &g, int k) { return mst_detail::kruskalComponents(g, true, k); }
+
+// T: O(n + m * log(m + 1)); M: O(n + m)
+// D: g undirected, n + m <= INT_MAX, n < INT_MAX; R: a least forest, one open vertex each, edge m + v opens v
+template<class G = Graph>
+SpanningForest kruskalVertexCosts(const G &g, const vector<lng> &cost) {
+    assert(!g.directed && int(cost.size()) == g.n && g.n < INT_MAX && g.edges.size() <= size_t(INT_MAX - g.n));
+    int m = int(g.edges.size()); mst_detail::EdgeGraph h{g.n + 1, false, g.edges};
+    for (int v = 0; v < g.n; ++v) { h.edges.push_back({g.n, v, cost[v]}); }
+    auto res = mst_detail::kruskal(h, false);
+    res.components = int(std::count_if(res.edges.begin(), res.edges.end(), [&](int id) { return id >= m; }));
+    return res;}
+
+// T: O(n + k + m * log(m + 1)); M: O(n + m)
+// D: a, b of size k, disjoint or weights >= 0; R: least sum of minimax paths a[i]-b[p[i]] over p; N: nullopt for none
+template<class G = Graph>
+std::optional<lll> bottleneckMatchingSum(const G &g, const vector<int> &a, const vector<int> &b) {
+    assert(!g.directed && a.size() == b.size()); DSU dsu(g.n); lll res = 0; int left = 0;
+    vector<int> extra(g.n);
+    for (int u : a) { assert(0 <= u && u < g.n); ++extra[u]; }
+    for (int u : b) { assert(0 <= u && u < g.n); --extra[u]; }
+    for (int x : extra) { left += max(x, 0); }
+    auto order = mst_detail::edgeOrder(g, false);
+    assert(left == int(a.size()) || order.empty() || g.edges[order[0]].w >= 0);
+    for (int id : order) {
+        auto e = g.edges[id]; int u = dsu.findSet(e.u), v = dsu.findSet(e.v), x = extra[u], y = extra[v];
+        if (!dsu.uniteSets(u, v)) { continue; }
+        int k = max(0, max(min(x, -y), min(-x, y)));
+        res += lll(e.w) * k; left -= k; extra[dsu.findSet(u)] = x + y;}
+    if (left) { return std::nullopt; }
+    return res;}
+
+// T: O(n * log(n + 1)); M: O(n)
+// D: g a tree; R: the least weight of a complete graph on g's vertices with integer weights whose only MST is g
+template<class G = Graph>
+lll minimumCompleteGraphWeight(const G &g) {
+    assert(int(g.edges.size()) == max(g.n - 1, 0) && mst_detail::isForest(g));
+    return pathMaximumSumAllPairs(g) + lll(g.n) * (g.n - 1) / 2 - lll(g.edges.size());}
