@@ -17,7 +17,6 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-import _00_memory_gate
 from _00_cpp_test_runner import Builder, compiler_command
 
 os.environ['CP_TEST_PREFLIGHT'] = '0'  # every mode runs the same checks: a quick pre-flight would run them twice
@@ -26,7 +25,6 @@ _00_memory_cap.ensure()
 
 ROOT = Path(__file__).resolve().parents[2]
 ONLINE = ROOT / "97-Online Testing"
-GRAB_CACHE = "09-Contest Testing/.grab-cache"
 
 
 def require(condition: bool, message: str) -> None:
@@ -129,16 +127,14 @@ def test_expander(temp: Path) -> None:
 
 
 def test_expander_grab(temp: Path) -> None:
-    """The default grab bundler on a temporary library holding the expander, grab, the dependency scanner, the template,
-    debug and DSU headers and a copy of the grab cache (current entries for those headers are reused unchanged)."""
+    """The default grab bundler on a temporary library holding the expander, grab, the dependency scanner and the
+    template, debug and DSU headers, which it indexes itself."""
     library = temp / "grab library"
     online = library / "97-Online Testing"
     for rel in ("97-Online Testing/01-expander.py", "09-Contest Testing/10-grab.py", "09-Contest Testing/_11_search.py", "98-Team Notebook/05-dependencies.py",
                 "01-Core/01-template.hpp", "01-Core/02-debug.hpp", "02-Data Structures/001-dsu.hpp"):
         (library / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, library / rel)
-    if (cache := _00_memory_gate.main_checkout(ROOT) / GRAB_CACHE).is_dir():  # grab's cache: the main checkout's, shared by worktrees
-        shutil.copytree(cache, library / GRAB_CACHE)
     source = online / "src" / "judge" / "dsu.cpp"
     source.parent.mkdir(parents=True)
     text = ('#include "../../../02-Data Structures/001-dsu.hpp"\n\nint main() {\n    int n, q;\n    cin >> n >> q;\n    DSU d(n);\n'

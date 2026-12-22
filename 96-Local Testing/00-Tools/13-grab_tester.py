@@ -61,12 +61,18 @@ error's line, an include adding nothing blanked, non-library include, no include
 aggregates) -> test_bundle_*;
 fallback without libclang (whole closures, unknown name, grab_text, bundle, SKIP message, --find without the index) ->
 test_fallback_*;
-cache (first build writes one file per header and builds each once, reuse builds nothing, an edit rebuilds exactly the
+cache (first build writes one file per header and builds each once, reuse builds nothing, records of two analyses and of two
+texts of a header stay side by side, those unused for KEEP_DAYS are pruned on a write, a header
+edited while it is indexed, undone or not, stops the run and leaves no record, an edit rebuilds exactly the
 headers whose closure holds it, a corrupt file rebuilds that header, build=False reports stale and builds nothing,
 serial jobs from an unregistered module and forked workers once registered in sys.modules, a key changed by every
 analysis constant and helper, libclang's version read even where the bindings declare clang_getClangVersion as
 int (clang 21, Ubuntu 26.04), system-header stamps stored and checked; main_checkout() and the default cache, the main
 checkout's in a linked worktree) -> test_cache_*;
+clang 21 (abbreviated templates whose extents are blanked on any libclang keep hand-counted extents, clang's units and
+their place in a selection; the resource directory ignores the current directory) ->
+test_abbreviated_templates_with_empty_extents, test_resource_dir_ignores_current_directory; a parsed header freed when its
+analysis returns -> test_analyze_frees_translation_unit;
 input types (a template default, inference from the members a template uses: own header first, base members counted,
 a type lacking one skipped; sequences, monoids, detail templates and non-templates none; pruned like dependency structs
 by a whole template (restructure R5) and by a pruned one, a command-line Type::member and in file mode the members the file
@@ -148,6 +154,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -166,6 +173,108 @@ FULL = {'test_repo_dsu', 'test_repo_is_prime', 'test_repo_into_cli'}
 COMPILE_MB, RUN_MB = 2048, 1024
 A, B, U = '02-Data Structures/01-alpha.hpp', '05-Mathematics/01-beta.hpp', '05-Mathematics/02-unrelated.hpp'
 T, D = '01-Core/01-template.hpp', '01-Core/02-debug.hpp'
+
+
+ABBR = '02-Data Structures/26-abbreviated.hpp'
+ABBREVIATED = '''#pragma once
+#include "../01-Core/01-template.hpp"
+struct Abbr { int v;
+public:
+    // comment { ; }
+    static constexpr int multi(auto a,
+        auto b) noexcept { return a + b; }
+    Abbr(auto x, int) : v{int(x)}, w(1) {}
+    int w; bool operator==(auto x) const { return x; } int same(auto x) { return x; }
+    int decl(auto x); int declConst(auto x) const noexcept;
+    auto trail(auto x) const -> decltype(x + 1) { return x; }
+    int lateReq(auto x) requires (sizeof(x) > 1) { return x; }
+    friend int friendDef(Abbr, auto x) { return x; }
+    friend int friendDecl(Abbr, auto x);
+    int dflt(auto x, int y = int{3}) { return y; }
+#if defined(NEVER) || \\
+    defined(NEITHER)
+#else
+    int afterElse(auto x) { return x; }
+#endif
+    template<class T> int headed(T x, auto y) { return y; }
+};
+int Abbr::decl(auto x) { return x; }
+namespace abbr { int inNs(auto x) { return x; } }
+int bodyless(auto x);
+[[gnu::noinline]] int attrFree(auto x) { return x; }
+inline int tryBody(auto x) try { return x; } catch (...) { return 0; }
+inline int pointer(int (*g)(int), auto x) { return g(x); }
+inline int caller() { return attrFree(1); }
+template<class T> struct Gen { int m(auto x); int c(auto x); };
+template<class T>
+int Gen<T>::m(auto x) { return x; }
+template<class T> requires requires(T t) { t + 1; }
+int needs(T x, auto y) { return y; }
+template<int N> struct Num {};
+struct Zero { constexpr operator int() const { return 0; } };
+int before(auto x) requires (sizeof(x) > 1) { return x; }
+Num<Zero{}> braced(auto x) { return {}; }
+int gone(auto x)
+    = delete;
+/* note:
+# 1 */ int noted(auto x) { return x; }
+[[gnu::noinline]]
+int attrLine(auto x) { return x; }
+#define ABBR_MACRO(x) \\
+    (x)
+int afterDefine(auto x) { return x; }
+template<class T> requires requires(T t) { t + 1; }
+struct Con { int q(auto x); };
+template<class T> requires requires(T t) { t + 1; }
+int Con<T>::q(auto x) { return x; }
+template<class T> concept Any = true;
+template<class T> requires Any<T> and requires(T t) { t + 1; }
+struct Alt { int r(auto x); };
+template<class T> requires Any<T> and requires(T t) { t + 1; }
+int Alt<T>::r(auto x) { return x; }
+struct One { int v = 1; };
+Num<One{}
+    .v> member(auto x) { return {}; }
+#define ABBR_DECLARE(n) template<class T> T n(T x);
+ABBR_DECLARE(declared)
+namespace branches {
+inline int twice(int x) {
+#ifdef ABBR_NEVER
+    return x; } }
+#else
+    return x + 1; } }
+#endif
+int afterBranches(auto x) { return x; }
+Num<int{1}
+    xor 1> xored(auto x) { return {}; }
+struct Cells { constexpr int operator[](int i) const { return i; } };
+Num<Cells{}
+    [1]> cell(auto x) { return {}; }
+template<class T> requires Any<T> && requires(T t) { t + 1; }
+struct Both { int s(auto x); };
+template<class T> requires Any<T> && requires(T t) { t + 1; }
+int Both<T>::s(auto x) { return x; }
+template<class T> requires Any<T> || requires(T t) { t + 1; }
+struct Either { int u(auto x); };
+template<class T> requires Any<T> || requires(T t) { t + 1; }
+int Either<T>::u(auto x) { return x; }
+struct Sum2 { int v; friend int operator+(Sum2, auto x) { return x; } };
+template<class T> struct Guided { Guided(T, T); };
+Guided(auto x, auto y) -> Guided<int>;
+int afterGuide(auto x) { return x; }
+'''
+# name -> extents (line, column, end line, end column) counted by hand
+ABBR_EXT = {'multi': [[6, 5, 7, 43]], 'operator==': [[9, 12, 9, 55]], 'same': [[9, 56, 9, 86]], 'trail': [[11, 5, 11, 62]],
+            'lateReq': [[12, 5, 12, 63]], 'friendDef': [[13, 5, 13, 53]], 'dflt': [[15, 5, 15, 51]], 'afterElse': [[19, 5, 19, 40]],
+            'headed': [[21, 5, 21, 60]], 'inNs': [[24, 18, 24, 48]], 'bodyless': [[25, 1, 25, 21]], 'attrFree': [[26, 1, 26, 53]],
+            'tryBody': [[27, 1, 27, 71]], 'pointer': [[28, 1, 28, 59]], 'm': [[30, 32, 30, 45], [31, 1, 32, 36]],
+            'needs': [[33, 1, 34, 37]], 'before': [[37, 1, 37, 58]], 'braced': [[38, 1, 38, 42]], 'gone': [[39, 1, 40, 13]],
+            'noted': [[42, 8, 42, 39]], 'attrLine': [[43, 1, 44, 35]], 'afterDefine': [[47, 1, 47, 38]],
+            'q': [[49, 14, 49, 27], [50, 1, 51, 36]], 'r': [[54, 14, 54, 27], [55, 1, 56, 36]], 'member': [[58, 1, 59, 38]],
+            'declared': [[61, 1, 61, 23]], 'afterBranches': [[69, 1, 69, 40]],
+            'decl': [[10, 5, 10, 21], [23, 1, 23, 37]], 'declConst': [[10, 23, 10, 59]], 'Abbr': [[3, 1, 22, 2], [8, 5, 8, 43]],
+            'xored': [[70, 1, 71, 40]], 'cell': [[73, 1, 74, 37]], 's': [[76, 15, 76, 28], [77, 1, 78, 37]],
+            'u': [[80, 17, 80, 30], [81, 1, 82, 39]], 'operator+': [[83, 22, 83, 70]], 'afterGuide': [[86, 1, 86, 37]]}
 
 
 def load(path, name):
@@ -2150,8 +2259,11 @@ class Cache(Base):
             self.skipTest('SKIP libclang: python3 cannot import clang.cindex')
         self.fx = write_tree(self.tmp / 'lib', FILES)
         self.cache = self.tmp / 'cache'
+        G.analysis_id()  # read once: a later read, after an edit of grab, would file this code's records under the new code's key
+        self.addCleanup(G._ANALYSIS.__setitem__, slice(None), G._ANALYSIS[:])
 
     def index(self, **kw):
+        G.analysis_id()  # reads index_header's source, so before the spy replaces it
         with patch.object(G, "index_header", wraps=G.index_header) as spy:
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
@@ -2180,19 +2292,142 @@ class Cache(Base):
         (self.fx / D).write_text(DEBUG + '// edited\n')
         self.eq(self.index()[1], [B], what='the excluded debug header is in beta\'s closure only')
 
+    def test_cache_versions_side_by_side(self):
+        # worktrees whose headers or grab differ once overwrote each other's records, each run indexing them again
+        G._ANALYSIS.clear()
+        self.index()
+        with patch.object(G, 'KEYWORDS', G.KEYWORDS | {'zz'}):
+            G._ANALYSIS.clear()
+            self.eq(self.index()[1], sorted([A, B, U]), what='another analysis indexes for itself')
+            self.eq(self.index()[1], [], what='and finds its records again')
+        G._ANALYSIS.clear()
+        self.eq(self.index()[1], [], what='the first analysis keeps its records')
+        (self.fx / U).write_text(FILES[U] + '\n')
+        self.eq(self.index()[1], [U], what='an edited header')
+        (self.fx / U).write_text(FILES[U])
+        self.eq(self.index()[1], [], what='the header before the edit keeps its record')
+        self.eq(len(list(self.cache.iterdir())), 7)
+
+    def test_cache_prunes_unused_records(self):
+        self.index()
+        now, day = time.time(), 86400
+        old = {n: self.cache / n for n in ('gone.json', 'killed.12.tmp', 'recent.json', 'notes.txt')}
+        for n, f in old.items():
+            f.write_text('{}')
+            os.utime(f, (now, now - (G.KEEP_DAYS + (-1 if n == 'recent.json' else 1)) * day))
+        mine = [f for f in self.cache.iterdir() if f not in old.values()]
+        used = lambda: len(mine) == 3 and all(f.stat().st_mtime > now - day for f in mine)
+        for kw in ({}, {'build': False}):
+            for f in mine:
+                os.utime(f, (now, now - 2 * day))
+            self.eq(self.index(**kw)[1], [])
+            self.true(used(), kw=kw, what='a used record counts as new')
+        (self.fx / U).write_text(FILES[U] + '\n')
+        self.eq((self.index(build=False)[0].stale, all(f.exists() for f in old.values())), ([U], True), what='without a write nothing is deleted')
+        real = Path.unlink
+
+        def unlink(f, *a, **kw):  # another session pruned the file first
+            real(f, *a, **kw)
+            raise FileNotFoundError(f)
+        with patch.object(G.Path, 'unlink', unlink):
+            self.eq(self.index()[1], [U])
+        self.eq({n for n, f in old.items() if f.exists()}, {'recent.json', 'notes.txt'}, what='unused records and leftovers are gone')
+        self.true(used(), what='used records stay')
+
+    def test_cache_header_edited_while_indexed(self):
+        # a record read from other text than its key names misled this run and every worktree with that text
+        real, whole = G.index_header, {h: FILES[h] for h in (A, U)}
+        more = lambda h: (self.fx / h).write_text(whole[h] + 'inline int addedLater(int x) { return x; }\n')
+
+        def run(at, before, after):
+            def index_header(root, h):
+                if h == at:
+                    before()
+                rec = real(root, h)
+                if h == at:
+                    after()
+                return rec
+            with patch.object(G, 'index_header', index_header), self.assertRaises(G.GrabError) as e:
+                G.Index(self.fx, self.cache, jobs=1, quiet=True)
+            for h, text in whole.items():
+                (self.fx / h).write_text(text)
+            return str(e.exception), self.index()
+        times = lambda h: (os.stat(self.fx / h).st_atime_ns, os.stat(self.fx / h).st_mtime_ns)
+
+        def undo(h):  # as a restored copy does, with the old modification time
+            (self.fx / h).write_text(whole[h])
+            os.utime(self.fx / h, ns=kept[h])
+        no = lambda: None
+        for name, at, before, after, stale in (
+                ('edited', U, lambda: more(U), no, [U]), ('edited after its parse', U, no, lambda: more(U), [U]),
+                ('edited and undone', U, lambda: more(U), lambda: undo(U), [U]), ('deleted', U, no, (self.fx / U).unlink, [U]),
+                ('an include edited and undone', B, lambda: more(A), lambda: undo(A), [B]),
+                ('the cache folder deleted too', U, lambda: more(U), lambda: shutil.rmtree(self.cache), None)):
+            shutil.rmtree(self.cache, ignore_errors=True)
+            kept = {h: times(h) for h in whole}
+            err, (ix, built_, _) = run(at, before, after)
+            self.true(err.endswith(f'{stale[0] if stale else U}: edited while indexed, run again'), name=name, err=err)
+            self.true(set(stale or [U]) <= set(built_) and (stale != [U] or built_ == [U]), name=name, built=built_, what='no record left')
+            self.eq(ix.resolve('addedLater'), [], name=name)
+
     def test_cache_version_with_int_bindings(self):
         # bindings before clang 23 declare clang_getClangVersion as returning int; the key still holds the version string
         f = G.cindex().conf.lib.clang_getClangVersion
         self.addCleanup(setattr, f, 'restype', f.restype)
-        self.addCleanup(G._ANALYSIS.clear)
         for restype in (__import__('ctypes').c_int, f.restype):
             f.restype = restype
             G._ANALYSIS.clear()
             self.true(re.match(r'(\w+ )?clang version \d+\.', G.analysis_id()), restype=restype, got=G.analysis_id()[:60])
 
+    def test_analyze_frees_translation_unit(self):
+        # a closure over the parsed header in analyze's helpers, which refer to each other, kept it until a collection (1.7 GB a worker)
+        import gc
+        unit = G.cindex().TranslationUnit
+        gc.collect()
+        gc.disable()
+        self.addCleanup(gc.enable)
+        G.analyze(str(self.fx), A, [])
+        self.eq(sum(isinstance(o, unit) for o in gc.get_objects()), 0, what='translation units alive after analyze')
+
+    def test_resource_dir_ignores_current_directory(self):
+        # a library name without a directory once found `lib/clang` below the current directory (Ubuntu 26.04, run from /)
+        write_tree(self.tmp, {'lib/clang/99/include/stddef.h': '', 'clang/99/include/stddef.h': ''})
+        want = G.resource_dir()
+        with contextlib.chdir(self.tmp), patch.object(G.cindex().conf.lib, '_name', 'libclang.so'):
+            self.eq(G.resource_dir(), want)
+            with patch.object(G.Path, 'read_text', side_effect=OSError):  # no /proc: only the bare name is left
+                self.eq(G.resource_dir(), [])
+
+    def test_abbreviated_templates_with_empty_extents(self):
+        # clang 21 gives `f(auto x)` an empty extent, clang 23 one that may start late or end early; here every libclang
+        # gives an empty one (a null range, so no tokens either)
+        ci = G.cindex()
+        K, real, text = ci.CursorKind, ci.Cursor.extent.fget, ABBREVIATED.split('\n')
+        blanked = set()
+
+        def extent(c):
+            e = real(c)
+            if c.kind != K.FUNCTION_TEMPLATE and not (c.kind == K.FRIEND_DECL and any(x.kind == K.FUNCTION_TEMPLATE for x in c.get_children())) \
+                    or str(c.location.file) != str(root / ABBR) or e.start.line and text[e.start.line - 1][e.start.column - 1:].startswith(('template', 'ABBR_')):
+                return e
+            blanked.add((c.location.line, c.location.column))
+            return ci.SourceRange()
+        root = write_tree(self.tmp / 'empty', {T: FILES[T], D: FILES[D], ABBR: ABBREVIATED})
+        native, _ = G.analyze(str(root), ABBR, [])
+        with patch.object(ci.Cursor, 'extent', property(extent)):
+            units, _ = G.analyze(str(root), ABBR, [])
+            blank = G.Index(root, None, jobs=1, quiet=True)
+        self.eq(len(blanked), 42, what='every abbreviated template and friend lost its extent')
+        want = sorted((n, e) for n, es in ABBR_EXT.items() for e in es)
+        self.eq(sorted((u['name'], u['ext']) for u in units if u['name'] in ABBR_EXT), want)
+        self.eq(native, units, what='the same units from the extents of this libclang')
+        for ix in (blank, G.Index(root, None, jobs=1, quiet=True)):
+            for name, first, last in (('caller', 26, 29), ('gone', 39, 40), ('attrLine', 43, 44), ('Con', 48, 51), ('Alt', 52, 56)):
+                kept = [l for l in text[first - 1:last] if name != 'caller' or 'attrFree' in l]
+                self.eq(G.grab([name], root, ix), ''.join(l + '\n' for l in kept), name=name, what='the declaration and what it reaches, whole')
+
     def test_cache_key_inputs_and_system_stamps(self):
         graph = G.library(self.fx)
-        self.addCleanup(G._ANALYSIS.clear)
         G._ANALYSIS.clear()
         base = G.key(self.fx, graph, A)
         for name, value in (('PROTOCOL', G.PROTOCOL | {'zz'}), ('EXCLUDED', G.EXCLUDED + ('x.hpp',)), ('CONFIGS', {'scalar': []}),
@@ -2691,12 +2926,14 @@ class Repo(Base):
             self.eq(got, '5 1 9\n', cxx=cxx, what='Max::op through the derived preset')
 
     def test_repo_into_cli(self):
+        # grab says so when it rebuilds records, which another worktree's session may replace in the shared cache meanwhile
+        said = lambda err: re.sub(r'\Agrab: indexing \d+ header\(s\) with libclang\n', '', err)
         f = self.tmp / 'sol.cpp'
         src = ('void solve(int t) {\n    DSU d(3); d.uniteSets(0, 2);\n    cout << d.count() << " " << isPrime(ulng(t)) << "\\n";\n}\n'
                'int main() { solve(7); solve(9); }\n')
         f.write_text(src)
         r = subprocess.run([sys.executable, str(GRAB_PY), '--into', str(f)], capture_output=True, text=True, timeout=600)
-        self.eq((r.returncode, r.stdout, r.stderr), (0, '', f'{f}: block holds DSU, isPrime\n'))
+        self.eq((r.returncode, r.stdout, said(r.stderr)), (0, '', f'{f}: block holds DSU, isPrime\n'))
         text = f.read_text()
         self.true(text.startswith('// grab begin: DSU isPrime\n') and text.endswith('// grab end\n' + src), text=text[:300])
         for cxx in self.compilers():
@@ -2712,7 +2949,7 @@ class Repo(Base):
                 self.eq(build_run(self.tmp, prelude(ROOT) + g.read_text(), cxx, opt='-O2'), '12 3 1\n', cxx=cxx, extra=extra,
                         what='members called on structs the file never names (ShortestPathResult::path) stay')
         r = subprocess.run([sys.executable, str(GRAB_PY), '--no-copy', 'nosuchname_xyz'], capture_output=True, text=True, timeout=600)
-        self.eq((r.returncode, r.stdout, r.stderr), (1, '', "grab: unknown name 'nosuchname_xyz' (try --find)\n"))
+        self.eq((r.returncode, r.stdout, said(r.stderr)), (1, '', "grab: unknown name 'nosuchname_xyz' (try --find)\n"))
 
 
 P = 1000003

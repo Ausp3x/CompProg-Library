@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import bisect
 import concurrent.futures
+import contextlib
 import difflib
 import hashlib
 import importlib.util
@@ -27,6 +28,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +46,7 @@ def main_checkout(root: Path) -> Path:
 
 
 CACHE = main_checkout(ROOT) / Path(__file__).resolve().parent.name / '.grab-cache'
+KEEP_DAYS = 14  # a cached record no run has used for this long is deleted when another is written
 VERSION = 8  # bump when the cached record format changes (the analysis code and libclang's version are hashed in)
 EXCLUDED = ('01-Core/01-template.hpp', '01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp')  # macro headers, copied whole
 TEMPLATE = EXCLUDED[:2]  # what the contest template already holds (Debug Lite replaces debug in a pasted file)
@@ -96,7 +99,7 @@ def resource_dir() -> list[str]:
         pass
     if ci is not None:
         libs.append(Path(ci.conf.lib._name))  # where /proc is missing (macOS)
-    for lib in libs:
+    for lib in filter(Path.is_absolute, libs):  # a bare name (`libclang.so`) would search the current directory
         for base in (lib.parent / 'clang', lib.parent.parent / 'lib' / 'clang'):
             found = sorted(base.glob('*/include/stddef.h'))
             if found:
@@ -165,9 +168,68 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
             K.CXX_BASE_SPECIFIER, K.TYPE_REF, K.TEMPLATE_REF, K.NAMESPACE_REF, K.CXX_FINAL_ATTR}
     SKIP |= {k for k in K.get_all_kinds() if k.is_attribute() or k.is_expression() or k.is_statement()}
 
-    def ext(c):
-        e = c.extent
+    def span(e):
         return [e.start.line, e.start.column, e.end.line, e.end.column]
+
+    lines = Path(path).read_bytes().split(b'\n')
+    tokens, spots = [], []  # the header's tokens without comments and directives and their spans, read when first needed
+
+    def tokenize(unit):
+        last = skip = 0  # the last line of the token before and of the directive before
+        for t in unit.get_tokens(extent=unit.get_extent(path, (0, sum(len(l) + 1 for l in lines) - 1))):
+            spot = span(t.extent)
+            if t.spelling == '#' and spot[0] > max(last, skip):
+                skip = spot[0]
+            if spot[0] <= skip:
+                skip = max(skip, spot[2])
+                while lines[skip - 1].endswith(b'\\'):
+                    skip += 1
+            elif t.kind != ci.TokenKind.COMMENT:
+                tokens.append(t.spelling)
+                spots.append(spot)
+                last = spot[2]
+
+    def abbreviated(c):
+        """Extent of c, an abbreviated function template (`f(auto x)`) or a friend declaring one, for which clang 21 gives
+        an empty extent and clang 23 one without a leading attribute, `template<...>` of its class or `= delete`: from the
+        end of the declaration, brace or access label before its name to its body's end or the token before its `;`."""
+        if not tokens:
+            tokenize(c.translation_unit)  # not tu: a closure over it would keep every parsed header until a garbage collection
+
+        def opening(k):  # of the bracket closed at k; 0 when both branches of an #if close one brace
+            depth = 1
+            while depth and k:
+                k -= 1
+                depth += (tokens[k] in (')', ']', '}')) - (tokens[k] in ('(', '[', '{'))
+            return k
+
+        def inner(k):  # whether the brace closed at k lies in a declaration: `A<B{}>` or a requires-expression
+            o = opening(k) - 1
+            o = opening(o) - 1 if tokens[o] == ')' else o
+            return tokens[k + 1] in ('and', 'or', 'xor', 'bitand', 'bitor', 'not_eq') \
+                or tokens[k + 1:k + 3] != ['[', '['] and not re.match(r'[\w~;}]|::', tokens[k + 1]) \
+                or tokens[o] == 'requires' and tokens[o - 1] in ('requires', '&&', '||', 'and', 'or')
+        name = [s[:2] for s in spots].index([c.location.line, c.location.column])
+        first, end, depth = name, name, 0
+        while first and tokens[first - 1] not in ('{', ';') and not (tokens[first - 1] == '}' and not inner(first - 1)) \
+                and not (tokens[first - 1] == ':' and tokens[first - 2] in ('public', 'protected', 'private')):
+            first = opening(first - 1) if tokens[first - 1] in (')', ']', '}') else first - 1
+        f = next((x for x in c.get_children() if x.kind == K.FUNCTION_TEMPLATE), c)
+        body = next((x for x in f.get_children() if x.kind in (K.COMPOUND_STMT, K.CXX_TRY_STMT)), None)
+        while body is None and end + 1 < len(tokens) and (depth or tokens[end + 1] != ';'):
+            end += 1
+            depth += (tokens[end] in ('(', '[', '{')) - (tokens[end] in (')', ']', '}'))
+        return spots[first][:2] + (span(body.extent) if body else spots[end])[2:]
+
+    def ext(c):
+        e = span(c.extent)
+        f = c if c.kind == K.FUNCTION_TEMPLATE else next((x for x in c.get_children() if x.kind == K.FUNCTION_TEMPLATE), None) if c.kind == K.FRIEND_DECL else None
+        if f is None:
+            return e
+        at = lambda line, col: lines[line - 1][col - 1:]
+        name = IDENT.match(f.spelling)  # not the text there when a macro spells the declaration
+        whole = e[0] and (re.match(rb'(friend\s+)?template\b', at(*e[:2])) or name and not at(c.location.line, c.location.column).startswith(name[0].encode()))
+        return e if whole else abbreviated(c)
 
     def brace(c):
         """Line of the opening brace of a namespace or struct body: the first brace after its name (a requires-clause
@@ -388,21 +450,32 @@ class Index:
         self._text: dict[str, list[str]] = {}
         if self.ci is None:
             return
-        todo, stamps = [], {}
+        todo, edited, stamps = [], [], {}
         fresh = lambda rec: 'system' in rec and all((stamps[f] if f in stamps else stamps.setdefault(f, stamp(f))) == s for f, s in rec['system'].items())
+
+        def state(h):  # of the files h's record is read from: the change time shows an edit even once it is undone
+            try:
+                return [(s.st_size, s.st_mtime_ns, s.st_ctime_ns) for s in (os.stat(root / x) for x in closure(self.graph, h))]
+            except OSError:
+                return None
         for h in self.graph:
             if h in EXCLUDED:
                 continue
+            before = state(h)
             k = key(root, self.graph, h)
-            f = cache / (hashlib.sha256(h.encode()).hexdigest()[:24] + '.json') if cache else None
+            # the key in the name: worktrees whose headers or grab differ share the cache without evicting each other
+            f = cache / f'{hashlib.sha256(h.encode()).hexdigest()[:16]}-{k[:32]}.json' if cache else None
             try:
                 data = json.loads(f.read_text()) if f else None
             except (OSError, ValueError):
                 data = None
             if data and data.get('key') == k and fresh(data['record']):
                 self.records[h] = data['record']
+                with contextlib.suppress(OSError):
+                    if f.stat().st_mtime < time.time() - 86400:
+                        os.utime(f)  # in use: not pruned below
             else:
-                todo.append((h, k, f))
+                todo.append((h, k, f, before))
         self.stale = [] if build else [t[0] for t in todo]
         if not build:
             todo = []
@@ -411,13 +484,22 @@ class Index:
         workers = jobs or min(6, os.cpu_count() or 1)
         forked = len(todo) > 1 and workers > 1 and sys.modules.get(__name__) is not None and 'fork' in multiprocessing.get_all_start_methods()
         with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context('fork')) if forked else _Serial() as pool:
-            for (h, k, f), rec in zip(todo, pool.map(index_header, [root] * len(todo), [t[0] for t in todo])):
+            for (h, k, f, before), rec in zip(todo, pool.map(index_header, [root] * len(todo), [t[0] for t in todo])):
+                if state(h) != before:
+                    edited.append(h)
+                    continue
                 self.records[h] = rec
                 if f:
                     f.parent.mkdir(exist_ok=True)
                     tmp = f.with_suffix(f'.{os.getpid()}.tmp')
                     tmp.write_text(json.dumps({'key': k, 'record': rec}))
                     os.replace(tmp, f)
+        for f in cache.glob('*.*') if cache and todo else ():
+            with contextlib.suppress(OSError):  # another session may prune it first
+                if f.suffix in ('.json', '.tmp') and f.stat().st_mtime < time.time() - KEEP_DAYS * 86400:
+                    f.unlink()
+        if edited:
+            raise GrabError(f'{", ".join(edited)}: edited while indexed, run again')
         self.link()
 
     def link(self):

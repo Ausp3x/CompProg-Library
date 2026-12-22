@@ -720,9 +720,12 @@ class Run(unittest.TestCase):
         short, full = (json.JSONDecoder().raw_decode(r.stdout)[0] for r in runs)  # a capped caller adds a MEMORY line after it
         self.assertEqual(list(short)[:2], ['errors', 'skill_reattach'])
         self.assertEqual([r.returncode for r in runs], [int(bool(short['errors']))] * 2)
+        checks = [r['targets'].pop('full_only_check') for r in (short, full)]  # its row count grows when another session indexes headers between the runs
+        self.assertTrue(all(c.startswith(('checked', 'SKIP')) for c in checks), checks)
         for key in ('optimization_sweep_pending', 'mini_first_pending', 'name_collisions', 'lite_names_pending'):
             self.assertIsInstance(short[key], int, key)
-            self.assertEqual(len(full[key]), short[key], key)
+            if key != 'mini_first_pending' or checks[0] == checks[1]:  # it holds that check's findings
+                self.assertEqual(len(full[key]), short[key], key)
         self.assertEqual({k: v for k, v in full.items() if not isinstance(v, list) or k in ('errors', 'skill_reattach')},
                          {k: v for k, v in short.items() if not isinstance(v, int) or k not in full or not isinstance(full[k], list)})
         tracked = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '-z', '--', '*.md'], cwd=root, capture_output=True, text=True).stdout

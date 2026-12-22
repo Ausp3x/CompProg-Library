@@ -104,7 +104,7 @@ Run from `/tmp`; the tester caps itself. Rows without a date ran on 2026-10-30.
 | `python3 '96-Local Testing/00-Tools/09-setup_tester.py' --mode quick --seed 1` (2026-12-20) | PASS, 95 tests, 12 s, peak 76 MB |
 | `09-setup_tester.py --mode full --seed 1`, and with `CXX=g++-14` `--mode stress --seed 2` (2026-12-20) | PASS, 101 tests each, peak 359 and 357 MB |
 | `python3.11 '96-Local Testing/00-Tools/09-setup_tester.py' --mode full --seed 1` (uv CPython 3.11.17, 2026-12-20) | PASS, 101 tests, 55 s, peak 341 MB |
-| `python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode quick --seed 1` (2026-12-20; `test_home` through `03-consistency.py --home`) | PASS, 26 tests, 48 s, peak 141 MB |
+| `python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full` (2026-12-22, SUP22 follow-up 2: `test_run` no longer compares the row count of the full-only check, which another session can change between its two runs) | PASS, 28 tests, 113 s, peak 153 MB |
 | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS, 171 suites, integration, consistency no errors |
 | `ulimit -c 0; CXX=aarch64-linux-gnu-g++ QEMU_LD_PREFIX=/usr/aarch64-linux-gnu python3 '96-Local Testing/01-run.py' --mode quick` (Arch `aarch64-linux-gnu-gcc` 16.2, qemu-user binfmt) | PASS, 171 suites, arm64 integration (183 headers, AVX2 SKIP), consistency no errors |
 | The six fixed testers, `--mode quick` on x86-64 and on aarch64 under qemu-user, and `--mode full` on g++ and g++-14 (x86-64); `11-rational` also `--mode stress --seed 7` | PASS (rational full peak 676 MB) |
@@ -121,7 +121,7 @@ Run from `/tmp`; the tester caps itself. Rows without a date ran on 2026-10-30.
 ### Limits and Handoffs
 
 - arm64 is checked only by the quick suite of Arch's cross compiler and sysroot under qemu-user, with the Python tooling on the x86-64 host: no native arm64 hardware, no full-mode sanitizer run (Arch packages no aarch64 libasan or libubsan) and no Ubuntu arm64 packages (user decision 2026-12-20).
-- On Ubuntu 26.04 a whole-library grab run fails with an `IndexError` under the clang 21 bindings (follow-up on SUP22), and the reap tester's fixture premise fails where few processes run (follow-up on SUP34).
+- On Ubuntu 26.04 the reap tester's fixture premise fails where few processes run (follow-up on SUP34).
 - The WSL2 and macOS routes of CONTRIBUTING are documented, not run. On WSL2 `/setup-check` probes the systemd memory delegation, the bubblewrap overlay and a clone on a Windows drive; the macOS route's VM setup is not run (user decision 2026-12-20).
 
 ## Merging Pull Requests (SUP19)
