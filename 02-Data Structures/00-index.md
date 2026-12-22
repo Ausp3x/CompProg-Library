@@ -1,6 +1,6 @@
 # 02 Data Structures — Inventory
 
-Scope: this folder owns sequence, set, tree and persistent data-structure engines: DSU families, Fenwick/segment/sparse structures, balanced and implicit trees, heaps, tries over integers, offline range-query engines, dynamic trees and succinct structures. Graphs owns dynamic-connectivity orchestration, HLD and graph adapters; Geometry owns point-facing kd/range/rectangle-union APIs; Strings owns literal-prefix tries; Miscellaneous owns CDQ, parallel binary search, Hilbert ordering, hashing functions, slope trick and the generic undo log; Core owns accelerated bitsets and GF(2) matrices. Contracts, ownership rules and migration obligations are in [00-notes.md](Docs/00-notes.md); the source ledger is [00-sources.md](Docs/00-sources.md).
+Scope: this folder owns sequence, set, tree and persistent data-structure engines: DSU families, Fenwick/segment/sparse structures, balanced and implicit trees, heaps, tries over integers, offline range-query engines, dynamic trees and succinct structures. Graphs owns dynamic-connectivity orchestration, HLD and graph adapters; Geometry owns point-facing kd/range/rectangle-union APIs; Strings owns literal-prefix tries; Miscellaneous owns CDQ, parallel binary search, Hilbert ordering, hashing functions, slope trick and the generic undo log; Core owns accelerated bitsets; Mathematics `016-linear_algebra.hpp` owns the contest GF(2) matrix operations, beside Core `15-bitmatrix.hpp`. Contracts, ownership rules and migration obligations are in [00-notes.md](Docs/00-notes.md); the source ledger is [00-sources.md](Docs/00-sources.md).
 
 ## Monoids
 
@@ -144,7 +144,7 @@ Scope: this folder owns sequence, set, tree and persistent data-structure engine
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `062-xorbasis.hpp` | Advanced | XorBasis (optional insert masks): insert, reduce, contains, represent (masks), size, max, kth, rank, merge, intersection; XorBasisCompanion: rangeXorBasisQuery (offline); PrefixXorBasis (timestamped): ctor, push, n, rangeMax, rangeContains; XorBasis::orthogonalComplement (Core BitMatrix ker) | partial; [evidence](Docs/062-xorbasis.md); missing: XorBasis::orthogonalComplement |
+| `062-xorbasis.hpp` | Advanced | XorBasis (optional insert masks): insert, reduce, contains, represent (masks), size, max, kth, rank, merge, intersection; XorBasisCompanion: rangeXorBasisQuery (offline); PrefixXorBasis (timestamped): ctor, push, n, rangeMax, rangeContains; XorBasis::orthogonalComplement | partial; [evidence](Docs/062-xorbasis.md); missing: XorBasis::orthogonalComplement |
 
 ## Dynamic Trees
 

@@ -8,7 +8,7 @@
 - structured systems: tridiagonal (Thomas), cyclic tridiagonal and banded solves without pivoting;
 - matrix powers and power sums, Sherman–Morrison–Woodbury inverse updates, an incremental `FieldBasis`, and the randomized Freivalds and Schwartz–Zippel checks.
 
-The functions are free and generic over the scalar type `T`, except `determinantMod` and `inverseMod` (`lng` entries). The header depends on `001-mod_arithmetic.hpp` (`gcd64`, `extendedGcd`, `modNorm`) and uses no Barrett/Montgomery and no ISA-specific code. Core `13-matrix.hpp` owns the accelerated matrix type; this header is the scalar duplicate `02-structure.md` (Tiers and Core Order) allows.
+The functions are free and generic over the scalar type `T`, except `determinantMod` and `inverseMod` (`lng` entries). The header depends on `001-mod_arithmetic.hpp` (`gcd64`, `extendedGcd`, `modNorm`) and uses no Barrett/Montgomery and no ISA-specific code. Core `13-matrix.hpp` owns the accelerated matrix type; this header is the contest implementation `02-structure.md` (Tiers and Core Order) requires beside it.
 
 ## Contracts
 
@@ -98,7 +98,7 @@ Common conventions:
 | `algs.cpp`, `algsbetter.cpp` `Matrix`: `eye`, `operator*`, `pow` | `identityMatrix`, `matrixProduct`, `matrixPower` |
 | `algs.cpp`, `algsbetter.cpp` `Matrix::det` (field branch; Euclid branch for non-field `T`) | `determinant`; `determinantMod`, `determinantInteger` |
 | `algs.cpp`, `algsbetter.cpp` `Matrix::solveLin` (empty `Matrix` when inconsistent) | `solveLinearMultiRhs` |
-| `algsbetter.cpp` `minPlusMatrixExp` | not adopted here: a semiring power, Core Matrix `mulSemiring` |
+| `algsbetter.cpp` `minPlusMatrixExp` | not adopted here: a semiring power, Graphs row 012 `fixedLengthShortestPath` |
 | `00-matrix.hpp` `Matrix` arithmetic, `concat`, `FastMatMul` | Core `13-matrix.hpp` (C07); this row keeps `matrixProduct` only |
 | row 16 `gaussJordan` (planned name) | `rref` (user decision 2026-10-28) |
 | row 16 `rank`, `rankReal` (planned names) | `matrixRank`, `matrixRankApprox` (`std::rank` clash) |
@@ -187,8 +187,8 @@ From [00-sources.md](00-sources.md), MA08 sweep: Library Checker `linear_algebra
 
 ## Limits and Handoffs
 
-- The row is `partial`: `solveLinearDetermined` is missing.
-- Hessenberg reduction, characteristic and minimal polynomials, black-box methods and `det(A + x B)` are row 44 and Core Matrix; permanents, Pfaffians, hafnians row 48; Hermite/Smith forms, integer kernels and `modularSolve` row 49; GF(2) Core `15-bitmatrix.hpp`.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- Hessenberg reduction, characteristic and minimal polynomials, black-box methods and `det(A + x B)` are row 44; permanents, Pfaffians, hafnians row 48; Hermite/Smith forms, integer kernels and `modularSolve` row 49; GF(2) matrices are missing operations of this row.
 - `inverse` and `inverseMod` eliminate on the full `[A | I]` width, about 1.5 n^3 multiply-adds instead of the n^3 of an in-place inversion.
 - `tridiagonalSolve`, `cyclicTridiagonalSolve` and `bandedSolve` do not pivot; a nonsingular matrix with a zero leading minor returns `false`, and the caller uses `solveLinear` instead.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

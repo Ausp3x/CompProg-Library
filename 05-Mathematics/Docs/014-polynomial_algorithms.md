@@ -113,7 +113,7 @@ These run the O(n k) recurrences over the `k` nonzero coefficients below `x^n`, 
 - **`fpsComposition(f, g, n)`** returns exactly `n` coefficients of `f(g)`, for any `f` and `g`.
   - When `g[0] = 0`, only `f mod x^n` matters, so `f` is truncated first.
   - Block Horner with blocks of `floor(sqrt(k))` coefficients costs `O(k n + sqrt(k) M(n))`.
-  - This is the scalar duplicate. Core Poly and row 52 own the `O(n log^2 n)` composition.
+  - Row 52 owns the `O(n log^2 n)` composition of the contest folders.
 - **`fpsCompositionalInverse(f, n)`** requires `f[0] = 0`, `f[1] != 0` and a prime field.
   - It returns the unique `g` with `g[0] = 0` and `f(g) = x mod x^n`.
   - Newton `g <- g - (f(g) - x) / f'(g)` doubles the precision, at `O(n^2)` total.
@@ -286,9 +286,9 @@ The MA07 sweep adopted `fpsDiv`, `polyDivLinear`, `polyFromPowerSums`, `polyComp
 
 ## Limits and Handoffs
 
-- The row is `partial`: `fpsNewton` and `LaurentSeries` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `mobiusSubstitution` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. The 2026-12-20 omission sweep returned it to the row on maspypy `composition_f_a_plus_bx_div_c_plus_dx` and TKO `FPS/mobius.hpp`.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `mobiusSubstitution` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. The 2026-12-20 omission sweep returned it to the row on maspypy `composition_f_a_plus_bx_div_c_plus_dx` and TKO `FPS/mobius.hpp`.
 - The dense Newton paths use row 13's `cyclicConvolution`, which takes three transforms per product and reuses none between products: per doubling, 6 length-`2m` transforms for the inverse and about 21 length-`m`-equivalent transforms for exp, where hand-tuned versions need about 5 and 17. The gap was not measured; Core Poly owns the accelerated engine.
-- `fpsComposition` and `fpsCompositionalInverse` are the scalar duplicates. The `O(n log^2 n)` Kinoshita–Li composition and power projection belong to Core Poly and row 52.
+- `fpsComposition` and `fpsCompositionalInverse` are the forms without power projection. The `O(n log^2 n)` Kinoshita–Li composition, its inverse and power projection belong to row 52.
 - `fpsPow` with a rational exponent requires lowest coefficient 1; a general constant needs a `q`-th root from row 11.
 - `cyclotomicPolynomial` does not detect `lng` overflow.
 - The other-moduli cutoffs were measured before row 13's 2026-10-19 change (prime count chosen from the coefficient bound, aliased squares); the next MA07 run re-measures them.

@@ -2853,7 +2853,8 @@
       ],
       "note": "Omission sweep 2026-11-08: implement fpsNewton, mobiusSubstitution in `014-polynomial_algorithms.hpp`. The next run rechecks the probe passes of rows 14, 15 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement LaurentSeries in `014-polynomial_algorithms.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): mobiusSubstitution (`014-polynomial_algorithms.hpp`). Omission sweep 2026-12-20: in `014-polynomial_algorithms.hpp`, implement mobiusSubstitution, iteratedPrefixSum, iteratedDifference, productOfDilations, productOfLinearPowers, sumOfPrefixSuffixProducts, fpsExpSparseRational; mobiusSubstitution returns from the backlog; in `015-linear_recurrence.hpp`, implement nthTermInhomogeneousLinearRecurrence. Omission sweep 2026-12-22 (RE05): implement interpolateDifferencePeriodicSequence, linearRecurrenceKthClustered in `015-linear_recurrence.hpp`; RationalFps, cyclotomicPolynomialTable, prefixSuffixProductCoefficients, subarrayCountsByOnes in `014-polynomial_algorithms.hpp`. Keep `linearRecurrenceKthClustered` only on a measured crossover against one `bostanMori` call per block (`01-principles.md`, Priority).",
       "followups": [
-        "Core-only operations: implement fpsCircular, fpsSin, fpsCos, fpsTan, fpsAsin, fpsAcos, fpsAtan, powerSumsOfValues in `014-polynomial_algorithms.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
+        "Core-only operations: implement fpsCircular, fpsSin, fpsCos, fpsTan, fpsAsin, fpsAcos, fpsAtan, powerSumsOfValues in `014-polynomial_algorithms.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))",
+        "Core-only operations, independent check: implement polyReverse in `014-polynomial_algorithms.hpp`; a contest source names each (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
       ]
     },
     {
@@ -4022,7 +4023,9 @@
       ],
       "note": "SUP26 re-review 2026-11-10: implement solveLinearDetermined in `016-linear_algebra.hpp`. The next run rechecks the probe passes of row 16 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement EsperEstimator, jacobiIteration, gaussSeidelIteration in `016-linear_algebra.hpp`. Omission sweep 2026-11-28: implement booleanProductWitness, booleanProductMinimumWitness in `016-linear_algebra.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): booleanProductWitness, booleanProductMinimumWitness (`016-linear_algebra.hpp`). Omission sweep 2026-12-20: in `016-linear_algebra.hpp`, implement sorIteration, kaczmarzIteration, leastSquares; leastSquares is the scalar Mathematics form beside Core Matrix (02-structure.md, Tiers and Core Order). Omission sweep 2026-12-22 (RE05): implement DynamicMatrixRank, MaxWeightFieldBasis in `016-linear_algebra.hpp`.",
       "followups": [
-        "Core-only operations: implement matrixProductGf2, matrixPowerGf2, matrixRankGf2, determinantGf2, inverseGf2, solveLinearGf2, matrixProductBoolean on packed rows in `016-linear_algebra.hpp` (the five modulo 2 matrix problems of Library Checker); a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
+        "Core-only operations: implement matrixProductGf2, matrixPowerGf2, matrixRankGf2, determinantGf2, inverseGf2, solveLinearGf2, matrixProductBoolean on packed rows in `016-linear_algebra.hpp` (the five modulo 2 matrix problems of Library Checker); a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))",
+        "Core-only operations, independent check: implement transposeGf2, matrixPowerBoolean, qrDecompose, qrSolve, choleskyDecompose, choleskySolve, eigenSymmetric, eigenGeneral, svd, pseudoInverse, conditionNumber, conjugateGradient, rankFactorization in `016-linear_algebra.hpp`; a contest source names each (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))",
+        "Judge under Scope Matching the other algorithms NTNU LinearFunction2.html names, which neither Core nor 02-07 has (power, inverse, Rayleigh quotient and subspace iteration, matrix deflation, NIPALS): adopt each in `016-linear_algebra.hpp` or record why not; found by the independent check of the core-only operations (2026-12-22)"
       ]
     },
     {
@@ -4124,7 +4127,7 @@
         "02-Data Structures/062-xorbasis.hpp"
       ],
       "support_targets": [],
-      "focus": "Incremental GF(2) xor basis with reduced echelon, kth/rank, merge/intersection, timestamped prefix basis for range queries and the offline range-basis sweep; 64-bit words only, Core bitmatrix owns wide matrices.",
+      "focus": "Incremental GF(2) xor basis with reduced echelon, kth/rank, merge/intersection, timestamped prefix basis for range queries and the offline range-basis sweep; 64-bit words only, Mathematics 016 owns wide matrices.",
       "evidence": [
         "02-Data Structures/Docs/062-xorbasis.md"
       ],
@@ -9111,9 +9114,8 @@
       "support_targets": [],
       "focus": "p-adic arithmetic and rational reconstruction.",
       "evidence": [],
-      "note": "SUP38 (R3, 2026-12-15) researched row 43 (05-Mathematics/Docs/00-sources.md, Fetched 2026-12-15): follow-up 1 holds its question on the Core duplicates; fetch the pages the research could read only in summary (Codeforces blogs 73629, 101628, 98386; BOJ 18617; QOJ 8699). Omission sweep 2026-12-20: in `043-rationalreconstruction.hpp`, implement rationalReconstructLeastDenominator.",
+      "note": "SUP38 (R3, 2026-12-15) researched row 43 (05-Mathematics/Docs/00-sources.md, Fetched 2026-12-15): its question on the Core duplicates is settled (user decision 2026-12-22); fetch the pages the research could read only in summary (Codeforces blogs 73629, 101628, 98386; BOJ 18617; QOJ 8699). Omission sweep 2026-12-20: in `043-rationalreconstruction.hpp`, implement rationalReconstructLeastDenominator.",
       "followups": [
-        "SUP38 (R3, 2026-12-15): decide under One API per Operation whether 043 padeApproximant, sumOfRationals and partialFractionSimple stay beside Core 19-poly pade, sumOfRationals and partialFractions, and whether partial fractions with repeated linear factors (Nyaan, yukicoder 1510) join row 43",
         "Core-only operations: implement partialFractions (repeated linear denominators) and sumOfExponentials in `043-rationalreconstruction.hpp`; padeApproximant, sumOfRationals and partialFractionSimple stay beside their Core forms, which settles SUP38's question; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
       ]
     },
@@ -9141,7 +9143,8 @@
       "evidence": [],
       "note": "Omission sweep 2026-11-08: implement bareissDeterminant, bareissRref, hessenbergSolve in `044-determinant_advanced.hpp`. Omission sweep 2026-11-27: implement permutantDeterminant in `044-determinant_advanced.hpp`. Omission sweep 2026-11-28: implement blockLanczosGf2 in `044-determinant_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): bareissDeterminant, bareissRref, permutantDeterminant (`044-determinant_advanced.hpp`). Omission sweep 2026-12-20: in `044-determinant_advanced.hpp`, implement permutantDeterminant, circulantPower, vandermondeInverse, determinantRankOneShift, toeplitzSolve; implement vandermondeSolveTransposed; permutantDeterminant and toeplitzSolve return from the backlog.",
       "followups": [
-        "Core-only operations: implement FrobeniusForm (ctor, pow, polyEval, characteristicPolynomial), diagonalizeTriangular, solveLinearSparse in `044-determinant_advanced.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
+        "Core-only operations: implement FrobeniusForm (ctor, pow, polyEval, characteristicPolynomial), diagonalizeTriangular, solveLinearSparse in `044-determinant_advanced.hpp`; a contest source names each and only Core had it (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))",
+        "Core-only operations, independent check: implement charPolyDivisionFree and solveLinearLanczos (kept beside solveLinearWiedemann for its wider domain) in `044-determinant_advanced.hpp`; a contest source names each (user decision 2026-12-22; 02-structure.md, Tiers and Core Order; sources in 05-Mathematics/Docs/00-sources.md, Fetched 2026-12-22 (Core-Only Operations))"
       ]
     },
     {

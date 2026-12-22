@@ -815,3 +815,10 @@ Landing pull request 5 took most of a day: its gates ran 80 minutes and counted 
 - **Sanitizers for Core.** Integration builds its sanitizer tests only for a Core change, as `05-testing.md` (Package Checks) already had it for packages.
 - **Review Once.** The review and the landing question repeat only after a conflict resolved by hand or a change to library code the pull request uses.
 - **Kept.** Gates stay serial, since parallel ones overload the machine, and without the shared compiler cache, which untrusted code must not reach; `/finish` landings keep their rules.
+
+## 2026-12-22 Contest Algorithms beside Core
+
+The rule said Mathematics "may intentionally duplicate" Core's scalar functionality. The user found it vague, since it named neither what is duplicated nor when, and feared that algorithms were left out because Core has them. They were: the notes left the trigonometric power series, matrix algebra modulo 2 and `diagonalizeTriangular` to Core, and the index re-read accepted Core rows as owners of others.
+
+- **Core Is No Reason.** Every algorithm a contest source names is implemented in `02`–`07`, also when Core has it or is faster, as its own short implementation and never a copy of Core code; only the Core types themselves stay in Core alone (user decision; `02-structure.md`, Tiers and Core Order). `@researcher` and the omission sweep no longer count Core as an owner.
+- **Applied.** The folder notes, the index re-read and the Library Checker map were searched for operations only Core had: 38 joined Mathematics rows 013, 014, 016, 043, 044 and 052, each a follow-up on MA06, MA07, MA08, MA20, MA22 or MA36 (`05-Mathematics/Docs/00-notes.md`, Core-Only Operations 2026-12-22); an independent check found 16 of them, mostly floating-point decompositions. Operations of Core that no contest source is recorded for, such as the hyperbolic series, stay in Core alone.

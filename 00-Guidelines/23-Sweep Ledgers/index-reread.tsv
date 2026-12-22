@@ -202,23 +202,23 @@ MAS	graph/ds/contour_query_range.hpp	owned	04/016
 MAS	graph/ds/range_edge_connected_component_query.hpp	owned	04/026 rangeEdgeComponentCount
 MAS	linalg/adjugate_matrix.hpp	owned	05/016
 MAS	linalg/basis.hpp	owned	05/016
-MAS	linalg/bitset/det.hpp	owned	01/15
-MAS	linalg/bitset/mat_inv.hpp	owned	01/15
-MAS	linalg/bitset/matrix_mul_and_or.hpp	owned	01/15
-MAS	linalg/bitset/matrix_mul_mod_2.hpp	owned	01/15
-MAS	linalg/bitset/matrix_pow.hpp	owned	01/15
-MAS	linalg/bitset/solve_linear.hpp	owned	01/15
+MAS	linalg/bitset/det.hpp	adopted	05/016
+MAS	linalg/bitset/mat_inv.hpp	adopted	05/016
+MAS	linalg/bitset/matrix_mul_and_or.hpp	adopted	05/016
+MAS	linalg/bitset/matrix_mul_mod_2.hpp	adopted	05/016
+MAS	linalg/bitset/matrix_pow.hpp	adopted	05/016
+MAS	linalg/bitset/solve_linear.hpp	adopted	05/016
 MAS	linalg/blackbox/det.hpp	owned	05/044
 MAS	linalg/blackbox/min_poly.hpp	owned	05/044
 MAS	linalg/blackbox/pascal.hpp	owned	05/044
-MAS	linalg/blackbox/solve_linear.hpp	owned	01/17
+MAS	linalg/blackbox/solve_linear.hpp	owned	05/044
 MAS	linalg/blackbox/vandermonde.hpp	owned	05/044
 MAS	linalg/characteristic_poly.hpp	owned	05/044
 MAS	linalg/det.hpp	owned	05/016
 MAS	linalg/det_A_plus_xB.hpp	owned	05/044
-MAS	linalg/diagonalize_triangular_matrix.hpp	omitted	Core jordanForm decision recorded
+MAS	linalg/diagonalize_triangular_matrix.hpp	adopted	05/044
 MAS	linalg/ecottea_matrix_dp.hpp	owned	05/085
-MAS	linalg/frobenius.hpp	owned	01/13
+MAS	linalg/frobenius.hpp	adopted	05/044
 MAS	linalg/hafnian.hpp	owned	05/048
 MAS	linalg/integer_programming.hpp	adopted	05/028
 MAS	linalg/matrix_inv.hpp	owned	05/016
@@ -234,10 +234,10 @@ MAS	linalg/solve_linear_lower.hpp	owned	05/016
 MAS	linalg/solve_linear_real.hpp	owned	05/016
 MAS	linalg/transpose.hpp	owned	06/051
 MAS	linalg/xor/basis.hpp	owned	02/062
-MAS	linalg/xor/mat_inv.hpp	owned	01/15
+MAS	linalg/xor/mat_inv.hpp	adopted	05/016
 MAS	linalg/xor/maximum_weighted_basis.hpp	owned	02/072
-MAS	linalg/xor/solve_linear.hpp	owned	01/15
-MAS	linalg/xor/transpose.hpp	owned	01/15
+MAS	linalg/xor/solve_linear.hpp	adopted	05/016
+MAS	linalg/xor/transpose.hpp	adopted	05/016
 MAS	linalg/xor/vector_space.hpp	owned	02/062
 MAS	mod/max_of_linear_segments.hpp	owned	05/018 minOfModOfLinearSegments
 MAS	mod/min_of_linear_segments.hpp	owned	05/018 minOfModOfLinearSegments
@@ -2294,14 +2294,14 @@ MAS	poly/composed_product.hpp	owned	cited
 MAS	poly/composed_sum.hpp	owned	cited
 MAS	poly/composition.hpp	owned	cited
 MAS	poly/composition_f_1_minus_ex.hpp	owned	cited
-MAS	poly/composition_f_a_plus_bx.hpp	owned	05/040 composition family
+MAS	poly/composition_f_a_plus_bx.hpp	owned	05/014 taylorShift and scaling
 MAS	poly/composition_f_a_plus_bx_div_c_plus_dx.hpp	owned	cited
 MAS	poly/composition_f_ex.hpp	owned	cited
 MAS	poly/composition_f_ex_minus_1.hpp	owned	cited
 MAS	poly/composition_f_log_1_minus_x.hpp	owned	cited
 MAS	poly/composition_f_x_plus_1x.hpp	adopted	05/040
-MAS	poly/compositional_inverse.hpp	owned	05/040 composition family
-MAS	poly/compositional_inverse_old.hpp	owned	05/040 composition family
+MAS	poly/compositional_inverse.hpp	adopted	05/052
+MAS	poly/compositional_inverse_old.hpp	owned	05/014 fpsCompositionalInverse
 MAS	poly/convolution.hpp	owned	cited
 MAS	poly/convolution_all.hpp	owned	05/014 productTree
 MAS	poly/convolution_fft.hpp	owned	05/013 and 01/19 convolution, NTT
@@ -2334,7 +2334,7 @@ MAS	poly/multipoint_evaluation_for_prefix_product.hpp	owned	cited
 MAS	poly/multivar_convolution.hpp	owned	05/050 multivariate convolution
 MAS	poly/multivar_convolution_cyclic.hpp	owned	05/050 multivariate convolution
 MAS	poly/ntt.hpp	owned	05/013 and 01/19 convolution, NTT
-MAS	poly/ntt_doubling.hpp	owned	05/013 and 01/19 convolution, NTT
+MAS	poly/ntt_doubling.hpp	adopted	05/013
 MAS	poly/online/online_convolution.hpp	owned	cited
 MAS	poly/online/online_convolution_garner.hpp	owned	cited
 MAS	poly/online/online_division.hpp	owned	cited
@@ -2361,7 +2361,7 @@ MAS	poly/simd_ntt.hpp	owned	05/013 and 01/19 convolution, NTT
 MAS	poly/slice_rational_fps.hpp	owned	05/014 and 01/19 series and polynomial basics
 MAS	poly/sparse_exp_of_div.hpp	owned	cited
 MAS	poly/sum_of_C_negative.hpp	adopted	05/012
-MAS	poly/sum_of_exp_bx.hpp	owned	01/19 transposedEvalMulti
+MAS	poly/sum_of_exp_bx.hpp	adopted	05/043
 MAS	poly/sum_of_power_of_roots.hpp	owned	05/014 powerSumsOfRoots
 MAS	poly/sum_of_rationals.hpp	owned	cited
 MAS	poly/transposed_ntt.hpp	owned	05/013 and 01/19 convolution, NTT
@@ -2412,11 +2412,11 @@ NYA	fps/fast-multieval.hpp	owned	cited
 NYA	fps/fft2d.hpp	owned	05/013 convolution2d
 NYA	fps/find-p-recursive.hpp	owned	05/051 P-recursive recurrence finding
 NYA	fps/formal-power-series.hpp	owned	05/014, 05/015, 01/19 series basics
-NYA	fps/fps-circular.hpp	owned	05/013 and 05/050 cyclic convolution
-NYA	fps/fps-composition-fast-old.hpp	owned	05/040 composition and inverse
-NYA	fps/fps-composition-old.hpp	owned	05/040 composition and inverse
-NYA	fps/fps-composition.hpp	owned	05/040 composition and inverse
-NYA	fps/fps-compositional-inverse.hpp	owned	05/040 composition and inverse
+NYA	fps/fps-circular.hpp	adopted	05/014
+NYA	fps/fps-composition-fast-old.hpp	owned	05/014 fpsComposition; 05/052 compositionByProjection
+NYA	fps/fps-composition-old.hpp	owned	05/014 fpsComposition; 05/052 compositionByProjection
+NYA	fps/fps-composition.hpp	owned	05/014 fpsComposition; 05/052 compositionByProjection
+NYA	fps/fps-compositional-inverse.hpp	adopted	05/052
 NYA	fps/fps-famous-series.hpp	owned	cited
 NYA	fps/fps-fraction.hpp	adopted	05/014
 NYA	fps/fps-sqrt.hpp	owned	05/014, 05/015, 01/19 series basics
@@ -2433,7 +2433,7 @@ NYA	fps/newton-method.hpp	owned	cited
 NYA	fps/nth-term.hpp	owned	cited
 NYA	fps/ntt-friendly-fps.hpp	owned	05/014, 05/015, 01/19 series basics
 NYA	fps/online-fps.hpp	owned	cited
-NYA	fps/partial-fraction-decomposition.hpp	owned	cited
+NYA	fps/partial-fraction-decomposition.hpp	adopted	05/043
 NYA	fps/pascal-matrix.hpp	owned	05/044 blackBoxPascal
 NYA	fps/polynomial-gcd.hpp	owned	05/014, 05/015, 01/19 series basics
 NYA	fps/polynomial-interpolation.hpp	owned	05/022 multipoint, interpolation, shift
@@ -2443,7 +2443,7 @@ NYA	fps/sample-point-shift.hpp	owned	05/022 multipoint, interpolation, shift
 NYA	fps/sparse-fps.hpp	owned	05/014 sparse series operations
 NYA	fps/stirling-matrix.hpp	owned	cited
 NYA	fps/sum-of-exponential-times-poly.hpp	owned	05/038 polynomial times exponential sums
-NYA	fps/taylor-shift.hpp	owned	01/19 Taylor shift
+NYA	fps/taylor-shift.hpp	owned	05/014 taylorShift
 NYA	game/surreal-number.hpp	owned	cited
 NYA	internal/internal-math.hpp	owned	05/001 gcd; 05/009 inverse
 NYA	math-fast/binary-search.hpp	omitted	fast_bs form; recorded infra note
@@ -2494,11 +2494,11 @@ NYA	math/two-square.hpp	owned	cited
 NYA	matrix/black-box-linear-algebra.hpp	owned	cited
 NYA	matrix/characteristric-polynomial.hpp	owned	05/044 characteristic polynomial
 NYA	matrix/determinant-arbitrary-mod.hpp	owned	05/016 determinant for any modulus
-NYA	matrix/f2-matrix.hpp	owned	01/15 bit matrix
+NYA	matrix/f2-matrix.hpp	adopted	05/016
 NYA	matrix/gauss-elimination.hpp	owned	01/13 and 05/016 dense matrix algebra
 NYA	matrix/hafnian.hpp	owned	05/048 hafnian
 NYA	matrix/inverse-matrix.hpp	owned	01/13 and 05/016 dense matrix algebra
-NYA	matrix/linear-equation-hashmap.hpp	owned	01/17 sparseGauss
+NYA	matrix/linear-equation-hashmap.hpp	adopted	05/044
 NYA	matrix/linear-equation.hpp	owned	01/13 and 05/016 dense matrix algebra
 NYA	matrix/matrix-fast.hpp	owned	01/13 and 05/016 dense matrix algebra
 NYA	matrix/matrix-tree.hpp	owned	05/023 matrix-tree theorem
@@ -2614,8 +2614,8 @@ EI	math/fps/berlekamp-massey.hpp	owned	01/19 and 05/015 linear recurrences
 EI	math/fps/bernoulli.hpp	owned	cited
 EI	math/fps/binomial-prefix-sum.hpp	owned	cited
 EI	math/fps/coeff-of-rational-function.hpp	owned	cited
-EI	math/fps/composition-of-formal-power-series.hpp	owned	05/040 composition and inverse
-EI	math/fps/compositional-inverse-of-formal-power-series.hpp	owned	05/040 composition and inverse
+EI	math/fps/composition-of-formal-power-series.hpp	owned	05/014 fpsComposition; 05/052 compositionByProjection
+EI	math/fps/compositional-inverse-of-formal-power-series.hpp	adopted	05/052
 EI	math/fps/count-subset-sum.hpp	owned	05/012 subsetSumCount
 EI	math/fps/enumerate-coefficients-of-powers.hpp	owned	05/052 powerProjection
 EI	math/fps/eulerian.hpp	owned	05/012 and 05/005 famous counting sequences
@@ -2630,8 +2630,8 @@ EI	math/fps/stirling-first.hpp	owned	05/012 and 05/005 famous counting sequences
 EI	math/fps/stirling-second.hpp	owned	05/012 and 05/005 famous counting sequences
 EI	math/fps/subproduct-tree.hpp	owned	cited
 EI	math/matrix/binary-basis.hpp	owned	cited
-EI	math/matrix/matrix.hpp	owned	01/13 matrix
-EI	math/matrix/square-matrix.hpp	owned	01/13 matrix
+EI	math/matrix/matrix.hpp	owned	05/016
+EI	math/matrix/square-matrix.hpp	owned	05/016
 EI	math/number-theory/convert-base.hpp	owned	cited
 EI	math/number-theory/divisor.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
 EI	math/number-theory/enumerate-primes.hpp	owned	05/001-008, 05/018, 05/031 elementary number theory
@@ -2678,13 +2678,13 @@ HIT	linear_algebra_matrix/f2_linear_space.hpp	owned	cited
 HIT	linear_algebra_matrix/hafnian.hpp	owned	05/048 hafnian and pfaffian
 HIT	linear_algebra_matrix/hessenberg_reduction.hpp	owned	cited
 HIT	linear_algebra_matrix/hessenberg_system.hpp	owned	cited
-HIT	linear_algebra_matrix/levinson.hpp	owned	01/13 toeplitzSolve
+HIT	linear_algebra_matrix/levinson.hpp	owned	05/044 toeplitzSolve
 HIT	linear_algebra_matrix/linalg_bitset.hpp	owned	01/13, 01/15, 05/016 matrix algebra
 HIT	linear_algebra_matrix/linalg_longlong.hpp	owned	01/13, 01/15, 05/016 matrix algebra
 HIT	linear_algebra_matrix/matrix.hpp	owned	01/13, 01/15, 05/016 matrix algebra
 HIT	linear_algebra_matrix/pfaffian.hpp	owned	05/048 hafnian and pfaffian
 HIT	linear_algebra_matrix/system_of_linear_equations.hpp	owned	01/13, 01/15, 05/016 matrix algebra
-HIT	linear_algebra_matrix/upper_triangular_matrix.hpp	owned	01/13 static matrix, special case
+HIT	linear_algebra_matrix/upper_triangular_matrix.hpp	owned	02/000 MatrixProduct, narrower
 HIT	modint.hpp	owned	cited
 HIT	number/acl_modint.hpp	owned	01/03-08 modint types
 HIT	number/arithmetic_cumsum.hpp	adopted	05/032
@@ -2761,11 +2761,11 @@ SUI	library/linear_algebra/characteristic_polynomial.hpp	owned	05/044 characteri
 SUI	library/linear_algebra/circulant_matrix.hpp	owned	cited
 SUI	library/linear_algebra/count_spanning_trees.hpp	owned	05/023 matrix-tree theorem
 SUI	library/linear_algebra/gaussian_elimination.hpp	owned	01/13 and 05/016 dense matrix algebra
-SUI	library/linear_algebra/gaussian_elimination_f2.hpp	owned	01/15 bit matrix
+SUI	library/linear_algebra/gaussian_elimination_f2.hpp	adopted	05/016
 SUI	library/linear_algebra/hafnian.hpp	owned	05/048 hafnian
 SUI	library/linear_algebra/hessenberg_reduction.hpp	owned	cited
 SUI	library/linear_algebra/matrix.hpp	owned	01/13 and 05/016 dense matrix algebra
-SUI	library/linear_algebra/matrix_f2.hpp	owned	01/15 bit matrix
+SUI	library/linear_algebra/matrix_f2.hpp	adopted	05/016
 SUI	library/linear_algebra/xor_base.hpp	owned	cited
 SUI	library/math/array_set_power_series.hpp	owned	05/066 set power series
 SUI	library/math/bigint.hpp	owned	01/09 bigint
@@ -2817,9 +2817,9 @@ SUI	library/number/util.hpp	infra	small integer helpers, 05/001
 SUI	library/polynomial/array_fps_naive.hpp	owned	05/014 and 01/19 series basics
 SUI	library/polynomial/berlekamp_massey.hpp	owned	01/19 and 05/015 linear recurrences
 SUI	library/polynomial/bostan_mori.hpp	owned	01/19 and 05/015 linear recurrences
-SUI	library/polynomial/compose.hpp	owned	05/040 composition and inverse
+SUI	library/polynomial/compose.hpp	owned	05/014 fpsComposition; 05/052 compositionByProjection
 SUI	library/polynomial/compose_exp.hpp	owned	cited
-SUI	library/polynomial/compose_inv.hpp	owned	05/040 composition and inverse
+SUI	library/polynomial/compose_inv.hpp	owned	05/014 fpsCompositionalInverse
 SUI	library/polynomial/convert_to_newton_basis.hpp	owned	05/022 Newton interpolation basis
 SUI	library/polynomial/formal_power_series.hpp	owned	05/014 and 01/19 series basics
 SUI	library/polynomial/formal_power_series_relaxed.hpp	owned	cited
@@ -2867,8 +2867,8 @@ TKO	Convolution/subset.hpp	adopted	05/066
 TKO	FPS/arbitraryfps.hpp	owned	05/014, 05/022, 01/19 series basics
 TKO	FPS/berlekampmassey.hpp	owned	01/19 and 05/015 linear recurrences
 TKO	FPS/compexp.hpp	owned	cited
-TKO	FPS/compinv.hpp	owned	05/040 composition and inverse
-TKO	FPS/composition.hpp	owned	05/040 composition and inverse
+TKO	FPS/compinv.hpp	adopted	05/052
+TKO	FPS/composition.hpp	owned	05/014 fpsComposition; 05/052 compositionByProjection
 TKO	FPS/derivation-comp.hpp	adopted	05/040
 TKO	FPS/eulertransform.hpp	owned	cited
 TKO	FPS/factlarge.hpp	owned	05/037 fast factorial
@@ -2879,7 +2879,7 @@ TKO	FPS/fps.hpp	owned	05/014, 05/022, 01/19 series basics
 TKO	FPS/halfgcd.hpp	owned	05/014, 05/022, 01/19 series basics
 TKO	FPS/incseqcount.hpp	owned	05/067 bounded monotone sequences
 TKO	FPS/interpolate.hpp	owned	05/022 multipoint, interpolation, shift
-TKO	FPS/middle-product.hpp	owned	01/19 middle product
+TKO	FPS/middle-product.hpp	owned	05/013 middleProduct
 TKO	FPS/mobius.hpp	owned	cited
 TKO	FPS/multieval.hpp	owned	05/022 multipoint, interpolation, shift
 TKO	FPS/nthterm.hpp	owned	01/19 and 05/015 linear recurrences
@@ -2893,7 +2893,7 @@ TKO	FPS/resultant.hpp	owned	cited
 TKO	FPS/samplepointshift.hpp	owned	05/022 multipoint, interpolation, shift
 TKO	FPS/sumofRationals.hpp	owned	cited
 TKO	FPS/sumofpolyexp.hpp	owned	05/038 polynomial and exponential sums
-TKO	FPS/sumofpowers.hpp	owned	01/19 transposedEvalMulti
+TKO	FPS/sumofpowers.hpp	adopted	05/014
 TKO	Math/F2vector.hpp	owned	02/062 linear basis over GF(2)
 TKO	Math/algebra.hpp	infra	algebra wrappers
 TKO	Math/bbla.hpp	owned	05/044 black-box, characteristic, linear determinant
@@ -3000,7 +3000,7 @@ OI	math/linear-algebra/determinant.md	owned	05/016 and 01/13 elimination, determ
 OI	math/linear-algebra/diagonalization.md	owned	05/044 and 01/13 characteristic polynomial, Hessenberg
 OI	math/linear-algebra/elementary-operations.md	infra	definitions, no operation
 OI	math/linear-algebra/index.md	owned	cited
-OI	math/linear-algebra/jordan.md	owned	01/13 jordanForm; Smith form in the backlog
+OI	math/linear-algebra/jordan.md	omitted	definitions and theorems, no algorithm (05 notes, Core-Only Operations 2026-12-22); Smith form in the backlog
 OI	math/linear-algebra/linear-mapping.md	infra	definitions, no operation
 OI	math/linear-algebra/matrix.md	owned	cited
 OI	math/linear-algebra/product.md	owned	03 vector products and 01/13
@@ -3051,10 +3051,10 @@ OI	math/numerical/interp.md	owned	cited
 OI	math/numerical/newton.md	owned	cited
 OI	math/order-theory.md	owned	cited
 OI	math/permutation.md	owned	cited
-OI	math/poly/comp-rev.md	owned	05/040 composition and inverse
+OI	math/poly/comp-rev.md	owned	05/014 and 05/052 composition and inverse
 OI	math/poly/czt.md	owned	cited
 OI	math/poly/egf.md	owned	cited
-OI	math/poly/elementary-func.md	owned	cited
+OI	math/poly/elementary-func.md	adopted	05/014
 OI	math/poly/fft.md	owned	05/013 fft
 OI	math/poly/fundamental.md	owned	05/029 polyRootsApprox; quadratic factoring is a second implementation
 OI	math/poly/fwt.md	owned	cited

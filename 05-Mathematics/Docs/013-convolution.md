@@ -248,7 +248,7 @@ Adopted by the MA06 sweep: `convolution` (dispatcher), `nttDoubling` and `convol
 - `convolutionFft` returns unrounded doubles. Exactness beyond the KACTL bound is not claimed. Exact integer products use `convolutionLong`/`convolutionU128`.
 - `convolutionLarge` memory is about `(n/B + m/B + 1) * 2B` words of `M` plus the result; with 998244353 and `2^24 x 2^24` that is about 550 MB.
 - Root tables are static and grow monotonically; they are not thread-safe. The CRT path keeps one pair per prime it used, sized by its largest transform (up to `2^27` entries for 2013265921 when `n + m - 1` exceeds `2^24`).
-- Rejected candidates are in [00-notes.md](00-notes.md), MA06 research decisions. Core Poly owns FPS operations; rows 14, 52, 53 and 65 own product trees, relaxed, semiring and specialized convolutions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA06 research decisions. Rows 14, 52, 53 and 65 own FPS operations with product trees, relaxed, semiring and specialized convolutions.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

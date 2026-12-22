@@ -106,7 +106,7 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 ## Limits and Handoffs
 
 - Every result is Θ(n^2) memory; n ≈ 5000 already needs 500 MB for `AllPairsResult`.
-- The min-plus product should move to Core Matrix `mulSemiring` once that planned operation is verified (follow-up for the Core Matrix package).
+- The min-plus product stays here, beside Core Matrix `mulSemiring` (`02-structure.md`, Tiers and Core Order).
 - Bitset transitive closure and the minimum-weight cycle belong to rows 40 and 68.
 
 ## Aliases

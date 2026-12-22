@@ -15087,7 +15087,8 @@
       "bytes": 29902,
       "sha256": "9a713d1e224dc964fe8cd3c8c8e3e9ebb03a043dd732aff1b47146bafe39f97e",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -30745,7 +30746,8 @@
       "bytes": 2778,
       "sha256": "e06fc265d9df883490721f89cb846a44fb7673e8b9b60ef2a902c7bbf7ec491d",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -35904,6 +35906,336 @@
       "sha256": "3c085a4f86980b1af7ed0f5455a5514d21a01c22ba8e62817bef03b12532e59e",
       "cited_in": [
         "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_poly_ntt_doubling-ntt_doubling.hpp",
+      "title": "maspypy/library poly/ntt_doubling.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/poly/ntt_doubling.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/poly/ntt_doubling.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 1089,
+      "sha256": "a8d7bab67930f53bf7e54a58a7ffa53436614e61d822ce58b7cd9462534b449e",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_nyaannyaan_fps_fps_circular-fps_circular.hpp",
+      "title": "NyaanNyaan/library fps/fps-circular.hpp (commit b3981ad)",
+      "source_page": "https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/fps/fps-circular.hpp",
+      "download_url": "https://raw.githubusercontent.com/NyaanNyaan/library/b3981adc80a800b2584980b01821324ea6c77183/fps/fps-circular.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 2824,
+      "sha256": "1f34fe19aadf6279f182cb9fe37d4d408c24868e70b5d2a54083c1aaa16f73cc",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_oi_wiki_math_poly_elementary_func-elementary_func.md",
+      "title": "OI-wiki/OI-wiki docs/math/poly/elementary-func.md (commit baa9908)",
+      "source_page": "https://github.com/OI-wiki/OI-wiki/blob/baa9908b188de0020c7ce2a9e37b1e5b24b18f8f/docs/math/poly/elementary-func.md",
+      "download_url": "https://raw.githubusercontent.com/OI-wiki/OI-wiki/baa9908b188de0020c7ce2a9e37b1e5b24b18f8f/docs/math/poly/elementary-func.md",
+      "downloaded": "2026-12-22",
+      "bytes": 14369,
+      "sha256": "da492c3ae73b487c372c6c0b0d90137a565fcd95b86285100e5d58cf7035a804",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_tko919_fps_sumofpowers-sumofpowers.hpp",
+      "title": "tko919/library FPS/sumofpowers.hpp (commit 7673e9a)",
+      "source_page": "https://github.com/tko919/library/blob/7673e9ad92b2adc09b6113a6753a25eb5eeedb89/FPS/sumofpowers.hpp",
+      "download_url": "https://raw.githubusercontent.com/tko919/library/7673e9ad92b2adc09b6113a6753a25eb5eeedb89/FPS/sumofpowers.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 407,
+      "sha256": "f95230982f7c14461ef5575be29a6a16dfec28a4d7c89ce7c1b858a3077fcbda",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_suisen_cp_linear_algebra_matrix_f2-matrix_f2.hpp",
+      "title": "suisen-cp/cp-library-cpp library/linear_algebra/matrix_f2.hpp (commit c49e847)",
+      "source_page": "https://github.com/suisen-cp/cp-library-cpp/blob/c49e847ae29ed11510ad9cd7713f5ec77ddf20b1/library/linear_algebra/matrix_f2.hpp",
+      "download_url": "https://raw.githubusercontent.com/suisen-cp/cp-library-cpp/c49e847ae29ed11510ad9cd7713f5ec77ddf20b1/library/linear_algebra/matrix_f2.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 5133,
+      "sha256": "234908b54effa54c63b2b79e7c567b3de50a36c090414c07260817fa1b825cb1",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_nyaannyaan_matrix_f2_matrix-f2_matrix.hpp",
+      "title": "NyaanNyaan/library matrix/f2-matrix.hpp (commit b3981ad)",
+      "source_page": "https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/matrix/f2-matrix.hpp",
+      "download_url": "https://raw.githubusercontent.com/NyaanNyaan/library/b3981adc80a800b2584980b01821324ea6c77183/matrix/f2-matrix.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 2998,
+      "sha256": "c7f7b3601c0a1095fa1a0e22f309dac04fac7050320c7f681232754ac72f07ca",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_linalg_bitset_matrix_pow-matrix_pow.hpp",
+      "title": "maspypy/library linalg/bitset/matrix_pow.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/linalg/bitset/matrix_pow.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/linalg/bitset/matrix_pow.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 443,
+      "sha256": "01ea9daabc9c03a832683cba7097f39844029368027e71cafa6ae98679feca77",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_linalg_bitset_solve_linear-solve_linear.hpp",
+      "title": "maspypy/library linalg/bitset/solve_linear.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/linalg/bitset/solve_linear.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/linalg/bitset/solve_linear.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 996,
+      "sha256": "0eeb9ad8b295dd256fad07d5117081d0db6b3b593640994ff7671c0f548761b9",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_linalg_bitset_matrix_mul_and_or-matrix_mul_and_or.hpp",
+      "title": "maspypy/library linalg/bitset/matrix_mul_and_or.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/linalg/bitset/matrix_mul_and_or.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/linalg/bitset/matrix_mul_and_or.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 1010,
+      "sha256": "00b952c588b04171bad84c3bdeeeb0692cf8769c85c037753cfd6709e4f34e6d",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_poly_sum_of_exp_bx-sum_of_exp_bx.hpp",
+      "title": "maspypy/library poly/sum_of_exp_bx.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/poly/sum_of_exp_bx.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/poly/sum_of_exp_bx.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 460,
+      "sha256": "b406593256ddbf4cfd7bb451156d30076e1708458fcf07258af30841f00aef1f",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_linalg_frobenius-frobenius.hpp",
+      "title": "maspypy/library linalg/frobenius.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/linalg/frobenius.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/linalg/frobenius.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 3915,
+      "sha256": "b6f7612211e6eb74988e873691c2f7b57fd1f9b65eed1d4657f378f81c446302",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_linalg_diagonalize_triangular_matrix-diagonalize_triangular_matrix.hpp",
+      "title": "maspypy/library linalg/diagonalize_triangular_matrix.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/linalg/diagonalize_triangular_matrix.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/linalg/diagonalize_triangular_matrix.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 1141,
+      "sha256": "b3d42494eb4f0345bd5de35d353da802a92bdd767882b975b1149583ba282f83",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_nyaannyaan_matrix_linear_equation_hashmap-linear_equation_hashmap.hpp",
+      "title": "NyaanNyaan/library matrix/linear-equation-hashmap.hpp (commit b3981ad)",
+      "source_page": "https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/matrix/linear-equation-hashmap.hpp",
+      "download_url": "https://raw.githubusercontent.com/NyaanNyaan/library/b3981adc80a800b2584980b01821324ea6c77183/matrix/linear-equation-hashmap.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 1567,
+      "sha256": "e8bdf7f512ccad6b8f7aab68b33fb47439b5dd36750c599756cf681e6041ac6b",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_poly_compositional_inverse-compositional_inverse.hpp",
+      "title": "maspypy/library poly/compositional_inverse.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/poly/compositional_inverse.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/poly/compositional_inverse.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 2432,
+      "sha256": "f45544a4a6ef4d64eb148c4f3f468bb813a717e3616ff4c7a45d9ba53c3f7b64",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_spaghetti_source_math_matrix_double-matrix_double.cc",
+      "title": "spaghetti-source/algorithm math/matrix_double.cc (commit c577f7b)",
+      "source_page": "https://github.com/spaghetti-source/algorithm/blob/c577f7b76fa729f940177a6b9a9540d63621dcb8/math/matrix_double.cc",
+      "download_url": "https://raw.githubusercontent.com/spaghetti-source/algorithm/c577f7b76fa729f940177a6b9a9540d63621dcb8/math/matrix_double.cc",
+      "downloaded": "2026-12-22",
+      "bytes": 9320,
+      "sha256": "82eb61e663c9e16e5cd495a34bf7546bfbff2dee37c115426acb03e6ea0314ef",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_spaghetti_source_math_matrix_bool-matrix_bool.cc",
+      "title": "spaghetti-source/algorithm math/matrix_bool.cc (commit c577f7b)",
+      "source_page": "https://github.com/spaghetti-source/algorithm/blob/c577f7b76fa729f940177a6b9a9540d63621dcb8/math/matrix_bool.cc",
+      "download_url": "https://raw.githubusercontent.com/spaghetti-source/algorithm/c577f7b76fa729f940177a6b9a9540d63621dcb8/math/matrix_bool.cc",
+      "downloaded": "2026-12-22",
+      "bytes": 4231,
+      "sha256": "e1576dc1cb1dbd3ca1ade2878e328ebde83ccc128677c9ba7bbd4440828b82df",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_maspypy_linalg_xor_transpose-transpose.hpp",
+      "title": "maspypy/library linalg/xor/transpose.hpp (commit c9340f6)",
+      "source_page": "https://github.com/maspypy/library/blob/c9340f6b9056442217d0e6234f438db230bbd332/linalg/xor/transpose.hpp",
+      "download_url": "https://raw.githubusercontent.com/maspypy/library/c9340f6b9056442217d0e6234f438db230bbd332/linalg/xor/transpose.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 976,
+      "sha256": "508d662139cbec0989a06c3e205c460fdfa70f13e00869e5c03294aa9f578ec4",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_hos_lyric_algebra_matrix-matrix.cpp",
+      "title": "hos-lyric/libra algebra/matrix.cpp (commit 066fe3f)",
+      "source_page": "https://github.com/hos-lyric/libra/blob/066fe3fc9f936d9d45cb19e29fe07924a40c5171/algebra/matrix.cpp",
+      "download_url": "https://raw.githubusercontent.com/hos-lyric/libra/066fe3fc9f936d9d45cb19e29fe07924a40c5171/algebra/matrix.cpp",
+      "downloaded": "2026-12-22",
+      "bytes": 16583,
+      "sha256": "90ddb5fc55e5ea57c4688e6d364a320785bdb995e57d320657d8835d6b13bbe2",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_hitonanode_linear_algebra_matrix_blackbox_algorithm-blackbox_algorithm.hpp",
+      "title": "hitonanode/cplib-cpp linear_algebra_matrix/blackbox_algorithm.hpp (commit d6b5225)",
+      "source_page": "https://github.com/hitonanode/cplib-cpp/blob/d6b5225cd27427b4c99ac6d3579df42f0d4dd9f6/linear_algebra_matrix/blackbox_algorithm.hpp",
+      "download_url": "https://raw.githubusercontent.com/hitonanode/cplib-cpp/d6b5225cd27427b4c99ac6d3579df42f0d4dd9f6/linear_algebra_matrix/blackbox_algorithm.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 4988,
+      "sha256": "20cd6ddcb2d0656f350bfb2f355f3665158430d6e395ade64be501701abcb529",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-github_bqi343_polynomials_poly-poly.h",
+      "title": "bqi343/cp-notebook Implementations/content/numerical/Polynomials/Poly.h (commit 292c614)",
+      "source_page": "https://github.com/bqi343/cp-notebook/blob/292c614b7b83c355b188234966b3b336bc009f16/Implementations/content/numerical/Polynomials/Poly.h",
+      "download_url": "https://raw.githubusercontent.com/bqi343/cp-notebook/292c614b7b83c355b188234966b3b336bc009f16/Implementations/content/numerical/Polynomials/Poly.h",
+      "downloaded": "2026-12-22",
+      "bytes": 3312,
+      "sha256": "2e878b02775a9450cb4ca4e1f42cb9d9bbff517f9cc18667258d4732bb0e0403",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-ntnu_algo_linearfunction-linear_function.html",
+      "title": "linear function - 演算法筆記 (QR decomposition, eigendecomposition, SVD)",
+      "source_page": "https://web.ntnu.edu.tw/~algo/LinearFunction.html",
+      "download_url": "https://web.ntnu.edu.tw/~algo/LinearFunction.html",
+      "downloaded": "2026-12-22",
+      "bytes": 64512,
+      "sha256": "da4b2b791805d760be598e02918f13839cdedf079cabdc31e55e04d37ab23a59",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/084-ntnu_algo_linearfunction2-linear_function_2.html",
+      "title": "linear function - 演算法筆記 (eigenbasis)",
+      "source_page": "https://web.ntnu.edu.tw/~algo/LinearFunction2.html",
+      "download_url": "https://web.ntnu.edu.tw/~algo/LinearFunction2.html",
+      "downloaded": "2026-12-22",
+      "bytes": 110811,
+      "sha256": "9987d40a82d91542b361f5dd8ba69a0f84fe42b72418d3816d07a4d1d26a21ea",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

@@ -14,10 +14,10 @@ This file holds the folder-wide contracts, the ownership boundaries, the notes o
 
 ## Ownership Boundaries
 
-- Core `19-poly.hpp` owns full composition and compositional inverse; `14` keeps scalar duplicates and `40` Lagrange inversion as coefficient extraction.
-- Core `13-matrix.hpp` owns the characteristic and minimal polynomials and the Frobenius and Jordan forms; `44` keeps the scalar Hessenberg, Berkowitz and black-box algorithms.
+- Rows 014 and 052 own composition and compositional inverse (`014` the block Horner and Newton forms, `052` the `O(n log^2 n)` forms by power projection), beside Core `19-poly.hpp`; `040` keeps Lagrange inversion as coefficient extraction.
+- Row `044` owns the characteristic and minimal polynomials, the Frobenius form, the diagonalization of triangular matrices and the black-box algorithms, beside Core `13-matrix.hpp`.
 - Core `17-sparsematrix.hpp` keeps its fixed-iteration `steadyState`; `26` owns the stationary distributions that test irreducibility.
-- The XOR linear basis is Data Structures `062-xorbasis.hpp`; Core `15-bitmatrix.hpp` owns packed GF(2) subspaces.
+- The XOR linear basis is Data Structures `062-xorbasis.hpp`; row `016` owns matrix algebra modulo 2 (the `…Gf2` operations), beside Core `15-bitmatrix.hpp`.
 - Lattice counts inside polygons belong to Geometry `019-lattice_geometry.hpp`; `34` and `55` own only the arithmetic circle and curve counts.
 - `27` owns the Monge, Knuth and Aliens DP optimizations. Miscellaneous `034-slope_trick.hpp` owns slope trick, and Data Structures `021-lichao.hpp` and `022-convexhulltrick.hpp` own the line containers `27` bridges to.
 - Graph-facing counting (LGV, Tutte) is Graphs `053-graph_counting.hpp`. `23` owns the matrix-tree counts, BEST included (user decision 2026-11-08); the kernels stay in `23`, `48` and `67`.
@@ -58,7 +58,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 - `040-generating_functions.hpp`: eulerTransform: multiset construction (MSET; `unlabelledMultiset` removed 2026-11-08 as its alias); logarithmicTransform: connected structures; burnsideCount: orbits from fixed-point counts; polyaEnumeration: cycle index evaluation; lagrangeInversion: coefficient of the compositional inverse; coefficientExtraction: nth coefficient of a rational function, wrapping row 15 `bostanMori` (user decision 2026-11-08); rookPolynomial: board; fpsComposeExp: f(e^(cx)), while the e^x - 1 case stays row 12 `stirlingTransform`; simplePermutationTable: its own online-convolution algorithm (maspypy `simple_permutations`).
 - `041-padic_arithmetic.hpp`: lte: lifting the exponent.
 - `042-finite_fields.hpp`: findIrreducible: random, degree d; fieldIsomorphism: embedding between representations; GF2k::carrylessMultiply wraps row 65 `carrylessMultiply` (user decision 2026-11-08).
-- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; crtReconstructRational: from modular images. `rationalInterpolate` (Cauchy) is not this row's: Core `19-poly.hpp` provides it (SUP38).
+- `043-rationalreconstruction.hpp`: rationalReconstruct: x mod m with bounded numerator and denominator; crtReconstructRational: from modular images. `rationalInterpolate` (Cauchy) is not planned: no contest source found (SUP38; searched again 2026-12-22).
 - `044-determinant_advanced.hpp`: hessenbergReduce: similarity; charPolyHessenberg: O(n^3); determinantAPlusXB: polynomial determinant; determinantWiedemann: black box, Monte Carlo; vandermondeDeterminant: product of differences; determinantPolynomialMatrix wraps row 51 `PolyMatrix::det`, which owns the evaluation-and-interpolation algorithm (user decision 2026-11-08).
 - `046-polynomial_factorization.hpp`: equalDegreeFactor: randomized; rootsModPrime: all roots, randomized splitting.
 - `047-nimber.hpp`: nimMulTable: small width precomputed; nimSolveQuadratic: x^2 + a x + b = 0; nimToField: basis conversion to GF(2^(2^k)) polynomial basis.
@@ -84,8 +84,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#catalog-sweep-fetched-2026-10-06)), each with its owner or reason.
 
 - Library Checker `number_of_subsequences` (distinct subsequence count): Strings/DP family, not arithmetic.
-- Library Checker `intersection_of_f2_vector_spaces`, maspypy `linalg/xor`, ei1333 `binary-basis`, suisen `xor_base`, Nyaan `sweep`: XOR basis is Data Structures `062-xorbasis.hpp`; Core `15-bitmatrix.hpp` owns packed GF(2) subspaces.
-- Library Checker `*_mod_2` matrix variants: Core `15-bitmatrix.hpp` owns packed GF(2) matrices, as Core `13-matrix.hpp` owns the full matrix type.
+- Library Checker `intersection_of_f2_vector_spaces`, maspypy `linalg/xor`, ei1333 `binary-basis`, suisen `xor_base`, Nyaan `sweep`: XOR basis is Data Structures `062-xorbasis.hpp`.
 - cp-algorithms Balanced Ternary, Gray code, bit manipulation, submask enumeration, arbitrary precision, Montgomery: Miscellaneous bit operations/enumeration and Core InfInt/Montgomery.
 - cp-algorithms Simulated Annealing, KACTL HillClimbing: heuristic search belongs to Miscellaneous randomness/search.
 - cp-algorithms balanced bracket sequences: Catalan and ballot applications already in rows 05 and 67.
@@ -96,7 +95,7 @@ Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.m
 - hitonanode matroid intersection/union/parity, linear sum assignment, base polyhedron: Graphs optimization families.
 - hitonanode `convolution_on_tree`: Graphs tree family, in its backlog since SUP38.
 - Nyaan `sat-solver`, `two-sat`, `gray-code`, `bigint*`, `rational`: Graphs 2-SAT, Miscellaneous and Core types.
-- OI Wiki concentration inequalities, abstract algebra, order theory, matroids, Jordan normal form: theory pages or Core/Graphs owners.
+- OI Wiki concentration inequalities, abstract algebra, order theory, matroids, Jordan normal form: theory pages without an algorithm, or Graphs owners.
 - FLINT `arb_calc` and Calcium symbolic expressions: beyond rows 39, 61, 62 scope; `acb_modular` and `acb_theta` wait in the backlog under row 62 (user decision 2026-12-12).
 - GMP radix conversion and assembly chapters: Core InfInt and performance material.
 
@@ -144,14 +143,14 @@ Left out:
 - `fermatProbablePrime` (OI Wiki): Monte Carlo and strictly weaker than deterministic Miller–Rabin.
 - `DivisorArray` with a user semigroup (product-form Möbius): `T` with `+` and `-` covers the transforms; the product form is `exp` and `log` of a modint table at the call site.
 - `inverseEuler`: `a^(phi(m) - 1)` needs a factorization and is dominated by `inverseXgcd`.
-- `crtFixedPrimes` (maspypy `crt3`): owned by the arbitrary-modulus convolution in Core and row `13`.
+- `crtFixedPrimes` (maspypy `crt3`): owned by the arbitrary-modulus convolution of row `13`.
 
 ## MA06/MA12 Research Decisions (2026-10-09)
 
 Left out:
 
 - `convolutionSquare` (Nyaan, maspypy): `convolutionNtt(a, a)` detects the aliasing and does one forward transform.
-- Transposed `nttDoubling`, 64-bit-prime NTT products and `convolution_all`: owned by Core Poly, row 65 and row 14 `productTree`.
+- 64-bit-prime NTT products and `convolution_all`: owned by row 65, row 13 `convolutionArbitraryMod` and row 14 `productTree`.
 - Split-FFT arbitrary modulus (KACTL `convMod`) and the real two-for-one trick: implementation alternatives of `convolutionArbitraryMod` and `convolutionFft`; `convolutionFft` uses the latter inside.
 - Many-operand pointwise product (suisen): an implementation detail.
 - Zeta with a custom semigroup (max or min over subsets): a two-line loop at the call site, or `kroneckerPowerTransform` over a semiring type with `+` and `*` redefined.
@@ -161,8 +160,8 @@ Left out:
 
 Left out:
 
-- FPS trigonometric and hyperbolic functions (Nyaan `fps-circular`, OI Wiki): owned by Core Poly (`sin` … `atanh`).
-- Pseudo-division, polynomial lcm, `tryDivide`, reversal, inflate and deflate: integer-ring or trivial wrappers. Core Poly owns `pseudoDiv`; row 46 owns content and primitive parts.
+- FPS hyperbolic functions: no contest source names them; the trigonometric ones joined row 14 on 2026-12-22 (Core-Only Operations).
+- Pseudo-division, polynomial lcm, `tryDivide`, inflate and deflate: integer-ring or trivial wrappers, no contest source found. Reversal joined row 14 on 2026-12-22 (BENQ `rev`). Content and primitive parts (row 46) wait in the backlog.
 - Polynomial power without a modulus: `fpsPow(a, k, k deg a + 1)`, stated in the contract.
 - Graeffe step and power projection: internal to `bostanMori`; `powerProjection` is row 52.
 - Products of `(1 - x^{a_i})` and `(1 + x^{a_i})`: rows 12 and 40. Shift of sampling points: row 22 `samplePointShift`.
@@ -243,7 +242,6 @@ Left out:
 
 - `triangularSolve` (maspypy): `luSolve` on a factorization is the reusable form; a triangular A is solved by `solveLinear`, or by `luSolve` after `luDecompose`.
 - `maximumWeightBasis` (maspypy): a weighted linear matroid basis, a candidate for Data Structures row 46 `LinearMatroid`.
-- `diagonalizeTriangular` (maspypy): a special case of Core Matrix `jordanForm`.
 - `mcrt` (PyRival, a different modulus per row): integer linear algebra, in the backlog since SUP38 with `modularSolve (composite modulus)`; the 2026-12-20 omission sweep proposes it for row 49 (`omissions.md`, MA33), pending `/omission-sweep apply`.
 
 ## MA09 Research Decisions (2026-11-03)
@@ -317,6 +315,21 @@ Left out:
 ## Omission Sweep 2026-12-22
 
 RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 008, 012, 014, 015, 016, 018, 020, 022, 024, 026, 028, 032, 034, 037, 038, 039, 040, 050, 051, 054, 057, 065, 066, 067, 070, 075, 077, 088, each named in its owning package's plan note or follow-up.
+
+## Core-Only Operations 2026-12-22
+
+Operations that a contest source names and that only Core had joined these rows (user decision 2026-12-22; `02-structure.md`, Tiers and Core Order); [00-sources.md](00-sources.md) lists the files read:
+
+- Row 013: `transposedNttDoubling`. Row 014: the trigonometric series, their inverses, `powerSumsOfValues` and `polyReverse`.
+- Row 016: matrix algebra modulo 2, the Boolean product and power, and the floating-point decompositions (`qrDecompose`, `choleskyDecompose`, `eigenSymmetric`, `eigenGeneral`, `svd` and what they give). `rankFactorization` joined with them although Core lacks it too.
+- Row 043: `partialFractions`, `sumOfExponentials`; `padeApproximant`, `sumOfRationals` and `partialFractionSimple` stay beside Core `19-poly.hpp`.
+- Row 044: `FrobeniusForm`, `diagonalizeTriangular`, `solveLinearSparse`, `charPolyDivisionFree` (Core `detBerkowitz`; the backlog kept `berkowitz` for want of a source over a ring), and `solveLinearLanczos`, kept beside `solveLinearWiedemann` because it takes any shape (Priority, wider). Row 052: `fpsCompositionalInverseByProjection`.
+
+Left out:
+
+- `UpperTriangular3d` (HIT): a narrowing of the monoid `MatrixProduct` in Data Structures `000-monoids.hpp` with the same results (`03-cpp.md`, One API per Operation).
+- Jordan normal form (OI): the page states definitions and theorems, no algorithm; `diagonalizeTriangular` covers the computed case a library has.
+- No contest source found (an independent check of about 30 contest libraries, 2026-12-22), so Core alone has them: Kronecker product, `conj`, `ldl`, loop hafnian, Hankel solve, block Wiedemann, BiCGSTAB, GMRES, preconditioners, `subresultants` and general Hermite interpolation.
 
 ## Backlog
 

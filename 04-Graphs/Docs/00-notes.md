@@ -190,7 +190,7 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 The 2026-11-03 sweeps ([sources](00-sources.md#fetched-2026-11-03-gr04)) added `top2Dijkstra` (maspypy) to row 13 and put suisen's O(n^3 / w) bitset closure behind `minimaxFloydWarshall`. `apspPath` became `AllPairsResult::path` (user decision 2026-11-09). The other candidates stay out:
 
 - NetworkX `floyd_warshall_tree`: same O(n^3) worst case; only its expected bound on random complete digraphs is better.
-- Fixed-length walk counts (cp-algorithms): row 53 `countWalks`. The min-plus product moves to Core Matrix `mulSemiring` once that row is verified.
+- Fixed-length walk counts (cp-algorithms): row 53 `countWalks`. The min-plus product stays in row 12, beside Core Matrix `mulSemiring`.
 - All-pairs Bellman–Ford and the enumeration of all shortest paths (NetworkX): the first is not lighter, wider or more capable than `floydWarshall`, which takes the same negative weights; the second is a bounded enumeration over `shortestPathDag`.
 - Goldberg–Radzik (NetworkX) and the SLF, LLL, stack and heap SPFA variants (OI Wiki): none is lighter, wider, measured faster or more capable than `spfa` (`01-principles.md`, Priority); `desopoPape` represents the deque heuristics.
 - Least or greatest arc count among shortest paths (CSES Investigation): a DP over `shortestPathDag`.

@@ -1590,7 +1590,8 @@
       "judge_url": "https://judge.yosupo.jp/problem/inverse_matrix_mod_2",
       "targets": [
         "01-Core/15-bitmatrix.hpp",
-        "01-Core/16-bitmatrixmini.hpp"
+        "01-Core/16-bitmatrixmini.hpp",
+        "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1627,7 +1628,8 @@
       "judge_url": "https://judge.yosupo.jp/problem/matrix_det_mod_2",
       "targets": [
         "01-Core/15-bitmatrix.hpp",
-        "01-Core/16-bitmatrixmini.hpp"
+        "01-Core/16-bitmatrixmini.hpp",
+        "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1652,7 +1654,8 @@
       "judge_url": "https://judge.yosupo.jp/problem/matrix_product_mod_2",
       "targets": [
         "01-Core/15-bitmatrix.hpp",
-        "01-Core/16-bitmatrixmini.hpp"
+        "01-Core/16-bitmatrixmini.hpp",
+        "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1677,7 +1680,8 @@
       "judge_url": "https://judge.yosupo.jp/problem/matrix_rank_mod_2",
       "targets": [
         "01-Core/15-bitmatrix.hpp",
-        "01-Core/16-bitmatrixmini.hpp"
+        "01-Core/16-bitmatrixmini.hpp",
+        "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
@@ -1738,7 +1742,8 @@
       "judge_url": "https://judge.yosupo.jp/problem/system_of_linear_equations_mod_2",
       "targets": [
         "01-Core/15-bitmatrix.hpp",
-        "01-Core/16-bitmatrixmini.hpp"
+        "01-Core/16-bitmatrixmini.hpp",
+        "05-Mathematics/016-linear_algebra.hpp"
       ],
       "read_scopes": [
         "catalog path/name; target mapping is not problem-statement or acceptance verification"
