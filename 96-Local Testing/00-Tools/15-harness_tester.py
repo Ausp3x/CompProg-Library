@@ -2585,7 +2585,7 @@ class Harness(Fixture):
                 self.assertTrue((msg or {}).get('systemMessage', '').startswith('Harness integrity: your prompt holds 1 block(s)'), msg)
         finally:
             d.chmod(0o755)
-        self.assertEqual(self.istate().get('count'), 1, 'nothing written meanwhile')
+        self.assertEqual(self.istate().get('count'), 1 if os.geteuid() else 3, 'nothing written meanwhile, but by root, whom the mode does not stop')
 
     def test_integrity_rewrite(self):
         """PreToolUse updatedInput: blocks escaped in Agent and SendMessage prompts, PREFIX before a WebFetch prompt."""
