@@ -6,7 +6,7 @@
 
 ### Bitset
 
-- `Bitset(n, value)` initializes exactly `n` bits. `Bitset(string_view)` reads a binary string, most significant bit first; the empty string is an empty set. `fromWords(n, words)` requires exactly `n / 64 + (n % 64 != 0)` words, least significant word first, and discards high padding bits. `toString()` and `blocks()` export these two layouts; the `debugString` ADL hook gives C01 debug formatting the binary string.
+- `Bitset(n, value)` initializes exactly `n` bits. `Bitset(string_view)` reads a binary string, most significant bit first; the empty string is an empty set. `fromWords(n, words)` requires exactly `n / 64 + (n % 64 != 0)` words, least significant word first, and discards high padding bits. `toString()` and `blocks()` export these two layouts; the `debugString` ADL hook gives debug the binary string, which it shortens above 1,000 bits outside `Debug::all`.
 - `size`, `empty`, `clear`, `resize`, `pushBack`, `popBack`, copy, move and `swap` manage storage. Growth keeps existing bits and fills new bits with the supplied value; shrinking discards removed bits. Move leaves the source empty; self-move keeps it. Allocation failure propagates the standard allocation exception; lengths must be feasible for `vector<uint64_t>` on the host.
 - `test(i)` and const indexing return a bit. Mutable indexing returns an assignable, copyable Boolean proxy with `flip`; copies alias the same bit, and proxy-to-proxy assignment copies the bit value. `set(i, value = true)`, `reset(i)`, `flip(i)` return the set itself; without arguments, `set`, `reset` and `flip` act on the whole set. Indexing requires `i < size`.
 - `setRange(l, r, value)`, `resetRange`, `flipRange`, `rangeMask(n, l, r)` and `count(l, r)` take half-open ranges with `0 <= l <= r <= n`; empty ranges are valid. `count`, `any`, `none` and `all` consider exactly the logical bits; `all()` of the empty set is true.
@@ -152,3 +152,4 @@ Search aliases (SUP24, grab --find): bitset; 压位, 压位优化, 位集, 比�
 - 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
 - 2026-11-08: SUP24, at the user's request, added `比特集` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.
+- 2026-12-22: SUP41: the debug hook check compares through `Debug::all`, since the reworked debug shortens text above 1,000 characters; header unchanged; full (seed 1, 444,232,435 checks per configuration) and quick passed on g++.

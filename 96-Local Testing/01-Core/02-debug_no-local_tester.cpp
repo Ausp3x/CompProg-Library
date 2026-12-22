@@ -53,6 +53,14 @@ int main() {
     REQUIRE(x == 0);
     REQUIRE(sideEffects == 0);
 
+    static_assert(std::is_same_v<decltype(debugv(x)), int&> && std::is_same_v<decltype(debugv(x + 1)), int>);
+    REQUIRE(&debugv(x) == &x);
+    REQUIRE(debugv(++x) == 1);
+    REQUIRE(x == 1);
+    REQUIRE(debugv(bump()) * 2 == 2);
+    REQUIRE(sideEffects == 1);
+    REQUIRE((debugv(vector<int>{1, 2}).size() == 2));
+
     cerr.rdbuf(old);
     REQUIRE(oss.str().empty());
     pass();}

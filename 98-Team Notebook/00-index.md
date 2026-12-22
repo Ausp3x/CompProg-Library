@@ -1,6 +1,6 @@
 # Team Notebook
 
-This folder builds a printable LuaLaTeX notebook from the **canonical** C++ and Python sources in the numbered `01`–`08` folders. The generated TeX reads those files directly with `\lstinputlisting`, so no second copy of the algorithms exists. Each selected file is printed in full, so a `mini` variant can be chosen on its own.
+This folder builds a printable LuaLaTeX notebook from the **canonical** C++ and Python sources in the numbered `01`–`08` folders. The generated TeX reads those files directly with `\lstinputlisting`, so no second copy of the algorithms exists. Each selected file is printed in full, so a `mini` variant can be chosen on its own; only the printing code (the `debugView` hooks, stream `<<` and the helpers only they call) is optional: it prints gray beside a rule, and `--no-printing` leaves it out, the line numbers of the rest unchanged.
 
 ## Start
 
@@ -21,7 +21,7 @@ python3 01-notebook.py generate
 python3 01-notebook.py build
 ```
 
-`save --select` adds the include dependencies of the selected headers, each before the first source that needs it unless it is selected later, and prints them; `--no-deps` keeps the selection as given. `save --clear` removes every selected source. `--notes`/`--no-notes` and `--print-mode`/`--no-print-mode` set the two checkboxes. `save --help` lists every control.
+`save --select` adds the include dependencies of the selected headers, each before the first source that needs it unless it is selected later, and prints them; `--no-deps` keeps the selection as given. `save --clear` removes every selected source. `--notes`/`--no-notes`, `--printing`/`--no-printing` and `--print-mode`/`--no-print-mode` set the three checkboxes. `save --help` lists every control.
 
 The checked-in [selection](02-selection.json) starts with the contest notes, the template and the debug header; add what the team needs for its rules and page budget. The order of the JSON array, like the order of repeated `--select` flags, is print order. [Contest notes](03-notes.md) use a short Markdown subset (`#`, `##`, `-` and plain paragraphs). The generated `04-notebook.tex` and the PDF are build artifacts; rebuild after changing a source or the notes.
 

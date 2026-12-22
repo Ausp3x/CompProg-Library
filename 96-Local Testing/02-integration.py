@@ -52,13 +52,14 @@ WINDOWS_FLAGS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codefor
 # MB a sanitized or Windows build reserves where HEAVY is too little: its compile's scope peak alone, the assembly file in /tmp
 # included (2026-12-19, GCC 16.2.1, mingw-w64 GCC 16.2.0; Docs/00-parallel.md, Contracts), plus about 10%.
 SANITIZED = {'07-modint64_cases.cpp': 6912, '07-montmodint64_cases.cpp': 4736, '07-modint32_cases.cpp': 3968, '19-poly_tester.cpp': 3072,
-             '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2624, '07-dynmodint64_cases.cpp': 1792}
+             '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2624, '07-dynmodint64_cases.cpp': 1792,
+             '02-debug_tester.cpp': 1792}
 WINDOWS = {'07-modint64_cases.cpp': 3456, '07-montmodint64_cases.cpp': 2304, '07-modint32_cases.cpp': 2048, '19-poly_tester.cpp': 1920}
 SCRATCH = Path.home() / '.cache/cp-integration'  # on disk: in a RAM-backed /tmp the objects and GCC's temporary assembly count against the cap
 # The static 07-modint fixtures, which build inverse tables at compile time: their compiles have 1800 s, sanitized and Windows (uncached
 # beside the other builds on 2026-12-19 the sanitized 64-bit one passed 900 s, 352 s alone, and the Windows one took 610 of 900 s);
 # the other SANITIZED builds 720 s in place of 360 (08-modintmini_tester passed 360 s there and took 261 s alone; 19-poly_tester,
-# 20-polymini_tester and 07-dynmodint64_cases took 257, 248 and 192 s beside the others).
+# 20-polymini_tester, 07-dynmodint64_cases and 02-debug_tester took 257, 248, 192 and 183 s beside the others).
 STATIC_MODINT = ('07-modint32_cases.cpp', '07-modint64_cases.cpp', '07-montmodint64_cases.cpp')
 
 

@@ -17,6 +17,12 @@ _00_memory_cap.ensure()
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+NEED = {"02-debug_tester.cpp": (800, 1500), "02-debug_tools_tester.cpp": (700, 1150), "other": (500, 800)}  # a compile's peak MB, plain and sanitized
+COMPILE_SECONDS = 360  # 02-debug_tester.cpp sanitized took 76 s alone; beside other sessions 155 s, and its plain coverage build 174 s (2026-12-22)
+# The violated preconditions 02-debug_tools_tester.cpp takes as its argument, each an assertion failure in the checked build.
+DEBUG_PRECONDITIONS = ("slice-negative-start", "slice-inverted-range", "tracer-depth", "tree-empty-zoom", "tree-no-levels", "heap-root",
+                       "heap-root-low", "rooted-root-low", "rooted-root-high", "rooted-neighbor", "tree-depth-jump", "dot-scalar",
+                       "dot-unwritable")
 
 
 def run_suite(name, sources, compile_check=None):
@@ -35,7 +41,7 @@ def run_suite(name, sources, compile_check=None):
                ASAN_OPTIONS="detect_leaks=1:halt_on_error=1", UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
     command = []
     done = 0
-    total = 2 * len(configs) * len(sources) + (3 if args.mode != "quick" and "02-debug_tester.cpp" in sources else 0) + bool(compile_check)
+    total = 2 * len(configs) * len(sources) + (len(DEBUG_PRECONDITIONS) if len(configs) > 1 and "02-debug_tools_tester.cpp" in sources else 0) + bool(compile_check)
     terminal = sys.stdout.isatty()
     color = terminal and "NO_COLOR" not in os.environ
 
@@ -44,12 +50,12 @@ def run_suite(name, sources, compile_check=None):
             message = ("\033[1;32m" if passed else "\033[1;31m") + message + "\033[0m"
         return message
 
-    def execute(cmd, label, expected=0):
+    def execute(cmd, label, expected=0, seconds=180):
         nonlocal command, done
         command = list(map(str, cmd))
         if terminal:
             print(f"\r[{done}/{total}] {label}\033[K", end="", flush=True)
-        result = timed_run(label, command, cwd=ROOT, env=env, capture_output=True, text=True, timeout=scaled(180))
+        result = timed_run(label, command, cwd=ROOT, env=env, capture_output=True, text=True, timeout=scaled(seconds))
         if (expected == 0 and result.returncode != 0) or (expected != 0 and (result.returncode != expected or "assert" not in result.stderr.lower())):
             raise RuntimeError(f"{label}: exit={result.returncode}, expected={expected} (assertion message required for aborts)\n{result.stdout}{result.stderr}")
         for over in re.findall(r"^OVERHALF .*$", result.stdout, re.M):  # a nested tester's own (02-debug_compile_tester.py), for 01-run.py
@@ -63,19 +69,19 @@ def run_suite(name, sources, compile_check=None):
         with tempfile.TemporaryDirectory(prefix="p002-c01-") as temp:
             builder = Builder(compiler, temp, env=env, failure=RuntimeError)
             warnings = ["-std=gnu++20", "-Wall", "-Wextra", "-Wshadow", "-Wconversion", "-Werror"]
-            compiled = builder.build_all([((config, source), f"{config} compile {source}", [*warnings, *flags], [HERE / source], Path(temp) / f"{Path(source).stem}-{config}", scaled(180),
-                                           800 if config == "ASan-UBSan" else 500) for config, flags in configs for source in sources])
+            compiled = builder.build_all([((config, source), f"{config} compile {source}", [*warnings, *flags], [HERE / source], Path(temp) / f"{Path(source).stem}-{config}", scaled(COMPILE_SECONDS),
+                                           NEED.get(source, NEED["other"])[config == "ASan-UBSan"]) for config, flags in configs for source in sources])
             done += len(compiled)
             for config, flags in configs:
                 for source in sources:
                     binary, mark = Path(temp) / f"{Path(source).stem}-{config}", builder.stopwatch()
                     execute([binary], f"{config} run {source}")
-                    if source == "02-debug_tester.cpp" and config == "checked":
-                        for case in ("negative-start", "inverted-range", "tracer-depth"):
+                    if source == "02-debug_tools_tester.cpp" and config == "checked":
+                        for case in DEBUG_PRECONDITIONS:
                             execute([binary, case], f"{config} precondition {case}", expected=-signal.SIGABRT)
                     builder.report(mark, f"{Path(source).stem} {config}", args.mode, compiled[config, source])
             if compile_check:
-                execute([sys.executable, HERE / compile_check], "standalone/multiple-TU/macro compilation")
+                execute([sys.executable, HERE / compile_check], "standalone/multiple-TU/macro compilation", seconds=900)  # its uncached coverage builds took 104 s beside other sessions (2026-12-22)
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
         message = str(error)
         if not sys.stderr.isatty():

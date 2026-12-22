@@ -1,11 +1,13 @@
-"""Standalone headers, macro syntax, and ODR linkage in LOCAL/mixed builds.
+"""Standalone headers, macro syntax, ODR linkage in LOCAL/mixed builds, and what a process shows on its real streams.
 
 quick, full and stress run the same checks. Modes/seeds also come from CP_TEST_MODE/CP_TEST_SEED; the seed is unused.
 """
 import argparse
 import itertools
 import os
+import pty
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -19,6 +21,47 @@ os.environ['CP_TEST_PREFLIGHT'] = '0'  # every mode runs the same checks: a quic
 _00_memory_cap.ensure()
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# Lines 1 to 9 of a program: cout before cerr on one stream, debugv in both modes, 1000 prints of a line, the report at exit.
+STREAMS = '''#include "{header}"
+int main() {{
+    cerr.tie(nullptr); cout << "a\\n"; debug(1);
+    cout << "b\\n"; {{ trace("t"); cout << "c\\n"; }}
+    int x = 5;
+    cout << (debugv(x) += 2) << '\\n';
+    [[maybe_unused]] int k = 0;
+    for (int i = 0; i < 1003; ++i) {{ debug(k); }}
+    cout << x << endl; }}
+'''
+PLAIN = "a\n[L3] [1]: 1\nb\n>> t\nc\n<< t\n[L6] [x]: 5\n7\n" + "[L8] [k]: 0\n" * 1000 + (
+    "[L8] [k]: printed 1000 times, the rest is suppressed\n7\n[L8]: 3 prints suppressed\n")
+
+
+def terminal_run(command):
+    """What command writes to a terminal that is its stdout and stderr, with its exit code."""
+    master, slave = pty.openpty()
+    with subprocess.Popen(command, stdout=slave, stderr=slave) as process:
+        os.close(slave)
+        chunks = []
+        while True:
+            try:
+                chunk = os.read(master, 65536)
+            except OSError:  # Linux reports the closed terminal as an error
+                break
+            if not chunk:
+                break
+            chunks.append(chunk)
+        os.close(master)
+        code = process.wait(timeout=60)
+    return code, b"".join(chunks).decode().replace("\r\n", "\n")
+
+
+def expect(actual, wanted, label):
+    if actual != wanted:
+        rows = itertools.zip_longest(actual.splitlines(), wanted.splitlines())
+        k, (got, want) = next(((k, row) for k, row in enumerate(rows, 1) if row[0] != row[1]), (0, ("line breaks", "line breaks")))
+        raise RuntimeError(f"{label}: line {k}: expected {want!r}, actual {got!r}")
+    print(f"PASS {label}")
 
 
 def main():
@@ -73,6 +116,17 @@ int main() {{ debug(); return other() != "optional(7)"; }}
                 builder.build(f"multiple TU link mixed-LOCAL={mixed}", flags, [a, b], binary, 120)
                 print(f"PASS multiple TU link mixed-LOCAL={mixed}")
                 run([binary], f"multiple TU execution mixed-LOCAL={mixed}")
+            for local in (True, False):
+                source, binary = temp / f"streams-{int(local)}.cpp", temp / f"streams-{int(local)}"
+                source.write_text(STREAMS.format(header=ROOT / "01-Core/02-debug.hpp"))
+                builder.build(f"streams LOCAL={local}", flags + ["-DLOCAL"] * local, [source], binary, 120)
+                command = [str(binary)]
+                result = timed_run(f"one pipe LOCAL={local}", command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+                expect(f"exit {result.returncode}\n{result.stdout}", "exit 0\n" + (PLAIN if local else "a\nb\nc\n7\n7\n"),
+                       f"cout before cerr in one pipe, no colour, suppression, debugv LOCAL={local}")
+                if local:
+                    code, shown = terminal_run(command)
+                    expect(f"exit {code}\n{shown}", "exit 0\n" + re.sub(r"(?m)^(\[L\d+\] \[.*\]:)", "\033[1;31m\\1\033[0m", PLAIN), "colour on a terminal")
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
         raise SystemExit(f"FAIL debug compile check\ncommand: {shlex.join(command)}\n{error}")
 

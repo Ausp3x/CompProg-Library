@@ -24,8 +24,8 @@ test_check; entries of 13-Papers and 14-Web Pages whose cited_in is not a non-em
 missing or does not name the file's basename, the books outside them exempt, and any entry with an unpinned GitHub
 download_url -> test_check_cited_in; with a private history: manifest files missing here and filed files not backed up -> test_check_backup;
 a linked worktree files into the main checkout and its own manifest, cites its own documents, and every checkout's
-manifest counts -> test_worktree; fetch moves a file the user placed in 00-Inbox with a missing entry's SHA-256 into place and drops its
-request line, downloads a missing entry by its URL and checks its SHA-256, names the entries without a URL in one line
+manifest counts, except another checkout's that is no valid JSON, left out with a warning -> test_worktree;
+fetch moves a file the user placed in 00-Inbox with a missing entry's SHA-256 into place and drops its request line, downloads a missing entry by its URL and checks its SHA-256, names the entries without a URL in one line
 without failing, and fails on a wrong download or a changed local file, which check reports as the entry's file ->
 test_fetch.
 """
@@ -293,6 +293,12 @@ class Sources(unittest.TestCase):
         self.assertEqual(self.run_script('check').stdout, 'sources: nothing to file\n', "the worktree's entry counts")
         r = self.file(self.place('again.pdf', b'x\n'), '13-Papers/003-y-a_1.pdf')
         self.assertIn('already holds 13-Papers/002-x-a_1.pdf, with these bytes', r.stderr, "another checkout's entry")
+        (wt / '95-Resources/99-sources.json').write_text('<<<<<<< HEAD\n{}\n=======\n')
+        r = self.run_script('check')
+        self.assertIn('13-Papers/002-x-a_1.pdf: no manifest entry\n', r.stdout)
+        self.assertNotIn(f"{ENTRY['file']}: no manifest entry", r.stdout, "the other checkouts' entries still count")
+        self.assertIn(f"WARNING: {wt / '95-Resources/99-sources.json'} left out, it is no valid JSON", r.stderr)
+        self.assertEqual(self.run_script('check', res=wt / '95-Resources').returncode, 1, "a checkout's own broken manifest is an error")
 
     def test_fetch(self):
         self.full()

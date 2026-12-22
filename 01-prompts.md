@@ -15,7 +15,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **C03** (fable, L): 01-Core — modint; 4 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; 1 follow-up(s); waits for C17.
-- [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP41, SUP42.
+- [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP42.
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp`.
 - [!] **C04** (fable, XL): 01-Core — infint; 10 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22.
@@ -23,8 +23,9 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-32 of 424 verified, 418 with work left; the first 8 in order (`plan.py status contest` lists all):
+32 of 424 verified, 419 with work left; the first 8 in order (`plan.py status contest` lists all):
 
+- [!] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 2 follow-up(s).
 - [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 4 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 3 follow-up(s).
@@ -32,20 +33,19 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 4 follow-up(s).
 - [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
 - [!] **MI02** (opus, M): 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems; 4 follow-up(s).
-- [!] **GE02** (opus, L): 03-Geometry — closestpair, circle, rotatingcalipers, coordinate transform; 2 follow-up(s).
 
 ### Support
 
-33 of 49 verified, 26 with work left; the first 8 in order (`plan.py status support` lists all):
+34 of 49 verified, 25 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
-- [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 3 follow-up(s).
+- [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 5 follow-up(s).
 - [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
 - [!] **SUP37** (opus, XL): Restructure R2: plan tooling; 2 follow-up(s).
-- [ ] **SUP41** (opus, L): Debug rework: printing protocol and format; 1 follow-up(s).
-- [ ] **SUP42** (opus, M): Debug Lite; 1 follow-up(s); waits for SUP41.
-- [ ] **SUP43** (opus, M): Python debug and __repr__; waits for SUP41, PY49.
+- [ ] **SUP42** (opus, M): Debug Lite; 1 follow-up(s).
+- [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
 - [!] **SUP16** (opus, M): Parallel test runner and integration build; 1 follow-up(s).
+- [!] **SUP08** (opus, L): Documentation site generator, header pages and dependency charts; 4 follow-up(s).
 
 ### Research
 

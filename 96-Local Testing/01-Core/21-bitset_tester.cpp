@@ -352,7 +352,7 @@ static void lifecycle(size_t n) {
         refs.back() = !refs.back(); v[0] ^= 1;
         verify(a, v);
         expect(Debug::to_string(a[0]), std::string(v[0] ? "true" : "false"), "debug bit proxy");
-        expect(Debug::to_string(a), binary(v), "debug Bitset hook");}}
+        expect(Debug::to_string(Debug::all(a)), binary(v), "debug Bitset hook");}}
 
 static void rangeTests(const Bits &v, const Bits &w, std::mt19937_64 &rng) {
     const std::string base = context;

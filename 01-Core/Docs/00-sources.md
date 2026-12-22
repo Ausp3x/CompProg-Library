@@ -321,3 +321,19 @@ The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-G
 | UOJ problem 34 statistics | https://uoj.ac/problem/34/statistics | no (redirects to the login page) | — |
 | AtCoder Library Practice Contest, Kattis, SPOJ and Luogu rankings | the URLs of the secondary-rankings row of [Fetched 2026-12-17](#fetched-2026-12-17-speed-sweep) | as recorded there | no task about input and output speed |
 | One web search by the analysis agent for write-ups of the A + B problems | — | searched | the `lc-opt` pull requests above |
+
+## Fetched 2026-12-22 (SUP41 Debug Sweep)
+
+Completeness sweep of the debug row by `@researcher`, read through WebFetch summaries at each repository's HEAD, no commit pinned; no code was copied. Codeforces posts were read at `codeforces.me/blog/entry/<n>`.
+
+| Source | URL | Fetched | Used for |
+|---|---|---|---|
+| SUI `library/debug/tree.hpp` | https://suisen-cp.github.io/cp-library-cpp/library/debug/tree.hpp | yes | `Debug::rooted`: a tree drawn from an adjacency list with edge labels; its accumulated leaf values are a caller's own array |
+| CF blog 81045, "Printing Segtree for debugging purposes" | https://codeforces.com/blog/entry/81045 | yes | `Debug::heap`: a heap-ordered array drawn as a tree |
+| cpp-dump and its CF blog 134688 | https://github.com/philip82148/cpp-dump, https://codeforces.com/blog/entry/134688 | yes | `bin` and `hex` on every integer of a value; its other styles are left out ([00-notes.md](00-notes.md), Template and Debug) |
+| YOSUPO `src/yosupo/dump.hpp`, ANQOOQIE `docs/extend_output.md` | https://github.com/yosupo06/yosupo-library/blob/HEAD/src/yosupo/dump.hpp, https://github.com/anqooqie/proconlib/blob/HEAD/docs/extend_output.md | yes | Types with `val()`, such as ACL's modint, print their value |
+| KMYK `old/graphviz.inc.cpp`, KOPRICKY `Viewer/graphviz.hpp` | https://github.com/kmyk/competitive-programming-library/blob/HEAD/old/graphviz.inc.cpp, https://github.com/kopricky/My-Algorithm/blob/HEAD/Competitive_Programming/Viewer/graphviz.hpp | yes | `Debug::dot` on an adjacency list, directed and undirected |
+| TKO `Utility/visualizer.hpp`, HOS `geometry/visualize_polygon.cpp`, geodeb (CF blog 70330) | https://github.com/tko919/library/blob/HEAD/Utility/visualizer.hpp, https://github.com/hos-lyric/libra/blob/HEAD/geometry/visualize_polygon.cpp, https://codeforces.com/blog/entry/70330 | yes | Geometry drawn to SVG or HTML: follow-up on GE01 |
+| DACIN `utility/prettyprint.hpp`, dcclyde `dbg_demo.cpp` | https://github.com/dacin21/dacin21_codebook/blob/HEAD/utility/prettyprint.hpp, https://github.com/dcclyde/coding_puzzles/blob/master/templates/dbg_demo.cpp | yes | `std::valarray`; custom brackets, bucket printing and tab-separated grids left out |
+| Nyaan, tourist, Benq, ngthanhtrung23, UFMG, verngutz, beet, neal, rsk0315 and USACO Guide debug files; CF blogs 65311, 68809, 68920, 79024, 79066, 79100, 79446, 97218, 106195, 124449, 125435, 135301, 143310 | their repositories; `https://codeforces.com/blog/entry/<n>` | yes | Nothing the row lacks |
+| "ACM - 本地Debug的个人方案" (Zhihu) | https://zhuanlan.zhihu.com/p/612410270 | no (HTTP 403) | The search excerpt shows nested-container printing only; no claim rests on it |

@@ -109,10 +109,12 @@ if P.get('scope'):
 me = f"{P['name']}.{os.getpid()}"; busy = f"{d}/busy/{me}"
 open(busy, 'w').close()
 t0, code = time.monotonic(), None
+def record(kind, **values):  # renamed into place: a test polling the directory never reads half a record
+    with open(f"{d}/{me}.tmp", 'w') as f: json.dump(values, f)
+    os.replace(f"{d}/{me}.tmp", f"{d}/{me}.{kind}")
 try:
-    with open(f"{d}/{me}.start", 'w') as f:
-        json.dump(dict(t0=t0, pid=os.getpid(), mode=env.get('CP_TEST_MODE'), seed=env.get('CP_TEST_SEED'),
-                       capped='CP_MEMORY_CAPPED' in env, owner=env.get('CP_RUN_STATS_OWNER')), f)
+    record('start', t0=t0, pid=os.getpid(), mode=env.get('CP_TEST_MODE'), seed=env.get('CP_TEST_SEED'),
+           capped='CP_MEMORY_CAPPED' in env, owner=env.get('CP_RUN_STATS_OWNER'))
     others = len(os.listdir(f"{d}/busy")) > 1
     while P.get('wait') and not os.path.exists(f"{d}/{P['wait']}.done") and time.monotonic() < t0 + 30: time.sleep(0.02)
     time.sleep(P.get('sleep', 0))
@@ -129,7 +131,7 @@ try:
 finally:
     time.sleep(P.get('cleanup', 0))
     t1 = time.monotonic(); os.remove(busy)
-    with open(f"{d}/{me}.end", 'w') as f: json.dump(dict(t1=t1, code=code), f)
+    record('end', t1=t1, code=code)
 open(f"{d}/{P['name']}.done", 'w').close()
 time.sleep(P.get('linger', 0))  # still running after its result is written, where a stop races its finish
 sys.exit(code)
@@ -2115,7 +2117,8 @@ class Gate(Base):
                 raise stop()
             time.sleep(s)
         clock = type('Clock', (), {'time': staticmethod(time.time), 'monotonic': staticmethod(time.monotonic), 'sleep': staticmethod(sleep)})
-        with patch.object(GATE, 'time', clock), GATE.held(100, 'lbl', out=out, until=time.monotonic() + 0.05) as ok:
+        with patch.object(GATE, 'time', clock), patch.object(GATE, 'children', dict), \
+                GATE.held(100, 'lbl', out=out, until=time.monotonic() + 0.5) as ok:  # a real process scan may outlast the deadline
             inside = GATE.load(self.path)
         self.assertEqual((ok, inside, GATE.load(self.path)), (False, [other], [other]))
         self.assertEqual(out.getvalue(), 'WAIT lbl: needs 100 MB beside the running gated runs (_00_memory_gate.py); queued\n'
@@ -2685,7 +2688,8 @@ class Gate(Base):
         clock = type('Clock', (), {'time': staticmethod(time.time), 'monotonic': staticmethod(time.monotonic),
                                    'sleep': staticmethod(lambda s: (seen.append(state.read_text()), time.sleep(s)))})
         with patch.dict(os.environ, CP_MEMORY_GATE_STATE=str(state)), patch.object(GATE, 'time', clock), \
-                GATE.held(100, 'lbl', out=io.StringIO(), until=time.monotonic() + 0.05) as ok:
+                patch.object(GATE, 'children', dict), \
+                GATE.held(100, 'lbl', out=io.StringIO(), until=time.monotonic() + 0.5) as ok:  # as in test_gate_deadline
             self.assertNotIn('CP_MEMORY_GATE_STATE', os.environ)
             inside = state.read_text()
         self.assertEqual((ok, seen[0], inside), (False, 'wait', 'run'))

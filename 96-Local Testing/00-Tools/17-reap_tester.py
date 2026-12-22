@@ -165,7 +165,6 @@ class Reap(unittest.TestCase):
         self.assertIn('reparented', end[105])
         self.assertIn('reparented', end[316])
 
-    # ---- temporaries on a fixture directory
     def test_background(self):
         now, R, V = 100000.0, '/r', '/h/.local/share/claude/versions/2.1.354'
         for title in 'claude bg-spare', V:
@@ -188,6 +187,7 @@ class Reap(unittest.TestCase):
             p = reap.read(int(pid), reap.boot_time())
             self.assertTrue(p.claude, f'the session running this test is not recognized: {p.comm} {p.exe} {p.args[:1]}')
 
+    # ---- temporaries on a fixture directory
     def item(self, name, mtime=1e9, folder=False, body=b'x' * 100):
         p = self.tmp / name
         if folder:

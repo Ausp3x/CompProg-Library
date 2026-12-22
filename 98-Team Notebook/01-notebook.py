@@ -28,6 +28,7 @@ DEFAULT = {
     "title": "Team Notebook",
     "selected": ["01-Core/01-template.hpp", "01-Core/02-debug.hpp"],
     "include_notes": True,
+    "include_printing": True,
     "max_pages": 25,
     "paper": "a4",
     "columns": 2,
@@ -39,10 +40,13 @@ DEFAULT = {
 }
 PAPERS = {"a4": "a4paper", "letter": "letterpaper", "b5": "b5paper"}
 SAFE_PART = re.compile(r"^[^\\{}%#\r\n\x00]+$")
+DEBUG = {"02-debug.hpp", "02-debug_lite.hpp"}
 SKIP_DIRS = {"old", "97-legacy", "build", "__pycache__"}
 _SPEC = importlib.util.spec_from_file_location("notebook_dependencies", HERE / "05-dependencies.py")
 DEPS = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(DEPS)
+sys.path.insert(0, str(ROOT / "96-Local Testing"))
+import _00_cpp_test_runner as CPP  # noqa: E402  # its token reader finds the printing code
 
 
 class NotebookError(ValueError):
@@ -82,7 +86,7 @@ def validate(raw: object, available: dict[str, Path]) -> dict:
     unknown = [s for s in cfg["selected"] if s not in available]
     if unknown:
         raise NotebookError("Unknown or unsafe source ID: " + ", ".join(unknown[:3]))
-    for key in ("include_notes", "print_mode"):
+    for key in ("include_notes", "include_printing", "print_mode"):
         if type(cfg[key]) is not bool:
             raise NotebookError(f"{key} must be true or false")
     if type(cfg["max_pages"]) is not int or not 1 <= cfg["max_pages"] <= 1000:
@@ -162,6 +166,30 @@ def notes_tex() -> str:
     return "\n".join(lines)
 
 
+def listing_parts(path: Path) -> list[tuple[int, int, bool]]:
+    """(first line, last line, printing) of a C++ source's parts in order: printing parts hold only the debugView hooks,
+    stream `<<` and the protected helpers only they call, with the comment lines directly above (03-cpp.md, Printing)."""
+    text = path.read_text(encoding="utf-8")
+    if path.name in DEBUG:  # its own hooks draw what the caller asks for
+        return [(1, len(text.splitlines()), False)]
+    tokens = CPP.cpp_tokens(text)
+    found = CPP.printing_tokens([t for t, _, _ in tokens])
+    lines: dict[int, bool] = {}  # whether every token that starts on a line is printing code
+    for k, (_, line, _) in enumerate(tokens):
+        lines[line] = lines.get(line, True) and k in found
+    rows = text.splitlines()
+    marks = [lines.get(i, False) for i in range(1, len(rows) + 1)]
+    for i in range(len(rows) - 2, -1, -1):
+        marks[i] |= rows[i].lstrip().startswith("//") and marks[i + 1]
+    parts: list[tuple[int, int, bool]] = []
+    for i, mark in enumerate(marks, 1):
+        if parts and parts[-1][2] == mark:
+            parts[-1] = (parts[-1][0], i, mark)
+        else:
+            parts.append((i, i, mark))
+    return parts
+
+
 def generate(cfg: dict, available: dict[str, Path]) -> Path:
     validate(cfg, available)
     accent = "333333" if cfg["print_mode"] else "00AFC4"
@@ -191,6 +219,8 @@ def generate(cfg: dict, available: dict[str, Path]) -> Path:
         r"  showstringspaces=false,tabsize=2,numbers=left,numbersep=3pt," + "\n",
         r"  numberstyle=\tiny\color{muted},keywordstyle=\color{accent}," + "\n",
         r"  frame=none,aboveskip=2pt,belowskip=4pt}" + "\n",
+        rf"\lstdefinestyle{{optional}}{{basicstyle=\ttfamily\color{{muted}}\fontsize{{{code}}}{{{float(code)*1.15:g}}}\selectfont," + "\n",
+        r"  keywordstyle=\color{muted},frame=leftline,rulecolor=\color{muted},framesep=1.5pt}" + "\n",
         r"\begin{document}" + "\n",
         rf"\fontsize{{{body}}}{{{float(body)*1.18:g}}}\selectfont" + "\n",
         rf"{{\Large\bfseries {tex_escape(cfg['title'])}}}\hfill{{\small\textcolor{{muted}}{{SOURCE INDEX}}}}\par" + "\n",
@@ -201,6 +231,9 @@ def generate(cfg: dict, available: dict[str, Path]) -> Path:
     if cfg["include_notes"]:
         chunks.extend([notes_tex(), "\n"])
     graph = DEPS.headers(ROOT)
+    pieces = {item: listing_parts(available[item]) for item in cfg["selected"] if available[item].suffix.lower() != ".py"}
+    if cfg["include_printing"] and any(mark for parts in pieces.values() for _, _, mark in parts):
+        chunks.append(r"{\footnotesize\textcolor{muted}{Gray code beside a rule is optional: it only prints a type.}\par}" + "\n")
     for item in cfg["selected"]:
         path = available[item]
         # The source path is resolved by TeX at build time, so edits to canonical files appear automatically.
@@ -211,7 +244,15 @@ def generate(cfg: dict, available: dict[str, Path]) -> Path:
         need = needs(graph, item, cfg["selected"])
         if need:
             chunks.append(r"{\footnotesize\textcolor{muted}{Needs: " + tex_escape(need) + r"}\par}" + "\n")
-        chunks.append(rf"\lstinputlisting[language={language}]{{\detokenize{{../{relative}}}}}" + "\n")
+        file = rf"{{\detokenize{{../{relative}}}}}" + "\n"
+        parts = pieces.get(item, [])
+        if not any(mark for _, _, mark in parts):
+            chunks.append(rf"\lstinputlisting[language={language}]" + file)
+            continue
+        parts = [p for p in parts if cfg["include_printing"] or not p[2]]
+        for k, (first, last, mark) in enumerate(parts):
+            chunks.append(rf"\lstinputlisting[language={language},{'style=optional,' if mark else ''}firstline={first},lastline={last},"
+                          rf"firstnumber={first},aboveskip={0 if k else 2}pt,belowskip={0 if k + 1 < len(parts) else 4}pt]" + file)
     if columns > 1:
         chunks.extend([r"\end{multicols}", "\n"])
     chunks.extend([r"\end{document}", "\n"])
@@ -368,7 +409,7 @@ details{{border-top:1px solid var(--line);padding:8px 0}}summary{{cursor:pointer
 @media(max-width:760px){{.grid{{grid-template-columns:1fr}}}}
 </style></head><body><main><header><div class="marker"></div><div><h1>Team Notebook</h1><p>Canonical sources · curated print layout</p></div></header>{notice}
 <form method="post" action="/action"><input type="hidden" name="token" value="{esc(token)}"><div class="grid"><section class="card"><h2>Source selection</h2>{''.join(source_html) or '<p>No canonical 01–08 source files found yet.</p>'}<h2 class="order-title">Notebook order</h2><p class="order-hint">Use the arrows to arrange checked files. New selections go last, after the dependencies they select.</p><ol id="selected-order">{ordered_html}</ol></section>
-<aside class="card"><h2>Layout</h2>{field('title','Title')}{field('max_pages','Page budget','number','min="1" max="1000"')}{select('paper',list(PAPERS))}{select('columns',['1','2','3'])}{field('body_size','Body size (pt)','number','min="4" max="20" step="0.1"')}{field('code_size','Code size (pt)','number','min="4" max="20" step="0.1"')}{field('body_font','Body font')}{field('code_font','Code font')}{check('include_notes','Include contest notes')}{check('print_mode','Monochrome print mode')}
+<aside class="card"><h2>Layout</h2>{field('title','Title')}{field('max_pages','Page budget','number','min="1" max="1000"')}{select('paper',list(PAPERS))}{select('columns',['1','2','3'])}{field('body_size','Body size (pt)','number','min="4" max="20" step="0.1"')}{field('code_size','Code size (pt)','number','min="4" max="20" step="0.1"')}{field('body_font','Body font')}{field('code_font','Code font')}{check('include_notes','Include contest notes')}{check('include_printing','Include optional printing code')}{check('print_mode','Monochrome print mode')}
 <div class="actions"><button name="action" value="save">Save selection</button><button name="action" value="generate">Generate .tex</button><button name="action" value="build">Build PDF</button></div></aside></div></form><script>{script}</script></main></body></html>'''
 
 
@@ -408,6 +449,7 @@ def serve(host: str, port: int) -> None:
                 cfg = dict(load(available))
                 selected = form_selection(values)
                 cfg.update({"selected": selected, "include_notes": "include_notes" in values,
+                            "include_printing": "include_printing" in values,
                             "print_mode": "print_mode" in values, "title": values["title"][0],
                             "max_pages": int(values["max_pages"][0]), "paper": values["paper"][0],
                             "columns": int(values["columns"][0]), "body_size": float(values["body_size"][0]),
@@ -460,6 +502,8 @@ def main() -> int:
     update.add_argument("--body-font")
     update.add_argument("--code-font")
     update.add_argument("--notes", action=argparse.BooleanOptionalAction, default=None)
+    update.add_argument("--printing", action=argparse.BooleanOptionalAction, default=None,
+                        help="Print the debugView hooks and stream <<, marked optional (default)")
     update.add_argument("--print-mode", action=argparse.BooleanOptionalAction, default=None)
     sub.add_parser("generate", help="Generate standalone 04-notebook.tex")
     sub.add_parser("build", help="Generate .tex and run LuaLaTeX")
@@ -486,7 +530,7 @@ def main() -> int:
             for flag, key in (("title", "title"), ("pages", "max_pages"), ("paper", "paper"),
                               ("columns", "columns"), ("body_size", "body_size"), ("code_size", "code_size"),
                               ("body_font", "body_font"), ("code_font", "code_font"),
-                              ("notes", "include_notes"), ("print_mode", "print_mode")):
+                              ("notes", "include_notes"), ("printing", "include_printing"), ("print_mode", "print_mode")):
                 value = getattr(args, flag)
                 if value is not None:
                     cfg[key] = value

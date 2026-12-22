@@ -4,108 +4,130 @@
 
 ## Contracts
 
-### Debug::to_string — Scalars and Strings
+The format itself (brackets, `INF`, layout, limits) is [00-notes.md](00-notes.md) (Template and Debug); this section states what the format leaves open and each operation's domain. Decisions marked SUP41 were made by SUP41 and confirmed by the user (user decision 2026-12-22).
 
-Under `LOCAL`, `Debug::to_string(x)` returns a string:
+### Debug::to_string
 
-- bool and bit proxies spell `true` and `false`. A bit proxy (`IS_BIT_PROXY`) is any class type convertible to bool with a `flip()` member, such as `vector<bool>::reference`, `bitset<N>::reference` and `Bitset::Reference`; a `debugString` hook overrides the rule.
-- char uses single quotes.
-- Integers use `std::to_string`, int8 and uint8 numerically, and 128-bit values convert to exact decimal.
-- Floating point (`float`, `double`, `long double`) uses `std::to_chars` shortest round-trip text (`1.25`, `1e-09`, `-0`, `inf`, `nan`); `long double` prints the shortest 80-bit x87 text on x86-64. `__float128` has no `to_chars` and is outside the domain.
-- Enums print their promoted underlying value, unless a user `operator<<` exists, which then streams. For a byte-wide unscoped enum it streams only when its text differs from the raw byte, since built-in promotion would otherwise print a character; an `operator<<` that prints exactly the raw byte cannot be told apart from promotion, so the number is printed.
-- Strings use double quotes and keep raw bytes without escaping. Character arrays and pointers require NUL termination; null char pointers and `nullptr` print `nullptr`.
+`Debug::to_string(x)` returns the text `debug(x)` prints after its prefix. One builder turns the value into a tree of nodes and one layout pass writes it. What prints a type is asked in this order: `debugView`, `debugString`, the built-in kinds below, `<<`, `val()`, an enum's number, an aggregate's members; a type none of them covers is a compile error naming the hooks.
 
-### Tuples and Aggregates
+- Scalars: `bool` and bit proxies (`IS_BIT_PROXY`: a class convertible to `bool` with `flip()`) print `true` and `false`; `char` is quoted; every other integer prints its digits, 8-bit ones too. Floating point prints the shortest text that reads back to the same value (`std::to_chars`; `long double` in its own format); `__float128` is outside the domain.
+- Strings, character arrays and pointers print in double quotes and need NUL termination unless they carry a length; a null pointer prints `nullptr`. Control characters print as `\0`, `\a`, `\b`, `\t`, `\n`, `\v`, `\f`, `\r` or `\x1b`; quotes, backslashes and bytes from 128 on stay as they are.
+- `queue`, `stack` and `priority_queue` print their backing container in its order (`Debug::container`), a heap in heap order.
+- `optional(value)`, `nullopt`, `variant[index](value)`, `variant(valueless)`, `monostate`; pairs, tuples and types with `tuple_size` and an ADL `get` in parentheses.
+- Aggregates of at most eight members, arrays included, print as tuples, an empty one as `{}`; a larger one prints a marker naming the hooks. References, bit-fields and bases are outside the domain. `aggregateSize` counts the members by how many `{}` initialize the type, or, when a member cannot be initialized by `{}` (no default constructor, or an explicit one), by how many values convertible to anything do, each array then outside the domain.
+- Enums print through their own `<<`, else as their number. An unscoped enum whose stream text is its number or its raw byte has no `<<` of its own. The number has the width of the underlying type for `bin` and `hex`; an unscoped enum as wide as its promoted type takes that type, so that `INF` applies to it.
+- NaN prints `nan` whatever its sign; `std::complex` prints as the tuple of its parts.
+- Ranges print in iteration order; one that iterates only when not `const` is copied. Unordered containers and PBDS hash tables print sorted by key when the key has `<`, else in iteration order. A range must be finite; a single-pass one is read once.
+- `<<` and `debugString` text drops its trailing line breaks, keeps inner ones under its first column, and is aligned as a number when it is `INF` or a decimal number as a whole, signed or not (`1-2` and `e4` are text).
 
-Pairs, tuples and types with a custom `tuple_size` and an ADL `get<I>` print in parentheses (`Debug::element<I>`). Ranges take precedence over the tuple protocol, so `std::array` uses braces. Legacy automatic aggregates (arity predicates `AGG_SIZE_GEQ` and `AGG_SIZE_EXACT`) support up to eight flat direct members that are not arrays, references or bit-fields, without bases or anonymous unions; empty aggregates print `{}`. Larger ordinary aggregates get `<aggregate: provide debugString>`. Other aggregate layouts require a hook or stream operator.
+### Layout
 
-### Ranges and Views
+- Padding covers the outermost sequence that spans several lines, map keys and `true`, `false` and `INF` included: floats are filled on the right so that their points align, then everything on the left to one width (SUP41).
+- A sequence of at least two elements goes one element per line when an element is a sequence, a string or a bitset; a map entry counts by its value. Everything else stays on its line.
+- A record that spans several lines or exceeds 120 columns opens with `[`, puts each field on its own line two spaces further in, and closes after the last field (SUP41). A record inside one being tried on one line is not tried again, so nested broken records cost the text times their depth, and a try ends at its first line break or past 480 bytes.
 
-Finite ranges print in iteration order in braces, recursively. Const iteration is preferred; a range with only nonconst iteration is copied if it is copy-constructible, at that copy's own time and storage cost. Single-pass iterators can consume shared external input, and predicates, hooks and stream operators keep their own side effects. Values must stay alive throughout traversal.
+### Shortened Output
 
-### Debug::container
+- The count is of range elements that are not nonempty sequences themselves, and of nodes; 1,000 print in full. Above it every range, and every run of `out.node` calls, with more than 6 elements keeps 3 at each end. The builder clips while it reads, so it holds about 1,000 nodes whatever the size, and skips the middle of a random-access range without reading it; other ranges are read to their end.
+- Strings and `<<` or `debugString` text are measured in bytes; a cut moves up to three bytes to keep a UTF-8 character whole.
+- `debug` and `debugv` count calls by source line. Call 1,001 says that the rest is suppressed, and the program's normal exit prints how many were (SUP41: the notice also covers a run that ends in an abort).
 
-`Debug::container(adaptor)` returns the backing container by const reference: `queue` prints front to back; `stack` prints backing-container order, bottom to top; `priority_queue` prints heap backing order, not sorted removal order. The protected inherited member is accessed by a base-member pointer, with no downcast or element copy.
+### Hooks
 
-### Optional and Variant
+`debugView(x, out)` is found by ADL, as a hidden friend or a free function or template, of the type or a base, and called once per printing; a hook, `debugString` too, that the type reaches only through a conversion to another type is ignored, whatever other hooks its namespace holds; one of an integer does not take an enum. An array has no hook of its own and prints its elements; a pointer also reaches hooks of the types it converts to by itself (`const void*`, `bool`). One unnamed `out(value)` prints the value, a sequence with `[]` for `{}`; anything else is a record of its calls in order, unnamed values without a name. `out.node` calls print in `debug` as fields `label: value` in one list (SUP41), the label alone when the value has no text, and `Debug::tree` draws them. Nodes come in preorder, each at most one deeper than the one before. `debugString(x)`, returning text, stays for types that print one raw token (`Bitset`) (SUP41).
 
-Absent optional prints `nullopt`; present optional prints `optional(value)`. Variant prints `variant[index](value)`, including repeated alternative types and monostate. Valueless-by-exception prints `variant(valueless)` without visiting.
+### Debug::all, Debug::indexed, Debug::bin, Debug::hex
 
-### debugString Hooks
-
-A `debugString(const T&)` in T's namespace returning a string-convertible result is found by ADL for every nested value and takes priority over ranges, tuples, aggregates and streaming. A hook may call `Debug::to_string` recursively. `operator<<` stays the fallback for other streamable types. Wide and UTF string types, arbitrary reflection, pointee traversal and format customization beyond hooks and streaming are outside this layer; callers use hooks where needed.
+Each wraps its argument by reference, so the argument must live until the wrapper is printed; inside one `debug` call it does. `all` lifts every limit and prints finite numbers exact. `indexed` gives a sequence's elements, or a string's characters, their index as key, also inside `all`, `bin` or `hex`; a map keeps its keys, and any other value prints as it is. `bin` and `hex` print every integer inside the value from its two's complement bits, with at least `width` digits, `hex` after `0x`; keys `indexed` adds stay decimal.
 
 ### Debug::slice
 
-Legacy `Debug::slice(range, l, r, ...)` uses **inclusive** `[l, r]`; repeated index pairs slice nested ranges. Preconditions: `l >= 0`, `r >= l - 1`; extra endpoints clip, and `r == l - 1` is empty. Wide endpoint arithmetic does not overflow int. Lvalues are borrowed; supported rvalue ranges are owned, including prvalue subranges. Borrowed sources obey their iterator invalidation rules.
+`Debug::slice(range, l, r, ...)` is half-open, `0 <= l <= r` asserted, one pair per dimension, ends past the range cut off. Lvalues are borrowed, rvalues owned, nested prvalue ranges included; a temporary container without random access (`set`, `list`) is copied to a vector first.
 
-### debugO, debug, trace, Tracer
+### Debug::tree
 
-`debugO` prints its values and a newline to `cerr`. `debug` adds the expression text and source line and keeps ANSI highlighting. `trace` emits scoped entry and exit, with unique guards even on one line. `Tracer` is neither copyable nor movable, must be destroyed in nesting order, and owns its label. `dep` is nonnegative and below INT_MAX on entry; direct user mutation during a live tracer is outside the contract. Indentation clamps safely to 128 spaces.
+`tree(x, levels = 8)` draws the nodes `x` reports to depth `levels`; a node whose descendants are cut names their number. `tree(x, levels, v)` starts at the node labelled `v`; `tree(x, levels, l, r)`, `l < r`, at the smallest node labelled `[a, b)` that holds `[l, r)`, in each tree of a forest, kept under the innermost line above that tree's ranges (`version: 1`; a line beside the ranges, such as `size: 5`, does not replace it). Vertex labels are unique, and only nodes at or below the start count toward the limit. No match prints `<no nodes>`. Node values print on one line. Above 1,000 drawn nodes each node keeps the first and last 3 of its children.
 
-`debug` evaluates each enabled argument once, with the normal C++ function-argument evaluation-order rules; expressions that depend on a particular order must be evaluated beforehand. Debug traversal is single-threaded, follows finite acyclic structures, and performs no graph cycle detection.
+- `heap(a, root = 1)`: `a[root]` is the root and `i` has the children `2 * i + 1 - root` and `2 * i + 2 - root`; `root` is 0 or 1.
+- `rooted(g, root = 0)`: the depth-first tree of an adjacency list, `g[v]` holding neighbors, `(neighbor, label)` pairs or structs of those two members, the label printed at the child; every vertex lies in `[0, size)`, which is asserted; vertices the root does not reach are left out. It keeps its own stack, so long paths are safe.
 
-### Disabled Macros
+### Debug::dot
 
-Without `LOCAL`, `debug(...)` and `trace(x)` expand to `void(0)` and do not evaluate or type-check their arguments. Debug helpers are then absent.
+`dot(g, file, directed = true)` writes Graphviz and returns the text `wrote <file>`, so that `debug(Debug::dot(g, file))` disappears without `LOCAL` (SUP41). `g` is a sequence by vertex, a map, or a type whose hook reports one entry per vertex; an entry holds targets, `(target, label)` tuples or records, or `{label: target}` transitions, and a single target stands for itself (a functional graph). Targets that print with a leading `-` are absent transitions. By default every edge is an arrow. With `directed = false` edges have no arrows, and one listed from both ends with the same label is drawn once; one listed from a single end is drawn too, and a loop listed twice is one loop. The caller chooses, since a symmetric directed graph cannot be told from an undirected one (user decision 2026-12-22). An unwritable file fails an assertion, and under `NDEBUG` returns `could not write <file>`.
 
-### Correctness and Cost
+### debug, debugv, trace
 
-128-bit conversion takes a negative value's magnitude by converting to unsigned and negating there, so the minimum signed value needs no signed overflow. Each division emits one decimal digit, and the fixed 40-byte buffer holds all 39 digits of an unsigned 128-bit value. Optional dereference and variant visitation happen only after the engaged and valueless states are checked.
+`debug(...)` prints `[L<line>] [<expressions>]:` and its values, on the same line when each takes one line, else each from the start of a line of its own (SUP41). `debugv(x)` prints `x` and returns it, an lvalue as an lvalue. `trace(x)` prints `>> x`, and `<< x` when its scope ends; between them output is indented by two spaces per level, at most 128. Each argument is evaluated once, also when the print is suppressed. `std::cout` is flushed before each output, and one `debug` is one write to `std::cerr`. `Debug::color` starts as whether stderr is a terminal and can be set. Without `LOCAL`, `debug` and `trace` expand to `void(0)`, `debugv(x)` to `(x)`, and the namespace does not exist. An rvalue `debugv` returns is moved once under `LOCAL` only, so its type needs a move constructor there. Tracing is single-threaded, and tracers end in nesting order.
 
-One append writer adds delimiters and each child recursively into one result string, so no nested subresult is rebuilt or copied. For standard containers, scalar leaves and ordinary tuple or aggregate traversal it takes O(v + b) time and O(b + d) memory, where v is the number of visited values, b the output bytes and d the nesting depth; string growth is amortized. Custom hooks, stream operators and iterators, and any copied nonconst-only range, cost extra. Container adaptors are read by const reference in O(n) without changing their storage; printing a priority queue in heap order avoids an O(n * log(n)) pop-and-sort.
+### Internals
 
-`slice` composes standard drop, take and transform views and forwards prvalue child ranges, so owning subviews keep their elements. Flat view setup is O(1) on random-access sized ranges; other ranges pay the drop/take traversal (up to O(l) to find the start). Nested traversal pays each selected subrange's cost. An owning view pays the source's move and owns its existing storage; borrowing adds no element storage.
-
-The helpers have no numeric or vector kernel that would warrant an ISA path or a measured threshold, so template selection over standard string and container primitives is the implementation and no hardware acceleration is claimed. The output-sensitive bound of the append writer needs no timing benchmark.
+The deleted hooks that take a `Rival`, which converts from everything, make a hook reached by a user-defined conversion unusable: overload ranking picks them or finds a tie, while a hook of the type itself or a base needs no such conversion and wins. The deleted templates for enums win over a hook an enum would reach by promotion, and lose to any hook that takes the enum itself, a template for every type included, by their trailing pack. `integer` prints a negative value from the negated unsigned bits, so the minimum of each type needs no signed overflow. `clip` keeps the last kid of every node, so the rightmost path `Tree::node` walks stays valid. Printing takes time linear in the elements read plus the text, `O(n * log(n))` for a hashed container.
 
 ## Feature-to-Test Map
 
+The tests `testScalars` to `testRandomNesting` are in `02-debug_tester.cpp`, `testViews` and the others in `02-debug_tools_tester.cpp`, unless named; the oracle is literal text derived by hand from the format rules unless the cell says otherwise.
+
 | Operation | Test | Oracle |
 |---|---|---|
-| Scalar/string output (`write`, `writeRange`), `IS_BITSET`, `IS_BIT_PROXY`, `IS_UNSCOPED_ENUM`, floating and enum formatting | `02-debug_tester.cpp`: `testScalarsAndStrings`, `testFloatingRoundTrip`, `testOptionalVariantHooksAndWidths`, `testViewsAndRandomNesting` | Signed/unsigned 128-bit extrema, bounded exhaustive small integers, all 256 char bytes, embedded NUL strings, signed/unsigned byte values, bitsets, floating literals/extrema/denormals/long double, seeded random double/float `strtod`/`strtof` round trips with a 17-significant-digit bound, scoped/unscoped/byte-wide/streamable enums (`uint8_t` and `char` unscoped enums print numbers, a scoped `char` enum with `operator<<` streams its character), proxies from slices, views, nested slices, `bitset` references and a user bit-proxy class; `Debug::to_string(Bitset::Reference)` in the bitset suite |
-| Tuples, `element`, aggregates (`Any`, `AGG_SIZE_GEQ`, `AGG_SIZE_EXACT`) | `testTuplesRangesAndAggregates`; `testOptionalVariantHooksAndWidths` | Sizes 0–9, tuple nesting, arrays; custom tuple protocol, complex aggregate handled by hook |
-| Ranges and views | `testViewsAndRandomNesting` and range groups | Standard sequence/ordered/unordered containers, C arrays, spans, packed bools, filter/iota views; seeded nested vectors versus an independent stream-built expected result |
-| `container` (queue, stack, priority_queue) | `testContainerAdaptors` | Empty/populated adaptors, comparator variants, content and unchanged-state checks; move-only queue elements |
-| Optional and variant (`IS_OPTIONAL`, `IS_VARIANT`) | `testOptionalVariantHooksAndWidths` | Absent/present/nested optional; each variant alternative, duplicate types, monostate, and a throwing move assignment that produces the valueless state |
-| `debugString` hooks | Hook groups in `02-debug_tester.cpp` | Hook/stream precedence, hook/range precedence, nested optional/range hooks, array/reference aggregate hook, move-only hook |
-| `slice` | Slice groups in `02-debug_tester.cpp` | 1D/2D/3D, mutation through borrowed source, const/temporary source, empty/clipped/INT_MAX endpoints, owned nested temporaries and prvalue subranges; assertion failures for negative start and reversed endpoints |
-| `debugO`, `debug`, `trace`, `Tracer`, `dep`, `indent` | Output groups in `02-debug_tester.cpp` | Exact output, empty argument list, expression/short-circuit/if-else contexts, multiple trace calls on one source line, nesting and ownership traits, extreme indentation, tracer precondition failure |
-| Disabled macros | `02-debug_no-local_tester.cpp` | Side effects, nonexistent names/types, loops, if/else and expression contexts |
-| Standalone inclusion, macro syntax, multiple TUs | `02-debug_compile_tester.py` | Template/debug standalone inclusion in LOCAL/non-LOCAL, macro syntax, same/mixed-LOCAL multiple-TU linkage and execution with `-Wall -Wextra -Werror` |
+| Integers, `INF`, enums, `val()`, bit proxies | `testScalars`, `testRanges` | Literals at `INF32` and `INF64`, one below them, their negatives and the limits of 8 to 128 bits; -128 to 255 exhaustively against `std::to_string` |
+| Floating point | `testFloats` | Literals; seeded random `strtod`/`strtof` round trips with at most 17 significant digits |
+| Strings, characters, `<<` text, bitsets | `testStrings`, `testLimits` | All 256 bytes against a table of the named escapes; 1,000 and 1,001 characters; a cut beside a UTF-8 character; trailing and inner line breaks |
+| Tuples, aggregates (`aggregateSize`), `complex`, optional, variant | `testTuplesAndAggregates` | Literals for sizes 0 to 9, members that convert from anything, arrays, a member without a default, members only their initializer can start, a custom tuple protocol, absent, nested and valueless states |
+| Ranges, maps, unordered and PBDS containers, views | `testRanges` | Literals; unordered containers by key; a key without `<` against its iteration order; `indexed_set` of pairs; input-only `istream_view` |
+| `container` (queue, stack, priority_queue) | `testAdaptors` | Literals, unchanged-state checks, move-only elements |
+| Layout and padding | `testLayout`, `testRandomNesting` | Literals to depth 4; seeded random nested vectors against an independent block-of-lines formatter, itself checked on a hand-written case |
+| Records, `debugView`, `debugString` | `testRecords`, `testHooks` | Literals: named, unnamed and empty hooks, 120 and 121 columns, UTF-8 columns, 60 nested broken records, 20,000 matrices in one record, hook precedence, base, free and template hooks, and `debugView` and `debugString` hooks reached only by conversion, several in one namespace |
+| Limits, `all` | `testLimits` | 1,000 and 1,001 elements, nodes and empty rows; ranges of 6 and 7; two runs of nodes apart; 20,000 fields before 20,000 nodes; a skipped random-access range of 10^9; an input-only range consumed once |
+| `all`, `indexed`, `bin`, `hex` | `testViews` | Literals: type limits, widths, two's complement, narrow enums, nesting, one wrapper inside another, a null pointer, reference semantics |
+| `slice` | `testSlice` | Literals: 1D to 3D, borrowed, owned, const, empty and clipped ranges, packed bool, temporary set, map and lists; assertion failures; an inverted range under `NDEBUG` |
+| `tree`, levels, zoom | `testTree`, `testZoom` | Literal drawings: levels, vertex and range zoom, a forest of versions, lines below and beside a range, an outer line drawn again after an inner one, nodes outside the zoom, runs of 6 and 7, 1,000 and 1,001 nodes |
+| `heap`, `rooted` | `testHeapAndRooted` | Literal drawings: roots 0 and 1, empty heaps, loops, repeated edges, weights, edge structs, a path of 10^6 vertices |
+| `dot` | `testDot` | Literal file text: directed (symmetric too), undirected from both ends or one, loops, parallel, weighted, automaton, single target, quoted names, library nodes; the line count of a 1,002-vertex star |
+| Library hooks (segment, persistent segment and Li Chao trees, `Bitset`) | `testLibraryHooks` | Literal debug and tree text from structures traced by hand |
+| `debug`, `debugv` | `testPrint`; `02-debug_compile_tester.py` | Literal stderr text: tall values, trace indentation, colour, 1,000 and 1,001 prints; value category of `debugv` |
+| `trace`, `Tracer`, `dep`, `indent` | `testTracer` | Literals, ownership traits, extreme depths |
+| Real streams, `color` | `02-debug_compile_tester.py` | Exact output through one pipe (order, no colour, exit report) and a pseudo-terminal (colour) |
+| Disabled macros | `02-debug_no-local_tester.cpp`; `02-debug_compile_tester.py` | No side effects or output; `debugv(x)` is `x` with its value category |
+| Standalone inclusion, multiple translation units | `02-debug_compile_tester.py` | `-Wall -Wextra -Werror` builds and linked runs, same and mixed `LOCAL` |
+| Preconditions | 13 cases in the checked build | SIGABRT with an assertion message: slice low and inverted, tracer depth, empty zoom, no levels, heap root low and high, rooted root low and high, rooted neighbor out of range, a depth jump in a tree, `dot` of a scalar, unwritable `dot` file |
 
-Full mode also requires SIGABRT in the checked build for the three documented precondition violations. Quick runs the optimized configuration with 500 random histories, full 5,000 histories per configuration, and stress the full configuration set with 30,000 histories at the requested seed. The fixed boundary and formatting tests run in every mode.
+The Windows branch (`_isatty`) is the one line no local test runs. Quick runs the optimized build with 500 random rounds, full 5,000 in the optimized, checked and sanitized builds, stress 30,000.
+
+On 2026-12-22 the hooks of all 25 converted testers of `02-Data Structures` and `03-Geometry` also compiled through `Debug::to_string` (a scratch shim calling it beside each `viewOf`).
 
 ## Commands and Results
 
-Harness: [`05-testing.md`](../../00-Guidelines/05-testing.md); flags `--mode` and `--seed` (or `CP_TEST_MODE`/`CP_TEST_SEED`). The tester's optimized NDEBUG, checked `_GLIBCXX_ASSERTIONS` and ASan/UBSan builds (with leak detection) use `-Wall -Wextra -Wshadow -Wconversion -Werror`; full mode adds the three precondition aborts, LOCAL and non-LOCAL builds, standalone inclusion, macro syntax and same- and mixed-LOCAL multiple translation units (16 steps). The precondition-abort cases require an assertion message on stderr.
+2026-12-22 (SUP41; Intel Core i9-11900H, GCC 16.2.1, GCC 14.4.1, Clang 23.1.5, run beside other sessions), on header blob `5f4972257c72`, all PASS. Each is a stage of `python3 '96-Local Testing/07-checks.py' --headers 01-Core/02-debug.hpp`:
 
-Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
+| Command | Compiler | Memory peak |
+|---|---|---|
+| `python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 1` | GCC 16.2.1 | 1540 MB |
+| `CXX=g++-14 python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 1` | GCC 14.4.1 | 1505 MB |
+| `python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode stress --seed 1` | GCC 16.2.1 | 554 MB |
+| `python3 '96-Local Testing/01-Core/02-debug_compile_tester.py' --mode full --seed 1` (also `CXX=g++-14`, and `--mode stress`) | both | 359 MB |
+| `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 02-debug` and `testers --mode full --filter 02-debug` | GCC 16.2.1, GCC 14.4.1 | not recorded |
+| `python3 '96-Local Testing/02-integration.py' --sanitizers` | GCC 16.2.1 | 4356 MB |
+| `python3 '96-Local Testing/07-checks.py' --coverage 01-Core/02-debug.hpp` | GCC 16.2.1, Clang 23.1.5 | 2143 MB |
+| `python3 '96-Local Testing/01-Core/21-bitset_tester.py' --mode full --seed 1` | GCC 16.2.1 | 1599 MB |
 
-| Command | Compiler | This suite | Memory peak |
-|---|---|---|---|
-| `python3 '96-Local Testing/01-run.py' --mode full` | GCC 16.2.1 | preflight quick peak 603 MB; 6 builds, 65.4 s compiling, 0.5 s running, longest run 0.3 s | 1385 MB |
-| `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | GCC 14.4.1 | preflight quick peak 613 MB; 6 builds, 100.8 s compiling, 0.9 s running, longest run 0.4 s | 1289 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | GCC 16.2.1 | two optimized-NDEBUG builds, 21.4 s and 9.6 s compile, 0.0 s run each | 613 MB |
-| `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | GCC 16.2.1 | preflight quick peak 319 MB; 6 builds, 32.0 s compiling, 0.8 s running, longest run 0.5 s | 1314 MB |
+The quick mode of each tester that includes the header (`07-modint`, `09-infint`, `10-infintmini`, `11-rational`, `19-poly`, `20-polymini`, `21-bitset`, `23-fastio`), the notebook tester, the workspace check and the validator passed in the same run.
 
-Restyle checks of 2026-10-08 (GCC 16.2.1 and GCC 14.4.1 (20260915), Linux x86-64), the latest run of each, all passed: no brace or comment-cap violations, integration and consistency without errors, Workspace regenerated unchanged.
+Reviews of 2026-12-22: the package review (12 findings), the full audit of `/finish` (the full mode of the `Bitset` tester, aggregates with an initializer only, `debugString` by conversion, zoom in a forest, a null pointer in `indexed`, an inverted `slice` under `NDEBUG`, quadratic records, narrow enums) and the reviews of its fixes (arrays, enums and `nullptr` beside hooks of other types). All are fixed, each with a test.
 
-```bash
-python3 '96-Local Testing/03-consistency.py' --braces 01-Core/01-template.hpp 01-Core/02-debug.hpp 01-Core/21-bitset.hpp
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
-python3 '97-Online Testing/03-workspace.py' && python3 '97-Online Testing/03-workspace.py' --check
-```
+Coverage run (2026-12-22, header blob `5f4972257c72`): the coverage stage above, 407 lines with a counter in 11 builds and 200 branches.
+
+- Lines never executed, 27, and function bodies never emitted, 5:
+  - `AGG_SIZE_GEQ`, `anySize`, `aggregateSize` and the initializer of `SPACES` in `indent` run only in constant evaluation: static assertions test the first three, the literal text of nested `trace` calls the last.
+  - The others are short functions the optimizer inlines or folds away: `get` of the three `container` overloads, `enumerator`, the key lambda of `build`, its `container` branch, two empty call operators, `element`, `all`, `indexed`, `bin` and `hex`. Both testers built with `g++ -O0 --coverage -fkeep-inline-functions` run each of them; there only the lines of constant evaluation have no count.
+- Branches with an outcome never taken, 3: `sizeof(T) == 4` in `INF` is a constant of the instantiation; `os` in the result of `Debug::dot` is false only for a file that cannot be written with assertions off, a violated precondition that returns a text; the last is the failure path of the assertion on `dep`.
 
 ## Sources
 
-- `OLD/1-Core/02-debug.hpp`: the feature and API reference. The active debug keeps `Debug::to_string`, `debugO`, `slice`, `dep`, `indent`, `Tracer`, the aggregate arity predicates (renamed `AGG_SIZE_GEQ`/`AGG_SIZE_EXACT`) and the `debug`/`trace` macros.
+- `OLD/1-Core/02-debug.hpp`: the feature and API reference of the first version. Names SUP41 replaced: `write`, `writeRange` by `Debug::to_string`; `debugO` by `debug`; `IS_OPTIONAL`, `IS_VARIANT`, `IS_BITSET` by overloads of `Builder::build`; `AGG_SIZE_EXACT` by `aggregateSize`; the inclusive `slice(v, l, r)` by the half-open `slice(v, l, r + 1)` (user decision 2026-12-12).
 - `OLD/[1] algorithms.cpp` lines 31–228: its aggregate heuristic and invalid adaptor downcast are replaced by the explicit aggregate domain and legal pointer-to-member access.
-- Deliberate output changes from the legacy debug: null character pointers print `nullptr`, not an empty string; oversized aggregates print an explicit unsupported marker, not a misleading `{}`; signed and unsigned char print their numeric value (plain char keeps quoted-byte output); floating point prints shortest round-trip text, not `std::to_string`'s six fixed decimals; enums print their underlying value. Optional, variant and custom hooks are additions. Inclusive slices and raw-byte strings are kept.
 - [cppreference, `std::visit`](https://en.cppreference.com/w/cpp/utility/variant/visit2.html), revision 187035, inspected 2026-09-27: visitation throws `bad_variant_access` on valueless input, and one-variant dispatch takes constant time whatever the alternative count. This is the C++17/20 free function, not the C++26 member page of the same name. No external code was copied.
 - Installed GCC 16.2.1 libstdc++ headers, inspected 2026-09-27: `/usr/include/c++/16/variant` lines 1952–1987 check the valueless state before visitation; `/usr/include/c++/16/optional` lines 1250–1304 check engagement before dereference and separate the throwing `value()`; `/usr/include/c++/16/bits/stl_queue.h` lines 152–161 and 591–594 and `stl_stack.h` lines 154–156 expose the standard protected backing-container member. They support the standard API contracts and the legal inherited-member access, not the old implementation.
-- 2026-10-06 catalog sweep: [00-sources.md](00-sources.md); the items not adopted are in [00-notes.md](00-notes.md) (Template and Debug).
+- Catalog sweeps of 2026-10-06 and 2026-12-22: [00-sources.md](00-sources.md); the items not adopted are in [00-notes.md](00-notes.md) (Template and Debug).
 
 ## Limits and Handoffs
 
@@ -113,7 +135,7 @@ None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 调试, 调试输出, 调试宏.
+Search aliases (SUP24 and SUP41, grab --find): 调试, 调试输出, 调试宏, 调试模板, 可视化, デバッグ出力, 変数ダンプ, 可視化, отладочный вывод, dbg, dump, watch.
 
 ## History
 
@@ -126,3 +148,4 @@ Search aliases (SUP24, grab --find): 调试, 调试输出, 调试宏.
 - 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30, fixed in SUP18): the `1.0L / 3` expectation follows the target's `long double` format (x87, binary128, binary64), x86-64 output unchanged; quick passed on x86-64 and on aarch64 under qemu-user, full passed on g++ and g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.
+- 2026-12-22: SUP41 rewrote the header around `debugView` and `<<` with the format of [00-notes.md](00-notes.md) (Template and Debug), and its tester around literal text; the findings of its reviews were fixed (Commands and Results), among them wrong aggregate sizes, exponential and quadratic layouts of records, wrong lines above a zoomed tree and hooks taken through conversions.

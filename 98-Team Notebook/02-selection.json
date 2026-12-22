@@ -6,6 +6,7 @@
     "01-Core/02-debug.hpp"
   ],
   "include_notes": true,
+  "include_printing": true,
   "max_pages": 25,
   "paper": "a4",
   "columns": 2,

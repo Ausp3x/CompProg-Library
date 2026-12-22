@@ -389,7 +389,11 @@
         "03-Geometry/Docs/003-polygon.md",
         "03-Geometry/Docs/004-convexhull.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "Points print as records under the reworked debug (SUP41, 2026-12-22): the hooks of Point2, Point3 and of the PLite copies in the Lite forms call out(\"x\", p.x); out(\"y\", p.y), so debug prints [x: 1, y: 2] where the agreed format is (1, 2) (01-Core/Docs/00-notes.md, Template and Debug). Report one unnamed tuple instead, out(pair(p.x, p.y)), in 001-point.hpp and byte for byte in every PLite copy, with the expected viewOf strings of the testers.",
+        "Geometry drawing for debugging (catalog sweep of SUP41, 2026-12-22; 01-Core/Docs/00-sources.md): points, segments and polygons to an SVG or HTML file, as TKO Utility/visualizer.hpp (Vis: line, polygon, point) and HOS geometry/visualize_polygon.cpp do; Debug::dot cannot place points at coordinates. Decide the row and implement it, or record why not."
+      ]
     },
     {
       "id": "GR01",
@@ -1158,8 +1162,10 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Flaky gate tests (found by the SUP06 review, 2026-12-19): 05-runner_tester.py test_gate_deadline and test_gate_state_file failed in a full run and alone at load 26, because their 0.05 s deadline is shorter than the gate's first /proc scan (children() took 69 ms with 430 processes) and _00_memory_gate.py checks the deadline before printing WAIT (STOP without WAIT); they passed on 2026-12-19 at normal load. Stub children() in these tests or make their deadlines longer than one scan.",
-        "Drop the retired /prune skill from .claude/hooks/resume.py (last_command() and its docstring still match it), as pause.py does (found by /tidy 2026-12-20)"
+        "Drop the retired /prune skill from .claude/hooks/resume.py (last_command() and its docstring still match it), as pause.py does (found by /tidy 2026-12-20)",
+        "Memory gate counts a run and its builds twice (found by SUP41, 2026-12-22): 06-compare.py reserves its whole cap (14624 MB, ensure(mb=2 * BUILD_MB + 1024) with no recorded peak) while each build it starts holds a reservation of its own (6800 MB), which usage() in _00_memory_gate.py leaves out of the parent's use, so grows() expects 14 GB more and even runs of 141 MB waited for over two hours beside 11 GB available. Reserve for the parent only what it holds outside its builds' scopes, or count a descendant's reservation against its ancestor's, with a test of a nested reservation",
+        "Memory gate gives way under overload (found by SUP41, 2026-12-22): when the lock of cp-memory-gate.json stays held for LOCK_WAIT (10 s), held() prints 'memory gate unavailable' and starts the run without a reservation. At load 89 with swap full (13:22) several sessions' runs passed that way, which added to the overload, and a 180 s compile timed out. Keep a run queued while the lock's holder is alive and making progress, and shorten the time the lock is held (each poll walks /proc under it), with a test under a slow holder",
+        "Fix follow-up 4 together with a margin for the machine (found by C03 and SUP41, 2026-12-22): today's kills were all at a run's own cap until 13:10; about 18 minutes after C03's double-counted 14624 MB entry was lowered by hand to 2048 MB (12:57), machine-wide kills of cc1plus began (journalctl -k, global_oom: 13:15, 13:20, 13:49 twice, 13:50, 13:51 three times), the last ones with no lowered entry left, swap full and five sessions running checks. The double count had in effect been the machine's margin, so removing it alone may admit too much: also count swap in use and runs started without a reservation (follow-up 5), and test that several sessions' checks together stay within memory. Until then no session lowers an entry by hand"
       ]
     },
     {
@@ -1212,17 +1218,16 @@
       "folder": "support",
       "size": "L",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [],
       "tiers": [],
       "targets": [],
       "support_targets": [],
       "focus": "Printable library types (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; protocol `03-cpp.md`, Printing; format `01-Core/Docs/00-notes.md`, Template and Debug). Rework `01-Core/02-debug.hpp` on Opus (Contest profile rules, untimed; `01-principles.md`, Profiles): debug knows protocols only (`<<`, `debugView(x, out)` with `out(value)`, `out(\"name\", value)`, `out.node(depth, label, value)`), the format, limits, `Debug::tree`, `Debug::dot`, `Debug::slice` half-open, `Debug::bin`, `Debug::hex`, `Debug::indexed`, `Debug::all`, `debugv`, colour off when stderr is no terminal (`isatty`, `03-cpp.md`, Toolchain and Judges), `std::cout` flushed first; its tester checks literal expected text. The notebook prints the hooks marked optional behind a builder switch, on by default (`07-notebook.md`), with its test. The per-folder conversions add each type's printing afterwards.",
-      "evidence": [],
-      "note": "",
-      "followups": [
-        "Hook tests (found by SUP35, 2026-12-19): until debug calls the debugView hooks, converted testers check them through the recording out of '96-Local Testing/00-print.hpp' (viewOf, one line per out call); when debug calls them, decide whether the testers keep the recorder or check debug's own text, and update their expected strings and 00-print.hpp in the same change"
-      ]
+      "evidence": [
+        "01-Core/Docs/02-debug.md"
+      ],
+      "note": ""
     },
     {
       "id": "SUP42",

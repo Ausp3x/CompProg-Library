@@ -165,12 +165,20 @@ def drop_request(name):
 
 
 def manifests():
-    """Manifest entries by file over every checkout of this clone: a worktree's new entries reach master with it."""
+    """Manifest entries by file over every checkout of this clone: a worktree's new entries reach master with it.
+    Another checkout's manifest that is no valid JSON (conflict markers during its rebase) is left out with a WARNING."""
     listed = subprocess.run(['git', '-C', str(HERE), 'worktree', 'list', '--porcelain'], capture_output=True, text=True).stdout
     entries = {}
     for root in [l.split(' ', 1)[1] for l in listed.splitlines() if l.startswith('worktree ')] or [str(HERE.parent)]:
         manifest = Path(root) / '95-Resources/99-sources.json'
-        for e in json.loads(manifest.read_text())['resources'] if manifest.is_file() else []:
+        try:
+            found = json.loads(manifest.read_text())['resources'] if manifest.is_file() else []
+        except json.JSONDecodeError as ex:
+            if Path(root).resolve() == HERE.parent:
+                raise
+            print(f'WARNING: {manifest} left out, it is no valid JSON (a rebase in progress there?): {ex}', file=sys.stderr)
+            continue
+        for e in found:
             entries.setdefault(e['file'], e)
     return entries
 

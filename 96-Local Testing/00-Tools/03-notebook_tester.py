@@ -257,6 +257,65 @@ class NotebookTests(unittest.TestCase):
                         html.index('data-id="01-Core/first source.hpp"'))
         self.assertIn('name="ordered_selected"', html)
 
+    PRINTED = """#pragma once
+#include <iostream>
+struct Box {
+    int v;
+    Box operator<<(int k) const { return {v << k}; }
+    // T: O(1); M: O(1)
+    friend std::ostream &operator<<(std::ostream &os, const Box &b) { return os << b.shown(); }
+    template<class Out>
+    friend void debugView(const Box &b, Out &out) {
+        out("v", b.shown());}
+
+protected:
+    int shown() const { return v; }
+    int used() const { return v; }
+public:
+    int twice() const { return 2 * used(); }
+};
+"""
+
+    def test_printing_code_is_marked_optional_or_left_out(self) -> None:
+        path = self.source("02-Data Structures/001-box.hpp", self.PRINTED)
+        self.source("01-Core/plain.hpp")
+        self.assertEqual(NOTEBOOK.listing_parts(path), [(1, 5, False), (6, 10, True), (11, 12, False), (13, 13, True), (14, 17, False)])
+        self.assertEqual(NOTEBOOK.listing_parts(self.source("01-Core/02-debug.hpp", self.PRINTED)), [(1, 17, False)])
+        available = NOTEBOOK.sources()
+        cfg = self.config(["02-Data Structures/001-box.hpp", "01-Core/plain.hpp"])
+        self.assertIs(NOTEBOOK.DEFAULT["include_printing"], True)
+
+        def listings() -> tuple[str, list[str]]:
+            tex = NOTEBOOK.generate(cfg, available).read_text(encoding="utf-8")
+            return tex, re.findall(r"\\lstinputlisting\[(.*?)\]", tex)
+        tex, found = listings()
+        self.assertIn("Gray code beside a rule is optional", tex)
+        self.assertEqual(found, [
+            "language=C++,firstline=1,lastline=5,firstnumber=1,aboveskip=2pt,belowskip=0pt",
+            "language=C++,style=optional,firstline=6,lastline=10,firstnumber=6,aboveskip=0pt,belowskip=0pt",
+            "language=C++,firstline=11,lastline=12,firstnumber=11,aboveskip=0pt,belowskip=0pt",
+            "language=C++,style=optional,firstline=13,lastline=13,firstnumber=13,aboveskip=0pt,belowskip=0pt",
+            "language=C++,firstline=14,lastline=17,firstnumber=14,aboveskip=0pt,belowskip=4pt",
+            "language=C++"])
+        cfg["include_printing"] = False
+        tex, found = listings()
+        self.assertNotIn("Gray code beside a rule is optional", tex)
+        self.assertEqual(found, [
+            "language=C++,firstline=1,lastline=5,firstnumber=1,aboveskip=2pt,belowskip=0pt",
+            "language=C++,firstline=11,lastline=12,firstnumber=11,aboveskip=0pt,belowskip=0pt",
+            "language=C++,firstline=14,lastline=17,firstnumber=14,aboveskip=0pt,belowskip=4pt",
+            "language=C++"])
+        self.assertNotIn('name="include_printing" type="checkbox" checked', NOTEBOOK.page(cfg, available, "t"))
+        cfg["include_printing"] = True
+        self.assertIn('name="include_printing" type="checkbox" checked', NOTEBOOK.page(cfg, available, "t"))
+        cfg["include_printing"] = "yes"
+        with self.assertRaises(NOTEBOOK.NotebookError):
+            NOTEBOOK.validate(cfg, available)
+        NOTEBOOK.save(self.config([]), available)
+        for flag, value in (("--no-printing", False), ("--printing", True)):
+            self.assertEqual(self.run_main("save", flag)[0], 0)
+            self.assertIs(NOTEBOOK.load(available)["include_printing"], value)
+
     def test_build_reports_missing_prerequisites_without_running_tex(self) -> None:
         self.source("01-Core/a.hpp")
         available = NOTEBOOK.sources()

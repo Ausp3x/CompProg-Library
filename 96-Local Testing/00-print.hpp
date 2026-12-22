@@ -1,5 +1,5 @@
 // Printing tests (05-testing.md, Coverage): `<<` text and a recording `out` for the debugView hooks of 03-cpp.md (Printing),
-// one line per call, until the debug rework calls the hooks itself.
+// one line per call: a tester checks what its hook reports, 02-debug_tools_tester.cpp how debug prints a report.
 #pragma once
 #include <ostream>
 #include <sstream>
