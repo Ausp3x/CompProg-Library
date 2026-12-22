@@ -1,4 +1,6 @@
 #include "../../04-Graphs/009-bridges_articulation.hpp"
+#include "../../04-Graphs/009-bridges_articulation_lite.hpp"
+#include "../00-print.hpp"
 
 namespace {
     ulng seed = 20260927;
@@ -208,11 +210,13 @@ namespace {
         auto want = indices(bridge);
         check(s.bridges() == want && s.bridges() == want, "stream repeated query against graph deletion oracle");
         check(tarjanBridges(n, es) == bridge, "tester Tarjan against deletion oracle");}
+    bool liteEven(const Graph &g, vector<int> &arcs);
+    bool liteEven(const CsrGraph &, vector<int> &) { return false; }
     // comp: any labels in [0, n) equal exactly within connected components.
     template<class G>
-    void evenCheck(const G &g, const vector<int> &comp, const string &name) {
+    void evenCheck(const G &g, const vector<int> &comp, const string &name, bool lite = false) {
         int n = g.n, m = int(g.edges.size()); vector<int> arcs{7, 7, 7}, out(n), parity(n), smallest(n, n);
-        bool ok = evenOutdegreeOrientation(g, arcs);
+        bool ok = lite ? liteEven(g, arcs) : evenOutdegreeOrientation(g, arcs);
         check(int(arcs.size()) == m, name + " one arc per edge");
         for (int e = 0; e < m; ++e) {
             int a = arcs[e];
@@ -247,15 +251,235 @@ namespace {
         static std::mt19937_64 rng(seed ^ 0x9e3779b97f4a7c15ULL); Graph h(g.n);
         for (auto e : g.edges) { h.addEdge(e.u, e.v, base + lng(rng() % 4)); }
         return h;}
+    // The Lite forms behind the header's interface: adjacency lists in, their oriented edges mapped back to arcs of g.
+    struct Lite {
+        static vector<vector<int>> heads(const Graph &g) {
+            vector<vector<int>> adj(g.n);
+            for (const auto &a : g.arcs) { adj[a.from].push_back(a.to); }
+            return adj;}
+        static vector<vector<pair<int, lng>>> weighted(const Graph &g) {
+            vector<vector<pair<int, lng>>> adj(g.n);
+            for (const auto &a : g.arcs) { adj[a.from].push_back({a.to, a.w}); }
+            return adj;}
+        // The edges of g in the forms' order: by (min, max), parallel edges in any order.
+        static vector<int> sorted(const Graph &g) {
+            vector<int> es(g.edges.size()); iota(es.begin(), es.end(), 0);
+            std::stable_sort(es.begin(), es.end(), [&](int a, int b) {
+                return std::minmax({g.edges[a].u, g.edges[a].v}) < std::minmax({g.edges[b].u, g.edges[b].v});});
+            return es;}
+        static vector<int> arcs(const Graph &g, const vector<pair<int, int>> &ends) {
+            auto es = sorted(g); vector<int> res(es.size(), -1);
+            check(ends.size() == es.size(), "Lite one oriented edge per edge");
+            for (int i = 0; i < int(es.size()); ++i) {
+                auto [u, v] = ends[i]; const auto &e = g.edges[es[i]];
+                check((e.u == u && e.v == v) || (e.u == v && e.v == u), "Lite edge order");
+                res[es[i]] = 2 * es[i] + (e.u != u);}
+            return res;}
+        static bool even(const Graph &g, vector<int> &out) {
+            vector<pair<int, int>> ends{{7, 7}}; bool ok = evenOutdegreeOrientationLite(heads(g), ends);
+            out = arcs(g, ends); return ok;}
+        static ReachabilityOrientationResult reach(const Graph &g, const vector<pair<int, int>> &pairs) {
+            auto r = reachabilityOrientationLite(heads(g), pairs);
+            if (!r.ok) { check(r.arcs.empty() && r.forced.empty(), "Lite infeasible is empty"); return {false, {}, {}}; }
+            auto es = sorted(g); vector<bool> forced(es.size());
+            for (int i = 0; i < int(es.size()); ++i) { forced[es[i]] = r.forced[i]; }
+            return {true, arcs(g, r.arcs), forced};}
+        static pair<int, vector<int>> maxMin(const Graph &g) {
+            auto [r, ends] = maxMinReachOrientationLite(heads(g)); return {r, arcs(g, ends)};}
+        static bool kArc(const Graph &g, int k, vector<int> &out) {
+            vector<pair<int, int>> ends{{7, 7}}; bool ok = kArcConnectedOrientationLite(heads(g), k, ends);
+            if (!ok) { check(ends == vector<pair<int, int>>{{7, 7}}, "Lite k-arc failure leaves arcs"); return false; }
+            out = arcs(g, ends); return true;}
+    };
+    struct Full {
+        template<class G> static bool even(const G &g, vector<int> &arcs) { return evenOutdegreeOrientation(g, arcs); }
+        template<class G> static auto reach(const G &g, const vector<pair<int, int>> &pairs) { return reachabilityOrientation(g, pairs); }
+        template<class G> static auto maxMin(const G &g) { return maxMinReachOrientation(g); }
+        template<class G> static bool kArc(const G &g, int k, vector<int> &arcs) { return kArcConnectedOrientation(g, k, arcs); }
+    };
+    // Reachability masks of the arcs (from, to) on n <= 8 vertices, by closure.
+    array<int, 8> closure(int n, const vector<pair<int, int>> &arcs) {
+        array<int, 8> r{};
+        for (int u = 0; u < n; ++u) { r[u] = 1 << u; }
+        for (auto [u, v] : arcs) { r[u] |= 1 << v; }
+        for (int k = 0; k < n; ++k) { for (int u = 0; u < n; ++u) { if (r[u] >> k & 1) { r[u] |= r[k]; }}}
+        return r;}
+    bool strong(int n, const array<int, 8> &r) {
+        bool ok = true;
+        for (int u = 0; u < n; ++u) { ok = ok && r[u] == (1 << n) - 1; }
+        return ok;}
+    int leastReach(int n, const array<int, 8> &r) {
+        int res = n;
+        for (int u = 0; u < n; ++u) { res = min(res, std::popcount(uint(r[u]))); }
+        return res;}
+    vector<pair<int, int>> oriented(const Graph &g, const vector<int> &arcs, const string &name) {
+        bool ok = arcs.size() == g.edges.size(); vector<pair<int, int>> res;
+        for (int e = 0; ok && e < int(arcs.size()); ++e) {
+            ok = 0 <= arcs[e] && arcs[e] < int(g.arcs.size()) && g.arcs[arcs[e]].id == e;
+            if (ok) { res.push_back({g.arcs[arcs[e]].from, g.arcs[arcs[e]].to}); }}
+        check(ok, name + " one arc of each edge");
+        return res;}
+    // f(ends) for each of the 2^m orientations.
+    template<class F>
+    void orientations(const Graph &g, F f) {
+        int m = int(g.edges.size()); vector<pair<int, int>> ends(m);
+        for (int mask = 0; mask < (1 << m); ++mask) {
+            for (int e = 0; e < m; ++e) {
+                ends[e] = {g.edges[e].u, g.edges[e].v};
+                if (mask >> e & 1) { swap(ends[e].first, ends[e].second); }}
+            f(ends);}}
+    template<class E, class G>
+    void reachCheck(const G &g, const Graph &base, const vector<pair<int, int>> &pairs, bool exists, const vector<bool> &forced, const string &name) {
+        auto r = E::reach(g, pairs);
+        check(r.ok == exists, name + " existence");
+        if (!exists) { check(r.arcs.empty() && r.forced.empty(), name + " infeasible is empty"); return; }
+        auto reach = closure(g.n, oriented(base, r.arcs, name)); bool served = true;
+        for (auto [x, y] : pairs) { served = served && (reach[x] >> y & 1); }
+        check(served, name + " serves every pair"); check(r.forced == forced, name + " forced edges");}
+    void kArcCase(const Graph &g);
+    // Orientations against bridge sides from the deletion oracle, and against all 2^m orientations for m <= 6.
+    void orientationOperations(const Graph &g, const vector<int> &connected, const vector<bool> &bridge, const vector<int> &component) {
+        static std::mt19937_64 rng(seed ^ 0x5bd1e995); int n = g.n, m = int(g.edges.size());
+        CsrGraph csr(g);
+        for (int round = 0; round < 3; ++round) {
+            vector<pair<int, int>> pairs;
+            for (int q = n ? int(rng() % uint(round + 3)) : 0; q > 0; --q) { pairs.push_back({int(rng() % uint(n)), int(rng() % uint(n))}); }
+            bool exists = true; vector<bool> forced(m);
+            for (auto [x, y] : pairs) { exists = exists && connected[x] == connected[y]; }
+            for (int e = 0; e < m; ++e) {
+                if (!bridge[e]) { continue; }
+                auto side = components(g, -1, e); bool out = false, in = false; int s = side[g.edges[e].u], t = side[g.edges[e].v];
+                for (auto [x, y] : pairs) { out = out || (side[x] == s && side[y] == t); in = in || (side[x] == t && side[y] == s); }
+                forced[e] = out || in; exists = exists && !(out && in);}
+            if (m <= 6) {
+                bool any = false; vector<int> seen(m);
+                orientations(g, [&](const vector<pair<int, int>> &ends) {
+                    auto r = closure(n, ends); bool ok = true;
+                    for (auto [x, y] : pairs) { ok = ok && (r[x] >> y & 1); }
+                    if (!ok) { return; }
+                    any = true;
+                    for (int e = 0; e < m; ++e) { seen[e] |= ends[e] == pair(g.edges[e].u, g.edges[e].v) ? 1 : 2; }});
+                bool same = any == exists;
+                for (int e = 0; e < m && any; ++e) { same = same && (g.edges[e].u == g.edges[e].v || (seen[e] != 3) == forced[e]); }
+                check(same, "bridge-side oracle against all orientations");}
+            reachCheck<Full>(g, g, pairs, exists, forced, "reachability orientation");
+            reachCheck<Full>(csr, g, pairs, exists, forced, "CSR reachability orientation");
+            reachCheck<Lite>(g, g, pairs, exists, forced, "Lite reachability orientation");}
+        // Every orientation of a component has a sink SCC inside one of its 2-edge-connected components.
+        vector<int> size(count(component)), most(count(connected)); int want = n;
+        for (int c : component) { ++size[c]; }
+        for (int u = 0; u < n; ++u) { most[connected[u]] = max(most[connected[u]], size[component[u]]); }
+        for (int x : most) { want = min(want, x); }
+        if (m <= 6) {
+            int best = 0;
+            orientations(g, [&](const vector<pair<int, int>> &ends) { best = max(best, leastReach(n, closure(n, ends))); });
+            check(best == want, "max-min reach oracle against all orientations");}
+        for (auto [r, arcs] : {Full::maxMin(g), Full::maxMin(csr), Lite::maxMin(g)}) {
+            check(r == want && leastReach(n, closure(n, oriented(g, arcs, "max-min reach"))) == want, "max-min reach value and witness");}
+        for (int round = 0; round < 3; ++round) {
+            vector<bool> fixed(m); vector<pair<int, int>> ends; int free = 0;
+            for (int e = 0; e < m; ++e) {
+                fixed[e] = rng() % 4 < uint(round); ends.push_back({g.edges[e].u, g.edges[e].v});
+                if (!fixed[e]) { ends.push_back({g.edges[e].v, g.edges[e].u}); ++free; }}
+            bool ok = strong(n, closure(n, ends));
+            for (int kind : {0, 1}) {
+                vector<int> arcs{7, 7}; bool got = kind ? mixedStrongOrientation(csr, fixed, arcs) : mixedStrongOrientation(g, fixed, arcs);
+                check(got == ok, "mixed orientation existence");
+                if (!ok) { check(arcs == vector<int>{7, 7}, "mixed orientation failure leaves arcs"); continue; }
+                check(int(arcs.size()) == m, "mixed orientation size"); ends.clear(); bool valid = true;
+                for (int e = 0; e < m; ++e) {
+                    int a = arcs[e]; pair<int, int> x(g.edges[e].u, g.edges[e].v), y(x.second, x.first);
+                    valid = valid && (a == -1) == bool(bridge[e]) && (a == -1 || g.arcs[a].id == e) && (!fixed[e] || a == 2 * e);
+                    if (a == -1) { ends.push_back(x); ends.push_back(y); } else { ends.push_back({g.arcs[a].from, g.arcs[a].to}); }}
+                check(valid, "mixed orientation keeps one-way edges and leaves the bridges two-way");
+                check(strong(n, closure(n, ends)), "mixed orientation strongly connected");}
+            if (!ok || free > 5) { continue; }
+            // Fewest two-way edges over the 3^free choices.
+            int total = 1, best = m;
+            for (int i = 0; i < free; ++i) { total *= 3; }
+            for (int code = 0; code < total; ++code) {
+                ends.clear(); int value = code, both = 0;
+                for (int e = 0; e < m; ++e) {
+                    int c = fixed[e] ? 0 : value % 3; value = fixed[e] ? value : value / 3; both += c == 2;
+                    if (c != 1) { ends.push_back({g.edges[e].u, g.edges[e].v}); }
+                    if (c) { ends.push_back({g.edges[e].v, g.edges[e].u}); }}
+                if (both < best && strong(n, closure(n, ends))) { best = both; }}
+            check(best == int(std::count(bridge.begin(), bridge.end(), true)), "mixed orientation fewest two-way edges");}
+        kArcCase(g);}
+    // Every vertex set: least degree of a cut, and least out-degree of a cut of the orientation (Menger).
+    template<class E, class G>
+    void kArcCheck(const G &g, const Graph &base, int least, const string &name) {
+        int n = g.n;
+        for (int k = 0; k <= min(least / 2, 6) + 1; ++k) {
+            vector<int> arcs{7, 7}; bool want = 2 * k <= least; context = show(base) + " k=" + std::to_string(k);
+            check(E::kArc(g, k, arcs) == want, name + " existence by cuts");
+            if (!want) { check(arcs == vector<int>{7, 7}, name + " failure leaves arcs"); continue; }
+            auto ends = oriented(base, arcs, name); int low = INT_MAX;
+            for (int s = 1; s + 1 < (1 << n); ++s) {
+                int out = 0;
+                for (auto [u, v] : ends) { out += (s >> u & 1) && !(s >> v & 1); }
+                low = min(low, out);}
+            check(low >= k, name + " every cut has k arcs out");}}
+    void kArcCase(const Graph &g) {
+        string saved = context; int least = INT_MAX;
+        for (int s = 1; s + 1 < (1 << g.n); ++s) {
+            int d = 0;
+            for (const auto &e : g.edges) { d += (s >> e.u & 1) != (s >> e.v & 1); }
+            least = min(least, d);}
+        kArcCheck<Full>(g, g, least, "k-arc orientation"); kArcCheck<Full>(CsrGraph(g), g, least, "CSR k-arc orientation");
+        kArcCheck<Lite>(g, g, least, "Lite k-arc orientation"); context = saved;}
+    void liteForms(const Graph &g, const vector<int> &connected, const vector<bool> &bridge, const vector<bool> &art,
+                   const vector<int> &component, const vector<Block> &expected) {
+        auto r = lowlinkLite(Lite::heads(g)); int n = g.n;
+        vector<int> up(n, -1), roots;
+        for (int u = 0; u < n; ++u) { if (r.parent_arc[u] == -1) { roots.push_back(u); }}
+        reconstructedDfs(g, r.tin, r.low, "Lite lowlink");
+        for (int u = 0; u < n; ++u) { for (const auto &a : g.arcs) {
+            if (a.to == u && r.tin[a.from] < r.tin[u] && (up[u] == -1 || r.tin[a.from] > r.tin[up[u]])) { up[u] = a.from; }}}
+        check(r.parent_arc == up && r.roots == roots && int(roots.size()) == count(connected), "Lite parents and roots");
+        set<pair<int, int>> pairs;
+        for (auto [p, u] : r.bridges) { check(r.parent_arc[u] == p, "Lite bridge from the parent"); pairs.insert(std::minmax(p, u)); }
+        check(pairs == pairsOf(g, indices(bridge)) && pairs.size() == r.bridges.size() && r.is_art == art, "Lite bridges and articulation");
+        vector<int> id(n, -1); int next = 0;
+        vector<int> first(r.components.size(), -1);
+        for (int u = 0; u < n; ++u) { int &f = first[r.component[u]]; if (f == -1) { f = next++; } id[u] = f; }
+        check(id == component, "Lite edge components");
+        vector<vector<int>> groups(r.components.size());
+        for (int u = 0; u < n; ++u) { groups[r.component[u]].push_back(u); }
+        auto listed = r.components;
+        for (auto &x : listed) { sort(x.begin(), x.end()); }
+        check(listed == groups, "Lite component lists");
+        vector<vector<int>> want, got = r.block_vertices;
+        for (const auto &b : expected) { want.push_back(b.second); }
+        for (auto &b : got) { sort(b.begin(), b.end()); }
+        sort(want.begin(), want.end()); sort(got.begin(), got.end()); check(got == want, "Lite block vertices");
+        auto s = strongOrientationLite(Lite::heads(g));
+        check(s.arcs == r.orientation && s.ok == (roots.size() <= 1 && r.bridges.empty()), "Lite strong orientation");
+        check(s.bridge == (r.bridges.empty() ? pair(-1, -1) : r.bridges[0]), "Lite bridge witness");
+        check(s.disconnected == (roots.size() < 2 ? pair(-1, -1) : pair(roots[0], roots[1])), "Lite disconnected witness");
+        auto reach = closure(n, oriented(g, Lite::arcs(g, s.arcs), "Lite strong orientation")); bool same = true;
+        for (int u = 0; u < n; ++u) { for (int v = 0; v < n; ++v) {
+            same = same && ((reach[u] >> v & 1) && (reach[v] >> u & 1)) == (component[u] == component[v]);}}
+        check(same, "Lite orientation SCCs");}
+    vector<tuple<int, int, lll, lll>> spans(const Graph &g, const vector<pair<int, lll>> &r, bool weighted) {
+        vector<tuple<int, int, lll, lll>> res;
+        for (auto [e, x] : r) { auto [u, v, w] = g.edges[e]; res.push_back({min(u, v), max(u, v), weighted ? w : 1, x}); }
+        sort(res.begin(), res.end()); return res;}
+    void localLite(const Graph &g, bool weighted, const vector<pair<int, lll>> &expected, const string &name) {
+        vector<tuple<int, int, lll>> want;
+        for (auto [u, v, w, x] : spans(g, expected, weighted)) { want.push_back({u, v, x}); }
+        check(localBridgesLite(Lite::weighted(g), weighted) == want, name);}
     void newOperations(const Graph &g, const vector<int> &connected, const vector<bool> &bridge) {
         streaming(g, bridge);
         CsrGraph csr(g); evenCheck(g, connected, "even orientation"); evenCheck(csr, connected, "CSR even orientation");
+        evenCheck(g, connected, "Lite even orientation", true);
         auto hops = localOracle(g, false);
         check(localBridges(g) == hops, "local bridges default unweighted oracle");
         localCheck(csr, false, hops, "CSR local bridges unweighted oracle");
         for (lng base : {lng(0), std::numeric_limits<lng>::max() - 3}) {
             auto h = reweight(g, base); auto expected = localOracle(h, true);
             localCheck(h, true, expected, "local bridges weighted Bellman-Ford oracle");
+            localLite(h, true, expected, "Lite local bridges weighted oracle"); localLite(h, false, hops, "Lite local bridges ignore weights");
             localCheck(CsrGraph(h), true, expected, "CSR local bridges weighted Bellman-Ford oracle");
             localCheck(h, false, hops, "local bridges ignore weights unweighted");}}
     void runCase(const Graph &g) {
@@ -266,6 +490,7 @@ namespace {
         for (int u = 0; u < g.n; ++u) { cut[u] = count(components(g, u)); art[u] = cut[u] > base; }
         auto component = components(g, -1, -1, bridge); auto expected = blocks(g);
         result(g, lowlink(g), connected, bridge, art, cut, component, expected); newOperations(g, connected, bridge);
+        orientationOperations(g, connected, bridge, component); liteForms(g, connected, bridge, art, component, expected);
         CsrGraph csr(g); result(csr, lowlink(csr), connected, bridge, art, cut, component, expected);
         vector<vector<int>> adj(g.n); set<pair<int, int>> pairs;
         for (int e = 0; e < int(g.edges.size()); ++e) {
@@ -346,6 +571,108 @@ namespace {
         adj[1].push_back(2); adj[2].push_back(1);
         check(fresh() == set<pair<int, int>>{{1, 2}}, "repeated call after a new edge");
         cout << "PASS stack-safe chain/cycle/parallel-star n=" << n << ", root articulation, snapshots and repeated adjacency-list calls\n";}
+    bool liteEven(const Graph &g, vector<int> &arcs) { return Lite::even(g, arcs); }
+    // Dense multigraphs on few vertices, where k > 1 has answers and splits meet tight cuts.
+    void kArcCases() {
+        std::mt19937_64 rng(seed + 2); int rounds = mode == "quick" ? 60 : mode == "full" ? 600 : 3000;
+        for (int trial = 0; trial < rounds; ++trial) {
+            int n = 2 + int(rng() % 6), k = 1 + int(rng() % 4); Graph g(n);
+            if (trial % 3 == 0) {
+                for (int i = 0; i < k; ++i) {
+                    vector<int> p(n); iota(p.begin(), p.end(), 0); std::shuffle(p.begin(), p.end(), rng); g.addCycle(p);}}
+            else if (trial % 3 == 1) {
+                // Two dense halves joined by exactly 2k edges.
+                int h = max(1, n / 2);
+                for (int i = 0; i < 2 * k; ++i) { g.addEdge(int(rng() % uint(h)), h + int(rng() % uint(n - h))); }
+                for (int i = 0; i < 2 * k; ++i) {
+                    for (int u = 0; u < n; ++u) { int a = u < h ? 0 : h, b = u < h ? h : n; g.addEdge(u, a + int(rng() % uint(b - a))); }}}
+            else { for (int i = int(rng() % uint(4 * k * n + 1)); i > 0; --i) { g.addEdge(int(rng() % uint(n)), int(rng() % uint(n))); }}
+            ++cases; context = show(g); kArcCase(g);}
+        cout << "PASS k-arc orientation on dense multigraphs, every cut, rounds=" << rounds << '\n';}
+    // k arc-disjoint paths both ways between vertex 0 and every other vertex, by augmenting paths.
+    void flowCheck(const Graph &g, const vector<int> &arcs, int k, const string &name) {
+        auto ends = oriented(g, arcs, name); bool ok = true;
+        for (bool turned : {false, true}) {
+            for (int t = 1; t < g.n && ok; ++t) {
+                vector<uint8_t> used(ends.size());
+                for (int i = 0; i < k && ok; ++i) {
+                    vector<int> via(g.n, -2), queue{0}; via[0] = -1;
+                    for (int j = 0; j < int(queue.size()) && via[t] == -2; ++j) {
+                        int u = queue[j];
+                        for (int a : g[u]) {
+                            int e = g.arcs[a].id, v = g.arcs[a].to; bool along = (ends[e].first == u) != turned;
+                            if (via[v] == -2 && along != bool(used[e])) { via[v] = a; queue.push_back(v); }}}
+                    ok = via[t] != -2;
+                    for (int u = t; ok && u != 0; u = g.arcs[via[u]].from) { used[g.arcs[via[u]].id] ^= 1; }}}}
+        check(ok, name + " k arc-disjoint paths from and to vertex 0");}
+    // The linear orientations on long shapes, and k-arc orientation on circulant and random graphs, where cuts cannot be listed.
+    void largeOrientations() {
+        int n = mode == "quick" ? 20000 : mode == "full" ? 200000 : 500000; Graph g(n); vector<int> vs(n); iota(vs.begin(), vs.end(), 0);
+        g.addPath(vs); context = "large orientation chain n=" + std::to_string(n);
+        for (int kind : {0, 1, 2}) {
+            auto reach = [&](const vector<pair<int, int>> &p) { return kind == 0 ? Full::reach(g, p) : kind == 1 ? Full::reach(CsrGraph(g), p) : Lite::reach(g, p); };
+            auto r = reach({{0, n - 1}}); bool all = r.ok;
+            for (int e = 0; e < n - 1 && all; ++e) { all = r.forced[e] && r.arcs[e] == 2 * e; }
+            check(all, "chain forced one way"); r = reach({{n - 1, n / 2}, {n / 4, 0}}); all = r.ok;
+            for (int e = 0; e < n - 1 && all; ++e) { bool f = e < n / 4 || e >= n / 2; all = r.forced[e] == f && (!f || r.arcs[e] == 2 * e + 1); }
+            check(all, "chain forced in two parts"); check(!reach({{0, n - 1}, {n / 2, n / 2 - 1}}).ok, "chain conflict");
+            check((kind == 0 ? Full::maxMin(g) : kind == 1 ? Full::maxMin(CsrGraph(g)) : Lite::maxMin(g)).first == 1, "chain max-min reach");}
+        vector<int> arcs; check(!mixedStrongOrientation(g, [&] { vector<bool> f(n - 1); f[n / 2] = true; return f; }(), arcs), "chain with a one-way edge");
+        check(mixedStrongOrientation(g, vector<bool>(n - 1), arcs) && arcs == vector<int>(n - 1, -1), "chain stays two-way");
+        g.addEdge(n - 1, 0); context = "large orientation cycle n=" + std::to_string(n); vector<bool> fixed(n); fixed[n / 3] = true;
+        check(mixedStrongOrientation(CsrGraph(g), fixed, arcs), "cycle with a one-way edge"); bool all = true;
+        for (int e = 0; e < n; ++e) { all = all && arcs[e] == 2 * e; }
+        check(all, "cycle follows its one-way edge");
+        check(Full::maxMin(g).first == n && Lite::maxMin(g).first == n, "cycle max-min reach");
+        check(Full::reach(g, {{0, 1}, {1, 0}}).ok && Lite::reach(g, {{0, 1}, {1, 0}}).ok, "cycle serves both ways");
+        std::mt19937_64 rng(seed + 3); int size = mode == "quick" ? 24 : 60;
+        for (int k : {1, 2, 3, 5}) {
+            Graph ring(size), mix(size);
+            for (int d = 1; d <= k; ++d) { for (int u = 0; u < size; ++u) { ring.addEdge(u, (u + d) % size); }}
+            for (int i = 0; i < k; ++i) { vector<int> p(size); iota(p.begin(), p.end(), 0); std::shuffle(p.begin(), p.end(), rng); mix.addCycle(p); }
+            for (int i = 0; i < size; ++i) { mix.addEdge(int(rng() % uint(size)), int(rng() % uint(size))); }
+            for (const Graph *h : {&ring, &mix}) {
+                context = "k-arc n=" + std::to_string(size) + " k=" + std::to_string(k) + (h == &ring ? " circulant" : " random");
+                check(Full::kArc(*h, k, arcs), "union of k cycles is 2k-edge-connected"); flowCheck(*h, arcs, k, "large k-arc");
+                check(Lite::kArc(*h, k, arcs), "Lite union of k cycles"); flowCheck(*h, arcs, k, "Lite large k-arc");}
+            check(!Full::kArc(ring, k + 1, arcs) && !Lite::kArc(ring, k + 1, arcs), "circulant degree 2k rejects k + 1");}
+        check(!Full::kArc(g, INT_MAX, arcs) && Full::kArc(Graph(1), INT_MAX, arcs) && arcs.empty(), "k beyond the edges");
+        cout << "PASS large reachability/max-min/mixed orientations n=" << n << " and k-arc n=" << size << '\n';}
+    // Inputs outside the domain without assertions: every call ends in bounds, whatever it returns.
+#ifdef NDEBUG
+    void unchecked() {
+        context = "unchecked"; vector<int> arcs; vector<pair<int, int>> ends; Graph g(3); g.addCycle({0, 1, 2});
+        localBridgesLite({{{1, 1}, {2, -1}}, {{0, 1}}, {{0, -1}}}, true);
+        for (const vector<vector<int>> &adj : {vector<vector<int>>{{1}, {}}, vector<vector<int>>{{0}}, vector<vector<int>>{{1, 1}, {}}, vector<vector<int>>{{1, 1, 1}, {0}}}) {
+            lowlinkLite(adj); evenOutdegreeOrientationLite(adj, ends); reachabilityOrientationLite(adj, {}); maxMinReachOrientationLite(adj);}
+        for (int k : {-1, INT_MIN}) { kArcConnectedOrientation(g, k, arcs); kArcConnectedOrientationLite(Lite::heads(g), k, ends); }
+        cout << "PASS calls outside the domain end without assertions\n";}
+#else
+    void unchecked() {}
+#endif
+    void printing() {
+        context = "printing"; Graph g(4); g.addCycle({0, 1, 2}); g.addEdge(2, 3);
+        auto r = lowlink(g); auto s = strongOrientation(g); auto q = reachabilityOrientation(g, {{3, 0}});
+        check(printOf(LowlinkResult{}) == string(10, '\n'), "empty LowlinkResult <<");
+        check(printOf(r) == "0 1 2 3\n0 0 0 3\n-1 0 2 6\n0\n3\n0 0 0 1\n1 1 1 0\n0 2 4 6\n1 1 2 1\n0 0 0 1\n0 0 1 0\n0 1 2\n3\n3\n2 1 0\n2 3\n2 0 1", "LowlinkResult <<");
+        check(viewOf(r) == "tin: {0, 1, 2, 3}\nlow: {0, 0, 0, 3}\nparent_arc: {-1, 0, 2, 6}\nroots: {0}\nbridges: {3}\ncomponent: {0, 0, 0, 1}\n"
+              "edge_block: {1, 1, 1, 0}\norientation: {0, 2, 4, 6}\ncut_components: {1, 1, 2, 1}\nis_bridge: {0, 0, 0, 1}\nis_art: {0, 0, 1, 0}\n"
+              "components: {{0, 1, 2}, {3}}\nblock_edges: {{3}, {2, 1, 0}}\nblock_vertices: {{2, 3}, {2, 0, 1}}\n", "LowlinkResult hook");
+        check(printOf(StrongOrientationResult{}) == "1\n0\n-1\n-1 -1\n\n", "empty StrongOrientationResult <<");
+        check(printOf(s) == "0\n2\n3\n-1 -1\n0 2 4 6\n0 0 0 1\n0 1 2\n3", "StrongOrientationResult <<");
+        check(viewOf(s) == "ok: 0\ncount: 2\nbridge: 3\ndisconnected: (-1, -1)\narcs: {0, 2, 4, 6}\ncomponent: {0, 0, 0, 1}\ngroups: {{0, 1, 2}, {3}}\n", "StrongOrientationResult hook");
+        check(printOf(ReachabilityOrientationResult{}) == "1\n\n", "empty ReachabilityOrientationResult <<");
+        check(printOf(q) == "1\n0 2 4 7\n0 0 0 1" && viewOf(q) == "ok: 1\narcs: {0, 2, 4, 7}\nforced: {0, 0, 0, 1}\n", "ReachabilityOrientationResult << and hook");
+        BridgesStreaming b(3); check(printOf(b) == "" && viewOf(b) == "count: 0\nkept: {}\n", "empty BridgesStreaming");
+        b.add(0, 0); b.add(0, 1); b.add(2, 1);
+        check(printOf(b) == "0 1 1\n2 1 2" && viewOf(b) == "count: 3\nkept: {{0, 1, 1}, {2, 1, 2}}\n", "BridgesStreaming << and hook");
+        auto adj = Lite::heads(g);
+        check(viewOf(lowlinkLite(adj)) == "tin: {0, 1, 2, 3}\nlow: {0, 0, 0, 3}\nparent_arc: {-1, 0, 1, 2}\nroots: {0}\ncomponent: {1, 1, 1, 0}\n"
+              "bridges: {(2, 3)}\norientation: {(0, 1), (2, 0), (1, 2), (2, 3)}\nis_art: {0, 0, 1, 0}\ncomponents: {{3}, {2, 1, 0}}\n"
+              "block_vertices: {{2, 3}, {0, 2, 1}}\n", "LowlinkResultLite hook");
+        check(viewOf(strongOrientationLite(adj)) == "ok: 0\nbridge: (2, 3)\ndisconnected: (-1, -1)\narcs: {(0, 1), (2, 0), (1, 2), (2, 3)}\n", "StrongOrientationResultLite hook");
+        check(viewOf(reachabilityOrientationLite(adj, {{3, 0}})) == "ok: 1\narcs: {(0, 1), (2, 0), (1, 2), (3, 2)}\nforced: {0, 0, 0, 1}\n", "ReachabilityOrientationResultLite hook");
+        cout << "PASS printing: << and debugView of the result structs, the stream and the Lite forms\n";}
     void fixtures() {
         context = "local bridges/even orientation fixtures";
         Graph square(4); square.addPath({0, 1, 2, 3}, 0); square.addEdge(3, 0, 5);
@@ -393,6 +720,10 @@ namespace {
         for (auto [u, v] : es) { root[find(u)] = find(v); }
         for (int u = 0; u < n; ++u) { comp[u] = find(u); }
         evenCheck(g, comp, "large random even orientation"); evenCheck(CsrGraph(g), comp, "large random CSR even orientation");
+        evenCheck(g, comp, "large random Lite even orientation", true);
+        auto lite = lowlinkLite(Lite::heads(g)); auto full = lowlink(g);
+        check(pairsOf(g, full.bridges).size() == lite.bridges.size() && lite.is_art == full.is_art && lite.block_vertices.size() == full.block_vertices.size()
+              && lite.components.size() == full.components.size(), "large random Lite lowlink counts");
         Graph chain(n); chain.addPath([&] { vector<int> vs(n); std::iota(vs.begin(), vs.end(), 0); return vs; }());
         evenCheck(chain, vector<int>(n), "large chain even orientation");
         chain.addEdge(n - 1, 0); evenCheck(CsrGraph(chain), vector<int>(n), "large cycle CSR even orientation");
@@ -410,6 +741,11 @@ namespace {
         context = "large grid " + std::to_string(rows) + "x" + std::to_string(cols) + " with chain tail n=" + std::to_string(n);
         check(localBridges(local) == hops && localBridges(CsrGraph(local)) == hops, "large grid unweighted spans");
         check(localBridges(local, true) == weights && localBridges(CsrGraph(local), true) == weights, "large grid weighted spans beyond 64 bits");
+        // The form searches bridges too, so in every mode it gets the first ten rows and one pendant edge.
+        Graph part(1001);
+        for (const auto &e : local.edges) { if (max(e.u, e.v) < 1000) { part.addEdge(e.u, e.v, e.w); }}
+        part.addEdge(0, 1000, W);
+        localLite(part, true, localBridges(part, true), "Lite grid weighted spans"); localLite(part, false, localBridges(part), "Lite grid unweighted spans");
         Graph wheel(n);
         for (int v = 1; v + 1 < n; ++v) { wheel.addEdge(0, v); }
         for (int v = 1; v + 1 < n; ++v) { wheel.addEdge(v, v + 2 < n ? v + 1 : 1); }
@@ -440,6 +776,20 @@ namespace {
         else if (name == "even-directed") { vector<int> arcs; evenOutdegreeOrientation(g, arcs); }
         else if (name == "local-directed") { localBridges(g); }
         else if (name == "local-negative") { Graph h(2); h.addEdge(0, 1, 0); h.addEdge(0, 1, -1); localBridges(h, true); }
+        else if (name == "reach-directed") { reachabilityOrientation(g, {}); }
+        else if (name == "reach-range") { reachabilityOrientation(Graph(2), {{0, 2}}); }
+        else if (name == "maxmin-directed") { maxMinReachOrientation(g); }
+        else if (name == "mixed-directed") { vector<int> arcs; mixedStrongOrientation(g, {}, arcs); }
+        else if (name == "mixed-size") { vector<int> arcs; mixedStrongOrientation(Graph(2), {true}, arcs); }
+        else if (name == "karc-directed") { vector<int> arcs; kArcConnectedOrientation(g, 1, arcs); }
+        else if (name == "karc-negative") { vector<int> arcs; kArcConnectedOrientation(Graph(2), -1, arcs); }
+        else if (name == "lite-head") { lowlinkLite({{2}, {}}); }
+        else if (name == "lite-odd-loop") { lowlinkLite({{0}}); }
+        else if (name == "lite-one-list") { lowlinkLite({{1, 1}, {}}); }
+        else if (name == "lite-local-head") { localBridgesLite({{{2, 1}}, {}}); }
+        else if (name == "lite-local-negative") { localBridgesLite({{{1, -1}}, {{0, -1}}}, true); }
+        else if (name == "lite-reach-range") { reachabilityOrientationLite({{}, {}}, {{0, 2}}); }
+        else if (name == "lite-karc-head") { vector<pair<int, int>> arcs; kArcConnectedOrientationLite({{2}, {}}, 1, arcs); }
         else if (name == "adjacency-endpoint") { lowlink(Graph::fromAdjacency(vector<vector<int>>{{2}, {}})); }
         else { throw std::runtime_error("unknown invalid probe " + name); }}
 } // namespace
@@ -451,6 +801,6 @@ int main(int argc, char **argv) {
             if (arg == "--mode") { mode = argv[++i]; }
             else if (arg == "--seed") { seed = std::stoull(argv[++i]); }
             else if (arg == "--invalid") { invalid(argv[++i]); return 2; }}
-        exhaustive(); randomCases(); boundaries(); fixtures(); largeOperations();
+        exhaustive(); randomCases(); kArcCases(); boundaries(); fixtures(); largeOperations(); largeOrientations(); unchecked(); printing();
         cout << "PASS lowlink seed=" << seed << " mode=" << mode << " cases=" << cases << " checks=" << checks << '\n';} catch (const std::exception &e) {
         cerr << "FAIL lowlink seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}

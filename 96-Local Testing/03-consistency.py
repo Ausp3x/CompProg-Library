@@ -168,6 +168,8 @@ CONVERTED = ('01-Core/02-debug.hpp', '01-Core/07-modint.hpp', '01-Core/08-modint
              '04-Graphs/004-dsu.hpp', '04-Graphs/005-shortest_path.hpp', '04-Graphs/005-shortest_path_lite.hpp',
              '04-Graphs/006-mst.hpp', '04-Graphs/006-mst_lite.hpp',
              '04-Graphs/007-lca.hpp', '04-Graphs/007-lca_lite.hpp', '04-Graphs/008-scc.hpp', '04-Graphs/008-scc_lite.hpp',
+             '04-Graphs/009-bridges_articulation.hpp', '04-Graphs/009-bridges_articulation_lite.hpp',
+             '04-Graphs/010-euleriantrail.hpp', '04-Graphs/010-euleriantrail_lite.hpp',
              '04-Graphs/017-treeisomorphism.hpp', '04-Graphs/017-treeisomorphism_lite.hpp', '04-Graphs/028-cycle_basis.hpp',
              '04-Graphs/028-cycle_basis_lite.hpp', '04-Graphs/029-planar_graph.hpp', '04-Graphs/029-planar_graph_lite.hpp',
              '04-Graphs/998-basic.hpp', '04-Graphs/999-all.hpp',

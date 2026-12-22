@@ -738,3 +738,25 @@ Completeness sweep of row 06 (one `@researcher` pass; every statement below read
 | `14-Web Pages/082-ntnu_algo_spanningtree2-spanning_tree.html` | NTNU 演算法筆記, spanning tree | https://web.ntnu.edu.tw/~algo/SpanningTree2.html | `91323f8b6afbb55020f8aa05c3787b089297fedbaf6de448b4693797ad0ecd55` | 006: `KruskalReconstruction: bottleneckTable` (minimum bottleneck path of every pair) |
 | `14-Web Pages/082-luogu_p2619-tree_i.html` | Luogu P2619 Tree I | https://www.luogu.com.cn/problem/P2619 | `06b434411f38dce0c547ba7555dff33ead74a259518f732d48445750960b7b8f` | 052: follow-up on GR18 |
 | `14-Web Pages/082-luogu_p5540-minimum_product_spanning_tree.html` | Luogu P5540 [BalkanOI 2011] timeismoney | https://www.luogu.com.cn/problem/P5540 | `3c085a4f86980b1af7ed0f5455a5514d21a01c22ba8e62817bef03b12532e59e` | 052: follow-up on GR18 |
+
+## Fetched 2026-12-22 (GR03 Follow-Ups)
+
+Three `@researcher` passes over the contest catalogs for rows 09 and 10 and for fully dynamic SCC. The statements behind the operations added were read and filed:
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `95-Resources/14-Web Pages/080-codeforces_me_555e-case_of_computer_network.html` | Codeforces 555E Case of Computer Network | https://codeforces.me/contest/555/problem/E | `f796274dd24c0f74bf48598288e6531b5fea684d7a2572c01aba4ed675acfe7e` | 009: `reachabilityOrientation` (existence) |
+| `95-Resources/14-Web Pages/080-luogu_p4652-ceoi2017_one_way_streets.html` | Luogu P4652 [CEOI 2017] One-Way Streets | https://www.luogu.com.cn/problem/P4652 | `11480df1da9f3ae3a149d0bb1ea1b4b4e2d274377635bad9bb182f12ed489935` | 009: `reachabilityOrientation` (forced edges) |
+| `95-Resources/14-Web Pages/080-codeforces_me_732f-tourist_reform.html` | Codeforces 732F Tourist Reform | https://codeforces.me/contest/732/problem/F | `af41d303b2f134d28e7510328d66c4d3fbf092bc19e24bc5504c85b4b8910b3c` | 009: `maxMinReachOrientation` |
+| `95-Resources/14-Web Pages/080-ptezoj_poj_1438-one_way_traffic.html` | POJ 1438 One-way Traffic (PTEZOJ copy) | https://www.ptezoj.com/d/poj/p/P1438 | `898599b6ac1fd9a2775f78881f7cae7a12f0219ba9146d5212d998f109f5ec5e` | 009: `mixedStrongOrientation` |
+| `95-Resources/14-Web Pages/080-hdu_5348-mz_loves_endless_loop.html` | HDU 5348 MZL's endless loop | http://acm.hdu.edu.cn/showproblem.php?pid=5348 | `2dd5fac9864907a173a88a59daef710f0921a10fde02f299e8447bd9f0de8145` | 010: `eulerianOrientation` |
+| `95-Resources/14-Web Pages/080-hdu_3018-ant_trip.html` | HDU 3018 Ant Trip | http://acm.hdu.edu.cn/showproblem.php?pid=3018 | `626bd017c1367417ed9487105c64f2507147456cdb5fa0a75d6ae0bbed35cba8` | 010: `minimumTrailDecomposition` (count) |
+| `95-Resources/14-Web Pages/080-luogu_p1636-einstein_draws.html` | Luogu P1636 Einstein学画画 | https://www.luogu.com.cn/problem/P1636 | `78c825885d1c7d2587aabdb9fb27c44a6172b24f70742ca67ff6af1a9753488a` | 010: `minimumTrailDecomposition` (count) |
+| `95-Resources/14-Web Pages/080-luogu_cf209c-trails_and_glades.html` | Codeforces 209C Trails and Glades (Luogu copy) | https://www.luogu.com.cn/problem/CF209C | `89d476635594147fd707170cfdd459ff1a206e592efa17474e7bf944e5a5e361` | 010: `eulerianAugmentation` |
+| `95-Resources/14-Web Pages/080-ei1333_graph_others_eulerian_trail.html` | ei1333 library, graph/others/eulerian-trail.hpp | https://ei1333.github.io/library/graph/others/eulerian-trail.hpp | `a378949f3eecadd4dbdfc11a64e5189fa8de20b83d1eac28706785176d7a5f41` | 010: `eulerianTrails` |
+| `95-Resources/14-Web Pages/080-github_tko919_graph_euler-euler.hpp` | tko919 library, Graph/euler.hpp | https://raw.githubusercontent.com/tko919/library/main/Graph/euler.hpp | `08114322efcdf9485c19cfc7eeb82922ed7ba0ed81222744118cf6ad62d3a44b` | 010: `eulerianTrails` |
+
+QOJ 4000 (n ≤ 50,000, m and q ≤ 100,000; offline dynamic reachability), read for a follow-up on row 40's package, is `95-Resources/14-Web Pages/080-qoj_4000-dynamic_reachability.pdf` (https://relia.uk/problem/4000, SHA-256 `e245247c0f352c88957bec26c36e6d1f094e9820bf49313decf1ca226bce79f4`). HDU 6311: not fetched (an empty page twice).
+
+- `kArcConnectedOrientation`: no contest source for `k > 1`; Codeforces 118E is `k = 1`, which `strongOrientation` answers.
+- Fully dynamic SCC (online insertions and deletions): no contest source asks for it. Insert-only: Library Checker `incremental_scc`, QOJ 2214, Codeforces 1989F. Delete-only: Luogu P5163. Row 108 `FullyDynamicScc` is planned with these narrower asked cases as its sources (user decision 2026-12-22, confirming 2026-11-28).

@@ -23,11 +23,11 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-32 of 424 verified, 419 with work left; the first 8 in order (`plan.py status contest` lists all):
+32 of 425 verified, 420 with work left; the first 8 in order (`plan.py status contest` lists all):
 
 - [!] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 2 follow-up(s).
 - [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
-- [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 4 follow-up(s).
+- [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 1 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 3 follow-up(s).
 - [!] **MA01** (opus, M): 05-Mathematics — mod arithmetic, search algorithms, equation solvers; 3 follow-up(s).
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 4 follow-up(s).

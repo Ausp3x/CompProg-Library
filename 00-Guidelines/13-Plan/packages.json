@@ -489,9 +489,6 @@
       ],
       "note": "User decisions 2026-11-15: meet kept as a free function calling rerootedLCA (duplicates.md Keeps); lcaSet, maximumWeightWalk, evenOutdegreeOrientation and localBridges adopted; DAG LCA left out. User decisions 2026-11-16: the order of mutually unreachable SCCs stays unspecified; COS 464 (evenOutdegreeOrientation rev guard under NDEBUG) accepted. maximumWeightWalk witness and reachabilityRealization arc order are fixed by contract (008-scc.md). Mutation runtime-only survivors of localBridges recorded with measurements (009-bridges_articulation.md).",
       "followups": [
-        "Fully dynamic SCC (online arc insertions and deletions): add a planned 04-Graphs row, now that three-digit prefixes leave free numbers (02-structure.md, Names; user decision 2026-11-28); filed by the GR03/GR26 limits recheck, user decision 2026-11-27",
-        "Omission sweep 2026-11-28: implement kArcConnectedOrientation in `009-bridges_articulation.hpp`; implement eulerianOrientation in `010-euleriantrail.hpp`.",
-        "Lite forms (03-cpp.md, Lite Forms), written when this package converts the header; measured 2026-12-22 by `python3 '96-Local Testing/05-extraction.py' lite`, names over 88 lines: `009-bridges_articulation.hpp` 4 (lowlink 91, strongOrientation 110, evenOutdegreeOrientation 118, localBridges 154); `010-euleriantrail.hpp` needs none; filed by SUP35",
         "Omission sweep 2026-12-22 (SUP26): implement digraphPeriod in `008-scc.hpp`."
       ]
     },
@@ -4157,7 +4154,10 @@
         "04-Graphs/Docs/028-cycle_basis.md",
         "04-Graphs/Docs/029-planar_graph.md"
       ],
-      "note": "All batches done (GR13, GR27 2026-10-28; GR32 2026-10-29). SUP26 re-review 2026-11-10: implement CycleBasis::inCycleSpace, CycleBasis::cycleSpaceCoordinates, CycleBasis::enumerateCycleSpace in `028-cycle_basis.hpp`; mixedEulerCircuit in `030-flow_with_demands.hpp`; averageClusteringWeighted in `035-subgraph_enumeration.hpp`. Omission sweep 2026-11-28: implement PlanarEmbedding::insertEdge, PlanarEmbedding::eraseEdge, PlanarEmbedding::splitVertex, PlanarEmbedding::contractEdge, homotopic, shortestNonContractibleCycle, shortestNonSeparatingCycle in `029-planar_graph.hpp`; implement forEachSpanningTree in `035-subgraph_enumeration.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): CycleBasis::inCycleSpace, CycleBasis::cycleSpaceCoordinates, CycleBasis::enumerateCycleSpace (`028-cycle_basis.hpp`); PlanarEmbedding::insertEdge, PlanarEmbedding::eraseEdge, PlanarEmbedding::splitVertex, PlanarEmbedding::contractEdge, homotopic, shortestNonContractibleCycle, shortestNonSeparatingCycle (`029-planar_graph.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): averageClusteringWeighted (`035-subgraph_enumeration.hpp`)."
+      "note": "All batches done (GR13, GR27 2026-10-28; GR32 2026-10-29). SUP26 re-review 2026-11-10: implement CycleBasis::inCycleSpace, CycleBasis::cycleSpaceCoordinates, CycleBasis::enumerateCycleSpace in `028-cycle_basis.hpp`; mixedEulerCircuit in `030-flow_with_demands.hpp`; averageClusteringWeighted in `035-subgraph_enumeration.hpp`. Omission sweep 2026-11-28: implement PlanarEmbedding::insertEdge, PlanarEmbedding::eraseEdge, PlanarEmbedding::splitVertex, PlanarEmbedding::contractEdge, homotopic, shortestNonContractibleCycle, shortestNonSeparatingCycle in `029-planar_graph.hpp`; implement forEachSpanningTree in `035-subgraph_enumeration.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): CycleBasis::inCycleSpace, CycleBasis::cycleSpaceCoordinates, CycleBasis::enumerateCycleSpace (`028-cycle_basis.hpp`); PlanarEmbedding::insertEdge, PlanarEmbedding::eraseEdge, PlanarEmbedding::splitVertex, PlanarEmbedding::contractEdge, homotopic, shortestNonContractibleCycle, shortestNonSeparatingCycle (`029-planar_graph.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): averageClusteringWeighted (`035-subgraph_enumeration.hpp`).",
+      "followups": [
+        "Row 028: consider evenGraphCycleDecomposition, the edges of a graph with even degrees as edge-disjoint simple cycles (POI Garbage, Luogu P3520); filed by the GR03 completeness research, 2026-12-22 (04-Graphs/Docs/00-sources.md)"
+      ]
     },
     {
       "id": "GR27",
@@ -4858,7 +4858,10 @@
       "support_targets": [],
       "focus": "SCC-condensed/batched reachability and DAG transitive reduction; scalar bitsets with optional Core acceleration.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement topTradingCycles in `038-stablematching.hpp`; isMultigraphical, isPseudographical, treeFromDegreeSequence, kleitmanWang, tournamentFromScores in `039-graphicalsequence.hpp`; warshallClosure, countReachable in `040-reachability.hpp`; isCactus, CactusDecomposition::distance, cactusDiameter in `041-cactusgraph.hpp`. Omission sweep 2026-11-27: implement IncrementalReachability in `040-reachability.hpp`. Omission sweep 2026-11-28: implement StableMarriageLattice, egalitarianStableMatching, minimumRegretStableMatching, sexEqualStableMatching, weaklyStableMatching, stronglyStableMatching, superStableMatching, maximumWeaklyStableMatchingApproximation, hospitalsResidentsLowerQuotas, mNaturalConcaveStableMatching in `038-stablematching.hpp`; implement DynamicTransitiveClosure in `040-reachability.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): StableMarriageLattice, egalitarianStableMatching, minimumRegretStableMatching, sexEqualStableMatching, weaklyStableMatching, stronglyStableMatching, superStableMatching, maximumWeaklyStableMatchingApproximation, hospitalsResidentsLowerQuotas, mNaturalConcaveStableMatching (`038-stablematching.hpp`); isMultigraphical, isPseudographical, tournamentFromScores (`039-graphicalsequence.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement topTradingCycles in `038-stablematching.hpp`; isMultigraphical, isPseudographical, treeFromDegreeSequence, kleitmanWang, tournamentFromScores in `039-graphicalsequence.hpp`; warshallClosure, countReachable in `040-reachability.hpp`; isCactus, CactusDecomposition::distance, cactusDiameter in `041-cactusgraph.hpp`. Omission sweep 2026-11-27: implement IncrementalReachability in `040-reachability.hpp`. Omission sweep 2026-11-28: implement StableMarriageLattice, egalitarianStableMatching, minimumRegretStableMatching, sexEqualStableMatching, weaklyStableMatching, stronglyStableMatching, superStableMatching, maximumWeaklyStableMatchingApproximation, hospitalsResidentsLowerQuotas, mNaturalConcaveStableMatching in `038-stablematching.hpp`; implement DynamicTransitiveClosure in `040-reachability.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): StableMarriageLattice, egalitarianStableMatching, minimumRegretStableMatching, sexEqualStableMatching, weaklyStableMatching, stronglyStableMatching, superStableMatching, maximumWeaklyStableMatchingApproximation, hospitalsResidentsLowerQuotas, mNaturalConcaveStableMatching (`038-stablematching.hpp`); isMultigraphical, isPseudographical, tournamentFromScores (`039-graphicalsequence.hpp`).",
+      "followups": [
+        "Row 040: consider dynamicReachabilityOffline (arc insertions, deletions and reachability queries given in advance; QOJ 4000, n <= 50,000, m and q <= 100,000, statement read); filed by the GR03 completeness research, 2026-12-22 (04-Graphs/Docs/00-sources.md)"
+      ]
     },
     {
       "id": "GR38",
@@ -4979,7 +4982,10 @@
       "support_targets": [],
       "focus": "Bipartite multigraph edge coloring and separate Vizing coloring for general simple graphs; matching/regularization engines.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-08: implement completeToChordal, chordalMaximalCliques, chordalMinimumCliqueCover in `033-chordalgraph.hpp`; bipartiteEdgeColoring in `034-edge_coloring.hpp`; binarySubmodularMinimization, ternarySubmodularTerm, allOrNothingPenalty in `037-graph_closure.hpp`. Omission sweep 2026-11-28: implement cliqueTree in `033-chordalgraph.hpp`; implement fractionalEdgeColoring, shannonEdgeColoring, bipartiteListEdgeColoring, bipartiteEdgeCoverPacking in `034-edge_coloring.hpp`; implement submodularMinimization, symmetricSubmodularMinimization, submodularMinimizationOddSets in `037-graph_closure.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): completeToChordal (`033-chordalgraph.hpp`); fractionalEdgeColoring, shannonEdgeColoring, bipartiteListEdgeColoring, bipartiteEdgeCoverPacking (`034-edge_coloring.hpp`); submodularMinimization, symmetricSubmodularMinimization, submodularMinimizationOddSets (`037-graph_closure.hpp`)."
+      "note": "Omission sweep 2026-11-08: implement completeToChordal, chordalMaximalCliques, chordalMinimumCliqueCover in `033-chordalgraph.hpp`; bipartiteEdgeColoring in `034-edge_coloring.hpp`; binarySubmodularMinimization, ternarySubmodularTerm, allOrNothingPenalty in `037-graph_closure.hpp`. Omission sweep 2026-11-28: implement cliqueTree in `033-chordalgraph.hpp`; implement fractionalEdgeColoring, shannonEdgeColoring, bipartiteListEdgeColoring, bipartiteEdgeCoverPacking in `034-edge_coloring.hpp`; implement submodularMinimization, symmetricSubmodularMinimization, submodularMinimizationOddSets in `037-graph_closure.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): completeToChordal (`033-chordalgraph.hpp`); fractionalEdgeColoring, shannonEdgeColoring, bipartiteListEdgeColoring, bipartiteEdgeCoverPacking (`034-edge_coloring.hpp`); submodularMinimization, symmetricSubmodularMinimization, submodularMinimizationOddSets (`037-graph_closure.hpp`).",
+      "followups": [
+        "Row 034: consider online balanced two-colouring of bipartite edges (Codeforces 1499G) and the even-degree two-colouring of COCI RESTORAN (Luogu P8076), both by Euler splits; row 010 eulerianOrientation is the static split; check each statement first; filed by the GR03 completeness research, 2026-12-22 (04-Graphs/Docs/00-sources.md)"
+      ]
     },
     {
       "id": "GR34",
@@ -8650,7 +8656,10 @@
       "support_targets": [],
       "focus": "Weighted T-joins and Chinese postman reconstruction using shortest paths, weighted perfect matching and directed imbalance flow.",
       "evidence": [],
-      "note": "Omission sweep 2026-11-28: implement undirectedShortestPathConservative, minimumTCut in `069-tjoin.hpp`; implement heldKarpBound, orienteering, prizeCollectingTsp, prizeCollectingTspApproximation, orienteeringApproximation in `073-hamiltonian.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): undirectedShortestPathConservative, minimumTCut (`069-tjoin.hpp`); prizeCollectingTsp, prizeCollectingTspApproximation, orienteeringApproximation (`073-hamiltonian.hpp`)."
+      "note": "Omission sweep 2026-11-28: implement undirectedShortestPathConservative, minimumTCut in `069-tjoin.hpp`; implement heldKarpBound, orienteering, prizeCollectingTsp, prizeCollectingTspApproximation, orienteeringApproximation in `073-hamiltonian.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): undirectedShortestPathConservative, minimumTCut (`069-tjoin.hpp`); prizeCollectingTsp, prizeCollectingTspApproximation, orienteeringApproximation (`073-hamiltonian.hpp`).",
+      "followups": [
+        "Row 069: check that the unweighted T-join covers Codeforces 1994F (choose optional edges so that every degree is even, then an Euler circuit by row 010); filed by the GR03 completeness research, 2026-12-22 (04-Graphs/Docs/00-sources.md)"
+      ]
     },
     {
       "id": "GR54",
@@ -10834,7 +10843,10 @@
       "support_targets": [],
       "focus": "One-problem graph algorithms named by maspypy, OI Wiki, NetworkX and judges: incremental centroids, grid decremental connectivity, edge centroid decomposition, shortest paths through required vertices, vertex-edge matching, cycle-common vertices, trees from Euler tours, 4-edge subgraph counts, outer-face multi-terminal cuts (Luogu P7916) and antichain enumeration.",
       "evidence": [],
-      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-11-27: implement PlanarDecrementalConnectivity, semiKernel, isEulerianTrailUnique, treeFromEccentricities, maximumPairwiseDistanceSum, perfectMatchingXorValues, PersistentCentroidDecomposition, superbubbles, pathWeightedMatching (exactly k), pathWeightedMatching (every k), pathWeightedMatchingInRange, perfectPhylogeny in `095-graph_problems.hpp`; implement twoCommodityFlow, generalizedMaxFlowApprox, multicommodityFlowApprox in `096-flow_problems.hpp`; implement bondPercolation, sitePercolation, localScan, graphletsApprox, spectralEmbeddingApprox, cheegerConstant, edgeIsoperimetricNumber, vertexIsoperimetricNumber, lovaszThetaApprox in `097-network_measures.hpp`. Omission sweep 2026-11-28: implement greedyRouting, faceRouting, maximumTriangleFreeTwoMatching, graphSegmentation, additiveTree in `095-graph_problems.hpp`; implement generalizedMinCostFlow, maximumDynamicFlow, nowhereZeroFlow, quickestFlow in `096-flow_problems.hpp`; implement perfectGraphColoring, perfectGraphMaximumWeightedClique, influenceMaximization, rumorBlocking in `097-network_measures.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): PlanarDecrementalConnectivity, semiKernel, isEulerianTrailUnique, maximumPairwiseDistanceSum, superbubbles, perfectPhylogeny, greedyRouting, faceRouting, maximumTriangleFreeTwoMatching, graphSegmentation (`095-graph_problems.hpp`); generalizedMaxFlowApprox, multicommodityFlowApprox, generalizedMinCostFlow, maximumDynamicFlow, nowhereZeroFlow, quickestFlow (`096-flow_problems.hpp`); sitePercolation, localScan, graphletsApprox, spectralEmbeddingApprox, cheegerConstant, edgeIsoperimetricNumber, vertexIsoperimetricNumber, lovaszThetaApprox, perfectGraphColoring, perfectGraphMaximumWeightedClique, influenceMaximization, rumorBlocking (`097-network_measures.hpp`). Omission sweep 2026-12-22 (RE05): implement equalNeighbourSumGraph, acyclicOrientation, twoStackSort in `095-graph_problems.hpp`."
+      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-11-27: implement PlanarDecrementalConnectivity, semiKernel, isEulerianTrailUnique, treeFromEccentricities, maximumPairwiseDistanceSum, perfectMatchingXorValues, PersistentCentroidDecomposition, superbubbles, pathWeightedMatching (exactly k), pathWeightedMatching (every k), pathWeightedMatchingInRange, perfectPhylogeny in `095-graph_problems.hpp`; implement twoCommodityFlow, generalizedMaxFlowApprox, multicommodityFlowApprox in `096-flow_problems.hpp`; implement bondPercolation, sitePercolation, localScan, graphletsApprox, spectralEmbeddingApprox, cheegerConstant, edgeIsoperimetricNumber, vertexIsoperimetricNumber, lovaszThetaApprox in `097-network_measures.hpp`. Omission sweep 2026-11-28: implement greedyRouting, faceRouting, maximumTriangleFreeTwoMatching, graphSegmentation, additiveTree in `095-graph_problems.hpp`; implement generalizedMinCostFlow, maximumDynamicFlow, nowhereZeroFlow, quickestFlow in `096-flow_problems.hpp`; implement perfectGraphColoring, perfectGraphMaximumWeightedClique, influenceMaximization, rumorBlocking in `097-network_measures.hpp`. SUP38 (R3, 2026-12-15) moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): PlanarDecrementalConnectivity, semiKernel, isEulerianTrailUnique, maximumPairwiseDistanceSum, superbubbles, perfectPhylogeny, greedyRouting, faceRouting, maximumTriangleFreeTwoMatching, graphSegmentation (`095-graph_problems.hpp`); generalizedMaxFlowApprox, multicommodityFlowApprox, generalizedMinCostFlow, maximumDynamicFlow, nowhereZeroFlow, quickestFlow (`096-flow_problems.hpp`); sitePercolation, localScan, graphletsApprox, spectralEmbeddingApprox, cheegerConstant, edgeIsoperimetricNumber, vertexIsoperimetricNumber, lovaszThetaApprox, perfectGraphColoring, perfectGraphMaximumWeightedClique, influenceMaximization, rumorBlocking (`097-network_measures.hpp`). Omission sweep 2026-12-22 (RE05): implement equalNeighbourSumGraph, acyclicOrientation, twoStackSort in `095-graph_problems.hpp`.",
+      "followups": [
+        "Row 095: consider minimumCostStrongOrientation (Gym 102759 C, n <= 18), the weighted orientation of Codeforces 1610F, ABC286 G (a walk that uses each marked edge once), the longest trail of a complete graph (ENDLESS) and Codeforces 1186F (Euler trails that keep half of the edges at each vertex); check each statement first; filed by the GR03 completeness research, 2026-12-22 (04-Graphs/Docs/00-sources.md)"
+      ]
     },
     {
       "id": "GR82",
@@ -11836,6 +11848,29 @@
       ],
       "prerequisites": [],
       "focus": "A permutation's cycles under swaps of two values, by splay (maspypy seq/cycle_decomposition), returned from the backlog by RE05 (omission sweep 2026-12-22): implement DynamicPermutationCycles in `075-dynamic_permutation.hpp`.",
+      "evidence": [],
+      "note": ""
+    },
+    {
+      "id": "GR94",
+      "label": "fully dynamic SCC",
+      "folder": "04-Graphs",
+      "targets": [
+        "04-Graphs/108-dynamicscc.hpp"
+      ],
+      "support_targets": [],
+      "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [
+        "Esoteric"
+      ],
+      "prerequisites": [
+        "C01",
+        "GR01",
+        "GR03"
+      ],
+      "focus": "Strongly connected components under online arc insertions and deletions: FullyDynamicScc (insertEdge, eraseEdge, component, sameComponent, componentCount). Created by GR03 (user decision 2026-11-28); its research of 2026-12-22 found no contest source beyond insert-only and delete-only problems.",
       "evidence": [],
       "note": ""
     },

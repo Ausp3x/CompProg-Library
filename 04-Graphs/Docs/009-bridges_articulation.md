@@ -1,12 +1,16 @@
 # 009-bridges_articulation.hpp — Evidence
 
-Owned by package GR03 (lowlink, strong orientation, streaming bridges, even orientation, local bridges); omissions are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions) and [00-notes.md](00-notes.md#gr03-omissions-2026-11-15); GR03 sources are in [00-sources.md](00-sources.md#fetched-2026-11-15-gr03).
+Owned by package GR03 (lowlink, strong orientation, streaming bridges, orientations, local bridges); omissions are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions), [00-notes.md](00-notes.md#gr03-omissions-2026-11-15) and [00-notes.md](00-notes.md#gr03-follow-ups-2026-12-22); GR03 sources are in [00-sources.md](00-sources.md#fetched-2026-11-15-gr03) and [00-sources.md](00-sources.md#fetched-2026-12-22-gr03-follow-ups).
 
 ## Contracts
 
 ### Scope
 
-The row covers static lowlink with its bridges, articulation points, blocks, two-edge-connected components and strong orientation, bridges over an edge stream, even out-degree orientation and local bridges. Block-cut and bridge-tree queries and two-edge-connectivity augmentation are row 27, incremental bridge maintenance is row 26, and dominators, st-numbering and ear decomposition, triconnectivity/SPQR and three-edge components are rows 24, 60, 61 and 74.
+The row covers static lowlink with its bridges, articulation points, blocks, two-edge-connected components and strong orientation, bridges over an edge stream, local bridges, and orientations of an undirected graph: with even out-degrees, serving given pairs, maximizing the least reach, beside fixed one-way edges, and k-arc-connected. Block-cut and bridge-tree queries and two-edge-connectivity augmentation are row 27, incremental bridge maintenance is row 26, and dominators, st-numbering and ear decomposition, triconnectivity/SPQR and three-edge components are rows 24, 60, 61 and 74. Balanced orientations (in- and out-degree at most one apart) are row 10.
+
+### Printing
+
+`<<` writes the fields in declaration order, one line per scalar or flat array and one per inner list, through `graph_detail::writeLines` (`03-cpp.md`, Printing): `LowlinkResult`, `StrongOrientationResult` (`disconnected` as two numbers) and `ReachabilityOrientationResult`. `BridgesStreaming` writes its kept edges, one `u v index` line each. Every `debugView` hook records the fields by name (`count` and `kept` for the stream). All cost the size of what they write.
 
 ### LowlinkResult, lowlink, StrongOrientationResult and strongOrientation
 
@@ -15,7 +19,7 @@ The header computes static undirected multigraph lowlink in `O(n + m)` time and 
 | API / fields | Meaning |
 |---|---|
 | `lowlink(g)` | Complete `LowlinkResult` for every connected component, isolated vertices included. Directed input violates a checked precondition. |
-| `tin`, `low`, `parent_arc`, `roots` | DFS discovery permutation; lowest ancestor discovery reachable by a descendant's back edge; entering arc (`-1` at roots); original component roots in increasing minimum-vertex order. |
+| `tin`, `low`, `parent_arc`, `roots` | DFS discovery permutation; least of `tin[u]` and the discovery times that back edges of `u`'s subtree reach; entering arc (`-1` at roots); original component roots in increasing minimum-vertex order. |
 | `bridges`, `is_bridge` | Logical edge IDs whose deletion increases the number of connected components, in DFS finish order; parallel edges stay distinct. |
 | `is_art` | Vertex deletion increases the number of connected components. Neither an isolated vertex nor a loop makes a vertex an articulation point. |
 | `cut_components` | `cut_components[u]` is the number of connected components of the graph with `u` and its incident edges deleted. With `c` original components and `k(u)` DFS children `x` of `u` with `low[x] >= tin[u]`, it equals `c - 1 + k(u)` at a DFS root and `c + k(u)` elsewhere; `is_art[u]` is `k(u) > (u is a root)`. The count after deleting edge `e` is the component count plus `is_bridge[e]`, so it needs no field. |
@@ -47,6 +51,48 @@ Nishizeki and Poljak (1994), named in the GR03 sweep ([00-sources.md](00-sources
 
 Cost: triangle membership costs O(m · sqrt(m)). Each distinct vertex pair joined by an edge scans the neighbours of its endpoint of smaller (degree, index) once against the marked neighbours of the other, and every parallel copy takes that result; degrees count copies, and at most 2·sqrt(m) vertices have degree above sqrt(m), which bounds the scans between them. Scanning per copy would cost O(m²) on a bundle of parallel edges. Bridges come from `lowlink` and need no search. The other local bridges are handled once per vertex pair, at the copy of least ID: its copies are listed from the endpoint of smaller degree (O(m · sqrt(m)) over all pairs, by the triangle argument), and one BFS (Dijkstra when `weighted`) from `u` skips every `u → v` arc and stops at `v`, in O(n + m) (O((n + m) · log(n + m)), each vertex settled once). A path avoiding `e` that uses another copy is that copy alone, since it enters `v` from `u`, so each copy's span is the least of the search result and the least weight among the other copies (1 unweighted); unweighted, a pair with several copies spans 1 and runs no search. Total O(n + m · sqrt(m) + b · (n + m)) for `b` searched pairs, memory O(n + m); per-copy searches would cost O(k · (n + m)) on a bundle of k copies. Under `NDEBUG` a negative weight still ends within that bound, since no settled vertex is relaxed again.
 
+### reachabilityOrientation
+
+`reachabilityOrientation(g, pairs)` asserts undirected input and pair ends in `[0, n)`, and returns an orientation in which every pair `(x, y)` has a directed path `x → y`, as one arc ID per edge in `arcs`; `ok = false` with empty arrays when there is none. `forced[e]` is true when every orientation serving the pairs gives edge `e` the arc `arcs[e]`; it is false for loops. Pairs with `x = y` ask nothing. O(n + m + q) time, O(n + m) memory. Codeforces 555E asks only whether an orientation exists; CEOI 2017 One-Way Streets (Luogu P4652) guarantees one and asks which edges are forced and to which direction.
+
+Proof. The lowlink orientation makes each two-edge-connected component strongly connected (Correctness), so a pair is served exactly when every bridge on its path in the bridge forest points along it. A pair in two components of `g` cannot be served. Let bridge `(p, u)` separate the DFS subtree of `u`, whose discovery times are `[i, i + size)`. A pair crosses it upward exactly when its first vertex lies in the subtree and its second does not, so some first vertex in the subtree has a partner with discovery time below `i` or at least `i + size`; the least and the greatest partner time over the subtree decide that, and the second vertices decide the downward crossings. Both kept per vertex and folded into the parent in reverse discovery order, they cost O(1) per vertex and pair, with no LCA. A bridge crossed both ways is infeasible, and at a DFS root any crossing means a pair in two components. A bridge crossed one way is forced; an uncrossed bridge may be reversed; and reversing every edge of one two-edge-connected component keeps it strongly connected, so none of its edges is forced.
+
+### maxMinReachOrientation
+
+`maxMinReachOrientation(g)` asserts undirected input and returns `{r, arcs}`: the greatest `r` such that some orientation lets every vertex reach at least `r` vertices, itself included, and such an orientation as arc IDs. `r = 0` on the empty graph. O(n + m) (Codeforces 732F, connected there).
+
+Proof. In any orientation the SCCs of a connected component of `g` have a sink, which lies inside one two-edge-connected component, since no directed cycle uses a bridge; its vertices reach no more than that component's size. So `r` is at most the size of the largest two-edge-connected component of each connected component. Pointing every bridge toward the largest one (`t`) attains it: each vertex reaches `t`'s component, which is strongly connected. The construction first points every bridge at the parent side, then turns the bridges on the path from the root to `t` downward.
+
+### mixedStrongOrientation
+
+`mixedStrongOrientation(g, fixed, arcs)` asserts undirected input and `fixed.size() == m`. Edge `e` is one-way from `g.edges[e].u` to `g.edges[e].v` when `fixed[e]`, else two-way. It returns whether that mixed graph is strongly connected (true for `n ≤ 1`) and then fills `arcs` with an orientation that is still strongly connected and leaves the fewest edges two-way: `arcs[e] = -1` exactly on the bridges, which stay two-way, and one-way edges keep their direction. On false, `arcs` is unchanged. O(n + m) (POJ 1438 One-way Traffic; Boesch and Tindell's theorem for mixed graphs).
+
+Proof. Pass one is a DFS from vertex 0 along the arcs still allowed, which orients each two-way edge as first scanned; a tree edge `v → u` is oriented only when `low[u] < tin[u]`. If `low[u] ≥ tin[u]`, no arc but the tree edge leaves the subtree `D(u)`: an edge between `D(u)` and an unfinished vertex outside it was scanned from the inside first. If that tree edge is one-way, or some vertex is never reached, the graph is not strongly connected. Otherwise every vertex reaches vertex 0 by induction on `tin` (through an arc to a smaller time, or back over the two-way tree edge), so the graph `G1` after pass one is strongly connected. Pass two does the same on the reversed arcs.
+
+An edge `e` left two-way by both passes is a bridge. Let pass one have entered `u` from `v` by `e`, so that `U = D(u)` is left in `G1 − e` by no arc. Suppose pass two also entered `u` from `v`, with subtree `A`, which no arc of `G1 − e` enters. If an arc `x → w` of `G1 − e` entered `U`, then `w` reaches `u` in `G1` without `e` (it can leave `U` only by `e`, at `u`), so `w` and `x` lie in `A`; and `v` reaches `x` without `e` (a simple path that used `v → u` could leave `U` only by `u → v`), so `v` lies in `A`, although it is the parent. So `e` alone joins `U` to the rest. If pass two entered `v` from `u`, its subtree `A` contains `v` but not vertex 0, and no arc of `G1 − e` enters it; but pass one's tree path from 0 to `v` avoids `e`, a contradiction. Conversely a bridge must stay two-way, so the number of two-way edges is least.
+
+### kArcConnectedOrientation
+
+`kArcConnectedOrientation(g, k, arcs)` asserts undirected input and `k ≥ 0`. It returns whether `g` is `2k`-edge-connected and then fills `arcs` with an orientation in which every ordered pair of vertices has `k` arc-disjoint paths; by Nash-Williams' theorem one exists exactly then. Loops and parallel edges are allowed; `n ≤ 1` and `k = 0` always succeed; on false, `arcs` is unchanged. For `k = 1` `strongOrientation` answers the same question in O(n + m). O(n³ · k³ + n · m) time, O(n · k + m) memory. No contest problem found asks for `k > 1` ([00-sources.md](00-sources.md#fetched-2026-12-22-gr03-follow-ups)).
+
+`lowlink_detail::adjacencyOrder` computes a maximum adjacency order with vertex buckets capped at `c = 2k`, and the rank of each edge `e = ab`, `b` later: how many edges join `b` to the vertices up to `a` in scan order. By Nagamochi and Ibaraki, an edge of rank at least `c` joins two vertices that no cut below `c` separates, the edges of rank at most `c` keep every cut's size up to `c`, and the last vertex's own cut has the smaller of `c` and its degree of them. `lowlink_detail::smallCut` contracts the edges of rank at least `c` and repeats until the last vertex has degree below `c`, whose contracted set it returns, or one vertex is left. Each round contracts at least one edge, so it costs O(n · (n + edges)). With `z` given, whose degree is below `c`, it starts every order from `z`, so the returned side never holds `z`; no edge at `z` reaches rank `c`, so `z` stays uncontracted, and once two vertices are left their cut is the one around `z` alone, which it ignores.
+
+The orientation follows Lovász' splitting-off. For `z = n − 1, …, 1`: keep the edges of rank at most `c`, after which the last vertex of the order has degree exactly `c`, and swap it into place `z`. Pair its `c` edges one pair at a time: edges `uz` and `zv` are replaced by `uv` when every cut that does not separate `z` alone keeps `c` edges. Lovász' theorem gives each edge `uz` a partner, since the degree of `z` stays even. When `v` fails, `smallCut` returns a side `X` that holds `u` and `v` and has at most `c + 1` edges out before the split; every other neighbour of `z` in `X` fails for the same reason and is skipped. At most `c` tests per pair, `k` pairs per vertex and O(n² · k) per test give O(n³ · k³). At the end one vertex and no edge is left. Undoing the splits in reverse, the arc of `uv` becomes a path through `z` in its direction: a vertex set that separates two other vertices keeps its `k` arcs out, and `{z}` has `k` in and `k` out. Dropped edges take any direction, and returning an edge never lowers a cut.
+
+### Lite Forms
+
+`009-bridges_articulation_lite.hpp` (`03-cpp.md`, Lite Forms) holds a form of each operation that grab prints in more than 88 lines, over adjacency lists (`00-notes.md`, Lite Forms); undirected edges stand in both lists and a loop twice in its own. An oriented edge is a pair `{tail, head}`; the pairs follow the edges `{u, v}`, `u ≤ v`, in sorted order, parallel copies together. Grab prints, printing not counted:
+
+- `lowlinkLite(g)` 68 lines, returning `LowlinkResultLite`: bridges as `{parent, child}`, components and blocks as vertex lists, the orientation as pairs.
+- `strongOrientationLite(g)` 88 lines, calling `lowlinkLite`.
+- `evenOutdegreeOrientationLite(g, arcs)` 47 lines, over its own breadth-first forest.
+- `localBridgesLite(g, weighted)` 46 lines, over `(to, w)` lists: `{u, v, span}` in sorted order.
+- `reachabilityOrientationLite(g, pairs)` 66 lines, with its own lowlink.
+- `maxMinReachOrientationLite(g)` 86 lines, calling `lowlinkLite`.
+- `kArcConnectedOrientationLite(g, k, arcs)` 85 lines, with `smallCutLite` and `adjacencyOrderLite`.
+
+The logarithm in their bounds is the sort that numbers the edges (`edgeIdsLite`), which `kArcConnectedOrientationLite` avoids with its own list. `kArcConnectedOrientationLite` contracts one edge per round and picks the next vertex by a scan, which costs the factor `n` its bound names. `localBridgesLite` searches bridges too, since it runs no lowlink; its bound counts them in `b`, and it finds a triangle by binary search in the sorted lists, the logarithm beside `m · sqrt(m)`. Left out: `LowlinkResult::cut_components`, `edge_block`, `block_edges` and the flags that follow from the returned pairs, `StrongOrientationResult::count`, `component` and `groups` (`lowlinkLite` returns the components), and the operations within 88 lines, `BridgesStreaming` and `mixedStrongOrientation`. Kept assertions: heads in `[0, n)`, pair ends in range, weights `≥ 0` when `weighted`, and symmetric lists with each loop twice in every form but `localBridgesLite` and `kArcConnectedOrientationLite`, which read each edge from one list. `k ≥ 0` is not asserted; a negative `k` counts as 0, as in the header under `NDEBUG`.
+
 ### Correctness
 
 The explicit DFS stack keeps the next adjacency position of each active vertex and simulates recursive discovery and return exactly. Skipping only the reverse arc of the tree edge keeps a second parallel edge as a back edge. An undirected DFS has no cross edges between finished subtrees. On return from child `u` of `v`, `low[u]` is the minimum discovery index reachable from `u`'s subtree by tree edges and at most one upward non-tree edge. So `(v,u)` is a bridge exactly when `low[u] > tin[v]`, a non-root `v` is an articulation point exactly when some child has `low[u] >= tin[v]`, and a DFS root is one exactly when it has at least two children. Loops affect none of these conditions.
@@ -69,7 +115,7 @@ The originals of the removed adapters (bridge and articulation lowlink, not SCC)
 
 ## Feature-to-Test Map
 
-`96-Local Testing/04-Graphs/009-bridges_articulation_tester.py` uses the shared contest runner. Exhaustive cases run in increasing graph size, then reproducible random cases and named large shapes. Quick covers all looped simple graphs through three vertices, all looped graphs of multiplicity at most two through two vertices, 100 random multigraphs through seven vertices and 20,000-vertex shapes. Full extends the exhaustive bounds to four and three vertices, uses 1,500 random multigraphs through eight vertices and 200,000-vertex shapes. Stress adds all loopless simple graphs through six vertices, 12,000 random trials and 500,000-vertex shapes. Random trials periodically duplicate an existing edge as a metamorphic fixture. The sanitizer build (`-O1 -g -D_GLIBCXX_ASSERTIONS`) also enables leak detection, `-fno-sanitize-recover=all`, frame pointers and non-PIE linking.
+`96-Local Testing/04-Graphs/009-bridges_articulation_tester.py` uses the shared contest runner. Exhaustive cases run in increasing graph size, then reproducible random cases and named large shapes. Quick covers all looped simple graphs through three vertices, all looped graphs of multiplicity at most two through two vertices, 100 random multigraphs through seven vertices and 20,000-vertex shapes. Full extends the exhaustive bounds to four and three vertices, uses 1,500 random multigraphs through eight vertices and 200,000-vertex shapes. Stress adds all loopless simple graphs through six vertices, 12,000 random trials and 500,000-vertex shapes. Quick, full and stress also run 60, 600 and 3,000 dense multigraphs through seven vertices for `k ≤ 7`: unions of random Hamiltonian cycles, two dense halves joined by exactly `2k` edges, and random edges. Random trials periodically duplicate an existing edge as a metamorphic fixture. The sanitizer build (`-O1 -g -D_GLIBCXX_ASSERTIONS`) also enables leak detection, `-fno-sanitize-recover=all`, frame pointers and non-PIE linking.
 
 | Feature | Independent verification |
 |---|---|
@@ -86,11 +132,54 @@ The originals of the removed adapters (bridge and articulation lowlink, not SCC)
 | `BridgesStreaming`: `add`, `bridges` | Every small case streamed edge by edge: `add` returns 0, 1, ..., `kept.size() <= 2(n − 1)` after each add, `bridges()` after every prefix against an edge-deletion union-find oracle and twice at the end (Graph and CSR cases). Full: about 260,000 shuffled edges on 200,000 vertices (chain, random forest, short cycles, parallel edges, loops) checked at one third and at the end against a tester-side iterative Tarjan that every small case validates against the deletion oracle; a 300,001-edge dense stream on 1,000 vertices ending in one pendant bridge |
 | `evenOutdegreeOrientation` | `arcs` prefilled with junk (every edge gets an arc whatever the forest); size, `g.arcs[arcs[e]].id == e`, result true iff every component's edge count is even, odd out-degree exactly at each odd-edge component's smallest vertex (components by tester BFS, union-find on large cases); the random large graph (Graph and CSR), chain and cycle; triangle and triangle-with-loop fixtures |
 | `localBridges` (unweighted and weighted) | Triangles from explicit neighbour sets, spans by 128-bit Bellman–Ford on the graph minus `e`; unweighted (default argument, weights ignored) and weighted with weights 0..3 and near the 64-bit maximum, Graph and CSR; zero-weight square, triangle, parallel copies with a loop and bridge fixtures; a 1000×100 grid with a doubled edge and a loop (weighted spans to 1.2e19) plus a 100,000-vertex chain tail (quick: a 10×100 grid); a 200,000-vertex wheel with a pendant edge for the degree-ranked triangle test; 200,000 parallel copies of `0–1` closing one triangle (one scan per distinct pair); 200,000 copies of `0–1` beside the path `0–2–3–1` with no triangle (exact unweighted and weighted spans, one search per pair) |
-| Checked preconditions | Nine death probes: `stream-end`, `even-directed`, `local-directed`, `local-negative` (a negative weight with `weighted`), directed Graph and CSR passed to each free function, and an out-of-range entry in undirected lists through `Graph::fromAdjacency` (`adjacency-endpoint`). Unmirrored lists and a loop listed once are `001-graph_tester` probes. The `INT_MAX` block-count assertion bounds a count no test can allocate, so review checks it, not a runtime fixture. |
+| `reachabilityOrientation`, `ReachabilityOrientationResult` | Every enumerated and random case, three pair lists each, Graph and CSR: existence, every pair served (closure), `forced` against the sides of each bridge from the deletion oracle, and that oracle against all `2^m` orientations for `m ≤ 6`; the long chain with pairs forcing all or two parts of it and a conflict; a cycle served both ways |
+| `maxMinReachOrientation` | Every case, Graph and CSR: the value from the deletion oracle's components, confirmed over all `2^m` orientations for `m ≤ 6`, and the least reach of the returned orientation by closure; long chain and cycle |
+| `mixedStrongOrientation` | Every case with three random `fixed` sets, Graph and CSR: existence by closure of the mixed graph, `arcs` prefilled and unchanged on failure, one-way edges kept, `-1` exactly on the deletion oracle's bridges, the result strongly connected; the fewest two-way edges over all `3^f` choices for `f ≤ 5` free edges; long chain and cycle with one fixed edge |
+| `kArcConnectedOrientation` | Every case and the dense multigraphs, Graph and CSR, every `k` up to one past the answer (at most 7): existence against the least cut over all vertex sets, `arcs` prefilled and unchanged on failure, and every vertex set of the result has `k` arcs out (Menger); circulant and random unions of cycles on 60 vertices (24 in quick) for `k = 1, 2, 3, 5` by `k` augmenting paths from and to vertex 0, `k + 1` rejected on the circulant; `k = INT_MAX` |
+| Lite forms: `lowlinkLite`, `strongOrientationLite`, `evenOutdegreeOrientationLite`, `localBridgesLite`, `reachabilityOrientationLite`, `maxMinReachOrientationLite`, `kArcConnectedOrientationLite` | Every `Graph` case above through the same oracles, their pairs mapped back to arcs of the graph: DFS forest rebuilt from `tin`, bridges, articulation flags, components, blocks, witnesses and closure for the first two; the long chain and cycle, the random large graph and a 10×100 grid with a pendant edge, in every mode, for the others |
+| Calls outside the domain under `NDEBUG` | `unchecked()` in the optimized build: a negative weight, unmirrored lists and loops listed once, and `k = -1` and `INT_MIN`, each ending in bounds (the first would run out its time limit) |
+| `<<` and `debugView` | `printing()`: literal text for the empty value and a triangle with a pendant edge of each result struct, for the stream before and after three edges, and for the three Lite result hooks |
+| Checked preconditions | 23 death probes. The original nine: `stream-end`, `even-directed`, `local-directed`, `local-negative` (a negative weight with `weighted`), directed Graph and CSR passed to each free function, and an out-of-range entry in undirected lists through `Graph::fromAdjacency` (`adjacency-endpoint`). Unmirrored lists and a loop listed once are `001-graph_tester` probes. The `INT_MAX` block-count assertion bounds a count no test can allocate, so review checks it, not a runtime fixture. |
 
 ## Commands and Results
 
-2026-11-27 (GR03 limits recheck, the lean `BridgesStreaming::bridges`, experiment none). Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, the runner's optimized, checked and ASan/UBSan builds; GCC 16.2.1 unless stated, beside other worktree sessions. No timing benchmark is claimed; the `bridges()` memory measurement is under `BridgesStreaming`.
+2026-12-22 (GR03 follow-ups), after the review's fixes. Linux x86-64 (WSL2), AMD Ryzen AI 9 HX 370, GCC 16.0.1 20260322 (experimental) and GCC 14.3.0 (`CXX=g++-14`), clang 21.1.8 with llvm-cov, CPython 3.14.4, GNU++20, `-Wall -Wextra -Wconversion -Werror`; seed 1. The stages of `07-checks.py GR03` ran in parts, since the machine is short of memory:
+
+| Stage | Result |
+|---|---|
+| `009-bridges_articulation full g++` | PASS, 3 configurations, 4,251 cases and 6,425,755 checks per configuration, 23 assertion probes; `MEMORY peak=1607MB` |
+| `009-bridges_articulation full g++-14` | PASS, the same counts, `MEMORY peak=1585MB` |
+| `009-bridges_articulation stress` | PASS, 3 configurations, 52,955 cases and 44,171,728 checks per configuration, `MEMORY peak=1534MB` |
+| `009-bridges_articulation coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
+| quick mode of the eight dependent testers (012, 013, 014, 021, 026, 027, 031, 085) | PASS |
+| `migration`, `workspace`, `consistency`, `braces` | PASS |
+| `integration` | FAIL: the Windows build of `07-dynmodint32_cases.cpp` does not compile on this machine's mingw GCC 13 (`01-Core/07-modint.hpp:702`, a file this package does not change). With mingw off `PATH` it passes: 222 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; Windows ABI SKIP |
+| `10-merge whole`, `12-hooks whole` | FAIL: `test_sandbox_probe`, `test_notify` and `test_notify_click`, which depend on this machine; the last two fail alike on a clean clone of the merge base |
+
+```bash
+python3 '96-Local Testing/07-checks.py' GR03
+python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode stress --seed 1
+```
+
+Coverage run (2026-12-22, header blob `a838ab0240a5`; `05-testing.md`, Coverage), the stage `009-bridges_articulation coverage` of the run above.
+
+Coverage run (2026-12-22, lite blob `6f63ac721549`), the same stage, for `009-bridges_articulation_lite.hpp`.
+
+```bash
+# lines: g++ 16.0.1 --coverage -fkeep-inline-functions, read by gcov 16.0.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 329 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 267 lines, the same
+# branches: clang++ 21.1.8 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 21.1.8
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 203 branches, 13 with an outcome never taken; Lite: 174 branches, 5
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 36, 43, 53, 135, 171, 190, 192, 272, 307 and 386, and in the Lite form 12, 137, 209 and 287; line 182, `rev == -1`, true only for directed input under `NDEBUG`; line 231, the search queue running empty, which a non-bridge never lets happen; and line 411 (Lite 309), no partner left for an edge, which Lovász' theorem excludes.
+
+Earlier runs: 2026-11-27 (GR03 limits recheck, the lean `BridgesStreaming::bridges`, experiment none). Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, the runner's optimized, checked and ASan/UBSan builds; GCC 16.2.1 unless stated, beside other worktree sessions. No timing benchmark is claimed; the `bridges()` memory measurement is under `BridgesStreaming`.
 
 | Command | Result |
 |---|---|
@@ -120,6 +209,14 @@ The implementation is independent code from the stated invariants; no source bod
 - [KACTL, “BiconnectedComponents.h”](https://github.com/kth-competitive-programming/kactl/blob/main/content/graph/BiconnectedComponents.h), Simon Lindholm, dated 2017-04-17, CC0: edge-ID parent exclusion and linear edge-stack decomposition. It omits bridges from callback blocks; this API includes bridge dyads and accounts for loops and isolates.
 - [OI Wiki, “双连通分量”](https://oi-wiki.org/graph/bcc/), page reports update 2026-08-17: edge- versus vertex-biconnectivity, bridge-deletion decomposition, lowlink vertex blocks, singleton convention, and the difference and tree-edge coverage formulation. Its sample code drops loops; this API keeps loop edge ownership.
 
+Filed for the operations of 2026-12-22 (read then; statements only, no solution was copied):
+
+- [Codeforces 555E](https://codeforces.me/contest/555/problem/E) (`95-Resources/14-Web Pages/080-codeforces_me_555e-case_of_computer_network.html`) and [CEOI 2017 One-Way Streets](https://www.luogu.com.cn/problem/P4652) (`95-Resources/14-Web Pages/080-luogu_p4652-ceoi2017_one_way_streets.html`): `reachabilityOrientation`.
+- [Codeforces 732F](https://codeforces.me/contest/732/problem/F) (`95-Resources/14-Web Pages/080-codeforces_me_732f-tourist_reform.html`): `maxMinReachOrientation`.
+- [POJ 1438](https://www.ptezoj.com/d/poj/p/P1438) (`95-Resources/14-Web Pages/080-ptezoj_poj_1438-one_way_traffic.html`): `mixedStrongOrientation`.
+
+`kArcConnectedOrientation` comes from the omission sweep of 2026-11-28 (user decision). The theorems of Nash-Williams, Lovász, Nagamochi and Ibaraki, and Boesch and Tindell are named from general knowledge, not from a paper read for this package; the mixed-graph proof above is complete in itself, and the cut enumeration checks the others.
+
 These sources establish the static scope of `lowlink` and `strongOrientation`; streaming bridges are `BridgesStreaming`, and higher or dynamic connectivity belong to other rows (Limits and Handoffs).
 
 Sources for `cut_components` (fetched 2026-10-07) are in [00-sources.md](00-sources.md#fetched-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions).
@@ -134,6 +231,8 @@ Search aliases (SUP24, grab --find): BCC (biconnected components), 2-edge-connec
 
 Search aliases (GR03, grab --find): streaming bridges, bridges in linear memory, two spanning forests certificate, even out-degree orientation, Even Outdegree Edges, local bridges, edges in no triangle, NetworkX `local_bridges`; 偶数出度定向, 局部桥.
 
+Search aliases (GR03 follow-ups, grab --find): Case of Computer Network, One-Way Streets, orient edges to connect pairs, Tourist Reform, maximize minimum reachable vertices, One-way Traffic, mixed graph strong orientation, Boesch–Tindell, Robbins theorem, k-arc-connected orientation, Nash-Williams orientation, splitting-off, AGC035 B Even Degrees, CSES 2179; 无向图定向, 强连通定向, P8436, P8435, P3388.
+
 ## History
 
 - 2026-09-27: original GR03, full suite (seed 20260927, 3,643 cases, 1,450,632 checks, 9 probes) and integration passed on g++ 16; stress not run.
@@ -146,3 +245,4 @@ Search aliases (GR03, grab --find): streaming bridges, bridges in linear memory,
 - 2026-11-15: GR03, added `BridgesStreaming`, `evenOutdegreeOrientation` and `localBridges` (user decision); independent review: 3 defects fixed (unbounded weighted search on a negative weight under `NDEBUG`, quadratic triangle scan on parallel bundles, out-of-bounds directed input under `NDEBUG`) and the `bridges()` bound corrected to O(n); full (seed 20261115) on g++ and g++-14, stress, extraction and integration passed after the fixes.
 - 2026-11-16: GR03 /finish GR03: review fixes: `evenOutdegreeOrientation` reuses `dfsForest` from `002-traversal.hpp`; `localBridges` searches each vertex pair once (copies listed from the lower-degree end, a breadth-first search only for single edges, spans from the two least copy weights) and its bound names the searched pairs; a bare parallel bundle beside a path joined the tests. Full (seed 20261116) on g++ and g++-14, stress (seed 20261117), extraction and integration passed.
 - 2026-11-27: GR03 limits recheck: the ownership boundaries moved to Contracts (Scope), the source comparisons into the contracts they qualify; review finding fixed: `BridgesStreaming::bridges` runs its own bridge-only lowlink, cutting the peak at the LOJ #2788 bounds from 33 MB to 9 MB; full (seed 20261127) on g++ and g++-14, stress (seed 42), extraction and integration passed.
+- 2026-12-22: GR03 follow-ups: converted (comments, layout, `<<` and hooks); added `kArcConnectedOrientation` (omission sweep), `reachabilityOrientation`, `maxMinReachOrientation` and `mixedStrongOrientation` (completeness research), and seven Lite forms; independent review: no wrong answer, 14 findings fixed (missing assertions and unbounded or out-of-bounds calls outside the domain in the Lite forms, two time bounds, contract lines, a test skipped outside quick mode, dead code, source records)
