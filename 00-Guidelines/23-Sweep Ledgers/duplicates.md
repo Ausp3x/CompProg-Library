@@ -418,7 +418,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | MA30 | `composedSum`, `composedProduct` (row 46) | Mod-p power sums against exact arithmetic over Z; annotate both domains |
 | GR19 | `countWalks` (row 53) | Named composition (CPALG fixed-length paths): calls Core `Matrix::pow` or Mathematics `matrixPowerVector`; row 53 owns it |
 | MA33 | `latticeDeterminant` (row 49) | The only listing now: row 35 lists `gramDeterminant` |
-| MA34 | `MultivariateFps::mul` beside `multivariateConvolution (truncated)` (row 50) | Total-degree against per-coordinate truncation; annotate "(per-coordinate bounds)" |
+| MA34 | `MultivariateFps::mul` beside `multivariateConvolution (truncated)` (row 50) | Total-degree (in the backlog) against per-coordinate truncation, which row 50 names |
 | MA37 | `maxPlusConvolutionConcave*` (row 53) | Named special case (ruling 3) |
 | MA40 | `locatorBerlekampMassey` (row 56) | Member of another type and a different algorithm beside `locatorEuclidean`; errors only call row 15 `berlekampMassey` |
 | MA45/MA50/MA51 | `SetPowerSeries::mul` (row 66) | Wrapper on another type (LC `subset_convolution`) calling row 24 `subsetConvolution` |

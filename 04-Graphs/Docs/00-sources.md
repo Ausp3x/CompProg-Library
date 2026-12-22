@@ -702,3 +702,15 @@ RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/
 | `14-Web Pages/079-github_maspypy_flow_dynamic_mcf_on_line-dynamic_mcf_on_line.hpp` | maspypy/library flow/dynamic_mcf_on_line.hpp (commit a00811c) | https://maspypy.github.io/library/flow/dynamic_mcf_on_line.hpp | `7a3d08db6af54ae9664338b04e136ea4dda23be02a29f6986b0680f26038ff8b` | 096: `DynamicMinCostFlowOnLine` |
 | `14-Web Pages/079-cses_1189-food_division.html` | CSES 1189 Food Division | https://cses.fi/problemset/task/1189 | `7b2eb7d2c8cccfb2590e7986ca18bec77eae0b8bafa5534156fff3d5cec30a37` | 096: `circularTransportCost` |
 | `14-Web Pages/079-cses_3217-knight_moves_grid.html` | CSES 3217 Knight Moves Grid | https://cses.fi/problemset/task/3217 | `e489fabe9f2afd029dfa1a5938d979bddc9f27a98470af10b9ea39859537466d` | 043: `gridBfs` (knight moves) |
+
+## Fetched 2026-12-22 (SUP26 Limits Recheck)
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/080-atcoder_abc306_g-return_to_1.html` | AtCoder ABC306 G Return to 1 | https://atcoder.jp/contests/abc306/tasks/abc306_g | `746b4df0b78ef636f17be378303bce1fb198acf9cf9b9045a76b3c4a36b03e04` | 008: `digraphPeriod` (a closed walk of length 10^(10^100) through vertex 1 exists exactly when the period of vertex 1 divides that length) |
+| `14-Web Pages/080-github_spaghetti_source_graph_betweenness_centrality-betweenness_centrality.cc` | spaghetti-source/algorithm graph/betweenness_centrality.cc | https://github.com/spaghetti-source/algorithm/blob/master/graph/betweenness_centrality.cc | `5b88bb88e24b4a3379b267ec4079b95a97c40155f2034f1c184f4a9f4e84cb38` | 097: `betweennessCentralityApprox` (Brandes, undirected, unweighted) |
+| `14-Web Pages/080-cses_1676-road_construction.html` | CSES 1676 Road Construction | https://cses.fi/problemset/task/1676 | `0195d95423b9bbf3e896d831851c21f8c903fa7f16e4d84bd810cc10747749cb` | 097: `bondPercolation` |
+| `14-Web Pages/080-luogu_sp2415-kirchhof_law.html` | SPOJ RESIST Kirchhof Law (Luogu SP2415) | https://www.luogu.com.cn/problem/SP2415 | `dc83c59eda9b56c1640ccc6210a302445f80aa1b6d7ccc13b403f27a27437597` | 097: `effectiveResistanceApprox` |
+| `14-Web Pages/057-codeforces_me_272e-dima_and_horses.html` | Codeforces 272E: Dima and Horses (codeforces.me copy) | https://codeforces.me/contest/272/problem/E | `9f80d3336988aa4728d8a91c2f4d902601a243147f89f720df1202b94db522a4` | 095: `unfriendlyPartition` |
+| `14-Web Pages/057-boj_9470-strahler.html` | BOJ Strahler 순서 | https://www.acmicpc.net/problem/9470 | `3b365de73d30f5951061e44b3f99f59e140bc9130f3b6a41a643244ccd26cfd7` | 095: `strahlerNumber` |
+| `14-Web Pages/057-qoj_1481-strahler_order.pdf` | QOJ 1481 Strahler Order | https://relia.uk/problem/1481 | `9e87dbdb2888418c8be7392c9c0aedcda40f0dae8eb95cbe9c0215d454d3b338` | 095: `strahlerNumber` |

@@ -323,3 +323,9 @@ RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/
 | `14-Web Pages/079-github_oi_wiki_docs_string_sa-sa.md` | OI-wiki/OI-wiki docs/string/sa.md (commit baa9908) | https://oi-wiki.org/string/sa/ | `2ed8b6bf58547719f742875d8dacd9bbbf64afc910ca331c7fba8574cf5b683b` | 022: `lexMinFromEnds`; 022: `lcpPairStatistics`, `commonSubstringPairCount` |
 | `14-Web Pages/079-github_maspypy_other_dfa-dfa.hpp` | maspypy/library other/DFA.hpp (commit a00811c) | https://maspypy.github.io/library/other/DFA.hpp | `6ef4cdeb4f390c54e6e64a5956b88d98b35605c03eb21e4d6e47a6d0c5f445b6` | 024: `Dfa::inferFromOutputs` |
 | `14-Web Pages/079-cses_1755-palindrome_reorder.html` | CSES 1755 Palindrome Reorder | https://cses.fi/problemset/task/1755 | `5064925ac4281b88229dd44bf6e5002410211ddfd003db65053d988efcd620ba` | 031: `palindromeRearrangement` |
+
+## Fetched 2026-12-22 (SUP26 Limits Recheck)
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/080-github_spaghetti_source_string_edit_distance_nfa-edit_distance_nfa.cc` | spaghetti-source/algorithm string/edit_distance_NFA.cc | https://github.com/spaghetti-source/algorithm/blob/master/string/edit_distance_NFA.cc | `5eab6792414cd090bae0336405c1221db97583f5a77d6dc0da86085735d2b5a2` | 056: `sequenceToGraphAlignment` (edit distance of two NFAs by Dijkstra on the product graph; the row fixes one side to a string) |

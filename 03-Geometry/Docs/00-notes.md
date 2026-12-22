@@ -191,7 +191,7 @@ Four `@researcher` passes, one per GE02 row; sources are in [00-sources.md](00-s
   - `fromPolarApprox` (OI Wiki 坐标系) to row 01 beside `argApprox` and `normApprox` (follow-up on GE01).
   - The onion and spiral triangulations, quadrangulation and wedge placement of the Wikipedia calipers list to backlog row 77, `077-calipers_triangulations.hpp` (user decision 2026-11-27).
   - Art gallery guarding to row 18 alone (`artGalleryGuards`); row 77 and its package GE68 were retired (user decision 2026-12-15).
-  - The thinnest-strip and shortest transversals are already listed under Limits in `00-Guidelines/23-Sweep Ledgers/Docs/00-duplicate-rereview.md`.
+  - The thinnest-strip and shortest transversals are in the backlog; the shortest one on a line is Miscellaneous row 009 `shortestIntervalTransversal`.
 
 ## Omission Sweep 2026-11-27
 

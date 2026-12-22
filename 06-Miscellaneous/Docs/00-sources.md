@@ -470,3 +470,11 @@ RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/
 | `14-Web Pages/057-github_maspypy_seq_famous_simple_permutations-simple_permutations.hpp` | maspypy/library seq/famous/simple_permutations.hpp (commit a00811c) | https://maspypy.github.io/library/seq/famous/simple_permutations.hpp | `99bbb2484b28f34283b37a988e31682befe2aa43966839624d71a1e5f769f36d` | 060: `simplePermutation` |
 | `14-Web Pages/079-cses_1665-coding_company.html` | CSES 1665 Coding Company | https://cses.fi/problemset/task/1665 | `c63d5b8ce5bc8963f20ebfce32a20f2014aa1b0aed18f75629633694864ee51b` | 061: `teamSpreadPartitionCount` |
 | `14-Web Pages/057-github_suisen_cp_library_datastructure_zdd-zdd.hpp` | suisen-cp/cp-library-cpp library/datastructure/ZDD.hpp (commit c49e847) | https://suisen-cp.github.io/cp-library-cpp/library/datastructure/ZDD.hpp | `26172c61cf59851782988b012fd44ff2a61ee325d8f546fe0a8984edb4ababee` | 063: `Zdd::change`, `Zdd::onset0`, `Zdd::onset1`, `Zdd::offset`, `Zdd::symmetricDifference`, `Zdd::restrict`, `Zdd::permit`, `Zdd::longestSet` |
+
+## Fetched 2026-12-22 (SUP26 Limits Recheck)
+
+Read through the codeforces.me mirror, since codeforces.com answered with a bot check.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/080-codeforces_me_1227a-math_problem.html` | Codeforces 1227A Math Problem | https://codeforces.com/problemset/problem/1227/A | `cd75af50c22589667e082dea22981e2d706d2ffdeb02c126ed2930dcda20ba0d` | 009: `shortestIntervalTransversal` |

@@ -14621,7 +14621,8 @@
       "bytes": 61048,
       "sha256": "9f80d3336988aa4728d8a91c2f4d902601a243147f89f720df1202b94db522a4",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -24088,7 +24089,8 @@
       "bytes": 180496,
       "sha256": "9e87dbdb2888418c8be7392c9c0aedcda40f0dae8eb95cbe9c0215d454d3b338",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -24116,7 +24118,8 @@
       "bytes": 31765,
       "sha256": "3b365de73d30f5951061e44b3f99f59e140bc9130f3b6a41a643244ccd26cfd7",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -35216,6 +35219,90 @@
       "sha256": "d06a6159bab9e8f30e60687dbaeca0c094527c5e7e5bbe2f4c03b9d5591ec4b4",
       "cited_in": [
         "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-atcoder_abc306_g-return_to_1.html",
+      "title": "AtCoder ABC306 G Return to 1",
+      "source_page": "https://atcoder.jp/contests/abc306/tasks/abc306_g",
+      "downloaded": "2026-12-22",
+      "bytes": 20903,
+      "sha256": "746b4df0b78ef636f17be378303bce1fb198acf9cf9b9045a76b3c4a36b03e04",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-codeforces_me_1227a-math_problem.html",
+      "title": "Codeforces 1227A Math Problem",
+      "source_page": "https://codeforces.com/problemset/problem/1227/A",
+      "downloaded": "2026-12-22",
+      "bytes": 57998,
+      "sha256": "cd75af50c22589667e082dea22981e2d706d2ffdeb02c126ed2930dcda20ba0d",
+      "cited_in": [
+        "06-Miscellaneous/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-github_spaghetti_source_graph_betweenness_centrality-betweenness_centrality.cc",
+      "title": "spaghetti-source/algorithm graph/betweenness_centrality.cc",
+      "source_page": "https://github.com/spaghetti-source/algorithm/blob/master/graph/betweenness_centrality.cc",
+      "downloaded": "2026-12-22",
+      "bytes": 2738,
+      "sha256": "5b88bb88e24b4a3379b267ec4079b95a97c40155f2034f1c184f4a9f4e84cb38",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-cses_1676-road_construction.html",
+      "title": "CSES 1676 Road Construction",
+      "source_page": "https://cses.fi/problemset/task/1676",
+      "downloaded": "2026-12-22",
+      "bytes": 4999,
+      "sha256": "0195d95423b9bbf3e896d831851c21f8c903fa7f16e4d84bd810cc10747749cb",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-luogu_sp2415-kirchhof_law.html",
+      "title": "SPOJ RESIST Kirchhof Law (Luogu SP2415)",
+      "source_page": "https://www.luogu.com.cn/problem/SP2415",
+      "downloaded": "2026-12-22",
+      "bytes": 8840,
+      "sha256": "dc83c59eda9b56c1640ccc6210a302445f80aa1b6d7ccc13b403f27a27437597",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/080-github_spaghetti_source_string_edit_distance_nfa-edit_distance_nfa.cc",
+      "title": "spaghetti-source/algorithm string/edit_distance_NFA.cc",
+      "source_page": "https://github.com/spaghetti-source/algorithm/blob/master/string/edit_distance_NFA.cc",
+      "downloaded": "2026-12-22",
+      "bytes": 5038,
+      "sha256": "5eab6792414cd090bae0336405c1221db97583f5a77d6dc0da86085735d2b5a2",
+      "cited_in": [
+        "07-Strings/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

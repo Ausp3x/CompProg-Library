@@ -299,6 +299,13 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 
 RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 002, 006, 014, 016, 021, 039, 042, 043, 048, 052, 053, 073, 095, 096, each named in its owning package's plan note or follow-up.
 
+## SUP26 Limits Recheck 2026-12-22
+
+NetworkX candidates the 2026-11-10 re-review had found but not recorded ([00-duplicate-rereview.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-duplicate-rereview.md>)). Row 008 gains `digraphPeriod`, which AtCoder ABC306 G asks; Mathematics row 026 `MarkovChain::period` is a wrapper that calls it on the support digraph. `dagToBranching`, `colliders` and `vStructures` wait in the backlog.
+
+- `isAperiodic` (NX): `digraphPeriod(...) == 1` on a strongly connected graph, a form of the same operation.
+- `transitiveClosureDag` (NX): row 040 `transitiveClosure` gives the same closure, for any digraph.
+
 ## Backlog
 
 Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 04-Graphs, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 415 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

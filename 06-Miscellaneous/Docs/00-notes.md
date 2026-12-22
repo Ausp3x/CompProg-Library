@@ -144,6 +144,10 @@ Left out:
 
 - Bubble, selection, shell and heap sort (OI): row 11's sorts are faster on every input, and row 11's `smoothsort` already sorts in place, so none meets a Priority reason (`01-principles.md`). The round counts CSES asks of bubble sort joined row 11.
 
+## SUP26 Limits Recheck 2026-12-22
+
+Row 009 gains `shortestIntervalTransversal` (Codeforces 1227A), the case on a line of the backlog's `shortestTransversal` (section 03-Geometry).
+
 ## Backlog
 
 Restructure R3 (SUP38, 2026-12-15) moved 300 of this folder's planned or missing operations to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 06-Miscellaneous ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)), under `01-principles.md` (Completeness) and `09-sources.md` (Scope Matching); five returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-user-decision-2026-12-18)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

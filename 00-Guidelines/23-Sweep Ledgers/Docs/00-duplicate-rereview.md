@@ -18,17 +18,25 @@ An item returns to a row only if all three hold:
 2. a current catalog, judge problem or standard text named it (`OLD`, `97-Legacy` and legacy code never count; since 2026-12-11 only a contest source counts: `01-principles.md`, Completeness);
 3. it comes back as a call to its owner, under a name that follows `02-structure.md` (Operation Names).
 
-Implemented operations that the ledger keeps were re-classified under the rule only. Limits lists the four keeps that cite no source.
+Implemented operations that the ledger keeps were re-classified under the rule only. Four of those keeps cited no source then; each has a contest source since 2026-12-15 ([00-scope-statements.md](00-scope-statements.md)): `Voronoi::adjacency` (JHUI), `convexPolyhedronIntersection` (NTNU), `BidirectionalFmIndex::count` and `RIndex::count` (CSES 2103).
 
 ### Held Items
 
 An item whose source or name is still an open question is not added to its row. It waits in `omissions.md` (Open Questions), and its owner's plan note points there.
 
-| Package | Held items |
-|---|---|
-| DS04/DS05/DS06/DS47 | `LazySegmentTree` point combine |
-| GR07/GR10/GR11 | `TwoSat::answerLexicographic` |
-| MI01/MI02, GE23, MI18/MI34 | `multisetPermutationCount`, `TriangleApprox::circumcircle`, `incircle` and Miscellaneous row 29 `knapsack01`: each conforming name is a removed or legacy one |
+| Package | Held items | State on 2026-12-22 |
+|---|---|---|
+| DS04/DS05/DS06/DS47 | `LazySegmentTree` point combine | open |
+| GR07/GR10/GR11 | `TwoSat::answerLexicographic` | open |
+| MI18/MI34 | Miscellaneous row 29 `knapsack01`, whose conforming name is a legacy one | open |
+| GE23 | `TriangleApprox::circumcircle` and `incircle`, removed names | settled as `circumcircleApprox` and `incircleApprox` (user decision 2026-11-14) |
+| MI01/MI02 | `multisetPermutationCount`, a removed name | settled as `distinctPermutationCount` (user decision 2026-11-16) |
+
+### Ownership of the Returned Operations
+
+- **Lists of the New Rows.** The re-review gave its new planned rows their main operations only. Restructure R3 cut these rows to the operations a contest source asks for ([00-scope-research.md](00-scope-research.md)), and later sweeps extended some of them, RE05 the last ([00-index-reread.md](00-index-reread.md)). The package that implements a row completes the list and confirms the semantics in its `/package` step 3, as for every planned row.
+- **Packages That Share a Row.** A returned operation belongs to the package that has the row among its targets. MA53, MA54, GR76, MI35 and ST41 have changed rows only as support targets: they convert the default types of existing code and add none of these operations, so their plan entries name none.
+- **Presets in an Advanced Header.** The one-problem presets of `02-Data Structures/014-segtreebeats.hpp` compose the row's own operations, so they stay in that row (Tier Rule, below).
 
 ### User Decisions of 2026-11-10
 
@@ -89,7 +97,7 @@ All 25 commits were re-read through their `duplicates.md` diffs and their eviden
 ### Omissions
 
 - **Read.** Each folder's dated omission sections and Not adopted lists, plus the Mathematics research-decision sections. These are the about 470 entries the brief counts; the review counted about 490 bullets at HEAD.
-- **Two Passes.**
+- **Two Passes.** The second had no separate refutation round; R3's verdict on every planned operation has since taken its place.
   - The first pass read the composition, wrapper, one-liner, same-answer and one-problem reasons.
   - The second pass read the rare-type reasons.
 - **Returned to Existing Rows.** 103 rows got 186 appended entries naming 248 operations, counted as new `missing:` names plus the names in entries appended to planned rows:
@@ -169,7 +177,14 @@ What the refutation check changed:
   - `countWalks` to Graphs row 53.
 - **Corrected to Operation Names**, for example: `binSearchRealGeometric`, `coprimeFactorization`, `eisensteinNormCount`, `minimumPerimeterTriangleApprox`, `MaxFlow::minCutFewestEdges`.
 
-## Commands and Results (2026-11-10)
+## Commands and Results
+
+Limits recheck, 2026-12-22:
+
+- `python3 '96-Local Testing/03-consistency.py'`: errors [], `name_collisions` 5.
+- `python3 '00-Guidelines/13-Plan/plan.py' check`: ok.
+
+Re-review, 2026-11-10:
 
 - `python3 '00-Guidelines/13-Plan/plan.py' rank`, `render`, `check`: ok, 285 packages.
 - `python3 '96-Local Testing/03-consistency.py'`: no errors.
@@ -181,39 +196,17 @@ What the refutation check changed:
 
 ## Sources
 
-- The fetched pages are in each folder's `Docs/00-sources.md`, section "Fetched 2026-11-10 (SUP26 Re-review)".
+- The fetched pages are in each folder's `Docs/00-sources.md`, section "Fetched 2026-11-10 (SUP26 Re-review)"; those of 2026-12-22 are under "Fetched 2026-12-22 (SUP26 Limits Recheck)" in `04-Graphs`, `06-Miscellaneous` and `07-Strings`.
+- The second pass's Fetched lists had missed pages. The Source Check of 2026-11-22 filed Codeforces 703D, 522D and 220B (`02-Data Structures/Docs/00-sources.md`) and Luogu P7916 (`04-Graphs/Docs/00-sources.md`), and restructure R3 the maspypy flow files ([00-scope-statements.md](00-scope-statements.md)). The Limits recheck compared the first name of every operation in the rows the re-review created with the source records and filed or cited the six without one: `betweennessCentralityApprox`, `bondPercolation`, `effectiveResistanceApprox`, `unfriendlyPartition`, `strahlerNumber` and `sequenceToGraphAlignment`. The NetworkX operations without a contest source are in the backlog.
 - SciPy `scipy.linalg.matmul_toeplitz` (<https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.matmul_toeplitz.html>) backs the `toeplitzMultiply` keep.
 
 ## Limits and Handoffs
 
-### Limits
-
-- **Pass-Two Sources.** Pass two had no separate refutation round. Its Fetched lists miss some pages its returns cite: the NetworkX centrality, rich-club and d-separation pages, the maspypy flow files, the Miscellaneous row 57 files, CF 703D, 522D and 220B, and Luogu P7916. Earlier sweeps cite some of them. The owning packages' completeness research fetches and re-checks each one.
-- **Main Operations Only.** These rows carry main operations only:
-  - the CGAL rows (`03-Geometry` `068`–`076`; `068`, `070`–`072` and `076` are in the backlog since R3);
-  - the NetworkX row (`04-Graphs/097-network_measures.hpp`);
-  - the one-problem rows (`02-Data Structures` `071-problem_segment_trees.hpp` to `074-lichao_advanced.hpp`, `04-Graphs/095-graph_problems.hpp`).
-
-  Their packages' step 3 completes the lists and confirms the semantics, for example `GreedySubtractSegmentTree`.
-- **Keeps That Cite No Source.** `Voronoi::adjacency`, `convexPolyhedronIntersection`, `BidirectionalFmIndex::count` and `RIndex::count` are existing keeps. Their owners cite a source or fold them in when they next run.
-- **Secondary Owners.** MA53, MA54 and GR76/MI35/ST41 own minis or shared support targets of changed rows and carry no SUP26 note. The full row's owner implements first.
-- **Unrecorded Candidates.** These were found but never recorded as omissions. They go to restructure R3's backlog with their leads (user decision 2026-12-12; no separate sweep), where SUP38 put them (2026-12-15, [backlog.md](../backlog.md)):
-  - NetworkX `is_aperiodic`, `dag_to_branching`, `colliders`, `v_structures`, `transitive_closure_dag`;
-  - the maspypy `other/` files, `composition_f_x_plus_1x` and `schroder`;
-  - the shortest and thinnest-strip transversals.
-
-### Handoffs
-
-Each handoff below is also in its package's plan note.
-
-- **C07** (Core, Fable): `13-matrix.hpp` recovers MOD as `uint(int(T(-1))) + 1` at lines 127, 295, 306, 353 and 659. `is_mint32` admits any 32-bit ModInt, so MOD ≥ 2^31 fails as the probe shows.
-- **Stale Records**, each in its owner's plan note:
-  - C14: `SparseMatrixMini` lacks `det`, `solveLin` and `pow`.
-  - MA34: Mathematics row 50 lacks the "(per-coordinate bounds)" note.
-- **Folder Notes Only:**
-  - Data Structures row 14 holds one-problem presets in an Advanced header.
-  - Gabow–Galil–Spencer–Tarjan arborescence is unmeasured against Graphs row 25.
+- **C07 (Core, Fable).** `01-Core/13-matrix.hpp` recovers the modulus as `uint(int(T(-1))) + 1` in five places. `is_mint32` admits any 32-bit `ModInt`, so a modulus of 2^31 or more fails, as the probe under Commands and Results shows (follow-up on C07).
+- **C14.** `SparseMatrixMini` (`01-Core/18-sparsematrixmini.hpp`) lacks its full type's `det`, `solveLin` and `pow` (follow-up on C14).
+- **GR69.** The Gabow–Galil–Spencer–Tarjan arborescence was rejected without a measurement against `04-Graphs/025-directedmst.hpp` (follow-up on GR69).
 
 ## History
 
 - 2026-11-10: SUP26 re-review in three stages wrote the ledgers, 103 rows, 25 new rows and 9 packages; two `@reviewer` audits (14 and 13 findings) were fixed or put to the user (6 decisions); plan check and consistency passed.
+- 2026-12-22: Limits recheck (follow-up 1): the source gaps were closed by R3 and RE05, and ownership moved to Contracts. The six candidates still without an owner were searched in the catalog index and on the web: `digraphPeriod` (AtCoder ABC306 G) joined Graphs row 008, `shortestIntervalTransversal` (Codeforces 1227A) Miscellaneous row 009, `isAperiodic` and `transitiveClosureDag` were omitted as forms of `digraphPeriod` and `transitiveClosure`, and the rest stay in the backlog. RE05 had already judged the maspypy `other/` files and returned `composition_f_x_plus_1x` and `schroder` to Mathematics row 040. Mathematics row 050 names its per-coordinate bounds; three items were handed to C07, C14 and GR69. `@reviewer`: 8 findings, all fixed.
