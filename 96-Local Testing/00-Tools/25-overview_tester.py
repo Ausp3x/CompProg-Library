@@ -376,6 +376,30 @@ protected:
         self.assertEqual(L.pieces(h)['k'], [[17, 21]])
         self.assertEqual(L.pieces(h)['a_detail::P'], [[5, 5]])
 
+    def test_pieces(self):
+        """Variables, using-declarations, specializations and names behind awkward heads have their lines; a comma in a value is no name."""
+        h = L.Header('''namespace b_detail {
+    template<typename T> constexpr int DEPTH = 0;
+    template<typename T> constexpr int DEPTH<vector<T>> = DEPTH<T> + 1;
+    constexpr size_t PAGE = size_t(1) << 21, LAST = max(PAGE, 3), ROW[2] = {1, 2};
+    template<class C> decltype(auto) key(const C &c) { return (c); }
+    map<int, int> seen;
+} // namespace b_detail
+
+using b_detail::key;
+
+template<int N = 1 << 16>
+struct Input {
+    int a;
+};
+
+template<> struct std::hash<Input<2>> {
+    int b;
+};
+''')
+        self.assertEqual(L.pieces(h), {'b_detail::DEPTH': [[2, 3]], 'b_detail::PAGE': [[4, 4]], 'b_detail::LAST': [[4, 4]], 'b_detail::ROW': [[4, 4]],
+                                       'b_detail::key': [[5, 5]], 'b_detail::seen': [[6, 6]], 'key': [[9, 9]], 'Input': [[11, 14]], 'hash': [[16, 18]]})
+
     def layout(self, text):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / 'x.hpp'

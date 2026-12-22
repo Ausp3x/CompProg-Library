@@ -972,7 +972,7 @@ def closure(name, home):
         got = [i for h in grab.topo(ix, list(lines)) for i in sorted(ix.where[h], key=lambda i: ix.units[i]['ext'])
                if top(i) and any(l in lines[h] for l in range(ix.units[i]['ext'][0], ix.units[i]['ext'][2] + 1))]
         if set(got) <= set(roots):
-            return list(dict.fromkeys((ix.units[i]['header'], ix.units[i]['qual']) for i in got))
+            return list(dict.fromkeys((ix.units[i]['header'], ix.units[i]['qual']) for i in got if not ix.units[i]['qual'].startswith('<')))  # a deduction guide has its type's name
         roots = sorted(set(roots) | set(got))
 
 
@@ -982,7 +982,9 @@ def pasted(pieces):
     for h, q in pieces:
         head = read_header(ROOT / h)
         ns, _, name = q.rpartition('::')
-        body = '\n'.join('\n'.join(head.lines[a - 1:b]) for a, b in layout.pieces(head).get(q, ()))
+        if not (ranges := layout.pieces(head).get(q)):
+            raise Problem(f'the parser finds no lines of `{q}` in {h}')
+        body = '\n'.join('\n'.join(head.lines[a - 1:b]) for a, b in ranges)
         out.append(f'namespace {ns} {{\n{body}\n}}' if ns else body)
     return '\n'.join(out) + '\n'
 
@@ -1569,7 +1571,7 @@ def reference_violations(doc):
             continue
         prose = re.sub(r'(?ms)^\s*```.*?^\s*```\s*$', '', b)
         for p in re.split(r'\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )|\n(?=#)', prose):
-            if p.strip() and not p.lstrip().startswith(('|', '#')) and len(p.split()) > 100 and not re.search(r'Coverage run|Machine code', p):
+            if p.strip() and not p.lstrip().startswith(('|', '#')) and len(p.split()) > 100 and not re.search(r'Coverage run|Machine code|^Listed as never run', p):
                 say(f'{h}: a paragraph or item has {len(p.split())} words, more than 100: {" ".join(p.split())[:70]}')
     return out
 

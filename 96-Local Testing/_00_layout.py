@@ -26,10 +26,9 @@ FILE_LIMIT, STRUCT_LIMIT, GROUP_LIMIT = 8, 15, 10  # when a file and a struct ge
 KEEPS_BUILDERS = ('01-Core/19-poly.hpp',)  # its static builders stay with their algorithm family (03-cpp.md, Style)
 
 
-def declaration(head):
-    """A member or namespace-scope declaration's text without attributes, template parameter lists and requires-clauses: (kind, name),
-    kind one of 'friend', 'using', 'alias', 'type', 'function', 'data', 'other'; name the declared name where it has one."""
-    text = re.sub(r'\s+', ' ', head).strip()
+def bare(head):
+    """A declaration's text without attributes, template parameter lists and requires-clauses."""
+    text = re.sub(r'(?<=\w) << (?=\w)', ' + ', re.sub(r'\s+', ' ', head)).strip()  # a shift in a default argument opens no list
     for pattern in (r'\[\[', r'__attribute__\s*\(\(', r'\btemplate\s*<', r'\brequires\s*\(', r'\balignas\s*\('):
         if 'requires' in pattern and text.startswith('requires'):  # requires (A<T>) && B<T> struct X
             depth = 0
@@ -46,6 +45,28 @@ def declaration(head):
                 if not depth:
                     break
             text = (text[:m.start()] + ' ' + text[j + 1:]).strip()
+    return text
+
+
+def variables(head):
+    """The names a variable declaration declares: `inline constexpr int A = 3, B[2] = {1, 2}` A and B, a specialization its template's."""
+    text, parts, depth, angle, value = re.sub(r'<=|>=|->', ' ', bare(head)), [''], 0, 0, False
+    for i, c in enumerate(text):
+        depth += (c in '([{') - (c in ')]}')
+        value |= c == '=' and not depth
+        angle += 0 if value else (c == '<') - (c == '>')
+        if c == ',' and not depth and not angle and (not value or re.match(r'\s*\w+\s*(?:[=\[{,]|$)', text[i + 1:])):
+            parts.append(''); value = False
+        else:
+            parts[-1] += c
+    names = [re.search(r'(\w+)\s*(?:<.*>\s*)?(?:\[[^\]]*\]\s*)*$', re.split(r'[={]', p)[0]) for p in parts]
+    return [m[1] for m in names if m]
+
+
+def declaration(head):
+    """(kind, name) of a member or namespace-scope declaration, kind one of 'friend', 'using', 'alias', 'type', 'function', 'data',
+    'other'; name the declared name where it has one, None for data (variables)."""
+    text = bare(head)
     if not text or re.match(r'static_assert\b', text):
         return 'other', None
     if re.match(r'friend\b', text):
@@ -55,8 +76,9 @@ def declaration(head):
         return 'alias', m[1] or m[2]
     if re.match(r'using\b', text):
         return 'using', None
-    if m := re.match(r'(?:(?:static|constexpr|inline|const|mutable|extern)\s+)*(?:struct|class|union|enum)\b(?:\s+(?:class|struct)\b)?\s*(\w*)', text):
+    if m := re.match(r'(?:(?:static|constexpr|inline|const|mutable|extern)\s+)*(?:struct|class|union|enum)\b(?:\s+(?:class|struct)\b)?\s*(?:\w+::)*(\w*)', text):
         return ('type', m[1] or None) if re.fullmatch(r'\s*(?:<.*>)?\s*(?:final\b.*|:.*)?', text[m.end():]) else ('data', None)
+    text = re.sub(r'\bdecltype\s*\((?:[^()]|\([^()]*\))*\)', 'auto', text)
     before = text.split('(')[0]
     if '(' in text and '=' not in before and not re.search(r'\boperator\b', before):
         return 'function', re.search(r'(~?\w+)\s*$', before)[1] if re.search(r'\w\s*$', before) else None
@@ -236,18 +258,17 @@ def flat(node, scope=()):
 
 
 def pieces(header):
-    """{qualified name: [[first, last], ...]} of the namespace-scope declarations of a header, a name's overloads with only comments
+    """{qualified name: [[first, last], ...]} of the namespace-scope declarations of a header, variables included, a name's overloads with only comments
     between them sharing a range; a declaration inside an #if block has the range of the block."""
     out, whole = {}, [(m.first, m.last) for m in _blocks(header.root)]
     for scope, m in flat(header.root):
-        if not m.name:
-            continue
-        spans = out.setdefault('::'.join((*scope, m.name)), [])
-        first, last = next((b for b in whole if b[0] <= m.first <= b[1]), (m.first, m.last))
-        if spans and (first <= spans[-1][1] or not any(l.strip() for l in header.lines[spans[-1][1]:first - 1] if not re.match(r'\s*//', l))):
-            spans[-1][1] = max(last, spans[-1][1])
-        else:
-            spans.append([first, last])
+        for name in [m.name] if m.name else variables(m.head) if m.kind == 'data' else re.findall(r'::(\w+)$', m.head.strip(' ;')) if m.kind == 'using' else []:
+            spans = out.setdefault('::'.join((*scope, name)), [])
+            first, last = next((b for b in whole if b[0] <= m.first <= b[1]), (m.first, m.last))
+            if spans and (first <= spans[-1][1] or not any(l.strip() for l in header.lines[spans[-1][1]:first - 1] if not re.match(r'\s*//', l))):
+                spans[-1][1] = max(last, spans[-1][1])
+            else:
+                spans.append([first, last])
     return out
 
 
