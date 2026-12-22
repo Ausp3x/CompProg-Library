@@ -822,3 +822,11 @@ The rule said Mathematics "may intentionally duplicate" Core's scalar functional
 
 - **Core Is No Reason.** Every algorithm a contest source names is implemented in `02`–`07`, also when Core has it or is faster, as its own short implementation and never a copy of Core code; only the Core types themselves stay in Core alone (user decision; `02-structure.md`, Tiers and Core Order). `@researcher` and the omission sweep no longer count Core as an owner.
 - **Applied.** The folder notes, the index re-read and the Library Checker map were searched for operations only Core had: 38 joined Mathematics rows 013, 014, 016, 043, 044 and 052, each a follow-up on MA06, MA07, MA08, MA20, MA22 or MA36 (`05-Mathematics/Docs/00-notes.md`, Core-Only Operations 2026-12-22); an independent check found 16 of them, mostly floating-point decompositions. Operations of Core that no contest source is recorded for, such as the hyperbolic series, stay in Core alone.
+
+## 2026-12-23 Random Default Seeds
+
+Reviewing the decisions `/finish SUP35` made alone for `06-Miscellaneous` and `07-Strings`, the user kept all but the fixed default base of the string hashes. Anyone who reads a submission can build a collision for a fixed base, and the Lite forms had copied the one of `StringHash`, while `wildcardMatchLite` had refused a fixed seed for the same reason.
+
+- **Random by Default, Fixed on Request.** A default seed or base is drawn once per process, and the caller passes a value for a reproducible run (user decision; [03-cpp.md](03-cpp.md), API Contracts). Once per process and not per object, since hashes compare only under one base.
+- **Where It Applies.** Most seeds already follow it. The fixed ones are follow-ups: the string hashes on ST02 and the checks of `016-linear_algebra.hpp` on MA08, where an input can force a wrong answer; `17-sparsematrix.hpp` on C13; and those that affect only the time on SUP35, MA03, MA17 and C11.
+- **Kept as Decided.** Among the others: a `char` beside an integer compares as its unsigned byte (016, 021), rotation sorting takes n < 2^30 (029), and `build` of the palindromic tree copies its vector (013) (user decision).
