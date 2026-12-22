@@ -18,9 +18,35 @@ Offline range or rectangle additions over the same domains; `add` on an empty ra
 
 `addArithmetic(l, r, x, step)` adds `x + (i - l) * step` at each `i` in `[l, r)`, with `0 <= l <= r <= n` asserted and an empty range a no-op. It needs `T(int)` and `*` beside the group operations, so `T` is a commutative ring here. The first call after construction or `clear` allocates the slope-difference array `s` (O(n)); later calls are O(1). The value change is a first difference of `+x` at `l`, `+step` on `[l + 1, r)` and `-(x + (r - 1 - l) * step)` at `r`; the middle run is itself a range add on the first differences, kept in `s`. `values()` folds the running slope into the first differences, then integrates, still in O(n). Updates at `r == n` are skipped, as in `add`. `clear` zeroes `d` in place and empties `s` (its capacity stays). Every value, difference and running slope must fit `T`, and so must the product `(r - 1 - l) * step` on its own: n = 4 with `addArithmetic(0, 3, -2^62, 2^62)` keeps every value in `lng` but overflows it.
 
+### OnlineDifferenceArray
+
+`OnlineDifferenceArray<T>` is a `DifferenceArray<T>` read while it is updated. `get(i)` returns the current value at `i` and closes `[0, i]`: every later `add` and `addArithmetic` must start past the largest index read (asserted, also for an empty range), which is what a forward DP does. The read values stand in `a`, so any index may be read again, in any order. `get` extends `a` by one step of the two integrations per index, O(1) amortized over the array. An update at `l >= a.size()` changes only differences at indices not yet read, so no value in `a` can change. `values()`, `<<` and the hook are the base's and give the whole array, read or not; `clear` also reopens every index. For a pass from the right, mirror the indices (`i` to `n - 1 - i`).
+
+### PolynomialDifferenceArray
+
+`PolynomialDifferenceArray<T>(n, K)` or `(a, K)` takes updates of degree at most `K`, asserted. `d[k]` holds the part of the array that still needs `k + 1` prefix sums; `values()` runs from `k = K` down to 0, adding `d[k]` before each summation, so one pass serves every degree.
+
+- A braced list means values, as in `DifferenceArray`: `({7})` is the array {7} and `({1, 1, 1}, 2)` three values with K = 2.
+- `addPolynomial(l, r, k, f)` adds `f(i - l)`, `f` callable with an `lng` and a polynomial of degree at most `k`. It is called at `0, ..., k` and at `r - l, ..., r - l + k`, cut at the end of the array, so it is evaluated past the range. The `(k + 1)`-th difference of a sequence that is 0 before `l` and `f` from `l` on vanishes after `k + 1` entries; the same difference of the tail from `r` on is subtracted. No division: `T` is any commutative ring, `lng` included, whose operations hold the intermediate differences and sums. O(k^2) operations and 2 * (k + 1) calls.
+- `addBinomial(l, r, k)` adds `C(k + i - l, k)`, the `(k + 1)`-fold prefix sum of a single 1. The tail follows Vandermonde's identity, `C(y + L + k, k) = sum over t of C(L - 1 + t, t) * C(y + k - t, k - t)` with `L = r - l`, so entry `r` of `d[k - t]` loses `C(L - 1 + t, t)`. These come from one another by a factor `(L - 1 + t) / t`, so `1, ..., k` must be invertible in `T` (a prime modulus above `k`). Integers do not qualify for `k >= 2`, which is asserted for the built-in integer types; whether a modulus exceeds `k` is left to the caller. The inverses are computed once per object, which makes the update O(k + 1) amortized.
+
+Memory is O(n * (K + 1)): 10^7 values at the bounds of Codeforces 407C (n = 10^5, K = 100).
+
+### TriangleDifferenceArray
+
+`add(x, y, r, w)` adds `w` at the cells `(x + s, y + t)` with `0 <= t <= s <= r`: the right angle at `(x + r, y)`, legs down column `y` and along row `x + r`. The triangle must lie in the grid (asserted). In row `x + s` the row differences are `+w` at column `y` and `-w` at column `y + s + 1`: the first runs down a column and the second down a diagonal, each starting at row `x` and cancelled at row `x + r + 1`. `values()` sums `dv` down its columns, `dg` down its diagonals and their total along each row. JOI 2012 Final D asks for the count of nonzero cells after unit updates. The source has this one orientation; a mirrored grid gives the others.
+
 ### PrefixProduct
 
 `PrefixProduct<G>(a = {}, mon = {})` works over a group `G` (`S`, `op`, `e`, `inv`; [000-monoids.md](000-monoids.md#group-contract)) stored as `[[no_unique_address]] G m`; `op` need not commute. It keeps `p[i] = a[0] * ... * a[i - 1]`, and `prod(l, r)` returns `inv(p[l]) * p[r] = a[l] * ... * a[r - 1]` in order, `e()` for an empty range, with `0 <= l <= r <= n` asserted. The input is copied. The build costs O(n + 1) operations and a query two. There is no size constructor (a product of identities has no use), and so no braced-list constructor either. `<<` writes `a[i] = prod(i, i + 1)` for every `i`, which needs a `<<` for `S`, in O(n) operations and memory.
+
+`push(x)` appends an element in O(1) amortized, up to n = INT_MAX - 1 (asserted), so a DP may query sums of the elements already known. `PrefixSum::push` is the same operation. Both take their argument from the structure's own storage safely, since the new prefix is formed before the vector grows. `prefixProd(r)` returns `p[r]`. `push` and `prefixProd` never call `inv`, so over a plain monoid the type answers prefixes, and only `prod` and printing need the group. For growth at the front, reverse the order (`Opposite<G>` for a noncommutative `op`).
+
+### PrefixProductCompanion and PrefixSuffixProduct
+
+`PrefixProductCompanion::productsExceptSelf<M>(a, mon = {})` returns, for every `i`, the product of all elements but `a[i]`, in order: `a[0] * ... * a[i - 1] * a[i + 1] * ... * a[n - 1]`. `M` is any monoid, so zeros and elements without an inverse are allowed, where dividing the total fails. An empty input gives an empty result and a single element gives `{e()}`. A forward pass writes the prefix products into the result and a backward pass multiplies the suffix products on, at most 3 * n operations. Neither pass forms the product of the whole array, so with a bounded `S` only the proper prefixes, the proper suffixes and the results must fit. The input is read only; the result may be assigned to it.
+
+`PrefixSuffixProduct<M>(a = {}, mon = {})` keeps both tables and answers `prodExcept(l, r)`, the product of the elements outside `[l, r)`, `0 <= l <= r <= n` asserted, by one operation. The empty range gives the whole product, so every prefix and suffix, the whole array included, must fit `S`. `<<` writes the prefix products and then the suffix products, one row each, since a monoid does not give the elements back; the hook names the two.
 
 ### PrefixSum3D and DifferenceArray3D
 
@@ -40,6 +66,14 @@ The k-dimensional forms (OI Wiki's higher-dimensional prefix sums, one pass per 
 ### StepSum
 
 `StepSum<T>(a, step)` asserts `step >= 1` (any step, also above n; n may be 0) and keeps one `PrefixSum` per residue class present: `min(step, n)` chains holding n values in total. `sum(k, l, r)` asserts `0 <= k < step` and `0 <= l <= r <= n` and returns the sum of `a[i]` over `i` in `[l, r)` with `i % step == k`, `T(0)` for a class with no element. Chain k holds `a[k], a[k + step], ...`, and `before(x) = ceil((x - k) / step)` for `x > k` (0 otherwise) counts its elements below index x, so the answer is the chain's sum over `[before(l), before(r))`. `T` is as in `PrefixSum`. Setup and space are O(n + 1), a query O(1). `<<` writes the sequence `a[i] = sum(i % step, i, i + 1)` in O(n) time and memory.
+
+### PeriodicPrefixSum and PeriodicPrefixSum2D
+
+`PeriodicPrefixSum<T>(a)` answers `sum(l, r)` on the infinite array `a[i mod n]`, and `PeriodicPrefixSum2D<T>(a)` answers `sum(x1, y1, x2, y2)` on the plane tiled by the grid, for `lng` coordinates `>= 0`. The pattern must be nonempty (asserted). With `x = q * n + s`, the prefix up to `x` is `q` times the total plus the prefix of length `s`, and the grid applies this along each axis. `T` needs a constructor from `lng` and a product, and every intermediate must fit, or `T` is modular: in 1D every prefix sum over `[0, x)`, `x <= r`; in 2D every sum over `[0, x) x [0, y)`, `x <= x2`, `y <= y2`, and those over `[x1, x2) x [0, y1)` and `[x1, x2) x [0, y2)`. Nonnegative values need only the sum up to the far corner. Printing writes one period.
+
+### SubarraySums
+
+`SubarraySums<T>(a).sum(l, r)` is the total over all subarrays inside `[l, r)` of their sums, 0 for an empty range. With `P` the prefix sums of `a`, this is the sum of `P[j] - P[i]` over `l <= i < j <= r`; `P[x]` occurs `x - l` times with a plus and `r - x` times with a minus, so the total is `2 * sum(x * P[x]) - (l + r) * sum(P[x])` over `x` in `[l, r]`, from two prefix tables. `T` is a commutative ring; `lng` holds every intermediate at the bounds of AtCoder ABC423 E (n = 3 * 10^5, values up to 100).
 
 ### RhombusSum, DiagonalPrefixSum, TrianglePrefixSum and TrianglePrefixSumSimple
 
@@ -80,6 +114,12 @@ Difference arrays reconstruct offline; online range-update and range-query struc
   - Guard, `if (lo[i] < 0 || lo[i] >= hi[i] || hi[i] > n[i]) { empty = true; }}`: with `NDEBUG` the assertion above it is gone, and a box with `lo_i < 0` or `hi_i > n_i` on some axis is reported empty, so `PrefixSumND::sum` and `DifferenceArrayND::add` never read or write outside the table. With assertions on, `0 <= lo_i <= hi_i <= n_i` holds and only `lo_i >= hi_i` can be true.
 - `PrefixSumND(const vector<T> &a, const vector<int> &shape)`
   - Guard, `if (std::ranges::any_of(n, [](int x) { return x <= 0; })) { return; }`: a valid `a` is empty exactly when some axis has length 0, so this is `a.empty()` there. With `NDEBUG` an `a` whose size breaks the asserted cell count would step the odometer past a zero-length axis, a stride per surplus value, and write past `p`; on positive axes it wraps inside the table. The tester's `NDEBUG` block passes values with shapes `{0}` and `{0, 2}`.
+- `T get(int i)`
+  - Guard, `i = min(i, this->n - 1);`: with `NDEBUG` an index past the end would integrate and store a value per index up to it, reading `d` out of bounds; the clamp stops at the last value. With assertions on, `i < n` holds.
+- `void addPolynomial(int l, int r, int k, F f)`
+  - Guard, `if (k > K) { return; }`: with `NDEBUG` a degree past `K` would index a missing row and take O(k^2) steps. With assertions on, `k <= K` holds.
+- `void addBinomial(int l, int r, int k)`
+  - Guard, `if (k > K) { return; }`: with `NDEBUG` a degree past `K` would index missing rows and grow `inv` to `k + 1` entries. With assertions on, `k <= K` holds.
 - `DifferenceArrayND(const vector<T> &a, const vector<int> &shape)`
   - Guard, `std::ranges::copy(a.begin(), a.begin() + min(a.size(), d.size()), d.begin());`: with `NDEBUG` a longer `a` than the shape's cell count would write past `d`; the `min` keeps the copy inside it. With assertions on, `a.size() == d.size()` holds and the `min` changes nothing.
 
@@ -106,8 +146,19 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 | `RhombusSum::sum`; `DiagonalPrefixSum`: `diagonalSum`, `antiDiagonalSum`, `rhombusBorderSum`; `TrianglePrefixSum` and `TrianglePrefixSumSimple`: `triangleSum` (four orientations), `pyramidSum`, `invertedPyramidSum`, `rhombusSum` | `shapeGrids`, `shapeExtremes`, `shapeRandom` | A cell-by-cell scan of each shape's defining inequality (`Shapes::brute`), itself checked on a 41x41 all-ones grid against the closed counts `2r^2 + 2r + 1`, `4r`, `(r + 1)^2` and `(r + 1)(r + 2) / 2`: every grid up to 6x6 (quick 4x4, stress 7x7), 0 x 0 and n x 0 included, at every center from which a shape reaches the grid and every radius past its diameter (197,568 centers and radii in full, 374,784 in stress); `INT_MIN`, `INT_MAX` and other extremes for center and radius on six shapes; `lng` cells at `LLONG_MAX / (n * m)` of one sign and of alternating signs, so every subset sum fits and UBSan traps any intermediate overflow; wrapping `ulng`; 40 random grids up to 40x40, 1 x m, n x 1 and 300 x 3 with 1,000 queries each (quick 6 and 200, stress 160) |
 | Grid-shape preconditions | probes | 23 probes: `rhombus-ragged`, `rhombus-radius`, `rhombus-max-columns`, `rhombus-rotated-size` (two rows of `INT_MAX - 1` bools, so only `k = n + m - 1` exceeds the bound), `diagonal-ragged`, `diagonal-length`, `antidiagonal-length`, `border-radius`, `diagonal-max-columns`, `triangle-ragged`, `triangle-radius`, `triangle-dx`, `triangle-dy`, `pyramid-radius`, `inverted-radius`, `triangle-rhombus-radius`, `simple-ragged`, `simple-rhombus-radius`, `simple-triangle-radius`, `simple-triangle-dx`, `simple-triangle-dy`, `simple-pyramid-radius`, `simple-inverted-radius`. The `max-columns` probes pass one row of `INT_MAX` packed bools (256 MiB), which reaches `checkedSize` before any table is allocated; `TrianglePrefixSum<bool>` does not instantiate (its flat `vector<bool>` tables give no `T &`), and its bound is the same `checkedSize`, probed by `oversize` |
 | `TrianglePrefixSumLite`: constructor, `triangleSum` (four orientations), `pyramidSum`, `invertedPyramidSum`, `rhombusSum`, `debugView` | `lite` | The shape groups `shapeGrids`, `shapeExtremes` and `shapeRandom`, templated over the triangle type, run again on the Lite form: the same cell-by-cell scan `Shapes::brute` on every grid up to 6x6 (quick 4x4, stress 7x7) at every center and radius, the `INT_MIN`/`INT_MAX` extremes, subset sums at the `lng` bound, wrapping `ulng` and the random grids; `debugView` equal to the full type's on a 2 x 3 grid, an n x 0 grid and the empty grid; 1 probe: `lite-triangle-ragged` |
-| `<<`, `debugView` of all 14 types | `printing` | Literal text of a small value of each type: 1D sequences, 2 x 3 grids, 2 x 1 x 2 and 2 x 1 x 1 arrays, a 2 x 3 shape, `addArithmetic` and box updates; the empty value of every type, a 2 x 0 grid, and k = 0 and a zero-length axis for both ND types |
+| `PrefixProductCompanion::productsExceptSelf` | `exceptSelf` | The literal product over `j != i`: every sequence of 4-element permutations through length 3 and every array over {-1, 0, 2} through length 7; random `Mul<ulng>`, `Min<lng>`, `Mul<bool>` and 2x2 matrices mod 2, 7 and 1e9+7, singular ones included; letters through a stateful `Monoid` lambda, with at most 3 * n operations; arrays whose whole product is 2^63, which UBSan would trap |
+| `PrefixSum::push`, `PrefixProduct::push`, `prefixProd` | `pushes` | Direct sums and folds of every range after every push, over integers, permutations and string concatenation without `inv`; pushes of the structure's own last prefix |
+| `PrefixSuffixProduct::prodExcept` | `exceptRange` | The literal product outside every range for n <= 12: concatenation, `Gcd`, 2x2 matrices mod 7 |
+| `OnlineDifferenceArray`: `add`, `addArithmetic`, `get`, `clear` | `online` | Cell loops on a plain array: 600 random histories of 30 operations, all values compared after each; a forward DP against its recurrence; with `NDEBUG`, `get` past the end stores n values |
+| `PolynomialDifferenceArray`: both constructors, `addPolynomial`, `addBinomial`, `values`, `clear` | `polynomials` | Horner's rule and Pascal's triangle cell by cell: every range of n <= 8 at every k <= K <= 4, `addPolynomial` over `lng`; 150 histories with n < 120 and K <= 100 over a prime field; braced lists; with `NDEBUG`, a degree of 2 * 10^9 past K changes nothing |
+| `TriangleDifferenceArray`: `add`, `values`, `clear` | `triangles` | The defining inequalities cell by cell: every triangle of every grid up to 6x6, alone and accumulated; 150 random grids |
+| `PeriodicPrefixSum::sum`, `PeriodicPrefixSum2D::sum` | `periodics` | Cell loops over every range within three periods (1D) and every rectangle within two periods and a cell (2D), periods up to 4; 2,000 far ranges, to 1e18 and 1e9 x 1e9, against the count of each residue class |
+| `SubarraySums::sum` | `subarraySums` | Direct double loops over every range of 200 arrays in `lng`, `uint` and a prime field; the closed form at n = 3 * 10^5 |
+| Preconditions of the 2026-12-22 operations | probes | 43 probes: `except-self-max-size`, `push-full`, `product-push-full`, `except-range-*`, `prefix-prod-*`, `online-*`, `poly-*`, `binomial-*`, `triangle-add-*`, `periodic-*`, `subarray-*` |
+| `<<`, `debugView` of all 21 types | `printing` | Literal text of a small value of each type: 1D sequences, 2 x 3 grids, 2 x 1 x 2 and 2 x 1 x 1 arrays, a 2 x 3 shape, `addArithmetic` and box updates; the empty value of every type but the periodic two, whose pattern is nonempty, a 2 x 0 grid, and k = 0 and a zero-length axis for both ND types |
 | `StepSum`: ctor, `sum` | `stepSums` | A direct loop over `[l, r)` keeping `i % step == k`: every n <= 8 (quick 5), step 1..n + 3, every k and l <= r, on distinct powers of two (each index set has its own total) and random ternary values (126 arrays); 100 random trials (n <= 200, 200 queries); `PrefixSum::sum` at step 1; 128-bit and wrapping `uint32_t`, n = 0, step `INT_MAX`, k >= n, int64 extremes that cancel, copy, move and reconstruction |
+
+The groups of 2026-12-22, quick / full / stress: `exceptSelf` permutations through length 2 / 3 / 4, ternary arrays through 5 / 7 / 8 and 20 / 150 / 600 random trials; `pushes` 10 / 60 / 200; `exceptRange` n <= 6 / 12 / 20; `online` 60 / 600 / 3000 histories; `polynomials` n <= 5 / 8 / 8 and 20 / 150 / 600 histories; `triangles` grids to 4 / 6 / 6 and 20 / 150 / 600 random; `periodics` periods to 3 / 4 / 4 and 200 / 2000 / 10000 far ranges; `subarraySums` 30 / 200 / 800 arrays.
 
 Quick mode uses length 4, 2x2, depth 2 and 15 cases; arithmetic histories of length 4 and depth 2, products through length 2, 3D dimensions <= 2 and 3D depth 2. Stress uses length 8, history depth 4 and 400 cases; products through length 4 (346,201) and 600 product trials; 3D depth 4 (2x2x2 capped at depth 3; 2.13M nodes) and 250 random 3D trials. The ND groups use, by mode quick / full / stress: every 53rd box at k = 4..6 in quick (every box otherwise), history depth 2 / 3 / 4, 15 / 120 / 500 random trials, 9 / 12 / 12 axes of length 2 with 30 / 150 / 150 operations, a 2,000 / 100,000 / 100,000-cell line, 150 / 1,500 / 6,000 extreme-value tries, 16 / 20 / 20 unit axes, and the largest admitted shapes in full and stress only.
 
@@ -122,38 +173,39 @@ Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, 
 | `python3 '96-Local Testing/01-run.py' --mode quick` | | 29.4 + 0.1 | 20.2 + 0.5 | | 783 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 790 MB | 0.1 + 0.9 | 7.8 + 1.1 | 8.0 + 9.7 | 664 MB |
 
-Package runs of 2026-11-28 (DS02 `/finish`, follow-up 2; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.8, Linux x86-64, i9-11900H, beside other suites, so times are indicative. Run times are checked / ASan-UBSan.
+Package runs of 2026-12-22 (DS02 follow-ups 1 and 2; `python3 '96-Local Testing/07-checks.py' DS02`): GCC 16.2.1, GCC 14.4.1 (`CXX=g++-14`), Linux x86-64, i9-11900H, beside other sessions at a load of 30 to 75 on 16 threads, so times are upper bounds. Run times are optimized / checked / ASan-UBSan.
 
 | Command | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 20261128` | PASS, 3 configurations, 16,883,819 checks per configuration, 88 probes; run 19.0 / 62.4 s; MEMORY peak 2364 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 20261128` | PASS, same checks and probes; run 14.2 / 49.7 s; MEMORY peak 2290 MB |
-| `python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode stress --seed 11` | PASS, 41,161,120 checks, 88 probes; run 32.2 / 154.6 s (ASan-UBSan at 21% of its 720 s limit); MEMORY peak 2528 MB |
-| `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter '02-Data Structures/005-prefix_sum.hpp'` | PASS: 38 operations in 38 extractions on g++ and g++-14, 0 failures |
-| `python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 005-prefix_sum_tester` | PASS: 17 names, quick run on the extracted build |
-| `python3 '96-Local Testing/02-integration.py'` | PASS: 192 standalone and aggregate headers, scalar and available-AVX2 multi-TU builds, workspace; MEMORY peak 1605 MB |
-| `python3 '96-Local Testing/03-consistency.py'` | no errors |
+| `python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 1` | PASS, 3 configurations, 22,252,837 checks each (17 more with `NDEBUG`), 132 probes; run 30.2 / 94.7 / 330.8 s; MEMORY peak 2182 MB |
+| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 1` | PASS, same checks and probes; run 31.8 / 58.2 / 290.1 s; MEMORY peak 1975 MB |
+| `python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode stress --seed 1` | PASS, 54,205,117 checks, 132 probes; run 44.1 / 92.1 / 606.4 s (limit 720 s); MEMORY peak 2262 MB |
+| `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 005-prefix_sum`, `testers` and `lite --check` | PASS: 79 operations in 59 extractions on g++ and g++-14, the tester's quick run on its extracted build, 0 failures |
+| `python3 '96-Local Testing/02-integration.py'` | PASS |
+| `08-migration.py --check DS02`, `03-workspace.py --check`, `03-consistency.py` and `--braces` | PASS |
 
-The 2026-11-27 runs (`PrefixSumND` and `DifferenceArrayND`) passed the same commands with 64 probes.
+A first ASan-UBSan full run, on the header before the review's fixes and at a load of 75 to 110, hit the 720 s limit; the runs above repeat it.
+
+Review (2026-12-22): one `@reviewer` pass over both follow-ups confirmed the algorithms with its own probes and found no wrong answer. Fixed from it: braced lists of `PolynomialDifferenceArray` mean values; `get`, `addPolynomial` and `addBinomial` stay bounded under `NDEBUG`; `addBinomial` asserts a field for k >= 2; the overflow contract of the periodic types; four complexity lines and the missing ones of `clear` and `<<`; 12 probes and the mode sizes.
 
 SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (11 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 2335 MB) and g++-14 (peak 2308 MB), one stress round (peak 2540 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 
 Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the values constructor of `PrefixSumND` returns at once when an axis has no cell or a negative length (tagged, with its item under Internals), its update line names the amortized bound of `add` and `addArithmetic`, `TrianglePrefixSum` has the data line of its two diagonal tables, and the tester covers values beside a zero-length or negative axis, an add from a negative lo and a box from a negative lo under NDEBUG. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run. The negative-axis test of that guard was added after this run.
 
-Coverage run (2026-12-21, header blob `8e1124f073e5`; `05-testing.md`, Coverage), the stage `005-prefix_sum coverage`:
+Coverage run (2026-12-22, header blob `4b9b3f8d4d21`; `05-testing.md`, Coverage), the stage `005-prefix_sum coverage`:
 
 ```
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>      # 390 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>      # 512 lines with a counter in 2 builds, 1 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 190 branches, 43 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 250 branches, 60 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 6, 19, 22, 48, 84, 89, 90, 108, 112, 117, 119, 137, 145, 151, 179, 183, 193, 226, 244, 254, 256, 279, 290, 324, 327, 339, 341, 382, 417, 425, 449, 459, 482, 490, 492, 495, 549, 554, 559, 597, 606, 609 and 612, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 404: the return of `values()` after named-return elision: its lines 402 and 403 run, and gcov ties only the destructor of `a` on the exception path to line 404, a compiler-generated edge.
+Listed as never run or never taken: the failure paths of the assertions at lines 6, 19, 22, 48, 84, 90, 92, 93, 111, 115, 120, 122, 140, 148, 154, 186, 188, 192, 210, 222, 236, 267, 271, 282, 309, 316, 352, 355, 357, 396, 412, 422, 424, 447, 459, 493, 496, 508, 510, 551, 587, 595, 614, 617, 633, 637, 666, 688, 698, 721, 729, 731, 734, 788, 793, 798, 836, 845, 848 and 851, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 574: the return of `values()` of `DifferenceArrayND` after named-return elision: the lines before it run, and gcov ties only the destructor of `a` on the exception path to it, a compiler-generated edge.
 
-Coverage run (2026-12-21, lite blob `59df83be5f4c`; `05-testing.md`, Coverage), the stage `005-prefix_sum coverage` (its Lite form, in the same builds):
+Coverage run (2026-12-22, lite blob `59df83be5f4c`; `05-testing.md`, Coverage), the stage `005-prefix_sum coverage` (its Lite form, in the same builds):
 
 ```
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -189,6 +241,15 @@ Cells are rotated / tables / per row; the driver skips the rotated grid above 2^
 | [hitonanode offline_sum_of_linear](https://hitonanode.github.io/cplib-cpp/utilities/offline_sum_of_linear.hpp) | Arithmetic-progression range adds through a second-order difference: `DifferenceArray::addArithmetic`. |
 | [maspypy Static_Range_Product_Group](https://maspypy.github.io/library/ds/static_range_product_group.hpp) | Group prefix products `inv(p[l]) * p[r]`: `PrefixProduct`. |
 | [suisen step_sum](https://suisen-cp.github.io/cp-library-cpp/library/util/step_sum.hpp) | Prefix sums per residue class: `StepSum`. |
+| [maspypy all_but_one_products](https://maspypy.github.io/library/other/all_but_one_products.hpp) | Prefix products in the result, then a backward pass: `productsExceptSelf`. Its backward pass also forms the whole product, which is not copied. |
+| CodeChef GCDQ editorial; GeeksforGeeks gcd except a range | Prefix and suffix tables: `PrefixSuffixProduct`. |
+| anqooqie `online_cumsum`, `online_imos`, `second_order_imos` | Sums and range updates interleaved in index order: `push`, `prefixProd`, `OnlineDifferenceArray`. |
+| NowCoder NC225628; Codeforces 407C | Range adds of a polynomial (degree <= 5) and of binomials (k <= 100): `PolynomialDifferenceArray`. |
+| JOI 2012 Final D | Triangle updates on a 5000 x 5000 grid: `TriangleDifferenceArray`. |
+| TITAN `cycle_cumsum`; AtCoder ABC331 D | `PeriodicPrefixSum`, `PeriodicPrefixSum2D`. |
+| AtCoder ABC423 E | `SubarraySums`. |
+
+The sources of 2026-12-22 are filed ([00-sources.md](00-sources.md#fetched-2026-12-22-ds02-follow-up)).
 
 References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
 
@@ -198,7 +259,7 @@ None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): rhombus sum, diamond sum, Manhattan ball sum, 菱形求和, 斜前缀和, 对角线前缀和, triangle sum, 三角形前缀和, pyramid sum; cumulative sum, difference array (OI Wiki: 前缀和 & 差分); Library Checker `static_range_sum`, 二维前缀和, 二维差分, 差分数组, 子矩阵和, 静态区间和; 3D prefix sum, 三维前缀和, 三维差分, 高维前缀和, k-dimensional prefix sum, N-dimensional difference array, 多维前缀和, 高维差分, arithmetic progression add, 等差数列加, 二阶差分, prefix product, 前缀积, step sum, residue class sum, 等间隔求和.
+Search aliases (SUP24, grab --find): rhombus sum, diamond sum, Manhattan ball sum, 菱形求和, 斜前缀和, 对角线前缀和, triangle sum, 三角形前缀和, pyramid sum; cumulative sum, difference array (OI Wiki: 前缀和 & 差分); Library Checker `static_range_sum`, 二维前缀和, 二维差分, 差分数组, 子矩阵和, 静态区间和; 3D prefix sum, 三维前缀和, 三维差分, 高维前缀和, k-dimensional prefix sum, N-dimensional difference array, 多维前缀和, 高维差分, arithmetic progression add, 等差数列加, 二阶差分, prefix product, 前缀积, step sum, residue class sum, 等间隔求和; product of array except self (LeetCode 238), all but one products, product array puzzle, 除自身以外数组的乘积, 缺一问题; gcd except a range; online cumulative sum, online imos, imos method, いもす法, 累積和; range add polynomial, 区间加多项式, 区间加组合数, Curious Array; triangle imos, 三角形差分; cyclic prefix sum, tiled grid sum, 周期前缀和; sum of subarray sums, 子数组和之和.
 
 ## History
 
@@ -212,3 +273,4 @@ Search aliases (SUP24, grab --find): rhombus sum, diamond sum, Manhattan ball su
 - 2026-11-27: DS02 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the open three-dimension cap became `PrefixSumND` and `DifferenceArrayND` (user decision 2026-11-27), with the 3D types moved onto the shared per-axis helpers; the tests found invalid axes after an empty one unchecked and a zero-axis domain narrower than 3D (both fixed), and a test closed the `NDEBUG` corner blow-up (an optimized-build exception, user decision 2026-11-27); the independent review found signed `int` overflow in the `PrefixSumND(a, shape)` odometer on valid shapes near `INT_MAX` and `hi < 0` not counted as empty under `NDEBUG` (both fixed, with regression tests); 20 probes added; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-28: DS02 `/finish` follow-up 2 (omission sweep 2026-11-27): `RhombusSum` (the rotated `PrefixSum2D` the row names), `DiagonalPrefixSum`, `TrianglePrefixSum` (slanted prefix tables in O(n * m), with `rhombusSum` for grids too skinny for the rotated one) and its lighter per-row form `TrianglePrefixSumSimple` added on the Benchmarks measurements; the extremes test found `int` overflow at `INT_MIN` in two `triangleSum` offsets (fixed); the reviews corrected the `rhombusBorderSum` side description and the Priority reasons, and added the size probes; 23 probes added. The `ndBoundaries` row now cites the adopted `NDEBUG` boundedness rule.
 - 2026-11-28: tests added: probes `difference-negative-size`, `step-class-past-end`, the boxes empty in one axis on a `LLONG_MAX` cell, three max-size probes, the largest admitted `PrefixSum3D`, the wide-plane test, the `NDEBUG` test of 64 empty axes.
+- 2026-12-22: DS02 follow-ups 1 and 2: `productsExceptSelf` (RE05, maspypy) and the operations its completeness sweep found: `push`, `prefixProd`, `PrefixSuffixProduct`, `OnlineDifferenceArray`, `PolynomialDifferenceArray`, `TriangleDifferenceArray`, `PeriodicPrefixSum`, `PeriodicPrefixSum2D`, `SubarraySums`; 31 probes added. `excludeOne`, `steepTriangleCover` and `boundedKnapsackExceptItem` went to their rows 063, 071 and 06/029. The review's eight findings were fixed; full on g++ and g++-14, stress, coverage, extraction and integration passed.

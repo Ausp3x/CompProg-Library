@@ -35308,6 +35308,202 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-codechef-gcdq_editorial.html",
+      "title": "CodeChef GCDQ editorial",
+      "source_page": "https://discuss.codechef.com/t/gcdq-editorial/9095",
+      "downloaded": "2026-12-22",
+      "bytes": 52566,
+      "sha256": "769b08d3d67da20a82322d8f48a736798e9f0c82dca6a17a25c52baf2a86ae49",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-geeksforgeeks-gcd_except_range.html",
+      "title": "GeeksforGeeks, GCD of all numbers except those in a given range",
+      "source_page": "https://www.geeksforgeeks.org/dsa/queries-gcd-numbers-array-except-elements-given-range/",
+      "downloaded": "2026-12-22",
+      "bytes": 602533,
+      "sha256": "3a307eaec949904a7736a7b1950870a7617c62770b26b0923ae7043eb2d56454",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-github_anqooqie_tools_online_cumsum-online_cumsum.hpp",
+      "title": "anqooqie/proconlib tools/online_cumsum.hpp",
+      "source_page": "https://raw.githubusercontent.com/anqooqie/proconlib/master/tools/online_cumsum.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 3540,
+      "sha256": "62d6a7d278a258c2b571d9bfad390254c03f0be9bebcf1ec91044b916d9f1763",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-github_anqooqie_tools_online_imos-online_imos.hpp",
+      "title": "anqooqie/proconlib tools/online_imos.hpp",
+      "source_page": "https://raw.githubusercontent.com/anqooqie/proconlib/master/tools/online_imos.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 5022,
+      "sha256": "8a3bf8ca09a2dc99b26de37076b81f3a0c06a88dfc4dda8c2ac85cdf07af119b",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-github_anqooqie_tools_second_order_imos-second_order_imos.hpp",
+      "title": "anqooqie/proconlib tools/second_order_imos.hpp",
+      "source_page": "https://raw.githubusercontent.com/anqooqie/proconlib/master/tools/second_order_imos.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 4167,
+      "sha256": "be333fd3d79340bcd66972e237a2a68a930c9f416baef1441f83eba0d98753c9",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-nowcoder_225628-polynomial_range_add.html",
+      "title": "NowCoder NC225628, 智乃酱的静态数组维护问题多项式",
+      "source_page": "https://ac.nowcoder.com/acm/problem/225628",
+      "downloaded": "2026-12-22",
+      "bytes": 20080,
+      "sha256": "a720ed4eab9203ac55d53afc22a5055c390ce627c90cf224454024643e4ee271",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-luogu_cf407c-curious_array.html",
+      "title": "Codeforces 407C Curious Array (Luogu mirror)",
+      "source_page": "https://www.luogu.com.cn/problem/CF407C",
+      "downloaded": "2026-12-22",
+      "bytes": 15413,
+      "sha256": "231feaa4f2000b495f2e5b54026ac160c82b33b74cde91aebb1d6e6572657ba1",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-atcoder_joi2012ho4-nails.html",
+      "title": "JOI 2011/2012 Final D, 釘 (Nails)",
+      "source_page": "https://atcoder.jp/contests/joi2012ho/tasks/joi2012ho4",
+      "downloaded": "2026-12-22",
+      "bytes": 18397,
+      "sha256": "e99f17a41c7c4feed898a0dc472eb083c50699a84269bad240fcd9c2eab9e86c",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-github_titan23_cycle_cumsum-cycle_cumsum.py",
+      "title": "titan-23/Library_py cumulative_sum/cycle_cumsum.py",
+      "source_page": "https://raw.githubusercontent.com/titan-23/Library_py/main/titan_pylib/data_structures/cumulative_sum/cycle_cumsum.py",
+      "downloaded": "2026-12-22",
+      "bytes": 645,
+      "sha256": "d02df8be761739c68f775f8596bec4c811a42b092ae63ed173ad628e186483fb",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-atcoder_abc331_d-tile_pattern.html",
+      "title": "AtCoder ABC331 D, Tile Pattern",
+      "source_page": "https://atcoder.jp/contests/abc331/tasks/abc331_d",
+      "downloaded": "2026-12-22",
+      "bytes": 21479,
+      "sha256": "f5bb1eb98474116c9a085c4d2433a9769e271e9eff714a41745319a82688f29b",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-atcoder_abc423_e-sum_of_subarrays.html",
+      "title": "AtCoder ABC423 E",
+      "source_page": "https://atcoder.jp/contests/abc423/tasks/abc423_e",
+      "downloaded": "2026-12-22",
+      "bytes": 19376,
+      "sha256": "8093881fab52f90c90bad328162ebab48f1d8a12d9203fe297d0dd816d433df9",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-atcoder_abc260_g-scalene_triangle_area.html",
+      "title": "AtCoder ABC260 G",
+      "source_page": "https://atcoder.jp/contests/abc260/tasks/abc260_g",
+      "downloaded": "2026-12-22",
+      "bytes": 20852,
+      "sha256": "d6e19323668c4be9ff836164de6ab7d1b5842dfb3050be912a6da30065bfe3db",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-cnblogs_stripe_python-que_yi_fen_zhi.html",
+      "title": "stripe_python, 缺一分治",
+      "source_page": "https://www.cnblogs.com/stripe-python/p/23363315",
+      "downloaded": "2026-12-22",
+      "bytes": 21169,
+      "sha256": "23bcdf81414e5f60f3c2df7ebcc30d9ffb3fef7b0139254eea1f6ce9a3436d8e",
+      "cited_in": [
+        "02-Data Structures/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-luogu_p4095-eden_dolls.html",
+      "title": "Luogu P4095",
+      "source_page": "https://www.luogu.com.cn/problem/P4095",
+      "downloaded": "2026-12-22",
+      "bytes": 34217,
+      "sha256": "1e0d6cdf374668694b3a197649c055829c49f1e49fc8fcb221e63fa8cb2f155b",
+      "cited_in": [
+        "06-Miscellaneous/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

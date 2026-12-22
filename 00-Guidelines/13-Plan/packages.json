@@ -358,10 +358,7 @@
         "02-Data Structures/Docs/007-ordered_set.md",
         "02-Data Structures/Docs/008-monotone_stack.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety).",
-      "followups": [
-        "Omission sweep 2026-12-22 (RE05): implement productsExceptSelf in `005-prefix_sum.hpp`."
-      ]
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety)."
     },
     {
       "id": "GE01",
@@ -3672,7 +3669,7 @@
       "evidence": [
         "02-Data Structures/Docs/063-offline_deletion.md"
       ],
-      "note": "Row 63 gains `PriorityUndo` under `missing:` (user decision 2026-11-22): online priority-queue undo from Codeforces blog 111117, saved as `95-Resources/14-Web Pages/008-codeforces_blog_111117-priority_queue_like_undoing.pdf`."
+      "note": "Row 63 gains `PriorityUndo` under `missing:` (user decision 2026-11-22): online priority-queue undo from Codeforces blog 111117, saved as `95-Resources/14-Web Pages/008-codeforces_blog_111117-priority_queue_like_undoing.pdf`. DS02 follow-up 2026-12-22: implement excludeOne (缺一分治) in `063-offline_deletion.hpp`."
     },
     {
       "id": "GR69",
@@ -3812,7 +3809,7 @@
       "evidence": [
         "06-Miscellaneous/Docs/029-knapsack_advanced.md"
       ],
-      "note": "KnapsackItem::weight is lng in 13 (MI16 files migrated). SUP26 re-review 2026-11-10: implement connectedSetKnapsack, modularSubsetSum in `029-knapsack_advanced.hpp`; kSmallestSortedMatrix, kSmallestSortedLists, kSmallestSubarrayXors, kthSmallestPairProduct in `054-kbest_enumeration.hpp`; linearFractionalProgramming in `055-fractional_programming.hpp`. MI16 /finish 2026-11-26 (user decision): add zeroSumKnapsack (DMOJ Knapsack 4; random order, windowed DP) in `029-knapsack_advanced.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. The next run rechecks the probe passes of rows 29, 54, 55 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: implement knapsackFptas, subsetSumFptas in `029-knapsack_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): knapsackFptas, subsetSumFptas (`029-knapsack_advanced.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): kSmallestSortedMatrix, kSmallestSubarrayXors (`054-kbest_enumeration.hpp`); linearFractionalProgramming (`055-fractional_programming.hpp`)."
+      "note": "KnapsackItem::weight is lng in 13 (MI16 files migrated). SUP26 re-review 2026-11-10: implement connectedSetKnapsack, modularSubsetSum in `029-knapsack_advanced.hpp`; kSmallestSortedMatrix, kSmallestSortedLists, kSmallestSubarrayXors, kthSmallestPairProduct in `054-kbest_enumeration.hpp`; linearFractionalProgramming in `055-fractional_programming.hpp`. MI16 /finish 2026-11-26 (user decision): add zeroSumKnapsack (DMOJ Knapsack 4; random order, windowed DP) in `029-knapsack_advanced.hpp`. SUP26 open question: `00-Guidelines/23-Sweep Ledgers/omissions.md` (Open Questions) holds an item of this package to put to the user before implementing. The next run rechecks the probe passes of rows 29, 54, 55 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-28: implement knapsackFptas, subsetSumFptas in `029-knapsack_advanced.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): knapsackFptas, subsetSumFptas (`029-knapsack_advanced.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): kSmallestSortedMatrix, kSmallestSubarrayXors (`054-kbest_enumeration.hpp`); linearFractionalProgramming (`055-fractional_programming.hpp`). DS02 follow-up 2026-12-22: implement boundedKnapsackExceptItem (Luogu P4095) in `029-knapsack_advanced.hpp`."
     },
     {
       "id": "MI34",
@@ -10699,7 +10696,7 @@
       "support_targets": [],
       "focus": "One-problem segment trees named by maspypy, Luogu and UOJ: free blocks, prefix maxima, greedy subtraction, increasing repair, range change counts, multiset chmin, historic maxima under max-plus tags and splay-backed piecewise-constant slides.",
       "evidence": [],
-      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-12-20: in `071-problem_segment_trees.hpp`, implement RangeExponentiate (ctor, apply, sum). Omission sweep 2026-12-22 (RE05): implement PrefixAddAppendMax, SuffixMax, SuffixMin, PiecewiseConstantSlide::get, PiecewiseConstantSlide::extendLeft, DistanceMinSegmentTree, PointSetRangeAllDistinct in `071-problem_segment_trees.hpp`. User decision 2026-12-22 (RE05): implement PiecewiseConstantSlide::min (range), PiecewiseConstantSlide::max (range) in `071-problem_segment_trees.hpp`."
+      "note": "Created by the SUP26 re-review (2026-11-10). Omission sweep 2026-12-20: in `071-problem_segment_trees.hpp`, implement RangeExponentiate (ctor, apply, sum). Omission sweep 2026-12-22 (RE05): implement PrefixAddAppendMax, SuffixMax, SuffixMin, PiecewiseConstantSlide::get, PiecewiseConstantSlide::extendLeft, DistanceMinSegmentTree, PointSetRangeAllDistinct in `071-problem_segment_trees.hpp`. User decision 2026-12-22 (RE05): implement PiecewiseConstantSlide::min (range), PiecewiseConstantSlide::max (range) in `071-problem_segment_trees.hpp`. DS02 follow-up 2026-12-22: implement steepTriangleCover (ABC260 G) in `071-problem_segment_trees.hpp`."
     },
     {
       "id": "DS59",

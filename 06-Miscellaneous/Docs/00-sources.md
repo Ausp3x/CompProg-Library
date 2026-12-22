@@ -478,3 +478,11 @@ Read through the codeforces.me mirror, since codeforces.com answered with a bot 
 | Filed Copy | Title | URL | SHA-256 | Used for |
 |---|---|---|---|---|
 | `14-Web Pages/080-codeforces_me_1227a-math_problem.html` | Codeforces 1227A Math Problem | https://codeforces.com/problemset/problem/1227/A | `cd75af50c22589667e082dea22981e2d706d2ffdeb02c126ed2930dcda20ba0d` | 009: `shortestIntervalTransversal` |
+
+## Fetched 2026-12-22 (DS02 Follow-up)
+
+Read by the DS02 follow-up on Data Structures row 005, which found this operation of row 029.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/081-luogu_p4095-eden_dolls.html` | Luogu P4095 | https://www.luogu.com.cn/problem/P4095 | `1e0d6cdf374668694b3a197649c055829c49f1e49fc8fcb221e63fa8cb2f155b` | 029: `boundedKnapsackExceptItem` |

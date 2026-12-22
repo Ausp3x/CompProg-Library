@@ -331,6 +331,290 @@ void products() {
     auto copy = extreme; auto moved = std::move(copy); extreme = PrefixProduct<Sum<lng>>(vector<lng>{5});
     checkEqual(moved.prod(0, 1), lng(LLONG_MAX), "product copy/move"); checkEqual(extreme.prod(0, 1), lng(5), "product reconstruction");
     cout << "PASS prefix products: S4 sequences n<=" << length << " (" << sequences << "), random S4/GL2(7)/GL2(1e9+7)/Sum/Xor/uint trials=" << trials << ", empty and state regressions\n";}
+template<typename M> void checkExceptSelf(const vector<typename M::S> &a, const M &mon) {
+    int n = int(a.size()); auto got = PrefixProductCompanion::productsExceptSelf(a, mon);
+    checkEqual(got.size(), a.size(), "productsExceptSelf size");
+    for (int i = 0; i < n; ++i) {
+        typename M::S want = mon.e();
+        for (int j = 0; j < n; ++j) { if (j != i) { want = mon.op(want, a[j]); }}
+        checkEqual(typename M::S(got[i]), want, "productsExceptSelf[" + show(i) + ']');}}
+void exceptSelf() {
+    history.clear();
+    vector<Perm::S> perms; Perm::S q = Perm::e();
+    do { perms.push_back(q); } while (std::next_permutation(q.begin(), q.end()));
+    int length = mode == "quick" ? 2 : mode == "full" ? 3 : 4, limit = mode == "quick" ? 5 : mode == "full" ? 7 : 8;
+    for (int n = 0, count = 1; n <= length; ++n, count *= 24) {
+        for (int code = 0; code < count; ++code) {
+            vector<Perm::S> a(n); int x = code;
+            for (auto &s : a) { s = perms[x % 24]; x /= 24; }
+            context = "permutations=" + show(a); checkExceptSelf(a, Perm{});}}
+    // Zeros have no inverse: every array over {-1, 0, 2}.
+    for (int n = 0, count = 1; n <= limit; ++n, count *= 3) {
+        for (int code = 0; code < count; ++code) {
+            vector<lng> a(n); int x = code;
+            for (lng &v : a) { v = array<lng, 3>{-1, 0, 2}[x % 3]; x /= 3; }
+            context = "Mul<lng>=" + show(a); checkExceptSelf(a, Mul<lng>{});}}
+    // Concatenation through a stateful lambda: the order of the factors, and at most 3 * n operations.
+    lng ops = 0;
+    auto concat = [&ops](const string &a, const string &b) { ++ops; return a + b; };
+    Monoid<string, decltype(concat)> text{"", concat};
+    for (int n = 0; n <= 26; ++n) {
+        vector<string> a(n);
+        for (int i = 0; i < n; ++i) { a[i] = string(1, char('a' + i)); }
+        string all = "abcdefghijklmnopqrstuvwxyz"; all.resize(n);
+        context = "letters n=" + show(n); ops = 0;
+        auto got = PrefixProductCompanion::productsExceptSelf(a, text);
+        checkEqual(ops <= 3 * n, true, "productsExceptSelf operation count");
+        checkEqual(got.size(), a.size(), "productsExceptSelf letters size");
+        for (int i = 0; i < n; ++i) { checkEqual(got[i], all.substr(0, i) + all.substr(i + 1), "productsExceptSelf letters"); }}
+    std::mt19937_64 rng(seed + 11); int trials = mode == "quick" ? 20 : mode == "full" ? 150 : 600;
+    for (int trial = 0; trial < trials; ++trial) {
+        int n = int(rng() % 41);
+        for (ulng mod : {ulng(2), ulng(7), ulng(1000000007)}) {
+            vector<Matrix2::S> a(n);  // singular matrices included
+            for (auto &s : a) { s = {rng() % mod, rng() % mod, rng() % mod, rng() % mod}; }
+            context = "matrices mod " + show(mod) + '=' + show(a); checkExceptSelf(a, Matrix2{mod});}
+        vector<lng> c(n);
+        for (lng &s : c) { s = lng(rng()); }
+        context = "Min<lng>=" + show(c); checkExceptSelf(c, Min<lng>{});
+        vector<ulng> w(n);
+        for (ulng &s : w) { s = rng(); }
+        context = "Mul<ulng>=" + show(w); checkExceptSelf(w, Mul<ulng>{});
+        vector<bool> f(n);
+        for (int i = 0; i < n; ++i) { f[i] = rng() % 8 > 0; }
+        context = "Mul<bool>, trial " + show(trial); checkExceptSelf(f, Mul<bool>{});}
+    context = "productsExceptSelf boundaries";
+    // The whole product is 2^63, which the signed type cannot hold; it is no factor of any result and must not be formed.
+    lng big = lng(1) << 31;
+    for (const vector<lng> &a : {vector<lng>{big, big, 2}, vector<lng>{2, big, big}}) {
+        vector<lng> want(3, big * 2); want[a[0] == 2 ? 0 : 2] = big * big;
+        checkEqual(PrefixProductCompanion::productsExceptSelf<Mul<lng>>(a), want, "whole product past int64 " + show(a));}
+    checkEqual(PrefixProductCompanion::productsExceptSelf<Mul<lng>>({LLONG_MIN}), vector<lng>{1}, "singleton");
+    checkEqual(PrefixProductCompanion::productsExceptSelf<Mul<lng>>({LLONG_MIN, LLONG_MAX}), vector<lng>{LLONG_MAX, LLONG_MIN}, "pair");
+    checkEqual(PrefixProductCompanion::productsExceptSelf<Mul<lng>>({}), vector<lng>{}, "empty");
+    vector<lng> own{2, 3, 4}; own = PrefixProductCompanion::productsExceptSelf<Mul<lng>>(own);
+    checkEqual(own, vector<lng>{12, 8, 6}, "result assigned to the argument");
+    cout << "PASS productsExceptSelf: S4 n<=" << length << ", {-1, 0, 2} n<=" << limit << ", letters n<=26, random trials=" << trials << ", boundaries\n";}
+// Residues mod 998244353 with division, a field for addBinomial.
+struct Field {
+    static constexpr ulng P = 998244353;
+    ulng v = 0;
+    Field(lng x = 0) : v(ulng((x % lng(P) + lng(P)) % lng(P))) {}
+    Field &operator+=(const Field &o) { v = (v + o.v) % P; return *this; }
+    Field &operator-=(const Field &o) { v = (v + P - o.v) % P; return *this; }
+    friend Field operator+(Field a, const Field &b) { return a += b; }
+    friend Field operator-(Field a, const Field &b) { return a -= b; }
+    friend Field operator*(const Field &a, const Field &b) { return Field(lng(a.v * b.v % P)); }
+    friend Field operator/(const Field &a, const Field &b) {
+        Field r = a, x = b;
+        for (ulng e = P - 2; e; e >>= 1, x = x * x) { if (e & 1) { r = r * x; }}
+        return r;}
+    friend bool operator==(const Field &a, const Field &b) = default;
+    friend ostream &operator<<(ostream &os, const Field &a) { return os << a.v; }
+};
+void pushes() {
+    history.clear(); std::mt19937_64 rng(seed + 12); int trials = mode == "quick" ? 10 : mode == "full" ? 60 : 200;
+    for (int trial = 0; trial < trials; ++trial) {
+        int n0 = int(rng() % 4), total = n0 + int(rng() % 20);
+        vector<lng> a(n0); vector<Perm::S> b(n0, Perm::S{1, 2, 3, 0}); vector<string> c(n0, "x");
+        for (lng &x : a) { x = lng(rng() % 21) - 10; }
+        PrefixSum<lng> p(a); PrefixProduct<Perm> g(b);
+        auto concat = [](const string &x, const string &y) { return x + y; };
+        Monoid<string, decltype(concat)> text{"", concat};
+        PrefixProduct<decltype(text)> t(c, text);  // no inv: push and prefixProd alone
+        for (int n = n0;; ++n) {
+            context = "push trial " + show(trial) + " n=" + show(n);
+            checkEqual(p.n, n, "pushed size"); checkEqual(g.n, n, "pushed product size");
+            string all; Perm::S pre = Perm::e();
+            for (int r = 0; r <= n; ++r) {
+                if (r) { all += c[r - 1]; pre = Perm::op(pre, b[r - 1]); }
+                checkEqual(t.prefixProd(r), all, "monoid prefixProd"); checkEqual(g.prefixProd(r), pre, "group prefixProd");
+                Perm::S want = Perm::e();
+                for (int l = r; l >= 0; --l) {
+                    if (l < r) { want = Perm::op(b[l], want); }
+                    checkEqual(p.sum(l, r), sum(a, l, r), "sum after push"); checkEqual(g.prod(l, r), want, "prod after push");}}
+            if (n == total) { break; }
+            // The next value may depend on earlier sums, as in a DP; the argument may alias the structure's own storage.
+            lng x = n ? p.sum(n / 2, n) % 1000 + 1 : 1; a.push_back(x); p.push(x);
+            Perm::S q = Perm::e(); std::shuffle(q.begin(), q.end(), rng); b.push_back(q); g.push(q);
+            c.push_back(string(1, char('a' + rng() % 26))); t.push(c.back());}}
+    PrefixSum<lng> own; own.push(3); for (int i = 0; i < 20; ++i) { own.push(own.p[own.n]); }
+    checkEqual(own.prefixSum(21), lng(3) << 20, "push of its own last prefix");
+    cout << "PASS push, prefixProd: trials=" << trials << "\n";}
+void exceptRange() {
+    history.clear(); std::mt19937_64 rng(seed + 13); int limit = mode == "quick" ? 6 : mode == "full" ? 12 : 20;
+    auto check = [&](const auto &a, const auto &mon) {
+        using M = std::remove_cvref_t<decltype(mon)>; PrefixSuffixProduct<M> p(a, mon); int n = int(a.size());
+        checkEqual(p.n, n, "PrefixSuffixProduct size");
+        for (int l = 0; l <= n; ++l) { for (int r = l; r <= n; ++r) {
+            typename M::S want = mon.e();
+            for (int i = 0; i < n; ++i) { if (i < l || i >= r) { want = mon.op(want, a[i]); }}
+            checkEqual(p.prodExcept(l, r), want, "prodExcept(" + show(l) + ',' + show(r) + ')');}}};
+    auto concat = [](const string &x, const string &y) { return x + y; };
+    Monoid<string, decltype(concat)> text{"", concat};
+    for (int n = 0; n <= limit; ++n) {
+        vector<string> a(n); vector<lng> g(n); vector<Matrix2::S> b(n);
+        for (int i = 0; i < n; ++i) {
+            a[i] = string(1, char('a' + i)); g[i] = lng(rng() % 60) * 12;
+            b[i] = {rng() % 7, rng() % 7, rng() % 7, rng() % 7};}
+        context = "prodExcept n=" + show(n); check(a, text); check(g, Gcd<lng>{}); check(b, Matrix2{7});}
+    checkEqual(PrefixSuffixProduct<Min<lng>>().prodExcept(0, 0), Min<lng>::e(), "default PrefixSuffixProduct");
+    cout << "PASS prodExcept: concatenation, Gcd, 2x2 matrices, every range of n<=" << limit << "\n";}
+void online() {
+    std::mt19937_64 rng(seed + 14); int trials = mode == "quick" ? 60 : mode == "full" ? 600 : 3000;
+    for (int trial = 0; trial < trials; ++trial) {
+        int n = 1 + int(rng() % 12), read = 0; vector<lng> a(n);
+        for (lng &x : a) { x = lng(rng() % 21) - 10; }
+        bool plain = rng() % 2; if (plain) { fill(a.begin(), a.end(), 0); }
+        auto d = plain ? OnlineDifferenceArray<lng>(n) : OnlineDifferenceArray<lng>(a);
+        context = "online start=" + show(a); history.clear();
+        for (int step = 0; step < 30; ++step) {
+            int op = int(rng() % 9), l = read + int(rng() % (n - read + 1)), r = l + int(rng() % (n - l + 1));
+            lng x = lng(rng() % 21) - 10, y = lng(rng() % 21) - 10;
+            if (op < 3) { d.add(l, r, x); addArithmetic(a, l, r, x, lng(0)); history += "add(" + show(l) + ',' + show(r) + ',' + show(x) + ") "; }
+            else if (op < 5) {
+                d.addArithmetic(l, r, x, y); addArithmetic(a, l, r, x, y);
+                history += "arith(" + show(l) + ',' + show(r) + ',' + show(x) + ',' + show(y) + ") ";}
+            else if (op < 8) {
+                int i = min(n - 1, int(rng() % (read + 2))); history += "get(" + show(i) + ") ";
+                checkEqual(d.get(i), a[i], "online get"); read = max(read, i + 1);}
+            else if (rng() % 8 == 0) { d.clear(); fill(a.begin(), a.end(), 0); read = 0; history += "clear "; }
+            checkEqual(d.values(), a, "online values");}
+        for (int i = 0; i < n; ++i) { checkEqual(d.get(i), a[i], "online last read"); }}
+    history.clear(); context = "online DP";
+    // ways[i] = the count of compositions of i into parts 1..3, each value pushed forward once it is final.
+    OnlineDifferenceArray<lng> ways(20); ways.add(0, 1, 1); vector<lng> want(20, 0); want[0] = 1;
+    for (int i = 0; i < 20; ++i) {
+        for (int k = 1; k <= 3 && k <= i; ++k) { want[i] += want[i - k]; }
+        lng v = ways.get(i); checkEqual(v, want[i], "online composition count"); ways.add(i + 1, min(i + 4, 20) < i + 1 ? i + 1 : min(i + 4, 20), v);}
+    context = "online braced list"; OnlineDifferenceArray<lng> braced{4, 6}; checkEqual(braced.get(1), lng(6), "online braced values");
+#ifdef NDEBUG
+    checkEqual(braced.get(2000000000), lng(6), "NDEBUG get past the end"); checkEqual(braced.a.size(), size_t(2), "NDEBUG get past the end stores n values");
+#endif
+    cout << "PASS OnlineDifferenceArray: histories=" << trials << " of 30 operations, a forward DP\n";}
+// binomial(n, k) by Pascal's rule, the oracle of addBinomial.
+const vector<vector<Field>> &pascal() {
+    static const vector<vector<Field>> c = [] {
+        vector<vector<Field>> t(260, vector<Field>(260));
+        for (int i = 0; i < 260; ++i) { t[i][0] = 1; for (int j = 1; j <= i; ++j) { t[i][j] = t[i - 1][j - 1] + t[i - 1][j]; }}
+        return t;}();
+    return c;}
+void polynomials() {
+    history.clear(); std::mt19937_64 rng(seed + 15); int limit = mode == "quick" ? 5 : 8, trials = mode == "quick" ? 20 : mode == "full" ? 150 : 600;
+    auto eval = [](const auto &c, auto x) { auto y = c[0] * 0; for (int i = int(c.size()); i-- > 0;) { y = y * x + c[i]; } return y; };
+    // One update on every range, every degree up to 4 in every K up to 4, integers: no division.
+    for (int n = 0; n <= limit; ++n) { for (int K = 0; K <= 4; ++K) { for (int k = 0; k <= K; ++k) {
+        for (int l = 0; l <= n; ++l) { for (int r = l; r <= n; ++r) {
+            vector<lng> c(k + 1), a(n);
+            for (lng &x : c) { x = lng(rng() % 7) - 3; }
+            for (lng &x : a) { x = lng(rng() % 7) - 3; }
+            context = "polynomial n=" + show(n) + " K=" + show(K) + " c=" + show(c) + " l=" + show(l) + " r=" + show(r);
+            PolynomialDifferenceArray<lng> d(a, K); checkEqual(d.values(), a, "polynomial start");
+            d.addPolynomial(l, r, k, [&](lng x) { return eval(c, x); });
+            for (int i = l; i < r; ++i) { a[i] += eval(c, lng(i - l)); }
+            checkEqual(d.values(), a, "addPolynomial");
+            PolynomialDifferenceArray<Field> b(n, K); vector<Field> want(n);
+            b.addBinomial(l, r, k);
+            for (int i = l; i < r; ++i) { want[i] = pascal()[k + i - l][k]; }
+            checkEqual(b.values(), want, "addBinomial");}}}}}
+    for (int trial = 0; trial < trials; ++trial) {
+        int n = int(rng() % 120), K = int(rng() % 101); vector<Field> a(n);
+        for (Field &x : a) { x = lng(rng() % Field::P); }
+        PolynomialDifferenceArray<Field> d(a, K); context = "polynomial history n=" + show(n) + " K=" + show(K); history.clear();
+        for (int step = 0; step < 12; ++step) {
+            int l = int(rng() % (n + 1)), r = l + int(rng() % (n - l + 1)), k = int(rng() % (min(K, step % 2 ? 100 : 6) + 1));
+            history += (step % 2 ? "binomial(" : "polynomial(") + show(l) + ',' + show(r) + ',' + show(k) + ") ";
+            if (step == 7 && trial % 8 == 0) { d.clear(); fill(a.begin(), a.end(), Field()); }
+            if (step % 2) { d.addBinomial(l, r, k); for (int i = l; i < r; ++i) { a[i] += pascal()[k + i - l][k]; }}
+            else {
+                vector<Field> c(k + 1);
+                for (Field &x : c) { x = lng(rng() % Field::P); }
+                d.addPolynomial(l, r, k, [&](lng x) { return eval(c, Field(x)); });
+                for (int i = l; i < r; ++i) { a[i] += eval(c, Field(i - l)); }}
+            checkEqual(d.values(), a, "polynomial history values");}}
+    history.clear();
+    context = "polynomial braced lists";
+    checkEqual(PolynomialDifferenceArray<lng>({7}).values(), vector<lng>{7}, "one braced value"); PolynomialDifferenceArray<lng> braced{3, 5};
+    checkEqual(braced.values(), vector<lng>{3, 5}, "braced values"); PolynomialDifferenceArray<lng> sized({1, 1, 1}, 2);
+    sized.addPolynomial(0, 3, 2, [](lng x) { return x * x; }); checkEqual(sized.values(), vector<lng>{1, 2, 5}, "braced values with a degree");
+    PolynomialDifferenceArray<lng> linear(4, 1); linear.addBinomial(0, 3, 1); checkEqual(linear.values(), vector<lng>{1, 2, 3, 0}, "integer addBinomial at k = 1");
+#ifdef NDEBUG
+    context = "NDEBUG degree past K"; PolynomialDifferenceArray<Field> past({1, 2}, 1);
+    past.addPolynomial(0, 2, 2000000000, [](lng x) { return Field(x); }); past.addBinomial(0, 1, 2000000000);
+    checkEqual(past.values(), vector<Field>{1, 2}, "NDEBUG update of a degree past K");
+#endif
+    cout << "PASS PolynomialDifferenceArray: every range of n<=" << limit << " at k <= K <= 4, histories=" << trials << " with K<=100\n";}
+void triangles() {
+    history.clear(); int limit = mode == "quick" ? 4 : 6, trials = mode == "quick" ? 20 : mode == "full" ? 150 : 600; std::mt19937_64 rng(seed + 16);
+    using G = vector<vector<lng>>;
+    auto paint = [](G &a, int x, int y, int r, lng w) {
+        for (int i = 0; i < int(a.size()); ++i) { for (int j = 0; j < int(a[0].size()); ++j) {
+            if (x <= i && i <= x + r && y <= j && j - y <= i - x) { a[i][j] += w; }}}};
+    for (int n = 0; n <= limit; ++n) { for (int m = 0; m <= limit; ++m) {
+        context = "triangle grid " + show(n) + 'x' + show(m); TriangleDifferenceArray<lng> all(n, m); G sum(n, vector<lng>(m));
+        checkEqual(all.values(), sum, "triangle start"); lng w = 1;
+        for (int x = 0; x < n; ++x) { for (int y = 0; y < m; ++y) { for (int r = 0; r < min(n - x, m - y); ++r) {
+            TriangleDifferenceArray<lng> d(n, m); G a(n, vector<lng>(m)); w = w * 3 % 1000003;
+            d.add(x, y, r, w); paint(a, x, y, r, w); checkEqual(d.values(), a, "one triangle");
+            all.add(x, y, r, -w); paint(sum, x, y, r, -w); checkEqual(all.values(), sum, "all triangles");}}}
+        all.clear(); checkEqual(all.values(), G(n, vector<lng>(m)), "triangle clear");}}
+    for (int trial = 0; trial < trials; ++trial) {
+        int n = 1 + int(rng() % 25), m = 1 + int(rng() % 25); TriangleDifferenceArray<uint> d(n, m); G a(n, vector<lng>(m));
+        for (int step = 0; step < 20; ++step) {
+            int x = int(rng() % n), y = int(rng() % m), r = int(rng() % min(n - x, m - y)); lng w = lng(rng() % 1000);
+            d.add(x, y, r, uint(w)); paint(a, x, y, r, w);}
+        context = "random triangles " + show(trial); auto got = d.values();
+        for (int i = 0; i < n; ++i) { for (int j = 0; j < m; ++j) { checkEqual(lng(got[i][j]), a[i][j], "random triangle cell"); }}}
+    cout << "PASS TriangleDifferenceArray: every triangle of grids <= " << limit << "x" << limit << ", random grids=" << trials << "\n";}
+void periodics() {
+    history.clear(); std::mt19937_64 rng(seed + 17); int limit = mode == "quick" ? 3 : 4, trials = mode == "quick" ? 200 : mode == "full" ? 2000 : 10000;
+    for (int n = 1; n <= limit; ++n) {
+        vector<lng> a(n);
+        for (int i = 0; i < n; ++i) { a[i] = lng(1) << (5 * i); }  // at most 3 periods: digits do not carry
+        PeriodicPrefixSum<lng> p(a); context = "periodic " + show(a);
+        for (int l = 0; l <= 3 * n; ++l) { lng want = 0; for (int r = l; r <= 3 * n; ++r) {
+            if (r > l) { want += a[(r - 1) % n]; }
+            checkEqual(p.sum(l, r), want, "periodic sum(" + show(l) + ',' + show(r) + ')');}}
+        for (int m = 1; m <= limit; ++m) {
+            vector<vector<lng>> g(n, vector<lng>(m));
+            for (auto &row : g) { for (lng &x : row) { x = lng(rng() % 2001) - 1000; }}
+            PeriodicPrefixSum2D<lng> q(g); context = "periodic grid " + show(g);
+            for (int x1 = 0; x1 <= 2 * n + 1; ++x1) { for (int x2 = x1; x2 <= 2 * n + 1; ++x2) {
+                for (int y1 = 0; y1 <= 2 * m + 1; ++y1) { for (int y2 = y1; y2 <= 2 * m + 1; ++y2) {
+                    lng want = 0;
+                    for (int i = x1; i < x2; ++i) { for (int j = y1; j < y2; ++j) { want += g[i % n][j % m]; }}
+                    checkEqual(q.sum(x1, y1, x2, y2), want, "periodic rectangle");}}}}}}
+    // Far ranges: count each residue class in closed form.
+    auto hits = [](lng l, lng r, int n, int k) { return (r + n - 1 - k) / n - (l + n - 1 - k) / n; };
+    for (int trial = 0; trial < trials; ++trial) {
+        int n = 1 + int(rng() % 9), m = 1 + int(rng() % 9); vector<vector<lng>> g(n, vector<lng>(m));
+        for (auto &row : g) { for (lng &x : row) { x = lng(rng() % 2); }}
+        auto range = [&](lng top) { lng a = lng(rng() % ulng(top + 1)), b = lng(rng() % ulng(top + 1)); return pair<lng, lng>{min(a, b), max(a, b)}; };
+        auto [x1, x2] = range(1000000000); auto [y1, y2] = range(1000000000); auto [l, r] = range(1000000000000000000);
+        lng want = 0, line = 0;
+        for (int i = 0; i < n; ++i) { for (int j = 0; j < m; ++j) { want += g[i][j] * hits(x1, x2, n, i) * hits(y1, y2, m, j); }}
+        for (int j = 0; j < m; ++j) { line += g[0][j] * hits(l, r, m, j); }
+        context = "far periodic " + show(g) + " x=" + show(x1) + ',' + show(x2) + " y=" + show(y1) + ',' + show(y2) + " l=" + show(l) + " r=" + show(r);
+        checkEqual(PeriodicPrefixSum2D<lng>(g).sum(x1, y1, x2, y2), want, "far periodic rectangle");
+        checkEqual(PeriodicPrefixSum<lng>(g[0]).sum(l, r), line, "far periodic sum");}
+    cout << "PASS periodic sums: 1D and 2D periods <= " << limit << ", far ranges=" << trials << " to 1e9 squared and 1e18\n";}
+void subarraySums() {
+    history.clear(); std::mt19937_64 rng(seed + 18); int trials = mode == "quick" ? 30 : mode == "full" ? 200 : 800;
+    auto check = [&]<typename T>(const vector<T> &a) {
+        int n = int(a.size()); SubarraySums<T> s(a); checkEqual(s.n, n, "SubarraySums size");
+        for (int l = 0; l <= n; ++l) { for (int r = l; r <= n; ++r) {
+            T want = T(0);
+            for (int i = l; i < r; ++i) { T run = T(0); for (int j = i; j < r; ++j) { run += a[j]; want += run; }}
+            checkEqual(s.sum(l, r), want, "subarray sums(" + show(l) + ',' + show(r) + ')');}}};
+    for (int trial = 0; trial < trials; ++trial) {
+        int n = trial < 6 ? trial : int(rng() % 25); vector<lng> a(n); vector<uint> b(n); vector<Field> c(n);
+        for (int i = 0; i < n; ++i) { a[i] = lng(rng() % 2001) - 1000; b[i] = uint(rng()); c[i] = lng(rng() % Field::P); }
+        context = "subarray sums of " + show(a); check(a); context = "subarray sums mod 2^32 of " + show(b); check(b);
+        context = "subarray sums mod p of " + show(c); check(c);}
+    // ABC423 E at its bounds: every a[i] = 100, n = 3e5; the answer is 100 * sum of k * (n + 1 - k) = 100 * n (n + 1) (n + 2) / 6.
+    lng n = 300000; context = "subarray sums at the largest input";
+    checkEqual(SubarraySums<lng>(vector<lng>(size_t(n), 100)).sum(0, int(n)), lng(lll(100) * n * (n + 1) * (n + 2) / 6), "largest subarray sums");
+    cout << "PASS SubarraySums: every range of random arrays=" << trials << " in lng, uint and a field, n=300000\n";}
 void check3D(const V3 &a, int n, int m, int k, bool updates) {
     context = "box shape=" + show(n) + 'x' + show(m) + 'x' + show(k) + " values=" + show(a);
     bool vec = expressible(n, m, k);
@@ -983,6 +1267,49 @@ void invalid(const string &name) {
     // One row of INT_MAX packed bools (256 MiB) reaches the column bound before any table is allocated.
     else if (name == "rhombus-max-columns") { RhombusSum<bool> bad(vector<vector<bool>>(1, vector<bool>(INT_MAX))); }
     else if (name == "rhombus-rotated-size") { RhombusSum<bool> bad(vector<vector<bool>>(2, vector<bool>(INT_MAX - 1))); }
+    else if (name == "except-range-negative") { PrefixSuffixProduct<Sum<lng>>({1, 2}).prodExcept(-1, 1); }
+    else if (name == "except-range-reversed") { PrefixSuffixProduct<Sum<lng>>({1, 2}).prodExcept(2, 1); }
+    else if (name == "except-range-end") { PrefixSuffixProduct<Sum<lng>>({1, 2}).prodExcept(0, 3); }
+    else if (name == "prefix-prod-negative") { PrefixProduct<Sum<lng>>({1}).prefixProd(-1); }
+    else if (name == "prefix-prod-end") { PrefixProduct<Sum<lng>>({1}).prefixProd(2); }
+    else if (name == "online-add-read") { OnlineDifferenceArray<lng> d(3); d.get(1); d.add(1, 2, 1); }
+    else if (name == "online-arith-read") { OnlineDifferenceArray<lng> d(3); d.get(1); d.addArithmetic(1, 2, 1, 1); }
+    else if (name == "online-get-negative") { OnlineDifferenceArray<lng>(3).get(-1); }
+    else if (name == "online-get-end") { OnlineDifferenceArray<lng>(3).get(3); }
+    else if (name == "poly-negative-size") { PolynomialDifferenceArray<lng> bad(-1, 1); }
+    else if (name == "poly-negative-degree") { PolynomialDifferenceArray<lng> bad(1, -1); }
+    else if (name == "poly-degree-past") { PolynomialDifferenceArray<lng>(3, 1).addPolynomial(0, 1, 2, [](lng x) { return x * x; }); }
+    else if (name == "poly-range-end") { PolynomialDifferenceArray<lng>(3, 1).addPolynomial(0, 4, 1, [](lng x) { return x; }); }
+    else if (name == "poly-range-reversed") { PolynomialDifferenceArray<lng>(3, 1).addPolynomial(2, 1, 1, [](lng x) { return x; }); }
+    else if (name == "binomial-degree-past") { PolynomialDifferenceArray<Field>(3, 1).addBinomial(0, 1, 2); }
+    else if (name == "binomial-range-end") { PolynomialDifferenceArray<Field>(3, 1).addBinomial(0, 4, 1); }
+    else if (name == "triangle-add-negative-dimension") { TriangleDifferenceArray<lng> bad(-1, 1); }
+    else if (name == "triangle-add-negative") { TriangleDifferenceArray<lng>(3, 3).add(-1, 0, 1, 1); }
+    else if (name == "triangle-add-radius") { TriangleDifferenceArray<lng>(3, 3).add(0, 0, -1, 1); }
+    else if (name == "triangle-add-bottom") { TriangleDifferenceArray<lng>(3, 5).add(1, 0, 2, 1); }
+    else if (name == "triangle-add-right") { TriangleDifferenceArray<lng>(5, 3).add(0, 1, 2, 1); }
+    else if (name == "periodic-empty") { PeriodicPrefixSum<lng> bad(vector<lng>{}); }
+    else if (name == "periodic-negative") { PeriodicPrefixSum<lng>({1}).sum(-1, 0); }
+    else if (name == "periodic-reversed") { PeriodicPrefixSum<lng>({1}).sum(2, 1); }
+    else if (name == "periodic-2d-empty") { PeriodicPrefixSum2D<lng> bad(vector<vector<lng>>(1)); }
+    else if (name == "periodic-2d-negative") { PeriodicPrefixSum2D<lng>({{1}}).sum(0, -1, 1, 1); }
+    else if (name == "periodic-2d-reversed") { PeriodicPrefixSum2D<lng>({{1}}).sum(2, 0, 1, 1); }
+    else if (name == "subarray-negative") { SubarraySums<lng>({1}).sum(-1, 1); }
+    else if (name == "subarray-reversed") { SubarraySums<lng>({1}).sum(1, 0); }
+    else if (name == "subarray-end") { SubarraySums<lng>({1}).sum(0, 2); }
+    else if (name == "push-full") { PrefixSum<bool> p; p.n = INT_MAX - 1; p.push(true); }
+    else if (name == "product-push-full") { PrefixProduct<Mul<bool>> p; p.n = INT_MAX - 1; p.push(true); }
+    else if (name == "poly-range-negative") { PolynomialDifferenceArray<lng>(3, 1).addPolynomial(-1, 1, 1, [](lng x) { return x; }); }
+    else if (name == "poly-update-degree-negative") { PolynomialDifferenceArray<lng>(3, 1).addPolynomial(0, 1, -1, [](lng x) { return x; }); }
+    else if (name == "binomial-range-negative") { PolynomialDifferenceArray<Field>(3, 1).addBinomial(-1, 1, 1); }
+    else if (name == "binomial-range-reversed") { PolynomialDifferenceArray<Field>(3, 1).addBinomial(2, 1, 1); }
+    else if (name == "binomial-degree-negative") { PolynomialDifferenceArray<Field>(3, 1).addBinomial(0, 1, -1); }
+    else if (name == "binomial-integer") { PolynomialDifferenceArray<lng>(5, 2).addBinomial(0, 3, 2); }
+    else if (name == "triangle-add-column-negative") { TriangleDifferenceArray<lng>(3, 3).add(0, -1, 1, 1); }
+    else if (name == "periodic-2d-no-rows") { PeriodicPrefixSum2D<lng> bad(vector<vector<lng>>{}); }
+    else if (name == "periodic-2d-row-negative") { PeriodicPrefixSum2D<lng>({{1}}).sum(-1, 0, 1, 1); }
+    else if (name == "periodic-2d-column-reversed") { PeriodicPrefixSum2D<lng>({{1}}).sum(0, 2, 1, 1); }
+    else if (name == "except-self-max-size") { PrefixProductCompanion::productsExceptSelf<Mul<bool>>(vector<bool>(INT_MAX)); }
     else if (name == "diagonal-max-columns") { DiagonalPrefixSum<bool> bad(vector<vector<bool>>(1, vector<bool>(INT_MAX))); }
     else if (name == "simple-max-columns") { TrianglePrefixSumSimple<bool> bad(vector<vector<bool>>(1, vector<bool>(INT_MAX))); }
     else if (name == "rhombus-ragged") { RhombusSum<lng> bad(vector<vector<lng>>{{1, 2}, {3}}); }
@@ -1045,6 +1372,16 @@ void printing() {
     both(DifferenceArrayND<lng>({0, 2}), "", "shape: {0, 2}\ncells: {}\n", "DifferenceArrayND empty axis");
     both(DiagonalPrefixSum<lng>(), "", "{}\n", "DiagonalPrefixSum empty"); both(TrianglePrefixSum<lng>(), "", "{}\n", "TrianglePrefixSum empty");
     both(TrianglePrefixSumSimple<lng>(), "", "{}\n", "TrianglePrefixSumSimple empty");
+    PrefixSuffixProduct<Sum<lng>> ps({2, 3}); both(ps, "0 2 5\n5 3 0", "prefix: {0, 2, 5}\nsuffix: {5, 3, 0}\n", "PrefixSuffixProduct");
+    both(PrefixSuffixProduct<Sum<lng>>(), "0\n0", "prefix: {0}\nsuffix: {0}\n", "PrefixSuffixProduct empty");
+    OnlineDifferenceArray<lng> on(3); on.add(0, 2, 5); on.get(0); both(on, "5 5 0", "{5, 5, 0}\n", "OnlineDifferenceArray"); both(OnlineDifferenceArray<lng>(), "", "{}\n", "OnlineDifferenceArray empty");
+    PolynomialDifferenceArray<lng> pd(3, 2); pd.addPolynomial(0, 3, 2, [](lng x) { return x * x; });
+    both(pd, "0 1 4", "{0, 1, 4}\n", "PolynomialDifferenceArray"); both(PolynomialDifferenceArray<lng>(), "", "{}\n", "PolynomialDifferenceArray empty");
+    TriangleDifferenceArray<lng> td(2, 3); td.add(0, 1, 1, 4);
+    both(td, "0 4 0\n0 4 4", "{{0, 4, 0}, {0, 4, 4}}\n", "TriangleDifferenceArray"); both(TriangleDifferenceArray<lng>(), "", "{}\n", "TriangleDifferenceArray empty");
+    both(PeriodicPrefixSum<lng>({1, 2}), "1 2", "{1, 2}\n", "PeriodicPrefixSum");
+    both(PeriodicPrefixSum2D<lng>(g), grid, gridView, "PeriodicPrefixSum2D");
+    both(SubarraySums<lng>({3, -1}), "3 -1", "{3, -1}\n", "SubarraySums"); both(SubarraySums<lng>(), "", "{}\n", "SubarraySums empty");
     cout << "PASS prefix_sum printing\n";}
 int main(int argc, char **argv) {
     try {
@@ -1059,7 +1396,8 @@ int main(int argc, char **argv) {
         if (mode != "quick" && mode != "full" && mode != "stress") { return 2; }
         cout << "prefix_sum seed=" << seed << " mode=" << mode << '\n';
         arrays(); matrices(); randomized(); boundaries();
-        arithmeticHistories(); arithmeticRandom(); arithmeticBoundaries(); products(); boxes(); randomBoxes(); boxBoundaries();
+        arithmeticHistories(); arithmeticRandom(); arithmeticBoundaries(); products(); exceptSelf(); pushes(); exceptRange(); online();
+        polynomials(); triangles(); periodics(); subarraySums(); boxes(); randomBoxes(); boxBoundaries();
         ndShapes(); ndHistories(); ndRandom(); ndBoundaries(); stepSums(); shapeGrids(); shapeExtremes(); shapeRandom(); printing(); lite();
         cout << "PASS prefix_sum checks=" << checks << '\n';} catch (const std::exception &e) {
         cerr << "FAIL prefix_sum seed=" << seed << " mode=" << mode << ' ' << e.what() << '\n'; return 1;}}
