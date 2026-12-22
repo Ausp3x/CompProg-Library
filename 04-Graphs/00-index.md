@@ -77,7 +77,7 @@ Scope: combinatorial graph and tree algorithms over the canonical `Graph`/`CsrGr
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `011-functionalgraph.hpp` | Basic | FunctionalOrbit; functionalOrbit (constant-memory Floyd); FunctionalGraph (fields component, cycle, entry, depth, position, tin, tout, cycles): successors, jump (64-bit), jumpAll, distance, reachable, firstMeeting, cycleAggregates (monoid M), cycleAggregate (monoid M); FunctionalFoldResult; FunctionalGraphFold (monoid M): fold, cycleAggregate, maxStep; FunctionalGraph::jumpInverse (f^-k(i): every preimage at distance k, O(1 + output)) | partial; [evidence](Docs/011-functionalgraph.md); missing: FunctionalGraph::jumpInverse |
+| `011-functionalgraph.hpp` | Basic | FunctionalOrbit: <<; functionalOrbit (constant-memory Floyd); FunctionalGraph (fields component, cycle, entry, depth, position, tin, tout, cycles): successors, jump (64-bit), jumpAll, jumpInverse (every v with jump(v, k) = u, O(1 + output)), jumpInverseCount, distance, reachable, firstMeeting, rendezvous (each walker its own number of steps), orbitLength, predecessorCountAll (vertices within k steps of each vertex), pushSumAll (values pushed along 1 to k steps, summed), cycleAggregates (monoid M), cycleAggregate (monoid M), <<; FunctionalFoldResult: <<; FunctionalGraphFold (monoid M): fold, cycleAggregate, maxStep, << | verified; [evidence](Docs/011-functionalgraph.md) |
 
 ## Isomorphism
 

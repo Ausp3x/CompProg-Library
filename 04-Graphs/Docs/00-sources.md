@@ -714,3 +714,20 @@ RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/
 | `14-Web Pages/057-codeforces_me_272e-dima_and_horses.html` | Codeforces 272E: Dima and Horses (codeforces.me copy) | https://codeforces.me/contest/272/problem/E | `9f80d3336988aa4728d8a91c2f4d902601a243147f89f720df1202b94db522a4` | 095: `unfriendlyPartition` |
 | `14-Web Pages/057-boj_9470-strahler.html` | BOJ Strahler 순서 | https://www.acmicpc.net/problem/9470 | `3b365de73d30f5951061e44b3f99f59e140bc9130f3b6a41a643244ccd26cfd7` | 095: `strahlerNumber` |
 | `14-Web Pages/057-qoj_1481-strahler_order.pdf` | QOJ 1481 Strahler Order | https://relia.uk/problem/1481 | `9e87dbdb2888418c8be7392c9c0aedcda40f0dae8eb95cbe9c0215d454d3b338` | 095: `strahlerNumber` |
+
+## Fetched 2026-12-22 (GR26 Follow-ups)
+
+Sweep of row 011 by `@researcher` (12 web searches); each statement below was then read by the session itself.
+
+| Filed Copy | Title | URL | SHA-256 | Used for |
+|---|---|---|---|---|
+| `14-Web Pages/081-kattis_hobsonstrains-hobsons_trains.html` | Kattis Hobson's Trains (ICPC World Finals 2019 H) | https://open.kattis.com/problems/hobsonstrains | `e4f3224767cf08c9d04ac6d62d64b0b4d9da9f7080d18665a74685ecc41110fd` | 011: `predecessorCountAll`: for every station, the stations that reach it in at most k legs, itself included |
+| `14-Web Pages/081-luogu_p3533-poi2012_ran_rendezvous.html` | POI 2012 RAN Rendezvous (Luogu P3533) | https://www.luogu.com.cn/problem/P3533 | `77f78a486d97d578ae89b3843e602a554efd086b0aacea90816cf6ac1baacc3a` | 011: `rendezvous`: least max(x, y), then min(x, y), then x >= y, `-1 -1` without a meeting |
+| `14-Web Pages/081-atcoder_abc310_g-takahashi_and_pass_the_ball_game.html` | AtCoder ABC310 G Takahashi And Pass-The-Ball Game | https://atcoder.jp/contests/abc310/tasks/abc310_g | `817a13a3a8d9f243273520493740b9da3e82662867e1a48ac91ab8a915f0da13` | 011: `pushSumAll`: its sum over 1..K divided by K is the expected value asked |
+| `14-Web Pages/081-atcoder_abc357_e-reachability_in_functional_graph.html` | AtCoder ABC357 E Reachability in Functional Graph | https://atcoder.jp/contests/abc357/tasks/abc357_e | `2aaf37766f04580a87410a705bde3a57a545d45966c7982f0b34454117ba0e07` | 011: `orbitLength`: its sum over the vertices is the count of reachable pairs asked |
+| `14-Web Pages/081-github_brunomaletta_functional_graph-functionalgraph.cpp` | UFMG Biblioteca Grafos/functionalGraph.cpp | https://github.com/brunomaletta/Biblioteca/blob/master/Codigo/Grafos/functionalGraph.cpp | `d99bb93537a7446a279caa06a3f9a0d437b26a18c012262eef3e519a1ddb5d50` | 011: jump pointers with O(n) build and memory for `jump` and `fold`; no code copied |
+| `14-Web Pages/057-codeforces_me_208e-blood_cousins.html` | Codeforces 208E Blood Cousins (codeforces.me copy) | https://codeforces.me/contest/208/problem/E | `a329193dca104c36550b6e99c1565b12388699223c9a4b0f61008fd87dd69c92` | 011: `jumpInverseCount` (the p-th cousins of v are the preimages of its p-th ancestor, less v) and `jumpInverse` |
+
+The filed copy of CF 208E (2026-12-15) is local to the maintainer's machine; this session read the page from codeforces.me on 2026-12-22 (SHA-256 `a7d3e33283bb73f41df7d3d755826976641cf904fde0dc0ce5793c64928b7c1c`). It also read LeetCode 2359 Find Closest Node to Given Two Nodes (https://leetcode.com/problems/find-closest-node-to-given-two-nodes/) that day, for the recipe in [011-functionalgraph.md](011-functionalgraph.md#functionalgraph).
+
+Read by the researcher only, with nothing resting on them: the suisen, maspypy, Nyaan and hitonanode functional-graph and doubling pages (none has an inverse), CF 246E, CF 702E, CF 1020B, CF 22E, ABC296 E. Not opened: solved.ac's list of its 82 problems tagged `func_graph` (https://solved.ac/problems/tags/functional_graph): the page renders it in a browser only, and the API behind it (v4; v3 is retired) asks for client credentials.

@@ -216,7 +216,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | GR03 | `StrongOrientationResult`, `strongOrientation` (`009-bridges_articulation.hpp`) | Derived `ok` flag and Robbins obstruction witness (clarified rule) |
 | GR26 | `FunctionalGraph(const G &g)` (`011-functionalgraph.hpp`) | Builds from a `Graph`, not a legacy format (clarified rule) |
 | GR26 | `FunctionalGraph::reachable` (`011-functionalgraph.hpp`) | Named special case (ruling 1) |
-| GR26 | `FunctionalGraphFold::segment` (`011-functionalgraph.hpp`) | Helper of `fold`, `cycleAggregate`, `maxStep`; dropped from the row 2026-10-12 |
+| GR26 | `FunctionalGraphFold::segment` (`011-functionalgraph.hpp`) | Helper of `fold`, `cycleAggregate`, `maxStep`; dropped from the row 2026-10-12, replaced by the protected `walk` 2026-12-22 |
 | MA02 | `starsBars`, `starsBarsExact` (`005-combinatorics.hpp`) | The positive variant is a derived formula with a guard (clarified rule) |
 | MA02 | `fibonacciExact`, `LinearSieve::divisors` (`005-combinatorics.hpp`; `004-sieve_algorithms.hpp`) | Larger domain (n = 93); reuses `spf`, unsorted |
 | MI02 | `compressEndpoints` (`004-compression.hpp`) | Builder over interval endpoints (clarified rule) |

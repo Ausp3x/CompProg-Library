@@ -9341,7 +9341,8 @@
       "bytes": 63001,
       "sha256": "a329193dca104c36550b6e99c1565b12388699223c9a4b0f61008fd87dd69c92",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -35303,6 +35304,77 @@
       "sha256": "5eab6792414cd090bae0336405c1221db97583f5a77d6dc0da86085735d2b5a2",
       "cited_in": [
         "07-Strings/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-kattis_hobsonstrains-hobsons_trains.html",
+      "title": "Kattis Hobson's Trains (ICPC World Finals 2019 H)",
+      "source_page": "https://open.kattis.com/problems/hobsonstrains",
+      "downloaded": "2026-12-22",
+      "bytes": 29556,
+      "sha256": "e4f3224767cf08c9d04ac6d62d64b0b4d9da9f7080d18665a74685ecc41110fd",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-luogu_p3533-poi2012_ran_rendezvous.html",
+      "title": "POI 2012 RAN Rendezvous (Luogu P3533)",
+      "source_page": "https://www.luogu.com.cn/problem/P3533",
+      "downloaded": "2026-12-22",
+      "bytes": 22895,
+      "sha256": "77f78a486d97d578ae89b3843e602a554efd086b0aacea90816cf6ac1baacc3a",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-atcoder_abc310_g-takahashi_and_pass_the_ball_game.html",
+      "title": "AtCoder ABC310 G Takahashi And Pass-The-Ball Game",
+      "source_page": "https://atcoder.jp/contests/abc310/tasks/abc310_g",
+      "downloaded": "2026-12-22",
+      "bytes": 24138,
+      "sha256": "817a13a3a8d9f243273520493740b9da3e82662867e1a48ac91ab8a915f0da13",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-atcoder_abc357_e-reachability_in_functional_graph.html",
+      "title": "AtCoder ABC357 E Reachability in Functional Graph",
+      "source_page": "https://atcoder.jp/contests/abc357/tasks/abc357_e",
+      "downloaded": "2026-12-22",
+      "bytes": 20391,
+      "sha256": "2aaf37766f04580a87410a705bde3a57a545d45966c7982f0b34454117ba0e07",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/081-github_brunomaletta_functional_graph-functionalgraph.cpp",
+      "title": "UFMG Biblioteca Grafos/functionalGraph.cpp",
+      "source_page": "https://github.com/brunomaletta/Biblioteca/blob/master/Codigo/Grafos/functionalGraph.cpp",
+      "download_url": "https://raw.githubusercontent.com/brunomaletta/Biblioteca/39330041987b844b5124732a612d0209d7259331/Codigo/Grafos/functionalGraph.cpp",
+      "downloaded": "2026-12-22",
+      "bytes": 3099,
+      "sha256": "d99bb93537a7446a279caa06a3f9a0d437b26a18c012262eef3e519a1ddb5d50",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

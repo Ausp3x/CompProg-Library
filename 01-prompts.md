@@ -29,7 +29,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
 - [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 4 follow-up(s).
 - [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 4 follow-up(s).
-- [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 3 follow-up(s).
+- [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 1 follow-up(s).
 - [!] **MA01** (opus, M): 05-Mathematics — mod arithmetic, search algorithms, equation solvers; 3 follow-up(s).
 - [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 3 follow-up(s).
 - [!] **MI01** (opus, M): 06-Miscellaneous — random, customhash; 1 follow-up(s).
@@ -41,7 +41,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 3 follow-up(s).
 - [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 1 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
-- [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
+- [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 2 follow-up(s).
 - [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 3 follow-up(s).
 - [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
 - [!] **SUP37** (opus, XL): Restructure R2: plan tooling; 2 follow-up(s).

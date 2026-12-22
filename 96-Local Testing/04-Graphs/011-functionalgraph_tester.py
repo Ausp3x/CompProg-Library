@@ -5,8 +5,10 @@ quick: all partial maps through n=3, 80 random maps and 20000-node chains/
 cycles. full: all 8477 partial maps through n=5, 700 random maps and
 200000-node chains/cycles in optimized, checked and ASan/UBSan builds.
 stress: all maps through n=6, 5000 random maps and 500000-node chains/cycles.
-All modes test full unsigned-64 jump/fold counts, noncommutative string and
-matrix folds, cycle rotations, Graph/CSR adapters and assertion contracts.
+All modes test full unsigned-64 jump/fold counts, preimages, their counts and
+accumulated pushes, meetings, noncommutative string and matrix folds, cycle
+rotations, Graph/CSR adapters, printing and assertion contracts, and run the
+Lite forms of 011-functionalgraph_lite.hpp through the same test functions.
 """
 import sys
 from pathlib import Path
@@ -21,5 +23,8 @@ if __name__ == '__main__':
         'meeting-negative', 'meeting-high', 'empty-jump', 'orbit-negative',
         'orbit-high', 'aggregate-size', 'rotated-size',
         'rotated-high', 'fold-size', 'fold-negative', 'fold-high', 'fold-cycle-high',
-        'segment-negative', 'segment-high', 'segment-unavailable',
-        'step-high', 'step-identity'], timeout=1500))
+        'inverse-negative', 'inverse-high', 'inverse-count-high', 'rendezvous-negative', 'rendezvous-high',
+        'orbit-length-high', 'push-size', 'step-high', 'step-identity',
+        'lite-successor-negative', 'lite-successor-high', 'lite-jump-high', 'lite-distance-negative', 'lite-distance-high',
+        'lite-meeting-negative', 'lite-meeting-high', 'lite-orbit-length-high', 'lite-inverse-high', 'lite-fold-size',
+        'lite-fold-high', 'lite-fold-cycle-high'], timeout=1500))

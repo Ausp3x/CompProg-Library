@@ -10,7 +10,7 @@
 
 ## Lite Forms
 
-Every graph Lite form (`03-cpp.md`, Lite Forms; user decision 2026-12-19) takes 0-based adjacency lists: `vector<vector<int>>` without weights, `vector<vector<pair<int, lng>>>` with entries `(to, w)` with them. An undirected graph lists each edge in both lists. No form takes `Graph`, `CsrGraph` or `GraphLite`; without edge IDs, a form returns vertices where its header returns arc or edge IDs. `GraphLite` (`001-graph_lite.hpp`) stands alone: the edge list with IDs and the adjacency of `(to, edge id)` pairs, for solutions that need edge IDs.
+Every graph Lite form (`03-cpp.md`, Lite Forms; user decision 2026-12-19) takes 0-based adjacency lists: `vector<vector<int>>` without weights, `vector<vector<pair<int, lng>>>` with entries `(to, w)` with them. An undirected graph lists each edge in both lists. No form takes `Graph`, `CsrGraph` or `GraphLite`; without edge IDs, a form returns vertices where its header returns arc or edge IDs. `GraphLite` (`001-graph_lite.hpp`) stands alone: the edge list with IDs and the adjacency of `(to, edge id)` pairs, for solutions that need edge IDs. The forms of `011-functionalgraph.hpp` take the successor array itself, `-1` where a walk ends.
 
 ## Verification Rules
 
@@ -305,6 +305,16 @@ NetworkX candidates the 2026-11-10 re-review had found but not recorded ([00-dup
 
 - `isAperiodic` (NX): `digraphPeriod(...) == 1` on a strongly connected graph, a form of the same operation.
 - `transitiveClosureDag` (NX): row 040 `transitiveClosure` gives the same closure, for any digraph.
+
+## GR26 Omissions 2026-12-22
+
+The sweep of row 011 ([sources](00-sources.md#fetched-2026-12-22-gr26-follow-ups)) added `jumpInverseCount`, `rendezvous`, `orbitLength`, `predecessorCountAll` and `pushSumAll` beside `jumpInverse`, and replaced the doubling tables by jump pointers ([011-functionalgraph.md](011-functionalgraph.md#benchmarks)). Left out:
+
+- Successor doubling (OI Wiki, Nyaan, hitonanode, maspypy) as a second structure for `jump` and `fold`: the bound of the jump pointers with O(n log n) setup and memory. With its setup counted it is faster only when queries far outnumber vertices or the map is a bare cycle, at worst 2.1 times at 1,000 vertices and 200,000 queries ([Benchmarks](011-functionalgraph.md#benchmarks)); an O(1) `jump` is a follow-up on GR26 (contributor decision 2026-12-22 (mattblferrer), for the maintainer to confirm).
+- The number of preimages of every vertex after exactly k steps: no source asks it, and counting the entries of `jumpAll(k)` gives it in O(n).
+- A meeting vertex with LeetCode 2359's tie rule (the least index; statement read 2026-12-22): `rendezvous` with another tie rule, which breaks ties as POI 2012 does; [the evidence](011-functionalgraph.md#functionalgraph) gives the tested O(log n) recipe (contributor decision 2026-12-22 (mattblferrer), for the maintainer to confirm).
+- `pushSumAll` over any commutative monoid: a generalization no source asks.
+- Problems on a functional graph that are no query of this row (CF 698B, CF 1335F, Luogu P2607 and P3472): a follow-up on GR81 for row 095.
 
 ## Backlog
 
