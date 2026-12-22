@@ -10,7 +10,7 @@
            infer fails (03-cpp.md, Headers: it takes a default), and -v lists templates no candidate instantiates; a row's
            Lite form file (<prefix>-<stem>_lite.hpp) is extracted and compiled whole and fails when one of its forms (a
            public struct or function with what it uses, overloads of one name
-           together) prints above 88 lines as grab prints it, printing not counted
+           together) prints above 88 lines as grab prints it, printing and blank lines not counted
            (03-cpp.md, Lite Forms); each form of an 08-Python Lite module (_lite.py) likewise, __repr__ not counted;
            Debug Lite, pasted whole, fails above 188 file lines
   testers  every C++ tester's quick mode on its extracted build: a scratch tree where every library header except the
@@ -18,7 +18,7 @@
            C++ the tester writes itself extracts too
   both     (default) ops, then testers
   lite     each name grab accepts of a Basic or Advanced row or a notebook-selected one outside 01-Core, C++ and 08-Python,
-           whose header path holds --filter, that prints more than 88 lines, printing not counted (Python: the module
+           whose header path holds --filter, that prints more than 88 lines, printing and blank lines not counted (Python: the module
            code it reaches, its imports included), and whether it has a Lite form, `<name>Lite` in its header's Lite file
            (of a member, its type's), or a line of its folder's Docs/00-notes.md saying `no Lite form` that names the
            header file and the operation in code spans (03-cpp.md, Lite Forms); --check exits 1 when one has neither
@@ -582,13 +582,16 @@ def statements(node):
             yield from statements(n)
 
 
+PY_LABEL = re.compile(r'\s*# --- .* ---\s*$')  # a module's group label (04-python.md), as grab's LABEL
+
+
 def py_measure(root, module, name, memo=None):
-    """Lines a paste of name from an 08-Python module holds (04-python.md: a module imports only the standard library): the
-    top-level definitions it reaches through the module's names (a class whole for `Type::member`; every top-level
-    statement binding or storing into a name, `TABLE[0] = 1` beside `TABLE = ...`; a whole top-level if, try, for, while
-    or with that binds one), with their decorators and the comment lines above each, and the module's imports, rendered
-    as grab renders (a blank line where a skip crossed one); a class's `__repr__`, its printing, is not counted and adds
-    nothing it alone uses (04-python.md)."""
+    """Lines, blank ones and group labels not counted, a paste of name from an 08-Python module holds (04-python.md: a
+    module imports only the standard library): the top-level definitions it reaches through the module's names (a class
+    whole for `Type::member`; every top-level statement binding or storing into a name, `TABLE[0] = 1` beside `TABLE =
+    ...`; a whole top-level if, try, for, while or with that binds one), with their decorators and the comment lines
+    above each, and the module's imports; a class's `__repr__`, its printing, is not counted and adds nothing it alone
+    uses (04-python.md)."""
     memo = {} if memo is None else memo
     if module not in memo:
         text = (root / '08-Python' / module).read_text(encoding='utf-8')
@@ -623,14 +626,7 @@ def py_measure(root, module, name, memo=None):
             shown = [b for b in getattr(node, 'body', []) if isinstance(node, ast.ClassDef) and isinstance(b, ast.FunctionDef) and b.name == '__repr__']
             keep.update(set(span(node)) - {k for b in shown for k in span(b, True)})
             work += [x.id for x in ast.walk(node) if isinstance(x, ast.Name) and not any(b.lineno <= getattr(x, 'lineno', 0) <= b.end_lineno for b in shown)]
-    out, prev = [], None
-    for l in sorted(keep | imports if keep else ()):
-        if out and out[-1] != '' and any(not lines[k - 1].strip() for k in range(prev + 1, l)):
-            out.append('')
-        if lines[l - 1].strip() or out[-1:] != ['']:  # one blank line where a dropped __repr__ stood
-            out.append(lines[l - 1])
-        prev = l
-    return len(out)
+    return sum(1 for l in (keep | imports if keep else ()) if lines[l - 1].strip() and not PY_LABEL.match(lines[l - 1]))
 
 
 def measure(ix, root, filter_=''):

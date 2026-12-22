@@ -1,6 +1,6 @@
 # Readability Conversion (SUP51)
 
-The brief of SUP51, approved by the user on 2026-12-23. "You" is the user, and "I" is the session that planned it. Nothing in the library has changed yet. The rules of section 4 count only once part one has landed them in the guides. This file is deleted when SUP51 lands.
+The brief of SUP51, approved by the user on 2026-12-23. "You" is the user, and "I" is the session that planned it. The rules of section 4 count once SUP51 has landed them in the guides, where they then stand. This file is deleted when SUP51 lands.
 
 The approved sample and the scripts of the trial are in the main checkout only, because git ignores them:
 
@@ -265,7 +265,7 @@ The doc holds the only copy of these cells. `09-overview.py text <doc>` prints t
 | 2 | with three planted mistakes, all found | 98 of 99 real items | 6 of 6 calls right, and all 4 programs compiled at once and printed the right numbers |
 | 3 | the last failed row, with only two other parts of the page | 36 of 40 items, and the new words of that row were clear | |
 
-Both full readers explained every item correctly that they had marked CLEAR. The third reader stumbled twice only because parts of the page were missing, so later rounds now show the page up to the changed item. Its two real stumbles were "for the maximum" and what `Lines` counts. Both are reworded, but no reader has seen the new wording yet. `006-mst` is the first pilot and takes the whole test again. A first reader costs about 50,000 tokens, and a second one about 36,000. The 69 docs therefore need between 3.5 and 6 million tokens.
+Both full readers explained every item correctly that they had marked CLEAR. The third reader stumbled twice only because parts of the page were missing, so later rounds now show the page up to the changed item. Its two real stumbles were "for the maximum" and what `Lines` counts. Both are reworded, but no reader has seen the new wording yet. `006-mst` takes the whole test again when its folder is converted. A first reader costs about 50,000 tokens, and a second one about 36,000. The 69 docs therefore need between 3.5 and 6 million tokens.
 
 **Tests.** Your testing rules already let a pure move skip new test and coverage runs when the machine code is identical. If it differs anywhere, the header goes back to its old order until the cause is found. So SUP51 repeats no test, coverage, or benchmark run for a header that only moved. This is shown for `006-mst` so far, and the stage `moved` shows it for each other header.
 
@@ -352,23 +352,20 @@ SUP51 makes the library easier to read. It does not look for bugs, but it reads 
 
 ## 8. Order of Work
 
-You agreed to land the rules before SUP36, so SUP51 runs in two parts.
+You agreed to land the rules before SUP36. On 2026-12-23 you replaced the five pilots and the stop after them, which stood here before. SUP51 now runs in these steps:
 
-1. **SUP35 lands.** Its last two folders landed on 2026-12-23. The template and the aggregates remain.
-2. **Open work on the same tools lands:** SUP42, DS05, and SUP08's follow-ups, because the site's tester fails with the installed Markdown version. `/reflect` and `/tidy` are due too and should not collide with new rules.
-3. **SUP51, part one.** Record your decisions. Build and test the tools. Convert five headers with their docs, one of each kind:
-   - `006-mst` with its Lite file, which becomes the model that the guides name
-   - `001-graph`: many structs, three helper blocks
-   - `010-suffixautomaton`: one large struct
-   - `008-coordinate_transform`: two large structs, approximate results
-   - `001-dsu`: a single small struct
+1. **SUP35 lands.** SUP42 and DS05 change some of the same files, so they land first too, or SUP51 rebases onto them.
+2. **The rules, the tools, and the checks**, with their tests. The new tool must write the same tables as the approved sample of `006-mst`, apart from what SUP35 changed there. The site's tester, which fails with the installed Markdown version (SUP08, follow-ups 2 to 4), is fixed before the site changes.
+3. **Four pilots in `02-Data Structures`**, converted completely, with the one-pass test: `001-dsu`, `005-prefix_sum`, `007-ordered_set`, and `008-monotone_stack`. What they show about the tools and the rules is fixed before the next header. `006-mst` is not a pilot any more. It is converted with its folder.
+4. **The rest of SUP51's headers in `02-Data Structures`**, one at a time. `000-monoids` and `012-lazysegmenttree` belong to them once DS05 has landed.
+5. **Review and quick gate.** If nothing is open, everything lands together. If a check or a finding is still open, or if a rule needs a real change and not only a clearer wording, the work is committed to the branch and waits for you.
+6. **Folder by folder, `03` to `07`, then `08-modintmini`.** For each folder: convert, check, review, land. SUP36 can run beside this, because it works on other headers, each in its own worktree. It gives the Core full headers everything in one visit.
 
-   **Stop.** You look at the headers, the docs, and the site pages. The rules and tools land only after your yes, because from then on every package has to follow them.
-4. **SUP51, part two, and SUP36 side by side.** They touch different headers, so each runs in its own worktree. SUP51 goes folder by folder, 02 to 07, then `08-modintmini`. For each folder: convert, check, review, land. SUP36 gives the Core full headers everything in one visit.
+SUP51 stays in progress until the last folder has landed.
 
-Before a folder starts, open work on its headers lands. Today that is the pull requests for GR26 (#7), MA01 (#8), MI01 (#9), and GE01 (#10). The random seed follow-up of ST02 changes two headers of `07-Strings` and is best done before that folder. C03 comes before SUP36. SUP48 splits slow testers. It saves time if it lands before part two, but nothing waits for it.
+Before a folder starts, open work on its headers lands. For the later folders that is GR26, MA01, MI01, and GE01. The random seed follow-up of ST02 changes two headers of `07-Strings` and is best done before that folder. C03 comes before SUP36. SUP48 splits slow testers. It saves time if it lands before step 6, but nothing waits for it.
 
-**What can run in parallel.** Part two can run beside SUP36 and beside packages that work on other headers, each in its own worktree. Readers need no processor time. Only the machine code check, the examples, and the copy lists compile, and those wait in the shared memory queue. Part one shares files with open work: SUP35, SUP42, and DS05 all change `03-consistency.py`, and SUP35 is changing `006-mst.hpp` right now. So part one may start early with its new files (`09-overview.py`, the reading test, and the colours), but it touches the shared files only after those three have landed.
+**What can run in parallel.** Readers need no processor time. Only the machine code check, the examples, and the copy lists compile, and those wait in the shared memory queue.
 
 **After SUP51:** SUP04 (the notebook) and SUP09 to SUP15 (the site articles). Each article stands on the same page as an Overview and should not repeat it.
 
@@ -417,7 +414,7 @@ It runs on Opus 5.6 at effort high, in its own worktree.
 - **No `S`, `U`, `Q`, `M` letters in the table.** Their content is all there, but a reader would have to learn the letters first.
 - **The copy list is folded.** It is the longest part, and few people need it.
 - **Docs get longer.** The sample's Overview is about 38 KB, and most of that is table code. The hook refuses to load files over 48 KB whole, and more docs will pass that size. That is why agents start at `## Contracts`.
-- **Five pilot headers instead of three.** The review showed that a header with two large structs, and one with a single small struct, need rules of their own. You should see both before 107 others follow.
+- **Five pilot headers instead of three.** The review showed that a header with two large structs, and one with a single small struct, need rules of their own. You replaced this on 2026-12-23 with the four pilots of section 8.
 - **SUP44's document tidy skips these 69 docs.** SUP51 already goes through every sentence of them.
 
 ## 10. Left Out

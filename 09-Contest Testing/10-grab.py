@@ -58,6 +58,7 @@ LITE_CAP = 88  # lines grab prints for a Lite form at most, and above which an o
 DEBUG_LITE_CAP = 188  # lines of Debug Lite, whose file counts whole (there too)
 BEGIN, END = '// grab begin: ', '// grab end'
 DIRECTIVE = re.compile(r'\s*#\s*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b')
+LABEL = re.compile(r'\s*// --- .* ---\s*$')  # a group label (03-cpp.md, Comments, Labels), never printed
 SYSTEM_INCLUDE = re.compile(r'\s*#\s*include\s*<')
 IDENT = re.compile(r'[A-Za-z_]\w*')
 KEYWORDS = {'return', 'case', 'else', 'do', 'goto', 'throw', 'new', 'delete', 'co_return', 'co_yield', 'sizeof', 'not', 'and', 'or', 'operator'}
@@ -1081,14 +1082,14 @@ def printing(ix: Index) -> set[int]:
 
 
 def counted(ix: Index, roots: list[int], partial: list[int] = ()) -> int:
-    """How many lines grab prints for roots, printing units (printing()), the comments above them and what only they need
-    not counted (03-cpp.md, Printing; the Lite cap and trigger, Lite Forms)."""
+    """How many lines grab prints for roots, blank lines, printing units (printing()), the comments above them and what only
+    they need not counted (03-cpp.md, Printing; the Lite cap and trigger, Lite Forms; user decision 2026-12-23)."""
     lines, shown = select(ix, roots, partial=partial, hooks=False), {}
     for i in printing(ix):
         h = ix.units[i]['header']
         sl, el = own_lines(ix, i, ix.text(h))
         shown.setdefault(h, set()).update(range(sl, el + 1))
-    return len(render(ix, {h: ls - shown.get(h, set()) for h, ls in lines.items()}).splitlines())
+    return sum(1 for l in render(ix, {h: ls - shown.get(h, set()) for h, ls in lines.items()}).splitlines() if l.strip())
 
 
 def own_lines(ix: Index, i: int, text: list[str]) -> tuple[int, int]:
@@ -1142,14 +1143,15 @@ def expand(ix: Index, kept: set[int], whole: set[int], unseen: dict[str, set[int
 
 
 def render(ix: Index, lines: dict[str, set[int]], directives: bool = False) -> str:
-    """Kept lines in typing order of their headers, one blank line where code was skipped across a blank line (none
-    before a closing brace)."""
+    """Kept lines in typing order of their headers without group labels, one blank line where code was skipped across a blank
+    line (none before a closing brace)."""
     order = topo(ix, list(lines))
     out = []
     for h in order:
         text = ix.text(h)
         prev = None
-        for l in sorted(lines[h]):
+        kept = sorted(l for l in lines[h] if not LABEL.match(text[l - 1]) and not (l > 1 and LABEL.match(text[l - 2]) and not text[l - 1].strip()))
+        for l in kept:
             if prev is None or l != prev + 1:
                 if out and out[-1] != '' and not text[l - 1].lstrip().startswith('}') and (
                         prev is None or any(not text[k - 1].strip() for k in range(prev + 1, l))):  # none before a closing brace
@@ -1591,7 +1593,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f'{a.into}: block holds ' + (', '.join(names) if names else 'nothing (no library names used)'), file=sys.stderr)
             return 0
         out = grab(a.names, ROOT, ix, a.lines)
-        size = counted(ix, *roots_for(ix, a.names)) if ix.ci else len(out.splitlines())
+        size = counted(ix, *roots_for(ix, a.names)) if ix.ci else sum(1 for l in out.splitlines() if l.strip())
     except (GrabError, OSError) as e:
         print(f'grab: {e}', file=sys.stderr)
         return 1

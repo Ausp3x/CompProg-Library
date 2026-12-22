@@ -1,3 +1,6 @@
 {
-    "window.title": "${dirty}${activeEditorShort}${separator}${rootPath}${separator}${folderLocation}${separator}${profileName}${separator}${appName}"
+    "window.title": "${dirty}${activeEditorShort}${separator}${rootPath}${separator}${folderLocation}${separator}${profileName}${separator}${appName}",
+    "editor.minimap.showMarkSectionHeaders": true,
+    "editor.minimap.markSectionHeaderRegex": "(?://|#) --- (?<label>[^a-z]+) ---$",
+    "markdown.styles": ["98-Team Notebook/07-overview.css"]
 }

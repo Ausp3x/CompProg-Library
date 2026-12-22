@@ -58,6 +58,8 @@ TYPE_NOTE = '**Type:** the quiet line under a call is the type of its result.'
 ALIAS_NOTE = {'lng': '`lng` is `long long`', 'lll': '`lll` is a 128-bit integer', 'ulng': '`ulng` is `unsigned long long`', 'uint': '`uint` is `unsigned int`'}
 COST_NOTE = '**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input.'
 CTOR_NOTE = ' The row of a constructor shows the time to build the struct and the memory it keeps.'
+LABEL_NOTE = {'amortized': ' *Amortized* means on average over all calls, so a single call can take longer.',
+              'expected': ' *Expected* means on average over the random choices the code makes.'}
 LINES_NOTE = '**Lines** counts all the code that one call needs, without blank lines. Parts of a struct that the call does not use are left out.'
 SHORT_NOTE = 'All other functions are short enough to copy as they are.'
 COST = 'Time<br><span class="more">Memory</span>'
@@ -854,7 +856,7 @@ def build(doc, prose, tables, copy, sizes, old=()):
         r.seen = r.seen or (before[kind, r.key()].seen if r.same(before.get((kind, r.key()))) else '') or seen(es, src, lite)
 
     def functions():
-        types, ctor, parts = set(), False, []
+        types, labels, ctor, parts = set(), '', False, []
         for struct, groups in grouped:
             shown = []
             for name, rows in groups:
@@ -865,6 +867,7 @@ def build(doc, prose, tables, copy, sizes, old=()):
                     types |= set(re.findall(r'\w+', kind))
                     ctor |= any(e.kind == 'ctor' for e in es)
                     time, memory = cost(r, es[0], src)
+                    labels += ' '.join(time + memory)
                     stamped('functions', r, es)
                     cells.append((attributes(r), (code(r.calls) + (f'<br><code class="more">{html.escape(kind, quote=False)}</code>' if kind else ''), text(r.lines),
                                                   '<br>'.join(time) + f'<br><span class="more">{"<br>".join(memory)}</span>')))
@@ -873,7 +876,7 @@ def build(doc, prose, tables, copy, sizes, old=()):
         aliases = [ALIAS_NOTE[a] for a in ('lng', 'lll', 'ulng', 'uint') if a in types]
         listed = ', '.join(aliases[:-1]) + (', and ' if len(aliases) > 2 else ' and ' if len(aliases) == 2 else '') + aliases[-1] if aliases else ''
         listed = listed.replace(' and `', ', and `') if len(aliases) == 2 else listed
-        return '\n\n'.join([TYPE_NOTE + (f' {listed}.' if listed else ''), COST_NOTE + (CTOR_NOTE if ctor else ''), *parts])
+        return '\n\n'.join([TYPE_NOTE + (f' {listed}.' if listed else ''), COST_NOTE + (CTOR_NOTE if ctor else '') + ''.join(n for w, n in LABEL_NOTE.items() if w in labels), *parts])
 
     def which():
         rows = tables['which']
@@ -1184,25 +1187,15 @@ def lite_sizes(doc, tables):
         for c in r.calls:
             e = entity(c, doc.src, names, '', True)
             units = [i for i in ix.by_name.get(e.owner or e.name, ()) if ix.units[i]['header'] == doc.src.lite_rel and ix.toplevel(i)]
-            out[c] = counted(grab, ix, units)
+            out[c] = grab.counted(ix, units)
     return out
-
-
-def counted(grab, ix, roots):
-    """grab.counted() without blank lines."""
-    lines, shown = grab.select(ix, roots, hooks=False), {}
-    for i in grab.printing(ix):
-        h = ix.units[i]['header']
-        a, b = grab.own_lines(ix, i, ix.text(h))
-        shown.setdefault(h, set()).update(range(a, b + 1))
-    return sum(1 for l in grab.render(ix, {h: ls - shown.get(h, set()) for h, ls in lines.items()}).splitlines() if l.strip())
 
 
 def full_sizes(doc):
     """{name: non-blank lines of the full operation} of every file-scope name of the header."""
     grab, ix = tool('overview_grab', '09-Contest Testing/10-grab.py'), index()
     names = {m.name for scope, m in layout.flat(doc.src.head.root) if not scope and m.name and m.kind in ('type', 'function')}
-    return {n: counted(grab, ix, [i for i in ix.by_name.get(n, ()) if ix.units[i]['header'] == doc.src.rel and ix.toplevel(i)]) for n in names}
+    return {n: grab.counted(ix, [i for i in ix.by_name.get(n, ()) if ix.units[i]['header'] == doc.src.rel and ix.toplevel(i)]) for n in names}
 
 
 # ---------------------------------------------------------------- the examples
@@ -1223,7 +1216,7 @@ def code_blocks(over):
 
 HARNESS = '''int bad = 0, all = 0;
 string squeezed(const string &s) { string r; for (char c : s) { if (!isspace(static_cast<unsigned char>(c))) { r += c; } else if (!r.empty() && r.back() != ' ') { r += ' '; } } while (!r.empty() && r.back() == ' ') { r.pop_back(); } return r; }
-template<class T> string shown(const T &x) { std::ostringstream o; auto *b = cerr.rdbuf(o.rdbuf()); debug(x); cerr.rdbuf(b); string s = o.str(); size_t i = s.find("]: "); return squeezed(i == string::npos ? s : s.substr(i + 3)); }
+template<class T> string shown(const T &x) { std::ostringstream o; auto *b = cerr.rdbuf(o.rdbuf()); debug(x); cerr.rdbuf(b); string s = squeezed(o.str()); size_t i = s.find("]: "); return i == string::npos ? s : s.substr(i + 3); }
 void same(const string &got, const string &want, const char *what) { ++all; if (got != squeezed(want)) { ++bad; cout << what << " gives " << got << ", the document says " << want << "\\n"; } }
 void near(long double got, long double want, long double eps, const char *what) { ++all; if (!(std::abs(got - want) <= eps)) { ++bad; cout << what << " gives " << got << ", the document says about " << want << "\\n"; } }
 '''
@@ -1366,7 +1359,7 @@ def rule_violations(doc):
     _examples(doc, tables, heads, say)
     counts = []
     notes = [l.strip()[3:] for _, _, c in code_blocks(doc.over) for l in c.split('\n') if l.strip().startswith('// ')]
-    text = re.sub(r'(?ms)^```.*?^```$|<table.*?</table>|<[^>]+>|^#.*?$', '', doc.over)
+    text = re.sub(r'(?ms)^```.*?^```$|<table.*?</table>|</?[a-z][^>\n]*>|^#.*?$', '', doc.over)
     for s in [*sentences(text), *(x for n in notes for x in sentences(n))]:
         counts.append(len(s.split()))
         if counts[-1] > 25:
@@ -1744,7 +1737,7 @@ def facts(text):
     fenced = re.findall(r'(?ms)^```\w*\n(.*?)^```$', text)
     for c in [*code, *fenced]:
         out.update('name ' + n for n in re.findall(r'[A-Za-z_]\w+', c))
-    out.update('number ' + n for n in re.findall(r'(?<![\w.])\d[\d,]*(?:\.\d+)*', text))
+    out.update('number ' + n for n in re.findall(r'(?<![\w.])\d+(?:,\d{3}(?!\d))*(?:\.\d+)*', text))
     return out
 
 

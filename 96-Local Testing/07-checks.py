@@ -24,7 +24,7 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
   examples and copy lists compiled and run (05-testing.md, Overview Checks);
 - 05-extraction.py ops and testers, filtered to each C++ target's stem, and ops alone for each 08-Python module target
   (its Lite form's 88-line cap); 05-extraction.py lite --check on each 02-08 target's row: every Basic, Advanced or
-  notebook-selected operation grab prints in more than 88 lines, printing not counted, has a Lite form or a note;
+  notebook-selected operation grab prints in more than 88 lines, printing and blank lines not counted, has a Lite form or a note;
 - for a package id or a changed library file, 08-migration.py --check: no file the package owns or the change touches has
   conversion or spelling work left (user decision 2026-12-20; its Lite forms are the extraction lite stages);
 - 02-integration.py, with --sanitizers when a target lies in 01-Core;

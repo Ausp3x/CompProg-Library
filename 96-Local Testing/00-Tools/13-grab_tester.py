@@ -125,8 +125,8 @@ the member and label only a hook needs; a stream << with the protected helper on
 shift << counted; a namespace-scope struct two Lite forms define alike printed once, in names,
 --into and bundles, with the members either copy keeps, and a free operator they share likewise; differing copies and
 non-Lite copies printed twice; a type the forms share inside a namespace block printed in one block, no empty shell,
-counted alike; a qualified ns::f keeping f's block, never the empty nearest earlier block) -> test_namespace_blocks,
-test_member_lookup, test_repo_dijkstra_relax, test_access_labels, test_debug_view_hooks, test_lite_copies,
+counted alike; group labels never printed, with `#line` still right; a qualified ns::f keeping f's block, never the empty nearest earlier block) -> test_namespace_blocks,
+test_member_lookup, test_repo_dijkstra_relax, test_access_labels, test_group_labels, test_debug_view_hooks, test_lite_copies,
 test_lite_copies_namespaced, test_lite_copies_operators, test_lite_copies_members;
 harness Lite forms (lite, lite_roots, check_ops compiling each Lite file and failing a form, with what it uses, above 88 counted lines: 88
 passes, 89 fails, a file of two independent forms of 88 and 10 lines passes, an overload counts with every form of its name, a hook uncounted;
@@ -1031,7 +1031,7 @@ class Cli(FixtureBase):
 
     def test_cli_copy(self):
         code, out, err = self.main('helperA', path=self.empty_path())
-        self.eq((code, err), (0, 'grab: 6 lines, not copied (no wl-copy, xclip, xsel or pbcopy)\n'))
+        self.eq((code, err), (0, 'grab: 5 lines, not copied (no wl-copy, xclip, xsel or pbcopy)\n'))
         fake = self.tmp / 'fake'
         fake.mkdir()
         sink = self.tmp / 'clipboard.txt'
@@ -1039,7 +1039,7 @@ class Cli(FixtureBase):
         tool.write_text(f"#!/bin/sh\nexec /bin/cat > '{sink}'\n")
         tool.chmod(0o755)
         code, out, err = self.main('helperA', path=fake)
-        self.eq((code, err, sink.read_text()), (0, 'grab: 6 lines, copied (wl-copy)\n', out))
+        self.eq((code, err, sink.read_text()), (0, 'grab: 5 lines, copied (wl-copy)\n', out))
         sink.unlink()
         code, out2, err = self.main('--no-copy', 'helperA', path=fake)
         self.eq((code, out2, err, sink.exists()), (0, out, '', False), what='--no-copy prints only')
@@ -1697,7 +1697,33 @@ OP_LITE = """struct PtLite { lng x, y; };
 inline PtLite operator+(PtLite a, PtLite b) { return {a.x + b.x, a.y + b.y}; }
 """
 NS_LITE = 'namespace geo_lite {\n    struct PtNLite { lng x, y; };\n} // namespace geo_lite\n'
+LABELS = '''struct Lb {
+    int a = 1;
+
+    // --- QUERIES ---
+
+    // T: O(1); M: O(1)
+    int get() const { return a; }
+
+    // --- UPDATES ---
+
+    void set(int x) { a = x; }
+};
+
+
+// --- USERS ---
+
+// T: O(1); M: O(1)
+inline int useLb() { return Lb{}.get(); }
+
+
+// --- SECOND GROUP ---
+
+// T: O(1); M: O(1)
+inline int lbTwo() { return 2; }
+'''
 R5_FILES = {
+    f'{R5_DS}/27-labels.hpp': LITE_HEAD + LABELS,
     f'{R5_DS}/20-blocks.hpp': BLOCKS_HPP, f'{R5_DS}/21-look.hpp': LOOK_HPP, f'{R5_DS}/22-acc.hpp': ACC_HPP, f'{R5_DS}/23-view.hpp': VIEW_HPP, f'{R5_DS}/26-sp.hpp': SP_HPP,
     f'{R5_GEO}/01-seg_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng segLite(PointLite a, PointLite b, PointLite c) { return (b - a).cross(c - a); }\n',
     f'{R5_GEO}/02-hull_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng hullLite(PointLite a, PointLite b) { return (b - a).x + a.cross(b); }\n',
@@ -2166,7 +2192,7 @@ class Restructure(Base):
                 what='a pruned struct keeps its debugView hook with the comment lines above it')
         self.eq((G.counted(self.ix, *G.roots_for(self.ix, ['useDv'], self.root)), len(out.splitlines())), (4, 10),
                 what='the hook and its comments count in no line count')
-        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useOne'], self.root)), 5, what='no hook: every printed line counts')
+        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useOne'], self.root)), 4, what='no hook: every printed line but the blank one counts')
         out2 = G.grab(['useHk'], self.root, self.ix)
         self.true('int values() const' in out2 and 'protected:' in out2, out=out2, what='a hook keeps the member it calls, under its label')
         self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useHk'], self.root)), 5, out=out2,
@@ -2188,8 +2214,8 @@ class Restructure(Base):
         out3 = G.grab(['useSp'], self.root, self.ix)
         printing = ['    friend std::ostream &operator<<(std::ostream &os, const Sp &p) { return os << p.text(); }', 'protected:', '    int text() const { return a * 5; }']
         self.true(all(l in out3.split('\n') for l in printing) and 'Sp operator<<(int s)' in out3, out=out3, what='grab keeps the stream << and its helper')
-        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useSp'], self.root)), len(out3.splitlines()) - len(printing) - 1, out=out3,
-                what='a stream <<, a protected helper only it names and its label with the blank line above count nothing; the shift << counts')
+        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useSp'], self.root)), len([l for l in out3.splitlines() if l.strip()]) - len(printing), out=out3,
+                what='a stream <<, a protected helper only it names and its label count nothing; the shift << counts')
         self.run_with(out3, 'int main() { std::cout << Sp{} << "\\n"; printf("%d\\n", useSp()); }\n', '20\n8\n')
         self.run_with(out, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
                            'int main() { O o; debugView(Dv{}, o); printf("%d\\n", useDv()); }\n', 'a=1\n1\n')
@@ -2201,6 +2227,28 @@ class Restructure(Base):
             code = G.main(['useDv'])
         self.eq((code, res.getvalue(), err.getvalue()), (0, out, 'grab: 4 lines, not copied (no wl-copy, xclip, xsel or pbcopy)\n'),
                 what='the CLI reports the counted lines')
+
+    def test_group_labels(self):
+        text = LITE_HEAD + LABELS
+        src = text.split('\n')
+        self.eq(G.grab(['Lb'], self.root, self.ix), 'struct Lb {\n    int a = 1;\n\n    // T: O(1); M: O(1)\n    int get() const { return a; }\n\n'
+                                                   '    void set(int x) { a = x; }\n};\n', what='a whole struct prints no label and one blank line in its place')
+        out = G.grab(['useLb', 'lbTwo'], self.root, self.ix)
+        want = ('struct Lb {\n    int a = 1;\n\n    // T: O(1); M: O(1)\n    int get() const { return a; }\n};\n\n'
+                '// T: O(1); M: O(1)\ninline int useLb() { return Lb{}.get(); }\n\n// T: O(1); M: O(1)\ninline int lbTwo() { return 2; }\n')
+        self.eq(out, want, what='labels at file scope and in a pruned struct go; a comment that is no label stays')
+        self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useLb', 'lbTwo'], self.root)), 9,
+                what='nine lines that are not blank')
+        runs, at = G.grab(['useLb', 'lbTwo'], self.root, self.ix, True).split('\n'), None
+        for l in runs:
+            if m := re.match(r'#line (\d+) ', l):
+                at = int(m[1])
+            elif l.strip():
+                self.eq(src[at - 1], l, what='#line directives stay right around a dropped label')
+                at += 1
+            elif at is not None:
+                at += 1
+        self.run_with(out, 'int main() { printf("%d %d\\n", useLb(), lbTwo()); }\n', '1 2\n')
 
     def test_lite_copies(self):
         first = R5_FILES[f'{R5_GEO}/01-seg_lite.hpp'].split('\n')
@@ -2232,7 +2280,7 @@ class Restructure(Base):
         out = G.grab(['naLite', 'nbLite'], self.root, self.ix)
         self.eq((out.count('namespace geo_lite {'), out.count('struct PtNLite')), (1, 1), out=out,
                 what='a type two Lite forms share inside a namespace block: one block, no empty shell of the second')
-        self.eq(G.counted(self.ix, [self.ix.resolve('naLite')[0], self.ix.resolve('nbLite')[0]]), len(out.splitlines()), out=out)
+        self.eq(G.counted(self.ix, [self.ix.resolve('naLite')[0], self.ix.resolve('nbLite')[0]]), 5, out=out, what='seven printed lines, two of them blank')
         self.run_with(out, 'int main() { geo_lite::PtNLite p{1, 2}; printf("%lld %lld\\n", naLite(p), nbLite(p)); }\n', '1 2\n')
 
     def test_lite_copies_operators(self):
@@ -2289,16 +2337,19 @@ class LiteHarness(Base):
                   what='each Lite form compiles like an operation: capFn, longFn, bigFn, HookPt ctor and three forms')
 
     def test_harness_lite_measure(self):
-        # scale: lines 1-2 (imports), blank, 4 (LIMIT), blank, 7-8 (_twice), blank, 11-14 (two comments, def) = 12;
-        # Pt::norm: scale's 12, a blank, the class whole with its decorator and comment (21-34, 14 lines) less __repr__ and the
-        # blank line above it (3 lines): 24; unused, which only __repr__ calls, is not kept
-        self.eq([H.py_measure(self.root, '01-py.py', n) for n in ('scale', 'Pt::norm', 'Pt', 'unused', 'missing')], [12, 24, 24, 5, 0])
-        # unused: the two imports (1-2), a blank, lines 17-18; missing: nothing
+        # blank lines count nothing. scale: lines 1-2 (imports), 4 (LIMIT), 7-8 (_twice), 11-14 (two comments, def) = 9;
+        # Pt::norm: scale's 9 and the class whole with its decorator and comment (21-34, 14 lines, 3 of them blank) less
+        # __repr__ (2 lines): 18; unused, which only __repr__ calls, is not kept
+        self.eq([H.py_measure(self.root, '01-py.py', n) for n in ('scale', 'Pt::norm', 'Pt', 'unused', 'missing')], [9, 18, 18, 4, 0])
+        # unused: the two imports (1-2), lines 17-18; missing: nothing
         (self.root / '08-Python/02-stores.py').write_text('import sys\n\nTABLE = [0] * 10\nTABLE[0] = 1\n\ndef f(x):\n    return TABLE[x]\n\n'
                                                        'if sys.maxsize > 2:\n    def g(x):\n        return f(x)\n')
-        # f: import, blank, both TABLE statements (the first binds it, the second stores into it), blank, f = 7;
-        # g: f's 7, a blank, the whole top-level if that binds it (9-11) = 11
-        self.eq([H.py_measure(self.root, '02-stores.py', n) for n in ('f', 'g')], [7, 11])
+        # f: import, both TABLE statements (the first binds it, the second stores into it), f = 5;
+        # g: f's 5, the whole top-level if that binds it (9-11) = 8
+        self.eq([H.py_measure(self.root, '02-stores.py', n) for n in ('f', 'g')], [5, 8])
+        (self.root / '08-Python/04-labels.py').write_text('class Row:\n    x = 1\n\n    # --- QUERIES ---\n\n    def get(self):\n        # --- no label\n'
+                                                         '        return self.x\n')
+        self.eq(H.py_measure(self.root, '04-labels.py', 'Row'), 5, what='a group label counts nothing, another comment does')
         # a Basic 01-Core row past the cap is left out: a Core type's short form is its mini (03-cpp.md, Lite Forms)
         (self.root / '01-Core/08-longmini.hpp').write_text('#pragma once\n#include "01-template.hpp"\ninline int longMini() {\n    int x = 0;\n'
                                                            + '    x += 1;\n' * 95 + '    return x;}\n')
@@ -2307,12 +2358,12 @@ class LiteHarness(Base):
         self.ix = built(self.root)
         self.eq(G.counted(self.ix, self.ix.resolve('longMini')) > 88, True, what='longMini would print past the cap')
         found = H.measure(self.ix, self.root)
-        self.eq(sorted(found), sorted([(f'{R5_DS}/20-cap.hpp', 'capFn', 4, f'{R5_DS}/20-cap_lite.hpp'),  # comment, capHelp, blank, capFn
+        self.eq(sorted(found), sorted([(f'{R5_DS}/20-cap.hpp', 'capFn', 3, f'{R5_DS}/20-cap_lite.hpp'),  # comment, capHelp, capFn
                                        (f'{R5_DS}/21-big.hpp', 'bigFn', 1, f'{R5_DS}/21-big_lite.hpp'),  # an Advanced row (user decision 2026-12-20)
                                        (f'{R5_DS}/24-long.hpp', 'longFn', 91, None),
                                        (f'{R5_DS}/22-hook.hpp', 'HookPt', 4, f'{R5_DS}/22-hook_lite.hpp'),  # selected; hook not counted
-                                       ('08-Python/01-py.py', 'scale', 12, '08-Python/01-py_lite.py'),
-                                       ('08-Python/01-py.py', 'Pt::norm', 24, '08-Python/01-py_lite.py')]),
+                                       ('08-Python/01-py.py', 'scale', 9, '08-Python/01-py_lite.py'),
+                                       ('08-Python/01-py.py', 'Pt::norm', 18, '08-Python/01-py_lite.py')]),
                 what='Basic, Advanced or selected implemented rows, template excluded, ghostName (declares nothing) left out')
         self.eq(len(G.grab(['HookPt'], self.root, self.ix).splitlines()), 9, what='HookPt prints its 5-line hook')
         out = io.StringIO()

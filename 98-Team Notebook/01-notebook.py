@@ -216,7 +216,7 @@ def generate(cfg: dict, available: dict[str, Path]) -> Path:
         r"\lstset{" + "\n",
         rf"  basicstyle=\ttfamily\fontsize{{{code}}}{{{float(code)*1.15:g}}}\selectfont," + "\n",
         r"  breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true," + "\n",
-        r"  showstringspaces=false,tabsize=2,numbers=left,numbersep=3pt," + "\n",
+        r"  showstringspaces=false,tabsize=2,emptylines=*1,numbers=left,numbersep=3pt," + "\n",  # one blank line at most, line numbers kept
         r"  numberstyle=\tiny\color{muted},keywordstyle=\color{accent}," + "\n",
         r"  frame=none,aboveskip=2pt,belowskip=4pt}" + "\n",
         rf"\lstdefinestyle{{optional}}{{basicstyle=\ttfamily\color{{muted}}\fontsize{{{code}}}{{{float(code)*1.15:g}}}\selectfont," + "\n",

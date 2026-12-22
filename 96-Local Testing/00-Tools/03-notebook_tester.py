@@ -251,6 +251,7 @@ class NotebookTests(unittest.TestCase):
         self.assertIn(r"\lstinputlisting[language=C++]{\detokenize{../01-Core/first source.hpp}}", tex)
         self.assertIn(r"\definecolor{accent}{HTML}{333333}", tex)
         self.assertIn(r"\sourceheading{Checklist}", tex)
+        self.assertIn("emptylines=*1,", tex)  # a label's two blank lines print as one
         self.assertNotIn("unique algorithm sentinel", tex)
         html = NOTEBOOK.page(cfg, available, "test-token")
         self.assertLess(html.index('data-id="08-Python/quick-input.py"'),

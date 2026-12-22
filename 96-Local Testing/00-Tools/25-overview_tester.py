@@ -139,12 +139,14 @@ Box empty;
 ```cpp
 // Find the smallest number and twice the greatest.
 *least(a); // = 1
+vector<vector<int>>{a, {9}}; // = {{3, 1, 2}, {9}}
 twiceGreatest(a) / 7.0; // ≈ 0.857
 ```
 
 ### Good to Know
 
 - **Empty list:** `least` gives `nullopt` for it.
+- **Printing:** `cout << b.size()` prints one number.
 
 ### Functions
 
@@ -327,6 +329,7 @@ class Text(unittest.TestCase):
         new = '# A\n\n## Overview\n\n`f` 1,234 7\n\n## Contracts\n\n`f` takes 1,234 steps on 2026-12-01, see [x](y.md).\n'
         self.assertEqual(O.lost(old, new), [('number 7', 1, 0)])
         self.assertEqual(O.lost('`find` `find` 2026-12-02', '\n## Contracts\n`find`'), [('date 2026-12-02', 1, 0), ('name find', 2, 1)])
+        self.assertEqual(O.lost('rows 01–04; 1,234', '\n## Contracts\nrows 01–04, 1,234, x'), [], 'a comma after a number is no part of it')
 
 
 class Layout(unittest.TestCase):
@@ -547,7 +550,7 @@ class Documents(unittest.TestCase):
                      '<th rowspan="6">Box</th>', '<a href="#functions">Functions</a>', '`lng` is `long long`.', '<td class=mid>',
                      '<li>In <code>box_detail</code>: <code>added</code> <span class="more">7</span>, <code>twice</code> <span class="more">9</span></li>'
                      '<li><code>twiceGreatest</code> <span class="more">28</span></li>',
-                     'b.total();    // = 15'):
+                     'b.total();    // = 15', '*Amortized* means on average over all calls'):
             self.assertIn(part, good)
         size = re.search(r'<code>b.size\(\)</code>.*', good)[0]
         self.assertIn('<td class=time>O(1)<br>', size)
@@ -558,7 +561,7 @@ class Documents(unittest.TestCase):
         self.assertEqual((code, doc.read_text()), (0, good), 'written again from its own text')
         code, out = self.run_tool('check', doc)
         self.assertEqual(code, 0, out)
-        self.assertIn('6 of 6 results match', out)
+        self.assertIn('7 of 7 results match', out)
 
         # each rule, broken alone
         for a, b, part in (
