@@ -156,8 +156,10 @@ The originals of the removed adapters (bridge and articulation lowlink, not SCC)
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
 | quick mode of the eight dependent testers (012, 013, 014, 021, 026, 027, 031, 085) | PASS |
 | `migration`, `workspace`, `consistency`, `braces` | PASS |
-| `integration` | FAIL: the Windows build of `07-dynmodint32_cases.cpp` does not compile on this machine's mingw GCC 13 (`01-Core/07-modint.hpp:702`, a file this package does not change). With mingw off `PATH` it passes: 222 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; Windows ABI SKIP |
-| `10-merge whole`, `12-hooks whole` | FAIL: `test_sandbox_probe`, `test_notify` and `test_notify_click`, which depend on this machine; the last two fail alike on a clean clone of the merge base |
+| `integration` | PASS: 223 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace, Core full fixtures under the Windows ABI; peak 8070 MB. On the contributor's machine the Windows build of `07-dynmodint32_cases.cpp` did not compile with mingw GCC 13 (`01-Core/07-modint.hpp:702`, a file this package does not change) |
+| `10-merge whole`, `12-hooks whole` | PASS on `master`'s copies, on the maintainer's machine; on the contributor's, `test_sandbox_probe`, `test_notify` and `test_notify_click` failed, which depend on the machine |
+
+`/merge-pr 6` (2026-12-22, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1) reran on the final headers the full suites on both compilers, stress, coverage, the quick suites of 026 and 027, extraction `ops` and `lite`, `migration`, `workspace`, `consistency` and `integration`, and all passed; the rows `integration` and `10-merge whole` and the coverage record are its results.
 
 ```bash
 python3 '96-Local Testing/07-checks.py' GR03
@@ -166,17 +168,17 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.p
 python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-22, header blob `a838ab0240a5`; `05-testing.md`, Coverage), the stage `009-bridges_articulation coverage` of the run above.
+Coverage run (2026-12-22, header blob `a838ab0240a5`; `05-testing.md`, Coverage), the stage `009-bridges_articulation coverage`, rerun by `/merge-pr 6` on the maintainer's machine.
 
-Coverage run (2026-12-22, lite blob `6f63ac721549`), the same stage, for `009-bridges_articulation_lite.hpp`.
+Coverage run (2026-12-22, lite blob `5a72727fe4fc`), the same stage, for `009-bridges_articulation_lite.hpp`.
 
 ```bash
-# lines: g++ 16.0.1 --coverage -fkeep-inline-functions, read by gcov 16.0.1
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode full --seed 1
 gcov -b -c --json-format --stdout <counts of each build>   # header: 329 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 267 lines, the same
-# branches: clang++ 21.1.8 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 21.1.8
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/009-bridges_articulation_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 203 branches, 13 with an outcome never taken; Lite: 174 branches, 5
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 201 branches, 13 with an outcome never taken; Lite: 174 branches, 5
 ```
 
 - Branch outcomes never taken: the failure paths of the assertions on lines 36, 43, 53, 135, 171, 190, 192, 272, 307 and 386, and in the Lite form 12, 137, 209 and 287; line 182, `rev == -1`, true only for directed input under `NDEBUG`; line 231, the search queue running empty, which a non-bridge never lets happen; and line 411 (Lite 309), no partner left for an edge, which Lovász' theorem excludes.

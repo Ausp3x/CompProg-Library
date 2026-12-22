@@ -80,8 +80,10 @@ The logarithm in their bounds is the sort that numbers the undirected edges. Lef
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, each Lite form within 88 lines |
 | quick mode of the eight dependent testers (012, 013, 014, 021, 026, 027, 031, 085) | PASS |
 | `migration`, `workspace`, `consistency`, `braces` | PASS |
-| `integration` | FAIL: the Windows build of `07-dynmodint32_cases.cpp` does not compile on this machine's mingw GCC 13 (`01-Core/07-modint.hpp:702`, a file this package does not change). With mingw off `PATH` it passes: 222 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; Windows ABI SKIP |
-| `10-merge whole`, `12-hooks whole` | FAIL: `test_sandbox_probe`, `test_notify` and `test_notify_click`, which depend on this machine; the last two fail alike on a clean clone of the merge base |
+| `integration` | PASS: 223 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace, Core full fixtures under the Windows ABI; peak 8070 MB. On the contributor's machine the Windows build of `07-dynmodint32_cases.cpp` did not compile with mingw GCC 13 (`01-Core/07-modint.hpp:702`, a file this package does not change) |
+| `10-merge whole`, `12-hooks whole` | PASS on `master`'s copies, on the maintainer's machine; on the contributor's, `test_sandbox_probe`, `test_notify` and `test_notify_click` failed, which depend on the machine |
+
+`/merge-pr 6` (2026-12-22, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1) reran on the final headers the full suites on both compilers, stress, coverage, the quick suites of 026 and 027, extraction `ops` and `lite`, `migration`, `workspace`, `consistency` and `integration`, and all passed; the rows `integration` and `10-merge whole` and the coverage record are its results.
 
 ```bash
 python3 '96-Local Testing/07-checks.py' GR03
@@ -90,17 +92,17 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/010-euleriantrail_tester.py' --mo
 python3 '96-Local Testing/04-Graphs/010-euleriantrail_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-22, header blob `3296d5f30941`; `05-testing.md`, Coverage), the stage `010-euleriantrail coverage` of the run above.
+Coverage run (2026-12-22, header blob `3296d5f30941`; `05-testing.md`, Coverage), the stage `010-euleriantrail coverage`, rerun by `/merge-pr 6` on the maintainer's machine.
 
-Coverage run (2026-12-22, lite blob `440e7db56784`), the same stage, for `010-euleriantrail_lite.hpp`.
+Coverage run (2026-12-22, lite blob `44f17ee6ad57`), the same stage, for `010-euleriantrail_lite.hpp`.
 
 ```bash
-# lines: g++ 16.0.1 --coverage -fkeep-inline-functions, read by gcov 16.0.1
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/010-euleriantrail_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 116 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 80 lines, the same
-# branches: clang++ 21.1.8 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 21.1.8
+gcov -b -c --json-format --stdout <counts of each build>   # header: 116 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 79 lines, the same
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/010-euleriantrail_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 80 branches, 4 with an outcome never taken; Lite: 56 branches, 4
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 77 branches, 4 with an outcome never taken; Lite: 57 branches, 4
 ```
 
 - Branch outcomes never taken: the failure paths of the assertions on lines 53, 84, 122 and 145, and in the Lite form 12, 39, 48 and 92.
