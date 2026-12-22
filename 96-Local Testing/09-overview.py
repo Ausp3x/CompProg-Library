@@ -503,7 +503,7 @@ class Source:
 
 
 class Entity:
-    """What a call in a table names: kind 'type', 'ctor', 'member', 'field' or 'function', the declarations it may mean, its owner."""
+    """What a call in a table names: kind 'type', 'ctor', 'member', 'native' (of an aliased standard type), 'field' or 'function', the declarations it may mean, its owner."""
 
     def __init__(self, kind, nodes, owner=None, name='', args=None):
         self.kind, self.nodes, self.owner, self.name, self.args = kind, nodes, owner, name, args
@@ -537,6 +537,8 @@ def entity(call, src, names, of='', lite=False):
         raise Problem(f'cannot read the call `{call}`')
     head, rest = m[1], call[m.end():]
     if head in names:
+        if rest.startswith('[') and not src.underlying(names[head], lite):
+            return Entity('native', src.named(names[head], ('alias',), lite), names[head], 'operator')
         if rest.startswith(('[', '(')):
             want = r'operator\s*\[' if rest[0] == '[' else r'operator\s*\(\s*\)'
             nodes = [x for x in src.members(names[head], 'operator', lite) if re.search(want, x[1].head)]
@@ -544,6 +546,8 @@ def entity(call, src, names, of='', lite=False):
         n = re.match(r'(?:\.|->)(?:template\s+)?(\w+)(?:<[^()]*>)?', rest)
         if not n:
             raise Problem(f'cannot read the call `{call}`')
+        if not src.underlying(names[head], lite):  # an alias of a type the library does not define, such as a PBDS tree
+            return Entity('native', src.named(names[head], ('alias',), lite), names[head], n[1])
         nodes, tail = src.members(names[head], n[1], lite), rest[n.end():]
         args = arguments(tail[:balanced(tail, 0)]) if tail.startswith('(') else None
         kind = 'field' if nodes and nodes[0][1].kind == 'data' else 'member'
@@ -641,7 +645,7 @@ def cost(row, e, src, lite=False):
     elif e.kind == 'field':
         time, memory = 'O(1)', 'O(1)'
     else:
-        time, memory = (resolve_as(own[x], x, src, h) if x in own else None for x in 'TM')
+        time, memory = (resolve_as(own[x], x, src, h) if x in own and e.kind != 'native' else None for x in 'TM')
     if spec and spec[0]:
         time = pick(spec[0], 'T')
     if len(spec) > 1 and spec[1]:
@@ -656,6 +660,8 @@ def type_of(row, entities, src):
     if row.type:
         return row.type
     kinds = {e.kind for e in entities}
+    if 'native' in kinds:
+        raise Problem(f'`{row.calls[0]}`: the library does not declare it; add `: type`')
     if kinds <= {'type', 'ctor', 'operator'}:
         return ''
     out = set()
@@ -1357,7 +1363,7 @@ def rule_violations(doc):
         k = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
         say(f'a table or a result column is not what the tool writes (09-overview.py write): {(b[k:k + 1] or ["end"])[0][:140]}')
     _coverage(doc, tables, entities, say)
-    _tables(doc, tables, grouped, heads, say)
+    _tables(doc, tables, {r.calls[0]: entities[id(r)][0] for _, gs in grouped for _, rs in gs for r in rs}, heads, say)
     _examples(doc, tables, heads, say)
     counts = []
     notes = [l.strip()[3:] for _, _, c in code_blocks(doc.over) for l in c.split('\n') if l.strip().startswith('// ')]
@@ -1400,7 +1406,7 @@ def _coverage(doc, tables, entities, say):
             say(f'`{t.name}` has {len(ctors)} constructors and {built[t.name]} in the function table')
 
 
-def _tables(doc, tables, grouped, heads, say):
+def _tables(doc, tables, meant, heads, say):
     which = tables.get('which', [])
     if 'which' in tables and not 1 <= len(which) <= 10:
         say(f'Which One to Use has {len(which)} rows, not one to ten')
@@ -1412,11 +1418,15 @@ def _tables(doc, tables, grouped, heads, say):
     first = collections.defaultdict(list)
     for r in tables.get('functions', []):
         first[r.lines[0] if r.lines else ''].append(r)
+    use, owner = lambda r: any(l.startswith('Use it') for l in r.lines), lambda r: meant[r.calls[0]].owner
+    told = {owner(r) for r in tables.get('functions', []) if use(r) and meant[r.calls[0]].kind in ('ctor', 'type')}
     for rows in first.values():
         if len(rows) > 1:
-            for r in rows:
-                if not any(l.startswith('Use it') for l in r.lines):
-                    say(f'`{r.calls[0]}` gives the same as another row and needs a line that starts with "Use it"')
+            alone = collections.Counter(owner(r) for r in rows)
+            for r in rows:  # methods of several structs are told apart once, on the struct
+                if not use(r) and (alone[owner(r)] > 1 or not owner(r) or owner(r) not in told):
+                    whose = f'the struct `{owner(r)}`' if owner(r) and alone[owner(r)] == 1 else 'it'
+                    say(f'`{r.calls[0]}` gives the same as another row, so {whose} needs a line that starts with "Use it"')
     for kind, rows in tables.items():
         for r in rows:
             if kind != 'which' and not 1 <= len(r.lines) <= 5:
@@ -1709,11 +1719,13 @@ def skeleton(header):
     for t in src.head.root.members:
         if t.kind == 'type' and t.name and src.head.bound(t):
             for c in [m for m in t.public() if m.kind == 'function' and m.name == t.name] or [None]:
-                rows.append(Row([f'{t.name} x{c.head[c.head.index("("):].split(")")[0] + ")" if c else ""}'], ['TODO']))
+                i = c.head.index('(') if c else 0
+                rows.append(Row([f"{t.name} x{c.head[i:balanced(c.head, i)] if c else ''}"], ['TODO']))
     for owners, op in row_operations(src):
         if op.startswith('operator') or op == 'ctor' or not re.fullmatch(r'[\w:]+', op):
             continue
-        own = next((o for o in owners if src.members(o, op.split('::')[-1])), None)
+        *of, op = op.split('::')
+        own = next((o for o in [*of, *owners] if src.members(o, op)), None)
         call = f'x.{op}()' if own else f'{op}()' if src.named(op, ('function',)) else ''
         if call and (own, op) not in seen_:
             seen_.add((own, op))

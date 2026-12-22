@@ -324,6 +324,82 @@ class Text(unittest.TestCase):
         self.assertEqual(O.field_type(node('static constexpr int N = 5;'), 'N'), 'int')
         self.assertIsNone(O.field_type(node('int a;'), 'b'))
 
+    def test_native(self):
+        """Calls of an aliased PBDS tree, and one method in two structs."""
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d:
+            h = Path(d) / '02-Data Structures/001-two.hpp'
+            h.parent.mkdir()
+            h.write_text('''#pragma once
+
+// S: O(1); U: O(log(n + 1)); Q: O(log(n + 1)); M: O(n)
+template<typename T>
+using Tree = __gnu_pbds::tree<T, __gnu_pbds::null_type>;
+
+// S: O(n); Q: O(1); M: O(n)
+struct One {
+    vector<int> v;
+    explicit One(int n, pair<int, int> p = make(1, 2)) : v(n) {}
+    int size() const { return int(v.size()); }
+};
+
+// S: O(n); Q: O(1); M: O(n)
+struct Two {
+    vector<int> v;
+    int size() const { return int(v.size()); }
+};
+''')
+            src = O.Source(h)
+            _, tables = O.from_text(''':::functions
+Tree<int> t
+- An empty tree
+
+t.insert(x)
+- Adds a number
+: bool
+@ U; O(1)
+
+t[k]
+- A number
+: int
+@ Q; O(1)
+
+One a(5)
+- Five zeros
+
+a.size()
+- How many
+@ O(1); O(1)
+
+Two b
+- Nothing
+
+b.size()
+- How many
+@ O(1); O(1)
+:::''')
+            rows = tables['functions']
+            grouped, entities = O.groups_of(rows, src)
+            self.assertEqual([(s, [(n, [r.calls[0] for r in rs]) for n, rs in gs]) for s, gs in grouped],
+                             [(None, [('Tree', ['Tree<int> t', 't.insert(x)', 't[k]']), ('One', ['One a(5)', 'a.size()']), ('Two', ['Two b', 'b.size()'])])])
+            es = [entities[id(r)] for r in rows]
+            self.assertEqual([e[0].kind for e in es], ['ctor', 'native', 'native', 'ctor', 'member', 'ctor', 'member'])
+            self.assertEqual(O.cost(rows[1], es[1][0], src), (O.bound_lines('O(log(n + 1))'), O.bound_lines('O(1)')))
+            self.assertEqual(O.type_of(rows[1], es[1], src), 'bool')
+            rows[1].type, rows[1].bound = '', ''
+            self.assertRaisesRegex(O.Problem, 'add `: type`', O.type_of, rows[1], es[1], src)
+            self.assertRaisesRegex(O.Problem, 'no complexity line', O.cost, rows[1], es[1][0], src)
+
+            meant, said = {r.calls[0]: entities[id(r)][0] for r in rows}, []
+            O._tables(None, tables, meant, [], said.append)
+            self.assertEqual([m for m in said if 'Use it' in m], [f'`{c}.size()` gives the same as another row, so the struct `{s}` needs a line that starts with "Use it"'
+                                                                  for c, s in (('a', 'One'), ('b', 'Two'))])
+            rows[3].lines.append('Use it for five numbers')
+            rows[5].lines.append('Use it for none')
+            said.clear()
+            O._tables(None, tables, meant, [], said.append)
+            self.assertEqual(said, [])
+            self.assertIn('One x(int n, pair<int, int> p = make(1, 2))', O.skeleton(h))
+
     def test_lost(self):
         old = '# A\n\n`f` takes 1,234 steps on 2026-12-01, see [x](y.md). `f` again, 7.\n'
         new = '# A\n\n## Overview\n\n`f` 1,234 7\n\n## Contracts\n\n`f` takes 1,234 steps on 2026-12-01, see [x](y.md).\n'
