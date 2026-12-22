@@ -68,14 +68,18 @@ Search aliases (SUP24, grab --find): 字符串哈希, 带修改字符串哈希, 
 `023-dynamicstringhash_lite.hpp` holds forms of the four structs with the field `2^61 - 1` alone (KIND 2, one residue at 64-bit collision odds; KIND 0 needs two and KIND 1 is not sound). `get` and `reverseGet` return the bare hash, not a `Digest`, so the caller compares ranges of equal length; the hashes equal those of `StringHash<2>` under the same base. The default base is fixed: pass a random one in `[257, 2^61 - 1)` where hacks are possible.
 
 - `HashMonoidLite`: every member of `HashMonoid`.
-- `PointUpdateHashLite`: every member but `lcs` (`lcp` on the reversed string).
-- `SequenceHashLite`: the treap written out with `insert`, `erase`, `set`, `split`, `merge`, `reverse`, `size`, `get`, `reverseGet` and `lcp`; the priorities a linear congruential sequence from `seed`. Left out: range assignment (`assignment`, `apply`), `lcs`, `compare`, `at`, `values`, `build` and `leaves`.
+- `PointUpdateHashLite`: every member but `lcs` (`lcp` on the reversed string) and the constructor from a `string_view` (pass the bytes as a `vector<uint>`).
+- `SequenceHashLite`: the treap written out with `insert`, `erase`, `set`, `split`, `merge`, `reverse`, `size`, `get`, `reverseGet` and `lcp`; the priorities a linear congruential sequence from `seed`, 1 unless the caller passes another, where the full type takes the clock. Left out: range assignment (`assignment`, `apply`), `lcs`, `compare`, `at`, `values`, `build` and `leaves`.
 - `DequeHashLite`: every member.
 
 ### Internals
 
 `Guard` marks a statement that carries the tag `// guard`, with what it protects.
 
+- `void set(int i, uint x)`:
+  - Guard, `if (i < 0 || i >= n) { return; }`: with assertions off, an index outside `[0, n)` changes nothing instead of a write outside the arrays.
+- `PointUpdateHashLite::set`: as `PointUpdateHash::set`.
+  - Guard, `if (i < 0 || i >= n) { return; }`: as in the full type; there `i = -1` would also keep the loop at index 0 forever.
 - `void popBack()`:
   - Guard, `void popBack() { assert(size() > 0); if (size() > 0) { prefix.pop_back(); } }`: with assertions off, a pop of an empty deque changes nothing; removing the last entry of `prefix` would make the next push read an empty deque.
 - `void popFront()`:
@@ -103,7 +107,7 @@ Runner: [`023-dynamicstringhash_tester.py`](<../../96-Local Testing/07-Strings/0
 | SequenceHash (leaf, leaves, assignment, get, reverseGet, lcp, lcs, compare, with insert, erase, set, split, merge, reverse, apply, at, size, values, build) | 20/120/500 rounds of 80 random edits (split checked on both parts, then merge as a rotation; assignment for KIND 0 and 2) with queries after every edit; a high-byte string; large periodic texts against `PointUpdateHash`. |
 | DequeHash (pushFront, pushBack, popFront, popBack, get, size) | 20/150/600 rounds of 300 random end operations with a random range digest after each; 20000/100000/300000 front pushes. |
 | HashMonoid (e, op, reverse, mapping, composition, id) | 100/1000/4000 rounds: identity, associativity, forward, reversed and power fields against the brute hash, reversal, assignment mapping and composition, `mapping(id, x) = x`, `composition` with `id` on either side, `mapping(f, e) = e`; `LazySegmentTree<HashMonoid>` with 400 mixed assignments and products (it applies `id`). |
-| Preconditions | Checked builds abort on nineteen probes, eight of them on the Lite forms (`PointUpdateHashLite` index, range, reversed range and `compare` on a reversed range, `SequenceHashLite` range, `DequeHashLite` both pops on empty and range): point index, range, symbol and lcp ranges, a base below 257, an even KIND 1 base, popping an empty deque at both ends, a deque range, a sequence lcp range, a sequence symbol. The build without assertions also runs `violated()`: pops of an empty deque and a `set` past the end of a `SequenceHashLite` tree, then valid digests. |
+| Preconditions | Checked builds abort on nineteen probes, eight of them on the Lite forms (`PointUpdateHashLite` index, range, reversed range and `compare` on a reversed range, `SequenceHashLite` range, `DequeHashLite` both pops on empty and range): point index, range, symbol and lcp ranges, a base below 257, an even KIND 1 base, popping an empty deque at both ends, a deque range, a sequence lcp range, a sequence symbol. The build without assertions also runs `violated()`: pops of an empty deque, a `set` outside `[0, n)` on `PointUpdateHash` and its Lite form, and a `set` past the end of a `SequenceHashLite` tree, then valid digests. |
 | `<<` and `debugView` of PointUpdateHash and DequeHash | `printing()`: literal text of `<<` and of the hook for all three KINDs, empty and `ab`, the digest computed in the tester |
 | Lite forms: HashMonoidLite, PointUpdateHashLite, SequenceHashLite, DequeHashLite | The generic tests of the full types at KIND 2 (`pointUpdate`, `sequence`, `doubleEnded`, `monoid`, `large`) against the same independent hash, brute scans and `StringHash<2>` digests; the hooks against the full types' |
 
@@ -113,32 +117,34 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: `compare` of `PointUpdateHashLite` out of range read out of bounds, now asserted; the guards of `set` in the Lite form and of the pops in both; the `NDEBUG` test and three probes.
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 and, for this header after its last change, again on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str2`; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: `DequeHash` aborted at `INT_MAX - 1` symbols, inside its domain. With assertions off, `set` of `PointUpdateHash` and its Lite form ignores an index out of range, which wrote outside the arrays or never ended. The complexity line of `assignment`; the limit handed to DS10 is listed.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `023-dynamicstringhash full g++` | PASS, 3 configurations, each with 5,880 cases and 1,868,418 checks at most; 19 assertion probes; `MEMORY peak=1293MB` |
-| `023-dynamicstringhash full g++-14` | PASS, 3 configurations, each with 5,880 cases and 1,868,418 checks at most; 19 assertion probes; `MEMORY peak=1422MB` |
-| `023-dynamicstringhash stress` | PASS, 3 configurations, each with 23,600 cases and 7,251,975 checks at most; 19 assertion probes; `MEMORY peak=457MB` |
+| `023-dynamicstringhash full g++` | PASS, 3 configurations, each with 5,880 cases and 1,868,424 checks at most; 19 assertion probes; `MEMORY peak=1311MB` |
+| `023-dynamicstringhash full g++-14` | PASS, 3 configurations, each with 5,880 cases and 1,868,424 checks at most; 19 assertion probes; `MEMORY peak=1274MB` |
+| `023-dynamicstringhash stress` | PASS, 3 configurations, each with 23,600 cases and 7,251,981 checks at most; 19 assertion probes; `MEMORY peak=464MB` |
 | `023-dynamicstringhash coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 33 names measured, 31 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `acfad173b9aa`; `05-testing.md`, Coverage), the stage `023-dynamicstringhash coverage` of the run above:
+Coverage run (2026-12-23, header blob `c41c95d9cdaa`; `05-testing.md`, Coverage), the stage `023-dynamicstringhash coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/023-dynamicstringhash_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 148 lines with a counter in 2 builds, none never executed; Lite form: 115 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 149 lines with a counter in 2 builds, none never executed; Lite form: 116 lines with a counter in 2 builds, 1 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/023-dynamicstringhash_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 40 branches, 13 with an outcome never taken; Lite form: 37 branches, 7 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 42 branches, 13 with an outcome never taken; Lite form: 39 branches, 7 with an outcome never taken
 ```
 
-Coverage run (2026-12-22, lite blob `4679d0c7d543`), the same stage, for `023-dynamicstringhash_lite.hpp`.
+Coverage run (2026-12-23, lite blob `431c777d1f1d`), the same stage, for `023-dynamicstringhash_lite.hpp`.
 
-- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 12, 13, 14, 16, 21, 95, 114, 145, 210, 245, 247, 251, 261.
-- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 65, 77, 95, 156, 178, 180, 183; line 35, `id` in the Lite form, folded into its callers by the compiler, so that g++ keeps no run of it: a constant.
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 12, 13, 14, 16, 21, 95, 114, 146, 211, 246, 248, 252, 262.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 65, 78, 96, 157, 179, 181, 184; line 35, `id` in the Lite form, folded into its callers by the compiler, so that g++ keeps no run of it: a constant.
 
 Earlier runs:
 
@@ -185,7 +191,7 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 
 ## Limits and Handoffs
 
-None.
+- With assertions off, `SequenceHash::set` past the end writes node 0 of the `ImplicitTreap` it derives from, which every later query reads (follow-up on DS10).
 
 ## History
 
@@ -194,3 +200,4 @@ None.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

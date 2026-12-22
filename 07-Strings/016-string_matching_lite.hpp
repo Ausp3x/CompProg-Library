@@ -39,12 +39,13 @@ template<class S, class F> void twoWayLite(const S &p, const S &t, F f) {
     auto [b, pb] = maxSuffixLite(p, true);
     int ell = max(a, b), per = a > b ? pa : pb, keep = max(m - per - 1, -1);
     if (m && !std::equal(p.begin(), p.begin() + (ell + 1), p.begin() + per)) { per = max(ell + 1, m - ell - 1) + 1; keep = -1; }
-    for (int j = 0, memory = -1; j <= n - m;) {
+    lng j = 0; // guard
+    for (int memory = -1; j <= n - m;) {
         int i = max(ell, memory) + 1;
         while (i < m && p[i] == t[i + j]) { ++i; }
         if (i < m) { j += i - ell; memory = -1; continue; }
         for (i = ell; i > memory && p[i] == t[i + j]; --i) {}
-        if (i <= memory && !f(j)) { return; }
+        if (i <= memory && !f(int(j))) { return; }
         j += per;
         memory = keep;}}
 // T: O(n + m); M: O(1)

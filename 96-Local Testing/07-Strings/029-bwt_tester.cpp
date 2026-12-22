@@ -206,6 +206,8 @@ int main(int argc, char **argv) {
         if (invalid == "two-sentinels") { inverseBwt(string("a$$"), '$'); }
         if (invalid == "primary-range") { inverseBwtPrimary(string("ab"), 2); }
         if (invalid == "suffix-array-size") { bwtFromSuffixArray(string("ab"), vector<int>{0}, '$'); }
+        if (invalid == "rotations-limit") { sortCyclicRotations(string(1 << 30, 'a')); }
+        if (invalid == "lite-rotations-limit") { sortCyclicRotationsLite(string(1 << 30, 'a')); }
         return 0;}
     exhaustive(mode);
     randomCases(mode);

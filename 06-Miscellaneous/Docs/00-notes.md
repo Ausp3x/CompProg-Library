@@ -12,7 +12,7 @@ Folder-wide contracts, cross-folder ownership, omissions and legacy accounting. 
 
 ## Lite Forms
 
-The Lite forms of this folder (`<prefix>-<stem>_lite.hpp`; `03-cpp.md`, Lite Forms) take their input as 0-based `vector<lng>` and return indices into it. Their number type is fixed to `lng`, as in their full functions, whose exact comparisons multiply two `lng` values in `lll`; a type parameter would have no second type to take.
+The Lite forms of this folder (`<prefix>-<stem>_lite.hpp`; `03-cpp.md`, Lite Forms) take their input as 0-based `vector<T>`, `T` an integer type of at most 64 bits deduced from the call, and return indices into it.
 
 ## Basic Contracts
 

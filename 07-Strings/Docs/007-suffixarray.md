@@ -77,18 +77,20 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the note on `codesLite` and a complexity line on an internal helper.
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: the Lite form: `saisLite` bounds `upper`, the loop over `rmq` no longer doubles past `INT_MAX` from 2^30 entries on, the domain of `longestCommonSubstringLite`, and no complexity line on its two helpers.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `007-suffixarray full g++` | PASS, 3 configurations, each with 5,541 cases and 8,497,959 checks; 11 assertion probes; `MEMORY peak=1864MB` |
-| `007-suffixarray full g++-14` | PASS, 3 configurations, each with 5,541 cases and 8,497,959 checks; 11 assertion probes; `MEMORY peak=1841MB` |
-| `007-suffixarray stress` | PASS, 3 configurations, each with 20,352 cases and 34,424,295 checks; 11 assertion probes; `MEMORY peak=1292MB` |
+| `007-suffixarray full g++` | PASS, 3 configurations, each with 5,541 cases and 8,497,959 checks; 11 assertion probes; `MEMORY peak=1854MB` |
+| `007-suffixarray full g++-14` | PASS, 3 configurations, each with 5,541 cases and 8,497,959 checks; 11 assertion probes; `MEMORY peak=1832MB` |
+| `007-suffixarray stress` | PASS, 3 configurations, each with 20,352 cases and 34,424,295 checks; 11 assertion probes; `MEMORY peak=1172MB` |
 | `007-suffixarray coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 16 names measured, 15 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `edb04e966c34`; `05-testing.md`, Coverage), the stage `007-suffixarray coverage` of the run above:
+Coverage run (2026-12-23, header blob `edb04e966c34`; `05-testing.md`, Coverage), the stage `007-suffixarray coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -99,10 +101,10 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 93 branches, 12 with an outcome never taken; Lite form: 53 branches, 2 with an outcome never taken
 ```
 
-Coverage run (2026-12-22, lite blob `1f9715c15c41`), the same stage, for `007-suffixarray_lite.hpp`.
+Coverage run (2026-12-23, lite blob `f7332a16b19c`), the same stage, for `007-suffixarray_lite.hpp`.
 
 - Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 10, 39, 46, 88, 95, 100, 121, 129, 185; line 197, `y != n` in `longestCommonSubstring`: the separator is the smallest symbol of the joined text, so its suffix stands at `sa[0]` and never at `sa[i + 1]`; line 200, `first` in the walk down: the entry `lcp[0]`, between the separator's suffix and the next, is 0 and below `best`, so the walk ends at 1 or later; line 205, `p > n`: the walk ends past `sa[0]`, the only place of the separator `p = n`.
-- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 16, 84; line 100, the symbols of integer texts in `patternRangeLite`, folded into its callers by the compiler, so that g++ keeps no run of it: a copy.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 15, 82; line 98, the symbols of integer texts in `patternRangeLite`, folded into its callers by the compiler, so that g++ keeps no run of it: a copy.
 
 Earlier runs:
 
@@ -214,3 +216,4 @@ Search aliases (SUP24, grab --find): 后缀数组简介, 最长公共子串, 最
 - 2026-11-07: SUP24 added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

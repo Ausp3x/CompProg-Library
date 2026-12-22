@@ -322,6 +322,13 @@ int main(int argc, char **argv) {
 #ifdef NDEBUG
     violated();
 #endif
+    PalindromicTree own("abacaba"), copy("abacaba");
+    own.build(own.s);
+    check(own.s == copy.s && own.suffix == copy.suffix && own.occurrenceCounts() == copy.occurrenceCounts(), [] { return string("build from its own s"); });
+    auto far = [&]<class Tree>(Tree t, const string &name) {
+        for (int c : {INT_MIN, -2, 2, INT_MAX}) { check(t.step(0, c) == -1 && t.step(1, c) == -1, [&] { return name + " step by a symbol outside the alphabet"; }); }
+        check(t.distinctPalindromes() == 4 && t.step(0, -1) > 1 && t.step(t.step(0, 0), -1) > 1, [&] { return name + " with a negative BASE"; });};
+    far(BasicPalindromicTree<3, -1>(vector<int>{-1, 0, -1, 1}), "dense"); far(BasicPalindromicTreeLite<3, -1>(vector<int>{-1, 0, -1, 1}), "Lite dense");
     exhaustive(mode);
     randomCases(mode);
     medium(mode);

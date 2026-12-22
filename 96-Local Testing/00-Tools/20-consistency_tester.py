@@ -474,7 +474,8 @@ class Headers(unittest.TestCase):
         self.one(rel, lite.replace('T e)', 'T id)').replace('e(e)', 'e(id)'), '`TreeLite` initializes `e` from the parameter `id`', **beside)
         self.one(rel, lite.replace('const vector<T> &h', 'const vector<T> &a').replace('tree(h)', 'tree(a)'),
                  '`TreeLite` initializes `tree` from the parameter `a`', **beside)
-        for clause in ('requires std::is_integral_v<int>', 'requires (sizeof(M) > 0)'):
+        for clause in ('requires std::is_integral_v<int>', 'requires (sizeof(M) > 0)', 'requires (sizeof(M) > 0) && std::is_integral_v<int>',
+                       'requires requires(int a) { a + 1; }'):
             constrained = {'02-Data Structures__005-tree.hpp': full.replace('template<typename M>\n', f'template<typename M> {clause}\n')}
             self.assertEqual(self.check(rel, lite, **constrained), (0, []), f'the full type after `{clause}` keeps its parameter h')
         held = {'02-Data Structures__005-tree.hpp': full.replace('template<typename M>', 'struct Inner {\n    int x;\n};\n\ntemplate<typename M>')

@@ -12,17 +12,21 @@ namespace wildcard_detail {
     template<class C> ulng key(C c) {
         if constexpr (std::is_same_v<C, char>) { return uint8_t(c); }
         else { return ulng(c); }}
+    // R: whether text symbol c and pattern symbol p fit
+    template<class C, class P, class W> bool pairs(C c, P p, W wildcard) {
+        ulng x = key(c), y = key(p), w = key(wildcard);
+        return x == y || x == w || y == w;}
     // R: {codes of text, codes of pattern, S}, a pattern symbol its rank in [0, S), another one S, the wildcard -1
     template<class S, class P, class C>
     tuple<vector<lng>, vector<lng>, int> ranks(const S &text, const P &pattern, C wildcard) {
         assert(text.size() < INT_MAX && pattern.size() <= LIMIT / 2);
         vector<ulng> sorted;
         for (auto c : pattern) {
-            if (c != wildcard) { sorted.push_back(key(c)); }}
+            if (key(c) != key(wildcard)) { sorted.push_back(key(c)); }}
         sort(sorted.begin(), sorted.end());
         sorted.erase(unique(sorted.begin(), sorted.end()), sorted.end());
         auto code = [&](auto c) -> lng {
-            if (c == wildcard) { return -1; }
+            if (key(c) == key(wildcard)) { return -1; }
             auto it = lower_bound(sorted.begin(), sorted.end(), key(c));
             return it != sorted.end() && *it == key(c) ? it - sorted.begin() : lng(sorted.size());};
         vector<lng> tc, pc;
@@ -34,7 +38,7 @@ namespace wildcard_detail {
     template<class F, class H> int scan(int from, int end, int m, lng rate, F same, H hit) {
         lng budget = rate * m;
         int i = from;
-        for (; i + m <= end; ++i) {
+        for (; i <= end - m; ++i) {
             int j = 0;
             while (j < m && same(i + j, j)) { ++j; }
             if (j == m && hit(i)) { return i + 1; }
@@ -68,7 +72,8 @@ namespace wildcard_detail {
             intt(sum);}
         // E: hit(i) for each start i >= from with sum zero, ascending, until it is true
         template<class G, class H> void scan(int from, int n, G value, H hit) {
-            for (int l = from; l + m <= n; l += stride()) {
+            for (lng at = from; at + m <= n; at += stride()) {
+                int l = int(at);
                 block(l, n, value);
                 for (int i = 0; i < stride() && l + i + m <= n; ++i) {
                     if (sum[m - 1 + i] == mint(0) && hit(l + i)) { return; }}}}
@@ -122,19 +127,20 @@ namespace wildcard_detail {
 } // namespace wildcard_detail
 
 // T: O(n * log(m + 1)); M: O(n + m)
-// D: n < INT_MAX, m <= 2^22; R: the i, ascending, where pattern fits text[i, i + m), wrong with probability <= 2^(-27)
+// D: n < INT_MAX, m <= 2^22; R: the i, ascending, where pattern fits text[i, i + m), each wrong with chance <= 2^(-27)
 template<class S, class P>
 vector<int> wildcardMatch(const S &text, const P &pattern, typename S::value_type wildcard, ulng seed = CustomHash::rnd) {
     int n = int(text.size()), m = int(pattern.size());
     assert(text.size() < INT_MAX && pattern.size() <= wildcard_detail::LIMIT / 2);
     vector<int> res;
-    if (pattern.size() > wildcard_detail::LIMIT / 2) { return res; } // guard
+    if (text.size() >= INT_MAX || pattern.size() > wildcard_detail::LIMIT / 2) { return res; } // guard
     auto collect = [&](int i) { res.push_back(i); return false; };
-    auto same = [&](int i, int j) { return pattern[j] == wildcard || text[i] == wildcard || pattern[j] == text[i]; };
+    auto same = [&](int i, int j) { return wildcard_detail::pairs(text[i], pattern[j], wildcard); };
     int from = wildcard_detail::scan(0, n, m, wildcard_detail::BUDGET, same, collect);
     if (from + m > n) { return res; }
     auto value = [&](auto c) {
-        return c == wildcard ? mint(0) : mint(1 + CustomHash::splitMix64(seed ^ wildcard_detail::key(c)) % (mint::mod() - 1));};
+        return wildcard_detail::key(c) == wildcard_detail::key(wildcard) ? mint(0)
+               : mint(1 + CustomHash::splitMix64(seed ^ wildcard_detail::key(c)) % (mint::mod() - 1));};
     vector<mint> tv(n);
     vector<vector<mint>> a(3, vector<mint>(m));
     for (int i = from; i < n; ++i) { tv[i] = value(text[i]); }
@@ -152,9 +158,9 @@ vector<int> wildcardMatchDeterministic(const S &text, const P &pattern, typename
     int n = int(text.size()), m = int(pattern.size());
     assert(text.size() < INT_MAX && pattern.size() <= wildcard_detail::LIMIT / 2);
     vector<int> res;
-    if (pattern.size() > wildcard_detail::LIMIT / 2) { return res; } // guard
+    if (text.size() >= INT_MAX || pattern.size() > wildcard_detail::LIMIT / 2) { return res; } // guard
     auto collect = [&](int i) { res.push_back(i); return false; };
-    auto same = [&](int i, int j) { return pattern[j] == wildcard || text[i] == wildcard || pattern[j] == text[i]; };
+    auto same = [&](int i, int j) { return wildcard_detail::pairs(text[i], pattern[j], wildcard); };
     int from = wildcard_detail::scan(0, n, m, wildcard_detail::BUDGET, same, collect);
     if (from + m > n) { return res; }
     auto [tc, pc, sigma] = wildcard_detail::ranks(text, pattern, wildcard);
@@ -167,6 +173,7 @@ vector<int> wildcardMatchDeterministic(const S &text, const P &pattern, typename
 // D: S = the symbols of a segment, a middle one with any of m <= 2^22; R: whether pattern matches the whole text
 inline bool globMatch(string_view text, string_view pattern, char any = '?', char star = '*') {
     assert(text.size() < INT_MAX && pattern.size() < INT_MAX);
+    if (text.size() >= INT_MAX || pattern.size() >= INT_MAX) { return false; } // guard
     int n = int(text.size());
     vector<string_view> seg;
     for (size_t at = 0;;) {
@@ -194,17 +201,17 @@ struct GlobAutomaton {
     explicit GlobAutomaton(string_view pattern, char any = '?', char star = '*') {
         assert(pattern.size() < INT_MAX);
         int k = int(pattern.size() - std::ranges::count(pattern, star)), words = k / 64 + 1;
-        masks = PatternMasks{k, 256, words, vector<ulng>(256 * words)};
+        masks = PatternMasks{k, 256, words, vector<ulng>(lng(256) * words)};
         loops.assign(words, 0);
         vector<ulng> wild(words);
         int i = 0;
         for (char c : pattern) {
             ulng bit = 1ULL << (i & 63);
             if (c == star) { loops[i >> 6] |= bit; continue; }
-            (c == any ? wild[i >> 6] : masks.bits[uint8_t(c) * words + (i >> 6)]) |= bit;
+            (c == any ? wild[i >> 6] : masks.bits[lng(uint8_t(c)) * words + (i >> 6)]) |= bit;
             ++i;}
         for (int x = 0; x < 256; ++x) {
-            for (int w = 0; w < words; ++w) { masks.bits[x * words + w] |= wild[w]; }}
+            for (int w = 0; w < words; ++w) { masks.bits[lng(x) * words + w] |= wild[w]; }}
         reset();}
 
     // E: the empty text

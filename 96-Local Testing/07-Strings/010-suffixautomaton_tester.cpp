@@ -187,7 +187,7 @@ string randomString(int n, const string &alphabet) {
     for (char &c : res) { c = alphabet[nextRandom() % alphabet.size()]; }
     return res;}
 vector<string> probesFor(const string &s, const string &alphabet) {
-    vector<string> res{"", s, s + alphabet[0], string(1, alphabet.back()) + s, string(1, char(alphabet.back() + 1))};
+    vector<string> res{"", s, s + alphabet[0], string(1, alphabet.back()) + s, string(1, char(alphabet.back() + 1)), string(1, char(alphabet[0] - 1))};
     for (int k = 0; k < 6; ++k) { res.push_back(randomString(int(nextRandom() % (s.size() + 3)), alphabet)); }
     for (int k = 0; k < 4 && !s.empty(); ++k) {
         int l = int(nextRandom() % s.size()), len = 1 + int(nextRandom() % (s.size() - l));
@@ -337,9 +337,10 @@ void violated() {
         a.extend('a');
         for (lng k = 0; k < 9; ++k) { check(a.kthSubstringDistinct(k) == pair<int, int>{-1, 0}, [&] { return name + " NDEBUG kthSubstringDistinct before build"; }); }
         if constexpr (requires { a.kthSubstring(1); }) { check(a.kthSubstring(1) == pair<int, int>{-1, 0}, [&] { return name + " NDEBUG kthSubstring before build"; }); }
+        if constexpr (requires { a.occurrences("a"); a.built; }) { check(a.occurrences("a").empty() && a.occurrences("").empty(), [&] { return name + " NDEBUG occurrences before build"; }); }
         a.build();
         check(a.kthSubstringDistinct(0) == pair<int, int>{4, 1}, [&] { return name + " kthSubstringDistinct after build"; });};
-    stale(SuffixAutomaton("bbbb"), "map"); stale(SuffixAutomatonLite("bbbb"), "Lite map");
+    stale(SuffixAutomaton("bbbb"), "map"); stale(SuffixAutomatonDense<26>("bbbb"), "dense26"); stale(SuffixAutomatonLite("bbbb"), "Lite map");
     auto foreign = [&]<class Sam>(Sam a, const string &name) {
         for (char c : {'A', '~', 'd'}) { a.extend(c); }
         check(a.occurrenceCount("a") == 2 && a.occurrenceCount("ab") == 1 && a.occurrenceCount("") == 4 && a.distinctSubstrings() == 5, [&] { return name + " NDEBUG foreign symbols"; });};

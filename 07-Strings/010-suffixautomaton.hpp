@@ -130,6 +130,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicSuffixAutomaton {
     // D: built; R: the starts of p, ascending, 0, ..., n for the empty string
     vector<int> occurrences(string_view p) const {
         assert(built);
+        if (!built) { return {}; } // guard
         int u = findNode(p), m = int(p.size());
         vector<int> res, stack;
         if (u >= 0) { stack.push_back(u); }

@@ -10,10 +10,9 @@ template<class S> pair<vector<int>, int> codesLite(const S &s) {
     vector<int> res;
     for (C c : s) { res.push_back(int(lower_bound(a.begin(), a.end(), c) - a.begin())); }
     return {res, int(a.size())};}
-// T: O(n + upper); M: O(n + upper)
-// D: n = s.size() < INT_MAX, s[i] in [0, upper]; R: the suffix array of s
+// D: n = s.size() < INT_MAX, upper < INT_MAX - 1, s[i] in [0, upper]; R: the suffix array of s
 inline vector<int> saisLite(const vector<int> &s, int upper) {
-    assert(s.size() < INT_MAX && std::ranges::all_of(s, [&](int c) { return 0 <= c && c <= upper; }));
+    assert(s.size() < INT_MAX && upper < INT_MAX - 1 && std::ranges::all_of(s, [&](int c) { return 0 <= c && c <= upper; }));
     int n = int(s.size()), names = 0;
     if (!n) { return {}; }
     vector<int> sa(n), head(upper + 2), at, pos, id(n, -1), sorted;

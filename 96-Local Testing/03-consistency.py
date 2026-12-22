@@ -557,6 +557,13 @@ def declaration(head):
     kind one of 'friend', 'using', 'alias', 'type', 'function', 'data', 'other'; name the declared name where it has one."""
     text = re.sub(r'\s+', ' ', head).strip()
     for pattern in (r'\[\[', r'__attribute__\s*\(\(', r'\btemplate\s*<', r'\brequires\s*\(', r'\balignas\s*\('):
+        if 'requires' in pattern and text.startswith('requires'):  # requires (A<T>) && B<T> struct X
+            depth = 0
+            for m in re.finditer(r'[(\[{]|[)\]}]|\b(?:struct|class|union)\b', text):
+                depth += (m[0] in '([{') - (m[0] in ')]}')
+                if m[0].isalpha() and not depth:
+                    text = text[m.start():]
+                    break
         while m := re.search(pattern, text):
             opener = text[m.end() - 1]
             depth, close = 0, {'[': ']', '(': ')', '<': '>'}[opener]
@@ -565,7 +572,6 @@ def declaration(head):
                 if not depth:
                     break
             text = (text[:m.start()] + ' ' + text[j + 1:]).strip()
-    text = re.sub(r'^requires\b[^(){};=]*?\b(?=(?:struct|class|union)\b)', '', text)  # requires std::is_integral_v<T> struct X
     if not text or re.match(r'static_assert\b', text):
         return 'other', None
     if re.match(r'friend\b', text):

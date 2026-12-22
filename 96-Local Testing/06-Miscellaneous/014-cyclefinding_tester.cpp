@@ -165,6 +165,8 @@ void genericCases(const string &mode) {
         auto equal = [owned = std::make_unique<int>(0)](const int &a, const int &b) mutable { ++*owned; return a == b; };
         auto equality = runCycle(brent, 0, [](const int &x) { return (x + 1) % 3; }, 100, std::move(equal));
         check(equality.found && equality.length == 3, "move-only explicit equality");
+        auto same_state = [owned = std::make_unique<int>(0)](const int &a, const int &b) mutable { ++*owned; return a == b; };
+        checkEqual(orbitTerm(0, [](const int &x) { return (x + 1) % 3; }, 100, std::move(same_state)), 1, "orbitTerm with a move-only equality");
         context = brent ? "Brent nested traversals" : "Floyd nested traversals";
         ulng calls = 0;
         auto nested = runCycle(brent, 0, [&](const int &x) {

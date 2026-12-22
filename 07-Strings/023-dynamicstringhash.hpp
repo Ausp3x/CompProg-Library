@@ -112,6 +112,7 @@ template<int KIND = 0> struct PointUpdateHash {
     void set(int i, uint x) {
         int n = size();
         assert(0 <= i && i < n);
+        if (i < 0 || i >= n) { return; } // guard
         Word d = H::subtract(dynamic_hash_detail::code<KIND>(x), dynamic_hash_detail::code<KIND>(symbols[i]));
         forward.add(i, H::multiply(d, powers[n - 1 - i])); backward.add(i, H::multiply(d, powers[i]));
         symbols[i] = x;}
@@ -182,7 +183,7 @@ template<int KIND = 0> struct SequenceHash : ImplicitTreap<HashMonoid<KIND>> {
         return res;}
     // T: O(n); M: O(n)
     vector<S> leaves(string_view s) const { return leaves(dynamic_hash_detail::bytes(s)); }
-    // T: O(log(P)), O(1) for the ratio made by the constructor; M: O(1)
+    // T: O(1); M: O(1)
     // D: KIND != 1; R: the treap map that sets each symbol to x
     F assignment(uint x) const {
         static_assert(KIND != 1, "B - 1 is not invertible modulo 2^64");
@@ -258,6 +259,6 @@ template<int KIND = 0> struct DequeHash {
 
 protected:
     void grow() {
-        assert(prefix.size() < size_t(INT_MAX));
+        assert(prefix.size() <= size_t(INT_MAX));
         if (powers.size() < prefix.size()) { powers.push_back(H::multiply(powers.back(), base)); }}
 };

@@ -4,9 +4,9 @@
 
 ## Contracts
 
-Every search takes `(pattern, text)` as random-access sequences with `.size() < INT_MAX` (asserted) and returns the starts of all occurrences ascending, overlaps included. The empty pattern occurs at every position `0..n`; a pattern longer than the text has no occurrence. Pattern and text may be different sequence types (`string`, `string_view`, `vector`); symbols are compared with `==`. Inputs are neither retained nor mutated.
+Every search takes `(pattern, text)` as random-access sequences with `.size() < INT_MAX` (asserted) and returns the starts of all occurrences ascending, overlaps included. The empty pattern occurs at every position `0..n`; a pattern longer than the text has no occurrence. Pattern and text may be different sequence types (`string`, `string_view`, `vector`); symbols are compared with `==`, a `char` always as its unsigned byte, so the byte 200 equals the integer 200 and no negative one. Integers of two types compare as `==` converts them, so an `int` -1 equals the largest `uint` and an `lng` -1 does not; `rabinKarp` hashes the converted values. Inputs are neither retained nor mutated.
 
-Coded algorithms (`badCharacterTable`, `boyerMoore`, `horspool`, `sunday`, `dfaSearch`) index a table by symbol. `char` symbols are read as unsigned bytes (default `S = 256`); integral symbols must lie in `[0, S)`, checked once at entry for pattern and text by an O(n + m) assertion outside the loops. Under `NDEBUG` an out-of-range symbol reads outside the table, which is undefined, but every shift stays at least 1, so the searches still end (Internals; `boyerMoore` takes the maximum with a good-suffix shift).
+Coded algorithms (`badCharacterTable`, `boyerMoore`, `horspool`, `sunday`, `dfaSearch`) index a table by symbol. `char` symbols are read as unsigned bytes (default `S = 256`); integral symbols must lie in `[0, S)`, checked once at entry for pattern and text by an O(n + m) assertion outside the loops. Under `NDEBUG` an out-of-range symbol of the pattern gets no table entry (Internals) and one of the text reads outside the table, which is undefined, but every shift stays at least 1, so the searches still end (Internals; `boyerMoore` takes the maximum with a good-suffix shift).
 
 ### naiveSearch
 
@@ -64,6 +64,12 @@ The dispatcher uses `boyerMoore` when pattern and text both have `char` symbols 
 
 `Guard` marks a statement that carries the tag `// guard`, with what it protects.
 
+- `template<class P, class S, class F, class G> void run(const P &p, const S &t, F &f, G scan)`:
+  - Guard, `for (lng i = 0; i <= n && f(int(i)); ++i) {}`: with assertions off, a text of exactly `INT_MAX` symbols would keep an `int` counter at or below `n` forever.
+- `template<class P> vector<int> last(const P &p, int sigma, int len)`:
+  - Guard, `if (int c = code(p[i]); 0 <= c && c < sigma) { res[c] = i; }}`: with assertions off, a pattern symbol outside `[0, S)` would be written outside the table.
+- `template<class S, class F> void twoWayLite(const S &p, const S &t, F f)`:
+  - Guard, `lng j = 0;`: as in `run`, for the empty pattern and a text of `INT_MAX` symbols.
 - `template<class P, class S, class F> void horspool(const P &p, const S &t, int sigma, F f)`:
   - Guard, `for (lng i = 0; i <= n - m; i += lng(1) + skip[code(t[i + m - 1])]) {`: with assertions off, a text symbol outside `[0, S)` reads outside `skip`; an unsigned skip added to 1 in 64 bits still moves the window forward, so the search ends. An `int` shift read there could be 0 or negative.
 - `template<class P, class S, class F> void sunday(const P &p, const S &t, int sigma, F f)`:
@@ -81,17 +87,17 @@ Runner: [`016-string_matching_tester.py`](<../../96-Local Testing/07-Strings/016
 
 | Operation | Coverage |
 |---|---|
-| naiveSearch, rabinKarp, twoWay, firstOccurrence, isSubstring, countOccurrences (both modes) | Every case: exhaustive binary patterns through length 4/5/6 against texts through 7/9/10, and ternary patterns through 3/3/4 against texts through 5/7/6 (quick/full/stress); 2000/8000/20000 random cases (a fifth over 256 bytes, a third periodic, most patterns substrings, some with a foreign last byte), each also as `int`, extreme-`lng` and 5-symbol vectors; `rabinKarp` with the default and a per-case seed; the disjoint count against greedy selection over the brute list. |
+| naiveSearch, rabinKarp, twoWay, firstOccurrence, isSubstring, countOccurrences (both modes) | Every case: exhaustive binary patterns through length 4/5/6 against texts through 7/9/10, and ternary patterns through 3/3/4 against texts through 5/7/6 (quick/full/stress); 2000/8000/20000 random cases (a fifth over 256 bytes, a third periodic, most patterns substrings, some with a foreign last byte), each also as `int`, extreme-`lng` and 5-symbol vectors; `mixedTypes()`: 500/5000 rounds of `char` beside `int` with bytes above 127 and negative integers; `rabinKarp` with the default and a per-case seed; the disjoint count against greedy selection over the brute list. |
 | rabinKarp verification | Symbols `5` and `5 + (2^61 - 1)` as `lng`: every window collides, so only verification separates them. |
 | boyerMoore, horspool, sunday, dfaSearch (both overloads) | Every coded case (bytes with `S = 100` exhaustive and `S = 256` random, ints, 5-symbol vectors with `S = 5`), and `boyerMoore` at the default `S = 256` on every byte case; large unary hit and miss, period-3 and random binary texts (`n = 10^5/10^6/10^6`, `m = 2000/20000/20000`) against `kmpOccurrences`, with verified `rabinKarp` there only when `hits * m <= 10^8` (its documented worst case). |
 | badCharacterTable | Every coded case at `len = m, m - 1, m / 2` and the default, against a brute last-occurrence scan. |
 | goodSuffixTable | Every coded case against the brute strong good-suffix definition; `res[0]` against `prefixPeriod(prefixFunction(p))`. |
 | Linear worst case | Unary hit (`n - m + 1` occurrences) and unary miss with `m = 20000`, `n = 10^6` for boyerMoore, twoWay, dfaSearch and the dispatcher (`countOccurrences`). |
-| Lite forms: rabinKarpLite, firstOccurrenceLite, isSubstringLite, countOccurrencesLite | On every case of the full operations against the brute list, `rabinKarpLite` with the default and a per-case seed, the disjoint count against the greedy selection; the large texts against `KmpMatcher` |
+| Lite forms: rabinKarpLite, firstOccurrenceLite, isSubstringLite, countOccurrencesLite | On every case of the full operations against the brute list, `rabinKarpLite` with the default and a per-case seed, the disjoint count against the greedy selection; the large texts against `kmpOccurrences` |
 
 Checked builds run five precondition probes: a pattern symbol and a text symbol outside `[0, S)`, `badCharacterTable` with `len > m`, and a DFA text symbol and pattern symbol outside the alphabet.
 
-The build without assertions also runs `violated()`: `boyerMoore`, `horspool` and `sunday` on texts with symbols one past the alphabet end, with ascending starts inside the text.
+The build without assertions also runs `violated()`: `boyerMoore`, `horspool` and `sunday` on texts with symbols one past the alphabet end, with ascending starts inside the text; pattern symbols outside the alphabet; and `mixedTypes()` there compares `int`, `short`, `uint` and `ulng` symbols.
 
 ## Commands and Results
 
@@ -99,33 +105,33 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: `twoWayLite` with an empty pattern, a valid input, formed an iterator before the text of the pattern, which is undefined and aborts under `_GLIBCXX_DEBUG`; and `horspool` and `sunday` on a symbol outside the alphabet, which never ended with assertions off, with their `NDEBUG` test.
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: on a `char` sequence beside an integer one, `rabinKarp` and `dfaSearch` read a byte above 127 as unsigned and the other searches as signed, so their answers differed; now every search reads the unsigned byte, tested on mixed types. The review of that fix found `rabinKarp` alone missing `int` -1 beside the `uint` 2^32 - 1, equal under `==`: it now hashes the converted values, tested. With assertions off, a pattern symbol outside the alphabet is no longer written outside the table, and the empty pattern ends on a text of `INT_MAX` symbols (checked by hand on a mapped zero file, 2^31 starts). `goodSuffix` drops a test that always held.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `016-string_matching full g++` | PASS, 3 configurations, each with 228,449 cases and 5,813,494 checks at most; 5 assertion probes; `MEMORY peak=1028MB` |
-| `016-string_matching full g++-14` | PASS, 3 configurations, each with 228,449 cases and 5,813,494 checks at most; 5 assertion probes; `MEMORY peak=1063MB` |
-| `016-string_matching stress` | PASS, 3 configurations, each with 474,222 cases and 12,021,881 checks at most; 5 assertion probes; `MEMORY peak=589MB` |
+| `016-string_matching full g++` | PASS, 3 configurations, each with 233,449 cases and 5,888,813 checks at most; 5 assertion probes; `MEMORY peak=1040MB` |
+| `016-string_matching full g++-14` | PASS, 3 configurations, each with 233,449 cases and 5,888,813 checks at most; 5 assertion probes; `MEMORY peak=1053MB` |
+| `016-string_matching stress` | PASS, 3 configurations, each with 479,222 cases and 12,097,200 checks at most; 5 assertion probes; `MEMORY peak=603MB` |
 | `016-string_matching coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 12 names measured, 4 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Search timings of the new skip table against the old header (2026-12-22, `-O2 -DNDEBUG`, GCC 16.2.1, 4,000,000 symbols, the least of 15 runs, beside other sessions): `horspool` 4 to 21% and `sunday` 6 to 26% faster, `boyerMoore` unchanged.
-
-Coverage run (2026-12-22, header blob `cf8409b9a680`; `05-testing.md`, Coverage), the stage `016-string_matching coverage` of the run above:
+Coverage run (2026-12-23, header blob `0f29400dc2f7`; `05-testing.md`, Coverage), the stage `016-string_matching coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/016-string_matching_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 163 lines with a counter in 2 builds, none never executed; Lite form: 52 lines with a counter in 2 builds, none never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 164 lines with a counter in 2 builds, none never executed; Lite form: 53 lines with a counter in 2 builds, none never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/016-string_matching_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 78 branches, 18 with an outcome never taken; Lite form: 26 branches, none with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 79 branches, 17 with an outcome never taken; Lite form: 26 branches, none with an outcome never taken
 ```
 
-Coverage run (2026-12-22, lite blob `f39388dfdbc1`), the same stage, for `016-string_matching_lite.hpp`.
+Coverage run (2026-12-23, lite blob `b85dd97bc6aa`), the same stage, for `016-string_matching_lite.hpp`.
 
-- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 18, 122, 149, 151, 156, 161, 166, 171, 184; line 12, the terms of `coded`, called only in assertions: a symbol outside the alphabet fails the assertion; line 41, `gs[j] == m` in `goodSuffix`: `j` only grows over the whole loop, so each entry is still the initial `m`; lines 47, 59, 80, 85, 124, 127, `!f(...)` in `naive`, `rabinKarp`, `horspool`, `sunday` and `dfa`: a constant of the instantiation, since only the search for the first occurrence stops early, and it runs `best`.
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 19, 124, 151, 153, 158, 163, 168, 173, 186; line 13, the terms of `coded`, called only in assertions: a symbol outside the alphabet fails the assertion; lines 48, 61, 82, 87, 126, 129, `!f(...)` in `naive`, `rabinKarp`, `horspool`, `sunday` and `dfa`: a constant of the instantiation, since only the search for the first occurrence stops early, and it runs `best`.
 - Lite form, lines never run and branch outcomes never taken: none.
 
 Earlier runs:
@@ -209,3 +215,4 @@ Search aliases (SUP24, grab --find): 字符串匹配, Boyer–Moore 算法, 模�
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

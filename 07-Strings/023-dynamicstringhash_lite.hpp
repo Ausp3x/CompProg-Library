@@ -63,6 +63,7 @@ struct PointUpdateHashLite {
     void set(int i, uint x) {
         int n = size();
         assert(0 <= i && i < n);
+        if (i < 0 || i >= n) { return; } // guard
         ulng d = sub61Lite(ulng(x) + 1, ulng(symbols[i]) + 1), f = mul61Lite(d, powers[n - 1 - i]), g = mul61Lite(d, powers[i]);
         symbols[i] = x;
         for (++i; i <= n; i += i & -i) { forward[i] = add61Lite(forward[i], f); backward[i] = add61Lite(backward[i], g); }}

@@ -28,8 +28,8 @@ template<class G, class H> void correlateLite(vector<vector<ulng>> rows, int fro
     if (to - from < m || m > 1 << 22) { return; } // guard
     int len = min(int(std::bit_ceil(uint(min(lng(to - from), lng(8) * m)))), 1 << 23);
     for (auto &a : rows) { reverse(a.begin(), a.end()); a.resize(len); nttLite(a, false); }
-    for (int l = from; l <= to - m; l += len - m + 1) {
-        int cnt = min(len, to - l);
+    for (lng at = from; at <= to - m; at += len - m + 1) {
+        int l = int(at), cnt = min(len, to - l);
         vector<ulng> sum(len), b(len);
         for (int r = 0; r < int(rows.size()); ++r) {
             for (int i = 0; i < len; ++i) { b[i] = i < cnt ? value(r, l + i) : 0; }

@@ -63,7 +63,11 @@ void selectCase(const vector<lng> &a, const vector<lng> &b, int k, int seeds = 2
     for (ulng seed : {test_seed + ulng(cases), ~(test_seed + ulng(cases))}) {
         if (seeds-- > 0) {
             checkSelection(zeroOneFractionalSelect(a, b, k, seed), a, b, best, k, 0);
-            checkSelection(zeroOneFractionalSelectLite(a, b, k, seed), a, b, best, k, 0);}}}
+            checkSelection(zeroOneFractionalSelectLite(a, b, k, seed), a, b, best, k, 0);
+            auto narrow = [](const vector<lng> &v) { return std::ranges::all_of(v, [](lng x) { return INT_MIN <= x && x <= INT_MAX; }); };
+            if (narrow(a) && narrow(b)) {
+                vector<int> c(a.begin(), a.end()), d(b.begin(), b.end());
+                checkSelection(zeroOneFractionalSelectLite(c, d, k, seed), a, b, best, k, 0);}}}}
 // Optimality certificate: at t = num / den the k largest keys a - t * b sum to exactly zero; a second seed must reach the same ratio.
 template<class F>
 void certified(const vector<lng> &a, const vector<lng> &b, int k, F select) {
@@ -180,6 +184,8 @@ void regressionCases() {
     lng big = lng(1) << 59, top = lng(1) << 61;
     // Both sums exactly 2^62 - 1, the largest values in the domain.
     selectCase({top - 1, top}, {top, top - 1}, 1); selectCase({-top, top - 1, 0}, {1, top - 1, top - 1}, 2);
+    knapsackCase({top - 1, top}, {top, top - 1}, 3); knapsackCase({-top, top - 1, 0}, {1, top - 1, top - 1}, 1000);
+    selectCase({INT_MIN, INT_MAX, 5, INT_MIN}, {INT_MAX, 1, INT_MAX - 1, 2}, 2);
     // Near the documented bound: sum |a| < 2^62 and sum b < 2^62.
     selectCase({big, -big, big - 1, 3}, {big, 1, big - 3, 7}, 2);
     selectCase({big, big, big}, {1, big, 2}, 2);
@@ -333,12 +339,12 @@ int main(int argc, char **argv) {
             if (probe == "select-weight") { zeroOneFractionalSelect({1, 2}, {1, 0}, 1); }
             if (probe == "select-sum") { zeroOneFractionalSelect({lng(1) << 61, lng(1) << 61}, {1, 1}, 1); }
             if (probe == "select-weight-sum") { zeroOneFractionalSelect({1, 1}, {lng(1) << 61, lng(1) << 61}, 1); }
-            if (probe == "lite-k-zero") { zeroOneFractionalSelectLite({1}, {1}, 0); }
-            if (probe == "lite-k-large") { zeroOneFractionalSelectLite({1}, {1}, 2); }
-            if (probe == "lite-size") { zeroOneFractionalSelectLite({1, 2}, {1}, 1); }
-            if (probe == "lite-weight") { zeroOneFractionalSelectLite({1, 2}, {1, 0}, 1); }
-            if (probe == "lite-sum") { zeroOneFractionalSelectLite({lng(1) << 61, lng(1) << 61}, {1, 1}, 1); }
-            if (probe == "lite-weight-sum") { zeroOneFractionalSelectLite({1, 1}, {lng(1) << 61, lng(1) << 61}, 1); }
+            if (probe == "lite-k-zero") { zeroOneFractionalSelectLite<lng>({1}, {1}, 0); }
+            if (probe == "lite-k-large") { zeroOneFractionalSelectLite<lng>({1}, {1}, 2); }
+            if (probe == "lite-size") { zeroOneFractionalSelectLite<lng>({1, 2}, {1}, 1); }
+            if (probe == "lite-weight") { zeroOneFractionalSelectLite<lng>({1, 2}, {1, 0}, 1); }
+            if (probe == "lite-sum") { zeroOneFractionalSelectLite<lng>({lng(1) << 61, lng(1) << 61}, {1, 1}, 1); }
+            if (probe == "lite-weight-sum") { zeroOneFractionalSelectLite<lng>({1, 1}, {lng(1) << 61, lng(1) << 61}, 1); }
             if (probe == "ratio-bound") { ratioKnapsack({1}, {1}, 0); }
             if (probe == "ratio-bound-max") { ratioKnapsack({1}, {1}, INT_MAX); }
             if (probe == "ratio-size") { ratioKnapsack({1}, {1, 2}, 1); }

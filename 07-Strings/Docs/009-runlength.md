@@ -27,7 +27,7 @@ Symbols are equal exactly when `==` says so (user decision 2026-11-14). For floa
 | `pushBack(x,count=1)` | Appends `count` copies of `x`: extends the last run when its symbol equals `x`, otherwise appends a run; `count = 0` changes nothing. `x` is taken by `const T &` and may refer into `runs`, since libstdc++ `emplace_back` copies it before reallocating. Precondition `0 <= count <= INT64_MAX - length()`. O(1) amortized. |
 | `popBack(count=1)` | Removes the last `count` symbols, deleting each run it empties and shortening the last one it reaches. Precondition `0 <= count <= length()`, asserted, no return value: a count past the length aborts at the bad call, where suisen's clamp would continue silently; a caller wanting the clamp writes `popBack(min(k, length()))` (user decision 2026-11-14). One call costs O(1 + runs removed), O(1) amortized, since each run is removed at most once after the `pushBack` that created it. |
 
-Under `NDEBUG` a negative count changes nothing and a pop past the length empties the encoder, so `length()` stays the sum of the counts (Internals).
+Under `NDEBUG` a push of a negative count or of one that would take `length()` past `INT64_MAX` changes nothing, a negative pop neither, and a pop past the length empties the encoder, so `length()` stays the sum of the counts (Internals).
 
 Correctness: the encoder starts a run exactly at the first symbol or at a change between adjacent symbols, so each count is the length of a maximal constant interval and the intervals partition the source; counts are tested against the cap before incrementing. Size validation keeps a partial sum `0 <= n <= max_size` and accepts a positive count only if `count <= max_size - n`, so the subtraction and the addition are representable and every rejection precedes expansion. Decoding appends the validated copies and spans accumulate the same lengths; the span temporary preserves unread input under aliasing. `RunLengthEncoder` keeps `runs` the maximal encoding of the current sequence and `n` its length: a positive `pushBack` extends a last run equal to `x` or appends a differing run; `popBack` takes `min(count, last count)` per step and deletes emptied runs, and a prefix of a maximal encoding with its last run shortened stays maximal; the sequence constructor starts from `runLengthEncode`'s maximal encoding with total `s.size()`. These arguments use only equality and copying, so they hold whenever `==` is an equivalence; for floating-point `==` they describe the runs `==` defines.
 
@@ -42,7 +42,7 @@ Encoding must read every symbol, size validation every run and decoding must wri
 `Guard` marks a statement that carries the tag `// guard`, with what it protects.
 
 - `void pushBack(const T &x, lng count = 1)`:
-  - Guard, `if (count <= 0) { return; }`: 0 adds no run; with assertions off, a negative count adds nothing instead of a negative run.
+  - Guard, `if (count <= 0 || count > std::numeric_limits<lng>::max() - n) { return; }`: 0 adds no run; with assertions off, a negative count adds nothing instead of a negative run, and a count that would overflow `n` adds nothing.
 - `void popBack(lng count = 1)`:
   - Guard, `count = std::clamp(count, lng(0), n);`: with assertions off, a count outside `[0, length()]` is clamped, so the loop never reads `back()` of an empty vector and `length()` stays the sum of the counts.
 
@@ -65,7 +65,7 @@ Runner: `96-Local Testing/07-Strings/009-runlength_tester.py`. Quick, full and s
 | runLengthSpans: spans and aliasing | Expected source-boundary spans, direct external-run positions, successful and failed input/output span aliases, and successful and failed output aliases into an input count for size queries. |
 | Alphabet and size domains | Empty and singleton inputs; the full byte alphabet with embedded NUL and high bytes; a string-view source; signed and unsigned integer extremes through 64 bits; `vector<bool>`, `vector<string>` and `vector<pair<int, int>>` fixtures, and every random source case mapped to strings and to pairs; floating symbols `0.0, -0.0, NaN, NaN, 1.5` (separate NaN runs, signed zero merged keeping `+0.0`, decoded sign); 200,000-symbol unary and alternating inputs; a `ReportedSizeSequence` reporting `size() = INT_MAX` with two stored symbols, which the encoder accepts. Other symbol types run the same copy-and-equality algorithm without separate fixtures. |
 | RunLengthEncoder: ctor, pushBack, popBack, length | Every sequence of `pushBack` (symbols 0/1, counts 0..2) and `popBack` (every count 1..length) through 4/6/7 operations in quick/full/stress, plus 300/4,000/20,000 random sequences of up to 39 operations over three symbols, replayed with string symbols. After each operation `length()` is checked against a vector oracle, `runs` against the boundary oracle, `runLengthDecode(runs)` against the vector, `RunLengthEncoder<T>(vector)` and the deduced `RunLengthEncoder(vector)` against the oracle and length, and `enc = {}` clears. Also: default arguments; `popBack(0)` and `pushBack(x, 0)` on an empty encoder and `popBack(0)` on a nonempty one; a push after a pop into a shortened run; `char`, `bool`, `unsigned char`, `int`, `lng`, `ulng`, `string` and `pair<int, int>` symbols, each also built from a three-symbol vector; deduced construction from a string with embedded NUL and explicit construction from a string view; `pushBack` of a symbol read from `runs` across a reallocation (`shrink_to_fit` first) and with a count read from `runs`; `INT64_MAX` length in one run and over three runs with bulk pops across runs; 10,000/200,000/1,000,000 unit pushes and pops and one bulk pop of the whole sequence. |
-| Preconditions | Ten checked-build assertion probes: oversized source, negative encode, size, decode and span caps, negative push count, push past `INT64_MAX`, negative pop count, pop past the length, and an encoder built from an oversized source. The build without assertions also runs `violated()`: negative counts and a pop past the length, with `length()` and `runs` after each. |
+| Preconditions | Ten checked-build assertion probes: oversized source, negative encode, size, decode and span caps, negative push count, push past `INT64_MAX`, negative pop count, pop past the length, and an encoder built from an oversized source. The build without assertions also runs `violated()`: negative counts, a push that would take the length past `INT64_MAX` and a pop past the length, with `length()` and `runs` after each. |
 | `<<` and `debugView` of RunLengthEncoder | `printing()`: literal text of `<<` and of the hook for an empty encoder, `char` and negative `int` symbols |
 
 ## Commands and Results
@@ -74,18 +74,20 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the guards of `pushBack` and `popBack`, with their `NDEBUG` test (`popBack` past the length left a negative length).
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`, the full and stress runs `SUP35-str3`, after the tester came to build its labels only on a failure; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: with assertions off, `pushBack` ignores a count that would take `length()` past `INT64_MAX`; the contract line of `runLengthSize`.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07a`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `009-runlength full g++` | PASS, 3 configurations, each with 5,623,371 checks at most; 10 assertion probes; `MEMORY peak=1432MB` |
-| `009-runlength full g++-14` | PASS, 3 configurations, each with 5,623,371 checks at most; 10 assertion probes; `MEMORY peak=1505MB` |
-| `009-runlength stress` | PASS, 3 configurations, each with 54,046,847 checks at most; 10 assertion probes; `MEMORY peak=875MB` |
+| `009-runlength full g++` | PASS, 3 configurations, each with 5,623,373 checks at most; 10 assertion probes; `MEMORY peak=1430MB` |
+| `009-runlength full g++-14` | PASS, 3 configurations, each with 5,623,373 checks at most; 10 assertion probes; `MEMORY peak=1439MB` |
+| `009-runlength stress` | PASS, 3 configurations, each with 54,046,849 checks at most; 10 assertion probes; `MEMORY peak=907MB` |
 | `009-runlength coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 9 names measured, none over 88 lines |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `1df9656bade2`; `05-testing.md`, Coverage), the stage `009-runlength coverage` of the run above:
+Coverage run (2026-12-23, header blob `20d119f2b3d2`; `05-testing.md`, Coverage), the stage `009-runlength coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -93,7 +95,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 gcov -b -c --json-format --stdout <counts of each build>   # header: 56 lines with a counter in 2 builds, 1 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/009-runlength_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 24 branches, 4 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 25 branches, 4 with an outcome never taken
 ```
 
 - Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 9, 24, 73, 80; line 65, the defaulted constructor, which the compiler generates.
@@ -159,3 +161,4 @@ Search aliases (SUP24, grab --find): 游程编码, 行程编码, 行程长度编
 - 2026-11-14: `/finish ST19`: audit found 2 medium and 3 low findings, all fixed; user decisions: `ctor (sequence)` with a deduction guide, `popBack` keeps its assert, the whole row widened to `std::equality_comparable` symbols, `length()` keeps its name; the diff review's 3 low findings fixed (copy constraint, constructor domain comment, aliasing test); full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-14: tests added: the source of size exactly `INT_MAX`.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

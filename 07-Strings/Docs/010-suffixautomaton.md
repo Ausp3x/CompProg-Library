@@ -43,6 +43,8 @@ Correctness: the construction is the standard online algorithm (Blumer et al.). 
 
 - `void extend(char c)`:
   - Guard, `if (x < 0 || x >= A) { return; }`: with assertions off, a byte outside the dense alphabet is ignored instead of written outside the row.
+- `vector<int> occurrences(string_view p) const`:
+  - Guard, `if (!built) { return {}; }`: with assertions off, the child lists of an automaton extended since `build()` do not cover its new states, and the walk would read past them and push without end.
 - `pair<int, int> kth(lng k, bool multi) const`:
   - Guard, `if (!built || k < 0 || k >= w[0] - !multi) { return {-1, 0}; }`: with assertions off, the counts of an automaton extended since `build()` do not cover its new states, and the walk would never end; `!built` answers `{-1, 0}`.
 - `BasicSuffixAutomatonLite::extend`: as `BasicSuffixAutomaton::extend`.
@@ -72,7 +74,7 @@ Runner: [010-suffixautomaton_tester.py](<../../96-Local Testing/07-Strings/010-s
 | `shortestAbsentString` | Length-ordered lexicographic enumeration over the alphabet (dense `S = 2, 3, 26`, map over all 256 bytes); a text containing all 256 bytes (two-byte answer); large unary texts. |
 | `suffixLinkTree` | Children sorted, each edge a link with increasing `len`, `V - 1` edges. |
 | Alphabets and variants | Dense `S = 2 ('a')`, `S = 3 ('a', 'x')`, `S = 26`; map with NUL, 0x01, 0x7f, 0x80, 0xff. |
-| Preconditions | Thirteen checked subprocesses require an assertion `SIGABRT`: a byte outside the dense alphabet, and each `build()`-dependent query on an unbuilt or extended-after-build automaton; the Lite form a byte outside the alphabet, and `occurrenceCount` and `kthSubstringDistinct` after an `extend`. The build without assertions also runs `violated()`: both kth queries on a stale automaton, and dense symbols outside the alphabet, then the valid answers, on the full type and the Lite form. |
+| Preconditions | Thirteen checked subprocesses require an assertion `SIGABRT`: a byte outside the dense alphabet, and each `build()`-dependent query on an unbuilt or extended-after-build automaton; the Lite form a byte outside the alphabet, and `occurrenceCount` and `kthSubstringDistinct` after an `extend`. The build without assertions also runs `violated()`: `occurrences` and both kth queries on a stale automaton, and dense symbols outside the alphabet, then the valid answers, on the full type and the Lite form. |
 | Large and adversarial | Unary, random binary, random 26-letter and Fibonacci texts of 3,000/200,000/700,000 bytes (quick/full/stress) against `SuffixArray`, map and dense. |
 | `<<` and `debugView` of BasicSuffixAutomaton and Node | `printing()`: literal text of `<<` and of the hook for the map and the dense layout: the empty automaton, `abb` (with a clone) before and after `build` |
 | Lite forms: BasicSuffixAutomatonLite (SuffixAutomatonLite, SuffixAutomatonDenseLite), distinctSubstringsOnlineLite | The full type's checks (`verify`) of states, `extend`, `step`, `findNode`, occurrences and first starts, distinct counts and `kthSubstringDistinct`, map and dense, on the same texts; the large texts against the full type; the hooks against literal text |
@@ -83,34 +85,34 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the guards of `extend` and `kth` in both forms, with their `NDEBUG` test (`kth` on a stale automaton never ended).
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`, the full and stress runs `SUP35-str3`, after the tester came to build its labels only on a failure; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: the guard of `occurrences` on a stale automaton, which read out of bounds and could push without end with assertions off; the tester asks for a symbol below the alphabet.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07a`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `010-suffixautomaton full g++` | PASS, 3 configurations, each with 16,164 cases and 7,684,734 checks at most; 13 assertion probes; `MEMORY peak=1607MB` |
-| `010-suffixautomaton full g++-14` | PASS, 3 configurations, each with 16,164 cases and 7,684,734 checks at most; 13 assertion probes; `MEMORY peak=1593MB` |
-| `010-suffixautomaton stress` | PASS, 3 configurations, each with 54,408 cases and 30,802,425 checks at most; 13 assertion probes; `MEMORY peak=1331MB` |
+| `010-suffixautomaton full g++` | PASS, 3 configurations, each with 16,164 cases and 7,757,927 checks at most; 13 assertion probes; `MEMORY peak=1607MB` |
+| `010-suffixautomaton full g++-14` | PASS, 3 configurations, each with 16,164 cases and 7,757,927 checks at most; 13 assertion probes; `MEMORY peak=1609MB` |
+| `010-suffixautomaton stress` | PASS, 3 configurations, each with 54,408 cases and 31,049,045 checks at most; 13 assertion probes; `MEMORY peak=1322MB` |
 | `010-suffixautomaton coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 28 names measured, 27 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-The ASan-UBSan stress run took 450 s of its 720 s limit beside other work (load average over 20), 610 s before the tester came to build its labels only on a failure; that change saves 22% of the processor time of the sanitized full run.
-
-Coverage run (2026-12-22, header blob `4768e01a4dee`; `05-testing.md`, Coverage), the stage `010-suffixautomaton coverage` of the run above:
+Coverage run (2026-12-23, header blob `3370f256ada1`; `05-testing.md`, Coverage), the stage `010-suffixautomaton coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 202 lines with a counter in 2 builds, none never executed; Lite form: 62 lines with a counter in 2 builds, none never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 203 lines with a counter in 2 builds, none never executed; Lite form: 62 lines with a counter in 2 builds, none never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 93 branches, 10 with an outcome never taken; Lite form: 36 branches, 3 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 94 branches, 10 with an outcome never taken; Lite form: 36 branches, 2 with an outcome never taken
 ```
 
-Coverage run (2026-12-22, lite blob `f20fb25967f0`), the same stage, for `010-suffixautomaton_lite.hpp`.
+Coverage run (2026-12-23, lite blob `f20fb25967f0`), the same stage, for `010-suffixautomaton_lite.hpp`.
 
-- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 57, 110, 124, 128, 132, 145, 198, 218, 262; line 266, the exit of the loop over the transitions in `kth`: `k` is below the count of the state, the sum over its transitions, so one of them takes it.
-- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 66, 72; line 28, the guard of `extend` in the Lite form for a byte below `BASE`, reached only past a violated precondition; the test of foreign symbols takes its other side.
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 57, 110, 124, 128, 132, 146, 199, 219, 263; line 267, the exit of the loop over the transitions in `kth`: `k` is below the count of the state, the sum over its transitions, so one of them takes it.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 66, 72.
 
 Earlier runs:
 
@@ -170,3 +172,4 @@ Search aliases (SUP24, grab --find): SAM (suffix automaton, 后缀自动机); �
 - 2026-11-07: SUP24 follow-up added Chinese search aliases: OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

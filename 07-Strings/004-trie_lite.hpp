@@ -43,23 +43,26 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrieLite {
     lng countPrefix(string_view s) const { int u = findNode(s); return u < 0 ? 0 : nodes[u].pass; }
     bool search(string_view s) const { return count(s) != 0; }
 
-    // D: k > 0, the bytes of s in the alphabet; E: k copies more of s
+    // D: k > 0, size() + k < 2^63, the bytes of s in the alphabet; E: k copies more of s
     void insert(string_view s, lng k = 1) {
+        bool ok = k > 0 && size() <= std::numeric_limits<lng>::max() - k
+                  && std::ranges::all_of(s, [](uint8_t c) { return !S || (BASE <= c && c < BASE + S); });
+        assert(ok);
+        if (!ok) { return; } // guard
         int u = 0;
         nodes[u].pass += k;
         for (char c : s) {
             int v = step(u, c);
             if (v < 0) {
-                int x = uint8_t(c) - BASE;
-                assert(S == 0 || (0 <= x && x < S));
                 v = newNode();
-                if (S == 0 || (0 <= x && x < S)) { nodes[u].next[uint8_t(x)] = v; }} // guard
+                nodes[u].next[uint8_t(c) - BASE] = v;}
             u = v;
             nodes[u].pass += k;}
         nodes[u].terminal += k;}
     // D: k > 0; E: k copies fewer of s; N: false when s has fewer, nothing changed
     bool erase(string_view s, lng k = 1) {
         assert(k > 0);
+        if (k <= 0) { return false; } // guard
         if (int u = findNode(s); u < 0 || nodes[u].terminal < k) { return false; }
         vector<int> path{0};
         for (char c : s) { path.push_back(step(path.back(), c)); }

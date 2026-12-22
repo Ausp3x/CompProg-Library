@@ -260,9 +260,10 @@ void printing() {
 // Violated preconditions of the guards: no write past a dense row, and the later valid calls keep their answers.
 void violated() {
     auto run = [&]<class Tree>(Tree t, const string &name) {
-        t.insert("ab"); t.insert("a~"); t.insert("A"); t.insert("ba");
-        check(t.count("ab") == 1 && t.countPrefix("a") == 2 && t.count("ba") == 1 && t.count("A") == 0 && t.countPrefix("b") == 1, name + " NDEBUG foreign symbols");
-        check(!t.erase("bb", 0) && !t.erase("bb", -1) && t.count("ba") == 1, name + " NDEBUG erase of k <= 0 copies");};
+        t.insert("ab"); t.insert("a~"); t.insert("A"); t.insert("ba"); t.insert("ab", -1); t.insert("ba", 0); t.insert("a", LLONG_MAX - 1);
+        check(t.size() == 2 && t.count("ab") == 1 && t.countPrefix("a") == 1 && t.count("ba") == 1 && t.count("A") == 0 && t.countPrefix("b") == 1, name + " NDEBUG foreign symbols and counts");
+        check(!t.erase("bb", 0) && !t.erase("bb", -1) && !t.erase("ba", 0) && !t.erase("ba", -1) && t.count("ba") == 1 && t.size() == 2, name + " NDEBUG erase of k <= 0 copies");
+        check(t.erase("ab") && t.erase("ba") && !t.size() && t.count("ab") == 0, name + " NDEBUG valid erases after them");};
     run(TrieDense<2, 'a'>(), "dense2"); run(TrieDenseLite<2, 'a'>(), "Lite dense2");
     cout << "PASS NDEBUG foreign symbols and counts\n";}
 #endif
@@ -286,6 +287,8 @@ int main(int argc, char **argv) {
         if (invalid == "dense-symbol-low") { dense.insert("a`"); }
         if (invalid == "lite-symbol-high") { TrieDenseLite<2, 'a'>().insert("abc"); }
         if (invalid == "lite-symbol-low") { TrieDenseLite<2, 'a'>().insert("a`"); }
+        if (invalid == "lite-insert-negative") { TrieLite().insert("a", -1); }
+        if (invalid == "lite-overflow") { TrieLite t; t.insert("a", std::numeric_limits<lng>::max()); t.insert("b"); }
         if (invalid == "lite-erase-zero") { TrieLite().erase("zq", 0); }
         if (invalid == "lite-erase-negative") { TrieLite().erase("zq", -1); }
         if (invalid == "dense-overflow") { dense.insert("a", std::numeric_limits<lng>::max()); dense.insert("b"); }

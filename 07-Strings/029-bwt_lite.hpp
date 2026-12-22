@@ -10,10 +10,9 @@ template<class S> pair<vector<int>, int> codesLite(const S &s) {
     vector<int> res;
     for (C c : s) { res.push_back(int(lower_bound(a.begin(), a.end(), c) - a.begin())); }
     return {res, int(a.size())};}
-// T: O(n + upper); M: O(n + upper)
-// D: n = s.size() < INT_MAX, s[i] in [0, upper]; R: the suffix array of s
+// D: n = s.size() < INT_MAX, upper < INT_MAX - 1, s[i] in [0, upper]; R: the suffix array of s
 inline vector<int> saisLite(const vector<int> &s, int upper) {
-    assert(s.size() < INT_MAX && std::ranges::all_of(s, [&](int c) { return 0 <= c && c <= upper; }));
+    assert(s.size() < INT_MAX && upper < INT_MAX - 1 && std::ranges::all_of(s, [&](int c) { return 0 <= c && c <= upper; }));
     int n = int(s.size()), names = 0;
     if (!n) { return {}; }
     vector<int> sa(n), head(upper + 2), at, pos, id(n, -1), sorted;
@@ -48,8 +47,9 @@ inline vector<int> saisLite(const vector<int> &s, int upper) {
     return sa;}
 
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
-// D: S = string or a vector of integers; R: the starts of the rotations of s, sorted, equal ones ascending
+// D: S = string or an integer vector, n = s.size() < 2^30; R: the starts of the rotations, sorted, equal ones ascending
 template<class S> vector<int> sortCyclicRotationsLite(const S &s) {
+    assert(s.size() < 1 << 30);
     auto [codes, k] = codesLite(s);
     int n = int(codes.size());
     if (!n) { return {}; }
@@ -61,10 +61,10 @@ template<class S> vector<int> sortCyclicRotationsLite(const S &s) {
     codes.resize(p);
     for (int i = 0; i < p; ++i) { codes.push_back(codes[i]); }
     for (int i : saisLite(codes, k - 1)) {
-        for (int j = i; i < p && j < n; j += p) { res.push_back(j); }}
+        for (lng j = i; i < p && j < n; j += p) { res.push_back(int(j)); }} // guard
     return res;}
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
-// D: as sortCyclicRotationsLite, sentinel not in s; R: the last column of the sorted rotations of s + sentinel
+// D: n = s.size() < INT_MAX, sentinel not in s; R: the last column of the sorted rotations of s + sentinel
 template<class S> S bwtLite(const S &s, typename S::value_type sentinel) {
     auto [codes, k] = codesLite(s);
     S res(s.size() + 1, sentinel);

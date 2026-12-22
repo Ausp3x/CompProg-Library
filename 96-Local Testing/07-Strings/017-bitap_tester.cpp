@@ -254,6 +254,28 @@ void printing() {
     BitsetText b(vector<int>{1, 0, 1}, 2);
     same("BitsetText <<", printOf(b), "1 0 1"); same("BitsetText hook", viewOf(b), "text: {1, 0, 1}\nsigma: 2\nbits: {2, 5}\n");}
 
+#ifdef NDEBUG
+// Violated preconditions of the guards: bounded, and the valid calls beside them keep their answers.
+void violated() {
+    context = "NDEBUG";
+    BitsetText t(string("abab"));
+    for (int r : {5, 1000, INT_MAX}) {
+        expect(t.count(string(), 0, r), 5, "count of the empty pattern past the text"); expect(t.count(string("a"), 0, r), 2, "count past the text");
+        expect(t.occurrences(string("ab"), -r, r), vector<int>{0, 2}, "occurrences outside the text");}
+    t.set(-1, 'a'); t.set(4, 'a'); t.set(INT_MAX, 'a'); t.set(0, -1); t.set(0, 256); t.set(0, INT_MAX);
+    expect(t.occurrences(string("ab")), vector<int>{0, 2}, "occurrences after sets out of range");
+    BitsetText foreign(vector<int>{0, 9, 1, -4, 1}, 2);
+    expect(foreign.occurrences(vector<int>{1}), vector<int>{2, 4}, "occurrences beside foreign text symbols");
+    foreign.set(1, 1); expect(foreign.occurrences(vector<int>{1}), vector<int>{1, 2, 4}, "set over a foreign symbol");
+    for (int c : {-1, 2, 40, INT_MIN, INT_MAX}) {
+        expect(shiftAnd(vector<int>{1, c}, vector<int>{1, 0, 1, 1}, 2), vector<int>{}, "foreign pattern symbol");
+        expect(shiftAnd(patternMasks(Classes{{c, 1}, {0, c}}, 2), vector<int>{1, 0, 1, 1}), vector<int>{0}, "foreign class symbol");}
+    BitsetText longest; longest.n = INT_MAX;  // the empty pattern reads no word
+    expect(longest.count(string(), INT_MAX - 5, INT_MAX), 5, "count of the empty pattern up to INT_MAX");
+    expect(int(longest.occurrences(string(), INT_MAX - 5).size()), 5, "occurrences of the empty pattern up to INT_MAX");
+    cout << "PASS NDEBUG ranges and foreign symbols\n";}
+#endif
+
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -275,6 +297,9 @@ int main(int argc, char **argv) {
         if (invalid == "bitset-range") { BitsetText(string("ab")).count(string("a"), 2, 1); }
         if (invalid == "bitset-negative-r") { BitsetText(string("ab")).occurrences(string("a"), 0, -5); }
         return 0;}
+#ifdef NDEBUG
+    violated();
+#endif
     exhaustive(mode);
     randomCases(mode);
     bitsetText(mode);

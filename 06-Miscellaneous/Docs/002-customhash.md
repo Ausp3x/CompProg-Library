@@ -19,6 +19,12 @@ An empty view without data (`string_view{}`) hashes like `""`: the tail is copie
 
 Correctness: SplitMix64 composes invertible steps (addition modulo 2^64, xorshift-right, multiplication by odd constants).
 
+### Scope
+
+- Hashing is noncryptographic and has no universal collision bound.
+- Universal, tabulation and adversarial-resistant hash families belong to `19`.
+- No benchmark: there is no reduction backend or tuned threshold.
+
 ## Feature-to-Test Map
 
 | Feature | Verification |
@@ -39,18 +45,20 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: no change.
 
-The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: `string_view` is written without `std::`, with identical machine code (below), and facts of the contract moved from Limits to Scope.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin06`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `002-customhash full g++` | PASS, 3 configurations, each with 25,682 exact Python hash cases and 100,000 map and set cases, both two-TU link orders (logs `SUP35-misc1`) |
-| `002-customhash full g++-14` | PASS, the same counts (logs `SUP35-misc1`) |
-| `002-customhash stress` | PASS, 3 configurations, each with 150,682 Python hash cases and 500,000 map and set cases; `MEMORY peak=205MB` |
+| `002-customhash full g++` | PASS, 3 configurations, each with 25,682 exact Python hash cases and 100,000 map and set cases, both two-TU link orders; `MEMORY peak=981MB` |
+| `002-customhash full g++-14` | PASS, 3 configurations, each with 25,682 exact Python hash cases and 100,000 map and set cases, both two-TU link orders; `MEMORY peak=1033MB` |
+| `002-customhash stress` | PASS, 3 configurations, each with 150,682 exact Python hash cases and 500,000 map and set cases, both two-TU link orders; `MEMORY peak=169MB` |
 | `002-customhash coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 8 names measured, none over 88 lines |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `bea8f73128f6`; `05-testing.md`, Coverage), the stage `002-customhash coverage` of the run above:
+Coverage run (2026-12-23, header blob `2c54bbe2370e`; `05-testing.md`, Coverage), the stage `002-customhash coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -63,6 +71,8 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 - Lines never executed: 9 to 12, the initializer of `rnd`: g++ loses its count under optimization, and in a `-O0 --coverage` build of the same tester gcov counts one run of each line.
 - Branch outcomes never taken: none.
+
+Machine code (2026-12-23, header blob `2c54bbe2370e`, base blob `bea8f73128f6`): identical against 9455bfdaa996, 3 builds, 906 functions identical, 0 printing functions differ, g++-15 15.3.0 -fno-inline
 
 Earlier runs:
 
@@ -86,9 +96,7 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 ## Limits and Handoffs
 
-- Hashing is noncryptographic and has no universal collision bound.
-- Universal, tabulation and adversarial-resistant hash families belong to `19`.
-- No benchmark: there is no reduction backend or tuned threshold.
+None.
 
 ## Aliases
 
@@ -103,3 +111,4 @@ Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 自定义
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<`, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

@@ -15,13 +15,14 @@ struct FractionalSelectionLite {
 
 // T: O(n * log(n + 1)) expected; M: O(n)
 // D: sums of abs(a[i]) and of b[i] < 2^62, b[i] > 0, k in [1, n]; R: k items of largest num / den, for any seed
-inline FractionalSelectionLite zeroOneFractionalSelectLite(const vector<lng> &a, const vector<lng> &b, int k, ulng seed = 1) {
+template<class T>
+FractionalSelectionLite zeroOneFractionalSelectLite(const vector<T> &a, const vector<T> &b, int k, ulng seed = 1) {
     std::mt19937_64 rng(seed);
     int n = int(min(a.size(), b.size())); // guard
     lll sa = 0, sv = 0, sw = 0;
     for (int i = 0; i < n; ++i) { sa += abs(lll(a[i])); sv += a[i]; sw += b[i]; }
     bool ok = a.size() == b.size() && 1 <= k && k <= n && sa < lll(1) << 62 && sw < lll(1) << 62
-              && std::ranges::all_of(b, [](lng x) { return x > 0; });
+              && std::ranges::all_of(b, [](T x) { return x > 0; });
     assert(ok);
     int need = ok ? k : 0; // guard
     auto below = [](pair<lng, lng> x, pair<lng, lng> y) { return lll(x.first) * y.second < lll(y.first) * x.second; };
@@ -45,7 +46,9 @@ inline FractionalSelectionLite zeroOneFractionalSelectLite(const vector<lng> &a,
     for (int step = 0; step < 8 && 0 < need && need < n; ++step) { test(lo); } // guard
     while (0 < need && need < int(live.size())) {
         int i = live[rng() % live.size()];
-        auto cross = [&](int j) { lng d = b[j] - b[i]; return d > 0 ? pair(a[j] - a[i], d) : pair(a[i] - a[j], -d); };
+        auto cross = [&](int j) {
+            lng c = lng(a[j]) - lng(a[i]), d = lng(b[j]) - lng(b[i]);
+            return d > 0 ? pair(c, d) : pair(-c, -d);};
         auto side = [&](int j) {
             int up = b[j] < b[i] ? 1 : -1;
             return b[j] == b[i] ? (a[j] > a[i] ? 1 : a[j] < a[i] ? -1 : 2) : !below(lo, cross(j)) ? up : !below(cross(j), hi) ? -up : 0;};

@@ -6,7 +6,7 @@
 
 ### sais (integer alphabet with upper bound)
 
-- `template<int NAIVE = 32> vector<int> sais(const vector<int> &s, int upper)`: symbols in `[0, upper]` with `upper >= 0` (every symbol checked by an O(n) entry assertion) and `n < INT_MAX`. Returns the `n` suffix starts in lexicographic order, sentinel-free: no caller sentinel, no reserved symbol, the empty suffix omitted, and a suffix that is a prefix of a longer one sorts first. O(n + upper) time and workspace (bucket arrays of size `upper + 2`), O(n) per recursion level with halving sizes. Empty input returns `{}`.
+- `template<int NAIVE = 32> vector<int> sais(const vector<int> &s, int upper)`: symbols in `[0, upper]` with `0 <= upper < INT_MAX - 1` (every symbol checked by an O(n) entry assertion) and `n < INT_MAX`. Returns the `n` suffix starts in lexicographic order, sentinel-free: no caller sentinel, no reserved symbol, the empty suffix omitted, and a suffix that is a prefix of a longer one sorts first. O(n + upper) time and workspace (bucket arrays of size `upper + 2`), O(n) per recursion level with halving sizes. Empty input returns `{}`.
 - `NAIVE >= 1` (`static_assert`): inputs, reduced recursive inputs included, shorter than `NAIVE` are sorted by direct suffix comparison. The default 32 is measured (Benchmarks); `NAIVE = 1` runs pure SA-IS on every level. The threshold is a compile-time parameter, so no global state exists.
 - The position after the end acts as a virtual sentinel (the last symbol is L-type and `n - 1` is induced first), so no sentinel is stored or returned. A caller needing the empty suffix prepends `n`.
 
@@ -39,8 +39,8 @@ Runnable entry: [012-sais_tester.py](<../../96-Local Testing/07-Strings/012-sais
 | `sais(string_view)` / `string` | Unsigned byte order oracle on random bytes, ternary bytes, the full ascending and descending byte alphabet, 50 NULs and the empty string. |
 | `sais(vector<T>)`, `compressAlphabet` | Comparison-sorted suffixes and a sorted-unique rank oracle for `int`, `lng` extremes, `ulng` extremes, `signed char` (negative symbols) and `string` symbols; pairwise order preservation. |
 | `lcpArray` | Direct character-by-character LCP for every overload. Large texts are checked against binary lifting over exact names of power-of-two blocks (`blockLcp`: a hash map keyed by the pair of half-block names, so equal names mean equal blocks; itself checked against direct LCP on the exhaustive ternary and random integer texts). `SuffixArray::lcp` is no oracle, since `07` computes it with `lcpArray` (ST03 prune). |
-| Large/adversarial | Unary, period 3, Fibonacci, Thue–Morse, random 4-letter and sparse random (values below 10^6) texts of 5,000/200,000/700,000 symbols against `SuffixArray<int>::doubling` (`07` prefix doubling, an independent algorithm; `07`'s constructors call `sais` since 2026-10-19); generic overload agreement. |
-| Preconditions | Four checked subprocesses require an assertion `SIGABRT`: negative `upper`, a symbol above `upper`, a negative symbol, an `lcpArray` size mismatch. |
+| Large/adversarial | Unary, period 3, Fibonacci, Thue–Morse, random 4-letter and sparse random (values below 10^6) texts of 3,000/200,000/700,000 symbols against `SuffixArray<int>::doubling` (`07` prefix doubling, an independent algorithm; `07`'s constructors call `sais` since 2026-10-19); generic overload agreement. |
+| Preconditions | Five checked subprocesses require an assertion `SIGABRT`: negative `upper`, `upper = INT_MAX - 1`, a symbol above `upper`, a negative symbol, an `lcpArray` size mismatch. |
 
 ## Commands and Results
 
@@ -48,18 +48,20 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the split of its limits.
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: `upper >= INT_MAX - 1` overflowed `upper + 2` inside the stated domain; it is now `upper < INT_MAX - 1`, asserted, with a probe. The sizes of the quick mode are those of the code.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `012-sais full g++` | PASS, 3 configurations, each with 283,735 cases and 10,292,701 checks; 4 assertion probes; `MEMORY peak=1272MB` |
-| `012-sais full g++-14` | PASS, 3 configurations, each with 283,735 cases and 10,292,701 checks; 4 assertion probes; `MEMORY peak=1178MB` |
-| `012-sais stress` | PASS, 3 configurations, each with 520,882 cases and 47,853,008 checks; 4 assertion probes; `MEMORY peak=915MB` |
+| `012-sais full g++` | PASS, 3 configurations, each with 283,735 cases and 10,292,701 checks; 5 assertion probes; `MEMORY peak=84MB` |
+| `012-sais full g++-14` | PASS, 3 configurations, each with 283,735 cases and 10,292,701 checks; 5 assertion probes; `MEMORY peak=166MB` |
+| `012-sais stress` | PASS, 3 configurations, each with 520,882 cases and 47,853,008 checks; 5 assertion probes; `MEMORY peak=62MB` |
 | `012-sais coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 3 names measured, none over 88 lines |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `3c35e45a5539`; `05-testing.md`, Coverage), the stage `012-sais coverage` of the run above:
+Coverage run (2026-12-23, header blob `8a39b44e8f8b`; `05-testing.md`, Coverage), the stage `012-sais coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -122,7 +124,7 @@ Threshold: `NAIVE = 32`. Against 16 it halves random 16-symbol texts (102.6 to 5
 
 | Source | Use |
 |---|---|
-| G. Nong, S. Zhang, W. H. Chan, “Linear Suffix Array Construction by Almost Pure Induced-Sorting”, DCC 2009 (algorithm as described in the sources below; the paper itself was not re-read) | SA-IS structure: S/L types, LMS substrings, induced sorting, naming and recursion. |
+| G. Nong, S. Zhang, W. H. Chan, “Linear Suffix Array Construction by Almost Pure Induced-Sorting”, DCC 2009 (`not fetched`; algorithm as described in the sources below) | SA-IS structure: S/L types, LMS substrings, induced sorting, naming and recursion. |
 | [AtCoder Library `string.hpp`](https://github.com/atcoder/ac-library/blob/master/atcoder/string.hpp) | Sentinel-free convention, overload set (`vector<int>` with upper, `vector<T>`, `string`), compile-time naive/doubling thresholds (10/40), `lcp_array` convention. Read for API and conventions; the implementation here was written independently. |
 | [OI Wiki, 后缀数组](https://oi-wiki.org/string/sa/) | SA-IS outline and the LCP (`height`) lemma. |
 | maspypy, ei1333, Nyaan suffix-array pages (ST06 sweep in [00-sources.md](00-sources.md)) | API survey: inverse suffix array and `n + 1`-entry LCP conventions (not adopted, see notes). |
@@ -146,3 +148,4 @@ Search aliases (SUP24, grab --find): SA-IS, suffix array; Library Checker `suffi
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: OI Wiki page titles and common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

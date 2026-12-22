@@ -10,10 +10,9 @@ template<class S> pair<vector<int>, int> codesLite(const S &s) {
     vector<int> res;
     for (C c : s) { res.push_back(int(lower_bound(a.begin(), a.end(), c) - a.begin())); }
     return {res, int(a.size())};}
-// T: O(n + upper); M: O(n + upper)
-// D: n = s.size() < INT_MAX, s[i] in [0, upper]; R: the suffix array of s
+// D: n = s.size() < INT_MAX, upper < INT_MAX - 1, s[i] in [0, upper]; R: the suffix array of s
 inline vector<int> saisLite(const vector<int> &s, int upper) {
-    assert(s.size() < INT_MAX && std::ranges::all_of(s, [&](int c) { return 0 <= c && c <= upper; }));
+    assert(s.size() < INT_MAX && upper < INT_MAX - 1 && std::ranges::all_of(s, [&](int c) { return 0 <= c && c <= upper; }));
     int n = int(s.size()), names = 0;
     if (!n) { return {}; }
     vector<int> sa(n), head(upper + 2), at, pos, id(n, -1), sorted;
@@ -46,7 +45,6 @@ inline vector<int> saisLite(const vector<int> &s, int upper) {
     for (int &i : sorted) { i = pos[i]; }
     induce(sorted);
     return sa;}
-// T: O(n); M: O(n)
 // D: sa = the suffix array of s; R: lcp[i] = the common prefix length of the suffixes sa[i], sa[i + 1]
 inline vector<int> lcpArrayLite(const vector<int> &s, const vector<int> &sa) {
     int n = int(s.size());
@@ -74,7 +72,7 @@ template<class S> struct SuffixArrayLite {
         lcp = lcpArrayLite(codes, sa);
         for (int i = 0; i < int(sa.size()); ++i) { rank[sa[i]] = i; }
         rmq = {lcp};
-        for (int h = 1; 2 * h <= int(lcp.size()); h *= 2) {
+        for (int h = 1; h <= int(lcp.size()) / 2; h *= 2) {
             rmq.push_back(rmq.back());
             for (int i = 0; i + 2 * h <= int(lcp.size()); ++i) { rmq.back()[i] = min(rmq.back()[i], rmq.back()[i + h]); }}}
 
@@ -106,7 +104,7 @@ template<class S> pair<int, int> patternRangeLite(const S &text, const vector<in
         return int(std::partition_point(sa.begin(), sa.end(), before) - sa.begin());};
     return {bound(false), bound(true)};}
 // T: O((n + m) * log(n + m + 1)), O(n + m) for char; M: O(n + m)
-// D: S = string or a vector of integers; R: {start in a, start in b, length}, the least, then leftmost; N: {0, 0, 0}
+// D: n + m < INT_MAX - 1, S as SuffixArrayLite; R: {start in a, start in b, length}, the least, leftmost; N: {0, 0, 0}
 template<class S> tuple<int, int, int> longestCommonSubstringLite(const S &a, const S &b) {
     S ab = a;
     ab.insert(ab.end(), b.begin(), b.end());

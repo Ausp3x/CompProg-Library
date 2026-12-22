@@ -161,6 +161,8 @@ int scenario(const string &name) {
     cin.tie(nullptr);
     Interactive io;
     if (name == "error-int") { io.ask('?', 1); io.ask('?', 2); }
+    if (name == "error-narrow") { io.ask<int>('?', 1); io.readReply<short>(); }
+    if (name == "error-narrow-int") { io.ask<short>('?', 1); io.readReply<int>(); }
     if (name == "error-custom") { io.error = 0; io.ask('?', 1); io.ask('?', 2); }
     if (name == "error-after-answer") { io.answer('!', 3); io.readReply(); }
     if (name == "eof-int") { io.ask('?', 1); }

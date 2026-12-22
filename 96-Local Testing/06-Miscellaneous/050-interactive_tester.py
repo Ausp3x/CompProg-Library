@@ -32,6 +32,8 @@ from _00_cpp_test_runner import timed_run
 
 SCENARIOS = {
     'error-int': ('5\n-1\n', '? 1\n? 2\n'),
+    'error-narrow': ('5\n-1\n', '? 1\n'),
+    'error-narrow-int': ('5\n-1\n', '? 1\n'),
     'error-custom': ('3 0\n', '? 1\n? 2\n'),
     'error-after-answer': ('-1\n', '! 3\n'),
     'eof-int': ('', '? 1\n'),

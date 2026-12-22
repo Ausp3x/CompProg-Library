@@ -1,3 +1,6 @@
+#ifdef NDEBUG  // int beside uint in mixedTypes; the other two builds keep the warning
+#pragma GCC diagnostic ignored "-Wsign-compare"
+#endif
 #include "../../07-Strings/016-string_matching.hpp"
 #include "../../07-Strings/016-string_matching_lite.hpp"
 
@@ -173,8 +176,46 @@ void violated() {
             bool ok = std::is_sorted(res.begin(), res.end());
             for (int i : res) { ok = ok && 0 <= i && i <= 200 - m; }
             expect(ok, true, "bounded search");}}
+    for (int c : {-1, 2, INT_MIN, INT_MAX}) {
+        vector<int> t(200);
+        context = "NDEBUG pattern symbol " + std::to_string(c);
+        for (const auto &res : {boyerMoore(vector<int>{c, 0}, t, 2), horspool(vector<int>{c, 0}, t, 2), sunday(vector<int>{c, 0}, t, 2)}) { expect(res, vector<int>{}, "pattern symbol outside the alphabet"); }
+        expect(badCharacterTable(vector<int>{0, c, 1}, 2), vector<int>{0, 2}, "badCharacterTable");}
     cout << "PASS NDEBUG symbols past the alphabet\n";}
 #endif
+// char beside int: a char counts as its unsigned byte in every search.
+void mixedTypes(const string &mode) {
+    std::mt19937_64 rng(test_seed + 77);
+    const vector<int> alphabet{97, 200, 255, -56, -1};
+    int rounds = mode == "quick" ? 500 : 5000;
+    for (int round = 0; round < rounds; ++round) {
+        int n = int(rng() % 40), m = int(rng() % 5), letters = round % 2 ? 3 : 5;
+        string bytes(n, 0);
+        vector<int> word(m), text(n), codes(n);
+        for (int i = 0; i < n; ++i) { bytes[i] = char(alphabet[rng() % 3]); codes[i] = uint8_t(bytes[i]); text[i] = alphabet[rng() % letters]; }
+        for (int &c : word) { c = alphabet[rng() % letters]; }
+        ++cases; context = "mixed types round=" + std::to_string(round);
+        auto check = [&](const auto &p, const auto &t, const vector<int> &want, bool coded) {
+            expect(naiveSearch(p, t), want, "mixed naiveSearch"); expect(rabinKarp(p, t), want, "mixed rabinKarp"); expect(twoWay(p, t), want, "mixed twoWay");
+            expect(firstOccurrence(p, t), want.empty() ? -1 : want[0], "mixed firstOccurrence"); expect(countOccurrences(p, t), lng(want.size()), "mixed countOccurrences");
+            if (!coded) { return; }
+            expect(boyerMoore(p, t), want, "mixed boyerMoore"); expect(horspool(p, t), want, "mixed horspool");
+            expect(sunday(p, t), want, "mixed sunday"); expect(dfaSearch(p, t), want, "mixed dfaSearch");};
+        auto nonnegative = [](const vector<int> &v) { return std::ranges::all_of(v, [](int c) { return c >= 0; }); };
+        check(word, bytes, brute(word, codes), nonnegative(word));
+        string p = bytes.substr(0, min(m, n));
+        check(p, text, brute(vector<int>(codes.begin(), codes.begin() + min(m, n)), text), nonnegative(text));}
+#ifdef NDEBUG
+    context = "int beside uint";  // -1 == 4294967295u, as == converts
+    vector<int> p{-1, 5};
+    vector<uint> t{5, UINT_MAX, 5, UINT_MAX, 5};
+    vector<int> want{1, 3};
+    expect(naiveSearch(p, t), want, "naiveSearch"); expect(rabinKarp(p, t), want, "rabinKarp"); expect(rabinKarp(t, p), vector<int>{}, "rabinKarp, long pattern");
+    expect(rabinKarp(vector<uint>{UINT_MAX}, p), vector<int>{0}, "rabinKarp, uint pattern"); expect(twoWay(p, t), want, "twoWay");
+    expect(rabinKarp(vector<short>{-1}, vector<uint>{UINT_MAX}), vector<int>{0}, "rabinKarp, short beside uint");
+    expect(rabinKarp(p, vector<ulng>{5, ULLONG_MAX, 5}), vector<int>{1}, "rabinKarp, int beside ulng");
+#endif
+    cout << "PASS char beside int rounds=" << rounds << '\n';}
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -195,6 +236,7 @@ int main(int argc, char **argv) {
 #ifdef NDEBUG
     violated();
 #endif
+    mixedTypes(mode);
     exhaustive(mode);
     randomCases(mode);
     large(mode);

@@ -104,10 +104,11 @@ inline LyndonTree lyndonTree(const vector<int> &lambda) {
 inline vector<int> suffixFactorization(const vector<int> &lambda, int i) {
     int n = int(lambda.size());
     assert(0 <= i && i <= n);
+    i = std::clamp(i, 0, n); // guard
     vector<int> res{i};
     while (i < n) {
         assert(1 <= lambda[i] && lambda[i] <= n - i);
-        res.push_back(i += max(lambda[i], 1));} // guard
+        res.push_back(i += std::clamp(lambda[i], 1, n - i));} // guard
     return res;}
 
 // S: O(1); U: O(1) amortized; Q: O(out); M: O(n)

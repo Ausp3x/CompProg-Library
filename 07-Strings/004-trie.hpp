@@ -71,17 +71,17 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrie {
 
     // D: k > 0, size() + k < 2^63, the bytes of s in the alphabet; E: k copies more of s
     void insert(string_view s, lng k = 1) {
-        assert(s.size() < INT_MAX && k > 0 && size() <= std::numeric_limits<lng>::max() - k);
-        if constexpr (S > 0) {
-            assert(std::ranges::all_of(s, [](char c) { return BASE <= uint8_t(c) && uint8_t(c) < BASE + S; }));}
+        bool ok = s.size() < INT_MAX && k > 0 && size() <= std::numeric_limits<lng>::max() - k
+                  && std::ranges::all_of(s, [](uint8_t c) { return !S || (BASE <= c && c < BASE + S); });
+        assert(ok);
+        if (!ok) { return; } // guard
         int u = 0;
         nodes[u].pass += k;
         for (char c : s) {
             int v = step(u, c);
             if (v < 0) {
-                int x = uint8_t(c) - BASE;
                 v = newNode();
-                if (S == 0 || (0 <= x && x < S)) { nodes[u].next[uint8_t(x)] = v; }} // guard
+                nodes[u].next[uint8_t(c) - BASE] = v;}
             u = v;
             nodes[u].pass += k;}
         nodes[u].terminal += k;}
@@ -89,6 +89,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrie {
     // D: k > 0; E: k copies fewer of s; N: false when s has fewer, nothing changed
     bool erase(string_view s, lng k = 1) {
         assert(k > 0);
+        if (k <= 0) { return false; } // guard
         int u = findNode(s);
         if (u < 0 || nodes[u].terminal < k) { return false; }
         nodes[u].terminal -= k;
@@ -129,6 +130,8 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrie {
             if (nodes[v].terminal && !visit(string_view(word), nodes[v].terminal)) { return false; }
             stack.push_back({v, first(v)});}
         return true;}
+    // T: O(P), O(P * S) for S > 0; M: O(h)
+    // D: h = the length of the longest word; R: as forEach of the empty prefix
     template<class F> bool forEach(F &&visit) const { return forEach({}, std::forward<F>(visit)); }
     // R: false if visit stopped it; E: visit(length, copies) for each word that is a prefix of q, until it is false
     template<class F> bool forEachPrefixOf(string_view q, F &&visit) const {

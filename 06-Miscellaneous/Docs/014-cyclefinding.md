@@ -22,6 +22,13 @@ States need copy and move construction and assignment. The successor receives an
 
 `orbitTerm(start,next,k,equal)` returns `f^k(start)` for any `ulng k`, 0 and `ULLONG_MAX` included, under the same state, successor and equality contract. It runs `brentCycle` with budget `k`. On success, which spends at least `length + 2 * tail` of the `k` steps and so implies `k > tail`, it reduces `k` to `tail + (k - tail) mod length` and walks the remaining steps from `start`; when Brent exhausts the budget, it walks `k` steps directly. That makes at most `2k` successor calls and at most the Brent bound plus `tail+length` calls: `O(min(k, mu + lambda))` with constant state. With a custom equivalence the result is **equivalent** to the true `f^k(start)` (the concrete state reached after the reduced exponent), not necessarily identical. No budget parameter is exposed, since the call count is already bounded by `2k`.
 
+### Scope
+
+- Neither the legacy index nor `OLD` holds a general orbit-cycle implementation. The archived Pollard–rho routines use a related technique and stay with Mathematics, unmodified.
+- Not adopted in the 2026-10-08 sweep: hash-map orbit recording (needs hashing or ordering on states and `O(mu+lambda)` memory, while Brent is within a small constant of the minimal call count at constant memory); Gosper's and Nivasch's stack and multistack algorithms (find the period only, need an order, and give expected rather than worst-case space); Sedgewick–Szymanski–Yao and distinguished points (cryptanalytic time-memory trade-offs); orbit monoid folds (Graphs `FunctionalGraphFold` covers array graphs, and implicit orbits compose `CycleResult` with a fold).
+- Graphs `011-functionalgraph.hpp` `functionalOrbit` stays beside these as a different domain, walks that stop ([duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>), GR26).
+- The budgeted `step` and `failed` lambdas are repeated in `floydCycle` and `brentCycle` on purpose: a shared helper would have to carry `next`, the budget and the count, and would save no line.
+
 ## Feature-to-Test Map
 
 | Public feature | Coverage |
@@ -42,18 +49,20 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: the saturation of `brentCycle`. The coverage run then showed the test of `orbitTerm` never false, and the tester passes its check labels as views, which cut the ASan-UBSan stress run from over 720 s to 112 s.
 
-The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`, this tester `SUP35-misc4`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: `orbitTerm` moves its `equal` instead of copying it, so that a move-only predicate compiles, now tested; the contract lines; facts of the contract moved from Limits to Scope.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin06`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `014-cyclefinding full g++` | PASS, 3 configurations, each with 436,224 runs on 20,105 orbits, 70,311,058 checks; `MEMORY peak=889MB` |
-| `014-cyclefinding full g++-14` | PASS, the same counts, `MEMORY peak=929MB` |
-| `014-cyclefinding stress` | PASS, 3 configurations, each with 7,356,158 runs on 317,086 orbits, 618,362,868 checks; `MEMORY peak=712MB` |
+| `014-cyclefinding full g++` | PASS, 3 configurations, each with 436,224 runs on 20,105 orbits, 70,311,060 checks; `MEMORY peak=915MB` |
+| `014-cyclefinding full g++-14` | PASS, 3 configurations, each with 436,224 runs on 20,105 orbits, 70,311,060 checks; `MEMORY peak=974MB` |
+| `014-cyclefinding stress` | PASS, 3 configurations, each with 7,356,158 runs on 317,086 orbits, 618,362,870 checks; `MEMORY peak=676MB` |
 | `014-cyclefinding coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 5 names measured, none over 88 lines |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `00eb899f583c`; `05-testing.md`, Coverage), the stage `014-cyclefinding coverage` of the run above:
+Coverage run (2026-12-23, header blob `cdb81402458c`; `05-testing.md`, Coverage), the stage `014-cyclefinding coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -64,7 +73,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 23 branches, none with an outcome never taken
 ```
 
-- Branch outcomes never taken: none.
+- Lines never executed and branch outcomes never taken: none.
 
 Earlier runs:
 
@@ -103,10 +112,7 @@ Inspected on 2026-09-28 (catalog sweep of 2026-10-08 in [00-sources.md](00-sourc
 
 ## Limits and Handoffs
 
-- Neither the legacy index nor `OLD` holds a general orbit-cycle implementation. The archived Pollard–rho routines use a related technique and stay with Mathematics, unmodified.
-- Not adopted in the 2026-10-08 sweep: hash-map orbit recording (needs hashing or ordering on states and `O(mu+lambda)` memory, while Brent is within a small constant of the minimal call count at constant memory); Gosper's and Nivasch's stack and multistack algorithms (find the period only, need an order, and give expected rather than worst-case space); Sedgewick–Szymanski–Yao and distinguished points (cryptanalytic time-memory trade-offs); orbit monoid folds (Graphs `FunctionalGraphFold` covers array graphs, and implicit orbits compose `CycleResult` with a fold).
-- Graphs `011-functionalgraph.hpp` `functionalOrbit` stays beside these as a different domain, walks that stop ([duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>), GR26).
-- The budgeted `step` and `failed` lambdas are repeated in `floydCycle` and `brentCycle` on purpose: a shared helper would have to carry `next`, the budget and the count, and would save no line.
+None.
 
 ## Aliases
 
@@ -120,3 +126,4 @@ Search aliases (SUP24, grab --find): 判圈算法, Floyd判圈, 弗洛伊德判�
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

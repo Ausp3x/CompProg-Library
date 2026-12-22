@@ -42,6 +42,19 @@ Wu–Manber: returns every end `e` in `[0, n]` such that some substring `text[s,
 
 `<<` of `PatternMasks` writes `m sigma words`, then one line of `words` mask words per symbol; its hook records the four fields. `<<` of `BitsetText` writes the symbols as integers in order, apart by one space (nothing when empty); its hook records `text`, `sigma` and `bits`.
 
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard`, with what it protects.
+
+- `template<class P> PatternMasks patternMasks(const P &pattern, int sigma = 256)`:
+  - Guard, `if (int c = bitap_detail::code(pattern[i]); 0 <= c && c < sigma) { res.bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63); }}`: with assertions off, a symbol outside `[0, S)` sets no bit, so its position matches nothing, instead of a write outside the masks.
+- `inline PatternMasks patternMasks(const vector<vector<int>> &classes, int sigma)`:
+  - Guard, `if (0 <= c && c < sigma) { res.bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63); }}}`: as for a pattern.
+- `void set(int i, int c)`:
+  - Guard, `if (!ok) { return; }`: with assertions off, a position or symbol out of range changes nothing instead of a write outside `text` or `bits`; the constructor leaves such a symbol of its text without a bit, and `get` reads 0 there.
+- `template<class P, class F> void scan(const P &pattern, int l, int r, F f) const`:
+  - Guard, `r = std::clamp(r, 0, min(n, INT_MAX - 1)); l = std::clamp(l, 0, r);`: with assertions off, a range past the text would allocate and scan up to `INT_MAX` candidates and read outside `bits`; the loop to `r = INT_MAX` for the empty pattern would never end, also on a text of `INT_MAX` symbols.
+
 ### Scope
 
 - Not adopted (reasons in [00-notes.md](00-notes.md)): multi-pattern Shift-And, optional or repeatable symbols and bounded gaps.
@@ -62,7 +75,7 @@ Runner: [`017-bitap_tester.py`](<../../96-Local Testing/07-Strings/017-bitap_tes
 | BitsetText (get, set, scan, count, occurrences) | 40/500/5000 random texts (quick/full/stress) up to 400 symbols, alphabets 1..3 and 256, 30 interleaved `set`/`get`/range queries each, `scan` with its words ascending and its bits equal to the brute starts, patterns up to 150 symbols, default ranges, foreign symbols (`-1`, `S`), byte-string construction; a 20000/200000-symbol binary text with updates. |
 | `<<` and `debugView` of PatternMasks and BitsetText | `printing()`: literal text of `<<` and of the hook for the default values, one and two words per symbol and a binary text |
 
-Exhaustive cases: binary patterns through length 3/4/5 against binary texts through 5/7/8, and ternary class patterns through length 2 against texts through 4/4/5. Random cases: 100/1500/6000, alphabets 1..4 and 256, half with `m < 70` and half up to 200, a third periodic. Checked builds run nine precondition probes: Shift-And and Shift-Or with `m = 65`; text, pattern and class symbols outside the alphabet; negative `k`; `BitsetText::set` out of range; `l > r`; `r = -5`.
+Exhaustive cases: binary patterns through length 3/4/5 against binary texts through 5/7/8, and ternary class patterns through length 2 against texts through 4/4/5. Random cases: 100/1500/6000, alphabets 1..4 and 256, half with `m < 70` and half up to 200, a third periodic. Checked builds run nine precondition probes: Shift-And and Shift-Or with `m = 65`; text, pattern and class symbols outside the alphabet; negative `k`; `BitsetText::set` out of range; `l > r`; `r = -5`. The build without assertions also runs `violated()`: ranges and `set` outside the text, a text of `INT_MAX` symbols with the empty pattern, and symbols outside the alphabet in texts, patterns and classes.
 
 ## Commands and Results
 
@@ -70,29 +83,31 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: a direct test of `BitsetText::scan`.
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: the word count overflowed for more than `INT_MAX - 63` symbols (checked by hand with a pattern of `INT_MAX - 1`). With assertions off, `scan` clamps its range, which ran or allocated without bound, and a symbol outside the alphabet is skipped instead of written outside the masks. `scan` also ends for the empty pattern on a text of `INT_MAX` symbols, and drops a test that always held.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `017-bitap full g++` | PASS, 3 configurations, each with 18,238 cases and 8,078,159 checks; 9 assertion probes; `MEMORY peak=972MB` |
-| `017-bitap full g++-14` | PASS, 3 configurations, each with 18,238 cases and 8,078,159 checks; 9 assertion probes; `MEMORY peak=1034MB` |
-| `017-bitap stress` | PASS, 3 configurations, each with 64,765 cases and 31,443,921 checks at most; 9 assertion probes; `MEMORY peak=847MB` |
+| `017-bitap full g++` | PASS, 3 configurations, each with 18,238 cases and 8,078,183 checks at most; 9 assertion probes; `MEMORY peak=976MB` |
+| `017-bitap full g++-14` | PASS, 3 configurations, each with 18,238 cases and 8,078,183 checks at most; 9 assertion probes; `MEMORY peak=1018MB` |
+| `017-bitap stress` | PASS, 3 configurations, each with 64,765 cases and 31,443,945 checks at most; 9 assertion probes; `MEMORY peak=763MB` |
 | `017-bitap coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 16 names measured, none over 88 lines |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `8d0abea05a7d`; `05-testing.md`, Coverage), the stage `017-bitap coverage` of the run above:
+Coverage run (2026-12-23, header blob `01f6abed8afe`; `05-testing.md`, Coverage), the stage `017-bitap coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/017-bitap_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 161 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 166 lines with a counter in 2 builds, 2 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/017-bitap_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 64 branches, 12 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 72 branches, 11 with an outcome never taken
 ```
 
-- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 31, 40, 74, 82, 86, 94, 110, 176, 181, 185, 192; line 173, the defaulted constructor, which the compiler generates; line 207, `at < words` in `scan`: `w + q` is at most `(r - m) / 64 + (m - 1) / 64 <= (r - 1) / 64 < words`.
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 31, 40, 74, 83, 87, 96, 112, 178, 183, 188, 196; line 175, the defaulted constructor, which the compiler generates; line 188, the text of `assert(ok);`, which gcov counts on the failure path alone.
 
 Earlier runs:
 
@@ -147,3 +162,4 @@ Search aliases (SUP24, grab --find): 位并行匹配, 近似匹配, 模糊匹配
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

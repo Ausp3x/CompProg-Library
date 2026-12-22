@@ -38,7 +38,7 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
     explicit BasicPalindromicTree(const vector<int> &t) { build(t); }
     void clear() { nodes.resize(2); nodes[0].next = nodes[1].next = Next{}; s.clear(); suffix.clear(); last = 1; start = 0; }
     void build(string_view t) { clear(); for (char c : t) { append(uint8_t(c)); } }
-    void build(const vector<int> &t) { clear(); for (int c : t) { append(c); } }
+    void build(vector<int> t) { clear(); for (int c : t) { append(c); } }
     // E: the next append starts a new string in the same tree
     void newString() { start = int(s.size()); last = 1; }
 
@@ -49,8 +49,8 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
         if constexpr (S == 0) {
             auto it = nodes[v].next.find(c);
             return it == nodes[v].next.end() ? -1 : it->second;}
-        else { return BASE <= c && c - BASE < S && nodes[v].next[c - BASE] ? nodes[v].next[c - BASE] : -1; }}
-    // D: r in [0, n]; R: the node of the longest palindrome that ends s[0, r), 1 for r = start of a string
+        else { return BASE <= c && lng(c) - BASE < S && nodes[v].next[c - BASE] ? nodes[v].next[c - BASE] : -1; }}
+    // D: r in [0, n]; R: the node of the longest palindrome that ends s[0, r), 1 for r = 0
     int longestSuffixPalindrome(int r) const { assert(0 <= r && r <= int(s.size())); return r ? suffix[r - 1] : 1; }
     // D: v >= 2; R: {l, r}, s[l, r) = the first occurrence of v
     pair<int, int> palindrome(int v) const { assert(2 <= v && v < size()); return {nodes[v].pos - nodes[v].len + 1, nodes[v].pos + 1}; }
@@ -65,7 +65,7 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
 
     // D: n < INT_MAX - 3, c in the alphabet; R: the node of the longest palindrome at the end
     int append(int c) {
-        assert(s.size() < INT_MAX - 3 && (S == 0 || (BASE <= c && c - BASE < S)));
+        assert(s.size() < INT_MAX - 3 && (S == 0 || (BASE <= c && lng(c) - BASE < S)));
         int i = int(s.size());
         s.push_back(c);
         auto fits = [&](int v) { return i - nodes[v].len - 1 >= start && s[i - nodes[v].len - 1] == c; };
@@ -82,7 +82,7 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
             u = size();
             nodes.push_back({len, link, diff, diff == nodes[link].diff ? nodes[link].series : link, v, i});
             if constexpr (S == 0) { nodes[v].next.emplace(c, u); }
-            else if (BASE <= c && c - BASE < S) { nodes[v].next[c - BASE] = u; }} // guard
+            else if (BASE <= c && lng(c) - BASE < S) { nodes[v].next[c - BASE] = u; }} // guard
         suffix.push_back(u);
         return last = u;}
 

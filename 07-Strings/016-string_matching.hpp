@@ -4,26 +4,28 @@
 #include "003-stringhash.hpp"
 
 namespace matching_detail {
-    template<class C> auto key(C c) {
+    template<class C> decltype(auto) key(const C &c) {
         if constexpr (std::is_same_v<C, char>) { return uint8_t(c); }
-        else { return c; }}
+        else { return (c); }}
+    template<class A, class B> bool equal(const A &a, const B &b) { return key(a) == key(b); }
     template<class C> int code(C c) { return int(key(c)); }
     template<class S> bool coded(const S &s, int sigma) {
         return std::ranges::all_of(s, [&](auto c) { return std::cmp_greater_equal(key(c), 0) && std::cmp_less(key(c), sigma); });}
     // R: whether p[l, r) = t[i + l, i + r)
     template<class P, class S> bool same(const P &p, const S &t, int i, int l, int r) {
-        while (l < r && p[l] == t[i + l]) { ++l; }
+        while (l < r && equal(p[l], t[i + l])) { ++l; }
         return l == r;}
     template<class P, class S, class F, class G> void run(const P &p, const S &t, F &f, G scan) {
         assert(p.size() < INT_MAX && t.size() < INT_MAX);
         int m = int(p.size()), n = int(t.size());
         if (!m) {
-            for (int i = 0; i <= n && f(i); ++i) {}
+            for (lng i = 0; i <= n && f(int(i)); ++i) {} // guard
             return;}
         if (m <= n) { scan(m, n); }}
     template<class P> vector<int> last(const P &p, int sigma, int len) {
         vector<int> res(sigma, -1);
-        for (int i = 0; i < len; ++i) { res[code(p[i])] = i; }
+        for (int i = 0; i < len; ++i) {
+            if (int c = code(p[i]); 0 <= c && c < sigma) { res[c] = i; }} // guard
         return res;}
     // R: res[c] = the shift minus 1 that moves the last c of p[0, len) to index len, len without one
     template<class P> vector<uint> skips(const P &p, int sigma, int len) {
@@ -37,8 +39,7 @@ namespace matching_detail {
         vector<int> gs(m, m);
         for (int i = m - 1, j = 0; i >= 0; --i) {
             if (z[m - 1 - i] != i + 1) { continue; }
-            for (; j < m - 1 - i; ++j) {
-                if (gs[j] == m) { gs[j] = m - 1 - i; }}}
+            for (; j < m - 1 - i; ++j) { gs[j] = m - 1 - i; }}
         for (int i = 0; i + 1 < m; ++i) { gs[m - 1 - z[m - 1 - i]] = m - 1 - i; }
         return gs;}
     template<class P, class S, class F> void naive(const P &p, const S &t, F f) {
@@ -47,7 +48,8 @@ namespace matching_detail {
                 if (same(p, t, i, 0, m) && !f(i)) { return; }}});}
     template<class P, class S, class F> void rabinKarp(const P &p, const S &t, ulng seed, F f) {
         using H = StringHash61;
-        auto enc = [](auto c) { return H::encode(ulng(key(c))); };
+        using C = std::common_type_t<decltype(key(p[0])), decltype(key(t[0]))>;
+        auto enc = [](auto c) { return H::encode(ulng(C(key(c)))); };
         ulng base = std::mt19937_64(seed)() % (H::P61 - 512) + 256;
         run(p, t, f, [&](int m, int n) {
             ulng hp = 0, ht = 0, top = 1;
@@ -65,7 +67,7 @@ namespace matching_detail {
             auto gs = goodSuffix(p);
             for (int i = 0, bound = 0; i <= n - m;) {
                 int j = m - 1;
-                while (j >= bound && p[j] == t[i + j]) { --j; }
+                while (j >= bound && equal(p[j], t[i + j])) { --j; }
                 if (j < bound) {
                     if (!f(i)) { return; }
                     i += gs[0];
@@ -77,7 +79,7 @@ namespace matching_detail {
         run(p, t, f, [&](int m, int n) {
             auto skip = skips(p, sigma, m - 1);
             for (lng i = 0; i <= n - m; i += lng(1) + skip[code(t[i + m - 1])]) { // guard
-                if (p[m - 1] == t[i + m - 1] && same(p, t, int(i), 0, m - 1) && !f(int(i))) { return; }}});}
+                if (equal(p[m - 1], t[i + m - 1]) && same(p, t, int(i), 0, m - 1) && !f(int(i))) { return; }}});}
     template<class P, class S, class F> void sunday(const P &p, const S &t, int sigma, F f) {
         run(p, t, f, [&](int m, int n) {
             auto skip = skips(p, sigma, m);
@@ -103,9 +105,9 @@ namespace matching_detail {
             if (same(p, p, per, 0, ell + 1)) {
                 for (int j = 0, memory = -1; j <= n - m;) {
                     int i = max(ell, memory) + 1;
-                    while (i < m && p[i] == t[i + j]) { ++i; }
+                    while (i < m && equal(p[i], t[i + j])) { ++i; }
                     if (i < m) { j += i - ell; memory = -1; continue; }
-                    for (i = ell; i > memory && p[i] == t[i + j]; --i) {}
+                    for (i = ell; i > memory && equal(p[i], t[i + j]); --i) {}
                     if (i <= memory && !f(j)) { return; }
                     j += per;
                     memory = m - per - 1;}
@@ -113,9 +115,9 @@ namespace matching_detail {
             per = max(ell + 1, m - ell - 1) + 1;
             for (int j = 0; j <= n - m;) {
                 int i = ell + 1;
-                while (i < m && p[i] == t[i + j]) { ++i; }
+                while (i < m && equal(p[i], t[i + j])) { ++i; }
                 if (i < m) { j += i - ell; continue; }
-                for (i = ell; i >= 0 && p[i] == t[i + j]; --i) {}
+                for (i = ell; i >= 0 && equal(p[i], t[i + j]); --i) {}
                 if (i < 0 && !f(j)) { return; }
                 j += per;}});}
     template<class S, class F> void dfa(const vector<vector<int>> &aut, const S &t, F f) {

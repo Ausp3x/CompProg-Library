@@ -174,6 +174,8 @@ void violated() {
     context = [&] { return string() + "encoder-NDEBUG"; }; RunLengthEncoder<int> enc; enc.pushBack(1, 3); enc.pushBack(2, 2);
     enc.pushBack(2, -1); enc.popBack(-4); check(enc.length(), 5LL, "NDEBUG negative counts");
     check(enc.runs, vector<pair<int, lng>>{{1, 3}, {2, 2}}, "NDEBUG negative counts runs");
+    enc.pushBack(3, LLONG_MAX - 4); enc.pushBack(2, LLONG_MAX); check(enc.length(), 5LL, "NDEBUG push past 2^63 - 1");
+    enc.popBack(1); enc.pushBack(2); check(enc.runs, vector<pair<int, lng>>{{1, 3}, {2, 2}}, "NDEBUG push past 2^63 - 1 runs");
     enc.popBack(9); check(enc.length(), 0LL, "NDEBUG pop past the length"); check(enc.runs.empty(), true, "NDEBUG pop past the length runs");
     enc.pushBack(3, 2); check(enc.length(), 2LL, "NDEBUG push after it");}
 #endif

@@ -31,13 +31,13 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTreeLite {
         if constexpr (S == 0) {
             auto it = nodes[v].next.find(c);
             return it == nodes[v].next.end() ? -1 : it->second;}
-        else { return BASE <= c && c - BASE < S && nodes[v].next[c - BASE] ? nodes[v].next[c - BASE] : -1; }}
+        else { return BASE <= c && lng(c) - BASE < S && nodes[v].next[c - BASE] ? nodes[v].next[c - BASE] : -1; }}
     // D: v >= 2; R: {l, r}, s[l, r) = the first occurrence of v
     pair<int, int> palindrome(int v) const { assert(2 <= v && v < size()); return {nodes[v].pos - nodes[v].len + 1, nodes[v].pos + 1}; }
 
     // D: c in the alphabet; R: the node of the longest palindrome at the end
     int append(int c) {
-        assert(S == 0 || (BASE <= c && c - BASE < S));
+        assert(S == 0 || (BASE <= c && lng(c) - BASE < S));
         int i = int(s.size()), v = i ? suffix[i - 1] : 1;
         s.push_back(c);
         auto fit = [&](int w) {
@@ -49,7 +49,7 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTreeLite {
             int len = nodes[v].len + 2, link = len > 1 ? max(1, step(fit(nodes[v].link), c)) : 1, diff = len - nodes[link].len;
             u = size();
             nodes.push_back({len, link, diff, diff == nodes[link].diff ? nodes[link].series : link, i});
-            if (S == 0 || (BASE <= c && c - BASE < S)) { nodes[v].next[c - (S ? BASE : 0)] = u; }} // guard
+            if (S == 0 || (BASE <= c && lng(c) - BASE < S)) { nodes[v].next[c - (S ? BASE : 0)] = u; }} // guard
         suffix.push_back(u);
         return u;}
     // T: O(n); M: O(n)

@@ -215,7 +215,8 @@ template<int KIND, class A = HashMonoid<KIND>> void monoid(const string &mode) {
             vector<typename A::S> res;
             for (uint x : s) { res.push_back(leaf(x)); }
             return res;}
-    } maker{source};
+    };
+    Maker maker{source};
     auto of = [&](const U &s) {
         typename A::S x = A::e();
         for (uint c : s) { x = A::op(x, maker.leaf(c)); }
@@ -340,13 +341,20 @@ void violated() {
         expect(d.size(), 2, (name + " NDEBUG size after pops of an empty deque").c_str());
         expect(d.get(0, 2) == want.get(0, 2), true, (name + " NDEBUG get after pops of an empty deque").c_str());};
     pops(DequeHash<0>(), "DequeHash<0>"); pops(DequeHash<2>(), "DequeHash<2>"); pops(DequeHashLite(), "DequeHashLite");
+    auto outside = [&]<class Hash>(Hash h, const string &name) {
+        auto want = h.get(0, 3), back = h.reverseGet(0, 3);
+        for (int i : {INT_MIN, -1, 3, INT_MAX}) { h.set(i, 9); }
+        expect(h.get(0, 3) == want && h.reverseGet(0, 3) == back, true, (name + " NDEBUG get after sets out of range").c_str());
+        h.set(1, 8); expect(h.get(0, 3) == Hash(vector<uint>{5, 8, 7}).get(0, 3), true, (name + " NDEBUG valid set after them").c_str());};
+    outside(PointUpdateHash<0>(vector<uint>{5, 6, 7}), "PointUpdateHash<0>"); outside(PointUpdateHash<2>(vector<uint>{5, 6, 7}), "PointUpdateHash<2>");
+    outside(PointUpdateHashLite(vector<uint>{5, 6, 7}), "PointUpdateHashLite");
     SequenceHashLite t;
     int v = 0;
     for (uint x : {5, 6, 7}) { t.insert(v, t.size(v), t.leaf(x)); }
     ulng want = t.get(v, 0, 3);
     t.set(v, 3, t.leaf(9));
     expect(t.get(v, 0, 3), want, "SequenceHashLite NDEBUG get after set past the end");
-    cout << "PASS NDEBUG pops and set past the end\n";}
+    cout << "PASS NDEBUG pops and sets out of range\n";}
 #endif
 
 int main(int argc, char **argv) {

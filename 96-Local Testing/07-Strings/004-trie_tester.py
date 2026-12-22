@@ -10,7 +10,7 @@ INT64_MAX multiplicity. Quick/full/stress enumerate 27/2187/2187 multisets per
 alphabet variant, perform 1000/7000/40000 seeded random operations per variant and
 traverse keys of length 2000/100000/300000 (one tenth for dense 256-way nodes).
 Full/stress add ASan/UBSan to optimized NDEBUG and checked builds. Checked builds
-execute twelve count-domain/overflow/dense-alphabet assertion probes. All oracles
+execute fourteen count-domain/overflow/dense-alphabet assertion probes. All oracles
 survive NDEBUG.
 The Lite forms run through the same checks as the operations they copy.
 Literal text of << and the debugView hooks is checked in every mode.
@@ -25,4 +25,4 @@ if __name__ == '__main__':
     raise SystemExit(main('004-trie', [
         'insert-zero', 'insert-negative', 'insert-overflow',
         'erase-zero', 'erase-negative', 'dense-symbol-high', 'dense-symbol-low', 'dense-overflow',
-        'lite-symbol-high', 'lite-symbol-low', 'lite-erase-zero', 'lite-erase-negative'], extra=('-Wshadow',)))
+        'lite-symbol-high', 'lite-symbol-low', 'lite-insert-negative', 'lite-overflow', 'lite-erase-zero', 'lite-erase-negative'], extra=('-Wshadow',)))

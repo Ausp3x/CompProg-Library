@@ -249,6 +249,43 @@ void large(const string &mode) {
     for (char c : g) { any = automaton.step(c); }
     expect(any, true, "GlobAutomaton planted");
     cout << "PASS large wildcard n=" << n << " (m=41/1000/min(30000, n/4), periodic) and planted glob\n";}
+// char beside int: a char counts as its unsigned byte, before and after the budget of the scan ends.
+void mixedTypes(const string &mode) {
+    std::mt19937_64 rng(test_seed + 91);
+    const int high = 200;
+    context = "mixed types, long";
+    string t(3000, char(high));
+    vector<int> all(2901);
+    iota(all.begin(), all.end(), 0);
+    for (int c : {high, high - 256}) {
+        vector<int> p(100, c), want = c == high ? all : vector<int>{};
+        expect(wildcardMatch(t, p, '?'), want, "mixed wildcardMatch"); expect(wildcardMatchDeterministic(t, p, '?'), want, "mixed wildcardMatchDeterministic");}
+    vector<int> tail(100, high); tail[99] = high - 256;  // only the last comparison fails, so the blocks decide
+    expect(wildcardMatch(t, tail, '?'), vector<int>{}, "mixed wildcardMatch, negative tail"); expect(wildcardMatchDeterministic(t, tail, '?'), vector<int>{}, "mixed wildcardMatchDeterministic, negative tail");
+    int rounds = mode == "quick" ? 100 : 1000;
+    for (int round = 0; round < rounds; ++round) {
+        context = "mixed types round=" + std::to_string(round);
+        int n = int(rng() % 400), m = 1 + int(rng() % 40);
+        bool dense = round % 2;  // long partial matches end the scan's budget
+        vector<int> alphabet{high, 63, 97, 255}, codes(n), p(m);
+        for (int &c : codes) { c = dense && rng() % 50 ? high : alphabet[rng() % 4]; }
+        for (int &c : p) { c = dense && rng() % 50 ? high : alphabet[rng() % 4]; }
+        string bytes(codes.begin(), codes.end()), pattern(p.begin(), p.end());
+        auto wild = bruteWildcard(codes, p, high), mark = bruteWildcard(codes, p, 63);
+        expect(wildcardMatch(bytes, p, char(high)), wild, "mixed wildcardMatch, high wildcard"); expect(wildcardMatchDeterministic(bytes, p, char(high)), wild, "mixed wildcardMatchDeterministic, high wildcard");
+        expect(wildcardMatch(codes, pattern, 63), mark, "mixed wildcardMatch, int text"); expect(wildcardMatchDeterministic(codes, pattern, 63), mark, "mixed wildcardMatchDeterministic, int text");}
+    cout << "PASS char beside int rounds=" << rounds << '\n';}
+#ifdef NDEBUG
+void violated() {
+    context = "NDEBUG";
+    string_view longest("ab", INT_MAX);  // never read: the size alone is past the domain
+    expect(wildcardMatch(longest, string(), '?'), vector<int>{}, "wildcardMatch past the limit"); expect(wildcardMatchDeterministic(longest, string(), '?'), vector<int>{}, "wildcardMatchDeterministic past the limit");
+    expect(globMatch(longest, "*b?*"), false, "globMatch past the limit"); expect(globMatch("ab", longest), false, "globMatch pattern past the limit");
+    vector<int> hits;
+    wildcard_detail::scan(INT_MAX - 5, INT_MAX, 1, 16, [](int, int) { return true; }, [&](int i) { hits.push_back(i); return hits.size() > 9; });
+    expect(hits, vector<int>{INT_MAX - 5, INT_MAX - 4, INT_MAX - 3, INT_MAX - 2, INT_MAX - 1}, "scan to INT_MAX");
+    cout << "PASS NDEBUG text of INT_MAX symbols\n";}
+#endif
 // Printing (05-testing.md, Coverage).
 void printing() {
     auto same = [](const string &what, const string &actual, const string &expected) {
@@ -281,9 +318,13 @@ int main(int argc, char **argv) {
         if (invalid == "lite-pattern-limit") { wildcardMatchLite(longer, longer, '?', 1); }
         if (invalid == "glob-limit") { longer[5] = '?'; globMatch(longer + longer, "*" + longer + "*"); }
         return 0;}
+#ifdef NDEBUG
+    violated();
+#endif
     exhaustive(mode);
     randomWildcard(mode);
     randomGlob(mode);
     large(mode);
+    mixedTypes(mode);
     printing();
     cout << "PASS wildcardmatching seed=" << test_seed << " cases=" << cases << " checks=" << checks << '\n';}

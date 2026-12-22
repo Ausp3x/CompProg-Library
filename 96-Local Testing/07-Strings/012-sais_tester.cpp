@@ -176,6 +176,7 @@ void large(const string &mode) {
     cout << "PASS large unary/period-3/Fibonacci/Thue-Morse/random/sparse n=" << n << " against SuffixArray and block-class LCP\n";}
 int invalid(const string &probe) {
     if (probe == "negative-upper") { sais(vector<int>{}, -1); }
+    if (probe == "upper-limit") { sais(vector<int>{}, INT_MAX - 1); }
     if (probe == "symbol-above") { sais(vector<int>{0, 3}, 2); }
     if (probe == "negative-symbol") { sais(vector<int>{0, -1}, 2); }
     if (probe == "lcp-size") { lcpArray(string("ab"), vector<int>{0}); }

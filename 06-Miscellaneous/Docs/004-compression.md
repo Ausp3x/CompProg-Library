@@ -47,6 +47,11 @@ Correctness: the map stores the id assigned at each class's first appearance; lo
 | `id(x)`, `value(i)` | `index(x)`, `decode(i)` |
 | `ranks(a)`, `pointRange(l,r,left_closed,right_closed)` | the same members, moved into `CoordinateCompression` |
 
+### Scope
+
+- The neighbour queries `minGeq`, `maxLeq`, `minGt` and `maxLt` are `SortedVector` members that `CoordinateCompression` inherits ([007-ordered_set.md](<../../02-Data Structures/Docs/007-ordered_set.md>)).
+- Interval sweeps belong to `009-interval_algorithms.hpp`.
+
 ## Feature-to-Test Map
 
 | Feature | Verification |
@@ -144,8 +149,6 @@ Code written locally; no external implementation copied.
 ## Limits and Handoffs
 
 - Not adopted (user decisions 2026-11-17 in `omissions.md`): incremental `add`/`build` builders (a form of collecting, then `rebuild`), exact IEEE-754 bisection (Mathematics `02` owns real search), a branchless lower bound (an implementation detail of `rank`), and radix argsort (`011-sorting_selection.hpp` `radixSort` with a projection).
-- The neighbour queries `minGeq`, `maxLeq`, `minGt` and `maxLt` are `SortedVector` members that `CoordinateCompression` inherits ([007-ordered_set.md](<../../02-Data Structures/Docs/007-ordered_set.md>)).
-- Interval sweeps belong to `009-interval_algorithms.hpp`.
 
 ## Aliases
 

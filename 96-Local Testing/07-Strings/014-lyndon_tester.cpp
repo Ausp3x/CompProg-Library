@@ -246,7 +246,12 @@ void violated() {
     check(a.factorize(4) == vector<int>{0, 1, 3} && a.factorize(1 << 30) == vector<int>{0, 1, 3} && a.factorize(-1) == vector<int>{0}, "IncrementalLyndon NDEBUG factorize outside [0, n]");
     vector<int> w;
     check(!nextLyndonWord(w, 3, 2) && w.empty(), "nextLyndonWord NDEBUG empty word");
-    cout << "PASS NDEBUG factorize and empty word\n";}
+    for (int i : {INT_MIN, -1000, -1}) { check(suffixFactorization(vector<int>{1, 1}, i) == vector<int>{0, 1, 2}, "suffixFactorization NDEBUG start below 0"); }
+    for (int i : {3, INT_MAX}) { check(suffixFactorization(vector<int>{1, 1}, i) == vector<int>{2}, "suffixFactorization NDEBUG start above n"); }
+    for (int x : {INT_MIN, -5, 0, 9, INT_MAX}) {
+        auto cuts = suffixFactorization(vector<int>{x, x, x}, 0);
+        check(cuts == (x < 1 ? vector<int>{0, 1, 2, 3} : vector<int>{0, 3}), "suffixFactorization NDEBUG entries outside [1, n - i]");}
+    cout << "PASS NDEBUG factorize, suffixFactorization and empty word\n";}
 #endif
 
 int main(int argc, char **argv) {

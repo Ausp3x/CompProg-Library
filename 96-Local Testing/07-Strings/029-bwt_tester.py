@@ -18,7 +18,7 @@ BWT and rotation order versus the prefix-doubling SuffixArray<int>::doubling,
 independent of SA-IS). Builds use
 -Wall -Wextra -Wshadow -Wconversion -Werror. Full/stress add ASan/UBSan (the
 checked _GLIBCXX_DEBUG build runs stress at full-mode sizes); checked builds
-run five precondition probes.
+run seven precondition probes.
 The Lite forms run through the same checks as the operations they copy.
 """
 import sys
@@ -28,4 +28,4 @@ from _00_contest_runner import main
 
 
 if __name__ == '__main__':
-    raise SystemExit(main('029-bwt', ['sentinel-in-text', 'no-sentinel', 'two-sentinels', 'primary-range', 'suffix-array-size'], extra=('-Wshadow',)))
+    raise SystemExit(main('029-bwt', ['sentinel-in-text', 'no-sentinel', 'two-sentinels', 'primary-range', 'suffix-array-size', 'rotations-limit', 'lite-rotations-limit'], extra=('-Wshadow',)))

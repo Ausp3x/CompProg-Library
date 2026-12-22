@@ -2,10 +2,10 @@
 #include "../01-Core/01-template.hpp"
 
 // T: O(n + upper); M: O(n + upper)
-// D: n < INT_MAX, s[i] in [0, upper]; R: the starts of the nonempty suffixes of s, sorted
+// D: n < INT_MAX, upper in [0, INT_MAX - 1), s[i] in [0, upper]; R: the starts of the nonempty suffixes of s, sorted
 template<int NAIVE = 32> vector<int> sais(const vector<int> &s, int upper) {
     static_assert(NAIVE >= 1);
-    assert(upper >= 0 && s.size() < INT_MAX);
+    assert(0 <= upper && upper < INT_MAX - 1 && s.size() < INT_MAX);
     assert(std::ranges::all_of(s, [&](int c) { return 0 <= c && c <= upper; }));
     int n = int(s.size());
     vector<int> sa(n);

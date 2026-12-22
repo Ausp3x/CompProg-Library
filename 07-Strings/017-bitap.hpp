@@ -72,19 +72,21 @@ namespace bitap_detail {
 // D: m = pattern.size() < INT_MAX, S = sigma >= 1, symbols in [0, S), char as unsigned; R: the masks of pattern
 template<class P> PatternMasks patternMasks(const P &pattern, int sigma = 256) {
     assert(pattern.size() < INT_MAX && sigma >= 1 && bitap_detail::coded(pattern, sigma));
-    int m = int(pattern.size()), words = (m + 63) / 64;
+    int m = int(pattern.size()), words = int((lng(m) + 63) / 64);
     PatternMasks res{m, sigma, words, vector<ulng>(lng(sigma) * words)};
-    for (int i = 0; i < m; ++i) { res.bits[lng(bitap_detail::code(pattern[i])) * words + (i >> 6)] |= 1ULL << (i & 63); }
+    for (int i = 0; i < m; ++i) {
+        if (int c = bitap_detail::code(pattern[i]); 0 <= c && c < sigma) { res.bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63); }} // guard
     return res;}
 // T: O(C + S * (m / w + 1)); M: O(S * (m / w + 1))
 // D: C = the sum of the class sizes, symbols in [0, S); R: the masks where position i accepts classes[i]
 inline PatternMasks patternMasks(const vector<vector<int>> &classes, int sigma) {
     assert(classes.size() < INT_MAX && sigma >= 1);
-    int m = int(classes.size()), words = (m + 63) / 64;
+    int m = int(classes.size()), words = int((lng(m) + 63) / 64);
     PatternMasks res{m, sigma, words, vector<ulng>(lng(sigma) * words)};
     for (int i = 0; i < m; ++i) {
         assert(bitap_detail::coded(classes[i], sigma));
-        for (int c : classes[i]) { res.bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63); }}
+        for (int c : classes[i]) {
+            if (0 <= c && c < sigma) { res.bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63); }}} // guard
     return res;}
 
 // T: O(n); M: O(out)
@@ -172,7 +174,7 @@ struct BitsetText {
 
     BitsetText() = default;
     template<class S> explicit BitsetText(const S &s, int size = 256)
-        : n(int(s.size())), sigma(size), words((n + 63) / 64), text(n), bits(lng(size) * words) {
+        : n(int(s.size())), sigma(size), words(int((lng(n) + 63) / 64)), text(n), bits(lng(size) * words) {
         assert(s.size() < INT_MAX && size >= 1 && bitap_detail::coded(s, size));
         for (int i = 0; i < n; ++i) { set(i, bitap_detail::code(s[i])); }}
 
@@ -182,7 +184,9 @@ struct BitsetText {
 
     // D: i in [0, n), c in [0, S); E: text[i] = c
     void set(int i, int c) {
-        assert(0 <= i && i < n && 0 <= c && c < sigma);
+        bool ok = 0 <= i && i < n && 0 <= c && c < sigma;
+        assert(ok);
+        if (!ok) { return; } // guard
         bits[lng(text[i]) * words + (i >> 6)] &= ~(1ULL << (i & 63));
         text[i] = c;
         bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63);}
@@ -190,6 +194,7 @@ struct BitsetText {
     // D: 0 <= l <= r <= n; E: f(w, x) by ascending w, bit b of x set for a start 64 * w + b of pattern in text[l, r)
     template<class P, class F> void scan(const P &pattern, int l, int r, F f) const {
         assert(pattern.size() < INT_MAX && 0 <= l && l <= r && r <= n);
+        r = std::clamp(r, 0, min(n, INT_MAX - 1)); l = std::clamp(l, 0, r); // guard
         int m = int(pattern.size());
         if (!m) {
             for (int i = l; i <= r; ++i) { f(i >> 6, 1ULL << (i & 63)); }
@@ -204,7 +209,7 @@ struct BitsetText {
             int q = j >> 6, s = j & 63;
             for (int w = lo; w <= hi; ++w) {
                 int at = w + q;
-                ulng x = at < words ? b[at] >> s : 0;
+                ulng x = b[at] >> s;
                 if (s && at + 1 < words) { x |= b[at + 1] << (64 - s); }
                 cand[w - lo] &= x;}}
         for (int w = lo; w <= hi; ++w) { f(w, cand[w - lo]); }}

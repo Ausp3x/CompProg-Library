@@ -32,8 +32,9 @@ namespace bwt_detail {
 } // namespace bwt_detail
 
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
-// D: n = s.size() < INT_MAX, char as unsigned; R: the starts of the rotations of s, sorted, equal ones ascending
+// D: n = s.size() < 2^30, char as unsigned; R: the starts of the rotations of s, sorted, equal ones ascending
 template<class S> vector<int> sortCyclicRotations(const S &s) {
+    assert(s.size() < 1 << 30);
     auto [r, k] = bwt_detail::ranks(s);
     int n = int(r.size());
     if (!n) { return {}; }
@@ -43,7 +44,7 @@ template<class S> vector<int> sortCyclicRotations(const S &s) {
     uu.insert(uu.end(), r.begin(), r.begin() + p);
     for (int i : sais(uu, k - 1)) {
         if (i >= p) { continue; }
-        for (int j = i; j < n; j += p) { res.push_back(j); }}
+        for (lng j = i; j < n; j += p) { res.push_back(int(j)); }} // guard
     return res;}
 
 // T: O(n); M: O(n)
@@ -57,7 +58,7 @@ template<class S> S bwtFromSuffixArray(const S &s, const vector<int> &sa, typena
     if (n) { res[0] = s[n - 1]; }
     return res;}
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
-// D: as sortCyclicRotations, sentinel not in s; R: the last column of the sorted rotations of s + sentinel
+// D: n = s.size() < INT_MAX, sentinel not in s; R: the last column of the sorted rotations of s + sentinel
 template<class S> S bwt(const S &s, typename S::value_type sentinel) {
     assert(std::find(s.begin(), s.end(), sentinel) == s.end());
     auto [r, k] = bwt_detail::ranks(s);
@@ -77,7 +78,7 @@ template<class S> pair<S, int> bwtPrimary(const S &s) {
 // D: last.size() < INT_MAX, char as unsigned; R: psi[r] = the row of the r-th least symbol of last, equal ones by row
 template<class S> vector<int> psiMapping(const S &last) { return bwt_detail::psi(last, -1); }
 // T: as bwt; M: O(n)
-// D: sentinel once in last; R: as psiMapping, the sentinel ranked least
+// D: sentinel once in last, last.size() < INT_MAX; R: as psiMapping, the sentinel ranked least
 template<class S> vector<int> psiMapping(const S &last, typename S::value_type sentinel) {
     return bwt_detail::psi(last, bwt_detail::find(last, sentinel));}
 // T: as bwt; M: O(n)
@@ -88,14 +89,14 @@ template<class S> vector<int> lfMapping(const S &last) {
     for (int r = 0; r < int(psi.size()); ++r) { res[psi[r]] = r; }
     return res;}
 // T: as bwt; M: O(n)
-// D: sentinel once in last; R: the inverse permutation of psiMapping(last, sentinel)
+// D: sentinel once in last, last.size() < INT_MAX; R: the inverse permutation of psiMapping(last, sentinel)
 template<class S> vector<int> lfMapping(const S &last, typename S::value_type sentinel) {
     auto psi = psiMapping(last, sentinel);
     vector<int> res(psi.size());
     for (int r = 0; r < int(psi.size()); ++r) { res[psi[r]] = r; }
     return res;}
 // T: as bwt; M: O(n)
-// D: last = bwt(s, sentinel); R: s
+// D: last = bwt(s, sentinel), last.size() < INT_MAX; R: s
 template<class S> S inverseBwt(const S &last, typename S::value_type sentinel) {
     int d = bwt_detail::find(last, sentinel);
     return bwt_detail::walk(last, bwt_detail::psi(last, d), d, int(last.size()) - 1);}
@@ -106,7 +107,7 @@ template<class S> S inverseBwtPrimary(const S &last, int primary) {
     return bwt_detail::walk(last, psiMapping(last), primary, int(last.size()));}
 
 // T: O(n * log(n + 1)); M: O(n)
-// D: as sortCyclicRotations; R: the last symbols of the rotations of the Lyndon factors, by infinite power
+// D: n = s.size() < INT_MAX; R: the last symbols of the rotations of the Lyndon factors, by infinite power
 template<class S> S bijectiveBwt(const S &s) {
     auto [r, k] = bwt_detail::ranks(s);
     int n = int(r.size()), classes = k, prev = int(std::set<int>(r.begin(), r.end()).size());
@@ -131,7 +132,7 @@ template<class S> S bijectiveBwt(const S &s) {
             int i = order[t], j = t ? order[t - 1] : i;
             fresh += t && (rank[i] != rank[j] || rank[shift(i, h)] != rank[shift(j, h)]);
             tmp[i] = fresh;}
-        bool done = fresh + 1 == prev || fresh + 1 == n || h >= n;
+        bool done = fresh + 1 == prev || fresh + 1 == n;
         rank.swap(tmp);
         classes = prev = fresh + 1;
         if (done) { break; }}

@@ -8,7 +8,7 @@
 
 `Interactive(budget = LLONG_MAX, in = cin, out = cout)` borrows the two streams, which must outlive the object. The fields `budget` and `used` are public; `remaining()` is `budget - used`; `reset(b)` sets a new budget and clears `used` (per test case). `ask` asserts `used < budget` before writing and then counts the query; `answer` never counts, and raw `writeLine` calls are not budgeted.
 
-Line format: `writeLine(args...)` writes every argument as a token, separated by single spaces, and ends the line with `\n`. A range argument (anything satisfying `std::ranges::range` that is not convertible to `string_view`) expands recursively into its elements, so `vector<vector<int>>` flattens; an empty range contributes nothing, so no double or trailing spaces appear. Strings, `string_view`, string literals and `char` are tokens printed with `operator<<`, unquoted. The query or answer prefix (`?`, `!`, `F`, …) is simply the first argument: `io.ask('?', l, r)`, `io.answer('!', v)`. Writes go to the stream buffer; `answer` flushes, `writeLine` does not.
+Line format: `writeLine(args...)` writes every argument as a token, separated by single spaces, and ends the line with `\n`. A range argument (any type that satisfies `std::ranges::range`, can be iterated when `const` and is not convertible to `string_view`; a `std::views::filter` cannot, so copy it into a vector first) expands recursively into its elements, so `vector<vector<int>>` flattens; an empty range contributes nothing, so no double or trailing spaces appear. Strings, `string_view`, string literals and `char` are tokens printed with `operator<<`, unquoted. The query or answer prefix (`?`, `!`, `F`, …) is simply the first argument: `io.ask('?', l, r)`, `io.answer('!', v)`. Writes go to the stream buffer; `answer` flushes, `writeLine` does not.
 
 Reads: `readReply<T = lng>()` flushes `out` and extracts one `T` with `in >> x`; `readLine()` flushes, skips whitespace including the rest of the current line and blank lines, reads up to `\n` and strips one trailing `\r`. Both call `judgeErrorExit()` on any extraction failure (EOF, malformed token, overflow): a closed or garbage stream means the judge has already decided, and continuing would only turn the verdict into a crash. `ask<R>(args...)` is `writeLine` plus `readReply<R>()`; multi-token replies and the verdict after `answer` use `readReply` or `readLine` directly.
 
@@ -24,6 +24,13 @@ Printing (`03-cpp.md`, Printing): `<<` writes `budget used error`, apart by one 
 |---|---|
 | `flushNow()` | `io.out.flush()` on the public `out` stream |
 
+### Scope
+
+- Not adopted (reasons in [00-notes.md](00-notes.md)): `readVerdict`, `readBool`/`readCmp`, comparator adapters, `readVec(n)`, a local interactor (that is `09-Contest Testing/05-interactor.py`).
+- Buffered `FastInput<N>` readers (`01-Core/23-fastio.hpp`) with `N > 1` are not used, since bulk `fread` can block on a live pipe. `iostream` with the flush discipline above is the portable choice; `FastInput<1>` is that header's interactive form.
+- `08-Python` names its counterpart `ask`/`tell`/`finish`; the C++ names follow the inventory row (`ask`/`answer`).
+- `\r` stripping covers Windows line endings that reach the stream untranslated.
+
 ## Feature-to-Test Map
 
 | Public feature | Coverage |
@@ -33,7 +40,7 @@ Printing (`03-cpp.md`, Printing): `<<` writes `budget used error`, apart by one 
 | Flush before every read | Instrumented streams: an output buffer that publishes only on `sync` and an input buffer that serves one byte at a time and records any byte read while output was pending. Every fixed and random case, raw `io.out << ...` writes included, must show zero violations, and an explicit `io.out.flush()` publishes a pending line before any read. Removing the flush from `readReply` fails this check and stalls the pipe game; removing the explicit `io.out.flush()` fails `out.flush publishes`. |
 | `<<` and `debugView` of `Interactive` | Literal texts with the default sentinel and with none, a budget of 0 included; the wrapped streams stay untouched |
 | `readReply` (int, token), `readLine` | `LLONG_MIN`, `LLONG_MAX`, token `"-1"`, a disabled sentinel returning `-1`, unsigned replies with the sentinel disabled (`ULLONG_MAX`; text `-1` read into `uint` is all-ones), `char`; with the default sentinel active, byte 255 read as `char`, `int8_t` and `uint8_t`, `-1` read as `double` and the line `-1`; an unsigned reply with an active default or custom sentinel is the `unsigned-sentinel` or `unsigned-sentinel-custom` assertion probe; `readLine` skips blank lines and leading spaces, keeps inner and trailing spaces, strips `\r`, and works after a token read. |
-| `judgeErrorExit`, error sentinel, EOF and malformed input | Subprocess scenarios on real stdio, checking exit status 0 and the exact flushed output: integer `-1`, custom sentinel `0`, verdict `-1` after `answer`, EOF on an int, token or line read, malformed token, `int` overflow. Disabling the sentinel test fails two scenarios and the pipe game. |
+| `judgeErrorExit`, error sentinel, EOF and malformed input | Subprocess scenarios on real stdio, checking exit status 0 and the exact flushed output: integer `-1`, custom sentinel `0`, verdict `-1` after `answer`, EOF on an int, token or line read, malformed token, `int` overflow, and the sentinel -1 read into `short` and `int` replies. Disabling the sentinel test fails two scenarios and the pipe game. |
 | Live protocol | Python interactor over pipes with `cin` untied and stdio sync off: seeded multi-test binary search (n up to 1e18) with `reset` per case and the `ceil(log2 n)` query limit enforced by the interactor, echo of a `readLine` line with spaces and `\r`, verdict reads, and a `-1` mid-case expecting a silent exit 0; 3, 20 or 60 games, 30 s watchdog. |
 
 ## Commands and Results
@@ -42,18 +49,20 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: the test in `readLine`, two contract lines and the cases of replies equal to the default sentinel.
 
-The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: no change to the header; the tester gained the exit scenarios of a value the type cannot hold, and Scope states the const iteration of printed ranges.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin06`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `050-interactive full g++` | PASS, 3 configurations, each with 69,501 checks, 8 exit scenarios and 20 piped games; 4 assertion probes; `MEMORY peak=837MB` |
-| `050-interactive full g++-14` | PASS, the same counts, `MEMORY peak=843MB` |
-| `050-interactive stress` | PASS, 3 configurations, each with 693,111 checks; `MEMORY peak=293MB` |
+| `050-interactive full g++` | PASS, 3 configurations, each with 69,501 checks, 10 exit scenarios and 20 piped games; 4 assertion probes; `MEMORY peak=880MB` |
+| `050-interactive full g++-14` | PASS, 3 configurations, each with 69,501 checks, 10 exit scenarios and 20 piped games; 4 assertion probes; `MEMORY peak=948MB` |
+| `050-interactive stress` | PASS, 3 configurations, each with 693,111 checks, 10 exit scenarios and 60 piped games; 4 assertion probes; `MEMORY peak=282MB` |
 | `050-interactive coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 13 names measured, none over 88 lines |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `3f73d2621249`; `05-testing.md`, Coverage), the stage `050-interactive coverage` of the run above:
+Coverage run (2026-12-23, header blob `3f73d2621249`; `05-testing.md`, Coverage), the stage `050-interactive coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -95,10 +104,7 @@ Catalog sweep by `@researcher` on 2026-10-08 (ledger in [00-sources.md](00-sourc
 
 ## Limits and Handoffs
 
-- Not adopted (reasons in [00-notes.md](00-notes.md)): `readVerdict`, `readBool`/`readCmp`, comparator adapters, `readVec(n)`, a local interactor (that is `09-Contest Testing/05-interactor.py`).
-- Buffered `FastInput<N>` readers (`01-Core/23-fastio.hpp`) with `N > 1` are not used, since bulk `fread` can block on a live pipe. `iostream` with the flush discipline above is the portable choice; `FastInput<1>` is that header's interactive form.
-- `08-Python` names its counterpart `ask`/`tell`/`finish`; the C++ names follow the inventory row (`ask`/`answer`).
-- `\r` stripping covers Windows line endings that reach the stream untranslated.
+None.
 
 ## Aliases
 
@@ -111,3 +117,4 @@ Search aliases (SUP24, grab --find): 交互题.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed. For `-Werror` the header gained `[[maybe_unused]]` on names only an `assert` uses, with no logic change.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

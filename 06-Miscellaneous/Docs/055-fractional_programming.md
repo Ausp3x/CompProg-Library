@@ -28,7 +28,7 @@ Time: their Lemma 6 shows that a round removes at least `49/256` of the live ite
 
 ### Lite Forms
 
-`055-fractional_programming_lite.hpp` (`03-cpp.md`, Lite Forms) holds one form, `zeroOneFractionalSelectLite` with its result `FractionalSelectionLite`, since `grab` prints `zeroOneFractionalSelect` with `CustomHash` in more than 88 lines. It is the full function, the 8 leading Dinkelbach tests and the domain check included, with the pivots drawn from `std::mt19937_64 rng(seed)` in place of `CustomHash::splitMix64`; its `seed` defaults to 1, so its running time repeats from run to run, while the full function's default seed changes. Domain, results and bounds are those of the full function. `dinkelbach` and `ratioKnapsack` print in at most 88 lines and need no form.
+`055-fractional_programming_lite.hpp` (`03-cpp.md`, Lite Forms) holds one form, `zeroOneFractionalSelectLite` with its result `FractionalSelectionLite`, since `grab` prints `zeroOneFractionalSelect` with `CustomHash` in more than 88 lines. It is the full function, the 8 leading Dinkelbach tests and the domain check included, with the pivots drawn from `std::mt19937_64 rng(seed)` in place of `CustomHash::splitMix64`; its `seed` defaults to 1, so its running time repeats from run to run, while the full function's default seed changes. Its `T` is any integer type of at most 64 bits (`int`, `lng`, ...), deduced from the two vectors; sums and differences are taken in `lng` and `lll`. Domain, results and bounds are those of the full function. `dinkelbach` and `ratioKnapsack` print in at most 88 lines and need no form.
 
 ### ratioKnapsack
 
@@ -45,7 +45,7 @@ Maximum `sum a / sum b` over subsets with `sum b >= W` (USACO 2018 Open Gold "Ta
   - Guard, `int n = int(min(a.size(), b.size()));`: the domain check reads both vectors before it can reject unequal sizes; the shorter one keeps it in bounds.
   - Guard, `int need = ok ? k : 0;`: with assertions off, no item is asked for outside the domain, so no index leaves the vectors and the result is `den = 0`.
   - Guard, `for (int step = 0; step < 8 && 0 < need && need < n; ++step) { test(lo); }`: time only (zeroOneFractionalSelect, Method; the counts tried stand under Benchmarks). The rounds after it find the optimum alone.
-- `inline FractionalSelectionLite zeroOneFractionalSelectLite(const vector<lng> &a, const vector<lng> &b, int k, ulng seed = 1)`: the same three lines.
+- `FractionalSelectionLite zeroOneFractionalSelectLite(const vector<T> &a, const vector<T> &b, int k, ulng seed = 1)`: the same three lines.
   - Guard, `int n = int(min(a.size(), b.size()));`: as in the full function.
   - Guard, `int need = ok ? k : 0;`: as in the full function.
   - Guard, `for (int step = 0; step < 8 && 0 < need && need < n; ++step) { test(lo); }`: as in the full function.
@@ -59,14 +59,19 @@ Maximum `sum a / sum b` over subsets with `sum b >= W` (USACO 2018 Open Gold "Ta
 |---|---|
 | `fractionalBinarySearch` | Mathematics `binSearchRealBracket` over `oracle(t) >= 0` for real bisection; Mathematics `20` `fractionBinarySearch` for exact rational search without a witness |
 
+### Scope
+
+- Graph ratio problems belong to Graphs and call `dinkelbach` with a graph oracle ([00-notes.md](00-notes.md), Ownership Boundaries): the optimum-ratio cycle is row `56`'s planned `minimumRatioCycle`, and the minimum-ratio spanning tree is planned in GR14/GR16/GR23's note (user decision 2026-10-24).
+- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), MI18 and MI34 Package Record.
+
 ## Feature-to-Test Map
 
 | Public feature | Independent coverage |
 |---|---|
 | `dinkelbach` | Random families of 1–40 `(N, D)` pairs with a brute-force argmax oracle, started from the worst, best and a random member and from the infeasible lower bound `-INT64_MAX / 1`; families with `abs(N)` and `D` within 1 of `INT64_MAX`, or `D <= 3`, reach the `2^63` operand bound. The result must equal the family maximum by exact cross-multiplication and be a family member, within `4 + log2(A + 1) + 3 * log2(B)` oracle calls. Minimization by negated numerators. It is also the engine of `ratioKnapsack`. |
 | `zeroOneFractionalSelect`, `FractionalSelection` | Two seeds per case outside the exhaustive section. Every size-`k` subset with exact ratio comparison: exhaustive `a ∈ {-2,0,1,3}`, `b ∈ {1,2,3}`, `n <= 3/4/5` (quick/full/stress), every `k`; seeded `n <= 12` with values to `1e12`, ties, zeros, negatives, values near `2^62`, the two POJ 2976 sample cases, both sums at exactly `2^62 - 1`. Those finish within the Dinkelbach tests, so the Eppstein–Hirschberg rounds run on tangent families (tangents to `(T - t)^2` at distances `2^(j+1)`, on which Dinkelbach halves the gap once per test): `n <= 14` against every subset for every `k`, with fillers, noise, always-chosen items and lowered copies; up to 98 and 1204 items with lowered copies (equal `b`), noise reusing tangent weights, always-chosen items and shifts to negative values, by the certificate below and equal ratios from both seeds; 150/9000/45000 rounds. Large `n = 2000/200000/1000000` over random, duplicate (5 values, `b <= 3`), concurrent (`a = 7b - 5`) and tangent families, `k ∈ {n/3, 1, n - 1}`, by the zero-optimum certificate (the `k` largest keys `a * den - num * b` sum to zero) and witness sums. |
-| `ratioKnapsack` | Every subset with `sum b >= W`: exhaustive as above with every `W <= 3n + 1`, including infeasible `W` (`den = 0`); seeded rounds, some with weights within 2 of `INT_MAX` and some up to `2^40` above it; hand fixtures with weights from `INT_MAX - 1` to `2^61 - 1` against `W` from 2 to 1000; the Talent Show sample (`32 / 30`, items `{0, 1}`). Large `n = 60/250`, `W = 300/1000` with an independent forward capped-knapsack certificate `dp[W] = 0`. |
-| `zeroOneFractionalSelectLite`, `FractionalSelectionLite` | Every case of `zeroOneFractionalSelect` above, through the same check functions and with the same seeds; 6 probes of the same preconditions |
+| `ratioKnapsack` | Every subset with `sum b >= W`: exhaustive as above with every `W <= 3n + 1`, including infeasible `W` (`den = 0`); seeded rounds, some with weights within 2 of `INT_MAX` and some up to `2^40` above it; hand fixtures with sums at exactly `2^62 - 1` and with weights from `INT_MAX - 1` to `2^61 - 1` against `W` from 2 to 1000; the Talent Show sample (`32 / 30`, items `{0, 1}`). Large `n = 60/250`, `W = 300/1000` with an independent forward capped-knapsack certificate `dp[W] = 0`. |
+| `zeroOneFractionalSelectLite`, `FractionalSelectionLite` | Every case of `zeroOneFractionalSelect` above, through the same check functions and with the same seeds, and on `vector<int>` where every value fits, `INT_MIN` and `INT_MAX` included; 6 probes of the same preconditions |
 | `<<` and `debugView` of `FractionalSelection`, `debugView` of `FractionalSelectionLite` | Literal texts of an empty and an ordinary value |
 | Witnesses | Indices in range and strictly increasing, sums equal to `num` and `den`, exactly `k` items (selection) and `den >= W` (knapsack). |
 | Preconditions | 16 probes of the full functions: start and oracle denominators, a start above the optimum, a rising nonmaximizing oracle (the 256-call cap), both sum bounds of each application, `k = 0`, `k > n`, size mismatches, a nonpositive `b`, `W = 0`, `W = INT_MAX`. |
@@ -77,32 +82,34 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found no wrong answer on a valid input and one endless loop past a violated precondition (`randDouble` of [001-random.md](001-random.md)); its nine findings are fixed. In this row: three contract lines, the reasons of five guards and the literal cases run on the Lite form too.
 
-The final checks, `07-checks.py` on the folder's six converted headers, ran on 2026-12-22 on the final files (logs `~/.cache/cp-checks/SUP35-misc2`, the shared stages `SUP35-misc3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: the Lite form took a fixed number type and now deduces it as `T`, as `03-cpp.md` (Lite Forms) asks; a false item on `NDEBUG` is gone, and facts of the contract moved from Limits to Scope.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin06`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `055-fractional_programming full g++` | PASS, 3 configurations, each with 397,364 cases and 8,513,394 checks; 22 assertion probes; `MEMORY peak=1051MB` |
-| `055-fractional_programming full g++-14` | PASS, the same counts, `MEMORY peak=1021MB` |
-| `055-fractional_programming stress` | PASS, 3 configurations, optimized with 5,726,836 cases and 79,179,470 checks, the other two as full; `MEMORY peak=638MB` |
+| `055-fractional_programming full g++` | PASS, 3 configurations, each with 397,367 cases and 8,639,760 checks at most; 22 assertion probes; `MEMORY peak=1029MB` |
+| `055-fractional_programming full g++-14` | PASS, 3 configurations, each with 397,367 cases and 8,639,760 checks at most; 22 assertion probes; `MEMORY peak=1047MB` |
+| `055-fractional_programming stress` | PASS, 3 configurations, each with 5,726,839 cases and 79,878,804 checks at most; 22 assertion probes; `MEMORY peak=759MB` |
 | `055-fractional_programming coverage` | PASS, record below |
-| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 5 names measured, the one over 88 lines with its Lite form |
+| extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 5 names measured, 1 over 88 lines, with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `f75d5ec89798`; `05-testing.md`, Coverage), the stage `055-fractional_programming coverage` of the run above:
+Coverage run (2026-12-23, header blob `f75d5ec89798`; `05-testing.md`, Coverage), the stage `055-fractional_programming coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/06-Miscellaneous/055-fractional_programming_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 99 lines with a counter in 2 builds, 2 never executed; Lite: 61 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 99 lines with a counter in 2 builds, 2 never executed; Lite form: 63 lines with a counter in 2 builds, 1 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/06-Miscellaneous/055-fractional_programming_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 68 branches, 19 with an outcome never taken; Lite: 46 branches, 8 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 68 branches, 19 with an outcome never taken; Lite form: 46 branches, 8 with an outcome never taken
 ```
 
-Coverage run (2026-12-22, lite blob `f6b43feabefb`), the same stage, for `055-fractional_programming_lite.hpp`.
+Coverage run (2026-12-23, lite blob `1954efcc089e`), the same stage, for `055-fractional_programming_lite.hpp`.
 
-- Lines never executed: `assert(ok);`, 41 and 102 of the header and 25 of the Lite form, whose text gcov counts on the failure path alone.
-- Branch outcomes never taken: header, the failure paths of the assertions on lines 9, 41 and 102, the terms of `ok` on lines 39, 40, 100 and 101, and the guards of Internals on lines 14, 42 and 103; Lite form, the same on lines 23 to 26. Each needs an input outside the domain, or an oracle that breaks its contract, with assertions off.
+- Lines never executed: `assert(ok);`, 41 and 102 of the header and 26 of the Lite form, whose text gcov counts on the failure path alone.
+- Branch outcomes never taken: header, the failure paths of the assertions on lines 9, 41 and 102, the terms of `ok` on lines 39, 40, 100 and 101, and the guards of Internals on lines 14, 42 and 103; Lite form, the same on lines 24 to 27. Each needs an input outside the domain, or an oracle that breaks its contract, with assertions off.
 
 Earlier runs:
 
@@ -152,9 +159,7 @@ Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), MI34 sweep)
 
 ## Limits and Handoffs
 
-- Graph ratio problems belong to Graphs and call `dinkelbach` with a graph oracle ([00-notes.md](00-notes.md), Ownership Boundaries): the optimum-ratio cycle is row `56`'s planned `minimumRatioCycle`, and the minimum-ratio spanning tree is planned in GR14/GR16/GR23's note (user decision 2026-10-24).
-- Under `NDEBUG`, a violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
-- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), MI18 and MI34 Package Record.
+None.
 
 ## Aliases
 
@@ -167,3 +172,4 @@ Search aliases (SUP24, grab --find): 分数规划, 01分数规划, 最优比率,
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

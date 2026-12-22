@@ -22,15 +22,15 @@ Node ids are creation order, so `link[v] < v` and `parent[v] < v`. The members `
 
 Construction and mutation:
 
-- `clear()` resets to the two roots, releasing map storage and keeping vector capacity. `build(t)` clears, then appends every symbol (`string_view` or `vector<int>`).
-- `append(c)` adds one symbol to the current string and returns the new `last`: amortized O(1) link walks plus one transition lookup (O(log(S + 2)) map, O(1) dense).
+- `clear()` resets to the two roots, releasing map storage and keeping vector capacity. `build(t)` clears, then appends every symbol (`string_view`, or a `vector<int>` it copies, so that `t.build(t.s)` works).
+- `append(c)` adds one symbol to the current string and returns the new `last`: amortized O(1) link walks plus one transition lookup (O(log(n + 1)) map, O(1) dense) and, dense, the O(S) row of a new node.
 - `newString()` starts a new string in the same tree (joint eertree): later palindromes never cross the boundary, existing nodes are shared, and `start` moves to the current size.
-- Construction is O(n log(S + 2)) map and O(n) dense, by the Rubinchik–Shur amortization: each link step of either walk moves the start of the candidate suffix palindrome right, and that start never moves left between appends. Memory is O(n) map, O(n * S) dense.
+- Construction is O(n log(n + 1)) map and O(n * S) dense, by the Rubinchik–Shur amortization: each link step of either walk moves the start of the candidate suffix palindrome right, and that start never moves left between appends. Memory is O(n) map, O(n * S) dense.
 
 Queries (no mutation):
 
 - `size()` counts nodes, roots included; `distinctPalindromes()` = `size() - 2`, the distinct nonempty palindromic substrings of all strings.
-- `step(v, c)` returns the child of `v` by `c` (`c X c` for node `X`, `c` for node 0) or `-1`, also for out-of-range symbols in the dense tree.
+- `step(v, c)` returns the child of `v` by `c` (`c X c` for node `X`, `c` for node 0) or `-1`, also for any `int` out of range in the dense tree, `BASE < 0` included.
 - `longestSuffixPalindrome(r)`, `r` in `[0, n]` (asserted), is `suffix[r - 1]`, node `1` for `r = 0`.
 - `palindrome(v)`, `v >= 2` (asserted), is the half-open interval of the first occurrence.
 - `substringSuffixPalindrome(l, r)`, `0 <= l <= r <= n` (asserted) with `l` at or after the start of the string containing `r - 1`, is the length of the longest palindromic suffix of `s[l, r)`, in O(log n). The palindromic suffixes of `s[l, r)` are those of the prefix ending at `r` that fit, and each series group is an arithmetic progression of lengths `len(series) + diff, ..., len`, so the largest fitting member costs O(1) per group.
@@ -60,9 +60,9 @@ Partition DPs work on the current string `s[start, n)` with local prefix lengths
 `Guard` marks a statement that carries the tag `// guard`, with what it protects.
 
 - `int append(int c)`:
-  - Guard, `else if (BASE <= c && c - BASE < S) { nodes[v].next[c - BASE] = u; }}`: with assertions off, a symbol outside the dense alphabet gets no transition instead of a write outside the array.
+  - Guard, `else if (BASE <= c && lng(c) - BASE < S) { nodes[v].next[c - BASE] = u; }}`: with assertions off, a symbol outside the dense alphabet gets no transition instead of a write outside the array.
 - `BasicPalindromicTreeLite::append`: as `BasicPalindromicTree::append`.
-  - Guard, `if (S == 0 || (BASE <= c && c - BASE < S)) { nodes[v].next[c - (S ? BASE : 0)] = u; }}`: as in the full type.
+  - Guard, `if (S == 0 || (BASE <= c && lng(c) - BASE < S)) { nodes[v].next[c - (S ? BASE : 0)] = u; }}`: as in the full type.
 
 ### Scope
 
@@ -89,7 +89,7 @@ Runner: [`013-palindromictree_tester.py`](<../../96-Local Testing/07-Strings/013
 
 Checked builds run thirteen precondition probes, three of them on the Lite form (`palindrome` on a root, dense `append` below and above the alphabet): `palindrome` on a root and past the end, `longestSuffixPalindrome` below and above range, `substringSuffixPalindrome` reversed and past the end, `occurrenceCounts` past the end and reversed, dense `append` below and above the alphabet.
 
-The build without assertions also runs `violated()`: symbols outside a dense alphabet, then the counts and transitions of the valid ones, on the full type and the Lite form.
+The build without assertions also runs `violated()`: symbols outside a dense alphabet, then the counts and transitions of the valid ones, on the full type and the Lite form. Every build runs `step` on symbols far outside a dense alphabet with a negative `BASE` (both forms), and `t.build(t.s)`.
 
 ## Commands and Results
 
@@ -97,18 +97,20 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: the complexity line of `step` in the Lite form and the guard of its transition, with their `NDEBUG` test.
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str1`, the full and stress runs `SUP35-str3`, after the tester came to build its labels only on a failure; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: for `BASE < 0`, `c - BASE` overflowed on a far symbol in `step` and `append` of both forms, now computed in 64 bits and tested; the contract of `longestSuffixPalindrome`; `build` copies its vector, so that `t.build(t.s)` works, which had cleared its own input; the dense bounds of the Contracts.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `013-palindromictree full g++` | PASS, 3 configurations, each with 10,641 cases and 12,176,451 checks at most; 13 assertion probes; `MEMORY peak=1177MB` |
-| `013-palindromictree full g++-14` | PASS, 3 configurations, each with 10,641 cases and 12,176,451 checks at most; 13 assertion probes; `MEMORY peak=1123MB` |
-| `013-palindromictree stress` | PASS, 3 configurations, each with 34,524 cases and 41,425,495 checks at most; 13 assertion probes; `MEMORY peak=1057MB` |
+| `013-palindromictree full g++` | PASS, 3 configurations, each with 10,641 cases and 12,176,462 checks at most; 13 assertion probes; `MEMORY peak=1197MB` |
+| `013-palindromictree full g++-14` | PASS, 3 configurations, each with 10,641 cases and 12,176,462 checks at most; 13 assertion probes; `MEMORY peak=1153MB` |
+| `013-palindromictree stress` | PASS, 3 configurations, each with 34,524 cases and 41,425,506 checks at most; 13 assertion probes; `MEMORY peak=277MB` |
 | `013-palindromictree coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 21 names measured, 5 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-22, header blob `1387baa151ef`; `05-testing.md`, Coverage), the stage `013-palindromictree coverage` of the run above:
+Coverage run (2026-12-23, header blob `3fed2cd130d4`; `05-testing.md`, Coverage), the stage `013-palindromictree coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -119,7 +121,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 43 branches, 4 with an outcome never taken; Lite form: 25 branches, 1 with an outcome never taken
 ```
 
-Coverage run (2026-12-22, lite blob `2040fa903390`), the same stage, for `013-palindromictree_lite.hpp`.
+Coverage run (2026-12-23, lite blob `5cc8bf42230c`), the same stage, for `013-palindromictree_lite.hpp`.
 
 - Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 54, 56, 59, 93.
 - Lite form, lines never run and branch outcomes never taken: the failure path of the assertion on line 36.
@@ -182,3 +184,4 @@ Search aliases (SUP24, grab --find): PAM (palindromic automaton), eertree, palin
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`: common operation names, Simplified plus Taiwan or Hong Kong variants); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.

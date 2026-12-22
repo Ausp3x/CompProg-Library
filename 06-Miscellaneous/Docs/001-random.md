@@ -34,6 +34,12 @@ Correctness: Lemire's mapping sets `M = 2^64`, `t = M mod n`, `p = x * n`, accep
 | `seed(x)` | `g = Random(x)` |
 | `randInt(l, r)` | `int(randLng(l, r))`, the same value from the same words |
 
+### Scope
+
+- Randomness is noncryptographic (MT19937-64). `randDouble(l, r)` replays bit-exactly only without FMA contraction.
+- Advanced random sampling belongs to `18`; `randomPermutation(n)` is `iota` plus `shuffle` ([00-notes.md](00-notes.md)).
+- No benchmark: there is no reduction backend or tuned threshold.
+
 ## Feature-to-Test Map
 
 | Feature | Verification |
@@ -105,9 +111,7 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 
 ## Limits and Handoffs
 
-- Randomness is noncryptographic (MT19937-64). `randDouble(l, r)` replays bit-exactly only without FMA contraction.
-- Advanced random sampling belongs to `18`; `randomPermutation(n)` is `iota` plus `shuffle` ([00-notes.md](00-notes.md)).
-- No benchmark: there is no reduction backend or tuned threshold.
+None.
 
 ## Aliases
 

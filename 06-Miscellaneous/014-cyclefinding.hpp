@@ -18,7 +18,7 @@ struct CycleResult {
 };
 
 // T: O(min(mu + lambda, budget + 1)); M: O(1)
-// D: equal an equivalence kept by next, mu = tail, lambda = length; R: the first state on the cycle from start
+// D: equal an equivalence kept by next, mu = tail, lambda = length; R: entry = the first state on the cycle from start
 template<class T, class F, class Equal = std::equal_to<T>>
 CycleResult<T> floydCycle(T start, F &&next, ulng budget, Equal equal = {}) {
     T slow = start, fast = start;
@@ -40,7 +40,7 @@ CycleResult<T> floydCycle(T start, F &&next, ulng budget, Equal equal = {}) {
     return {true, std::move(slow), tail, length, used};}
 
 // T: as floydCycle; M: O(1)
-// D: equal an equivalence kept by next; R: the first state on the cycle from start
+// D: equal an equivalence kept by next; R: entry = the first state on the cycle from start
 template<class T, class F, class Equal = std::equal_to<T>>
 CycleResult<T> brentCycle(T start, F &&next, ulng budget, Equal equal = {}) {
     T slow = start, fast = start;
@@ -67,7 +67,7 @@ CycleResult<T> brentCycle(T start, F &&next, ulng budget, Equal equal = {}) {
 // D: equal an equivalence kept by next, mu = tail, lambda = length; R: next^k(start) up to equal
 template<class T, class F, class Equal = std::equal_to<T>>
 T orbitTerm(T start, F &&next, ulng k, Equal equal = {}) {
-    auto res = brentCycle(start, next, k, equal);
+    auto res = brentCycle(start, next, k, std::move(equal));
     if (res.found) { k = res.tail + (k - res.tail) % res.length; }
     for (; k; --k) { start = std::invoke(next, std::as_const(start)); }
     return start;}

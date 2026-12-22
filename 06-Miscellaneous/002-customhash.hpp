@@ -29,7 +29,7 @@ struct CustomHash {
     size_t operator()(lll x) const { return (*this)(ulll(x)); }
     template<typename T> requires (std::is_convertible_v<T, ulng> || std::is_enum_v<T>)
     size_t operator()(const T &x) const { return splitMix64(ulng(x) + seed); }
-    size_t operator()(std::string_view x) const {
+    size_t operator()(string_view x) const {
         ulng h = seed;
         size_t i = 0;
         for (; x.size() - i >= 8; i += 8) {
@@ -49,7 +49,7 @@ struct CustomHash {
         return combine(h, sizeof...(Ts));}
     // D: equal ranges list equal elements in the same order
     template<typename T>
-    requires (std::ranges::input_range<const T> && !std::is_convertible_v<T, std::string_view>)
+    requires (std::ranges::input_range<const T> && !std::is_convertible_v<T, string_view>)
     size_t operator()(const T &x) const {
         ulng h = seed, n = 0;
         for (const auto &y : x) { h = combine(h, (*this)(y)); ++n; }

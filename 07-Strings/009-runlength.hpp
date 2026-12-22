@@ -18,7 +18,7 @@ bool runLengthEncode(const S &s, vector<pair<typename S::value_type, lng>> &runs
     return true;}
 
 // T: O(r); M: O(1)
-// D: r = runs.size() <= INT_MAX, max_size >= 0; E: size = the sum of the counts; N: false if one <= 0 or above max_size
+// D: r = runs.size() <= INT_MAX, max_size >= 0; E: size = n = the total count; N: false if a count <= 0 or n > max_size
 template<class T>
 bool runLengthSize(const vector<pair<T, lng>> &runs, lng &size, lng max_size = std::numeric_limits<lng>::max()) {
     assert(runs.size() <= INT_MAX && max_size >= 0);
@@ -71,7 +71,7 @@ template<class T> requires std::equality_comparable<T> && std::copy_constructibl
     // D: count in [0, 2^63 - 1 - length()]; E: count copies of x at the back
     void pushBack(const T &x, lng count = 1) {
         assert(0 <= count && count <= std::numeric_limits<lng>::max() - n);
-        if (count <= 0) { return; } // guard
+        if (count <= 0 || count > std::numeric_limits<lng>::max() - n) { return; } // guard
         if (runs.empty() || runs.back().first != x) { runs.emplace_back(x, count); }
         else { runs.back().second += count; }
         n += count;}

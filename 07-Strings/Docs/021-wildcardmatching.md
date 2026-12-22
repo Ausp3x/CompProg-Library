@@ -4,7 +4,7 @@
 
 ## Contracts
 
-Sequences are `string`, `string_view` or `vector<T>` for integral `T` (any type with `value_type`, `size()` and `operator[]`; string literals need a `string_view`). `char` symbols compare as unsigned bytes for ranking and equality, integral symbols by value. Sizes are below `INT_MAX`. The pattern of both matchers has at most `2^22` symbols (asserted at entry), and so does every middle glob segment holding `any` (asserted when that segment is searched). This keeps every block within the `2^23` NTT limit and makes `m * bit_width(S) < 998244353`. Under `NDEBUG` a longer pattern returns no starts, and such a glob segment matches nowhere, instead of overrunning the transform. Results are all match starts ascending, overlaps included; the empty pattern matches at `0..n`; a pattern longer than the text has none.
+Sequences are `string`, `string_view` or `vector<T>` for integral `T` (any type with `value_type`, `size()` and `operator[]`; string literals need a `string_view`). `char` symbols compare as unsigned bytes for ranking and equality, integral symbols by value as 64-bit words, also where the text, the pattern and the wildcard mix both. Sizes are below `INT_MAX`. The pattern of both matchers has at most `2^22` symbols (asserted at entry), and so does every middle glob segment holding `any` (asserted when that segment is searched). This keeps every block within the `2^23` NTT limit and makes `m * bit_width(S) < 998244353`. Under `NDEBUG` a longer pattern returns no starts, and such a glob segment matches nowhere, instead of overrunning the transform. Results are all match starts ascending, overlaps included; the empty pattern matches at `0..n`; a pattern longer than the text has none.
 
 ### Matching Engine (Both Matchers)
 
@@ -53,9 +53,11 @@ Search aliases (SUP24, grab --find): 通配符匹配, 带通配符匹配, 通配
 - `inline int leftmost(string_view text, int from, int end, string_view seg, char any)`:
   - Guard, `if (m > LIMIT / 2) { return -1; }`: with assertions off, a segment past the transform limit matches nowhere instead of overrunning the transform.
 - `vector<int> wildcardMatch(const S &text, const P &pattern, typename S::value_type wildcard, ulng seed = CustomHash::rnd)`:
-  - Guard, `if (pattern.size() > wildcard_detail::LIMIT / 2) { return res; }`: with assertions off, a pattern past the transform limit matches nowhere instead of overrunning the transform.
+  - Guard, `if (text.size() >= INT_MAX || pattern.size() > wildcard_detail::LIMIT / 2) { return res; }`: with assertions off, a pattern past the transform limit matches nowhere instead of overrunning the transform, and so does any pattern on a text of `INT_MAX` symbols or more, where the starts of the empty pattern would pass `INT_MAX` without end.
 - `vector<int> wildcardMatchDeterministic(const S &text, const P &pattern, typename S::value_type wildcard)`:
-  - Guard, `if (pattern.size() > wildcard_detail::LIMIT / 2) { return res; }`: as in `wildcardMatch`.
+  - Guard, `if (text.size() >= INT_MAX || pattern.size() > wildcard_detail::LIMIT / 2) { return res; }`: as in `wildcardMatch`.
+- `inline bool globMatch(string_view text, string_view pattern, char any = '?', char star = '*')`:
+  - Guard, `if (text.size() >= INT_MAX || pattern.size() >= INT_MAX) { return false; }`: with assertions off, the last starts of a longer text overflow `int` in `leftmost`, which then writes outside its buffers.
 - `template<class G, class H> void correlateLite(vector<vector<ulng>> rows, int from, int to, G value, H hit)`:
   - Guard, `if (to - from < m || m > 1 << 22) { return; }`: with assertions off, a longer pattern would make the stride `len - m + 1` of the blocks nonpositive and the loop endless. The first test is the case without a start.
 
@@ -71,7 +73,7 @@ Runner: [`021-wildcardmatching_tester.py`](<../../96-Local Testing/07-Strings/02
 
 | Operation | Coverage |
 |---|---|
-| wildcardMatch, wildcardMatchDeterministic | Exhaustive texts over `{a,b,?}` against patterns over `{a,b,?}` (quick 5/3, full 7/4, stress 8/5 symbols). Random cases with cheap texts, unary texts and late unary tails, at least a tenth (asserted) handing over to the blocks. Budget neighbours `m` = 14..19; single and multiple blocks (`n` = `m - 1`, `m`, `m + 1`, `8m`, `8m + 1`, `30m`). All-wildcard texts and patterns; `lng` symbols with `LLONG_MIN` as the wildcard; high bytes with NUL as the wildcard; `int` symbols with 0; fresh seeds per case. Large texts (30000/300000/1500000) with `m` = 41, 1000, `min(30000, n / 4)`, and a periodic text with an analytic oracle (even starts). |
+| wildcardMatch, wildcardMatchDeterministic | Exhaustive texts over `{a,b,?}` against patterns over `{a,b,?}` (quick 5/3, full 7/4, stress 8/5 symbols). Random cases with cheap texts, unary texts and late unary tails, at least a tenth (asserted) handing over to the blocks. Budget neighbours `m` = 14..19; single and multiple blocks (`n` = `m - 1`, `m`, `m + 1`, `8m`, `8m + 1`, `30m`). All-wildcard texts and patterns; `lng` symbols with `LLONG_MIN` as the wildcard; high bytes with NUL as the wildcard; `int` symbols with 0; fresh seeds per case. `mixedTypes()`: 100/1000 rounds of `char` beside `int` with bytes above 127, and a pattern whose last symbol alone, a negative integer, fails in the blocks. The build without assertions also runs `violated()`, a text of `INT_MAX` symbols. Large texts (30000/300000/1500000) with `m` = 41, 1000, `min(30000, n / 4)`, and a periodic text with an analytic oracle (even starts). |
 | globMatch | Exhaustive binary texts (quick 4, full 6, stress 7) against patterns over `{a,b,?,*}` (4/5/6). Random globs with KMP, naive and convolution segments; consecutive, leading and trailing stars; custom metacharacters `#`/`%`; high bytes; multi-block searches in 3000..6000-symbol texts; unary texts whose segments are asserted to hand over to the blocks. A planted 6-segment glob and an absent symbol on the large text. |
 | GlobAutomaton (reset, step, accepted) | Every prefix of every glob case against the DP row, `accepted()` before any step, `reset()` and reuse. Automata of 63, 64, 65, 127, 128 and 129 non-star symbols. A planted 6x2000 pattern on the large text. |
 | Preconditions | Checked builds abort on a 2^22 + 1 pattern (both matchers), a 2^22 + 1 glob segment holding `any`, and a 2^22 + 1 pattern of `wildcardMatchLite`. |
@@ -85,33 +87,33 @@ SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four st
 
 Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one undefined behavior on a valid input (`twoWayLite` of [016-string_matching.md](016-string_matching.md)); its eighteen findings are fixed. In this row: two guard tags with their items, and two sentences on the Lite forms. The stress run then passed its limit of 720 s in the sanitized build: `nttLite` raised a root to a power per level of every transform, and now reads a table of roots.
 
-The final checks, `07-checks.py` on the folder's sixteen converted headers, ran on 2026-12-22 and, for this header after its last change, again on the final files, the shared stages again on 2026-12-23 after a rebase (logs `~/.cache/cp-checks/SUP35-str2`; the shared stages `SUP35-str3`):
+Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: both matchers compared a `char` text and an integer pattern by `==` in the scan and by unsigned byte in the blocks, so they lost and invented starts for bytes above 127; one comparison (`pairs`) now serves both, tested on mixed types. The block loops of both forms and the mask index of `GlobAutomaton` computed near `INT_MAX` in 32 bits, where `globMatch` returned a wrong answer (checked by hand on the last blocks of a text of `INT_MAX - 1` symbols, where the old header overflows). With assertions off, both matchers answer nothing on a text of `INT_MAX` symbols, where the empty pattern never ended, and `globMatch` answers `false`, where it wrote outside its buffers.
+
+The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
 
 | Stage | Result |
 |---|---|
-| `021-wildcardmatching full g++` | PASS, 3 configurations, each with 573,685 cases and 3,908,964 checks; 4 assertion probes; `MEMORY peak=1383MB` |
-| `021-wildcardmatching full g++-14` | PASS, 3 configurations, each with 573,685 cases and 3,908,964 checks; 4 assertion probes; `MEMORY peak=1262MB` |
-| `021-wildcardmatching stress` | PASS, 3 configurations, each with 4,989,051 cases and 30,659,843 checks at most; 4 assertion probes; `MEMORY peak=936MB` |
+| `021-wildcardmatching full g++` | PASS, 3 configurations, each with 573,685 cases and 3,912,975 checks at most; 4 assertion probes; `MEMORY peak=1409MB` |
+| `021-wildcardmatching full g++-14` | PASS, 3 configurations, each with 573,685 cases and 3,912,975 checks at most; 4 assertion probes; `MEMORY peak=1423MB` |
+| `021-wildcardmatching stress` | PASS, 3 configurations, each with 4,989,051 cases and 30,663,854 checks at most; 4 assertion probes; `MEMORY peak=1407MB` |
 | `021-wildcardmatching coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 8 names measured, 3 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-The ASan-UBSan stress run took 527 s of its 720 s limit beside other work (load average over 20). Measured again there, it used 324 s of processor time in 549 s.
-
-Coverage run (2026-12-22, header blob `fffe58f501af`; `05-testing.md`, Coverage), the stage `021-wildcardmatching coverage` of the run above:
+Coverage run (2026-12-23, header blob `4e3ef37995ef`; `05-testing.md`, Coverage), the stage `021-wildcardmatching coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/021-wildcardmatching_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 176 lines with a counter in 2 builds, none never executed; Lite form: 100 lines with a counter in 2 builds, 3 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 182 lines with a counter in 2 builds, none never executed; Lite form: 100 lines with a counter in 2 builds, 3 never executed; no function body without a counter
 # branches: the arcs of the same gcov run, since clang++ 23.1.5 cannot build this tester (below)
 ```
 
-Coverage run (2026-12-22, lite blob `e2c895eaea87`), the same stage, for `021-wildcardmatching_lite.hpp`.
+Coverage run (2026-12-23, lite blob `759a17fa15e5`), the same stage, for `021-wildcardmatching_lite.hpp`.
 
 - Header, lines never run: none.
 - Lite form, lines never run: lines 9, 10, 11, the lambda that builds the root table of `nttLite`, which runs only in constant evaluation and whose table every transform tests.
-- Branches: `clang++` cannot build this tester, for its constant evaluation of the tables of `01-Core/07-modint.hpp`: one unit alone was stopped after 590 s at 10.7 GB. Of gcov's arcs, those never taken are exception edges, the empty checks of containers that are never empty, and tests another instantiation takes; at the level of the source, the failure paths of the assertions, the guards of Internals on a pattern or segment past the transform limit (lines 103, 131 and 155, and the second test of line 28 of the Lite form), and the exit of the loop of `globMatchLite` on line 104, whose last round always returns.
+- Branches: `clang++` cannot build this tester, for its constant evaluation of the tables of `01-Core/07-modint.hpp`: one unit alone was stopped after 590 s at 10.7 GB. Of gcov's arcs, those never taken are exception edges, the empty checks of containers that are never empty, and tests another instantiation takes; at the level of the source, the failure paths of the assertions, the guards of Internals on a text, pattern or segment past its limit (lines 108, 136, 161 and 176, and the second test of line 28 of the Lite form), and the exit of the loop of `globMatchLite` on line 104, whose last round always returns.
 
 Earlier runs:
 
@@ -193,3 +195,4 @@ None.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.
