@@ -303,6 +303,7 @@ namespace {
         minimumTrailDecomposition(star); eulerianOrientation(star); eulerianAugmentation(star);
         for (const vector<vector<int>> &adj : {vector<vector<int>>{{1}, {}}, vector<vector<int>>{{0}}, vector<vector<int>>{{1, 1}, {}}, vector<vector<int>>{{1}, {2}, {0}}}) {
             eulerianTrailsLite(adj); minimumTrailDecompositionLite(adj);}
+        check(minimumTrailDecompositionLite({{1}, {2}, {0}}).empty(), "no trail on a directed triangle");
         cout << "PASS calls outside the domain end without assertions\n";}
 #else
     void unchecked() {}

@@ -46,7 +46,7 @@ Necessary conditions: undirected, zero or two odd vertices, and with two the sta
 
 - `eulerianTrailLite(g, start, lexicographic, directed)` 74 lines, calling `eulerianTrailsLite`.
 - `eulerianTrailsLite(g, lexicographic, directed, start)` 65 lines, with a union-find by path halving.
-- `minimumTrailDecompositionLite(g)` 87 lines, calling `eulerianTrailsLite`.
+- `minimumTrailDecompositionLite(g)` 86 lines, calling `eulerianTrailsLite`.
 
 The logarithm in their bounds is the sort that numbers the undirected edges. Left out: arc and edge IDs, and `eulerianOrientation` and `eulerianAugmentation`, which grab prints within 88 lines from the header. In `minimumTrailDecompositionLite` an added edge parallel to an original one may be taken for it, which changes no vertex sequence's validity: the two copies are interchangeable. `eulerianTrailsLite` takes a `start` last, used in its own component, which `eulerianTrailLite` passes on. Kept assertions: heads in `[0, n)`, symmetric lists with each loop twice, and the start's range.
 
