@@ -1266,7 +1266,8 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Final recheck of 01-template.hpp after the debug rework (SUP41) and Debug Lite (SUP42): correctness, ordinary efficiency and the Template and Debug list of 01-Core/Docs/00-notes.md against both headers as they then stand, under the Contest profile on Opus; then regenerate 99-Workspace/template.cpp (03-workspace.py, then --check). Filed at the user's request on 2026-12-15 (user decision 2026-12-15)."
+        "Final recheck of 01-template.hpp after the debug rework (SUP41) and Debug Lite (SUP42): correctness, ordinary efficiency and the Template and Debug list of 01-Core/Docs/00-notes.md against both headers as they then stand, under the Contest profile on Opus; then regenerate 99-Workspace/template.cpp (03-workspace.py, then --check). Filed at the user's request on 2026-12-15 (user decision 2026-12-15).",
+        "Overview and document shape for 01-Core/Docs/01-template.md and 02-debug.md, Debug Lite included, once SUP51's part one has landed; the three headers keep their layout (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md, section 7; filed with SUP51)"
       ]
     },
     {
@@ -12111,6 +12112,23 @@
       ]
     },
     {
+      "id": "SUP51",
+      "label": "Readability conversion: order, group labels and spacing of headers; an Overview in every header document",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "XL",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [
+        "SUP35"
+      ],
+      "focus": "The approved brief is `00-Guidelines/13-Plan/Docs/00-readability.md` (user decisions 2026-12-23): read it whole first. Code only moves and never changes. Every header document opens with an Overview written for people, and the rest of it takes one fixed shape without losing a fact. The approved sample `99-Workspace/readability-sample.md` and the trial scripts `.claude/finish/SUP51-proto/` are git-ignored and stand in the main checkout only (`git worktree list` names it first). Part one: the rules, the tools and five pilot headers (04-Graphs 006 and 001, 07-Strings 010, 03-Geometry 008, 02-Data Structures 001), then stop until the user has approved them; it touches the files it shares with SUP42 and DS05 (`03-consistency.py`, `03-cpp.md`, `10-grab.py`, `05-extraction.py`, `01-notebook.py`) only once both have landed. Part two, beside SUP36: the other headers SUP35 converted, folder by folder, each landed after its review (112 headers, 69 documents; counted again at the start). At most two readers per document. A slip in a comment or document is fixed on the way, a wrong answer or undefined behavior at once in a commit of its own with its tests, and every other code change becomes a follow-up on the owning package.",
+      "evidence": [],
+      "note": ""
+    },
+    {
       "id": "SUP36",
       "label": "Comment rules and complexity notation: Core full headers",
       "folder": "support",
@@ -12123,7 +12141,10 @@
       "support_targets": [],
       "focus": "Comment shapes of 2026-12-04 (`03-cpp.md`, Comments; `00-Guidelines/10-decisions.md`, 2026-12-04 Comment Shapes) on the Core full headers other than `07-modint.hpp`: every non-mini header of `01-Core` but the aggregates (SUP35's; decided by SUP44, 2026-12-20) and the template and debug headers, which SUP35 (`01-template.hpp`, its motto line as its only comment) and SUP41 (`02-debug.hpp`, the shapes without complexity lines) convert on Opus (user decisions 2026-12-05 and 2026-12-12). Each header follows the order of `03-cpp.md` (Comments, Conversion): comments and layout, proven by identical comment-stripped text, then access labels, printing and its test, the Contracts. Its comments: complexity lines only on the operations its inventory row names, with `; ` between components, `as name` in place of a copied bound and at most 120 characters; a contract line `D: ...; R: ...; E: ...; N: ...` where a contract is not evident; a data line above a table, field or constant; `// guard` as the only trailing comment and the only one in a function body; every removed fact moved to the Contracts of the header's evidence document, each guard's reason as a `Guard` item of its function under `### Internals`, with `01-Core/07-modint.hpp` and its conversion (`01-Core/Docs/07-modint.md`, Contracts, Internals) as the model. Each converted header joins `CONVERTED` of `03-consistency.py`, which then checks it (`96-Local Testing/00-Tools/20-consistency_tester.py`). The evidence document `96-Local Testing/Docs/00-comments.md` (one section per package) is shared with SUP35; `CONVERTED` stays until the last file is converted (SUP35, item 5; user decision 2026-12-19).",
       "evidence": [],
-      "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 07-modint.hpp, on Fable; shares the evidence document with SUP35. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line; since 2026-12-12 both belong to Opus packages (01-template.hpp to SUP35, 02-debug.hpp to SUP41), not to this one. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing)."
+      "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 07-modint.hpp, on Fable; shares the evidence document with SUP35. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line; since 2026-12-12 both belong to Opus packages (01-template.hpp to SUP35, 02-debug.hpp to SUP41), not to this one. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing).",
+      "followups": [
+        "Readability (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md; filed with SUP51): each Core full header also takes the order, group labels, spacing, Overview and document shape of SUP51 in the same visit, 07-modint.hpp only these steps; start once SUP51's part one (rules, tools, pilot headers) has landed"
+      ]
     },
     {
       "id": "RE01",
@@ -12239,7 +12260,7 @@
       "evidence": [],
       "note": "",
       "followups": [
-        "/tidy of the 02-07 row evidence documents (Docs/<NNN-name>.md, about 600,000 words) once SUP35 finishes its comment conversion (user decision 2026-12-19)"
+        "/tidy of the 02-07 row evidence documents (Docs/<NNN-name>.md) that SUP51 does not convert, once SUP35 finishes its comment conversion; SUP51 goes through every sentence of its 69 (user decisions 2026-12-19, 2026-12-23)"
       ]
     },
     {
