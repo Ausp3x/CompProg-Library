@@ -1,4 +1,9 @@
+#include "../../01-Core/01-template.hpp"
+// A stream << for lll and ulll, declared before the header, makes the records writable (Docs/003-equation_solvers.md, DioSolution).
+ostream &operator<<(ostream &os, lll n);
+ostream &operator<<(ostream &os, ulll n);
 #include "../../05-Mathematics/003-equation_solvers.hpp"
+#include "../00-print.hpp"
 
 // Debug mode checks the whole heap on every push and pop, so the checked build skips the 3 * 10^5-entry heap case.
 #ifdef _GLIBCXX_DEBUG
@@ -13,6 +18,8 @@ string decimal(ulll x) {
     do { s += char('0' + x % 10); x /= 10; } while (x);
     reverse(s.begin(), s.end()); return s;}
 string decimal(lll x) { return x < 0 ? "-" + decimal(ulll(0) - ulll(x)) : decimal(ulll(x)); }
+ostream &operator<<(ostream &os, lll n) { return os << decimal(n); }
+ostream &operator<<(ostream &os, ulll n) { return os << decimal(n); }
 void need(bool ok, const string &what) {
     ++checks;
     if (!ok) { cerr << "FAIL " << what << " input=" << context << '\n'; std::exit(1); }}
@@ -151,6 +158,20 @@ void sylvesterCheck(lng a, lng b, bool brute) {
     if (!coprime) { need(!(reach[size_t(limit)] && reach[size_t(limit - 1)]), "sieve gcd > 1 leaves gaps at the top"); return; }
     need(std::all_of(reach.end() - min(a, b), reach.end(), [](char c) { return c != 0; }), "sieve range closes: last min(a, b) values reachable");
     need(f == frob && half == gaps, "Sylvester vs sieve expected=" + std::to_string(frob) + "," + std::to_string(gaps) + " actual=" + decimal(f) + "," + decimal(half));}
+// Printing (05-testing.md, Coverage).
+void printing() {
+    context = "printing";
+    constexpr lng LO = std::numeric_limits<lng>::min(), HI = std::numeric_limits<lng>::max();
+    need(printOf(DioSolution{}) == "-1 0 0 0 0 0" && printOf(solveDioEq(2, 4, 6)) == "1 1 1 2 -1 2"
+        && printOf(solveDioEq(LO, 0, 0)) == "1 0 0 0 1 9223372036854775808", "DioSolution <<");
+    need(viewOf(DioSolution{}) == "dimension: -1\nx: 0\ny: 0\ndx: 0\ndy: 0\ng: 0\n"
+        && viewOf(solveDioEq(2, 4, 6)) == "dimension: 1\nx: 1\ny: 1\ndx: 2\ndy: -1\ng: 2\n", "DioSolution hook");
+    auto box = solveDioBox(2, 4, 6, -4, 5, -4, 5);
+    need(printOf(DioBox{}) == "-1 0 0 0 0 0 0 0 0" && printOf(box) == "1 1 1 2 -1 2 -2 2 4"
+        && printOf(solveDioBox(0, 0, 0, LO, HI, LO, HI)) == "2 0 0 0 0 0 0 0 340282366920938463426481119284349108225", "DioBox <<");
+    need(viewOf(DioBox{}) == "solution: -1 0 0 0 0 0\nl: 0\nr: 0\ncount: 0\n"
+        && viewOf(box) == "solution: 1 1 1 2 -1 2\nl: -2\nr: 2\ncount: 4\n", "DioBox hook");
+    cout << "PASS printing: << and debugView of DioSolution and DioBox checks=" << checks << '\n';}
 int main(int argc, char **argv) {
     string mode = "full", invalid;
     ulng seed = 20260927;
@@ -198,6 +219,8 @@ int main(int argc, char **argv) {
         else if (invalid == "mod-negative-nosolution") { solveModEq(2, 1, -4); }
         else if (invalid == "box-x") { solveDioBox(1, 2, 3, 1, 0, 0, 1); }
         else if (invalid == "box-y") { solveDioBox(1, 2, 3, 0, 1, 1, 0); }
+        else if (invalid == "min-box-x") { solveDioMinLinear(1, 2, 3, 1, 1, 1, 0, 0, 1); }
+        else if (invalid == "min-box-y") { solveDioMinLinear(1, 2, 3, 1, 1, 0, 1, 1, 0); }
         else if (invalid == "residue-empty") { residueShortestPath({}); }
         else if (invalid == "residue-zero") { residueShortestPath({3, 0, 5}); }
         else if (invalid == "residue-negative") { residueShortestPath({3, -2, 5}); }
@@ -207,9 +230,12 @@ int main(int argc, char **argv) {
         else if (invalid == "dijkstra-negative") { residueShortestPathDijkstra({3, -2, 5}); }
         else if (invalid == "dijkstra-overflow") { residueShortestPathDijkstra({5, HI / 3 + 1, 3}); }
         else if (invalid == "sylvester-zero") { frobeniusNumberSylvester(0, 3); }
+        else if (invalid == "sylvester-zero-second") { frobeniusNumberSylvester(3, 0); }
+        else if (invalid == "sylvester-negative-first") { countNonRepresentableSylvester(-2, 5); }
         else if (invalid == "sylvester-negative") { countNonRepresentableSylvester(5, -2); }
         else { return 2; }
         return 0;}
+    printing();
     int n = mode == "quick" ? 3 : 6;
     for (int a = -n; a <= n; ++a) { for (int b = -n; b <= n; ++b) { for (int c = -2*n; c <= 2*n; ++c) {
         equation(a, b, c); boxBrute(a, b, c, -8, 9, -8, 9);}}}

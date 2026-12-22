@@ -166,6 +166,7 @@ def oracle(binary, args, env):
 if __name__ == '__main__':
     raise SystemExit(main('001-mod_arithmetic', ['floor-zero', 'ceil-zero',
         'floor-overflow', 'ceil-overflow', 'norm-zero', 'norm-negative', 'mul-zero',
-        'mul64-zero', 'pow-zero', 'pow64-zero', 'pow64-zero-exponent', 'inv-even', 'floor-strict-zero', 'ceil-strict-zero',
-        'floor-strict-overflow', 'ceil-strict-overflow', 'ceil-strict-overflow-negative', 'divmod-zero', 'divmod-overflow', 'power-mod-zero',
+        'mul-negative', 'mul64-zero', 'pow-zero', 'pow-negative', 'pow64-zero', 'pow64-zero-exponent', 'inv-even', 'floor-strict-zero', 'ceil-strict-zero',
+        'floor-strict-overflow', 'floor-strict-overflow-negative', 'ceil-strict-overflow', 'ceil-strict-overflow-negative',
+        'ceil-strict-overflow-min', 'divmod-zero', 'divmod-overflow', 'power-mod-zero',
         'power-mod-negative', 'power-n-negative', 'power-get-negative', 'power-get-past', 'power-levels-one'], oracle))

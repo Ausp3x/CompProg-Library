@@ -274,5 +274,6 @@ def sylvester_oracle(binary, args, env, rng):
 
 
 if __name__ == '__main__':
-    raise SystemExit(main('003-equation_solvers', ['mod-zero','mod-negative','mod-zero-nosolution','mod-negative-nosolution','box-x','box-y','residue-empty','residue-zero','residue-negative','residue-overflow','dijkstra-empty','dijkstra-zero','dijkstra-negative','dijkstra-overflow',
-                         'sylvester-zero','sylvester-negative'], oracle))
+    raise SystemExit(main('003-equation_solvers', ['mod-zero','mod-negative','mod-zero-nosolution','mod-negative-nosolution','box-x','box-y','min-box-x','min-box-y','residue-empty','residue-zero','residue-negative','residue-overflow','dijkstra-empty','dijkstra-zero','dijkstra-negative','dijkstra-overflow',
+                         'sylvester-zero','sylvester-zero-second',
+                         'sylvester-negative','sylvester-negative-first'], oracle))

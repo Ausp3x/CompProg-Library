@@ -8,6 +8,7 @@
 
 - `gcd64(a, b)` returns the nonnegative gcd as `ulng`, so `gcd(MIN, 0) = 2^63` fits; `gcd(0, 0) = 0`. `lcmWide` returns the nonnegative lcm in `lll` (at most `2^126`), and 0 when either input is 0.
 - `extendedGcd(a, b)` returns `ExtendedGcd {g, x, y}` in `lll` with `a * x + b * y = g >= 0`; `(0, 0)` gives `(0, 1, 0)`.
+- Printing (`03-cpp.md`, Printing): `<<` of `ExtendedGcd` writes `g x y`, and its `debugView` hook records the three fields by name. The `<<` is declared only where `lll` has a stream `<<`, which `03-cpp.md` (Printing) assigns to `01-template.hpp` (SUP35, when it converts the template); until then a program that prints the record declares one before the header, as the tester does.
 
 Correctness: Euclid replaces `(u, v)` with `(v, u - q * v)` and keeps both as linear combinations of the inputs. The final value is the gcd up to sign, and negating all three outputs keeps the identity. Coefficients for signed 64-bit inputs fit the 128-bit workspace. Lcm divides by the gcd before multiplying the absolute values. Both take O(log) word operations.
 
@@ -15,7 +16,7 @@ Correctness: Euclid replaces `(u, v)` with `(v, u - q * v)` and keeps both as li
 
 - `floorDiv(a, b)` and `ceilDiv(a, b)` divide signed 128-bit values of either sign. They assert a nonzero divisor and a representable quotient, which excludes only the `lll` minimum divided by `-1`.
 - `modNorm(a, m)` takes a signed 128-bit value and a positive `lng` modulus (asserted) and returns the representative in `[0, m)`.
-- `modMul(a, b, m)` accepts any signed operands and positive `m`, normalizing before the 128-bit product. `modMul64(a, b, m)` accepts full unsigned operands and nonzero unsigned `m` (asserted).
+- `modMul(a, b, m)` accepts any signed operands and positive `m`; the product of two `lng` values fits 128 bits, so it is reduced once. `modMul64(a, b, m)` accepts full unsigned operands and nonzero unsigned `m` (asserted).
 
 Correctness: truncating division differs from floor or ceiling by exactly one when its nonzero remainder has the matching sign. Testing remainder signs avoids risky products and never negates the signed minimum. Normalization adds the modulus only to a negative remainder, so it cannot overflow. All are O(1).
 
@@ -51,11 +52,26 @@ Correctness: binary exponentiation keeps `result * base^remaining = original^exp
 
 - Domain: any `lng` `a` (normalized), `m > 0`, `n >= 0`, `k >= 2` (asserted). `get(e)` asserts `0 <= e <= n`; `0^0 = 1 % m`.
 - `k = 2` is the sqrt form (`B = isqrt(n) + 1`) with one product per query. `k = 4` serves every `lng` exponent (`n = INT64_MAX` gives `B = 55,109` and 220,436 entries). Larger `k` trades query products for memory (`k = 63` gives `B = 2`). The caller chooses `k` so that `k * B` entries fit in memory.
-- Members: `mod`; `n` and `k`, clamped to 0 and 2 when a violated precondition passes under `NDEBUG`; `base = B`; `pw[j * B + d] = a^(d * B^j)` for `j < k`, `d < B`.
-- Construction makes `k * B` modular products, in O(k * B) time and memory. `get` multiplies the `k` digit entries (`k - 1` products, O(k)); a zero digit's entry is `1 % m`. Under `NDEBUG` an exponent outside `[0, n]` is read through the `k` low base-`B` digits of its `ulng` value, so every index stays inside `pw` and the result is meaningless but bounded.
+- Members: `mod`; `n`; `k`, raised to 2 when a violated precondition passes under `NDEBUG`; `base = B`; `pw[j * B + d] = a^(d * B^j)` for `j < k`, `d < B`.
+- Construction makes `k * B` modular products, in O(k * B) time and memory. `<<` writes the `k * B` entries of `pw` in order, apart by one space, in O(k * B); the `debugView` hook records `mod`, `n`, `base`, `k` and `pw`. `get` multiplies the `k` digit entries (`k - 1` products, O(k)); a zero digit's entry is `1 % m`. Under `NDEBUG` an exponent outside `[0, n]` is read through the `k` low base-`B` digits of its `ulng` value, so every index stays inside `pw` and the result is meaningless but bounded.
 - The object is immutable after construction, so queries may interleave freely. maspypy's `Power_Query` (base 1024, levels added lazily, any exponent) is the same digit form; here `B` follows from `n` and `k`.
 
 Correctness: `B^k > n >= e`, so `e = sum d_j * B^j` with `k` digits `d_j < B`, and `a^e` is the product of the entries `pw[j * B + d_j]`. While filling table `j` the construction keeps `a = a^(B^j)` and multiplies `a^((B - 1) * B^j)` by it to reach `a^(B^(j + 1))`. Every product is formed in `lll` from residues below `m < 2^63`. `B` is found exactly, without floating point: a descending bit search from `2^32` (enough, since `k >= 2`) finds the largest `b` with `b^k <= n`, each power check in `lll` stopping once the power exceeds `n`, so a check stays below `2^96`. Then `B = b + 1`, and `n = 0` gives `B = 2`. For many exponents of one base this replaces `modPow`'s O(log e) per query.
+
+### Internals
+
+`Guard` marks a statement that carries the tag `// guard` in the header, with what it protects.
+
+- `inline lng modNorm(lll a, lng m)`: the shift of a negative remainder.
+  - Guard, `return r < 0 ? lng(ulng(r) + ulng(m)) : r;`: for `m > 0` the sum cannot overflow, but under `NDEBUG` a negative `m` and a negative `r` could; the unsigned sum wraps instead.
+- `inline lng modPow(lng a, lng b, lng mod)`: the squaring.
+  - Guard, `if (e) { a = lng(lll(a) * a % mod); }`: time only. The square after the last exponent bit is never used.
+- `inline ulng modPow64(ulng a, ulng e, ulng m)`: the squaring.
+  - Guard, `if (e) { a = modMul64(a, a, m); }`: as in `modPow`.
+- `FixedBasePower(lng a, lng m, lng N, int K = 2)`: the stored parameters.
+  - Guard, `n(N), k(max(K, 2))`: under `NDEBUG`, `K = 1` would allocate a table of up to `2^33 + 1` entries, `K = 0` an empty one that `get` reads, and `K < 0` ask for an impossible size. A negative `N` needs no clamp: it gives `base = 2` and four entries for `K = 2`.
+- `lng get(lng e) const`: the digits of the exponent.
+  - Guard, `ulng u = ulng(e), b = ulng(base);`: under `NDEBUG` a negative `e` would have negative signed digits, which index before `pw`; its unsigned digits lie in `[0, base)`.
 
 ### Legacy Mapping
 
@@ -66,56 +82,67 @@ Correctness: `B^k > n >= e`, so `e = sum d_j * B^j` with `k` digits `d_j < B`, a
 
 ## Feature-to-Test Map
 
-Tester: [`001-mod_arithmetic_tester.cpp`](<../../96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.cpp>), driven by [`001-mod_arithmetic_tester.py`](<../../96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py>). The oracle is exact Python integers. Quick mode runs 200 random rounds, full 5,000 and stress 30,000; each adds the exhaustive and boundary corpus, for 24,276, 111,027 and 562,506 rows with seed 1. 25 assertion probes run in the checked build.
+Tester: [`001-mod_arithmetic_tester.cpp`](<../../96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.cpp>), driven by [`001-mod_arithmetic_tester.py`](<../../96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py>). The oracle is exact Python integers. Quick mode runs 200 random rounds, full 5,000 and stress 30,000; each adds the exhaustive and boundary corpus, for 24,276, 111,027 and 562,506 rows with seed 1. 29 assertion probes run in the checked build.
 
 | API | Independent coverage |
 |---|---|
 | `gcd64`, `lcmWide` | `math.gcd` and `math.lcm` on exhaustive `[-24,24]^2`, a signed boundary matrix and random pairs (op `g`) |
 | `extendedGcd` | Python gcd plus the exact Bézout identity (op `g`), including `gcd(MIN, 0)` and `gcd(MIN, MIN)`; boundary regression `extendedGcd(MIN, 0)` checks `g = 2^63` and Bézout |
 | `floorDiv`, `ceilDiv` | Python floor arithmetic on every small sign pair, `lll` minima and maxima and random signed-128 pairs (op `d`); probes for a zero divisor and `MIN / -1` |
-| `floorDivStrict`, `ceilDivStrict` | Ops `s`, `t` against `-(-a // b) - 1` and `a // b + 1`: every pair in `[-24, 24]^2`; a 19 x 19 grid of `lll` and `±2^63` extremes with neighbours; exact multiples `b * q` and `b * q ± 1` for ten divisors (`±2^64`, `2^126 + 1`, `MAX / 3`, `MIN / 3` among them) with `q` at its range ends; random 128-bit pairs and random exact multiples. Probes `floor-strict-zero`, `ceil-strict-zero`, `floor-strict-overflow` `(MIN, 1)`, `ceil-strict-overflow` `(MAX, 1)`, `ceil-strict-overflow-negative` `(-MAX, -1)` |
+| `floorDivStrict`, `ceilDivStrict` | Ops `s`, `t` against `-(-a // b) - 1` and `a // b + 1`: every pair in `[-24, 24]^2`; a 19 x 19 grid of `lll` and `±2^63` extremes with neighbours; exact multiples `b * q` and `b * q ± 1` for ten divisors (`±2^64`, `2^126 + 1`, `MAX / 3`, `MIN / 3` among them) with `q` at its range ends; random 128-bit pairs and random exact multiples. Probes `floor-strict-zero`, `ceil-strict-zero`, `floor-strict-overflow` `(MIN, 1)`, `floor-strict-overflow-negative` `(MIN, -1)`, `ceil-strict-overflow` `(MAX, 1)`, `ceil-strict-overflow-negative` `(-MAX, -1)`, `ceil-strict-overflow-min` `(MIN, -1)` |
 | `divModFloor` | Op `r` against Python `divmod` on the same pairs, including those where `b * q` leaves `lll` (`MIN / 3`, `MIN / MAX`); probes `divmod-zero`, `divmod-overflow` |
 | `FixedBasePower` | Op `f` against `pow(a, e, m)` with moduli 1, 2, 97, `10^9 + 7`, `INT64_MAX` and random, and ten bases (`LLONG_MIN`, `LLONG_MIN + 1`, `-10^18`, -2 to 3, `INT64_MAX`). Every `e` for `n` in 0 to 3 and `j^2`, `j^2 ± 1` (`j <= 10`). For `n` near 1,000, `10^6`, `10^8` (moduli 1, 2) and `10^12`: the endpoints, `j * B ± 1` and random exponents. Level counts `k` = 3, 4, 5, 7, 63, 64, 128 (`n = 5`) and 200 up to `n = INT64_MAX` (quick: `k = 4` at `INT64_MAX`, `k` = 128 and 200, and the small cases), with exponents `c * B^i - 1`, `c * B^i`, `c * B^i + 1` for `c` in 1, 2, `B - 1`, `floor(n / B^i)`, `floor(n / B^i) - 1` and three random values, and small cases where `B^k` meets `n` (`k = 4`, `n` = 15 and 16); five base and modulus pairs for each. The default `k` and an explicit `k = 2`; repeated `get` on one object; `base` against the least `B` with `B^k > n` by exact integer bisection, and `pw.size() == k * B`. Probes `power-mod-zero`, `power-mod-negative`, `power-n-negative`, `power-get-negative`, `power-get-past`, `power-levels-one` |
-| `modNorm`, `modMul`, `modMul64` | Python `%` on exact products, including minimum 128-bit inputs and `(2^64 - 1)^2` (ops `n`, `m`, `u`); zero and negative modulus probes |
-| `checkedAdd`, `checkedMul`, `saturatingAdd`, `saturatingMul` | Op `c` against exact sums and products with range checks and clamping: signed boundary matrix, random pairs, and random small-times-shifted pairs near the product threshold. Untouched outputs are checked through the sentinel 123 |
+| `<<` and `debugView` of `ExtendedGcd` and `FixedBasePower` | Literal texts in the `printing` group: a zero and an ordinary `ExtendedGcd` and one with `g = 2^63`; a `FixedBasePower` with four entries and the least one, `n = 0` with modulus 1 |
+| `modNorm`, `modMul`, `modMul64` | Python `%` on exact products, including minimum 128-bit inputs and `(2^64 - 1)^2` (ops `n`, `m`, `u`); zero and negative modulus probes (`mul-negative` for `modMul`) |
+| `checkedAdd`, `checkedMul`, `saturatingAdd`, `saturatingMul` | Op `c` against exact sums and products with range checks and clamping: signed boundary matrix, random pairs, and random small-times-shifted pairs near the product threshold. Untouched outputs are checked through the sentinel 123; `out` aliasing an input is checked for a result that fits and one that does not |
 | `invMod2p64` | Op `v` against `pow(a, -1, 2^64)` for 1, 3, 5, `2^64 - 1`, `2^64 - 3`, `2^63 ± 1`, the 64 smallest odd words and random odd words; probe `inv-even` |
 | `intPow` | Exact powers for bounded exponents, zero and unit huge exponents, the kth-root overflow thresholds for every exponent 2–63, and the boundary regression `(-2)^63` (op `i`) |
-| `modPow` | Three-argument `pow` (op `p`) with moduli 1, 2, 6, 97, `INT64_MAX`, `INF64 = 0x3f3f3f3f3f3f3f3f` and random; nonunits, the signed-minimum exponent, modulus one, and the zero-modulus probe |
+| `modPow` | Three-argument `pow` (op `p`) with moduli 1, 2, 6, 97, `INT64_MAX`, `INF64 = 0x3f3f3f3f3f3f3f3f` and random; nonunits, the signed-minimum exponent, modulus one, and the probes `pow-zero`, `pow-negative` |
 | `modPow64` | Full-width boundaries and random inputs (op `q`); zero-modulus probes with and without a multiplication (`pow64-zero` on `2, 3, 0`, `pow64-zero-exponent` on `2, 0, 0`) |
 
 ## Commands and Results
 
-Latest runs on 2026-11-12 (MA01, experiment `none`); integration and consistency on 2026-11-14. Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14; the contest runner's optimized `-O2 -DNDEBUG`, checked and ASan-UBSan builds with `-Wall -Wextra -Wconversion -Werror`. Every command passed.
+Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
-| Command | Result |
+SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 1,660 tokens identical. Printing: `<<` and the `debugView` hook of `ExtendedGcd` and `FixedBasePower`, with the printing test. Other code changes, each removing a redundant step: `modPow64` no longer reduces `a` before the loop, `modMul` reduces the product once, `lcmWide` tests `a` alone for zero, and `FixedBasePower` stores `n` as given and `k` raised to 2, and `get` indexes without casts. Contracts: `## Contracts` above.
+
+The old and new versions of every function whose code changed, in `001-mod_arithmetic.hpp` and `003-equation_solvers.hpp` together, agreed on 4,969,434 inputs under UBSan (scratch comparison, 2026-12-22).
+
+Review (2026-12-22): a first `@reviewer` pass over the conversion found no wrong answer on the documented domain; its findings changed the single reduction of `modMul`, the zero test of `lcmWide`, the clamp and the guard reason of `FixedBasePower`, the casts of `get`, and the tests (aliased arguments of `checkedAdd` and `checkedMul`, probes `mul-negative` and `pow-negative`). A second pass, a full audit of the fixed code, found no wrong answer or undefined behavior on the documented domain and changed no header; it added the probes `floor-strict-overflow-negative` and `ceil-strict-overflow-min`.
+
+The final checks, `07-checks.py` on `001-mod_arithmetic.hpp` and `003-equation_solvers.hpp`, ran on 2026-12-22 on the final headers (logs `~/.cache/cp-checks/SUP35-math1`): 45 of 46 stages passed. The other, the tool tester `20-consistency`, failed on two row counts that differed between two validator runs, as RE05 had found the same day while other sessions rewrote the shared grab index; it passed after the rebase onto `1caaa30` (logs `SUP35-math2`). The stages of the two headers' testers ran again after the audit added its probes (logs `SUP35-math3`); the quick runs of the other testers and `integration` are from the first run, on the same header bytes:
+
+| Stage | Result |
 |---|---|
-| `001-mod_arithmetic_tester.py --mode full --seed 1` (GCC 16.2.1) | PASS, 111,027 exact Python cases per build, 25 assertion probes; 1.5 s optimized, 1.7 s checked, 2.3 s ASan-UBSan; pre-flight 650 MB; `MEMORY peak=749MB` |
-| same with `CXX=g++-14` (GCC 14.4.1) | PASS, same counts; pre-flight 673 MB; `MEMORY peak=794MB` |
-| `001-mod_arithmetic_tester.py --mode stress --seed 1` | PASS, 562,506 rows per build, 25 probes; 7.9 s, 5.2 s, 6.8 s; `MEMORY peak=684MB` |
-| `05-extraction.py ops --filter 05-Mathematics/001-mod_arithmetic.hpp` | PASS, 24 operations in 21 extractions on g++ and g++-14, 0 failures |
-| `05-extraction.py testers --filter 05-Mathematics/001-mod_arithmetic_tester` | PASS, 1 extracted quick run |
-| `02-integration.py` | PASS, 190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace, on the final headers; `MEMORY peak=1923MB` (cap 8192 MB) |
-| `03-consistency.py` | no errors |
-
-The commands of the three MA01 headers:
+| `001-mod_arithmetic full g++` | PASS, 3 configurations, each with 111,027 exact Python cases; 29 assertion probes; `MEMORY peak=764MB` |
+| `001-mod_arithmetic full g++-14` | PASS, the same counts, `MEMORY peak=810MB` |
+| `001-mod_arithmetic stress` | PASS, 3 configurations, each with 562,506 exact Python cases; `MEMORY peak=645MB` |
+| `001-mod_arithmetic coverage` | PASS, record below |
+| extraction `ops`, `testers` and `lite` | PASS: 26 operations in 21 extractions on g++ and g++-14, the tester's quick run on the extracted build, and none of 27 names over 88 lines |
+| quick runs of the testers that include either header | PASS |
+| `integration` | PASS, 220 standalone and aggregate headers; two compiles failed beside the others, one at its 360 s limit and one killed at the 8192 MB cap, and passed when rerun alone |
+| `workspace`, `consistency`, `braces`, `migration` | PASS |
 
 ```bash
-for c in g++ g++-14; do
-  for s in 001-mod_arithmetic 002-search_algorithms 003-equation_solvers; do
-    CXX=$c python3 "96-Local Testing/05-Mathematics/${s}_tester.py" --mode full --seed 1
-  done
-done
-python3 "96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py" --mode stress --seed 1
-for s in 002-search_algorithms 003-equation_solvers; do
-  python3 "96-Local Testing/05-Mathematics/${s}_tester.py" --mode stress --seed 2
-done
-for s in 001-mod_arithmetic 002-search_algorithms 003-equation_solvers; do
-  python3 '96-Local Testing/05-extraction.py' ops --filter "05-Mathematics/$s.hpp"
-  python3 '96-Local Testing/05-extraction.py' testers --filter "05-Mathematics/${s}_tester"
-done
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers 05-Mathematics/001-mod_arithmetic.hpp 05-Mathematics/003-equation_solvers.hpp --jobs 7
+python3 '96-Local Testing/07-checks.py' --headers 05-Mathematics/001-mod_arithmetic.hpp 05-Mathematics/003-equation_solvers.hpp --jobs 6 --only '^(00[13]-(mod_arithmetic|equation_solvers) |extraction|workspace|consistency|braces|migration)'
+python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
+CXX=g++-14 python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
+python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode stress --seed 1
 ```
+
+Coverage run (2026-12-22, header blob `801b1d6a13f5`; `05-testing.md`, Coverage), the stage `001-mod_arithmetic coverage` of the run above:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 96 lines with a counter in 2 builds, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 52 branches, 6 with an outcome never taken
+```
+
+- Branch outcomes never taken: the failure paths of the assertions on lines 62, 68, 94, 123, 137 and 148.
 
 ## Benchmarks
 
@@ -153,3 +180,4 @@ Search aliases (SUP24, grab --find): modular exponentiation, binary exponentiati
 - 2026-11-12: MA01 added `floorDivStrict`, `ceilDivStrict`, `divModFloor` (first named `divMod`) and `FixedBasePower` after a `@researcher` sweep; after two `@reviewer` passes, `ceilDivStrict(-MAX, -1)` asserts, `get` asserts `e <= n`, `FixedBasePower` takes `k` digit levels (exact search for `B`, fixed-length `get`), `modNorm`'s `NDEBUG` addition is wrap-safe and probe `pow64-zero-exponent` exists; full on g++ and g++-14, stress (seed 1), extraction and integration passed.
 - 2026-11-12: MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); full on g++ and g++-14, stress (seed 1) and extraction passed.
 - 2026-11-14: `/finish MA01` brought the evidence to the latest-run form and, with the user's yes, carried the rename to the 08-Python row and SUP26's ledger; integration and consistency passed on the final headers; header and tests unchanged.
+- 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) with redundant steps removed; independent review and a full audit, their findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

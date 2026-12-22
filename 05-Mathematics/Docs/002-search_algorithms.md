@@ -124,7 +124,7 @@ Entry: [`002-search_algorithms_tester.py`](<../../96-Local Testing/05-Mathematic
 
 ## Commands and Results
 
-Latest runs on 2026-11-14 (MA01 `/finish`, experiment `none`), under the conditions and with the commands of [001-mod_arithmetic.md](001-mod_arithmetic.md). Every command passed.
+Latest runs on 2026-11-14 (MA01 `/finish`, experiment `none`). Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14; the contest runner's optimized `-O2 -DNDEBUG`, checked and ASan-UBSan builds with `-Wall -Wextra -Wconversion -Werror`. Every command passed.
 
 | Command | Result |
 |---|---|
@@ -133,7 +133,19 @@ Latest runs on 2026-11-14 (MA01 `/finish`, experiment `none`), under the conditi
 | `002-search_algorithms_tester.py --mode stress --seed 2` | PASS, 40,703,419 checks per build and 39,016,552 native, 30 probes; 9.5 s, 10.9 s, 56.2 s, 3.0 s native; `MEMORY peak=705MB` |
 | `05-extraction.py ops --filter 05-Mathematics/002-search_algorithms.hpp` | PASS, 18 operations in 14 extractions on g++ and g++-14, 0 failures |
 | `05-extraction.py testers --filter 05-Mathematics/002-search_algorithms_tester` | PASS, 1 extracted quick run |
-| Other MA01 suites, `02-integration.py` and `03-consistency.py` | results in [001-mod_arithmetic.md](001-mod_arithmetic.md) |
+| `02-integration.py` | PASS, 190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace; `MEMORY peak=1923MB` (cap 8192 MB) |
+| `03-consistency.py` | no errors |
+
+```bash
+T='96-Local Testing/05-Mathematics/002-search_algorithms_tester.py'
+python3 "$T" --mode full --seed 1
+CXX=g++-14 python3 "$T" --mode full --seed 1
+python3 "$T" --mode stress --seed 2
+python3 '96-Local Testing/05-extraction.py' ops --filter 05-Mathematics/002-search_algorithms.hpp
+python3 '96-Local Testing/05-extraction.py' testers --filter 05-Mathematics/002-search_algorithms_tester
+python3 '96-Local Testing/02-integration.py'
+python3 '96-Local Testing/03-consistency.py'
+```
 
 ## Benchmarks
 
