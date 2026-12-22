@@ -61,7 +61,7 @@ inline LowlinkResultLite lowlinkLite(const vector<vector<int>> &g) {
                 else { out.low[u] = min(out.low[u], out.tin[v]); }
                 continue;}
             path.pop_back();
-            if (out.low[u] == out.tin[u]) {
+            if (p == -1 || out.low[u] == out.tin[u]) {
                 if (p != -1) { out.bridges.push_back({p, u}); }
                 out.components.emplace_back();
                 for (int v = -1; v != u;) {

@@ -616,7 +616,8 @@
       "pages": 7,
       "sha256": "c3bbd6cd62f06f3af982e62af2c19a77e38bc639ec103fc04e5e7eafdf027204",
       "cited_in": [
-        "04-Graphs/Docs/00-sources.md"
+        "04-Graphs/Docs/00-sources.md",
+        "04-Graphs/Docs/009-bridges_articulation.md"
       ],
       "provided_by": "user",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -2755,6 +2756,7 @@
       "cited_in": [
         "00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md",
         "04-Graphs/Docs/00-sources.md",
+        "04-Graphs/Docs/009-bridges_articulation.md",
         "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "user",

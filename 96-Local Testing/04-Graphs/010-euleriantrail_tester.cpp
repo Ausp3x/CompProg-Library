@@ -301,7 +301,8 @@ namespace {
         context = "unchecked"; Graph star(4, true);
         for (int v : {1, 2, 3}) { star.addEdge(0, v); }
         minimumTrailDecomposition(star); eulerianOrientation(star); eulerianAugmentation(star);
-        for (const vector<vector<int>> &adj : {vector<vector<int>>{{1}, {}}, vector<vector<int>>{{0}}, vector<vector<int>>{{1, 1}, {}}}) { eulerianTrailsLite(adj); }
+        for (const vector<vector<int>> &adj : {vector<vector<int>>{{1}, {}}, vector<vector<int>>{{0}}, vector<vector<int>>{{1, 1}, {}}, vector<vector<int>>{{1}, {2}, {0}}}) {
+            eulerianTrailsLite(adj); minimumTrailDecompositionLite(adj);}
         cout << "PASS calls outside the domain end without assertions\n";}
 #else
     void unchecked() {}

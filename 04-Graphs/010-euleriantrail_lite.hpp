@@ -90,13 +90,12 @@ inline vector<EulerTrailResultLite> minimumTrailDecompositionLite(vector<vector<
         for (int i = 0; i < int(group.size()); ++i) {
             if (g[group[i]].size() % 2) { odd.push_back(group[i]); }
             for (int v : g[group[i]]) { assert(0 <= v && v < n); if (!seen[v]) { seen[v] = 1; group.push_back(v); }}}
-        for (int i = 2; i < int(odd.size()); i += 2) {
-            int u = odd[i], v = odd[i + 1];
+        for (int i = 3; i < int(odd.size()); i += 2) {
+            int u = odd[i - 1], v = odd[i];
             g[u].push_back(v); g[v].push_back(u); added.insert(std::minmax(u, v));}}
     vector<EulerTrailResultLite> res;
     for (const auto &t : eulerianTrailsLite(g)) {
-        res.push_back({true, {t.vertices[0]}});
-        for (int i = 1; i < int(t.vertices.size()); ++i) {
-            if (added.erase(std::minmax(t.vertices[i - 1], t.vertices[i]))) { res.push_back({true, {}}); }
+        for (int i = 0; i < int(t.vertices.size()); ++i) {
+            if (i == 0 || added.erase(std::minmax(t.vertices[i - 1], t.vertices[i]))) { res.push_back({true, {}}); }
             res.back().vertices.push_back(t.vertices[i]);}}
     return res;}

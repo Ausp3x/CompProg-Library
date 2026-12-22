@@ -643,7 +643,7 @@ namespace {
     void unchecked() {
         context = "unchecked"; vector<int> arcs; vector<pair<int, int>> ends; Graph g(3); g.addCycle({0, 1, 2});
         localBridgesLite({{{1, 1}, {2, -1}}, {{0, 1}}, {{0, -1}}}, true);
-        for (const vector<vector<int>> &adj : {vector<vector<int>>{{1}, {}}, vector<vector<int>>{{0}}, vector<vector<int>>{{1, 1}, {}}, vector<vector<int>>{{1, 1, 1}, {0}}}) {
+        for (const vector<vector<int>> &adj : {vector<vector<int>>{{1}, {}}, vector<vector<int>>{{0}}, vector<vector<int>>{{1, 1}, {}}, vector<vector<int>>{{1, 1, 1}, {0}}, vector<vector<int>>{{}, {0}}}) {
             lowlinkLite(adj); evenOutdegreeOrientationLite(adj, ends); reachabilityOrientationLite(adj, {}); maxMinReachOrientationLite(adj);}
         for (int k : {-1, INT_MIN}) { kArcConnectedOrientation(g, k, arcs); kArcConnectedOrientationLite(Lite::heads(g), k, ends); }
         cout << "PASS calls outside the domain end without assertions\n";}

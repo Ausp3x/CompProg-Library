@@ -215,7 +215,12 @@ Filed for the operations of 2026-12-22 (read then; statements only, no solution 
 - [Codeforces 732F](https://codeforces.me/contest/732/problem/F) (`95-Resources/14-Web Pages/080-codeforces_me_732f-tourist_reform.html`): `maxMinReachOrientation`.
 - [POJ 1438](https://www.ptezoj.com/d/poj/p/P1438) (`95-Resources/14-Web Pages/080-ptezoj_poj_1438-one_way_traffic.html`): `mixedStrongOrientation`.
 
-`kArcConnectedOrientation` comes from the omission sweep of 2026-11-28 (user decision). The theorems of Nash-Williams, Lovász, Nagamochi and Ibaraki, and Boesch and Tindell are named from general knowledge, not from a paper read for this package; the mixed-graph proof above is complete in itself, and the cut enumeration checks the others.
+`kArcConnectedOrientation` comes from the omission sweep of 2026-11-28 (user decision). Its theorems, and the mixed-graph one, were read on 2026-12-22 in two filed books, whose title, URL and SHA-256 `99-sources.json` records; the original papers were not fetched:
+
+- Schrijver, *Combinatorial Optimization* (`95-Resources/13-Papers/071-combinatorial_optimization-schrijver_2003.pdf`): Nash-Williams' orientation theorem and its `k`-arc-connected form (Theorem 61.6 and Corollary 61.6a, PDF pages 1106 and 1110); Lovász' splitting-off, as the lemma on `k`-edge-connectors with given degrees credited to him and Mader (Lemma 63.5α, page 1129); the minimum cut around the last vertex of a maximum adjacency ("legal") order, after Nagamochi and Ibaraki (statement 15.9, page 282); strong orientation of mixed graphs, by Frank and by Boesch and Tindell (Theorem 61.4, page 1104).
+- Nishizeki and Poljak 1994 (`95-Resources/13-Papers/026-k_connectivity_and_forest_decomposition-nishizeki_1994.pdf`): Nagamochi and Ibaraki's forests, whose first `j` keep `j`-edge-connectivity (Theorem 2.1, PDF page 4).
+
+The statements about capped ranks extend these; the cut enumeration of the tests checks them.
 
 These sources establish the static scope of `lowlink` and `strongOrientation`; streaming bridges are `BridgesStreaming`, and higher or dynamic connectivity belong to other rows (Limits and Handoffs).
 
@@ -247,3 +252,4 @@ Search aliases (GR03 follow-ups, grab --find): Case of Computer Network, One-Way
 - 2026-11-27: GR03 limits recheck: the ownership boundaries moved to Contracts (Scope), the source comparisons into the contracts they qualify; review finding fixed: `BridgesStreaming::bridges` runs its own bridge-only lowlink, cutting the peak at the LOJ #2788 bounds from 33 MB to 9 MB; full (seed 20261127) on g++ and g++-14, stress (seed 42), extraction and integration passed.
 - 2026-12-22: GR03 follow-ups: converted (comments, layout, `<<` and hooks); added `kArcConnectedOrientation` (omission sweep), `reachabilityOrientation`, `maxMinReachOrientation` and `mixedStrongOrientation` (completeness research), and seven Lite forms; independent review: no wrong answer, 14 findings fixed (missing assertions and unbounded or out-of-bounds calls outside the domain in the Lite forms, two time bounds, contract lines, a test skipped outside quick mode, dead code, source records)
 - 2026-12-22: `/merge-pr 6`: the command limit raised from 720 s to 1500 s. The ASan-UBSan stress run (seed 1) hit 720 s in the gates at load 22; split into four parts it passed all 52,955 cases, 704 s in all at load 16 on the Core i9-11900H, spread evenly over the oracles. Checks unchanged.
+- 2026-12-22: `/merge-pr 6` review (no wrong answer on valid input): `lowlinkLite` closes every root's component, so `maxMinReachOrientationLite` stays in bounds under `NDEBUG` on unmirrored lists whose arcs enter a finished root (`{{}, {0}}`, now in `unchecked()`); the theorems of `kArcConnectedOrientation` cited from filed books.
