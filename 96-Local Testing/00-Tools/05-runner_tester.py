@@ -49,6 +49,9 @@ stopped process (warning, no second wait), the CP_MEMORY_GATE_STATE file, monoto
 a passing run's peak as one of its record's last three runs (none when failing, keyless or under CP_RUN_STATS_OWNER, which still reserves
 with its recorded seconds; report()'s peak file; end to end in a real
 scope, SKIP without one), and 01-run.py merging its records beside another writer's and marking its suites.
+The margin (2026-12-22): swap_short() and loose() on fake /proc and cgroup files, both added in the shared file only; simulated
+sessions side by side (test_gate_sessions); /proc read outside the lock; a slow but working lock holder waited for; the need
+an unrecorded comparison reserves for itself (test_gate_variant_keys).
 Exclusive runs (full and quick; user decision 2026-11-26): decide() for an exclusive entry (it waits for running runs
 other than its ancestors and those idle below a waiting exclusive run, passes older ordinary waiters, never older
 exclusive ones; a stale one holds no place; its WARNING when memory is short) and for others beside it (a running one
@@ -1824,6 +1827,18 @@ class Gate(Base):
     def free(self, mb):
         self.meminfo.write_text(f'MemTotal:       64000000 kB\nMemFree:          1000 kB\nMemAvailable:   {mb << 10} kB\nBuffers: 1 kB\n')
 
+    def stepped(self, asleep=lambda: None):
+        """A clock for GATE.time whose monotonic() moves only by the gate's own sleeps, so that no deadline passes before the first
+        poll however long a /proc scan takes; asleep() runs at each poll, and a wait that ignores its deadline fails at the 200th."""
+        now, polls = [1000.0], []
+
+        def sleep(s):
+            asleep()
+            polls.append(s)
+            self.assertLess(len(polls), 200, 'a wait past its deadline')
+            now[0] += s
+        return type('Clock', (), {'time': staticmethod(time.time), 'monotonic': staticmethod(lambda: now[0]), 'sleep': staticmethod(sleep)})
+
     def foreign(self, need, state='run'):
         """A reservation of a live process that is no ancestor of this one (a sleep this test owns)."""
         p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
@@ -1989,6 +2004,234 @@ class Gate(Base):
                              [200 + 999, 10, 70], 'a descendant holding its own running reservation, and its subtree, count under it')
             self.assertEqual(GATE.lineage(503, {c: p for p, cs in tree.items() for c in cs}), {502, 501, 500, 1})
 
+    def test_gate_margin(self):
+        """swap_short() (hand-computed: 4096 MB of free swap wanted, at most the swap's size), loose() over a fake cgroup tree and
+        margin(): both added to the reserve in the shared file, neither in a file CP_MEMORY_GATE names; decide() keeps it free."""
+        swap = lambda total, free: self.meminfo.write_text(f'MemAvailable: 9 kB\nSwapCached: 1 kB\nSwapTotal: {total << 10} kB\nSwapFree: {free << 10} kB\n')
+        for total, free, want in ((8000, 8000, 0), (8000, 4096, 0), (8000, 4095, 1), (8000, 0, 4096), (3000, 3000, 0), (3000, 1000, 2000), (0, 0, 0)):
+            swap(total, free)
+            self.assertEqual(GATE.swap_short(), want, (total, free))
+        self.free(500)
+        self.assertEqual(GATE.swap_short(), 0, 'no swap lines')
+        proc, cg = self.root / 'proc', self.root / 'cgroup'
+
+        def scope(name, pids, cap, mb, env=None):
+            d = cg / GATE.SCOPES / name
+            d.mkdir(parents=True)
+            (d / 'cgroup.procs').write_text(''.join(f'{p}\n' for p in pids))
+            (d / 'memory.max').write_text(f'{cap << 20}\n' if cap else 'max\n')
+            (d / 'memory.current').write_text(f'{mb << 20}\n')
+            for p in pids:
+                (proc / str(p)).mkdir(parents=True)
+                (proc / str(p) / 'cgroup').write_text(f'0::/{GATE.SCOPES}/{name}\n')
+                (proc / str(p) / 'environ').write_bytes(b'A=1\0' + (f'CP_MEMORY_NEED={env}\0'.encode() if env is not None else b'OLD_CP_MEMORY_NEED=7\0'))
+        scope('run-reserved.scope', [11, 12], 4096, 100)  # below the running reservation 10
+        scope('run-campaign.scope', [20, 21], 4096, 100, env=0)  # 21 holds the reservations of its tests, 0 for itself
+        scope('run-ungated.scope', [22, 23], 4096, 300, env=4096)  # went on without the gate; 23, a build's supervisor, holds the build's: 3796
+        scope('run-sandbox.scope', [31], 7000, 2100)  # no reservation, nothing declared: its cap, 4900 to grow
+        scope('run-late.scope', [32], 4096, 400, env=1000)  # went on without the gate: the need it declared, 600
+        scope('run-wrapper.scope', [33], 4096, 50, env=0)  # its children reserve for themselves
+        scope('run-over.scope', [34], 4096, 1500, env=1000)  # past its need: nothing, never negative
+        scope('run-large.scope', [35], 500, 100, env=9000)  # at most its cap: 400
+        scope('run-app.scope', [36], 0, 5000)  # no cap: another program's
+        scope('run-ended.scope', [], 4096, 0)
+        scope('other-x.scope', [37], 4096, 0)
+        parent = {10: 1, 11: 10, 12: 11, 20: 1, 21: 20, 22: 1, 23: 22, **{p: 1 for p in range(31, 38)}}
+        with patch.object(GATE, 'PROC', proc), patch.object(GATE, 'CGROUP', cg):
+            self.assertEqual([GATE.loose(parent, runs) for runs in ({10, 21, 23}, {10, 22}, {1}, set())],
+                             [4900 + 600 + 400 + 3796, 4900 + 600 + 400 + 3796, 0, 4900 + 600 + 400 + 3796 + 3996])
+            swap(8000, 4000)
+            self.assertEqual(GATE.margin(parent, {10, 21}), 1000, 'a gate of its own (this test)')
+            with patch.dict(os.environ):
+                del os.environ['CP_MEMORY_GATE']
+                self.assertEqual(GATE.margin(parent, {10, 21}), 1000 + 96 + 5900 + 3796)
+        me, other = dict(pid=1, need=500, since=1.0, state='wait'), dict(pid=2, need=2000, since=0.5, state='run')
+        for keep, admit in ((1500, True), (1501, False)):
+            self.assertEqual(GATE.decide(2100, me, [me, other], lambda e: 100, (), keep=keep), (admit, ''), keep)
+        self.assertEqual(GATE.decide(700, me, [me], lambda e: 0, (), keep=300)[1],
+                         '700 MB available, 500 MB needed and 300 MB kept free; no other gated run is running, so it runs now')
+
+    def test_gate_small_stream(self):
+        """Small runs one after another do not hold back the oldest waiter without end: where it fits with RESERVE_MB (1000) but not
+        with the raised margin, it starts with a WARNING once only small runs run; not beside a larger run, behind an older
+        waiter, or where it does not fit with RESERVE_MB either."""
+        d = lambda free, me, *rest: GATE.decide(free, me, [me, *rest], lambda e: 100, (), keep=5000)
+        me = dict(pid=1, need=6000, since=5.0, state='wait')
+        small = [dict(pid=p, need=1024, since=float(p), state='run') for p in (2, 3)]
+        self.assertEqual(d(7200, me, *small), (True, '7200 MB available, 6000 MB needed and 5000 MB kept free; only small runs hold it back, '
+                                                     'so it runs now with 1000 MB kept free'))
+        self.assertEqual(d(7199, me, *small), (False, ''))
+        self.assertEqual(d(9000, me, small[0], dict(small[1], need=1025)), (False, ''))
+        self.assertEqual(d(9000, me, *small, dict(pid=4, need=9000, since=4.0, state='wait')), (False, ''))
+
+    def test_gate_stale_reading(self):
+        """The admission takes the smaller of MemAvailable before the walk of /proc and under the lock: 5000 MB read first, 1500 MB
+        free by the time the lock is had, so 1000 does not fit beside a running reservation; nor the other way round."""
+        other = self.foreign(100)
+        for reads, want in (((5000, 1500), False), ((1500, 5000), False), ((5000, 5000), True), ((None, 1500), False), ((1500, None), False), ((None, None), True)):
+            self.path.write_text(json.dumps([other]))
+            left, clock = list(reads), self.stepped()
+            with patch.object(GATE, 'available', lambda: left.pop(0)), patch.object(GATE, 'usage', lambda *a: 100), patch.object(GATE, 'time', clock), \
+                    GATE.held(1000, 'lbl', out=io.StringIO(), until=clock.monotonic()) as ok:
+                self.assertEqual((ok, left), (want, []), reads)
+
+    def test_gate_shared_file(self):
+        """held() on the default file ($XDG_RUNTIME_DIR, CP_MEMORY_GATE unset) keeps margin() free: 3100 MB, a reserve of 1000 and
+        1000 MB of missing swap leave 1100 beside a running reservation, 1099 once an ungated scope may grow by 1 MB."""
+        shared = self.root / 'cp-memory-gate.json'
+        other = self.foreign(2000)
+        self.meminfo.write_text(f'MemAvailable: {3100 << 10} kB\nSwapTotal: {8000 << 10} kB\nSwapFree: {3096 << 10} kB\n')
+        for need, loose, want in ((1100, 0, True), (1101, 0, False), (1100, 1, False)):
+            shared.write_text(json.dumps([other]))
+            clock = self.stepped()
+            with patch.dict(os.environ, XDG_RUNTIME_DIR=str(self.root)), patch.object(GATE, 'usage', lambda *a: 2000), \
+                    patch.object(GATE, 'loose', lambda *a: loose), patch.object(GATE, 'time', clock):
+                del os.environ['CP_MEMORY_GATE']
+                with GATE.held(need, 'lbl', out=io.StringIO(), until=clock.monotonic()) as ok:
+                    self.assertEqual((ok, len(GATE.load(shared))), (want, 1 + want), (need, loose))
+            self.assertEqual(GATE.load(shared), [other])
+
+    def test_gate_sessions(self):
+        """Sessions that test side by side stay within memory: a simulated machine (32000 MB, 8000 MB of swap) where other programs
+        fill memory and swap at random, up to six sessions each run comparisons (an unrecorded parent reserving 4096 MB beside builds
+        of 1000 to 6800 MB with reservations of their own) and light runs, and a sandbox runs without a reservation. Every run
+        grows to at most what it reserved; decide() and margin()'s sum admit them. Every run ends, and no instant uses more than the
+        machine has before a run was admitted with a WARNING (sessions whose every run waits for a build of its own: one must start);
+        after one, half as many of the simulated machines at most run over as with RESERVE_MB alone, which also fails without one."""
+        def simulate(rng, margin):
+            clock, pid, over, silent, warned, done = 0, 100, 0, 0, 0, 0
+            base, swapped, live, queue = rng.randrange(8000, 15000), rng.randrange(0, 8001), [], []
+            sandbox = dict(cap=7000, use=0, peak=rng.randrange(2000, 7001), end=rng.randrange(20, 200))
+
+            def add(need, secs, parent=None, then=0):
+                nonlocal pid
+                pid += 1
+                queue.append(dict(pid=pid, need=need, since=float(clock), state='wait', use=0, peak=rng.randrange(need // 2, need + 1), work=secs,
+                                  above={parent['pid']} | parent['above'] if parent else set(), builds=then))
+            for _ in range(rng.randrange(2, 7)):
+                add(*((4096, 5, None, rng.randrange(1, 4)) if rng.random() < 0.6 else (rng.randrange(100, 3000), rng.randrange(3, 40))))
+            total = len(queue) + sum(e['builds'] for e in queue)
+            while (live or queue) and clock < 5000:
+                clock += 1
+                base = min(15500, base + (rng.randrange(0, 60) if clock < 40 else 0))
+                sandbox['use'] = 0 if clock > sandbox['end'] else min(sandbox['peak'], sandbox['use'] + 400)
+                for e in list(live):
+                    e['use'] = min(e['peak'], e['use'] + max(1, e['need'] // 6))
+                    if e['builds'] and not any(e['pid'] in x['above'] for x in live + queue):
+                        e['builds'] -= 1
+                        add(rng.choice((1000, 2500, 6800)), rng.randrange(8, 30), e)
+                    elif not e['builds'] and not any(e['pid'] in x['above'] for x in live + queue):
+                        e['work'] -= 1
+                        if e['work'] <= 0 and e['use'] == e['peak']:
+                            live.remove(e)
+                            done += 1
+                room = sandbox['cap'] - sandbox['use'] if clock <= sandbox['end'] else 0
+                with patch.object(GATE, 'loose', lambda *a: room), patch.object(GATE, 'swap_short', lambda: max(0, swapped - 3904)):
+                    keep = GATE.margin({}, set()) if margin else 2048
+                for me in sorted(queue, key=lambda e: rng.random()):
+                    used = base + sandbox['use'] + sum(e['use'] for e in live)
+                    for e in queue: e['beat'] = float(clock)
+                    ok, text = GATE.decide(32000 - used, me, live + queue, lambda e: e['need'] - e['use'], me['above'], lambda e: e['above'],
+                                           lambda e: e['use'], keep=keep)
+                    if ok:
+                        warned += bool(text)
+                        queue.remove(me)
+                        live.append(dict(me, state='run'))
+                if base + sandbox['use'] + sum(e['use'] for e in live) > 32000:
+                    over, silent = over + 1, silent + (not warned)
+            return bool(over), bool(silent), bool(live or queue) or done != total
+        with patch.dict(os.environ), patch.object(GATE, 'RESERVE_MB', 2048):
+            del os.environ['CP_MEMORY_GATE']
+            kept, plain = ([simulate(random.Random(seed), margin) for seed in range(300)] for margin in (True, False))
+        self.assertEqual([sum(r[1] or r[2] for r in kept), any(r[2] for r in plain)], [0, False], 'over memory without a WARNING, or a run left over')
+        self.assertTrue(any(r[1] for r in plain), 'the plain reserve is too little there')
+        self.assertLessEqual(2 * sum(r[0] for r in kept), sum(r[0] for r in plain))
+
+    def test_gate_scan_outside_lock(self):
+        """A poll walks /proc while the lock is free, and a run another session admits between that walk and the lock counts with its
+        whole need: 5000 free, 1000 kept, a foreign run of need 3000 admitted meanwhile, so 1500 does not fit and 1000 does."""
+        self.free(5000)
+        other, scans = self.foreign(3000), []
+        real = GATE.children
+
+        def children():
+            with open(self.path.with_name(self.path.name + '.lock'), 'a') as f:  # a process of its own would block: another open file
+                GATE.fcntl.flock(f, GATE.fcntl.LOCK_EX | GATE.fcntl.LOCK_NB)
+            self.path.write_text(json.dumps([other]))
+            scans.append(1)
+            return real()
+        for need, want in ((1001, False), (1000, True)):
+            self.path.write_text('[]')
+            clock = self.stepped()
+            with patch.object(GATE, 'children', children), patch.object(GATE, 'usage', lambda *a: 0), patch.object(GATE, 'time', clock), \
+                    GATE.held(need, 'lbl', out=io.StringIO(), until=clock.monotonic()) as ok:
+                self.assertEqual(ok, want, need)
+        self.assertEqual(len(scans), 2)
+
+    def test_gate_slow_holder(self):
+        """A process that holds the gate's lock far past LOCK_WAIT while it works (CPU time and page faults, as under an overload)
+        keeps a run queued until it lets go: no WARNING, a reservation as usual. holder() names it by its pid."""
+        go = self.root / 'go'
+        holder = subprocess.Popen([sys.executable, '-c', 'import fcntl, os, sys\nf = open(sys.argv[1] + ".lock", "a")\nfcntl.flock(f, fcntl.LOCK_EX)\n'
+                                   'print("held", flush=True)\nwhile not os.path.exists(sys.argv[2]): b = bytearray(1 << 20)\n'
+                                   'print("free", flush=True)\n', str(self.path), str(go)], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (holder.kill(), holder.wait(), holder.stdout.close()))
+        self.assertEqual(holder.stdout.readline(), 'held\n')
+        with open(self.path.with_name(self.path.name + '.lock'), 'a') as f:
+            seen = GATE.holder(f)
+        self.assertEqual([x[0] for x in seen], [str(holder.pid)])
+        out, ran = io.StringIO(), []
+
+        def run():
+            with GATE.held(100, 'lbl', out=out):
+                ran.append([e['need'] for e in GATE.load(self.path)])
+        with patch.object(GATE, 'LOCK_WAIT', 0.3):
+            thread = threading.Thread(target=run, daemon=True)
+            thread.start()
+            thread.join(1.5)
+            self.assertTrue(thread.is_alive() and not ran, 'five LOCK_WAITs on, still queued')
+            go.touch()
+            thread.join(30)
+        self.assertEqual((thread.is_alive(), ran, out.getvalue()), (False, [[100]], ''))
+
+    def test_gate_lock_deadline(self):
+        """A deadline that passes at the lock, its holder working: STOP and False soon after it, the holder's file untouched. A holder
+        that stops while a run waits for it is given up one LOCK_WAIT later. holder() ignores a lock on another file with the
+        same inode number and returns () when none shows."""
+        lock = self.path.with_name(self.path.name + '.lock')
+        self.path.write_text('[]')
+        holder = subprocess.Popen([sys.executable, '-c', 'import fcntl, sys\nf = open(sys.argv[1], "a")\nfcntl.flock(f, fcntl.LOCK_EX)\n'
+                                   'print("held", flush=True)\nwhile True: b = bytearray(1 << 20)\n', str(lock)], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (holder.kill(), holder.wait(), holder.stdout.close()))
+        self.assertEqual(holder.stdout.readline(), 'held\n')
+        out, start = io.StringIO(), time.monotonic()
+        with GATE.held(100, 'lbl', out=out, until=start + 0.5) as ok:
+            self.assertFalse(ok)
+        self.assertEqual(out.getvalue(), 'STOP lbl: its deadline passed at the lock of the memory queue\n')
+        self.assertTrue(0.5 <= time.monotonic() - start < 20 and self.path.read_text() == '[]')
+        locks = (GATE.PROC / 'locks').read_text()
+        with open(self.root / 'another', 'w') as f, open(lock, 'a') as mine:
+            self.assertEqual(GATE.holder(f), (), 'no lock on it')
+            fake = self.root / 'proc'
+            fake.mkdir()
+            (fake / str(holder.pid)).symlink_to(f'/proc/{holder.pid}')
+            (fake / 'locks').write_text(locks + f'99: FLOCK  ADVISORY  WRITE {holder.pid} 00:99:{os.fstat(f.fileno()).st_ino} 0 EOF\n')
+            with patch.object(GATE, 'PROC', fake):
+                self.assertEqual(([x[0] for x in GATE.holder(mine)], GATE.holder(f)), ([str(holder.pid)], ()))
+        out, ran = io.StringIO(), []
+
+        def run():
+            with GATE.held(100, 'lbl', out=out):
+                ran.append(1)
+        with patch.object(GATE, 'LOCK_WAIT', 0.5):
+            thread = threading.Thread(target=run, daemon=True)
+            thread.start()
+            thread.join(0.2)
+            holder.send_signal(signal.SIGSTOP)
+            thread.join(30)
+        self.assertEqual((thread.is_alive(), ran, out.getvalue()),
+                         (False, [1], 'WARNING lbl: memory gate unavailable (its holder did nothing for 0.5 s); running without it\n'))
+
     def test_gate_held(self):
         out = io.StringIO()
         with GATE.held(100, 'lbl', out=out):
@@ -2109,20 +2352,16 @@ class Gate(Base):
         self.free(500)
         other = self.foreign(10 ** 6)
         self.path.write_text(json.dumps([other]))
-        out, polls, stop = io.StringIO(), [], type('Stop', (Exception,), {})
-
-        def sleep(s):  # bounded: a wait that ignored its deadline would poll for ever
-            polls.append(s)
-            if len(polls) > 200:
-                raise stop()
-            time.sleep(s)
-        clock = type('Clock', (), {'time': staticmethod(time.time), 'monotonic': staticmethod(time.monotonic), 'sleep': staticmethod(sleep)})
-        with patch.object(GATE, 'time', clock), patch.object(GATE, 'children', dict), \
-                GATE.held(100, 'lbl', out=out, until=time.monotonic() + 0.5) as ok:  # a real process scan may outlast the deadline
+        out, clock = io.StringIO(), self.stepped()
+        with patch.object(GATE, 'time', clock), GATE.held(100, 'lbl', out=out, until=clock.monotonic() + 0.05) as ok:
             inside = GATE.load(self.path)
         self.assertEqual((ok, inside, GATE.load(self.path)), (False, [other], [other]))
         self.assertEqual(out.getvalue(), 'WAIT lbl: needs 100 MB beside the running gated runs (_00_memory_gate.py); queued\n'
                                          'STOP lbl: its deadline passed in the memory queue\n')
+        out, clock = io.StringIO(), self.stepped(lambda: self.fail('polled past its deadline'))
+        with patch.object(GATE, 'time', clock), GATE.held(100, 'lbl', out=out, until=clock.monotonic()) as ok:
+            self.assertEqual(GATE.load(self.path), [other])
+        self.assertEqual((ok, out.getvalue()), (False, 'STOP lbl: its deadline passed in the memory queue\n'), 'a deadline already past, no memory')
         self.path.write_text('[]')
         self.free(100000)
         for need, until in ((100, time.monotonic() + 600), (100, time.monotonic() - 1), (0, time.monotonic() - 1)):
@@ -2274,16 +2513,18 @@ class Gate(Base):
         self.assertEqual(json.loads(self.path.read_text()), [], 'both released')
 
     def test_gate_supervise_and_ensure_need(self):
-        seen = []
+        seen, needs = [], []
 
         def capped_run(command, mode, source, label, peaks, limit=0):
             seen.append((label, [(e['need'], e['state'], e['label']) for e in GATE.load(self.path)]))
+            needs.append(os.environ['CP_MEMORY_NEED'])
             return 5
         with patch.object(_00_memory_cap, 'capped_run', capped_run), patch.object(_00_memory_cap, 'MAIN_MB', 300):
             codes = [_00_memory_cap.supervise(['x', 'y'], None, 'env', 'a', need=77), _00_memory_cap.supervise(['x', 'y'], None, 'env', 'b'),
                      _00_memory_cap.supervise(['x', 'y'], None, 'env', 'c', need=0), _00_memory_cap.supervise(['x', 'y'], None, 'env', 'd', need=0, alone=True)]
         self.assertEqual((codes, seen), ([5, 5, 5, 5], [('a', [(77, 'run', 'a')]), ('b', [(300, 'run', 'b')]), ('c', []), ('d', [(0, 'run', 'd')])]),
                          'need passed through, the main cap by default, 0 ungated unless alone')
+        self.assertEqual((needs, 'CP_MEMORY_NEED' in os.environ), (['77', '300', '0', '0'], False), 'declared to the scope (loose()), then dropped')
         self.assertEqual(GATE.load(self.path), [])
         lt = self.root.resolve() / 'lt'
         main = lt / '00-Tools/x_tester.py'
@@ -2325,16 +2566,18 @@ class Gate(Base):
                                                  ('full', 0, None), ('full', 55, None))],
                          'the recorded need (11/10 of 1000 plus 64), the cap when unrecorded, or the given one; the key to record '
                          'under only with a recorded need')
-        for given, want in ((None, 6000), ('3000', 3000)):  # 07-checks.py --coverage: instrumented builds, twice the cap, reserved whole
-            with patch.dict(os.environ, CP_TEST_COVERAGE='1'), patch.object(sys.modules['__main__'], '__file__', str(main)), \
+        for given, scopes, record, want in ((None, True, 0, 3000), (None, False, 0, 6000), ('3000', True, 0, 3000), (None, True, 4000, 4464)):
+            # 07-checks.py --coverage: instrumented builds, twice the cap, half of it reserved until a coverage run recorded its peak
+            (lt / '.run-stats.json').write_text(json.dumps({'full 00-Tools/x_tester.py': [1000, 2.0], 'full 00-Tools/x_tester.py coverage': [record, 2.0]}))
+            with patch.dict(os.environ, CP_TEST_COVERAGE='1'), patch.object(_00_memory_cap, 'available', lambda: scopes), patch.object(sys.modules['__main__'], '__file__', str(main)), \
                     patch.object(GATE, 'STATS', lt / '.run-stats.json'), patch.object(GATE, 'HERE', lt), patch.object(_00_memory_cap, 'MAIN_MB', 3000), \
                     patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a) or 3), patch.object(sys, 'argv', [str(main), '--mode', 'full']):
                 os.environ.pop('CP_MEMORY_CAPPED', None)
                 os.environ.pop('CP_TEST_MEMORY_MB', None) if given is None else os.environ.update(CP_TEST_MEMORY_MB=given)
                 with self.assertRaises(SystemExit):
                     _00_memory_cap.ensure()
-            self.assertEqual(calls.pop(), ([sys.executable, str(main), '--mode', 'full'], 'full', 'argv', 'x_tester.py', want, None, False),
-                             f'coverage with CP_TEST_MEMORY_MB={given}: the cap (doubled unless given), no record read or written')
+            self.assertEqual(calls.pop(), ([sys.executable, str(main), '--mode', 'full'], 'full', 'argv', 'x_tester.py', want,
+                                           'full 00-Tools/x_tester.py coverage', False), (given, scopes, record))
 
     def test_gate_cli_time(self):
         """--time: a command naming no entry point runs under TIME_LIMIT seconds (a copy with 1 s here), killed past it with
@@ -2509,12 +2752,13 @@ class Gate(Base):
         self.assertEqual((json.loads(self.path.read_text()), out.getvalue()), ([], ''))
         other = self.foreign(100)
         self.path.write_text(json.dumps([other]))
-        with GATE.held(0, 'timed', out=out, until=time.monotonic() + 0.2, exclusive=True) as ok:
+        clock = self.stepped()
+        with patch.object(GATE, 'time', clock), GATE.held(0, 'timed', out=out, until=clock.monotonic() + 0.2, exclusive=True) as ok:
             self.assertFalse(ok)
         self.assertIn('WAIT timed: waits until no other gated run runs, to be timed alone (_00_memory_gate.py); queued', out.getvalue())
         self.path.write_text(json.dumps([dict(other, excl=True)]))
         out = io.StringIO()
-        with GATE.held(100, 'plain', out=out, until=time.monotonic() + 0.2) as ok:
+        with patch.object(GATE, 'time', clock), GATE.held(100, 'plain', out=out, until=clock.monotonic() + 0.2) as ok:
             self.assertFalse(ok)
         self.assertIn('WAIT plain: an exclusive (timed) run holds the machine (_00_memory_gate.py); queued', out.getvalue())
         self.assertEqual(GATE.load(self.path), [dict(other, excl=True)], 'the entry kept whole, its excl key included')
@@ -2599,16 +2843,31 @@ class Gate(Base):
                  (INTEGRATION, ['--jobs=3'], {}, (8192, 'run 02-integration.py --jobs 3 g++-14')),
                  (compare, ['run', str(rig), '--compilers', 'g++-15', '--gate'], dict(need=None),
                   (2264, 'run 06-compare.py 96-Local Testing/01-Core/99-x_compare.cpp --compilers g++-15 --gate')),
-                 (compare, ['show', 'log.json'], dict(need=0), (0, None)))
+                 (compare, ['show', 'log.json'], dict(need=0), (0, None)),
+                 (compare, ['run', str(rig), '--compilers', 'g++-15', '--gate'], dict(need=None, own=700),
+                  (2264, 'run 06-compare.py 96-Local Testing/01-Core/99-x_compare.cpp --compilers g++-15 --gate')),
+                 (compare, ['run', str(rig), '--compilers', 'g++-15'], dict(need=None, own=700, scopes=True),
+                  (700, 'run 06-compare.py 96-Local Testing/01-Core/99-x_compare.cpp --compilers g++-15')),
+                 (compare, ['run', str(rig), '--compilers', 'g++-15'], dict(need=None, own=700, scopes=False),
+                  (8192, 'run 06-compare.py 96-Local Testing/01-Core/99-x_compare.cpp --compilers g++-15')),
+                 (compare, ['run', str(rig), '--compilers', 'g++-15'], dict(need=None, own=9000, scopes=True),
+                  (8192, 'run 06-compare.py 96-Local Testing/01-Core/99-x_compare.cpp --compilers g++-15')))
         for module, argv, kw, want in cases:
             main, calls = Path(module.__file__), []
+            scopes = kw.pop('scopes', True)  # whether builds run in scopes of their own: else they stay inside the cap, reserved whole
             with patch.dict(os.environ, {'CXX': 'g++-14'}), patch.object(sys.modules['__main__'], '__file__', str(main)), \
                     patch.object(sys, 'argv', [str(main), *argv]), patch.object(GATE, 'stats', lambda k: (seen.get(k, 0), 0)), \
-                    patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a[4:6]) or 0), patch.object(_00_memory_cap, 'MAIN_MB', 8192):
+                    patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a[4:6]) or 0), patch.object(_00_memory_cap, 'MAIN_MB', 8192), \
+                    patch.object(_00_memory_cap, 'available', lambda: scopes):
                 os.environ.pop('CP_MEMORY_CAPPED', None)
                 with self.assertRaises(SystemExit):
                     _00_memory_cap.ensure(variant=module.variant, **kw)
             self.assertEqual(calls, [want], argv)
+        run = ['06-compare.py', 'run', str(rig)]  # own(): None, the cap, where Builder.outside() keeps the builds inside it
+        for argv, env, folder, want in ((run, '0', '/tmp', compare.OWN_MB), ([*run, '--build-mb', '1024'], '0', '/tmp', compare.OWN_MB),
+                                        ([*run, '--build-mb', '1023'], '0', '/tmp', None), (run, '1', '/tmp', None), (run, '0', '/a b', None)):
+            with patch.object(sys, 'argv', argv), patch.dict(os.environ, CP_TEST_FAIL_FAST=env), patch.object(tempfile, 'gettempdir', lambda: folder):
+                self.assertEqual(compare.own(), want, (argv, env, folder))
         with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(LT / '02-integration.py')), \
                 patch.object(sys, 'argv', ['02-integration.py', '-j', '0']), patch.object(_00_memory_cap, 'supervise', lambda *a: self.fail('capped')), \
                 contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as bad:
@@ -2673,7 +2932,7 @@ class Gate(Base):
             thread.join(30)
             spent = time.monotonic() - start
         self.assertFalse(thread.is_alive(), 'a stopped holder blocks the run')
-        self.assertEqual((ran, out.getvalue()), ([1], 'WARNING lbl: memory gate unavailable (its lock stayed held for 0.3 s); running without it\n'))
+        self.assertEqual((ran, out.getvalue()), ([1], 'WARNING lbl: memory gate unavailable (its holder did nothing for 0.3 s); running without it\n'))
         self.assertLess(spent, 3, 'one wait for the gate and one for the records, never one per release')
         self.assertEqual(json.loads(stats.read_text()), {'k': [1, 1.0, [[1, 1.0]]]})
 
@@ -2685,11 +2944,9 @@ class Gate(Base):
         self.free(500)
         other = self.foreign(10 ** 6)
         self.path.write_text(json.dumps([other]))
-        clock = type('Clock', (), {'time': staticmethod(time.time), 'monotonic': staticmethod(time.monotonic),
-                                   'sleep': staticmethod(lambda s: (seen.append(state.read_text()), time.sleep(s)))})
+        clock = self.stepped(lambda: seen.append(state.read_text()))
         with patch.dict(os.environ, CP_MEMORY_GATE_STATE=str(state)), patch.object(GATE, 'time', clock), \
-                patch.object(GATE, 'children', dict), \
-                GATE.held(100, 'lbl', out=io.StringIO(), until=time.monotonic() + 0.5) as ok:  # as in test_gate_deadline
+                GATE.held(100, 'lbl', out=io.StringIO(), until=clock.monotonic() + 0.05) as ok:
             self.assertNotIn('CP_MEMORY_GATE_STATE', os.environ)
             inside = state.read_text()
         self.assertEqual((ok, seen[0], inside), (False, 'wait', 'run'))

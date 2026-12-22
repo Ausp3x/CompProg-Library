@@ -60,6 +60,7 @@ _spec.loader.exec_module(grab)
 cells, operations, split = grab.SEARCH.cells, grab.SEARCH.operations, grab.SEARCH.split  # the one inventory-row parser
 GREEN, RED, RESET = '\033[1;32m', '\033[1;31m', '\033[0m'
 COMPILE_MB = 2048
+COMPILE_NEED_MB = 512  # what the memory gate expects of one: 299 to 350 MB on most headers, 1,256 MB on the largest (2026-12-22)
 PRELUDE = '#include "{root}/01-Core/01-template.hpp"\n#include "{root}/01-Core/02-debug.hpp"\n'
 MONOIDS = '02-Data Structures/000-monoids.hpp'  # its presets are candidate arguments of monoid templates
 PRESETS = ('Sum', 'RangeAddRangeSum')
@@ -307,7 +308,8 @@ def compile_check(cxx, source):
     """None when source (a file of write_source) passes -fsyntax-only through ccache, else the first error lines."""
     source = Path(source)
     cmd = _00_memory_cap.capped([*cached(shlex.split(cxx)), '-std=gnu++20', '-fsyntax-only', '-x', 'c++', source.name], COMPILE_MB)
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, cwd=source.parent, env=cache_env())
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, cwd=source.parent,
+                       env=cache_env() | {'CP_MEMORY_NEED': str(COMPILE_NEED_MB)})  # no reservation: the gate counts the scope with it (loose())
     if r.returncode == 0:
         return None
     errs = [l for l in r.stderr.splitlines() if 'error' in l] or r.stderr.splitlines()

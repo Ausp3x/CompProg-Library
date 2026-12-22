@@ -4,7 +4,7 @@
 `_00_memory_cap.supervise()` holds `held(need, label)` around every capped run (testers, benchmarks, `02-integration.py`,
 `06-compare.py`, the mutation campaign's baselines and mutants and ad-hoc `_00_memory_cap.py -- <command>` runs), so
 runs of several sessions queue instead of meeting the OOM killer (2026-11-17, 2026-11-18). The need is the run's recorded
-peak (`.run-stats.json`, 11/10 of it plus 64 MB, as `01-run.py` schedules) or its cap when unrecorded.
+peak (`.run-stats.json`, 11/10 of it plus 64 MB, as `01-run.py` schedules), else its cap (`ensure(own=...)`: less).
 
 One JSON file of reservations, rewritten under an exclusive lock, is shared by the user's processes: each entry names a
 supervisor (pid and start time, so a dead or reused pid drops out), its need, whether it runs or waits, since when, its
@@ -13,13 +13,15 @@ stops while the machine sleeps, so after a resume the waiters' polls are as far 
 stale; an entry of pre-SUP34 code, on the wall clock, is converted to it when deciding. A waiter is admitted when it is the oldest live waiter (one that polled within STALE seconds) and MemAvailable,
 less what running reservations may still grow into (need minus the current memory of the capped scopes below them, reclaimable
 page cache excluded, each once, and the PSS of their other descendants; a descendant holding its own running reservation counts
-under that one, since a recorded peak covers only its own scope), less its own need, leaves RESERVE_MB. A younger waiter
+under that one, since a recorded peak covers only its own scope), less its own need, leaves margin(): RESERVE_MB, and in the
+shared file also what the capped scopes without a reservation may still grow into and the swap missing from SWAP_MB. A younger waiter
 starts past the head (backfill) when it fits now and its recorded seconds end before the head is expected to fit, by the
 running reservations' recorded seconds. A run inside a running reservation of its ancestor does not queue, since the
 waiters before it may wait for that very reservation, but needs its whole need beside it. It is admitted with a WARNING when only its own ancestors run, since
 they wait for it, when nothing else runs, since waiting would not free the memory, and, the oldest such run, when every
-running reservation waits for a queued run below it (two sessions' nested runs). Polls every second; a lock held for
-LOCK_WAIT seconds (a stopped holder) makes the run warn and go on without the gate.
+running reservation waits for a queued run below it (two sessions' nested runs). Polls every second, reading /proc before it
+takes the lock (look()); a lock whose holder did nothing for LOCK_WAIT seconds (a stopped one) makes the run warn and go on
+without the gate, while one whose holder still works, however slowly, is waited for.
 
 An exclusive run (`held(..., exclusive=True)`: a timing measurement, user decision 2026-11-26) needs the machine alone. It
 starts once no other gated run is running except its own ancestors and runs that wait for an exclusive run below them
@@ -53,12 +55,14 @@ RESERVE_MB = int(os.environ.get('CP_MEMORY_GATE_RESERVE_MB', '2048'))
 MEMINFO = Path('/proc/meminfo')
 PROC = Path('/proc')
 CGROUP = Path('/sys/fs/cgroup')
+SCOPES = 'user.slice/user-{0}.slice/user@{0}.service/app.slice'.format(os.getuid())  # below CGROUP: where `systemd-run --user --scope` puts a run
 POLL = 1.0
 STALE = 30  # seconds after which a waiter that stopped polling (stopped, hung) no longer holds its place
 SMALL_MB = 1024  # a run needing at most this starts past older waiters while measured memory covers it (decide)
 SMALL_ROOM_MB = 2048  # the MB such runs of other lineages may hold at once, so that the waiters they pass lose a bounded amount
 WALL = 1e9  # seconds: wall-clock times since 2001; a monotonic reading reaches it after 31 years of uptime
-LOCK_WAIT = 10.0  # seconds a lock may stay held before the run goes on without it: far above a locked section's time
+SWAP_MB = 4096  # free swap (at most the swap's size) below which the margin grows by what is missing (swap_short)
+LOCK_WAIT = 10.0  # seconds a lock's holder may do nothing before the run goes on without it: far above a locked section's time
 LOCK_POLL = 0.005
 HERE = Path(__file__).resolve().parent  # 96-Local Testing: keys name entries relative to it
 
@@ -110,9 +114,10 @@ def stats(k):
         return 0, 0
 
 
-def recorded(mode, main, cap, variant=None):
-    """need_of the peak recorded for main (an entry under 96-Local Testing) in mode and variant, else cap."""
-    return need_of(stats(key(mode, main, variant))[0], cap)
+def recorded(mode, main, cap, variant=None, own=None):
+    """need_of the peak recorded for main (an entry under 96-Local Testing) in mode and variant, else own (at most cap), else cap."""
+    peak = stats(key(mode, main, variant))[0]
+    return need_of(peak, cap) if peak or not own else min(own, cap)
 
 
 def remember(updates):
@@ -120,7 +125,7 @@ def remember(updates):
     file is replaced atomically, and written even without updates, as 01-run.py always leaves one. A record keeps the
     last RECENT runs' pairs after its peak and seconds, which are their maxima (user decision 2026-11-24): a lighter
     suite lowers its record after RECENT runs, while one light, partial or warm-cache run cannot. A two-element record,
-    written before this rule or by code from before it, counts as one run. A lock held past LOCK_WAIT merges without it."""
+    written before this rule or by code from before it, counts as one run. A lock whose holder is stuck (LOCK_WAIT) merges without it."""
     def pair(x):
         return isinstance(x, list) and len(x) >= 2 and all(isinstance(y, (int, float)) and not isinstance(y, bool) for y in x[:2])
 
@@ -149,6 +154,17 @@ def available():
         return int(re.search(r'^MemAvailable:\s+(\d+)', MEMINFO.read_text(), re.M)[1]) >> 10
     except (OSError, TypeError):
         return None
+
+
+def swap_short():
+    """MB of free swap missing from SWAP_MB (from its size when smaller): once swap is full, whatever other programs grow by
+    comes out of the memory the gate counts as free (the machine-wide kills of 2026-12-22 all had no swap left)."""
+    try:
+        text = MEMINFO.read_text()
+        total, free = (int(re.search(rf'^{k}:\s+(\d+)', text, re.M)[1]) >> 10 for k in ('SwapTotal', 'SwapFree'))
+    except (OSError, TypeError):
+        return 0
+    return max(0, min(SWAP_MB, total) - free)
 
 
 def stat(pid):
@@ -233,6 +249,32 @@ def usage(pid, tree, runs=()):
     return total
 
 
+def loose(parent, runs):
+    """MB the user's capped scopes outside every running reservation (runs, their pids) may still grow into: a run that went on
+    without the gate, or a scope made without it (merge_pr.py's sandbox, 05-extraction.py's compiles). Such a scope is expected to reach the need its
+    supervisor declared (CP_MEMORY_NEED: 0 for a wrapper whose children reserve for themselves), else its cap."""
+    total = 0
+    for path in (CGROUP / SCOPES).glob('run-*.scope'):
+        try:
+            pids = [int(x) for x in (path / 'cgroup.procs').read_text().split()]
+            cap = int((path / 'memory.max').read_text()) >> 20
+            top = [p for p in pids if parent.get(p) not in pids]  # not a build's supervisor inside the scope, whose reservation is the build's
+            if not pids or any(lineage(p, parent) & runs for p in top):
+                continue
+            declared = re.search(rb'(?:^|\0)CP_MEMORY_NEED=(\d+)', (PROC / str(pids[0]) / 'environ').read_bytes())
+        except (OSError, ValueError):  # gone meanwhile, or without a cap (`max`): no run of ours
+            continue
+        now = scope(pids[0])
+        total += max(0, (min(int(declared[1]), cap) if declared else cap) - (now[1] or 0 if now else 0))
+    return total
+
+
+def margin(parent, runs):
+    """MB an admission leaves free: RESERVE_MB and, in the user's shared file, swap_short() and loose(); a file CP_MEMORY_GATE
+    names is a gate of its own, which cannot tell the shared one's runs from runs without a reservation."""
+    return RESERVE_MB + (0 if os.environ.get('CP_MEMORY_GATE') else swap_short() + loose(parent, runs))
+
+
 def shadow(spare, head, running, grows, used, now):
     """When the head waiter is expected to fit: each running reservation ends at its admission plus its recorded seconds
     (now when unrecorded, as it may), freeing what it holds and may still grow into; the last end when even all of them
@@ -247,11 +289,11 @@ def shadow(spare, head, running, grows, used, now):
     return end
 
 
-def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0, now=None):
+def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0, now=None, keep=None):
     """(admit, text) for entry me among the live entries: free is MemAvailable in MB, grows(entry) the MB a running
     entry may still use and used(entry) the MB its run holds now, mine the pids of me's ancestors, above(entry) those of
-    another entry, now the poll's clock (default me's beat). text is the WARNING of an admission, or why an exclusive run
-    holds me back.
+    another entry, now the poll's clock (default me's beat), keep the MB to leave free (margin(), default
+    RESERVE_MB). text is the WARNING of an admission, or why an exclusive run holds me back.
 
     A waiter whose last poll is STALE seconds older than me's holds no place. A run inside a running reservation (its
     ancestor's) does not queue, since the waiters before it may wait for that very reservation, but must fit beside it,
@@ -259,15 +301,17 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
     now and its recorded seconds end before the oldest waiter is expected to fit (shadow()); or as a small run: it fits
     now, needs at most SMALL_MB, the small runs of other lineages already running leave it room within SMALL_ROOM_MB,
     and the oldest waiter does not fit now (one that does goes next), so that a short job never queues behind a chain of
-    heavy ones for memory that is free (user decision 2026-12-02)."""
+    heavy ones for memory that is free (user decision 2026-12-02). As small runs may follow each other without end, the oldest
+    waiter that fits with RESERVE_MB alone starts, with a WARNING, once only small runs run beside it."""
     now = me.get('beat', me['since']) if now is None else now
+    keep = RESERVE_MB if keep is None else keep
     beat = lambda e: e.get('beat', e['since'])
     order = lambda e: (e['since'], e['pid'])
     running = [e for e in entries if e is not me and e['state'] == 'run']
     waiting = [e for e in entries if e is not me and e['state'] == 'wait' and beat(e) >= beat(me) - STALE]
     inside = [e for e in running if e['pid'] in mine]
     others = [e for e in running if e['pid'] not in mine]
-    spare = None if free is None else free - sum(map(grows, running)) - RESERVE_MB
+    spare = None if free is None else free - sum(map(grows, running)) - keep
     fits = spare is None or spare >= me['need']
     ahead = [e for e in waiting if order(e) < order(me)]
     alone = [e for e in waiting if e.get('excl')]
@@ -279,7 +323,7 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
             return False, ''
         if fits:
             return True, ''
-        return True, f'{free} MB available, {me["need"]} MB needed and {RESERVE_MB} MB kept free; it runs alone now'
+        return True, f'{free} MB available, {me["need"]} MB needed and {keep} MB kept free; it runs alone now'
     if not inside and any(order(w) < order(me) for w in alone):
         return False, 'an exclusive (timed) run waits ahead of it'
     small = (me['need'] <= SMALL_MB and me['need'] + sum(e['need'] for e in others if e['need'] <= SMALL_MB) <= SMALL_ROOM_MB
@@ -289,7 +333,9 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
         return False, ''
     if fits:
         return True, ''
-    short = f'{free} MB available, {me["need"]} MB needed and {RESERVE_MB} MB kept free'
+    short = f'{free} MB available, {me["need"]} MB needed and {keep} MB kept free'
+    if others and not ahead and spare + keep - RESERVE_MB >= me['need'] and all(e['need'] <= SMALL_MB for e in others):
+        return True, f'{short}; only small runs hold it back, so it runs now with {RESERVE_MB} MB kept free'
     if not others:
         held = f'{len(running)} ancestor run(s) hold reservations' if running else 'no other gated run is running'
         return True, f'{short}; {held}, so it runs now'
@@ -301,20 +347,49 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
     return False, ''
 
 
+class Late(Exception):
+    """locked(): the caller's deadline passed at the lock."""
+
+
+def holder(lock):
+    """What changes while the processes holding the open file lock work: their pids (/proc/locks, by inode number, then those with
+    this very file open, since numbers repeat across devices, whose names there differ from st_dev on btrfs) with their page
+    faults and CPU ticks; () when none shows."""
+    def opened(p):
+        with contextlib.suppress(OSError):  # it ended, or another user's
+            for fd in (PROC / p / 'fd').iterdir():
+                with contextlib.suppress(OSError):
+                    if os.path.samestat(fd.stat(), mine):
+                        return True
+        return False
+    try:
+        mine = os.fstat(lock.fileno())
+        pids = [p for p in re.findall(rf'^\d+: FLOCK +ADVISORY +WRITE (\d+) \S+:{mine.st_ino} ', (PROC / 'locks').read_text(), re.M) if opened(p)]
+        return tuple((p, *(PROC / p / 'stat').read_text().rsplit(')', 1)[1].split()[7:13]) for p in pids)
+    except (OSError, IndexError):  # it ended meanwhile
+        return ()
+
+
 @contextlib.contextmanager
-def locked(path, wait=None):
-    """Hold path's lock file exclusively; TimeoutError once another process held it for wait seconds (LOCK_WAIT)."""
+def locked(path, wait=None, until=None):
+    """Hold path's lock file exclusively; TimeoutError once its holder did nothing for wait seconds (LOCK_WAIT; holder()), Late
+    once the time.monotonic() deadline until passed while another process held it."""
     wait = LOCK_WAIT if wait is None else wait
     with open(path.with_name(path.name + '.lock'), 'a') as lock:
-        deadline = None
+        deadline = seen = None
         while True:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
-                deadline = time.monotonic() + wait if deadline is None else deadline
+                if deadline is None:
+                    deadline, seen = time.monotonic() + wait, holder(lock)
+                if until is not None and time.monotonic() >= until:
+                    raise Late from None
                 if time.monotonic() >= deadline:
-                    raise TimeoutError(errno.ETIMEDOUT, f'its lock stayed held for {wait:g} s') from None
+                    if not wait or (now := holder(lock)) == seen:
+                        raise TimeoutError(errno.ETIMEDOUT, f'its holder did nothing for {wait:g} s') from None
+                    deadline, seen = time.monotonic() + wait, now  # slow, or another holder: the queue moves
                 time.sleep(LOCK_POLL)
         try:
             yield
@@ -359,24 +434,33 @@ def mark(state, word):
             Path(state).write_text(word)
 
 
+def look(path, me):
+    """What a poll reads before it takes the lock, since the walk of /proc is most of its time: (MemAvailable, {pid: parent pid},
+    {pid: MB its run holds} of the running reservations, margin()). A run admitted after it is missing from the third and
+    counts with its whole need."""
+    runs = {e['pid'] for e in load(path) if e['state'] == 'run' and e['pid'] != me['pid']}
+    tree = children()
+    parent = {c: p for p, cs in tree.items() for c in cs}
+    return available(), parent, {pid: usage(pid, tree, runs - {pid}) for pid in runs}, margin(parent, runs)
+
+
 def wait(path, me, label, out, until=None, state=None):
     """Block until me is admitted (its entry then runs) and return True; print WAIT once, then ADMIT, and any WARNING.
     Return False, still queued, once the time.monotonic() deadline until has passed."""
     waited = None
     while True:
-        with locked(path):
+        free, parent, used, keep = look(path, me)
+        mine = lineage(me['pid'], parent)
+        with locked(path, until=until):
             me['beat'] = time.monotonic()
             entries = [e for e in load(path) if e['pid'] != me['pid']] + [me]
             offset = time.time() - me['beat']  # this poll's monotonic reading
             view = [monotonic(e, offset) if e is not me else me for e in entries]  # decided on one clock, saved as written
-            tree = children()
-            parent = {c: p for p, cs in tree.items() for c in cs}
-            mine = lineage(me['pid'], parent)
-            runs = {e['pid'] for e in entries if e['state'] == 'run'}
-            used = {pid: usage(pid, tree, runs - {pid}) for pid in runs}
             lines = {e['pid']: lineage(e['pid'], parent) for e in entries if e['state'] == 'wait'}
-            admit, text = decide(available(), me, view, lambda e: max(0, e['need'] - used[e['pid']]), mine,
-                                 lambda e: lines[e['pid']], lambda e: used[e['pid']])
+            # read again: the wait for the lock may have been long, and what grew during look() counts there as used
+            free = min((mb for mb in (free, available()) if mb is not None), default=None)
+            admit, text = decide(free, me, view, lambda e: max(0, e['need'] - used.get(e['pid'], 0)), mine,
+                                 lambda e: lines[e['pid']], lambda e: used.get(e['pid'], 0), keep=keep)
             me['state'] = 'run' if admit else 'wait'
             if admit:
                 me['admit'] = me['beat']
@@ -412,26 +496,30 @@ def held(need, label, out=sys.stderr, until=None, secs=0, exclusive=False):
         return
     me = {'pid': os.getpid(), 'start': (stat(os.getpid()) or (0, 0))[1], 'need': max(0, int(need)), 'label': label, 'state': 'wait',
           'since': time.monotonic(), 'secs': secs, **({'excl': True} if exclusive else {})}
-    patience = None
+    patience = limit = None
     try:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             admitted = wait(path, me, label, out, until, state)
-        except OSError as e:  # an unusable reservations file or a lock held too long never stops a run
+        except Late:
+            print(f'STOP {label}: its deadline passed at the lock of the memory queue', file=out, flush=True)
+            admitted = False
+        except OSError as e:  # an unusable reservations file or a lock whose holder is stuck never stops a run
             print(f'WARNING {label}: memory gate unavailable ({e.strerror}); running without it', file=out, flush=True)
             admitted, patience = None, 0 if isinstance(e, TimeoutError) else None
         mark(state, 'run')
         if not admitted:  # past the deadline, or without the gate: no entry of it stays while the block runs
-            release(path, me, patience)
+            limit = None if until is None else time.monotonic() + 1
+            release(path, me, patience, limit)
         yield admitted is not False
     finally:  # also after an interrupt while queued
-        release(path, me, patience)
+        release(path, me, patience, limit)
 
 
-def release(path, me, wait=None):
+def release(path, me, wait=None, until=None):
     """Remove me's entry, if saved: one left from a failed or interrupted wait would block every later waiter. After a
-    lock timeout it tries the lock once: a dead or stale entry holds no place anyway."""
-    with contextlib.suppress(OSError), locked(path, wait):
+    lock timeout it tries the lock once, and past a deadline until until: a dead or stale entry holds no place anyway."""
+    with contextlib.suppress(OSError, Late), locked(path, wait, until):
         entries = load(path)
         if any(e['pid'] == me['pid'] for e in entries):
             save(path, json.dumps([e for e in entries if e['pid'] != me['pid']]))

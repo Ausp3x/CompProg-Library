@@ -1166,14 +1166,7 @@
         "00-Guidelines/13-Plan/Docs/00-harness-review.md",
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Drop the retired /prune skill from .claude/hooks/resume.py (last_command() and its docstring still match it), as pause.py does (found by /tidy 2026-12-20)",
-        "Memory gate counts a run and its builds twice (found by SUP41, 2026-12-22): 06-compare.py reserves its whole cap (14624 MB, ensure(mb=2 * BUILD_MB + 1024) with no recorded peak) while each build it starts holds a reservation of its own (6800 MB), which usage() in _00_memory_gate.py leaves out of the parent's use, so grows() expects 14 GB more and even runs of 141 MB waited for over two hours beside 11 GB available. Reserve for the parent only what it holds outside its builds' scopes, or count a descendant's reservation against its ancestor's, with a test of a nested reservation",
-        "Memory gate gives way under overload (found by SUP41, 2026-12-22): when the lock of cp-memory-gate.json stays held for LOCK_WAIT (10 s), held() prints 'memory gate unavailable' and starts the run without a reservation. At load 89 with swap full (13:22) several sessions' runs passed that way, which added to the overload, and a 180 s compile timed out. Keep a run queued while the lock's holder is alive and making progress, and shorten the time the lock is held (each poll walks /proc under it), with a test under a slow holder",
-        "Fix follow-up 4 together with a margin for the machine (found by C03 and SUP41, 2026-12-22): today's kills were all at a run's own cap until 13:10; about 18 minutes after C03's double-counted 14624 MB entry was lowered by hand to 2048 MB (12:57), machine-wide kills of cc1plus began (journalctl -k, global_oom: 13:15, 13:20, 13:49 twice, 13:50, 13:51 three times), the last ones with no lowered entry left, swap full and five sessions running checks. The double count had in effect been the machine's margin, so removing it alone may admit too much: also count swap in use and runs started without a reservation (follow-up 5), and test that several sessions' checks together stay within memory. Until then no session lowers an entry by hand"
-      ]
+      "note": ""
     },
     {
       "id": "SUP34",

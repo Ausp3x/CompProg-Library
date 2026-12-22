@@ -69,7 +69,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _00_memory_cap
 import _00_memory_gate
-from _00_cpp_test_runner import Builder, cpp_tokens, ready
+from _00_cpp_test_runner import HEAVY_MB, Builder, cpp_tokens, fail_fast, ready
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = '01-Core'
@@ -77,6 +77,7 @@ FLAGS = {'scalar': ['-O2'], 'isa': ['-O2', '-mavx2', '-mbmi2', '-mfma'], 'layout
 GATE = {'native': ['-O2', '-march=native', '-mno-avx512f']}  # with --gate on the deciding compiler: the judges' -march=native without AVX-512 (user decision 2026-11-30)
 COMPILERS = 'g++-15'  # the deciding compiler (03-cpp.md, Toolchain and Judges): speed is measured on it alone (05-testing.md, Benchmarks)
 BUILD_MB = 6800  # measured 2026-11-26: one -O2 build of the modint rig peaks at 6.4 GB (scalar) and 6.6 GB (ISA) on g++-15
+OWN_MB = 4096  # what an unrecorded run reserves beside its builds, which reserve their own: the modint rig records 3,558 MB on g++-15
 LAYOUT = ' layout'  # the build that only tells code placement from a real difference: no judged build
 SHUFFLE = ' shuffle'  # a judged build linked by ld.lld with its sections shuffled under a seed (--shuffle): placement, no judged build
 RECHECK = 100000  # bytes of one row filter: an argument stays below the kernel's limit of 131072
@@ -982,6 +983,13 @@ def variant():
     return f"{rig.relative_to(ROOT) if rig.is_relative_to(ROOT) else rig} --compilers {a.compilers}{' --gate' if getattr(a, 'gate', False) else ''}{' changed' if a.command == 'changed' else ''}"
 
 
+def own():
+    """What an unrecorded run reserves: OWN_MB, or None (its cap) when its builds stay inside the cap (Builder.outside())."""
+    a = options()
+    apart = a.build_mb >= HEAVY_MB and not fail_fast() and ' ' not in tempfile.gettempdir()
+    return OWN_MB if apart else None
+
+
 def main():
     a = options()
     try:
@@ -1008,5 +1016,6 @@ if __name__ == '__main__':
         raise SystemExit(cxx(sys.argv[2:]))
     if sys.argv[1:2] == ['tokens']:  # reads two texts and builds nothing: no cap
         raise SystemExit(main())
-    _00_memory_cap.ensure(mb=2 * BUILD_MB + 1024, need=None if sys.argv[1:2] in (['run'], ['changed'], ['same']) else 0, variant=variant)  # the cap of a run whose builds stay inside (the gate or the scopes off: two at once, Builder admits by BUILD_MB); show and triage build nothing
+    builds = sys.argv[1:2] in (['run'], ['changed'], ['same'])
+    _00_memory_cap.ensure(mb=2 * BUILD_MB + 1024, own=own() if builds else None, need=None if builds else 0, variant=variant)  # the cap of a run whose builds stay inside (the gate or the scopes off: two at once, Builder admits by BUILD_MB); show and triage build nothing
     raise SystemExit(main())

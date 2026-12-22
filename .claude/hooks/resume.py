@@ -2,7 +2,7 @@
 """SessionStart and PreCompact hook. After a compaction (argument `compact`) it re-injects what the summary may lose,
 namely this target's /finish ledger (its well-formed open rows), the git state and the package brief, in that order of
 priority, then the package's migration lines (`08-migration.py --brief`), kept whole by cutting the brief first. The
-target is the argument of the session's last /package, /prune or /finish call, else the id in the branch or worktree
+target is the argument of the session's last /package or /finish call, else the id in the branch or worktree
 name (gaps.py, target). At startup and after /clear (argument `startup` or `clear`) it injects the newest
 /pause handoff with the git state, and nothing when there is none; a handoff over 6,500 characters is cut there and ends
 with `... (cut at 6,500 of N characters; read <path>)`. Before a compaction (argument `precompact`) it
@@ -31,7 +31,7 @@ def run(*cmd, cwd):
 
 
 def last_command(transcript):
-    """(skill, first argument, the command that gave it) of the session's last /package, /prune or /finish call (a call
+    """(skill, first argument, the command that gave it) of the session's last /package or /finish call (a call
     without an argument keeps the earlier one's), or ('', '', '') (it names the target)."""
     found = ('', '', '')
     try:
@@ -45,7 +45,7 @@ def last_command(transcript):
             m = e.get('message') if isinstance(e, dict) and e.get('type') == 'user' else None
             content = m.get('content') if isinstance(m, dict) else None
             if isinstance(content, str):  # typed commands only, never tool output that quotes them
-                for skill, args in re.findall(r'<command-name>/(package|prune|finish)</command-name>.*?<command-args>([^<]*)</command-args>', content, re.S):
+                for skill, args in re.findall(r'<command-name>/(package|finish)</command-name>.*?<command-args>([^<]*)</command-args>', content, re.S):
                     found = (skill, args.split()[0], f'/{skill} {args.split()[0]}') if args.split() else (skill, *found[1:])
     except (OSError, TypeError):
         pass

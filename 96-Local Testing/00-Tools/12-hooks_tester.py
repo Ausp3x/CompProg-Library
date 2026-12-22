@@ -94,7 +94,7 @@ path check) over commits made without the hook: protected changes named with exi
 paths exit 0, the CI workflow calls it -> test_range; random staging and commits
 against a model of HEAD, index and working tree -> test_commit_random;
 resume.py precompact (expected lines written here from the hook's specification): the target from the newest typed
-/package, /prune or /finish command (first argument; /finish without one keeps the earlier target), never from tool
+/package or /finish command (first argument; /finish without one keeps the earlier target), never from tool
 results, user text blocks, assistant text, system or attachment records quoting one, a broken line or other commands;
 else from the branch name, with no skill line; the skill line; the /finish ledger line (not written yet, existing, the
 typed target's and the branch's both, an existing ledger without a package, none without either); the payload's cwd,
@@ -107,7 +107,7 @@ the real gaps.target() and pause.py (SUP34), on committed copies of the real res
 worktree.py over a plan of SUP32, SUP33 and C18: target() taking arg before the branch and worktree names, the first
 whole-token id in a name, ids in any case, a warning for an arg naming none, a branch with a slash as key, detached HEAD, a linked
 worktree's folder name, claim branches <id>-<user> and <id>-FU<yymmdd>-<user>, a typed id kept -> test_gaps_target;
-pause.py's key from the transcript under ~/.claude/projects/*/<session>.jsonl: typed /package, /prune and /finish with
+pause.py's key from the transcript under ~/.claude/projects/*/<session>.jsonl: typed /package and /finish with
 package ids, /finish without one
 keeping the earlier, quoted args, quoted commands, other commands, broken, non-object and binary lines, none, no
 transcript, an arg naming nothing, a linked worktree on a claim branch with and without a typed command -> test_pause_key;
@@ -908,13 +908,13 @@ class Hooks(unittest.TestCase):
 
         def want(*middle):
             return '\n'.join([PRE_HEAD, *middle, PRE_KEEP])
-        quote = '<command-name>/prune</command-name>\n<command-args>C18</command-args>'
+        quote = '<command-name>/finish</command-name>\n<command-args>C18</command-args>'
         quoted = [{'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': 'toolu_1', 'content': quote}]}},
                   {'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'text', 'text': quote}]}},
                   {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': quote}]}}, {'type': 'system', 'content': quote},
                   {'type': 'attachment', 'attachment': {'type': 'text', 'content': quote}}, {'type': 'assistant', 'message': {'content': quote}}]
         p = self.transcript({'type': 'summary', 'summary': 'x'}, typed('package', 'SUP32'), *quoted,
-                            extra=b'{"type": "user", "message": {"content": "<command-name>/prune</command-name><command-args>C18</command-args>"\n')
+                            extra=b'{"type": "user", "message": {"content": "<command-name>/finish</command-name><command-args>C18</command-args>"\n')
         self.assertEqual(self.precompact(p), want(sup, step('package'), '/finish ledger: .claude/finish/SUP32.txt, not written yet.'),
                          'typed /package SUP32; quoted commands and a broken line do not count')
         a, b = 'a | defect | 05-M/01-a.hpp:1 | gap | review | open', 'b | decision | notes.txt:1 | choice | user | fixed'
@@ -952,20 +952,21 @@ class Hooks(unittest.TestCase):
         (self.repo / '00-Guidelines/13-Plan/plan.py').unlink()
         (self.repo / '96-Local Testing/08-migration.py').unlink()
         self.write('.claude/finish/SUP32.txt', f'{a}\n{b}\n')
-        p = self.transcript(typed('package', 'SUP32'), typed('prune', ' C18  extra words'))
-        self.assertEqual(self.precompact(p), want('Target: C18 (from the typed command /prune C18).', step('prune'), p018))
+        p = self.transcript(typed('package', 'SUP32'), typed('finish', ' C18  extra words'))
+        self.assertEqual(self.precompact(p), want('Target: C18 (from the typed command /finish C18).', step('finish'), p018))
         p = self.transcript(typed('package', 'SUP32'), typed('finish'))
         self.assertEqual(self.precompact(p), want('Target: SUP32 (from the typed command /package SUP32).', step('finish'), have),
                          '/finish without an argument keeps the earlier target and names the command that typed it')
-        p = self.transcript(typed('pause', 'SUP32'), typed('package-x', 'C18'), typed('packages', 'C18'), typed('prune-all', 'C18'))
-        self.assertEqual(self.precompact(p), want(), 'other commands name no target')
+        p = self.transcript(typed('pause', 'SUP32'), typed('package-x', 'C18'), typed('packages', 'C18'), typed('finish-all', 'C18'),
+                            typed('prune', 'C18'))
+        self.assertEqual(self.precompact(p), want(), 'other commands, the retired /prune among them, name no target')
         git(self.repo, 'checkout', '-q', '-b', 'C18-fix')
         self.assertEqual(self.precompact(self.transcript(typed('finish'))),
                          want('Target: C18 (from the branch or worktree name).', step('finish'), p018))
         self.assertEqual(self.precompact(self.transcript(typed('package', 'foo'))),
                          want('Target: C18 (from the branch or worktree name).', step('package'), p018),
                          'a typed argument naming no package is not the source')
-        p = self.transcript('<command-name>/package</command-name>', {'type': 'user', 'message': '<command-name>/prune</command-name>'},
+        p = self.transcript('<command-name>/package</command-name>', {'type': 'user', 'message': '<command-name>/finish</command-name>'},
                             typed('package', 'C18'))
         self.assertEqual(self.precompact(p), want('Target: C18 (from the typed command /package C18).', step('package'), p018),
                          'records that are no object, or whose message is no object, are skipped')
@@ -981,9 +982,9 @@ class Hooks(unittest.TestCase):
         self.assertEqual(self.precompact(self.transcript()), want('/finish ledger: .claude/finish/master.txt (its rows hold the state).'),
                          'an existing ledger without a package')
         (self.repo / '.claude/finish/master.txt').unlink()
-        rc, out, err = self.script('resume.py', 'precompact', raw=json.dumps({'transcript_path': str(self.transcript(typed('prune', 'C18')))}),
+        rc, out, err = self.script('resume.py', 'precompact', raw=json.dumps({'transcript_path': str(self.transcript(typed('finish', 'C18')))}),
                                    cwd=self.repo / '05-M')
-        self.assertEqual((rc, err, out), (0, '', want('Target: C18 (from the typed command /prune C18).', step('prune'),
+        self.assertEqual((rc, err, out), (0, '', want('Target: C18 (from the typed command /finish C18).', step('finish'),
                                                       '/finish ledger: .claude/finish/C18.txt (its rows hold the state).')),
                          'no cwd in the payload: the working directory')
         out = self.precompact(self.transcript(typed('package', 'SUP32-' + 'x' * 20000)))
@@ -1118,14 +1119,14 @@ class Hooks(unittest.TestCase):
 
     def test_pause_key(self):
         """pause.py's key: the real gaps.target() of the real resume.last_command() over the session's transcript, found under
-        ~/.claude/projects/*/<session>.jsonl: the newest typed /package, /prune or /finish with an argument (/finish without one
+        ~/.claude/projects/*/<session>.jsonl: the newest typed /package or /finish with an argument (/finish without one
         keeps the earlier), never a quoted command, another command or a broken line; else the branch or worktree name."""
         self.real_finish()
-        quote = '<command-name>/prune</command-name>\n<command-args>C18</command-args>'
+        quote = '<command-name>/finish</command-name>\n<command-args>C18</command-args>'
         quoted = [{'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': 't', 'content': quote}]}},
                   {'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'text', 'text': quote}]}},
                   {'type': 'assistant', 'message': {'content': quote}}, {'type': 'system', 'content': quote}]
-        broken = b'{"type": "user", "message": {"content": "<command-name>/prune</command-name><command-args>C18</command-args>"\n'
+        broken = b'{"type": "user", "message": {"content": "<command-name>/finish</command-name><command-args>C18</command-args>"\n'
 
         def key(cwd, *recs, extra=b'', session='s1'):
             proj = self.tmp / 'home/.claude/projects/-x'
@@ -1138,12 +1139,12 @@ class Hooks(unittest.TestCase):
             self.assertTrue(m, r.stdout)
             return m[1]
         r = self.repo
-        cases = (([typed('package', 'SUP32')], b'', 'SUP32'), ([typed('prune', 'C18')], b'', 'C18'), ([typed('finish', 'SUP33')], b'', 'SUP33'),
-                 ([typed('package', 'SUP32'), typed('finish')], b'', 'SUP32'), ([typed('finish', 'SUP33'), typed('prune', ' C18  extra')], b'', 'C18'),
+        cases = (([typed('package', 'SUP32')], b'', 'SUP32'), ([typed('prune', 'C18')], b'', 'master'), ([typed('finish', 'SUP33')], b'', 'SUP33'),
+                 ([typed('package', 'SUP32'), typed('finish')], b'', 'SUP32'), ([typed('finish', 'SUP33'), typed('package', ' C18  extra')], b'', 'C18'),
                  ([typed('package', '"C18"')], b'', 'C18'), ([typed('package', "'SUP33' --x")], b'', 'SUP33'),
                  ([typed('package', 'SUP32'), *quoted], broken, 'SUP32'), ([*quoted], broken, 'master'),
-                 ([typed('pause', 'SUP32'), typed('packages', 'C18'), typed('prune-all', 'C18')], b'', 'master'),
-                 (['<command-name>/package</command-name>', {'type': 'user', 'message': '<command-name>/prune</command-name>'},
+                 ([typed('pause', 'SUP32'), typed('packages', 'C18'), typed('finish-all', 'C18')], b'', 'master'),
+                 (['<command-name>/package</command-name>', {'type': 'user', 'message': '<command-name>/finish</command-name>'},
                    typed('finish', 'C18')], b'\xff\xfe garbage\n', 'C18'),
                  ([typed('package', 'foo')], b'', 'master'), ([], b'', 'master'))
         for recs, extra, want in cases:
@@ -1151,7 +1152,7 @@ class Hooks(unittest.TestCase):
         self.assertEqual(key(r, typed('package', 'SUP32'), session='other'), 'master', 'no transcript for the session')
         wt = self.tmp / 'wt'
         git(r, 'worktree', 'add', '-q', '-b', 'SUP32-bob', str(wt))
-        self.assertEqual([key(wt), key(wt, typed('prune', 'C18')), key(r, typed('finish'))], ['SUP32', 'C18', 'master'],
+        self.assertEqual([key(wt), key(wt, typed('finish', 'C18')), key(r, typed('finish'))], ['SUP32', 'C18', 'master'],
                          'a linked worktree on a claim branch: its name without a typed command, the typed one with it')
 
     def notify(self, payload=None, raw=None, cwd=None, path=None, via=None, pre=(), **env):

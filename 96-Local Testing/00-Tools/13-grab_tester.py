@@ -1910,6 +1910,10 @@ class Extras(Base):
             self.eq([self.ix.units[i]['qual'] for i in H.preset_roots(self.ix, fold)], ['Sum'])
             src = work / 'fold.cpp'
             src.write_text(H.PRELUDE.format(root=self.root) + G.render(self.ix, G.select(self.ix, self.ix.resolve('Folder') + H.preset_roots(self.ix, fold))) + H.probe_text(fold))
+            seen, run = [], subprocess.run
+            with patch.object(H.subprocess, 'run', lambda *a, **kw: seen.append((kw.get('env') or {}).get('CP_MEMORY_NEED')) or run(*a, **kw)):
+                H.compile_check(cxx[0], str(src))
+            self.eq(seen[-1], str(H.COMPILE_NEED_MB), what='the need of its scope declared to the memory gate')
             self.eq(H.compile_check(cxx[0], str(src)), None, what='the extraction carries the preset its probe names')
             index = '## Folds\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n| `08-folder.hpp` | Basic | Folder: fold | verified |\n| `05-wrap.hpp` | Esoteric | Base: ==, get2; Derived: get2; Kind: Odd | verified |\n'
             write_tree(self.root, {'02-Data Structures/00-index.md': index})

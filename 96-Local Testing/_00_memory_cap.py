@@ -36,10 +36,12 @@ past it the command and every process it started are killed, a FAIL line names t
 
 Environment: CP_TEST_MEMORY_MB (main cap, default 4096), CP_TEST_PREFLIGHT_MB (default 2048),
 CP_TEST_PREFLIGHT=0 skips the pre-flight, CP_TEST_COVERAGE=1 (07-checks.py --coverage, instrumented builds) doubles the
-main cap, which the run reserves whole and records no peak for, CP_MEMORY_CAPPED marks a process already inside a cap,
+main cap and records its peak under a key of its own, reserving half the cap before it has one, CP_MEMORY_CAPPED marks a process already inside a cap,
 CP_MEMORY_SUPERVISOR (the supervisor's pid) marks the scope's first process until lead() takes it, CP_MEMORY_OOM_ADJ the
-oom_score_adj the outermost reporter had, CP_MEMORY_REPORTED a reporter around the entry point (without it, as in a scope capped() makes alone, ensure() reports at exit), CP_MEMORY_PEAK the
-file the reporter writes the peak to unless the entry point marked it unrecorded() (ensure() takes it from the environment).
+oom_score_adj the outermost reporter had, CP_MEMORY_NEED the MB the run was to reserve (_00_memory_gate.loose() reads
+it when no reservation covers the scope), CP_MEMORY_REPORTED a reporter around the entry point (without it, as in a scope
+capped() makes alone, ensure() reports at exit), CP_MEMORY_PEAK the file the reporter writes the peak to unless the entry
+point marked it unrecorded() (ensure() takes it from the environment).
 Without a systemd user manager the run continues uncapped and says so.
 """
 import atexit
@@ -330,7 +332,11 @@ def supervise(command, mode=None, source='env', label=None, need=None, key=None,
         out = stack.enter_context(open(os.devnull, 'w')) if quiet else sys.stderr
         stack.enter_context(_00_memory_gate.held(MAIN_MB if need is None else need, label, out=out, secs=secs, exclusive=alone))
         start = time.monotonic()
-        code = capped_run(command, mode, source, label, peaks, limit)
+        os.environ['CP_MEMORY_NEED'] = str(MAIN_MB if need is None else need)  # read from the scope when no reservation covers it (_00_memory_gate.loose())
+        try:
+            code = capped_run(command, mode, source, label, peaks, limit)
+        finally:
+            del os.environ['CP_MEMORY_NEED']
         seconds = round(time.monotonic() - start, 1)
     if peaks and not code:
         try:
@@ -391,14 +397,15 @@ def capped_run(command, mode, source, label, peaks=None, limit=0):
     return exit_code(code)
 
 
-def ensure(force=False, mb=None, need=None, variant=None):
+def ensure(force=False, mb=None, need=None, variant=None, own=None):
     """Make the running entry point memory-capped; returns only inside the cap (or the warned uncapped fallback).
 
     ``mb`` raises or lowers the main cap for one suite; CP_TEST_MEMORY_MB still wins when set. ``need`` is the memory the
     gate waits for (0: none, for a wrapper whose heavy children gate themselves); by default the peak recorded for the
     entry in its mode, else the cap, and only then does a tester or benchmark record its own peak. ``variant``, a callable
     returning the options an entry's peak depends on (02-integration.py, 06-compare.py run), makes it record and reserve
-    under its key followed by them too.
+    under its key followed by them too. ``own`` is what an unrecorded run reserves instead of its cap when its heavy builds
+    run in scopes and reservations of their own (Builder.outside()), so that they do not count twice.
     """
     global MAIN_MB, PEAK_FILE
     if mb and 'CP_TEST_MEMORY_MB' not in os.environ:
@@ -418,12 +425,15 @@ def ensure(force=False, mb=None, need=None, variant=None):
         return
     mode, source = mode_of(sys.argv[1:], honours_mode_env(main))
     sys.stdout.flush()
-    coverage = os.environ.get('CP_TEST_COVERAGE') == '1'  # instrumented builds (07-checks.py --coverage): twice the cap, reserved whole, no record
+    coverage = os.environ.get('CP_TEST_COVERAGE') == '1'  # instrumented builds (07-checks.py --coverage): twice the cap, a record of their own, half reserved before it
     if coverage and 'CP_TEST_MEMORY_MB' not in os.environ:
+        own = own or MAIN_MB
         MAIN_MB *= 2
     v = variant() if variant and need is None else None  # parsed before the cap: a bad option exits uncapped
-    key = _00_memory_gate.key(mode, main, v) if need is None and not coverage and (main.name.endswith(ENTRY_SUFFIXES) or v) else None
-    need = need if need is not None else _00_memory_gate.recorded(mode, main, MAIN_MB, v) if key else MAIN_MB  # a record only under a key it writes
+    recorded = need is None and (main.name.endswith(ENTRY_SUFFIXES) or v)
+    v = ' '.join(filter(None, [v, 'coverage' * coverage])) or None
+    key = _00_memory_gate.key(mode, main, v) if recorded else None
+    need = need if need is not None else _00_memory_gate.recorded(mode, main, MAIN_MB, v, own if own and available() else None) if key else MAIN_MB  # a record only under a key it writes
     raise SystemExit(supervise([sys.executable, str(main), *sys.argv[1:]], mode, source, main.name, need, key,
                                main.name.endswith('_benchmark.py')))
 
