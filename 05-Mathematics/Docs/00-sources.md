@@ -219,7 +219,7 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/stirling.md | 12: `stirling1Table`, `stirling2Table` |
 | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/eulerian.md | 12: `eulerianTable` |
 | https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/bell.md | 12: `bellTriangle` |
-| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/partition.md | 12: `partitionsExactPartsTable`, `distinctPartsExactPartsTable` |
+| https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/math/combinatorics/partition.md | 12: `partitionsKPartsTable`, `partitionsDistinctKPartsTable` |
 | https://cp-algorithms.com/algebra/factorial-divisors.html | 12: `factorialValuationComposite` |
 | https://oi-wiki.org/math/young-tableau/ | 12: `standardTableauTotal`; 60: `kLisPrefixQueries` |
 | https://nyaannyaan.github.io/library/fps/newton-method.hpp | 14: `fpsNewton` |
@@ -250,7 +250,7 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 | https://hitonanode.github.io/cplib-cpp/other_algorithms/monge_d_edge_shortest_paths_enum.hpp | 27: `mongeShortestPathAllEdgeCounts` |
 | https://hitonanode.github.io/cplib-cpp/combinatorial_opt/convex_sum.hpp | 27: `minConvexSumUnderLinearConstraint` |
 | https://oi-wiki.org/math/simplex/ | 28: `revisedSimplex` |
-| https://oi-wiki.org/math/number-theory/prime-counting/ | 31: `primeCountTable`, `lmoPrimeCount`, `delegliseRivatPrimeCount` |
+| https://oi-wiki.org/math/number-theory/prime-counting/ | 31: `primeCountTable`, `primeCountLmo`, `primeCountDelegliseRivat` |
 | https://flintlib.org/doc/dirichlet/index.html | 32: `DirichletCharacter`, `ctor`, `order`, `lower`, `characterValues`, `enumerateCharacters`, `primitiveCharacterCount` |
 | https://flintlib.org/doc/qfb/index.html | 34: `BinaryQuadraticForm`, `principal`, `primeForm`, `order`, `compose` |
 | https://libntl.org/doc/LLL.cpp.html | 35: `gramSchmidt`, `lllReduceExact` |

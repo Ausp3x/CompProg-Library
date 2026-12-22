@@ -212,7 +212,7 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 - n! mod p and C(n, k) mod p for n beyond any table (sample-point shift) are row 37; the factorial-basis conversion is row 22.
 - Scope decisions (left-out catalog candidates, each with its reason) are in [00-notes.md](00-notes.md), MA26 research decisions.
 - No `97-Legacy` excerpt existed for this row.
-- `BinomialMod2p64`, `factorialValuationComposite`, `stirling1Table`, `stirling2Table`, `bellTriangle`, `eulerianTable`, `partitionsExactPartsTable`, `distinctPartsExactPartsTable` and `standardTableauTotal` are in the row under `missing:`, so the row is `partial`.
+- `BinomialMod2p64`, `factorialValuationComposite`, `stirling1Table`, `stirling2Table`, `bellTriangle`, `eulerianTable`, `partitionsKPartsTable`, `partitionsDistinctKPartsTable` and `standardTableauTotal` are in the row under `missing:`, so the row is `partial`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History

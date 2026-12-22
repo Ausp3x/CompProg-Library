@@ -67,12 +67,21 @@ Evidence of the scoped renames that brought existing names in line with `02-stru
   - `composedSumArithmetic`, `composedProductArithmetic` → `composedSumExact`, `composedProductExact`;
   - `onlineFpsInverse`, `Exp`, `Log`, `Pow`, `Division`, `Square`, `Sqrt` → `fpsInverseOnline`, `fpsExpOnline`, `fpsLogOnline`, `fpsPowOnline`, `fpsDivOnline`, `fpsSquareOnline`, `fpsSqrtOnline`;
   - row 29 (`/finish SUP27`): `polyRootsComplex` → `polyRootsApprox` (Aberth, all complex roots; floating result) and `polyRootsReal` → `realRootsApproxSimple` (the lighter KACTL derivative recursion beside `realRootsApprox`).
-- **Miscellaneous.** `offlineRangeSum` → `rangeSumOffline`; `offlineSetIntersection` → `setIntersectionOffline`.
+- **Miscellaneous.** `offlineRangeSum` → `rangeSumOffline`; `offlineSetIntersection` → `setIntersectionOffline`; row 06 `approxInverseSqrt` → `inverseSqrtApprox` (2026-12-22; SUP38 added the planned name on 2026-12-15), with its backlog row and MI02's follow-up.
+- **Limits Recheck (2026-12-22).** Planned names whose variant or algorithm word stood first, or that used a vocabulary word in another sense, with their plan notes, folder notes, source ledgers and scope ledgers:
+  - Data Structures row 59: `staticRangeWeightedLIS` → `staticRangeLISWeighted`;
+  - Graphs row 56: `howardMinimumMeanCycle` → `minimumMeanCycleHoward`;
+  - Mathematics row 12: `partitionsExactPartsTable`, `distinctPartsExactPartsTable` → `partitionsKPartsTable`, `partitionsDistinctKPartsTable`, because `Exact` means a big-integer or rational result;
+  - row 31: `lmoPrimeCount`, `delegliseRivatPrimeCount`, `gourdonPrimeCount` → `primeCountLmo`, `primeCountDelegliseRivat`, `primeCountGourdon`;
+  - row 44: `wiedemannDeterminant`, `wiedemannSolve`, `wiedemannMinPoly` → `determinantWiedemann`, `solveLinearWiedemann`, `minimalPolynomialWiedemann`;
+  - row 71: `schoofPointCount`, `seaPointCount` → `pointCountSchoof`, `pointCountSea`;
+  - row 65: `divisionFreeXorConvolution` → `xorConvolutionDivisionFree`.
 - **Strings.**
   - `count2D` → `match2DCount`;
   - `squares (all occurrences)` → `squaresAll`;
   - the Eulerian `deBruijnSequence` → `deBruijnSequenceEulerian`;
   - row 27 `primitiveRoot` → `wordRoot`.
+- **Since Moved.** SUP38 (restructure R3, 2026-12-15) moved seven of these planned names to the [backlog](../backlog.md), which keeps the new spelling: Geometry `boxCountOfflineWordRam`, `continuousFrechetWitness`, `alphaShape2Weighted`, `alphaShape3Weighted`, `voronoiLocateWeighted` and `straightSkeletonWeighted`, and Graphs `averageClusteringWeighted`.
 - **Python.** The `04-python.md` mirror rule (user decision 2026-11-10) governs these; all 61 rows were audited against the C++ inventories, and every row is planned. The table records SUP27's renames; the 2026-11-22 `/tidy` renamed and merged further modules (user decision 2026-11-22), listed after the table; `08-Python/00-index.md` holds the current names.
 
 | Module | Renames |
@@ -140,27 +149,29 @@ The 2026-11-22 `/tidy` changed these Python rows further, old name to new (remov
 
 ## Kept, with Reasons
 
-- `phiTrial`, `isPrimeTrial`, `factorizeTrial`: `Trial` is the short name of trial division (user decision).
-- **Catalog Phrases** (user decision):
+- `phiTrial`, `isPrimeTrial`, `factorizeTrial`, Python `divisorsTrial`: `Trial` is the short name of trial division (user decision 2026-11-10).
+- **Catalog Phrases** (user decision 2026-11-10):
   - the leading-word forms `sparseSuffixArray`, `exactCover`, `onlineOfflineDp`, `offlineSweep`, `offlineFallback`, `naiveSearch`, `sortedPairSum`;
   - `maximumWeightMatching`, `maximumWeightedAntichain` and `maximumWeightedIndependentSet`, each the catalog's maximum-weight problem name;
-  - the `weighted…` names `weightedIntervalSchedule`, `weightedMatroidIntersection`, `weightedAncestor(s)`, `weightedEditDistance`, `weightedGirth`, `weightedReservoirSample`, `weightedIncreasingSubsequence`;
+  - the `weighted…` names `weightedIntervalSchedule`, `weightedMatroidIntersection`, `weightedAncestor(s)`, `weightedEditDistance`, `weightedGirth`, `weightedReservoirSample`, `weightedIncreasingSubsequence`, and the later Miscellaneous row 68 `weightedMajority` (the weighted majority algorithm);
   - types such as `OfflineDynamicConnectivity`. The rule names operations.
 - `count…` and `all…` task names (`countTriangles`, `allTopologicalSorts`, `allProd`): the verb or quantifier is part of the task's name, not a variant suffix.
 - `getManhattanMSTEdges`, `getDis`: these names appear only in `legacy:` cells and legacy mappings, never as operations.
-- `bestRationalApproximationReal`, `isReal`, Python `randReal`: they take a real-valued domain, which `Real` names.
+- `bestRationalApproximationReal`, `minConvexSumUnderLinearConstraintReal`, `isReal`, Python `randReal`: they take a real-valued domain, which `Real` names.
+- Mathematics row 63 `bigPowInt` and `DoubleDouble::powInt`: `Int` names the integer exponent; the real-exponent `bigPow` is in the backlog.
+- Graphs `pathWeightedMatching`, `pathWeightedMatchingInRange`: no unweighted `pathMatching` exists, so `Weighted` is part of the task's name.
+- Names that put an algorithm or structure first and are established as they stand, such as `bidirectionalDijkstra`, `lagrangeInterpolate`, `chienSearch` and `eytzingerSearch`.
 - Strings `isSquareFree`: the same meaning as Mathematics `isSquarefree` on another argument type.
-- `getHilOrd` leaves with DS12, as the brief says.
-- Python `_27` `weightedChoice` stays: its owner removes it (`duplicates.md`, stdlib `random.choices`).
 
-## Handoffs
+## Limits and Handoffs
 
-- **Core, Fable** (in each package's plan note):
-  - C20: `InfInt::getBaseId` → `baseId`, and `divModSlow` (Knuth D only) → a bound or short name;
-  - C18: `InfIntMini::getBaseId`;
-  - C20, as well: `Poly::sparseMul`;
-  - C13: `sparseGauss`;
-  - C07: `rref<1>` beside `BitMatrix::ref`; Core `invReal`, `rankReal` and `solveReal` stay C07's remove (row only) items.
+- `InfInt::getBaseId`, `InfInt::divModSlow` and `Poly::sparseMul` keep their old names, since Core full renames need Fable: follow-up on C20.
+- `InfIntMini::getBaseId` keeps its old name until it is renamed with the full type's: follow-up on C18.
+- The planned `sparseGauss` of Core row 17 puts the variant word first: follow-up on C13.
+- `rref<1>` stands beside `BitMatrix::ref`, and the row-only `invReal`, `rankReal` and `solveReal` are still to be removed: follow-up on C07.
+- `Mo::getHilOrd` leaves Data Structures row 23 with its owner (`duplicates.md`, Recorded Decisions): follow-up on DS12.
+- The planned `gallopingIntersection` of Miscellaneous row 15 repeats row 08's `intersectSortedGalloping`: follow-up on MI04.
+- Graphs row 13 `dialDijkstra` and `radixHeapDijkstra` put the algorithm word first; a header that changes is converted whole and gets its Lite forms, seven here, which its open package does: follow-up on GR04.
 
 ## Commands and Results
 
@@ -178,6 +189,10 @@ The 2026-11-22 `/tidy` changed these Python rows further, old name to new (remov
 - `python3 '96-Local Testing/03-consistency.py'` (2026-11-10): no errors. The `primitiveRoot` entry left `name_collisions`, and the four others remain.
 - Search corpus (`/finish SUP27`, 2026-11-11): alias lines in Graphs 021, Data Structures 022, Mathematics 001 and Strings 019 hold the `simple` floor without changing weights; `py` 1.000 / 0.811 against floors 0.94 / 0.78, `simple` 1.000 / 0.917, and `python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode quick` passed.
 - Python audit (`/finish SUP27`, 2026-11-10): all 61 Python rows were compared with the C++ inventories, giving 186 renames, 82 ambiguous items settled by the mirror rule and 36 owner removals, and every proposed name not in a C++ row was checked as a vocabulary-built variant (`10-decisions.md`, 2026-11-10 SUP27 Operation Renames). `03-consistency.py` rejects a Python type in two modules, as `02-structure.md` (Operation Names) states, and reports no errors.
+- Limits recheck (2026-12-22):
+  - A script compared every rename above with the `01`–`07` headers and the `01`–`08` inventories: no old name is left, and each new name is in its row, the backlog or the 2026-11-22 `/tidy` list. A fresh scan for the patterns of Scope, and one for operations with a word put before another operation's name, gave the renames dated 2026-12-22; the matches left are under Limits and Handoffs or Kept, or use the word as part of a task or type (`simplePermutation`, `addArithmetic`, `readInt`, `InfInt`).
+  - `python3 '96-Local Testing/03-consistency.py'`: no errors, 5 name collisions before and after.
+  - `python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode quick`: FAIL on the `oi` floor alone (recall@5 243 of 301, 0.807 against 0.81), as on `master` at 4fd9334 with the same 243 hits (follow-up on SUP24); every other test passed.
 
 ## History
 
@@ -185,3 +200,4 @@ The 2026-11-22 `/tidy` changed these Python rows further, old name to new (remov
 - 2026-11-10: /finish SUP27: Mathematics row 29 renamed, all 61 Python rows mirrored to C++ (4 user decisions), search-corpus floor restored by aliases.
 - 2026-11-11: /finish SUP27 review, 10 findings fixed; Python type uniqueness check added; search floors pass.
 - 2026-11-11: /finish SUP27 step 5 review, 8 findings fixed.
+- 2026-12-22: follow-up 1 (Limits recheck): the Core handoffs, until then plan notes, filed as follow-ups on C07, C13, C18 and C20, with new ones on DS12, GR04 and MI04; every recorded rename rechecked against the tree; 14 later or missed planned names renamed; independent review, 9 findings fixed or handed over.

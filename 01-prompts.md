@@ -14,12 +14,12 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 - [!] **C03** (fable, L): 01-Core — modint; 4 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
-- [ ] **C20** (fable, L): 01-Core — short aliases to minis; waits for C17.
+- [ ] **C20** (fable, L): 01-Core — short aliases to minis; 1 follow-up(s); waits for C17.
 - [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s); waits for SUP41, SUP42.
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp`.
 - [!] **C04** (fable, XL): 01-Core — infint; 10 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22.
-- [ ] **C18** (opus, XL): 01-Core — infintmini parity; 1 follow-up(s); waits for C20.
+- [ ] **C18** (opus, XL): 01-Core — infintmini parity; 2 follow-up(s); waits for C20.
 
 ### Contest
 
@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-31 of 48 verified, 31 with work left; the first 8 in order (`plan.py status support` lists all):
+31 of 48 verified, 30 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
-- [!] **SUP27** (opus, L): Operation-name renames under the 2026-11-08 vocabulary; 1 follow-up(s).
+- [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 3 follow-up(s).
 - [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 1 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
 - [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
 - [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 3 follow-up(s).
 - [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
 - [!] **SUP37** (opus, XL): Restructure R2: plan tooling; 2 follow-up(s).
+- [ ] **SUP41** (opus, L): Debug rework: printing protocol and format; 1 follow-up(s).
 
 ### Research
 

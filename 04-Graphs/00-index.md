@@ -136,7 +136,7 @@ Scope: combinatorial graph and tree algorithms over the canonical `Graph`/`CsrGr
 | Header | Tier | Operations | Status |
 |---|---|---|---|
 | `028-cycle_basis.hpp` | Advanced | CycleBasis: <<; fundamentalCycleBasis (edge-ID walks over a BFS spanning forest); CutBasis: <<; fundamentalCuts; cycleSpaceDimension; isIndependentF2; XorWalk: count, contains, minXorWalk, maxXorWalk, kth, <<; CutSpaceHash (seeded Monte Carlo): disconnects, << | verified; [evidence](Docs/028-cycle_basis.md) |
-| `056-minimummeancycle.hpp` | Esoteric | minimumMeanCycle (Karp, exact rational, cycle witness); howardMinimumMeanCycle; minimumRatioCycle (Dinkelbach) | planned; OI, AUDIT, SCHRIJVER, BCW, SPAGHETTI, LUOGU, NTNU |
+| `056-minimummeancycle.hpp` | Esoteric | minimumMeanCycle (Karp, exact rational, cycle witness); minimumMeanCycleHoward; minimumRatioCycle (Dinkelbach) | planned; OI, AUDIT, SCHRIJVER, BCW, SPAGHETTI, LUOGU, NTNU |
 | `068-cycle_enumeration.hpp` | Esoteric | johnsonElementaryCycles; undirectedCycleEnumeration (canonical duplicates); girth (unweighted); weightedGirth (undirected); weightedGirth (Floyd, dense, reconstruction); directedGirth (weighted); minimumCostCycle; shortestCycleThroughVertex; shortestCycleThroughVertex (0/W weights, 0-1 BFS); findEvenCycle; findOddCycle (directed); findChordlessCycle | planned; NX, HIT, MAS, AUDIT, KOPRICKY, CF, CSES, BEET, EMTHRM, LUOGU, NTNU, POJ, YUKI |
 
 ## Planar Graphs
