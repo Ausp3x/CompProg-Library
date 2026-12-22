@@ -44,7 +44,7 @@ count fails, and another count or a protected helper is not compared -> test_lit
 Python 3.10: `match` allowed, `type` aliases and `except*` rejected in 08-Python and 09-Contest Testing, not checked elsewhere, no C++ rule on a .py
 file -> test_python;
 a whole run: errors and skill_reattach first, the reported lists as counts, `--lists` printing them in full, the Markdown files exactly those git
-tracks or would track, the exit code -> test_run;
+tracks or would track, the exit code -> test_run; a manifest nothing can read reported, the run stopped -> test_bad_manifest;
 source keys (`--sources`): a kind other than contest or reference, a planned row with only reference keys, an unknown key or none, and
 the passing forms (a contest key among references or with a detail, a legacy path, another status), a link alone failing ->
 test_sources. --rows: a status cell with a wrong status word, only `missing:`, an unknown key, a legacy: path git does not
@@ -712,6 +712,18 @@ class Run(unittest.TestCase):
                     (Path(d) / 'index.md').write_text(text)
                     run = subprocess.run([sys.executable, str(VALIDATOR), '--inventory', folder, str(Path(d) / 'index.md')], capture_output=True, text=True)
                     self.assertEqual((run.returncode, run.stdout.strip().splitlines()), (int(bool(want)), want or ['no inventory shape violations']), run.stderr)
+
+    def test_bad_manifest(self):
+        """Regression (SUP37): a manifest entry of a wrong shape ended the run in a traceback of a later reader, which hid
+        plan.check's message; the run now reports it and stops (plan.py shape)."""
+        code = ('import json, runpy, sys\nload = json.loads\n'
+                'def bad(text, *a, **k):\n    d = load(text, *a, **k)\n'
+                '    if isinstance(d, dict) and "retired" in d and "packages" in d: d["packages"][0]["support_targets"] = None\n    return d\n'
+                'json.loads = bad\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name="__main__")\n')
+        r = subprocess.run([sys.executable, '-c', code, str(VALIDATOR)], capture_output=True, text=True, cwd=VALIDATOR.parents[1])
+        out = json.JSONDecoder().raw_decode(r.stdout)[0] if r.stdout.startswith('{') else {}
+        self.assertEqual((r.returncode, list(out)), (1, ['errors', 'stopped']), r.stderr[-400:])
+        self.assertTrue(any(e.startswith('Bad fields: ') and ': support_targets (' in e for e in out['errors']), out)
 
     def test_run(self):
         """A whole run on this checkout (B3, B4): errors first, counts by default, lists with --lists, the Markdown of git's list."""

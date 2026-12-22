@@ -84,7 +84,7 @@ checkout; a /merge-pr worktree (.claude/worktrees/PR<N>) gets the path rules onl
 runs; an internal error refuses -> test_commit, test_commit_worktrees, test_commit_error; a commit to master that leaves changes uncommitted (untracked
 files, unstaged edits, a file staged beside a partial commit): the validator also on a checkout of the staged tree, its
 errors less HEAD's (those named on stderr), a first commit too, none on another branch, a detached HEAD, a clean checkout,
-an empty commit or one refused before, status.showUntrackedFiles off, and no folder, worktree or index change left ->
+an empty commit or one refused before, a HEAD whose validator crashed or stopped early excusing nothing, status.showUntrackedFiles off, and no folder, worktree or index change left ->
 test_commit_clean_tree, test_commit_first, test_commit_random; errors the uncommitted plan entries resolve passed and named,
 a validator that crashes or times out excusing nothing, a held index.lock, staged files changed during the check, SIGTERM's
 cleanup, and land.py's reap of what a SIGKILL leaves -> test_commit_clean_faults;
@@ -214,6 +214,9 @@ bad += ['Missing ' + l[5:] for l in index if l.startswith('need ') and not os.pa
 bad += ['Unplanned ' + l[5:] for l in index if l.startswith('plan ') and l[5:] not in open('00-Guidelines/13-Plan/packages.json').read()]
 if any(l.startswith('crash ') and not os.path.exists(l[6:]) for l in index):
     sys.exit('Traceback: crash')
+if 'stop' in index:
+    print(json.dumps({'errors': ['Bad fields'], 'stopped': True}))
+    sys.exit(1)
 if any(l.startswith('sleep ') and not os.path.exists(l[6:]) for l in index):
     time.sleep(60)
 if os.environ.get('HOOK_RACE') and os.path.isdir('.git'):
@@ -2634,6 +2637,14 @@ class Hooks(unittest.TestCase):
         self.assertNotIn('already on master', err)
         git(self.repo, 'add', '05-M/02-b.md')
         self.assertEqual(self.commit()[:2], (0, ''))
+        self.write(need[0], 'stop\n')
+        git(self.repo, 'add', need[0])
+        broken = git(self.repo, 'commit-tree', '-p', 'HEAD', '-m', 'stop', git(self.repo, 'write-tree').strip()).strip()
+        git(self.repo, 'update-ref', 'HEAD', broken)
+        got = self.stage(('tools/t.py', 'v4\n'))
+        self.refused(got, alone, 'The validator did not finish: stopped at a manifest it cannot read', 'Bad fields')
+        self.assertNotIn('already on master', got[1])  # HEAD's run stopped early too (SUP37), so it excuses nothing
+        self.assertEqual(self.stage(need)[:2], (0, ''))
         for args in (('switch', '-q', '-c', 'side'), ('switch', '-q', '--detach')):
             git(self.repo, *args)
             self.assertEqual((self.stage(('tools/t.py', args[-1] + '\n')), runs()), ((0, '', False), []), args)

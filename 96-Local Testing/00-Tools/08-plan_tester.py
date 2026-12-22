@@ -64,7 +64,8 @@ track the verified count, the entries with work left and the first QUEUE of them
 markers `[ ]`, `[-]`, `[x]`, `[!]`, a step's command, the follow-up count and the open prerequisites; the block
 replaced in place, or put first) -> test_render_text;
 live (linked worktree directory name and branch only, whole tokens only (agent-a1c07e2f names nothing), a claim name
-reduced to its id, untracked evidence, a changed support target) -> test_syn_live_worktrees, test_syn_support_targets,
+reduced to its id, untracked evidence, a changed support target, the main checkout's changes whichever checkout asks, a
+rename under its old name) -> test_syn_live_worktrees, test_syn_support_targets, test_syn_live_from_worktree,
 test_syn_ready_text_reservations;
 show (first line with track, size, status, model and launch; gate line; STOP; 'Claimed by you ... on <b>' ending '.'
 on branch b, else with the fetch-and-switch hint; for a contributor on any other package, verified included, 'Unclaimed:
@@ -83,22 +84,26 @@ test_ready_skip, test_ready_random; next/status/show next use the block set, sho
 gaps.py next twice with its brief -> test_syn_next_cli,
 test_syn_show_next_and_status_text, test_real_next_status_show_next, test_real_next_random, test_real_all_claimed;
 ready_text (gate line, held texts including 'maintainer-only (Fable); claimed by you in pull request #n', folders,
-disjoint set, live and claimed packages reserve, maintainer-only alone does not) -> test_syn_ready_text_*,
+disjoint set, live and claimed packages reserve, maintainer-only alone does not, a step run by hand marked and never chosen) -> test_syn_ready_text_*,
 test_syn_no_json_skip, test_real_ready_text*;
 add (the next id of the folder's prefix past the highest live or retired number, tiers from the inventory, include-derived
 prerequisites, placement after the last entry of its track, after --after, after its prerequisites in any case, at the
 end for an empty track; a step with --command and --model; refusals: unknown folder, size, model or --after, a target
-owned, not in an inventory or outside the package's folder, a step with targets, an unknown prerequisite, the manifest unchanged; re-rendered) ->
-test_syn_add;
+owned, not in an inventory or outside the package's folder, a step with targets, an unknown prerequisite, a label or command
+that is no line, a target twice, a support target that is no '<folder>/<NN-name>', the manifest unchanged; re-rendered) ->
+test_syn_add; such targets in check, the names in use accepted, a support target missing, held or given twice ->
+test_syn_bad_targets; render, check, doctor and every
+command that saves on a file whose markers are not one ordered pair -> test_syn_markers;
 move (--before and --after, every other entry in its order, refused with the manifest unchanged when an open package
-would come before an open prerequisite, allowed once the prerequisite is verified; unknown ids, self, both or neither
+would come before an open prerequisite, on a manifest check stops at too, never for one that was there before, allowed once the prerequisite is verified; unknown ids, self, both or neither
 flag refused) -> test_syn_move;
 waiting (process batch due after 10 packages with an `<id>: ... — verified` commit since /reflect, maintainer only ->
 test_syn_process_batch; push: commits ahead of the upstream, a claim branch without one; pull requests from one gh list
 call: maintainer `/merge-pr N`, drafts and requested changes under others, a follow-up claim named with its FU part;
 contributor: own pull requests only, case-insensitive, `gh pr ready N` once a commit says `<id>: ... — verified`,
-`/package <id>`, changes requested, a ready one under others; a full page noted; gh SKIP; /finish `ask` and `unseen`
-rows; /merge-pr records with an existing worktree; nothing; the CLI -> test_syn_waiting; Core full types without a
+`/package <id>`, changes requested, a ready one under others; a full page noted; gh SKIP, JSON of another shape included; /finish `ask` and `unseen`
+rows; /merge-pr records with an existing worktree; nothing; the CLI -> test_syn_waiting; ledgers and records of every
+checkout -> test_syn_waiting_worktrees; Core full types without a
 mini (a row or a Core entry whose label names it) and no `No mini (user decision <date>)` line, judge-unverified candidate rows of Core full evidence, maintainer
 only -> test_syn_minis_and_unconfirmed, test_syn_sweeps);
 sweeps (verified Core full headers without a candidates table are pending; minis, unverified rows, the template and
@@ -108,8 +113,11 @@ impact (rg over files git does not ignore, one row per area in order, matches of
 ledgers and /pause handoffs, a linked worktree's own ledgers and changes since its fork point, untracked included, open
 pull requests whose diff adds or removes a match, terms in ripgrep syntax throughout, a gh
 SKIP; rg missing refused; the CLI) -> test_syn_impact; regressions: 01-prompts.md a root document, not under folders
-01–07; no in-flight search without .claude/finish and .claude/pause; gh output that is not JSON a SKIP ->
-test_syn_impact_root_prompts, test_syn_impact_no_flight_dirs, test_syn_impact_gh_junk;
+01–07; no in-flight search without .claude/finish and .claude/pause; gh output that is not JSON or of another shape a SKIP ->
+test_syn_impact_root_prompts, test_syn_impact_no_flight_dirs, test_syn_impact_gh_junk; a bad expression refused, what was
+not searched named (a pull request, a full page, a deleted worktree, no fork point), anchored terms in diffs, names outside
+ASCII, another checkout's index unchanged, the main checkout from a worktree -> test_syn_impact_misses; what git or ripgrep
+cannot read named, commits only master has, names and diffs outside UTF-8 -> test_syn_impact_unread;
 gaps.py Core full sections (plan.core_full; undecided wording, a missing candidates table, `Rounds: <n>` line and, with a
 Library Checker judge source or evidence heading, `### Optimality Gap` section; the newest Comparison line of
 06-compare.py against the current rig, header blobs and the deciding compiler's version, the first listed; a chain of
@@ -185,7 +193,7 @@ test_real_rooms; gaps.py --reviewed after the change -> test_gaps_review_record;
 preset's launch line -> test_real_launch_one_effort_per_preset;
 follow-ups (user decision 2026-11-26): the `[!]` marker and follow-up count of the rendered line -> test_render_text,
 test_syn_follow_up_cli; `plan.py follow-up` (one-line text, refusals, --done by number, the field dropped with the last,
-saved and re-rendered) -> test_syn_follow_up_cli; a verified package with follow-ups as ready work first in ready/next,
+saved and re-rendered) -> test_syn_follow_up_cli; a verified package with follow-ups as ready work in its place in ready/next,
 its show block with the follow-up claim, waiting's follow-up claims -> test_syn_follow_up_ready_and_show,
 test_syn_waiting; check's format rule, doctor's partial row and check's undecided limits in a verified package, both
 allowed while follow-ups are open -> test_syn_follow_up_check_and_doctor;
@@ -195,7 +203,7 @@ nested items, table body rows; none skipped), limit_line's `[no open follow-up o
 test_undecided; `plan.py set <id> verified` refusing a package with a target row missing, not verified, or partial
 without a `missing:` item that an open follow-up of the verified package names -> test_syn_set_verified_rows; doctor's
 97-Legacy excerpt of a verified row (by stem or `row N`) and the skip of folders without an index ->
-test_syn_doctor_legacy; `plan.py set <id> verified` refusing a package whose evidence (with the new --evidence paths)
+test_syn_doctor_legacy; its other cross-checks of rows, files, packages, testers and notes -> test_syn_doctor_cross_checks; `plan.py set <id> verified` refusing a package whose evidence (with the new --evidence paths)
 holds one, unless open follow-ups of a verified package cover it, and `--done` keeping its last follow-up meanwhile ->
 test_syn_set_verified_gate; a hand-off whose package has no open follow-up (user decision 2026-11-27) in check's message
 and set's refusal, `--done` listing the limits citing the package it closes and keeping its last follow-up while one
@@ -581,14 +589,15 @@ def o_held(pid, block, claims):
 
 def o_disjoint(rows, held, busy, claims, limit, data):
     """Live packages and packages claimed by anyone, ready or waiting on a prerequisite, reserve their folders; held ones
-    are never chosen."""
+    are never chosen, nor is a step the user runs by hand (a command not starting with `/`)."""
+    by_hand = {p['id'] for p in data['packages'] if p.get('command', '/')[:1] != '/'}
     used = set()
     for p in data['packages']:
         if p['id'] in busy or p['id'] in claims:
             used |= {p['folder']} | {t.split('/')[0] for t in p['targets']}
     chosen = []
     for pid, fs in rows:
-        if len(chosen) < limit and pid not in busy and not held[pid] and not fs & used:
+        if len(chosen) < limit and pid not in busy | by_hand and not held[pid] and not fs & used:
             chosen.append(pid)
             used |= fs
     return chosen
@@ -624,6 +633,14 @@ def shrink(prs, fails):
         else:
             i += 1
     return prs
+
+
+# Paths that are no '<folder>/<NN-name>': two slashes, none, no number in the name or the folder, another number form.
+BAD_TARGETS = ('.claude/hooks/shell.py', 'README.md', '96-Local Testing/00-Tools/08-plan_tester.py', '07-Strings/s.hpp', 'tools/01-a.py',
+               '07-Strings/1-s.hpp', '07-Strings/0001-s.hpp', '07-Strings/01_s.hpp', '07-Strings/_01-s.py', '07-Strings/_01_s.hpp')
+
+
+DIFF_HEAD = 'diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@ zork graue\n'
 
 
 def pr(n, branch, author, draft=False):
@@ -690,7 +707,7 @@ def entry(pid, folder, status='planned', model='opus', size='M', targets=(), pre
             'focus': 'f', 'evidence': list(evidence), 'note': ''} | extra
 
 
-SYN_DATA = {'statuses': ['planned', 'in-progress', 'verified'], 'models': {'fable': 'claude-fable-5-1', 'opus': 'claude-opus-5-5'},
+SYN_DATA = {'statuses': ['planned', 'in-progress', 'verified'], 'models': {'fable': 'claude-fable-5-1', 'opus': 'claude-opus-5-5'}, 'retired': [],
             'packages': [entry('ST01', '07-Strings', 'verified', targets=['07-Strings/01-s.hpp']),
                          entry('SUP17', 'support', 'verified', size='S'),
                          entry('SUP18', 'support', size='S', prerequisites=['SUP17'], evidence=['notes/sup18.md']),
@@ -1989,6 +2006,20 @@ class Synthetic(Base):
         self.prs([])
         self.assertEqual(self.check_ready_text(self.root, 'maintainer', 10, SYN_DATA, [], live={'SUP19'}), ['C07', 'DS01', 'MA01'])
 
+    def test_syn_ready_text_hand(self):
+        """Regression (SUP37): a step the user runs by hand (a judge submission) took a slot of the parallel set and
+        reserved its folder; it is listed, marked, and neither."""
+        self.edit('C07', command='submit by hand', targets=[], model='opus')
+        data = json.loads(self.manifest.read_text())
+        self.prs([])
+        for role in ('maintainer', 'contributor'):
+            for limit in (1, 10):
+                want = self.check_ready_text(self.root, role, limit, data, [], live={'SUP18'})
+                self.assertEqual(want, ['C08', 'DS01', 'MA01'][:limit])
+        with self.environ('maintainer'):
+            listing = parse_ready_text(PLAN.ready_text(self.root, 3))[1]
+        self.assertEqual(listing[1:3], ['- C07 [planned, opus, M] 01-Core — LC07 — run by hand', '- C08 [planned, opus, M] 01-Core — LC08'])
+
     def test_syn_no_json_skip(self):
         self.gh_set('prs', out='Notice: update available\n')
         line = 'Role: {}; claims: SKIP (gh pr list printed no JSON)'
@@ -2045,6 +2076,48 @@ class Synthetic(Base):
             self.assertEqual(PLAN.live(self.root, SYN_DATA), {'SUP18', 'DS01', 'DS02', 'MA01'},
                              'directory MA01-ds02 names MA01 only; its parent and user part name nothing')
 
+    def test_syn_live_from_worktree(self):
+        """Regression (SUP37): in a linked worktree live and ready read that worktree's changes instead of the main
+        checkout's, so ready offered a package the main checkout was editing."""
+        wt = self.tmp / 'wts/topic'
+        git(self.root, 'worktree', 'add', '-q', '-b', 'topic', str(wt), 'master')
+        (self.root / '02-Data Structures').mkdir()
+        (self.root / '02-Data Structures/001-dsu.hpp').write_text('edited\n')
+        (wt / '01-Core').mkdir()
+        (wt / '01-Core/14-matrixmini.hpp').write_text('edited here only\n')
+        with self.environ():
+            self.assertEqual([PLAN.live(t, SYN_DATA) for t in (self.root, wt)], [{'SUP18', 'DS01'}] * 2)
+        self.prs([])
+        self.assertEqual(self.check_ready_text(wt, 'maintainer', 10, SYN_DATA, [], live={'SUP18', 'DS01'}), ['C07', 'MA01'])
+        # A renamed target counts under its old name, a name outside ASCII as it is.
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'x')
+        git(self.root, 'mv', '02-Data Structures/001-dsu.hpp', '02-Data Structures/nämé.hpp')
+        with self.environ():
+            self.assertEqual(PLAN.uncommitted(self.root), {'02-Data Structures/001-dsu.hpp', '02-Data Structures/nämé.hpp'})
+            self.assertEqual(PLAN.live(self.root, SYN_DATA), {'DS01'})
+            self.assertEqual(PLAN.checkouts(wt), [self.root.resolve(), wt.resolve()])
+            self.assertEqual(PLAN.checkouts(self.tmp), [self.tmp], 'outside git')
+            self.assertIsNone(PLAN.uncommitted(self.tmp), 'outside git')
+        # The main checkout's record of the last /reflect, asked from the worktree.
+        (self.root / '.claude/reflect').mkdir(parents=True)
+        (self.root / '.claude/reflect/last.json').write_text('{"time": 7}')
+        with self.environ():
+            self.assertEqual([PLAN.reflect_time(t) for t in (self.root, wt)], [7.0, 7.0])
+        # Changes git cannot list are said to be unknown, not read as none.
+        unknown = f'Uncommitted changes of {self.root.resolve()} unknown (git status failed): a package edited there may be listed as free.'
+        with self.environ():
+            self.assertNotIn(unknown, PLAN.ready_text(wt, 3).split('\n'))
+            if os.geteuid():  # root opens every folder; git status passes over one it cannot open with a warning
+                (self.root / 'shut').mkdir()
+                (self.root / 'shut/x').write_text('x\n')
+                (self.root / 'shut').chmod(0)
+                self.assertEqual(PLAN.ready_text(wt, 3).split('\n')[1], unknown)
+                (self.root / 'shut').chmod(0o755)
+                self.assertNotIn(unknown, PLAN.ready_text(wt, 3).split('\n'))
+            (self.root / '.git/index').write_bytes(b'junk')
+            self.assertEqual([PLAN.ready_text(t, 3).split('\n')[1] for t in (self.root, wt)], [unknown] * 2)
+
     def test_syn_support_targets(self):
         """A package's support targets: in its brief, marked support, and in live's file set."""
         self.edit('SUP19', support_targets=['07-Strings/01-s.hpp'])
@@ -2061,6 +2134,80 @@ class Synthetic(Base):
             self.assertEqual(PLAN.live(self.root, SYN_DATA), {'SUP18'}, 'the target of verified ST01, a support target of none')
             self.assertEqual(PLAN.live(self.root, data), {'SUP18', 'SUP19'}, 'a changed support target is live')
         self.assertIn('- `07-Strings/01-s.hpp` [exists, support]', self.show('SUP19', 'maintainer'))
+        # An importable helper `_00_name.py` shares prefix 00 with folder-level files, so only those of its stem are its own.
+        docs = self.root / '96-Local Testing/Docs'
+        docs.mkdir(parents=True)
+        for f in ('00-search.md', '00-run_helper.md', '01-x.md'):
+            (docs / f).write_text('x\n')
+        self.assertEqual(PLAN.docs_for(self.root, '96-Local Testing/_00_run_helper.py'), ['96-Local Testing/Docs/00-run_helper.md'])
+        self.assertEqual(PLAN.docs_for(self.root, '96-Local Testing/_01_y.py'), ['96-Local Testing/Docs/01-x.md'])
+
+    def test_syn_bad_targets(self):
+        """Regression (SUP37, found by the /reflect of 2026-12-22): add and check accepted a support target that is not
+        '<folder>/<NN-name>', on which ready crashed; check now reports each, and add takes the names in use."""
+        self.tools()
+        bad = lambda: [l for l in self.run_py(self.cli, 'check', cwd=self.root, role='maintainer').stdout.splitlines() if l.startswith('Bad target')]
+        for field in ('targets', 'support_targets'):
+            for t in (*BAD_TARGETS, 7, None):
+                self.edit('SUP19', **{field: ['07-Strings/01-s.hpp', t]})
+                self.assertEqual(bad(), [f"Bad target: SUP19 -> {t} (a target or support target is '<folder>/<NN-name>'; name any other file in the focus)"])
+            self.edit('SUP19', **{field: []})
+        good = ['96-Local Testing/_00_cpp_test_runner.py', '00-Guidelines/05-testing.md', '02-Data Structures/001-dsu_lite.hpp']
+        for t in good:
+            (self.root / t).parent.mkdir(exist_ok=True)
+            (self.root / t).write_text('x\n')
+        r = self.run_py(self.cli, 'add', 'support', 'x', '--size', 'S', '--support-targets', *good, cwd=self.root, role='maintainer')
+        self.assertEqual((r.returncode, bad()), (0, []), r.stderr)
+        self.assertEqual(json.loads(self.manifest.read_text())['packages'][-1]['support_targets'], good)
+        # Regression (SUP37): add saved support targets the validator then refused.
+        before = self.manifest.read_text()
+        for args, bad_ in ((good[:1], good[:1]), (['07-Strings/09-none.hpp'], ['07-Strings/09-none.hpp']), (['96-Local Testing/01-run.py'] * 2, ['96-Local Testing/01-run.py'] * 2)):
+            r = self.run_py(self.cli, 'add', 'support', 'x', '--size', 'S', '--support-targets', *args, cwd=self.root, role='maintainer')
+            self.assertEqual((r.returncode, r.stderr), (1, f'Support targets must be existing files no package holds as one, each once: {bad_}\n'))
+        self.assertEqual(self.manifest.read_text(), before)
+        r = self.run_py(self.cli, 'ready', cwd=self.root, role='maintainer')
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+
+    def test_syn_markers(self):
+        """Regression (SUP37): render with one marker, a repeated one or the pair reversed left an orphan that check passed,
+        or never converged; render and check now name the file and its markers, and render changes neither file's text."""
+        self.tools()
+        cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
+        self.assertEqual(cli('render').returncode, 0)
+        blocks = {'01-prompts.md': (BEGIN, END), '00-index.md': PLAN.TOPICS}
+        for name, (a, b) in blocks.items():
+            good = (self.root / name).read_text()
+            for text in (f'x\n{a}\ny\n', f'x\n{b}\ny\n', f'{b}\n{a}\n', f'{a}\n{a}\n{b}\n', f'{a}\n{b}\n{b}\n'):
+                (self.root / name).write_text(text)
+                r, why = cli('render'), f'{name}: {a} and {b} must each stand once, in this order; fix them, then run plan.py render'
+                self.assertEqual((r.returncode, r.stderr), (1, why + '\n'), text)
+                self.assertEqual((self.root / name).read_text(), text)
+                self.assertIn(why, cli('check').stdout.splitlines(), text)
+                # Regression (SUP37): the commands that save did so before the render refused, and doctor --fix lost its report.
+                before, other = self.manifest.read_bytes(), ({'01-prompts.md', '00-index.md'} - {name}).pop()
+                kept = (self.root / other).read_bytes()
+                (self.root / other).write_bytes(kept.replace(blocks[other][0].encode(), blocks[other][0].encode() + b'\nstale', 1))
+                stale = (self.root / other).read_bytes()
+                for args in (('add', 'support', 'x', '--size', 'S'), ('move', 'SUP20', '--before', 'ST01'), ('set', 'DS01', 'planned'), ('follow-up', 'DS01', 'x'), ('render',)):
+                    r = cli(*args)
+                    self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', why + '\n'), args)
+                    self.assertEqual((self.manifest.read_bytes(), (self.root / other).read_bytes()), (before, stale), args)
+                r = cli('doctor', '--fix')
+                self.assertEqual((r.returncode, '- ' + why in r.stdout.split('\n'), 'Fixed' in r.stdout, r.stderr), (1, True, False, ''))
+                self.assertEqual((self.manifest.read_bytes(), (self.root / other).read_bytes()), (before, stale))
+                (self.root / other).write_bytes(kept)
+            (self.root / name).write_text(good)
+        self.assertEqual([l for l in cli('check').stdout.splitlines() if 'sync' in l or 'must each' in l], [])
+        # An unknown model, which render cannot launch, is refused before saving too.
+        self.edit('C07', model='gpt')
+        before = self.manifest.read_bytes()
+        (self.root / '00-index.md').write_text((self.root / '00-index.md').read_text().replace(PLAN.TOPICS[0], PLAN.TOPICS[0] + '\nstale'))
+        for args in (('add', 'support', 'x', '--size', 'S'), ('move', 'SUP20', '--before', 'ST01'), ('set', 'DS01', 'planned'), ('follow-up', 'DS01', 'x'), ('render',)):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', 'Bad model: C07 (packages.json models: fable, opus)\n'), args)
+        r = cli('doctor', '--fix')
+        self.assertEqual((r.returncode, '- Bad model: C07 gpt' in r.stdout.split('\n'), 'Fixed' in r.stdout, r.stderr), (1, True, False, ''))
+        self.assertEqual(self.manifest.read_bytes(), before)
 
     def test_syn_follow_up_cli(self):
         """plan.py follow-up (user decision 2026-11-26): adds a one-line text (whitespace runs joined), refuses an empty or
@@ -2119,7 +2266,7 @@ class Synthetic(Base):
         self.assertEqual(limits(), [], 'a decided limit')
 
     def test_syn_follow_up_ready_and_show(self):
-        """A verified package with open follow-ups is ready work ahead of open packages (next, ready, status), keeps its
+        """A verified package with open follow-ups is ready work where it sits in the order (next, ready, status), keeps its
         status, lists its follow-ups in its brief, and a contributor claims it on `<id>-FU<yymmdd>-<login>`."""
         self.edit('ST01', followups=['recheck limits', 'second'])
         r = self.run_py(self.cli, 'next', cwd=self.root, role='maintainer')
@@ -2175,7 +2322,14 @@ class Synthetic(Base):
         r = cli('set', 'DS01', 'done')
         self.assertEqual((r.returncode, r.stderr), (1, "Status must be one of ['planned', 'in-progress', 'verified']\n"))
         r = cli('set', 'DS01', 'verified', '--evidence', 'notes/none.md')
-        self.assertEqual((r.returncode, r.stderr), (1, "Missing evidence paths: ['notes/none.md']\n"))
+        self.assertEqual((r.returncode, r.stderr), (1, "Missing evidence paths (repo-relative): ['notes/none.md']\n"))
+        # Regression (SUP37): an absolute path and one leaving the repository were stored, and a path given twice twice.
+        for bad in (str(self.root / 'notes/extra.md'), '../' + self.root.name + '/notes/extra.md', '.'):
+            r = cli('set', 'DS01', 'verified', '--evidence', bad)
+            self.assertEqual((r.returncode, r.stderr), (1, f"Missing evidence paths (repo-relative): ['{bad}']\n"))
+        self.assertEqual(cli('set', 'DS01', 'verified', '--evidence', 'notes/sup18.md', './notes/sup18.md', 'notes/extra.md').returncode, 0)
+        entry_ = next(p for p in json.loads(self.manifest.read_text())['packages'] if p['id'] == 'DS01')
+        self.assertEqual(entry_['evidence'], ['notes/extra.md', 'notes/sup18.md'])
 
     def test_syn_hand_off(self):
         """A limit handed to another package (`follow-up on <id>`, user decision 2026-11-27) counts only while that package
@@ -2281,6 +2435,51 @@ class Synthetic(Base):
         self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/09-x.hpp')], ['k'], 'rows 7 and 9')
         self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/011-x.hpp')], [], 'row 11 is not row 1')
 
+    def test_syn_doctor_cross_checks(self):
+        """Each message of doctor's cross-check of rows, files, packages, testers and notes, on DS01's row and SUP20, from a
+        state that raises none of them."""
+        self.tools()
+        ds, tester = self.root / '02-Data Structures', self.root / '96-Local Testing/02-Data Structures/001-dsu_tester.py'
+        header, name = ds / '001-dsu.hpp', '001-dsu.hpp'
+        tester.parent.mkdir(parents=True)
+
+        def said(status, package='in-progress', file=True, test=True, core=False):
+            self.dsu_row(status)
+            header.write_text('#pragma once\n') if file else header.unlink(missing_ok=True)
+            tester.write_text('x\n') if test else tester.unlink(missing_ok=True)
+            self.edit('DS01', status=package, note='n')
+            out = self.run_py(self.cli, 'doctor', cwd=self.root, role='maintainer').stdout.split('\n## ')
+            return [l[2:] for part in out if part.startswith('DS01 (02-Data Structures)\n') for l in part.split('\n')[1:] if l.startswith('- ')]
+        run = self.root / '96-Local Testing/01-run.py'
+        listed = run.read_text()
+        self.assertIn("'02-Data Structures'", listed, 'its testers run in quick mode by folder')
+        self.assertEqual(said('verified; [e](x)'), [])
+        self.assertEqual(said('planned', 'planned', file=False, test=False), [])
+        for args, want in (((('planned',), {}), f'{name}: file exists but row is planned; set existing-unverified or partial'),
+                           ((('partial; [e](x)',), {'file': False}), f'{name}: row is partial but the file is missing'),
+                           ((('verified; [e](x)', 'planned'), {}), f'{name}: row verified but package DS01 is planned; finish the package or downgrade the row'),
+                           ((('existing-unverified', 'verified'), {}), f'{name}: package verified but row is existing-unverified'),
+                           ((('partial; [e](x)', 'verified'), {}), f'{name}: partial row inside a verified package; operations still missing (see missing:)'),
+                           ((('verified; [e](x)',), {'test': False}), f'{name}: verified without a tester under 96-Local Testing/02-Data Structures/'),
+                           ((('verified',), {}), f'{name}: verified row has no evidence link')):
+            self.assertEqual(said(*args[0], **args[1]), [want], args)
+        run.write_text(listed.replace("'02-Data Structures'", "'02-Elsewhere'"))
+        self.assertEqual(said('verified; [e](x)'), ['001-dsu_tester.py: tester not registered for quick mode in 96-Local Testing/01-run.py'])
+        run.write_text(listed.replace("'02-Data Structures'", "'02-Elsewhere'").replace('QUICK = {', "QUICK = {'001-dsu_tester.py', ", 1))
+        self.assertEqual(said('verified; [e](x)'), [], 'registered by name')
+        run.write_text(listed)
+        note = lambda: 'in-progress without a handoff note; add one with plan.py set --note' in self.run_py(
+            self.cli, 'doctor', cwd=self.root, role='maintainer').stdout.split('## SUP20\n')[-1].split('\n\n')[0]
+        self.assertTrue(note())
+        self.edit('SUP20', note='state')
+        self.assertFalse(note())
+        self.edit('SUP20', evidence=['notes/none.md'])
+        self.assertIn('- evidence path missing: notes/none.md', self.run_py(self.cli, 'doctor', cwd=self.root, role='maintainer').stdout.split('\n'))
+        self.edit('SUP20', evidence=7)
+        r = self.run_py(self.cli, 'doctor', '--fix', cwd=self.root, role='maintainer')
+        self.assertEqual((r.returncode, r.stderr, r.stdout.split('\n')[1:3]), (2, '', ['## plan', '- Bad fields: SUP20: evidence (texts, label and command one '
+                         'non-empty line; evidence, prerequisites, support_targets, targets, tiers lists of distinct texts)']))
+
     def test_syn_process_batch(self):
         """waiting's `process batch due` line (01-principles.md, Rule freeze) for the maintainer once ten packages have an
         `<id>: ... — verified` commit on master since .claude/reflect/last.json; packages count once, other subjects and
@@ -2314,7 +2513,7 @@ class Synthetic(Base):
     def test_syn_waiting(self):
         def wpr(n, branch, author, draft=False, heads=None, review=''):
             return pr(n, branch, author, draft) | {'title': 'T' + str(n), 'reviewDecision': review,
-                                                   **({'commits': [{'messageHeadline': h} for h in heads]} if heads is not None else {})}
+                                                   'commits': [{'messageHeadline': h} for h in heads or []]}
         waiting = self.waiting_lines
         self.prs([])
         self.assertEqual(waiting('maintainer'), ['Role: maintainer', 'Waiting on you: nothing'])
@@ -2362,6 +2561,14 @@ class Synthetic(Base):
         self.assertEqual(waiting('contributor')[-2:], ['Waiting on others:', '- only the newest 30 open pull requests are listed'])
         self.gh_set('prs', out='not json')
         self.assertEqual(waiting('maintainer')[2:], ['- push: SUP19-alice has no upstream yet', '- pull requests: SKIP (gh pr list printed no JSON)'])
+        # Valid JSON of another shape, a bad pull request among good ones included, is a SKIP (regression: a TypeError).
+        good = wpr(1, 'SUP19-alice', 'alice', heads=['x'])
+        for bad in ([{'message': 'rate limited'}], {'message': 'rate limited'}, 1, None, [good, {**good, 'title': None}], [good, {**good, 'author': {}}],
+                    [good, {**good, 'commits': {}}], [good, {**good, 'commits': ['x']}], [good, {**good, 'commits': [{'messageHeadline': 1}]}],
+                    [good, {**good, 'reviewDecision': 0}], *([good, {k: v for k, v in good.items() if k != f}] for f in good)):
+            self.gh_set('prs', out=json.dumps(bad))
+            for role in ('maintainer', 'contributor'):
+                self.assertEqual(waiting(role)[-1], '- pull requests: SKIP (gh pr list printed JSON of another shape)', bad)
         with self.environ('maintainer', gh=False):
             self.assertEqual(PLAN.waiting(self.root).split('\n')[3:], ['- pull requests: SKIP (gh not installed)'])
         git(self.root, 'checkout', '-q', '-b', 'topic')
@@ -2370,6 +2577,29 @@ class Synthetic(Base):
         git(self.root, 'checkout', '-q', 'SUP19-alice')
         r = self.run_py(self.cli, 'waiting', cwd=self.root, role='maintainer')
         self.assertEqual((r.returncode, r.stdout), (0, 'Role: maintainer\nWaiting on you:\n- push: SUP19-alice has no upstream yet\n'), r.stderr)
+
+    def test_syn_waiting_worktrees(self):
+        """Regression (SUP37): waiting read only its own checkout's ledgers, so an open question of a /finish in a linked
+        worktree was `nothing` in the main checkout; every checkout of the clone counts, whichever asks, a deleted one's
+        listing harmless."""
+        wt, gone = self.tmp / 'wts/w', self.tmp / 'wts/gone'
+        for t in (wt, gone):
+            git(self.root, 'worktree', 'add', '-q', '--detach', str(t), 'master')
+        shutil.rmtree(gone)
+        git(self.root, 'checkout', '-q', '-b', 'topic')
+        self.prs([])
+        for t, key, state in ((self.root, 'SUP18', 'ask'), (wt, 'DS01', 'ask'), (wt, 'DS02', 'unseen'), (wt, 'C07', 'fixed')):
+            (t / '.claude/finish').mkdir(parents=True, exist_ok=True)
+            (t / f'.claude/finish/{key}.txt').write_text(f'a | d | f:1 | g | s | {state}\n')
+        (self.root / '.claude/merge-pr').mkdir()
+        (self.root / '.claude/merge-pr/5.json').write_text(json.dumps({'worktree': str(wt)}))
+        for here in (self.root, wt):
+            at = lambda t: '' if t == here else f' in {t}'
+            with self.environ('maintainer'):
+                self.assertEqual(PLAN.waiting(here).split('\n')[2:], [
+                    f'- answer: `/finish SUP18` has 1 open question(s){at(self.root)}', f'- answer: `/finish DS01` has 1 open question(s){at(wt)}',
+                    f'- review: `/finish DS02` has 1 decision(s) made while you were away (`gaps.py --decided DS02`){at(wt)}',
+                    f'- `/merge-pr 5`: checked out at {wt}; land or drop it'], here)
 
     def test_syn_sweeps(self):
         core = self.root / '01-Core'
@@ -2495,10 +2725,14 @@ class Synthetic(Base):
                           (('support', 'x', '--size', 'S', '--model', 'gpt'), 'Folder one of'),
                           (('support', 'x', '--size', 'S', '--after', 'NOPE01'), 'Folder one of'),
                           (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/01-s.hpp'), 'no package owns'),
+                          (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/02-t.hpp', '07-Strings/02-t.hpp'), 'each once'),
+                          (('support', 'a\nb', '--size', 'S'), 'one non-empty line'), (('support', ' ', '--size', 'S'), 'one non-empty line'),
+                          (('support', 'x', '--size', 'S', '--command', ''), 'one non-empty line'),
                           (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/09-none.hpp'), 'Targets must be inventory rows'),
                           (('02-Data Structures', 'x', '--size', 'S', '--targets', '07-Strings/03-u.hpp'), "rows of the package's folder"),
                           (('07-Strings', 'x', '--size', 'S', '--targets', '07-Strings/02-t.hpp', '--command', '/x'), 'a step owns none'),
-                          (('support', 'x', '--size', 'S', '--prerequisites', 'NOPE01'), 'prerequisites must exist')):
+                          (('support', 'x', '--size', 'S', '--prerequisites', 'NOPE01'), 'prerequisites must exist'),
+                          *((('support', 'x', '--size', 'S', '--support-targets', '07-Strings/01-s.hpp', t), f"Bad target ['{t}']") for t in BAD_TARGETS)):
             r = cli(*args)
             self.assertEqual((r.returncode, why in r.stderr), (1, True), (args, r.stderr))
             self.assertEqual(self.manifest.read_text(), before, args)
@@ -2510,7 +2744,7 @@ class Synthetic(Base):
                  (('research', 'survey', '--size', 'S', '--prerequisites', 'ST02'), 'RE01', 'ST02'),
                  (('01-Core', 'core step', '--size', 'S', '--model', 'fable', '--command', '/speed-sweep C08 verify'), 'C09', 'C08'),
                  (('05-Mathematics', 'math', '--size', 'L', '--after', 'SUP17'), 'MA02', 'SUP17'),
-                 (('05-Mathematics', 'math two', '--size', 'XL', '--after', 'SUP17', '--prerequisites', 'DS02', '--focus', 'F'), 'MA03', 'DS02'),
+                 (('05-Mathematics', 'math two', '--size', 'XL', '--after', 'SUP17', '--prerequisites', 'DS02', 'DS02', '--focus', 'F'), 'MA03', 'DS02'),
                  (('07-Strings', 'more strings', '--size', 'S', '--targets', '07-Strings/03-u.hpp'), 'ST03', 'ST02'),
                  (('support', 'tool', '--size', 'S'), 'SUP24', 'SUP21')]
         for k, (args, pid, after) in enumerate(steps, 1):
@@ -2554,6 +2788,24 @@ class Synthetic(Base):
             r = cli(*args)
             self.assertEqual((r.returncode, r.stderr), (1, f'Not moved:\n  Prerequisite after its package: {bad} (plan.py move)\n'), args)
             self.assertEqual(self.manifest.read_bytes(), before, args)
+        # Regression (SUP37): move read the refusal from check, which stops before the order at a field error or bad target.
+        for fields in ({'support_targets': ['.claude/hooks/shell.py']}, {'extra': 1}):
+            self.edit('SUP21', **fields)
+            r = cli('SUP19', '--before', 'SUP18')
+            self.assertEqual((r.returncode, r.stderr), (1, 'Not moved:\n  Prerequisite after its package: SUP19 -> SUP18 (plan.py move)\n'), fields)
+            self.edit('SUP21', support_targets=[], extra=None)
+        self.assertEqual(self.order(), order)
+        # Regression (SUP37): with two entries late, each repair was refused for the other one, and so was any unrelated move.
+        data = json.loads(self.manifest.read_text())
+        pk = {p['id']: p for p in data['packages']}
+        late = [i for i in order if i not in ('SUP18', 'DS01')]
+        self.manifest.write_text(json.dumps({**data, 'packages': [pk[i] for i in [*late, 'SUP18', 'DS01']]}))
+        self.assertEqual((cli('SUP20', '--before', 'ST01').returncode, cli('SUP18', '--before', 'SUP19').returncode), (0, 0))
+        r = cli('SUP21', '--before', 'C07')
+        self.assertEqual((r.returncode, r.stderr), (1, 'Not moved:\n  Prerequisite after its package: SUP21 -> C07 (plan.py move)\n'), 'only what the move breaks')
+        self.assertEqual(cli('DS01', '--before', 'GR01').returncode, 0)
+        self.assertEqual([p['id'] for p in PLAN.load(self.root)['packages'] if p['id'] in ('SUP18', 'SUP19', 'DS01', 'GR01')], ['SUP18', 'SUP19', 'DS01', 'GR01'])
+        self.manifest.write_text(json.dumps(data))
         for args in (('NOPE01', '--before', 'C07'), ('C07', '--before', 'NOPE01'), ('C07', '--before', 'C07'), ('C07',),
                      ('C07', '--before', 'C08', '--after', 'C08')):
             r = cli(*args)
@@ -2608,10 +2860,10 @@ class Synthetic(Base):
         if not shutil.which('rg'):
             self.skipTest('SKIP: ripgrep (rg) is not installed')
         wt = self.tmp / 'wts/w1'
-        self.prs([{'number': 4}, {'number': 6}, {'number': 7}])
-        self.gh_set('diff4', out='+++ b/x\n+zork here\n')
-        self.gh_set('diff6', out=' zork context\n+other\n')
-        self.gh_set('diff7', out='-old graue\n')
+        self.prs([{'number': 7}, {'number': 4}, {'number': 6}])
+        self.gh_set('diff4', out=DIFF_HEAD + '+zork here\n')
+        self.gh_set('diff6', out=DIFF_HEAD.replace('/x', '/zork') + ' zork context\n+other\n' + DIFF_HEAD.replace('/x', '/graue') + ' y\n')
+        self.gh_set('diff7', out=DIFF_HEAD + '--- old graue\n')
         files = dict(self.IMPACT_FILES)
         for f, text in files.items():
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
@@ -2645,7 +2897,7 @@ class Synthetic(Base):
         self.assertEqual([c for c in self.calls() if c[:2] == ['pr', 'diff']], [['pr', 'diff', str(n), '--repo', REPO] for n in (4, 6, 7)])
         rows = self.impact(['zork'], gh=False)
         self.assertEqual(rows['folders 01–07'][0], ['07-Strings/a.hpp'])
-        self.assertTrue(rows['work in flight'][1].endswith(' (pull requests: SKIP, gh not installed)'), rows['work in flight'])
+        self.assertTrue(rows['work in flight'][1].endswith(' (not searched: pull requests: SKIP, gh not installed)'), rows['work in flight'])
         self.assertEqual(set(rows['work in flight'][0]), flight - {'pull request #4', 'pull request #7'})
         self.assertEqual(set(self.impact([r'\p{Lu}ORK|\bzo\p{Ll}k'], gh=False)['work in flight'][0]), flight - {'pull request #4', 'pull request #7'},
                          'terms in ripgrep syntax, as in the main checkout')
@@ -2658,6 +2910,106 @@ class Synthetic(Base):
         self.assertEqual((r.returncode, len(r.stdout.rstrip('\n').split('\n'))), (0, 4 + len(self.AREAS)), r.stderr)
         r = self.run_py(self.cli, 'impact', 'zork', cwd=self.root, role='maintainer', gh='interp')  # a PATH without rg
         self.assertEqual((r.returncode, r.stderr), (1, 'impact needs ripgrep (rg); /setup-check prints its install command\n'))
+
+    def test_syn_impact_misses(self):
+        """Regressions (SUP37): impact read a bad expression as no match, left out unread pull requests and those past the
+        page silently, missed anchored terms in diffs and names outside ASCII, crashed on a deleted worktree's listing,
+        and in a linked worktree left out the main checkout."""
+        if not shutil.which('rg'):
+            self.skipTest('SKIP: ripgrep (rg) is not installed')
+        cell = lambda *terms, **kw: self.impact(list(terms), **kw)['work in flight']
+        self.prs([{'number': 4}, {'number': 5}])
+        self.gh_set('diff4', out=DIFF_HEAD + '-zork = 1\n context\n\\ No newline at end of file\n')
+        self.gh_set('diff5', fail='HTTP 406: too large\nmore\n')
+        self.assertEqual(cell('zork')[0][-1], 'pull request #4')
+        self.assertTrue(cell('zork')[1].endswith(' (not searched: pull request #5: HTTP 406: too large)'), cell('zork'))
+        self.assertEqual(cell('^zork = 1$')[0], ['pull request #4'])
+        self.assertEqual(cell('^-zork')[0], [], 'a sign is no part of the line')
+        for terms in (['claims('], ['zork', 'claims(']):
+            with self.assertRaisesRegex(SystemExit, r'^impact: rg: regex parse error'):
+                self.impact(terms)
+        self.prs([{'number': n} for n in range(100, 100 + PLAN.PR_PAGE)])
+        for n in range(100, 100 + PLAN.PR_PAGE):
+            self.gh_set(f'diff{n}', out='')
+        self.assertTrue(cell('zork')[1].endswith(f' (not searched: pull requests older than the newest {PLAN.PR_PAGE})'), cell('zork'))
+        self.prs([])
+        wt, gone = self.tmp / 'wts/w1', self.tmp / 'wts/gone'
+        for t in (wt, gone):
+            git(self.root, 'worktree', 'add', '-q', '--detach', str(t), 'master')
+        shutil.rmtree(gone)
+        (wt / 'nämé committed.txt').write_text('zork\n')
+        git(wt, 'add', '-A')
+        git(wt, 'commit', '-q', '-m', 'w')
+        (wt / 'nämé.txt').write_text('zork\n')
+        index = lambda: Path(git(wt, 'rev-parse', '--path-format=absolute', '--git-path', 'index').strip())
+        os.utime(wt / 'notes.txt', (1, 1))  # stat-dirty: a git that may lock would refresh the index here
+        before = index().read_bytes()
+        names, text = cell('zork')
+        self.assertEqual({n for n in names if n.startswith(str(wt))}, {f'{wt}: nämé committed.txt', f'{wt}: nämé.txt'})
+        self.assertTrue(text.endswith(f' (not searched: {gone}: no longer a checkout (git worktree prune))'), text)
+        self.assertEqual(index().read_bytes(), before, "another checkout's index is only read")
+        git(self.root, 'worktree', 'prune')
+        (self.root / 'main edit.md').write_text('zork\n')
+        with self.environ('maintainer'):
+            text = PLAN.impact(wt, ['zork'])
+        flight = re.findall(r'`([^`]*)`', next(l for l in text.split('\n') if l.startswith('| work in flight')))
+        self.assertEqual(set(flight), {f'{self.root}: {f}' for f in ('.claude/finish/K.txt', '.claude/pause/h.md', 'main edit.md')})
+        self.assertIn('| every other tracked file | `LICENSE`, `nämé committed.txt`, `nämé.txt` |', text)
+        git(self.root, 'branch', '-m', 'master', 'trunk')
+        with self.environ('maintainer'):
+            text = PLAN.impact(self.root, ['zork'])
+        self.assertIn(f'(not searched: commits on master, no local master; {wt}: its commits, no fork point from master)', text)
+
+    def test_syn_impact_unread(self):
+        """Regressions (SUP37): what git or ripgrep could not read in a checkout was left out without a word: a corrupt index,
+        a worktree inside the main checkout without its .git file (git answered for the main one), files without read
+        permission, commits only master has; names and diffs outside UTF-8 ended in a traceback."""
+        if not shutil.which('rg'):
+            self.skipTest('SKIP: ripgrep (rg) is not installed')
+        cell = lambda root: next(l for l in text(root).split('\n') if l.startswith('| work in flight'))
+
+        def text(root):
+            with self.environ('maintainer'):
+                return PLAN.impact(root, ['zork'])
+        self.prs([])
+        self.impact(['zork'])  # the tree, committed
+        corrupt, bare = self.tmp / 'wts/corrupt', self.root / '.claude/worktrees/bare'
+        (self.root / '.git/info/exclude').write_text('.claude/worktrees/\n')
+        for t in (corrupt, bare):
+            git(self.root, 'worktree', 'add', '-q', '--detach', str(t), 'master')
+            (t / 'new.txt').write_text('zork\n')
+        Path(git(corrupt, 'rev-parse', '--path-format=absolute', '--git-path', 'index').strip()).write_bytes(b'junk')
+        (bare / '.git').unlink()
+        got = cell(self.root)
+        for want in (f'{corrupt}: its uncommitted changes, git status failed', f'{bare}: no longer a checkout (git worktree prune)'):
+            self.assertIn(want, got)
+        (bare / '.git').mkdir()  # git passes over an empty one too
+        self.assertIn(f'{bare}: no longer a checkout (git worktree prune)', cell(self.root))
+        shutil.rmtree(bare)
+        shutil.rmtree(corrupt)
+        git(self.root, 'worktree', 'prune')
+        wt = self.tmp / 'wts/w'
+        git(self.root, 'worktree', 'add', '-q', '--detach', str(wt), 'master')
+        odd = os.fsencode(self.root) + b'/caf\xe9.txt'
+        with open(odd, 'w') as f:
+            f.write('zork\n')
+        self.gh_set('diff4', out=DIFF_HEAD.encode() + b'+zork caf\xe9\n')
+        self.prs([{'number': 4}])
+        self.assertIn('`caf\\udce9.txt`', text(self.root))
+        self.assertIn('`pull request #4`', cell(self.root))
+        self.assertIn(f'`{self.root}: caf\\udce9.txt`', cell(wt))
+        self.assertNotIn('not searched', cell(wt))
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'only master has it')
+        self.assertIn('(not searched: 1 commit(s) on master since this checkout left it)', cell(wt))
+        if os.geteuid():  # root reads everything
+            shut = [self.root / f'shut{k}.txt' for k in range(5)]
+            for f in shut:
+                f.write_text('zork\n')
+                f.chmod(0)
+            got = cell(self.root)
+            for f in shut:
+                self.assertEqual(got.count(f.name + ':'), 1, (f.name, got))
 
     def test_syn_impact_root_prompts(self):
         """Regression (SUP37): AREAS filed the root's 01-prompts.md under 'folders 01–07' (its
@@ -2678,13 +3030,15 @@ class Synthetic(Base):
         self.assertEqual((rows['root documents'][0], rows['work in flight'][0]), (['CLAUDE.md'], []))
 
     def test_syn_impact_gh_junk(self):
-        """Regression (SUP37): impact parsed gh's pull-request list without the guard claims() and waiting()
-        have, so output that is not JSON (an update notice) raised instead of a SKIP."""
+        """Regression (SUP37): impact parsed gh's pull-request list without the guard claims() has, so output that is not
+        JSON (an update notice) or JSON of another shape raised instead of a SKIP."""
         if not shutil.which('rg'):
             self.skipTest('SKIP: ripgrep (rg) is not installed')
-        self.gh_set('prs', out='Notice: update available\n')
-        rows = self.impact(['zork'])
-        self.assertIn('SKIP', rows['work in flight'][1])
+        for out, why in (('Notice: update available\n', 'no JSON'), ('{"message": "rate limited"}', 'JSON of another shape'), ('[4]', 'JSON of another shape'),
+                         ('[{"number": 4}, {"number": "6"}]', 'JSON of another shape'), ('[{"number": 4}, {}]', 'JSON of another shape')):
+            self.gh_set('prs', out=out)
+            rows = self.impact(['zork'])
+            self.assertTrue(rows['work in flight'][1].endswith(f' (not searched: pull requests: SKIP, gh pr list printed {why})'), (out, rows['work in flight']))
 
     def gaps(self, *arg, role='contributor', gh=True, branch=None):
         if branch == '':

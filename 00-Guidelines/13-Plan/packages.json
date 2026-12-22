@@ -948,7 +948,10 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "merge_pr.py view() trusts the shape of gh pr view's JSON: output that is not JSON, or JSON without a requested field such as {\"message\":\"rate limited\"}, ends /merge-pr files and land with a traceback instead of a one-line reason (nothing is changed before it); check it as plan.py pull_requests() checks gh pr list, with a case in 10-merge_tester.py (found by SUP37's follow-ups, 2026-12-23)"
+      ]
     },
     {
       "id": "SUP22",
@@ -1193,11 +1196,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-plan.md"
       ],
-      "note": "",
-      "followups": [
-        "plan.py waiting and impact trust the shape of the gh pr list JSON (found by SUP17's follow-up review, 2026-12-19): a fake gh printing {\"message\":\"rate limited\"} makes waiting crash with TypeError: string indices must be integers. claims now SKIPs JSON of another shape ('gh pr list printed JSON of another shape'); give waiting (plan.py around line 880) and impact (around line 965) the same check, and catch RecursionError beside ValueError as claims does (JSON nested past the parser's recursion; found by SUP17's /finish review), ideally one shared helper, with tests in 08-plan_tester.py.",
-        "plan.py add and check accept a target or support target that is not '<folder>/<NN-name>' (found by the /reflect of 2026-12-22: SUP49 listed '.claude/hooks/shell.py' and '.claude/githooks/pre-commit', and ready_list crashed in docs_for with 'too many values to unpack' and on a name without a number); refuse such targets, or make docs_for and tests_for skip them"
-      ]
+      "note": ""
     },
     {
       "id": "SUP41",

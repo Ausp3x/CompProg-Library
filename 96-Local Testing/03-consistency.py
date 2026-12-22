@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Read-only inventory, ownership, path, provenance and Markdown consistency checks.
 
-  03-consistency.py                    every check; prints JSON: errors, skill_reattach warnings, then counts (exit 1 on an error)
+  03-consistency.py                    every check; prints JSON: errors, skill_reattach warnings, then counts (exit 1 on an error);
+                                       a manifest nothing can read stops it: errors and `stopped` alone
   03-consistency.py --lists            the same with the reported lists in full (mini_first_pending, name_collisions, ...)
   03-consistency.py --braces FILE...   the per-file rules on any files: braces, comment cap, preprocessor, free functions, access
                                        labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
@@ -1200,15 +1201,15 @@ for folder in sorted(ROOT.iterdir()):
 errors.extend(backlog_prefix_errors((ROOT / '00-Guidelines/23-Sweep Ledgers/backlog.md').read_text(), inventories))
 
 errors.extend(plan.check(ROOT))
+if plan.shape(plan.load(ROOT)):  # nothing below can read such a manifest
+    print(json.dumps({'errors': errors, 'stopped': True}, indent=2))
+    raise SystemExit(1)
 migration_spec = importlib.util.spec_from_file_location('library_migration_check', ROOT / '96-Local Testing/08-migration.py')
 migration = importlib.util.module_from_spec(migration_spec)
 migration_spec.loader.exec_module(migration)
 errors.extend(migration.orphans(ROOT))  # every file with conversion work left has an owning package (user decision 2026-12-20)
 package_map = plan.load(ROOT)
-support_targets = [t for p in package_map['packages'] for t in p['support_targets']]
-require(len(support_targets) == len(set(support_targets)), 'Helper ownership mismatch')
-for t in support_targets:
-    require((ROOT / t).is_file(), 'Missing shared helper: ' + t)
+support_targets = {t for p in package_map['packages'] for t in p['support_targets']}
 
 for target in CONVERTED:  # whatever its status: a converted header keeps the comment shapes, which replace the cap
     errors.extend(comment_rule_violations(ROOT / target) if (ROOT / target).is_file() else [])  # a package's file not yet landed

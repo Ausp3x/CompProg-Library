@@ -30,7 +30,7 @@ def context(text):
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolBatch', 'additionalContext': text}}))
 
 
-UNFINISHED = 'The validator did not finish: '  # starts the lines of a run that timed out or crashed, which judged nothing
+UNFINISHED = 'The validator did not finish: '  # starts the lines of a run that timed out, crashed or stopped early, whose silence judges nothing
 
 
 def results(root=ROOT, env=None, seconds=60):
@@ -44,7 +44,7 @@ def results(root=ROOT, env=None, seconds=60):
         return f'{UNFINISHED}{exc}', []
     try:
         out = json.loads(run.stdout)
-        lines, notes = out['errors'], out.get('skill_reattach') or []
+        lines, notes = [f'{UNFINISHED}stopped at a manifest it cannot read'] * bool(out.get('stopped')) + out['errors'], out.get('skill_reattach') or []
     except (ValueError, KeyError, TypeError, AttributeError):
         lines, notes = [f'{UNFINISHED}exit code {run.returncode}', *(run.stdout + run.stderr).strip().splitlines()[-20:]], []
     return ('\n'.join(lines) or f'exit code {run.returncode}') if run.returncode else '', notes

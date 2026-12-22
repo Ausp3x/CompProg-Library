@@ -35,8 +35,16 @@ DECIDED = re.compile(r'\buser decisions? \d{4}-\d\d-\d\d')  # a limit the user d
 HANDED = re.compile(r'\bfollow-up on ([A-Z]+\d+)\b')  # work a rule handed to another package: decided while its follow-up is open
 UNCONFIRMED = 'judge-unverified'  # an adopted allocation, alignment or page-size gain until a submission confirms it (05-testing.md)
 NO_MINI = re.compile(r'\bno mini\b.*\buser decision \d{4}-\d\d-\d\d', re.I)  # a Core full type left without a mini (03-cpp.md, Headers)
+SIZES = ('S', 'M', 'L', 'XL')
 PR_PAGE = 30  # open pull requests `waiting` lists: their commits must stay under GitHub's GraphQL node limit
 TARGET = re.compile(r'`(\d{2,3}-[^`]+\.(?:hpp|py))`')
+OWNED = re.compile(r'\d\d-[^/]+/(?:\d{2,3}-[^/]+|_\d{2,3}_[^/]+\.py)')  # a target or support target: '<folder>/<NN-name>', or an importable helper's _NN_name.py (02-structure.md, Names)
+SHAPE = "a target or support target is '<folder>/<NN-name>'; name any other file in the focus"
+# The fields of `gh pr list --json` that pull_requests reads, each with the test of its value's shape.
+TEXT = lambda v: isinstance(v, str)
+PR_FIELDS = {'number': lambda v: type(v) is int, 'title': TEXT, 'headRefName': TEXT, 'isDraft': lambda v: type(v) is bool,
+             'author': lambda v: isinstance(v, dict) and TEXT(v.get('login')), 'reviewDecision': TEXT,
+             'commits': lambda v: isinstance(v, list) and all(isinstance(c, dict) and TEXT(c.get('messageHeadline')) for c in v)}
 # Re-attachment room (SUP33, SUP34; 00-harness-review.md): after a compaction Claude Code re-attaches each invoked skill's
 # first 5,000 tokens, its `!` output included (docs, Skills). The scripts a skill's `!` lines run fit their output to what
 # its text leaves, and 03-consistency.py warns (skill_reattach) below MIN_FACTS; every one of them reads these.
@@ -63,6 +71,7 @@ def load(root=ROOT):
 
 
 def save(root, data):
+    renderable(root, data)
     try:
         before = load(root)
     except (OSError, ValueError):
@@ -267,11 +276,20 @@ def render_text(root, data):
     return '\n'.join(out + ['', END])
 
 
+def between(name, text, marks, block):
+    """The text of file `name` with `block` in place of what its two markers enclose, or None when it has neither marker;
+    refused unless it has each once, in order."""
+    if not any(m in text for m in marks):
+        return None
+    if [text.count(m) for m in marks] != [1, 1] or text.index(marks[0]) > text.index(marks[1]):
+        raise SystemExit(f'{name}: {marks[0]} and {marks[1]} must each stand once, in this order; fix them, then run plan.py render')
+    return text[:text.index(marks[0])] + block + text[text.index(marks[1]) + len(marks[1]):]
+
+
 def rendered_file(root, data):
-    text = (root / '01-prompts.md').read_text() if (root / '01-prompts.md').exists() else ''
-    if BEGIN in text and END in text:
-        return text[:text.index(BEGIN)] + render_text(root, data) + text[text.index(END) + len(END):]
-    return render_text(root, data) + '\n' + ('\n' + text if text.strip() else '')
+    text, block = (root / '01-prompts.md').read_text() if (root / '01-prompts.md').exists() else '', render_text(root, data)
+    done = between('01-prompts.md', text, (BEGIN, END), block)
+    return block + '\n' + ('\n' + text if text.strip() else '') if done is None else done
 
 
 def topic_index(root):
@@ -286,23 +304,31 @@ def topic_index(root):
         f'| {t} | ' + ', '.join(f'[{f.replace("-", " ", 1)}](<{f}/00-index.md#{anchor(t)}>) {n}' for f, n in sorted(c.items())) + ' |'
         for t, c in sorted(found.items())] + ['', TOPICS[1]]
     text = (root / '00-index.md').read_text() if (root / '00-index.md').exists() else ''
-    if TOPICS[0] in text and TOPICS[1] in text:
-        return text[:text.index(TOPICS[0])] + '\n'.join(block) + text[text.index(TOPICS[1]) + len(TOPICS[1]):]
-    return text.rstrip('\n') + '\n\n## Topics\n\n' + '\n'.join(block) + '\n'
+    done = between('00-index.md', text, TOPICS, '\n'.join(block))
+    return text.rstrip('\n') + '\n\n## Topics\n\n' + '\n'.join(block) + '\n' if done is None else done
 
 
 def render(root, data):
-    """Write the plan block of 01-prompts.md and the topic block of the root 00-index.md."""
-    (root / '01-prompts.md').write_text(rendered_file(root, data))
-    (root / '00-index.md').write_text(topic_index(root))
+    """Write the plan block of 01-prompts.md and the topic block of the root 00-index.md, both or neither."""
+    renderable(root, data)
+    for name, text in {'01-prompts.md': rendered_file(root, data), '00-index.md': topic_index(root)}.items():
+        (root / name).write_text(text)
+
+
+def renderable(root, data):
+    """Refuse, before anything is saved, what render would refuse: an entry of an unknown model, broken markers (between)."""
+    if 'models' in data and (bad := [p['id'] for p in data['packages'] if p['model'] not in data['models']]):
+        raise SystemExit(f'Bad model: {", ".join(bad)} (packages.json models: {", ".join(data["models"])})')
+    for name, marks in (('01-prompts.md', (BEGIN, END)), ('00-index.md', TOPICS)):
+        between(name, (root / name).read_text() if (root / name).exists() else '', marks, '')
 
 
 def gh(root, *args):
-    """(stdout, '') of a gh command, or (None, reason) when gh is missing, fails or times out."""
+    """(stdout, '') of a gh command, bytes that are no UTF-8 replaced, or (None, reason) when gh is missing, fails or times out."""
     if not shutil.which('gh'):
         return None, 'gh not installed'
     try:
-        r = subprocess.run(['gh', *args], cwd=root, capture_output=True, text=True, timeout=10)
+        r = subprocess.run(['gh', *args], cwd=root, capture_output=True, text=True, errors='replace', timeout=10)
     except subprocess.TimeoutExpired:
         return None, f'gh {args[0]} timed out'
     except OSError as e:
@@ -343,29 +369,33 @@ def claim_of(branch, ids):
     return (m[1].upper(), m[2] and m[2].upper()) if m and m[1].upper() in ids else None
 
 
+def pull_requests(root, limit, fields):
+    """(the newest `limit` open pull requests of the canonical repository (`REPO`) with the comma-separated `fields`, by
+    number, '') or (None, SKIP reason) when gh could not list them or printed something other than a list of them."""
+    out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', str(limit), '--json', fields)
+    if out is None:
+        return None, why
+    try:
+        prs = json.loads(out)
+    except (ValueError, RecursionError):  # RecursionError: nesting deeper than json.loads recurses
+        return None, 'gh pr list printed no JSON'
+    if not (isinstance(prs, list) and all(isinstance(pr, dict) and all(f in pr and PR_FIELDS[f](pr[f]) for f in fields.split(',')) for pr in prs)):
+        return None, 'gh pr list printed JSON of another shape'
+    return sorted(prs, key=lambda pr: pr['number']), ''
+
+
 def claims(root, data):
     """({package id: (author, branch, number, draft)}, SKIP reason): the open pull requests whose head branch is a claim
-    branch of a package (CLAIM) in the canonical repository (`REPO`); the reason is empty unless gh could not list them
-    or printed something other than a list of pull requests."""
-    out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', str(CLAIM_PAGE), '--json', 'number,headRefName,isDraft,author')
-    if out is None:
+    branch of a package (CLAIM); the reason is empty unless pull_requests gave one or its page was full."""
+    prs, why = pull_requests(root, CLAIM_PAGE, 'number,headRefName,isDraft,author')
+    if prs is None:
         return {}, why
+    if len(prs) >= CLAIM_PAGE:  # gh lists the newest first, so the oldest claims, which win, would be cut
+        return {}, f'gh pr list reached its limit of {CLAIM_PAGE} open pull requests'
     ids, res = {p['id'] for p in data['packages']}, {}
-    try:
-        if not isinstance(prs := json.loads(out), list):
-            raise TypeError
-        if len(prs) >= CLAIM_PAGE:  # gh lists the newest first, so the oldest claims, which win, would be cut
-            return {}, f'gh pr list reached its limit of {CLAIM_PAGE} open pull requests'
-        for pr in sorted(prs, key=lambda pr: pr['number']):
-            a, b, n, d = pr['author']['login'], pr['headRefName'], pr['number'], pr['isDraft']
-            if not (isinstance(a, str) and isinstance(b, str) and type(n) is int and type(d) is bool):
-                raise TypeError
-            if c := claim_of(b, ids):
-                res.setdefault(c[0], (a, b, n, d))
-    except (ValueError, RecursionError):  # RecursionError: nesting deeper than json.loads recurses
-        return {}, 'gh pr list printed no JSON'
-    except (TypeError, KeyError, AttributeError):
-        return {}, 'gh pr list printed JSON of another shape'
+    for pr in prs:
+        if c := claim_of(pr['headRefName'], ids):
+            res.setdefault(c[0], (pr['author']['login'], pr['headRefName'], pr['number'], pr['isDraft']))
     return res, ''
 
 
@@ -398,25 +428,63 @@ def claim_branch(p, fu, branch, cl, me):
     return branch if claim_of(branch, {p['id']}) else '-'.join(filter(None, [p['id'], fu, me]))
 
 
-def check(root=ROOT):
-    errors = []
+def late(packages):
+    """A line for each open entry placed before one of its open prerequisites."""
+    order, status = {p['id']: i for i, p in enumerate(packages)}, {p['id']: p['status'] for p in packages}
+    return [f'Prerequisite after its package: {p["id"]} -> {d} (plan.py move)' for p in packages for d in p['prerequisites']
+            if d in order and order[d] >= order[p['id']] and 'verified' not in (status[d], p['status'])]
+
+
+def evidence_path(root, e):
+    """Whether e is the repo-relative path of an existing file or folder in the checkout, not the checkout itself."""
+    return bool(Path(e).parts) and not Path(e).is_absolute() and '..' not in Path(e).parts and (root / e).exists()
+
+
+def shape(data):
+    """Errors in the manifest's own shape: top-level and entry fields, ids and target paths. With one of them no other
+    reader of the manifest is safe, so check, doctor and 03-consistency.py stop there."""
+    kinds = {'statuses': list, 'models': dict, 'retired': list, 'packages': list}
+    if (not isinstance(data, dict) or set(data) != set(kinds) or not all(isinstance(data[k], t) for k, t in kinds.items())
+            or not all(map(TEXT, [*data['statuses'], *data['models'].values()])) or not all(isinstance(p, dict) for p in data['packages'])):
+        return ['Bad manifest: an object of exactly statuses (texts), models (name: model id), retired (ids) and packages (objects)']
+    errors, pl = [], data['packages']
     require = lambda cond, msg: cond or errors.append(msg)
-    data = load(root)
-    pl = data['packages']
-    ident = lambda p: p.get('id') if isinstance(p.get('id'), str) else ''  # an entry without a string id gets a Bad fields line
-    pmap = {ident(p): p for p in pl if ident(p)}
-    require(len(pmap) == len([p for p in pl if ident(p)]), 'Duplicate package ids')
-    retired = data.get('retired', [])
-    require(isinstance(retired, list) and len(set(retired)) == len(retired) and not set(retired) & set(pmap)
-            and all(isinstance(r, str) and ID.fullmatch(r) for r in retired), 'Bad retired: distinct ids of deleted entries, none in use')
-    keys = {'id', 'label', 'folder', 'targets', 'support_targets', 'size', 'model', 'status', 'tiers', 'prerequisites', 'focus', 'evidence', 'note'}
+    ids = [p['id'] for p in pl if TEXT(p.get('id'))]  # an entry without a string id gets a Bad fields line
+    require(len(set(ids)) == len(ids), 'Duplicate package ids')
+    retired = data['retired']
+    require(all(TEXT(r) and ID.fullmatch(r) for r in retired) and len(set(retired)) == len(retired)
+            and not set(retired) & set(ids), 'Bad retired: distinct ids of deleted entries, none in use')
+    lists = {'targets', 'support_targets', 'tiers', 'prerequisites', 'evidence'}
+    keys = lists | {'id', 'label', 'folder', 'size', 'model', 'status', 'focus', 'note'}
+
+    def typed(k, v):
+        if k in ('targets', 'support_targets'):  # an element that is no path gets its own Bad target line
+            return isinstance(v, list)
+        if k in lists:
+            return isinstance(v, list) and all(map(TEXT, v)) and len(set(v)) == len(v)
+        return TEXT(v) and (k not in ('label', 'command') or bool(v.strip()) and '\n' not in v)
     for p in pl:
-        require(keys <= set(p) and set(p) <= keys | {'followups', 'command'}, f'Bad fields: {p.get("id")} (need {sorted(keys)}; optional followups, command)')
-        require(p.get('folder') in PREFIX and re.fullmatch(PREFIX.get(p.get('folder'), '') + r'\d{2,}', ident(p)),
+        if wrong := sorted(k for k, v in p.items() if k in keys | {'command'} and not typed(k, v)):
+            errors.append(f'Bad fields: {p.get("id")}: {", ".join(wrong)} (texts, label and command one non-empty line; {", ".join(sorted(lists))} lists of distinct texts)')
+            continue
+        require(keys <= set(p) <= keys | {'followups', 'command'}, f'Bad fields: {p.get("id")} (need {sorted(keys)}; optional followups, command)')
+        require(p.get('folder') in PREFIX and re.fullmatch(PREFIX.get(p.get('folder'), '') + r'\d{2,}', p.get('id', '')),
                 f'Bad id or folder: {p.get("id")} {p.get("folder")} (the folder\'s prefix and a number; plan.py add)')
         require(not p.get('command') or not p.get('targets'), f'A step owns no targets: {p.get("id")}')
-    if errors:
+        fu = p.get('followups', ['absent when none'])
+        require(isinstance(fu, list) and fu and all(TEXT(x) and x.strip() and '\n' not in x for x in fu) and len(set(fu)) == len(fu),
+                f'Bad followups: {p.get("id")} (a non-empty list of distinct one-line texts, absent when none)')
+        for t in [t for k in ('targets', 'support_targets') for t in p.get(k, [])]:
+            require(TEXT(t) and OWNED.fullmatch(t), f'Bad target: {p.get("id")} -> {t} ({SHAPE})')
+    return errors
+
+
+def check(root=ROOT):
+    data = load(root)
+    if errors := shape(data):
         return errors
+    require = lambda cond, msg: cond or errors.append(msg)
+    pl, pmap = data['packages'], {p['id']: p for p in data['packages']}
     for p in pl:
         for d in p['prerequisites']:
             require(d in pmap and d != p['id'], f'Unknown/self prerequisite: {p["id"]} -> {d}')
@@ -433,21 +501,16 @@ def check(root=ROOT):
     for x in pmap:
         if x not in state:
             cycle(x, [x])
-    order, status = {p['id']: i for i, p in enumerate(pl)}, {p['id']: p['status'] for p in pl}
+    errors += late(pl)
     for p in pl:
-        for d in p['prerequisites']:
-            require(d not in order or order[d] < order[p['id']] or 'verified' in (status[d], p['status']),
-                    f'Prerequisite after its package: {p["id"]} -> {d} (plan.py move)')
         require(p['status'] in data['statuses'], f'Bad status: {p["id"]} {p["status"]}')
+        require(p['size'] in SIZES, f'Bad size: {p["id"]} {p["size"]}')
         for t in p['targets']:
             require(t.split('/')[0] == p['folder'], f'Target outside its package\'s folder: {p["id"]} -> {t}')
         require(p['model'] in data['models'], f'Bad model: {p["id"]} {p["model"]}')
-        fu = p.get('followups', [])
-        require(isinstance(fu, list) and fu and all(isinstance(x, str) and x.strip() and '\n' not in x for x in fu) and len(set(fu)) == len(fu)
-                if 'followups' in p else True, f'Bad followups: {p["id"]} (a non-empty list of distinct one-line texts, absent when none)')
         for e in p['evidence']:
-            require((root / e).exists(), f'Missing evidence: {p["id"]} -> {e}')
-        if p['status'] == 'verified' and not fu:
+            require(evidence_path(root, e), f'Missing evidence: {p["id"]} -> {e}')
+        if p['status'] == 'verified' and not followups(p):
             left = open_limits(root, p, open_ids(pl))
             first = re.match(r'(.*?:\d+): (\[[^]]*\])?', left[0]) if left else None
             require(not left, f'Undecided limits in verified {p["id"]}: {len(left)}, the first at {" ".join(filter(None, first.groups())) if first else ""}; '
@@ -464,14 +527,19 @@ def check(root=ROOT):
         require(owned[t] == 1, f'Inventory target owned {owned[t]} times: {t}')
     for t in owned:
         require(t in inv, f'Package target not in any inventory: {t}')
+    for t, n in collections.Counter(t for p in pl for t in p['support_targets']).items():
+        require(n == 1, f'Support target held {n} times: {t}')
+        require((root / t).is_file(), f'Missing support target: {t}')
     for p in pl:
         require(set(p['tiers']) == {inv[t][1] for t in p['targets'] if t in inv}, f'Tier mismatch: {p["id"]}')
-        for row in unverified_rows(root, p, inv) if p['status'] == 'verified' and all(isinstance(x, str) for x in p.get('followups', [])) else []:
+        for row in unverified_rows(root, p, inv) if p['status'] == 'verified' else []:
             require(False, f'Verified {p["id"]} with an unfinished row: {row} (01-principles.md, Evidence)')
-    require((root / '01-prompts.md').exists() and rendered_file(root, data) == (root / '01-prompts.md').read_text(),
-            '01-prompts.md plan block out of sync; run plan.py render')
-    require((root / '00-index.md').exists() and topic_index(root) == (root / '00-index.md').read_text(),
-            '00-index.md topic block out of sync; run plan.py render')
+    known = all(p['model'] in data['models'] for p in pl)  # with a Bad model (above) the plan block cannot be rendered
+    for name, block, text in [('01-prompts.md', 'plan', lambda: rendered_file(root, data))] * known + [('00-index.md', 'topic', lambda: topic_index(root))]:
+        try:
+            require((root / name).exists() and text() == (root / name).read_text(), f'{name} {block} block out of sync; run plan.py render')
+        except SystemExit as e:  # its markers (between)
+            errors.append(str(e))
     return errors
 
 
@@ -485,12 +553,12 @@ def row_refs(line):
 
 
 def stem(name):
-    return re.sub(r'^\d{2,3}-|\.(hpp|py)$', '', name)
+    return re.sub(r'^(\d{2,3}-|_\d{2,3}_)|\.(hpp|py)$', '', name)
 
 
 def row_stem(name):
     """Prefix 00 is shared with folder-level files, so a 00 row's files must also match its stem."""
-    return stem(name) if name.startswith('00-') else ''
+    return stem(name) if name.startswith(('00-', '_00_')) else ''
 
 
 def tests_for(root, target):
@@ -870,20 +938,42 @@ def status_text(root, which=None):
     return '\n'.join(out + ['', line, f'Next: {p["id"]} — {p["label"]}' if p else 'Next: none ready (all verified, blocked or claimed).'])
 
 
+def git(tree, *args):
+    """The output of a git command in checkout `tree`, None when it fails; it takes no lock another session there could
+    meet, and a name that is no UTF-8 stays usable as a path (surrogateescape). git passes over a folder it cannot open
+    with a warning alone, which counts as failing."""
+    r = subprocess.run(['git', '--no-optional-locks', *args], cwd=tree, capture_output=True, text=True, errors='surrogateescape',
+                       env=os.environ | {'LC_ALL': 'C'})
+    return r.stdout if r.returncode == 0 and 'could not open directory' not in r.stderr else None
+
+
+def checkouts(root):
+    """The clone's checkouts, the main one first; a linked worktree whose folder was deleted stays until `git worktree prune`."""
+    return [Path(l[9:]) for l in (git(root, 'worktree', 'list', '--porcelain') or '').splitlines() if l.startswith('worktree ')] or [root]
+
+
+def uncommitted(tree):
+    """The files of checkout `tree` with uncommitted changes, untracked ones included, both names of a rename; None when git
+    cannot tell."""
+    out = git(tree, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all')
+    return None if out is None else {e[3:] for e in out.split('\0') if e}
+
+
 def live(root, data):
     """Package ids being worked on in this clone: named by a linked worktree's branch or directory name (`DS27`), or owning
-    a file with uncommitted changes in the main checkout (a target, its tests and docs, or package evidence)."""
-    git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True).stdout
+    a file with uncommitted changes in the main checkout (a target, its tests and docs, or package evidence), whichever
+    checkout asks."""
     names = [Path(v).name if k == 'worktree' else v.removeprefix('refs/heads/')
-             for block in git('worktree', 'list', '--porcelain').split('\n\n')[1:]
+             for block in (git(root, 'worktree', 'list', '--porcelain') or '').split('\n\n')[1:]
              for k, _, v in (l.partition(' ') for l in block.splitlines()) if k in ('worktree', 'branch')]
     ids = {p['id'] for p in data['packages']}
     names = ' '.join(c[0] if (c := claim_of(n, ids)) else n for n in names)  # a claim's user part names nothing
     out = {t for t in map(str.upper, re.findall(r'(?<![A-Za-z0-9])[A-Za-z]+\d+(?![A-Za-z0-9])', names)) if t in ids}
-    changed = set(filter(None, (git('diff', '--name-only', '-z', 'HEAD') + git('ls-files', '-oz', '--exclude-standard')).split('\0')))
+    main = checkouts(root)[0]
+    changed = uncommitted(main) or set()  # ready_text says when git could not tell
     for p in data['packages']:
         if pending(p) and p['id'] not in out:
-            files = set(p['evidence']) | {f for t in p['targets'] + p['support_targets'] for f in [t, *docs_for(root, t), *tests_for(root, t)]}
+            files = set(p['evidence']) | {f for t in p['targets'] + p['support_targets'] for f in [t, *docs_for(main, t), *tests_for(main, t)]}
             if files & changed:
                 out.add(p['id'])
     return out
@@ -913,17 +1003,19 @@ def ready_list(root=ROOT):
 
 
 def ready_text(root, limit):
-    """The ready list and a disjoint set: live and claimed packages, ready or waiting, reserve their folders; blocked ones
-    are left out."""
+    """The ready list and a disjoint set of what sessions can run, so no step the user runs by hand: live and claimed
+    packages, ready or waiting, reserve their folders; blocked ones are left out."""
     rows, line, here, used = ready_list(root)
-    out = [line, 'Ready packages (prerequisites satisfied), in order:']
+    main = checkouts(root)[0]
+    out = [line, *([f'Uncommitted changes of {main} unknown (git status failed): a package edited there may be listed as free.'] if uncommitted(main) is None else []),
+           'Ready packages (prerequisites satisfied), in order:']
     out += [f'- {p["id"]} [{p["status"]}{f", {len(followups(p))} follow-up(s)" if followups(p) else ""}, {p["model"]}, {p["size"]}] {", ".join(f)} — {p["label"]}'
-            + (' — live here' if busy else '') + (f' — {held}' if held else '') for p, f, busy, held in rows]
+            + (' — run by hand' if hand(p) else '') + (' — live here' if busy else '') + (f' — {held}' if held else '') for p, f, busy, held in rows]
     chosen = []
     for p, f, busy, held in rows:
         if len(chosen) == limit:
             break
-        if not busy and not held and not (set(f) & used):
+        if not busy and not held and not hand(p) and not (set(f) & used):
             chosen.append(p); used |= set(f)
     out += ['', f'Disjoint set for {limit} parallel sessions (one folder each; use `claude -w <name>` worktrees and merge after):']
     out += [f'- `{command(p)}` — {p["label"]}' for p in chosen]
@@ -939,9 +1031,8 @@ PROCESS_EVERY = 10  # packages verified between process batches (01-principles.m
 
 def reflect_time(root):
     """The time of the last /reflect run, from the main checkout's .claude/reflect/last.json, or None without that record."""
-    common = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=root, capture_output=True, text=True).stdout.strip()
     try:
-        return float(json.loads((Path(common).parent / '.claude/reflect/last.json').read_text())['time']) if common else None
+        return float(json.loads((checkouts(root)[0] / '.claude/reflect/last.json').read_text())['time'])
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -985,8 +1076,8 @@ def unconfirmed(root):
 def waiting(root):
     """What waits on this clone's user, then what waits on others, derived from git, gh and the skills' ledgers: the
     current branch's unpushed commits; open pull requests (the maintainer's `/merge-pr`, a contributor's `gh pr ready`
-    once the package has an `<id>: ... — verified` commit, requested changes); `ask` rows of /finish ledgers and their
-    `unseen` ones, decided while the user was away; for the maintainer, verified Core full headers without a candidates
+    once the package has an `<id>: ... — verified` commit, requested changes); in every checkout of the clone, `ask` rows of
+    /finish ledgers and their `unseen` ones, decided while the user was away; for the maintainer, verified Core full headers without a candidates
     table, Core full types without a mini, gains awaiting a judge submission, steps the user runs by hand (hand) once their
     prerequisites are verified and a due process batch; /merge-pr checkouts."""
     r, mine, others = role(root), [], []
@@ -999,22 +1090,17 @@ def waiting(root):
         mine.append(f'push: {branch} is {ahead} commit(s) ahead of {up.stdout.strip()}')
     elif up.returncode and claim_of(branch, ids):
         mine.append(f'push: {branch} has no upstream yet')
-    out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', str(PR_PAGE),
-                  '--json', 'number,title,headRefName,isDraft,author,reviewDecision,commits')
-    try:
-        prs = json.loads(out) if out is not None else None
-    except ValueError:
-        prs, why = None, 'gh pr list printed no JSON'
+    prs, why = pull_requests(root, PR_PAGE, 'number,title,headRefName,isDraft,author,reviewDecision,commits')
     if prs is None:
         mine.append(f'pull requests: SKIP ({why})')
     elif len(prs) >= PR_PAGE:
         others.append(f'only the newest {PR_PAGE} open pull requests are listed')
     me = login(root) if prs and r == 'contributor' else ''
-    for pr in sorted(prs or [], key=lambda pr: pr['number']):
+    for pr in prs or []:
         n, who, c = pr['number'], pr['author']['login'], claim_of(pr['headRefName'], ids)
         what = f'{c[0]}' + (f' ({c[1]})' if c[1] else '') if c else f'"{pr["title"]}"'
-        done = c and any(h.startswith(c[0] + ': ') and h.endswith(' — verified') for h in (x.get('messageHeadline', '') for x in pr.get('commits', [])))
-        changes = pr.get('reviewDecision') == 'CHANGES_REQUESTED'
+        done = c and any(h.startswith(c[0] + ': ') and h.endswith(' — verified') for h in (x['messageHeadline'] for x in pr['commits']))
+        changes = pr['reviewDecision'] == 'CHANGES_REQUESTED'
         if r == 'maintainer':
             line = f'#{n} {what} by @{who}'
             if pr['isDraft'] or changes:
@@ -1031,12 +1117,13 @@ def waiting(root):
                 mine.append(f'`gh pr ready {n}`: {line}, verified')
             else:
                 mine.append(f'`/package {c[0]}`: {line}' if c else f'{line}: draft')
-    for f in sorted((root / '.claude/finish').glob('*.txt')):
+    trees = [(t, '' if t.resolve() == root.resolve() else f' in {t}') for t in checkouts(root)]
+    for f, there in [(f, there) for t, there in trees for f in sorted((t / '.claude/finish').glob('*.txt'))]:
         states = collections.Counter(re.match(r'[a-z]*', l.rsplit('|', 1)[-1].strip().lower())[0] for l in f.read_text().splitlines() if '|' in l)
         if states['ask']:
-            mine.append(f'answer: `/finish {f.stem}` has {states["ask"]} open question(s)')
+            mine.append(f'answer: `/finish {f.stem}` has {states["ask"]} open question(s){there}')
         if states['unseen']:
-            mine.append(f'review: `/finish {f.stem}` has {states["unseen"]} decision(s) made while you were away (`gaps.py --decided {f.stem}`)')
+            mine.append(f'review: `/finish {f.stem}` has {states["unseen"]} decision(s) made while you were away (`gaps.py --decided {f.stem}`){there}')
     if r == 'maintainer':
         if unswept := sweeps(root)[0]:
             mine.append('optimization sweep pending (05-testing.md, Benchmarks): ' + ', '.join(unswept))
@@ -1051,7 +1138,7 @@ def waiting(root):
         if due := process_batch(root):
             mine.append(f'process batch due: {due[0]} packages verified on master since /reflect last ran ({due[1]}): /reflect, then /tidy '
                         '(01-principles.md, Rule freeze)')
-    for f in sorted((root / '.claude/merge-pr').glob('*.json'), key=lambda f: (len(f.stem), f.stem)):
+    for f in sorted((f for t, _ in trees for f in (t / '.claude/merge-pr').glob('*.json')), key=lambda f: (len(f.stem), f.stem)):
         try:
             wt = json.loads(f.read_text()).get('worktree')
         except (ValueError, AttributeError):
@@ -1062,44 +1149,70 @@ def waiting(root):
                      + (['Waiting on others:', *('- ' + x for x in others)] if others else []))
 
 
+def changed_lines(diff):
+    """The lines a unified diff adds or removes, without their signs; its file headers are no such lines."""
+    out, hunk = [], False
+    for l in diff.split('\n'):
+        hunk = l.startswith('@@') or hunk and not l.startswith('diff ')
+        if hunk and l.startswith(('+', '-')):
+            out.append(l[1:] + '\n')
+    return ''.join(out)
+
+
 def impact(root, terms):
     """The search of the impact table (01-principles.md, Scope Discipline, Impact): per area, the files matching any of
     the regular expressions `terms` (ripgrep syntax): tracked and untracked files git does not ignore, then the work in
-    flight: /finish ledgers, /pause handoffs, and of each linked worktree its own ledgers and handoffs and the files it
-    changed since it left master (committed, uncommitted or untracked), then the changed lines of open pull requests."""
+    flight: /finish ledgers and /pause handoffs of every checkout, the files each other checkout changed since it left
+    master (committed, uncommitted or untracked) and the changed lines of open pull requests. What could not be searched
+    is named after them."""
     terms_ = [x for t in terms for x in ('-e', t)]
-    rg = lambda *a, cwd=root: subprocess.run(['rg', '-l', '--hidden', '--no-messages', *terms_, *a],
-                                             cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.splitlines()
     if not shutil.which('rg'):
         raise SystemExit('impact needs ripgrep (rg); /setup-check prints its install command')
-    areas = collections.defaultdict(list)
+    match = lambda text: subprocess.run(['rg', '-q', *terms_], input=text, capture_output=True, text=True)
+    if (probe := match('')).returncode == 2:  # one bad term would leave every search empty
+        raise SystemExit(f'impact: {probe.stderr.strip()}')
+    areas, flight, missed = collections.defaultdict(list), [], []
+
+    def rg(*a, cwd=root):
+        r = subprocess.run(['rg', '-l', '--hidden', *terms_, *a], cwd=cwd, capture_output=True, text=True, errors='surrogateescape',
+                           stdin=subprocess.DEVNULL)
+        if r.returncode == 2:
+            missed.extend(f'{cwd}: {l}' for l in r.stderr.strip().splitlines())
+        return [f.removeprefix('./') for f in r.stdout.splitlines()]
+
     for f in sorted(rg('--glob', '!.git', '.')):
-        f = f.removeprefix('./')
         areas[next(a for a, pat in AREAS if re.match(pat, f))].append(f)
-    dirs = [d for d in FLIGHT if (root / d).is_dir()]
-    flight = rg('--no-ignore', *dirs) if dirs else []
-    git = lambda *a, cwd=root: subprocess.run(['git', *a], cwd=cwd, capture_output=True, text=True).stdout
-    for wt in [l[9:] for l in git('worktree', 'list', '--porcelain').splitlines() if l.startswith('worktree ')][1:]:
-        base = git('merge-base', 'master', 'HEAD', cwd=wt).strip() or 'master'
-        changed = {f for f in (git('diff', '--name-only', base, cwd=wt) + git('ls-files', '-o', '--exclude-standard', cwd=wt)).splitlines()
-                   if f and (Path(wt) / f).is_file()}
-        own = [d for d in FLIGHT if (Path(wt) / d).is_dir()]
-        found = set(rg('--', *sorted(changed), cwd=wt) if changed else []) | set(rg('--no-ignore', *own, cwd=wt) if own else [])
-        flight += [f'{wt}: {f.removeprefix("./")}' for f in sorted(found)]
-    out, why = gh(root, 'pr', 'list', '--repo', config(root, 'compprog.repo') or REPO, '--state', 'open', '--limit', str(PR_PAGE), '--json', 'number')
-    try:
-        prs = json.loads(out or '[]')
-    except ValueError:
-        prs, why = [], 'gh pr list printed no JSON'
-    for n in [x['number'] for x in prs]:
-        diff = gh(root, 'pr', 'diff', str(n), '--repo', config(root, 'compprog.repo') or REPO)[0] or ''
-        lines = ''.join(l + '\n' for l in diff.splitlines() if l[:1] in '+-')
-        flight += [f'pull request #{n}'] if subprocess.run(['rg', '-q', *terms_], input=lines, capture_output=True, text=True).returncode == 0 else []
+    if (n := git(root, 'rev-list', '--count', 'HEAD..master')) != '0\n':
+        missed.append('commits on master, no local master' if n is None else f'{n.strip()} commit(s) on master since this checkout left it')
+    for tree in [root, *(t for t in checkouts(root) if t.resolve() != root.resolve())]:
+        # In a folder without its .git file git would answer for the checkout around it.
+        if not (tree / '.git').exists() or Path((git(tree, 'rev-parse', '--show-toplevel') or '')[:-1]).resolve() != tree.resolve():
+            missed.append(f'{tree}: no longer a checkout (git worktree prune)')
+            continue
+        own = [d for d in FLIGHT if (tree / d).is_dir()]
+        found = set(rg('--no-ignore', *own, cwd=tree)) if own else set()
+        if tree != root:
+            left, work = git(tree, 'diff', '--name-only', '-z', '--no-renames', 'master...HEAD'), uncommitted(tree)
+            missed += [f'{tree}: its commits, no fork point from master'] * (left is None) + [f'{tree}: its uncommitted changes, git status failed'] * (work is None)
+            changed = sorted(f for f in {*(left or '').split('\0'), *(work or ())} if f and (tree / f).is_file())
+            found |= set(rg('--', *changed, cwd=tree)) if changed else set()
+        flight += [f if tree == root else f'{tree}: {f}' for f in sorted(found)]
+    prs, why = pull_requests(root, PR_PAGE, 'number')
+    if prs is None:
+        missed.append(f'pull requests: SKIP, {why}')
+    elif len(prs) >= PR_PAGE:
+        missed.append(f'pull requests older than the newest {PR_PAGE}')
+    for n in [x['number'] for x in prs or []]:
+        diff, why = gh(root, 'pr', 'diff', str(n), '--repo', config(root, 'compprog.repo') or REPO)
+        if diff is None:
+            missed.append(f'pull request #{n}: {why}')
+        elif match(changed_lines(diff)).returncode == 0:
+            flight.append(f'pull request #{n}')
     lines = [f'| {a} | ' + (', '.join(f'`{f}`' for f in areas[a]) or 'none') + ' |' for a, _ in AREAS]
     lines.insert(len(lines) - 1, '| work in flight | ' + (', '.join(f'`{f}`' for f in flight) or 'none')
-                 + (f' (pull requests: SKIP, {why})' if why else '') + ' |')
+                 + (f' (not searched: {"; ".join(missed)})' if missed else '') + ' |')
     return '\n'.join([f'Impact search for {", ".join(terms)}: mark each area changed (its files, or the package that will change '
-                      'them) or unchanged.', '', '| Area | Files matching |', '|---|---|', *lines])
+                      'them) or unchanged.', '', '| Area | Files matching |', '|---|---|', *lines]).encode(errors='backslashreplace').decode()
 
 
 def doctor(root=ROOT, fix=False):
@@ -1107,6 +1220,12 @@ def doctor(root=ROOT, fix=False):
     checklist. Returns (todo lines, fixed lines)."""
     import ast
     data = load(root)
+    if errors := shape(data):
+        return {'plan': errors}, []
+    try:
+        renderable(root, data)
+    except SystemExit:  # check names it below; until it is fixed nothing is saved
+        fix = False
     pmap = {p['id']: p for p in data['packages']}
     inv = inventories(root)
     owner = {t: p['id'] for p in data['packages'] for t in p['targets']}
@@ -1188,18 +1307,25 @@ def add(root, a):
     prerequisites given plus those its targets' includes imply, placed by place(); returns its id."""
     data, inv = load(root), inventories(root)
     pmap = {p['id']: p for p in data['packages']}
-    if a.folder not in PREFIX or a.model not in data['models'] or a.size not in ('S', 'M', 'L', 'XL') or a.after and a.after not in pmap:
-        raise SystemExit(f'Folder one of {list(PREFIX)}, model one of {list(data["models"])}, size S, M, L or XL, --after a known id')
-    taken = [t for t in a.targets if any(t in q['targets'] for q in data['packages'])] + [t for t in a.targets if t not in inv]
+    if a.folder not in PREFIX or a.model not in data['models'] or a.size not in SIZES or a.after and a.after not in pmap:
+        raise SystemExit(f'Folder one of {list(PREFIX)}, model one of {list(data["models"])}, size one of {list(SIZES)}, --after a known id')
+    if any(t is not None and (not t.strip() or '\n' in t) for t in (a.label, a.command)):
+        raise SystemExit('The label and the command are each one non-empty line')
+    taken = [t for t in a.targets if any(t in q['targets'] for q in data['packages'])] + [t for t in a.targets if t not in inv or a.targets.count(t) > 1]
     elsewhere = [t for t in a.targets if t.split('/')[0] != a.folder]
     if taken or elsewhere or (a.command and a.targets) or [d for d in a.prerequisites if d not in pmap]:
-        raise SystemExit(f'Targets must be inventory rows of the package\'s folder no package owns ({taken + elsewhere}), a step owns none, '
+        raise SystemExit(f'Targets must be inventory rows of the package\'s folder no package owns, each once ({taken + elsewhere}), a step owns none, '
                          'prerequisites must exist')
+    if bad := [t for t in a.support_targets if not OWNED.fullmatch(t)]:
+        raise SystemExit(f'Bad target {bad}: {SHAPE}')
+    held = [t for q in data['packages'] for t in q['support_targets']] + a.support_targets
+    if bad := [t for t in a.support_targets if held.count(t) > 1 or not (root / t).is_file()]:
+        raise SystemExit(f'Support targets must be existing files no package holds as one, each once: {bad}')
     used = [q['id'] for q in data['packages']] + data.get('retired', [])  # an id is never reused (02-structure.md, Names)
     number = max([int(i[len(PREFIX[a.folder]):]) for i in used if re.fullmatch(PREFIX[a.folder] + r'\d+', i)], default=0) + 1
     p = {'id': f'{PREFIX[a.folder]}{number:02d}', 'label': a.label, 'folder': a.folder, 'targets': a.targets,
          'support_targets': a.support_targets, 'size': a.size, 'model': a.model, 'status': 'planned',
-         'tiers': sorted({inv[t][1] for t in a.targets}, key=TIER_RANK.get), 'prerequisites': list(a.prerequisites),
+         'tiers': sorted({inv[t][1] for t in a.targets}, key=TIER_RANK.get), 'prerequisites': list(dict.fromkeys(a.prerequisites)),
          'focus': a.focus or a.label, 'evidence': [], 'note': ''}
     if a.command:
         p['command'] = a.command
@@ -1212,20 +1338,19 @@ def add(root, a):
 
 
 def move(root, ident, before=None, after=None):
-    """Move an entry before or after another; refused when an open package would come before an open prerequisite."""
+    """Move an entry before or after another; refused when it would put an open package before an open prerequisite (one
+    that was there already does not keep `move` from repairing another)."""
     data = load(root)
     pl, ids = data['packages'], [p['id'] for p in data['packages']]
     anchor = before or after
     if ident not in ids or anchor not in ids or ident == anchor or bool(before) == bool(after):
         raise SystemExit('Give a known id and exactly one of --before or --after another known id')
+    were = late(pl)
     p = pl.pop(ids.index(ident))
     pl.insert([q['id'] for q in pl].index(anchor) + (1 if after else 0), p)
-    save(root, data)
-    if bad := [e for e in check(root) if e.startswith('Prerequisite after')]:
-        pl.remove(p)
-        pl.insert(ids.index(ident), p)
-        save(root, data)
+    if bad := [l for l in late(pl) if l not in were]:
         raise SystemExit('Not moved:\n  ' + '\n  '.join(bad))
+    save(root, data)
 
 
 def main():
@@ -1279,7 +1404,7 @@ def main():
             return 0 if ident else 1
         if a.cmd == 'doctor':
             print(doctor_text(ROOT, a.fix))
-            return bool(doctor(ROOT)[0])
+            return 2 if shape(load(ROOT)) else bool(doctor(ROOT)[0])  # 2: it judged nothing, so /merge-pr excuses no line
         if a.cmd == 'check':
             errors = check(ROOT)
             print('\n'.join(errors) or 'plan check: ok')
@@ -1329,9 +1454,9 @@ def main():
         p = pmap[a.id]
         if a.status not in data['statuses']:
             raise SystemExit(f'Status must be one of {data["statuses"]}')
-        missing = [e for e in a.evidence if not (ROOT / e).exists()]
-        if missing:
-            raise SystemExit(f'Missing evidence paths: {missing}')
+        a.evidence = list(dict.fromkeys(Path(e).as_posix() for e in a.evidence))
+        if missing := [e for e in a.evidence if not evidence_path(ROOT, e)]:
+            raise SystemExit(f'Missing evidence paths (repo-relative): {missing}')
         covered = p['status'] == 'verified' and followups(p)  # open follow-ups cover its limits, as in check()
         if a.status == 'verified' and not covered and (left := open_limits(ROOT, {**p, 'evidence': p['evidence'] + a.evidence},
                                                                             open_ids(data['packages']))):

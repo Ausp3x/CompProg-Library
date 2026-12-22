@@ -97,7 +97,7 @@ without XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS, cgroup memory.max and pids
 -> 124, missing bwrap, a worktree under /tmp; `run N --mb MB -- CMD` with MB clamped to MAX_MB, the command only after
 `--`; run, gates and land refuse before checkout; run leaves the worktree as it was) -> test_sandbox_*, test_run_cli, test_run_cli_mb_after_n, test_run_overlay;
 gates (all PASS with tested/master and a record per slow gate, gate order, caps and CXX per gate, a Core full header's tester
-quick on g++-14, CXX not leaked, failing gate, plan doctor passing on lines master's doctor reports and failing on a new line or
+quick on g++-14, CXX not leaked, failing gate, plan doctor passing on lines master's doctor reports and failing on a new line, a stopped doctor (exit 2) or
 a crash, failed pre-flight skips full runs, one CXX failing, gates and testers writing into the tree still pass and leave it
 unchanged, a deleted tester of the package fails, dirty or unbased worktree refused; no `plan check` gate (03-consistency.py runs
 it); the inventory targets the pull request adds or modifies (o_checked: not 998-/999- aggregates, nested, deleted or master-only
@@ -683,7 +683,7 @@ GATE_STUBS = {'96-Local Testing/02-integration.py': ('integration', '_00_memory_
               '96-Local Testing/01-Core/01-x_tester.py': ('x', '_00_memory_cap.ensure(force=True, mb=99999)')}
 D_TESTER = '96-Local Testing/02-Data Structures/01-d_tester.py'
 X_TESTER = '96-Local Testing/01-Core/01-x_tester.py'
-MINI_PACKAGES = {'statuses': ['planned', 'in-progress', 'verified'],
+MINI_PACKAGES = {'statuses': ['planned', 'in-progress', 'verified'], 'retired': [],
                  'models': {'fable': 'claude-fable-5-2', 'opus': 'claude-opus-5-5'},
                  'packages': [{'id': i, 'label': 'L' + i, 'folder': f, 'size': 'M', 'model': m, 'status': s, 'prerequisites': [], 'tiers': tiers,
                                'targets': targets, 'support_targets': [], 'focus': 'f', 'evidence': [], 'note': note}
@@ -3510,6 +3510,21 @@ class Gates(Base):
         self.assertEqual([n for s, n in result if s == 'FAIL'], [], info)
         self.assertEqual(r.returncode, 0, info)
         self.assertIn('exit 1', next(l for l in r.stdout.splitlines() if l.startswith('PASS plan doctor')), info)
+
+    def test_gates_doctor_stopped(self):
+        """Regression (SUP37): on a manifest of a wrong shape doctor stops at its first lines, the same on master and in the
+        pull request; its exit code 2 keeps the gate from excusing them as known, since it judged nothing."""
+        path = self.main / PLAN_REL / 'packages.json'
+        doc = json.loads(path.read_text())
+        doc['packages'][0]['evidence'] = 7
+        path.write_text(json.dumps(doc, indent=2) + '\n')
+        commit(self.main, 'malformed plan')
+        git(self.wt, 'rebase', 'master')
+        self.state()
+        r, result, _ = self.gates()
+        self.assertIn(('FAIL', 'plan doctor'), result, self.info(stdout=r.stdout, stderr=r.stderr))
+        self.assertIn('plan doctor (', r.stdout)
+        self.assertRegex(r.stdout, r'FAIL plan doctor \(\d+ s, exit 2,')
 
     def test_gates_doctor_new(self):
         self.doctor_problem(self.wt)
