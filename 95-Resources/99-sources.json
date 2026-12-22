@@ -35233,7 +35233,7 @@
       "source_page": "https://codeforces.me/contest/555/problem/E",
       "downloaded": "2026-12-22",
       "bytes": 62118,
-      "sha256": "f796274dd24c0f74bf48598288e6531b5fea684d7a2572c01aba4ed675acfe7e",
+      "sha256": "49e2e34fc84772e73bb2df9ddd7c1b5f0eafe5bcd6868b9db30d3813078c3975",
       "cited_in": [
         "04-Graphs/Docs/009-bridges_articulation.md",
         "04-Graphs/Docs/00-sources.md"
@@ -35248,7 +35248,7 @@
       "source_page": "https://www.luogu.com.cn/problem/P4652",
       "downloaded": "2026-12-22",
       "bytes": 21583,
-      "sha256": "11480df1da9f3ae3a149d0bb1ea1b4b4e2d274377635bad9bb182f12ed489935",
+      "sha256": "3a666c81dcf2265a1119cd3814643a882825c0d67b1d8f9bc00ac1a5082e9ed0",
       "cited_in": [
         "04-Graphs/Docs/009-bridges_articulation.md",
         "04-Graphs/Docs/00-sources.md"
@@ -35263,7 +35263,7 @@
       "source_page": "https://codeforces.me/contest/732/problem/F",
       "downloaded": "2026-12-22",
       "bytes": 61291,
-      "sha256": "af41d303b2f134d28e7510328d66c4d3fbf092bc19e24bc5504c85b4b8910b3c",
+      "sha256": "d425922195b504d18b23631453e15acdb5d18850ee3bdceddbf095eb58acb7a5",
       "cited_in": [
         "04-Graphs/Docs/009-bridges_articulation.md",
         "04-Graphs/Docs/00-sources.md"
@@ -35278,7 +35278,7 @@
       "source_page": "https://www.ptezoj.com/d/poj/p/P1438",
       "downloaded": "2026-12-22",
       "bytes": 20624,
-      "sha256": "898599b6ac1fd9a2775f78881f7cae7a12f0219ba9146d5212d998f109f5ec5e",
+      "sha256": "249695e0c6ff334bafe000b684a88900c8369f25b95ae22b23d895115146f186",
       "cited_in": [
         "04-Graphs/Docs/009-bridges_articulation.md",
         "04-Graphs/Docs/00-sources.md"
@@ -35293,7 +35293,7 @@
       "source_page": "http://acm.hdu.edu.cn/showproblem.php?pid=5348",
       "downloaded": "2026-12-22",
       "bytes": 8872,
-      "sha256": "2dd5fac9864907a173a88a59daef710f0921a10fde02f299e8447bd9f0de8145",
+      "sha256": "aae047e0d257ab1a5e1efd1e4b161787d7e06ba87e146eb2042f6b6fae088ec9",
       "cited_in": [
         "04-Graphs/Docs/010-euleriantrail.md",
         "04-Graphs/Docs/00-sources.md"
@@ -35308,7 +35308,7 @@
       "source_page": "http://acm.hdu.edu.cn/showproblem.php?pid=3018",
       "downloaded": "2026-12-22",
       "bytes": 9216,
-      "sha256": "626bd017c1367417ed9487105c64f2507147456cdb5fa0a75d6ae0bbed35cba8",
+      "sha256": "a07c84d5d64a5f77075929d6a5af7cd74dac23fca5bdbb01f3192afb3211c988",
       "cited_in": [
         "04-Graphs/Docs/010-euleriantrail.md",
         "04-Graphs/Docs/00-sources.md"
@@ -35323,7 +35323,7 @@
       "source_page": "https://www.luogu.com.cn/problem/P1636",
       "downloaded": "2026-12-22",
       "bytes": 15317,
-      "sha256": "78c825885d1c7d2587aabdb9fb27c44a6172b24f70742ca67ff6af1a9753488a",
+      "sha256": "6c0e482eecbcd606f945ccc50de929fe8ae9ca7786df5b7ed60515029de43fff",
       "cited_in": [
         "04-Graphs/Docs/010-euleriantrail.md",
         "04-Graphs/Docs/00-sources.md"
@@ -35337,8 +35337,8 @@
       "title": "Codeforces 209C Trails and Glades (Luogu copy)",
       "source_page": "https://www.luogu.com.cn/problem/CF209C",
       "downloaded": "2026-12-22",
-      "bytes": 22653,
-      "sha256": "89d476635594147fd707170cfdd459ff1a206e592efa17474e7bf944e5a5e361",
+      "bytes": 22654,
+      "sha256": "5b7479fb1afb4baeb2f00913283c729b7378917174cd2b06fd2bed9fa8a6a66b",
       "cited_in": [
         "04-Graphs/Docs/010-euleriantrail.md",
         "04-Graphs/Docs/00-sources.md"
