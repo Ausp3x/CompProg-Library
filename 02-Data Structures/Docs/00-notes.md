@@ -306,7 +306,8 @@ RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suise
 Left out:
 
 - `Fenwick::maxRight` with the end index in the predicate (MAS `max_right_with_index`): `maxRight` over a (sum, count) value type passes the same length to the predicate (`03-cpp.md`, One API per Operation).
-- Range minimum and maximum of `PiecewiseConstantSlide` (MAS `piecewise_constant_acted_RMQ`): the file stores the aggregate but has no query that returns it.
+
+Adopted without a contest source (user decision 2026-12-22; `00-Guidelines/23-Sweep Ledgers/omissions.md`): `ImplicitRedBlackTree::maxRight` (row 020; maspypy has the search only on its weight-balanced tree) and `PiecewiseConstantSlide::min`, `max` over a range (row 071; MAS `piecewise_constant_acted_RMQ` stores the aggregate but has no query that returns it).
 
 ## Backlog
 
