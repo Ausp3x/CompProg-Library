@@ -353,9 +353,9 @@ def coverage(root, headers):
     """For each library header or module the work changed (05-testing.md, Coverage): its evidence document's `Coverage
     run` line naming the header's current blob; one line per record missing or stale. No `Mutation sample` line is needed
     (05-testing.md, Mutation Testing; user decision 2026-12-21). A Lite form's record is the `lite blob` line of its
-    header's document, made by its header's stage. A header's `Machine code` line naming its current blob (06-compare.py
-    same: identical, or printing only) stands for it when its base blob has one (plan.alike; 05-testing.md, Coverage;
-    user decisions 2026-12-18, 2026-12-20)."""
+    header's document, made by its header's stage. A `Machine code` line naming the current blob of the header, or of the
+    Lite form (06-compare.py same: identical, or printing only), stands for it when its base blob has one (plan.alike;
+    05-testing.md, Coverage; user decisions 2026-12-18, 2026-12-20, 2026-12-23)."""
     out = []
     for h in headers:
         header = re.sub(r'_lite(?=\.(?:hpp|py)$)', '', h)
@@ -363,7 +363,7 @@ def coverage(root, headers):
         text = doc.read_text(errors='replace') if doc.is_file() else ''
         stem = Path(header).stem
         blobs = {b: d for d, k, b in COVERAGE.findall(text) if (k == 'lite') == lite}
-        if now not in (blobs if lite else plan.alike(text, blobs)):
+        if now not in plan.alike(text, blobs, kind='lite' if lite else 'header'):
             out.append(f'{h}: ' + (f'the coverage run of {max(blobs.values())} names another blob' if blobs else 'no Coverage run line')
                        + f' ({"lite" if lite else "header"} blob now {now}): run 96-Local Testing/07-checks.py --headers \'{h}\' --only \'{stem} coverage\' and record it')
     return out

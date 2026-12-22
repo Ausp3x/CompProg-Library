@@ -16,7 +16,12 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
   labels from the newest commit whose blob its evidence covers (printing_base), with its Lite form unchanged, first runs
   `<stem> printing`, 06-compare.py same --printing against that commit: when it passes (identical or printing only) the
   coverage stage prints SKIP and its `Machine code` line goes into the evidence, and when it does not (a NOTE, no
-  failure) it runs (05-testing.md, Coverage; user decision 2026-12-20);
+  failure) it runs (05-testing.md, Coverage; user decision 2026-12-20). A header that with its Lite form holds the blocks
+  of the newest commit whose blobs its evidence covers, in another order, spacing, labels or comments (moved_base), and
+  whose tester is unchanged, first runs `<stem> moved`, 06-compare.py same --moved against that commit, in the same way:
+  when it passes, its tester's stages and the coverage stage print SKIP (user decision 2026-12-23);
+- `<stem> overview` per library header whose document has an Overview: 09-overview.py check, the rules of the document, its
+  examples and copy lists compiled and run (05-testing.md, Overview Checks);
 - 05-extraction.py ops and testers, filtered to each C++ target's stem, and ops alone for each 08-Python module target
   (its Lite form's 88-line cap); 05-extraction.py lite --check on each 02-08 target's row: every Basic, Advanced or
   notebook-selected operation grab prints in more than 88 lines, printing not counted, has a Lite form or a note;
@@ -81,6 +86,7 @@ LITE = re.compile(r'_lite(?=\.(?:hpp|py)$)')
 VERSION = re.compile(r'\b(\d+\.\d+(?:\.\d+)?)\b')
 sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
 sys.path.insert(0, str(ROOT / TESTS))
+import _00_layout  # noqa: E402
 from _00_cpp_test_runner import cpp_tokens, printing_tokens  # noqa: E402
 from _00_inputs import closure, includers, users, watched  # noqa: E402, F401
 
@@ -128,24 +134,50 @@ def changed_headers(root, changed):
     return [p for p in changed if LIBRARY.fullmatch(p) and (root / p).is_file()]
 
 
+def recorded(root, header, forms=False):
+    """The newest commit of HEAD's history whose blob of a header (forms: and of its Lite form, where it has one) the evidence
+    covers: named by a `Coverage run` line, or tied to such a blob by `Machine code` lines (plan.alike); None without one."""
+    import plan
+    if not header.endswith('.hpp'):
+        return None
+    doc = root / header.split('/')[0] / 'Docs' / f'{Path(header).stem}.md'
+    text = doc.read_text(errors='replace') if doc.is_file() else ''
+    covered = {k: plan.alike(text, re.findall(rf'Coverage run \(\d{{4}}-\d\d-\d\d, {k} blob `([0-9a-f]{{12}})`', text), kind=k) for k in ('header', 'lite')}
+    git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True).stdout.strip()
+    blob = lambda c, f: git('rev-parse', '--verify', '--quiet', f'{c}:{f}')[:12]
+    files = [header, form_of(header)] if forms else [header]
+    commits = ['HEAD', *(f'{c}^' for c in git('rev-list', '-n', '50', 'HEAD', '--', *files).split())]  # each blob the header had
+    found = next((c for c in commits if blob(c, header) in covered['header'] and (not forms or blob(c, form_of(header)) in {'', *covered['lite']})), None)
+    return found and git('rev-parse', found)
+
+
+def moved_base(root, header):
+    """The commit of recorded() whose blocks the working tree's header and Lite form still hold with the same code, when their
+    order, spacing, labels or comments changed since (_00_layout.moved), else None: then `06-compare.py same --moved` decides
+    whether the header's tests and coverage run (05-testing.md, Coverage; user decision 2026-12-23)."""
+    if (base := recorded(root, header, True)) is None:
+        return None
+    changed = False
+    for f in (header, form_of(header)):
+        then = subprocess.run(['git', 'show', f'{base}:{f}'], cwd=root, capture_output=True, text=True)
+        if (then.returncode == 0) != (root / f).is_file():
+            return None
+        if then.returncode == 0 and (now := (root / f).read_text(errors='replace')) != then.stdout:
+            if _00_layout.moved(then.stdout, now):
+                return None
+            changed = True
+    return base if changed else None
+
+
 def printing_base(root, header):
     """The newest commit of HEAD's history whose header blob the evidence covers (named by a `Coverage run` line, or tied
     to such a blob by `Machine code` lines: plan.alike) when the working tree's header differs from it only in printing
     code and access labels (comment-stripped tokens, printing_tokens) and its Lite form is unchanged, else None: then
     `06-compare.py same --printing` decides whether its coverage stage runs (05-testing.md, Coverage; user decision
     2026-12-20)."""
-    import plan
-    if not header.endswith('.hpp'):
+    if (base := recorded(root, header)) is None:
         return None
-    doc = root / header.split('/')[0] / 'Docs' / f'{Path(header).stem}.md'
-    text = doc.read_text(errors='replace') if doc.is_file() else ''
-    covered = plan.alike(text, re.findall(r'Coverage run \(\d{4}-\d\d-\d\d, header blob `([0-9a-f]{12})`', text))
-    git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True).stdout
-    commits = ['HEAD', *(f'{c}^' for c in git('rev-list', '-n', '50', 'HEAD', '--', header).decode().split())]  # each blob the header had
-    base = next((c for c in commits if git('rev-parse', '--verify', '--quiet', f'{c}:{header}').decode()[:12] in covered), None)
-    if base is None:
-        return None
-    base, form = git('rev-parse', base).decode().strip(), form_of(header)
+    git, form = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True).stdout, form_of(header)
     then = subprocess.run(['git', 'show', f'{base}:{form}'], cwd=root, capture_output=True)
     if (then.stdout if then.returncode == 0 else None) != ((root / form).read_bytes() if (root / form).is_file() else None):
         return None
@@ -160,7 +192,7 @@ def printing_base(root, header):
 
 def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     """[(name, command, environment, after)] in the order of the docstring: after is None, the name of the stage it waits
-    for, or (that name, True) for a stage skipped when that one passed; `package` joins the changed library files in its migration stage."""
+    for, or (that name, True) for a stage skipped when that one passed (one waiting for a skipped stage is skipped too); `package` joins the changed library files in its migration stage."""
     import plan
     py, out = sys.executable, []
     add = lambda name, command, env=None, after=None: out.append((name, command, env or {}, after))
@@ -168,23 +200,36 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     own = sorted(owner)
     short = lambda t: Path(t).name.removesuffix('_tester.py')
     cpp = [x for x in targets if x.endswith('.hpp')]
+    proof = {}  # header -> the stage that proves its change moves or prints only
+    for x in dict.fromkeys(map(header_of, cpp)):
+        stem = Path(x).stem
+        tester = f'{TESTS}{Path(x).parent.name}/{stem}_tester.py'
+        if not LIBRARY.fullmatch(x) or not (root / tester).is_file():
+            continue
+        same = lambda kind, base: [py, TESTS + '06-compare.py', 'same', x, f'--{kind}', '--base', base, '--tester', tester]
+        if not any(p.startswith(tester.removesuffix('_tester.py')) for p in changed) and (base := moved_base(root, x)):  # moved only: proved, tests and coverage skip
+            proof[x] = f'{stem} moved'
+            add(proof[x], same('moved', base))
+        elif base := printing_base(root, x):  # printing only: proved, coverage skips
+            proof[x] = f'{stem} printing'
+            add(proof[x], same('printing', base))
     for t in own:
+        unless = (proof[x], True) if proof.get(x := header_of(owner[t]), '').endswith(' moved') else None
         if owner[t].endswith('.py'):
             add(f'{short(t)} full', [py, t, '--mode', 'full', '--seed', '1'])
             add(f'{short(t)} stress', [py, t, '--mode', 'stress', '--seed', '1'], None, f'{short(t)} full')
             continue
         floor = 'quick' if core_full(owner[t]) else 'full'
-        add(f'{short(t)} full g++', [py, t, '--mode', 'full', '--seed', '1'], {'CXX': 'g++'})
-        add(f'{short(t)} {floor} g++-14', [py, t, '--mode', floor, '--seed', '1'], {'CXX': 'g++-14'})
+        add(f'{short(t)} full g++', [py, t, '--mode', 'full', '--seed', '1'], {'CXX': 'g++'}, unless)
+        add(f'{short(t)} {floor} g++-14', [py, t, '--mode', floor, '--seed', '1'], {'CXX': 'g++-14'}, unless)
         add(f'{short(t)} stress', [py, t, '--mode', 'stress', '--seed', '1'], {'CXX': 'g++'}, f'{short(t)} full g++')
     for x in dict.fromkeys(map(header_of, targets)):  # a Lite form is covered in its header's stage
-        stem, unless = Path(x).stem, None
-        tester = f'{TESTS}{Path(x).parent.name}/{stem}_tester.py'
-        if LIBRARY.fullmatch(x) and (root / tester).is_file() and (base := printing_base(root, x)):  # printing only: proved, coverage skips
-            unless = (f'{stem} printing', True)
-            add(unless[0], [py, TESTS + '06-compare.py', 'same', x, '--printing', '--base', base, '--tester', tester])
+        stem = Path(x).stem
         if LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x):
-            add(f'{stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)], None, unless)
+            add(f'{stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)], None, (proof[x], True) if x in proof else None)
+        doc = f'{x.split("/")[0]}/Docs/{stem}.md'
+        if LIBRARY.fullmatch(x) and (root / doc).is_file() and '\n## Overview\n' in (root / doc).read_text(errors='replace'):
+            add(f'{stem} overview', [py, TESTS + '09-overview.py', 'check', doc])
     for x in dict.fromkeys(map(header_of, cpp)):  # a Lite form's cap is checked with its header's row
         for part in ('ops', 'testers'):
             add(f'extraction {part} {Path(x).stem}', [py, TESTS + '05-extraction.py', part, '--mode', 'full', '--filter', Path(x).stem])
@@ -233,17 +278,19 @@ def fingerprint(root, paths):
 def run(root, plan_, logs, jobs):
     """Run the stages, at most ``jobs`` at once and each after the stage it waits for; print a line per stage and the totals. True when all passed."""
     logs.mkdir(parents=True, exist_ok=True)
-    ended, results, running, lock, begun = {name: threading.Event() for name, *_ in plan_}, {}, set(), threading.Lock(), time.monotonic()
+    ended, results, skipped, running, lock, begun = {name: threading.Event() for name, *_ in plan_}, {}, {}, set(), threading.Lock(), time.monotonic()
 
     def one(name, command, env, after):
         after, skip = after if isinstance(after, tuple) else (after, False)
         if after in ended:
             ended[after].wait()
         log, start = logs / (re.sub(r'[^\w.+-]+', '_', name) + '.log'), time.monotonic()
-        if skip and results.get(after, (1,))[0] == 0:
-            log.write_text(f'SKIP {name}: {after} passed, the change prints only; its Machine code line goes into the evidence\n')
+        if after in skipped or skip and results.get(after, (1,))[0] == 0:
+            skipped[name] = why = skipped.get(after, after)  # the stage that proved the change moves or prints only
+            only = 'moves only' if why.endswith(' moved') else 'prints only'
+            log.write_text(f'SKIP {name}: {why} passed, the change {only}; its Machine code lines go into the evidence\n')
             results[name] = (0, 0.0, 0.0, 0.0)
-            print(f'SKIP {name}: {after} passed (printing only) log={log}', flush=True)
+            print(f'SKIP {name}: {why} passed ({only}) log={log}', flush=True)
             ended[name].set()
             return
         with slots, open(log, 'wb') as sink:

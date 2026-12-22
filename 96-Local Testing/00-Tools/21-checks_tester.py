@@ -290,6 +290,47 @@ class Checks(unittest.TestCase):
         self.assertIsNone(CHECKS.printing_base(self.root, '02-Data Structures/001-z.hpp'), 'a header the base lacks')
         self.assertIsNone(CHECKS.printing_base(self.root, '08-Python/001-m.py'), 'a module')
 
+    def test_moved_base(self):
+        """moved_base: the newest commit whose blobs of the header and its Lite form the evidence records, when both hold its
+        blocks in another order, spacing, labels or comments; the stages then hold `<stem> moved`, which the tester's stages and
+        coverage wait for, unless the tester changed too, and `<stem> overview` once the document has an Overview."""
+        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, check=True,
+                                        env=dict(os.environ, GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null')).stdout.strip()
+        h, form, tester = '02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp', T + '02-Data Structures/002-w_tester.py'
+        one, two = 'inline int one() { return 1; }\n', 'inline int two() { return 2; }\n'
+        for f in (h, form):
+            (self.root / f).write_text(f'#pragma once\n\n{one}{two}')
+        git('init', '-q', '-b', 'master')
+        git('add', '-A')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
+        base, doc = git('rev-parse', 'HEAD'), self.root / '02-Data Structures/Docs/002-w.md'
+        doc.parent.mkdir(exist_ok=True)
+        blob = lambda f: git('rev-parse', f'HEAD:{f}')[:12]
+        both = f'Coverage run (2026-12-20, header blob `{blob(h)}`)\nCoverage run (2026-12-20, lite blob `{blob(form)}`)\n'
+        doc.write_text(both)
+        self.assertIsNone(CHECKS.moved_base(self.root, h), 'unchanged')
+        moved = f'#pragma once\n\n// --- TWO ---\n\n// R: 2\n{two}\n{one}'
+        for f in (h, form):
+            (self.root / f).write_text(moved)
+            self.assertEqual(CHECKS.moved_base(self.root, h), base, f'{f} moved')
+        doc.write_text(both.split('\n')[0] + '\n')
+        self.assertIsNone(CHECKS.moved_base(self.root, h), 'no record of the Lite form')
+        doc.write_text(both)
+        stages = lambda changed=(): {s[0]: s for s in CHECKS.stages(self.root, [h], list(changed))}
+        got = stages()
+        self.assertEqual(got['002-w moved'][1][1:], [T + '06-compare.py', 'same', h, '--moved', '--base', base, '--tester', tester])
+        for name in ('002-w coverage', '002-w full g++', '002-w full g++-14'):
+            self.assertEqual(got[name][3], ('002-w moved', True), name)
+        self.assertEqual(got['002-w stress'][3], '002-w full g++')
+        self.assertNotIn('002-w overview', got)
+        self.assertNotIn('002-w moved', stages([tester]), 'its tester changed: its tests run')
+        doc.write_text(f'# W\n\n## Overview\n\nText.\n\n{both}')
+        self.assertEqual(stages()['002-w overview'][1][1:], [T + '09-overview.py', 'check', '02-Data Structures/Docs/002-w.md'])
+        (self.root / form).write_text(moved.replace('return 2', 'return 3'))
+        self.assertIsNone(CHECKS.moved_base(self.root, h), 'the Lite form\'s code changed')
+        (self.root / form).unlink()
+        self.assertIsNone(CHECKS.moved_base(self.root, h), 'the Lite form is gone')
+
     def test_run_printing(self):
         """A stage after (printing stage, True) prints SKIP when that stage passed and runs when it failed, which prints NOTE
         and fails nothing."""
@@ -305,6 +346,12 @@ class Checks(unittest.TestCase):
             self.assertEqual(lines[0].split()[0], 'PASS' if code == 0 else 'NOTE', lines)
             self.assertEqual((marks / 'x coverage.start').is_file(), code == 1, 'the coverage stage ran')
             (marks / 'x coverage.start').unlink(missing_ok=True)
+        plan = [stage('x moved'), stage('x full', 0, ('x moved', True)), stage('x stress', 0, 'x full')]
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertTrue(CHECKS.run(self.root, plan, logs, 2))
+        lines = [l for l in out.getvalue().splitlines() if l.startswith('SKIP')]
+        self.assertEqual([l.split(' log=')[0] for l in lines], ['SKIP x full: x moved passed (moves only)', 'SKIP x stress: x moved passed (moves only)'])
+        self.assertFalse((marks / 'x stress.start').exists(), 'a stage after a skipped one is skipped too')
 
     def test_hash(self):
         marks, logs = self.root / 'marks', self.root / 'logs'

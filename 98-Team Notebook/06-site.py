@@ -23,7 +23,10 @@ ROOT = HERE.parent
 SITE = HERE / "site"  # generated and git-ignored: mkdocs.yml, docs/, html/
 ARTICLES = "98-Team Notebook/Articles"
 BRANCH = "master"
+WHOLE = ("01-Core/01-template.hpp", "01-Core/02-debug.hpp")  # macro headers, copied whole: grab leaves out their names
+OVERVIEW = "Overview"  # leads the page of a converted header, in place of the lists of operations and complexity
 SECTIONS = ("Contracts", "Limits and Handoffs", "Sources")  # copied from the evidence document, titles kept
+LINK = re.compile(r"\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)")
 MATHJAX = """window.MathJax = {
   tex: {inlineMath: [["\\\\(", "\\\\)"]], displayMath: [["\\\\[", "\\\\]"]], processEscapes: true, processEnvironments: true},
   options: {ignoreHtmlClass: ".*|", processHtmlClass: "arithmatex"}
@@ -41,12 +44,12 @@ theme:
   features: [navigation.indexes, navigation.top, search.highlight, search.suggest, content.code.copy]
   palette:
     - scheme: default
-      primary: cyan
-      accent: cyan
+      primary: custom
+      accent: custom
       toggle: {{icon: material/brightness-4, name: Dark mode}}
     - scheme: slate
-      primary: cyan
-      accent: cyan
+      primary: custom
+      accent: custom
       toggle: {{icon: material/brightness-7, name: Light mode}}
 plugins: [search, offline, privacy]  # privacy: fonts and scripts self-hosted under assets/external
 markdown_extensions:
@@ -64,8 +67,17 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - toc: {{permalink: true}}
 extra_javascript: [javascripts/mathjax.js, "https://unpkg.com/mathjax@3/es5/tex-svg-full.js"]  # SVG: no font files to self-host
+extra_css: [stylesheets/theme.css, stylesheets/overview.css]
 nav:
 {nav}
+"""
+THEME = """/* The sunset colours of the site; the Overview tables take theirs from overview.css. */
+:root { --md-primary-fg-color: #7a2048; --md-primary-fg-color--light: #a8325a; --md-primary-fg-color--dark: #54264f; --md-accent-fg-color: #c4501f; }
+[data-md-color-scheme="default"] { --md-typeset-a-color: #a8325a; }
+[data-md-color-scheme="slate"] { --md-typeset-a-color: #ff9d7a; --md-accent-fg-color: #ffb27d; }
+.md-header, .md-tabs { background: linear-gradient(to right, #54264f, #a8325a 60%, #c4501f); }
+.md-grid { max-width: 72rem; }  /* an example line of 100 characters and the widest function table fit */
+@media (max-width: 1440px) { .md-typeset .overview code, .md-typeset .overview td.time { white-space: normal; } }
 """
 
 
@@ -78,6 +90,7 @@ def load(name: str, path: Path):
 
 DEPS = load("site_dependencies", HERE / "05-dependencies.py")
 MD = load("site_markdown", HERE / "_06_markdown.py")
+SEARCH = load("site_search", ROOT / "09-Contest Testing/_11_search.py")
 PLAN = load("site_plan", ROOT / "00-Guidelines/13-Plan/plan.py")
 
 
@@ -113,6 +126,12 @@ def trimmed(text: str, title: bool) -> tuple[str, int]:
     removed in front."""
     m = re.match(r"\n*(?:# .*(?:\n\n*|$))?" if title else r"\n*", text)
     return text[m.end():].rstrip("\n"), text[:m.end()].count("\n")
+
+
+def summary(overview: str) -> str:
+    """The first sentence of an Overview, its links reduced to their labels."""
+    text = LINK.sub(r"\1", " ".join(next((p for p in overview.split("\n\n")[1:] if p.strip()), "").split()))
+    return re.split(r"(?<=[.!?])\s+(?=[A-Z`])", text)[0]
 
 
 def complexity(code: str) -> list[tuple[str, str]]:
@@ -266,11 +285,19 @@ class Site:
         file = self.root / source if source else None
         return MD.outline(file.read_text(encoding="utf-8"))[1] if file and file.is_file() else {}
 
+    def evidence(self, target: str) -> dict[str, tuple[int, str]]:
+        """The sections of a header's document, empty without one."""
+        path = self.root / target.split("/")[0] / "Docs" / f"{page_name(target)}.md"
+        return sections(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
     def table(self, folder: str, targets: list[str]) -> list[str]:
-        """Inventory rows as written in `00-index.md`, the file cell made a link; relinked with the other copied text."""
+        """Inventory rows as written in `00-index.md`, the file cell made a link, with a column for the first sentence of each
+        Overview once a row has one; relinked with the other copied text."""
         second = "Basic" if folder == "01-Core" else "Tier"
-        head = [f"| {'Module' if targets[0].endswith('.py') else 'Header'} | {second} | Operations | Status |", "|---|---|---|---|"]
-        return head + ["| " + " | ".join([f"[`{t.split('/')[1]}`](<{t.split('/')[1]}>)", *self.rows[t][0]]) + " |"
+        what = {t: summary(self.evidence(t)[OVERVIEW][1]).replace("|", "\\|") for t in targets if t in self.pages and OVERVIEW in self.evidence(t)}
+        head = [f"| {'Module' if targets[0].endswith('.py') else 'Header'} |{' What It Does |' if what else ''} {second} | Operations | Status |",
+                "|---|---|---|---|" + ("---|" if what else "")]
+        return head + ["| " + " | ".join([f"[`{t.split('/')[1]}`](<{t.split('/')[1]}>)", *([what.get(t, "")] if what else []), *self.rows[t][0]]) + " |"
                        for t in targets]
 
     def document(self, path: str, title: bool) -> list[Fragment]:
@@ -316,14 +343,19 @@ class Site:
         github = [f"[{label}]({self.repo}/blob/{BRANCH}/{quote(p)})" for label, p in (("source", target), ("evidence", evidence))
                   if self.repo and self.known(p)]
         out = [(f"# {file}", None, None), (" · ".join(facts + github), None, None)]
+        found = self.evidence(target)
         if file.endswith(".hpp"):
             out.append((f'```cpp\n#include "{target}"\n```', None, None))
+            if target not in WHOLE and (names := SEARCH.names(cells[-2])):
+                out.append((f"Copy a name with everything it needs:\n\n```bash\npython3 '09-Contest Testing/10-grab.py' {names[0]}\n```", None, None))
+        if OVERVIEW in found:
+            out.append((found[OVERVIEW][1], evidence, found[OVERVIEW][0]))
         out += self.document(f"{ARTICLES}/{folder}/{name}.md", True)
-        operations = items(cells[-2].replace("\\|", "|"))  # a table's cell escapes its pipes
-        out.append(("## Operations\n\n" + "\n".join(f"- {i}" for i in operations), f"{folder}/00-index.md", None))
-        if bounds := complexity(code) if file.endswith(".hpp") else []:
-            out.append(("## Complexity\n\n" + "\n".join(f"- {literal(d)}: {literal(c)}" for d, c in bounds), None, None))
-        found = sections((self.root / evidence).read_text(encoding="utf-8")) if (self.root / evidence).is_file() else {}
+        if OVERVIEW not in found:
+            operations = items(cells[-2].replace("\\|", "|"))  # a table's cell escapes its pipes
+            out.append(("## Operations\n\n" + "\n".join(f"- {i}" for i in operations), f"{folder}/00-index.md", None))
+            if bounds := complexity(code) if file.endswith(".hpp") else []:
+                out.append(("## Complexity\n\n" + "\n".join(f"- {literal(d)}: {literal(c)}" for d, c in bounds), None, None))
         for title in SECTIONS:
             if title == "Limits and Handoffs" and target in self.graph:
                 out.append((self.dependencies(target, page), None, None))
@@ -332,9 +364,11 @@ class Site:
         tests = [t for t in PLAN.tests_for(self.root, target) if self.known(t)]
         if tests:
             out.append(("## Tests\n\n" + "\n".join(f"- {self.link(f'`{t}`', t, page)}" for t in tests), None, None))
+        if found and (words := " ".join(SEARCH.aliases((self.root / evidence).read_text(encoding="utf-8")).split())):
+            out.append((f"## Aliases\n\n{words}", None, None))  # so that the site's search finds the page by them
         fence = "`" * max([3] + [len(r) + 1 for r in re.findall(r"`{3,}", code)])
         body = "\n".join(f"    {l}" if l.strip() else "" for l in
-                         [fence + ("cpp" if file.endswith(".hpp") else "python"), *code.split("\n"), fence])
+                         [fence + ("cpp" if file.endswith(".hpp") else "python") + ' linenums="1"', *code.split("\n"), fence])
         out.append((f'## Source\n\n??? abstract "{file}, {lines} lines"\n\n{body}', None, None))
         return out
 
@@ -371,8 +405,8 @@ class Site:
         table = ["| Topic | Rows |", "|---|---|"] + [f"| {t} | {', '.join(v)} |" for t, v in sorted(topics.items())]
         return [("# CompProg Library", None, None),
                 ("Generated from the library's inventories, evidence documents, include graph and sources by "
-                 "`98-Team Notebook/06-site.py`. Each header page lists its operations, complexity, contracts, "
-                 "dependencies in typing order, tests and source. Compile a header from the repository root with "
+                 "`98-Team Notebook/06-site.py`. Each header page shows how to use the header and what each call "
+                 "costs, its contracts, dependencies in typing order, tests, and source. Compile a header from the repository root with "
                  "`g++ -std=gnu++20 -I.`, or type its typing order from the top.", None, None), ("\n".join(rows), None, None),
                 ("## Topics\n\nEach task's rows in every folder, whatever their tier.\n\n" + "\n".join(table), None, None)]
 
@@ -432,6 +466,8 @@ class Site:
         repo = f"repo_url: {json.dumps(self.repo)}\n" if self.repo else ""
         out["mkdocs.yml"] = CONFIG.format(repo=repo, nav="\n".join(nav))
         out["docs/javascripts/mathjax.js"] = MATHJAX
+        out["docs/stylesheets/theme.css"] = THEME
+        out["docs/stylesheets/overview.css"] = (HERE / "07-overview.css").read_text(encoding="utf-8")
         return out
 
 
@@ -453,6 +489,10 @@ ENGINES = {"zensical": {"zensical": "zensical"},  # executable -> {module its Py
            "mkdocs": {"material": "mkdocs-material", "pymdownx": "pymdown-extensions"}}
 INSTALL = ("install Zensical (pipx install zensical) or MkDocs Material with pymdown-extensions "
            "(pipx install mkdocs-material --include-deps)")
+
+
+NO_COLOURS = ("NOTE: its Python lacks Pygments, so code has no colours and no line numbers (pip: Pygments; Arch: "
+              "python-pygments; Ubuntu: python3-pygments)\n")
 
 
 def interpreter(exe: str) -> list[str] | None:
@@ -491,6 +531,8 @@ def run(name: str, command: str, *args: str) -> int:
         print(found, file=sys.stderr)
         return 1
     print(f"Using {found[0]} ({found[1]})", flush=True)
+    if (py := interpreter(found[1])) and subprocess.run([*py, "-c", "import pygments"], capture_output=True).returncode:
+        print(NO_COLOURS, end="", flush=True)
     # The privacy plugin caches downloads under the working directory.
     try:
         return subprocess.run([found[1], command, "-f", str(SITE / "mkdocs.yml"), *args], cwd=SITE).returncode

@@ -1,0 +1,670 @@
+#!/usr/bin/env python3
+"""Checks for 96-Local Testing/09-overview.py, the Overview tables, and _00_layout.py, the layout rules and the block check.
+
+Every mode runs every test. Oracles: hand-written headers, rows and documents with the tables, bounds, line numbers and messages the
+rules of 03-cpp.md (Style, Comments) and 02-structure.md (Overview, Reference Part) name, and one fixture library on which the tool
+runs as a session runs it, its document then broken one rule at a time.
+
+Feature map:
+bounds: products, powers, logarithms with a number added, nested functions, cases, own output read again -> test_formula;
+cells there and back, code, links, symbols, bounds -> test_cells; labels in Title Case -> test_title;
+plain text to rows and back -> test_plain_text; results in one column -> test_align; result types and field types -> test_types;
+parser: namespaces, bodies on one line, braces in declarations, #if blocks, labels, access, bounds -> test_parse;
+layout rules, one broken header per message -> test_layout; the block check, moves accepted and every change refused -> test_moved;
+fixture library, written, read back, renumbered after an edit without libclang, checked with the compiler, each broken rule found, a
+stale row found and confirmed, a wrong result, a wrong name and a missing piece found -> test_fixture (SKIP without libclang);
+the reference part, one broken document per rule -> test_reference; nothing lost -> test_lost; the one-pass test -> test_read;
+every header off LAYOUT_PENDING passes the rules on the real tree -> test_real_tree.
+"""
+import argparse
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import _00_memory_cap
+
+os.environ.setdefault('CP_TEST_PREFLIGHT', '0')  # every mode runs the same tests (05-testing.md, Memory Safety)
+_00_memory_cap.ensure()
+
+import _00_layout as L  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[name] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+O = load(ROOT / '96-Local Testing/09-overview.py', 'overview_under_test')
+
+BOX = '''#pragma once
+
+#include "../01-Core/01-template.hpp"
+
+namespace box_detail {
+    // R: a + b
+    inline int added(int a, int b) { return a + b; }
+
+    inline int twice(int a) { return added(a, a); }
+} // namespace box_detail
+
+// S: O(n * log(n + 1)); U: O(log(n + 1)) amortized; Q: O(n), O(1) for size; M: O(n)
+struct Box {
+    vector<int> items;
+
+    Box() {}
+    explicit Box(const vector<int> &a) : items(a) { sort(items.begin(), items.end()); }
+
+    int size() const { return int(items.size()); }
+
+    void add(int x) { items.insert(upper_bound(items.begin(), items.end(), x), x); }
+
+    lng total() const { return accumulate(items.begin(), items.end(), 0LL); }
+};
+
+// T: O(n); M: O(1)
+// D: a not empty; R: twice the greatest value
+inline int twiceGreatest(const vector<int> &a) { return box_detail::twice(*max_element(a.begin(), a.end())); }
+
+// T: as twiceGreatest; M: O(1)
+inline std::optional<int> least(const vector<int> &a) {
+    if (a.empty()) { return std::nullopt; }
+    return *min_element(a.begin(), a.end());}
+'''
+BOX_LITE = '''#pragma once
+
+#include "../01-Core/01-template.hpp"
+
+// T: O(n); M: O(1)
+// D: a not empty; R: twice the greatest value
+inline int twiceGreatestLite(const vector<int> &a) { return 2 * *max_element(a.begin(), a.end()); }
+'''
+INDEX = '''# 02 Data Structures — Inventory
+
+| Header | Tier | Operations | Status |
+|---|---|---|---|
+| `001-box.hpp` | Basic | Box: ctor, size, add, total; twiceGreatest; least | verified |
+'''
+TEXT = '''## Overview
+
+A box keeps numbers in order. Short versions for typing by hand are under [Lite Forms](#lite-forms).
+
+### Which One to Use
+
+:::which
+Add up many numbers
+= b.total()
+> Box
+
+Find the smallest number
+= least(a)
+> Functions
+:::
+
+### How to Use It
+
+`a` is the same list throughout.
+
+#### Box
+
+```cpp
+// Build a box from a list.
+vector<int> a = {3, 1, 2};
+Box b(a);
+b.items; // = {1, 2, 3}
+
+// Add a number.
+b.add(9);
+b.size(); // = 4
+b.total(); // = 15
+Box empty;
+```
+
+#### Functions
+
+```cpp
+// Find the smallest number and twice the greatest.
+*least(a); // = 1
+twiceGreatest(a) / 7.0; // ≈ 0.857
+```
+
+### Good to Know
+
+- **Empty list:** `least` gives `nullopt` for it.
+
+### Functions
+
+**Symbols:** *n* is the number of values.
+
+:::functions
+Box b(a)
+- A box with the numbers of `a`
+
+Box empty
+- A box without numbers
+
+b.items
+- The numbers from the smallest to the greatest
+
+b.size()
+- How many numbers the box holds
+@ Q; O(1)
+
+b.add(x)
+- Puts `x` into the box
+@ U; O(1)
+
+b.total()
+- All numbers added up
+@ Q; O(1)
+
+twiceGreatest(a)
+- Twice the greatest number
+
+least(a)
+- The smallest number
+- `nullopt` if `a` is empty
+:::
+
+### Lite Forms
+
+They stand in `001-box_lite.hpp`.
+
+```cpp
+// Double the greatest number.
+twiceGreatestLite(a); // = 6
+```
+
+:::lite
+twiceGreatestLite(a)
+- Uses no helper
+:::
+
+### Copying by Hand
+
+:::copy
+:::
+'''
+REST = '''## Contracts
+
+### Scope
+
+The box, owned by DS99.
+
+### Box
+
+- **Input:** any list.
+- **Result:** the numbers in order.
+
+### twiceGreatest, least
+
+- **No Answer:** `nullopt` for an empty list in `least`.
+
+## Feature-to-Test Map
+
+`001-box_tester.py`, modes quick and full.
+
+| Operation | Test | Oracle |
+|---|---|---|
+| all | `test_box` | a sorted copy |
+
+## Commands and Results
+
+2026-12-23, one machine, g++.
+
+| Run | Result |
+|---|---|
+| full | passed, 1,234 cases |
+
+## Sources
+
+| Source | Use |
+|---|---|
+| none | own work |
+
+## Limits and Handoffs
+
+None.
+
+## History
+
+- 2026-12-01: written.
+- 2026-12-23: Overview.
+'''
+
+
+class Text(unittest.TestCase):
+    def test_formula(self):
+        for bound, want in {
+            'O(n + m * log(m + 1))': 'O(<i>n</i> + <i>m</i> log&nbsp;<i>m</i>)',
+            'O((n + m) * log(n + 1))': 'O((<i>n</i> + <i>m</i>) log&nbsp;<i>n</i>)',
+            'O(n^2)': 'O(<i>n</i><sup>2</sup>)',
+            'O(log(n + m))': 'O(log&nbsp;(<i>n</i> + <i>m</i>))',
+            'O(log(n)^2)': 'O(log<sup>2</sup>&nbsp;<i>n</i>)',
+            'O(alpha(n))': 'O(α(<i>n</i>))',
+            'O(n * sqrt(n))': 'O(<i>n</i> √<i>n</i>)',
+            'O(log(log(max(n, 2))))': 'O(log&nbsp;log&nbsp;max(<i>n</i>, 2))',
+            'O(n * m / w)': 'O(<i>n</i> <i>m</i> / <i>w</i>)',
+            'O(2^(k + 1))': 'O(2<sup><i>k</i> + 1</sup>)',
+            'O(out)': 'O(<i>out</i>)',
+            'O(1)': 'O(1)',
+        }.items():
+            got = O.big_o(bound)
+            self.assertEqual(got, want, bound)
+            self.assertEqual(O.big_o(O.plain(got)), want, 'written twice: ' + bound)
+        self.assertEqual(O.bound_lines('O(log(n + 1)) amortized, O(n^2) for dense g, NA'), ['O(log&nbsp;<i>n</i>)&nbsp;amortized', 'O(<i>n</i><sup>2</sup>) for dense g', 'NA'])
+        self.assertEqual(O.bound_lines('NA'), ['—'])
+        self.assertEqual(O.bound_lines('O(m)', [('m', 'u')]), ['O(<i>u</i>)'])
+        for bad in ('O(n', 'O(n + )', 'O(n n]'):
+            with self.assertRaises(O.Problem):
+                O.big_o(bad)
+
+    def test_cells(self):
+        for text, want in {
+            '`a < b` in O(n * k)': '<code>a &lt; b</code> in O(<i>n</i> <i>k</i>)',
+            'The number *m* + `v`': 'The number <i>m</i> + <code>v</code>',
+            'Use [`Max`](000-monoids.md) here': 'Use <a href="000-monoids.md"><code>Max</code></a> here',
+        }.items():
+            self.assertEqual(O.cell(text), want)
+            self.assertEqual(O.cell(O.plain(want)), want)
+
+    def test_title(self):
+        self.assertEqual([O.title(x) for x in ('PATH SUMS', 'WALKS ON A TREE', 'DSU TREES', 'TWO-POINTER SCANS', '2D RANGES', 'AND SUMS')],
+                         ['Path Sums', 'Walks on a Tree', 'DSU Trees', 'Two-Pointer Scans', '2D Ranges', 'AND Sums'])
+
+    def test_plain_text(self):
+        prose, tables = O.from_text(TEXT)
+        self.assertEqual([n for n, _ in prose], ['', *O.PARTS])
+        self.assertEqual({k: len(v) for k, v in tables.items()}, {'which': 2, 'functions': 8, 'lite': 1, 'copy': 0})
+        self.assertEqual(tables['functions'][3].bound, 'Q; O(1)')
+        for kind, rows in tables.items():
+            if rows:
+                again = O.rows_of('\n'.join(O.text_of(rows, kind).split('\n')[1:-1]), kind)
+                self.assertEqual(O.text_of(again, kind), O.text_of(rows, kind))
+        red = O.rows_of('! f(a)\ng(a)\n- No Lite form\n\nh(a)\n- x\n: int', 'lite')
+        self.assertEqual([(r.calls, r.none, r.type) for r in red], [(['f(a)', 'g(a)'], True, ''), (['h(a)'], False, 'int')])
+        for bad in (':::which\na\n= b', ':::other\na\n:::'):
+            with self.assertRaises(O.Problem):
+                O.from_text(bad)
+
+    def test_align(self):
+        self.assertEqual(O.align('// Note. // = no\nab(1); // = 2\nlonger(3);   // ≈ 0.5\nx;'),
+                         '// Note. // = no\nab(1);        // = 2\nlonger(3);    // ≈ 0.5\nx;')
+
+    def test_types(self):
+        def node(code):
+            return L.Header(code + '\n').root.members[0]
+        for code, want in {
+            'template<class T = pair<int, int>>\n[[nodiscard]] inline constexpr T f(int a) { return a; }': 'T',
+            'const vector<int> &f() { return x; }': 'vector<int>',
+            'template<class T> requires (A<T> && B<T>) lng f(T a) { return a; }': 'lng',
+            'inline auto f(int a) -> pair<int, lng> { return {a, a}; }': 'pair<int, lng>',
+            'inline auto f(int a) { return a; }': '',
+            'void f();': 'void',
+            'inline std::optional<int> f(const vector<int> &a) { return a[0]; }': 'std::optional<int>',
+        }.items():
+            self.assertEqual(O.result_type(node(code)), want, code)
+        self.assertEqual(O.field_type(node('vector<int> a, b;'), 'b'), 'vector<int>')
+        self.assertEqual(O.field_type(node('static constexpr int N = 5;'), 'N'), 'int')
+        self.assertIsNone(O.field_type(node('int a;'), 'b'))
+
+    def test_lost(self):
+        old = '# A\n\n`f` takes 1,234 steps on 2026-12-01, see [x](y.md). `f` again, 7.\n'
+        new = '# A\n\n## Overview\n\n`f` 1,234 7\n\n## Contracts\n\n`f` takes 1,234 steps on 2026-12-01, see [x](y.md).\n'
+        self.assertEqual(O.lost(old, new), [('number 7', 1, 0)])
+        self.assertEqual(O.lost('`find` `find` 2026-12-02', '\n## Contracts\n`find`'), [('date 2026-12-02', 1, 0), ('name find', 2, 1)])
+
+
+class Layout(unittest.TestCase):
+    def test_parse(self):
+        h = L.Header('''#pragma once
+#include <x>
+
+namespace a_detail {
+    struct P { int x = 1; vector<int> v{1, 2}; P(int q) : x{q} {} int f() const { return x; } };
+} // namespace a_detail
+
+// --- FIRST ONES ---
+
+// T: O(1); M: O(1)
+// R: x
+template<class T>
+    requires requires(T t) { t.f(); }
+int g(T t = {}, vector<int> w = {1}) {
+    if (t) { return 1; }
+    return 2;}
+#ifdef __AVX2__
+inline int k() { return 1; }
+#else
+inline int k() { return 2; }
+#endif
+struct S {
+    int a; // guard
+
+    // --- ACCESS ---
+
+    int size() const { return a; }
+
+protected:
+    int hidden() { return 1; }
+};
+''')
+        kinds = [(m.kind, m.name, m.first, m.last) for m in h.root.members]
+        self.assertEqual(kinds, [('ns', 'a_detail', 4, 6), ('function', 'g', 12, 16), ('pp', None, 17, 21), ('type', 'S', 22, 31)])
+        g, s = h.root.members[1], h.root.members[3]
+        self.assertEqual((g.top, h.bound(g), h.comments(g)), (10, 'T: O(1); M: O(1)', ['// T: O(1); M: O(1)', '// R: x']))
+        self.assertEqual([m.name for m in h.root.members[0].members[0].members][-2:], ['P', 'f'])
+        self.assertEqual([m.name for m in s.public()], [None, 'size'])
+        self.assertEqual((h.labels_in(h.root), h.labels_in(s)), ([(8, 'FIRST ONES')], [(25, 'ACCESS')]))
+        self.assertEqual(L.pieces(h)['k'], [[17, 21]])
+        self.assertEqual(L.pieces(h)['a_detail::P'], [[5, 5]])
+
+    def layout(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'x.hpp'
+            p.write_text(text)
+            return L.layout_violations(p, 'x.hpp')
+
+    def file(self, groups=(('FIRST', 'abcd'), ('SECOND', 'efgh')), head='#pragma once\n'):
+        out = head
+        for label, names in groups:
+            out += f'\n\n// --- {label} ---\n' if label else ''
+            out += ''.join(f'\n// T: O(1); M: O(1)\ninline int {n}(int x) {{ return x; }}\n' for n in names)
+        return out
+
+    def test_layout(self):
+        good = self.file()
+        self.assertEqual(self.layout(good), [])
+        self.assertEqual(self.layout(self.file(((None, 'abc'),))), [])
+        self.assertEqual(self.layout('#pragma once\n\nstruct A;\nstruct B;\n\nstruct A {\n    int x;\n};\nusing C = A;\n\nint f(int);\nint f(A);\n'), [])
+
+        def bad(text, *parts):
+            found = self.layout(text)
+            for part in parts:
+                self.assertTrue([m for m in found if part in m], f'{part!r} not in {found}')
+        bad(self.file(((None, 'abcdefgh'),)), 'no group labels')
+        bad(self.file((('ONE', 'abc'),)), 'gets no group labels')
+        bad(good.replace('SECOND', 'FIRST'), 'repeats in its scope')
+        bad(good.replace('SECOND', 'OTHER'), 'does not say')
+        bad(good.replace('SECOND', 'second'), 'capitals')
+        bad(good.replace('SECOND', 'A B C D E'), 'one to four words')
+        bad(good.replace('\n\n\n// --- SECOND', '\n\n// --- SECOND'), '1 blank lines above a label')
+        bad(good.replace('SECOND ---\n\n', 'SECOND ---\n'), 'below a label')
+        bad(good.replace('\n\n// T: O(1); M: O(1)\ninline int b', '\n// T: O(1); M: O(1)\ninline int b'), '0 blank lines above `b`')
+        bad(self.file((('ONE', 'abcdefghijk'),)), 'holds 11')
+        bad(self.file((('ONE', 'abcdefgh'), ('TWO', ''))) + '\n', 'TWO is empty')
+        bad('#pragma once\n\nstruct A {\n    int x;\n};\n\nint f();\n\nusing B = A;\n', '`B` directly follows')
+        bad('#pragma once\n\nstruct A {\n    int x;\n};\n\nusing B = A;\n', 'blank line(s) above `B`')
+        bad('#pragma once\n\ninline int f() { return g(); }\n\ninline int g() { return 1; }\n', '`f` calls `g`')
+        bad('#pragma once\n\nnamespace a_detail {\n    inline int f() { return 1; }\n} // namespace a_detail\n\nint x();\n\ninline int g() { return a_detail::f(); }\n',
+            'directly above `g`')
+        self.assertEqual(self.layout('#pragma once\n\nstruct A {\n    int g() { return 1; }\n};\n\ninline int f(A a) { return a.g(); }\n\ninline int g() { return 1; }\n'), [])
+
+        def struct(groups, fields='    int x;\n', count=None):
+            out = '#pragma once\n\nstruct S {\n' + fields
+            for label, names in groups:
+                out += f'\n    // --- {label} ---\n\n' if label else '\n'
+                out += ''.join(f'    int {n}() const {{ return x; }}\n' for n in names)
+            return out + '};\n'
+        names = [f'm{i}' for i in range(15)]
+        self.assertEqual(self.layout(struct((('ACCESS', names[:5]), ('MUTATION', names[5:9]), ('QUERIES', names[9:])))), [])
+        bad(struct(((None, names),)), '15 public member functions and no group labels')
+        bad(struct((('ACCESS', names[:9]),)), 'gets no group labels')
+        bad(struct((('QUERIES', names[:9]), ('ACCESS', names[9:]))), 'stand in the order')
+        bad(struct((('QUERIES', names),)), 'replaced by task names')
+        bad(struct((('ACCESS', names[:5]), ('SUMS', names[5:8]), ('PATHS', names[8:]))), 'has 10 queries')
+        self.assertEqual(self.layout(struct((('ACCESS', names[:4]), ('SUMS', names[4:7]), ('PATHS', names[7:])))), [])
+        bad(struct((('ACCESS', names[:4]), ('SUMS', names[4:5]), ('PATHS', names[5:]))), 'the group SUMS of `S` holds 1')
+        bad(struct((('ACCESS', names),), fields='').replace('};', '    int late;\n};'), 'stands above the first label')
+        bad(struct((('ACCESS', names),)).replace('\n    // --- ACCESS', '    // --- ACCESS'), '0 blank lines above a label in a struct')
+
+    def test_moved(self):
+        old = '''#pragma once
+namespace a_detail {
+    inline int one() { return 1; }
+    inline int two() { return 2; }
+} // namespace a_detail
+// T: O(1); M: O(1)
+struct S {
+    int a, b;
+    int c;
+    int f() const { return a; }
+    int g() const { return "x"[0]; }
+protected:
+    int h() { return b; }
+};
+inline int u() { return a_detail::one(); }
+inline int v() { return a_detail::two(); }
+'''
+        new = '''#pragma once
+
+namespace a_detail {
+    inline int two() { return 2; }
+
+    inline int one() { return 1; }
+} // namespace a_detail
+
+inline int v() { return a_detail::two(); }
+
+// T: O(1); M: O(1)
+// R: x
+struct S {
+    int a, b;
+    int c;
+
+    // --- QUERIES ---
+
+    int g() const { return "x"[0]; }
+    int f() const { return a; }
+
+protected:
+    int h() { return b; }
+};
+
+
+// --- LAST ---
+
+inline int u() { return a_detail::one(); }
+'''
+        self.assertEqual(L.moved(old, new), [])
+        for a, b, part in (('return 2;', 'return 3;', 'stands 1 time(s) before and 0 after'), ('"x"', '"y"', '"x"'),
+                           ('    int a, b;\n    int c;\n', '    int c;\n    int a, b;\n', 'data members'),
+                           ('protected:\n    int h()', '    int h()', 'S'), ('#pragma once', '#pragma once\n#include <x>', 'preprocessor'),
+                           ('inline int u() { return a_detail::one(); }\n', '', '`inline int u()'), ('struct S {', 'struct S final {', 'S')):
+            self.assertIn(a, new)
+            found = L.moved(old, new.replace(a, b))
+            self.assertTrue([m for m in found if part in m], (a, found))
+
+
+class Documents(unittest.TestCase):
+    """The tool on a library of one header, in a tree of its own with copies of the tools it calls."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory(prefix='cp-overview-test-')
+        r = cls.root = Path(cls.dir.name)
+        for f in ('01-Core/01-template.hpp', '01-Core/02-debug.hpp', '98-Team Notebook/05-dependencies.py', *(
+                str(p.relative_to(ROOT)) for d, g in (('09-Contest Testing', '*.py'), ('96-Local Testing', '*.py')) for p in (ROOT / d).glob(g))):
+            (r / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / f, r / f)
+        d = r / '02-Data Structures'
+        (d / 'Docs').mkdir(parents=True)
+        (d / '001-box.hpp').write_text(BOX)
+        (d / '001-box_lite.hpp').write_text(BOX_LITE)
+        (d / '00-index.md').write_text(INDEX)
+        cls.doc = d / 'Docs/001-box.md'
+        cls.doc.write_text('# 001-box.hpp\n\n' + REST)
+        cls.tool = load(r / '96-Local Testing/09-overview.py', 'overview_fixture')
+        try:
+            cls.tool.index()
+        except cls.tool.Problem as e:
+            cls.tool = None
+            print(f'SKIP: test_fixture: {e}')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def run_tool(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = self.tool.main(list(map(str, args)))
+        return code, out.getvalue()
+
+    def rules(self, text):
+        self.doc.write_text(text)
+        return self.tool.violations(self.doc)
+
+    def test_fixture(self):
+        if self.tool is None:
+            self.skipTest('no libclang')
+        T, doc, header = self.tool, self.doc, self.root / '02-Data Structures/001-box.hpp'
+        code, out = self.run_tool('new', header)
+        self.assertEqual(code, 0, out)
+        for part in ('### Which One to Use', 'Box x', 'x.total()', 'least()', 'twiceGreatestLite()'):
+            self.assertIn(part, out)
+        (self.root / 'plain.txt').write_text(TEXT)
+        code, out = self.run_tool('write', doc, self.root / 'plain.txt')
+        self.assertEqual(code, 0, out)
+        good = doc.read_text()
+        for part in ('<td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td>',
+                     '<td class=time>O(log&nbsp;<i>n</i>)&nbsp;amortized<br><span class="more">O(1)</span></td>',
+                     '<code>b.size()</code><br><code class="more">int</code>', '<code>least(a)</code><br><code class="more">std::optional&lt;int&gt;</code>',
+                     '<th rowspan="6">Box</th>', '<a href="#functions">Functions</a>', '`lng` is `long long`.', '<td class=mid>',
+                     '<li>In <code>box_detail</code>: <code>added</code> <span class="more">7</span>, <code>twice</code> <span class="more">9</span></li>'
+                     '<li><code>twiceGreatest</code> <span class="more">28</span></li>',
+                     'b.total();    // = 15'):
+            self.assertIn(part, good)
+        size = re.search(r'<code>b.size\(\)</code>.*', good)[0]
+        self.assertIn('<td class=time>O(1)<br>', size)
+        self.assertEqual(T.violations(doc), [])
+        code, out = self.run_tool('text', doc)
+        self.assertEqual(T.rows_of(re.search(r':::functions\n(.*?)\n:::', out, re.S)[1], 'functions')[3].bound, 'Q; O(1)')
+        code, _ = self.run_tool('write', doc)
+        self.assertEqual((code, doc.read_text()), (0, good), 'written again from its own text')
+        code, out = self.run_tool('check', doc)
+        self.assertEqual(code, 0, out)
+        self.assertIn('6 of 6 results match', out)
+
+        # each rule, broken alone
+        for a, b, part in (
+                ('A box keeps numbers in order.', 'word ' * 101, 'words, more than 100'),
+                (' Short versions for typing by hand are under [Lite Forms](#lite-forms).', '', 'the summary ends with'),
+                ('### Good to Know', '### Good to Hear', 'the parts are'),
+                ('**Empty list:**', '**What an empty list gives:**', 'bold topic'),
+                ('- **Empty list:** `least` gives `nullopt` for it.', '- **Empty:** x.\n' * 9, 'more than eight'),
+                ('gives `nullopt` for it.', 'gives `nullopt` for it; so check.', 'semicolon'),
+                ('gives `nullopt` for it.', 'gives ' + 'very ' * 25 + 'much.', 'more than 25'),
+                ('// Add a number.\n', '', 'starts with its note'),
+                ('// Add a number.', '// add a number', 'full sentences'),
+                ('Box empty;\n', 'Box empty;' + '\nb.size();' * 25 + '\n', 'more than 30'),
+                ('b.add(9);', 'b.add(9); // adds', 'only a result'),
+                ('b.add(9);', 'b.items.push_back(9);', 'no example calls `add`'),
+                ('#### Functions', '#### Others', 'the examples stand under'),
+                ('Puts <code>x</code> into the box', 'Puts <code>x</code> into the box.', 'full stop'),
+                ('Puts <code>x</code> into the box', 'P' * 89, '89 characters'),
+                ('Puts <code>x</code> into the box', 'puts it', 'starts with a capital'),
+                ('Puts <code>x</code> into the box', 'The same as above', 'points at another row'),
+                ('How many numbers the box holds', 'All numbers added up', 'starts with "Use it"'),
+                ('<span class="more">28</span>', '<span class="more">29</span>', 'old line numbers'),
+                ('<th rowspan="6">Box</th>', '<th rowspan="6">Boxes</th>', 'not what the tool writes'),
+                ('b.size()</code><br>', 'b.length()</code><br>', 'no public `Box::length`'),
+                ('b.size()</code><br>', 'b.size(1)</code><br>', '1 argument(s)'),
+                ('<a href="#box">Box</a>', '<a href="#boxes">Boxes</a>', 'links `Boxes`')):
+            self.assertIn(a, good)
+            found = self.rules(good.replace(a, b, 1))
+            self.assertTrue([m for m in found if part in m], (a, b, found))
+        row = re.search(r'<tr[^>]*><td><code>b.total\(\)</code>.*\n', good)[0]
+        found = self.rules(good.replace(row, '').replace('rowspan="6"', 'rowspan="5"'))
+        self.assertTrue([m for m in found if 'no row for `Box::total`' in m], found)
+
+        # the checks that compile
+        doc.write_text(good.replace('// = 15', '// = 16').replace('≈ 0.857', '≈ 0.958'))
+        code, out = self.run_tool('check', doc)
+        self.assertIn('b.total() gives 15, the document says 16', out)
+        self.assertIn('the document says about 0.958', out)
+        doc.write_text(good.replace('// Find the smallest number and twice', 'int c = b.none();\n// Find the smallest number and twice'))
+        self.assertIn('the examples do not compile', self.run_tool('check', doc)[1])
+        pieces = [('02-Data Structures/001-box.hpp', q) for q in ('box_detail::twice', 'twiceGreatest')]
+        self.assertIn('added', T.copy_error('twiceGreatest', pieces[0][0], pieces, str(self.root)) or '')
+
+        # an edit above shifts the lines, and a changed body makes its row stale
+        doc.write_text(good)
+        header.write_text(BOX.replace('// S: O(n', '// N: a note\n// S: O(n').replace('0LL', '0'))
+        self.assertTrue([m for m in T.violations(doc) if 'old line numbers' in m])
+        with mock.patch.object(T, 'index', side_effect=AssertionError('no libclang')):
+            code, out = self.run_tool('lines')
+        self.assertEqual((code, out.strip()), (0, 'renumbered 02-Data Structures/Docs/001-box.md'))
+        doc.write_text(good)
+        with mock.patch.object(T, 'ROOT', self.root / 'elsewhere'):
+            self.assertEqual(self.run_tool('lines', self.root)[1].strip(), out.strip(), 'the documents of another checkout')
+        self.assertIn('<code>twiceGreatest</code> <span class="more">29</span>', doc.read_text())
+        out = self.run_tool('check', doc)[1]
+        self.assertIn('`b.total()` changed since its row was written', out)
+        self.assertNotIn('`least(a)` changed', out)
+        self.assertEqual(self.run_tool('confirm', doc)[0], 0)
+        self.assertEqual(self.run_tool('check', doc)[0], 0)
+        header.write_text(BOX)
+        doc.write_text(good)
+
+        # the one-pass test
+        planted = self.root / 'planted.json'
+        planted.write_text(json.dumps([['A box keeps numbers in order.', 'A box keeps numbers in florp.']]))
+        there = self.root / 'reader'
+        self.assertEqual(self.run_tool('read', 'cut', doc, there, planted)[0], 0)
+        first = self.run_tool('read', 'next', there)[1]
+        self.assertIn('florp', first)
+        self.assertNotIn('Add up many numbers', first)
+        with mock.patch('sys.stdin', io.StringIO('nothing')):
+            self.assertIn('No answer yet for [1]', self.run_tool('read', 'next', there)[1])
+        self.assertIn('Read all parts first', self.run_tool('read', 'page', there)[1])
+        with mock.patch('sys.stdin', io.StringIO('(1) CLEAR: it keeps numbers')):
+            self.assertIn('Add up many numbers | b.total() | Box', self.run_tool('read', 'next', there)[1])
+        self.assertIn('(1) CLEAR: it keeps numbers', (there / 'answers.md').read_text())
+
+    def test_reference(self):
+        if self.tool is None:
+            self.skipTest('no libclang')
+        T = self.tool
+        good = '# 001-box.hpp\n\n' + REST
+        with mock.patch.object(T, 'rule_violations', return_value=[]):
+            self.assertEqual(self.rules(good), [])
+            for a, b, part in (
+                    ('## Sources', '## Provenance', 'the sections are'), ('### Scope\n', '### Range\n', '`### Scope` is the first'),
+                    ('### Scope', 'Text.\n\n### Scope', 'text stands under Contracts'),
+                    ('- **Input:** any list.\n- **Result:** the numbers in order.', '- **Result:** the numbers in order.\n- **Input:** any list.', 'stand once each'),
+                    ('- **Input:** any list.', '- **Domain:** any list.', 'each item starts with'), ('- **Input:** any list.', 'Any list.', 'each item starts with'),
+                    ('### twiceGreatest, least\n', '### Printing\n\nx\n\n### least\n', 'Contracts holds the rules'),
+                    ('any list.', 'word ' * 101, 'more than 100'), ('| Operation | Test | Oracle |', '| Operation | Check | Oracle |', 'holds one table'),
+                    ('None.', 'Nothing is open.', 'or the word `None.`'), ('- 2026-12-01: written.', '- written.', 'starts with its date'),
+                    ('- 2026-12-01: written.', '- 2026-12-31: written.', 'oldest date')):
+                self.assertIn(a, good)
+                found = self.rules(good.replace(a, b, 1))
+                self.assertTrue([m for m in found if part in m], (a, found))
+            swapped = good.replace('### Box\n', '### X\n').replace('### twiceGreatest, least\n', '### Box\n').replace('### X\n', '### twiceGreatest, least\n')
+            self.assertTrue([m for m in self.rules(swapped) if 'order of the header' in m])
+            marks = good.replace('## Sources', '## Benchmarks\n\n### Is it fast?\n\nYes.\n\n## Sources')
+            self.assertTrue([m for m in self.rules(marks) if 'Conclusion' in m])
+            self.assertEqual(self.rules(marks.replace('Yes.', '**Conclusion:** yes.')), [])
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument('--mode', choices=['quick', 'full', 'stress'], default=os.environ.get('CP_TEST_MODE', 'full'), help='every mode runs every test')
+    p.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '1')), help='unused: no test is random')
+    p.parse_args()
+    sys.exit(not unittest.main(argv=[sys.argv[0]], exit=False).result.wasSuccessful())

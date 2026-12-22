@@ -68,7 +68,8 @@ _00_memory_cap.ensure()
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "98-Team Notebook" / "06-site.py"
-SCRIPTS = ("98-Team Notebook/06-site.py", "98-Team Notebook/_06_markdown.py", "98-Team Notebook/05-dependencies.py", "00-Guidelines/13-Plan/plan.py")
+SCRIPTS = ("98-Team Notebook/06-site.py", "98-Team Notebook/_06_markdown.py", "98-Team Notebook/05-dependencies.py",
+           "98-Team Notebook/07-overview.css", "00-Guidelines/13-Plan/plan.py", "09-Contest Testing/_11_search.py")
 ARTICLES = "98-Team Notebook/Articles"
 REPO = "https://github.com/u/r"
 GRAB = "09-Contest Testing/10-grab.py"
@@ -290,7 +291,7 @@ def span(text: str) -> str:
 
 def layout(root: Path, targets: list[str], folders: list[str]) -> dict[str, tuple[str, list[tuple[int, int]]]]:
     """Repository document -> (site page, line ranges copied there) for every document a page copies: each existing
-    header's article body and evidence document (its non-empty Contracts, Limits and Handoffs and Sources sections; no
+    header's article body and evidence document (its non-empty Overview, Contracts, Limits and Handoffs and Sources sections; no
     ranges when nothing or no file is there), and each folder's notes and folder-article body."""
     out = {}
 
@@ -305,7 +306,7 @@ def layout(root: Path, targets: list[str], folders: list[str]) -> dict[str, tupl
         document(f"{ARTICLES}/{f}/{name}.md", page, True)
         found = own_sections(ev.read_text(encoding="utf-8")) if ev.is_file() else {}
         out[f"{f}/Docs/{name}.md"] = (page, [(a, a + s.count("\n") + 1) for title, (a, s) in found.items()
-                                             if title in SECTION_TITLES and s != f"## {title}"])
+                                             if title in (*SECTION_TITLES, "Overview") and s != f"## {title}"])
     for f in folders:
         document(f"{f}/Docs/00-notes.md", f"{fslug(f)}/notes.md", False)
         document(f"{ARTICLES}/{f}/00-index.md", f"{fslug(f)}/index.md", True)
@@ -515,12 +516,13 @@ def online() -> bool:
 
 
 def pythons() -> dict[str, str]:
-    """Bare venv Pythons, created once per run: `bare` (no packages), `good` (stub zensical, material and pymdownx
-    packages) and `material` (stub material only)."""
+    """Bare venv Pythons, created once per run: `bare` (no packages), `good` (stub zensical, material, pymdownx
+    and pygments packages), `plain` (`good` without pygments) and `material` (stub material only)."""
     if not _VENVS:
         temp = tempfile.TemporaryDirectory(prefix="site-venvs-")
         out = {}
-        for name, mods in (("bare", ()), ("good", ("zensical", "material", "pymdownx")), ("material", ("material",))):
+        for name, mods in (("bare", ()), ("good", ("zensical", "material", "pymdownx", "pygments")),
+                           ("plain", ("zensical", "material", "pymdownx")), ("material", ("material",))):
             env = Path(temp.name) / name
             subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(env)], check=True, capture_output=True)
             py = env / "bin" / "python"
@@ -714,7 +716,7 @@ class Attrs(HTMLParser):
 
 
 def fake_engines(bin: Path, **kinds: str | None) -> Path:
-    """bin/<engine> fake scripts by kind: `bare`, `good` or `material` (`#!` names that venv's Python), `sh` (a
+    """bin/<engine> fake scripts by kind: `bare`, `good`, `plain` or `material` (`#!` names that venv's Python), `sh` (a
     non-Python `#!`), `env` (`#!/usr/bin/env python`, bin/python running the good venv), `noexec` (good but not
     executable), `gone` (its `#!` Python does not exist), `long` or `longbare` (pip's `#!/bin/sh` launcher of the good or
     bare venv); None or absent: no such engine. Running one only creates bin/ran."""
@@ -880,6 +882,64 @@ def fixture(root: Path) -> None:
         f"{ARTICLES}/02-Data Structures/001-dsu.md": ARTICLE,
     })
     (root.parent / "outside.md").write_text("# outside\n")
+
+
+def converted(root: Path) -> None:
+    """Gives the fixture's 001-point.hpp a document in the shape of 02-structure.md, Overview."""
+    write(root, {"03-Geometry/Docs/001-point.md": """# 001-point.hpp
+
+## Overview
+
+A `Point` in the plane. It has [two](001-point.md#rows) numbers.
+
+### Rows
+
+- a
+  - b
+    - c
+
+      ```cpp
+      x;
+      ```
+
+- d
+
+1. one
+   - two
+
+### Functions
+
+<table class="overview">
+<tr><th>Call</th><th>Gives</th></tr>
+<tr data-seen="0"><td><code>dot(a, b)</code></td><td><a href="#rows-1">Rows</a> of <a href="../../02-Data%20Structures/001-dsu.hpp"><code>DSU</code></a></td></tr>
+<tr><td>x</td><td><a href="../../96-Local%20Testing/02-Data%20Structures/001-dsu_tester.py">tester</a> and <a href="../none.hpp">gone</a></td></tr>
+</table>
+
+### Copying by Hand
+
+<details>
+<summary>Show the List</summary>
+
+<table class="overview">
+<tr><td># no heading</td></tr>
+</table>
+
+</details>
+
+### Rows
+
+After the folded list.
+
+## Contracts
+
+### Scope
+
+See [the rows](#rows-1).
+
+## Aliases
+
+点, dot product.
+"""})
 
 
 PAGES = {"01-Core/01-template.hpp": "01-core/01-template.md", "01-Core/03-barrett.hpp": "01-core/03-barrett.md",
@@ -1622,7 +1682,8 @@ class Fixture(Base):
                 f" · [source]({gh('02-Data Structures/001-dsu.hpp')}) · [evidence]({gh('02-Data Structures/Docs/001-dsu.md')})"
                 if repo else "")
             self.assertTrue(page.startswith(f'# 001-dsu.hpp\n\n{facts}\n\n```cpp\n#include "02-Data Structures/001-dsu.hpp"\n'
-                                            "```\n\n## Overview\n\nUnion by size"), page[:600])
+                                            "```\n\nCopy a name with everything it needs:\n\n```bash\npython3 '09-Contest Testing/10-grab.py' DSU\n```\n\n"
+                                            "## Overview\n\nUnion by size"), page[:600])
             self.assertNotIn("DSU article title", page)
             self.assertIn("\n\n## Operations\n\n- DSU: findSet, uniteSets\n- groups (sorted; stable)\n- makeSet\n\n## Contracts", page)
             literal = ["`[code](../001-dsu.hpp)`", "``[two](../001-dsu.hpp) ` tick``", "[fenced](../001-dsu.hpp)",
@@ -1649,7 +1710,7 @@ class Fixture(Base):
             self.assertEqual(heading_ids(self.pages()["02-data-structures/001-dsu.md"]), want)
             tests = ["96-Local Testing/02-Data Structures/001-dsu_tester.cpp", "96-Local Testing/02-Data Structures/001-dsu_tester.py"]
             self.assertIn("## Tests\n\n" + "\n".join(f"- [`{t}`]({gh(t)})" if repo else f"- `{t}`" for t in tests) + "\n\n", page)
-            self.assertTrue(page.endswith('## Source\n\n??? abstract "001-dsu.hpp, 3 lines"\n\n    ```cpp\n    #pragma once\n'
+            self.assertTrue(page.endswith('## Source\n\n??? abstract "001-dsu.hpp, 3 lines"\n\n    ```cpp linenums="1"\n    #pragma once\n'
                                           '    #include "../01-Core/01-template.hpp"\n    struct DSU {};\n    ```\n'), page[-300:])
             self.assertIn("\n\n## Limits and Handoffs\n\n- Recursion-free; ", page)
             self.assertIn("\n\n## Sources\n\n- [KACTL]", page)
@@ -1662,9 +1723,26 @@ class Fixture(Base):
                                         "\n\n## Operations\n\n- readInts\n- Fast: read, write\n\n## Contracts\n\n- readInts "
                                         "returns [ints](01-x.md).\n\n## Source\n\n"), page)
         self.assertNotIn("#include", page)
-        self.assertTrue(page.endswith('??? abstract "01-x.py, 7 lines"\n\n    `````python\n    DOC = """\n    ````\n    """\n'
+        self.assertTrue(page.endswith('??? abstract "01-x.py, 7 lines"\n\n    `````python linenums="1"\n    DOC = """\n    ````\n    """\n'
                                       '\n\n    def readInts():\n        return 1\n    `````\n'), page[-300:])
         self.assertEqual(count_lines(self.root / "08-Python/01-x.py"), 7)
+
+    def test_converted_page(self):
+        """A header whose document opens with an Overview: it leads the page and replaces the lists of operations and bounds, the
+        links of its tables are rewritten, the search words show, and the folder page has its first sentence."""
+        converted(self.root)
+        _, files = self.site()
+        page = files["docs/03-geometry/001-point.md"]
+        self.assertEqual(h2(page), ["Overview", "Contracts", "Dependencies", "Aliases", "Source"])
+        self.assertIn("\n\n## Aliases\n\n点, dot product.\n\n## Source\n", page)
+        self.assertIn('<a href="001-point.html#rows-1">Rows</a>', page)
+        self.assertIn('<a href="../02-data-structures/001-dsu.html"><code>DSU</code></a>', page)
+        self.assertIn(f'<a href="{REPO}/blob/master/96-Local%20Testing/02-Data%20Structures/001-dsu_tester.py">tester</a> and gone', page)
+        self.assertIn("- a\n    - b\n        - c\n\n            ```cpp\n            x;\n            ```\n\n- d\n", page)
+        self.assertIn("\n1. one\n    - two\n", page)
+        self.assertIn("| Header | What It Does | Tier | Operations | Status |\n|---|---|---|---|---|\n| [`001-point.hpp`](001-point.md) | A `Point` in "
+                      "the plane. | Basic | Point: dot; cross | verified |", files["docs/03-geometry/index.md"])
+        self.assertNotIn("Copy a name", files["docs/01-core/01-template.md"], "grab leaves out its names")
 
     def test_header_section_order(self):
         _, files = self.site()
@@ -1734,7 +1812,8 @@ class Fixture(Base):
             _, files = self.site(repo)
             md = {"index.md", *(f"{fslug(f)}/index.md" for f in ("01-Core", "02-Data Structures", "03-Geometry", "08-Python")),
                   *NOTES.values(), *PAGES.values()}
-            self.assertEqual(set(files), {"mkdocs.yml", "docs/javascripts/mathjax.js", *("docs/" + p for p in md)})
+            self.assertEqual(set(files), {"mkdocs.yml", "docs/javascripts/mathjax.js", "docs/stylesheets/theme.css", "docs/stylesheets/overview.css",
+                                          *("docs/" + p for p in md)})
             self.assertIn("MathJax", files["docs/javascripts/mathjax.js"])
             data = parse_yaml(files["mkdocs.yml"])
             if data is None:
@@ -1764,6 +1843,8 @@ class Fixture(Base):
             self.assertEqual(ext["pymdownx.superfences"]["pymdownx.superfences"]["custom_fences"][0]["format"],
                              {"tag": "name:pymdownx.superfences.fence_code_format", "value": ""})
             self.assertIn("javascripts/mathjax.js", data["extra_javascript"])
+            self.assertEqual(data["extra_css"], ["stylesheets/theme.css", "stylesheets/overview.css"])
+            self.assertEqual({(x["primary"], x["accent"]) for x in data["theme"]["palette"]}, {("custom", "custom")})
             self.assertEqual(data["plugins"], ["search", "offline", "privacy"])
 
     def test_files_orphan_articles(self):
@@ -1901,13 +1982,15 @@ class Cli(Base):
                 ("good", "good", ["serve"], "zensical", ["serve", "-f", yml, "--dev-addr", "127.0.0.1:8000"], 0),
                 ("good", "good", ["serve", "--engine", "mkdocs", "--port", "8123"], "mkdocs",
                  ["serve", "-f", yml, "--dev-addr", "127.0.0.1:8123"], 0),
+                ("plain", "good", ["build"], "zensical", ["build", "-f", yml, "--strict"], 0),
                 ("good", None, ["serve", "--port", "9"], "zensical", ["serve", "-f", yml, "--dev-addr", "127.0.0.1:9"], 0)]):
             with self.subTest(zensical=zs, mkdocs=ms, argv=argv):
                 bin = fake_engines(self.base / f"bin{k}", zensical=zs, mkdocs=ms)
                 got, out, err, calls = self.run_fake(bin, rc, *argv)
                 exe = str(bin / used)
                 self.assertEqual((got, err, calls), (rc, "", [([exe, *want], self.mod.SITE)]))
-                self.assertEqual(out, f"Generated {n} pages in {self.mod.SITE}\nUsing {used} ({exe})\n")
+                self.assertEqual(out, f"Generated {n} pages in {self.mod.SITE}\nUsing {used} ({exe})\n"
+                                 + self.mod.NO_COLOURS * (zs == "plain"))
                 self.assertFalse((bin / "ran").exists(), "an engine ran outside the patched call")
 
     def test_cli_interrupt(self):
@@ -1929,7 +2012,7 @@ class Cli(Base):
                     raise KeyboardInterrupt
                 return subprocess.CompletedProcess(cmd, rc)
             return real(cmd, *a, **k)
-        with patch.dict(os.environ, {"PATH": str(bin)}), patch.object(self.mod.subprocess, "run", run):
+        with patch.dict(os.environ, {"PATH": str(bin), "PYTHONPATH": ""}), patch.object(self.mod.subprocess, "run", run):
             got, out, err = self.main(*argv)
         return got, out, err, calls
 
@@ -2020,6 +2103,8 @@ class Build(Base):
         return out
 
     def test_build_fixture_strict(self):
+        converted(self.root)
+
         def check(name, exe):
             out = self.generated()
             r = build(exe, out)
@@ -2032,6 +2117,15 @@ class Build(Base):
                 self.assertEqual('class="mermaid"' in (out / f"html/{f}/index.html").read_text(), chart, f)
             self.assertTrue((out / "html" / SEARCH[name]).is_file(), SEARCH[name])
             self.assertIn('class="arithmatex"', (out / "html/02-data-structures/001-dsu.html").read_text())
+            point = (out / "html/03-geometry/001-point.html").read_text()
+            for f in (out / "html").rglob("*.html"):  # an engine rewrites Markdown links only, and checks no other
+                self.assertNotRegex(f.read_text(), r'href="[^":]*\.md["#]', f)
+            for part in ('<table class="overview">', "<summary>Show the List</summary>", 'id="rows-1"', 'href="001-point.html#rows-1"'):
+                self.assertIn(part, point)
+            if (py := shebang(exe)) and subprocess.run([*py, "-c", "import pygments"], capture_output=True).returncode:
+                print(f"SKIP: line numbers and colours of code ({exe}: its Python lacks Pygments)")
+            else:
+                self.assertIn('class="linenos"', point)
             self.assertFalse((self.root / ".cache").exists() or (self.root.parent / ".cache").exists(), "cache outside out")
         self.per_engine(check)
 
@@ -2151,11 +2245,19 @@ class Repository(Base):
             else:
                 self.assertNotIn("## Include Chart", text, f)
 
+    @staticmethod
+    def overview(t):
+        ev = ROOT / t.split("/")[0] / "Docs" / f"{pname(t)}.md"
+        return ev.is_file() and "\n## Overview\n" in ev.read_text(encoding="utf-8")
+
     def test_repo_operations(self):
         """Each page's Operations bullets, joined by `;`, give back its row's Operations cell (no item lost or merged)."""
         for t, (cells, _) in SITE.PLAN.inventories(ROOT).items():
             if (ROOT / t).is_file():
                 with self.subTest(target=t):
+                    if self.overview(t):
+                        self.assertNotIn("\n## Operations\n", self.pages[self.page(t)])
+                        continue
                     block = readable(self.pages[self.page(t)]).split("\n## Operations\n\n", 1)[1].split("\n\n", 1)[0]
                     bullets = [l[2:] for l in block.split("\n")]
                     self.assertTrue(all(l.startswith("- ") for l in block.split("\n")) and all(bullets), block)
@@ -2174,7 +2276,7 @@ class Repository(Base):
             if not (ROOT / t).is_file() or not ev.is_file():
                 continue
             page, found = self.pages[self.page(t)], own_sections(ev.read_text(encoding="utf-8"))
-            for title in SECTION_TITLES:
+            for title in (*SECTION_TITLES, *(["Overview"] if "Overview" in found else [])):
                 with self.subTest(target=t, section=title):
                     if title in found and found[title][1] != f"## {title}":  # copied whole, from its heading line
                         text = found[title][1]
@@ -2214,7 +2316,7 @@ class Repository(Base):
             if (ROOT / t).is_file():
                 with self.subTest(target=t):
                     page = self.pages[self.page(t)]
-                    want = bounds((ROOT / t).read_text(encoding="utf-8")) if t.endswith(".hpp") else []
+                    want = bounds((ROOT / t).read_text(encoding="utf-8")) if t.endswith(".hpp") and not self.overview(t) else []
                     got = own_sections(readable(page)).get("Complexity")
                     for d, _ in want:  # none is cut inside its brackets by a brace, a `;` or the 11 lines read
                         plain = re.sub(r"operator\s*[<>=]+|->|<<|<=>|<=|>=", "", d)

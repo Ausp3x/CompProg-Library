@@ -3254,7 +3254,8 @@ class Synthetic(Base):
         branch or uncommitted, needs a `Coverage run` line naming its current blob and no `Mutation sample` line (user decision
         2026-12-21); a Lite form needs the `lite blob` line of its header's document (a header line does not count for it),
         aggregates are left out, another blob's line is stale, and a header's `Machine code` line of its current blob
-        (identical or printing only, not another verdict) against a recorded base blob stands for it."""
+        (identical or printing only, not another verdict) against a recorded base blob stands for it; a Lite form takes the
+        `lite blob` lines alone."""
         head = 'Coverage records of changed headers'
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
         self.gaps('ST01', role='maintainer', branch='feature')
@@ -3299,6 +3300,15 @@ class Synthetic(Base):
         self.assertEqual(facts(), [stale(m)],
                          'a Machine code line of the current blob, identical or printing only, against a recorded base blob stands for the record; '
                          'one of another verdict or against an unrecorded base does not')
+        old = blob(lite)
+        (self.root / lite).write_text('// moved\n')
+        line = lambda kind: f'Machine code (2026-12-23, {kind} blob `{blob(lite)}`, base blob `{old}`): identical against abc, 2 builds\n'
+        for kind, want in (('header', [stale(m), stale(lite).replace('(header blob', '(lite blob')]), ('lite', [stale(m)])):
+            text = doc(lite).read_text()
+            doc(lite).write_text(text + line(kind))
+            self.gaps('ST01', role='maintainer')
+            self.assertEqual(facts(), want, kind)
+            doc(lite).write_text(text)
 
     def test_gaps_sweep_rows(self):
         """gaps.py sweep_rows on a synthetic duplicates.md: a package's own section whole (table header and rule rows apart), of

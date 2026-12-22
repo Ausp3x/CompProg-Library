@@ -29,7 +29,10 @@ a copy of the tree with the compiler replaced by this script (`cxx`): each compi
 `changed` digests it, plus the sanitizers' location records and frame descriptions without their line numbers, debug
 options dropped, and leaves an object or a program that exits 0 printing nothing, so no test runs; a job of the tester that
 fails on that output ends alone (`HARNESS`). It prints IDENTICAL or DIFFER per build with the differing functions, and exits
-1 on a difference, a build made on one side only, or a tester that did not run to its end.
+1 on a difference, a build made on one side only, or a tester that did not run to its end. With --moved it first holds the
+header and its Lite form to the block check (_00_layout.moved: the same declarations with the same code, whatever their
+order, spacing, labels and comments) and builds nothing when a block differs. The `Machine code` lines, one for the header
+and one for a Lite form both sides have, belong in the evidence document.
 show <log.json> prints the summary of a recorded run again; triage <log.json> groups its losing rows into families of
 operation and class of type and, with --previous, names the rows new, gone and grown since the gate before.
 changed <rig.cpp> --since <directory or git ref> names what a gate after a round must time again (05-testing.md, Benchmarks,
@@ -69,6 +72,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _00_memory_cap
 import _00_memory_gate
+import _00_layout
 from _00_cpp_test_runner import HEAVY_MB, Builder, cpp_tokens, fail_fast, ready
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -689,6 +693,14 @@ def export_tree(ref, tree, folders):
         files.extractall(tree, filter='data')
 
 
+def blocks_moved(base, path):
+    """_00_layout.moved between a header at a git ref and in the working tree; a file on one side only is a finding."""
+    old = subprocess.run(['git', 'show', f'{base}:{path.relative_to(ROOT).as_posix()}'], cwd=ROOT, capture_output=True, text=True)
+    if old.returncode or not path.is_file():
+        return [] if old.returncode and not path.is_file() else ['on one side only']
+    return _00_layout.moved(old.stdout, path.read_text())
+
+
 def same(a):
     """Compare every build of the header's tester and the rig's judged builds between --base and the working tree; with
     --printing, the tester of --base on both sides, printing code allowed to differ."""
@@ -701,12 +713,21 @@ def same(a):
         raise Failure(f'missing tool: {compiler} (/setup-check prints the install commands)')
     scripts = [tester, *(ROOT / s for s in a.also)]
     given = Path(a.base).is_dir()
+    form = header.with_name(f'{stem}_lite.hpp')
     if not header.is_file() or header.parent.parent != ROOT or not re.match(r'0[1-7]-', folder) or any(not s.is_file() or not s.is_relative_to(ROOT) for s in scripts):
         raise Failure(f'same {a.header}: needs a library header and its tester ({", ".join(str(s.relative_to(ROOT)) if s.is_relative_to(ROOT) else str(s) for s in scripts)})')
     if given and (folder != CORE or a.printing):
         raise Failure('same: a directory --base holds 01-Core headers, for an 01-Core header without --printing; give a git ref')
+    if a.moved and (given or a.printing):
+        raise Failure('same --moved: give a git ref as --base, without --printing')
     if a.rig not in (None, 'none') and not rig.is_file():
         raise Failure(f'same: no rig {a.rig}')
+    if a.moved:
+        found = [f'{f.name}: {x}' for f in (header, form) for x in blocks_moved(a.base, f)]
+        print('\n'.join([f'moved: DIFFERENT, {len(found)} findings against {a.base}', *(f'    {x}' for x in found)] if found else
+                        [f'moved: the same blocks as {a.base}']), flush=True)
+        if found:
+            return 1
     rig = rig if rig and rig.is_file() and folder == CORE else None
     version = subprocess.run([*shlex.split(compiler), '-dumpfullversion'], capture_output=True, text=True).stdout.strip()
     folders = [d.name for d in ROOT.iterdir() if d.is_dir() and re.match(r'0[1-7]-', d.name)]
@@ -753,9 +774,11 @@ def same(a):
     print(f'same: {verdict}, {bad} of {builds} builds differ, {functions} functions identical, {shown} printing functions differ, {compiler} {version}, base {commit}, '
           f'header blob {own}' + (f', header blobs {blobs}' if blobs else ''))
     if verdict in ('IDENTICAL', 'PRINTING ONLY') and not given:
-        was = git('rev-parse', f'{a.base}:{header.relative_to(ROOT).as_posix()}').strip()[:12]
-        print(f'Machine code ({datetime.date.today().isoformat()}, header blob `{own}`, base blob `{was}`): {verdict.lower()} against {commit}, {builds} builds, '
-              f'{functions} functions identical, {shown} printing functions differ, {compiler} {version}{" -fno-inline" if a.printing else ""}')
+        for kind, f in (('header', header), ('lite', form)):
+            was = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', f'{a.base}:{f.relative_to(ROOT).as_posix()}'], cwd=ROOT, capture_output=True, text=True).stdout[:12]
+            if was and f.is_file() and (kind == 'header' or not a.printing):
+                print(f'Machine code ({datetime.date.today().isoformat()}, {kind} blob `{git("hash-object", str(f)).strip()[:12]}`, base blob `{was}`): {verdict.lower()} against {commit}, {builds} builds, '
+                      f'{functions} functions identical, {shown} printing functions differ, {compiler} {version}{" -fno-inline" if a.printing else ""}')
     return 1 if verdict not in ('IDENTICAL', 'PRINTING ONLY') else 0
 
 
@@ -960,6 +983,7 @@ def options():
     m = sub.add_parser('same')
     m.add_argument('header', help='the library header, such as 01-Core/07-modint.hpp')
     m.add_argument('--printing', action='store_true', help='the tester of --base (a git ref) on both sides, every compile with -fno-inline, printing code (stream <<, debugView and what only they call) allowed to differ')
+    m.add_argument('--moved', action='store_true', help='first hold the header and its Lite form to the block check: only order, spacing, labels and comments may differ')
     m.add_argument('--base', default='HEAD', help='the previous header: a git ref (default HEAD) or a directory of 01-Core headers, laid over the working tree\'s')
     m.add_argument('--mode', default='full', help='the tester\'s mode (default full: its sanitized builds too)')
     m.add_argument('--tester', help='the tester, from the tree root (default 96-Local Testing/<folder>/<header stem>_tester.py)')
@@ -982,7 +1006,7 @@ def variant():
     scopes of their own, whatever the sides)."""
     a = options()
     if a.command == 'same':
-        return f'same {a.header} --compilers {a.compilers} --mode {a.mode}{" --printing" if a.printing else ""}'
+        return f'same {a.header} --compilers {a.compilers} --mode {a.mode}{" --printing" if a.printing else ""}{" --moved" if a.moved else ""}'
     rig = a.rig.resolve()
     return f"{rig.relative_to(ROOT) if rig.is_relative_to(ROOT) else rig} --compilers {a.compilers}{' --gate' if getattr(a, 'gate', False) else ''}{' changed' if a.command == 'changed' else ''}"
 

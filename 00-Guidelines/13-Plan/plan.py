@@ -675,13 +675,13 @@ def core_full(target):
     return bool(re.fullmatch(r'01-Core/\d{2,3}-[^/]+\.hpp', target)) and not re.search(r'(mini|_lite)\.hpp$', target) and target not in NO_SWEEP
 
 
-MACHINE = re.compile(r'Machine code \(\d{4}-\d\d-\d\d, header blob `([0-9a-f]{12})`, base blob `([0-9a-f]{12})`\): (identical|printing only) against ')
+MACHINE = re.compile(r'Machine code \(\d{4}-\d\d-\d\d, (header|lite) blob `([0-9a-f]{12})`, base blob `([0-9a-f]{12})`\): (identical|printing only) against ')
 
 
-def alike(text, blobs, verdicts=('identical', 'printing only')):
-    """blobs and each header blob an evidence text's `Machine code` line of one of the verdicts (06-compare.py same) proves
+def alike(text, blobs, verdicts=('identical', 'printing only'), kind='header'):
+    """blobs and each blob of the header (kind `lite`: of its Lite form) an evidence text's `Machine code` line of one of the verdicts (06-compare.py same) proves
     alike to one of them, transitively: the blobs a record of the blobs given stands for (05-testing.md, Coverage)."""
-    found, pairs = set(blobs), [(x, y) for x, y, v in MACHINE.findall(text) if v in verdicts]
+    found, pairs = set(blobs), [(x, y) for k, x, y, v in MACHINE.findall(text) if k == kind and v in verdicts]
     while more := {x for x, y in pairs if y in found} - found:
         found |= more
     return found
@@ -938,6 +938,8 @@ def show(root, ident):
     legacy = [x for t in every for x in legacy_for(root, t)]
     out += ['Tests:' if tests else 'Tests: none'] + ['- `' + x + '`' for x in tests]
     out += ['Docs:' if docs else 'Docs: none' + ('' if p.get('command') else ' (create Docs/<NN-name>.md)')] + ['- `' + x + '`' for x in docs]
+    if any('\n## Overview\n' in (root / d).read_text(encoding='utf-8') for d in docs):  # 02-structure.md, Header Documents
+        out.append("  read each from its Contracts on: sed -n '/^## Contracts/,$p' '<doc>'")
     if legacy:
         out += ['Legacy:'] + ['- ' + x for x in dict.fromkeys(legacy)]
     out += ['', 'Evidence: ' + (' '.join(link(e) for e in p['evidence']) or 'none')]

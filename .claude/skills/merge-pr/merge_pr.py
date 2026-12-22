@@ -17,9 +17,10 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N [--fresh] | run 
             worktree seen through a throwaway overlay, a private /tmp) inside a memory-capped systemd scope; logs in
             .claude/merge-pr/<N>/. The short gates run every time: consistency, plan doctor (which fails only on a line
             master's own doctor does not report; 03-consistency.py runs `plan check`), the migration stage on the
-            changed headers, workspace. The slow gates (user decision 2026-12-22): each suite of the package (quick on
+            changed headers, the documents with an Overview that changed or belong to a changed header (09-overview.py
+            check: 05-testing.md, Overview Checks), workspace. The slow gates (user decision 2026-12-22): each suite of the package (quick on
             g++-14 for a Core full header; 05-testing.md, Package Checks); `checks` and `extraction`, two runs of
-            07-checks.py --headers on the changed library headers and modules (coverage, printing comparison, stress and
+            07-checks.py --headers on the changed library headers and modules (coverage, the printing and moved comparisons, stress and
             includers' quick stages; extraction ops and lite; no mutation sample, 05-testing.md, Mutation Testing, user
             decision 2026-12-21); integration, with its sanitizer builds when the pull request changes Core code. The
             record keeps, for each slow gate as it passes, the head, the command, the tool versions and the files it
@@ -83,6 +84,7 @@ UNREAD = re.compile(r'0[1-8]-[^/]+/(00-index\.md|(Docs|97-Legacy)/.+)|[^/]+\.md|
                     r'|98-Team Notebook/.+|09-Contest Testing/(Docs/.+|00-index\.md)')
 RUNNERS = r'96-Local Testing/(?:_[^/]+|00-[^/]+\.hpp)'  # modules and headers any tester may load
 ANY = r'(?s:.+)'  # the pattern of a gate that reads files its lists cannot name
+DOCUMENT = re.compile(r'0[1-7]-[^/]+/Docs/\d{2,3}-[^/]+\.md')  # a header's document
 CORE = re.compile(r'01-Core/.+\.hpp|96-Local Testing/(01-Core/.+|02-integration\.py|_[^/]+)')  # integration's sanitizer builds
 VERSIONED = ('g++', 'g++-14', 'g++-15', 'gcov', 'clang++', 'llvm-cov', 'ld', 'x86_64-w64-mingw32-g++', 'wine', 'pypy3')  # tools the slow gates run
 # a line that records someone's decision: the user's, or one dated (`decided 2026-11-05`, `(user, 2026-11-05)`)
@@ -568,7 +570,7 @@ def facts(rev, headers, wt):
 
 
 def covered(rev, headers, wt):
-    """The evidence lines by which 07-checks.py (printing_base) lets a header's coverage run be skipped, at rev."""
+    """The evidence lines by which 07-checks.py (printing_base, moved_base) lets a header's coverage run be skipped, at rev."""
     docs = sorted({f'{h.split("/")[0]}/Docs/{Path(h).stem}.md' for h in headers})
     return [l for d in docs for l in git('show', f'{rev}:{d}', cwd=wt, check=False).stdout.splitlines() if re.search('Coverage run|Machine code', l)]
 
@@ -609,7 +611,7 @@ def slow_gates(wt, found, headers, core):
         testers = {t for h in headers for t in plan.tests_for(wt, h) if t.endswith('_tester.py')} | inputs.users(wt, [h for h in headers if h.endswith('.hpp')])
         python = [r'08-Python/.+'] if any(h.endswith('.py') for h in headers) else []
         files = inputs.watched(wt, [('', [script, TESTS + '06-compare.py', f'{plan.PLAN}/plan.py', *sorted(testers)], {}, None)], headers)
-        out['checks'] = (run(r' (coverage|printing|stress|quick)$'), mb, None, files,
+        out['checks'] = (run(r' (coverage|printing|moved|stress|quick)$'), mb, None, files,
                          '|'.join([RUNNERS, *map(shared, sorted({Path(t).parent.name for t in testers})), *python]), lambda rev: covered(rev, headers, wt))
         files = inputs.watched(wt, [('', [script, TESTS + '05-extraction.py', f'{plan.PLAN}/plan.py'], {}, None)], [])
         out['extraction'] = (run(r'^extraction (ops|lite) '), mb, None, files, '|'.join([RUNNERS, GRAB, r'0[1-7]-[^/]+/.+\.hpp', *python]), lambda rev: facts(rev, headers, wt))  # grab indexes every header
@@ -694,6 +696,9 @@ def gates(n, fresh=False, short=False):
     gate('plan doctor', [py, plan.PLAN + '/plan.py', 'doctor'], known=doctor_lines(master_doctor))
     if headers:
         gate('migration', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', '^migration$', '--jobs', '1', '--logs', '/tmp/checks'])
+    docs = {f'{h.split("/")[0]}/Docs/{re.sub(r"_lite$", "", Path(h).stem)}.md' for h in headers} | {p for p in changed if DOCUMENT.fullmatch(p)}
+    if docs := sorted(d for d in docs if (wt / d).is_file() and '\n## Overview\n' in (wt / d).read_text(errors='replace')):
+        gate('overview', [py, TESTS + '09-overview.py', 'check', *docs])
     for t in deleted:
         ok = False
         print(f'FAIL {t}: the pull request deletes a tester of its package')

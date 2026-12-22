@@ -390,6 +390,26 @@ class Compare(unittest.TestCase):
                                  'DIFFER z.cpp: built 1 times on base (exit 0), 1 on work (exit 1)'])
         self.assertEqual(CMP.same_lines(base, work, 1)[0][6:8], ['    h() [work only]', '    ... 1 more'])
 
+    def test_blocks_moved(self):
+        """blocks_moved, the first step of same --moved: nothing for moved blocks or a file neither side has, a finding for
+        changed code or a file one side lacks."""
+        git = lambda *a: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=self.tmp, capture_output=True, check=True)
+        h = self.tmp / '02-Data Structures/001-a.hpp'
+        h.parent.mkdir()
+        h.write_text('#pragma once\n\nint f() { return 1; }\nint g() { return 2; }\n')
+        git('init', '-q')
+        git('add', '-A')
+        git('commit', '-q', '-m', 'base')
+        with unittest.mock.patch.object(CMP, 'ROOT', self.tmp):
+            for text, found in (('#pragma once\n\n// --- G ---\n\nint g() { return 2; }\n\nint f() { return 1; }\n', 0),
+                                ('#pragma once\n\nint g() { return 3; }\n\nint f() { return 1; }\n', 1)):
+                h.write_text(text)
+                self.assertEqual(bool(CMP.blocks_moved('HEAD', h)), bool(found), text)
+            self.assertEqual(CMP.blocks_moved('HEAD', h.with_name('001-a_lite.hpp')), [], 'on neither side')
+            h.rename(h.with_name('002-b.hpp'))
+            self.assertEqual(CMP.blocks_moved('HEAD', h), ['on one side only'])
+            self.assertEqual(CMP.blocks_moved('HEAD', h.with_name('002-b.hpp')), ['on one side only'])
+
     def test_same_printing(self):
         """printing(): a stream operator<< or debugView and what only printing calls, never a shift operator, a function
         another caller reaches, or one nothing calls; same_lines(allow) passes a build whose differing functions are all
@@ -822,7 +842,12 @@ class Compare(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         line = next((x for x in r.stdout.splitlines() if x.startswith('Machine code (')), '')
         blob = CMP.git('rev-parse', f'HEAD:{h}').strip()[:12]
-        self.assertEqual(PLAN.MACHINE.findall(line), [(blob, blob, 'identical')], 'a git ref base, the tester of the base: the line the records accept')
+        self.assertEqual(PLAN.MACHINE.findall(line), [('header', blob, blob, 'identical')], 'a git ref base, the tester of the base: the line the records accept')
+        h = '02-Data Structures/005-prefix_sum.hpp'
+        r = self.run_tool('same', h, '--moved', '--base', 'HEAD', '--mode', 'quick', '--compilers', cxx)
+        self.assertIn('moved: the same blocks as HEAD', r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([m[0] for m in PLAN.MACHINE.findall(r.stdout)], ['header', 'lite'], 'a record for the Lite form too')
         r = self.run_tool('same', '01-Core/no-such.hpp', '--compilers', cxx)
         self.assertEqual(r.returncode, 1)
         self.assertIn('FAIL same 01-Core/no-such.hpp: needs a library header and its tester', r.stdout)

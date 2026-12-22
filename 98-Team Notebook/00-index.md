@@ -48,7 +48,7 @@ Some sources contain non-ASCII comment characters (`rg -l '[^\x00-\x7F]' -g '*.{
 
 ## Documentation Site
 
-[06-site.py](06-site.py) generates a documentation site for [Zensical](https://zensical.org/) or [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) from the canonical sources. Each existing header or module gets one page: operations from its inventory row; complexity from its comments; contracts, limits and sources from its evidence document; then its include line, typing order, includers, tests and source listing. Each folder gets an overview with its inventory tables and include chart, plus its notes. Hand-written articles go in `Articles/<NN-Folder>/<NN-stem>.md` (the evidence document's name) and are merged into that header's page; `Articles/<NN-Folder>/00-index.md` goes on the folder overview. Other files in the same folder are copied beside the pages as images. An article or file without an existing header or folder fails the generation. [_06_markdown.py](_06_markdown.py) reads the copied Markdown by GitHub's rules, so a page shows what GitHub shows.
+[06-site.py](06-site.py) generates a documentation site for [Zensical](https://zensical.org/) or [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) from the canonical sources. Each existing header or module gets one page: its include line and `10-grab.py` command; the Overview of its evidence document, or, without one, the operations from its inventory row and the complexity from its comments; the document's contracts, limits, and sources; then its typing order, includers, tests, search words, and source listing with line numbers. [07-overview.css](07-overview.css) is the look of the Overview tables, on the site and in the preview of VS Code. Each folder gets an overview with its inventory tables and include chart, plus its notes. Hand-written articles go in `Articles/<NN-Folder>/<NN-stem>.md` (the evidence document's name) and are merged into that header's page; `Articles/<NN-Folder>/00-index.md` goes on the folder overview. Other files in the same folder are copied beside the pages as images. An article or file without an existing header or folder fails the generation. [_06_markdown.py](_06_markdown.py) reads the copied Markdown by GitHub's rules, so a page shows what GitHub shows.
 
 ```bash
 python3 06-site.py generate          # site/mkdocs.yml and site/docs/; standard library only
@@ -57,7 +57,7 @@ python3 06-site.py serve --port 8000 # then serve on 127.0.0.1; restart it after
 python3 06-site.py build --engine mkdocs   # force an engine (auto: Zensical, else MkDocs)
 ```
 
-`build` and `serve` need Zensical (`pipx install zensical`) or MkDocs Material with pymdown-extensions (`pipx install mkdocs-material --include-deps`). They name a missing engine or module. The first build downloads the fonts and scripts the site self-hosts. Everything under `site/` is generated and git-ignored. Contracts and evidence: [Docs/00-site.md](Docs/00-site.md).
+`build` and `serve` need Zensical (`pipx install zensical`) or MkDocs Material with pymdown-extensions (`pipx install mkdocs-material --include-deps`). They name a missing engine or module. Code has colours and line numbers only when the engine's Python has Pygments (Arch `python-pygments`, Ubuntu `python3-pygments`; pip and pipx bring it along). The first build downloads the fonts and scripts the site self-hosts. Everything under `site/` is generated and git-ignored. Contracts and evidence: [Docs/00-site.md](Docs/00-site.md).
 
 ## Selection and Validation Backlog
 

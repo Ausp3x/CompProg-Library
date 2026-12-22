@@ -11,7 +11,7 @@ paths (merge_pr.py computes ROOT from its own path), a stub 03-consistency.py pr
 real plan (packages.json, 01-prompts.md) or a mini plan (packages C01, DS01 and SUP17 to SUP19 with every field `plan.py
 check` requires) on which the real `plan.py check` and `doctor` pass (two inventories, a stub 98-Team
 Notebook/05-dependencies.py and 01-run.py). Gate stubs (02-integration.py,
-07-checks.py, 97-Online Testing/03-workspace.py, two _tester.py files) print their mode, CXX, arguments and cgroup memory.max and
+07-checks.py, 09-overview.py, 97-Online Testing/03-workspace.py, two _tester.py files) print their mode, CXX, arguments and cgroup memory.max and
 fail or touch files as a committed gate-control.json says. A fake `gh` (a shell wrapper around a Python script) sits
 with a `git` symlink alone on PATH for `files` and answers `pr view` from a fixture (only the --json fields asked for, or a raw text); the role and the rewrite of
 https://github.com/ to a local bare repository holding refs/pull/<N>/head come from GIT_CONFIG_COUNT, with global and
@@ -418,12 +418,12 @@ def o_checked(p):
 
 
 def o_only_picks(run, only, header):
-    """The stages of 07-checks.py that --only must select for one header in the run `checks` (its coverage, printing and
-    stress stages and an includer's quick stage), `extraction` (ops and lite) or `migration`, and those it must not: the
+    """The stages of 07-checks.py that --only must select for one header in the run `checks` (its coverage, printing, moved
+    and stress stages and an includer's quick stage), `extraction` (ops and lite) or `migration`, and those it must not: the
     other two runs' stages, a mutation stage (user decision 2026-12-21), its full runs, extraction testers and the
     whole-tree stages."""
     stem = header.split('/')[1].rsplit('.', 1)[0]
-    of = {f'{stem} coverage': 'checks', f'{stem} printing': 'checks', f'{stem} stress': 'checks', '05-includer quick': 'checks',
+    of = {f'{stem} coverage': 'checks', f'{stem} printing': 'checks', f'{stem} moved': 'checks', f'{stem} overview': None, f'{stem} stress': 'checks', '05-includer quick': 'checks',
           f'extraction ops {stem}': 'extraction', f'extraction lite {stem}': 'extraction', 'migration': 'migration', f'{stem} mutation': None,
           f'{stem} full g++': None, f'{stem} full g++-14': None, f'extraction testers {stem}': None, 'integration': None,
           'consistency': None, 'braces': None, 'workspace': None}
@@ -684,6 +684,7 @@ sys.exit(3 if {NAME, NAME + ':' + MODE, NAME + ':' + MODE + ':' + cxx} & set(ctl
 GATE_STUBS = {'96-Local Testing/02-integration.py': ('integration', '_00_memory_cap.ensure(mb=6144)'),
               '97-Online Testing/03-workspace.py': ('workspace', ''),
               '96-Local Testing/07-checks.py': ('checks', ''),
+              '96-Local Testing/09-overview.py': ('overview', ''),
               '96-Local Testing/01-Core/01-x_tester.py': ('x', '_00_memory_cap.ensure(force=True, mb=99999)')}
 D_TESTER = '96-Local Testing/02-Data Structures/01-d_tester.py'
 X_TESTER = '96-Local Testing/01-Core/01-x_tester.py'
@@ -3778,6 +3779,22 @@ class Gates(Base):
             self.assertEqual(r.returncode, 0, info)
             self.expect_checks(r, result, runs, want, cap, info)
             self.assertTrue(json.loads(self.state_file().read_text())['passed'], info)
+
+    def test_gates_overview(self):
+        """09-overview.py check runs after the migration run on the documents with an Overview that belong to a changed header
+        or changed themselves, a Lite form's under its header's name, and not on a document without one."""
+        text = '# X\n\n## Overview\n\nText.\n'
+        write(self.main, '05-Mathematics/Docs/02-kept.md', text)  # neither it nor its header changes
+        self.header_pr()
+        for rel, body in {'03-Geometry/07-y_lite.hpp': '#pragma once\n', '03-Geometry/Docs/07-y.md': text, '02-Data Structures/Docs/05-x.md': '# X\n\n## Contracts\n',
+                          '06-Miscellaneous/Docs/04-only.md': text}.items():
+            write(self.wt, rel, body)
+        commit(self.wt, 'pr documents')
+        self.state(None)
+        r, result, runs = self.gates()
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(self.names(result)[1:4], ['plan doctor', 'migration', 'overview'], info)
+        self.assertEqual([g['args'] for g in runs if g['name'] == 'overview'], [['check', '03-Geometry/Docs/07-y.md', '06-Miscellaneous/Docs/04-only.md']], info)
 
     def test_gates_checks_failing(self):
         want = self.header_pr()
