@@ -155,7 +155,13 @@ cached summary without `startup` (before SUP33) tolerated, 88000 not flagged and
 its content, not flagged again without new bytes) -> test_audit_startup;
 transcript folders (main, subfolder and deeper, a git worktree, a deleted .claude/worktrees one, subagents with the
 session's latch; not a sibling clone, a suffixed name or another project) and the per-experiment table ->
-test_audit_folders; another scan holding scan.lock -> test_audit_lock; a deleted transcript's items and rows kept
+test_audit_folders; Workflow agents' transcripts at any depth, each with its own session's latch, journals and call
+records left out -> test_audit_workflow_agents; a subagent's reply under the latch in force at its time (records out of
+order, a latch in a subagent's file) -> test_audit_latch_in_force, against a model of the writing order ->
+test_audit_latch_random; a cache from before latches had times -> test_audit_latch_upgrade; a session that goes on
+during the scan -> test_audit_live_session; another clone's sessions in a shared folder -> test_audit_other_clone; a
+changed autoCompactWindow -> test_audit_compact_window; per-item file names without their timestamps ->
+test_audit_item_names; another scan holding scan.lock -> test_audit_lock; a deleted transcript's items and rows kept
 (`gone`), unchanged files never opened, appended bytes only, a partial last line deferred, a rewritten head or shrunk
 file read again, at most 100 fingerprints -> test_audit_history_and_increments; record times (own timestamp, ISO or
 epoch ms, else the previous record's, the first record's the file's mtime) -> test_audit_record_times; the 7-day gate
@@ -3287,6 +3293,16 @@ class Audit(Fixture):
         self.ascan()
         self.assertEqual([f['lines'] for f in self.found('compaction')], [['2026-10-02 auto at 50000 tokens, client 2.1.330']])
 
+    def test_audit_compact_window(self):
+        found = lambda: [f['title'] for f in self.found('compaction')]
+        for i, (window, pre, want) in enumerate(((200000, 195000, False), (400000, 190000, False), (400000, 190000, True), (200000, 190000, False),
+                                                 (200000, 170000, True))):  # judged by the smaller of the last scan's window and now
+            self.wjson('.claude/settings.json', settings(autoCompactWindow=window))
+            self.tx('s1.jsonl', boundary(f'w{i}', 'auto', pre, T0 + i), append=True)
+            self.ascan()
+            self.assertEqual(bool(found()), want, (i, found()))
+        self.assertEqual(found(), ['1 compaction(s) before 90% of autoCompactWindow 200000'])
+
     def test_audit_skills(self):
         """SUP34: a bundled skill offered to the model in the newest week and named by no skillOverrides layer is a
         finding whose id follows the names, recorded redacted (two that redaction hides are one); plugin, folder-scoped, project and user skills and older listings are not."""
@@ -3460,6 +3476,144 @@ class Audit(Fixture):
         self.assertEqual(self.table(), {('none', OPUS, 'high', 'main'): (1, 100, 10, ''),
                                         (ATIS, OPUS, 'high', 'main'): (1, 300, 30, '+200% output, +200% thinking'),
                                         (ATIS, OPUS, 'high', 'sub'): (1, 50, 5, '')})
+
+    def test_audit_workflow_agents(self):
+        B = 'fedcba9876543210'
+        flow = 'subagents/workflows/wf_1-a/agent-a1.jsonl'
+        self.tx('s1.jsonl', R('mark-s1', T0), latch(), answer('m1', T0))
+        self.tx('s2.jsonl', R('mark-s2', T0), latch(B), answer('m2', T0))
+        self.tx(f's1/{flow}', answer('f1', T0 + 1, out=50, think=5))  # one run and agent id in two sessions
+        self.tx(f's2/{flow}', answer('f2', T0 + 1, out=70, think=7))
+        self.tx('s1/subagents/deeper/x/y/agent-c.jsonl', answer('f3', T0 + 1, out=90, think=9))
+        self.tx('s3/' + flow, answer('f4', T0 + 1))  # its session's transcript is gone
+        self.tx('s1/subagents/workflows/wf_1-a/journal.jsonl', R('mark-journal', T0))  # no transcripts
+        self.tx('s1/subagents/model-calls/calls.jsonl', R('mark-calls', T0))
+        self.assertIn('6 transcripts', self.ascan()[1])
+        self.assertEqual({k for k in self.rec('record_types') if k.startswith('mark-')}, {'mark-s1', 'mark-s2'})
+        self.assertEqual({k[0]: v[:3] for k, v in self.table().items() if k[3] == 'sub'}, {ATIS: (2, 70, 7), B: (1, 70, 7), 'none': (1, 100, 10)})
+        self.assertIn('(0 read since the last scan', self.ascan()[1])
+
+    def test_audit_latch_in_force(self):
+        B = 'fedcba9876543210'
+        sub, exp = 's1/subagents/agent-a.jsonl', lambda: {k.split('|')[0]: v[0] for k, v in self.fp()['metrics']['exp'].items() if k.endswith('|sub')}
+        # latches have no time: one before every timed record holds from the start, a later one from the record before it
+        self.tx('s1.jsonl', latch(), R('x', T0 + 10), latch(), latch(MISSING), R('x', T0 + 20), latch(B), R('x', T0 + 30), latch(''), R('x', T0 + 40))
+        self.tx(sub, *(answer(f'm{t}', T0 + t) for t in (5, 10, 19, 20, 29, 30, 35)))
+        self.ascan()
+        self.assertEqual(exp(), {ATIS: 3, B: 2, 'none': 2})
+        # the session goes on under another id: a reply written before that change keeps the id in force then
+        self.tx('s1.jsonl', R('x', T0 + 50), latch(ATIS), R('x', T0 + 60), latch(B), append=True)
+        self.tx(sub, *(answer(f'm{t}', T0 + t) for t in (45, 55, 65)), append=True)
+        self.ascan()
+        self.assertEqual(exp(), {ATIS: 4, B: 3, 'none': 3})
+        # a record out of order does not date the latch after it back, and a latch in a subagent's file is not the session's
+        self.reset()
+        self.tx('s1.jsonl', latch(), R('x', T0 + 200), latch(B), R('x', T0 + 150), latch(''), R('x', T0 + 300))
+        self.tx(sub, answer('m1', T0 + 160), latch('0123456789abcdef'), answer('m2', T0 + 170), answer('m3', T0 + 250))
+        self.tx('s1/subagents/agent-b.jsonl', answer('m4', T0 + 180))
+        self.ascan()
+        self.assertEqual(exp(), {ATIS: 3, 'none': 1})
+        self.assertEqual({k.split('|')[0] for k in self.fp()['metrics']['exp']}, {ATIS, 'none'})
+
+    def old_latches(self):
+        """Rewrites cache.json as the scan wrote it before 2026-12-22: each state with its newest latch alone."""
+        f = self.out / 'cache.json'
+        cache = json.loads(f.read_text())
+        for e in cache['files'].values():
+            got = e['state'].pop('latches')
+            del e['state']['top']
+            e['state']['latch'] = got[-1][1] if got else None
+        f.write_text(json.dumps(cache))
+
+    def test_audit_latch_upgrade(self):
+        B = 'fedcba9876543210'
+        sub, exp = 's1/subagents/agent-a.jsonl', lambda: {k.split('|')[0]: v[0] for k, v in self.fp()['metrics']['exp'].items() if k.endswith('|sub')}
+        for gone in (False, True):
+            self.reset()
+            main = self.tx('s1.jsonl', latch(), R('x', T0), R('x', T0 + 100), latch(B), R('x', T0 + 110))
+            self.tx('s1/subagents/agent-z.jsonl', answer('m0', T0 + 5))
+            self.ascan()
+            self.old_latches()
+            if gone:
+                main.unlink()
+            self.tx(sub, answer('m1', T0 + 10), answer('m2', T0 + 105))
+            self.ascan()  # the scanned bytes give the latches back; of a deleted transcript the newest id is all that is known
+            self.assertEqual(exp(), {ATIS: 1, B: 2} if gone else {ATIS: 2, B: 1})
+            if not gone:
+                self.tx('s1.jsonl', R('x', T0 + 120), latch(''), append=True)
+                self.tx(sub, answer('m3', T0 + 115), answer('m4', T0 + 125), append=True)
+                self.ascan()
+                self.assertEqual(exp(), {ATIS: 2, B: 2, 'none': 1})
+
+    def test_audit_live_session(self):
+        B = 'fedcba9876543210'
+        self.tx('s1.jsonl', latch(), R('x', T0))
+        sub = self.tx('s1/subagents/agent-a.jsonl', answer('m1', T0 + 1))
+        read = self.amod.read_file
+
+        def late(path, *args):  # the session goes on after its own transcript was read and before its subagent's is
+            if path == sub:
+                self.tx('s1.jsonl', R('x', T0 + 2), latch(B), append=True)
+                self.tx('s1/subagents/agent-a.jsonl', answer('m2', T0 + 3), append=True)
+            return read(path, *args)
+        with mock.patch.object(self.amod, 'read_file', late):
+            self.ascan()
+        ids = lambda: {k.split('|')[0]: v[0] for k, v in self.fp()['metrics']['exp'].items()}
+        self.assertEqual(ids(), {ATIS: 1}, 'the reply written since the listing waits')
+        self.ascan()
+        self.assertEqual(ids(), {ATIS: 1, B: 1})
+
+    def test_audit_other_clone(self):
+        other = str(self.rrepo.parent / self.rrepo.name).replace('/', '-', 1)
+        self.assertEqual(enc(other), self.proj.name)  # another path the client maps to this clone's folder
+        for k, cwd in (('own', str(self.rrepo)), ('sub', str(self.rrepo / 'src')), ('other', other), ('moved', '/elsewhere/x'), ('none', None)):
+            self.tx(f's-{k}.jsonl', R('x', T0), R(f'mark-{k}', T0, **({'cwd': cwd} if cwd else {})), R('x', T0, cwd=str(self.rrepo)))
+            self.tx(f's-{k}/subagents/agent-a.jsonl', R(f'mark-{k}-agent', T0))
+        self.assertIn('8 transcripts', self.ascan()[1])
+        self.assertEqual({k[5:] for k in self.rec('record_types') if k.startswith('mark-')},
+                         {x for k in ('own', 'sub', 'moved', 'none') for x in (k, f'{k}-agent')})
+
+    def test_audit_latch_random(self):
+        IDS = [ATIS, 'fedcba9876543210', '00112233aabbccdd', '']
+        for r in range(2 if MODE == 'quick' else 20 if MODE == 'full' else ROUNDS):
+            rng = random.Random(SEED * 1_000_003 + r)
+            self.reset()
+            clock, now, want, log = T0, {}, {}, []  # now: session -> the id in force as written; want: the model's table
+            for scan in range(rng.randint(1, 3)):
+                for _ in range(rng.randint(1, 25)):
+                    clock += rng.randint(1, 50)
+                    s, kind = f's{rng.randint(0, 2)}', rng.random()
+                    if kind < 0.3:  # a latch follows a record of its session, which may be followed by an older one
+                        now[s] = rng.choice(IDS)
+                        recs = [R('x', clock)] + [R('x', clock - 500)] * rng.randint(0, 1) + [latch(now[s])] * rng.randint(1, 2)
+                        name = f'{s}.jsonl'
+                    else:
+                        th = 'main' if kind < 0.5 else 'sub'
+                        name = f'{s}.jsonl' if th == 'main' else f'{s}/subagents/' + rng.choice(('agent-a', 'agent-b', 'workflows/wf_1/agent-a')) + '.jsonl'
+                        out = rng.randint(1, 900)
+                        recs = [answer(f'm{clock}', clock, out=out, think=1)]
+                        row = want.setdefault(f'{now.get(s) or "none"}|{OPUS}|high|{th}', [0, 0, 0])
+                        want[f'{now.get(s) or "none"}|{OPUS}|high|{th}'] = [x + y for x, y in zip(row, (1, out, 1))]
+                    self.tx(name, *recs, append=True)
+                    log.append((scan, name, recs))
+                self.ascan()
+                self.assertEqual(self.fp()['metrics']['exp'], want, f'seed={SEED} mode={MODE} round={r} log={json.dumps(log)}')
+                if rng.random() < 0.3:
+                    self.old_latches()
+
+    def test_audit_item_names(self):
+        names = lambda: {k for k in self.snap('files') if k.startswith('config:backups/')}
+        self.write('backups/.claude.json.backup.1766361600000', '{}', self.cfg)
+        self.ascan()
+        self.assertEqual(names(), {'config:backups/', 'config:backups/<item>.backup'})
+        (self.cfg / 'backups/.claude.json.backup.1766361600000').unlink()
+        self.write('backups/.claude.json.backup.1766966400000', '{}', self.cfg)
+        self.ascan()
+        self.assertEqual((names(), self.diff_lines('files')), ({'config:backups/', 'config:backups/<item>.backup'}, None))
+        for name in ('123', 'x.7', 'x.2a', 'x.json'):  # a name of digits alone, a digit-only suffix, two that are kept
+            self.write(f'backups/{name}', '{}', self.cfg)
+        self.ascan()
+        self.assertEqual(names(), {'config:backups/', *(f'config:backups/<item>{x}' for x in ('', '.backup', '.2a', '.json'))})
 
     # 7. the scan lock
 

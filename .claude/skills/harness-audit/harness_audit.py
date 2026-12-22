@@ -17,6 +17,7 @@ import contextlib
 import datetime
 import functools
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -201,12 +202,53 @@ def merge(into, s):
     return into
 
 
+def follow(st, e, now, sub=False):
+    """Advance a parse state by record e: `ts` its time (the previous record's when it has none or one after the scan),
+    `top` the newest time so far (0 before the first) and, in a main transcript, `latches`: [[time, id or None]], one per
+    change; a latch has no time of its own, so it takes `top`."""
+    t = epoch(e.get('timestamp'))
+    if t and t <= now:
+        st['ts'], st['top'] = t, max(t, st['top'])
+    a = e.get('atis')
+    if e.get('type') == 'atis-latch' and isinstance(a, str) and not sub:
+        a = clean(a) or None
+        if a != (st['latches'][-1][1] if st['latches'] else None):
+            st['latches'].append([st['top'], a])
+
+
+def upgrade(entry, path, now):
+    """A cache entry written before 2026-12-22 held a session's newest latch alone: read the times and latches of a main
+    transcript's scanned bytes again, or let that id count for every time when the file is gone or was rewritten (path
+    None: a deleted one, or a subagent's, which has no latch)."""
+    st = entry.get('state')
+    if not st or 'latches' in st:
+        return
+    new = {'ts': 0, 'top': 0, 'latches': []}
+    try:
+        with open(path or os.devnull, 'rb') as f:
+            head, end = f.read(4096), entry.get('offset', 0)
+            if not end or bhash(head[:end]) != entry.get('head') or os.fstat(f.fileno()).st_size < end:
+                raise OSError
+            f.seek(0)
+            while f.tell() < end:
+                with contextlib.suppress(ValueError, RecursionError):
+                    e = json.loads(f.readline())
+                    if isinstance(e, dict):
+                        follow(new, e, now)
+    except OSError:
+        a = st.get('latch')
+        new = {'top': st.get('ts', 0), 'latches': [[0, a]] if a else []}
+    st.pop('latch', None)
+    st.update(top=new['top'], latches=new['latches'])
+
+
 class Reader:
-    """Absorbs the records of one transcript into a summary; `st` is the file's parse state (newest time, latch,
+    """Absorbs the records of one transcript into a summary; `st` is the file's parse state (newest time, latches,
     recent tool ids and message ids), kept in the cache so an appended file is read from its last offset only."""
 
-    def __init__(self, st, sub, latch, texts):  # latch: the session's, for a subagent transcript (it has none)
-        self.st, self.sub, self.latch, self.texts, self.s = st, sub, latch, texts, empty()
+    def __init__(self, st, latches, texts):  # latches: the session's, for a subagent transcript (it has none), else None
+        self.st, self.sub, self.texts, self.s = st, latches is not None, texts, empty()
+        self.latches = latches if self.sub else st['latches']
         self.fetch = {}  # WebFetch prompts by call id, for its result's self-quotes; never stored, so a result read in a later
         # scan than its call is scanned without its prompt (sightings at most added, never lost)
         self.now = time.time() + 300  # a record time past the scan (5 minutes for clock skew) is not one
@@ -221,8 +263,8 @@ class Reader:
 
     def absorb(self, e):
         st = self.st
-        t = epoch(e.get('timestamp'))  # a record without a time, or one after the scan, takes the previous record's
-        st['ts'] = ts = t if t and t <= self.now else st['ts']
+        follow(st, e, self.now, self.sub)
+        ts = st['ts']
         t = e.get('type')
         t = t if isinstance(t, str) else f'<{type(t).__name__}>'
         self.see('record_types', t, ts)
@@ -271,7 +313,6 @@ class Reader:
         elif t == 'atis-latch':
             a = e.get('atis')
             self.see('latches', a or '(empty)' if isinstance(a, str) else f'<{type(a).__name__}>', ts)
-            st['latch'] = a or None if isinstance(a, str) else st.get('latch')
         elif t == 'api-request':
             p = H.obj(e.get('params'))
             for path in paths(p):
@@ -354,7 +395,8 @@ class Reader:
         out = u.get('output_tokens') if isinstance(u.get('output_tokens'), int) else 0
         think = H.obj(u.get('output_tokens_details')).get('thinking_tokens')
         think = think if isinstance(think, int) else 0
-        key = clean(f'{(st.get("latch") if not self.sub else self.latch) or "none"}|{m.get("model")}|{e.get("effort")}|{"sub" if self.sub else "main"}')
+        latch = next((a for t, a in reversed(self.latches) if not self.sub or t <= ts), None)  # a subagent's: in force at its reply
+        key = clean(f'{latch or "none"}|{m.get("model")}|{e.get("effort")}|{"sub" if self.sub else "main"}')
         old = st['mids'].get(mid)
         ex = self.s['metrics']['exp']
         if old is None:
@@ -400,12 +442,9 @@ def project_folders():
     """The transcript folders of this clone: its main checkout exactly, its top-level folders and their subfolders,
     and its worktrees (listed by git or under .claude/worktrees, deleted ones included)."""
     proj = H.config_dir() / 'projects'
-    enc = lambda p: re.sub(r'[^A-Za-z0-9]', '-', str(p))
-    top = enc(MAIN)
-    stems = [enc(d) for d in MAIN.iterdir() if d.is_dir() and d.name != '.git'] if MAIN.is_dir() else []
-    for g in (MAIN / '.git/worktrees').glob('*/gitdir') if (MAIN / '.git/worktrees').is_dir() else ():
-        with contextlib.suppress(OSError):
-            stems.append(enc(Path(g.read_text().strip()).parent))
+    top = encoded(MAIN)
+    stems = [encoded(d) for d in MAIN.iterdir() if d.is_dir() and d.name != '.git'] if MAIN.is_dir() else []
+    stems += [encoded(d) for d in worktrees()]
     try:
         folders = [f for f in proj.iterdir() if f.is_dir()]
     except OSError:
@@ -413,23 +452,54 @@ def project_folders():
     return sorted(f for f in folders if f.name == top or any(f.name == s or f.name.startswith(s + '-') for s in stems))
 
 
+def worktrees():
+    """The worktree folders git lists for this clone."""
+    out = []
+    for g in (MAIN / '.git/worktrees').glob('*/gitdir') if (MAIN / '.git/worktrees').is_dir() else ():
+        with contextlib.suppress(OSError):
+            out.append(Path(g.read_text().strip()).parent)
+    return out
+
+
+def other_clone(path):
+    """True when the first `cwd` a main transcript records (within 200 lines) names its folder but lies outside this clone
+    and its worktrees; one without a cwd, or unreadable, counts as this clone's."""
+    with contextlib.suppress(OSError), open(path, 'rb') as f:
+        for line in itertools.islice(f, 200):
+            with contextlib.suppress(ValueError, RecursionError):
+                cwd = H.obj(json.loads(line)).get('cwd')
+                if isinstance(cwd, str):
+                    roots = [MAIN, *worktrees()]
+                    return encoded(cwd) == path.parent.name and not any(
+                        c.is_relative_to(x) for c in (Path(cwd), Path(cwd).resolve()) for d in roots for x in (d, d.resolve()))
+    return False
+
+
+def encoded(p):
+    return re.sub(r'[^A-Za-z0-9]', '-', str(p))
+
+
 def transcripts():
-    """[(key, path, main key or None)]: every main transcript, then every subagent transcript with its session's; the
-    keys are digests of the relative paths, which hold session ids."""
+    """[(key, path, main key or None)]: every main transcript, then every subagent transcript (harness.py agent_files():
+    a Workflow run's too, at any depth) with its session's; the keys are digests of the relative paths, which hold
+    session ids. Paths that differ only in punctuation share a folder, so a session started in another clone is left
+    out with its subagents."""
     folders, k = project_folders(), lambda s: digest(s, 16)
     out = [(k(f'{f.name}/{p.name}'), p, None) for f in folders for p in sorted(f.glob('*.jsonl'))]
-    return out + [(k(f'{f.name}/{p.relative_to(f).as_posix()}'), p, k(f'{f.name}/{p.parent.parent.name}.jsonl'))
-                  for f in folders for p in sorted(f.glob('*/subagents/*.jsonl'))]
+    foreign = {p.with_suffix('') for _, p, _ in out if other_clone(p)}
+    out = [x for x in out if x[1].with_suffix('') not in foreign]
+    return out + [(k(f'{f.name}/{p.relative_to(f).as_posix()}'), p, k(f'{f.name}/{d.parent.name}.jsonl'))
+                  for f in folders for d in sorted(f.glob('*/subagents')) if d.parent not in foreign for p in H.agent_files(d.parent.with_name(d.parent.name + '.jsonl'))]
 
 
 def bhash(b):
     return hashlib.sha256(b).hexdigest()[:16]
 
 
-def read_file(path, entry, sub, latch, texts):
-    """Read the bytes of path added since entry (its cache record) was written, from its offset when the file only
-    grew, else from the start; returns the summary of those bytes, or None when size and mtime are unchanged."""
-    st = path.stat()
+def read_file(path, entry, latches, texts, st):
+    """Read the bytes of path up to its size in st (its stat) added since entry (its cache record) was written, from its
+    offset when the file only grew, else from the start; returns the summary of those bytes, or None when size and mtime
+    are unchanged."""
     if entry.get('size') == st.st_size and entry.get('mtime') == st.st_mtime_ns:
         return None
     with open(path, 'rb') as f:
@@ -437,14 +507,14 @@ def read_file(path, entry, sub, latch, texts):
         off = entry.get('offset', 0)
         if not off or st.st_size < off or entry.get('head') != bhash(head[:off]):  # new, shrunk or rewritten
             entry.clear()
-            entry.update(sum=empty(), state={'ts': min(st.st_mtime_ns / 1e9, time.time()), 'latch': None, 'tools': {}, 'mids': {}, 'shapes': [],
+            entry.update(sum=empty(), state={'ts': min(st.st_mtime_ns / 1e9, time.time()), 'top': 0, 'latches': [], 'tools': {}, 'mids': {}, 'shapes': [],
                                              'first': False})  # a state cached before SUP33 has no 'first': its first reply was read
             off = 0
         f.seek(off)
-        r, end = Reader(entry['state'], sub, latch, texts), off
+        r, end = Reader(entry['state'], latches, texts), off
         for line in f:  # line by line: a transcript can hold hundreds of megabytes
-            if not line.endswith(b'\n'):
-                break  # a line still being written is read next time
+            if not line.endswith(b'\n') or end + len(line) > st.st_size:
+                break  # a line still being written, or written since st was taken, is read next time
             end += len(line)
             try:
                 e = json.loads(line)
@@ -534,8 +604,10 @@ def snapshot(texts):
 
 def names(base, label):
     """{normalized relative path: '1'} for the names two levels deep (four under projects/), ids normalized; the
-    entries of a folder of per-item files (ITEMS) reduce to their extensions, since their names hold random ids."""
+    entries of a folder of per-item files (ITEMS) reduce to their extensions, since their names hold random ids; an
+    all-digit extension is a timestamp (backups/*.backup.<ms>), so the one before it counts."""
     out = {}
+    ext = lambda name: next((x for x in reversed(Path(name).suffixes) if not x[1:].isdigit()), '')
 
     def walk(d, rel, depth, limit):
         try:
@@ -545,7 +617,7 @@ def names(base, label):
         for x in entries:
             if label == 'project' and not rel and x.name == AUDIT.name:
                 continue  # the scan's own output
-            n = ('<project>' if rel == 'projects' else '<item>' + ''.join(Path(x.name).suffixes[-1:]) if label == 'config' and rel in ITEMS
+            n = ('<project>' if rel == 'projects' else '<item>' + ext(x.name) if label == 'config' and rel in ITEMS
                  else norm(x.name))
             r = f'{rel}/{n}' if rel else n
             is_dir = x.is_dir(follow_symlinks=False)
@@ -556,12 +628,17 @@ def names(base, label):
     return out
 
 
+def compact_window():
+    files = (MAIN / '.claude/settings.local.json', MAIN / '.claude/settings.json', H.config_dir() / 'settings.json')
+    return next((x for f in files if isinstance(x := H.load(f).get('autoCompactWindow'), int)), None)
+
+
 def fingerprint(cache, snap, now):
     total = empty()
     for e in cache['files'].values():
         merge(total, e['sum'])
     newest = max((v[2] for v in total['record'].get('record_types', {}).values()), default=0)
-    return {'time': now, 'newest': newest, 'record': total['record'], 'snapshot': snap, 'metrics': total['metrics']}
+    return {'time': now, 'newest': newest, 'window': compact_window(), 'record': total['record'], 'snapshot': snap, 'metrics': total['metrics']}
 
 
 def diff(prev, cur):
@@ -667,8 +744,8 @@ def findings(prev, cur, delta, texts, conf, ids):
     for h, (where, sentence) in sorted({**cur['snapshot']['hide'], **cur['metrics']['hide']}.items()):
         if h not in accepted:
             add('hide', f'hide-from-user text {h} in {where}', [sentence] if sentence else [], h)
-    window = next((H.load(f).get('autoCompactWindow') for f in (MAIN / '.claude/settings.local.json', MAIN / '.claude/settings.json',
-                                                                  H.config_dir() / 'settings.json') if isinstance(H.load(f).get('autoCompactWindow'), int)), None)
+    windows = [x for x in ((prev or {}).get('window'), cur.get('window')) if x]
+    window = min(windows, default=None)  # the smaller of the previous scan's and now: which was in force is not recorded
     early = sorted(v for v in delta['metrics']['compactions'].values()
                    if window and v[1] != 'manual' and isinstance(v[2], int) and v[2] < EARLY * window)
     if early:
@@ -763,7 +840,7 @@ def locked():
     AUDIT.mkdir(parents=True, exist_ok=True)
     f = open(AUDIT / 'scan.lock', 'a+')  # flock ends with the process, so a killed scan leaves no stale lock
     try:
-        import fcntl  # Linux and macOS, the platforms /setup-check supports
+        import fcntl  # Linux and macOS
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         ok = True
     except OSError:  # held by another scan (BlockingIOError) or not lockable
@@ -802,12 +879,20 @@ def run_scan(now):
     cache.setdefault('files', {})
     texts = H.load(AUDIT / 'texts.json')
     delta, seen, changed, read_errors = empty(), set(), 0, 0
-    for key, path, main_key in transcripts():
+    rows, listed = transcripts(), {}
+    for key, path, main_key in rows:  # a subagent is read up to its size now, a main transcript later and so further: every
+        if main_key:  # latch written before a reply is known when the reply is counted
+            with contextlib.suppress(OSError):
+                listed[key] = path.stat()
+    paths = {key: path for key, path, main_key in rows if not main_key}
+    for key, entry in cache['files'].items():
+        upgrade(entry, paths.get(key), now)
+    for key, path, main_key in rows:
         seen.add(key)
         entry = cache['files'].setdefault(key, {})
-        latch = (cache['files'].get(main_key) or {}).get('state', {}).get('latch') if main_key else None
+        latches = (cache['files'].get(main_key) or {}).get('state', {}).get('latches', []) if main_key else None
         try:
-            part = read_file(path, entry, main_key is not None, latch, texts)
+            part = read_file(path, entry, latches, texts, listed.get(key) or path.stat())
         except OSError:  # deleted or unreadable since the listing: an earlier summary stays
             read_errors += 1
             if 'sum' not in entry:

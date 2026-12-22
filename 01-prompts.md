@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-31 of 48 verified, 33 with work left; the first 8 in order (`plan.py status support` lists all):
+31 of 48 verified, 32 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP22** (opus, L): Symbol extractor (grab), extraction harness and mini-first checks; 2 follow-up(s).
 - [!] **SUP24** (opus, M): Concept search in grab (--find over inventory rows); 2 follow-up(s).
 - [!] **SUP27** (opus, L): Operation-name renames under the 2026-11-08 vocabulary; 1 follow-up(s).
 - [!] **SUP28** (opus, L): Harness audit: model guard, experiment ids; 1 follow-up(s).
-- [!] **SUP29** (opus, L): Harness audit: weekly scan (/harness-audit); 2 follow-up(s).
 - [!] **SUP30** (opus, L): Harness audit: context integrity detector; 1 follow-up(s).
 - [!] **SUP32** (opus, L): Harness review: settings, hooks, agents; 1 follow-up(s).
 - [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 3 follow-up(s).
+- [!] **SUP34** (opus, XL): Harness review: measurements and /reflect; 3 follow-up(s).
 
 ### Research
 

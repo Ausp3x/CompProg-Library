@@ -1114,11 +1114,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Harness audit 2026-12-22: (1) the scan globs only <session>/subagents/*.jsonl and so leaves out the 480 Workflow agent transcripts (263 MiB) under <session>/subagents/workflows/<run>/: the per-experiment table, cache shares, served models and integrity counts omit them (3 WebFetch page-instructions notes of 2026-12-18 and 12-19 went unreported; their results were escaped). Read both depths, with the latch taken from the right session, and test it. (2) names() keeps the timestamp of ~/.claude/backups/*.backup.<ms> as an extension, so those files raise a files finding at nearly every scan: drop an all-digit suffix."
-      ]
+      "note": ""
     },
     {
       "id": "SUP30",
