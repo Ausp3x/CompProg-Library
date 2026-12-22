@@ -948,10 +948,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "Follow-ups 1 to 4 done 2026-12-20, uncommitted in the main checkout; next is /finish SUP19, whose step 2 owes one full audit (the review found a wrong answer, fixed: kept copies now merged three ways). SUP19's files: worktree.py, 13-Plan/00-index.md, Docs/00-contribution.md, Docs/00-landing.md, 10-decisions.md (2026-12-20 SUP19 Landing beside Live Sessions), .gitignore, merge_pr.py, the finish and merge-pr SKILL.md, 10-merge_tester.py, and the plan entries of SUP17, SUP18 (follow-ups closed) and SUP19; 03-Geometry/001-point.hpp and 002-line_segment.hpp belong to another session. Dry-run script and log: .claude/finish/SUP19-proto/.",
-      "followups": [
-        "10-merge_tester.py test_finish_late_and_failures fails when run as root, which writes its chmod 0o444 packages.json: guard the not-writable case with os.geteuid(), as 09-setup_tester.py test_undeclared_cache does (found by the review of SUP18's follow-ups under unshare -r, 2026-12-22)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP22",

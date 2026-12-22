@@ -133,7 +133,7 @@ test_finish_race_and_signal; edits at the merge refused, merge.autostash set (a 
 edits in the marker folder, named alone by a rerun), an ignored file written at an added path refused, a copy written after
 the merge left for a hand merge with status 1, the lock held and the folder kept, named by a rerun, a failing render warned in the line and the notify text, an ignored file away from the changes kept, the
 commands printed after an exception while the merged copies are written, refused by a rerun until they run (oracle: the bytes,
-the index against master, the marker folder), a corrupt marker, non-JSON and unwritable copies, ignored files at and above added
+the index against master, the marker folder), a corrupt marker, non-JSON and (not as root) unwritable copies or folders, ignored files at and above added
 paths and text outside 01-prompts.md's block refused -> test_finish_late_and_failures; the landing lock (probed before
 the folder is read), a folder naming foreign tips, a deleted copy refused, a directory replaced by a file landed -> test_finish_marker_and_lock; two kept copies, the one given
 back dropped from the folder and a rerun, the merged and rendered one not named for a hand merge -> test_finish_two_copies;
@@ -167,6 +167,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -1986,7 +1987,7 @@ class Sync(Base):
         `git merge --ff-only` (the set-back packages.json edited again stays as it is, its earlier edits kept in the marker
         folder, and a rerun of --finish names it alone for a hand merge, even with merge.autostash set; a corrupt marker refuses
         too), a git-ignored file written at a path the branch adds, a kept copy that is not JSON
-        or not writable, git-ignored files at and above force-added paths, and text outside 01-prompts.md's generated block
+        or not writable, itself or its folder, git-ignored files at and above force-added paths, and text outside 01-prompts.md's generated block
         that both sides changed. Landed: a failing render is a warning and in the notify text, an ignored file away from
         the changes stays; a copy written after the merge keeps its text, the exit status is 1 with the landing lock still
         held, the folder stays and a rerun of --finish names it for a hand merge; an exception while the merged copies are written prints the notify line and the commands that
@@ -2093,11 +2094,13 @@ class Sync(Base):
         write(self.main, PJ, 'not json\n')
         refused(f'the landing and the uncommitted edits clash in {PJ}: a side is not JSON')
         again()
-        (self.main / PJ).chmod(0o444)
-        try:
-            refused(f'{PJ} not writable')
-        finally:
-            (self.main / PJ).chmod(0o644)
+        if os.geteuid():  # root writes there all the same
+            for path, locked, mode in ((self.main / PJ, 0o444, 0o644), ((self.main / PJ).parent, 0o555, 0o755)):
+                path.chmod(locked)
+                try:
+                    refused(f'{PJ} not writable')
+                finally:
+                    path.chmod(mode)
         write(self.main, '.git/info/exclude', 'ignored-x\nign-file\n')
         write(self.wt, 'ignored-x', 'branch\n')
         write(self.wt, 'ign-file/x', 'branch\n')  # under a path the main checkout holds as an ignored file
@@ -3555,21 +3558,37 @@ class Gates(Base):
 
     def test_gates_beside_live_edits(self):
         """The gates run beside other sessions' uncommitted edits in the main checkout: master's plan (C01's targets, here
-        emptied in the working copy) and doctor baseline come from a throwaway checkout of master, removed afterwards; a main
+        emptied in the working copy) and doctor baseline come from a throwaway checkout of master, removed before the first gate; a main
         checkout off master refuses (SUP19 /finish review)."""
-        tmp_trees = lambda: set(Path('/var/tmp').glob('merge-pr-master-*'))
-        before = tmp_trees()
+        hook = write(self.main, '.git/hooks/post-checkout', '#!/bin/sh\npwd >> "$(git rev-parse --path-format=absolute --git-common-dir)/checkouts"\n')
+        hook.chmod(0o755)
         write(self.main, 'dirty.txt', 'x')
         pk = packages(self.main)
         next(p for p in pk['packages'] if p['id'] == 'C01')['targets'] = []
         save_packages(self.main, pk)
         self.state()
-        r, result, _ = self.gates()
+        trees = lambda: [Path(l) for l in (self.main / '.git/checkouts').read_text().splitlines()]  # its own: other gate runs make them too
+        done, early = threading.Event(), []
+
+        def watch():  # the checkouts still there when the first gate's log appears
+            while not done.wait(0.01):
+                if any((self.main / '.claude/merge-pr/7').glob('*.log')):
+                    early.append([str(t) for t in trees() if t.parent.exists()])
+                    return
+        watcher = threading.Thread(target=watch)
+        watcher.start()
+        try:
+            r, result, _ = self.gates()
+        finally:
+            done.set()
+            watcher.join()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         self.assertEqual(r.returncode, 0, info)
+        self.assertEqual(early, [[]], info)
         self.assertIn('suites: 01-x_tester.py, 01-d_tester.py', r.stdout, info)
         self.assertEqual(len(git(self.main, 'worktree', 'list', '--porcelain').split('\n\n')), 2, info)
-        self.assertLessEqual(tmp_trees(), before, info)
+        hook.unlink()
+        self.assertEqual([(t.name, t.parent.name[:16], t.parent.exists()) for t in trees()], [('master', 'merge-pr-master-', False)], info)
         write(self.main, MERGE_REL, (self.main / MERGE_REL).read_text() + '# a live edit\n')
         r = self.mp('gates', 7, full_path=True, cfg=())
         self.assertEqual(r.returncode, 1, r.stderr)
@@ -3857,11 +3876,15 @@ if __name__ == '__main__':
     parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
     parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
     parser.add_argument('--rounds', type=int, default=20, help='random rounds multiplier in stress mode')
+    parser.add_argument('-k', metavar='TEXT', default='', help='only the tests whose name holds TEXT, for example Sync. for a class')
     args = parser.parse_args()
+    if args.k:
+        _00_memory_cap.unrecorded()  # a part's peak is not the suite's
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
     suite = unittest.TestSuite()
     for case in (Units, Classify, Inspect, Sync, MergePR, Sandbox, Gates):
-        suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n in QUICK)
+        suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case)
+                       if (MODE != 'quick' or n in QUICK) and args.k in f'{case.__name__}.{n}')
     print(f"merge-pr checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     ok, tty = result.wasSuccessful(), sys.stdout.isatty()
