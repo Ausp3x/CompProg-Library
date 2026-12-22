@@ -34,4 +34,4 @@ if __name__ == '__main__':
         'local-negative', 'reach-directed', 'reach-range', 'maxmin-directed',
         'mixed-directed', 'mixed-size', 'karc-directed', 'karc-negative', 'lite-head',
         'lite-odd-loop', 'lite-one-list', 'lite-local-head', 'lite-local-negative',
-        'lite-reach-range', 'lite-karc-head']))
+        'lite-reach-range', 'lite-karc-head'], timeout=1500))
