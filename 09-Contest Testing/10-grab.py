@@ -47,7 +47,7 @@ def main_checkout(root: Path) -> Path:
 
 CACHE = main_checkout(ROOT) / Path(__file__).resolve().parent.name / '.grab-cache'
 KEEP_DAYS = 14  # a cached record no run has used for this long is deleted when another is written
-VERSION = 8  # bump when the cached record format changes (the analysis code and libclang's version are hashed in)
+VERSION = 9  # bump when the cached record format changes (the analysis code and libclang's version are hashed in)
 EXCLUDED = ('01-Core/01-template.hpp', '01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp')  # macro headers, copied whole
 TEMPLATE = EXCLUDED[:2]  # what the contest template already holds (Debug Lite replaces debug in a pasted file)
 CONFIGS = {'scalar': [], 'isa': ['-mavx2', '-mfma', '-mbmi', '-mbmi2', '-mpclmul', '-mpopcnt', '-mlzcnt']}
@@ -128,7 +128,7 @@ def analysis_id() -> str:
             ci.conf.lib.clang_getClangVersion.restype = ci._CXString  # bindings before clang 23 leave it int (Ubuntu 26.04)
         version = ci._CXString.from_result(ci.conf.lib.clang_getClangVersion()) if ci else 'none'
         consts = repr((sorted(PROTOCOL), EXCLUDED, CONFIGS, DIRECTIVE.pattern, SYSTEM_INCLUDE.pattern, sorted(RESERVED), sorted(KEYWORDS), IDENT.pattern))
-        _ANALYSIS.append(version + consts + ''.join(inspect.getsource(f) for f in (analyze, unexposed, local_names, declarator, statement_start, head_end, split_top, scan_lines, merge, index_header, resource_dir, library, stamp, DEPS.headers, DEPS.closure)))
+        _ANALYSIS.append(version + consts + SOURCES)
     return _ANALYSIS[0]
 
 
@@ -139,6 +139,15 @@ def stamp(path: str) -> list[int] | None:
     except OSError:
         return None
     return [st.st_size, st.st_mtime_ns]
+
+
+def state(path: Path) -> tuple[int, int, int] | None:
+    """Size, modification and change time of a header, None when it is gone: the last shows an edit even once it is undone."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
 
 def key(root: Path, graph: dict[str, list[str]], header: str) -> str:
@@ -154,7 +163,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
     """Units of one header under one configuration (namespace-scope declarations and struct members with extents,
     resolved references (file, line, column) and unresolved names), and the files outside root it includes."""
     ci = cindex()
-    K = ci.CursorKind
+    K, lib_ = ci.CursorKind, ci.conf.lib
     path = os.path.normpath(Path(root) / header)
     args = ['-x', 'c++', '-std=gnu++20', *resource_dir(), *flags]
     tu = ci.Index.create().parse(path, args=args)
@@ -166,16 +175,19 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
     TYPES = {K.STRUCT_DECL, K.CLASS_DECL, K.UNION_DECL, K.CLASS_TEMPLATE, K.CLASS_TEMPLATE_PARTIAL_SPECIALIZATION}
     SKIP = {K.TEMPLATE_TYPE_PARAMETER, K.TEMPLATE_NON_TYPE_PARAMETER, K.TEMPLATE_TEMPLATE_PARAMETER,
             K.CXX_BASE_SPECIFIER, K.TYPE_REF, K.TEMPLATE_REF, K.NAMESPACE_REF, K.CXX_FINAL_ATTR}
+    FUNCTIONS = {K.FUNCTION_DECL, K.CXX_METHOD, K.CONSTRUCTOR, K.DESTRUCTOR, K.CONVERSION_FUNCTION, K.FUNCTION_TEMPLATE}
     SKIP |= {k for k in K.get_all_kinds() if k.is_attribute() or k.is_expression() or k.is_statement()}
 
     def span(e):
         return [e.start.line, e.start.column, e.end.line, e.end.column]
 
     lines = Path(path).read_bytes().split(b'\n')
-    tokens, spots = [], []  # the header's tokens without comments and directives and their spans, read when first needed
+    tokens, spots, place = [], [], {}  # the header's tokens without comments, directives and `#if 0` text, their spans and the index at each start
+    bodies = set()  # where the function bodies met so far end
 
     def tokenize(unit):
         last = skip = 0  # the last line of the token before and of the directive before
+        off = {l for g in scan_lines(b'\n'.join(lines).decode(errors='replace'))[0] if re.match(rb'\s*#\s*if\s+(0|false)\b', lines[g[0] - 1]) for l in range(g[0] + 1, g[1])}
         for t in unit.get_tokens(extent=unit.get_extent(path, (0, sum(len(l) + 1 for l in lines) - 1))):
             spot = span(t.extent)
             if t.spelling == '#' and spot[0] > max(last, skip):
@@ -184,52 +196,75 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
                 skip = max(skip, spot[2])
                 while lines[skip - 1].endswith(b'\\'):
                     skip += 1
-            elif t.kind != ci.TokenKind.COMMENT:
+            elif t.kind != ci.TokenKind.COMMENT and spot[0] not in off:
+                place[tuple(spot[:2])] = len(tokens)
                 tokens.append(t.spelling)
                 spots.append(spot)
                 last = spot[2]
 
-    def abbreviated(c):
-        """Extent of c, an abbreviated function template (`f(auto x)`) or a friend declaring one, for which clang 21 gives
-        an empty extent and clang 23 one without a leading attribute, `template<...>` of its class or `= delete`: from the
-        end of the declaration, brace or access label before its name to its body's end or the token before its `;`."""
-        if not tokens:
-            tokenize(c.translation_unit)  # not tu: a closure over it would keep every parsed header until a garbage collection
+    def opening(k):  # of the bracket closed at token k; -1 when both branches of an #if close one brace
+        depth = 1
+        while depth and k:
+            k -= 1
+            depth += (tokens[k] in (')', ']', '}')) - (tokens[k] in ('(', '[', '{'))
+        return k if not depth else -1
 
-        def opening(k):  # of the bracket closed at k; 0 when both branches of an #if close one brace
-            depth = 1
-            while depth and k:
-                k -= 1
-                depth += (tokens[k] in (')', ']', '}')) - (tokens[k] in ('(', '[', '{'))
-            return k
-
-        def inner(k):  # whether the brace closed at k lies in a declaration: `A<B{}>` or a requires-expression
+    def ends(k):
+        """Whether token k ends what stands before a declaration: a declaration, brace, access label or macro call."""
+        if tokens[k] in (')', '}') and tokens[k + 1] in ('and', 'or', 'xor', 'bitand', 'bitor', 'not_eq'):
+            return False
+        if tokens[k] == ')':  # `_Pragma("...")`, not `alignas(8)` or `A<f(1)>`
             o = opening(k) - 1
-            o = opening(o) - 1 if tokens[o] == ')' else o
-            return tokens[k + 1] in ('and', 'or', 'xor', 'bitand', 'bitor', 'not_eq') \
-                or tokens[k + 1:k + 3] != ['[', '['] and not re.match(r'[\w~;}]|::', tokens[k + 1]) \
-                or tokens[o] == 'requires' and tokens[o - 1] in ('requires', '&&', '||', 'and', 'or')
-        name = [s[:2] for s in spots].index([c.location.line, c.location.column])
-        first, end, depth = name, name, 0
-        while first and tokens[first - 1] not in ('{', ';') and not (tokens[first - 1] == '}' and not inner(first - 1)) \
-                and not (tokens[first - 1] == ':' and tokens[first - 2] in ('public', 'protected', 'private')):
-            first = opening(first - 1) if tokens[first - 1] in (')', ']', '}') else first - 1
-        f = next((x for x in c.get_children() if x.kind == K.FUNCTION_TEMPLATE), c)
-        body = next((x for x in f.get_children() if x.kind in (K.COMPOUND_STMT, K.CXX_TRY_STMT)), None)
-        while body is None and end + 1 < len(tokens) and (depth or tokens[end + 1] != ';'):
-            end += 1
-            depth += (tokens[end] in ('(', '[', '{')) - (tokens[end] in (')', ']', '}'))
-        return spots[first][:2] + (span(body.extent) if body else spots[end])[2:]
+            return o >= 0 and tokens[o] not in RESERVED | {'__attribute__'} and bool(IDENT.fullmatch(tokens[o])) \
+                and (tokens[k + 1:k + 3] == ['[', '['] or bool(re.match(r'[\w~]|::', tokens[k + 1])))
+        return tokens[k] in ('{', ';') or tokens[k] == '}' and not inner(k) \
+            or tokens[k] == ':' and tokens[k - 1] in ('public', 'protected', 'private')
+
+    def inner(k):
+        """Whether the brace closed at token k lies in a declaration: `A<B{}>` or a requires-expression."""
+        o = opening(k) - 1
+        if o < 0 or tuple(spots[k][2:]) in bodies:
+            return False
+        o = opening(o) - 1 if tokens[o] == ')' else o
+        return tokens[k + 1:k + 3] != ['[', '['] and not re.match(r'[\w~;}]|::', tokens[k + 1]) \
+            or tokens[o] == 'requires' and tokens[o - 1] in ('requires', '&&', '||', 'and', 'or')
 
     def ext(c):
+        """Extent of c. libclang's may start late (after an attribute or the `template<...>` of the class of an out-of-line
+        member) and end early (before `= delete`, `= default`, a later declarator or an attribute), and clang 21 gives an
+        abbreviated function template (`f(auto x)`) an empty one. So it starts after what ends before it (`ends`), and where
+        one of those follows its end, or no end is known, it ends before the `;`, or with one on a later line."""
         e = span(c.extent)
-        f = c if c.kind == K.FUNCTION_TEMPLATE else next((x for x in c.get_children() if x.kind == K.FUNCTION_TEMPLATE), None) if c.kind == K.FRIEND_DECL else None
-        if f is None:
-            return e
+        f = next((x for x in c.get_children() if x.kind in FUNCTIONS), c) if c.kind == K.FRIEND_DECL else c
         at = lambda line, col: lines[line - 1][col - 1:]
-        name = IDENT.match(f.spelling)  # not the text there when a macro spells the declaration
-        whole = e[0] and (re.match(rb'(friend\s+)?template\b', at(*e[:2])) or name and not at(c.location.line, c.location.column).startswith(name[0].encode()))
-        return e if whole else abbreviated(c)
+        name = IDENT.match(f.spelling)
+        if name and not at(c.location.line, c.location.column).startswith(name[0].encode()):
+            return e  # a macro spells the declaration
+        if not tokens:
+            tokenize(c.translation_unit)  # not tu: a closure over it would keep every parsed header until a garbage collection
+        whole = e[0] and (f.kind != K.FUNCTION_TEMPLATE or re.match(rb'(friend\s+)?template\b', at(*e[:2])))
+        first = place.get(tuple(e[:2]) if whole else (c.location.line, c.location.column))
+        if first is None:
+            return e
+        body = next((span(x.extent) for x in f.get_children() if x.kind.is_statement()), None) if f.kind in FUNCTIONS else None
+        stop = e if whole else body
+        end, depth = bisect.bisect_left(spots, stop[2:]) - 1 if stop else first, 0  # the token stop ends with
+        if body:
+            bodies.add(tuple(body[2:]))
+        while first and not ends(first - 1):
+            k = opening(first - 1) if tokens[first - 1] in (')', ']', '}') else first - 1
+            if k < 0:
+                break
+            first = k
+        more = () if c.kind in (K.NAMESPACE, K.LINKAGE_SPEC, K.CXX_ACCESS_SPEC_DECL) else ('=',) if body else ('=', ',', '[', '__attribute__')
+        go = not stop or end + 1 < len(tokens) and tokens[end] != ';' and tokens[end + 1] in more
+        while go and end + 1 < len(tokens) and (depth or tokens[end + 1] != ';'):
+            end += 1
+            depth = max(0, depth + (tokens[end] in ('(', '[', '{')) - (tokens[end] in (')', ']', '}')))  # `int (*f(auto x))[3]`
+        tail = spots[end] if go else stop
+        if more and tokens[end + 1:end + 2] == [';'] and spots[end + 1][2] > tail[2] and not (body and tokens[end] == '}'):
+            tail = spots[end + 1]
+        return spots[first][:2] + tail[2:]
 
     def brace(c):
         """Line of the opening brace of a namespace or struct body: the first brace after its name (a requires-clause
@@ -275,6 +310,9 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
                 spelling = ch.spelling or last(ch)
                 if kind == K.OVERLOADED_DECL_REF or (r is not None and r.kind == K.OVERLOADED_DECL_REF):
                     unit['names'].add(spelling)
+                    for d in (lib_.clang_getOverloadedDecl(ch, i) for i in range(lib_.clang_getNumOverloadedDecls(ch))):
+                        if d.kind in TYPES and os.path.normpath(d.location.file.name) in lib:  # `using ns::Type;`
+                            unit['refs'].add((str(Path(os.path.normpath(d.location.file.name)).relative_to(root)), d.location.line, d.location.column))
                     if spelling and (inside or qualified(ch, spelling)):  # `x.f(...)` of a member template or overload set
                         unit['members'].add(spelling)
                 elif f is None:
@@ -316,6 +354,8 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
             unit['attach'] = 'refs'
         elif sem is not None and sem.kind == K.NAMESPACE and c.lexical_parent is not None and sem != c.lexical_parent and c.kind not in TYPES:
             unit['attach'] = 'owner'  # out-of-line namespace member (`T ns::f(...) {...}`): kept with its declaration
+        if c.kind == K.FRIEND_DECL:
+            unit['friend'] = True
         if c.kind == K.ENUM_DECL:
             unit['enum'] = True  # argument-dependent lookup looks into its namespace
         if sem is not None and c.lexical_parent is not None and sem != c.lexical_parent:
@@ -327,7 +367,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
             unit['scope'] = scope[::-1]
             unit['detail'] = unit['detail'] or any(s.endswith('_detail') for s in scope)
         if unit['kind'] != 'leaf':
-            unit['head'] = [c.extent.start.line, brace(c)]
+            unit['head'] = [unit['ext'][0], brace(c), c.extent.end.line]  # its first line and those of its braces
         units.append(unit)
         me = len(units) - 1
         if unit['kind'] == 'leaf':
@@ -361,7 +401,8 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
         for k in ('refs', 'names', 'members'):
             u[k] = sorted(u[k])
     inside = os.path.normpath(root) + os.sep
-    system = sorted({os.path.normpath(i.include.name) for i in tu.get_includes() if i.include and not os.path.normpath(i.include.name).startswith(inside)})
+    # the real path: libclang spells libstdc++'s as `/../lib64/gcc/x/16/../../../../include/...`, through a symbolic link
+    system = sorted({os.path.realpath(i.include.name) for i in tu.get_includes() if i.include and not os.path.normpath(i.include.name).startswith(inside)})
     return units, system
 
 
@@ -431,10 +472,11 @@ def merge(header: str, text: str, configs: list[list[dict]]) -> dict:
 
 def index_header(root: Path, header: str) -> dict:
     """One header's cached record (both configurations), in JSON form, with the stamps of the system headers it reads."""
-    text = (root / header).read_text(encoding='utf-8')
+    text, since = (root / header).read_text(encoding='utf-8'), time.time_ns() - 10**7  # file times lag the clock by a tick
     runs = [analyze(str(root), header, flags) for flags in CONFIGS.values()]
     rec = merge(header, text, [units for units, _ in runs])
-    rec['system'] = {f: stamp(f) for f in sorted(set().union(*(system for _, system in runs)))}
+    rec['system'] = {f: stamp(f) if (s := state(Path(f))) and s[2] < since else [0, 0]  # changed while read: never fresh
+                     for f in sorted(set().union(*(system for _, system in runs)))}
     return json.loads(json.dumps(rec))
 
 
@@ -443,25 +485,35 @@ class Index:
 
     def __init__(self, root: Path = ROOT, cache: Path | None = CACHE, jobs: int | None = None, quiet: bool = False,
                  build: bool = True):
-        self.root, self.graph = root, library(root)
-        self.ci = cindex()
+        self.root, self.ci = root, cindex()
         self.records: dict[str, dict] = {}
         self.stale: list[str] = []
         self._text: dict[str, list[str]] = {}
-        if self.ci is None:
-            return
-        todo, edited, stamps = [], [], {}
-        fresh = lambda rec: 'system' in rec and all((stamps[f] if f in stamps else stamps.setdefault(f, stamp(f))) == s for f, s in rec['system'].items())
+        before, failure = {f.relative_to(root).as_posix(): state(f) for f in root.glob('0[1-7]-*/**/*.hpp')}, None
+        changed = lambda hs: [h for h in hs if state(root / h) != before.get(h)]
+        self.graph = before
+        try:
+            self.graph = library(root)
+            if self.ci is not None:
+                self._text = {h: (root / h).read_text(encoding='utf-8').split('\n') for h in self.graph}
+                self.load(changed, cache, jobs, quiet, build)
+        except Exception as e:  # any, when a header is saved or deleted while it is read
+            failure = e
+        if edited := changed(self.graph):  # its graph, texts, keys and records would not agree
+            raise GrabError(f'{", ".join(edited)}: edited while indexed, run again') from None
+        if failure:
+            raise failure
+        if self.ci is not None:
+            self.link()
 
-        def state(h):  # of the files h's record is read from: the change time shows an edit even once it is undone
-            try:
-                return [(s.st_size, s.st_mtime_ns, s.st_ctime_ns) for s in (os.stat(root / x) for x in closure(self.graph, h))]
-            except OSError:
-                return None
+    def load(self, changed, cache: Path | None, jobs: int | None, quiet: bool, build: bool):
+        """Load or build the records; changed(headers) are those edited since before anything was read."""
+        root = self.root
+        todo, stamps = [], {}
+        fresh = lambda rec: 'system' in rec and all((stamps[f] if f in stamps else stamps.setdefault(f, stamp(f))) == s for f, s in rec['system'].items())
         for h in self.graph:
             if h in EXCLUDED:
                 continue
-            before = state(h)
             k = key(root, self.graph, h)
             # the key in the name: worktrees whose headers or grab differ share the cache without evicting each other
             f = cache / f'{hashlib.sha256(h.encode()).hexdigest()[:16]}-{k[:32]}.json' if cache else None
@@ -475,7 +527,7 @@ class Index:
                     if f.stat().st_mtime < time.time() - 86400:
                         os.utime(f)  # in use: not pruned below
             else:
-                todo.append((h, k, f, before))
+                todo.append((h, k, f))
         self.stale = [] if build else [t[0] for t in todo]
         if not build:
             todo = []
@@ -484,12 +536,9 @@ class Index:
         workers = jobs or min(6, os.cpu_count() or 1)
         forked = len(todo) > 1 and workers > 1 and sys.modules.get(__name__) is not None and 'fork' in multiprocessing.get_all_start_methods()
         with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context('fork')) if forked else _Serial() as pool:
-            for (h, k, f, before), rec in zip(todo, pool.map(index_header, [root] * len(todo), [t[0] for t in todo])):
-                if state(h) != before:
-                    edited.append(h)
-                    continue
+            for (h, k, f), rec in zip(todo, pool.map(index_header, [root] * len(todo), [t[0] for t in todo])):
                 self.records[h] = rec
-                if f:
+                if f and not changed(closure(self.graph, h)):
                     f.parent.mkdir(exist_ok=True)
                     tmp = f.with_suffix(f'.{os.getpid()}.tmp')
                     tmp.write_text(json.dumps({'key': k, 'record': rec}))
@@ -498,9 +547,6 @@ class Index:
             with contextlib.suppress(OSError):  # another session may prune it first
                 if f.suffix in ('.json', '.tmp') and f.stat().st_mtime < time.time() - KEEP_DAYS * 86400:
                     f.unlink()
-        if edited:
-            raise GrabError(f'{", ".join(edited)}: edited while indexed, run again')
-        self.link()
 
     def link(self):
         """Global unit ids, name tables and the position lookup used to resolve references."""
@@ -583,7 +629,7 @@ class Index:
     def code(self, i: int) -> list[int]:
         """Lines unit i keeps of its own code: a leaf's extent, a container's head and closing line."""
         u = self.units[i]
-        return list(range(u['ext'][0], u['ext'][2] + 1)) if u['kind'] == 'leaf' else [*range(u['ext'][0], u['head'][1] + 1), u['ext'][2]]
+        return list(range(u['ext'][0], u['ext'][2] + 1)) if u['kind'] == 'leaf' else [*range(u['ext'][0], u['head'][1] + 1), *range(u['head'][2], u['ext'][2] + 1)]
 
     def line(self, i: int) -> str:
         """The first line of unit i from its first column (libclang columns count bytes)."""
@@ -600,7 +646,7 @@ class Index:
         return p is not None
 
     def text(self, header: str) -> list[str]:
-        if header not in self._text:
+        if header not in self._text:  # without libclang
             self._text[header] = (self.root / header).read_text(encoding='utf-8').split('\n')
         return self._text[header]
 
@@ -728,12 +774,13 @@ def parameters(ix: Index, i: int) -> tuple[set[str], list[tuple[list[str], set[s
     without a default its objects (parameters `P &x`, `const P &x`, `P x`) and the members the unit uses on them
     (`g.arcs`, `g[u]` as operator[])."""
     code = source(ix, i) if ix.units[i]['kind'] == 'leaf' else ''
-    m = re.match(r'\s*template\s*<', code)
-    if not m:
-        return set(), []
-    end = head_end(code, m.end())
+    m, end, params = re.match(r'[^{;<.:>]*?\btemplate\s*<', code), 0, []
+    while m:  # an out-of-line member template has one head for its class and one of its own
+        end = head_end(code, m.end())
+        params += split_top(code[m.end():end - 1])
+        m = re.compile(r'\s*(?:requires\b[^{;]*?(?<![.:])(?<!->))?template\s*<').match(code, end)
     defaults, uses = set(), []
-    for p in split_top(code[m.end():end - 1]):
+    for p in params:
         q = re.fullmatch(r'\s*(?:class|typename)\s+(\w+)\s*(?:=\s*(.*\S))?\s*', p, re.S)
         if not q:
             continue
@@ -915,7 +962,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                     continue
                 p = U[j]['parent']
                 if p is not None and U[p]['kind'] == 'type':  # a member: named unqualified only inside a struct, or a
-                    if p in kept and (friend(ix, j) or any(c is None or ix.inside(c) for c in callers)):  # hidden friend by ADL
+                    if p in kept and (ix.units[j].get('friend') or any(c is None or ix.inside(c) for c in callers)):  # hidden friend by ADL
                         keep(j)
                 elif U[j]['attach'] != 'owner' and U[j]['header'] in seen and findable(ix, j, n, callers, kept):
                     keep(j, U[j]['kind'] != 'ns' or None in callers)  # a variable template's `ns::` needs no whole namespace;
@@ -981,12 +1028,6 @@ def printed(ix: Index, kept: set[int]) -> set[int]:
     U = ix.units
     live = lambda i: any(c in kept and (U[c]['kind'] != 'ns' or live(c)) for c in U[i]['children'])
     return {i for i in kept if U[i]['kind'] != 'ns' or live(i)}
-
-
-def friend(ix: Index, j: int) -> bool:
-    """Whether member unit j is a friend function defined in its struct (a hidden friend, which ADL finds)."""
-    sl, _, el, _ = ix.units[j]['ext']
-    return bool(re.search(r'\bfriend\b', DEPS.strip_cpp('\n'.join(ix.text(ix.units[j]['header'])[sl - 1:el])).split('(')[0]))
 
 
 def copies(ix: Index, kept: set[int]) -> dict[int, int]:
@@ -1071,7 +1112,7 @@ def expand(ix: Index, kept: set[int], whole: set[int], unseen: dict[str, set[int
             lines.update(range(sl, el + 1))
         else:
             lines.update(range(sl, u['head'][1] + 1))
-            lines.add(el)
+            lines.update(range(u['head'][2], el + 1))
     for h, lines in out.items():
         rec, text = ix.records[h], texts[h]
         if lines:
@@ -1083,7 +1124,7 @@ def expand(ix: Index, kept: set[int], whole: set[int], unseen: dict[str, set[int
                 covered.update(range(u['ext'][0], u['ext'][2] + 1))
             else:
                 covered.update(range(u['ext'][0], u['head'][1] + 1))
-                covered.add(u['ext'][2])
+                covered.update(range(u['head'][2], u['ext'][2] + 1))
         changed = True
         while changed:  # reproduce each conditional group around kept code, with branches no configuration parsed
             changed = False
@@ -1514,6 +1555,10 @@ def copy(text: str) -> str | None:
             except (OSError, subprocess.TimeoutExpired):
                 pass
     return None
+
+
+# read when this module is, so that an edit while it runs never files its records under the edited code's key
+SOURCES = ''.join(inspect.getsource(f) for f in (analyze, unexposed, local_names, declarator, statement_start, head_end, split_top, scan_lines, merge, index_header, resource_dir, library, stamp, state, DEPS.headers, DEPS.scan, DEPS.closure))
 
 
 def main(argv: list[str] | None = None) -> int:

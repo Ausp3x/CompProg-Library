@@ -967,10 +967,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-extraction.md"
       ],
-      "note": "Follow-ups outside SUP22: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, C17, C18, C19).",
-      "followups": [
-        "grab loses a line of a function whose extent libclang starts late or ends early, abbreviated templates aside (those are read from tokens): the outer head of an out-of-line member template of a class template written as three lines (template<class T>, template<class U>, int G<T>::h(U x) {...}; grab G drops the first), and '= delete;' on a line of its own. No library header has either (searched by the review of follow-up 1, 2026-12-22)."
-      ]
+      "note": "Follow-ups outside SUP22: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, C17, C18, C19)."
     },
     {
       "id": "SUP24",

@@ -1312,9 +1312,12 @@ for n, rows in sorted(name_rows.items()):
 # An operation whose default form extracts a Core full header records `full-only until` (03-cpp.md, Core type
 # parameters); checked from the cached grab index only, since building it takes minutes (05-extraction.py builds it), and
 # its result reused while its inputs are unchanged (git-ignored .extraction-cache.json; half the validator's run, SUP33).
-ix = extraction.grab.Index(ROOT, quiet=True, build=False)
-if ix.ci is None:
-    counts['full_only_check'] = 'SKIP: no libclang'
+try:
+    ix, late = extraction.grab.Index(ROOT, quiet=True, build=False), 'no libclang'
+except extraction.grab.GrabError as e:  # a header saved meanwhile
+    ix, late = None, str(e)
+if ix is None or ix.ci is None:
+    counts['full_only_check'] = f'SKIP: {late}'
 else:
     found = [(t, inventories[t][-2]) for t in inventories if re.match(r'0[2-7]-', t) and t.endswith('.hpp') and (ROOT / t).is_file()]
     fresh = [(t, c) for t, c in found if not ix.closures.get(t, {t}) & set(ix.stale)]  # rows whose include closure is indexed

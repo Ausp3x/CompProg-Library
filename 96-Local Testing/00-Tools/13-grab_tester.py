@@ -71,7 +71,9 @@ int (clang 21, Ubuntu 26.04), system-header stamps stored and checked; main_chec
 checkout's in a linked worktree) -> test_cache_*;
 clang 21 (abbreviated templates whose extents are blanked on any libclang keep hand-counted extents, clang's units and
 their place in a selection; the resource directory ignores the current directory) ->
-test_abbreviated_templates_with_empty_extents, test_resource_dir_ignores_current_directory; a parsed header freed when its
+test_abbreviated_templates_with_empty_extents, test_resource_dir_ignores_current_directory; extents libclang starts late
+or ends early in any other declaration, hand-counted (parenthesized declarators, coroutines, prose in #if 0, a macro call or
+keyword before template and trailing attributes included), and what grab prints of them -> test_extents_completed_from_tokens; a parsed header freed when its
 analysis returns -> test_analyze_frees_translation_unit;
 input types (a template default, inference from the members a template uses: own header first, base members counted,
 a type lacking one skipped; sequences, monoids, detail templates and non-templates none; pruned like dependency structs
@@ -275,6 +277,138 @@ ABBR_EXT = {'multi': [[6, 5, 7, 43]], 'operator==': [[9, 12, 9, 55]], 'same': [[
             'decl': [[10, 5, 10, 21], [23, 1, 23, 37]], 'declConst': [[10, 23, 10, 59]], 'Abbr': [[3, 1, 22, 2], [8, 5, 8, 43]],
             'xored': [[70, 1, 71, 40]], 'cell': [[73, 1, 74, 37]], 's': [[76, 15, 76, 28], [77, 1, 78, 37]],
             'u': [[80, 17, 80, 30], [81, 1, 82, 39]], 'operator+': [[83, 22, 83, 70]], 'afterGuide': [[86, 1, 86, 37]]}
+
+LATE = '02-Data Structures/27-extents.hpp'
+LATE_TEXT = '''#pragma once
+#include "../01-Core/01-template.hpp"
+template<class T>
+struct Late {
+    template<class U>
+    int h(U x);
+    template<class U>
+    struct In;
+    template<class U>
+    static int v;
+    [[nodiscard]]
+    int attr() const { return 1; }
+    Late()
+        = default;
+    Late(int)
+        = delete;
+    [[maybe_unused]]
+    int field = 0;
+};
+template<class T>
+template<class U>
+int Late<T>::h(U x) { return 1; }
+template<class T>
+template<class U>
+struct Late<T>::In { int a; };
+template<class T>
+template<class U>
+int Late<T>::v = 3;
+template<>
+template<>
+int Late<int>::h<int>(int x) { return 2; }
+int deleted(int)
+    = delete;
+[[nodiscard]]
+int attrPlain(int x) { return x; }
+[[maybe_unused]]
+static int attrVar = 3;
+[[maybe_unused]]
+typedef int AttrType;
+struct Out { Out(); };
+Out::Out()
+    = default;
+inline int lam1 = [] { int q = 1; return q; }(),
+    lam2 = 4;
+template<class T> concept AnyLate = true;
+struct Ref { template<class T> int f(T) && requires (AnyLate<T>); };
+template<class T>
+int Ref::f(T) && requires (AnyLate<T>) { return 1; }
+int afterRef(auto x) { return x; }
+typedef
+struct { int z; } Plain;
+inline int twice(int x) { return 2 * x; }
+inline int (*fp)(int) = twice;
+int (*pick(auto x))[3];
+#if 0
+1) try a table
+#endif
+inline int afterProse(int x) { return x; }
+_Pragma("GCC diagnostic push")
+template<class T> int pragma(T t) { return t; }
+using Vec8 = int
+    __attribute__((vector_size(32)));
+enum En { E1 }
+    __attribute__((packed));
+struct Packed { int b;
+}
+    __attribute__((packed));
+struct Buddy { int c;
+    [[gnu::optimize("O3")]] friend int dist(Buddy x, Buddy y) { return x.c - y.c; }
+    int unusedBuddy() { return c; }
+};
+template<class T> int useDist(T x) { return dist(x, x); }
+inline int viaAdl(Buddy x) { return useDist(x); }
+int two1(int), two2(int);
+struct Quaint { int q; };
+__extension__ template<class T> int spelled(const T &t) { return t.q; }
+namespace notes {
+inline int first(int x) { return x; }
+#if 0
+1) "try" a table
+#endif
+inline int second(auto x) { return x; }
+inline int split = 3
+    ;
+template<class T> struct Heads { template<class U> int m(U x); };
+template<class T>
+#ifdef LATE_NEVER
+#endif
+template<class U> int Heads<T>::m(U x) { return 1; }
+struct Used { int r; };
+}
+using notes::Used;
+inline int viaUsing(Used x) { return x.r; }
+struct Dep { int s = 0;
+    int node(int) const { return 1; }
+};
+template<class T> requires (sizeof(T) > 1)
+struct Tree { Dep d; template<class R> void debugView(R &out) const; };
+template<class T> requires (sizeof(T) > 1)
+template<class R>
+void Tree<T>::debugView(R &out) const { out.node(d.s); }
+'''
+CORO = '02-Data Structures/28-coroutine.hpp'
+CORO_TEXT = '''#pragma once
+#include <coroutine>
+struct Task { struct promise_type {
+    Task get_return_object() { return {}; } std::suspend_never initial_suspend() { return {}; }
+    std::suspend_never final_suspend() noexcept { return {}; } void return_void() {} void unhandled_exception() {} }; };
+inline Task run(int x) { co_return; }
+inline Task runAuto(auto x) { co_return; }
+struct After { int a; };
+'''
+# (name, extent) counted by hand, in the order of the text
+LATE_EXT = [('Late', [3, 1, 19, 2]), ('h', [5, 5, 6, 15]), ('In', [7, 5, 8, 14]), ('v', [9, 5, 10, 17]), ('attr', [11, 5, 12, 35]),
+            ('Late<T>', [13, 5, 14, 18]), ('Late<T>', [15, 5, 16, 17]), ('field', [17, 5, 18, 18]), ('h', [20, 1, 22, 34]),
+            ('In', [23, 1, 25, 30]), ('a', [25, 22, 25, 27]), ('v', [26, 1, 28, 19]), ('h', [29, 1, 31, 43]),
+            ('deleted', [32, 1, 33, 13]), ('attrPlain', [34, 1, 35, 35]), ('attrVar', [36, 1, 37, 23]), ('AttrType', [38, 1, 39, 21]),
+            ('Out', [40, 1, 40, 22]), ('Out', [40, 14, 40, 19]), ('Out', [41, 1, 42, 14]), ('lam1', [43, 1, 44, 13]),
+            ('lam2', [43, 1, 44, 13]), ('AnyLate', [45, 1, 45, 41]), ('Ref', [46, 1, 46, 68]), ('f', [46, 14, 46, 65]),
+            ('f', [47, 1, 48, 53]), ('afterRef', [49, 1, 49, 35]), ('Plain', [51, 1, 51, 18]), ('z', [51, 10, 51, 15]),
+            ('Plain', [50, 1, 51, 24]), ('twice', [52, 1, 52, 42]), ('fp', [53, 1, 53, 30]), ('pick', [54, 1, 54, 23]),
+            ('afterProse', [58, 1, 58, 43]), ('pragma', [60, 1, 60, 48]), ('Vec8', [61, 1, 62, 37]), ('En', [63, 1, 64, 28]),
+            ('Packed', [65, 1, 67, 28]), ('b', [65, 17, 65, 22]), ('Buddy', [68, 1, 71, 2]), ('c', [68, 16, 68, 21]),
+            ('dist', [69, 5, 69, 84]), ('unusedBuddy', [70, 5, 70, 36]), ('useDist', [72, 1, 72, 58]), ('viaAdl', [73, 1, 73, 50]),
+            ('two1', [74, 1, 74, 25]), ('two2', [74, 1, 74, 25]), ('Quaint', [75, 1, 75, 25]), ('q', [75, 17, 75, 22]),
+            ('spelled', [76, 1, 76, 72]), ('notes', [77, 1, 91, 2]), ('first', [78, 1, 78, 38]), ('second', [82, 1, 82, 40]),
+            ('split', [83, 1, 84, 6]), ('Heads', [85, 1, 85, 65]), ('m', [85, 34, 85, 62]), ('m', [86, 1, 89, 53]),
+            ('Used', [90, 1, 90, 23]), ('r', [90, 15, 90, 20]), ('Used', [92, 1, 92, 18]), ('viaUsing', [93, 1, 93, 44]),
+            ('Dep', [94, 1, 96, 2]), ('s', [94, 14, 94, 23]), ('node', [95, 5, 95, 38]), ('Tree', [97, 1, 98, 71]),
+            ('d', [98, 15, 98, 20]), ('debugView', [98, 22, 98, 68]), ('debugView', [99, 1, 101, 57])]
 
 
 def load(path, name):
@@ -2361,14 +2495,67 @@ class Cache(Base):
         for name, at, before, after, stale in (
                 ('edited', U, lambda: more(U), no, [U]), ('edited after its parse', U, no, lambda: more(U), [U]),
                 ('edited and undone', U, lambda: more(U), lambda: undo(U), [U]), ('deleted', U, no, (self.fx / U).unlink, [U]),
-                ('an include edited and undone', B, lambda: more(A), lambda: undo(A), [B]),
+                ('an include edited and undone', B, lambda: more(A), lambda: undo(A), [A, B]),
                 ('the cache folder deleted too', U, lambda: more(U), lambda: shutil.rmtree(self.cache), None)):
             shutil.rmtree(self.cache, ignore_errors=True)
             kept = {h: times(h) for h in whole}
             err, (ix, built_, _) = run(at, before, after)
             self.true(err.endswith(f'{stale[0] if stale else U}: edited while indexed, run again'), name=name, err=err)
-            self.true(set(stale or [U]) <= set(built_) and (stale != [U] or built_ == [U]), name=name, built=built_, what='no record left')
+            self.true({(stale or [U])[-1]} <= set(built_) and (stale != [U] or built_ == [U]), name=name, built=built_, what='no record left')
             self.eq(ix.resolve('addedLater'), [], name=name)
+
+    def test_cache_edited_outside_the_header_indexed(self):
+        # the texts, graph and records of one run agree: a header changed at any time between its start and end stops it
+        real, library, kept = G.index_header, G.library, (self.fx / A).read_text()
+
+        def attempt(**patches):
+            with patch.multiple(G, **patches), self.assertRaises(G.GrabError) as e:
+                G.Index(self.fx, self.cache, jobs=1, quiet=True)
+            (self.fx / A).write_text(kept)
+            return str(e.exception)
+
+        def edit():
+            (self.fx / A).write_text('// a line above\n' + kept)
+
+        def index_header(root, h):
+            if h == U:
+                edit()
+            return real(root, h)
+
+        def graph(root):
+            found = library(root)
+            edit()
+            return found
+
+        def gone(root):
+            found = library(root)
+            (self.fx / A).unlink()
+            return found
+
+        def broken(root, h):  # its parse fails on a half-saved text
+            edit()
+            raise IndexError
+        self.index()
+        for k, (name, patches) in enumerate((
+                ('a cached header', {'index_header': index_header}), ('after the graph was read', {'library': graph}),
+                ('deleted', {'library': gone}), ('while it was parsed', {'index_header': broken}))):
+            (self.fx / U).write_text(FILES[U] + '\n' * (k + 1))  # its record is missing
+            self.eq(attempt(**patches), f'{A}: edited while indexed, run again', name=name)
+        self.eq(self.index()[1], [U], what='every record whose closure did not change stays')
+
+    def test_cache_system_header_changed_while_parsed(self):
+        real, outside = G.analyze, self.tmp / 'outside.h'
+        outside.write_text('inline int outside() { return 1; }\n')
+        (self.fx / U).write_text(f'#include <{outside}>\n' + FILES[U])
+
+        def analyze(*args):
+            found = real(*args)
+            outside.write_text('inline int outside() { return 2; }\n')
+            return found
+        with patch.object(G, 'analyze', analyze):
+            self.index()
+        time.sleep(0.05)
+        self.eq([self.index()[1], self.index()[1]], [[U], []], what='rebuilt once, then fresh')
 
     def test_cache_version_with_int_bindings(self):
         # bindings before clang 23 declare clang_getClangVersion as returning int; the key still holds the version string
@@ -2426,6 +2613,32 @@ class Cache(Base):
                 kept = [l for l in text[first - 1:last] if name != 'caller' or 'attrFree' in l]
                 self.eq(G.grab([name], root, ix), ''.join(l + '\n' for l in kept), name=name, what='the declaration and what it reaches, whole')
 
+    def test_extents_completed_from_tokens(self):
+        # libclang starts a declaration after an attribute at namespace scope or the outer template<...> of an out-of-line
+        # member, and ends one before `= delete`, `= default` or a later declarator; an out-of-line nested class (In) is
+        # not kept with its class (00-extraction.md, Bounds)
+        root = write_tree(self.tmp / 'late', {T: FILES[T], D: FILES[D], LATE: LATE_TEXT})
+        units, _ = G.analyze(str(root), LATE, [])
+        self.eq([(u['name'], u['ext']) for u in units], LATE_EXT)
+        self.eq([u['head'] for u in units if u['kind'] == 'type'], [[3, 4, 19], [23, 25, 25], [40, 40, 40], [46, 46, 46], [51, 51, 51], [65, 65, 66], [68, 68, 71], [75, 75, 75],
+                 [85, 85, 85], [90, 90, 90], [94, 94, 96], [97, 98, 98]],
+                what='first line and brace lines')
+        ix, text = G.Index(root, None, jobs=1, quiet=True), LATE_TEXT.split('\n')
+        for name, spans in (('Late', [(3, 22), (26, 31)]), ('deleted', [(32, 33)]), ('attrPlain', [(34, 35)]), ('attrVar', [(36, 37)]),
+                            ('AttrType', [(38, 39)]), ('Out', [(40, 42)]), ('lam1', [(43, 44)]), ('afterRef', [(49, 49)]),
+                            ('fp', [(52, 53)]), ('afterProse', [(58, 58)]), ('Vec8', [(61, 62)]), ('Packed', [(65, 67)]),
+                            ('viaAdl', [(68, 69), (71, 73)]), ('spelled', [(75, 76)]),
+                            ('second', [(77, 77), (82, 82), (91, 91)]), ('split', [(77, 77), (83, 84), (91, 91)]),
+                            ('Heads', [(77, 77), (85, 89), (91, 91)]), ('viaUsing', [(77, 77), (90, 93)]),
+                            ('Tree', [(94, 94), (96, 101)])):  # its hook's `out.node` is no Dep::node
+            want = ''.join(l + '\n' for first, last in spans for l in text[first - 1:last])
+            got = G.grab([name], root, ix)
+            self.eq(re.sub(r'\n\n+', '\n', got), want, name=name)
+        write_tree(root, {CORO: CORO_TEXT})  # a coroutine's body is no compound statement of its function
+        units, _ = G.analyze(str(root), CORO, [])
+        self.eq([(u['name'], u['ext']) for u in units if u['name'] in ('run', 'runAuto', 'After')],
+                [('run', [6, 1, 6, 38]), ('runAuto', [7, 1, 7, 43]), ('After', [8, 1, 8, 24])])
+
     def test_cache_key_inputs_and_system_stamps(self):
         graph = G.library(self.fx)
         G._ANALYSIS.clear()
@@ -2438,9 +2651,12 @@ class Cache(Base):
                 self.true(G.key(self.fx, graph, A) != base, name=name, what='an analysis input changes the key')
         G._ANALYSIS.clear()
         self.eq(G.key(self.fx, graph, A), base)
+        G._ANALYSIS.clear()
+        with patch.object(G.inspect, 'getsource', return_value='edited'):
+            self.eq(G.key(self.fx, graph, A), base, what='grab edited while it runs keeps the key of the code that runs')
         ix, _, _ = self.index()
         system = ix.records[U]['system']
-        self.true(system and all(not f.startswith(str(self.fx)) and v == G.stamp(f) for f, v in system.items()), system=sorted(system)[:5])
+        self.true(system and all(not f.startswith(str(self.fx)) and v and v == G.stamp(f) for f, v in system.items()), system=sorted(system)[:5])
         self.true({'cstdio', 'functional'} <= {Path(f).name for f in system}, what='the template\'s system headers are stamped')
         f = next(f for f in self.cache.glob('*.json') if json.loads(f.read_text())['record']['header'] == U)
         data = json.loads(f.read_text())
@@ -2509,19 +2725,19 @@ class Shared(Base):
 class Harness(Base):
     def test_harness_run_tester_queue(self):
         """run_tester leaves out a tester's time in the memory queue (its gate writes `wait` to CP_MEMORY_GATE_STATE, then
-        `run`): 2.5 s queued and 0.3 s running pass a 1 s timeout, and the seconds count the run alone; 3 s running without a
-        queue fail it."""
+        `run`): 5 s queued and 0.3 s running pass a 3 s timeout, which leaves a loaded machine time to start Python, and the
+        seconds count the run alone; 6 s running without a queue fail it."""
         queued, slow = self.tmp / 'q_tester.py', self.tmp / 's_tester.py'
         queued.write_text('import os, pathlib, sys, time\nstate = pathlib.Path(os.environ["CP_MEMORY_GATE_STATE"])\n'
-                          'state.write_text("wait"); time.sleep(2.5); state.write_text("run"); time.sleep(0.3)\n'
+                          'state.write_text("wait"); time.sleep(5); state.write_text("run"); time.sleep(0.3)\n'
                           'print("done", os.environ["CP_TEST_MODE"], sys.argv[1:], flush=True)\n')
-        slow.write_text('import time\ntime.sleep(3)\n')
-        code, out, secs = H.run_tester(queued, 1)
+        slow.write_text('import time\ntime.sleep(6)\n')
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            (code, out, secs), late = pool.map(H.run_tester, (queued, slow), (3, 3))
         self.eq((code, out), (0, "done quick ['--mode', 'quick']\n"))
-        self.true(secs < 1.5, secs=secs)
-        code, out, secs = H.run_tester(slow, 1)
-        self.eq((code, out), (-1, 'timeout after 1 s outside the memory queue'))
-        self.true(1 <= secs < 2.5, secs=secs)
+        self.true(secs < 3, secs=secs)
+        self.eq(late[:2], (-1, 'timeout after 3 s outside the memory queue'))
+        self.true(3 <= late[2] < 6, secs=late[2])
 
     def test_harness_split(self):
         self.eq(H.split('a(b, c), d , ,e', ','), ['a(b, c)', 'd', 'e'])
