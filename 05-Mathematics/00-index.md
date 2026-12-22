@@ -20,7 +20,7 @@ Scope: ordinary scalar number theory, combinatorics, searching, polynomial and l
 
 | Header | Tier | Operations | Status |
 |---|---|---|---|
-| `002-search_algorithms.hpp` | Basic | binSearch; firstTrue; lastTrue; ternSearch; fibSearch; expSearch; RealSearchResult: l, r, x, iterations, converged; binSearchRealBracket; ternSearchRealBracket; goldenSearchRealBracket; brentSearchRealBracket; binSearchRealGeometric (geometric-mean bisection); binSearchRealBits (bit-pattern bisection); brentSearchRealBracketDerivative (NR dbrent); interpolationSearch (sorted numeric keys, O(log log n) expected on uniform keys); searchRotatedSorted (distinct values); findPeak; findPeak2D | partial; [contracts and verification](Docs/002-search_algorithms.md); missing: interpolationSearch, searchRotatedSorted, findPeak, findPeak2D |
+| `002-search_algorithms.hpp` | Basic | binSearch; firstTrue; lastTrue; ternSearch; fibSearch; expSearch; RealSearchResult: l, r, x, iterations, converged, <<; binSearchRealBracket; ternSearchRealBracket; goldenSearchRealBracket; brentSearchRealBracket; binSearchRealGeometric (geometric-mean bisection); binSearchRealBits (bit-pattern bisection); brentSearchRealBracketDerivative (NR dbrent); interpolationSearch (sorted numeric keys, O(log log n) expected on uniform keys); rotatedMinimum; searchRotatedSorted; findPeak; findPeakSimple; searchMountain; findPeak2D; findPeak2DSimple; findPeakCyclic; findExtremaCyclic (comparator) | verified; [contracts and verification](Docs/002-search_algorithms.md) |
 | `083-search_problems.hpp` | Esoteric | saddlebackSearch (matrix with sorted rows and columns, position) | planned; LEETCODE, NTNU |
 
 ## Diophantine Equations

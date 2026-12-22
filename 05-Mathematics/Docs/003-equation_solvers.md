@@ -48,8 +48,8 @@ Correctness: on a line the objective is linear in the parameter with slope `p * 
 
 ### residueShortestPath, residueShortestPathDijkstra, frobeniusNumber, countRepresentable, countNonRepresentable
 
-- `residueShortestPath(a)` takes coins `a` (nonempty, every `a_i >= 1`, `min(a) * max(a) <= INT64_MAX`, asserted) and returns `d` of size `m = min(a)`: `d[r]` is the least nonnegative integer combination of the coins congruent to `r` modulo `m`, or `-1` when none exists (`gcd(a) > 1` makes whole classes unreachable). An integer `t >= 0` is representable exactly when `d[t mod m] != -1` and `d[t mod m] <= t`. O(k * m) time, O(m) memory.
-- `residueShortestPathDijkstra(a)` takes the same coins with the same assertions and returns the same table, by Dijkstra from residue 0 with a binary heap: O(k * m * log(1 + k * m)) time, O(k * m) memory for the heap.
+- `residueShortestPath(a)` takes coins `a` (nonempty, every `a_i >= 1`, `min(a) * max(a) <= INT64_MAX`, asserted) and returns `d` of size `m = min(a)`: `d[r]` is the least nonnegative integer combination of the coins congruent to `r` modulo `m`, or `-1` when none exists (`gcd(a) > 1` makes whole classes unreachable). An integer `t >= 0` is representable exactly when `d[t mod m] != -1` and `d[t mod m] <= t`. O(k * m) time, O(m) memory: 8 bytes per residue, so `min(a)` up to about `3 * 10^7` fits a 256 MB limit. Two larger coins take the Sylvester forms.
+- `residueShortestPathDijkstra(a)` takes the same coins with the same assertions and returns the same table, by Dijkstra from residue 0 with a binary heap: O(k * m * log(1 + k * m)) time, O(k * m) memory: a settled byte per residue and up to `k * m + 1` heap entries of 16 bytes beside the table.
 - `frobeniusNumber(d)` returns the largest nonrepresentable integer, `max(d) - m`: `-1` when every nonnegative integer is representable (`m = 1`), and `INT64_MAX` when some `d[r] = -1` (infinitely many). O(m).
 - `countRepresentable(d, x)` returns the number of representable `t` in `[0, x]` as `ulng`, `sum over d[r] <= x of floor((x - d[r]) / m) + 1`; 0 for `x < 0`, exact up to `x = INT64_MAX` (at most `2^63`). O(m).
 - `countNonRepresentable(d)` returns the number of nonnegative integers that are not representable, `sum over r of floor(d[r] / m)`, and `INT64_MAX` when some `d[r] = -1` (infinitely many). The count is below `(m - 1) * max(a) < INT64_MAX`, so the sentinel cannot collide. O(m).
@@ -99,7 +99,7 @@ Entry: [`003-equation_solvers_tester.py`](<../../96-Local Testing/05-Mathematics
 
 ## Commands and Results
 
-Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+Linux x86-64 (WSL2), AMD Ryzen AI 9 HX 370 with other stages beside it, GCC 16.0.1 and GCC 14.3.0 (`CXX=g++-14`), clang 21.1.8 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
 SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 1,784 tokens identical. Printing: `<<` and the `debugView` hook of `DioSolution` and `DioBox`, with the printing test. Other code changes: `solveDioBox` loses its early exit for an empty side and its `initialized` flag, since its bounds start at the `lll` extremes, and `residueShortestPathDijkstra` adds residues in `ulng` (`### Internals`). Contracts: `## Contracts` above.
 
@@ -107,22 +107,21 @@ The old and new versions of every function whose code changed, in `001-mod_arith
 
 Review (2026-12-22): a first `@reviewer` pass over the conversion found no wrong answer on the documented domain and one older case of undefined behavior past a violated precondition: with assertions off, `residueShortestPathDijkstra` indexed out of bounds when `min(a) * max(a)` passed the signed 64-bit range. The residue is now computed in `ulng` and stays in bounds; a scratch run with `-DNDEBUG` under ASan on coins past the bound (`{3, INT64_MAX}` among them) was clean. The other findings changed the flag of `solveDioBox`, the logarithm in the Dijkstra bound and the tests (probes `min-box-x` and `min-box-y`). A second pass, a full audit of the fixed code, found no wrong answer or undefined behavior on the documented domain and changed no header; it added the probes `sylvester-zero-second` and `sylvester-negative-first` and corrected two sentences of the Contracts (the empty box side for a negative step, the settled flag).
 
-The final checks, `07-checks.py` on `001-mod_arithmetic.hpp` and `003-equation_solvers.hpp`, ran on 2026-12-22 on the final headers (logs `~/.cache/cp-checks/SUP35-math1`): 45 of 46 stages passed. The other, the tool tester `20-consistency`, failed on two row counts that differed between two validator runs, as RE05 had found the same day while other sessions rewrote the shared grab index; it passed after the rebase onto `1caaa30` (logs `SUP35-math2`). The stages of the two headers' testers ran again after the audit added its probes (logs `SUP35-math3`); the quick runs of the other testers and `integration` are from the first run, on the same header bytes:
+The latest run is `07-checks.py MA01` of 2026-12-22, on the headers unchanged since that review: 51 of 53 stages passed. The other two fail outside this package: `integration` in a Windows build of a Core fixture (follow-up on C03) and `12-hooks` on a WSL kernel (follow-up on SUP32).
 
 | Stage | Result |
 |---|---|
-| `003-equation_solvers full g++` | PASS, 3 configurations, each with 7,719,188 C++ checks and Python oracles on 5,729 inverse and box cases, 6,944 min-linear cases, 262 Dijkstra sets and 5,676 Sylvester pairs; 20 assertion probes; `MEMORY peak=955MB` |
-| `003-equation_solvers full g++-14` | PASS, the same counts, `MEMORY peak=1035MB` |
-| `003-equation_solvers stress` | PASS, 3 configurations, each with 18,853,114 C++ checks and Python oracles on 50,729 inverse and box cases, 51,944 min-linear cases, 2,512 Dijkstra sets and 50,676 Sylvester pairs; `MEMORY peak=1018MB` |
+| `003-equation_solvers full g++` | PASS, 3 configurations, each with 7,719,188 C++ checks and Python oracles on 5,729 inverse and box cases, 6,944 min-linear cases, 262 Dijkstra sets and 5,676 Sylvester pairs; 20 assertion probes; `MEMORY peak=975MB` |
+| `003-equation_solvers full g++-14` | PASS, the same counts, `MEMORY peak=1021MB` |
+| `003-equation_solvers stress` | PASS, 3 configurations, each with 18,853,114 C++ checks and Python oracles on 50,729 inverse and box cases, 51,944 min-linear cases, 2,512 Dijkstra sets and 50,676 Sylvester pairs; `MEMORY peak=966MB` |
 | `003-equation_solvers coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS: 23 operations in 13 extractions on g++ and g++-14, the tester's quick run on the extracted build, and none of 25 names over 88 lines |
 | quick runs of the testers that include either header | PASS |
-| `integration` | PASS, 220 standalone and aggregate headers; two compiles failed beside the others, one at its 360 s limit and one killed at the 8192 MB cap, and passed when rerun alone |
+| `integration` | FAIL in a Windows build of a Core fixture only; every standalone header, aggregate, two-unit, workspace and AVX2 pragma build, which the script reports first, passed |
 | `workspace`, `consistency`, `braces`, `migration` | PASS |
 
 ```bash
-python3 '96-Local Testing/07-checks.py' --headers 05-Mathematics/001-mod_arithmetic.hpp 05-Mathematics/003-equation_solvers.hpp --jobs 7
-python3 '96-Local Testing/07-checks.py' --headers 05-Mathematics/001-mod_arithmetic.hpp 05-Mathematics/003-equation_solvers.hpp --jobs 6 --only '^(00[13]-(mod_arithmetic|equation_solvers) |extraction|workspace|consistency|braces|migration)'
+python3 '96-Local Testing/07-checks.py' MA01 --jobs 4
 python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.py' --mode full --seed 1
 python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.py' --mode stress --seed 1
@@ -131,10 +130,10 @@ python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.py' --mode 
 Coverage run (2026-12-22, header blob `9b0a01a6cbe6`; `05-testing.md`, Coverage), the stage `003-equation_solvers coverage` of the run above:
 
 ```bash
-# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+# lines: g++ 16.0.1 --coverage -fkeep-inline-functions, read by gcov 16.0.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.py' --mode full --seed 1
 gcov -b -c --json-format --stdout <counts of each build>   # header: 100 lines with a counter in 2 builds, none never executed; no function body without a counter
-# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+# branches: clang++ 21.1.8 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 21.1.8
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.py' --mode full --seed 1
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 54 branches, 8 with an outcome never taken
 ```
@@ -158,10 +157,7 @@ Inspected on 2026-09-27 and in the MA01 sweep of 2026-11-12 ([00-sources.md](00-
 
 ## Limits and Handoffs
 
-- Integer systems and lattice normal forms belong to `049-integer_linear_algebra.hpp`.
-- The 2026-10-07 completeness sweep handed `firstModInRange` (maspypy `first_mod_range_of_linear`) to `018-floorsum.hpp`. The MA01 sweep planned the n-variable Bézout solve in row 49 (`solveDioEqMulti`) and the two-coin bounded count in row 18 (`countRepresentableSylvester`); the left-out items with reasons are in [00-notes.md](00-notes.md). `/finish` added `residueShortestPathDijkstra` (user decision 2026-11-13).
-- `residueShortestPath` needs O(min(a)) memory, 8 bytes per residue, so `min(a)` up to about `3 * 10^7` fits a 256 MB limit. `residueShortestPathDijkstra` adds a settled byte per residue and up to `k * min(a) + 1` heap entries of 16 bytes. Two larger coins take the Sylvester forms.
-- The previously active header exposed only a particular solution and one modular progression. `solveDioEq` and `solveModEq` keep their names, with the signed-minimum and normalization overflows removed; the reference-output overload maps as in Legacy Mapping. `OLD` material is unchanged.
+None.
 
 ## Aliases
 
@@ -179,3 +175,4 @@ Search aliases (SUP24, grab --find): 线性同余方程, 同余方程, 一次不
 - 2026-11-13: MA01 reopened (user decisions 2026-11-12): added `countNonRepresentable`, `frobeniusNumberSylvester` and `countNonRepresentableSylvester`, with Sylvester and table-route checks against an exact Python oracle and probes `sylvester-zero`, `sylvester-negative`; the two-coin count went to row 18 (planned), since this row cannot include `018-floorsum.hpp`; a focused `@reviewer` pass fixed a contract heading; full on g++ and g++-14, stress (seed 2), extraction and integration passed.
 - 2026-11-14: `/finish MA01` (user decision 2026-11-13) added `residueShortestPathDijkstra` as a recorded Priority exception, checked against the knapsack DP, the pair tables and the round robin, with probes `dijkstra-empty`, `dijkstra-zero`, `dijkstra-negative`, `dijkstra-overflow`; the review's fix, a settled flag, bounds it under `NDEBUG` past the overflow assertion, and a stale-heap-entries case was added; Böcker–Lipták fetched (COCOON 2005); full on g++ and g++-14, stress (seed 2), extraction and integration passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) with redundant steps removed; independent review and a full audit, their findings fixed, one of them older undefined behavior of `residueShortestPathDijkstra` past a violated precondition; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-22: MA01 limits recheck: the remaining items moved to Contracts or, where recorded elsewhere or resolved, deleted; header and tests unchanged; full on g++ and g++-14, stress (seed 1), coverage and extraction passed.

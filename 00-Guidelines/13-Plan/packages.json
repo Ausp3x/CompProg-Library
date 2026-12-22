@@ -253,7 +253,8 @@
         "07-modint.hpp, Budgets of 2026-12-13 (01-Core/Docs/07-modint.md, Budgets): eight cells run more than 10% over their expected cost and were named after the rounds had ended; measure each and keep the faster correct form: ctor-u128 under a static modulus in [2^61, 2^62) with a long reciprocal (S64m 1.16, 32 instructions where the neighbouring classes run 29); an exponent bit of pow against a step of the product chain under 2^31 - 1 (S64f 1.26, S32f 1.11), 2^61 - 1 (1.13), the dynamic 32-bit modulus 4294902751 (1.14) and the Goldilocks form type (1.12); ctor-ulng under the dynamic 64-bit modulus 10^12 + 39 (1.11 in the loop that runs at 1.05-1.06 under three other moduli); mul under the dynamic modulus 2^61 - 1 (D64f 1.17, a fold of 14 instructions) (user decision 2026-12-07; filed by /finish C03 on 2026-12-13)",
         "Judge sources on the type alone (01-Core/Docs/07-modint.md, Optimality Gap, candidate problems): none of the 57 judge sources that reach 07-modint.hpp runs one of its operations in a hot loop (the matrix and polynomial kernels compute on raw words), so the judge shows only its I/O and scalar fallbacks; write sources under 97-Online Testing/src for sqrt_mod (trySqrt and batchSqrt), montmort_number_mod and binomial_coefficient_prime_mod (products, inverses and tables under a dynamic modulus), check each with 07-judge.py reproduce, have the maintainer submit them, then run /speed-sweep scout on them; discrete_logarithm_mod, kth_root_mod and primitive_root follow if their time proves to be the header's and not their number-theory algorithm's (user decision 2026-12-07; filed by /speed-sweep C03 verify on 2026-12-14)",
         "Printing (user decision 2026-12-12; 03-cpp.md, Printing; 01-Core/Docs/00-notes.md, Template and Debug): a Modint's debug view shows a small fraction beside its value, such as 499122177 (1/2), through a debugView hook.",
-        "07-modint.md gives the correction-jump trade-off as D32w pow-511 to pow-4095 in the candidates table and pow-255 to pow-4095 in Trade-Offs; both rows exist in 07-modint_compare.cpp and both first appear in bfa7836 (2026-12-14), so remeasure or read the raw log and correct the wrong one (found by /tidy 2026-12-20)"
+        "07-modint.md gives the correction-jump trade-off as D32w pow-511 to pow-4095 in the candidates table and pow-255 to pow-4095 in Trade-Offs; both rows exist in 07-modint_compare.cpp and both first appear in bfa7836 (2026-12-14), so remeasure or read the raw log and correct the wrong one (found by /tidy 2026-12-20)",
+        "Compile error on the floor compiler: with #pragma GCC target(\"avx2,bmi2,fma\") before the header, a namespace-scope ModInt product (ModInt<998244353> g = ModInt<998244353>(int(time(0))) * ModInt<998244353>(5);) fails on g++-14 14.3.0 and mingw-w64 GCC 13 with 'inlining failed in call to always_inline ... target specific option mismatch' at 01-Core/07-modint.hpp:702, and compiles on g++-15; it also stops the Windows check of 02-integration.py on 07-dynmodint32_cases.cpp (found by MA01, 2026-12-22)"
       ]
     },
     {
@@ -548,12 +549,7 @@
         "05-Mathematics/Docs/002-search_algorithms.md",
         "05-Mathematics/Docs/003-equation_solvers.md"
       ],
-      "note": "Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57; the mutation follow-ups went to a package dropped by user decision 2026-12-11 (no entry).",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "Omission sweep 2026-11-27: implement interpolationSearch in `002-search_algorithms.hpp`.",
-        "Omission sweep 2026-12-20: in `002-search_algorithms.hpp`, implement searchRotatedSorted, findPeak, findPeak2D."
-      ]
+      "note": "Follow-ups for other rows are in the notes of MA10, MA33, MA38/MA42/MA44, MI11/MI13, MA55/MA56/MA57; the mutation follow-ups went to a package dropped by user decision 2026-12-11 (no entry)."
     },
     {
       "id": "MA02",
@@ -966,7 +962,10 @@
       "evidence": [
         "96-Local Testing/Docs/00-extraction.md"
       ],
-      "note": "Follow-ups outside SUP22: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, C17, C18, C19)."
+      "note": "Follow-ups outside SUP22: 126 identifier-like Operations entries name nothing their header declares (05-extraction.py ops -v), all in rows not yet verified except kLargest (kept 2026-10-23), e.g. aStar in 04-Graphs/13, hankelSolve in 01-Core/10, build in 04-Graphs/16 (its ctor); 236 templates no probe candidate instantiates; 194 full-only and 205 consistency mini-first findings stay pending for the open 2026-11-05 batches; 06-divisionmini TLEs on 9 of 26 Library Checker tests (mini division speed, C17, C18, C19).",
+      "followups": [
+        "local_names of 09-Contest Testing/10-grab.py takes a name in a Python comment inside parentheses for a local (def run(): cases = ( # one FixedBasePower, one modPow) and so leaves it out of an extracted tester build; no current tester triggers it (found by MA01 2026-11-12, reproduced 2026-12-22)"
+      ]
     },
     {
       "id": "SUP24",
@@ -1141,7 +1140,8 @@
       ],
       "note": "",
       "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27"
+        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
+        "12-hooks_tester.py test_notify and test_notify_click fail on WSL2: notify.py detects WSL from 'microsoft' in the kernel release too, while the tests clear only WSL_DISTRO_NAME, so the Linux cases take the WSL path; let the tests set the system (filed by MA01, 2026-12-22)"
       ]
     },
     {
@@ -2300,7 +2300,10 @@
         "06-Miscellaneous/Docs/009-interval_algorithms.md",
         "06-Miscellaneous/Docs/010-offline_queries.md"
       ],
-      "note": "Omission sweep 2026-11-08: implement maximumAverageSubarrayLengths in `008-sequence_algorithms.hpp`; bucketSort, multikeyQuicksort, binaryInsertionSort, mergeInsertionSort, tournamentSelect in `011-sorting_selection.hpp`; rangeSumOffline in `010-offline_queries.hpp` (user decision 2026-11-08, /finish SUP23). Moved from Foundations Re-audit to Contest Core on reopening (2026-11-08) because its batches depend on reopened DS05 and, for ST03, ST06. SUP26 re-review 2026-11-10: implement inversionCountRotations, subarraySumCount, subarraySumDivisibleCount, threeSum, fourSum, longestCommonIncreasingSubsequence, lexicographicMinSubsequence in `008-sequence_algorithms.hpp`; maximumIntervalScheduleInRange, circularIntervalCover, inclusionTree in `009-interval_algorithms.hpp`. The next run rechecks the probe passes of rows 08, 09, 10, 11 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement logTrick, lexicographicMinAdjacentSwaps, maximumNonAdjacentSums, maximumDisjointSubarraySums, longestAlternatingSubsequence, maximalScoringSubarrays in `008-sequence_algorithms.hpp`; implement pancakeSort, oddEvenMergeSortNetwork, bitonicSortNetwork, signatureSort, smoothsort in `011-sorting_selection.hpp`. Omission sweep 2026-11-28: implement isMajorized, intersectSortedGalloping, intersectSortedBaezaYates in `008-sequence_algorithms.hpp`; implement fingerTreeSort, packedSort, adaptiveMergeSort, orderedFloatKey, timsort in `011-sorting_selection.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): inversionCountRotations, lexicographicMinAdjacentSwaps, maximalScoringSubarrays, isMajorized (`008-sequence_algorithms.hpp`); circularIntervalCover (`009-interval_algorithms.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): multikeyQuicksort, oddEvenMergeSortNetwork, packedSort, orderedFloatKey (`011-sorting_selection.hpp`). Omission sweep 2026-12-22 (RE05): implement inversionCountRotations, countSubsequencesDistinctElements, smallestMissingSubsetSum, rearrangeNoEqualAdjacent, minimizeMaximumSegmentSum, pairWithinTolerance, pairUnderCapacity, nondecreasingIncrementCost, minimumDistanceSum, sumOfDistinctCounts, distinctSegmentSplitCount, circularMinSegments, pyramidSwaps in `008-sequence_algorithms.hpp`. Omission sweep 2026-12-22 (SUP26): implement shortestIntervalTransversal in `009-interval_algorithms.hpp`."
+      "note": "Omission sweep 2026-11-08: implement maximumAverageSubarrayLengths in `008-sequence_algorithms.hpp`; bucketSort, multikeyQuicksort, binaryInsertionSort, mergeInsertionSort, tournamentSelect in `011-sorting_selection.hpp`; rangeSumOffline in `010-offline_queries.hpp` (user decision 2026-11-08, /finish SUP23). Moved from Foundations Re-audit to Contest Core on reopening (2026-11-08) because its batches depend on reopened DS05 and, for ST03, ST06. SUP26 re-review 2026-11-10: implement inversionCountRotations, subarraySumCount, subarraySumDivisibleCount, threeSum, fourSum, longestCommonIncreasingSubsequence, lexicographicMinSubsequence in `008-sequence_algorithms.hpp`; maximumIntervalScheduleInRange, circularIntervalCover, inclusionTree in `009-interval_algorithms.hpp`. The next run rechecks the probe passes of rows 08, 09, 10, 11 that predate the 2026-11-12 runner fix. Omission sweep 2026-11-27: implement logTrick, lexicographicMinAdjacentSwaps, maximumNonAdjacentSums, maximumDisjointSubarraySums, longestAlternatingSubsequence, maximalScoringSubarrays in `008-sequence_algorithms.hpp`; implement pancakeSort, oddEvenMergeSortNetwork, bitonicSortNetwork, signatureSort, smoothsort in `011-sorting_selection.hpp`. Omission sweep 2026-11-28: implement isMajorized, intersectSortedGalloping, intersectSortedBaezaYates in `008-sequence_algorithms.hpp`; implement fingerTreeSort, packedSort, adaptiveMergeSort, orderedFloatKey, timsort in `011-sorting_selection.hpp`. SUP38 (R3, 2026-12-15) moved these missing operations to the backlog (no contest source asks for exactly them; do not implement): inversionCountRotations, lexicographicMinAdjacentSwaps, maximalScoringSubarrays, isMajorized (`008-sequence_algorithms.hpp`); circularIntervalCover (`009-interval_algorithms.hpp`). SUP38 (R3, 2026-12-15) also moved these operations named above to the backlog (no contest source asks for exactly them; do not implement): multikeyQuicksort, oddEvenMergeSortNetwork, packedSort, orderedFloatKey (`011-sorting_selection.hpp`). Omission sweep 2026-12-22 (RE05): implement inversionCountRotations, countSubsequencesDistinctElements, smallestMissingSubsetSum, rearrangeNoEqualAdjacent, minimizeMaximumSegmentSum, pairWithinTolerance, pairUnderCapacity, nondecreasingIncrementCost, minimumDistanceSum, sumOfDistinctCounts, distinctSegmentSplitCount, circularMinSegments, pyramidSwaps in `008-sequence_algorithms.hpp`. Omission sweep 2026-12-22 (SUP26): implement shortestIntervalTransversal in `009-interval_algorithms.hpp`.",
+      "followups": [
+        "Decide whether sortedPairSum in 06-Miscellaneous/008-sequence_algorithms.hpp also takes a rotated sorted array (GeeksforGeeks, pair with a given sum in a sorted and rotated array, https://www.geeksforgeeks.org/dsa/given-a-sorted-and-rotated-array-find-if-there-is-a-pair-with-a-given-sum/). Filed by MA01."
+      ]
     },
     {
       "id": "MI14",
@@ -6208,7 +6211,10 @@
       "support_targets": [],
       "focus": "Search, number theory, combinatorics and sequences (the I/O module moved to PY49, user decision 2026-12-14). PY28 owns CRT/floor sums/Lucas; numerical roots use built-ins where appropriate.",
       "evidence": [],
-      "note": "SUP46 (2026-12-18): settle ballotExact, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases)."
+      "note": "SUP46 (2026-12-18): settle ballotExact, a special case R3 could sort neither as a capable form nor as a generalization; keep it when its source asks for it exactly, else move it to the backlog (`00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md`, Unsorted Special Cases).",
+      "followups": [
+        "Decide for 08-Python/002-search.py which of the operations C++ row 05-Mathematics/002 gained on 2026-12-22 it mirrors: interpolationSearch, rotatedMinimum, searchRotatedSorted, findPeak, findPeakSimple, searchMountain, findPeak2D, findPeak2DSimple, findPeakCyclic, findExtremaCyclic. Filed by MA01."
+      ]
     },
     {
       "id": "PY40",
@@ -11771,7 +11777,10 @@
       ],
       "focus": "One-problem search algorithms: saddleback search for a key in a matrix with sorted rows and columns, returning its position (LeetCode 240).",
       "evidence": [],
-      "note": ""
+      "note": "",
+      "followups": [
+        "Row 083 candidates from MA01's sweep of 2026-12-22 (05-Mathematics/Docs/00-sources.md, MA01 Sweep): add to the row or ask the user for each: searchSortedMatrixRowMajor (LeetCode 74, O(log(n * m))); countNegativeSortedMatrix (LeetCode 1351); kClosestSorted (LeetCode 658); kthMissingSorted (LeetCode 1060, 1539); singleElementSorted (LeetCode 540); fixedPointSorted (LeetCode 1064); searchAlmostSorted (GeeksforGeeks, each value displaced by at most one position); missingInProgression (GeeksforGeeks). Filed by MA01."
+      ]
     },
     {
       "id": "MA71",
@@ -12180,7 +12189,7 @@
       "evidence": [],
       "note": "Follow-up 1 (check costs, Lite counting) landed 2026-12-20: 06-compare.py tokens and same --printing (Machine code line with base blob, plan.alike), token-based mutation lines and the bounded-counter skip, coverage without sanitized builds, grab and py_measure count no printing, 05-extraction.py lite --check in 07-checks.py; evidence 96-Local Testing/Docs/00-parallel.md, 00-compare.md, 00-mutation.md, 00-extraction.md. Remaining package work, focus (1)-(4): per-variant failures caught alone from recorded runs, cut proposals for the user, splitting Core testers whose build compiles over ~120 s, before/after 07-checks.py wall times on C03 and C16 (data in .claude/finish/SUP44-proto/).",
       "followups": [
-        "07-checks.py coverage stage (the branches summary, near line 572): within one binary it sums every branch region with the same file and source range, so two different regions that share a range (a condition the compiler splits, a macro expansion) merge, and an outcome one of them never takes is hidden by the other's count; keep such regions apart (found by @reviewer in SUP35's review of 02-Data Structures, 2026-12-21)",
+        "07-checks.py coverage stage (the branches summary, near line 572): within one binary it sums every branch region with the same file and source range, so two different regions that share a range (a condition the compiler splits, a macro expansion, the conditions of one assert with a negation or ||, as at 05-Mathematics/001-mod_arithmetic.hpp:38) merge, and an outcome one of them never takes is hidden by the other's count; keep such regions apart (found by @reviewer in SUP35's review of 02-Data Structures, 2026-12-21)",
         "96-Local Testing/04-mutation.py docstring (line 4) still describes a 07-checks.py '<stem> mutation' stage, stale since the mutation sample was dropped (user decision 2026-12-21); reword it as the optional hand tool (found by the /reflect of 2026-12-22)"
       ]
     },

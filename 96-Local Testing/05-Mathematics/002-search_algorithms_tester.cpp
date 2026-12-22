@@ -1,4 +1,5 @@
 #include "../../05-Mathematics/002-search_algorithms.hpp"
+#include "../00-print.hpp"
 
 static ulng seed = 20260927;
 static lng checks = 0;
@@ -852,10 +853,494 @@ void randomCases(int count) {
         realBits(h[0], h[2], h[1], 100, 0, rtol);}
     std::cout << "PASS seeded full-width, brute-force and analytic random cases=" << count << '\n';}
 
+// The searches on values. hold() builds its context only for a failure, since the exhaustive corpora make millions of checks.
+template<typename W>
+void hold(bool ok, const char *op, const W &where) {
+    if (ok) { ++checks; }
+    else { context = where(); require(false, op); }}
+// A value with `<` alone, all that the comparison searches may use.
+struct Key {
+    lll v;
+    bool operator<(const Key &o) const { return v < o.v; }
+};
+template<typename T>
+string show(const vector<T> &a) {
+    std::ostringstream out; out << std::setprecision(17) << "n=" << a.size() << " a=";
+    for (size_t i = 0; i < min(a.size(), size_t(200)); ++i) { out << a[i] << ','; }
+    return out.str();}
+string text(lng l, lng r, lng x, int calls) {
+    return " l=" + std::to_string(l) + " r=" + std::to_string(r) + " result=" + std::to_string(x) + " calls=" + std::to_string(calls);}
+array<lng, 3> placements(int n) { return {LO, -n / 2, HI - n}; }
+int width(lll n) { return int(std::bit_width(ulng(n))); }
+ulng mix(ulng x) {
+    x += 0x9e3779b97f4a7c15ULL; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL; x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);}
+// Visits every non-decreasing sequence of n indices below k.
+template<typename F>
+void ascending(int n, int k, F visit) {
+    vector<int> c(n);
+    for (;;) {
+        visit(c); int p = n;
+        while (p > 0 && c[p - 1] == k - 1) { --p; }
+        if (!p) { return; }
+        fill(c.begin() + p - 1, c.end(), c[p - 1] + 1);}}
+
+template<typename T>
+int checkSorted(const vector<T> &a, lng l, T x) {
+    int n = int(a.size()), calls = 0; lng r = lng(lll(l) + n); pair<bool, lng> got{false, 0};
+    auto at = [&] { return show(a) + " key=" + show(vector<T>{x}) + text(l, r, got.second, calls); };
+    auto f = [&](lng i) {
+        lll k = lll(i) - l; hold(k >= 0 && k < n, "interpolationSearch only queries range", at);
+        ++calls; return a[size_t(k)];};
+    int want = 0;
+    while (want < n && a[want] < x) { ++want; }
+    got = interpolationSearch(l, r, f, x);
+    hold(got == pair<bool, lng>{want < n, lng(lll(l) + want)}, "interpolationSearch against linear scan", at);
+    hold(calls <= 2 * width(n) + 3, "interpolationSearch evaluation bound", at);
+    return calls;}
+template<typename T>
+void sortedCorpus(const vector<T> &values, const vector<T> &keys, int bound) {
+    for (int n = 0; n <= bound; ++n) {
+        ascending(n, int(values.size()), [&](const vector<int> &c) {
+            vector<T> a;
+            for (int i : c) { a.push_back(values[i]); }
+            for (T x : keys) { for (lng l : placements(n)) { checkSorted(a, l, x); }}});}}
+
+void interpolationCases(int bound) {
+    double inf = std::numeric_limits<double>::infinity(), huge = DBL_MAX, tiny = std::numeric_limits<double>::denorm_min();
+    sortedCorpus<int>({-9, -1, 0, 3, 100}, {-10, -9, -5, -1, 0, 2, 3, 50, 100, 101}, bound);
+    sortedCorpus<lng>({LO, LO + 1, 0, HI - 1, HI}, {LO, LO + 1, -5, 0, 7, HI - 1, HI}, bound);
+    sortedCorpus<ulng>({0, 1, ulng(1) << 63, ~ulng(0)}, {0, 1, 2, ulng(1) << 63, ~ulng(0) - 1, ~ulng(0)}, bound);
+    sortedCorpus<double>({-inf, -huge, -1, tiny, huge, inf}, {-inf, -huge, -2, -1, 0, tiny, 1, huge, inf}, bound);
+    int most = 0, n = 4096;
+    // The last key outweighs the others, so each interpolation moves one step and the halving must take over.
+    vector<lng> far(n), equal(n, 7), power;
+    for (int i = 0; i < n; ++i) { far[i] = i; }
+    far[n - 1] = HI;
+    for (int i = 0; i < 63; ++i) { power.push_back(lng(1) << i); }
+    vector<double> exponential;
+    for (int i = -1074; i < 1024; ++i) { exponential.push_back(std::ldexp(1.0, i)); }
+    for (lng x = -1; x <= n; x += 5) { most = max(most, checkSorted(far, -n / 2, x)); }
+    for (lng x : {LO, lng(6), lng(7), lng(8), HI}) { checkSorted(equal, LO, x); }
+    for (lng x : power) { for (lng y : {x - 1, x, x + (x < HI)}) { most = max(most, checkSorted(power, 0, y)); }}
+    for (size_t i = 0; i < exponential.size(); i += 7) {
+        double x = exponential[i];
+        for (double y : {x, std::nextafter(x, 0.0), std::nextafter(x, inf)}) { most = max(most, checkSorted(exponential, 0, y)); }}
+    vector<lng> e{LO, LO + 1, LO + 2, -2, -1, 0, 1, 2, HI - 2, HI - 1, HI};
+    for (int i = 0; i < 50; ++i) { e.push_back(lng(mix(seed + ulng(i)))); }
+    for (lng p : e) {
+        for (int kind = 0; kind < 3; ++kind) {
+            int calls = 0; pair<bool, lng> got{false, 0};
+            auto at = [&] { return "full domain kind=" + std::to_string(kind) + " p=" + std::to_string(p) + text(LO, HI, got.second, calls); };
+            auto f = [&](lng i) -> lng {
+                hold(i < HI, "interpolationSearch full domain stays below r", at); ++calls;
+                return kind == 0 ? i : kind == 1 ? i >= p : i < p ? LO : HI;};
+            got = interpolationSearch(LO, HI, f, kind == 0 ? p : 1);
+            hold(got == pair<bool, lng>{p < HI, p}, "interpolationSearch full domain", at);
+            hold(calls <= 2 * 64 + 3, "interpolationSearch full domain evaluation bound", at);}}
+    // Uniform keys: two end values, about log2(log2(n)) = 4 interpolations and a constant few to close the bracket.
+    std::mt19937_64 rng(seed); n = 100000; vector<lng> a(n); lng total = 0; int queries = 2000;
+    for (lng &x : a) { x = std::bit_cast<lng>(rng()); }
+    sort(a.begin(), a.end());
+    for (int q = 0; q < queries; ++q) {
+        lng x = std::bit_cast<lng>(rng()); int calls = 0;
+        auto got = interpolationSearch(0, n, [&](lng i) { ++calls; return a.at(size_t(i)); }, x);
+        lng p = got.second; total += calls;
+        auto at = [&] { return "uniform n=100000 x=" + std::to_string(x) + text(0, n, got.second, calls); };
+        hold(0 <= p && p <= n && got.first == (p < n) && (p == n || a[p] >= x) && (!p || a[p - 1] < x),
+             "interpolationSearch uniform keys", at);
+        hold(calls <= 2 * width(n) + 3, "interpolationSearch uniform evaluation bound", at);}
+    context = "uniform n=100000 queries=2000";
+    double mean = double(total) / queries;
+    require(mean < 12, "interpolationSearch mean evaluations on uniform keys", "<12", real(mean));
+    std::cout << "PASS interpolationSearch sorted corpora, extremes and full domain, worst calls=" << most
+              << " uniform mean=" << mean << '\n';}
+
+void checkRotated(const vector<int> &a, lng l, const vector<int> &keys) {
+    int n = int(a.size()), calls = 0, start = 0, x = 0; lng r = lng(lll(l) + n), got = 0; bool distinct = true;
+    auto at = [&] { return show(a) + " key=" + std::to_string(x) + text(l, r, got, calls); };
+    auto f = [&](lng i) {
+        lll k = lll(i) - l; hold(k >= 0 && k < n, "rotated searches only query range", at);
+        ++calls; return Key{a[size_t(k)]};};
+    for (int i = 0; i < n; ++i) {
+        if (i && a[i - 1] > a[i]) { start = i; }
+        distinct &= n == 1 || a[i] != a[i + 1 < n ? i + 1 : 0];}
+    // Distinct values: the last one and a halving of n candidates; else each round drops an index for at most two calls.
+    int bound = distinct ? width(n - 1) + 1 : 2 * n - 1;
+    if (n) {
+        got = rotatedMinimum(l, r, f);
+        hold(got == lng(lll(l) + start), "rotatedMinimum against the descent", at);
+        hold(calls <= bound, "rotatedMinimum evaluation bound", at);}
+    for (int key : keys) {
+        x = key; calls = 0;
+        int want = int(std::find(a.begin(), a.end(), x) - a.begin());
+        auto res = searchRotatedSorted(l, r, f, Key{x}); got = res.second;
+        hold(res == pair<bool, lng>{want < n, lng(lll(l) + want)}, "searchRotatedSorted against linear scan", at);
+        hold(n ? calls <= bound + width(n) + 2 : !calls, "searchRotatedSorted evaluation bound", at);}}
+
+void rotatedCases(int bound) {
+    vector<int> values{-9, -1, 0, 3, 100}, keys{-10, -9, -1, 0, 2, 3, 100, 101};
+    for (int n = 0; n <= bound; ++n) {
+        ascending(n, int(values.size()), [&](const vector<int> &c) {
+            vector<int> a;
+            for (int i : c) { a.push_back(values[i]); }
+            for (int k = 0; k < max(n, 1); ++k) {
+                for (lng l : placements(n)) { checkRotated(a, l, keys); }
+                if (n) { std::rotate(a.begin(), a.begin() + 1, a.end()); }}});}
+    for (int n = 1; n <= 40; ++n) {
+        vector<int> a(n), all{-1, 2 * n};
+        for (int i = 0; i < n; ++i) { a[i] = 2 * i; all.push_back(2 * i); all.push_back(2 * i + 1); }
+        for (int k = 0; k < n; ++k) { checkRotated(a, -n / 2, all); std::rotate(a.begin(), a.begin() + 1, a.end()); }}
+    vector<lng> e{LO, LO + 1, -1, 0, 1, HI - 2, HI - 1};
+    for (lng p : e) {
+        // Values 0, 1, ... from p on, wrapping to LO.
+        int calls = 0; lng got = 0;
+        auto at = [&] { return "full domain p=" + std::to_string(p) + text(LO, HI, got, calls); };
+        auto value = [&](lng i) { return i < p ? lll(i) - LO + HI - p : lll(i) - p; };
+        auto f = [&](lng i) { hold(i < HI, "rotated full domain stays below r", at); ++calls; return value(i); };
+        got = rotatedMinimum(LO, HI, f);
+        hold(got == p, "rotatedMinimum full domain", at); hold(calls <= 65, "rotatedMinimum full domain evaluation bound", at);
+        for (lng i : e) {
+            calls = 0; auto res = searchRotatedSorted(LO, HI, f, value(i)); got = res.second;
+            hold(res == pair<bool, lng>{true, i}, "searchRotatedSorted full domain", at);
+            hold(calls <= 65 + 66, "searchRotatedSorted full domain evaluation bound", at);}
+        for (lll x : {lll(-1), lll(HI) - LO}) {
+            hold(searchRotatedSorted(LO, HI, f, x) == pair<bool, lng>{false, HI}, "searchRotatedSorted full domain absent", at);}}
+    std::cout << "PASS rotated ascending arrays n<=" << bound << " in every rotation, distinct n<=40 and full domain\n";}
+
+// Implicit functions on n indices: rough (kinds 0 and 1), one peak or valley at p, monotone, constant, one peak on a cycle.
+struct Shape {
+    int kind; lng p; lll n; ulng salt;
+    static constexpr int KINDS = 8;
+    lll operator()(lng i) const {
+        lll d = abs(lll(i) - p);
+        return kind == 0 ? lll(mix(ulng(i) ^ salt) & 3) : kind == 1 ? lll(mix(ulng(i) ^ salt))
+               : kind == 2 ? -d : kind == 3 ? d : kind == 4 ? lll(i) : kind == 5 ? -lll(i) : kind == 6 ? 0 : -min(d, n - d);}
+    string name() const { return "kind=" + std::to_string(kind) + " p=" + std::to_string(p) + " salt=" + std::to_string(salt); }
+};
+struct Table {
+    const vector<int> &a; lng l;
+    lll operator()(lng i) const { return a[size_t(lll(i) - l)]; }
+    string name() const { return show(a); }
+};
+// ternSearch and fibSearch on [l, r], any values.
+template<typename V>
+void checkValley(lng l, lng r, const V &val) {
+    lll n = lll(r) - l + 1;
+    for (bool fib : {false, true}) {
+        int calls = 0; lng x = 0;
+        auto at = [&] { return val.name() + (fib ? " fibSearch" : " ternSearch") + text(l, r, x, calls); };
+        auto f = [&](lng i) { hold(l <= i && i <= r, "local minimum only queries range", at); ++calls; return Key{val(i)}; };
+        x = fib ? fibSearch(l, r, f) : ternSearch(l, r, f);
+        hold(l <= x && x <= r && (x == l || val(x) < val(x - 1)) && (x == r || val(x) <= val(x + 1)),
+             "local minimum of any f", at);
+        hold(calls <= (n == 1 ? 0 : fib ? fibBound(n) : 2 * width(n - 1)), "local minimum evaluation bound", at);}}
+template<typename V>
+void checkPeak(lng l, lng r, const V &val) {
+    lll n = lll(r) - l; int calls = 0; lng x = 0;
+    auto at = [&] { return val.name() + " findPeak" + text(l, r, x, calls); };
+    auto f = [&](lng i) { hold(l <= i && i < r, "findPeak only queries range", at); ++calls; return Key{val(i)}; };
+    x = findPeak(l, r, f);
+    hold(l <= x && x < r && (x == l || val(x - 1) < val(x)) && (x == r - 1 || val(x) >= val(x + 1)),
+         "findPeak local maximum of any f", at);
+    hold(calls <= (n == 1 ? 0 : fibBound(n)), "findPeak evaluation bound", at);
+    calls = 0; x = findPeakSimple(l, r, f);
+    hold(l <= x && x < r && (x == l || val(x - 1) < val(x)) && (x == r - 1 || val(x) >= val(x + 1)),
+         "findPeakSimple local maximum of any f", at);
+    hold(calls <= 2 * width(n - 1), "findPeakSimple evaluation bound", at);}
+// The least k with the k-th Fibonacci number at least n.
+int cyclicBound(lll n) {
+    lll x = 1, y = 1; int k = 1;
+    while (x < n) { y += x; x = y - x; ++k; }
+    return k;}
+template<typename V>
+void checkCyclic(lng n, const V &val) {
+    int calls = 0; lng x = 0;
+    auto at = [&] { return val.name() + " cyclic" + text(0, n, x, calls); };
+    auto f = [&](lng i) { hold(0 <= i && i < n, "findPeakCyclic only queries range", at); ++calls; return Key{val(i)}; };
+    auto less = [&](lng i, lng j) {
+        hold(0 <= i && i < n && 0 <= j && j < n, "findExtremaCyclic only queries range", at); ++calls; return val(i) < val(j);};
+    // sign * val(x) is at least that of both neighbours.
+    auto top = [&](int sign) {
+        return 0 <= x && x < n && sign * val(x) >= sign * val(x ? x - 1 : n - 1) && sign * val(x) >= sign * val(x + 1 < n ? x + 1 : 0);};
+    x = findPeakCyclic(n, f);
+    hold(top(1), "findPeakCyclic local maximum of any f", at);
+    hold(calls <= cyclicBound(n), "findPeakCyclic evaluation bound", at); calls = 0;
+    auto [lo, hi] = findExtremaCyclic(n, less);
+    x = lo; hold(top(-1), "findExtremaCyclic local minimum of any f", at);
+    x = hi; hold(top(1), "findExtremaCyclic local maximum of any f", at);
+    hold(calls <= 2 * width(n) + 6, "findExtremaCyclic evaluation bound", at);}
+void checkAny(const vector<int> &a) {
+    int n = int(a.size());
+    for (lng l : placements(n)) {
+        checkPeak(l, l + n, Table{a, l});
+        if (l > 0) { ++l; }
+        checkValley(l, l + (n - 1), Table{a, l});}
+    checkCyclic(n, Table{a, 0});}
+
+void anyCases(int bound) {
+    lng arrays = 0;
+    for (int n = 1; n <= bound; ++n) {
+        vector<int> a(n);
+        for (int code = 0; code < 1 << (2 * n); ++code) {
+            for (int i = 0; i < n; ++i) { a[i] = code >> (2 * i) & 3; }
+            checkAny(a); ++arrays;}
+        iota(a.begin(), a.end(), 0);
+        do { checkAny(a); ++arrays; } while (std::next_permutation(a.begin(), a.end()));}
+    std::mt19937_64 rng(seed);
+    vector<lng> e{LO, LO + 1, -1, 0, 1, HI - 2, HI - 1, HI};
+    for (int kind = 0; kind < Shape::KINDS; ++kind) {
+        for (lng p : e) {
+            Shape val{kind, p, HI, rng()};
+            checkValley(LO, HI, val); checkPeak(LO, HI, val);
+            val.p = lng(ulng(p) & ulng(HI));
+            for (lng n : {HI, HI - 1, (lng(1) << 62) + 1, lng(1) << 62}) { val.p %= n; val.n = n; checkCyclic(n, val); }}}
+    // Sizes around every Fibonacci number, where the padding of the golden sections changes.
+    for (lll x = 1, y = 2; x <= HI; y += x, x = y - x) {
+        for (lll n = max(x - 1, lll(1)); n <= min(x + 1, lll(HI)); ++n) {
+            for (int kind = 0; kind < Shape::KINDS; ++kind) {
+                Shape val{kind, lng(rng() % ulng(n)), n, rng()};
+                checkCyclic(lng(n), val); checkPeak(0, lng(n), val); checkValley(0, lng(n - 1), val);}}}
+    std::cout << "PASS local extrema of any f, linear and cyclic, all arrays over 4 values and permutations n<=" << bound
+              << " arrays=" << arrays << '\n';}
+
+void checkMountain(const vector<int> &a, lng l, const vector<int> &keys) {
+    int n = int(a.size()), calls = 0; lng r = lng(lll(l) + n);
+    for (int x : keys) {
+        pair<bool, lng> got{false, 0}; calls = 0;
+        auto at = [&] { return show(a) + " key=" + std::to_string(x) + text(l, r, got.second, calls); };
+        auto f = [&](lng i) {
+            lll k = lll(i) - l; hold(k >= 0 && k < n, "searchMountain only queries range", at);
+            ++calls; return a[size_t(k)];};
+        int want = int(std::find(a.begin(), a.end(), x) - a.begin());
+        got = searchMountain(l, r, f, x);
+        hold(got == pair<bool, lng>{want < n, lng(lll(l) + want)}, "searchMountain against linear scan", at);
+        hold(calls <= (n > 1 ? fibBound(n) : 0) + 2 * width(n) + 2, "searchMountain evaluation bound", at);
+        hold(n > 10000 || calls <= 100, "searchMountain within 100 evaluations", at);}}
+
+void mountainCases(int top) {
+    lng arrays = 0;
+    for (lng l : {LO, lng(0), HI}) { checkMountain({}, l, {0}); }
+    for (int h = 0; h <= top; ++h) {
+        vector<int> keys;
+        for (int x = -1; x <= 2 * h + 1; ++x) { keys.push_back(x); }
+        // Every choice of the values that rise to 2 * h and of those that fall from it.
+        for (int code = 0; code < 1 << (2 * h); ++code) {
+            for (int flat = 1; flat <= 3; ++flat) {
+                vector<int> a;
+                for (int i = 0; i < h; ++i) { if (code >> i & 1) { a.push_back(2 * i); }}
+                a.insert(a.end(), flat, 2 * h);
+                for (int i = h; i-- > 0;) { if (code >> (h + i) & 1) { a.push_back(2 * i); }}
+                for (lng l : placements(int(a.size()))) { checkMountain(a, l, keys); }
+                ++arrays;}}}
+    for (int p : {0, 1, 17, 4999, 5000, 9998, 9999}) {
+        vector<int> a(10000), keys{-1, 0, 1, 2, 3, 9999, 19999, 20000, 30000};
+        for (int i = 0; i < 10000; ++i) { a[i] = i <= p ? 20000 - 2 * (p - i) : 20000 - 3 * (i - p) + 1; }
+        for (int i = 0; i < 10000; i += 97) { keys.push_back(a[i]); keys.push_back(a[i] + 1); }
+        checkMountain(a, 0, keys);}
+    vector<lng> e{LO, LO + 1, -1, 0, 1, HI - 2, HI - 1};
+    for (lng p : e) { for (lng q : e) { if (p <= q) {
+        for (lll t : {lll(-1), lll(0), lll(1), lll(2), lll(HI), lll(HI) - LO}) {
+            int calls = 0; pair<bool, lng> got{false, 0};
+            auto at = [&] { return "full domain p=" + std::to_string(p) + " q=" + std::to_string(q) + text(LO, HI, got.second, calls); };
+            auto f = [&](lng i) {
+                hold(i < HI, "searchMountain full domain stays below r", at); ++calls;
+                return i < p ? lll(i) - p : i > q ? lll(q) - i : 0;};
+            pair<bool, lng> want{false, HI};
+            if (t >= 0 && p - t >= LO) { want = {true, lng(p - t)}; }
+            else if (t > 0 && q + t < HI) { want = {true, lng(q + t)}; }
+            got = searchMountain(LO, HI, f, -t);
+            hold(got == want, "searchMountain full domain", at);
+            hold(calls <= 93 + 2 * 65, "searchMountain full domain evaluation bound", at);}}}}
+    std::cout << "PASS mountains of height<=" << top << " arrays=" << arrays << ", n=10000 within 100 calls and full domain\n";}
+
+void checkGrid(int n, int m, const string &name, const std::function<lll(int, int)> &val) {
+    lng calls = 0; pair<int, int> got{0, 0}; auto &[x, y] = got;
+    auto at = [&] {
+        string s = "grid " + name + " n=" + std::to_string(n) + " m=" + std::to_string(m)
+                   + " x=" + std::to_string(x) + " y=" + std::to_string(y) + " calls=" + std::to_string(calls) + " rows=";
+        for (int i = 0; lll(n) * m <= 100 && i < n; ++i) {
+            for (int j = 0; j < m; ++j) { s += std::to_string(lng(val(i, j))) + (j + 1 < m ? "," : ";"); }}
+        return s;};
+    auto f = [&](int i, int j) {
+        hold(0 <= i && i < n && 0 <= j && j < m, "findPeak2D only queries the grid", at); ++calls; return Key{val(i, j)};};
+    auto peak = [&] {
+        hold(0 <= x && x < n && 0 <= y && y < m, "findPeak2D result in the grid", at);
+        lll v = val(x, y);
+        hold((!x || val(x - 1, y) <= v) && (x == n - 1 || val(x + 1, y) <= v) && (!y || val(x, y - 1) <= v)
+             && (y == m - 1 || val(x, y + 1) <= v), "findPeak2D at least its neighbours", at);};
+    if (m <= 100000) {
+        got = findPeak2DSimple(n, m, f); peak();
+        hold(calls <= (m + 1LL) * (width(n - 1) + 1), "findPeak2DSimple evaluation bound", at); calls = 0;}
+    got = findPeak2D(n, m, f); peak();
+    lll k = min(n, m), K = max(n, m);
+    hold(calls <= k * (width(K / k) + 4) + 2 * (width(n) + width(m)) + 1, "findPeak2D evaluation bound", at);}
+void allGrids(int n, int m, int values) {
+    vector<int> a(n * m);
+    for (;;) {
+        checkGrid(n, m, "exhaustive", [&](int i, int j) { return a[i * m + j]; });
+        size_t p = 0;
+        while (p < a.size() && a[p] == values - 1) { a[p++] = 0; }
+        if (p == a.size()) { return; }
+        ++a[p];}}
+// A path one cell wide that rises from {0, 0} along a spiral, windings one cell apart, over ground of -1.
+vector<vector<int>> spiral(int n, int m) {
+    vector<vector<int>> a(n, vector<int>(m, -1));
+    auto open = [&](int i, int j) { return i < 0 || i >= n || j < 0 || j >= m || a[i][j] < 0; };
+    int x = 0, y = 0, dx = 0, dy = 1;
+    auto ahead = [&] {
+        int i = x + dx, j = y + dy;
+        return 0 <= i && i < n && 0 <= j && j < m && open(i, j) && open(i + dx, j + dy);};
+    for (int step = 0;; ++step) {
+        a[x][y] = step;
+        if (!ahead()) {
+            swap(dx, dy); dy = -dy;
+            if (!ahead()) { return a; }}
+        x += dx; y += dy;}}
+
+void gridCases(const string &mode) {
+    for (int n = 1; n <= 3; ++n) { for (int m = 1; m <= 3; ++m) { allGrids(n, m, 3); }}
+    allGrids(2, 4, 3); allGrids(4, 2, 3); allGrids(3, 4, 2); allGrids(4, 3, 2);
+    for (int k = 4; k <= (mode == "quick" ? 7 : 9); ++k) { allGrids(1, k, 3); allGrids(k, 1, 3); }
+    if (mode != "quick") { allGrids(2, 5, 3); allGrids(5, 2, 3); allGrids(4, 4, 2); }
+    if (mode == "stress") { allGrids(3, 4, 3); allGrids(4, 3, 3); }
+    int side = mode == "quick" ? 63 : 255;
+    for (auto [n, m] : {pair{side, side}, pair{side, side / 2}, pair{side / 3, side}, pair{side, 5}, pair{4, side},
+                        pair{side + 1, side + 1}}) {
+        auto a = spiral(n, m);
+        // Row i of the snake is full when i is even, else one cell joins its neighbours at alternate ends.
+        auto snake = [m](int i, int j) {
+            int k = i / 2; bool back = k % 2; int end = back ? 0 : m - 1;
+            return i % 2 ? (j == end ? (k + 1) * (m + 1) - 1 : -1) : k * (m + 1) + (back ? m - 1 - j : j);};
+        for (int turn = 0; turn < 4; ++turn) {
+            auto row = [&](int i) { return turn & 1 ? n - 1 - i : i; };
+            auto column = [&](int j) { return turn & 2 ? m - 1 - j : j; };
+            checkGrid(n, m, "spiral", [&](int i, int j) { return a[row(i)][column(j)]; });
+            checkGrid(m, n, "spiral transposed", [&](int i, int j) { return a[row(j)][column(i)]; });
+            checkGrid(n, m, "snake", [&](int i, int j) { return snake(row(i), column(j)); });
+            checkGrid(m, n, "snake transposed", [&](int i, int j) { return snake(row(j), column(i)); });}}
+    constexpr int BIG = std::numeric_limits<int>::max();
+    for (auto [n, m] : {pair{3, 5000}, pair{7, 3000}, pair{1, 100000}, pair{1, BIG}, pair{2, BIG}, pair{3, BIG}, pair{64, BIG},
+                        pair{100, 101}}) {
+        for (int kind = 0; kind < Shape::KINDS; ++kind) {
+            for (ulng salt = 0; salt < 4; ++salt) {
+                lng size = lng(n) * m, p = lng(mix(seed + salt) % ulng(size));
+                Shape val{kind, p, size, salt};
+                string name = "implicit " + val.name();
+                checkGrid(n, m, name, [&](int i, int j) { return val(lng(i) * m + j); });
+                checkGrid(m, n, name + " transposed", [&](int i, int j) { return val(lng(j) * m + i); });}}}
+    std::cout << "PASS findPeak2D exhaustive small grids, spirals, snakes and sides to 2^31 - 1\n";}
+
+void randomSearches(int count) {
+    std::mt19937_64 rng(seed ^ 0xd1b54a32d192ed03ULL);
+    auto below = [&](int n) { return int(rng() % ulng(n)); };
+    for (int trial = 0; trial < count; ++trial) {
+        int n = 1 + below(200), range = 1 + below(trial % 2 ? 10 : 1000);
+        lng l = trial % 3 ? lng(rng() >> 2) * (rng() & 1 ? -1 : 1) : placements(n)[size_t(below(3))];
+        vector<int> a(n), keys{-1, range}; vector<lng> wide(n);
+        for (int &x : a) { x = below(range); }
+        checkAny(a);
+        for (int i = 0; i < 6; ++i) { keys.push_back(a[below(n)]); keys.push_back(below(range)); }
+        sort(a.begin(), a.end());
+        for (int x : keys) { checkSorted(a, l, x); }
+        int shift = 1 + below(63);
+        for (lng &x : wide) { x = std::bit_cast<lng>(rng()) >> below(shift); }
+        sort(wide.begin(), wide.end());
+        for (int i = 0; i < 6; ++i) { checkSorted(wide, l, i % 2 ? std::bit_cast<lng>(rng()) >> below(shift) : wide[below(n)]); }
+        std::rotate(a.begin(), a.begin() + below(n), a.end()); checkRotated(a, l, keys);
+        int p = below(n), q = p + below(n - p); a[p] = 10000;
+        for (int i = p; i > 0; --i) { a[i - 1] = a[i] - 1 - below(range); }
+        for (int i = p + 1; i < n; ++i) { a[i] = i <= q ? a[p] : a[i - 1] - 1 - below(range); }
+        keys = {9999, 10000, 10001};
+        for (int i = 0; i < 6; ++i) { keys.push_back(a[below(n)] + i % 2); }
+        checkMountain(a, l, keys);
+        int h = 1 + below(24), w = 1 + below(24); vector<int> cells(h * w); range = 1 + below(trial % 2 ? 4 : 1000);
+        for (int &x : cells) { x = below(range); }
+        checkGrid(h, w, "random", [&](int i, int j) { return cells[i * w + j]; });
+        lng size = lng(rng() >> (1 + below(62))) + 1 - (rng() & 1);
+        size = max(size, lng(1));
+        Shape val{below(Shape::KINDS), lng(rng() % ulng(size)), size, rng()};
+        checkCyclic(size, val);
+        lng u = std::bit_cast<lng>(rng()), v = std::bit_cast<lng>(rng());
+        if (u > v) { swap(u, v); }
+        val.p = lng(lll(u) + lll(rng()) % (lll(v) - u + 1));
+        checkValley(u, v, val);
+        if (u < v) { checkPeak(u, v, val); }}
+    std::cout << "PASS seeded random searches on values cases=" << count << '\n';}
+
+void printing() {
+    context = "printing";
+    RealSearchResult done{1.5, 2.25, 2, 7, true}, open{-3, 1e100, 0.5, 0, false};
+    require(printOf(done) == "1.5 2.25 2 7 1" && printOf(open) == "-3 1e+100 0.5 0 0" && printOf(RealSearchResult{}) == "0 0 0 0 0",
+            "RealSearchResult <<", "1.5 2.25 2 7 1", printOf(done));
+    require(printOf(binSearchRealBracket(0, 4, [](double x) { return x <= 1; }, 2)) == "1 2 1 2 0", "printed unconverged bracket");
+    require(viewOf(done) == "l: 1.5\nr: 2.25\nx: 2\niterations: 7\nconverged: 1\n"
+            && viewOf(open) == "l: -3\nr: 1e+100\nx: 0.5\niterations: 0\nconverged: 0\n"
+            && viewOf(RealSearchResult{}) == "l: 0\nr: 0\nx: 0\niterations: 0\nconverged: 0\n", "RealSearchResult hook");
+    std::cout << "PASS printing: << and debugView of RealSearchResult\n";}
+
+// A generic callable gets lng indices (int on a grid) at every call, so that the value type deduced from one call holds for all.
+void indexTypes() {
+    context = "generic callables";
+    auto f = [](auto i) { static_assert(std::is_same_v<decltype(i), lng>); return i * i; };
+    auto g = [](auto i, auto j) { static_assert(std::is_same_v<decltype(i), int> && std::is_same_v<decltype(j), int>); return i + j; };
+    auto less = [&](auto i, auto j) { return f(i) < f(j); };
+    int n = 100000;
+    require(findPeakCyclic(n, f) == n - 1, "findPeakCyclic of i * i");
+    require(findExtremaCyclic(n, less) == pair<lng, lng>{0, n - 1}, "findExtremaCyclic of i * i");
+    require(findPeak(0, n, f) == n - 1 && findPeakSimple(0, n, f) == n - 1, "findPeak of i * i");
+    require(ternSearch(-n, n, f) == 0 && fibSearch(-n, n, f) == 0, "integer minimum of i * i");
+    require(rotatedMinimum(0, n, f) == 0 && searchRotatedSorted(0, n, f, lng(9)) == pair<bool, lng>{true, 3}
+            && searchMountain(0, n, f, lng(9)) == pair<bool, lng>{true, 3}
+            && interpolationSearch(0, n, f, lng(10)) == pair<bool, lng>{true, 4}, "searches of i * i");
+    require(findPeak2D(3, 4, g) == pair<int, int>{2, 3} && findPeak2DSimple(3, 4, g) == pair<int, int>{2, 3}, "grid peak of i + j");
+    // Keys of another type than the values, absent ones included.
+    vector<int> up = {-5, 1, 7}, rot = {1, 7, -5}, hill = {-5, 1, 7, 3, -8};
+    auto a = [&](lng i) { return up[i]; };
+    auto b = [&](lng i) { return rot[i]; };
+    auto c = [&](lng i) { return hill[i]; };
+    auto wide = [&](lng i) { return lng(up[i]) << 40; };
+    require(interpolationSearch(0, 3, a, lng(3)) == pair<bool, lng>{true, 2} && interpolationSearch(0, 3, a, 0.5) == pair<bool, lng>{true, 1}
+            && interpolationSearch(0, 3, a, HI) == pair<bool, lng>{false, 3} && interpolationSearch(0, 3, wide, 3) == pair<bool, lng>{true, 1},
+            "interpolationSearch with another key type");
+    require(searchRotatedSorted(0, 3, b, lng(-5)) == pair<bool, lng>{true, 2} && searchRotatedSorted(0, 3, b, 7.0) == pair<bool, lng>{true, 1}
+            && searchRotatedSorted(0, 3, b, 1.5) == pair<bool, lng>{false, 3} && searchRotatedSorted(0, 3, b, (lng(1) << 32) + 7) == pair<bool, lng>{false, 3}
+            && searchRotatedSorted(0, 3, wide, 0) == pair<bool, lng>{false, 3},
+            "searchRotatedSorted with another key type");
+    require(searchMountain(0, 5, c, lng(-8)) == pair<bool, lng>{true, 4} && searchMountain(0, 5, c, 3.0) == pair<bool, lng>{true, 3}
+            && searchMountain(0, 5, c, 3.5) == pair<bool, lng>{false, 5} && searchMountain(0, 5, c, (lng(1) << 32) + 7) == pair<bool, lng>{false, 5}
+            && searchMountain(0, 3, wide, 0) == pair<bool, lng>{false, 3},
+            "searchMountain with another key type");
+    std::cout << "PASS generic callables get one index type\n";}
+// With assertions off, a violated precondition still ends within a bounded number of calls.
+void boundedness() {
+#ifdef NDEBUG
+    int calls = 0; context = "boundedness";
+    auto count = [&] { require(++calls <= 1000, "bounded past a violated precondition"); };
+    auto f = [&](lng) { count(); return 0; };
+    for (int n : {-1000000000, -2, -1, 0, 1, 2}) {
+        for (int m : {-1000000000, -2, -1, 0, 1, 2}) {
+            for (int kind = 0; kind < 4; ++kind) {
+                auto g = [&](int i, int j) { count(); return (kind & 1 ? -i : i) + (kind & 2 ? -j : j); };
+                calls = 0; findPeak2D(n, m, g); calls = 0; findPeak2DSimple(n, m, g);}}}
+    for (lng l : {LO + 5, lng(0), HI}) {
+        for (lng r : {LO + 1, l - 3, l}) {
+            if (r > l) { continue; }
+            calls = 0; rotatedMinimum(l, r, f); calls = 0; searchRotatedSorted(l, r, f, 0); calls = 0; findPeak(l, r, f);
+            calls = 0; findPeakSimple(l, r, f); calls = 0; searchMountain(l, r, f, 0); calls = 0; interpolationSearch(l, r, f, 0);}}
+    calls = 0; rotatedMinimum(0, LO, f);
+    for (lng n : {LO, lng(-1), lng(0)}) {
+        calls = 0; findPeakCyclic(n, f); calls = 0; findExtremaCyclic(n, [&](lng, lng) { count(); return false; });}
+    std::cout << "PASS bounded past violated preconditions\n";
+#endif
+    context.clear();}
+
 void invalid(const string &probe) {
     auto f = [](auto x) { return x < 0; };
     auto g = [](double x) { return x * x; };
     auto dg = [](double x) { return 2 * x; };
+    auto id = [](lng x) { return x; };
+    auto grid = [](int i, int j) { return i + j; };
     double inf = std::numeric_limits<double>::infinity(), nan = std::numeric_limits<double>::quiet_NaN();
     if (probe == "first-order") { firstTrue(1, 0, f); }
     else if (probe == "last-order") { lastTrue(1, 0, f); }
@@ -887,6 +1372,18 @@ void invalid(const string &probe) {
     else if (probe == "dbrent-iterations") { brentSearchRealBracketDerivative(0, 1, g, dg, -1); }
     else if (probe == "dbrent-infinite") { brentSearchRealBracketDerivative(-inf, 1, g, dg); }
     else if (probe == "dbrent-nan-tolerance") { brentSearchRealBracketDerivative(0, 1, g, dg, 10, nan); }
+    else if (probe == "interpolation-order") { interpolationSearch(1, 0, id, 0); }
+    else if (probe == "rotated-minimum-empty") { rotatedMinimum(0, 0, id); }
+    else if (probe == "rotated-search-order") { searchRotatedSorted(1, 0, id, 0); }
+    else if (probe == "peak-empty") { findPeak(0, 0, id); }
+    else if (probe == "peak-simple-empty") { findPeakSimple(0, 0, id); }
+    else if (probe == "mountain-order") { searchMountain(1, 0, id, 0); }
+    else if (probe == "peak2d-zero-rows") { findPeak2D(0, 1, grid); }
+    else if (probe == "peak2d-zero-columns") { findPeak2D(1, 0, grid); }
+    else if (probe == "peak2d-simple-zero-rows") { findPeak2DSimple(0, 1, grid); }
+    else if (probe == "peak2d-simple-zero-columns") { findPeak2DSimple(1, 0, grid); }
+    else if (probe == "peak-cyclic-zero") { findPeakCyclic(0, id); }
+    else if (probe == "extrema-cyclic-zero") { findExtremaCyclic(0, std::less<lng>()); }
     else { throw std::runtime_error("unknown assertion probe=" + probe); }}
 
 int main(int argc, char **argv) {
@@ -900,6 +1397,10 @@ int main(int argc, char **argv) {
             else { throw std::runtime_error("unknown argument=" + arg); }}
         integerBoundaries(); exhaustiveMinima(mode == "quick" ? 6 : mode == "stress" ? 9 : 8); realBoundaries(); toleranceCases(); tieRule(); geometricBoundaries(); bitsBoundaries(); brentBoundaries(); dbrentBoundaries(); referenceCorpus(); rareTraces(mode == "quick" ? 2000 : mode == "stress" ? 200000 : 20000);
         randomCases(mode == "quick" ? 100 : mode == "stress" ? 30000 : 3000);
+        interpolationCases(mode == "quick" ? 6 : mode == "stress" ? 12 : 9); rotatedCases(mode == "quick" ? 5 : mode == "stress" ? 10 : 8);
+        anyCases(mode == "quick" ? 6 : mode == "stress" ? 9 : 8); mountainCases(mode == "quick" ? 4 : mode == "stress" ? 6 : 5);
+        gridCases(mode); randomSearches(mode == "quick" ? 100 : mode == "stress" ? 30000 : 3000); printing();
+        indexTypes(); boundedness();
         std::cout << "PASS 002-search_algorithms mode=" << mode << " seed=" << seed << " checks=" << checks << '\n';}
      catch (const std::exception &e) {
         std::cerr << "FAIL 002-search_algorithms mode=" << mode << " seed=" << seed << " " << e.what() << '\n'; return 1;}}

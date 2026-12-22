@@ -23,7 +23,7 @@ Correctness: truncating division differs from floor or ceiling by exactly one wh
 ### floorDivStrict, ceilDivStrict, divModFloor
 
 - `floorDivStrict(a, b)` is the largest integer strictly below `a / b`, `ceilDiv(a, b) - 1`; `ceilDivStrict(a, b)` is the smallest strictly above, `floorDiv(a, b) + 1` (Nyaan `under`, `over`). They differ from `floorDiv` and `ceilDiv` exactly when `b` divides `a`. Preconditions (asserted) are those of `floorDiv` and a representable result, which excludes `(lll MIN, 1)` for `floorDivStrict` and `(lll MAX, 1)` and `(-lll MAX, -1)` for `ceilDivStrict`.
-- `divModFloor(a, b)` returns `{q, r}` with `q = floorDiv(a, b)` and `r = a - b * q`, so `r` has the sign of `b` (or is zero) and `|r| < |b|`. This is Python `divmod`, widened from maspypy's `b > 0`. Preconditions are those of `floorDiv`.
+- `divModFloor(a, b)` returns `{q, r}` with `q = floorDiv(a, b)` and `r = a - b * q`, so `r` has the sign of `b` (or is zero) and `|r| < |b|`. This is Python `divmod`, widened from maspypy's `b > 0`. Preconditions are those of `floorDiv`. It is named like Core's flooring `InfInt::divModFloor`, since Core's `divMod` truncates, and `floorDiv` stays beside it for the quotient alone (user decision 2026-11-12; `23-Sweep Ledgers/duplicates.md`).
 
 Correctness: `floor(x) < x` unless `x` is an integer, so `ceil(x) - 1` is the largest integer below `x` in both cases, and symmetrically for the strict ceiling. `b * q` can leave `lll` (`a = lll MIN, b = 3`), so `divModFloor` forms `a - b * q` in wrapping `ulll` arithmetic; the true remainder fits, and arithmetic modulo `2^128` recovers it exactly. O(1).
 
@@ -102,7 +102,7 @@ Tester: [`001-mod_arithmetic_tester.cpp`](<../../96-Local Testing/05-Mathematics
 
 ## Commands and Results
 
-Linux x86-64, Intel Core i9-11900H beside other sessions, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), clang 23.1.5 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
+Linux x86-64 (WSL2), AMD Ryzen AI 9 HX 370 with other stages beside it, GCC 16.0.1 and GCC 14.3.0 (`CXX=g++-14`), clang 21.1.8 with llvm-cov, CPython 3.14, GNU++20, `-Wall -Wextra -Wconversion -Werror`.
 
 SUP35 conversion (2026-12-22; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: `06-compare.py tokens` found the 1,660 tokens identical. Printing: `<<` and the `debugView` hook of `ExtendedGcd` and `FixedBasePower`, with the printing test. Other code changes, each removing a redundant step: `modPow64` no longer reduces `a` before the loop, `modMul` reduces the product once, `lcmWide` tests `a` alone for zero, and `FixedBasePower` stores `n` as given and `k` raised to 2, and `get` indexes without casts. Contracts: `## Contracts` above.
 
@@ -110,22 +110,21 @@ The old and new versions of every function whose code changed, in `001-mod_arith
 
 Review (2026-12-22): a first `@reviewer` pass over the conversion found no wrong answer on the documented domain; its findings changed the single reduction of `modMul`, the zero test of `lcmWide`, the clamp and the guard reason of `FixedBasePower`, the casts of `get`, and the tests (aliased arguments of `checkedAdd` and `checkedMul`, probes `mul-negative` and `pow-negative`). A second pass, a full audit of the fixed code, found no wrong answer or undefined behavior on the documented domain and changed no header; it added the probes `floor-strict-overflow-negative` and `ceil-strict-overflow-min`.
 
-The final checks, `07-checks.py` on `001-mod_arithmetic.hpp` and `003-equation_solvers.hpp`, ran on 2026-12-22 on the final headers (logs `~/.cache/cp-checks/SUP35-math1`): 45 of 46 stages passed. The other, the tool tester `20-consistency`, failed on two row counts that differed between two validator runs, as RE05 had found the same day while other sessions rewrote the shared grab index; it passed after the rebase onto `1caaa30` (logs `SUP35-math2`). The stages of the two headers' testers ran again after the audit added its probes (logs `SUP35-math3`); the quick runs of the other testers and `integration` are from the first run, on the same header bytes:
+The latest run is `07-checks.py MA01` of 2026-12-22, on the headers unchanged since that review: 51 of 53 stages passed. The other two fail outside this package: `integration` in a Windows build of a Core fixture (follow-up on C03) and `12-hooks` on a WSL kernel (follow-up on SUP32).
 
 | Stage | Result |
 |---|---|
-| `001-mod_arithmetic full g++` | PASS, 3 configurations, each with 111,027 exact Python cases; 29 assertion probes; `MEMORY peak=764MB` |
-| `001-mod_arithmetic full g++-14` | PASS, the same counts, `MEMORY peak=810MB` |
-| `001-mod_arithmetic stress` | PASS, 3 configurations, each with 562,506 exact Python cases; `MEMORY peak=645MB` |
+| `001-mod_arithmetic full g++` | PASS, 3 configurations, each with 111,027 exact Python cases; 29 assertion probes; `MEMORY peak=801MB` |
+| `001-mod_arithmetic full g++-14` | PASS, the same counts, `MEMORY peak=825MB` |
+| `001-mod_arithmetic stress` | PASS, 3 configurations, each with 562,506 exact Python cases; `MEMORY peak=542MB` |
 | `001-mod_arithmetic coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS: 26 operations in 21 extractions on g++ and g++-14, the tester's quick run on the extracted build, and none of 27 names over 88 lines |
 | quick runs of the testers that include either header | PASS |
-| `integration` | PASS, 220 standalone and aggregate headers; two compiles failed beside the others, one at its 360 s limit and one killed at the 8192 MB cap, and passed when rerun alone |
+| `integration` | FAIL in a Windows build of a Core fixture only; every standalone header, aggregate, two-unit, workspace and AVX2 pragma build, which the script reports first, passed |
 | `workspace`, `consistency`, `braces`, `migration` | PASS |
 
 ```bash
-python3 '96-Local Testing/07-checks.py' --headers 05-Mathematics/001-mod_arithmetic.hpp 05-Mathematics/003-equation_solvers.hpp --jobs 7
-python3 '96-Local Testing/07-checks.py' --headers 05-Mathematics/001-mod_arithmetic.hpp 05-Mathematics/003-equation_solvers.hpp --jobs 6 --only '^(00[13]-(mod_arithmetic|equation_solvers) |extraction|workspace|consistency|braces|migration)'
+python3 '96-Local Testing/07-checks.py' MA01 --jobs 4
 python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
 python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode stress --seed 1
@@ -134,15 +133,15 @@ python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode st
 Coverage run (2026-12-22, header blob `801b1d6a13f5`; `05-testing.md`, Coverage), the stage `001-mod_arithmetic coverage` of the run above:
 
 ```bash
-# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+# lines: g++ 16.0.1 --coverage -fkeep-inline-functions, read by gcov 16.0.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
 gcov -b -c --json-format --stdout <counts of each build>   # header: 96 lines with a counter in 2 builds, none never executed; no function body without a counter
-# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+# branches: clang++ 21.1.8 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 21.1.8
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode full --seed 1
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 52 branches, 6 with an outcome never taken
 ```
 
-- Branch outcomes never taken: the failure paths of the assertions on lines 62, 68, 94, 123, 137 and 148.
+- Branch outcomes never taken: the failure paths of the assertions on lines 62, 68, 94, 123, 137 and 148, and of those on lines 38, 43, 48 and 52, which the listing does not show because `07-checks.py` sums the conditions of one `assert` (follow-up on SUP48).
 
 ## Benchmarks
 
@@ -160,9 +159,7 @@ Inspected on 2026-09-27, in the 2026-10-07 completeness sweep and in the MA01 sw
 
 ## Limits and Handoffs
 
-- `OLD/5-Mathematics/01-exgcdandmodpow.hpp` is unchanged. `modPow` keeps its legacy name and negative-power behavior; `exGcd` and the default modulus map as in Legacy Mapping. Researcher candidates left out are listed with reasons in [00-notes.md](00-notes.md).
-- `divModFloor` is named like Core's flooring `InfInt::divModFloor`, since Core's `divMod` truncates (`02-structure.md`, Operation Names). This reverses SUP26's `divModFloor` → `divMod` rename, and `floorDiv` stays beside it as a recorded keep (`23-Sweep Ledgers/duplicates.md`, user decision 2026-11-12). With the user's yes of 2026-11-13, the rename also reached the planned 08-Python row `003-number_theory.py` (`divmodFloor` → `divModFloor`, also in its `duplicates.md` entry) and SUP26's `Docs/00-duplicate-rereview.md`, which notes the reversal.
-- Follow-up for the owner of `09-Contest Testing/10-grab.py`: its `local_names` heuristic took `FixedBasePower,` in a comment inside a `def` of the tester's Python entry for a local name and left the struct out of the extracted tester build. MA01 reworded the comment; the heuristic is unchanged.
+None.
 
 ## Aliases
 
@@ -181,3 +178,4 @@ Search aliases (SUP24, grab --find): modular exponentiation, binary exponentiati
 - 2026-11-12: MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); full on g++ and g++-14, stress (seed 1) and extraction passed.
 - 2026-11-14: `/finish MA01` brought the evidence to the latest-run form and, with the user's yes, carried the rename to the 08-Python row and SUP26's ledger; integration and consistency passed on the final headers; header and tests unchanged.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) with redundant steps removed; independent review and a full audit, their findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-22: MA01 limits recheck: the remaining items moved to Contracts or, where recorded elsewhere or resolved, deleted; header and tests unchanged; full on g++ and g++-14, stress (seed 1), coverage and extraction passed.

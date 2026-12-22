@@ -134,6 +134,19 @@ A supplementary `@researcher` sweep the same day read what the first had left un
 
 User decision of 2026-11-13, in `/finish`: row 03 adopts `residueShortestPathDijkstra` (OI Wiki 同余最短路), Dijkstra on the residues in O(k * m * log(k * m)), slower and lighter than the round robin. At 14 lines against 18 it falls short of the half-the-lines test of `01-principles.md` (Priority), so it is a recorded exception (`23-Sweep Ledgers/omissions.md`).
 
+## MA01 Research Decisions (2026-12-22)
+
+Adopted into row 02, beside the four operations the omission sweeps had listed: `rotatedMinimum` (LeetCode 153, 154), `searchMountain` (LeetCode 1095), `findPeakCyclic` and `findExtremaCyclic` (AtCoder Algorithm Lectures 極値探索, maspypy `periodic_extremum`). `searchRotatedSorted` also takes duplicates (LeetCode 81). `findPeakSimple` (LeetCode 162 by neighbours) and `findPeak2DSimple` (LeetCode 1901 on one axis) are kept as the lighter, usual solutions; at 12 lines against 23 and 12 against 22 each falls one line short of the half-the-lines test of `01-principles.md` (Priority), so both are recorded exceptions (`23-Sweep Ledgers/omissions.md`; contributor decision 2026-12-22 (mattblferrer)).
+
+Left out:
+
+- Jump search (O(sqrt(n)) probes) and meta binary search (search with powers of two): slower than, or the same results and bound as, `firstTrue`.
+- Integer ternary search by thirds and interval halving: more evaluations than `ternSearch` and `fibSearch`, with no Priority reason.
+- maspypy `periodic_extremum_comp` (one cyclic extremum by comparisons, interval halving): another form of `findPeakCyclic`, whose `f` may return a value ordered by the comparator, in fewer steps.
+- `findPeak2D` alternating rows and columns (MIT 6.006, O(n + m)): slower than splitting the longer side on elongated grids, never asymptotically faster, and no shorter.
+
+Handed over: eight one-problem array searches to row 83 (follow-up on MA70); the pair sum in a rotated array to Miscellaneous row 08 (follow-up on MI03).
+
 ## MA03/MA04 Research Decisions (2026-10-09)
 
 Left out:

@@ -14637,7 +14637,8 @@
       "bytes": 41222,
       "sha256": "8c420141d2e4d47fecf3559c437f259ed63d6c0d57b2d18e3bd65ec90913093a",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md",
+        "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
@@ -35500,6 +35501,174 @@
       "sha256": "1e0d6cdf374668694b3a197649c055829c49f1e49fc8fcb221e63fa8cb2f155b",
       "cited_in": [
         "06-Miscellaneous/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-leetcode_33-search_in_rotated_sorted_array.md",
+      "title": "LeetCode 33 Search in Rotated Sorted Array (doocs/leetcode copy)",
+      "source_page": "https://github.com/doocs/leetcode/blob/main/solution/0000-0099/0033.Search%20in%20Rotated%20Sorted%20Array/README_EN.md",
+      "downloaded": "2026-12-22",
+      "bytes": 10452,
+      "sha256": "941311fd028a80d28c803527ecf585d02d273fab804bfe3003411b277dfb9d4a",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-leetcode_81-search_in_rotated_sorted_array_ii.md",
+      "title": "LeetCode 81 Search in Rotated Sorted Array II (doocs/leetcode copy)",
+      "source_page": "https://github.com/doocs/leetcode/blob/main/solution/0000-0099/0081.Search%20in%20Rotated%20Sorted%20Array%20II/README_EN.md",
+      "downloaded": "2026-12-22",
+      "bytes": 9200,
+      "sha256": "62423a9afe09af440744bb72c52efad3f3329267b6af1e9c78ce8d0ceb571497",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-leetcode_153-find_minimum_in_rotated_sorted_array.md",
+      "title": "LeetCode 153 Find Minimum in Rotated Sorted Array (doocs/leetcode copy)",
+      "source_page": "https://github.com/doocs/leetcode/blob/main/solution/0100-0199/0153.Find%20Minimum%20in%20Rotated%20Sorted%20Array/README_EN.md",
+      "downloaded": "2026-12-22",
+      "bytes": 5920,
+      "sha256": "328af3eeadea31e79611b01d63015ba7b4803734f06654b8fc2f1b796098e61f",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-leetcode_154-find_minimum_in_rotated_sorted_array_ii.md",
+      "title": "LeetCode 154 Find Minimum in Rotated Sorted Array II (doocs/leetcode copy)",
+      "source_page": "https://github.com/doocs/leetcode/blob/main/solution/0100-0199/0154.Find%20Minimum%20in%20Rotated%20Sorted%20Array%20II/README_EN.md",
+      "downloaded": "2026-12-22",
+      "bytes": 6400,
+      "sha256": "97a92c353d0a24725bd62c632e42f8caafd39422376ee82da18988ba1cf6afe2",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-leetcode_162-find_peak_element.md",
+      "title": "LeetCode 162 Find Peak Element (doocs/leetcode copy)",
+      "source_page": "https://github.com/doocs/leetcode/blob/main/solution/0100-0199/0162.Find%20Peak%20Element/README_EN.md",
+      "downloaded": "2026-12-22",
+      "bytes": 4952,
+      "sha256": "6d3f9d91a17c7291f82bf2dd7ea057abb03c6c3abda54b4869c16e227417116b",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-leetcode_1095-find_in_mountain_array.md",
+      "title": "LeetCode 1095 Find in Mountain Array (doocs/leetcode copy)",
+      "source_page": "https://github.com/doocs/leetcode/blob/main/solution/1000-1099/1095.Find%20in%20Mountain%20Array/README_EN.md",
+      "downloaded": "2026-12-22",
+      "bytes": 9563,
+      "sha256": "e4911cdb9878abea3621e1965ff11d0a45b2e054dd19b13013efbcf188c73831",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-leetcode_1901-find_a_peak_element_ii.md",
+      "title": "LeetCode 1901 Find a Peak Element II (doocs/leetcode copy)",
+      "source_page": "https://github.com/doocs/leetcode/blob/main/solution/1900-1999/1901.Find%20a%20Peak%20Element%20II/README_EN.md",
+      "downloaded": "2026-12-22",
+      "bytes": 8961,
+      "sha256": "ccc2dca3685180d75e39b2f15fe63ba963eb304d172d335331c50f6d5d26ad00",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-atcoder_algorithm_lectures-extremum_search.html",
+      "title": "AtCoder Algorithm Lectures, 極値探索アルゴリズム (2026-12-18)",
+      "source_page": "https://info.atcoder.jp/entry/algorithm_lectures/extremum_search",
+      "downloaded": "2026-12-22",
+      "bytes": 136742,
+      "sha256": "b829db74901cbe9c35342f5a5cccd2806abb553aaba791e2ae31f23295b26b23",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-github_maspypy_other_periodic_extremum_search-periodic_extremum_search.hpp",
+      "title": "maspypy/library other/periodic_extremum_search.hpp",
+      "source_page": "https://github.com/maspypy/library/blob/main/other/periodic_extremum_search.hpp",
+      "downloaded": "2026-12-22",
+      "bytes": 2017,
+      "sha256": "09ff77517ed10bcc511ca5ea01192744b1a2d96a63b86d1b33014fe9f00809c6",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-geeksforgeeks_dsa-interpolation_search.html",
+      "title": "GeeksforGeeks, Interpolation Search",
+      "source_page": "https://www.geeksforgeeks.org/dsa/interpolation-search/",
+      "downloaded": "2026-12-22",
+      "bytes": 850564,
+      "sha256": "d9173ec16301d7e9d63e30bec1391acb35bcac43fda9ca8cbbbd868d94919170",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/082-geeksforgeeks_dsa-find_peak_element_2d_array.html",
+      "title": "GeeksforGeeks, Find Peak Element in 2D Array",
+      "source_page": "https://www.geeksforgeeks.org/dsa/find-peak-element-2d-array/",
+      "downloaded": "2026-12-22",
+      "bytes": 822876,
+      "sha256": "f5e4ae7ced22ae8e451c5707aa993bedcd3fc99fbe45ec6342e9eba627a0fbea",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "13-Papers/082-problem_set_1_solutions-mit_6006_2011.pdf",
+      "title": "MIT 6.006 Introduction to Algorithms, Fall 2011, Problem Set 1 Solutions",
+      "source_page": "https://courses.csail.mit.edu/6.006/fall11/psets/ps1_solutions.pdf",
+      "downloaded": "2026-12-22",
+      "bytes": 132203,
+      "sha256": "605b9c6e262f7de0899bf81ac3e7b7bffc1b903e7c8a765ecb4eb81e6398bb60",
+      "cited_in": [
+        "05-Mathematics/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

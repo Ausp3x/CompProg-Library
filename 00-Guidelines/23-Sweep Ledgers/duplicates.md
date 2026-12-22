@@ -206,6 +206,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | GE02 | `circleCentersApprox`, `pointTangentsApprox` (`006-circle.hpp`) | Named special cases |
 | GE02 | `farthestPair` (`007-rotatingcalipers.hpp`) | Larger domain (any cloud, index ties) |
 | GE02 | `closestPairSimple` (`005-closestpair.hpp`) | Different algorithm, the lighter form of `closestPair` (KACTL's sweep; a Priority exception, user decision 2026-11-27, `omissions.md`) |
+| MA01 | `findPeakSimple`, `findPeak2DSimple` (`05-Mathematics/002-search_algorithms.hpp`) | Different algorithm, the lighter forms of `findPeak` and `findPeak2D` (LeetCode 162 by neighbours, 1901 along rows; a Priority exception, contributor decision 2026-12-22 (mattblferrer), `omissions.md`) |
 | GE02 | `minimumAreaRectangleApproxQuadratic`, `minimumPerimeterRectangleApproxQuadratic` (`007-rotatingcalipers.hpp`) | Different algorithm, the lighter forms of the calipers' rectangles (Freeman–Shapira; a Priority exception, user decision 2026-11-27, `omissions.md`) |
 | GE02 | `applyLinear` on `Affine2Approx` and `Affine2`, `Affine2Approx::applyDirection` (`008-coordinate_transform.hpp`) | Named compositions: a segment, ray or line as its two mapped points; the unit image of a direction (user decision 2026-11-27, `03-Geometry/Docs/00-notes.md`) |
 | GE23 | `Triangle2::areaApprox` (`009-triangle.hpp`) | Derived formula: half the absolute doubled area (clarified rule) |

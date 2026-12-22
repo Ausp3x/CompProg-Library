@@ -15,8 +15,16 @@ deterministic stand-in: its f and df call sequence and result against a Numerica
 Recipes dbrent reference, contract checks (interior paired calls, call count,
 least probe, bracket meeting the minimizers), wrong derivatives, the Brent
 boundary intervals, limits and tolerances, and smooth minima with their f-call
-counts against Brent. Full and stress use optimized, checked and ASan/UBSan builds, and an optimized
--march=native build where the CPU has FMA (contracted std::lerp, as on AtCoder).
+counts against Brent.
+The searches on values run against linear scans on every small sorted, rotated and
+mountain array, and the searches of a local extremum (linear, cyclic, on a grid)
+against its definition on every small array or grid of any shape, each at both ends
+of the signed domain, on implicit functions over all of it, with its bound on the
+calls of f and with every index checked; generic callables pin the index type, and the
+optimized build checks that violated preconditions still end; larger lengths in full and stress. Printing
+of RealSearchResult is compared with literal text. Full and stress use optimized,
+checked and ASan/UBSan builds, and an optimized -march=native build where the CPU has
+FMA (contracted std::lerp, as on AtCoder).
 """
 import sys
 from pathlib import Path
@@ -31,4 +39,6 @@ if __name__ == '__main__':
         'negative-absolute', 'negative-relative', 'infinite-tolerance', 'nan-tolerance',
         'geometric-zero', 'geometric-sign', 'geometric-sign-reversed', 'geometric-infinite', 'bits-infinite', 'bits-nan-tolerance', 'brent-order', 'brent-iterations',
         'brent-infinite', 'brent-nan-tolerance', 'dbrent-order', 'dbrent-iterations',
-        'dbrent-infinite', 'dbrent-nan-tolerance'], native=True))
+        'dbrent-infinite', 'dbrent-nan-tolerance', 'interpolation-order', 'rotated-minimum-empty',
+        'rotated-search-order', 'peak-empty', 'peak-simple-empty', 'mountain-order', 'peak2d-zero-rows', 'peak2d-zero-columns',
+        'peak2d-simple-zero-rows', 'peak2d-simple-zero-columns', 'peak-cyclic-zero', 'extrema-cyclic-zero'], native=True))

@@ -810,7 +810,7 @@ Fetch failures the research agents reported that the main session's re-reads of 
 - https://www.luogu.com.cn/problem/P14551 (【模板】Pell 方程): HTTP 522. Needs curl at the Luogu pace, retried per the fallback order, to see whether it asks exactly pellFundamental, a big-integer form or a modular form.
 - https://loj.ac/p/6687 (「Project Euler 66」解方程, an OI Wiki Pell exercise): the SPA answers 'Error'. Needs the LOJ API (api.loj.ac) or a headless browser to read the range of D and the output form.
 - https://leetcode.com/problems/find-peak-element/ : HTTP 403 (read through the leetcode.ca copy instead).
-- https://leetcode.com/problems/find-a-peak-element-ii/ : HTTP 403, and https://leetcode.ca/all/1901.html answers 404. Needs a headless browser; findPeak2D rests on GFG alone until then.
+- https://leetcode.com/problems/find-a-peak-element-ii/ : HTTP 403, and https://leetcode.ca/all/1901.html answers 404. Read on 2026-12-22 from a copy (MA01 Sweep of that date).
 - https://leetcode.com/problems/median-of-two-sorted-arrays/ : HTTP 403 (read through the leetcode.ca copy instead).
 - https://relia.uk/problem/7554 and https://relia.uk/problem/7554/statement/default : no statement in the HTML. The PDF from download.php was read and is unrelated (Integer Matrix, a permutation and LIS-sum problem).
 - https://www.luogu.com.cn/problem/CF792B (HTTP 523; codeforces.me copy read instead)
@@ -927,3 +927,35 @@ RE05 read the catalog indexes in full ([00-index-reread.md](../../00-Guidelines/
 | `14-Web Pages/079-cses_2429-grid_completion.html` | CSES 2429 Grid Completion | https://cses.fi/problemset/task/2429 | `910a0027e6c91a3ae772c18f6a1e725a52b7155104f878a5e0db6adc74975e36` | 077: `gridCompletionCount` |
 | `14-Web Pages/079-cses_2208-another_game.html` | CSES 2208 Another Game | https://cses.fi/problemset/task/2208 | `fe6d8d05b485294171ed8100fa737b4dc5d071bad39f0a29d96f860c6b2d48c5` | 088: `oneCoinPerHeapGame` |
 | `14-Web Pages/079-cses_2115-bit_substrings.html` | CSES 2115 Bit Substrings | https://cses.fi/problemset/task/2115 | `d06a6159bab9e8f30e60687dbaeca0c094527c5e7e5bbe2f4c03b9d5591ec4b4` | 014: `subarrayCountsByOnes` |
+
+## MA01 Sweep (Fetched 2026-12-22, `@researcher` and the Package Session)
+
+The statements and library files behind the operations row 02 gained or implemented, read from the copies below in the scope the Pages column gives. The LeetCode statements are the copies of [doocs/leetcode](https://github.com/doocs/leetcode), whose numbers, titles and examples match; leetcode.com answers tools with HTTP 403.
+
+| Filed Copy | Title | URL | SHA-256 | Pages | Used for |
+|---|---|---|---|---|---|
+| `95-Resources/14-Web Pages/082-leetcode_33-search_in_rotated_sorted_array.md` | LeetCode 33 Search in Rotated Sorted Array (doocs/leetcode copy) | https://github.com/doocs/leetcode/blob/main/solution/0000-0099/0033.Search%20in%20Rotated%20Sorted%20Array/README_EN.md | `941311fd028a80d28c803527ecf585d02d273fab804bfe3003411b277dfb9d4a` | statement | 002: `searchRotatedSorted` |
+| `95-Resources/14-Web Pages/082-leetcode_81-search_in_rotated_sorted_array_ii.md` | LeetCode 81 Search in Rotated Sorted Array II (doocs/leetcode copy) | https://github.com/doocs/leetcode/blob/main/solution/0000-0099/0081.Search%20in%20Rotated%20Sorted%20Array%20II/README_EN.md | `62423a9afe09af440744bb72c52efad3f3329267b6af1e9c78ce8d0ceb571497` | statement | 002: `searchRotatedSorted` with duplicates |
+| `95-Resources/14-Web Pages/082-leetcode_153-find_minimum_in_rotated_sorted_array.md` | LeetCode 153 Find Minimum in Rotated Sorted Array (doocs/leetcode copy) | https://github.com/doocs/leetcode/blob/main/solution/0100-0199/0153.Find%20Minimum%20in%20Rotated%20Sorted%20Array/README_EN.md | `328af3eeadea31e79611b01d63015ba7b4803734f06654b8fc2f1b796098e61f` | statement | 002: `rotatedMinimum` |
+| `95-Resources/14-Web Pages/082-leetcode_154-find_minimum_in_rotated_sorted_array_ii.md` | LeetCode 154 Find Minimum in Rotated Sorted Array II (doocs/leetcode copy) | https://github.com/doocs/leetcode/blob/main/solution/0100-0199/0154.Find%20Minimum%20in%20Rotated%20Sorted%20Array%20II/README_EN.md | `97a92c353d0a24725bd62c632e42f8caafd39422376ee82da18988ba1cf6afe2` | statement | 002: `rotatedMinimum` with duplicates |
+| `95-Resources/14-Web Pages/082-leetcode_162-find_peak_element.md` | LeetCode 162 Find Peak Element (doocs/leetcode copy) | https://github.com/doocs/leetcode/blob/main/solution/0100-0199/0162.Find%20Peak%20Element/README_EN.md | `6d3f9d91a17c7291f82bf2dd7ea057abb03c6c3abda54b4869c16e227417116b` | statement | 002: `findPeak` |
+| `95-Resources/14-Web Pages/082-leetcode_1095-find_in_mountain_array.md` | LeetCode 1095 Find in Mountain Array (doocs/leetcode copy) | https://github.com/doocs/leetcode/blob/main/solution/1000-1099/1095.Find%20in%20Mountain%20Array/README_EN.md | `e4911cdb9878abea3621e1965ff11d0a45b2e054dd19b13013efbcf188c73831` | statement | 002: `searchMountain` |
+| `95-Resources/14-Web Pages/082-leetcode_1901-find_a_peak_element_ii.md` | LeetCode 1901 Find a Peak Element II (doocs/leetcode copy) | https://github.com/doocs/leetcode/blob/main/solution/1900-1999/1901.Find%20a%20Peak%20Element%20II/README_EN.md | `ccc2dca3685180d75e39b2f15fe63ba963eb304d172d335331c50f6d5d26ad00` | statement | 002: `findPeak2D` |
+| `95-Resources/14-Web Pages/082-atcoder_algorithm_lectures-extremum_search.html` | AtCoder Algorithm Lectures, 極値探索アルゴリズム (2026-12-18) | https://info.atcoder.jp/entry/algorithm_lectures/extremum_search | `b829db74901cbe9c35342f5a5cccd2806abb553aaba791e2ae31f23295b26b23` | sections 1 to 6.2 and 9 to 11 | 002: `findPeak`, `findPeakCyclic`, `findExtremaCyclic`; `fibSearch` and `ternSearch` on any sequence |
+| `95-Resources/14-Web Pages/082-github_maspypy_other_periodic_extremum_search-periodic_extremum_search.hpp` | maspypy/library other/periodic_extremum_search.hpp | https://github.com/maspypy/library/blob/main/other/periodic_extremum_search.hpp | `09ff77517ed10bcc511ca5ea01192744b1a2d96a63b86d1b33014fe9f00809c6` | whole file | 002: `findPeakCyclic`, `findExtremaCyclic` |
+| `95-Resources/14-Web Pages/082-geeksforgeeks_dsa-interpolation_search.html` | GeeksforGeeks, Interpolation Search | https://www.geeksforgeeks.org/dsa/interpolation-search/ | `d9173ec16301d7e9d63e30bec1391acb35bcac43fda9ca8cbbbd868d94919170` | article text | 002: `interpolationSearch` |
+| `95-Resources/14-Web Pages/057-ntnu_algo_sort-sort.html` | sort - 演算法筆記 | https://web.ntnu.edu.tw/~algo/Sort.html | `8c420141d2e4d47fecf3559c437f259ed63d6c0d57b2d18e3bd65ec90913093a` | section "search in sorted array: interpolation search", on the live page of 2026-12-22, since the filed copy of 2026-12-15 is on another machine (live SHA-256 `0fdc39a3f61903255efbc5e788947acfeb7f679c767c796fd562088758da91b8`) | 002: `interpolationSearch`, returning the position of a slightly larger value when the key is absent |
+| `95-Resources/14-Web Pages/082-geeksforgeeks_dsa-find_peak_element_2d_array.html` | GeeksforGeeks, Find Peak Element in 2D Array | https://www.geeksforgeeks.org/dsa/find-peak-element-2d-array/ | `f5e4ae7ced22ae8e451c5707aa993bedcd3fc99fbe45ec6342e9eba627a0fbea` | article text | 002: `findPeak2D` |
+| `95-Resources/13-Papers/082-problem_set_1_solutions-mit_6006_2011.pdf` | MIT 6.006 Introduction to Algorithms, Fall 2011, Problem Set 1 Solutions | https://courses.csail.mit.edu/6.006/fall11/psets/ps1_solutions.pdf | `605b9c6e262f7de0899bf81ac3e7b7bffc1b903e7c8a765ecb4eb81e6398bb60` | 4 to 8 | 002: `findPeak2D` (Problems 1-3 to 1-6) |
+
+Pages `@researcher` read through WebFetch, whose text is a summary, so no contract rests on one alone:
+
+| URL | Used for |
+|---|---|
+| https://www.geeksforgeeks.org/dsa/find-rotation-count-rotated-sorted-array/ | 002: `rotatedMinimum`, the index as rotation count |
+| https://gkgaurav31.github.io/posts/search-in-bitonic-array-interviewbit | 002: `searchMountain` |
+| https://gkgaurav31.github.io/posts/find-a-peak-element-interviewbit | 002: `findPeak` with equal neighbours allowed |
+| https://nataliekung.gitbook.io/ladder_code/qiang-hua-8-matrix/find-peak-element-ii | 002: `findPeak2D`, LintCode's O(n + m) challenge |
+| https://www.luogu.com.cn/problem/CF1479A | 002: `fibSearch` as the local minimum of any sequence (Codeforces 1479A) |
+
+Candidates handed to row 83 (follow-up on MA70), each read through WebFetch only: [LeetCode 74](https://leetcode.ca/all/74.html), and in [doocs/leetcode](https://github.com/doocs/leetcode) 540, 658, 1060, 1064, 1351 and 1539; [almost sorted array](https://www.geeksforgeeks.org/dsa/search-almost-sorted-array/) and [missing term of a progression](https://www.geeksforgeeks.org/dsa/find-missing-number-arithmetic-progression/).
