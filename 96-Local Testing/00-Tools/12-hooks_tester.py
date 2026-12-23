@@ -1795,7 +1795,7 @@ class Hooks(unittest.TestCase):
         """The project's .vscode/settings.json sets window.title to VS Code 1.148's default with ${rootName} replaced by
         ${rootPath} (the KWin match's full path), and git tracks it; the default is checked against the bundle of the
         VS Code whose launcher is on PATH, when there is one."""
-        self.assertEqual(json.loads((ROOT / '.vscode/settings.json').read_text()), {'window.title': DEFAULT_TITLE.replace('${rootName}', '${rootPath}')})
+        self.assertEqual(json.loads((ROOT / '.vscode/settings.json').read_text())['window.title'], DEFAULT_TITLE.replace('${rootName}', '${rootPath}'))
         r = subprocess.run(['git', 'check-ignore', '-q', '.vscode/settings.json'], cwd=ROOT, env=self.env, capture_output=True)
         self.assertEqual(r.returncode, 1, 'not ignored')
         code = shutil.which('code')  # the bin folder of a deb, rpm or tarball installation, else Arch's and the AUR's folders

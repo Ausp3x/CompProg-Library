@@ -293,7 +293,8 @@ class Checks(unittest.TestCase):
     def test_moved_base(self):
         """moved_base: the newest commit whose blobs of the header and its Lite form the evidence records, when both hold its
         blocks in another order, spacing, labels or comments; the stages then hold `<stem> moved`, which the tester's stages and
-        coverage wait for, unless the tester changed too, and `<stem> overview` once the document has an Overview."""
+        coverage wait for, unless the tester changed too, and `<stem> overview` once the document has an Overview. overviews():
+        a changed document, a header another document's copy list cites, every document after a change of the template or debug."""
         git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, check=True,
                                         env=dict(os.environ, GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null')).stdout.strip()
         h, form, tester = '02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp', T + '02-Data Structures/002-w_tester.py'
@@ -326,6 +327,14 @@ class Checks(unittest.TestCase):
         self.assertNotIn('002-w moved', stages([tester]), 'its tester changed: its tests run')
         doc.write_text(f'# W\n\n## Overview\n\nText.\n\n{both}')
         self.assertEqual(stages()['002-w overview'][1][1:], [T + '09-overview.py', 'check', '02-Data Structures/Docs/002-w.md'])
+        extra = lambda headers=(), changed=(): [(n, a) for n, a in CHECKS.overviews(self.root, list(headers), list(changed))]
+        path, other = '02-Data Structures/Docs/002-w.md', '03-Geometry/001-p.hpp'
+        self.assertEqual([extra(), extra([h]), extra([], [path])], [[], [('002-w', [path])], [('002-w', [path])]], 'a document that changed alone')
+        self.assertEqual(extra([other]), [], 'no copy list takes its pieces')
+        doc.write_text(doc.read_text() + f'<a href="x"><code>{other}</code></a>\n')
+        self.assertEqual(extra([other]), [('001-p', [other])], 'a header without an Overview that a copy list cites')
+        self.assertEqual(extra([h], ['01-Core/01-template.hpp']), [('every', [])])
+        self.assertEqual({s[0]: s for s in CHECKS.stages(self.root, ['01-Core/02-debug.hpp'], [])}['every overview'][1][1:], [T + '09-overview.py', 'check'])
         (self.root / form).write_text(moved.replace('return 2', 'return 3'))
         self.assertIsNone(CHECKS.moved_base(self.root, h), 'the Lite form\'s code changed')
         (self.root / form).unlink()

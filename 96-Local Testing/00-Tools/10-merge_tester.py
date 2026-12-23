@@ -3782,19 +3782,20 @@ class Gates(Base):
 
     def test_gates_overview(self):
         """09-overview.py check runs after the migration run on the documents with an Overview that belong to a changed header
-        or changed themselves, a Lite form's under its header's name, and not on a document without one."""
+        or changed themselves, a Lite form's under its header's name, not on a document without one, and on a changed header without
+        one that another document's copy list cites."""
         text = '# X\n\n## Overview\n\nText.\n'
         write(self.main, '05-Mathematics/Docs/02-kept.md', text)  # neither it nor its header changes
         self.header_pr()
         for rel, body in {'03-Geometry/07-y_lite.hpp': '#pragma once\n', '03-Geometry/Docs/07-y.md': text, '02-Data Structures/Docs/05-x.md': '# X\n\n## Contracts\n',
-                          '06-Miscellaneous/Docs/04-only.md': text}.items():
+                          '06-Miscellaneous/Docs/04-only.md': text + '<code>02-Data Structures/05-x.hpp</code></a>\n'}.items():
             write(self.wt, rel, body)
         commit(self.wt, 'pr documents')
         self.state(None)
         r, result, runs = self.gates()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         self.assertEqual(self.names(result)[1:4], ['plan doctor', 'migration', 'overview'], info)
-        self.assertEqual([g['args'] for g in runs if g['name'] == 'overview'], [['check', '03-Geometry/Docs/07-y.md', '06-Miscellaneous/Docs/04-only.md']], info)
+        self.assertEqual([g['args'] for g in runs if g['name'] == 'overview'], [['check', '03-Geometry/Docs/07-y.md', '06-Miscellaneous/Docs/04-only.md', '02-Data Structures/05-x.hpp']], info)
 
     def test_gates_checks_failing(self):
         want = self.header_pr()

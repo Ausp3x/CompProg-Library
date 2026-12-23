@@ -404,7 +404,7 @@ With `NDEBUG` a size outside `[0, 2^29]` is clamped, so construction stays bound
 
 `012-lazysegmenttree_lite.hpp` holds one form for each operation that `grab` prints in more than 88 lines. The first two take the acted monoid as `op`, `e`, `mapping`, `composition`, `id` after the vector, and deduce every template argument from them (write `id` in its exact type) (`02-Data Structures/Docs/00-notes.md`, Lite Forms).
 
-- `LazySegmentTreeLite<T, U, F, Map, Comp>`: `get`, `allProd`, `values`, `set`, `apply` (point and range), `prod`, `maxRight`. Left out for the limit: `minLeft` (the mirror of `maxRight`), `fold`, `foldRight`, `combine` and the size constructor (pass `vector<T>(n, x)`).
+- `LazySegmentTreeLite<T, U, F, Map, Comp>`: `get`, `allProd`, `values`, `set`, `apply` (point and range), `prod`, `maxRight`. Left out for the limit: `minLeft` (the mirror of `maxRight`), `fold`, and `foldRight`. Left out because one call replaces them: `combine` (`t.set(p, t.op(t.get(p), x))`) and the size constructor (pass `vector<T>(n, x)`).
 - `RollbackLazySegmentTreeLite<T, U, F, Map, Comp>`: the same with `snapshot` and `rollback` in place of `maxRight`.
 - `StarrySkyTreeLite<T>`: the minimum only (negate the values for the maximum), with `get`, `values`, `set`, `add`, `prod`, `maxRight`; `minLeft`, `combine`, `allProd` and the index are left out as rarer. An empty range gives the numeric maximum also on a floating `T`, where the full type gives `inf`.
 
@@ -515,6 +515,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 - Line never executed: 402 (`StarrySkyTree::val`). Every operation calls it, but g++ folds it into its callers, so gcov records no count there (a code placement the compiler decides); Clang records 2.27 million calls in quick mode (seed 1). (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
 - Branch outcomes never taken: the failure paths of the assertions alone, in the header on lines 24, 36, 52, 53, 55, 57, 69, 79, 90, 102, 115, 132, 158, 194, 204, 216, 217, 219, 237, 256, 265, 278, 287, 289, 302, 322, 334, 347, 360, 377 and 400, in the Lite form on lines 20, 27, 37, 42, 53, 65, 112, 119, 132, 137, 149, 156, 192, 208, 221 and 233. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
 
+The move of 2026-12-23 (SUP51), the stage `012-lazysegmenttree moved`:
+
+Machine code (2026-12-23, header blob `2c83fabad17d`, base blob `a9baf586f2ac`): identical against 1ceac4634c98, 3 builds, 3527 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 ### Is `StarrySkyTree` Faster Than the Lazy Tree?
@@ -579,4 +583,4 @@ Search aliases (SUP24, grab --find): lazy segtree, lazy propagation; Library Che
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide full, quick and stress runs (seed 42) passed.
 - 2026-12-23: DS05: `RollbackLazySegmentTree`, both dual trees' `get(p, x)`, `StarrySkyTree`, `combine`, the missing constructors and accessors, printing and the Lite forms; independent review of rows 00 and 12 (11 findings, 3 of them wrong answers, all fixed); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2418/2442/1313 MB.
 - 2026-12-23: `/finish DS05`: second full review (11 findings over rows 00 and 12, 3 of them wrong answers at the ends of a domain) and a review of the fixes (8 findings), all fixed; `StarrySkyTree` with its leftmost index (user decision 2026-12-23); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2446/2497/1559 MB.
-- 2026-12-23: SUP51: group labels in `LazySegmentTree`, the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents). No code changed, and the Lite form is unchanged.
+- 2026-12-23: SUP51: group labels in `LazySegmentTree`, the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents). No code changed, and the Lite form is unchanged. Its first reader read 108 items and failed 2, with 6 of 6 tasks and 3 of 4 programs right; the second read the 7 changed items and failed 1. No reader has seen the new wording of what the second reader failed or of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

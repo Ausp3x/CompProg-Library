@@ -1077,6 +1077,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 - Lines never executed: 8, 10, 14 and 16 (`monoid_detail::highest` and `lowest`), 120 (`Xor::inv`), 568, 580, 592, 604, 617 and 644 (`add`), 730, 747 and 778 (`affine`) and 937 (`RangeFlipRangeInversion::flip`). Each runs, since the tests call it, but g++ folds its one return into the caller, so gcov records no count there (a code placement the compiler decides). Clang, which counts before inlining, records 94 to 183,000 calls of each in quick mode (seed 1). (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
 - Branch outcomes never taken: the failure path of the assertion on line 376. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
 
+The move of 2026-12-23 (SUP51), the stage `000-monoids moved`:
+
+Machine code (2026-12-23, header blob `59fe0aec3229`, base blob `a57e8c12ee8a`): identical against 1ceac4634c98, 3 builds, 6738 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 | Source | Use |
@@ -1111,4 +1115,4 @@ Catalog names covered by the presets above (sweeps of 2026-10-17): maspypy `mini
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide full, quick and stress runs (seed 42) passed.
 - 2026-12-23: DS05: `TopK` and 7 further plain presets and adapters, 6 acted presets, `monoidPow` public; presets grouped by topic (user decision 2026-12-23); independent review of rows 00 and 12 (11 findings, 3 of them wrong answers, all fixed); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2125/2372/1281 MB.
 - 2026-12-23: `/finish DS05`: second full review (11 findings over rows 00 and 12, 3 of them wrong answers at the ends of a domain) and a review of the fixes (8 findings), all fixed: infinite identities, narrow `T`, the domains of `AddChminChmax` and `MaxPlusMatrix`, `floorDiv` without assertions; full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2294/2550/1087 MB.
-- 2026-12-23: SUP51: group labels and blank lines in the header, the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents). The tables of the presets and adapters became one list per group, and the list of groups left this document, because the labels of the header hold it. No code changed.
+- 2026-12-23: SUP51: group labels and blank lines in the header, the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents). The tables of the presets and adapters became one list per group, and the list of groups left this document, because the labels of the header hold it. No code changed. Its first reader read 236 items and failed 15; the second read the 76 changed items and failed 2. No reader has seen the new wording of what the second reader failed or of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

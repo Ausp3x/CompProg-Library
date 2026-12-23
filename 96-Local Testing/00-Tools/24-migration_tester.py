@@ -263,9 +263,9 @@ class Migration(unittest.TestCase):
             (root / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps(data))
             self.assertEqual(MIG.converted(root, 'LAYOUT_PENDING'), {one})
             self.assertEqual([x[1:3] for x in MIG.survey(root)[0] if x[0] == one], [(['layout'], 'SUP51')])
-            self.assertEqual(MIG.brief('SUP51', root)[1], f'- {one}: layout')
+            self.assertEqual(MIG.brief('SUP51', root)[0][1], f'- {one}: layout')
             self.assertEqual(MIG.check('SUP51', root), [f'FAIL migration: {one} has layout left; convert it (03-cpp.md, Comments, Conversion); it then leaves LAYOUT_PENDING'])
-            self.assertEqual(MIG.brief('DS03', root)[1], '- no conversion')
+            self.assertEqual(MIG.brief('DS03', root)[0][1], '- no conversion')
             self.assertTrue(MIG.check('DS03', root, [one])[0].startswith('PASS'), 'a package that targets or changes the header')
             self.assertTrue(MIG.check(None, root, [one])[0].startswith('PASS'))
             for args, text in ((['--package', 'DS03', '--files'], 'migration: 0 files'), (['--owner', 'SUP51', '--files'], f'  {one}: layout [layout and document]')):

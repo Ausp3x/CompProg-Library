@@ -72,7 +72,6 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _00_memory_cap
 import _00_memory_gate
-import _00_layout
 from _00_cpp_test_runner import HEAVY_MB, Builder, cpp_tokens, fail_fast, ready
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -695,6 +694,7 @@ def export_tree(ref, tree, folders):
 
 def blocks_moved(base, path):
     """_00_layout.moved between a header at a git ref and in the working tree; a file on one side only is a finding."""
+    import _00_layout  # here: it reads folder 98, which the tree of `same` leaves out
     old = subprocess.run(['git', 'show', f'{base}:{path.relative_to(ROOT).as_posix()}'], cwd=ROOT, capture_output=True, text=True)
     if old.returncode or not path.is_file():
         return [] if old.returncode and not path.is_file() else ['on one side only']

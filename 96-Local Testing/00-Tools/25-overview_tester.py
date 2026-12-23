@@ -20,7 +20,8 @@ test_moved_places;
 fixture library, written, read back, renumbered after an edit without libclang, checked with the compiler, each broken rule found, a
 stale row found and confirmed, a wrong result, a wrong name and a missing piece found -> test_fixture (SKIP without libclang);
 the reference part, one broken document per rule -> test_reference; nothing lost -> test_lost; the one-pass test -> test_fixture, its changed
-items -> test_changed_parts.
+items -> test_changed_parts;
+VS Code's minimap labels and preview styles -> test_editor_settings.
 The real tree: 20-consistency_tester.py (test_layout_pending, test_run).
 """
 import argparse
@@ -909,6 +910,24 @@ inline int u() { return a_detail::one(); }
             self.assertTrue([m for m in found if part in m] if part else not found, (old, new, found))
 
 
+class Editor(unittest.TestCase):
+    def test_editor_settings(self):
+        """.vscode/settings.json: the minimap finds the name of every group label of the real headers, and no other line; the
+        preview's styles are files that style the tables."""
+        s = json.loads((ROOT / '.vscode/settings.json').read_text())
+        self.assertIs(s['editor.minimap.showMarkSectionHeaders'], True)
+        mark = re.compile(s['editor.minimap.markSectionHeaderRegex'].replace('(?<', '(?P<'), re.M)  # JavaScript's named group
+        found = 0
+        for path in sorted((ROOT / '02-Data Structures').glob('*.hpp')):
+            text = path.read_text()
+            names = [m[1] for l in text.splitlines() if (m := L.LABEL.match(l))]
+            self.assertEqual([m['label'] for m in mark.finditer(text)], names, path.name)
+            found += len(names)
+        self.assertGreater(found, 0)
+        for style in s['markdown.styles']:
+            self.assertIn('.overview th', (ROOT / style).read_text(), style)
+
+
 class Documents(unittest.TestCase):
     """The tool on a library of one header, in a tree of its own with copies of the tools it calls."""
 
@@ -1068,6 +1087,17 @@ class Documents(unittest.TestCase):
         forget()
         self.assertIn('002-pair.md: the copy list is not what grab finds', self.run_tool('check', doc)[1])
         self.assertNotIn('002-pair', self.run_tool('check', self.root)[1].split('001-box.md: 8 of')[0])
+        kept = doc.read_text()  # a header not converted, with a document or without one: the lists that cite it alone
+        doc.write_text('# 001-box.hpp\n\n' + REST)
+        code, out = self.run_tool('check', header)
+        self.assertEqual((code, out.strip().count('\n')), (1, 0), out)
+        self.assertIn('002-pair.md: the copy list is not what grab finds', out)
+        header.write_text(BOX)
+        forget()
+        self.assertEqual(self.run_tool('check', header)[1].strip().split('\n')[-1], 'PASS: 0 document(s), the copy lists of 1 more')
+        doc.unlink()
+        self.assertEqual(self.run_tool('check', header)[0], 0)
+        doc.write_text(kept)
         header.write_text(BOX)
         other.unlink()
         paired.unlink()

@@ -20,8 +20,9 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
   of the newest commit whose blobs its evidence covers, in another order, spacing, labels or comments (moved_base), and
   whose tester is unchanged, first runs `<stem> moved`, 06-compare.py same --moved against that commit, in the same way:
   when it passes, its tester's stages and the coverage stage print SKIP (user decision 2026-12-23);
-- `<stem> overview` per library header whose document has an Overview: 09-overview.py check, the rules of the document, its
-  examples and copy lists compiled and run (05-testing.md, Overview Checks);
+- `<stem> overview` per library header whose document has an Overview, per such document that changed, and per header whose
+  pieces another document's copy list takes; one stage `every overview` over all documents when the template or debug header
+  changed: 09-overview.py check, the rules of the document, its examples and copy lists compiled and run (05-testing.md, Overview Checks);
 - 05-extraction.py ops and testers, filtered to each C++ target's stem, and ops alone for each 08-Python module target
   (its Lite form's 88-line cap); 05-extraction.py lite --check on each 02-08 target's row: every Basic, Advanced or
   notebook-selected operation grab prints in more than 88 lines, printing and blank lines not counted, has a Lite form or a note;
@@ -60,6 +61,7 @@ import ast
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import hashlib
+import html
 import json
 import os
 from pathlib import Path
@@ -132,6 +134,19 @@ def changed_files(root):
 def changed_headers(root, changed):
     """The library headers among the changed files that still exist."""
     return [p for p in changed if LIBRARY.fullmatch(p) and (root / p).is_file()]
+
+
+def overviews(root, headers, changed):
+    """[(stage name without ` overview`, arguments of `09-overview.py check`)]: the documents with an Overview that belong to a header or
+    changed themselves, and each header without one whose pieces another document's copy list takes; every document when the
+    template or the debug header changed, since each example is compiled after them."""
+    docs = {f'{p.parent.parent.name}/{p.stem}.hpp': text for p in sorted(root.glob('0[1-7]-*/Docs/[0-9]*.md'))
+            if '\n## Overview\n' in (text := p.read_text(encoding='utf-8', errors='replace'))}
+    if docs and {'01-Core/01-template.hpp', '01-Core/02-debug.hpp'} & {*headers, *changed}:
+        return [('every', [])]
+    whole = [h for h in docs if h in headers or f'{h.split("/")[0]}/Docs/{Path(h).stem}.md' in changed]
+    cited = [h for h in dict.fromkeys(headers) if h not in docs and any(f'<code>{html.escape(h)}</code></a>' in t for t in docs.values())]
+    return [(Path(h).stem, [f'{h.split("/")[0]}/Docs/{Path(h).stem}.md']) for h in whole] + [(Path(h).stem, [h]) for h in cited]
 
 
 def recorded(root, header, forms=False):
@@ -227,9 +242,8 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
         stem = Path(x).stem
         if LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x):
             add(f'{stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)], None, (proof[x], True) if x in proof else None)
-        doc = f'{x.split("/")[0]}/Docs/{stem}.md'
-        if LIBRARY.fullmatch(x) and (root / doc).is_file() and '\n## Overview\n' in (root / doc).read_text(errors='replace'):
-            add(f'{stem} overview', [py, TESTS + '09-overview.py', 'check', doc])
+    for name, arg in overviews(root, list(map(header_of, targets)), changed):
+        add(f'{name} overview', [py, TESTS + '09-overview.py', 'check', *arg])
     for x in dict.fromkeys(map(header_of, cpp)):  # a Lite form's cap is checked with its header's row
         for part in ('ops', 'testers'):
             add(f'extraction {part} {Path(x).stem}', [py, TESTS + '05-extraction.py', part, '--mode', 'full', '--filter', Path(x).stem])

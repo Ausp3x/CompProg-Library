@@ -697,8 +697,12 @@ def gates(n, fresh=False, short=False):
     if headers:
         gate('migration', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', '^migration$', '--jobs', '1', '--logs', '/tmp/checks'])
     docs = {f'{h.split("/")[0]}/Docs/{re.sub(r"_lite$", "", Path(h).stem)}.md' for h in headers} | {p for p in changed if DOCUMENT.fullmatch(p)}
-    if docs := sorted(d for d in docs if (wt / d).is_file() and '\n## Overview\n' in (wt / d).read_text(errors='replace')):
-        gate('overview', [py, TESTS + '09-overview.py', 'check', *docs])
+    pages = {str(p.relative_to(wt)): t for p in wt.glob('0[1-7]-*/Docs/[0-9]*.md') if '\n## Overview\n' in (t := p.read_text(errors='replace'))}
+    docs = sorted(docs & pages.keys())
+    cited = [h for h in headers if f'{h.split("/")[0]}/Docs/{re.sub(r"_lite$", "", Path(h).stem)}.md' not in pages
+             and any(f'<code>{h}</code></a>' in t for t in pages.values())]  # another document's copy list takes its pieces
+    if docs or cited:
+        gate('overview', [py, TESTS + '09-overview.py', 'check', *docs, *cited])
     for t in deleted:
         ok = False
         print(f'FAIL {t}: the pull request deletes a tester of its package')

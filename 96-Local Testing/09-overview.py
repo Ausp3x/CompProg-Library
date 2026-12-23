@@ -1718,11 +1718,19 @@ def confirm(doc, names):
     doc.path.write_text(doc.text.replace(doc.over, over), encoding='utf-8')
 
 
-def citing(docs):
-    """The other documents of the checkout whose copy list takes pieces of a header of docs."""
-    mine = {d.path.resolve() for d in docs}
-    links = [f'<code>{html.escape(d.src.rel)}</code></a>' for d in docs]
-    return [d for d in documents([str(docs[0].src.root)] if docs else []) if d.path.resolve() not in mine and any(l in d.over for l in links)]
+def citing(names):
+    """The other documents of the checkout whose copy list takes pieces of a header named, or of the header of a document named."""
+    named = [Path(n).resolve() for n in names]
+    named = [p.parent if p.suffix == '.hpp' else p.parent.parent for p in named], [re.sub(r'_lite$', '', p.stem) for p in named]
+    mine = {d / 'Docs' / f'{s}.md' for d, s in zip(*named)}
+    links = [f'<code>{html.escape(f"{d.name}/{s}.hpp")}</code></a>' for d, s in zip(*named)]
+    return [d for d in documents([str(named[0][0].parent)]) if d.path.resolve() not in mine and any(l in d.over for l in links)]
+
+
+def bare(name):
+    """Whether name is a header without a document, or one whose document has no Overview."""
+    doc = Path(name).parent / 'Docs' / (re.sub(r'_lite$', '', Path(name).stem) + '.md')
+    return name.endswith('.hpp') and Path(name).is_file() and not (doc.is_file() and Doc(doc).has())
 
 
 def copied(doc, tables):
@@ -1998,10 +2006,12 @@ def main(argv=None):
         elif a.command == 'confirm':
             confirm(overview(a.args[0]), a.args[1:])
         elif a.command in ('check', 'rules'):
-            docs = documents(a.args)
             named = bool(a.args) and not Path(a.args[0]).is_dir()
-            found_ = check(docs, citing(docs) if named else ()) if a.command == 'check' else [m for d in docs for m in violations(d.path)]
-            print('\n'.join(found_) if found_ else f'PASS: {len(docs)} document(s)')
+            others = citing(a.args) if named and a.command == 'check' else []
+            whole = [n for n in a.args if not (named and a.command == 'check' and bare(n))]  # of a header not converted, only the lists that cite it
+            docs = documents(whole) if whole or not a.args else []
+            found_ = check(docs, others) if a.command == 'check' else [m for d in docs for m in violations(d.path)]
+            print('\n'.join(found_) if found_ else f'PASS: {len(docs)} document(s)' + (f', the copy lists of {len(others)} more' if others else ''))
             return bool(found_)
         elif a.command == 'lost':
             if len(a.args) != 2:
