@@ -157,6 +157,10 @@ void testWideOutput() {
     std::ostringstream os;
     os << std::setw(5) << std::setfill('*') << lll(-12) << '|' << std::left << std::setw(4) << ulll(3) << '|' << lll(4);
     REQUIRE(os.str() == "**-12|3***|4");
+    os.str(""); os << std::hex << std::showbase << std::showpos << lll(255) << ' ' << std::oct << ulll(8);  // no base, no plus sign
+    os << std::internal << std::setfill('.') << std::setw(6) << lll(-12);  // the fill stands before the sign
+    REQUIRE(os.str() == "255 8...-12");
+    os.flags(std::ios_base::dec);
     os.str(""); hiding::wide(os, {low, 5}); os << ' '; shown::wide(os, -6); os << ' '; owned::wide(os, -6, 6);
     REQUIRE(os.str() == "own -170141183460469231731687303715884105728 5 own -6 mine yours");
     std::mt19937_64 rng(std::getenv("CP_TEST_SEED") ? std::stoull(std::getenv("CP_TEST_SEED")) : 1);

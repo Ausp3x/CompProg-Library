@@ -575,9 +575,9 @@ namespace Debug {
                     const auto &[to, w] = e;
                     open(int(to), w);}}}
     };
-    // D: root in [0, 2); R: a as the tree of root a[root] and children 2 * i + 1 - root, 2 * i + 2 - root
+    // D: root in [0, 2), a outlives the result; R: the tree of root a[root] and children 2 * i + 1 - root, 2 * i + 2 - root
     template<typename T> Heap<T> heap(const T &a, int root = 1) { assert(root == 0 || root == 1); return {a, root}; }
-    // D: g[v] = the neighbors of v or (neighbor, label) pairs, all vertices in [0, size); R: the DFS tree from root
+    // D: g[v] = the neighbors of v or (neighbor, label) pairs, all in [0, size), g outlives the result; R: the DFS tree
     template<typename G> Rooted<G> rooted(const G &g, int root = 0) { assert(0 <= root && root < int(std::size(g))); return {g, root}; }
 
     // D: levels > 0, l < r; R: the hook's nodes as lines from vertex v or the smallest range containing [l, r)
@@ -687,7 +687,7 @@ namespace Debug {
 #define debugv(...) Debug::value(__LINE__, #__VA_ARGS__, __VA_ARGS__)
 #define TRACE_CNCAT(a, b) a##b
 #define TRACE_GUARD(a, b) TRACE_CNCAT(a, b)
-#define trace(x) Debug::Tracer TRACE_GUARD(_traceGuard, __COUNTER__)(x)
+#define trace(x) Debug::Tracer TRACE_GUARD(_traceGuard, __COUNTER__){x}
 #else
 #define debug(...) void(0)
 #define debugv(...) (__VA_ARGS__)

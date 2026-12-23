@@ -1259,7 +1259,6 @@
       ],
       "note": "",
       "followups": [
-        "Final recheck of 01-template.hpp after the debug rework (SUP41) and Debug Lite (SUP42): correctness, ordinary efficiency and the Template and Debug list of 01-Core/Docs/00-notes.md against both headers as they then stand, under the Contest profile on Opus; then regenerate 99-Workspace/template.cpp (03-workspace.py, then --check). Filed at the user's request on 2026-12-15 (user decision 2026-12-15).",
         "Overview and document shape for 01-Core/Docs/01-template.md and 02-debug.md, Debug Lite included, once SUP51's part one has landed; the three headers keep their layout (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md, section 7; filed with SUP51)"
       ]
     },

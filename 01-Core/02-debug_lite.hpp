@@ -180,7 +180,7 @@ namespace Debug {
 #define debugv(...) Debug::value(__LINE__, #__VA_ARGS__, __VA_ARGS__)
 #define TRACE_CNCAT(a, b) a##b
 #define TRACE_GUARD(a, b) TRACE_CNCAT(a, b)
-#define trace(x) Debug::Tracer TRACE_GUARD(_traceGuard, __COUNTER__)(x)
+#define trace(x) Debug::Tracer TRACE_GUARD(_traceGuard, __COUNTER__){x}
 #else
 #define debug(...) void(0)
 #define debugv(...) (__VA_ARGS__)

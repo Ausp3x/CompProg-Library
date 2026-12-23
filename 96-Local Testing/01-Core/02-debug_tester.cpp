@@ -791,7 +791,11 @@ void testTracer() {
     require(!std::is_move_constructible_v<Debug::Tracer>, "Tracer must not be move constructible");
     require(!std::is_move_assignable_v<Debug::Tracer>, "Tracer must not be move assignable");
 #endif
-    expectEq(captureCerr([]() { trace("a"); trace("b"); }), ">> a\n  >> b\n  << b\n<< a\n", "two trace macros on one line");}
+    expectEq(captureCerr([]() { trace("a"); trace("b"); }), ">> a\n  >> b\n  << b\n<< a\n", "two trace macros on one line");
+    const string_view view = "view";
+    const char *text = "text";
+    expectEq(captureCerr([&]() { trace(string(view)); trace(string(text)); debug(1); }),
+             ">> view\n  >> text\n    [L" + std::to_string(__LINE__ - 1) + "] [1]: 1\n  << text\n<< view\n", "trace of a converted name is no declaration");}
 
 int main() {
     testScalars();

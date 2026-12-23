@@ -1,12 +1,12 @@
 # 01-template.hpp — Evidence
 
-`01-template.hpp` (package C01 with `02-debug.hpp`; see [02-debug.md](02-debug.md)) is the contest preamble: standard and PBDS includes, exact-width aliases, legacy macros, PBDS order-statistics aliases, finite sentinels and `chmin`/`chmax`. The rest of Core uses its width aliases.
+`01-template.hpp` (package C01 with `02-debug.hpp`; see [02-debug.md](02-debug.md)) is the contest preamble: standard and PBDS includes, exact-width aliases, legacy macros, PBDS order-statistics aliases, finite sentinels, `chmin`/`chmax` and the `<<` of `lll` and `ulll`. The rest of Core uses its width aliases.
 
 ## Contracts
 
 ### Platform and Includes
 
-GNU C++20 on the compiler floor (`03-cpp.md`, Toolchain and Judges), on Linux and Windows (MinGW) x86-64, with standard and PBDS includes. The header sets no global ISA or floating-point flags and does no executable I/O initialization. The Windows contract rests on an argument: the header uses only PBDS, `__int128` and `<cstdint>` aliases, no `long` and no POSIX calls, and MinGW-w64 GCC 14 provides all of them.
+GNU C++20 on the compiler floor (`03-cpp.md`, Toolchain and Judges), on Linux and Windows (MinGW) x86-64, with standard and PBDS includes. The header sets no global ISA or floating-point flags and does no executable I/O initialization. The header uses only PBDS, `__int128` and `<cstdint>` aliases, no `long` and no POSIX calls, so it holds on Windows too, where its tester passed with MinGW-w64 GCC 16.2.0 (Commands and Results); on MinGW-w64 GCC 14 the contract rests on that argument.
 
 ### Width Aliases
 
@@ -28,7 +28,7 @@ One comparison; assignment only on strict improvement; the result says whether i
 
 `os << x` writes an `lll` or `ulll` in decimal, a minus sign before a negative one, the whole 128-bit range included (the magnitude is taken in `ulll`, so the minimum `lll` does not overflow). It writes one string, so `setw`, `setfill` and `left` apply as to a number; `hex`, `oct` and `showpos` do not, and `internal` pads before the sign. `O(1)` time and memory, at most 40 characters.
 
-It is a function template for exactly these two types: every other type streams as it did before, and a program that defines its own non-template `<<` for `__int128` still compiles and uses its own. One that defines its own as a template (the `enable_if` form some snippets take) is ambiguous with it and does not compile: it drops its own.
+It is a function template for exactly these two types: every other type streams as it did before, and a program that defines its own non-template `<<` for `__int128` still compiles and uses its own. One that defines its own as a template drops it: with a parameter `T x` and `enable_if` in the return type it compiles, but this constrained one is chosen and its own never runs; with a parameter `const T &`, `enable_if` as a defaulted template parameter or a `basic_ostream` template, the call is ambiguous and does not compile.
 
 The two types have no associated namespace, so argument-dependent lookup never finds this `<<`: it is found by ordinary lookup from the place that prints. A namespace that declares a `<<` of its own hides it for code written inside that namespace, which then writes `using ::operator<<;` in it; the `friend` `<<` of a struct outside such a namespace keeps working when called from inside. Code inside `std` does not find it either, so `std::ostream_iterator<lll>` and an rvalue stream (`std::ostringstream() << x`) do not compile. No library namespace declares a namespace-scope `<<`.
 
@@ -43,7 +43,7 @@ The header holds no comment but its motto line (`03-cpp.md`, Comments; `06-onlin
 | Includes, width aliases | `01-template_tester.cpp::testAliases`; standalone and multiple-TU builds | Independent underlying-type assertions against the `<cstdint>`/`__int128` types |
 | `INF32`, `INF64`, `fi`, `se`, `pb` | `testMacrosAndConstants` | Exact values, safe doubling, expanded field/insertion behavior |
 | `indexed_set`, `indexed_map` | `testIndexedSet` | Empty/out-of-range, duplicates, pair keys, deletion, map overwrite, deterministic random histories against independent `std::set`/`std::map` iteration |
-| `<<` of `lll` and `ulll` | `testWideOutput`: zero, one digit, trailing zeros, both ends of both ranges, `2^64`; width, fill and `left`; 20,000 random values of every magnitude and sign; an `int`-convertible struct, `char`, `bool` and `double` streaming as before; `static_assert`s that a namespace with its own `<<` does not see it, that one with `using ::operator<<;` does, and a `friend` `<<` holding both types called from the first | Literal texts; the digits read back by Horner; `std::to_string` on 64-bit values |
+| `<<` of `lll` and `ulll` | `testWideOutput`: zero, one digit, trailing zeros, both ends of both ranges, `2^64`; width, fill, `left` and `internal`; `hex`, `oct`, `showbase` and `showpos` without effect; 20,000 random values of every magnitude and sign; an `int`-convertible struct, `char`, `bool` and `double` streaming as before; `static_assert`s that a namespace with its own `<<` does not see it, that one with `using ::operator<<;` does, and a `friend` `<<` holding both types called from the first | Literal texts; the digits read back by Horner; `std::to_string` on 64-bit values |
 | `chmin`, `chmax` | `testChminChmax` | constexpr, boundaries, ties, self-alias, strings, counted custom operations, NaN |
 
 Quick runs the optimized configuration with 500 random histories, full 5,000 histories per configuration, and stress the full configuration set with 30,000 histories at the requested seed. The fixed boundary tests run in every mode.
@@ -52,9 +52,20 @@ Quick runs the optimized configuration with 500 random histories, full 5,000 his
 
 Harness: [`05-testing.md`](../../00-Guidelines/05-testing.md); flags `--mode` and `--seed` (or `CP_TEST_MODE`/`CP_TEST_SEED`). Every configuration builds with `-Wall -Wextra -Wshadow -Wconversion -Werror`: optimized `-O2 -DNDEBUG`; checked `-O0 -g -D_GLIBCXX_ASSERTIONS` (PBDS under `_GLIBCXX_DEBUG` is impractically slow); `-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie` with leak detection; and a standalone build.
 
-SUP35 (2026-12-23; [00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results): the header holds its motto comment only and gained the `<<` of `lll` and `ulll`. Full mode passed on g++ (peak 744 MB) and g++-14 (765 MB), one stress round passed (527 MB), and `02-integration.py --sanitizers`, the extraction stages and the quick runs of every tester that includes the header passed.
+2026-12-24 (C01; Intel Core i9-11900H, GCC 16.2.1, GCC 14.4.1, Clang 23.1.5, run beside other sessions), on header blob `c549a2c36fd9`, all PASS, each a stage of `python3 '96-Local Testing/07-checks.py' C01`, all 192 of which passed in one run:
 
-Coverage run (2026-12-23, header blob `c549a2c36fd9`; `05-testing.md`, Coverage), the stage `01-template coverage` of that run:
+| Command | Compiler | Memory peak |
+|---|---|---|
+| `python3 '96-Local Testing/01-Core/01-template_tester.py' --mode full --seed 1` | GCC 16.2.1 | 749 MB |
+| `CXX=g++-14 python3 '96-Local Testing/01-Core/01-template_tester.py' --mode full --seed 1` | GCC 14.4.1 | 764 MB |
+| `python3 '96-Local Testing/01-Core/01-template_tester.py' --mode stress --seed 1` | GCC 16.2.1 | 527 MB |
+| `python3 '96-Local Testing/02-integration.py' --sanitizers` | GCC 16.2.1 | 7339 MB |
+
+The same run passed the extraction stages, the quick mode of every tester that includes the header, the workspace check and the validator.
+
+Windows check (2026-12-24, header blob `c549a2c36fd9`, mingw-w64 GCC 16.2.0 and wine 11.23, PASS): `x86_64-w64-mingw32-g++ -std=gnu++20 -O2 -Wall -Wextra -static -Wl,--stack=268435456 -Wa,-mbig-obj` built `01-template_tester.cpp`, which ran under wine with seed 1 and 500 rounds. It is no part of the suite.
+
+Coverage run (2026-12-24, header blob `c549a2c36fd9`; `05-testing.md`, Coverage), the stage `01-template coverage` of that run:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -63,24 +74,6 @@ gcov -b -c --json-format --stdout <counts of each build>   # header: 7 lines wit
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/01-Core/01-template_tester.py' --mode full --seed 1
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <the binary> -instr-profile=<merged>   # header: 5 branches, none with an outcome never taken
-```
-
-Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
-
-| Command | Compiler | This suite | Memory peak |
-|---|---|---|---|
-| `python3 '96-Local Testing/01-run.py' --mode full` | GCC 16.2.1 | preflight quick peak 350 MB; optimized-NDEBUG 0.3 s compile + 0.1 s run, checked 8.0 s + 1.1 s, ASan-UBSan 20.0 s + 2.3 s | 727 MB |
-| `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | GCC 14.4.1 | preflight quick peak 362 MB; optimized-NDEBUG 0.2 s + 0.2 s, checked 14.8 s + 1.8 s, ASan-UBSan 31.5 s + 5.7 s | 753 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | GCC 16.2.1 | optimized-NDEBUG 11.8 s + 0.0 s | 353 MB |
-| `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | GCC 16.2.1 | preflight quick peak 28 MB; optimized-NDEBUG 0.1 s + 0.4 s, checked 3.8 s + 3.3 s, ASan-UBSan 10.1 s + 8.9 s | 731 MB |
-
-Restyle checks of 2026-10-08 (GCC 16.2.1 and GCC 14.4.1 (20260915), Linux x86-64), the latest run of each, all passed: no brace or comment-cap violations, integration and consistency without errors, Workspace regenerated unchanged.
-
-```bash
-python3 '96-Local Testing/03-consistency.py' --braces 01-Core/01-template.hpp 01-Core/02-debug.hpp 01-Core/21-bitset.hpp
-python3 '96-Local Testing/02-integration.py'
-python3 '96-Local Testing/03-consistency.py'
-python3 '97-Online Testing/03-workspace.py' && python3 '97-Online Testing/03-workspace.py' --check
 ```
 
 ## Sources
@@ -109,3 +102,4 @@ Search aliases (SUP24, grab --find): 平衡树, 缺省源, 万能头文件, 平�
 - 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.
 - 2026-12-23: SUP35: the motto as the only comment, `<<` for `lll` and `ulll`; independent review, full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-24: C01, final recheck after SUP35, SUP41 and SUP42: header unchanged; `hex`, `oct`, `showbase`, `showpos` and `internal` tested, the clash with a program's own `<<` template described exactly; independent review, full suite on g++ and g++-14, stress, coverage and the first Windows run passed.

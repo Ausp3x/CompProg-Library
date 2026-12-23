@@ -51,13 +51,15 @@ Each wraps its argument by reference, so the argument must live until the wrappe
 - `heap(a, root = 1)`: `a[root]` is the root and `i` has the children `2 * i + 1 - root` and `2 * i + 2 - root`; `root` is 0 or 1.
 - `rooted(g, root = 0)`: the depth-first tree of an adjacency list, `g[v]` holding neighbors, `(neighbor, label)` pairs or structs of those two members, the label printed at the child; every vertex lies in `[0, size)`, which is asserted; vertices the root does not reach are left out. It keeps its own stack, so long paths are safe.
 
+Both keep a reference: `a` and `g` outlive the result, so a temporary serves only inside the one `debug(...)` call.
+
 ### Debug::dot
 
 `dot(g, file, directed = true)` writes Graphviz and returns the text `wrote <file>`, so that `debug(Debug::dot(g, file))` disappears without `LOCAL` (SUP41). `g` is a sequence by vertex, a map, or a type whose hook reports one entry per vertex; an entry holds targets, `(target, label)` tuples or records, or `{label: target}` transitions, and a single target stands for itself (a functional graph). Targets that print with a leading `-` are absent transitions. By default every edge is an arrow. With `directed = false` edges have no arrows, and one listed from both ends with the same label is drawn once; one listed from a single end is drawn too, and a loop listed twice is one loop. The caller chooses, since a symmetric directed graph cannot be told from an undirected one (user decision 2026-12-22). An unwritable file fails an assertion, and under `NDEBUG` returns `could not write <file>`.
 
 ### debug, debugv, trace
 
-`debug(...)` prints `[L<line>] [<expressions>]:` and its values, on the same line when each takes one line, else each from the start of a line of its own (SUP41). `debugv(x)` prints `x` and returns it, an lvalue as an lvalue. `trace(x)` prints `>> x`, and `<< x` when its scope ends; between them output is indented by two spaces per level, at most 128. Each argument is evaluated once, also when the print is suppressed. `std::cout` is flushed before each output, and one `debug` is one write to `std::cerr`. `Debug::color` starts true when stderr is a terminal, `NO_COLOR` is unset or empty and `TERM` is not `dumb` (user decision 2026-12-22), and can be set. A terminal that shows the codes as text (an old Windows console) takes `set NO_COLOR=1`. The codes and the lines of `tree` (`├─`, `└─`, `│`, in UTF-8) are the only output of the headers that is not plain ASCII of their own; a Windows console shows those lines after `chcp 65001`. `<<` and `debugString` text prints its bytes unchanged. Without `LOCAL`, `debug` and `trace` expand to `void(0)`, `debugv(x)` to `(x)`, and the namespace does not exist. An rvalue `debugv` returns is moved once under `LOCAL` only, so its type needs a move constructor there. Tracing is single-threaded, and tracers end in nesting order.
+`debug(...)` prints `[L<line>] [<expressions>]:` and its values, on the same line when each takes one line, else each from the start of a line of its own (SUP41). `debugv(x)` prints `x` and returns it, an lvalue as an lvalue. `trace(x)` prints `>> x`, and `<< x` when its scope ends, `x` a string or what converts to one implicitly (`trace(string(name))` for a `string_view`); between them output is indented by two spaces per level, at most 128. Each argument is evaluated once, also when the print is suppressed. `std::cout` is flushed before each output, and one `debug` is one write to `std::cerr`. `Debug::color` starts true when stderr is a terminal, `NO_COLOR` is unset or empty and `TERM` is not `dumb` (user decision 2026-12-22), and can be set. A terminal that shows the codes as text (an old Windows console) takes `set NO_COLOR=1`. The codes and the lines of `tree` (`├─`, `└─`, `│`, in UTF-8) are the only output of the headers that is not plain ASCII of their own; a Windows console shows those lines after `chcp 65001`. `<<` and `debugString` text prints its bytes unchanged. Without `LOCAL`, `debug` and `trace` expand to `void(0)`, `debugv(x)` to `(x)`, and the namespace does not exist. An rvalue `debugv` returns is moved once under `LOCAL` only, so its type needs a move constructor there. Tracing is single-threaded, and tracers end in nesting order.
 
 ### Debug Lite
 
@@ -116,21 +118,21 @@ On 2026-12-22 and 2026-12-23 a scratch shim compared `Debug::to_string` of both 
 
 ## Commands and Results
 
-2026-12-23 (SUP42; Intel Core i9-11900H, GCC 16.2.1, GCC 14.4.1, Clang 23.1.5, run beside other sessions), on header blob `d28cb9d020a2` and lite blob `ae3c0d7ed334`, all PASS. Each is a stage of `python3 '96-Local Testing/07-checks.py' --headers 01-Core/02-debug.hpp 01-Core/02-debug_lite.hpp`, all 30 of which passed in one run:
+2026-12-24 (C01; Intel Core i9-11900H, GCC 16.2.1, GCC 14.4.1, Clang 23.1.5, run beside other sessions), on header blob `163a5d3cf9e4` and lite blob `7866767229d8`, all PASS. Each is a stage of `python3 '96-Local Testing/07-checks.py' C01`, all 192 of which passed in one run:
 
 | Command | Compiler | Memory peak |
 |---|---|---|
-| `python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 1` | GCC 16.2.1 | 1531 MB |
-| `CXX=g++-14 python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 1` | GCC 14.4.1 | 1620 MB |
-| `python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode stress --seed 1` | GCC 16.2.1 | 703 MB |
-| `python3 '96-Local Testing/01-Core/02-debug_compile_tester.py' --mode full --seed 1` (also `CXX=g++-14`, and `--mode stress`) | both | 336 MB |
+| `python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 1` | GCC 16.2.1 | 1721 MB |
+| `CXX=g++-14 python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode full --seed 1` | GCC 14.4.1 | 1774 MB |
+| `python3 '96-Local Testing/01-Core/02-debug_tester.py' --mode stress --seed 1` | GCC 16.2.1 | 834 MB |
+| `python3 '96-Local Testing/01-Core/02-debug_compile_tester.py' --mode full --seed 1` (also `CXX=g++-14`, and `--mode stress`) | both | 362 MB |
 | `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 02-debug` and `testers --mode full --filter 02-debug` | GCC 16.2.1, GCC 14.4.1 | not recorded |
-| `python3 '96-Local Testing/02-integration.py' --sanitizers` | GCC 16.2.1 | 5411 MB |
-| `python3 '96-Local Testing/07-checks.py' --coverage 01-Core/02-debug.hpp` | GCC 16.2.1, Clang 23.1.5 | 4183 MB |
+| `python3 '96-Local Testing/02-integration.py' --sanitizers` | GCC 16.2.1 | 7339 MB |
+| `python3 '96-Local Testing/07-checks.py' --coverage 01-Core/02-debug.hpp` | GCC 16.2.1, Clang 23.1.5 | 4211 MB |
 
-The same run passed the quick mode of each tester that includes `02-debug.hpp` (`07-modint`, `09-infint`, `10-infintmini`, `11-rational`, `19-poly`, `20-polymini`, `21-bitset`, `23-fastio`), the plan, setup, merge, hook, grab, search, consistency and migration tool testers, the workspace check, the validator and its brace check. Afterwards the shared tester gained the filtered ranges of `testChains`, and the branch moved onto a `master` with a new `000-monoids.hpp`, which that tester includes; the two full runs of `02-debug_tester.py` and the quick run of `02-debug_compile_tester.py` passed again there.
+The same run passed the quick mode of every tester that includes `01-template.hpp` or `02-debug.hpp`, the tool testers, the workspace check, the validator and its brace check.
 
-Windows check (2026-12-23, the same blobs, mingw-w64 GCC 16.2.0 and wine 11.23, all PASS): `x86_64-w64-mingw32-g++ -std=gnu++20 -O2 -Wall -Wextra -static -Wl,--stack=268435456 -Wa,-mbig-obj` built `02-debug_tester.cpp`, `02-debug_tools_tester.cpp`, `02-debug_lite_tester.cpp`, `02-debug_lite_shared_tester.cpp` and `02-debug_no-local_tester.cpp`, which ran under wine with seed 1 and 500 rounds. The `STREAMS` program of `02-debug_compile_tester.py`, built with `-DLOCAL` for each header, wrote exactly `PLAIN` to a file (`cmd /c "streams.exe > out.txt 2>&1"`, line ends aside), and on a pseudo-terminal coloured all 1,003 labels, none with `NO_COLOR=1` or `TERM=dumb`.
+Windows check (2026-12-24, header blob `163a5d3cf9e4`, lite blob `7866767229d8`, template blob `c549a2c36fd9`, mingw-w64 GCC 16.2.0 and wine 11.23, all PASS): `x86_64-w64-mingw32-g++ -std=gnu++20 -O2 -Wall -Wextra -static -Wl,--stack=268435456 -Wa,-mbig-obj` built `02-debug_tester.cpp`, `02-debug_tools_tester.cpp`, `02-debug_lite_tester.cpp`, `02-debug_lite_shared_tester.cpp` and `02-debug_no-local_tester.cpp`, which ran under wine with seed 1 and 500 rounds. The `STREAMS` program of `02-debug_compile_tester.py`, built with `-DLOCAL` for each header, wrote exactly `PLAIN` to a file (`cmd /c "streams.exe > out.txt 2>&1"`, line ends aside), and on a pseudo-terminal coloured all 1,003 labels, none with `NO_COLOR=1` or `TERM=dumb`.
 
 Reviews of 2026-12-22: the package review (12 findings), the full audit of `/finish` (the full mode of the `Bitset` tester, aggregates with an initializer only, `debugString` by conversion, zoom in a forest, a null pointer in `indexed`, an inverted `slice` under `NDEBUG`, quadratic records, narrow enums) and the reviews of its fixes (arrays, enums and `nullptr` beside hooks of other types). All are fixed, each with a test.
 
@@ -138,17 +140,16 @@ Review of SUP42 (2026-12-22): 10 findings on Debug Lite, its tests and documents
 
 Reviews of `/finish SUP42` (2026-12-23): the full audit (12 findings: wrong text for a scoped enum with `+` and `<<`, for a map-like type whose `begin` is not `const` and for a member that is `[[no_unique_address]]`, a user's own container class, exponential time in nested values, 773 MB for long lists of multi-line texts, gaps in the documents), the review of its fixes (7) and one review of those fixes (8). Each is fixed with a test or listed under Debug Lite above.
 
-Coverage run (2026-12-23, header blob `d28cb9d020a2`): the coverage stage above, 408 lines with a counter in 31 builds and 200 branches.
+Review of C01 (2026-12-24): 9 findings, no wrong answer or undefined behavior on a documented input: `trace(string(name))` declared a function and printed nothing (both headers, now with braces and a test), the lifetime condition of `heap` and `rooted` was not written down, and the rest were a test gap of the template and sentences of the documents. All are fixed.
+
+Coverage run (2026-12-24, header blob `163a5d3cf9e4`): the coverage stage above, 408 lines with a counter in 31 builds and 200 branches.
 
 - Lines never executed, 26, and function bodies never emitted, 5:
   - `AGG_SIZE_GEQ`, `anySize`, `aggregateSize` and the initializer of `SPACES` in `indent` run only in constant evaluation: static assertions test the first three, the literal text of nested `trace` calls the last.
   - The others are short functions the optimizer inlines or folds away: `get` of the three `container` overloads, `enumerator`, the key lambda of `build`, its `container` branch, two empty call operators, `element`, `all`, `indexed`, `bin` and `hex`. Both testers built with `g++ -O0 --coverage -fkeep-inline-functions` run each of them; there only the lines of constant evaluation have no count.
 - Branches with an outcome never taken, 3: `sizeof(T) == 4` in `INF` is a constant of the instantiation; `os` in the result of `Debug::dot` is false only for a file that cannot be written with assertions off, a violated precondition that returns a text; the last is the failure path of the assertion on `dep`.
 
-Coverage run (2026-12-23, lite blob `ae3c0d7ed334`): the same stage, 129 lines with a counter in 31 builds, each executed, and 97 branches; no function body is left out. Branches with an outcome never taken, 8:
-
-- Seven are constants of each instantiation in the number branch of `build` (`std::is_signed_v<T>`, `sizeof(T) == 4`, `sizeof(T) == 8`, `F`, `INT`).
-- The last is a range of fewer than two elements that iterates only when not `const`; the filtered ranges of `testChains`, added after this run, take it.
+Coverage run (2026-12-24, lite blob `7866767229d8`): the same stage, 129 lines with a counter in 31 builds, each executed, and 97 branches; no function body is left out. Branches with an outcome never taken, 7, are constants of each instantiation in the number branch of `build` (`std::is_signed_v<T>`, `sizeof(T) == 4`, `sizeof(T) == 8`, `F`, `INT`).
 
 ## Sources
 
@@ -181,3 +182,4 @@ Search aliases (SUP24 and SUP41, grab --find): 调试, 调试输出, 调试宏, 
 - 2026-12-22: SUP41 rewrote the header around `debugView` and `<<` with the format of [00-notes.md](00-notes.md) (Template and Debug), and its tester around literal text; the findings of its reviews were fixed (Commands and Results), among them wrong aggregate sizes, exponential and quadratic layouts of records, wrong lines above a zoomed tree and hooks taken through conversions.
 - 2026-12-23: `/finish SUP42`, three reviews of Debug Lite, their findings fixed or listed in its contract, all final checks passed on g++ and g++-14.
 - 2026-12-23: limits recheck, none open; the first Windows run of both headers (mingw-w64, wine) passed, no code change.
+- 2026-12-24: C01: `trace` with braces in both headers, the lifetime condition of `heap` and `rooted`; independent review, 9 findings fixed; all final checks passed on g++ and g++-14, with the coverage and Windows runs.
