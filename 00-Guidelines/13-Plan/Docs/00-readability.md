@@ -146,7 +146,7 @@ This text goes into the guides. *(judged)* marks what a person or `@reviewer` de
 11. **The Lite table** has the columns `Call`, `What Is Different`, and `Lines`. No cell is empty. A fixed sentence above the table says what `Lines` counts: all the code one call needs, without blank lines.
    - A form with another time or memory bound says so.
    - A function without a Lite form gets a red row only when its full version is too long to type (more than 88 lines). The row names the form to use instead, or says that there is none.
-   - One sentence covers the others: "All other functions are short enough to copy as they are." Without this rule, 31 of the 33 rows for `001-graph` would be red.
+   - One sentence covers the others: "Functions that are not in this table are short enough to copy as they are." Without this rule, 31 of the 33 rows for `001-graph` would be red.
 12. **Copying by Hand** starts with fixed steps: the template first, how to read the list, and how to write a `..._detail` namespace around what you paste. Then comes the folded list, "Show the List".
    - Each row holds numbered steps in the order of pasting. The function itself is the last step.
    - Pieces from one file and one namespace that follow each other share a step. A new namespace or file starts a new step.

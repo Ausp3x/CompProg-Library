@@ -393,7 +393,10 @@ def _order(h, say):
     nodes = [m for m in h.root.members]
     for i, m in enumerate(nodes):
         if m.kind == 'ns' and m.name and m.name.endswith('_detail'):
-            user = next((j for j in range(len(nodes)) if j != i and re.search(rf'\b{m.name}\b', h.text(nodes[j])) and nodes[j].name != m.name), None)
+            alone = sum(x.kind == 'ns' and x.name == m.name for x in nodes) == 1
+            held = '|'.join(re.escape(x.name) for x in m.members if x.name) or '$^'  # the namespace may be opened again, each part above its own user
+            uses = lambda x: re.search(rf'\b(?:{held})\b' if x.kind == 'ns' and x.name == m.name else rf'\b{m.name}\b' if alone else rf'\b{m.name}\s*::\s*(?:{held})\b', h.text(x))
+            user = next((j for j, x in enumerate(nodes) if j != i and uses(x)), None)
             if user is not None and (user < i or any(x.kind not in ('ns', 'pp') for x in nodes[i + 1:user])):
                 say(m.first, f'`{m.name}` stands directly above `{nodes[user].name}`, the first declaration that uses it')
         if m.kind == 'alias' and (target := re.search(r'=\s*(?:typename\s+)?(\w+)', m.head)):
@@ -474,6 +477,15 @@ def blocks(header, node=None):
         return squeeze(header.text(node, True))
     inner = [blocks(header, m) for m in node.members]
     fixed = [b for m, b in zip(node.members, inner) if m.kind in ('data', 'pp')]
+    if node.kind == 'file':  # a namespace opened several times counts as one
+        once = {}
+        for b in [b for m, b in zip(node.members, inner) if m.kind == 'ns']:
+            if whole := once.get(b['head']):
+                inner.remove(b)
+                for part in ('fixed', 'members'):
+                    whole[part] += b[part]
+            else:
+                once[b['head']] = b
     guarded = sorted(str(blocks(header, m)) for m in node.members if m not in node.public()) if node.kind == 'type' else []
     head = '' if node.kind == 'file' else squeeze('\n'.join(header.lines[node.first - 1:node.opened]))
     return {'head': head, 'fixed': fixed, 'protected': guarded, 'members': inner}

@@ -10,6 +10,7 @@
   check DOC|HEADER ... the stage `overview` of 07-checks.py: the rules, the examples run, the copy lists compile, no stale row
   lost DOC REF         numbers, code names, dates and links that DOC held at the commit REF and its reference part holds less often
   read cut DOC DIR [PLANTED.json] | read next DIR | read page DIR [LAST]   the one-pass test, one part of the page at a time
+  read again DOC DIR OLD [PLANTED.json]   the test of the items that differ from the copy in the reader folder OLD, up to the last of them
 
 Tables in the plain text, a blank line between rows:
 
@@ -54,14 +55,14 @@ PARTS = ('Which One to Use', 'How to Use It', 'Good to Know', 'Functions', 'Lite
 SMALL = {'a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with'}
 SPELLED = {'DSU', 'LCA', 'MST', 'CHT', 'MEX', 'GCD', 'LCM', 'DAG', 'BFS', 'DFS', 'XOR', 'AND', 'OR', 'LCP', 'RMQ', 'SCC', 'ID', 'IDS', 'PBDS'}
 LITE_LINK = 'Short versions for typing by hand are under [Lite Forms](#lite-forms).'
-TYPE_NOTE = '**Type:** the quiet line under a call is the type of its result.'
+TYPE_NOTE = '**Type:** the paler text under a call is the type of its result.'
 ALIAS_NOTE = {'lng': '`lng` is `long long`', 'lll': '`lll` is a 128-bit integer', 'ulng': '`ulng` is `unsigned long long`', 'uint': '`uint` is `unsigned int`'}
 COST_NOTE = '**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input.'
 CTOR_NOTE = ' The row of a constructor shows the time to build the struct and the memory it keeps.'
 LABEL_NOTE = {'amortized': ' *Amortized* means on average over all calls, so a single call can take longer.',
               'expected': ' *Expected* means on average over the random choices the code makes.'}
 LINES_NOTE = '**Lines** counts all the code that one call needs, without blank lines. Parts of a struct that the call does not use are left out.'
-SHORT_NOTE = 'All other functions are short enough to copy as they are.'
+SHORT_NOTE = 'Functions that are not in this table are short enough to copy as they are.'
 COST = 'Time<br><span class="more">Memory</span>'
 CAP = 88  # characters of a cell line, and the lines of a function above which it needs a row in the Lite table
 RESULT = re.compile(r'^(?!\s*//)(.*?;)\s*// ([=≈]) (.*)$')
@@ -1773,7 +1774,8 @@ def reading_parts(doc, planted=()):
         text = text.replace(a, b)
     text = text.split('### Copying by Hand')[0]
     text = re.sub(r'<th rowspan[^>]*>(.*?)</th>', r'[Group: \1] ', text)
-    text = re.sub(r'<sup>(\w+)</sup>', r'^\1', re.sub(r'</t[dh]><t[dh][^>]*>', ' | ', text).replace('<br>', ' / '))
+    text = re.sub(r'<span class="more">(.*?)</span>', r'(paler: \1)', text)
+    text = re.sub(r'<sup>(?:<i>)?(\w+)(?:</i>)?</sup>', r'^\1', re.sub(r'</t[dh]><t[dh][^>]*>', ' | ', text).replace('<br>', ' / '))
     text = html.unescape(re.sub(r'</?(?:i|sup|code|span|table|tr|td|th|a|b|ol|li|details|summary)\b[^>]*>', '', text))
     parts = []
     for sec in re.split(r'\n(?=### )', text):
@@ -1794,10 +1796,31 @@ def reading_parts(doc, planted=()):
     return out
 
 
+def changed_parts(parts, old):
+    """The parts up to the last item that the parts old do not hold, those without such an item joined to the next; only such items are numbered."""
+    bare = lambda l: re.sub(r'^\(\d+\) ', '', l)
+    known = {bare(l) for p in old for l in p['text'].split('\n')}
+    out, before = [], []
+    for p in parts:
+        k, lines = 0, []
+        for l in p['text'].split('\n'):
+            if new := re.match(r'\(\d+\) ', l) and bare(l) not in known:
+                k += 1
+            lines.append(f'({k}) {bare(l)}' if new else bare(l))
+        before.append('\n'.join(lines))
+        if k:
+            out.append({'text': '\n\n'.join(before), 'items': k})
+            before = []
+    return out
+
+
 def read(args):
-    mode, where = args[0], Path(args[2] if args[0] == 'cut' else args[1])
-    if mode == 'cut':
-        parts = reading_parts(Doc(args[1]), json.loads(Path(args[3]).read_text()) if len(args) > 3 else ())
+    mode, where = args[0], Path(args[2] if args[0] in ('cut', 'again') else args[1])
+    if mode in ('cut', 'again'):
+        planted = args[3 if mode == 'cut' else 4:]
+        parts = reading_parts(Doc(args[1]), json.loads(Path(planted[0]).read_text()) if planted else ())
+        if mode == 'again':
+            parts = changed_parts(parts, json.loads((Path(args[3]) / 'parts.json').read_text()))
         where.mkdir(parents=True, exist_ok=True)
         (where / 'parts.json').write_text(json.dumps(parts, ensure_ascii=False))
         (where / 'at').write_text('0')

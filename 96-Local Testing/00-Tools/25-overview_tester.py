@@ -324,6 +324,13 @@ class Text(unittest.TestCase):
         self.assertEqual(O.field_type(node('static constexpr int N = 5;'), 'N'), 'int')
         self.assertIsNone(O.field_type(node('int a;'), 'b'))
 
+    def test_changed_parts(self):
+        part = lambda text, items: {'text': text, 'items': items}
+        old = [part('Head\n(1) a\n(2) b', 2), part('(1) c', 1), part('(1) d\n(2) e', 2), part('(1) f', 1)]
+        self.assertEqual(O.changed_parts(old, old), [])
+        new = [part('Head\n(1) a\n(2) b', 2), part('(1) C', 1), part('(1) d\n(2) E\n(3) G', 3), part('(1) f', 1)]
+        self.assertEqual(O.changed_parts(new, old), [part('Head\na\nb\n\n(1) C', 1), part('d\n(1) E\n(2) G', 2)])
+
     def test_native(self):
         """Calls of an aliased PBDS tree, and one method in two structs."""
         with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d:
@@ -515,6 +522,22 @@ template<> struct std::hash<Input<2>> {
         bad('#pragma once\n\ninline int f() { return g(); }\n\ninline int g() { return 1; }\n', '`f` calls `g`')
         bad('#pragma once\n\nnamespace a_detail {\n    inline int f() { return 1; }\n} // namespace a_detail\n\nint x();\n\ninline int g() { return a_detail::f(); }\n',
             'directly above `g`')
+        two = '''#pragma once
+
+namespace a_detail {
+    inline int f() { return 1; }
+} // namespace a_detail
+
+inline int g() { return a_detail::f(); }
+
+namespace a_detail {
+    inline int h() { return f(); }
+} // namespace a_detail
+
+inline int k() { return a_detail::h(); }
+'''
+        self.assertEqual(self.layout(two), [])
+        bad(two.replace('{ return a_detail::h(); }', '{ return a_detail::f(); }\n\ninline int l() { return a_detail::h(); }'), 'directly above `l`')
         self.assertEqual(self.layout('#pragma once\n\nstruct A {\n    int g() { return 1; }\n};\n\ninline int f(A a) { return a.g(); }\n\ninline int g() { return 1; }\n'), [])
 
         def struct(groups, fields='    int x;\n', count=None):
@@ -584,6 +607,11 @@ protected:
 inline int u() { return a_detail::one(); }
 '''
         self.assertEqual(L.moved(old, new), [])
+        one = '    inline int one() { return 1; }\n'
+        self.assertIn('\n' + one + '}', new)
+        apart = new.replace('\n' + one, '').replace('inline int v()', 'namespace a_detail {\n' + one + '} // namespace a_detail\n\ninline int v()')
+        self.assertEqual(L.moved(old, apart), [])
+        self.assertTrue(L.moved(old, apart.replace('return 1;', 'return 5;')))
         for a, b, part in (('return 2;', 'return 3;', 'stands 1 time(s) before and 0 after'), ('"x"', '"y"', '"x"'),
                            ('    int a, b;\n    int c;\n', '    int c;\n    int a, b;\n', 'data members'),
                            ('protected:\n    int h()', '    int h()', 'S'), ('#pragma once', '#pragma once\n#include <x>', 'preprocessor'),
@@ -738,6 +766,15 @@ class Documents(unittest.TestCase):
         with mock.patch('sys.stdin', io.StringIO('(1) CLEAR: it keeps numbers')):
             self.assertIn('Add up many numbers | b.total() | Box', self.run_tool('read', 'next', there)[1])
         self.assertIn('(1) CLEAR: it keeps numbers', (there / 'answers.md').read_text())
+        again = self.root / 'again'
+        same = self.root / 'same'
+        self.assertEqual(self.run_tool('read', 'cut', doc, there)[0], 0)
+        self.assertEqual(self.run_tool('read', 'again', doc, again, there, planted)[0], 0)
+        parts = json.loads((again / 'parts.json').read_text())
+        self.assertEqual([p['items'] for p in parts], [1])
+        self.assertRegex(parts[0]['text'], r'(?m)^\(1\) .*florp')
+        self.assertEqual(self.run_tool('read', 'again', doc, same, there)[0], 0)
+        self.assertEqual(json.loads((same / 'parts.json').read_text()), [])
 
     def test_reference(self):
         if self.tool is None:
