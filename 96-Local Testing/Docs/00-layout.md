@@ -56,7 +56,34 @@ A last reader read what changed after the user's review of 000: its shared funct
 - 000 had no second reader: its last reader read the six failed items and everything the user's comments changed.
 - 027 needed no second reader: its failed item, the note about constructors, no longer stands there.
 - The second reader of 007 failed one item, and the last reader found its new wording clear. Old: "**Token:** what `m.insert(x)` returns." New: "**Token:** what the function `insert` of an `OrderedMultiSet` returns. It stands for the one element just added, even if other elements are equal. Pass it to `erase` to remove exactly this element."
-- The introduction of Which One to Use and the shared terms changed on every page. The last readers read them on seven pages; the other twelve hold the same sentences word for word.
+
+A final review (three `@reviewer` agents, 2026-12-24) asked what is still missing in the order, the groups, and the pages. New readers then read every item it changed on all 19 pages, and one last reader read what they failed, one word changed in a shared term, and the wording that replaced a planted mistake. Each of them read several pages:
+
+| Document | New Reader: Items | Failed | Last Reader: Items | Failed |
+|---|---|---|---|---|
+| 000-monoids | 46 | 0 | not needed | |
+| 001-dsu | 7 | 0 | 1 | 0 |
+| 002-fenwick | 14 | 0 | 1 | 0 |
+| 003-segmenttree | 27 | 1 | 2 | 1 |
+| 004-sparsetable | 11 | 1 | 2 | 0 |
+| 005-prefix_sum | 17 | 1 | not needed | |
+| 006-sqrt_decomposition | 12 | 2 | 2 | 1 |
+| 007-ordered_set | 11 | 1 | 4 | 0 |
+| 008-monotone_stack | 17 | 1 | 3 | 0 |
+| 009-rollbackdsu | 7 | 1 | 1 | 0 |
+| 012-lazysegmenttree | 26 | 2 | 2 | 0 |
+| 018-persistentsegmenttree | 23 | 2 | 2 | 0 |
+| 021-lichao | 12 | 2 | 3 | 0 |
+| 022-convexhulltrick | 15 | 1 | 3 | 0 |
+| 027-cartesiantree | 7 | 0 | not needed | |
+| 029-weighteddsu | 18 | 0 | not needed | |
+| 030-aggregation_queue | 13 | 1 | 1 | 0 |
+| 032-static_range_queries | 25 | 0 | not needed | |
+| 035-persistentarray | 9 | 0 | not needed | |
+
+- The first of the new readers of 000 missed a planted mistake and was replaced.
+- The last reader failed two items, which no one has read in their new wording. 003, old: "the positions for `setManySorted` must be in increasing order." New: "no position for `setManySorted` may be less than the one before it." 006, old: "The positions that they get count in the whole list, not in the block." New: "These functions get positions in the whole list, not in the block."
+- All 617 results in the examples of the 19 pages are what `debug` prints.
 
 ## Copy Lists Compiled by Hand
 

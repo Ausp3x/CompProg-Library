@@ -7,12 +7,14 @@ This header has five structs that cut a list into blocks of about √n elements.
 **Terms:**
 
 - **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
 - **Neutral value:** the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
 
 ### Which One to Use
 
 This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+
+In the row for `BlockDecomp`, `Block` is a struct that you write, and `block` is an object of it. The 0 lets the struct choose the length of the blocks.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
@@ -169,7 +171,7 @@ The most important points come first.
 - **Large numbers:** `SqrtRangeSum` and `SortedBlocks` join the changes of a block into one. So the sums and products of the changes must fit the type `T` too, even if all elements are 0.
 - **Valid positions:** a position must be inside the list of length `n`, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
 - **Old references:** `f.at(i)` returns a reference, so you can write to it. Do not use it after the next `insert` or `erase`.
-- **Your own block:** a `BlockDecomp` needs a struct with the functions `build`, `updateAll`, `updatePart`, `queryAll`, and `queryPart`. The positions that they get count in the whole list, not in the block.
+- **Your own block:** a `BlockDecomp` needs a struct with the functions `build`, `updateAll`, `updatePart`, `queryAll`, and `queryPart`. These functions get positions in the whole list, not in the block.
 - **Block length:** you can choose it with the second argument, as in `SqrtDecomp<Min<int>> t(a, 300)`. Without it, the struct chooses a good length.
 - **Printing:** `cout << s` writes the elements, separated by spaces. A `BlockDecomp` can only be printed if your block has a `<<`.
 
@@ -466,4 +468,4 @@ sqrt decomposition, block decomposition, block array (OI Wiki: 分块, 块状数
 - 2026-11-27: DS02 limits recheck: the scope boundaries and legacy notes moved from Limits and Handoffs to Contracts (Scope, Legacy Mapping); headers and tests unchanged.
 - 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (4 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 867 MB) and g++-14 (peak 2062 MB), one stress round (peak 883 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 - 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the six block loops that stop at `min(r, n)` and the size constructors of `SqrtRangeSum` and `SqrtDecomp` are tagged as guards, with eight items under Internals. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, the coverage run.
-- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-11-12 (DS02) left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 96 items and failed 2, with all tasks right; the second read the 12 changed items and failed none. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); in the header, functions only moved. The run tables of 2026-11-10 (SUP25) and 2026-11-12 (DS02) left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 96 items and failed 2, with all tasks right; the second read the 12 changed items and failed none. After the final review of the same day, a new reader read the 12 changed items and failed 2; the last one read 2 of them again and failed 1. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

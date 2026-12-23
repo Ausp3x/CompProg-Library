@@ -1070,6 +1070,7 @@ class Documents(unittest.TestCase):
                 ('A box keeps numbers in order.', 'word ' * 101, 'words, more than 100'),
                 (' Short versions for typing by hand are under [Lite Forms](#lite-forms).', '', 'the summary ends with'),
                 ('### Good to Know', '### Good to Hear', 'the parts are'),
+                ('<code>b.total()</code></td><td class=mid>', '<code>Box<int> Good Box</code></td><td class=mid>', '`Box<int> Good Box` in Which One to Use is no C++'),
                 ('in order. Short', 'in order.\n\n**Terms:**\n\n- **Prefix:** the first elements.\n\nShort', 'the term Prefix reads the same'),
                 ('in order. Short', 'in order.\n\n**Terms:**\n\n- **`lng`:** a number.\n\nShort', 'so it is no term'),
                 ('in order. Short', 'in order.\n\n**Terms:**\n\n- **Lid:** what you close a box with.\n\nShort', 'the term Lid says what the word means, without "you"'),

@@ -64,7 +64,7 @@ TERMS = {
                       'If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.',
     'Range `[l, r)` of `x`': 'the whole numbers from `l` up to `r - 1`. The range `[1, 4)` holds 1, 2, and 3. If a problem includes both ends `l` and `r`, this is the range `[l, r + 1)` here.',
     'Prefix': 'the elements from the start of a list up to some position. The prefix of length 2 of the list 3, 1, 4 is 3, 1.',
-    'Operation': 'a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.',
+    'Operation': 'a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.',
     'Operation with changes': 'a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two elements. It also says what a change does to an element. '
                               '`RangeAddRangeMin<int>` adds a number to each element of a range, and finds the minimum of a range.',
     'Neutral value': 'the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.',
@@ -1748,6 +1748,9 @@ def _tables(doc, tables, meant, heads, say):
     for r in which:
         if len(r.lines) != 1 or not r.calls:
             say(f'a row of Which One to Use has one goal and one or two calls: {" ".join(r.lines)[:60]}')
+        for c in r.calls:
+            if re.search(r'[\w>] +[A-Za-z_]\w* +[A-Za-z_]\w*$', c):
+                say(f'`{c}` in Which One to Use is no C++')
         if heads and r.group not in heads:
             say(f'Which One to Use links `{r.group}`, which is no heading of the examples')
     first = collections.defaultdict(list)
