@@ -112,6 +112,65 @@ void testIndexedSet() {
         REQUIRE(got.order_of_key(q) == size_t(std::distance(want.begin(), want.lower_bound(q))));
         REQUIRE(gotMap.order_of_key(q) == size_t(std::distance(wantMap.begin(), wantMap.lower_bound(q))));}}
 
+// A namespace with a << of its own hides the global one: a using-declaration brings it back, while a friend defined in a struct
+// outside the namespace and a value printed from global scope need none.
+struct Wide {
+    lll x = 0; ulll y = 0;
+    friend ostream &operator<<(ostream &os, const Wide &w) { return os << w.x << ' ' << w.y; }
+};
+template<typename T> concept WritableOutside = requires(ostream &os, const T &x) { os << x; };
+namespace hiding {
+    struct Own {};
+    ostream &operator<<(ostream &os, Own) { return os << "own"; }
+    template<typename T> concept Writable = requires(ostream &os, const T &x) { os << x; };
+    static_assert(Writable<Own> && Writable<lng> && !Writable<lll> && !Writable<ulll>);
+    void wide(ostream &os, const Wide &w) { os << Own{} << ' ' << w; }
+} // namespace hiding
+namespace shown {
+    struct Own {};
+    ostream &operator<<(ostream &os, Own) { return os << "own"; }
+    using ::operator<<;
+    template<typename T> concept Writable = requires(ostream &os, const T &x) { os << x; };
+    static_assert(Writable<Own> && Writable<lll> && Writable<ulll>);
+    void wide(ostream &os, lll x) { os << Own{} << ' ' << x; }
+} // namespace shown
+namespace owned {  // a program's own << for __int128 beside the library's: the non-template wins
+    ostream &operator<<(ostream &os, const __int128 &) { return os << "mine"; }
+    ostream &operator<<(ostream &os, unsigned __int128) { return os << "yours"; }
+    using ::operator<<;
+    void wide(ostream &os, lll x, ulll y) { os << x << ' ' << y; }
+} // namespace owned
+
+struct Named {
+    operator int() const { return 7; }
+};
+
+void testWideOutput() {
+    static_assert(WritableOutside<lll> && WritableOutside<ulll> && WritableOutside<Named>);
+    static_assert(std::is_same_v<decltype(std::declval<ostream &>() << lll(0)), ostream &>);
+    auto text = [](auto x) { std::ostringstream os; os << x; return os.str(); };
+    const lll low = std::numeric_limits<lll>::min(), high = std::numeric_limits<lll>::max();
+    REQUIRE(text(lll(0)) == "0" && text(ulll(0)) == "0" && text(lll(-1)) == "-1" && text(lll(10)) == "10" && text(lll(-90)) == "-90");
+    REQUIRE(text(low) == "-170141183460469231731687303715884105728" && text(high) == "170141183460469231731687303715884105727");
+    REQUIRE(text(ulll(-1)) == "340282366920938463463374607431768211455" && text(ulll(1) << 64) == "18446744073709551616");
+    REQUIRE(text(Named{}) == "7" && text('a') == "a" && text(true) == "1" && text(1.5) == "1.5");
+    std::ostringstream os;
+    os << std::setw(5) << std::setfill('*') << lll(-12) << '|' << std::left << std::setw(4) << ulll(3) << '|' << lll(4);
+    REQUIRE(os.str() == "**-12|3***|4");
+    os.str(""); hiding::wide(os, {low, 5}); os << ' '; shown::wide(os, -6); os << ' '; owned::wide(os, -6, 6);
+    REQUIRE(os.str() == "own -170141183460469231731687303715884105728 5 own -6 mine yours");
+    std::mt19937_64 rng(std::getenv("CP_TEST_SEED") ? std::stoull(std::getenv("CP_TEST_SEED")) : 1);
+    for (int i = 0; i < 20000; i++) {  // the digits read back, and against the 64-bit << on the values it holds
+        ulll u = ((ulll(rng()) << 64) | rng()) >> (rng() % 128); lll x = lll(u);
+        if (rng() & 1) { x = lll(-u); }
+        string s = text(x), t = text(u); bool negative = s[0] == '-';
+        ulll a = 0, b = 0;
+        for (char c : s.substr(negative)) { REQUIRE('0' <= c && c <= '9'); a = 10 * a + ulll(c - '0'); }
+        for (char c : t) { b = 10 * b + ulll(c - '0'); }
+        REQUIRE(negative == (x < 0) && (negative ? -a : a) == ulll(x) && b == u && s[negative] != (x ? '0' : '1') && t[0] != (u ? '0' : '1'));
+        lng y = lng(rng()) >> (rng() % 64);
+        REQUIRE(text(lll(y)) == std::to_string(y) && text(ulll(ulng(y))) == std::to_string(ulng(y)));}}
+
 struct Counted {
     int value;
     inline static int comparisons = 0, assignments = 0;
@@ -163,4 +222,5 @@ int main() {
     testMacrosAndConstants();
     testIndexedSet();
     testChminChmax();
+    testWideOutput();
     pass();}

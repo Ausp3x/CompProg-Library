@@ -1,6 +1,3 @@
-#include "../../01-Core/01-template.hpp"
-// A stream << for lll, declared before the header, makes ExtendedGcd writable (Docs/001-mod_arithmetic.md, ExtendedGcd).
-ostream &operator<<(ostream &os, lll n);
 #include "../../05-Mathematics/001-mod_arithmetic.hpp"
 #include "../00-print.hpp"
 
@@ -8,7 +5,6 @@ string show(lll x) {
     bool neg = x < 0; ulll u = neg ? -ulll(x) : ulll(x); string s;
     do { s.push_back(char('0' + u % 10)); u /= 10; } while (u);
     if (neg) { s.push_back('-'); } reverse(s.begin(), s.end()); return s;}
-ostream &operator<<(ostream &os, lll n) { return os << show(n); }
 // Printing (05-testing.md, Coverage).
 void same(const string &what, const string &actual, const string &expected) {
     if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}

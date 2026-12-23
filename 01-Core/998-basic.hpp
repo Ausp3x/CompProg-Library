@@ -1,5 +1,4 @@
 #pragma once
-// Compact currently available selection; full matrix remains until matrixmini exists.
 #include "01-template.hpp"
 #include "02-debug.hpp"
 #include "07-modint.hpp"

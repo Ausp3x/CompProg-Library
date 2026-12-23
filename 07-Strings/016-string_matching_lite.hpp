@@ -1,9 +1,10 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
+inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
 // T: O(n * m), O(n + m * (out + 1)) expected; M: O(out)
 // D: n = text.size(), m = pattern.size(), integral symbols; R: the starts of pattern in text, ascending
-template<class S> vector<int> rabinKarpLite(const S &pattern, const S &text, ulng seed = 20261010) {
+template<class S> vector<int> rabinKarpLite(const S &pattern, const S &text, ulng seed = rndLite) {
     constexpr ulng P61 = (1ULL << 61) - 1;
     int n = int(text.size()), m = int(pattern.size());
     ulng base = std::mt19937_64(seed)() % (P61 - 512) + 256, hp = 0, ht = 0, top = 1;

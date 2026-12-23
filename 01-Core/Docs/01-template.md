@@ -24,6 +24,18 @@ GNU C++20 on the compiler floor (`03-cpp.md`, Toolchain and Judges), on Linux an
 
 One comparison; assignment only on strict improvement; the result says whether it assigned. Both arguments have the same type, whose comparison and assignment costs belong to T. A floating NaN never improves either operand. Both are constexpr when T permits.
 
+### << (lll, ulll)
+
+`os << x` writes an `lll` or `ulll` in decimal, a minus sign before a negative one, the whole 128-bit range included (the magnitude is taken in `ulll`, so the minimum `lll` does not overflow). It writes one string, so `setw`, `setfill` and `left` apply as to a number; `hex`, `oct` and `showpos` do not, and `internal` pads before the sign. `O(1)` time and memory, at most 40 characters.
+
+It is a function template for exactly these two types: every other type streams as it did before, and a program that defines its own non-template `<<` for `__int128` still compiles and uses its own. One that defines its own as a template (the `enable_if` form some snippets take) is ambiguous with it and does not compile: it drops its own.
+
+The two types have no associated namespace, so argument-dependent lookup never finds this `<<`: it is found by ordinary lookup from the place that prints. A namespace that declares a `<<` of its own hides it for code written inside that namespace, which then writes `using ::operator<<;` in it; the `friend` `<<` of a struct outside such a namespace keeps working when called from inside. Code inside `std` does not find it either, so `std::ostream_iterator<lll>` and an rvalue stream (`std::ostringstream() << x`) do not compile. No library namespace declares a namespace-scope `<<`.
+
+### Comments
+
+The header holds no comment but its motto line (`03-cpp.md`, Comments; `06-online.md`), and `03-consistency.py` rejects any other.
+
 ## Feature-to-Test Map
 
 | Operation | Test | Oracle |
@@ -31,6 +43,7 @@ One comparison; assignment only on strict improvement; the result says whether i
 | Includes, width aliases | `01-template_tester.cpp::testAliases`; standalone and multiple-TU builds | Independent underlying-type assertions against the `<cstdint>`/`__int128` types |
 | `INF32`, `INF64`, `fi`, `se`, `pb` | `testMacrosAndConstants` | Exact values, safe doubling, expanded field/insertion behavior |
 | `indexed_set`, `indexed_map` | `testIndexedSet` | Empty/out-of-range, duplicates, pair keys, deletion, map overwrite, deterministic random histories against independent `std::set`/`std::map` iteration |
+| `<<` of `lll` and `ulll` | `testWideOutput`: zero, one digit, trailing zeros, both ends of both ranges, `2^64`; width, fill and `left`; 20,000 random values of every magnitude and sign; an `int`-convertible struct, `char`, `bool` and `double` streaming as before; `static_assert`s that a namespace with its own `<<` does not see it, that one with `using ::operator<<;` does, and a `friend` `<<` holding both types called from the first | Literal texts; the digits read back by Horner; `std::to_string` on 64-bit values |
 | `chmin`, `chmax` | `testChminChmax` | constexpr, boundaries, ties, self-alias, strings, counted custom operations, NaN |
 
 Quick runs the optimized configuration with 500 random histories, full 5,000 histories per configuration, and stress the full configuration set with 30,000 histories at the requested seed. The fixed boundary tests run in every mode.
@@ -38,6 +51,19 @@ Quick runs the optimized configuration with 500 random histories, full 5,000 his
 ## Commands and Results
 
 Harness: [`05-testing.md`](../../00-Guidelines/05-testing.md); flags `--mode` and `--seed` (or `CP_TEST_MODE`/`CP_TEST_SEED`). Every configuration builds with `-Wall -Wextra -Wshadow -Wconversion -Werror`: optimized `-O2 -DNDEBUG`; checked `-O0 -g -D_GLIBCXX_ASSERTIONS` (PBDS under `_GLIBCXX_DEBUG` is impractically slow); `-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie` with leak detection; and a standalone build.
+
+SUP35 (2026-12-23; [00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results): the header holds its motto comment only and gained the `<<` of `lll` and `ulll`. Full mode passed on g++ (peak 744 MB) and g++-14 (765 MB), one stress round passed (527 MB), and `02-integration.py --sanitizers`, the extraction stages and the quick runs of every tester that includes the header passed.
+
+Coverage run (2026-12-23, header blob `c549a2c36fd9`; `05-testing.md`, Coverage), the stage `01-template coverage` of that run:
+
+```bash
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/01-Core/01-template_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>   # header: 7 lines with a counter in 1 build, none never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/01-Core/01-template_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <the binary> -instr-profile=<merged>   # header: 5 branches, none with an outcome never taken
+```
 
 Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, run beside the other suites, build cache emptied before each cold run), all PASS:
 
@@ -82,3 +108,4 @@ Search aliases (SUP24, grab --find): 平衡树, 缺省源, 万能头文件, 平�
 - 2026-10-08: restyle, full suite (seed 20261008) passed on g++ and g++-14, integration, consistency and workspace check passed.
 - 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.
+- 2026-12-23: SUP35: the motto as the only comment, `<<` for `lll` and `ulll`; independent review, full suite passed on g++ and g++-14, stress passed, with the coverage run.

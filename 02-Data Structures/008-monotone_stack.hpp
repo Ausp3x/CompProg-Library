@@ -67,10 +67,7 @@ struct HistogramRectangle {
 
     // T: O(1); M: O(1)
     friend ostream &operator<<(ostream &os, const HistogramRectangle &a) {
-        string s; lll v = a.area;
-        do { s += char('0' + abs(int(v % 10))); v /= 10; } while (v);
-        if (a.area < 0) { s += '-'; }
-        return os << string(s.rbegin(), s.rend()) << ' ' << a.l << ' ' << a.r << ' ' << a.height;}
+        return os << a.area << ' ' << a.l << ' ' << a.r << ' ' << a.height;}
     template<class Out> friend void debugView(const HistogramRectangle &a, Out &out) {
         out("area", a.area); out("l", a.l); out("r", a.r); out("height", a.height);}
 };

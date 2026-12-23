@@ -10,6 +10,10 @@ Folder-wide contracts, numeric policies and cross-folder ownership. Operation li
 - Succinct and dynamic rank/select bit vectors are Data Structures `040-succinctbitvector.hpp` and `049-dynamicbitvector.hpp`, binary tries Data Structures `026-trie.hpp`; `std::bitset` stays the compact fixed-size alternative.
 - The incremental XOR linear basis and its prefix and range variants are Data Structures `062-xorbasis.hpp`; BitMatrix owns packed GF(2) matrices, elimination and subspace operations.
 
+## Aggregates
+
+- `998-basic.hpp` is the compact selection: the template, debug, the minis that exist, and a full type where its mini is missing (`13-matrix.hpp` until `MatrixMini` exists). `999-all.hpp` includes every implemented header, whatever its row's status.
+
 ## Reduction and Modular Types
 
 - Each reducer and modular type defines its exact modulus and dividend ranges, canonical versus lazy residues, wide intermediate bounds, zero and modulus-one handling, aliasing and transform boundaries. Barrett applies to every nonzero word modulus, even ones included; Montgomery requires an odd modulus. Full unsigned coverage is never inferred from the storage width alone.

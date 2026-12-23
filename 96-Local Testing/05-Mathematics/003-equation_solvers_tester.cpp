@@ -1,7 +1,3 @@
-#include "../../01-Core/01-template.hpp"
-// A stream << for lll and ulll, declared before the header, makes the records writable (Docs/003-equation_solvers.md, DioSolution).
-ostream &operator<<(ostream &os, lll n);
-ostream &operator<<(ostream &os, ulll n);
 #include "../../05-Mathematics/003-equation_solvers.hpp"
 #include "../00-print.hpp"
 
@@ -18,8 +14,6 @@ string decimal(ulll x) {
     do { s += char('0' + x % 10); x /= 10; } while (x);
     reverse(s.begin(), s.end()); return s;}
 string decimal(lll x) { return x < 0 ? "-" + decimal(ulll(0) - ulll(x)) : decimal(ulll(x)); }
-ostream &operator<<(ostream &os, lll n) { return os << decimal(n); }
-ostream &operator<<(ostream &os, ulll n) { return os << decimal(n); }
 void need(bool ok, const string &what) {
     ++checks;
     if (!ok) { cerr << "FAIL " << what << " input=" << context << '\n'; std::exit(1); }}

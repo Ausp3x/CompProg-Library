@@ -23,10 +23,12 @@ import ast
 import collections
 import hashlib
 import importlib.util
+import io
 import json
 import re
 import subprocess
 import sys
+import tokenize
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -125,7 +127,8 @@ def brace_violations(path):
         out.append(f'Closing brace: {rel}:{stack[-1][0] + 1}: unclosed brace')
     return out
 
-CONVERTED = ('01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp', '01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
+CONVERTED = ('01-Core/01-template.hpp', '01-Core/02-debug.hpp', '01-Core/02-debug_lite.hpp', '01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp',
+             '01-Core/998-basic.hpp', '01-Core/999-all.hpp', '08-Python/998-basic.py', '08-Python/999-all.py',
              '02-Data Structures/001-dsu.hpp',
              '02-Data Structures/998-basic.hpp',
              '02-Data Structures/000-monoids.hpp',
@@ -282,8 +285,40 @@ def complexity_error(text):
                 return f'`, ` and a bound, `; ` and a component or a label (amortized, expected, at compile time, per ..., for ...) expected at `{text[i:i + 24]}`'
             i += 2
 
+MOTTO = '知彼知己，百战不殆'  # the one comment of 01-template.hpp, which opens every submission (06-online.md)
+
+def module_lines(text):
+    """Of an 08-Python module, as comment_rule_violations reads a header: (code, comment or None) per line, whether each line lies in a
+    function body (the comments that end it included) or is a comment inside open brackets, the lines of the docstrings and of every other
+    string that is a statement, which 04-python.md (Comments) replaces, and the indentation of the statement each line belongs to."""
+    lines, tree = text.splitlines(), ast.parse(text)
+    indent = [len(l) - len(l.lstrip()) for l in lines]
+    parts, body, docs, leads = [(l, None) for l in lines], [0] * len(lines), [], indent[:]
+    depth, first = 0, None  # the open brackets, the first line of the statement in progress
+    for t in tokenize.generate_tokens(io.StringIO(text).readline):
+        row = t.start[0] - 1
+        if t.type == tokenize.COMMENT:
+            parts[row] = lines[row][:t.start[1]], t.string[1:].strip()
+            body[row] |= depth > 0
+        elif t.type == tokenize.NEWLINE:
+            leads[first:row + 1] = [indent[first]] * (row + 1 - first)
+            first = None
+        elif t.type not in (tokenize.NL, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER):
+            first = row if first is None else first
+            depth += t.type == tokenize.OP and (t.string in '([{') - (t.string in ')]}')
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            end = node.end_lineno
+            while end < len(lines) and (not lines[end].strip() or indent[end] > node.col_offset and not parts[end][0].strip()):
+                end += 1
+            body[node.lineno:end] = [1] * (end - node.lineno)
+        if isinstance(node, ast.Expr) and (isinstance(node.value, ast.JoinedStr) or isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)):
+            docs.append(node.lineno)
+    return parts, body, sorted(docs), leads
+
 def bounded(path, seen=None):
-    """(declaration, complexity line) of each declaration that carries one in a header and the headers it includes: for `as name`."""
+    """(declaration, complexity line) of each declaration that carries one in a header and the headers it includes, or in a module: for `as name`."""
+    mark, ends = ('#', ':') if path.suffix == '.py' else ('//', '{;')
     seen = set() if seen is None else seen
     if path in seen or not path.is_file():
         return []
@@ -292,14 +327,14 @@ def bounded(path, seen=None):
     for i, line in enumerate(lines):
         if m := re.match(r'\s*#include "([^"]+)"', line):
             out += bounded((path.parent / m[1]).resolve(), seen)
-        elif re.match(r'\s*// [TS]: ', line):
-            text, depth, decl = ' '.join(l.strip() for l in lines[i + 1:i + 12] if not l.strip().startswith('//')), 0, ''
+        elif re.match(rf'\s*{mark} [TS]: ', line):
+            text, depth, decl = ' '.join(l.strip() for l in lines[i + 1:i + 12] if not l.strip().startswith(mark)), 0, ''
             for c in text:
-                if not depth and c in '{;':
+                if not depth and c in ends:
                     break
                 depth += (c == '(') - (c == ')')
                 decl += c
-            out.append((decl, line.strip()[3:]))
+            out.append((decl, line.strip()[len(mark) + 1:]))
     return out
 
 SCOPE = re.compile(r'(?:^|[>\s])(?:namespace|struct|class|union|enum)\b[^(){};=]*$')  # the text before a `{` that opens a namespace or a type
@@ -344,40 +379,59 @@ def comment_rule_violations(path):
     A line that is no preprocessor line holds at most 135 characters without its indentation, a continuation of a statement (a line that starts
     with a binary operator, `?` or `:`, or follows a line ending in a comma, an assignment or an open parenthesis, outside a list of values
     wrapped over several lines) counted from the indentation of the statement's first line (03-cpp.md, Style; user decisions 2026-12-06 and
-    2026-12-12)."""
+    2026-12-12).
+    A module of 08-Python takes the same shapes with `#`, without the namespace closer and any docstring, and the same line length (04-python.md);
+    01-template.hpp holds its motto line and no other comment."""
     rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
     lines = path.read_text().splitlines()
-    parts = [comment_of(l) for l in lines] + [('', None)]
     out, decls, body, stack, stmt = [], None, [], [], ''
     lead, before, listed = 0, '', 0  # the indentation of the statement in progress, the code line before, the open braces of a wrapped list of values
-    bare = strip_cpp('\n'.join(lines)).split('\n')[:len(lines)]
-    for line in bare:  # body[i]: the braces open at line i that open no namespace or type
-        body.append(sum(stack))
-        stmt = braces(line, stack, stmt + ' ')
+    python = path.suffix == '.py'
+    bracket = ' or an open bracket' if python else ''
+    mark, header = ('#', 'module') if python else ('//', 'header or its includes')
+    if python:
+        try:
+            parts, body, docs, leads = module_lines(path.read_text())
+        except (SyntaxError, tokenize.TokenError):
+            return []  # python_violations reports it
+        parts.append(('', None))
+        out += [f'Comment shape: {rel}:{i}: a docstring or a string as a statement: what it held goes to the contract line or the Contracts (04-python.md, Comments)' for i in docs]
+    else:
+        parts = [comment_of(l) for l in lines] + [('', None)]
+        bare = strip_cpp('\n'.join(lines)).split('\n')[:len(lines)]
+        for line in bare:  # body[i]: the braces open at line i that open no namespace or type
+            body.append(sum(stack))
+            stmt = braces(line, stack, stmt + ' ')
     for i, (code, text) in enumerate(parts[:-1]):
         at, below = f'{rel}:{i + 1}', parts[i + 1]
-        if comment_of(code, '/*')[1] is not None:
+        if not python and comment_of(code, '/*')[1] is not None:
             out.append(f'Comment shape: {at}: a block comment: a comment is one `//` line')
-        if (now := code.strip()) and not now.startswith('#'):
+        if (now := code.strip()) and (python or not now.startswith('#')):
             own = len(lines[i]) - len(lines[i].lstrip())
-            if not (before and not listed and (CONTINUES.match(now) or before.endswith((',', '=', '(')))):
+            if python:
+                lead = leads[i]
+            elif not (before and not listed and (CONTINUES.match(now) or before.endswith((',', '=', '(')))):
                 lead = own
-            listed = list_depth(bare[i].rstrip(), listed)
+            listed = 0 if python else list_depth(bare[i].rstrip(), listed)
             before, width = now, len(lines[i].rstrip()) - min(lead, own)
             if width > 135:
                 out.append(f'Line length: {at}: {width} characters from the indentation of its statement (max 135); break the line (03-cpp.md, Style)')
         if text is None:
             continue
+        if path.name == '01-template.hpp':
+            if lines[i] != f'// {MOTTO}':
+                out.append(f'Comment shape: {at}: the template holds no comment but its motto line (03-cpp.md, Comments)')
+            continue
         if m := re.search(r'\b\d{4}-\d{2}-\d{2}\b|' + plan.ID.pattern + r'|[\w-]+\.(?:md|hpp|py|cpp|json|pdf)\b', text):
             out.append(f'Comment reference: {at}: `{m[0]}`: a comment names no date, package or file')
         if code.strip():
-            if text != 'guard' and not (code.strip() == '}' and text.startswith('namespace ')):
-                out.append(f'Comment shape: {at}: the only trailing comment is `// guard`; a contract or data line stands above its declaration')
+            if text != 'guard' and not (code.strip() == '}' and text.startswith('namespace ') and not python):
+                out.append(f'Comment shape: {at}: the only trailing comment is `{mark} guard`; a contract or data line stands above its declaration')
             continue
         if body[i]:
-            out.append(f'Comment shape: {at}: a function body holds no comment but the trailing `// guard`')
-        if len(text) + 3 > 120:
-            out.append(f'Comment length: {at}: {len(text) + 3} characters (max 120); shorten it or move the fact to the evidence document')
+            out.append(f'Comment shape: {at}: a function body{bracket} holds no comment but the trailing `{mark} guard`')
+        if (size := len(mark) + 1 + len(text)) > 120:
+            out.append(f'Comment length: {at}: {size} characters (max 120); shorten it or move the fact to the evidence document')
         contract = lambda t: t is not None and re.match(r'[DREN]: ', t)
         if below[0].strip()[:1] in ('', '}', '#') and not (BOUND.match(text) and contract(below[1])):
             out.append(f'Comment shape: {at}: a comment stands directly above its declaration, a complexity line above it or its contract line')
@@ -387,7 +441,7 @@ def comment_rule_violations(path):
             for part, name in REFERENCE.findall(text):
                 decls = bounded(path) if decls is None else decls
                 if not any(re.search(rf'\b(?:struct|class|union)\s+{name}\b|\b{name}\s*\(', d) and re.search(rf'(?:^|; ){part}: (?!as )', b) for d, b in decls):
-                    out.append(f'Complexity comment: {at}: `{part}: as {name}` names no declaration whose complexity line in this header or its includes holds {part}')
+                    out.append(f'Complexity comment: {at}: `{part}: as {name}` names no declaration whose complexity line in this {header} holds {part}')
             continue
         clauses = text.split('; ')
         if m := re.search(r'\^-|\b\d+ [a-z]\b|[\w)\]][*/][\w(]|\.$', text):
@@ -412,7 +466,7 @@ def comment_rule_violations(path):
     tagged = [(i + 1, flat(c)) for i, (c, t) in enumerate(parts[:-1]) if t == 'guard' and c.strip()]
     section = re.search(r'^### Internals\n(.*?)^##', doc.read_text() + '\n## ', re.S | re.M) if doc.is_file() else None
     if not section:
-        return out + ([f'Internals: {rel}: `### Internals` of Docs/{doc.name} gives each `// guard` its reason, and is missing'] if tagged else [])
+        return out + ([f'Internals: {rel}: `### Internals` of Docs/{doc.name} gives each `{mark} guard` its reason, and is missing'] if tagged else [])
     code, guards = flat(' '.join(c for c, _ in parts)), []
     for line in section[1].split('\n'):
         if m := re.match(r'- `([^`]+)`', line):
@@ -429,8 +483,8 @@ def comment_rule_violations(path):
                 out.append(f'Internals: Docs/{doc.name}: the item `{m[2]}` has no note after its colon')
     count = lambda n, unit: f'{n or "no"} {unit}' + 's' * (n > 1)
     same = lambda c: sum(c == d for _, d in tagged)  # identical tagged lines (one guard in several functions) take one Guard item each
-    out += [f'Internals: {rel}:{i}: this `// guard` has {count(n, "Guard item")} under `### Internals` of Docs/{doc.name}' for i, c in tagged if (n := sum(g in c for g in guards)) != same(c)]
-    out += [f'Internals: Docs/{doc.name}: the Guard item `{g}` is on {count(n, "line")} of {rel} tagged `// guard`' for g in dict.fromkeys(guards)
+    out += [f'Internals: {rel}:{i}: this `{mark} guard` has {count(n, "Guard item")} under `### Internals` of Docs/{doc.name}' for i, c in tagged if (n := sum(g in c for g in guards)) != same(c)]
+    out += [f'Internals: Docs/{doc.name}: the Guard item `{g}` is on {count(n, "line")} of {rel} tagged `{mark} guard`' for g in dict.fromkeys(guards)
             if (n := sum(g in c for _, c in tagged)) == 0 or n > 1 and (n != guards.count(g) or len({c for _, c in tagged if g in c}) > 1)]
     return out
 
@@ -1203,9 +1257,10 @@ if len(sys.argv) > 1 and sys.argv[1] in ('--braces', '--comments'):  # --comment
     found = []
     for f in (Path(arg).resolve() for arg in sys.argv[2:]):
         rel = str(f.relative_to(ROOT) if f.is_relative_to(ROOT) else f)
-        found += python_violations(f) if f.suffix == '.py' else (
+        shapes = comment_rule_violations if sys.argv[1] == '--comments' or rel in CONVERTED else comment_violations
+        found += python_violations(f) + (shapes(f) if shapes is comment_rule_violations else []) if f.suffix == '.py' else (
             brace_violations(f) + preprocessor_violations(f) + (free_function_violations(f) if type_header(f) else [])
-            + (comment_rule_violations if sys.argv[1] == '--comments' or rel in CONVERTED else comment_violations)(f) + header_violations(f))
+            + shapes(f) + header_violations(f))
     print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling, free-function, access-label, profile '
                                        'or Python-version violations')
     raise SystemExit(bool(found))

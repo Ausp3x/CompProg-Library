@@ -57,7 +57,7 @@ Deleting `S` disconnects a component iff some nonempty subset of `S` is a cut, s
 `028-cycle_basis_lite.hpp` (`03-cpp.md`, Lite Forms) covers the two operations that grab in more than 88 lines, over the folder's adjacency lists ([00-notes.md](00-notes.md#lite-forms)), each undirected edge in both lists (a loop twice in its own). Neighbors out of range are asserted. Grab prints, printing not counted: `XorWalkLite` 57 lines, `CutSpaceHashLite` 45.
 
 - `XorWalkLite(g)` takes `vector<vector<pair<int, lng>>>` and keeps every member of `XorWalk`, with equal `component` and answers; `dist` may differ by a cycle value where the lists order the arcs otherwise than the header's graph. `basis[c]` is the reduced basis itself, decreasing, equal to the header's `basis[c].b`, with insertion, reduction and selection written out in place of `XorBasis`. It inserts every arc's value instead of skipping the forest edges, whose value is 0.
-- `CutSpaceHashLite(g, seed)` takes `vector<vector<int>>`. Without edge IDs, `label` maps `{u, v}`, `u <= v`, to the XOR of the labels of the parallel `u`-`v` edges and their number (doubled for a loop), and `disconnects` takes vertex pairs, one per removed copy; parallel edges leave a component split only when all of them go, so a pair with a copy left is skipped. The map gives its own bounds: build O(n + m log m), query O(k (log m + min(k, 64))). The one-sided error bound and the shortcut for more than 64 edges are the header's. The seed defaults to the clock, the labels to `std::mt19937_64`, so they differ from the header's for one seed.
+- `CutSpaceHashLite(g, seed)` takes `vector<vector<int>>`. Without edge IDs, `label` maps `{u, v}`, `u <= v`, to the XOR of the labels of the parallel `u`-`v` edges and their number (doubled for a loop), and `disconnects` takes vertex pairs, one per removed copy; parallel edges leave a component split only when all of them go, so a pair with a copy left is skipped. The map gives its own bounds: build O(n + m log m), query O(k (log m + min(k, 64))). The one-sided error bound and the shortcut for more than 64 edges are the header's. The seed defaults to `rndLite`, the clock once per process (user decision 2026-12-23), the labels to `std::mt19937_64`, so they differ from the header's for one seed.
 
 ### Internals
 
@@ -131,17 +131,19 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/028-cycle_basis_tester.py' --mode
 python3 '96-Local Testing/04-Graphs/028-cycle_basis_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-22, header blob `bf4da4e88781`; `05-testing.md`, Coverage), the stage `028-cycle_basis coverage` of the run above:
+SUP35, last part (2026-12-23): `CutSpaceHashLite` drew its default seed from the clock for each object: now it is drawn from the clock once per process (`rndLite`; user decision 2026-12-23). In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1351MB`) and g++-14 (`1379MB`) and in one stress round (`963MB`), with extraction and the coverage run below.
 
-Coverage run (2026-12-22, lite blob `934359f6a379`), the same stage, for `028-cycle_basis_lite.hpp`.
+Coverage run (2026-12-23, header blob `bf4da4e88781`; `05-testing.md`, Coverage), the stage `028-cycle_basis coverage` of the run above:
+
+Coverage run (2026-12-23, lite blob `060cb9cff976`), the same stage, for `028-cycle_basis_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/028-cycle_basis_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 129 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 78 lines, the same
+gcov -b -c --json-format --stdout <counts of each build>   # header: 129 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 77 lines, none never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/028-cycle_basis_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 54 branches, 10 with an outcome never taken; Lite: 38 branches, 7
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 54 branches, 10 with an outcome never taken; Lite: 38 branches, 7 with an outcome never taken
 ```
 
 - Branch outcomes never taken: the failure paths of the assertions on lines 13, 118, 151, 157, 160, 163, 203 and 206, and in the Lite form 24, 34, 40, 44, 50, 83 and 101; and the two guards of Internals at lines 55 and 89 (a directed graph), reached only past a violated assertion with assertions off; a scratch run under `-DNDEBUG` with ASan and UBSan took them on 2026-12-22.
@@ -176,3 +178,4 @@ None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: the Lite form's default seed drawn once per process; full suite passed on g++ and g++-14, stress passed, with the coverage run.

@@ -8,7 +8,7 @@
 
 - `gcd64(a, b)` returns the nonnegative gcd as `ulng`, so `gcd(MIN, 0) = 2^63` fits; `gcd(0, 0) = 0`. `lcmWide` returns the nonnegative lcm in `lll` (at most `2^126`), and 0 when either input is 0.
 - `extendedGcd(a, b)` returns `ExtendedGcd {g, x, y}` in `lll` with `a * x + b * y = g >= 0`; `(0, 0)` gives `(0, 1, 0)`.
-- Printing (`03-cpp.md`, Printing): `<<` of `ExtendedGcd` writes `g x y`, and its `debugView` hook records the three fields by name. The `<<` is declared only where `lll` has a stream `<<`, which `03-cpp.md` (Printing) assigns to `01-template.hpp` (SUP35, when it converts the template); until then a program that prints the record declares one before the header, as the tester does.
+- Printing (`03-cpp.md`, Printing): `<<` of `ExtendedGcd` writes `g x y`, and its `debugView` hook records the three fields by name.
 
 Correctness: Euclid replaces `(u, v)` with `(v, u - q * v)` and keeps both as linear combinations of the inputs. The final value is the gcd up to sign, and negating all three outputs keeps the identity. Coefficients for signed 64-bit inputs fit the 128-bit workspace. Lcm divides by the gcd before multiplying the absolute values. Both take O(log) word operations.
 
@@ -131,7 +131,9 @@ CXX=g++-14 python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py
 python3 '96-Local Testing/05-Mathematics/001-mod_arithmetic_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-22, header blob `801b1d6a13f5`; `05-testing.md`, Coverage), the stage `001-mod_arithmetic coverage` of the run above:
+SUP35, last part (2026-12-23): the `<<` of `ExtendedGcd` is a plain `friend` and takes its `lll` through the `<<` of `01-template.hpp`; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=397MB`) and g++-14 (`406MB`) and in one stress round (`702MB`), with extraction and the coverage run below.
+
+Coverage run (2026-12-23, header blob `b0afc865b5cc`; `05-testing.md`, Coverage), the stage `001-mod_arithmetic coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -181,3 +183,4 @@ Search aliases (SUP24, grab --find): modular exponentiation, binary exponentiati
 - 2026-11-12: MA01 reopened (user decisions 2026-11-12): `divMod` renamed `divModFloor`, `floorDiv` kept beside it (`duplicates.md`); full on g++ and g++-14, stress (seed 1) and extraction passed.
 - 2026-11-14: `/finish MA01` brought the evidence to the latest-run form and, with the user's yes, carried the rename to the 08-Python row and SUP26's ledger; integration and consistency passed on the final headers; header and tests unchanged.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) with redundant steps removed; independent review and a full audit, their findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: `<<` unconstrained; full suite passed on g++ and g++-14, stress passed, with the coverage run.

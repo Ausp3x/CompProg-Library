@@ -16,9 +16,8 @@ struct PlanarCut {
     vector<lng> flow;
 
     // T: O(m); M: O(1)
-    template<typename W = lll>
-    friend ostream &operator<<(ostream &os, const PlanarCut &c) requires requires(W v) { os << v; } {
-        return graph_detail::writeLines(os, W(c.value), c.arcs, c.flow);}
+    friend ostream &operator<<(ostream &os, const PlanarCut &c) {
+        return graph_detail::writeLines(os, c.value, c.arcs, c.flow);}
     template<class Out> friend void debugView(const PlanarCut &c, Out &out) {
         out("value", c.value); out("arcs", c.arcs); out("flow", c.flow);}
 };

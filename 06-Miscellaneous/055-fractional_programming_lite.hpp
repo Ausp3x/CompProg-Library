@@ -13,10 +13,11 @@ struct FractionalSelectionLite {
         out("num", s.num); out("den", s.den); out("items", s.items);}
 };
 
+inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
 // T: O(n * log(n + 1)) expected; M: O(n)
 // D: sums of abs(a[i]) and of b[i] < 2^62, b[i] > 0, k in [1, n]; R: k items of largest num / den, for any seed
 template<class T>
-FractionalSelectionLite zeroOneFractionalSelectLite(const vector<T> &a, const vector<T> &b, int k, ulng seed = 1) {
+FractionalSelectionLite zeroOneFractionalSelectLite(const vector<T> &a, const vector<T> &b, int k, ulng seed = rndLite) {
     std::mt19937_64 rng(seed);
     int n = int(min(a.size(), b.size())); // guard
     lll sa = 0, sv = 0, sw = 0;

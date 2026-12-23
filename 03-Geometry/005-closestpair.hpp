@@ -8,8 +8,8 @@ struct ClosestPair {
     // ids = the original indices, increasing, {-1, -1} for fewer than two points
     pair<int, int> ids{-1, -1};
     lll distance2 = 0;
-    template<typename W = lll> friend ostream &operator<<(ostream &os, const ClosestPair &a) requires requires(W v) { os << v; } {
-        return os << a.ids.first << ' ' << a.ids.second << ' ' << W(a.distance2);}
+    friend ostream &operator<<(ostream &os, const ClosestPair &a) {
+        return os << a.ids.first << ' ' << a.ids.second << ' ' << a.distance2;}
     template<typename O> friend void debugView(const ClosestPair &a, O &out) { out("ids", a.ids); out("distance2", a.distance2); }
 };
 

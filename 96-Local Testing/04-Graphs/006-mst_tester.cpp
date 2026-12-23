@@ -1,8 +1,3 @@
-#include <ostream>
-inline std::ostream &operator<<(std::ostream &os, __int128_t x) {
-    if (x < 0) { os << '-'; }
-    if (x / 10 != 0) { os << (x < 0 ? -(x / 10) : x / 10); }
-    return os << char('0' + int(x < 0 ? -(x % 10) : x % 10));}
 #include "../../04-Graphs/006-mst.hpp"
 #include "../../04-Graphs/006-mst_lite.hpp"
 #include "../00-print.hpp"
@@ -261,6 +256,8 @@ void sampledForests(const string &mode) {
             for (const auto &lite : lites) {
                 certify(g, lite.edges, maximum, false);
                 require(lite.weight == sum && lite.components == want.components, "Lite forest totals");}
+            auto plain_seed = maximum ? kargerKleinTarjanMaximumLite(adj) : kargerKleinTarjanLite(adj);
+            require(unlite(g, plain_seed).edges == lites[0].edges, "same Lite forest for the default seed");
             for (ulng s : {seed, rng(), ~ulng(0)}) {
                 require(linear(g, maximum, s).edges == want.edges && linear(csr, maximum, s).edges == want.edges, "same forest for every seed");
                 auto lite = maximum ? kargerKleinTarjanMaximumLite(adj, s) : kargerKleinTarjanLite(adj, s);

@@ -1,3 +1,7 @@
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wshadow"
+#include "../../06-Miscellaneous/002-customhash.hpp"
+#pragma GCC diagnostic pop
 #ifdef NDEBUG  // int beside uint in mixedTypes; the other two builds keep the warning
 #pragma GCC diagnostic ignored "-Wsign-compare"
 #endif

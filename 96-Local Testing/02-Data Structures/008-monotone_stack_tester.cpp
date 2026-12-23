@@ -1,9 +1,4 @@
 #include "../../02-Data Structures/008-monotone_stack.hpp"
-// The recording out of 00-print.hpp prints a 128-bit area through this, as the debug header prints lll.
-std::ostream &operator<<(std::ostream &os, lll x) {
-    ulll v = x < 0 ? ulll(0) - ulll(x) : ulll(x); string s;
-    do { s += char('0' + int(v % 10)); v /= 10; } while (v);
-    return os << (x < 0 ? "-" : "") << string(s.rbegin(), s.rend());}
 #include "../00-print.hpp"
 
 namespace {

@@ -1,5 +1,4 @@
 #pragma once
-// Existing implementations only, including unchanged unverified excerpts; see 00-index.md.
 #include "01-template.hpp"
 #include "02-debug.hpp"
 #include "03-barrett.hpp"

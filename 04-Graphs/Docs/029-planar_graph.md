@@ -58,7 +58,7 @@ Result:
 
 Faces of other components get no flow. O((n + m) log(n + m)).
 
-`<<` writes `value`, `arcs` and `flow` on a line each, and exists only where a stream `<<` for `lll` does; the hook has one line per field.
+`<<` writes `value`, `arcs` and `flow` on a line each; the hook has one line per field.
 
 ### Lite Forms
 
@@ -136,20 +136,22 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mod
 python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-22, header blob `6e4e69ac0aad`; `05-testing.md`, Coverage), the stage `029-planar_graph coverage` of the run above:
+SUP35, last part (2026-12-23): the `<<` of `PlanarCut` is a plain `friend` and takes its `lll` through the `<<` of `01-template.hpp`; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1548MB`) and g++-14 (`1561MB`) and in one stress round (`1148MB`), with extraction and the coverage run below.
 
-Coverage run (2026-12-22, lite blob `69b2f9872c87`), the same stage, for `029-planar_graph_lite.hpp`.
+Coverage run (2026-12-23, header blob `fc1484e2dc81`; `05-testing.md`, Coverage), the stage `029-planar_graph coverage` of the run above:
+
+Coverage run (2026-12-23, lite blob `69b2f9872c87`), the same stage, for `029-planar_graph_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 106 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 111 lines, the same
+gcov -b -c --json-format --stdout <counts of each build>   # header: 106 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 111 lines, none never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/029-planar_graph_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 58 branches, 13 with an outcome never taken; Lite: 56 branches, 7
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 58 branches, 13 with an outcome never taken; Lite: 56 branches, 7 with an outcome never taken
 ```
 
-- Branch outcomes never taken: the failure paths of the assertions on lines 51, 74, 75, 85, 101, 137, 141, 143 and 152, and in the Lite form 21, 27, 52, 69, 74, 138 and 142; and the guards of Internals at lines 54 (a directed graph) and 144 (no common face), reached only past a violated assertion with assertions off; `d.second` false at line 78, which needs an arc of zero direction, outside the domain; and the end of the loop at line 145, which always breaks, since the common face holds an arc from `t`.
+- Branch outcomes never taken: the failure paths of the assertions on lines 50, 73, 74, 84, 100, 136, 140, 142 and 151, and in the Lite form 21, 27, 52, 69, 74, 138 and 142; and the guards of Internals at lines 53 (a directed graph) and 143 (no common face), reached only past a violated assertion with assertions off; `d.second` false at line 77, which needs an arc of zero direction, outside the domain; and the end of the loop at line 144, which always breaks, since the common face holds an arc from `t`.
 
 `MaxFlow` cross-checks run only when every capacity is at most 2^61, because `MaxFlow::addEdge` asserts `cap + rev_cap ≤ LLONG_MAX`; the brute subset cuts cover the rest. The checked build uses quick-size mid drawings and a 40×40 grid, because libstdc++ debug mode re-checks the heap on every push and makes Dijkstra quadratic. In stress the checked and ASan builds run 2× rounds, and the optimized build 5× rounds with a 450×450 grid and 600,000-vertex trees and cycles.
 
@@ -185,3 +187,4 @@ Luogu P7916 (CSP-S 2021 交通规划), read on 2026-11-22 ([00-sources.md](00-so
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: `<<` unconstrained; full suite passed on g++ and g++-14, stress passed, with the coverage run.

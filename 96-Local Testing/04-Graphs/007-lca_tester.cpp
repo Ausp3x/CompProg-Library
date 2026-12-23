@@ -1,6 +1,4 @@
 #include "../../01-Core/01-template.hpp"
-// A stream << for lll, declared before the recorder of 00-print.hpp, writes the weights the hooks report.
-ostream &operator<<(ostream &os, lll x);
 #include "../00-print.hpp"
 #include "../../04-Graphs/007-lca.hpp"
 #include "../../04-Graphs/007-lca_lite.hpp"
@@ -20,7 +18,6 @@ void require(bool ok, const string &op, const string &want = "true", const strin
     ++checks;
     if (!ok) { throw std::runtime_error(context + " operation=" + op + " expected=" + want + " actual=" + got); }}
 void expect(int got, int want, const string &op) { require(got == want, op, std::to_string(want), std::to_string(got)); }
-ostream &operator<<(ostream &os, lll x) { return os << show(x); }
 // The message is built on failure only.
 template<class T, class F>
 void same(const T &got, const T &want, F op) {

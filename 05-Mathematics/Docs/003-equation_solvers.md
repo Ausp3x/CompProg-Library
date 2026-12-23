@@ -13,7 +13,7 @@
 - `g = gcd(|a|, |b|)` on every result, including no-solution results; it is 0 only when `a = b = 0`.
 - For `b != 0`, the canonical `0 <= x < |b / g|`; for `b = 0`, `y = 0`.
 
-`<<` writes `dimension x y dx dy g` and the `debugView` hook records the six fields by name (`03-cpp.md`, Printing). The `<<` of both records is declared only where `lll` (for `DioBox` also `ulll`) has a stream `<<`, which `03-cpp.md` (Printing) assigns to `01-template.hpp` (SUP35, when it converts the template); until then a program that prints one declares it before the header, as the tester does.
+`<<` writes `dimension x y dx dy g` and the `debugView` hook records the six fields by name (`03-cpp.md`, Printing).
 
 Evaluating an arbitrary parameter `t` must fit the caller's chosen arithmetic. Every bounded parameter returned by `solveDioBox` evaluates safely in 128 bits.
 
@@ -128,7 +128,9 @@ CXX=g++-14 python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.
 python3 '96-Local Testing/05-Mathematics/003-equation_solvers_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-22, header blob `9b0a01a6cbe6`; `05-testing.md`, Coverage), the stage `003-equation_solvers coverage` of the run above:
+SUP35, last part (2026-12-23): the `<<` of `DioSolution` and `DioBox` is a plain `friend` and takes its `lll` through the `<<` of `01-template.hpp`; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=960MB`) and g++-14 (`1006MB`) and in one stress round (`1049MB`), with extraction and the coverage run below.
+
+Coverage run (2026-12-23, header blob `b0a938b43964`; `05-testing.md`, Coverage), the stage `003-equation_solvers coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -139,7 +141,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 54 branches, 8 with an outcome never taken
 ```
 
-- Branch outcomes never taken: the failure paths of the assertions on lines 44, 64, 83, 85, 104, 106, 144 and 149.
+- Branch outcomes never taken: the failure paths of the assertions on lines 43, 63, 82, 84, 103, 105, 143 and 148.
 
 ## Benchmarks
 
@@ -179,3 +181,4 @@ Search aliases (SUP24, grab --find): 线性同余方程, 同余方程, 一次不
 - 2026-11-13: MA01 reopened (user decisions 2026-11-12): added `countNonRepresentable`, `frobeniusNumberSylvester` and `countNonRepresentableSylvester`, with Sylvester and table-route checks against an exact Python oracle and probes `sylvester-zero`, `sylvester-negative`; the two-coin count went to row 18 (planned), since this row cannot include `018-floorsum.hpp`; a focused `@reviewer` pass fixed a contract heading; full on g++ and g++-14, stress (seed 2), extraction and integration passed.
 - 2026-11-14: `/finish MA01` (user decision 2026-11-13) added `residueShortestPathDijkstra` as a recorded Priority exception, checked against the knapsack DP, the pair tables and the round robin, with probes `dijkstra-empty`, `dijkstra-zero`, `dijkstra-negative`, `dijkstra-overflow`; the review's fix, a settled flag, bounds it under `NDEBUG` past the overflow assertion, and a stale-heap-entries case was added; Böcker–Lipták fetched (COCOON 2005); full on g++ and g++-14, stress (seed 2), extraction and integration passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) with redundant steps removed; independent review and a full audit, their findings fixed, one of them older undefined behavior of `residueShortestPathDijkstra` past a violated precondition; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: `<<` unconstrained; full suite passed on g++ and g++-14, stress passed, with the coverage run.

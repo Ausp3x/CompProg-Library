@@ -12,8 +12,8 @@ struct SpanningForest {
     lll weight = 0; int components = 0; vector<int> edges;
 
     // T: O(n); M: O(1)
-    template<typename W = lll> friend ostream &operator<<(ostream &os, const SpanningForest &a) requires requires(W v) { os << v; } {
-        os << W(a.weight) << ' ' << a.components;
+    friend ostream &operator<<(ostream &os, const SpanningForest &a) {
+        os << a.weight << ' ' << a.components;
         for (int id : a.edges) { os << ' ' << id; }
         return os;}
     template<class Out> friend void debugView(const SpanningForest &a, Out &out) {

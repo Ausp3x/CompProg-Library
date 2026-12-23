@@ -16,7 +16,7 @@ All sequence and matrix dimensions fit `int`. `less` is a pure strict weak order
 
 Plain result records. With no positive rectangle (including empty input), the area is 0, every coordinate is -1, and `height` is 0.
 
-`os << x` writes the fields in declaration order separated by single spaces, `area l r height` for a `HistogramRectangle` (its `lll` area in decimal digits with a leading `-` when negative, since `ostream` has no 128-bit output) and `area top left bottom right` for a `BinaryRectangle`; the empty record prints `0 -1 -1 0` and `0 -1 -1 -1 -1`. The `debugView` hooks (`03-cpp.md`, Printing) record the same fields as one `name: value` line each. Both take O(1) time and space.
+`os << x` writes the fields in declaration order separated by single spaces, `area l r height` for a `HistogramRectangle` (its `lll` area in decimal by the `<<` of `01-template.hpp`) and `area top left bottom right` for a `BinaryRectangle`; the empty record prints `0 -1 -1 0` and `0 -1 -1 -1 -1`. The `debugView` hooks (`03-cpp.md`, Printing) record the same fields as one `name: value` line each. Both take O(1) time and space.
 
 ### largestHistogramRectangle
 
@@ -109,18 +109,20 @@ Package runs of 2026-11-12 (DS02; experiment none): GCC 16.2.1 20260810, GCC 14.
 
 SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 286 MB) and g++-14 (peak 1169 MB), one stress round (peak 1889 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 
-Coverage run (2026-12-20, header blob `ec785b405ded`; `05-testing.md`, Coverage), the stage `008-monotone_stack coverage`:
+SUP35, last part (2026-12-23): the `<<` of `HistogramRectangle` writes its `lll` area by the `<<` of `01-template.hpp` in place of its own digits; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=288MB`) and g++-14 (`287MB`) and in one stress round (`1727MB`), with extraction and the coverage run below.
+
+Coverage run (2026-12-23, header blob `8bb3b8cc1383`; `05-testing.md`, Coverage), the stage `008-monotone_stack coverage`:
 
 ```
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>      # 201 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>      # header: 198 lines with a counter in 2 builds, none never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 105 branches, 16 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 103 branches, 16 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 9, 20, 47, 110, 112, 116, 171, 181, 189, 196, 200, 281 and 286, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 105: the failure outcomes of `monotone_detail::isBinaryMatrix`, which only the assertions of `largestBinaryRectangle`, `maximalBinaryRectangles`, `countBinaryRectangles`, `largestBinarySquare`, `countBinarySquares`, `countBinaryRectanglesTotal`, `largestCheckerboardSquare` and `largestCheckerboardRectangle` call.
+Listed as never run or never taken: the failure paths of the assertions at lines 9, 20, 47, 107, 109, 113, 168, 178, 186, 193, 197, 278 and 283, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 102: the failure outcomes of `monotone_detail::isBinaryMatrix`, which only the assertions of `largestBinaryRectangle`, `maximalBinaryRectangles`, `countBinaryRectangles`, `largestBinarySquare`, `countBinarySquares`, `countBinaryRectanglesTotal`, `largestCheckerboardSquare` and `largestCheckerboardRectangle` call.
 
 ## Sources
 
@@ -157,3 +159,4 @@ Search aliases (SUP24, grab --find): 单调队列/单调栈优化, 单调栈, �
 - 2026-11-12: DS02 `/finish`, header unchanged: the half-length window check, the `next-smaller-max-size` probe and the largest admitted windows with a throwing comparator added; DS02 sources recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: tests added: the default-`rightmost` window checks, the `value` -1 and 2 probes, the tight `lll` bound, `legacy-short-row`, the 0..4 tie arrays, the half-length window, `next-smaller-max-size`, the largest admitted windows.
 - 2026-11-27: DS02 limits recheck: the scope boundary moved from Limits and Handoffs to Contracts (Scope), the legacy `maxZeroSubmatrix` sentence dropped as already stated there; headers and tests unchanged.
+- 2026-12-23: SUP35, last part: the `lll` area printed by the template's `<<`; full suite passed on g++ and g++-14, stress passed, with the coverage run.

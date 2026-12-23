@@ -188,7 +188,7 @@ inline vector<MstNodeLite> contractLeastLite(int &n, vector<KeyEdgeLite> &es) {
     return res;}
 // D: forest acyclic, es without loops; R: the edges of es not above every edge of their ends' path in forest
 inline vector<KeyEdgeLite> dropHeavyLite(int n, vector<KeyEdgeLite> forest, const vector<KeyEdgeLite> &es, vector<char> &median) {
-    vector<MstNodeLite> t; int height = 0, q = int(es.size());
+    vector<MstNodeLite> t; vector<KeyEdgeLite> res; int height = 0, q = int(es.size());
     for (int k = n; k > 0; ++height) {
         int base = int(t.size()) + k;
         for (auto a : contractLeastLite(k, forest)) { if (a.up != -1) { a.up += base; } t.push_back(a); }}
@@ -218,13 +218,12 @@ inline vector<KeyEdgeLite> dropHeavyLite(int n, vector<KeyEdgeLite> forest, cons
         key[d] = a.key; stack[d] = down(a.need, (s & (x ? 2 * x - 1 : 0)) | 1U << d);
         for (int e = a.query; e != -1; e = link[e]) {
             if (es[e >> 1].key <= key[std::countr_zero(down(1U << meet[e >> 1], stack[d]))]) { light[e >> 1] = true; }}}
-    vector<KeyEdgeLite> res;
     for (int i = 0; i < q; ++i) { if (light[i]) { res.push_back(es[i]); }}
     return res;}
 
 // R: {u, v, w}, u < v, of a minimum-weight spanning forest's edges, maximum-weight when maximum
 inline vector<tuple<int, int, lng>> linearForestLite(const vector<vector<pair<int, lng>>> &g, bool maximum, ulng seed) {
-    lng flip = maximum ? -1 : 0; vector<KeyEdgeLite> all; std::mt19937_64 rng(seed);
+    lng flip = maximum ? -1 : 0; vector<KeyEdgeLite> all; vector<tuple<int, int, lng>> res; std::mt19937_64 rng(seed);
     for (auto [w, u, v] : edgeListLite(g, flip)) { all.push_back({u, v, {w, int(all.size())}}); }
     vector<char> chosen(all.size()), median;
     auto run = [&](auto &&run, int n, vector<KeyEdgeLite> es) -> void {
@@ -237,18 +236,18 @@ inline vector<tuple<int, int, lng>> linearForestLite(const vector<vector<pair<in
         for (const auto &e : half) { if (std::exchange(chosen[e.key.second], false)) { forest.push_back(e); }}
         run(run, n, dropHeavyLite(n, forest, es, median));};
     run(run, int(g.size()), all);
-    vector<tuple<int, int, lng>> res;
     for (const auto &e : all) { if (chosen[e.key.second]) { res.push_back({e.u, e.v, e.key.first ^ flip}); }}
     return res;}
 
+inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
 // T: O(n + m) expected; M: O(n + m) expected
 // D: g undirected, each edge in both lists; R: {u, v, w}, u < v, of a minimum-weight spanning forest's edges
-inline vector<tuple<int, int, lng>> kargerKleinTarjanLite(const vector<vector<pair<int, lng>>> &g, ulng seed = 0) {
+inline vector<tuple<int, int, lng>> kargerKleinTarjanLite(const vector<vector<pair<int, lng>>> &g, ulng seed = rndLite) {
     return linearForestLite(g, false, seed);}
 
 // T: O(n + m) expected; M: O(n + m) expected
 // D: g undirected, each edge in both lists; R: {u, v, w}, u < v, of a maximum-weight spanning forest's edges
-inline vector<tuple<int, int, lng>> kargerKleinTarjanMaximumLite(const vector<vector<pair<int, lng>>> &g, ulng seed = 0) {
+inline vector<tuple<int, int, lng>> kargerKleinTarjanMaximumLite(const vector<vector<pair<int, lng>>> &g, ulng seed = rndLite) {
     return linearForestLite(g, true, seed);}
 
 // R: pathMaximumSumAllPairsLite when maximum, else pathMinimumSumAllPairsLite

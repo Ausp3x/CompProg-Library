@@ -18,7 +18,7 @@ The GE01 numeric policy in [00-notes.md](00-notes.md#rows-0104-ge01) applies.
 
 ### PolygonMoments, polygonMoments, signedArea2, signedAreaApprox
 
-`area2` is twice the signed area, and `x6` and `y6` are six times the signed first moments, all exact for integral `T` within the common bound. The area is positive for a CCW simple polygon and zero for an empty walk. `signedAreaApprox` halves the area in long double. `<<` is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide; until it does (SUP35, when it converts the template), integral `PolygonMoments` (with `lll` fields) print through `debugView` alone.
+`area2` is twice the signed area, and `x6` and `y6` are six times the signed first moments, all exact for integral `T` within the common bound. The area is positive for a CCW simple polygon and zero for an empty walk. `signedAreaApprox` halves the area in long double. `<<` writes `area2 x6 y6`.
 
 Correctness: area and first moments sum signed edge wedges, and linear summation handles oriented holes.
 
@@ -94,7 +94,7 @@ The base oracle is unions of unit grid cells, which supply area, first moments, 
 | Operation | Test | Oracle |
 |---|---|---|
 | `PolygonMoments` (`+=` through the rings overload), `polygonMoments`, `signedArea2`, `signedAreaApprox` (ring, rings) | Signed area and moments, oriented holes, every ring overload | Grid-cell union area and first moments; reversal |
-| `PolygonMoments`, `WindingResult`: `<<` and `debugView` | `printing()`: floating moments default `0 0 0` and `1.5 -2.25 0`, `lll` moments through the hook past 64 bits, winding results default `0 0`, `-2 0` and `3 1`; `static_assert`s that `WindingResult`, `PolygonMoments<double>`, `<float>` and `Linear2` are writable and that `PolygonMoments<int>`, `<lng>`, `RationalPoint2` and `LinearIntersection2` are not while `lll` has no stream `<<` | Literal expected text |
+| `PolygonMoments`, `WindingResult`: `<<` and `debugView` | `printing()`: floating moments default `0 0 0` and `1.5 -2.25 0`, `lll` moments through `<<` and the hook, by default and past 64 bits, winding results default `0 0`, `-2 0` and `3 1`; `static_assert`s that `WindingResult`, `PolygonMoments` of `int`, `lng`, `float` and `double`, `Linear2`, `RationalPoint2` and `LinearIntersection2` are writable | Literal expected text |
 | `centroidExact`, `centroidApprox` | Exact and approximate centroids, including `out` left unchanged on zero area | Grid-cell first moments; triangle barycenters |
 | `PolygonLocation`, `WindingResult`, `polygonWinding`, `polygonContains` | Winding, nonzero-fill containment and boundary, holes | Grid-cell occupancy |
 | `polygonPerimeter` (ring, rings) | Perimeter including holes | Grid-cell union perimeter |
@@ -132,9 +132,11 @@ CXX=g++-14 python3 '96-Local Testing/03-Geometry/003-polygon_tester.py' --mode f
 python3 '96-Local Testing/03-Geometry/003-polygon_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-21, header blob `714d7a8d5d8a`; `05-testing.md`, Coverage), the stage `003-polygon coverage` of the run above:
+SUP35, last part (2026-12-23): the `<<` of `PolygonMoments` is a plain `friend` and takes its `lll` through the `<<` of `01-template.hpp`; the tester no longer declares one and checks the text of one with `lll` sums. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1602MB`) and g++-14 (`1624MB`) and in one stress round (`1040MB`), with extraction and the coverage run below.
 
-Coverage run (2026-12-21, lite blob `2e6275c98aa9`), the same stage, for `003-polygon_lite.hpp`.
+Coverage run (2026-12-23, header blob `09c6aba4a8a4`; `05-testing.md`, Coverage), the stage `003-polygon coverage` of the run above:
+
+Coverage run (2026-12-23, lite blob `2e6275c98aa9`), the same stage, for `003-polygon_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -184,3 +186,4 @@ Aliases (GE01): make counterclockwise, orient polygon, reverse orientation, é€†æ
 - 2026-12-20: GE01 run (`/package GE01`, to 2026-12-21): added `rasterizePolygon` and `rasterizePolygonNaive` (omission sweep; before landing, their ring overloads recursed forever through `vector{p}` and the Naive form filled same-oriented holes, both fixed and tested); converted (comment shapes, 135-character layout, `debugView` hooks on `PolygonMoments` and `WindingResult`, Contracts); 11 Lite forms in `003-polygon_lite.hpp`; every assertion probe of rows 03 and 04 rechecked to die by glibc's own `Assertion` line, none by a libstdc++ check; final checks passed (Commands and Results).
 - 2026-12-21: GE01 independent review (`@reviewer`, xhigh), fixes here: `rasterizePolygon` and `rasterizePolygonNaive` end their loops at the last row and column (guards past a violated coordinate bound), the Naive form asserts the coordinate bound, probe `raster-naive-large`; final checks rerun in full and passed (Commands and Results).
 - 2026-12-21: `/finish GE01` review (`@reviewer`, xhigh, 14 findings, all fixed). Here: `rasterizePolygon` and `rasterizePolygonNaive` first capped their row and column spans past a violated coordinate bound, probes `raster-naive-large-x`, `raster-naive-negative-x`, `raster-naive-negative-y`; the review of this run's changes (6 findings, all fixed) found that cap overflowing `__int128` on an empty `lll` input, so both now return no runs once a vertex leaves the bound, tested in `T` by `polygon_detail::bounded` before any cast (Internals), and the one review of that fix (5 findings, all fixed) added the vertex check on `x` too, the check before the cast to `lng` (probe `raster-wide`) and an assertion without `abs`, which negated the minimum of `lll` (probes `raster-naive-min`, `lattice-min`, also in `latticeBoundary`), and the Naive loops start from `lng(x0)` and `lng(y0)`, since `T = lll` failed `-Wconversion`; the header includes `05-Mathematics/001-mod_arithmetic.hpp` directly for `ceilDiv` and `floorDiv`; the closed-region default of `rasterizePolygon` recorded as decided without the user (`00-notes.md`). Final checks rerun (Commands and Results).
+- 2026-12-23: SUP35, last part: `<<` unconstrained; full suite passed on g++ and g++-14, stress passed, with the coverage run.

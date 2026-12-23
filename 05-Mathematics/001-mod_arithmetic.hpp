@@ -5,8 +5,8 @@
 // R: a * x + b * y = g >= 0 for the arguments a, b of extendedGcd
 struct ExtendedGcd {
     lll g, x, y;
-    template<typename W = lll> friend ostream &operator<<(ostream &os, const ExtendedGcd &e) requires requires(W v) { os << v; } {
-        return os << W(e.g) << ' ' << W(e.x) << ' ' << W(e.y);}
+    friend ostream &operator<<(ostream &os, const ExtendedGcd &e) {
+        return os << e.g << ' ' << e.x << ' ' << e.y;}
     template<typename O> friend void debugView(const ExtendedGcd &e, O &out) { out("g", e.g); out("x", e.x); out("y", e.y); }
 };
 

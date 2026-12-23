@@ -864,3 +864,9 @@ Asked during `/package SUP34`, which closes the limits recheck of the harness re
 - **Old Gate Entries.** `_00_memory_gate.py` no longer converts the wall-clock entries written before 2026-11-24, which no checkout or branch writes any more.
 
 The third follow-up, filed by `/finish GE01`, changed a skill's tools: `/package`'s `!` line runs one script, `.claude/skills/package/brief.py` (formerly `items.py`), which shares the room left after a compaction among the brief, the duplicates section and the migration work, in place of four scripts, three of which each took all of it. `.claude/skills/finish/gaps.py` lost its `--start` option, whose work `brief.py` calls, and the validator warns of a `!` line that runs several scripts. No step of `/package` changes.
+
+## 2026-12-23 Module Comment Checks
+
+Records how SUP35 carried out the user decision of 2026-12-05 (Comment Shapes Everywhere, above), no new rule: the validator holds Python modules to the comment shapes as it holds headers.
+
+- **What Changed.** `03-consistency.py` checks each `.py` file in `CONVERTED` for the shapes, the 120 characters, docstrings and the line length of [03-cpp.md](03-cpp.md) (Style, as [04-python.md](04-python.md) asks), and `--braces` does so for a converted module; [03-cpp.md](03-cpp.md) (Comments, Enforcement) and [05-testing.md](05-testing.md) (Layout and Modes) say so in one phrase each. `01-template.hpp` is held to its motto line.

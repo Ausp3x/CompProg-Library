@@ -1,9 +1,10 @@
-#include "../../01-Core/01-template.hpp"
-// A stream << for lll, declared before the header, makes ClosestPair writable (03-Geometry/Docs/002-line_segment.md).
-ostream &operator<<(ostream &os, lll n);
 #include "../../03-Geometry/005-closestpair.hpp"
 #include "../../03-Geometry/005-closestpair_lite.hpp"
 #include "../00-print.hpp"
+
+#include <sys/prctl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 static ulng seed = 20260927;
 static string phase;
@@ -11,7 +12,6 @@ static int checks = 0;
 string decimal(lll x) {
     if (!x) { return "0"; }
     string s; while (x) { s += char('0' + x % 10); x /= 10; } reverse(s.begin(), s.end()); return s;}
-ostream &operator<<(ostream &os, lll n) { return n < 0 ? os << '-' << decimal(-n) : os << decimal(n); }
 using point3 = Point3<lng>;
 lll square(lll x) { return x * x; }
 lll distance(point a, point b) { return square(lll(a.x) - b.x) + square(lll(a.y) - b.y); }
@@ -52,6 +52,8 @@ template<typename T> ClosestPair simpleSolve(const vector<Point2<T>> &p) {
     return lite ? unlite(closestPairSimpleLite(widen(p))) : closestPairSimple(p);}
 template<typename T> ClosestPair randomizedSolve(const vector<Point2<T>> &p, ulng s) {
     return lite ? unlite(closestPairRandomizedLite(widen(p), s)) : closestPairRandomized(p, s);}
+template<typename T> ClosestPair randomizedSolve(const vector<Point2<T>> &p) {  // the default seed
+    return lite ? unlite(closestPairRandomizedLite(widen(p))) : closestPairRandomized(p);}
 template<typename T> pair<int, int> approxSolve(const vector<Point2<T>> &p, ulng s) {
     return lite ? closestPairApproxLite(widen(p)) : closestPairApprox(p, s);}
 template<typename T> array<int, 3> triangleSolve(const vector<Point2<T>> &p) {
@@ -573,6 +575,8 @@ int main(int argc, char **argv) {
             double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             require(!OPTIMIZED || seconds <= 5, vector<point>{}, want, sim, ("closestPairSimple large agreement time > 5s shape=" + std::to_string(shape)).c_str());
             require(equal(want, sim), vector<point>{}, want, sim, ("closestPairSimple large agreement shape=" + std::to_string(shape)).c_str());
+            auto drawn = randomizedSolve(p);
+            require(equal(want, drawn), vector<point>{}, want, drawn, ("closestPairRandomized default seed shape=" + std::to_string(shape)).c_str());
             for (ulng s : seeds) {
                 auto r = randomizedSolve(p, s);
                 require(equal(want, r), vector<point>{}, want, r, ("closestPairRandomized large agreement shape=" + std::to_string(shape) + " rngseed=" + std::to_string(s)).c_str());}}
@@ -758,5 +762,11 @@ int main(int argc, char **argv) {
             auto before = p; auto got = solve(p);
             require(equal(want, got), vector<point3>{}, want, got, "3D large known minimum");
             require(before == p, vector<point3>{}, want, got, "3D large input preserved");}};
-    suite(); lite = true; suite();
-    cout << "PASS closestpair seed=" << seed << " mode=" << mode << " checks=" << checks << '\n';}
+    // The header and its Lite forms run the same suite in two processes at once; the child ends with its parent.
+    cout.flush(); pid_t child = fork();
+    if (child == 0) { prctl(PR_SET_PDEATHSIG, SIGKILL); lite = true; checks = 0; }
+    suite();
+    cout << "PASS closestpair " << (lite ? "Lite forms" : "header") << " seed=" << seed << " mode=" << mode << " checks=" << checks << std::endl;
+    if (int status = 0; child && (child < 0 || waitpid(child, &status, 0) != child || status)) {
+        std::cerr << "FAIL seed=" << seed << " the Lite forms' process: " << (child < 0 ? "fork failed" : "wait status " + std::to_string(status)) << '\n';
+        return 1;}}

@@ -69,7 +69,7 @@ Search aliases (SUP24, grab --find): 字符串哈希, 带修改字符串哈希, 
 
 - `HashMonoidLite`: every member of `HashMonoid`.
 - `PointUpdateHashLite`: every member but `lcs` (`lcp` on the reversed string) and the constructor from a `string_view` (pass the bytes as a `vector<uint>`).
-- `SequenceHashLite`: the treap written out with `insert`, `erase`, `set`, `split`, `merge`, `reverse`, `size`, `get`, `reverseGet` and `lcp`; the priorities a linear congruential sequence from `seed`, 1 unless the caller passes another, where the full type takes the clock. Left out: range assignment (`assignment`, `apply`), `lcs`, `compare`, `at`, `values`, `build` and `leaves`.
+- `SequenceHashLite`: the treap written out with `insert`, `erase`, `set`, `split`, `merge`, `reverse`, `size`, `get`, `reverseGet` and `lcp`; the priorities a linear congruential sequence from `seed`, by default `rndLite`, the clock once per process (user decision 2026-12-23), as the full type takes the clock. Left out: range assignment (`assignment`, `apply`), `lcs`, `compare`, `at`, `values`, `build` and `leaves`.
 - `DequeHashLite`: every member.
 
 ### Internals
@@ -130,18 +130,20 @@ The final checks, `07-checks.py` on the headers the second audit changed, ran on
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 33 names measured, 31 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
+SUP35, last part (2026-12-23): `SequenceHashLite` took the priorities from the fixed seed 1: now its default seed is drawn from the clock once per process (`rndLite`; user decision 2026-12-23). In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1284MB`) and g++-14 (`1298MB`) and in one stress round (`464MB`), with extraction and the coverage run below.
+
 Coverage run (2026-12-23, header blob `c41c95d9cdaa`; `05-testing.md`, Coverage), the stage `023-dynamicstringhash coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/023-dynamicstringhash_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 149 lines with a counter in 2 builds, none never executed; Lite form: 116 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 149 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 115 lines, 1 never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/023-dynamicstringhash_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 42 branches, 13 with an outcome never taken; Lite form: 39 branches, 7 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 42 branches, 13 with an outcome never taken; Lite: 39 branches, 7 with an outcome never taken
 ```
 
-Coverage run (2026-12-23, lite blob `431c777d1f1d`), the same stage, for `023-dynamicstringhash_lite.hpp`.
+Coverage run (2026-12-23, lite blob `3f0ca7d51201`), the same stage, for `023-dynamicstringhash_lite.hpp`.
 
 - Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 12, 13, 14, 16, 21, 95, 114, 146, 211, 246, 248, 252, 262.
 - Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 65, 78, 96, 157, 179, 181, 184; line 35, `id` in the Lite form, folded into its callers by the compiler, so that g++ keeps no run of it: a constant.
@@ -201,3 +203,4 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
 - 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: the priorities of the Lite form seeded at random; full suite passed on g++ and g++-14, stress passed, with the coverage run.

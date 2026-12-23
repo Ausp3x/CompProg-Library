@@ -12,9 +12,9 @@ Coded algorithms (`badCharacterTable`, `boyerMoore`, `horspool`, `sunday`, `dfaS
 
 Window-by-window comparison of equality-comparable symbols, O(n * m) time, O(out) memory.
 
-### rabinKarp(pattern, text, seed = 20261010)
+### rabinKarp(pattern, text, seed = CustomHash::rnd)
 
-Rolling polynomial hash modulo `2^61 - 1` (the `StringHash61` arithmetic of `003-stringhash.hpp`), with the base drawn from `std::mt19937_64(seed)` in `[256, 2^61 - 257)`. Symbols are integral or `char` (bytes unsigned), encoded as their value modulo `2^61 - 1`. Every hash hit is verified symbol by symbol, so the output is exact (Las Vegas: only the running time is random). Time is O(n + m) plus O(m) per hit. With a fixed seed an adversary can force collisions, and true occurrences always cost O(m) each, so the worst case is O(n * m) (for example `a^m` in `a^n`); callers facing hacks pass a random seed.
+Rolling polynomial hash modulo `2^61 - 1` (the `StringHash61` arithmetic of `003-stringhash.hpp`), with the base drawn from `std::mt19937_64(seed)` in `[256, 2^61 - 257)`. Symbols are integral or `char` (bytes unsigned), encoded as their value modulo `2^61 - 1`. Every hash hit is verified symbol by symbol, so the output is exact (Las Vegas: only the running time is random). Time is O(n + m) plus O(m) per hit. True occurrences always cost O(m) each, so the worst case is O(n * m) (for example `a^m` in `a^n`). The default seed is drawn once per process, so no input can be built against it; a passed seed makes the run reproducible, and an adversary who knows it can force collisions.
 
 ### badCharacterTable(pattern, S = 256, len = -1)
 
@@ -57,7 +57,7 @@ The dispatcher uses `boyerMoore` when pattern and text both have `char` symbols 
 
 `016-string_matching_lite.hpp` holds forms of the operations `grab` prints in more than 88 lines, `pattern` and `text` of one type `S`, a `string` or a vector.
 
-- `rabinKarpLite(pattern, text, seed)`: the full algorithm, its hash modulo `2^61 - 1` written out; exact.
+- `rabinKarpLite(pattern, text, seed)`: the full algorithm, its hash modulo `2^61 - 1` written out; exact. The default seed `rndLite` is the clock once per process.
 - `firstOccurrenceLite`, `isSubstringLite`, `countOccurrencesLite`: always two-way matching (`twoWayLite`), O(n + m) with O(1) memory for every symbol type. The full dispatcher runs Boyer–Moore for `char`, which is faster on typical texts but needs two tables and does not fit beside it.
 
 ### Internals
@@ -118,20 +118,22 @@ The final checks, `07-checks.py` on the headers the second audit changed, ran on
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 12 names measured, 4 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-23, header blob `0f29400dc2f7`; `05-testing.md`, Coverage), the stage `016-string_matching coverage` of the run above:
+SUP35, last part (2026-12-23): `rabinKarp` takes `CustomHash::rnd` as its default seed, and `rabinKarpLite`: its default seed is drawn from the clock once per process (`rndLite`; user decision 2026-12-23). In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1057MB`) and g++-14 (`1061MB`) and in one stress round (`643MB`), with extraction and the coverage run below.
+
+Coverage run (2026-12-23, header blob `a6f1e95738ea`; `05-testing.md`, Coverage), the stage `016-string_matching coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/016-string_matching_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 164 lines with a counter in 2 builds, none never executed; Lite form: 53 lines with a counter in 2 builds, none never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 164 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 53 lines, none never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/016-string_matching_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 79 branches, 17 with an outcome never taken; Lite form: 26 branches, none with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 79 branches, 17 with an outcome never taken; Lite: 26 branches, none with an outcome never taken
 ```
 
-Coverage run (2026-12-23, lite blob `b85dd97bc6aa`), the same stage, for `016-string_matching_lite.hpp`.
+Coverage run (2026-12-23, lite blob `8bc647e34221`), the same stage, for `016-string_matching_lite.hpp`.
 
-- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 19, 124, 151, 153, 158, 163, 168, 173, 186; line 13, the terms of `coded`, called only in assertions: a symbol outside the alphabet fails the assertion; lines 48, 61, 82, 87, 126, 129, `!f(...)` in `naive`, `rabinKarp`, `horspool`, `sunday` and `dfa`: a constant of the instantiation, since only the search for the first occurrence stops early, and it runs `best`.
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 20, 125, 152, 154, 159, 164, 169, 174, 187; line 14, the terms of `coded`, called only in assertions: a symbol outside the alphabet fails the assertion; lines 49, 62, 83, 88, 127, 130, `!f(...)` in `naive`, `rabinKarp`, `horspool`, `sunday` and `dfa`: a constant of the instantiation, since only the search for the first occurrence stops early, and it runs `best`.
 - Lite form, lines never run and branch outcomes never taken: none.
 
 Earlier runs:
@@ -216,3 +218,4 @@ Search aliases (SUP24, grab --find): 字符串匹配, Boyer–Moore 算法, 模�
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
 - 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: default seeds random; full suite passed on g++ and g++-14, stress passed, with the coverage run.

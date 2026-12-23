@@ -115,7 +115,7 @@ Entry: [009-triangle_tester.py](<../../96-Local Testing/03-Geometry/009-triangle
 | `TriangleApprox::excircle` | Bit-exact regression of the pinned right-angle branch; Python Decimal reference from the direct gap at 200 digits or more: exradius within 64 eps relative, excenter within the conditioning bound above. Thin obtuse closed form `(sqrt(1 + h^2) + 1) / h` within 8 eps, for `h` from `1e-1` to `1e-2000`. Product identity `r_a * r_b * r_c = r * s^2` and sum identity `r_a + r_b + r_c = 4 * R + r` within 512 eps relative; equal distances to all three side lines; halfplane placement; the three 3-4-5 answers |
 | `TriangleApprox::ninePointCircle` | Side midpoints, altitude feet and vertex-orthocenter midpoints on the circle; center and radius identities |
 | heronAreaApprox | Exact `Fraction` classification and Heron factors with a Decimal square root; side permutations, impossible, degenerate and zero sides, exactly degenerate dyadic sides, nearly degenerate sides, huge and tiny scales, mixed exponents; direct subnormal regressions |
-| `<<`, `debugView` of `Barycentric2`, `TriangleApprox`, `Triangle2` | `printing` group: the default and a general value of each, a `Barycentric2` weight beyond 64 bits through a recorder writing `lll` in decimal, and `Barycentric2`'s `<<` of the same three values through a stream `<<` for `lll` the tester declares before the header (`static_assert` that all three are writable then), against literal expected text through `printOf` and `viewOf` |
+| `<<`, `debugView` of `Barycentric2`, `TriangleApprox`, `Triangle2` | `printing` group: the default and a general value of each, a `Barycentric2` weight beyond 64 bits through `<<` and the hook (`static_assert` that all three are writable), against literal expected text through `printOf` and `viewOf` |
 | Lite forms `TriangleApproxLite` and `Triangle2Lite` (every member each holds) | `Suite<LiteExact, LiteApprox>` runs every group of the header's suite (basic, exhaustive grid, Python fixtures, random constructions) through adapters that run the form on each call, a vertex-aliased output into the form's own vertex, against the header's oracles and bitwise (floating) or exact equality with the header on every call |
 | Lite hooks, `PLite`, Lite assertions | `printing`: each form's hook with the header's text, default and general triangle; `liteHead`: each `PLite` member on `lng`; probes `lite-excircle-index`, `lite-excircle-negative-index`; against the header's hook text, hand-computed literals and the expected assertion failure |
 | State and preconditions | Defaults, copy and move, public-field mutation, vertex-output aliasing, every bool no-answer preserving output; 34 checked-build assertion probes for coordinate bounds (vertices and the `locate` query), an overflowing or subnormal excircle gap, degenerate `angleKind`, `circumcenter`, `circumradius2` and `orthocenter`, a repeated vertex in `angles`, `altitudes`, `altitudeFeet` and the exact `altitudes2` and `altitudeFeet`, an overflowing `cross` in `altitudes` and side in `altitudeFeet`, an overflowing `transform`, nonfinite points and weights, bad excircle indices, an unrepresentable exradius past a normal gap (`k` overflows, caught by the `CircleApprox` constructor), invalid sides, Heron factor overflow and unrepresentable areas |
@@ -154,9 +154,11 @@ CXX=g++-14 python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode 
 python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-21, header blob `6c006c45e5b6`; `05-testing.md`, Coverage), the stage `009-triangle coverage` of the run above:
+SUP35, last part (2026-12-23): the `<<` of `Barycentric2` is a plain `friend` and takes its `lll` through the `<<` of `01-template.hpp`; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1641MB`) and g++-14 (`1609MB`) and in one stress round (`980MB`), with extraction and the coverage run below.
 
-Coverage run (2026-12-21, lite blob `d16901257125`), the same stage, for `009-triangle_lite.hpp`.
+Coverage run (2026-12-23, header blob `70d2d4fe246d`; `05-testing.md`, Coverage), the stage `009-triangle coverage` of the run above:
+
+Coverage run (2026-12-23, lite blob `d16901257125`), the same stage, for `009-triangle_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
@@ -164,7 +166,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 gcov -b -c --json-format --stdout <counts of each build>   # header: 127 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 106 lines, 3 never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/009-triangle_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 38 branches, 14 with an outcome never taken; Lite: 23 branches, 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 38 branches, 14 with an outcome never taken; Lite: 23 branches, 1 with an outcome never taken
 ```
 
 - Branch outcomes never taken: the failure paths of the assertions on lines 46, 52, 53, 71, 86, 93, 119, 125, 130, 139, 144, 180, 188 and 192, and in the Lite form 79.
@@ -201,3 +203,4 @@ Search aliases (SUP24, grab --find): 海伦公式, 海龙公式, 三角形面积
 - 2026-11-27: GE23 follow-ups: limits recheck (scope and the omitted approximate `locate` moved to Contracts, the `Rational<InfIntMini>` and row 14 handoffs filed as follow-ups on C06 and GE05); added `TriangleApprox::altitudes`, `altitudeFeet`, `medians`, `medianFeet` and `Triangle2::altitudes2`, `altitudeFeet`, `medians2`, `medianFeet` (user decision 2026-11-27); @reviewer found no wrong answer, and its fixes gave the floating altitudes `hypot` forms (user decision 2026-11-27, row 02's gap filed on GE01), a compile-time rejection of `Rational<lng>`, median tests on repeated vertices, bit-exact altitude tests and 2 overflow probes; full suite passed on g++ and g++-14, stress, extraction and `02-integration.py` passed.
 - 2026-11-27: tests added: the non-dyadic altitude tests (2026-11-27) and the rounding and signed-zero regressions (2026-11-15).
 - 2026-12-21: SUP35 conversion (comments, access, `<<` and hooks, Contracts) and Lite forms; two reviews, 3 findings fixed; final checks passed on g++ and g++-14, coverage run.
+- 2026-12-23: SUP35, last part: `<<` unconstrained; full suite passed on g++ and g++-14, stress passed, with the coverage run.

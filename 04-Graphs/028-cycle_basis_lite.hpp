@@ -62,14 +62,14 @@ protected:
         return x;}
 };
 
+inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
 // S: O(n + m * log(m)); Q: O(k * (log(m) + min(k, 64))); M: O(n + m)
 // D: g undirected, k = edges.size()
 struct CutSpaceHashLite {
     // label[{u, v}] = {the XOR of the labels of the u-v edges, their number (doubled for u = v)}, u <= v
     map<pair<int, int>, pair<ulng, int>> label;
 
-    explicit CutSpaceHashLite(const vector<vector<int>> &g,
-                              ulng seed = ulng(std::chrono::steady_clock::now().time_since_epoch().count())) {
+    explicit CutSpaceHashLite(const vector<vector<int>> &g, ulng seed = rndLite) {
         int n = int(g.size());
         std::mt19937_64 rng(seed);
         vector<int> parent(n, -2), order;

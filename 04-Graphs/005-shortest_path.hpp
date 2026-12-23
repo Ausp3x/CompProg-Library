@@ -49,8 +49,7 @@ struct ShortestPathResult {
         return out;}
 
     // T: O(n); M: O(n)
-    template<class W = lll>
-    friend ostream &operator<<(ostream &os, const ShortestPathResult &r) requires requires(W v) { os << v; } {
+    friend ostream &operator<<(ostream &os, const ShortestPathResult &r) {
         vector<int> reached(r.reachable.begin(), r.reachable.end()), low(r.negative.begin(), r.negative.end());
         return graph_detail::writeLines(os, r.dist, reached, low, r.parent, r.parent_arc, r.negative_cycle);}
     template<class Out> friend void debugView(const ShortestPathResult &r, Out &out) {
@@ -137,8 +136,7 @@ struct VoronoiResult {
     vector<int> center;
 
     // T: O(n); M: O(n)
-    template<class W = lll>
-    friend ostream &operator<<(ostream &os, const VoronoiResult &r) requires requires(W v) { os << v; } {
+    friend ostream &operator<<(ostream &os, const VoronoiResult &r) {
         return graph_detail::writeLines(os, r.paths, r.center);}
     template<class Out> friend void debugView(const VoronoiResult &r, Out &out) { out("paths", r.paths); out("center", r.center); }
 };
@@ -201,8 +199,7 @@ struct DagPathResult {
     CycleWitness cycle;
 
     // T: O(n); M: O(n)
-    template<class W = lll>
-    friend ostream &operator<<(ostream &os, const DagPathResult &r) requires requires(W v) { os << v; } {
+    friend ostream &operator<<(ostream &os, const DagPathResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.paths, r.cycle);}
     template<class Out> friend void debugView(const DagPathResult &r, Out &out) {
         out("acyclic", r.acyclic); out("paths", r.paths); out("cycle", r.cycle);}
@@ -240,8 +237,7 @@ struct DagLongestPathResult {
     CycleWitness cycle;
 
     // T: O(n); M: O(1)
-    template<class W = lll>
-    friend ostream &operator<<(ostream &os, const DagLongestPathResult &r) requires requires(W v) { os << v; } {
+    friend ostream &operator<<(ostream &os, const DagLongestPathResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.length, r.path, r.cycle);}
     template<class Out> friend void debugView(const DagLongestPathResult &r, Out &out) {
         out("acyclic", r.acyclic); out("length", r.length); out("path", r.path); out("cycle", r.cycle);}
@@ -269,8 +265,7 @@ struct CriticalPathResult {
     CycleWitness cycle;
 
     // T: O(n + m); M: O(1)
-    template<class W = lll>
-    friend ostream &operator<<(ostream &os, const CriticalPathResult &r) requires requires(W v) { os << v; } {
+    friend ostream &operator<<(ostream &os, const CriticalPathResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.length, r.earliest, r.latest, r.critical, r.cycle);}
     template<class Out> friend void debugView(const CriticalPathResult &r, Out &out) {
         out("acyclic", r.acyclic); out("length", r.length); out("earliest", r.earliest); out("latest", r.latest);

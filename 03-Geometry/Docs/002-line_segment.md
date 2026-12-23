@@ -10,11 +10,11 @@ The GE01 numeric policy in [00-notes.md](00-notes.md#rows-0104-ge01) applies.
 
 ### RationalPoint2
 
-Normalized homogeneous coordinates `(x/d, y/d)` with `d > 0` and `gcd(|x|, |y|, d) = 1`; equality compares this canonical form. The constructor asserts `d != 0` and that no component equals the minimum `lll` value. Past a violated `d != 0` under `NDEBUG`, `(0, 0, 0)` normalizes by 1 instead of dividing by a zero gcd, so the result is meaningless but the call stays bounded (GE23 /finish, user decision 2026-11-15). Code that assigns the public fields must preserve the invariant. It is a construction result, not a rational arithmetic package. `approx()` converts each component to long double independently. Normalization takes `O(log(C))` Euclidean steps. `<<` is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide; until it does (SUP35, when it converts the template), `RationalPoint2` values print through `debugView` alone.
+Normalized homogeneous coordinates `(x/d, y/d)` with `d > 0` and `gcd(|x|, |y|, d) = 1`; equality compares this canonical form. The constructor asserts `d != 0` and that no component equals the minimum `lll` value. Past a violated `d != 0` under `NDEBUG`, `(0, 0, 0)` normalizes by 1 instead of dividing by a zero gcd, so the result is meaningless but the call stays bounded (GE23 /finish, user decision 2026-11-15). Code that assigns the public fields must preserve the invariant. It is a construction result, not a rational arithmetic package. `approx()` converts each component to long double independently. Normalization takes `O(log(C))` Euclidean steps. `<<` writes `x y d`, each `lll` through the `<<` of `01-template.hpp`.
 
 ### LinearKind, Linear2, IntersectionKind, LinearIntersection2
 
-`Linear2` is a closed segment, a ray from `a` through `b`, or a full line; all endpoints are closed. For every kind, `a == b` is a singleton point. Integral endpoints satisfy `|coordinate| <= 10^9`, and every linear operation asserts this and a valid kind. In `LinearIntersection2` only the field matching `kind` has meaning: `p` for `Point`, `overlap` for `Segment`, `Ray` and `Line`. A segment overlap stores its endpoints in lexicographic order and reuses the original integral endpoints, so it is itself a valid `Linear2`. `<<` is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide; until it does (SUP35, when it converts the template), `LinearIntersection2` values (`Linear2` prints now) print through `debugView` alone.
+`Linear2` is a closed segment, a ray from `a` through `b`, or a full line; all endpoints are closed. For every kind, `a == b` is a singleton point. Integral endpoints satisfy `|coordinate| <= 10^9`, and every linear operation asserts this and a valid kind. In `LinearIntersection2` only the field matching `kind` has meaning: `p` for `Point`, `overlap` for `Segment`, `Ray` and `Line`. A segment overlap stores its endpoints in lexicographic order and reuses the original integral endpoints, so it is itself a valid `Linear2`. `<<` writes the fields in declaration order.
 
 ### contains, parallel, orthogonal, collinear
 
@@ -175,7 +175,7 @@ Correctness:
 | Lite forms: `linearDistance2Lite`, `linearDistanceApproxLite` | `distanceFixture`, `values` on `Lite` | The equal reduced pair; relative 4 ulp against the full result and the 80-digit root |
 | Lite forms: the 16 floating forms from `projectLineApproxLite` to `segmentDistanceApproxLite` | `metricFixture`, `lineCase`, `extremeFixture`, `unitCase`, `unitFixture`, `constructionFixture`, `values` on `Lite` (`PLite<long double>`) | Bit for bit equal to the full result; `Decimal` and `Fraction` oracles |
 | `LinearIntersectionLite` `debugView` | `printing()` | Literal text for an empty, a point and a segment result |
-| `RationalPoint2`, `Linear2`, `LinearIntersection2`: `<<` and `debugView` | `printing()`, with the tester's own `lll` stream `<<` declared before the include so the `lll`-backed types print: rationals `0 0 1`, `-2 3 1` and one past 64 bits; linear objects default `0 0 0 0 0`, ray `0 0 1 1 1`, line `-1 2 3 -4 2`; intersections empty, point and segment; every hook's `name=value` fields | Literal expected text |
+| `RationalPoint2`, `Linear2`, `LinearIntersection2`: `<<` and `debugView` | `printing()`: rationals `0 0 1`, `-2 3 1` and one past 64 bits; linear objects default `0 0 0 0 0`, ray `0 0 1 1 1`, line `-1 2 3 -4 2`; intersections empty, point and segment; every hook's `name=value` fields | Literal expected text |
 | `Linear2` factories, `LinearKind`, `contains` | Membership including singleton degeneracies; every fixture also checks `contains(Linear2::segment(s.a, s.b), p)` whatever the kind of `s` | Python Fraction topology via implicit line equations |
 | `parallel`, `orthogonal`, `collinear` | `002-line_segment_tester` | Python Fraction topology; an orthogonality bit from exact dot products |
 | `intersect`, `IntersectionKind`, `LinearIntersection2` | Every line/segment/ray intersection pair with all five output kinds, reversed operands, and singleton degeneracies (54,256 Fraction topology fixtures) | Python Fraction topology via implicit line equations |
@@ -222,21 +222,23 @@ CXX=g++-14 python3 '96-Local Testing/03-Geometry/002-line_segment_tester.py' --m
 python3 '96-Local Testing/03-Geometry/002-line_segment_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-21, header blob `a3721d1f99f4`; `05-testing.md`, Coverage), the stage `002-line_segment coverage` of the run above:
+SUP35, last part (2026-12-23): the `<<` of `RationalPoint2` and `LinearIntersection2` is a plain `friend` and takes its `lll` through the `<<` of `01-template.hpp`; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1233MB`) and g++-14 (`1261MB`) and in one stress round (`1114MB`), with extraction and the coverage run below.
 
-Coverage run (2026-12-21, lite blob `7722f12c1eef`), the same stage, for `002-line_segment_lite.hpp`.
+Coverage run (2026-12-23, header blob `22384c3c4b6c`; `05-testing.md`, Coverage), the stage `002-line_segment coverage` of the run above:
+
+Coverage run (2026-12-23, lite blob `7722f12c1eef`), the same stage, for `002-line_segment_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/03-Geometry/002-line_segment_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 221 lines with a counter in 2 builds, 3 never executed; no function body without a counter; Lite: 140 lines, none never executed
+gcov -b -c --json-format --stdout <counts of each build>   # header: 219 lines with a counter in 2 builds, 3 never executed; no function body without a counter; Lite: 140 lines, none never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/03-Geometry/002-line_segment_tester.py' --mode full --seed 1
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 101 branches, 15 with an outcome never taken; Lite: 75 branches, none with an outcome never taken
 ```
 
-- Lines never executed: 11 (`RationalPoint2() = default`) and the assertions on 254 (`perpendicularLineApprox`) and 285 (`perpendicularBisectorApprox`). Each runs, but the optimized and `-O1` checked builds fold its code into the caller or the function's first line, so gcov records no count there (a code placement the compiler decides).
-- Branch outcomes never taken: the false outcome of `RationalPoint2`'s defaulted `==` (line 20), which the compiler generates; the failure paths of the assertions on lines 13, 58, 67, 69, 99, 159, 207, 219, 254, 285, 291 and 301; and two guards reached only past a violated precondition (Internals): the true outcome of `!g` on line 167 and the false outcome of `m <= 4e9L` on line 209.
+- Lines never executed: 11 (`RationalPoint2() = default`) and the assertions on 250 (`perpendicularLineApprox`) and 281 (`perpendicularBisectorApprox`). Each runs, but the optimized and `-O1` checked builds fold its code into the caller or the function's first line, so gcov records no count there (a code placement the compiler decides).
+- Branch outcomes never taken: the false outcome of `RationalPoint2`'s defaulted `==` (line 20), which the compiler generates; the failure paths of the assertions on lines 13, 54, 63, 65, 95, 155, 203, 215, 250, 281, 287 and 297; and two guards reached only past a violated precondition (Internals): the true outcome of `!g` on line 163 and the false outcome of `m <= 4e9L` on line 205.
 
 ## Benchmarks
 
@@ -275,3 +277,4 @@ Aliases (GE01): ccw, counterclockwise test, exact segment distance, squared segm
 - 2026-12-20: GE01 run (`/package GE01`, to 2026-12-21): `projectLineApprox`, `reflectLineApprox`, `reflectDirectionApprox` and `signedLineDistanceApprox` divide by the `hypot` length (follow-up 1); added `bresenhamLine` and `ddaLineApprox` (omission sweep); converted (comment shapes, 135-character layout, `debugView` hooks on `RationalPoint2`, `Linear2` and `LinearIntersection2`, the `// guard` in `RationalPoint2`, Contracts); 23 Lite forms in `002-line_segment_lite.hpp`; probe `metric-underflow` removed as now valid, `bresenham-large-start` added; final checks passed (Commands and Results).
 - 2026-12-21: GE01 independent review (`@reviewer`, xhigh), fixes here: guards on `ddaLineApprox`'s step count and on `lineFromEquation`'s zero gcd past violated preconditions; the domain clauses of `parameter`, `latticeOnSegment`, `gridCellsCrossed` and `bresenhamLine`; probe `slope-large`; final checks rerun in full and passed (Commands and Results).
 - 2026-12-21: `/finish GE01` review (`@reviewer`, xhigh, 14 findings, all fixed). Here: `bresenhamLine` runs a fixed `max(dx, dy)` steps, so it stays bounded past a violated coordinate bound (Internals); the domain clauses of `contains`, `ccw`, `segmentsCross` and `segmentDistanceApprox` state the coordinate bound; the printing of the `lll`-backed types documented. Final checks rerun (Commands and Results).
+- 2026-12-23: SUP35, last part: `<<` unconstrained; full suite passed on g++ and g++-14, stress passed, with the coverage run.

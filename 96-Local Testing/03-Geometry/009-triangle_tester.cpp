@@ -1,6 +1,3 @@
-#include "../../01-Core/01-template.hpp"
-// A stream << for lll, declared before the header, makes Barycentric2 writable (03-Geometry/Docs/002-line_segment.md).
-ostream &operator<<(ostream &os, lll n);
 #include "../../03-Geometry/009-triangle.hpp"
 #include "../../03-Geometry/009-triangle_lite.hpp"
 #include "../../01-Core/09-infint.hpp"
@@ -16,7 +13,6 @@ string show(lll n) {
     while (u) { s += char('0' + u % 10); u /= 10; }
     if (neg) { s += '-'; }
     reverse(s.begin(), s.end()); return s;}
-ostream &operator<<(ostream &os, lll n) { return os << show(n); }
 string show(long double x) { std::ostringstream s; s << std::setprecision(24) << x; return s.str(); }
 string show(bool x) { return x ? "true" : "false"; }
 string show(point p) { return "(" + show(lll(p.x)) + "," + show(lll(p.y)) + ")"; }
@@ -700,17 +696,9 @@ template<typename T2, typename TA> struct Suite {
     static void run(const string &mode) {
         basic(); exhaustive(mode); fixtures(); randomChecks(mode == "quick" ? 100 : mode == "full" ? 2000 : 12000);}
 };
-// << writes the fields in declaration order, the hooks one line per field; Barycentric2's << needs the lll << declared
-// above, and its hook is read by a recorder that writes lll in decimal.
+// << writes the fields in declaration order, the hooks one line per field.
 template<typename X> concept Writable = requires(ostream &os, const X &x) { os << x; };
 static_assert(Writable<Barycentric2> && Writable<TriangleApprox> && Writable<Triangle2>);
-struct WideView {
-    string text;
-    void operator()(const char *name, lll x) { text += string(name) + ": " + show(x) + "\n"; }
-    void operator()(const char *name, const array<lll, 3> &w) {
-        text += string(name) + ": {" + show(w[0]) + ", " + show(w[1]) + ", " + show(w[2]) + "}\n";}
-};
-string wideView(const Barycentric2 &x) { WideView out; debugView(x, out); return out.text; }
 // A recorder that also writes a PLite field as its two coordinates, as the header's point writes itself.
 struct LiteView : ViewRecorder {
     using ViewRecorder::operator();
@@ -728,8 +716,8 @@ void liteHead() {
 void printing() {
     context = "printing";
     Barycentric2 w; require(Triangle2({0, 0}, {4, 0}, {0, 4}).barycentric({1, 1}, w), "printing weights");
-    require(wideView(Barycentric2{}) == "w: {1, 0, 0}\nd: 1\n" && wideView(w) == "w: {8, 4, 4}\nd: 16\n"
-            && wideView(Barycentric2{{lll(1) << 70, -3, 0}, 5}) == "w: {1180591620717411303424, -3, 0}\nd: 5\n", "Barycentric2 hook");
+    require(viewOf(Barycentric2{}) == "w: {1, 0, 0}\nd: 1\n" && viewOf(w) == "w: {8, 4, 4}\nd: 16\n"
+            && viewOf(Barycentric2{{lll(1) << 70, -3, 0}, 5}) == "w: {1180591620717411303424, -3, 0}\nd: 5\n", "Barycentric2 hook");
     require(printOf(Barycentric2{}) == "1 0 0 1" && printOf(w) == "8 4 4 16"
             && printOf(Barycentric2{{lll(1) << 70, -3, 0}, 5}) == "1180591620717411303424 -3 0 5", "Barycentric2 <<");
     TriangleApprox f({0.5L, -1}, {2, 3}, {-4, 0.25L});

@@ -18,9 +18,7 @@ struct RationalPoint2 {
     dpoint approx() const {
         return {static_cast<long double>(x) / static_cast<long double>(d), static_cast<long double>(y) / static_cast<long double>(d)};}
     friend bool operator==(const RationalPoint2 &, const RationalPoint2 &) = default;
-    template<typename W = lll>
-    friend ostream &operator<<(ostream &os, const RationalPoint2 &p) requires requires(W v) { os << v; } {
-        return os << W(p.x) << ' ' << W(p.y) << ' ' << W(p.d);}
+    friend ostream &operator<<(ostream &os, const RationalPoint2 &p) { return os << p.x << ' ' << p.y << ' ' << p.d; }
     template<typename O> friend void debugView(const RationalPoint2 &p, O &out) { out("x", p.x); out("y", p.y); out("d", p.d); }
 };
 
@@ -46,9 +44,7 @@ struct LinearIntersection2 {
     // p = the crossing for kind Point; overlap = the common set for kinds Segment, Ray and Line
     RationalPoint2 p{};
     Linear2 overlap{};
-    template<typename W = RationalPoint2>
-    friend ostream &operator<<(ostream &os, const LinearIntersection2 &r) requires requires(const W &p) { os << p; } {
-        return os << int(r.kind) << ' ' << W(r.p) << ' ' << r.overlap;}
+    friend ostream &operator<<(ostream &os, const LinearIntersection2 &r) { return os << int(r.kind) << ' ' << r.p << ' ' << r.overlap; }
     template<typename O> friend void debugView(const LinearIntersection2 &r, O &out) {
         out("kind", int(r.kind)); out("p", r.p); out("overlap", r.overlap);}
 };

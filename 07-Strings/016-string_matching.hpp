@@ -1,5 +1,6 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
+#include "../06-Miscellaneous/002-customhash.hpp"
 #include "002-z.hpp"
 #include "003-stringhash.hpp"
 
@@ -143,7 +144,7 @@ template<class P, class S> vector<int> naiveSearch(const P &pattern, const S &te
     return matching_detail::collect([&](auto f) { matching_detail::naive(pattern, text, f); });}
 // T: O(n * m), O(n + m * (out + 1)) expected; M: O(out)
 // D: as naiveSearch, integral symbols; R: as naiveSearch
-template<class P, class S> vector<int> rabinKarp(const P &pattern, const S &text, ulng seed = 20261010) {
+template<class P, class S> vector<int> rabinKarp(const P &pattern, const S &text, ulng seed = CustomHash::rnd) {
     return matching_detail::collect([&](auto f) { matching_detail::rabinKarp(pattern, text, seed, f); });}
 // T: O(m + S); M: O(S)
 // D: S = sigma, symbols in [0, S), len = -1 for m; R: res[c] = the last i < len with pattern[i] = c, or -1

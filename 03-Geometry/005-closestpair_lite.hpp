@@ -103,9 +103,10 @@ template<typename T> pair<T, pair<int, int>> closestPairSimpleLite(const vector<
         s[q] = id[k];}
     return b;}
 
+inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
 // T: O(n) expected; M: O(n)
 // D: integral T, as closestPairLite; R: as closestPairLite for every seed, which affects only the time
-template<typename T> pair<T, pair<int, int>> closestPairRandomizedLite(const vector<PLite<T>> &p, ulng seed = 0) {
+template<typename T> pair<T, pair<int, int>> closestPairRandomizedLite(const vector<PLite<T>> &p, ulng seed = rndLite) {
     int n = int(p.size());
     if (n < 2) { return {0, {-1, -1}}; }
     std::mt19937_64 rng(seed);

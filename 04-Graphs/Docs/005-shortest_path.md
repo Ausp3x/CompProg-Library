@@ -14,7 +14,7 @@ Every weighted algorithm uses exact signed-integer weights from the full `lng` r
 
 ### Printing
 
-Each `<<` (`03-cpp.md`, Printing) writes the record's fields in declaration order, one line per scalar or list, an empty list an empty line, and a nested record as its own `<<` does; `reachable` and `negative` print as 0 and 1. Each `debugView` hook records the fields by name, a nested record as itself. Both cost O(1) plus the length of the lists. The `<<` of a record holding `lll` values (`ShortestPathResult`, `VoronoiResult`, `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult`) is declared only when `lll` can be streamed, which `03-cpp.md` (Printing) has `01-template.hpp` provide; until SUP35 converts the template they print through `debugView` alone. `PathWitness` always has its `<<`.
+Each `<<` (`03-cpp.md`, Printing) writes the record's fields in declaration order, one line per scalar or list, an empty list an empty line, and a nested record as its own `<<` does; `reachable` and `negative` print as 0 and 1. Each `debugView` hook records the fields by name, a nested record as itself. Both cost O(1) plus the length of the lists.
 
 ### PathWitness and ShortestPathResult
 
@@ -126,7 +126,7 @@ Correctness: an improvement in pass n is reachable from a negative cycle, and ev
 | `CriticalPathResult`, `criticalPath` | Every directed case; a hand-checked textbook network, n = 0, isolated vertices, parallel arcs, negative durations, an n-arc chain | Path enumeration from in-degree 0 and to out-degree 0 vertices; cycle witnesses |
 | `shortestPaths` (dispatch) | Signed, {0, c} and nonnegative graphs | Floyd with negative marks; field-for-field equality with the engine the weights select |
 | `dijkstra` on `Graph::fromAdjacency` lists (the removed `Dijkstra` cases) | Weighted and unweighted lists, repeated and empty source lists, one vertex, distances beyond `INF64` | Floyd distances; expected values |
-| `PathWitness`, `ShortestPathResult`, `VoronoiResult`, `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult`: `<<` and `debugView` | `printing()`: the empty value and a reached and an unreached vertex of each, distances beyond 64 bits of both signs, a negative cycle, cyclic DAG results, and the hooks of the four Lite result structs; the tester declares a stream `<<` for `lll` before the header | Literal expected text |
+| `PathWitness`, `ShortestPathResult`, `VoronoiResult`, `DagPathResult`, `DagLongestPathResult`, `CriticalPathResult`: `<<` and `debugView` | `printing()`: the empty value and a reached and an unreached vertex of each, distances beyond 64 bits of both signs, a negative cycle, cyclic DAG results, and the hooks of the four Lite result structs | Literal expected text |
 | Lite forms: `shortestPathsLite`, `bellmanFordLite`, `zeroOneBfsLite`, `dijkstraLite`, `ShortestPathResultLite::finite`, `relax`, `path`, `findNegativeCycleLite`, `dagShortestPathsLite`, `dagLongestPathsFromLite`, `dagLongestPathLite`, `egoGraphWeightedLite`, `criticalPathLite` | Every graph of `checkGraph` through the validators above (`checkLite`, `checkDispatch`, `checkEgo`, `checkCritical`, `checkDagLongest`); the long chains, both deque-order adversaries and, outside the checked build, the Voronoi hub | The oracles above, and identity with the header's distances, marks, parents (Bellman–Ford's apart), paths, ball and critical arcs |
 | Lite forms outside their weight domain, and empty lists | `zeroOneBfsLite` and `dijkstraLite` on the negative cycle 0 -> 1 (-1), 1 -> 0 (0) end with a finite `path` (memory-safe, bounded by one scan per vertex); `bellmanFordLite` on 20,000 vertices, all but one without arcs, with a negative loop | Expected values |
 | Preconditions | 41 assertion probes, 14 of them on the Lite forms (a source, a relaxed head, a relaxed tail, a DAG head, an ego center and an ego head at n and at −1, `finite` at n, `path` at −1), including `source-past`, `zero-one-smaller` ({3, 2}), `finite-past`, `relax-to-past`, `path-small-graph`, `path-large-graph`, `relax-from-end`, `relax-from-past`, `zero-one` ({2, 3}), `zero-one-negative`, `voronoi-negative`, `voronoi-center`, `ego-negative-radius`, `ego-center`, `ego-negative`, `critical-undirected`, `dag-longest-undirected` | Expected assertion failure |
@@ -161,20 +161,22 @@ CXX=g++-14 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mo
 python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode stress --seed 1
 ```
 
-Coverage run (2026-12-22, header blob `8c632bba2ddb`; `05-testing.md`, Coverage), the stage `005-shortest_path coverage` of the run above:
+SUP35, last part (2026-12-23): the `<<` of its five result types is a plain `friend` and takes its `lll` through the `<<` of `01-template.hpp`; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=919MB`) and g++-14 (`1535MB`) and in one stress round (`1026MB`), with extraction and the coverage run below.
 
-Coverage run (2026-12-22, lite blob `aacd11830bc8`), the same stage, for `005-shortest_path_lite.hpp`.
+Coverage run (2026-12-23, header blob `5221700879d2`; `05-testing.md`, Coverage), the stage `005-shortest_path coverage` of the run above:
+
+Coverage run (2026-12-23, lite blob `aacd11830bc8`), the same stage, for `005-shortest_path_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 205 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 144 lines, the same
+gcov -b -c --json-format --stdout <counts of each build>   # header: 205 lines with a counter in 2 builds, none never executed; no function body without a counter; Lite: 144 lines, none never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/04-Graphs/005-shortest_path_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 105 branches, 20 with an outcome never taken; Lite: 90 branches, 8
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 105 branches, 20 with an outcome never taken; Lite: 90 branches, 8 with an outcome never taken
 ```
 
-- Branch outcomes never taken: the failure paths of the assertions on lines 30, 32, 35, 41, 72, 73, 93, 129, 154, 173, 176, 182 and 183, and in the Lite form 15, 17, 20, 48, 66, 115, 172 and 181; and the branches that need a weight outside the domain, each behind or beside an assertion: lines 92 and 94 (`zeroOneBfs`), 118 and 177 (`egoGraphWeighted`), 130 (`dijkstra`) and 155 (`voronoiCells`).
+- Branch outcomes never taken: the failure paths of the assertions on lines 30, 32, 35, 41, 71, 72, 92, 128, 152, 171, 174, 180 and 181, and in the Lite form 15, 17, 20, 48, 66, 115, 172 and 181; and the branches that need a weight outside the domain, each behind or beside an assertion: lines 91 and 93 (`zeroOneBfs`), 117 and 175 (`egoGraphWeighted`), 129 (`dijkstra`) and 153 (`voronoiCells`).
 
 Counter A/B of `dijkstra` on 2026-11-15, the evidence for compiling the bounded bookkeeping out (`perf stat -e cycles:u,instructions:u -r 5`, `-O2 -DNDEBUG -falign-functions=64 -falign-loops=32`; 200,000 vertices, 10^6 random arcs, five sources, graph construction included): instructions 1.515 G before GR02, 1.549 G with the shared engine, 1.540 G with its bounded bookkeeping compiled out (adopted); cycles in three alternating rounds 4.78 / 4.62, 4.36 / 4.54, 4.20 / 4.25 G (master / adopted), within noise.
 
@@ -234,3 +236,4 @@ Search aliases (SUP24, grab --find): 0-1 BFS, 0-c BFS, single-source shortest pa
 - 2026-11-15: /finish GR02: `dijkstra` runs the engine's unbounded form, compiling out the radius bookkeeping (counter A/B); `findNegativeCycle` runs on every graph; two 0-1 BFS deque-order and two Voronoi stale-label adversaries, the `finite-past`, `relax-to-past` and `zero-one-smaller` probes and an equal-value `relax` check added; the benchmark gained an adversarial complete graph; user decisions recorded (tie parents and cycle start unspecified, the `relax` flag kept, the smallest-center Voronoi rule).
 - 2026-11-27: GR02 limits recheck (experiment none): the ownership boundaries moved from Limits and Handoffs to Contracts (Scope), leaving no open limit; no code or test change.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and Lite forms; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: `<<` unconstrained; full suite passed on g++ and g++-14, stress passed, with the coverage run.

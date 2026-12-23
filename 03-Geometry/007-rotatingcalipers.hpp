@@ -7,9 +7,7 @@
 struct ConvexDiameter {
     int first = -1, second = -1;
     lll squared = 0;
-    template<typename W = lll>
-    friend ostream &operator<<(ostream &os, const ConvexDiameter &d) requires requires(W v) { os << v; } {
-        return os << d.first << ' ' << d.second << ' ' << W(d.squared);}
+    friend ostream &operator<<(ostream &os, const ConvexDiameter &d) { return os << d.first << ' ' << d.second << ' ' << d.squared; }
     template<typename O> friend void debugView(const ConvexDiameter &d, O &out) {
         out("first", d.first); out("second", d.second); out("squared", d.squared);}
 };

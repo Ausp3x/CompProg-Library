@@ -8,8 +8,8 @@ struct DioSolution {
     // dimension = -1 for no solution, 1 for the line (x, y) + t * (dx, dy), 2 for every integer point
     int dimension = -1;
     lll x = 0, y = 0, dx = 0, dy = 0, g = 0;
-    template<typename W = lll> friend ostream &operator<<(ostream &os, const DioSolution &s) requires requires(W v) { os << v; } {
-        return os << s.dimension << ' ' << W(s.x) << ' ' << W(s.y) << ' ' << W(s.dx) << ' ' << W(s.dy) << ' ' << W(s.g);}
+    friend ostream &operator<<(ostream &os, const DioSolution &s) {
+        return os << s.dimension << ' ' << s.x << ' ' << s.y << ' ' << s.dx << ' ' << s.dy << ' ' << s.g;}
     template<typename O> friend void debugView(const DioSolution &s, O &out) {
         out("dimension", s.dimension); out("x", s.x); out("y", s.y); out("dx", s.dx); out("dy", s.dy); out("g", s.g);}
 };
@@ -32,9 +32,8 @@ struct DioBox {
     DioSolution solution;
     lll l = 0, r = 0;
     ulll count = 0;
-    template<typename S = DioSolution, typename W = lll, typename U = ulll>
-    friend ostream &operator<<(ostream &os, const DioBox &b) requires requires(S s, W v, U c) { os << s << v << c; } {
-        return os << S(b.solution) << ' ' << W(b.l) << ' ' << W(b.r) << ' ' << U(b.count);}
+    friend ostream &operator<<(ostream &os, const DioBox &b) {
+        return os << b.solution << ' ' << b.l << ' ' << b.r << ' ' << b.count;}
     template<typename O> friend void debugView(const DioBox &b, O &out) {
         out("solution", b.solution); out("l", b.l); out("r", b.r); out("count", b.count);}
 };

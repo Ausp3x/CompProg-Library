@@ -16,8 +16,8 @@ struct Barycentric2 {
     array<long double, 3> approx() const {
         long double q = static_cast<long double>(d);
         return {static_cast<long double>(w[0]) / q, static_cast<long double>(w[1]) / q, static_cast<long double>(w[2]) / q};}
-    template<typename W = lll> friend ostream &operator<<(ostream &os, const Barycentric2 &x) requires requires(W v) { os << v; } {
-        return os << W(x.w[0]) << ' ' << W(x.w[1]) << ' ' << W(x.w[2]) << ' ' << W(x.d);}
+    friend ostream &operator<<(ostream &os, const Barycentric2 &x) {
+        return os << x.w[0] << ' ' << x.w[1] << ' ' << x.w[2] << ' ' << x.d;}
     template<typename O> friend void debugView(const Barycentric2 &x, O &out) { out("w", x.w); out("d", x.d); }
 };
 

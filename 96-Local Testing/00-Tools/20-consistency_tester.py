@@ -26,6 +26,10 @@ no date, package id or file name in a comment -> test_names;
 statement or on two tagged lines, an item without a note, a statement and a name the header does not hold -> test_internals; a Lite form's
 tags against the items of its header's document that name a `...Lite` declaration, the others left to the header -> test_internals_lite;
 a header outside CONVERTED under `--braces` keeps the cap and is not held to the shapes -> test_unconverted;
+a module (`#`, 04-python.md): the shapes, tag and Internals of a header, with a comment mark inside a string literal, a decorator and a nested
+function; docstrings of a module, class and function, a trailing note, a comment in a body, a sentence, a data line naming another name, a
+namespace closer, an unknown reference and 121 characters rejected; `--braces` holds none of it to a module outside CONVERTED -> test_module;
+01-template.hpp: its motto line alone, any other comment rejected, a well-formed complexity line included -> test_template;
 access labels: a clean struct with helpers, friend declarations, defaults `= {}`, a requires-clause and a nested struct with its own `protected:`;
 `public:`, `private:`, a second `protected:`, no blank line or two before it, another indentation, a field, a constant, an alias, a nested type, a
 constructor, a destructor, an operator, a conversion, a protocol name, a hidden friend `debugView` or operator defined under it -> test_access;
@@ -299,6 +303,76 @@ class Comments(unittest.TestCase):
         self.path.write_text(FIXTURE.replace(' // guard', ''))
         r = subprocess.run([sys.executable, str(VALIDATOR), '--comments', str(self.path)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, 'a header without tags needs no section: ' + r.stdout)
+
+    MODULE = '''import math
+
+# T: O(log(n)); M: O(1)
+# D: n >= 1; R: floor(log2(n))
+def lg(n):
+    s = '# no comment'
+    def half(x):
+        return x // 2
+    return n.bit_length() - 1 + 0 * len(s)  # guard
+
+# T: as lg; M: O(1)
+@staticmethod
+def lg2(n): return lg(n)
+
+# TABLE = the squares below 10
+TABLE = {i: i * i for i in range(4)}
+
+class Box:
+    # n = the size
+    n = 0
+'''
+    MODULE_DOC = '# fx\n\n## Contracts\n\n### Internals\n\n- `def lg`:\n  - Guard, `return n.bit_length() - 1`: kept for the tester.\n'
+
+    def module(self, text, flag='--comments'):
+        path = Path(self.dir.name) / '08-Python/fx.py'
+        (path.parent / 'Docs').mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        (path.parent / 'Docs/fx.md').write_text(self.MODULE_DOC)
+        r = subprocess.run([sys.executable, str(VALIDATOR), flag, str(path)], capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_module(self):
+        self.assertEqual(self.module(self.MODULE)[0], 0, self.module(self.MODULE)[1])
+        for old, new, message in (
+                ('import math\n', '"""Logarithms."""\nimport math\n', 'a docstring'),
+                ("    s = '# no comment'", "    \'\'\'The logarithm.\'\'\'\n    s = ''", 'a docstring'),
+                ('class Box:\n', 'class Box:\n    "A box."\n', 'a docstring'),
+                ('return x // 2', 'return x // 2  # half of x', 'only trailing comment is `# guard`'),
+                ('        return x // 2', '        # R: x / 2\n        return x // 2', 'a function body or an open bracket holds no comment'),
+                ('0 * len(s)  # guard\n', '0 * len(s)  # guard\n    # BOX = the thing\nBOX = 2\n', 'a function body or an open bracket holds no comment'),
+                ('TABLE = {i: i * i for i in range(4)}', 'TABLE = [\n    # R: one\n    1, 2]', 'a function body or an open bracket holds no comment'),
+                ('for i in range(4)}\n', 'for i in range(4)}\n"The table."\n', 'a string as a statement'),
+                ('        return x // 2', '        x += 1\n        "Halve."\n        return x // 2', 'a string as a statement'),
+                ('range(4)}', 'range(4)}' + ' | {}' * 25, 'max 135'),
+                ('range(4)}', 'range(4)} | dict(\n    a=1,' + ' b=2' + ' + 2' * 32 + ')', 'max 135'),
+                ('; R: floor(log2(n))', '; the binary logarithm', 'a contract line is'),
+                ('# TABLE = the squares', '# the squares', 'neither a complexity line'),
+                ('# TABLE = ', '# TABLES = ', 'does not declare `TABLES`'),
+                ('    n = 0\n', '    n = 0  # namespace x\n', 'only trailing comment'),
+                ('T: as lg;', 'T: as lgg;', 'names no declaration whose complexity line in this module holds T'),
+                ('# n = the size', '# n = the size' + ' and more' * 13, 'characters (max 120)'),
+                ('T: O(log(n));', 'T: O(log n);', 'Complexity comment')):
+            self.assertEqual(self.MODULE.count(old), 1, old)
+            code, out = self.module(self.MODULE.replace(old, new))
+            self.assertEqual((code, len(out.strip().split('\n'))), (1, 1), f'{new!r}: {out}')
+            self.assertIn(message, out, new)
+        code, out = self.module(self.MODULE.replace('  # guard', ''))
+        self.assertEqual(code, 1); self.assertIn('is on no line of', out)
+        self.assertEqual(self.module('"""A module."""\nx = 1  # one\n', '--braces')[0], 0, 'a module outside CONVERTED')
+        self.assertIn('Python beyond 3.10', self.module('type P = int\n')[1])
+
+    def test_template(self):
+        path, motto = Path(self.dir.name) / '01-Core/01-template.hpp', '#pragma once\n\n// 知彼知己，百战不殆\nusing lng = long long;\n'
+        path.parent.mkdir(exist_ok=True)
+        for text, code in ((motto, 0), (motto + '// T: O(1); M: O(1)\ninline int f() { return 0; }\n', 1), (motto + 'inline int g = 0; // guard\n', 1)):
+            path.write_text(text)
+            r = subprocess.run([sys.executable, str(VALIDATOR), '--comments', str(path)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+            self.assertEqual('no comment but its motto line' in r.stdout, bool(code), r.stdout)
 
     def test_unconverted(self):
         old = '#pragma once\n// Returns zero, as measured on 2026-12-04.\n' + ''.join(f'inline int f{i}() {{ return 0; }}\n' for i in range(40))

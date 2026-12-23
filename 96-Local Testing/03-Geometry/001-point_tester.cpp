@@ -1445,12 +1445,18 @@ namespace {
         printCase(AngleRange<lng>({1, 0}, {0, 1}), "1 0 0 1", "l={x=1 y=0} r={x=0 y=1}");
         printCase(AngleRange<lng>({1, 0}, {0, 1}) & AngleRange<lng>({-1, 0}, {0, -1}), "1 0 1 0", "l={x=1 y=0} r={x=1 y=0}");
         printCase(AngleRange<int8_t>({-128, 1}, {0, -1}), "-128 1 0 -1", "l={x=-128 y=1} r={x=0 y=-1}");
+        lll low = std::numeric_limits<lll>::min(), high = std::numeric_limits<lll>::max();
+        string lowest = "-170141183460469231731687303715884105728", highest = "170141183460469231731687303715884105727";
+        printCase(Point2<lll>{low, high}, lowest + " " + highest, "x=" + lowest + " y=" + highest);
+        printCase(Point3<lll>{-7, 0, high}, "-7 0 " + highest, "x=-7 y=0 z=" + highest);
+        printCase(Angle<lll>(Point2<lll>{0, high}, -1), "0 " + highest + " -1", "v={x=0 y=" + highest + "} t=-1");
+        printCase(AngleRange<lll>({1, 0}, {0, 1}), "1 0 0 1", "l={x=1 y=0} r={x=0 y=1}");
         for (auto [x, shown] : {pair{AngleRangeApprox(), "8 8"}, {AngleRangeApprox(0, 1), "0 1"}, {AngleRangeApprox(0, 1) & AngleRangeApprox(2, 3), "-1 -1"}}) {
             std::ostringstream os; os << x; ViewText o; debugView(x, o);
             checkEqual(os.str(), string(shown), "AngleRangeApprox operator<<"); checkEqual(o.text, "l=" + string(shown).replace(string(shown).find(' '), 1, " r="), "AngleRangeApprox debugView");}
-        static_assert(Writable<AngleRangeApprox> && Writable<Angle<lng>> && Writable<AngleRange<int8_t>> && !Writable<Angle<lll>> && !Writable<AngleRange<lll>>);
+        static_assert(Writable<AngleRangeApprox> && Writable<Angle<lng>> && Writable<AngleRange<int8_t>> && Writable<Angle<lll>> && Writable<AngleRange<lll>>);
         static_assert(!Writable<PLite<lng>> && !Writable<P3Lite<lng>> && !Writable<AngleLite<lng>> && !Writable<AngleRangeLite<lng>>);
-        std::cout << "PASS operator<< and debugView literal text of Point2/Point3/Angle/AngleRange: negative, int8_t as numbers, double, 3D, zero, default turn, whole and empty arcs, nested hooks, the Lite types' debugView alike\n";}
+        std::cout << "PASS operator<< and debugView literal text of Point2/Point3/Angle/AngleRange: negative, int8_t as numbers, lll extremes, double, 3D, zero, default turn, whole and empty arcs, nested hooks, the Lite types' debugView alike\n";}
 
     template<typename T> void clockwiseCase(Point2<T> a) {
         context = "rotateCW a=" + show(a.template cast<long double>());
@@ -1541,7 +1547,7 @@ static_assert(std::is_same_v<decltype(normalApprox(Point2<int>{})), dpoint> && s
 static_assert(Angle<int>(Point2<int>{0, -1}).t90().t90().t90().t90().t == 1 && Angle<int>(Point2<int>{-1, 0}).t180().t180().t == 1);
 static_assert(Angle<int>(Point2<int>{1, 0}) < Angle<int>(Point2<int>{0, 1}) && !(Angle<int>(Point2<int>{2, 0}) < Angle<int>(Point2<int>{1, 0})));
 static_assert(tetraVolume6(Point3<int>{}, Point3<int>{1, 0, 0}, Point3<int>{0, 1, 0}, Point3<int>{0, 0, 1}) == 1);
-static_assert(!Writable<Point2<lll>> && !Readable<Point2<lll>> && !Writable<Point3<lll>> && !Readable<Point3<lll>>);
+static_assert(Writable<Point2<lll>> && !Readable<Point2<lll>> && Writable<Point3<lll>> && !Readable<Point3<lll>>);
 static_assert(!Writable<Point2<__float128>> && !Readable<Point2<__float128>>);
 static_assert(Writable<Point2<lng>> && Readable<Point2<lng>> && Writable<Point2<int>> && Readable<Point2<int>> && Writable<dpoint> && Readable<dpoint>);
 static_assert(Writable<Point2<int8_t>> && Readable<Point2<int8_t>> && Writable<Point3<lng>> && Readable<Point3<lng>> && Writable<Point3<long double>> && Readable<Point3<long double>>);

@@ -100,6 +100,7 @@ protected:
         return sub61Lite(x, y);}
 };
 
+inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
 // S: O(1); U: O(log(n + 1)) expected; Q: O(log(n + 1)) expected, O(log(n + 1)^2) expected for lcp; M: O(m)
 // D: m = the nodes ever made, hashes modulo 2^61 - 1, base in [257, 2^61 - 1), a tree is its root, 0 if empty
 struct SequenceHashLite {
@@ -109,7 +110,7 @@ struct SequenceHashLite {
     // t[0] = the empty tree, its pri the state of the priorities
     vector<Node> t;
 
-    explicit SequenceHashLite(ulng b = 2054820241022868036, ulng seed = 1)
+    explicit SequenceHashLite(ulng b = 2054820241022868036, ulng seed = rndLite)
         : base(b), t(1, Node{HashMonoidLite::e(), HashMonoidLite::e(), seed, 0, 0, 0, false}) {}
     // R: the value of the string of the one symbol x
     S leaf(uint x) const { return {ulng(x) + 1, ulng(x) + 1, base}; }
@@ -126,8 +127,7 @@ struct SequenceHashLite {
         push(b); t[b].l = merge(a, t[b].l); pull(b); return b;}
     void insert(int &v, int i, const S &x) {
         auto [a, b] = split(v, i);
-        t[0].pri = t[0].pri * 6364136223846793005 + 1442695040888963407;
-        t.push_back({x, x, t[0].pri, 1, 0, 0, false});
+        t[0].pri = t[0].pri * 6364136223846793005 + 1442695040888963407; t.push_back({x, x, t[0].pri, 1, 0, 0, false});
         v = merge(merge(a, int(t.size()) - 1), b);}
     void erase(int &v, int i) { auto [a, b] = split(v, i); v = merge(a, split(b, 1).second); }
     void set(int &v, int i, const S &x) { range(v, i, i + 1, [&](int u) { if (u) { t[u].val = t[u].sum = x; } }); } // guard

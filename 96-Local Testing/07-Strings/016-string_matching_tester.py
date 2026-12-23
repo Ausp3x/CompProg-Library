@@ -15,7 +15,8 @@ cases (symbols equal modulo 2^61 - 1), and unary hit/miss, period-3 and
 random binary texts of length 100000/1000000 with patterns of length
 2000/20000 against kmpOccurrences (the unary hit is quadratic for Boyer-Moore
 without the Galil rule; verified Rabin-Karp only where hits * m <= 1e8). Builds use -Wall -Wextra -Wshadow -Wconversion
--Werror. Full/stress add ASan/UBSan (the checked _GLIBCXX_DEBUG build runs
+-Werror
+(-Wshadow is suppressed only around 06-Miscellaneous/002-customhash.hpp). Full/stress add ASan/UBSan (the checked _GLIBCXX_DEBUG build runs
 stress at full-mode sizes); checked builds run five precondition probes.
 The Lite forms run through the same checks as the operations they copy.
 """

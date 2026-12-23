@@ -1,7 +1,3 @@
-#include "../../01-Core/01-template.hpp"
-// A stream << for lll, declared before the geometry header, makes RationalPoint2 and LinearIntersection2 writable; the polygon
-// tester checks the other branch, where neither is.
-ostream &operator<<(ostream &os, lll n);
 #include "../../03-Geometry/002-line_segment.hpp"
 #include "../../03-Geometry/002-line_segment_lite.hpp"
 
@@ -592,4 +588,3 @@ int main(int argc, char **argv) {
     catch (const std::exception &e) {
         std::cerr << "FAIL line_segment seed=" << seed << " mode=" << mode << " " << e.what() << '\n';
         return 1;}}
-ostream &operator<<(ostream &os, lll n) { return os << show(n); }

@@ -28,7 +28,7 @@ Time: their Lemma 6 shows that a round removes at least `49/256` of the live ite
 
 ### Lite Forms
 
-`055-fractional_programming_lite.hpp` (`03-cpp.md`, Lite Forms) holds one form, `zeroOneFractionalSelectLite` with its result `FractionalSelectionLite`, since `grab` prints `zeroOneFractionalSelect` with `CustomHash` in more than 88 lines. It is the full function, the 8 leading Dinkelbach tests and the domain check included, with the pivots drawn from `std::mt19937_64 rng(seed)` in place of `CustomHash::splitMix64`; its `seed` defaults to 1, so its running time repeats from run to run, while the full function's default seed changes. Its `T` is any integer type of at most 64 bits (`int`, `lng`, ...), deduced from the two vectors; sums and differences are taken in `lng` and `lll`. Domain, results and bounds are those of the full function. `dinkelbach` and `ratioKnapsack` print in at most 88 lines and need no form.
+`055-fractional_programming_lite.hpp` (`03-cpp.md`, Lite Forms) holds one form, `zeroOneFractionalSelectLite` with its result `FractionalSelectionLite`, since `grab` prints `zeroOneFractionalSelect` with `CustomHash` in more than 88 lines. It is the full function, the 8 leading Dinkelbach tests and the domain check included, with the pivots drawn from `std::mt19937_64 rng(seed)` in place of `CustomHash::splitMix64`; its `seed` defaults to `rndLite`, the clock once per process, as the full function's default changes from run to run; pass a seed for a reproducible run. Its `T` is any integer type of at most 64 bits (`int`, `lng`, ...), deduced from the two vectors; sums and differences are taken in `lng` and `lll`. Domain, results and bounds are those of the full function. `dinkelbach` and `ratioKnapsack` print in at most 88 lines and need no form.
 
 ### ratioKnapsack
 
@@ -45,7 +45,7 @@ Maximum `sum a / sum b` over subsets with `sum b >= W` (USACO 2018 Open Gold "Ta
   - Guard, `int n = int(min(a.size(), b.size()));`: the domain check reads both vectors before it can reject unequal sizes; the shorter one keeps it in bounds.
   - Guard, `int need = ok ? k : 0;`: with assertions off, no item is asked for outside the domain, so no index leaves the vectors and the result is `den = 0`.
   - Guard, `for (int step = 0; step < 8 && 0 < need && need < n; ++step) { test(lo); }`: time only (zeroOneFractionalSelect, Method; the counts tried stand under Benchmarks). The rounds after it find the optimum alone.
-- `FractionalSelectionLite zeroOneFractionalSelectLite(const vector<T> &a, const vector<T> &b, int k, ulng seed = 1)`: the same three lines.
+- `FractionalSelectionLite zeroOneFractionalSelectLite(const vector<T> &a, const vector<T> &b, int k, ulng seed = rndLite)`: the same three lines.
   - Guard, `int n = int(min(a.size(), b.size()));`: as in the full function.
   - Guard, `int need = ok ? k : 0;`: as in the full function.
   - Guard, `for (int step = 0; step < 8 && 0 < need && need < n; ++step) { test(lo); }`: as in the full function.
@@ -95,21 +95,23 @@ The final checks, `07-checks.py` on the headers the second audit changed, ran on
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 5 names measured, 1 over 88 lines, with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
+SUP35, last part (2026-12-23): `zeroOneFractionalSelectLite`: its default seed is drawn from the clock once per process (`rndLite`; user decision 2026-12-23). In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=1059MB`) and g++-14 (`1063MB`) and in one stress round (`674MB`), with extraction and the coverage run below.
+
 Coverage run (2026-12-23, header blob `f75d5ec89798`; `05-testing.md`, Coverage), the stage `055-fractional_programming coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/06-Miscellaneous/055-fractional_programming_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 99 lines with a counter in 2 builds, 2 never executed; Lite form: 63 lines with a counter in 2 builds, 1 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 99 lines with a counter in 2 builds, 2 never executed; no function body without a counter; Lite: 63 lines, 1 never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/06-Miscellaneous/055-fractional_programming_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 68 branches, 19 with an outcome never taken; Lite form: 46 branches, 8 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 68 branches, 19 with an outcome never taken; Lite: 46 branches, 8 with an outcome never taken
 ```
 
-Coverage run (2026-12-23, lite blob `1954efcc089e`), the same stage, for `055-fractional_programming_lite.hpp`.
+Coverage run (2026-12-23, lite blob `7e8f6626ee25`), the same stage, for `055-fractional_programming_lite.hpp`.
 
-- Lines never executed: `assert(ok);`, 41 and 102 of the header and 26 of the Lite form, whose text gcov counts on the failure path alone.
-- Branch outcomes never taken: header, the failure paths of the assertions on lines 9, 41 and 102, the terms of `ok` on lines 39, 40, 100 and 101, and the guards of Internals on lines 14, 42 and 103; Lite form, the same on lines 24 to 27. Each needs an input outside the domain, or an oracle that breaks its contract, with assertions off.
+- Lines never executed: `assert(ok);`, 41 and 102 of the header and 27 of the Lite form, whose text gcov counts on the failure path alone.
+- Branch outcomes never taken: header, the failure paths of the assertions on lines 9, 41 and 102, the terms of `ok` on lines 39, 40, 100 and 101, and the guards of Internals on lines 14, 42 and 103; Lite form, the same on lines 25 to 28. Each needs an input outside the domain, or an oracle that breaks its contract, with assertions off.
 
 Earlier runs:
 
@@ -173,3 +175,4 @@ Search aliases (SUP24, grab --find): 分数规划, 01分数规划, 最优比率,
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
 - 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP35, last part: the Lite form's default seed random; full suite passed on g++ and g++-14, stress passed, with the coverage run.

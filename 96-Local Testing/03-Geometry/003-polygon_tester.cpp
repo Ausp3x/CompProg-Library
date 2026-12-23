@@ -157,23 +157,15 @@ template<typename I, typename Polygon> void verifyCells(const Polygon &p, const 
             point a{lng(rng() % (bound + 5)) - 2, lng(rng() % (bound + 5)) - 2}, b{lng(rng() % (bound + 5)) - 2, lng(rng() % (bound + 5)) - 2};
             if (a != b) { verifyCut<I>(p, cells, a, b); verifyCut<I>(p, cells, b, a); }}
         verifyCut<I>(p, cells, {0, 1}, {1, 1}); verifyCut<I>(p, cells, {1, 0}, {1, 1});}}
-// Printing: with no stream << for lll, the lll-backed types are not writable.
+// Printing: the lll-backed types through the << of the template.
 template<typename X> concept Writable = requires(ostream &os, const X &x) { os << x; };
 static_assert(Writable<WindingResult> && Writable<PolygonMoments<double>> && Writable<PolygonMoments<float>> && Writable<Linear2>);
-static_assert(!Writable<PolygonMoments<int>> && !Writable<PolygonMoments<lng>> && !Writable<RationalPoint2> && !Writable<LinearIntersection2>);
-string decimal(lll n) {
-    if (!n) { return "0"; }
-    bool neg = n < 0; ulll u = neg ? ulll(0) - ulll(n) : ulll(n); string s;
-    for (; u; u /= 10) { s += char('0' + int(u % 10)); }
-    if (neg) { s += '-'; }
-    reverse(s.begin(), s.end()); return s;}
-// The debugView protocol: out(name, value) appends name=value; lll through decimal.
+static_assert(Writable<PolygonMoments<int>> && Writable<PolygonMoments<lng>> && Writable<RationalPoint2> && Writable<LinearIntersection2>);
+// The debugView protocol: out(name, value) appends name=value.
 struct Out {
     std::ostringstream text;
     template<typename V> void operator()(const char *name, const V &v) {
-        text << name << '=';
-        if constexpr (std::is_same_v<V, lll>) { text << decimal(v); } else { text << v; }
-        text << ';';}
+        text << name << '=' << v << ';';}
 };
 template<typename X> string printed(const X &x) { std::ostringstream os; os << x; return os.str(); }
 template<typename X> string viewed(const X &x) { Out out; debugView(x, out); return out.text.str(); }
@@ -184,6 +176,7 @@ void printing() {
     require(viewed(PolygonMoments<double>{}) == "area2=0;x6=0;y6=0;" && viewed(f) == "area2=1.5;x6=-2.25;y6=0;", "floating moments hook");
     const lng c = 1000000000;
     auto m = polygonMoments(vector<point>{{0, 0}, {c, 0}, {0, c}});
+    require(printed(PolygonMoments<lng>{}) == "0 0 0" && printed(m) == "1000000000000000000 1000000000000000000000000000 1000000000000000000000000000", "lll moments <<");
     require(viewed(PolygonMoments<lng>{}) == "area2=0;x6=0;y6=0;", "default lll moments hook");
     require(viewed(m) == "area2=1000000000000000000;x6=1000000000000000000000000000;y6=1000000000000000000000000000;", "lll moments hook beyond 64 bits");
     WindingResult w = polygonWinding(vector<point>{{0, 0}, {0, 2}, {2, 2}, {2, 0}, {0, 0}, {0, 2}, {2, 2}, {2, 0}}, point{1, 1});

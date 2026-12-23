@@ -1,6 +1,3 @@
-#include "../../01-Core/01-template.hpp"
-// A stream << for lll, declared before the header, makes the records with lll fields writable (Docs/005-shortest_path.md, Printing).
-ostream &operator<<(ostream &os, lll n);
 #include "../../04-Graphs/005-shortest_path.hpp"
 #include "../../04-Graphs/005-shortest_path_lite.hpp"
 #include "../00-print.hpp"
@@ -22,7 +19,6 @@ string decimal(lll x) {
     string s;
     while (x) { s.push_back(char('0' + x % 10)); x /= 10; }
     if (negative) { s.push_back('-'); } reverse(s.begin(), s.end()); return s;}
-ostream &operator<<(ostream &os, lll n) { return os << decimal(n); }
 void require(bool ok, const string &message) {
     ++checks;
     if (!ok) {

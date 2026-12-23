@@ -18,7 +18,7 @@ template<typename T> struct PolygonMoments {
     PolygonMoments &operator+=(const PolygonMoments &m) {
         area2 += m.area2; x6 += m.x6; y6 += m.y6;
         return *this;}
-    friend ostream &operator<<(ostream &os, const PolygonMoments &m) requires requires(W v) { os << v; } {
+    friend ostream &operator<<(ostream &os, const PolygonMoments &m) {
         return os << m.area2 << ' ' << m.x6 << ' ' << m.y6;}
     template<typename O> friend void debugView(const PolygonMoments &m, O &out) {
         out("area2", m.area2); out("x6", m.x6); out("y6", m.y6);}

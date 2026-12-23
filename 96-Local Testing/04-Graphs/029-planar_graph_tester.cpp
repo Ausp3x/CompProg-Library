@@ -1,12 +1,5 @@
 #include "../../01-Core/01-template.hpp"
 
-// 01-template.hpp gives lll no stream << yet, so PlanarCut prints only where one exists (03-cpp.md, Printing).
-inline ostream &operator<<(ostream &os, lll x) {
-    string s; bool neg = x < 0; ulll u = neg ? -ulll(x) : ulll(x);
-    do { s += char('0' + int(u % 10)); u /= 10; } while (u);
-    if (neg) { s += '-'; }
-    return os << string(s.rbegin(), s.rend());}
-
 #include "../00-print.hpp"
 #include "../../04-Graphs/029-planar_graph.hpp"
 #include "../../04-Graphs/029-planar_graph_lite.hpp"

@@ -184,7 +184,7 @@ def survey(root=ROOT, lite=False, shapes=False):
     files = sorted(base)
     needs = lite_needs(root, set(files)) if lite else {}
     todo = lambda f: done is not None and f not in done
-    counts = shape_counts(root, [f for f in files if todo(f) and f.endswith('.hpp')]) if shapes else {}
+    counts = shape_counts(root, [f for f in files if todo(f)]) if shapes else {}
     out = []
     for f in files:
         work = ([f'convert ({counts[f]} findings)' if f in counts else 'convert'] if todo(f) else []) + \
@@ -214,7 +214,7 @@ def brief(pid, root=ROOT):
         return [f'Migration work: no package {pid}' if pid else 'Migration work: no ready package'], '', lambda line: True
     every = [(f, w) for f, w, who, _ in survey(root)[0] if who == pid or touches(pkg, f)]
     mine = [(f, w) for f, w in every if w]
-    counts = shape_counts(root, [f for f, w in mine if 'convert' in w and f.endswith('.hpp')])
+    counts = shape_counts(root, [f for f, w in mine if 'convert' in w])
     head = f'Migration work of {pid} (08-migration.py; 03-cpp.md, Comments, Conversion and Lite Forms), done in /package step 4:'
     lib = lambda t: re.match(r'0[2-8]-', t)
     lite = any(lib(f) for f, _ in every) or pkg.get('status') != 'verified' and any(

@@ -1,6 +1,3 @@
-#include "../../01-Core/01-template.hpp"
-// A stream << for lll, declared before the header, makes ConvexDiameter writable (03-Geometry/Docs/002-line_segment.md).
-ostream &operator<<(ostream &os, lll n);
 #include "../../03-Geometry/007-rotatingcalipers.hpp"
 #include "../../03-Geometry/004-convexhull.hpp"
 #include "../00-print.hpp"
@@ -252,17 +249,11 @@ void verifyFarthest(const vector<point> &cloud) {
     for (auto [i, j, d] : {farthestPairLite(lite(cloud)), farthestPairNaiveLite(lite(cloud))}) {
         require(i == want.first && j == want.second && d == want.squared, "farthestPairLite and farthestPairNaiveLite over original indices");}}
 
-// Printing (05-testing.md, Coverage): `<<` text and the hooks through ViewRecorder, whose lll fields (no stream << yet)
-// a derived recorder writes in decimal, and a Lite point (no stream <<) as its coordinates.
-string decimal(lll v) {
-    if (v < 0) { return "-" + decimal(-v); }
-    string t;
-    do { t += char('0' + int(v % 10)); v /= 10; } while (v);
-    return {t.rbegin(), t.rend()};}
+// Printing (05-testing.md, Coverage): `<<` text and the hooks through ViewRecorder, a Lite point (no stream <<)
+// by a derived recorder as its coordinates.
 struct WideRecorder : ViewRecorder {
     template<class T> static void put(std::ostream &os, const T &v) {
-        if constexpr (std::is_same_v<T, lll>) { os << decimal(v); }
-        else if constexpr (requires { v.begin(); }) {
+        if constexpr (requires { v.begin(); }) {
             os << '{'; int i = 0;
             for (const auto &x : v) { os << (i++ ? ", " : ""); put(os, x); }
             os << '}';}
@@ -271,7 +262,6 @@ struct WideRecorder : ViewRecorder {
     template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
 };
 template<class T> string viewWide(const T &x) { WideRecorder r; debugView(x, r); return r.text.str(); }
-ostream &operator<<(ostream &os, lll n) { return os << decimal(n); }
 template<class T> concept Writable = requires(std::ostream &os, const T &x) { os << x; };
 static_assert(Writable<ConvexDiameter> && Writable<ConvexWidthApprox> && Writable<CaliperBoxApprox> && Writable<ConvexCalipers>);
 void printing() {
