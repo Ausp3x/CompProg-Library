@@ -2,21 +2,24 @@
 """Checks for 96-Local Testing/09-overview.py, the Overview tables, and _00_layout.py, the layout rules and the block check.
 
 Every mode runs every test. Oracles: hand-written headers, rows and documents with the tables, bounds, line numbers and messages the
-rules of 03-cpp.md (Style, Comments) and 02-structure.md (Overview, Reference Part) name, and one fixture library on which the tool
+rules of 03-cpp.md (Style, Comments) and 02-structure.md (Overview, The Rest of the Document) name, and one fixture library on which the tool
 runs as a session runs it, its document then broken one rule at a time.
 
 Feature map:
 bounds: products, powers, logarithms with a number added, nested functions, cases, own output read again -> test_formula;
-cells there and back, code, links, symbols, bounds -> test_cells; labels in Title Case -> test_title;
-plain text to rows and back -> test_plain_text; results in one column -> test_align; result types and field types -> test_types;
+cells there and back, code, links, symbols, bounds -> test_cells; labels in Title Case -> test_title; the groups of rows -> test_groups;
+plain text to rows and back -> test_plain_text; a message in place of a traceback -> test_wrong_input; results in one column -> test_align; result types and field types -> test_types;
 public names of a detail namespace, base types there -> test_exported; copy lists of the presets' own header -> test_presets; a public function with a helper's
-name -> test_trimmed; the time of a type's calls -> test_costs;
+name -> test_trimmed; the time of a type's calls -> test_costs; calls of a PBDS tree, one method in two structs -> test_native;
+what a stamp covers -> test_seen;
+the sentence for one piece, the list for more -> test_copy_section;
 the sentences above the Lite table -> test_lines_note;
-parser: namespaces, bodies on one line, braces in declarations, #if blocks, labels, access, bounds -> test_parse;
+the pieces of a header with their lines -> test_pieces; parser: namespaces, bodies on one line, braces in declarations, #if blocks, labels, access, bounds -> test_parse;
 layout rules, one broken header per message -> test_layout; the block check, moves accepted and every change refused -> test_moved;
 fixture library, written, read back, renumbered after an edit without libclang, checked with the compiler, each broken rule found, a
 stale row found and confirmed, a wrong result, a wrong name and a missing piece found -> test_fixture (SKIP without libclang);
-the reference part, one broken document per rule -> test_reference; nothing lost -> test_lost; the one-pass test -> test_read.
+the reference part, one broken document per rule -> test_reference; nothing lost -> test_lost; the one-pass test -> test_fixture, its changed
+items -> test_changed_parts.
 The real tree: 20-consistency_tester.py (test_layout_pending, test_run).
 """
 import argparse
@@ -30,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -127,6 +131,49 @@ struct Best {
 template<typename H = Hull<>>
 Best best(const H &h) { return {int(h.lines.size())}; }
 '''
+PAIR = '''#pragma once
+
+#include "../01-Core/01-template.hpp"
+#include "001-box.hpp"
+
+// T: O(n); M: O(1)
+// R: the smallest and twice the greatest value, 0 without values
+inline pair<int, int> ends(const vector<int> &a) { return {least(a).value_or(0), a.empty() ? 0 : twiceGreatest(a)}; }
+
+// T: O(1); M: O(1)
+inline int three() { return 3; }
+'''
+PAIR_TEXT = '''## Overview
+
+It finds the two ends of a list.
+
+### How to Use It
+
+```cpp
+// Find both ends.
+vector<int> a = {3, 1, 2};
+ends(a); // = (1, 6)
+three(); // = 3
+```
+
+### Functions
+
+**Symbols:** *n* is the number of values.
+
+:::functions
+ends(a)
+- The smallest number and twice the greatest
+
+three()
+- The number 3
+:::
+
+### Copying by Hand
+
+:::copy
+:::
+'''
+HELPED = '    return *min_element(a.begin(), a.end());}', '    return box_detail::twice(*min_element(a.begin(), a.end())) / 2;}'
 INDEX = '''# 02 Data Structures — Inventory
 
 | Header | Tier | Operations | Status |
@@ -442,6 +489,54 @@ struct Real : shared_detail::Base {
                 self.assertEqual(('h', 'power') in O.trimmed(name, 'h', pieces, ''), kept, name)
         with mock.patch.object(O, 'pasted', lambda ps: '#include\n' + '\n'.join(texts[q] for _, q in ps)), mock.patch.object(O, 'copy_error', lambda *a: 'error'):
             self.assertEqual(len(O.trimmed('typed', 'h', pieces, '')), 3, 'the compiler decides last')
+
+    def test_copy_section(self):
+        """One piece gets a sentence; several structs that need nothing share a row that names each of them."""
+        head = L.Header('#pragma once\n\nstruct A {\n    int x;\n};\n\nstruct B {\n    int y;\n};\n')
+        doc = types.SimpleNamespace(src=types.SimpleNamespace(rel='02-X/001-a.hpp', head=head, lite=None))
+        one = O.copy_section(doc, [('This File', [(['A'], '', [('', ['A'])])])])
+        self.assertTrue(one.endswith('Then paste all of `A`, lines 3–5 of `02-X/001-a.hpp`.'), one)
+        two = O.copy_section(doc, [('This File', [(['A', 'B'], '', [('', ['A', 'B'])])])])
+        self.assertIn('<li><code>A</code> <span class="more">3–5</span> or <code>B</code> <span class="more">7–9</span></li>', two)
+
+    def test_wrong_input(self):
+        """A row without a call or a goal, a symbol without its new name, and a file that does not exist give a message."""
+        for text, kind, part in (('- x', 'functions', 'has no call: x'), ('= f(a)', 'which', 'has no goal: f(a)'), ('Do it', 'which', 'has no call: Do it')):
+            with self.assertRaisesRegex(O.Problem, re.escape(part)):
+                O.rows_of(text, kind)
+        for args in (['text', 'none.md'], ['write', 'none.md'], ['new', 'none.hpp'], ['check', 'none.md'], ['read', 'next', 'none']):
+            out = io.StringIO()
+            with contextlib.redirect_stderr(out):
+                self.assertEqual(O.main(args), 1, args)
+            self.assertIn('No such file', out.getvalue(), args)
+
+    def test_seen(self):
+        """A type's stamp covers the public members without a row; its printing and the methods with rows leave it alone."""
+        text = '''#pragma once
+
+// T: O(1) per call; M: O(1)
+struct Least {
+    int x;
+    static int op(int a, int b) { return min(a, b); }
+    static int leaf(int a) { return a; }
+    template<class Out> friend void debugView(const Least &a, Out &out) { out(a.x); }
+
+protected:
+    int help() { return 1; }
+};
+'''
+        rows = O.rows_of('Least\n- x\n\nLeast::leaf(x)\n- y', 'functions')
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d:
+            stamps = []
+            for k, (a, b) in enumerate((('', ''), ('min(a, b)', 'max(a, b)'), ('return a;', 'return -a;'), ('out(a.x)', 'out(x)'), ('return 1', 'return 2'))):
+                h = Path(d) / f'{k}/02-X/001-a.hpp'
+                h.parent.mkdir(parents=True)
+                h.write_text(text.replace(a, b) if a else text)
+                src = O.Source(h)
+                own = O.covered(rows, src)
+                stamps.append([O.seen([O.entity(r.calls[0], src, {})], src, False, own) for r in rows])
+        first = stamps[0]
+        self.assertEqual([[x != y for x, y in zip(s, first)] for s in stamps], [[False, False], [True, False], [False, True], [False, False], [False, False]])
 
     def test_costs(self):
         """A type with the time of one call shows it; a result type without bounds shows a dash."""
@@ -773,6 +868,24 @@ inline int u() { return a_detail::one(); }
             found = L.moved(old, new.replace(a, b))
             self.assertTrue([m for m in found if part in m], (a, found))
 
+    def test_moved_places(self):
+        """What a move changes although every declaration keeps its text."""
+        f, g, h = ('inline int %s() { return %d; }\n' % (n, i) for i, n in enumerate('fgh'))
+        v, w = 'inline int v = 1;\n', 'namespace n_detail {\n    inline int w = 2;\n}\n'
+        over, uses, special = 'inline int f(double) { return 5; }\n', 'template<class T> int k(T x) { return f(x); }\n', 'template<> inline int f<int>(int) { return 7; }\n'
+        struct = 'struct S {\n    int f();\nprotected:\n    int h();\n};\n'
+        raw = 'inline const char *t = R"(a\n// b\n)";\n'
+        for old, new, part in (
+                (f + '#define X 1\n' + g + '#undef X\n' + h, f + '#define X 1\n#undef X\n' + g + h, 'over a preprocessor line'),
+                (f + '#pragma GCC push_options\n' + g + '#pragma GCC pop_options\n', '#pragma GCC push_options\n' + g + f + '#pragma GCC pop_options\n', 'over a preprocessor line'),
+                ('#define X(a) \\\n    a + 1\n' + f, '#define X(a) \\\n    a + 2\n' + f, 'preprocessor lines differ'),
+                (v + w, w + v, 'moved against each other'), (over + uses, uses + over, None), (f + over + uses, f + uses + over, 'stand above it'),
+                ('template<class T> int f(T) { return 6; }\n' + special + uses, 'template<class T> int f(T) { return 6; }\n' + uses + special, 'stand above it'),
+                (struct, struct.replace('protected', 'private'), 'access labels'), (raw, raw.replace('// b', '// c'), 'time(s) before'),
+                (f + '#include <x>\n' + g, g + '#include <x>\n' + f, None), (f + g + h, h + f + g, None)):
+            found = L.moved(old, new)
+            self.assertTrue([m for m in found if part in m] if part else not found, (old, new, found))
+
 
 class Documents(unittest.TestCase):
     """The tool on a library of one header, in a tree of its own with copies of the tools it calls."""
@@ -828,7 +941,7 @@ class Documents(unittest.TestCase):
         for part in ('<td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td>',
                      '<td class=time>O(log&nbsp;<i>n</i>)&nbsp;amortized<br><span class="more">O(1)</span></td>',
                      '<code>b.size()</code><br><code class="more">int</code>', '<code>least(a)</code><br><code class="more">std::optional&lt;int&gt;</code>',
-                     '<th rowspan="6">Box</th>', '<a href="#functions">Functions</a>', '`lng` is `long long`.', '<td class=mid>',
+                     '<th rowspan="6">Box</th>', '<a href="#functions">Functions</a>', '`lng` is a 64-bit integer.', '<td class=mid>',
                      '<li>In <code>box_detail</code>: <code>added</code> <span class="more">7</span>, <code>twice</code> <span class="more">9</span></li>'
                      '<li><code>twiceGreatest</code> <span class="more">28</span></li>',
                      'b.total();    // = 15', '*Amortized* means on average over all calls'):
@@ -900,10 +1013,43 @@ class Documents(unittest.TestCase):
         out = self.run_tool('check', doc)[1]
         self.assertIn('`b.total()` changed since its row was written', out)
         self.assertNotIn('`least(a)` changed', out)
+        self.assertIn('no row calls none', self.run_tool('confirm', doc, 'total', 'none')[1])
+        self.assertIn('`b.total()` changed', self.run_tool('check', doc)[1], 'nothing confirmed beside a wrong name')
         self.assertEqual(self.run_tool('confirm', doc)[0], 0)
         self.assertEqual(self.run_tool('check', doc)[0], 0)
         header.write_text(BOX)
         doc.write_text(good)
+
+        # a document without an Overview, a wrong commit, a Lite table without a Lite file
+        doc.write_text('# 001-box.hpp\n\n' + REST)
+        for command in ('text', 'write', 'confirm'):
+            self.assertIn('has no `## Overview`', self.run_tool(command, doc)[1], command)
+        doc.write_text(good)
+        lite = header.with_name('001-box_lite.hpp')
+        lite.unlink()
+        self.assertIn('no 02-Data Structures/001-box_lite.hpp', self.run_tool('write', doc, self.root / 'plain.txt')[1])
+        lite.write_text(BOX_LITE)
+
+        # a helper added below another header's copy list
+        other = header.with_name('002-pair.hpp')
+        other.write_text(PAIR)
+        paired = doc.with_name('002-pair.md')
+        paired.write_text('# 002-pair.hpp\n\n' + REST)
+        (self.root / 'pair.txt').write_text(PAIR_TEXT)
+        forget = lambda: [f.cache_clear() for f in vars(T).values() if hasattr(f, 'cache_clear')]  # each session's run starts anew
+        forget()
+        code, out = self.run_tool('write', paired, self.root / 'pair.txt')
+        self.assertEqual(code, 0, out)
+        self.assertIn('001-box.hpp</code></a>', paired.read_text())
+        self.assertNotIn('002-pair', self.run_tool('check', doc)[1])
+        header.write_text(BOX.replace(*HELPED))
+        forget()
+        self.assertIn('002-pair.md: the copy list is not what grab finds', self.run_tool('check', doc)[1])
+        self.assertNotIn('002-pair', self.run_tool('check', self.root)[1].split('001-box.md: 8 of')[0])
+        header.write_text(BOX)
+        other.unlink()
+        paired.unlink()
+        forget()
 
         # the one-pass test
         planted = self.root / 'planted.json'

@@ -1,6 +1,6 @@
 /* The look of the Overview tables of 01 to 07 (00-Guidelines/02-structure.md, Overview), on the site and in VS Code. */
 .overview { --line: #7a2048; --name: #7a2048; --hair: rgba(122, 32, 72, .16); --none: #b3364f; --more: #6b5560; }
-.vscode-dark .overview, .vscode-high-contrast .overview, [data-md-color-scheme="slate"] .overview { --line: #d9668a; --name: #ffb27d; --hair: rgba(255, 178, 125, .18); --none: #ff8197; --more: #c9aeb8; }
+.vscode-dark .overview, .vscode-high-contrast:not(.vscode-high-contrast-light) .overview, [data-md-color-scheme="slate"] .overview { --line: #d9668a; --name: #ffb27d; --hair: rgba(255, 178, 125, .18); --none: #ff8197; --more: #c9aeb8; }
 .overview { width: 100%; border-collapse: collapse; border-top: 2px solid var(--line); border-bottom: 2px solid var(--line); line-height: 1.45; }
 .overview th, .overview td { border: 0; border-top: 1px solid var(--hair); padding: 7px 12px; text-align: left; vertical-align: middle; }
 .overview tr:first-child th { border-top: 0; border-bottom: 2px solid var(--line); color: var(--name); font-size: .85em; text-align: center; text-transform: uppercase; letter-spacing: .06em; }

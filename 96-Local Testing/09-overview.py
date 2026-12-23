@@ -7,7 +7,9 @@
                        result types, line counts, copy lists and result columns made from the header; needs libclang
   lines [DOC|DIR ...]  rewrite the line numbers of the copy lists alone, of every document (of the checkout DIR) without a document; no libclang
   confirm DOC [NAME ...]  record that the rows still fit the code they describe (all rows without a name)
-  check DOC|HEADER ... the stage `overview` of 07-checks.py: the rules, the examples run, the copy lists compile, no stale row
+  check DOC|HEADER ... the stage `overview` of 07-checks.py: the rules, the examples run, the copy lists compile, no stale row; for
+                       every other document whose copy list takes pieces of a header named, that this list is still what grab finds
+  rules DOC|HEADER ... the rules of `check` that need no compiler, as 03-consistency.py runs them
   lost DOC REF         numbers, code names, dates and links that DOC held at the commit REF and its reference part holds less often
   read cut DOC DIR [PLANTED.json] | read next DIR | read page DIR [LAST]   the one-pass test, one part of the page at a time
   read again DOC DIR OLD [PLANTED.json]   the test of the items that differ from the copy in the reader folder OLD, up to the last of them
@@ -56,7 +58,8 @@ SMALL = {'a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'o
 SPELLED = {'DSU', 'LCA', 'MST', 'CHT', 'MEX', 'GCD', 'LCM', 'DAG', 'BFS', 'DFS', 'XOR', 'AND', 'OR', 'LCP', 'RMQ', 'SCC', 'ID', 'IDS', 'PBDS'}
 LITE_LINK = 'Short versions for typing by hand are under [Lite Forms](#lite-forms).'
 TYPE_NOTE = '**Type:** the paler text under a call is the type of its result.'
-ALIAS_NOTE = {'lng': '`lng` is `long long`', 'lll': '`lll` is a 128-bit integer', 'ulng': '`ulng` is `unsigned long long`', 'uint': '`uint` is `unsigned int`'}
+ALIAS_NOTE = {'lng': '`lng` is a 64-bit integer', 'lll': '`lll` is a 128-bit integer', 'ulng': '`ulng` is an unsigned 64-bit integer',
+              'uint': '`uint` is an unsigned 32-bit integer'}
 COST_NOTE = '**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input.'
 CTOR_NOTE = ' The row of a constructor shows the time to build the struct and the memory it keeps.'
 LABEL_NOTE = {'amortized': ' *Amortized* means on average over all calls, so a single call can take longer.',
@@ -278,6 +281,10 @@ def rows_of(text, kind):
                 r.none |= mark == '!'
                 r.calls.append(l[1:].strip() if mark == '!' else l.strip())
         if r.calls or r.lines:
+            if not r.calls:
+                raise Problem(f'a row of `:::{kind}` has no call: {r.lines[0]}')
+            if kind == 'which' and not r.lines:
+                raise Problem(f'a row of `:::which` has no goal: {r.calls[0]}')
             out.append(r)
     return out
 
@@ -568,6 +575,8 @@ def lines_note(kinds, rest):
 def entity(call, src, names, of='', lite=False):
     """The Entity of a call; names maps variables to types. Raises Problem for a name the header does not declare."""
     m = CALL.match(call)
+    if lite and not src.lite:
+        raise Problem(f'a `:::lite` table, but no {src.lite_rel}')
     if of:
         nodes = [x for x in src.members(of, 'operator', lite)]
         if not nodes:
@@ -663,6 +672,8 @@ def cost(row, e, src, lite=False):
         owner = alias[0]
     spec = [s.strip() for s in row.bound.split(';')] if row.bound else []
     rename = [tuple(x.strip() for x in p.split('->')) for p in spec[2].split(',')] if len(spec) > 2 and spec[2] else []
+    if any(len(x) != 2 for x in rename):
+        raise Problem(f'`{row.calls[0]}`: a renamed symbol is written `m -> u`, not `{spec[2]}`')
 
     def pick(value, letter):
         if re.fullmatch(r'[SUQTM]', value):
@@ -718,15 +729,25 @@ def type_of(row, entities, src):
     return out.pop()
 
 
-def seen(entities, src, lite=False):
-    """A stamp of the code and comments of what a row describes."""
+def covered(rows, src, lite=False):
+    """The declarations that rows of their own describe, by id."""
+    rows = [r for r in rows if not r.none]
+    names = variables([c for r in rows for c in r.calls], src, lite)
+    return {id(n) for r in rows for c in r.calls for e in [entity(c, src, names, r.of, lite)] if e.kind != 'type' for _, n in e.nodes}
+
+
+def seen(entities, src, lite, own):
+    """A stamp of the code and comments of what a row describes: for a type its head and the public members without a row in `own`."""
     parts = []
+    bare = lambda text: re.sub(r'\s+', '', text)
     for e in entities:
         for h, n in e.nodes:
             comments = h.comments(n)
             if e.owner and (o := src.underlying(e.owner, lite)):
                 comments = [*comments, *o[0].comments(o[1])]
-            parts.append('\n'.join(comments) + '\n' + re.sub(r'\s+', '', h.text(n, True) if n.kind != 'type' else n.head))
+            code = bare(h.text(n, True)) if n.kind != 'type' else bare(n.head) + ''.join(
+                bare(h.text(m, True)) for m in n.public() if id(m) not in own and m.name != 'debugView' and not re.search(r'operator\s*<<', m.head))
+            parts.append('\n'.join(comments) + '\n' + code)
     return hashlib.sha256('\0'.join(sorted(set(parts))).encode()).hexdigest()[:8]
 
 
@@ -902,8 +923,10 @@ def build(doc, prose, tables, copy, sizes, old=()):
     code = lambda calls: '<br>'.join(cell(f'`{c}`') for c in calls)
     text = lambda lines: '<br>'.join(f'<span class="more">{cell(x)}</span>' if x.startswith('Use it') else cell(x) for x in lines)
 
+    own = {kind: covered(tables.get(kind, []), src, kind == 'lite') for kind in ('functions', 'lite')}
+
     def stamped(kind, r, es, lite=False):
-        r.seen = r.seen or (before[kind, r.key()].seen if r.same(before.get((kind, r.key()))) else '') or seen(es, src, lite)
+        r.seen = r.seen or (before[kind, r.key()].seen if r.same(before.get((kind, r.key()))) else '') or seen(es, src, lite, own[kind])
 
     def functions():
         types, labels, ctor, parts = set(), '', False, []
@@ -1171,7 +1194,7 @@ def copy_section(doc, model):
     """The text under `### Copying by Hand`."""
     src = doc.src
     items = [r for _, rows in model for r in rows]
-    if len(items) == 1 and len(items[0][2]) == 1:
+    if len(items) == 1 and len(items[0][0]) == len(items[0][2]) == 1:
         name = items[0][0][0]
         return f'You only need this if you cannot run `grab`. Paste `01-Core/01-template.hpp`. Then paste all of `{name}`, lines {spans(layout.pieces(src.head)[name])} of `{src.rel}`.'
     shared = next(([next((r for r in rows if len(r[2]) > 1), rows[0])] for t, rows in model if t == 'Shared Pieces'), None)
@@ -1403,6 +1426,9 @@ def rule_violations(doc):
         if not (m := re.match(r'\*\*([^*]+):\*\* \S', b)) or not 1 <= len(m[1].split()) <= 3:
             say(f'a bullet of Good to Know starts with a bold topic of one to three words: {b[:60]}')
     try:
+        empty = next((r for k, rows in doc.held().items() for r in rows if not r.calls), None)
+        if empty:
+            raise Problem(f'a row has no call: {" ".join(empty.lines)[:60]}')
         prose, tables = from_text(to_text(doc))
         grouped, entities = groups_of(tables.get('functions', []), doc.src)
         heads = headings(grouped, doc.src)
@@ -1561,7 +1587,7 @@ def table_heads(body):
 
 
 def reference_violations(doc):
-    """What breaks the shape of the reference part (02-structure.md, Reference Part)."""
+    """What breaks the shape of the reference part (02-structure.md, The Rest of the Document)."""
     out = []
     say = lambda text: out.append(f'Reference: {doc.rel}: {text}')
     text = doc.text[doc.text.index('\n' + CLOSE):] if '\n' + CLOSE in doc.text else ''
@@ -1655,9 +1681,9 @@ def stale(doc, tables):
     out = []
     for kind, lite in (('functions', False), ('lite', True)):
         rows = [r for r in tables.get(kind, []) if not r.none]
-        names = variables([c for r in rows for c in r.calls], doc.src, lite)
+        names, own = variables([c for r in rows for c in r.calls], doc.src, lite), covered(rows, doc.src, lite)
         for r in rows:
-            if r.seen != seen([entity(c, doc.src, names, r.of, lite) for c in r.calls], doc.src, lite):
+            if r.seen != seen([entity(c, doc.src, names, r.of, lite) for c in r.calls], doc.src, lite, own):
                 out.append(r.calls[0])
     return out
 
@@ -1671,26 +1697,49 @@ def write(doc, text=None):
 
 
 def confirm(doc, names):
-    over = doc.over
+    over, missing = doc.over, set(names)
     for kind, part, lite in (('functions', 'Functions', False), ('lite', 'Lite Forms', True)):
         body = dict(sections(over)).get(part)
         if body is None:
             continue
         rows = [r for r in rows_in(body, kind) if not r.none]
-        known = variables([c for r in rows for c in r.calls], doc.src, lite)
+        known, own = variables([c for r in rows for c in r.calls], doc.src, lite), covered(rows, doc.src, lite)
         new = body
         for r in rows:
-            if not names or any(re.search(rf'\b{re.escape(n)}\b', c) for n in names for c in r.calls):
-                stamp = seen([entity(c, doc.src, known, r.of, lite) for c in r.calls], doc.src, lite)
+            here = {n for n in names if any(re.search(rf'\b{re.escape(n)}\b', c) for c in r.calls)}
+            missing -= here
+            if not names or here:
+                stamp = seen([entity(c, doc.src, known, r.of, lite) for c in r.calls], doc.src, lite, own)
                 first = '<code>' + html.escape(r.calls[0], quote=False) + '</code>'
                 new = '\n'.join(re.sub(r'data-seen="\w*"', f'data-seen="{stamp}"', l) if first in l.split('</td>')[0] else l for l in new.split('\n'))
         over = over.replace(body, new)
+    if missing:
+        raise Problem(f'{doc.rel}: no row calls {", ".join(sorted(missing))}')
     doc.path.write_text(doc.text.replace(doc.over, over), encoding='utf-8')
 
 
-def check(docs):
-    """Problems of the stage `overview`."""
+def citing(docs):
+    """The other documents of the checkout whose copy list takes pieces of a header of docs."""
+    mine = {d.path.resolve() for d in docs}
+    links = [f'<code>{html.escape(d.src.rel)}</code></a>' for d in docs]
+    return [d for d in documents([str(docs[0].src.root)] if docs else []) if d.path.resolve() not in mine and any(l in d.over for l in links)]
+
+
+def copied(doc, tables):
+    """(copy model, message or None) of a document's copy list against what grab finds now."""
+    model = copy_model(doc, tables)
+    same = copy_section(doc, model) == dict(sections(doc.over)).get('Copying by Hand')
+    return model, None if same else f'{doc.rel}: the copy list is not what grab finds (09-overview.py write)'
+
+
+def check(docs, others=()):
+    """Problems of the stage `overview`: all of docs, and the copy lists alone of others."""
     out = []
+    for doc in others:
+        try:
+            out += [m for m in [copied(doc, doc.held())[1]] if m]
+        except Problem as e:
+            out.append(f'{doc.rel}: {e}')
     with tempfile.TemporaryDirectory(prefix='cp-overview-') as work:
         for doc in docs:
             out += [m for m in violations(doc.path)]
@@ -1699,9 +1748,8 @@ def check(docs):
             try:
                 tables = doc.held()
                 out += [f'{doc.rel}: `{c}` changed since its row was written: rewrite the row or run `09-overview.py confirm`' for c in stale(doc, tables)]
-                model = copy_model(doc, tables)
-                if copy_section(doc, model) != dict(sections(doc.over)).get('Copying by Hand'):
-                    out.append(f'{doc.rel}: the copy list is not what grab finds (09-overview.py write)')
+                model, old = copied(doc, tables)
+                out += [old] if old else []
                 sizes = lite_sizes(doc, tables)
                 for r in tables.get('lite', []):
                     if not r.none and r.size != str(max(sizes[c] for c in r.calls)):
@@ -1898,6 +1946,14 @@ def read(args):
     print(f'Part {at + 1} of {len(parts)}\n\n{parts[at]["text"]}' if at < len(parts) else 'That was the last part.')
 
 
+def overview(name):
+    """The Doc of a document that has an Overview."""
+    doc = Doc(name)
+    if not doc.has():
+        raise Problem(f'{doc.rel} has no `{OPEN}`: start one with 09-overview.py new')
+    return doc
+
+
 def documents(names):
     """The Docs of the headers or documents named, or every document of 01 to 07 with an Overview, of the checkout named or this one."""
     root = Path(names[0]) if names and Path(names[0]).is_dir() else ROOT
@@ -1921,31 +1977,39 @@ def main(argv=None):
         if a.command == 'new':
             print(skeleton(a.args[0]), end='')
         elif a.command == 'text':
-            print(to_text(Doc(a.args[0])), end='')
+            print(to_text(overview(a.args[0])), end='')
         elif a.command == 'write':
-            write(Doc(a.args[0]), None if len(a.args) < 2 else sys.stdin.read() if a.args[1] == '-' else Path(a.args[1]).read_text(encoding='utf-8'))
+            write((overview if len(a.args) < 2 else Doc)(a.args[0]), None if len(a.args) < 2 else sys.stdin.read() if a.args[1] == '-' else Path(a.args[1]).read_text(encoding='utf-8'))
         elif a.command == 'lines':
             for doc in documents(a.args):
                 if (new := renumbered(doc)) != doc.text:
                     doc.path.write_text(new, encoding='utf-8')
                     print('renumbered', doc.rel)
         elif a.command == 'confirm':
-            confirm(Doc(a.args[0]), a.args[1:])
+            confirm(overview(a.args[0]), a.args[1:])
         elif a.command in ('check', 'rules'):
             docs = documents(a.args)
-            found_ = check(docs) if a.command == 'check' else [m for d in docs for m in violations(d.path)]
+            named = bool(a.args) and not Path(a.args[0]).is_dir()
+            found_ = check(docs, citing(docs) if named else ()) if a.command == 'check' else [m for d in docs for m in violations(d.path)]
             print('\n'.join(found_) if found_ else f'PASS: {len(docs)} document(s)')
             return bool(found_)
         elif a.command == 'lost':
+            if len(a.args) != 2:
+                p.error('lost needs a document and a commit')
             doc = Doc(a.args[0])
             old = subprocess.run(['git', 'show', f'{a.args[1]}:{doc.rel}'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
             found_ = lost(old, doc.text)
             print('\n'.join(f'{f}: {n} before, {m} now' for f, n, m in found_) or 'nothing lost')
             return bool(found_)
         else:
+            if len(a.args) < {'next': 2, 'page': 2, 'cut': 3, 'again': 4}.get(a.args[0], 1 << 30):
+                p.error('read cut DOC DIR, read next DIR, read page DIR, or read again DOC DIR OLD')
             read(a.args)
-    except Problem as e:
+    except (Problem, OSError) as e:
         print(e, file=sys.stderr)
+        return 1
+    except subprocess.CalledProcessError as e:
+        print((e.stderr or str(e)).strip(), file=sys.stderr)
         return 1
     return 0
 

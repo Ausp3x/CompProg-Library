@@ -111,6 +111,11 @@ class Header:
         self.lines = text.split('\n')
         self.code = strip_cpp(text).split('\n')
         self.root = tree(text)
+        self.literal = set()  # the lines inside a raw string, whose `//` is no comment
+        for m in re.finditer(r'R"(\w*)\(.*?\)\1"', text, re.S):
+            line = text.count('\n', 0, m.start()) + 1
+            if '//' not in text[text.rfind('\n', 0, m.start()) + 1:m.start()]:
+                self.literal |= set(range(line + 1, line + m[0].count('\n') + 1))
         self.labels = [(i, m[1]) for i, l in enumerate(self.lines, 1) if (m := LABEL.match(l))]
         self._tops(self.root)
         _conditionals(self.root, self.lines)
@@ -135,7 +140,11 @@ class Header:
         if not literals:
             return '\n'.join(self.code[node.first - 1:node.last])
         out = []
-        for raw, code in zip(self.lines[node.first - 1:node.last], self.code[node.first - 1:node.last]):
+        for i in range(node.first, node.last + 1):
+            raw, code = self.lines[i - 1], self.code[i - 1]
+            if i in self.literal:
+                out.append(raw)
+                continue
             guard = re.search(r'\s*// guard$', raw)
             raw = raw[:guard.start()] if guard else raw
             out.append('' if not code.strip() and re.match(r'\s*//', raw) else raw.rstrip())
@@ -496,16 +505,57 @@ def blocks(header, node=None):
                 once[b['head']] = b
     guarded = sorted(str(blocks(header, m)) for m in node.members if m not in node.public()) if node.kind == 'type' else []
     head = '' if node.kind == 'file' else squeeze('\n'.join(header.lines[node.first - 1:node.opened]))
-    return {'head': head, 'fixed': fixed, 'protected': guarded, 'members': inner}
+    return {'head': head, 'fixed': fixed, 'protected': guarded, 'access': [label for _, label in node.access], 'members': inner}
+
+
+def directives(header):
+    """[(line, text)] of the preprocessor lines, each with its continuation lines."""
+    out, joined = [], False
+    for i, l in enumerate(header.lines, 1):
+        if joined:
+            out[-1] = (out[-1][0], out[-1][1] + '\n' + l.rstrip())
+        elif re.match(r'\s*#', l) and i not in header.literal:
+            out.append((i, l.strip()))
+        else:
+            continue
+        joined = l.rstrip().endswith('\\')
+    return out
+
+
+def surroundings(header):
+    """What the place of a declaration decides: for each preprocessor line that holds for the code below it, the declarations above it;
+    the order of all namespace-scope variables; and for each declaration, the other declarations above it of a name it uses."""
+    whole = [(m.first, m.last) for m in _blocks(header.root)]
+    nodes = [(('::'.join(s or '' for s in scope)), m, header.text(m, True)) for scope, m in flat(header.root)]
+    states = [i for i, l in directives(header) if not re.match(r'#\s*(?:include\b|pragma\s+once\b)', l) and not any(a <= i <= b for a, b in whole)]
+    above = [sorted(text for _, m, text in nodes if m.last < i) for i in states]
+    order = [text for _, m, text in nodes if m.kind == 'data']
+    names = collections.defaultdict(list)
+    for scope, m, text in nodes:
+        special = m.kind == 'function' and not m.name and re.search(r'(\w+)\s*<.*>\s*$', bare(m.head).split('(')[0])  # f<int>(int x)
+        if m.kind in ('function', 'type') and (m.name or special):
+            names[m.name or special[1]].append((m.first, text))
+    several = {n: v for n, v in names.items() if len(v) > 1}
+    uses = {}
+    for scope, m, text in nodes:
+        for n in set(re.findall(r'\w+', header.text(m))) & several.keys():
+            if n != m.name:
+                uses.setdefault((scope, text, n), []).append(sorted(x for first, x in several[n] if first < m.first))
+    return above, order, {k: sorted(v) for k, v in uses.items()}
 
 
 def moved(old, new):
     """What differs between two texts of a header beside the order, spacing, labels and comments of its declarations: messages, empty
     when only blocks moved."""
     a, b, out = Header(old), Header(new), []
-    directives = lambda h: [l.strip() for l in h.lines if re.match(r'\s*#', l)]
-    if directives(a) != directives(b):
+    if [l for _, l in directives(a)] != [l for _, l in directives(b)]:
         out.append('the preprocessor lines differ')
+    (above, order, uses), (above2, order2, uses2) = surroundings(a), surroundings(b)
+    if above != above2:
+        out.append('a declaration moved over a preprocessor line')
+    if order != order2:
+        out.append('the namespace-scope variables changed or moved against each other')
+    out += [f'`{" ".join(k[1].split())[:80]}`: other declarations of `{k[2]}` stand above it' for k in uses if k in uses2 and uses[k] != uses2[k]]
 
     def compare(x, y, where):
         if isinstance(x, str) or isinstance(y, str):
@@ -516,6 +566,8 @@ def moved(old, new):
             out.append(f'{where}: the opening line differs')
         if x['fixed'] != y['fixed']:
             out.append(f'{where}: data members, variables or an #if block changed or moved against each other')
+        if x['access'] != y['access']:
+            out.append(f'{where}: the access labels differ')
         if x['protected'] != y['protected']:
             out.append(f'{where}: a declaration moved over `protected:` or changed there')
         key = lambda v: v if isinstance(v, str) else v['head']
