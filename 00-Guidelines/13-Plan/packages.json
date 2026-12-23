@@ -1363,7 +1363,8 @@
         "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 09-infint_tester.py and 23-fastio_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)",
         "Reopen the filed Modern Computer Arithmetic (95-Resources/05-modern_computer_arithmetic.pdf, sections 1.3-1.6, 2.4, 3) and record path, SHA-256 and pages read in 09-infint.md, Sources; the claims are marked not reopened meanwhile (found by /tidy 2026-12-20)",
         "Replace the dated benchmark tables of 09-infint.md (passes of 2026-10-26 and 2026-10-31, captioned) with g++-15 measurements at the re-pass; follow-up 5 covers only the hex-gap causes (found by /tidy 2026-12-20)",
-        "print and writeValue of 23-fastio.hpp: print a type without toChars (InfIntMini, Rational) through its << or toString (03-cpp.md, Printing; found by /tidy 2026-12-20)"
+        "print and writeValue of 23-fastio.hpp: print a type without toChars (InfIntMini, Rational) through its << or toString (03-cpp.md, Printing; found by /tidy 2026-12-20)",
+        "Speed sweep 2026-12-23 (user decision 2026-12-23; 01-Core/Docs/11-rational.md, Optimality Gap, cause 5): InfInt `gcd` of short operands runs 1.8 times `mpz_gcd` at 4 words (2153 against 1167 ns at 256 bits) and 3.2 times at 32 words (40.6 against 12.5 µs at 2048 bits), which is 92–100% of a Rational<InfInt> addition (2.0–3.1 times GMP mpq); beside it the exact division of a double-length dividend runs 2.9–3.5 times `mpz_divexact` (146 against 50 ns, 1745 against 497) and the 4-word product 1.8 times `mpz_mul` (42 against 23 ns). Decide each on a g++-15 measurement; follow-up 2 covers only the recursive gcd of long operands."
       ]
     },
     {
@@ -1721,7 +1722,7 @@
       "folder": "01-Core",
       "size": "M",
       "model": "fable",
-      "status": "planned",
+      "status": "verified",
       "prerequisites": [
         "C06"
       ],
@@ -1730,7 +1731,9 @@
       "support_targets": [],
       "focus": "Rational speed sweep",
       "command": "/speed-sweep 01-Core/11-rational.hpp",
-      "evidence": [],
+      "evidence": [
+        "01-Core/Docs/11-rational.md"
+      ],
       "note": ""
     },
     {
@@ -1777,7 +1780,9 @@
       "followups": [
         "Rational<InfIntMini>::toLongDouble does not compile (01-Core/11-rational.hpp:183, InfIntMini has no operator<<); blocks Triangle2::circumradius2<InfIntMini>().toLongDouble() (03-Geometry/Docs/009-triangle.md) and linearDistanceApprox<Rational<InfIntMini>> (03-Geometry/Docs/00-notes.md, GE01); filed by GE23 limits recheck 2026-11-27",
         "Stress peaks: set the stress-mode reservations of `96-Local Testing/01-Core/` 11-rational_tester.py from the peaks the package's next stress round prints, in place of `1 << 40` (which runs every stress build alone), as `_07_modint_test_runner.py` does; filed by the SUP25 Limits recheck (`96-Local Testing/Docs/00-parallel.md`, Limits and Handoffs; user decision 2026-12-19)",
-        "Move Rational::toFloat<F> behind protected: (03-cpp.md, API Contracts, Access); the row does not name it (found by /tidy 2026-12-20)"
+        "Move Rational::toFloat<F> behind protected: (03-cpp.md, API Contracts, Access); the row does not name it (found by /tidy 2026-12-20)",
+        "Speed sweep 2026-12-23 (user decision 2026-12-23; 01-Core/Docs/11-rational.md, Optimality Gap): take its targets in the re-pass. Cause 1: a guard for a denominator of 1 (`Frac(k)` 13–27 ns against a 0.5 ns store, `x + k` 34–61 ns, `x * k` 1.7–1.9 times one gcd). Cause 2: a word gcd without the compare-and-swap (`std::gcd` is 83 of the 90 ns of an addition at 30 bits; `Frac(p, q)` 1.3 times mpq). Cause 3: the 64-bit gcd for Rational<lll> operands that fit a word (tryAdd and tryMul 1.5–2.2 times mpq). Cause 4: Knuth D in place of the 256-by-128 shift-subtract `divW` (470 ns per call; lll `toDouble` at 120 bits 464 against 40 ns) and the early failure of `addTo`. Causes 6 and 7 (the signed `toDouble` fast path, divisions when a gcd is 1) are smaller.",
+        "Speed sweep 2026-12-23, last check (user decision 2026-12-23; 01-Core/Docs/11-rational.md, Optimality Gap): the table of where the time goes (gcd, divisions, the 256-by-128 `divW`, the InfInt kernels) was measured with `-march=x86-64` only; at the end of the re-pass rerun it once under the judge flags (`-march=native`) on the final header and record the line. The scratch driver is `probe.cpp` in the main checkout, git-ignored, under `.claude/finish/C06-proto/` (build with `g++-15 -std=gnu++20 -O2 -DNDEBUG -march=native probe.cpp -lgmp` beside copies of the three Core headers in `01-Core/`)."
       ]
     },
     {

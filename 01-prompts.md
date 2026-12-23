@@ -10,14 +10,14 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Core
 
-11 of 42 verified, 40 with work left; the first 8 in order (`plan.py status core` lists all):
+12 of 42 verified, 39 with work left; the first 8 in order (`plan.py status core` lists all):
 
 - [!] **C03** (fable, L): 01-Core — modint; 4 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; 1 follow-up(s); waits for C17.
 - [!] **C01** (opus, M): 01-Core — template, debug; 3 follow-up(s).
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp`.
-- [!] **C04** (fable, XL): 01-Core — infint; 10 follow-up(s).
+- [!] **C04** (fable, XL): 01-Core — infint; 11 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22.
 - [ ] **C18** (opus, XL): 01-Core — infintmini parity; 2 follow-up(s); waits for C20.
 

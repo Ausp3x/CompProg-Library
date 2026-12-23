@@ -165,6 +165,98 @@ Command: `python3 '96-Local Testing/01-Core/11-rational_benchmark.py' --output '
 
 Knuth's addition is about twice as fast as the textbook full cross product (smaller gcds), and the cross-cancelled product about 25% faster. Sorting runs within 10% of the unchecked 128-bit comparator. `toDouble` takes one IEEE division when both components fit the mantissa (6 ns; the naive `double(p) / double(q)` takes 1 ns but rounds twice for components above 2^53), and the 256-by-128-bit shift-subtract loop only for `lll` values whose shifted numerator exceeds 128 bits (570 ns at 120-bit operands). `Rational<lll>` additions of 120-bit operands mostly overflow and take the 256-bit path.
 
+### Optimality Gap
+
+Speed sweep of 2026-12-23 (`/speed-sweep 01-Core/11-rational.hpp`, scout; the first for this header, commit e5b6962):
+
+- No judge standing. No `97-Online Testing/src` source includes this header and none of Library Checker's 256 problems puts a rational type on its hot path: `rational_approximation` and `stern_brocot_tree` are integer continued-fraction tasks of Mathematics `020-continued_fraction.hpp`, and `minimum_enclosing_circle` builds one `Rational<InfInt>` per answer. There are therefore no leaders, no regenerated tests and no tests commit. The secondary rankings give no ruler either ([00-sources.md](00-sources.md#fetched-2026-12-23-speed-sweep)): Kattis Rational Arithmetic is the one candidate problem (four operations on fractions of components below 10^9; listed runtimes 0.00–0.01 s, no sources, outside `07-judge.py`).
+- Rulers instead of leaders: GMP 6.3.0 `mpq` (linked, measured on the same operands) and the unchecked contest fraction; FLINT `fmpq`, Boost.Rational, CPython `fractions`, libstdc++ and libgcc and six contest libraries by reading.
+- Local side: i9-11900H, GCC 15.3 (`g++-15 -std=gnu++20 -O2 -DNDEBUG -march=x86-64`), seed 20261017 and the operand generator of the benchmark above, 200,000 operations per pass (50,000 for `lll`, 20,000 and 2,000 for InfInt), the minimum over two runs of the minimum of nine passes (five for InfInt), each run alone on the machine. A `-march=native` build of the ruler gave the same ratios within 15%, except the unchecked `toDouble` (1.0 ns) and the InfInt 2048-bit rows (ours 32.5 and 50.4 µs, 2.2 and 2.1 times `mpq`).
+- Who measured what: the drivers are scratch files of the main session (not kept in the repository), every result of ours checked against `mpq`'s; `@speedscout` read the rulers' sources through fetch summaries and ran nothing.
+
+Ruler rows, ns per operation. `Reference` is the unchecked form that is exact on these operands: the 128-bit cross product with one 128-bit gcd for `add`, `mul` and `ctor(p, q)`; a plain store for `ctor(k)`; `p + k q` without a gcd for `x + k`; one 64-bit gcd for `x * k`; one gcd of the numerator sum for equal denominators; `double(p) / double(q)` for `toDouble`. `Gap` is ours over the faster of the two; `mpq_get_d` truncates, so it is no ruler for the rounding of `toDouble`.
+
+| T | Operation | Bits | Ours | `mpq` | Reference | Gap |
+|---|---|---|---|---|---|---|
+| lng | add | 8 / 20 / 30 | 32.6 / 64.8 / 89.6 | 74.1 / 78.1 / 93.1 | 60.1 / 145.6 / 212.9 | 0.54 / 0.83 / 0.96 |
+| lng | mul | 8 / 20 / 30 | 42.0 / 104.5 / 154.2 | 78.9 / 115.3 / 144.1 | 55.8 / 129.5 / 198.1 | 0.75 / 0.91 / 1.07 |
+| lng | compare | 8 / 20 / 30 | 1.1 / 1.0 / 1.0 | 20.0 / 21.0 / 20.2 | 1.0 / 1.0 / 1.0 | 1.1 / 1.0 / 1.0 |
+| lng | toDouble | 8 / 20 / 30 | 4.9 / 5.0 / 5.1 | — | 2.1 / 2.1 / 2.2 | 2.3 / 2.4 / 2.3 |
+| lng | `Frac(p, q)`, unreduced | 8 / 20 / 30 | 26.1 / 58.7 / 79.0 | 30.7 / 46.3 / 60.5 | 38.7 / 83.0 / 116.5 | 0.85 / 1.27 / 1.31 |
+| lng | `Frac(k)` | 8 / 20 / 30 | 12.9 / 20.6 / 26.6 | 3.5 / 3.8 / 3.6 | 0.5 / 0.5 / 0.5 | 26 / 41 / 53 |
+| lng | `x + k` | 8 / 20 / 30 | 33.5 / 48.9 / 60.6 | 54.0 / 48.0 / 42.2 | 0.8 / 0.7 / 0.9 | 42 / 70 / 67 |
+| lng | `x * k` | 8 / 20 / 30 | 37.5 / 84.4 / 119.9 | 71.0 / 95.6 / 88.7 | 20.2 / 50.6 / 71.5 | 1.9 / 1.7 / 1.7 |
+| lng | add, equal denominators | 8 / 20 / 30 | 36.5 / 65.1 / 94.5 | 77.4 / 96.8 / 113.4 | 36.4 / 81.6 / 120.6 | 1.0 / 0.80 / 0.83 |
+| lll | tryAdd | 40 / 60 / 120 | 160.9 / 228.2 / 576.5 | 104.3 / 128.8 / 263.6 | — | 1.5 / 1.8 / 2.2 |
+| lll | tryMul | 40 / 60 / 120 | 267.3 / 419.3 / 794.7 | 162.4 / 212.6 / 480.8 | — | 1.6 / 2.0 / 1.7 |
+| lll | compare | 40 / 60 / 120 | 8.7 / 8.5 / 8.1 | 14.3 / 13.9 / 14.1 | — | 0.61 / 0.61 / 0.57 |
+| lll | toDouble | 40 / 60 / 120 | 9.5 / 23.9 / 464.0 | 25.9 / 22.6 / 40.1 (truncating) | — | 0.37 / 1.06 / 11.6 |
+| InfInt | add | 256 / 2048 | 2331 / 38716 | 1186 / 12664 | — | 2.0 / 3.1 |
+| InfInt | mul | 256 / 2048 | 4098 / 73510 | 2225 / 23522 | — | 1.8 / 3.1 |
+| InfInt | compare | 256 / 2048 | 124 / 1586 | 49 / 1190 | — | 2.6 / 1.3 |
+
+Every `lll` sum and product fits at 40 and 60 bits and none at 120, where ours returns false after the whole computation while `mpq` forms the full result.
+
+Where our time goes (one run of the `-march=x86-64` build, the minimum of nine passes, each kernel behind a call; the shares against the rows above come from separate runs; its `-march=native` pass was not run and is the re-pass's last check: follow-up on C06, user decision 2026-12-23):
+
+| Kernel, ns per call | 8 bits | 20 | 30 | 60 |
+|---|---|---|---|---|
+| `std::gcd<ulng>` of two reduced random denominators (`gcdM`, line 40) | 19.7 | 57.8 | 83.3 | 159.8 |
+| The same by a scratch gcd that takes the minimum and the difference without a swap | 15.6 | 37.1 | 52.5 | 100.9 |
+| `std::gcd<ulng>(k, 1)` | 10.9 | 18.5 | 23.8 | 41.8 |
+| The scratch gcd on `(k, 1)` | 13.7 | 28.9 | 39.9 | 73.3 |
+| `std::gcd<ulll>` on the 64-bit operands of the first row | 34.4 | 84.6 | 120.5 | 238.3 |
+| One 64-bit or 128-bit division of these operands | 2.6 | 2.6 | 2.6 | 2.5 |
+
+At 120 bits the 256-by-128 `divW` (lines 22–30) takes 469.6 ns per call, `std::gcd<ulll>` 459.5 and a 128-bit division by an 80-bit divisor 11.4. For InfInt, `gcd` takes 2153 ns at 256 bits and 40.6 µs at 2048 against `mpz_gcd`'s 1167 ns and 12.5 µs; a product 42.1 and 774 ns against 23.4 and 667; an exact division of a double-length dividend 146 and 1745 ns against `mpz_divexact`'s 50 and 497; a division by a gcd that is 1 (61% and 59% of the pairs) 25 and 70 ns.
+
+Rulers (kernel; exactness):
+
+| Ruler | Kernel | Exact |
+|---|---|---|
+| GMP `mpq` | Knuth addition with a coprime branch that divides nothing, cross-cancelled products, every division skipped on gcd 1; word gcd `mpn_gcd_11` (odd operands, minimum and absolute difference by masks, no data branch in the loop); comparison by signs, limb and bit counts before the products; `mpq_get_d` from two quotient limbs | exact integer, unbounded; `mpq_get_d` rounds toward zero |
+| FLINT `fmpq` | small-operand paths in two words with branches for equal denominators (one gcd), a zero numerator and a denominator 1 (no gcd for addition, one for a product); `_fmpq_canonicalise` returns at once on denominator 1; `n_gcd` returns 1 at an odd part of 1, else GMP's `gcd_11` | exact integer, promotes to `mpz` |
+| Boost.Rational | two gcds for addition, cross-cancelled products, integer `+=` as `num ± i den` without a gcd, comparison by continued-fraction expansion | add and subtract overflow silently |
+| CPython `fractions` | `_add` with a `g == 1` fast path, else the second gcd against `g`; `_mul` cross-cancelled | exact integer, unbounded |
+| libstdc++ `std::gcd` (ours) | Stein with a compare and swap per step; no exit for an operand 1; generic over the width, so 128-bit throughout for `ulll` | exact integer |
+| libgcc `__udivmodti4` (ours for `lll`) | one Knuth D step for a divisor above 64 bits; quotient and remainder are separate calls | exact integer |
+| Nyaan | equal denominators add numerators, else the full cross product and one gcd; constructor skips the gcd at `y == 1`; `binary_gcd` with selects instead of a swap | wraps on overflow |
+| maspypy, ei1333, suisen, hitonanode, tko919 | cross products or cross-cancelling with `std::gcd` or Euclid; same-width comparisons | wrap on overflow |
+
+Ranked causes, by the gap each explains:
+
+1. Integer operands and a denominator of 1 (`Frac(k)` 26–53 times a store, `x + k` 42–70 times `p + k q`, `x * k` 1.7–1.9 times one gcd). `Rational(T n, T d = 1)` (line 51) runs `normalize` (line 163), whose `gcdM(|n|, 1)` costs 10.9–41.8 ns because libstdc++'s loop has no exit at 1; `addTo` then takes `gcdM(b, 1)` (line 227) and `mulTo` `gcdM(a, 1)` (line 242). FLINT, Nyaan and Boost branch on the denominator 1. No cost to the contract.
+2. The word gcd kernel (every `lng` arithmetic row; `Frac(p, q)` 1.27–1.31 and `mul` at 30 bits 1.07 against `mpq`). One `std::gcd` of the denominators is 83 of the 90 ns of an addition at 30 bits; the swap-free scratch form is 1.3–1.6 times faster on random operands (52.5 against 83.3 ns at 30 bits) but slower on `(k, 1)`, so it needs cause 1's guard. `mpq`'s `Frac(p, q)` (60.5 ns with its division) bounds what `gcd_11`'s form reaches. Exact, identical results, scalar.
+3. `Rational<lll>` runs the gcd 128 bits wide (tryAdd 1.5–2.2, tryMul 1.6–2.0 against `mpq`). `std::gcd<ulll>` costs 1.45–1.75 times the 64-bit call on operands that fit a word and 2.2–2.4 times the scratch form; no ruler narrows either (Nyaan's `binary_gcd128` stays wide). Entering the word kernel when both high words are zero, on entry and once the operands have shrunk, is exact.
+4. The 256-by-128 shift-subtract loop (`toDouble` of `lll` at 120 bits 11.6 times `mpq`'s truncating conversion; `tryAdd` at 120 bits). One `divW` call is 470 ns, the whole of `toDouble`'s 464; `addTo` calls it twice when `g != 1` (line 232). Knuth's Algorithm D on 64-bit limbs (two 3-by-2 steps) is the exact alternative; its gain is unmeasured. A reciprocal (Möller–Granlund) does not pay, since each divisor is used once. Beside it, `addTo` can fail early with the same status: when the high half of `t` is at least `g`, `t / g2 >= t / g >= 2^128` (2^64 for `lng`) and `narrowW` (line 233) must fail, so both divisions can be skipped.
+5. `Rational<InfInt>` (2.0–3.1 times `mpq`) is InfInt's `gcd`: 2153 of the 2331 ns of an addition at 256 bits and all of it at 2048 bits, 1.8 and 3.2 times `mpz_gcd` at 4 and 32 words. This is `09-infint.hpp` (C04), whose follow-up 2 covers only the recursive gcd of long operands: follow-up on C04 (user decision 2026-12-23). Its exact division (2.9 and 3.5 times `mpz_divexact`) and 4-word product (1.8 times, the `compare` gap at 256 bits) are smaller parts.
+6. `toDouble` of `lng` on the one-division path (2.3 times the reference, 4.7 under `-march=native`): two unsigned conversions, two bit widths and a sign multiply (line 180) where `F(num) / F(den)` on the signed components is bit-identical once both magnitudes fit the mantissa. At most 3 ns per call.
+7. Divisions when a gcd is 1 (61% of random pairs) and the separate quotient and remainder of `divW`: `b / g`, `d / g`, `d / g2` (lines 227, 233), four in `mulTo` (line 243) and two in `normalize`. Each is 2.6 ns for word operands, so at most 10 of the 42 ns of a product at 8 bits; 11.4 ns each at 120 bits; 25–70 ns for InfInt. GMP and CPython branch on gcd 1.
+
+No gap, so the next package need not re-examine them: `lng` `<=>` (the reference's two widening products), addition of random fractions (ahead of `mpq` at every size), equal denominators (at or below both rulers; FLINT's one-gcd branch is unmeasured), `lll` comparison (ahead of `mpq`'s bit-length tests) and `lll` `toDouble` to 60 bits. Not compared, no ruler row: `read`, `toString`, `toDecimal`, `toMod`, `fromDouble`, `pow`. Not recommended: the full cross product with one gcd (Nyaan, tko919, hitonanode: slower here and without the exact overflow status), same-width comparisons (wrap), comparison by continued fractions (Boost, suisen: more divisions than a widening product) and `mpq_get_d`'s truncation.
+
+Targets, the times of the best exact ruler per row (ns):
+
+| Row | Now | Target | Ruler |
+|---|---|---|---|
+| `Frac(k)` | 12.9 / 20.6 / 26.6 | 3.5 or less | `mpq_set_si`; a plain store is 0.5 |
+| `x + k` | 33.5 / 48.9 / 60.6 | below 42 at every size; the checked `p + k q` is unmeasured | `mpq` at 30 bits; the unchecked form is 0.8 |
+| `x * k` | 37.5 / 84.4 / 119.9 | 20.2 / 50.6 / 71.5 | one 64-bit gcd |
+| `Frac(p, q)` | 26.1 / 58.7 / 79.0 | 26.1 / 46.3 / 60.5 | `mpq_canonicalize` |
+| lng mul at 30 bits | 154.2 | 144.1 | `mpq_mul` |
+| lng toDouble | 4.9–5.1 | 2.1–2.2 | signed one-division form |
+| lll tryAdd | 160.9 / 228.2 / 576.5 | 104.3 / 128.8 / 263.6 | `mpq_add` |
+| lll tryMul | 267.3 / 419.3 / 794.7 | 162.4 / 212.6 / 480.8 | `mpq_mul` |
+| lll toDouble at 120 bits | 464.0 | 40 (truncating; the correctly rounded cost is unmeasured) | `mpq_get_d` |
+| InfInt add, mul | 2331 / 38716, 4098 / 73510 | 1186 / 12664, 2225 / 23522 | `mpq`; C04's `gcd` |
+
+The targets of causes 1 to 4, 6 and 7 are filed for the re-pass: follow-up on C06 (user decision 2026-12-23).
+
+Verify runs:
+
+| Date | Commit | Problem | Local max ms | Judge max ms | Rank | Best leader ms |
+|---|---|---|---|---|---|---|
+
 ## Sources
 
 GMP `mpq` and FLINT `fmpq` (canonical form, Knuth addition, cross-cancelled products, exact conversion), Python `fractions` (grammar of decimal and exponent input, `__round__`, `__format__`), Boost.Rational (converting constructor), and the Nyaan, maspypy, ei1333, suisen, hitonanode and tko919 rational headers; the full list with URLs is in [00-sources.md](00-sources.md).
@@ -187,3 +279,4 @@ Search aliases (SUP24, grab --find): fraction, 分数类, 有理数, 分数运�
 - 2026-11-08: SUP24, at the user's request, added `fraction` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`, compile limit raised; inputs and checks unchanged; the runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite on the committed `05-modint.hpp`; passed.
+- 2026-12-23: speed sweep (scout), the first for this header: no judge problem uses a rational type, so GMP `mpq` and the unchecked fraction are the rulers; ahead of `mpq` on random `lng` fractions and comparisons, behind on integer operands (`Frac(k)` 13–27 ns against a store), `Rational<lll>` arithmetic (1.5–2.2 times), `lll` `toDouble` at 120 bits (464 against 40 ns) and `Rational<InfInt>` (2–3 times, InfInt's `gcd`) (Optimality Gap).
