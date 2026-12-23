@@ -61,7 +61,7 @@ COST_NOTE = '**Time and Memory:** the last column shows time, with memory below 
 CTOR_NOTE = ' The row of a constructor shows the time to build the struct and the memory it keeps.'
 LABEL_NOTE = {'amortized': ' *Amortized* means on average over all calls, so a single call can take longer.',
               'expected': ' *Expected* means on average over the random choices the code makes.'}
-LINES_NOTE = '**Lines** counts all the code that one call needs, without blank lines. Parts of a struct that the call does not use are left out.'
+LINES_NOTE = '**Lines** counts all the code that one call needs, without blank lines. The row of a constructor counts the whole struct. For any other call, unused parts of a struct are left out.'
 SHORT_NOTE = 'Functions that are not in this table are short enough to copy as they are.'
 COST = 'Time<br><span class="more">Memory</span>'
 CAP = 88  # characters of a cell line, and the lines of a function above which it needs a row in the Lite table
@@ -196,7 +196,8 @@ def big_o(text, rename=()):
     out, i = '', 0
     while m := re.compile(r'(?<!\w)O\(').search(text, i):
         end = closing(text, m.end() - 1)
-        out += text[i:m.start()] + 'O(' + formula(text[m.end():end], rename) + ')'
+        inner = re.sub(r'^([A-Za-z]\w*) \+ 1$', r'\1', text[m.end():end])  # O(n + 1) differs from O(n) for an empty input alone
+        out += text[i:m.start()] + 'O(' + formula(inner, rename) + ')'
         i = end + 1
     return out + text[i:]
 
@@ -395,6 +396,7 @@ def result_type(node):
     if before == 'auto' and (t := re.search(r'\)\s*(?:const\s*)?(?:noexcept\s*)?->\s*([^{]+)$', text[balanced(text, m.end() - 1) - 1:])):
         before = t[1].strip()
     before = re.sub(r'^const\s+(?=.*&$)', '', before)
+    before = re.sub(r'^vector<(.*)>::(?:const_)?reference$', r'\1', before)
     return '' if before.startswith(('auto', 'decltype')) else before.rstrip('& ').strip()
 
 
@@ -456,7 +458,15 @@ class Source:
         return []
 
     def underlying(self, name, lite=False):
-        """The type node a type or alias name means: (header, node) or None."""
+        """The type node a type or alias name means: (header, node) or None. `Owner::Alias` is an alias inside a struct, which
+        may name a type of a detail namespace."""
+        if '::' in name:
+            owner, alias = name.split('::')
+            for h, a in self.members(owner, alias, lite):
+                target = a.kind == 'alias' and re.search(r'=\s*(?:typename\s+)?(?:\w+::)*(\w+)', a.head)
+                if target:
+                    return next(((h, t) for _, t in layout.flat(h.root) if t.kind == 'type' and t.name == target[1]), None)
+            return None
         for _ in range(8):
             found = self.named(name, ('type', 'alias'), lite)
             full = [x for x in found if x[1].kind == 'type' and x[1].members] or [x for x in found if x[1].kind == 'type']
@@ -509,6 +519,11 @@ class Entity:
     def __init__(self, kind, nodes, owner=None, name='', args=None):
         self.kind, self.nodes, self.owner, self.name, self.args = kind, nodes, owner, name, args
 
+    @property
+    def struct(self):
+        """The struct at file scope the call belongs to (`LiChaoTree` for the owner `LiChaoTree::Line`), or the name itself."""
+        return (self.owner or self.name).split('::')[0]
+
 
 CALL = re.compile(r'([A-Za-z_]\w*)')
 
@@ -521,8 +536,11 @@ def variables(calls, src, lite=False):
         if m and src.named(m[1], ('type', 'alias'), lite):
             rest = c[m.end():]
             rest = rest[balanced(rest, 0):] if rest.startswith('<') else rest
+            inner = re.match(r'::(\w+)(?=\s)', rest)
+            if inner:
+                rest = rest[inner.end():]
             if v := re.match(r'\s+(\w+)', rest):
-                out[v[1]] = m[1]
+                out[v[1]] = m[1] + (inner[0] if inner else '')
     return out
 
 
@@ -558,6 +576,8 @@ def entity(call, src, names, of='', lite=False):
     if rest.startswith('::'):
         n = re.match(r'::(\w+)(?:<[^()]*>)?', rest)
         tail = rest[n.end():]
+        if inner := src.underlying(f'{head}::{n[1]}', lite):
+            return Entity('type', [inner], head, n[1])
         return found(Entity('member', src.members(head, n[1], lite), head, n[1], arguments(tail[:balanced(tail, 0)]) if tail.startswith('(') else None), call)
     if types := src.named(head, ('type', 'alias'), lite):
         if not rest.strip():
@@ -771,7 +791,9 @@ def groups_of(rows, src):
     names = variables([c for r in rows for c in r.calls], src)
     entities = {id(r): [entity(c, src, names, r.of) for c in r.calls] for r in rows}
     order, labelled, head = src.group_order(), src.labelled(), src.head
-    built = {e.owner for es in entities.values() for e in es if e.kind not in ('type',) and e.owner}
+    # a struct without a time for its construction only holds a result, so it forms no group of its own
+    results = {t.name for t in head.root.members if t.kind == 'type' and not {'S', 'T'} & set(components(head.bound(t)))}
+    built = {e.owner for es in entities.values() for e in es if e.owner} - results
     own = {m.name: m for m in head.root.members if m.name}
 
     def using(name):
@@ -805,14 +827,14 @@ def groups_of(rows, src):
     def group(r):
         e = entities[id(r)][0]
         if e.owner:
-            node = own.get(e.owner)
+            node = own.get(e.struct)
             if node is None:
                 raise Problem(f'`{r.calls[0]}`: `{e.owner}` is not declared in this header')
             if e.owner in labelled:
                 for label, ms in head.groups(node):
                     if label and any(n in ms for _, n in e.nodes):
                         return (title(label), e.owner)
-            return place(e.owner, node)
+            return place(e.struct, node)
         h, n = e.nodes[0]
         if n.kind == 'friend':
             t = next(t for t in layout.types(head.root) if n in t.members)
@@ -899,7 +921,7 @@ def build(doc, prose, tables, copy, sizes, old=()):
             for name, rs in groups:
                 for r in rs:
                     for e in entities[id(r)]:
-                        of.setdefault(e.owner or e.name, name)
+                        of.setdefault(e.struct, name)
         cells, order = collections.defaultdict(list), [g for _, gs in grouped for g, _ in gs]
         for r in rows:
             es = [entity(c, src, full if r.none else names, '', not r.none) for c in r.calls]
@@ -910,8 +932,8 @@ def build(doc, prose, tables, copy, sizes, old=()):
             size = '—' if r.none else str(max(int(sizes.get(c, 0)) for c in r.calls) or '?')
             cells[group].append((attributes(r), (code(r.calls), text(r.lines), size)))
         keys = [g for g in order if g in cells] if src.file_labels() else [None]
-        have = {(e.owner or e.name).removesuffix('Lite') for r in rows for c in r.calls for e in [entity(c, src, full if r.none else names, '', not r.none)]}
-        rest = {e.owner or e.name for es in entities.values() for e in es if e.kind != 'type'} - have
+        have = {e.struct.removesuffix('Lite') for r in rows for c in r.calls for e in [entity(c, src, full if r.none else names, '', not r.none)]}
+        rest = {e.struct for es in entities.values() for e in es if e.kind != 'type'} - have
         return '\n\n'.join([LINES_NOTE + (' ' + SHORT_NOTE if rest else ''), table(['Call', 'What Is Different', 'Lines'], [(k if len(keys) > 1 else None, cells[k]) for k in keys], ('Lines',))])
 
     for name, body in prose:
@@ -1056,7 +1078,7 @@ def copy_model(doc, tables):
         for r in rows:
             for c in r.calls:
                 e = entity(c, src, names, r.of, lite)
-                n = e.owner or e.name
+                n = e.struct
                 if e.nodes[0][1].kind == 'friend':
                     n = next(t.name for t in layout.types(src.head.root) if e.nodes[0][1] in t.members)
                 (plain_types.add(n) if e.kind == 'type' and 'S' not in components(e.nodes[0][0].bound(e.nodes[0][1])) else wanted.append(n))
@@ -1195,7 +1217,7 @@ def lite_sizes(doc, tables):
     for r in rows:
         for c in r.calls:
             e = entity(c, doc.src, names, '', True)
-            units = [i for i in ix.by_name.get(e.owner or e.name, ()) if ix.units[i]['header'] == doc.src.lite_rel and ix.toplevel(i)]
+            units = [i for i in ix.by_name.get(e.struct, ()) if ix.units[i]['header'] == doc.src.lite_rel and ix.toplevel(i)]
             out[c] = grab.counted(ix, units)
     return out
 
@@ -1672,7 +1694,7 @@ def _long(doc, tables):
         return []
     sizes, names = full_sizes(doc), variables([c for r in tables.get('functions', []) for c in r.calls], doc.src)
     forms = {m.name for _, m in layout.flat(doc.src.lite.root) if m.name}
-    named = lambda rows, lite: {(e.owner or e.name) for r in rows for c in r.calls for e in [entity(c, doc.src, names if not lite else variables(r.calls, doc.src, True), r.of, lite)]}
+    named = lambda rows, lite: {e.struct for r in rows for c in r.calls for e in [entity(c, doc.src, names if not lite else variables(r.calls, doc.src, True), r.of, lite)]}
     red = named([r for r in tables.get('lite', []) if r.none], False)
     long = {n for n in named(tables.get('functions', []), False) if sizes.get(n, 0) > CAP and n + 'Lite' not in forms}
     out = [f'{doc.rel}: `{n}` has {sizes[n]} lines and no Lite form: the Lite table needs its red row' for n in sorted(long - red)]

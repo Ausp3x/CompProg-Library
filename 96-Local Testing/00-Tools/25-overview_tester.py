@@ -93,6 +93,37 @@ BOX_LITE = '''#pragma once
 // D: a not empty; R: twice the greatest value
 inline int twiceGreatestLite(const vector<int> &a) { return 2 * *max_element(a.begin(), a.end()); }
 '''
+HULL = '''#pragma once
+
+#include "../01-Core/01-template.hpp"
+
+namespace hull_detail {
+    template<typename T>
+    struct Line {
+        T m, b;
+
+        T eval(T x) const { return m * x + b; }
+    };
+} // namespace hull_detail
+
+// S: O(n); Q: O(1); M: O(n)
+template<typename T = lng>
+struct Hull {
+    using Line = hull_detail::Line<T>;
+
+    vector<Line> lines;
+
+    explicit Hull(int n) : lines(n) {}
+};
+
+struct Best {
+    int at;
+};
+
+// T: O(n); M: O(1)
+template<typename H = Hull<>>
+Best best(const H &h) { return {int(h.lines.size())}; }
+'''
 INDEX = '''# 02 Data Structures — Inventory
 
 | Header | Tier | Operations | Status |
@@ -264,6 +295,8 @@ class Text(unittest.TestCase):
             'O(2^(k + 1))': 'O(2<sup><i>k</i> + 1</sup>)',
             'O(out)': 'O(<i>out</i>)',
             'O(1)': 'O(1)',
+            'O(n + 1)': 'O(<i>n</i>)',
+            'O(n / k + 1)': 'O(<i>n</i> / <i>k</i> + 1)',
         }.items():
             got = O.big_o(bound)
             self.assertEqual(got, want, bound)
@@ -315,6 +348,8 @@ class Text(unittest.TestCase):
             'const vector<int> &f() { return x; }': 'vector<int>',
             'template<class T> requires (A<T> && B<T>) lng f(T a) { return a; }': 'lng',
             'inline auto f(int a) -> pair<int, lng> { return {a, a}; }': 'pair<int, lng>',
+            'typename vector<S>::const_reference f(int i) const { return x[i]; }': 'S',
+            'typename vector<S>::reference f(int i) { return x[i]; }': 'S',
             'inline auto f(int a) { return a; }': '',
             'void f();': 'void',
             'inline std::optional<int> f(const vector<int> &a) { return a[0]; }': 'std::optional<int>',
@@ -323,6 +358,18 @@ class Text(unittest.TestCase):
         self.assertEqual(O.field_type(node('vector<int> a, b;'), 'b'), 'vector<int>')
         self.assertEqual(O.field_type(node('static constexpr int N = 5;'), 'N'), 'int')
         self.assertIsNone(O.field_type(node('int a;'), 'b'))
+
+    def test_groups(self):
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d:
+            path = Path(d) / '02-Data Structures/001-hull.hpp'
+            path.parent.mkdir()
+            path.write_text(HULL)
+            src = O.Source(path)
+            rows = O.rows_of('Hull<> h(n)\n- x\n\nHull<>::Line f{m, b}\n- x\n\nf.eval(x)\n- x\n\nBest r = best(h)\n- x\n\nr.at\n- x', 'functions')
+            groups, entities = O.groups_of(rows, src)
+            self.assertEqual([(s, [(g, [r.calls[0] for r in rs]) for g, rs in gs]) for s, gs in groups],
+                             [(None, [('Hull', ['Hull<> h(n)', 'Hull<>::Line f{m, b}', 'f.eval(x)']), ('Functions', ['Best r = best(h)', 'r.at'])])])
+            self.assertEqual([(e.kind, e.struct) for r in rows for e in entities[id(r)]][:3], [('ctor', 'Hull'), ('type', 'Hull'), ('member', 'Hull')])
 
     def test_changed_parts(self):
         part = lambda text, items: {'text': text, 'items': items}
