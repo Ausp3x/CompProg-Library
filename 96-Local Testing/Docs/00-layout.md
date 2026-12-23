@@ -19,3 +19,50 @@ The user approved a hand-made Overview of `04-Graphs/006-mst.hpp` on 2026-12-23.
 - `SparseTable` needs no `Max`, since it has no default argument. The sample listed it, so the users of `SparseTable` now list `Max` themselves.
 
 All 43 copy lists compile, and all 45 results of the examples are what `debug` prints. The sample breaks two of its own rules, which the conversion of `006-mst` fixes: the topic "Pairs without a path" has four words where three are allowed, and `primSparse`, `primSparseMaximum` and `primDense` have red rows although they are short enough to type (55 to 63 lines).
+
+## Feature-to-Test Map
+
+The docstring of [25-overview_tester.py](../00-Tools/25-overview_tester.py) maps each feature to its test. Labels, links, `LAYOUT_PENDING`, and the real tree stand in [20-consistency_tester.py](../00-Tools/20-consistency_tester.py), the owner of the layout work in [24-migration_tester.py](../00-Tools/24-migration_tester.py), and the stages `moved` and `overview` in [21-checks_tester.py](../00-Tools/21-checks_tester.py).
+
+## One-Pass Tests
+
+The test of `05-testing.md` (Overview Checks) on the 19 documents of `02-Data Structures`, 2026-12-23, readers on Claude Opus 5.6. An item is a sentence, row, or note. `Failed` counts the items the session reworded; every reader counted here found its three planted mistakes. All 19 documents passed.
+
+| Document | First Reader: Items | Failed | Tasks | Programs | Second Reader: Items | Failed |
+|---|---|---|---|---|---|---|
+| 000-monoids | 236 | 15 | 6 of 6 | 4 of 4 | 76 | 2 |
+| 001-dsu | 27 | 2 | 6 of 6 | 4 of 4 | 5 | 0 |
+| 002-fenwick | 47 | 1 | 6 of 6 | 4 of 4 | 4 | 0 |
+| 003-segmenttree | 47 | 5 | 6 of 6 | 4 of 4 | 11 | 0 |
+| 004-sparsetable | 28 | 1 | 6 of 6 | 4 of 4 | 4 | 0 |
+| 005-prefix_sum | 148 | about 15 | 6 of 6 | 4 of 4 | 27 | 1 |
+| 006-sqrt_decomposition | 77 | 10 | 6 of 6 | 4 of 4 | 26 | 2 |
+| 007-ordered_set | 142 | 3 | 6 of 6 | 4 of 4 | 6 | 0 |
+| 008-monotone_stack | 68 | 3 | 6 of 6 | 4 of 4 | 7 | 0 |
+| 009-rollbackdsu | 45 | 3 | 6 of 6 | 4 of 4 | 6 | 1 |
+| 012-lazysegmenttree | 108 | 2 | 6 of 6 | 3 of 4 | 7 | 1 |
+| 018-persistentsegmenttree | 97 | 5 | 6 of 6 | 4 of 4 | 10 | 0 |
+| 021-lichao | 68 | 3 | 6 of 6 | 4 of 4 | 8 | 0 |
+| 022-convexhulltrick | 74 | 5 | 6 of 6 | 4 of 4 | 7 | 1 |
+| 027-cartesiantree | 24 | 2 | 6 of 6 | 4 of 4 | 5 | 0 |
+| 029-weighteddsu | 58 | 6 | 6 of 6 | 4 of 4 | 9 | 0 |
+| 030-aggregation_queue | 55 | 1 | 6 of 6 | 4 of 4 | 6 | 0 |
+| 032-static_range_queries | 49 | 0 | 6 of 6 | 4 of 4 | not needed | |
+| 035-persistentarray | 25 | 2 | 5 of 6 | 4 of 4 | 5 | 0 |
+
+- The first readers of 007, 032, and 035 missed a planted mistake and were replaced; their real findings were fixed too.
+- The sixth task of 035 was answered from a planted mistake.
+- The third program of 012 stopped at an assertion, because the page did not say that the condition of `maxRight` must accept the neutral value of `MinIndex`. The page now says so in three places. No reader has seen that new wording, which came after the second reader started.
+- The session reworded the eight items a second reader failed, and no reader has seen those rewordings either, since there is no third reader.
+
+## Copy Lists Compiled by Hand
+
+`05-extraction.py` instantiates no use of `Monoid`, `ActedMonoid`, `BlockDecomp`, `LiChaoTree`, and `LiChaoTreeCompressed` that fits, so `09-overview.py check` names them. Their copy lists were pasted in order and compiled with a real call of each on 2026-12-23: all five passed.
+
+## Limits and Handoffs
+
+None.
+
+## History
+
+- 2026-12-23: SUP51: the layout parser, the Overview tool, the checks, and the 19 documents of `02-Data Structures`.

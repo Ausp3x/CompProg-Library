@@ -16,8 +16,8 @@ parser: namespaces, bodies on one line, braces in declarations, #if blocks, labe
 layout rules, one broken header per message -> test_layout; the block check, moves accepted and every change refused -> test_moved;
 fixture library, written, read back, renumbered after an edit without libclang, checked with the compiler, each broken rule found, a
 stale row found and confirmed, a wrong result, a wrong name and a missing piece found -> test_fixture (SKIP without libclang);
-the reference part, one broken document per rule -> test_reference; nothing lost -> test_lost; the one-pass test -> test_read;
-every header off LAYOUT_PENDING passes the rules on the real tree -> test_real_tree.
+the reference part, one broken document per rule -> test_reference; nothing lost -> test_lost; the one-pass test -> test_read.
+The real tree: 20-consistency_tester.py (test_layout_pending, test_run).
 """
 import argparse
 import contextlib
