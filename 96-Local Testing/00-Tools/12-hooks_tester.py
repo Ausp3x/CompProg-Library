@@ -137,7 +137,7 @@ sibling sharing a name prefix; unreadable or odd storage: the main checkout, als
 activation tokens and session variables dropped (VSCODE_IPC_HOOK_CLI kept), a dismissal runs nothing, on KDE the KWin
 activation before code runs; the editor found from the hook's ancestors (a copy of the shell as a fake editor beside
 its product.json) with git.enabled off and before the askpass script, its --user-data-dir window list, its own launcher,
-its pid in the KWin script and the terminal-focus URI opened after code only when the extension's folder with a
+its pid in the KWin script and the terminal-focus URI opened before code only when the extension's folder with a
 package.json sits in its extensions folder; a product.json without applicationName runs no launcher at all; outside VS
 Code, without code or without --action the plain notification -> test_notify_click; host() over a fake /proc
 (TERM_PROGRAM ancestors, both product.json layouts, the main process, --user-data-dir and --extensions-dir in both
@@ -1402,7 +1402,7 @@ class Hooks(unittest.TestCase):
             return 'file://' + quote(str(d))
 
         def clicked(want, cwd=None, windows=None, storage=None, header='repo (master)', name='Code', bins=None, url=..., **env):
-            """url: the argv of the `code --open-url` call after code, None for none, ... unchecked."""
+            """url: the argv of the `code --open-url` call before code's, None for none, ... unchecked."""
             for f in (code_log, gate, sid, Path(f'{code_log}.url')):
                 f.unlink(missing_ok=True)
             config = self.tmp / 'config'
@@ -1434,7 +1434,8 @@ class Hooks(unittest.TestCase):
                 time.sleep(0.5)
                 self.assertFalse(Path(f'{code_log}.url').exists(), 'no terminal-focus URI')
             elif url is not ...:
-                self.assertTrue(self.wait(Path(f'{code_log}.url')), 'the terminal-focus URI opened after code')
+                self.assertTrue(self.wait(Path(f'{code_log}.url')), 'the terminal-focus URI')
+                self.assertLess(Path(f'{code_log}.url').stat().st_mtime_ns, code_log.stat().st_mtime_ns, 'the URI goes first: the terminal shows sooner')
                 self.assertRegex('\0'.join(Path(f'{code_log}.url').read_text().split('\0')[:-1]), url)
         tok = ['token=', 'startup='] + kept  # inherited activation tokens never reach code
         clicked([str(self.repo)] + tok)
@@ -1481,7 +1482,7 @@ class Hooks(unittest.TestCase):
         shutil.copy(self.tmp / 'bin/code', app / 'resources/app/bin/cursor')
         clicked([str(self.repo)] + tok, bins=str(no_code), **askpass)
         # git.enabled off (no askpass): the editor found from the hook's ancestors, a fake editor whose --user-data-dir holds
-        # the window list, its own launcher and pid (KWin), and the terminal-focus extension's URI after code when its folder
+        # the window list, its own launcher and pid (KWin), and the terminal-focus extension's URI before code when its folder
         # sits in the extensions folder; both launches carry its --user-data-dir and --extensions-dir; it wins over the
         # askpass script; a key its product.json lacks never falls back
         ed, udd, home, ed_pid = self.tmp / 'ed app', self.tmp / 'ed data', self.tmp / 'home', self.tmp / 'ed.pid'
@@ -1496,14 +1497,15 @@ class Hooks(unittest.TestCase):
         exts = home / '.ed/extensions'
         via = {'via': str(ed / 'ed'), 'pre': (f'--user-data-dir={udd}', '--extensions-dir', str(exts)), 'VIA_PID': str(ed_pid), 'HOME': str(home),
                'bins': str(no_code)}
-        focus = r'ed://compprog\.terminal-focus/focus\?pid=([0-9]+)'
+        focus = r'ed://compprog\.terminal-focus/focus\?pid=([0-9]+)&folder='
+        names = lambda d: re.escape(quote(uri(d), safe='')) + '$'  # the URI's folder: the window's, for the extension's relay
         own = ['--user-data-dir', str(udd), '--extensions-dir', str(exts)]
         clicked(own + [str(self.repo / '05-M')] + tok, url=None, **via)
         ext = exts / 'compprog.terminal-focus-0.0.1'
         ext.mkdir(parents=True)
         clicked(own + [str(self.repo / '05-M')] + tok, url=None, **via)  # a folder without package.json
         (ext / 'package.json').write_text('{}')
-        clicked(own + [str(self.repo / '05-M')] + tok, url=re.escape('\0'.join(own)) + '\0--open-url\0' + focus, **via, **askpass)
+        clicked(own + [str(self.repo / '05-M')] + tok, url=re.escape('\0'.join(own)) + '\0--open-url\0' + focus + names(self.repo / '05-M'), **via, **askpass)
         shell = int(re.search(focus, Path(f'{code_log}.url').read_text())[1])
         self.assertTrue(shell > 1 and shell != int(ed_pid.read_text()), 'the pid of the process below the editor')
         no_kde = self.tmp / 'nocode-kde'
@@ -1515,6 +1517,13 @@ class Hooks(unittest.TestCase):
         clicked(own + [str(self.repo / '05-M')] + tok, **via | {'bins': str(no_kde)}, XDG_CURRENT_DESKTOP='KDE', KWIN_LOG=str(kwin), KWIN_OUT='(4,)')
         self.assertIn(f', app = "Ed Long", pid = {int(ed_pid.read_text())}, mark = "";', Path(f'{kwin}.js').read_text(),
                       "KWin gets the editor's main process")
+        ws = self.tmp / 'two #1.code-workspace'  # a saved workspace's window: `code` and the URI get its file, KWin the folder
+        ws.write_text(json.dumps({'folders': [{'path': str(self.tmp)}, {'path': str(self.repo / '05-M')}]}))
+        listed = (udd / 'User/globalStorage/storage.json').read_text()
+        (udd / 'User/globalStorage/storage.json').write_text(json.dumps({'windowsState': {'openedWindows': [{'workspaceIdentifier': {'configURIPath': uri(ws)}}]}}))
+        clicked(own + [str(ws)] + tok, url=focus + names(ws), **via | {'bins': str(no_kde)}, XDG_CURRENT_DESKTOP='KDE', KWIN_LOG=str(kwin), KWIN_OUT='(5,)')
+        self.assertIn('name = " - " + "05-M" + " - "', Path(f'{kwin}.js').read_text())
+        (udd / 'User/globalStorage/storage.json').write_text(listed)
         (ed / 'resources/app/product.json').write_text(json.dumps({k: v for k, v in ed_product.items() if k != 'applicationName'}))
         self.assertEqual(self.notify(payload, CODE_LOG=str(code_log), TERM_PROGRAM='vscode', **via | {'path': path}, **askpass),
                          (0, '', [['--app-name=Claude Code', 'Claude Code · repo (master)', 'waits for your input']]),

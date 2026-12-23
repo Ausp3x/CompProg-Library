@@ -10,7 +10,7 @@ One JSON file of reservations, rewritten under an exclusive lock, is shared by t
 supervisor (pid and start time, so a dead or reused pid drops out), its need, whether it runs or waits, since when, its
 last poll and its recorded seconds. Times are CLOCK_MONOTONIC (time.monotonic()), which is shared by every process and
 stops while the machine sleeps, so after a resume the waiters' polls are as far apart as before and none finds another
-stale; an entry of pre-SUP34 code, on the wall clock, is converted to it when deciding. A waiter is admitted when it is the oldest live waiter (one that polled within STALE seconds) and MemAvailable,
+stale. A waiter is admitted when it is the oldest live waiter (one that polled within STALE seconds) and MemAvailable,
 less what running reservations may still grow into (need minus the current memory of the capped scopes below them, reclaimable
 page cache excluded, each once, and the PSS of their other descendants; a descendant holding its own running reservation counts
 under that one, since a recorded peak covers only its own scope), less its own need, leaves margin(): RESERVE_MB, and in the
@@ -60,7 +60,6 @@ POLL = 1.0
 STALE = 30  # seconds after which a waiter that stopped polling (stopped, hung) no longer holds its place
 SMALL_MB = 1024  # a run needing at most this starts past older waiters while measured memory covers it (decide)
 SMALL_ROOM_MB = 2048  # the MB such runs of other lineages may hold at once, so that the waiters they pass lose a bounded amount
-WALL = 1e9  # seconds: wall-clock times since 2001; a monotonic reading reaches it after 31 years of uptime
 SWAP_MB = 4096  # free swap (at most the swap's size) below which the margin grows by what is missing (swap_short)
 LOCK_WAIT = 10.0  # seconds a lock's holder may do nothing before the run goes on without it: far above a locked section's time
 LOCK_POLL = 0.005
@@ -278,7 +277,7 @@ def margin(parent, runs):
 def shadow(spare, head, running, grows, used, now):
     """When the head waiter is expected to fit: each running reservation ends at its admission plus its recorded seconds
     (now when unrecorded, as it may), freeing what it holds and may still grow into; the last end when even all of them
-    leave it short (it then starts with nothing else running)."""
+    leave it short (it then starts with nothing else running). running leaves out the head's ancestors, which end after it."""
     short, end = head['need'] - spare, now
     if short <= 0:
         return now
@@ -326,10 +325,11 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
         return True, f'{free} MB available, {me["need"]} MB needed and {keep} MB kept free; it runs alone now'
     if not inside and any(order(w) < order(me) for w in alone):
         return False, 'an exclusive (timed) run waits ahead of it'
+    first = min(ahead, key=order, default=None)
     small = (me['need'] <= SMALL_MB and me['need'] + sum(e['need'] for e in others if e['need'] <= SMALL_MB) <= SMALL_ROOM_MB
-             and ahead and spare is not None and spare < min(ahead, key=order)['need'])
-    if not inside and ahead and not (fits and spare is not None and (small or me.get('secs', 0) > 0
-                                     and now + me['secs'] <= shadow(spare, min(ahead, key=order), running, grows, used, now))):
+             and first and spare is not None and spare < first['need'])
+    if not inside and first and not (fits and spare is not None and (small or me.get('secs', 0) > 0 and now + me['secs'] <=
+                                     shadow(spare, first, [e for e in running if e['pid'] not in above(first)], grows, used, now))):
         return False, ''
     if fits:
         return True, ''
@@ -397,15 +397,6 @@ def locked(path, wait=None, until=None):
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def monotonic(e, offset):
-    """e with its times on CLOCK_MONOTONIC: an entry of pre-SUP34 code (a worktree on older code) holds wall-clock times,
-    past WALL, which no monotonic reading (seconds since boot) reaches, so offset (time.time() - time.monotonic()) is
-    subtracted from them. A suspend since such an entry was written grows offset, moving it earlier by the suspend's length."""
-    if e['since'] < WALL:
-        return e
-    return {**e, **{k: e[k] - offset for k in ('since', 'beat', 'admit') if k in e}}
-
-
 def load(path):
     """The live entries of the reservations file."""
     try:
@@ -454,12 +445,10 @@ def wait(path, me, label, out, until=None, state=None):
         with locked(path, until=until):
             me['beat'] = time.monotonic()
             entries = [e for e in load(path) if e['pid'] != me['pid']] + [me]
-            offset = time.time() - me['beat']  # this poll's monotonic reading
-            view = [monotonic(e, offset) if e is not me else me for e in entries]  # decided on one clock, saved as written
             lines = {e['pid']: lineage(e['pid'], parent) for e in entries if e['state'] == 'wait'}
             # read again: the wait for the lock may have been long, and what grew during look() counts there as used
             free = min((mb for mb in (free, available()) if mb is not None), default=None)
-            admit, text = decide(free, me, view, lambda e: max(0, e['need'] - used.get(e['pid'], 0)), mine,
+            admit, text = decide(free, me, entries, lambda e: max(0, e['need'] - used.get(e['pid'], 0)), mine,
                                  lambda e: lines[e['pid']], lambda e: used.get(e['pid'], 0), keep=keep)
             me['state'] = 'run' if admit else 'wait'
             if admit:

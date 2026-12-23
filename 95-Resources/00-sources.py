@@ -27,6 +27,7 @@ so the public repository never sees it. Maintainer only; the user pushes.
 """
 import argparse
 import datetime
+import functools
 import hashlib
 import json
 import re
@@ -205,6 +206,7 @@ def drifted(root):
     whose download_url is unpinned (03-consistency.py rejects them); the 2026-09-27 downloads outside FOLDERS record their
     use instead."""
     manifest, out = Path(root) / '95-Resources/99-sources.json', []
+    text = functools.cache(lambda p: p.read_text(errors='replace') if p.is_file() else None)  # many entries name one document
     for e in json.loads(manifest.read_text())['resources'] if manifest.is_file() else []:
         if UNPINNED.match(e.get('download_url', '')):
             out.append(f"{e['file']}: download_url {UNPINNED_WHY}")
@@ -215,9 +217,8 @@ def drifted(root):
             out.append(f"{e['file']}: cited_in must list the documents citing it")
             continue
         for doc in docs:
-            p = Path(root) / doc
-            if not (p.is_file() and Path(e['file']).name in p.read_text(errors='replace')):
-                out.append(f"{e['file']}: cited_in names {doc}, which " + ('does not name the file' if p.is_file() else 'does not exist'))
+            if Path(e['file']).name not in (text(Path(root) / doc) or ''):
+                out.append(f"{e['file']}: cited_in names {doc}, which " + ('does not name the file' if text(Path(root) / doc) is not None else 'does not exist'))
     return out
 
 

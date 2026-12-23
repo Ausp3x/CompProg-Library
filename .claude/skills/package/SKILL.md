@@ -39,4 +39,4 @@ Work through every step. The brief at the end is the whole scope; do not open ot
 
 ## Package Brief
 
-!`python3 "${CLAUDE_PROJECT_DIR}/.claude/skills/finish/gaps.py" --start $ARGUMENTS; python3 "${CLAUDE_PROJECT_DIR}/00-Guidelines/13-Plan/plan.py" show --skill package $ARGUMENTS; python3 "${CLAUDE_PROJECT_DIR}/.claude/skills/package/items.py" $ARGUMENTS; python3 "${CLAUDE_PROJECT_DIR}/96-Local Testing/08-migration.py" --brief $ARGUMENTS`
+!`python3 "${CLAUDE_PROJECT_DIR}/.claude/skills/package/brief.py" $ARGUMENTS`

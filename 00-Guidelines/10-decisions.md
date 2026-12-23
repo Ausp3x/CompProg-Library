@@ -854,3 +854,13 @@ Asked during `/finish DS05`, after its full review, the user decided (user decis
 ## 2026-12-23 Shape Check of `gh pr view`
 
 `merge_pr.py` trusted the output of `gh pr view`, so an answer such as `{"message":"rate limited"}` ended `/merge-pr` with a traceback. The user approved the fix outside a process batch (user decision; SUP19, [00-contribution.md](13-Plan/Docs/00-contribution.md), Merging Pull Requests): `merge_pr.py` now stops with one line, as `plan.py` does for `gh pr list`. No rule or skill text changes.
+
+## 2026-12-23 SUP34 Follow-Ups
+
+Asked during `/package SUP34`, which closes the limits recheck of the harness review ([00-harness-review.md](13-Plan/Docs/00-harness-review.md)), the user decided (user decisions 2026-12-23):
+
+- **KWin Alone.** `.claude/hooks/notify.py` raises the editor's window on KDE only. Commands for Sway and Hyprland could not be tested here.
+- **Folder in the Linux Click.** The URI that shows the session's terminal names the window's folder on Linux as on Windows, so that a window that gets it by mistake passes it on. After the live check showed the terminal some 3 s after the click, the user asked for a fix: the URI now opens before the folder.
+- **Old Gate Entries.** `_00_memory_gate.py` no longer converts the wall-clock entries written before 2026-11-24, which no checkout or branch writes any more.
+
+The third follow-up, filed by `/finish GE01`, changed a skill's tools: `/package`'s `!` line runs one script, `.claude/skills/package/brief.py` (formerly `items.py`), which shares the room left after a compaction among the brief, the duplicates section and the migration work, in place of four scripts, three of which each took all of it. `.claude/skills/finish/gaps.py` lost its `--start` option, whose work `brief.py` calls, and the validator warns of a `!` line that runs several scripts. No step of `/package` changes.

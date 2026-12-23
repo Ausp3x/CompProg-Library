@@ -1537,7 +1537,7 @@ for target, named in sweep_named.items():
     require(not lacking, f'Optimization Candidates table lacks operations of its row (05-testing.md, Benchmarks): {target}: ' + ', '.join(lacking))
 # After a compaction Claude Code re-attaches each invoked skill's first 5,000 tokens, its `!` output included (SUP33, SUP34):
 # plan.py holds the room arithmetic the skills' scripts fit their output to, and its rule (plan.reattach) lists each skill
-# whose `!` lines get under MIN_FACTS characters, any other near the whole room, and a brief not fitted to its skill.
+# whose `!` lines get under MIN_FACTS characters, any other near the whole room, a line running several scripts, and an unfitted brief.
 skill_reattach = plan.reattach(ROOT)
 # LICENSE is the CC0-1.0 legal code verbatim (creativecommons.org legalcode.txt, identical in SPDX).
 require(hashlib.sha256((ROOT / 'LICENSE').read_bytes()).hexdigest() == 'a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499',

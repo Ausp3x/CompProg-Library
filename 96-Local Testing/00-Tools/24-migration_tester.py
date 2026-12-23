@@ -176,21 +176,22 @@ class Migration(unittest.TestCase):
     def test_brief(self):
         """--brief (user decision 2026-12-20): the files one package owns or, not yet verified, targets with work left
         (--package lists the same), conversions with their findings,
-        the Lite command only for a package targeting 02-08, `none` or `no conversion` when nothing is left; the real
-        brief of a 02-07 package within /package's room."""
+        the Lite command only for a package targeting 02-08, `none` or `no conversion` when nothing is left; brief() returns
+        every line, which --brief fits to /package's room; the real brief of a 02-07 package names its Lite command."""
         with tempfile.TemporaryDirectory() as d:
             root = self.fixture(d)
             head = lambda pid: f'Migration work of {pid} (08-migration.py; 03-cpp.md, Comments, Conversion and Lite Forms), done in /package step 4:'
             lite = lambda pid: f"- Lite forms: python3 '96-Local Testing/08-migration.py' --package {pid} --files --lite lists each operation that still needs one (libclang; 10 s to two minutes)"
+            lines = lambda pid: MIG.brief(pid, root)[0]
             # SUP35 targets nothing but owns files of 02: its Lite line comes from what it owns
-            self.assertEqual(MIG.brief('SUP35', root), [head('SUP35'), '- 02-Data Structures/001-a.hpp: convert (1 findings)',
-                                                        '- 02-Data Structures/001-a_lite.hpp: convert (1 findings)',
-                                                        '- 02-Data Structures/998-basic.hpp: convert (1 findings)', lite('SUP35')])
-            got = MIG.brief('DS02', root)
+            self.assertEqual(lines('SUP35'), [head('SUP35'), '- 02-Data Structures/001-a.hpp: convert (1 findings)',
+                                              '- 02-Data Structures/001-a_lite.hpp: convert (1 findings)',
+                                              '- 02-Data Structures/998-basic.hpp: convert (1 findings)', lite('SUP35')])
+            got = lines('DS02')
             self.assertEqual(got, [head('DS02'), '- 02-Data Structures/050-helper.hpp: convert (1 findings)', lite('DS02')])
-            self.assertEqual(MIG.brief('next', root), got, 'next resolves as plan.py next prints it')
-            self.assertEqual(MIG.brief('DS01', root), [head('DS01'), '- none'], 'verified, owning nothing: no Lite line')
-            self.assertEqual(MIG.brief('ZZ99', root), ['Migration work: no package ZZ99'], 'an unknown id says so')
+            self.assertEqual(lines('next'), got, 'next resolves as plan.py next prints it')
+            self.assertEqual(lines('DS01'), [head('DS01'), '- none'], 'verified, owning nothing: no Lite line')
+            self.assertEqual(lines('ZZ99'), ['Migration work: no package ZZ99'], 'an unknown id says so')
             for pid, code, first in (('SUP35', 1, 'FAIL migration: 02-Data Structures/001-a.hpp has convert left'),
                                      ('next', 1, 'FAIL migration: 02-Data Structures/050-helper.hpp has convert left'),
                                      ('DS01', 0, 'PASS migration: no file DS01 owns')):  # --check, 07-checks.py's migration stage
@@ -213,8 +214,8 @@ class Migration(unittest.TestCase):
             data = json.loads((root / '00-Guidelines/13-Plan/packages.json').read_text())
             data['packages'].append(pkg('DS03', 'in-progress', ['02-Data Structures/001-a.hpp']))
             (root / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps(data))
-            self.assertEqual(MIG.brief('DS03', root), [head('DS03'), '- 02-Data Structures/001-a.hpp: convert (1 findings)',
-                                                       '- 02-Data Structures/001-a_lite.hpp: convert (1 findings)', lite('DS03')])
+            self.assertEqual(lines('DS03'), [head('DS03'), '- 02-Data Structures/001-a.hpp: convert (1 findings)',
+                                             '- 02-Data Structures/001-a_lite.hpp: convert (1 findings)', lite('DS03')])
             self.assertEqual(len(MIG.check('DS03', root)), 2, 'a target SUP35 owns and its Lite form')
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
@@ -223,25 +224,25 @@ class Migration(unittest.TestCase):
             self.assertNotIn('998-basic.hpp', out.getvalue())
             data['packages'][-1]['status'] = 'verified'
             (root / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps(data))
-            self.assertEqual(MIG.brief('DS03', root), [head('DS03'), '- none'], 'verified: only what it owns')
+            self.assertEqual(lines('DS03'), [head('DS03'), '- none'], 'verified: only what it owns')
             for i in range(60):  # past the room: the real fit keeps the heading and the Lite line and names the full listing
                 (root / f'02-Data Structures/{100 + i}-h.hpp').write_text('')
             data = json.loads((root / '00-Guidelines/13-Plan/packages.json').read_text())
             data['packages'][2]['support_targets'] += [f'02-Data Structures/{100 + i}-h.hpp' for i in range(60)]
             (root / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps(data))
-            got = MIG.brief('DS02', root)
-            self.assertTrue(got[0] == head('DS02') and lite('DS02') in got and len('\n'.join(got)) <= 1500, got)
-            self.assertIn("--package DS02 --files", got[-1])
-            self.assertLess(len(got), 62)
+            self.assertEqual(len(lines('DS02')), 63, 'the lines themselves are not cut')
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 self.assertEqual(MIG.main(['--brief', 'DS02'], root), 0)
-            self.assertEqual(out.getvalue(), '\n'.join(got) + '\n')
+            got = out.getvalue().rstrip('\n').split('\n')
+            self.assertTrue(got[0] == head('DS02') and lite('DS02') in got and len(out.getvalue()) <= 1500, got)
+            self.assertIn("--package DS02 --files", got[-1])
+            self.assertLess(len(got), 62)
         real = MIG.module('library_plan_brief', ROOT / '00-Guidelines/13-Plan/plan.py')
         pid = next(p['id'] for p in real.load(ROOT)['packages'] if p['status'] != 'verified' and any(
             t.startswith('03-') for t in p.get('targets', [])))
-        text = '\n'.join(MIG.brief(pid, ROOT))
-        self.assertTrue(text.startswith(f'Migration work of {pid} ') and len(text) <= real.room_of(ROOT / '.claude/skills/package/SKILL.md'), text)
+        text = '\n'.join(MIG.brief(pid, ROOT)[0])
+        self.assertTrue(text.startswith(f'Migration work of {pid} '), text)
         self.assertIn('--lite', text)
 
     def test_lite_skip(self):

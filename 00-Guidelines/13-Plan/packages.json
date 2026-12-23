@@ -1178,12 +1178,7 @@
         "00-Guidelines/13-Plan/Docs/00-harness-review.md",
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "SUP34 verified 2026-11-24; the click-to-focus live checks passed with the user in /finish SUP34: A the terminal-focus extension here, B the WinApps VM toast through the extension, C a portable VS Code.",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "17-reap_tester.py test_report_room builds its oversized result from the real process table (reap.processes(), first 80), so where few processes run its premise fails: 226 characters, not over 1,500, in an Ubuntu 26.04 Docker container (SUP18 follow-up 1, 2026-12-20; rerun: .claude/finish/SUP18-proto/quick3.sh on image sup18:installed). Build the table from fake entries so the premise holds everywhere.",
-        "plan.room() shares a skill's re-attach room per `!` line, but /package's brief line runs four scripts (gaps.py --start, plan.py show, items.py, 08-migration.py --brief), each fitting its output to that whole room, so together they may print four times it and a cut drops the migration lines first (resume.py reprints them after a compaction); share the room among the scripts of one line, or give each its own line; filed by /finish GE01's tools review, 2026-12-21"
-      ]
+      "note": "SUP34 verified 2026-11-24; the click-to-focus live checks passed with the user in /finish SUP34: A the terminal-focus extension here, B the WinApps VM toast through the extension, C a portable VS Code."
     },
     {
       "id": "SUP37",

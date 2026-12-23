@@ -508,6 +508,12 @@ def toast(header, body, uri):
     return ['-NoProfile', '-NonInteractive', '-EncodedCommand', base64.b64encode(ps.encode('utf-16-le')).decode()]
 
 
+def aimed(uri, folder):
+    """focuser()'s URI naming folder (or a saved workspace file) too, so that the window VS Code hands it to can pass it on
+    to the one holding folder."""
+    return f"{uri}&folder={quote('file://' + uri_path(folder).removeprefix('//'), safe='')}"
+
+
 def command(header, body, cwd, product, app, found=None):
     """The notifier's argv on macOS, Windows or WSL, a click focusing cwd's window in the editor product and app describe
     (product None: no click); None without a notifier. macOS opens the folder with the app bundle holding app, or
@@ -528,7 +534,7 @@ def command(header, body, cwd, product, app, found=None):
     if product:
         folder = window(cwd, product.get('nameShort'), file=True)
         ext = SYSTEM == 'win32' and folder.is_absolute() and focuser(product, found or {})
-        uri = f"{ext}&folder={quote('file://' + uri_path(folder).removeprefix('//'), safe='')}" if ext else link(folder, product)
+        uri = aimed(ext, folder) if ext else link(folder, product)
     return ps and [ps, *toast(header, body, uri)]
 
 
@@ -616,10 +622,11 @@ def end(*_):
     os._exit(0)
 
 
-def click(send, code, folder, header, body, app='', pid='', uri='', data='', ext=''):
+def click(send, code, folder, header, body, app='', pid='', uri='', data='', ext='', target=''):
     """Detached helper on Linux: a notification with a default action; a click within WAIT seconds runs
-    activate(folder, app, pid), then `code folder`, then `code --open-url uri` (the terminal-focus extension) when given,
-    each with the editor's --user-data-dir data and --extensions-dir ext when given, so they reach the running editor.
+    activate(folder, app, pid), then `code --open-url uri` (the terminal-focus extension) when given, first since each
+    launch takes over a second, then `code target` (folder, or the saved workspace file window() names), each with the
+    editor's --user-data-dir data and --extensions-dir ext when given, so they reach the running editor.
     Variables naming the Claude Code session and inherited activation tokens are dropped, since a window `code` opens
     takes its environment."""
     p = subprocess.Popen([send, APP, '--action=default=Open', header, body], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -634,7 +641,7 @@ def click(send, code, folder, header, body, app='', pid='', uri='', data='', ext
         env = {k: v for k, v in os.environ.items() if not DROP.fullmatch(k)}
         activate(folder, app, pid)  # first: `code` takes about a second, and only opens a window when none holds folder
         own = [*(['--user-data-dir', data] if data else []), *(['--extensions-dir', ext] if ext else [])]
-        for argv in ([code, *own, folder], [code, *own, '--open-url', uri]) if uri else ([code, *own, folder],):
+        for argv in ([[code, *own, '--open-url', uri]] if uri else []) + [[code, *own, target or folder]]:
             subprocess.run(argv, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
 
 
@@ -662,10 +669,11 @@ def main():
             if '--action' in subprocess.run([send, '--help'], capture_output=True, text=True, timeout=left(2)).stdout:  # libnotify 0.7.10
                 # no CP_REAP_KEEP: /reap --own and the SessionEnd hook end this helper as the session's leftover, and its
                 # SIGTERM handler (end()) closes the notification first
-                folder = window(cwd, product.get('nameShort'), found.get('data'))
+                folder, target = (window(cwd, product.get('nameShort'), found.get('data'), file=f) for f in (False, True))
+                uri = focuser(product, found)
                 subprocess.Popen([sys.executable, __file__, '--click', send, code, str(folder), header, body, product.get('nameLong', ''),
-                                  str(found.get('pid') or ''), focuser(product, found) or '', found.get('data') or '',
-                                  found.get('extensions') or ''],
+                                  str(found.get('pid') or ''), aimed(uri, target) if uri else '', found.get('data') or '',
+                                  found.get('extensions') or '', str(target)],
                                  start_new_session=True, env={k: v for k, v in os.environ.items() if k != 'CP_REAP_KEEP'}, stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return
@@ -678,7 +686,7 @@ if __name__ == '__main__':
         if sys.argv[1:2] == ['--click']:
             for sig in (signal.SIGTERM, signal.SIGHUP):
                 signal.signal(sig, end)
-            click(*sys.argv[2:12])
+            click(*sys.argv[2:13])
         else:
             main()
     except Exception:  # A notification must never disturb the session.

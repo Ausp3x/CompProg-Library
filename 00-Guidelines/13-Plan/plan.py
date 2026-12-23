@@ -47,13 +47,17 @@ PR_FIELDS = {'number': lambda v: type(v) is int, 'title': TEXT, 'headRefName': T
              'commits': lambda v: isinstance(v, list) and all(isinstance(c, dict) and TEXT(c.get('messageHeadline')) for c in v)}
 # Re-attachment room (SUP33, SUP34; 00-harness-review.md): after a compaction Claude Code re-attaches each invoked skill's
 # first 5,000 tokens, its `!` output included (docs, Skills). The scripts a skill's `!` lines run fit their output to what
-# its text leaves, and 03-consistency.py warns (skill_reattach) below MIN_FACTS; every one of them reads these.
+# its text leaves, one script per line, since scripts of one line would each take the whole room (a script printing several
+# parts shares it among them, share()); 03-consistency.py warns (skill_reattach) of several and of a room below MIN_FACTS.
+# Every one of them reads these.
 REATTACH_TOKENS = 5000
 SKILL_CHARS_PER_TOKEN = 2.5  # skill text: 2.5 or more measured from transcript usage (user decision 2026-11-24)
 OUTPUT_CHARS_PER_TOKEN = 2.0  # printed facts, any `!` output: gaps.py's median about 2.0 (user decision 2026-11-24)
 MIN_FACTS = 2500  # the least room a `!` line's output may get
 FLOOR = 1500  # the least room a script fits its output to
-CUT = 160  # the least room in which fit() prints part of a first or kept line too long to print whole
+CUT = 160  # the room fit() holds for a first or kept line too long to print whole
+LEAST = 60  # what it still holds for each when there are too many for that
+WHOLE = 2  # what fit()'s `keep` returns for a line of commands the reader runs, which a cut would spoil
 SHORT = 8  # the characters a printed line counts at least: a very short line still takes its tokens and its newline
 BANG = re.compile(r'^!`.*', re.M)
 # Areas of the impact table (01-principles.md, Scope Discipline, Impact): a tracked path belongs to the first that matches.
@@ -766,7 +770,7 @@ def hook_warning(root):
     check = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(check)
     ok, detail = check.hook_check(root)
-    return None if ok else f'WARNING: commit hook off ({detail}). Give the user that command; this warning does not stop the run.'
+    return None if ok else f'WARNING: commit hook off ({detail})'
 
 
 def room(skill_text):
@@ -797,24 +801,45 @@ def cost(line):
     return max(len(line) + 1, SHORT)
 
 
+def share(needs, size):
+    """`size` split among the parts of one output by need: each part gets its need while that is at most an equal part of
+    what the smaller ones leave, else that equal part, so a long part never crowds out a short one."""
+    out, left = [0] * len(needs), size
+    for k, i in enumerate(sorted(range(len(needs)), key=needs.__getitem__)):
+        out[i] = min(needs[i], left // (len(needs) - k))
+        left -= out[i]
+    return out
+
+
 def fit(lines, size, rest, keep=lambda line: False):
     """`lines` printed one per line within `size` characters (at least len(rest) + 140 when they do not all fit), each
-    counted by cost() (SUP34): all when they fit, else whole lines, the first and
-    those `keep` marks chosen before the others, kept in their order; then the first and kept lines too long for that
-    are cut to what is left, when at least CUT characters are (a brief's Focus); then one line numbering the lines cut
-    or left out and naming `rest`, the file or command that holds them all."""
+    counted by cost() (SUP34): all when they fit, else whole lines in their order, then one line numbering the lines cut or
+    left out and naming `rest`, the file or command that holds them all. The first line and those `keep` marks each hold
+    min(their cost, CUT), which no other line may take, or an equal share() when there are too many for that; one goes
+    unheld (the longest first, the first line last) only where a share would fall below LEAST. One too long to print whole
+    beside what the others hold is cut to its share() of what is left at the end (a brief's Focus). A line for which `keep`
+    returns WHOLE, the first line included, comes before all of them, whole, when it fits beside what the first line holds."""
     if sum(map(cost, lines)) <= size:
         return list(lines)
-    chosen, left = {}, size - len(rest) - 140  # the closing line: at most 133 characters besides `rest`
-    order = sorted(range(len(lines)), key=lambda i: (i > 0 and not keep(lines[i]), i))
-    for i in order:
-        if cost(lines[i]) <= left:
+    left = size - len(rest) - 140  # the closing line: at most 133 characters besides `rest`
+    marked, chosen, long = [], {}, []
+    for i, line in enumerate(lines):
+        if keep(line) == WHOLE and cost(line) <= left - (0 if i == 0 or 0 in chosen else min(cost(lines[0]), CUT)):
+            chosen[i] = line
+            left -= cost(line)
+    for i in sorted((i for i, line in enumerate(lines) if i not in chosen and (i == 0 or keep(line))), key=lambda i: (i > 0, cost(lines[i]))):
+        if sum(min(cost(lines[k]), LEAST) for k in [*marked, i]) <= left:
+            marked.append(i)
+    held = dict(zip(marked, share([min(cost(lines[i]), CUT) for i in marked], left)))
+    for i in sorted(set(range(len(lines))) - chosen.keys(), key=lambda i: (i not in held, i)):
+        if cost(lines[i]) <= left - sum(held.values()) + held.get(i, 0):
             chosen[i] = lines[i]
             left -= cost(lines[i])
-    for i in order:
-        if i not in chosen and (i == 0 or keep(lines[i])) and left >= CUT:
-            chosen[i] = lines[i][:left - 3] + ' …'
-            left -= cost(chosen[i])
+            held.pop(i, None)
+        elif i in held:
+            long.append(i)
+    for i, part in zip(long, share([cost(lines[i]) for i in long], left)):
+        chosen[i] = lines[i][:part - 3] + ' …'
     cut = [i + 1 for i in range(len(lines)) if chosen.get(i) != lines[i]]
     return [chosen[i] for i in sorted(chosen)] + [f'... {len(cut)} of {len(lines)} lines cut or not printed (lines {spans(cut)}): {rest}']
 
@@ -835,18 +860,20 @@ def spill(name, text):
 
 def reattach(root):
     """03-consistency.py's skill_reattach warnings (SUP33, SUP34): a skill whose `!` lines get under MIN_FACTS characters
-    each, any other above nine tenths of the characters re-attached, and an unpiped `plan.py show` line not fitted to its
-    own skill with `--skill <name>`."""
+    each, any other above nine tenths of the characters re-attached, a `!` line running more than one script, and one
+    printing `plan.py show`, which is not fitted, unpiped."""
     out, whole = [], REATTACH_TOKENS * SKILL_CHARS_PER_TOKEN
     for skill in sorted((root / '.claude/skills').glob('*/SKILL.md')):
-        text, rel, name = skill.read_text(), skill.relative_to(root), skill.parent.name
+        text, rel = skill.read_text(), skill.relative_to(root)
         bangs = BANG.findall(text)
         if bangs and (r := room(text)) < MIN_FACTS:
             out.append(f'{rel}: leaves {r} characters for the output of each of its {len(bangs)} `!` line(s) (at least {MIN_FACTS})')
         elif not bangs and len(text) > 0.9 * whole:
             out.append(f'{rel}: {len(text)} characters, near the {whole:g} re-attached after a compaction')
-        out += [f'{rel}: `plan.py show` not fitted to this skill: add --skill {name}' for line in bangs
-                if re.search(r'plan\.py"? show\b', line) and '|' not in line and f'--skill {name} ' not in line + ' ']
+        out += [f'{rel}: a `!` line runs several scripts, each of which fits its output to the whole room: run one that shares it (share())'
+                for line in bangs if len(re.findall(r'\bpython3? ', line)) > 1]
+        out += [f'{rel}: `plan.py show` prints the whole brief: run a script that fits it (fit())' for line in bangs
+                if re.search(r'plan\.py"? show\b', line) and '|' not in line]
     return out
 
 
@@ -1358,7 +1385,6 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
     sp = sub.add_parser('show')
     sp.add_argument('id')
-    sp.add_argument('--skill', help="fit the brief to the room this skill's `!` line gets after a compaction")
     sub.add_parser('status').add_argument('track', nargs='?', choices=TRACKS, help='list the whole queue of this track')
     for name in ('next', 'render', 'check', 'waiting'):
         sub.add_parser(name)
@@ -1391,11 +1417,7 @@ def main():
     m.add_argument('--after')
     a = ap.parse_args()
     if a.cmd == 'show':
-        lines, skill = show(ROOT, a.id).split('\n'), ROOT / '.claude/skills' / (a.skill or '') / 'SKILL.md'
-        if a.skill and not skill.is_file():
-            raise SystemExit(f'No skill {a.skill!r}')
-        print('\n'.join(fit(lines, room_of(skill), f"run `python3 '{PLAN}/plan.py' show {a.id}` for the whole brief before acting on it",
-                            lambda line: line.startswith(('WARNING', 'STOP', 'Focus: '))) if a.skill else lines))
+        print(show(ROOT, a.id))
         return 0
     if a.cmd in ('status', 'next', 'ready', 'waiting', 'doctor', 'check', 'impact'):
         if a.cmd == 'next':

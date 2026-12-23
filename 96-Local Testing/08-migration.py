@@ -203,15 +203,15 @@ def touches(pkg, f):
 
 
 def brief(pid, root=ROOT):
-    """The migration lines of /package's brief (user decision 2026-12-20): `next` resolved as plan.py next prints it, each
+    """(lines, rest, keep) for plan.fit: the migration lines of /package's brief (user decision 2026-12-20): `next` resolved as plan.py next prints it, each
     file the package owns or, not yet verified, targets (touches()) with convert or spelling work left, a conversion with
     its findings counted, then, when it owns or, not yet verified, targets a file of 02-08, the command that measures their
-    Lite forms (slow, so the brief only names it); fitted to the room of /package's SKILL.md (plan.fit), the Lite line kept."""
+    Lite forms (slow, so the brief only names it), which is kept when the others are cut."""
     plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
     pid = plan.resolve(root, pid)
     pkg = next((p for p in plan.load(root)['packages'] if p['id'] == pid), None)
     if pkg is None:
-        return [f'Migration work: no package {pid}' if pid else 'Migration work: no ready package']
+        return [f'Migration work: no package {pid}' if pid else 'Migration work: no ready package'], '', lambda line: True
     every = [(f, w) for f, w, who, _ in survey(root)[0] if who == pid or touches(pkg, f)]
     mine = [(f, w) for f, w in every if w]
     counts = shape_counts(root, [f for f, w in mine if 'convert' in w and f.endswith('.hpp')])
@@ -224,8 +224,7 @@ def brief(pid, root=ROOT):
     if lite:
         lines += [f"- Lite forms: python3 '96-Local Testing/08-migration.py' --package {pid} --files --lite lists each operation "
                   'that still needs one (libclang; 10 s to two minutes)']
-    rest = f"python3 '96-Local Testing/08-migration.py' --package {pid} --files"
-    return plan.fit(lines, plan.room_of(root / '.claude/skills/package/SKILL.md'), rest, lambda line: 'Lite forms' in line)
+    return lines, f"python3 '96-Local Testing/08-migration.py' --package {pid} --files", lambda line: 'Lite forms' in line
 
 
 def check(pid, root=ROOT, changed=()):
@@ -271,7 +270,9 @@ def main(argv=None, root=ROOT):
         print('\n'.join(lines))
         return 1 if lines[0].startswith('FAIL') else 0
     if a.brief:
-        print('\n'.join(brief(a.brief, root)))
+        plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
+        lines, rest, keep = brief(a.brief, root)
+        print('\n'.join(plan.fit(lines, plan.room_of(root / '.claude/skills/package/SKILL.md'), rest, keep)))
         return 0
     if a.orphans:
         found = orphans(root)

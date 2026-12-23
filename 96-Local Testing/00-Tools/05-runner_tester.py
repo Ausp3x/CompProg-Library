@@ -43,7 +43,7 @@ ensure() under CP_TEST_COVERAGE=1 (twice the cap unless CP_TEST_MEMORY_MB, no ke
 SUP34 (full; the decide() parts also quick): a nested run's whole need beside its ancestors' reservations, the
 deadlock of two sessions' nests broken for the oldest queued nested run (decide() and two real nests), backfill by recorded
 seconds against shadow(), usage() less a scope's reclaimable page cache (tmpfs kept) and by PSS (RSS without smaps_rollup), a nested running
-reservation's subtree counted under it alone, a pre-SUP34 wall-clock entry decided on the monotonic clock, lineage(), key() and
+reservation's subtree counted under it alone, lineage(), key() and
 stats(), remember() (merge under the lock, 01-run.py's format, malformed files, six concurrent writers), a lock held by a
 stopped process (warning, no second wait), the CP_MEMORY_GATE_STATE file, monotonic since and beat, supervise() recording
 a passing run's peak as one of its record's last three runs (none when failing, keyless or under CP_RUN_STATS_OWNER, which still reserves
@@ -1725,7 +1725,11 @@ class Forward(Base):
         pid = int(kid.read_text())
         os.killpg(proc.pid, signal.SIGKILL)
         proc.wait(30)
-        alive = lambda: Path(f'/proc/{pid}/stat').exists() and Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+        def alive():
+            try:
+                return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+            except OSError:  # gone, also between two reads
+                return False
         deadline = time.monotonic() + 10
         while alive() and time.monotonic() < deadline: time.sleep(0.05)
         if alive(): os.kill(pid, signal.SIGKILL)
@@ -2294,35 +2298,6 @@ class Gate(Base):
                              ([], 'WAIT lbl: needs 3000 MB beside the running gated runs (_00_memory_gate.py); queued\n'), used)
             self.assertEqual(GATE.load(self.path), [other], used)
 
-    def test_gate_old_clock(self):
-        """An entry of pre-SUP34 code holds wall-clock since and beat: monotonic() moves it onto CLOCK_MONOTONIC when deciding,
-        so an old waiter that arrived earlier keeps its place ahead of a new one and is not stale, one that arrived later
-        queues behind, and the file keeps the old entry's own times."""
-        w = GATE.WALL
-        self.assertEqual(GATE.monotonic({'pid': 1, 'since': w + 1500, 'beat': w + 1600, 'admit': w + 1700}, w + 1000),
-                         {'pid': 1, 'since': 500, 'beat': 600, 'admit': 700})
-        self.assertEqual(GATE.monotonic({'pid': 1, 'since': w, 'beat': w}, w + 3600), {'pid': 1, 'since': -3600, 'beat': -3600},
-                         'after a suspend the offset exceeds the time since boot: still shifted, now earlier')
-        new = {'pid': 1, 'since': w - 1, 'beat': w - 1}
-        self.assertIs(GATE.monotonic(new, 10.0), new, 'a monotonic entry as it is')
-        self.free(10 ** 6)
-        stop = type('Stop', (Exception,), {})
-        clock = type('Clock', (), {'time': staticmethod(time.time), 'monotonic': staticmethod(time.monotonic),
-                                   'sleep': staticmethod(lambda s: (_ for _ in ()).throw(stop()))})
-        base = self.foreign(100, 'wait')
-        for ahead, starts in ((-5, False), (5, True)):
-            old = dict(base, since=time.time() + ahead, beat=time.time())
-            self.path.write_text(json.dumps([old]))
-            out, ran = io.StringIO(), []
-            with patch.object(GATE, 'time', clock):
-                try:
-                    with GATE.held(100, 'lbl', out=out):
-                        ran.append(1)
-                except stop:
-                    pass
-            self.assertEqual(ran, [1] if starts else [], (ahead, out.getvalue()))
-            self.assertEqual(GATE.load(self.path), [old], 'the old entry saved with its own times')
-
     def test_gate_beat_refreshed(self):
         """A queued waiter rewrites its beat with the monotonic clock at every poll while its since stays, so a waiter queued
         for longer than STALE keeps its place (a stepped time.monotonic(), 31 s per reading, the wall clock left real: since,
@@ -2812,6 +2787,12 @@ class Gate(Base):
             self.assertEqual(d(4000, e(10, 5.0, need=500, secs=secs), [head, *small]), (want, ''), secs)
         self.assertEqual(d(5000, e(10, 5.0, need=500, secs=1), [head, dict(head, pid=21, since=2.0)]), (False, ''),
                          'nothing runs: the head starts next (with its WARNING)')
+        a, b = e(40, 0.1, 'run', 1000, 0, 1000, admit=0.0, secs=1000), e(41, 0.2, 'run', 1500, 0, 1500, admit=0.0, secs=100)
+        for lineage, want in ((set(), True), ({40}, False)):  # spare 1000, the head 2000 short: b's end at 100 frees 1500, a's at 1000 the rest
+            me = e(10, 5.0, need=500, secs=500)
+            got = GATE.decide(2000, me, [head, a, b, me], lambda x: x['grow'], set(), above=lambda x: lineage if x['pid'] == 20 else (),
+                              used=lambda x: x['use'], now=10.0)
+            self.assertEqual(got, (want, ''), "a head below a starts once b ends, so it cannot be expected at a's end")
         self.assertEqual(GATE.shadow(-500, head, [r], lambda x: x['grow'], lambda x: x['use'], 120.0), 150.0, 'r frees 4000 of the 3500 short')
         self.assertEqual(GATE.shadow(-5000, head, [r], lambda x: x['grow'], lambda x: x['use'], 120.0), 150.0, 'still short after all: the last end')
 

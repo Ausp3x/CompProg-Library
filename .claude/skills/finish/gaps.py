@@ -8,7 +8,7 @@ and evidence documents (stored in git's object database), the reviewer's report 
 that the review confirmed a wrong answer or undefined behavior. /finish reuses the report while those files are unchanged,
 reviews only their diff since the review otherwise (written to .claude/finish/<key>.since-review.diff), and runs a full
 audit only without a record or after --wrong (user decision 2026-11-26).
-gaps.py --start <id>, run by /package's `!` line, records once per key the files uncommitted when the package
+start(), which /package's brief.py calls, records once per key the files uncommitted when the package
 starts (.claude/finish/<key>.start.json, deleted with the ledger), which a package without targets leaves out of its review
 while they keep that content: in the main checkout they are other work's (SUP34).
 gaps.py --not-done <id> prints the Not Done list of /finish's report (step 9) from the ledger's rows in the four
@@ -278,7 +278,7 @@ def review_paths(root, key, pkg):
     """The files a package review covers: targets, their tests and evidence documents. A package without targets (a support
     package or a step) covers the package's evidence and every file changed on the branch or uncommitted instead, the plan files and
     the run's own records aside, so a later edit reopens the review (user decision 2026-11-23), and of the uncommitted
-    ones only those absent from the --start record or changed since (SUP34)."""
+    ones only those absent from the start record or changed since (SUP34)."""
     targets = pkg['targets'] + pkg['support_targets']
     docs = {evidence_doc(t) for t in targets} | (set() if targets else set(pkg['evidence']))
     tests = {x for t in targets if re.fullmatch(r'\d\d-[^/]+/[^/]+', t) for x in plan.tests_for(root, t)}
@@ -295,6 +295,15 @@ def review_paths(root, key, pkg):
         changed |= {p for p in work if p not in before or now[p] != before[p]}
         changed = {p for p in changed if p and p not in BOOKKEEPING and not p.startswith(('.claude/finish/', '.claude/pause/'))}
     return sorted(f for f in {*targets, *docs, *tests, *changed} if (root / f).is_file())
+
+
+def start(root, arg):
+    """Record once per key the files uncommitted when a package starts, with their blobs."""
+    key, pkg, _ = target(root, arg)
+    record = root / '.claude/finish' / f'{key}.start.json'
+    if pkg and not record.exists():  # once per key: a resumed /package keeps the first record
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(json.dumps({'files': blobs(root, sorted(p for _, p in uncommitted(root) if (root / p).is_file()))}, indent=1))
 
 
 def blobs(root, paths, store=False):
@@ -393,7 +402,7 @@ def rule_changes(root, changed, key):
     """Each rule file the work changed (guidelines 0*.md, CLAUDE.md, .claude/ but the ledgers and handoffs) that no entry
     of 00-Guidelines/10-decisions.md dated within the work's span names beside a user decision, unless /reflect ran in
     that span (a process batch; 01-principles.md, Rule freeze). The span starts at the earlier of the package's start record
-    (--start, written once) and its first commit on the branch, else today: on master the work has no commit of its own."""
+    (start(), written once) and its first commit on the branch, else today: on master the work has no commit of its own."""
     rules = [f for f in changed if RULES.fullmatch(f)]
     if not rules:
         return []
@@ -460,13 +469,6 @@ def since(root, path, old, new):
 
 def main():
     root = Path(git('rev-parse', '--show-toplevel', cwd='.'))
-    if sys.argv[1:2] == ['--start']:
-        key, pkg, _ = target(root, sys.argv[2] if len(sys.argv) > 2 else '')
-        start = root / '.claude/finish' / f'{key}.start.json'
-        if pkg and not start.exists():  # once per key: a resumed /package keeps the first record
-            start.parent.mkdir(parents=True, exist_ok=True)
-            start.write_text(json.dumps({'files': blobs(root, sorted(p for _, p in uncommitted(root) if (root / p).is_file()))}, indent=1))
-        return
     if sys.argv[1:2] in (['--not-done'], ['--decided']):
         ledger = root / '.claude/finish' / f'{target(root, sys.argv[2] if len(sys.argv) > 2 else "")[0]}.txt'
         status, lines = not_done(ledger, plan_data(root)) if sys.argv[1] == '--not-done' else (0, decided(ledger))

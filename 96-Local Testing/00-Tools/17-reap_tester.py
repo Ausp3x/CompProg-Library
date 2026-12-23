@@ -417,16 +417,17 @@ class Reap(unittest.TestCase):
     def test_report_room(self):
         """The result fits the room of /reap's SKILL.md (SUP34): whole when it fits; else whole lines in order within the
         room, LEFT and the verdict kept, the rest numbered and the whole result in reap.txt of the session's scratchpad.
-        classify() is replaced by one naming real processes as ended, and --dry-run ends none of them; plan.room_of
+        classify() is replaced by one naming every process as ended, and --dry-run ends none of them; plan.room_of
         (tested in 08-plan_tester) is replaced by a fixed room, recording the SKILL.md it is asked for; the process table
-        and the clock are frozen, so both runs print the same ages and CPU times. A result of short lines that fits by
-        length but not by plan.cost() is cut and spilled too."""
+        (80 made-up processes, so that the result overflows the room on any machine) and the clock are frozen, so both
+        runs print the same ages and CPU times. A result of short lines that fits by length but not by plan.cost() is cut
+        and spilled too."""
         fx, sid = self.tmp / 'fx', str(uuid.uuid4())
         pad = fx / f'claude-{os.getuid()}' / '-proj' / sid
         pad.mkdir(parents=True)
         (fx / 'tmp').mkdir()
-        table = reap.processes()
-        many = sorted(table)[:80]
+        many = range(10 ** 7, 10 ** 7 + 80)  # above the largest pid Linux gives (4,194,304)
+        table = {p: P(p, 1, args=['python3', f'job_{p}.py']) for p in many}
         fake = lambda *a, **k: ({p: 'test' for p in many}, [(many[0], 'kept for the test')])
         asked, clock = [], SimpleNamespace(time=lambda: 2e9, monotonic=time.monotonic, sleep=time.sleep)
 

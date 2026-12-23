@@ -17,8 +17,9 @@ plan.py's room arithmetic are also called on the imported module, emit with SECT
 a SKILL.md of chosen length. The real repository is only read (show, ready_text, status, next, show next, gaps.py with
 role and gh overridden), except that gaps.py writes its facts file there: each such run holds a lock against concurrent
 testers and then removes the `.claude/finish/*.facts.txt` files it created and restores those it changed.
-quick: every fixed case, 200 seeded random line lists for plan.fit, the real items.py on 3 sections and the real rooms
-of the first 12 open packages. full: quick plus the real rooms of every open package, every real items.py section, one
+quick: every fixed case, 200 seeded random line lists for plan.fit and need lists for plan.share, 3 real sections of
+duplicates.md and the real rooms of 16 packages. full: quick plus the real rooms of every package with work left, every
+real section of duplicates.md, one
 real validator run, and seeded random rounds: 300 claim_of strings, 200 claim_branch cases, 40 PR lists for claims and
 gate, 40 synthetic plans for ready(skip), 40 login strings, 40 random ledgers of up to 30 lines, 4 random PR lists
 through the real `plan.py next`/`status`, and 3 through the real ready_text. stress: full with --rounds random rounds
@@ -174,21 +175,23 @@ file or the facts file a folder) -> test_gaps_emit, test_gaps_emit_room, test_ga
 test_real_gaps_role_line (the real repository's facts file name);
 plan.py's room arithmetic (SUP34): its constants in one place, gaps.py holding none; room() shared by the '!`' lines and
 room_of() with its floor and without a SKILL.md; reattach(), 03-consistency.py's skill_reattach rule (a skill whose '!`'
-lines get under 2,500 characters each, any other over 11,250, an unpiped `plan.py show` line without --skill and the
-skill's own name; both edges of each; the real skills flag none) -> test_gaps_facts_room; the validator printing
+lines get under 2,500 characters each, any other over 11,250, a '!`' line running more than one script or an unpiped
+`plan.py show`; both edges of each; the real skills flag none) -> test_gaps_facts_room; the validator printing
 reattach(ROOT) (full mode) -> test_validator_reattach; fit() and spans() (everything when it fits, the first and kept
-lines first, whole lines in order, the numbered pointer; seeded random lists against o_fit) -> test_fit; spill() (the
-session's scratchpad, else claude-<uid>, None when unwritable) -> test_fit_spill; `plan.py show --skill` (fitted to that
-skill's SKILL.md with its first, WARNING and STOP lines, whole when it fits, an unknown skill) -> test_syn_show_skill;
-package's items.py (.claude/skills/package/items.py; a package id required, whole, fitted with its headings and the
-pointer to duplicates.md, every real section within the real room) -> test_items_room; omission-sweep's scope.py (an
+lines first, WHOLE ones uncut before them, whole lines in order, the numbered pointer; seeded random lists against o_fit) -> test_fit; share() (needs
+met whole up to an equal part of the rest, by its defining properties on seeded lists) -> test_share; spill() (the
+session's scratchpad, else claude-<uid>, None when unwritable) -> test_fit_spill; /package's brief.py
+(.claude/skills/package/brief.py; plan.py's brief, the duplicates.md section and the migration lines sharing the room by
+need, the first, claim, step and commit-hook lines whole, the start record, a failing part named, an unknown or malformed
+id) -> test_brief, its section of duplicates.md (whole, of a
+shared one the package's rows) -> test_brief_items, within the real room -> test_real_rooms; omission-sweep's scope.py (an
 OUTDIR in the repository outside .claude/ refused with nothing deleted, a scratch OUTDIR's chunk files replaced alone)
 -> test_scope_outdir; gaps.py's Recorded limits (each
 limit heading's section in full, nested headings, the facts file past 400 lines and 160 characters, the printed cap) ->
-test_gaps_limits, test_gaps_limits_facts; gaps.py --start (once per key, an unknown id, a package without targets
+test_gaps_limits, test_gaps_limits_facts; gaps.py's start() (once per key, an unknown id, a package without targets
 leaving out unchanged files uncommitted at the start, covering a new file and one changed since, other work changed
 later reopening it, an unreadable record) -> test_gaps_review_start;
-every open package's gaps.py facts and fitted briefs within their rooms on the real plan (quick: the first 12) ->
+every open package's gaps.py facts and fitted briefs within their rooms on the real plan (quick: the first 12 and 4 verified) ->
 test_real_rooms; gaps.py --reviewed after the change -> test_gaps_review_record; every package's brief printing its
 preset's launch line -> test_real_launch_one_effort_per_preset;
 follow-ups (user decision 2026-11-26): the `[!]` marker and follow-up count of the rendered line -> test_render_text,
@@ -240,6 +243,7 @@ _00_memory_cap.ensure()
 ROOT = Path(__file__).resolve().parents[2]
 PLAN_PY = ROOT / '00-Guidelines/13-Plan/plan.py'
 GAPS_PY = ROOT / '.claude/skills/finish/gaps.py'
+BRIEF_PY = ROOT / '.claude/skills/package/brief.py'
 MODE, SEED, ROUNDS = 'full', 42, 300
 REPO = 'Ausp3x/CompProg-Library'
 PR_LIST = ['pr', 'list', '--repo', REPO, '--state', 'open', '--limit', '1000', '--json', 'number,headRefName,isDraft,author']
@@ -276,6 +280,7 @@ def load(path, name):
 
 PLAN = load(PLAN_PY, 'plan_under_test')
 GAPS = load(GAPS_PY, 'gaps_under_test')
+BRIEF = load(BRIEF_PY, 'brief_under_test')
 REAL_SUBPROCESS_RUN = subprocess.run
 
 
@@ -463,13 +468,13 @@ def o_skill(room, bangs=1):
     return head + 's' * (n - len(head))
 
 
-def o_reattach(text, name='x'):
+def o_reattach(text):
     """03-consistency.py's skill_reattach rule (plan.reattach): a skill with a line starting '!`' gives each such line
-    at least 2,500 characters; any other fits in nine tenths of 12,500 (5,000 tokens at 2.5); an unpiped '!`' line
-    running `plan.py show` passes --skill and the skill's own name."""
+    at least 2,500 characters; any other fits in nine tenths of 12,500 (5,000 tokens at 2.5); a '!`' line runs one
+    script, and `plan.py show` only piped."""
     lines = [line for line in text.split('\n') if line.startswith('!`')]
     flagged = o_room(text) < MIN_ROOM if lines else len(text) > 11250
-    return flagged or any(re.search(r'plan\.py"? show\b', l) and '|' not in l and f'--skill {name} ' not in l + ' ' for l in lines)
+    return flagged or any(l.count('python3 ') + l.count('python ') > 1 or 'plan.py" show ' in l and '|' not in l for l in lines)
 
 
 def o_spans(numbers):
@@ -482,25 +487,33 @@ def o_spans(numbers):
 
 
 def o_fit(lines, size, rest, keep):
-    """plan.fit's contract: everything when it fits; else the first line, then the kept ones, then the others, each taken
-    whole while it fits in size less len(rest) less 140, a line counting its characters and newline, at least 8; then, in the same order, each first or kept line not taken
-    while at least 160 characters are left, cut to that room less one (its last two characters ' …'); printed in order,
-    then '... k of n lines cut or not printed (lines <spans>): rest'."""
-    c = lambda x: max(len(x) + 1, 8)  # a very short line still takes its tokens
-    if sum(map(c, lines)) <= size:
+    """plan.fit's contract: everything when it fits; else, in size less len(rest) less 140, a line counting its characters
+    and newline, at least 8: a line `keep` gives 2 is taken whole, in order, where the min(cost, 160) of a first line not
+    yet taken stays free; the first line, then the other kept ones from the shortest, hold their plan.share (test_share) of
+    it, each needing min(cost, 160), as many as get at least 60 or their whole cost; the holders in order, then the others, are taken whole when they fit beside what the holders not yet taken hold; the
+    holders left share what remains (plan.share, test_share), cut to their share less one (the last two characters ' …');
+    printed in order, then '... k of n lines cut or not printed (lines <spans>): rest'."""
+    c = lambda i: max(len(lines[i]) + 1, 8)  # a very short line still takes its tokens
+    n = len(lines)
+    if sum(map(c, range(n))) <= size:
         return list(lines)
-    left, take = size - len(rest) - 140, {}
-    first = [0] * bool(lines) + [i for i in range(1, len(lines)) if keep(lines[i])]
-    for i in first + [i for i in range(1, len(lines)) if not keep(lines[i])]:
-        if c(lines[i]) <= left:
-            take[i] = lines[i]
-            left -= c(lines[i])
-    for i in first:
-        if i not in take and left >= 160:
-            take[i] = lines[i][:left - 3] + ' …'
-            left = 0  # the cut line fills the room
-    cut = [i + 1 for i in range(len(lines)) if take.get(i) != lines[i]]
-    return [take[i] for i in sorted(take)] + [f'... {len(cut)} of {len(lines)} lines cut or not printed (lines {o_spans(cut)}): {rest}']
+    left, holders, first = size - len(rest) - 140, [], {}
+    for i in range(n):
+        if keep(lines[i]) == 2 and left - c(i) >= (min(c(0), 160) if i and 0 not in first else 0):
+            first[i], left = lines[i], left - c(i)
+    for i in [0] * (0 not in first) + sorted((i for i in range(1, n) if keep(lines[i]) and i not in first), key=c):
+        more = [*holders, i]
+        if all(part >= min(c(k), 60) for k, part in zip(more, PLAN.share([min(c(k), 160) for k in more], left))):
+            holders.append(i)
+    hold = dict(zip(holders, PLAN.share([min(c(i), 160) for i in holders], left)))
+    take, wait = first, set(holders)
+    for i in [*sorted(holders), *(i for i in range(n) if i not in holders and i not in first)]:
+        if c(i) + sum(hold[k] for k in wait - {i}) <= left:
+            take[i], left, wait = lines[i], left - c(i), wait - {i}
+    for i, part in zip(sorted(wait), PLAN.share([c(i) for i in sorted(wait)], left)):
+        take[i] = lines[i][:part - 3] + ' …'
+    cut = [i + 1 for i in range(n) if take.get(i) != lines[i]]
+    return [take[i] for i in sorted(take)] + [f'... {len(cut)} of {n} lines cut or not printed (lines {o_spans(cut)}): {rest}']
 
 
 def rand_ledger_line(rng):
@@ -1429,8 +1442,8 @@ class Facts(Base):
 
     def test_gaps_facts_room(self):
         """plan.py's room arithmetic and rule (SUP34): the constants, room() and room_of() against o_room at their edges,
-        reattach() on synthetic skills at both edges of both branches and of the shared room, the brief's --skill check,
-        and the real skills flagging none."""
+        reattach() on synthetic skills at both edges of both branches and of the shared room, a line of several scripts and
+        a bare `plan.py show`, and the real skills flagging none."""
         self.assertEqual((PLAN.REATTACH_TOKENS, PLAN.SKILL_CHARS_PER_TOKEN, PLAN.OUTPUT_CHARS_PER_TOKEN, PLAN.MIN_FACTS, PLAN.FLOOR, GAPS.LINES),
                          (5000, 2.5, 2.0, MIN_ROOM, FLOOR, CAP_LINES))
         self.assertFalse(any(hasattr(GAPS, n) for n in ('REATTACH_CHARS', 'CHARS_PER_TOKEN', 'MIN_FACTS', 'facts_room')), 'one place: plan.py')
@@ -1446,22 +1459,24 @@ class Facts(Base):
             self.assertEqual(PLAN.room_of(md), max(o_room(text), FLOOR), len(text))
         skills = self.tmp / 'r/.claude/skills'
         pipe = '!`python3 "${CLAUDE_PROJECT_DIR}/00-Guidelines/13-Plan/plan.py" show $ARGUMENTS | head -1`\n'
-        own = lambda name: f'!`python3 "${{CLAUDE_PROJECT_DIR}}/00-Guidelines/13-Plan/plan.py" show --skill {name} $ARGUMENTS`\n'
+        run = '!`python3 "${CLAUDE_PROJECT_DIR}/x.py" $ARGUMENTS || true`\n'
         cases = {'one-ok': o_skill(2500), 'one-low': o_skill(2499), 'two-ok': o_skill(2500, 2), 'two-low': o_skill(2499, 2),
                  'plain-ok': 'a' * 11250, 'plain-big': 'a' * 11251, 'inline': 'see !`x`\n' + 'a' * 11242,
-                 'late': 'x\n' + o_skill(2499)[:-2], 'brief': own('brief') + 'x', 'brief-bare': own('brief').replace('--skill brief ', '') + 'x',
-                 'brief-other': own('package') + 'x', 'brief-prefix': own('brief-x').replace('brief-x', 'brief-xyz') + 'x', 'brief-pipe': pipe}
+                 'late': 'x\n' + o_skill(2499)[:-2], 'script': run + 'x', 'script-each': run + run, 'brief-pipe': pipe,
+                 'brief-bare': pipe.replace(' | head -1', ''), 'scripts': run.replace(' || true', '; python3 y.py') + 'x',
+                 'scripts-old': run.replace('python3 ', 'python ').replace(' || true', ' && python y.py') + 'x'}
         for name, text in cases.items():
             (skills / name).mkdir(parents=True, exist_ok=True)
             (skills / name / 'SKILL.md').write_text(text)
         got = PLAN.reattach(self.tmp / 'r')
-        want = sorted(n for n, t in cases.items() if o_reattach(t, n))
+        want = sorted(n for n, t in cases.items() if o_reattach(t))
         self.assertEqual(sorted({w.split('/')[2] for w in got}), want, got)
-        self.assertEqual(want, ['brief-bare', 'brief-other', 'brief-prefix', 'inline', 'late', 'one-low', 'plain-big', 'two-low'], 'oracle self-check')
+        self.assertEqual(want, ['brief-bare', 'inline', 'late', 'one-low', 'plain-big', 'scripts', 'scripts-old', 'two-low'], 'oracle self-check')
         self.assertIn('.claude/skills/two-low/SKILL.md: leaves 2499 characters for the output of each of its 2 `!` line(s) (at least 2500)', got)
         self.assertIn('.claude/skills/plain-big/SKILL.md: 11251 characters, near the 12500 re-attached after a compaction', got)
-        self.assertIn('.claude/skills/brief-bare/SKILL.md: `plan.py show` not fitted to this skill: add --skill brief-bare', got)
-        flagged = [str(f.relative_to(ROOT)) for f in sorted((ROOT / '.claude/skills').glob('*/SKILL.md')) if o_reattach(f.read_text(), f.parent.name)]
+        self.assertIn('.claude/skills/brief-bare/SKILL.md: `plan.py show` prints the whole brief: run a script that fits it (fit())', got)
+        self.assertEqual(sum('runs several scripts' in w for w in got), 2, got)
+        flagged = [str(f.relative_to(ROOT)) for f in sorted((ROOT / '.claude/skills').glob('*/SKILL.md')) if o_reattach(f.read_text())]
         self.assertEqual((flagged, PLAN.reattach(ROOT)), ([], []), "the real skills leave 03-consistency.py's skill_reattach empty")
 
     def test_validator_reattach(self):
@@ -1495,19 +1510,54 @@ class Facts(Base):
                          'a long first line is cut to the room the others leave')
         self.assertEqual(PLAN.fit(['h' * 2000, 'K' * 900, 'a'], 1219, 'r', lambda l: l[0] == 'K'), ['h' * 166 + ' …', 'K' * 900, 'a',
                          '... 1 of 3 lines cut or not printed (lines 1): r'], '1219 - 1 - 140 - 901 - 8 = 169 left: cut to 168 with the newline')
-        self.assertEqual(PLAN.fit(['h' * 2000, 'K' * 900, 'a'], 1200, 'r', lambda l: l[0] == 'K'), ['K' * 900, 'a',
-                         '... 1 of 3 lines cut or not printed (lines 1): r'], 'under 160 left: not printed')
+        self.assertEqual(PLAN.fit(['h' * 2000, 'K' * 900, 'a'], 1200, 'r', lambda l: l[0] == 'K'), ['h' * 523 + ' …', 'K' * 522 + ' …', 'a',
+                         '... 2 of 3 lines cut or not printed (lines 1-2): r'], '1200 - 141 - 8 = 1051 left: the kept line whole would leave the first under 160')
+        self.assertEqual(PLAN.fit(['h' * 2000, 'a'], 300, 'r'), ['h' * 156 + ' …', '... 2 of 2 lines cut or not printed (lines 1-2): r'], '159 left')
+        self.assertEqual(PLAN.fit(['h' * 2000, 'a'], 200, 'r'), ['a', '... 1 of 2 lines cut or not printed (lines 1): r'], '59 left: not printed')
+        many = ['h'] + [f'K{i:02} ' + 'k' * 300 for i in range(12)] + ['n']
+        out = PLAN.fit(many, 1349, 'r', lambda l: l[0] == 'K')
+        self.assertEqual(out, ['h'] + [l[:97] + ' …' for l in many[1:-1]] + ['... 13 of 14 lines cut or not printed (lines 2-14): r'],
+                         'twelve kept lines share 1349 - 141 - 8 = 1200: none is left out')
+        self.assertEqual(PLAN.fit(['h', 'K' * 900, 'n' * 700], 1000, 'r', lambda l: l[0] == 'K'), ['h', 'K' * 848 + ' …',
+                         '... 2 of 3 lines cut or not printed (lines 2-3): r'], 'another line never takes the room of a kept one')
+        whole = lambda l: PLAN.WHOLE if l[0] == 'W' else l[0] == 'K'
+        self.assertEqual(PLAN.fit(['h' * 2000, *many[1:-1], 'W' * 500], 1500, 'r', whole)[-2:], ['W' * 500, '... 13 of 14 lines cut or not printed (lines 1-13): r'],
+                         'a line of commands stays whole beside twelve kept lines and a long first one')
+        self.assertEqual(PLAN.fit(['h' * 2000, 'W' * 500], 802, 'r', whole), ['h' * 157 + ' …', 'W' * 500, '... 1 of 2 lines cut or not printed (lines 1): r'],
+                         '802 - 141 - 501 = 160 left')
+        self.assertEqual(PLAN.fit(['h' * 2000, 'W' * 500], 801, 'r', whole)[-1], '... 2 of 2 lines cut or not printed (lines 1-2): r', 'one short of it')
+        self.assertEqual(PLAN.fit(['W' * 700, *many[1:-1], 'W' * 500], 2200, 'r', whole)[::13], ['W' * 700, 'W' * 500], 'the first line too')
         self.assertEqual(PLAN.spans([1, 2, 3, 5, 7, 8]), '1-3, 5, 7-8')
         self.assertEqual(PLAN.spans([1, 3, 5, 7, 9, 11, 13]), '1, 3, 5, 7, 9, 11 ...')
         rng = random.Random(SEED + 11)
         for r in range(200 if MODE != 'stress' else 10 * ROUNDS):
-            lines = [rng.choice(['WARNING ', 'STOP ', '', '- ']) + 'y' * rng.choice([0, 1, 5, 40, 157, 158, 200, 900, 3000]) for _ in range(rng.randint(0, 60))]
+            lines = [rng.choice(['WARNING ', 'STOP ', 'Unclaimed ', '', '- ']) + 'y' * rng.choice([0, 1, 5, 40, 157, 158, 200, 900, 3000]) for _ in range(rng.randint(0, 60))]
             lines += [''] * rng.choice([0, 0, 300])  # many blank lines: each counts 8
             size, rest = rng.choice([1500, 1501, 2000, 3187, 9229, 10 ** 5, sum(max(len(x) + 1, 8) for x in lines)]), 'z' * rng.randint(0, 150)  # the last: exactly all
-            keep = lambda l: l.startswith(('WARNING', 'STOP'))
+            keep = lambda l: 2 if l.startswith('Unclaimed') else l.startswith(('WARNING', 'STOP'))
             got = PLAN.fit(lines, size, rest, keep)
             self.assertEqual(got, o_fit(lines, size, rest, keep), self.fail_info(round=r, size=size, lines=json.dumps(lines)))
             self.assertLessEqual(sum(max(len(x) + 1, 8) for x in got), size, self.fail_info(round=r, size=size))
+
+    def test_share(self):
+        """plan.share by what defines it, on fixed cases and seeded random needs: no part gets more than its need, the size
+        is never passed, everything is met when it fits, and otherwise a part cut short has at least every other's share
+        less one, with less left over than there are parts cut."""
+        self.assertEqual(PLAN.share([], 100), [])
+        self.assertEqual(PLAN.share([5000, 60, 300], 2500), [2140, 60, 300], 'the short parts whole, the long one the rest')
+        self.assertEqual(PLAN.share([5000, 60, 3000], 2500), [1220, 60, 1220], 'two long parts split it equally')
+        self.assertEqual(PLAN.share([10, 20, 30], 60), [10, 20, 30], 'exactly the size')
+        rng = random.Random(SEED + 12)
+        for r in range(200 if MODE != 'stress' else 10 * ROUNDS):
+            needs = [rng.choice([0, 8, rng.randint(0, 400), rng.randint(0, 12000)]) for _ in range(rng.randint(1, 6))]
+            size = rng.choice([1500, 2500, rng.randint(0, 9000), sum(needs), max(sum(needs) - 1, 0)])
+            got, info = PLAN.share(needs, size), self.fail_info(round=r, size=size, needs=needs)
+            self.assertTrue(len(got) == len(needs) and all(0 <= g <= n for g, n in zip(got, needs)) and sum(got) <= size, info)
+            cut = [g for g, n in zip(got, needs) if g < n]
+            if sum(needs) <= size:
+                self.assertEqual(cut, [], info)
+            else:
+                self.assertTrue(cut and min(cut) >= max(got) - 1 and size - sum(got) < len(cut), info)
 
     def test_fit_spill(self):
         """plan.spill: <name>.txt in the session's scratchpad under the temp directory's claude-<uid>, else in claude-<uid>
@@ -1688,81 +1738,134 @@ class Synthetic(Base):
         script.parent.mkdir(parents=True)
         shutil.copy(ROOT / '.claude/skills/setup-check/setup_check.py', script)
         want = str(self.root / '.claude/githooks')
-        tail = f'; run: git config core.hooksPath {shlex.quote(want)}). Give the user that command; this warning does not stop the run.'
+        tail = f'; run: git config core.hooksPath {shlex.quote(want)})'
         self.assertEqual(last(), 'WARNING: commit hook off (not enabled' + tail)
         self.assertEqual(last({'core.hooksPath': '.claude/githooks'}), "WARNING: commit hook off (core.hooksPath is '.claude/githooks'" + tail)
         self.assertFalse(last({'core.hooksPath': want}).startswith('WARNING'), 'enabled')
 
-    def test_syn_show_skill(self):
-        """plan.py show --skill <name> (SUP34): the brief fitted to the room of that skill's SKILL.md (o_fit, its first,
-        WARNING, STOP and Focus lines first, the pointer naming `plan.py show <id>`), whole when it fits or without --skill, an
-        error for an unknown skill."""
-        self.edit('C07', note='long note ' + 'n' * 3000, focus='long focus ' + 'f' * 2500)  # the focus is too long for every room below: cut, never dropped
+    def test_brief(self):
+        """/package's brief.py on the synthetic repository, its migration part a list chosen here: plan.py's brief, the section
+        of duplicates.md and the migration lines, each through o_fit in the share test_share holds, so the printed text
+        stays within the room of SKILL.md with every short part whole; the first, WARNING, STOP, Focus and follow-up lines of
+        the brief kept and `plan.py show <id>` named; the start record written in the current folder's checkout; whatever
+        fails (each part, the record, a bad role, an unknown or malformed id) named in its place, the others printed, never an exit;
+        `next` resolved once; a claim line and a step's command whole beside nine long follow-ups."""
+        self.edit('C07', note='long note ' + 'n' * 3000, focus='long focus ' + 'f' * 2500, followups=['first ' + 'a' * 300, 'second ' + 'b' * 300])
         script = self.root / '.claude/skills/setup-check/setup_check.py'  # the commit-hook WARNING comes last
         script.parent.mkdir(parents=True)
         shutil.copy(ROOT / '.claude/skills/setup-check/setup_check.py', script)
-        skill = self.root / '.claude/skills/package/SKILL.md'
+        skill, ledger = self.root / '.claude/skills/package/SKILL.md', self.root / '00-Guidelines/23-Sweep Ledgers/duplicates.md'
         skill.parent.mkdir(parents=True)
-        whole = self.run_py(self.cli, 'show', 'C07', cwd=self.root, role='contributor')
-        lines = whole.stdout.rstrip('\n').split('\n')
-        self.assertTrue(lines[2].startswith('STOP') and lines[-1].startswith('WARNING') and len(whole.stdout) > 3000, whole.stdout[:300])
-        rest = "run `python3 '00-Guidelines/13-Plan/plan.py' show C07` for the whole brief before acting on it"
-        for text, size in (('x' * 20000, FLOOR), (o_skill(2000), 2000), ('short\n', NO_SKILL)):
-            skill.write_text(text)
-            r = self.run_py(self.cli, 'show', '--skill', 'package', 'C07', cwd=self.root, role='contributor')
-            self.assertEqual((r.returncode, r.stderr), (0, ''))
-            self.assertEqual(r.stdout.rstrip('\n').split('\n'), o_fit(lines, size, rest, lambda l: l.startswith(('WARNING', 'STOP', 'Focus: '))), size)
-            self.assertTrue(any(l.startswith('Focus: ') for l in r.stdout.split('\n')), 'the Focus line, whole or cut')
-            self.assertLessEqual(len(r.stdout), size)
-            if size < len(whole.stdout):
-                self.assertTrue(all(l in r.stdout for l in (lines[0], lines[2], lines[-1])), r.stdout)
-            else:
-                self.assertEqual(r.stdout, whole.stdout)
-        r = self.run_py(self.cli, 'show', '--skill', 'nosuch', 'C07', cwd=self.root, role='contributor')
-        self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', "No skill 'nosuch'\n"))
+        ledger.parent.mkdir(parents=True)
+        rows = [f'| {i} | `f{i}` | ' + 'r' * 60 + ' |' for i in range(60)]
+        whole = self.run_py(self.cli, 'show', 'C07', cwd=self.root, role='contributor').stdout.rstrip('\n').split('\n')
+        self.assertTrue(whole[2].startswith('STOP') and whole[-1].startswith('WARNING') and len('\n'.join(whole)) > 3000, whole[:3])
+        cost = lambda lines: sum(max(len(x) + 1, 8) for x in lines)
+        moved = ['Migration work of C07', *(f'- file {i}' for i in range(5)), '- Lite forms: run it']
+        record = self.root / '.claude/finish/C07.start.json'
 
-    def test_items_room(self):
-        """.claude/skills/package/items.py (SUP34) on a copy beside a synthetic duplicates.md: a package id required, the
-        package's section (of a shared one only the table rows locating an item in the package's targets or naming it) and the
-        Recorded Decisions naming it, whole when they fit, else fitted to the room of package's
-        SKILL.md with the section heading and the decisions heading first and a pointer to duplicates.md; the real script
-        within the real room."""
+        def run(arg, migration=lambda pid: (moved, 'the migration tool', lambda l: 'Lite forms' in l), role='contributor', at=self.root):
+            out, here = io.StringIO(), os.getcwd()
+            self.addCleanup(os.chdir, here)
+            os.chdir(at)
+            with self.environ(role), patch.object(BRIEF, 'ROOT', self.root), patch.object(BRIEF, 'FILE', ledger), \
+                    patch.object(BRIEF, '__file__', str(skill.with_name('brief.py'))), patch.object(BRIEF, 'migration', migration), \
+                    patch.object(sys, 'argv', ['brief.py', *arg]), contextlib.redirect_stdout(out):
+                BRIEF.main()
+            os.chdir(here)
+            return out.getvalue()
+        rests = ("run `python3 '00-Guidelines/13-Plan/plan.py' show C07` for the whole brief before acting on it",
+                 'the `## ` section naming C07 and `## Recorded Decisions` in 00-Guidelines/23-Sweep Ledgers/duplicates.md hold them', 'the migration tool')
+        keeps = (lambda l: 2 if l.startswith(('C07 — ', 'WARNING: commit hook')) else l.startswith(('WARNING', 'STOP', 'Focus: ', '1. ', '2. ')), lambda l: l.startswith(('## ', 'Recorded Decisions naming')),
+                 lambda l: 'Lite forms' in l)
+        for section in ([], ['## C07 Label', '', *rows]):
+            ledger.write_text('\n'.join(['# Duplicates', '', *section, '', '## Recorded Decisions', '', '- C08 keeps x', '']))
+            items = (section or ['No package section for C07.']) + ['', 'Recorded Decisions naming C07:', 'none']
+            for text, size in (('x' * 20000, FLOOR), (o_skill(2510), 2510), ('short\n', NO_SKILL)):
+                skill.write_text(text)
+                parts = (whole, items, moved)
+                out = run(['C07'])
+                sizes = PLAN.share([cost(p) for p in parts], size)
+                least = 140 + len(rests[0]) + sum(cost([l]) if keeps[0](l) == 2 else min(cost([l]), 60) for l in whole if keeps[0](l))
+                if (least := min(least, size - 2 * (140 + len(rests[1])))) > sizes[0]:  # the kept lines of plan.py's brief come first
+                    sizes = [least, *PLAN.share([cost(p) for p in parts[1:]], size - least)]
+                want = [o_fit(p, s, rest, keep) for p, s, rest, keep in zip(parts, sizes, rests, keeps)]
+                self.assertEqual(out.rstrip('\n').split('\n'), sum(want, []), (size, bool(section)))
+                self.assertLessEqual(cost(out.rstrip('\n').split('\n')), size)
+                self.assertTrue(out.endswith('\n'.join(moved) + '\n'), 'the migration lines whole, whatever the others hold')
+                self.assertTrue(all(l[:50] in out if size == FLOOR else l in out for l in (whole[0], whole[2], whole[-1])), out)
+                self.assertTrue(all(x in out for x in ('\nFocus: long focus', '\n1. first', '\n2. second')), 'each long kept line is cut, not dropped')
+        self.assertEqual(json.loads(record.read_text())['files']['notes/sup18.md'], git(self.root, 'hash-object', 'notes/sup18.md').strip())
+
+        other = make_root(self.tmp / 'other')
+        run(['C08'], at=other)
+        self.assertEqual([(d / '.claude/finish/C08.start.json').is_file() for d in (other, self.root)], [True, False],
+                         "the record goes to the current folder's checkout, where gaps.py --reviewed reads it")
+
+        def broken(*_):
+            raise ValueError('no table')
+        out = run(['C07'], broken)
+        self.assertTrue(out.startswith(whole[0]) and out.endswith('\nWARNING: the migration work failed (ValueError: no table)\n'), out[-300:])
+        for owner, name, what in ((BRIEF.gaps, 'start', 'the start record'), (BRIEF.plan, 'show', 'the brief'), (BRIEF, 'items', 'the duplicates.md section')):
+            with patch.object(owner, name, broken):
+                out = run(['C07'])
+            self.assertIn(f'WARNING: {what} failed (ValueError: no table)\n', out)
+            self.assertTrue(out.endswith('\n'.join(moved) + '\n') and (name == 'show' or out.startswith(whole[0])), out)
+        for arg, role, want in ((['C99'], 'contributor', 'Unknown package: C99\n'), ([], 'contributor', None), (['c07'], 'contributor', None),
+                                (['C07'], 'boss', None), (['next'], 'boss', None)):
+            out = run(arg, role=role)
+            self.assertTrue(out.startswith(want) if want else 'boss' in out if role == 'boss' else out == f'Unknown package: {"".join(arg)}\n', (arg, out))
+        self.edit('C08', note='n' * 3000, focus='f' * 2500, followups=[f'{i} ' + 'a' * 300 for i in range(9)])
+        skill.write_text(o_skill(2510))
+        for start, prs, fail in (('Unclaimed: claim', [], None), ('Claimed by you: ', [pr(3, 'C08-alice', 'alice')], None), ('Claims unknown: ', None, 'no net')):
+            self.gh_set('prs', None if prs is None else json.dumps(prs), fail)
+            claim = self.run_py(self.cli, 'show', 'C08', cwd=self.root, role='contributor').stdout.split('\n')[2]
+            self.assertTrue(claim.startswith(start) and 'git switch ' in claim, claim)
+            whole, out = self.run_py(self.cli, 'show', 'C08', cwd=self.root, role='contributor').stdout.rstrip('\n').split('\n'), run(['C08'])
+            self.assertTrue(whole[-1].startswith('WARNING: commit hook off (') and 'launch: ' in whole[0], whole[-1])
+            self.assertTrue(out.startswith(whole[0] + '\n') and all(f'\n{x}\n' in out for x in (claim, whole[-1])), 'what step 1 reads is never cut')
+        self.edit('SUP21', note='n' * 3000, focus='f' * 2500, followups=[f'{i} ' + 'a' * 300 for i in range(9)], command='/speed-sweep C07 ' + 'v' * 200)
+        self.assertRegex(run(['SUP21']), r'(?m)^Step: run `/speed-sweep C07 v{200}` .* verified`\.$')
+        skill.write_text('x' * 20000)
+        self.assertLessEqual(cost(run(['SUP21']).rstrip('\n').split('\n')), FLOOR, 'kept lines needing more than the floor leaves never pass it')
+        with patch.object(BRIEF, 'items', lambda pid: (_ for _ in ()).throw(ValueError('\n'.join('x' * 900)))):
+            self.assertLessEqual(cost(run(['SUP21']).rstrip('\n').split('\n')), FLOOR, 'an error message of many lines counts each')
+        self.prs([])
+        asked, resolve = [], BRIEF.plan.resolve
+        with patch.object(BRIEF.plan, 'resolve', lambda root, ident, *a: asked.append(ident) or resolve(root, ident, *a)):
+            self.assertTrue(run(['next']).startswith(self.run_py(self.cli, 'next', cwd=self.root, role='contributor').stdout.strip() + ' — '))
+        self.assertEqual(asked.count('next'), 1, 'a second look at the claims may name another package')
+        self.prs([pr(i + 1, f'{p["id"]}-bob', 'bob') for i, p in enumerate(SYN_DATA['packages'])])
+        self.assertEqual(run(['next']), 'No package is ready\n')
+
+    def test_brief_items(self):
+        """brief.py's section of duplicates.md naming a package (of a shared one only the table rows locating an item in the
+        package's targets or naming it) and the Recorded Decisions naming it, on a synthetic file; every section of the real
+        file is found (quick: three)."""
         tree = self.tmp / 'it'
-        items = tree / '.claude/skills/package/items.py'
-        for src, dst in ((ROOT / '.claude/skills/package/items.py', items), (PLAN_PY, tree / '00-Guidelines/13-Plan/plan.py')):
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(src, dst)
-        rows = [f'| {i} | `f{i}` | remove | ' + 'r' * 80 + ' |' for i in range(40)]
-        (tree / '00-Guidelines/23-Sweep Ledgers').mkdir(parents=True)
-        (tree / '00-Guidelines/23-Sweep Ledgers/duplicates.md').write_text(
+        (tree / '00-Guidelines/13-Plan').mkdir(parents=True)
+        ledger = tree / '00-Guidelines/23-Sweep Ledgers/duplicates.md'
+        ledger.parent.mkdir()
+        rows = [f'| {i} | `f{i}` | remove |' for i in range(3)]
+        ledger.write_text(
             '# Duplicates\n\n## DS23 Label\n\n' + '\n'.join(rows) + '\n\n## GE05/DS24/GE44 Other\n\n- x\n\n| Item | Location |\n|---|---|\n'
             '| `a` | `005-x.hpp:3` |\n| `b` | `007-y.hpp:9` |\n| `c` | row 7, for DS24 |\n\n## Recorded Decisions\n\n'
             '- DS23 keeps `a`\n  because b\n- DS99 keeps c\n| DS23 | row |\n')
-        want = ['## DS23 Label', '', *rows, '', 'Recorded Decisions naming DS23:', '- DS23 keeps `a`', '  because b', '| DS23 | row |']
-        run = lambda pid: REAL_SUBPROCESS_RUN([sys.executable, str(items), pid], capture_output=True, text=True, timeout=60)
-        r = run('DS23')
-        self.assertEqual((r.returncode, r.stdout.rstrip('\n').split('\n')), (0, want), r.stderr)
-        (items.parent / 'SKILL.md').write_text('x' * 20000)
-        r = run('DS23')
-        rest = 'the `## ` section naming DS23 and `## Recorded Decisions` in 00-Guidelines/23-Sweep Ledgers/duplicates.md hold them'
-        self.assertEqual(r.stdout.rstrip('\n').split('\n'), o_fit(want, FLOOR, rest, lambda l: l.startswith(('## ', 'Recorded Decisions naming'))))
-        self.assertLessEqual(len(r.stdout), FLOOR)
-        self.assertIn('Recorded Decisions naming DS23:', r.stdout)
         (tree / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps({'packages': [
             {'id': 'DS24', 'targets': ['02-Data Structures/005-x.hpp']}, {'id': 'GE05', 'targets': ['03-Geometry/007-y.hpp']}]}))
-        self.assertEqual(run('DS24').stdout, '## GE05/DS24/GE44 Other\n\n- x\n\n| Item | Location |\n|---|---|\n| `a` | `005-x.hpp:3` |\n'
-                         '| `c` | row 7, for DS24 |\n\nRecorded Decisions naming DS24:\nnone\n',
-                         "a section shared before R2: only the rows of the package's targets or naming it")
-        self.assertEqual(run('DS25').stdout, 'No package section for DS25.\n\nRecorded Decisions naming DS25:\nnone\n')
-        for bad in ('P123', 'ds23', ''):
-            r = run(bad)
-            self.assertEqual((r.returncode, r.stderr), (1, f'usage: items.py <package id> (got {bad!r})\n'), bad)
-        heads = re.findall(r'^## ([A-Z]+\d+)[/ ]', (ROOT / '00-Guidelines/23-Sweep Ledgers/duplicates.md').read_text(), re.M)
-        room = max(o_room((ROOT / '.claude/skills/package/SKILL.md').read_text()), FLOOR)
+        with patch.object(BRIEF, 'ROOT', tree), patch.object(BRIEF, 'FILE', ledger):
+            lines, rest, keep = BRIEF.items('DS23')
+            self.assertEqual(lines, ['## DS23 Label', '', *rows, '', 'Recorded Decisions naming DS23:', '- DS23 keeps `a`', '  because b', '| DS23 | row |'])
+            self.assertEqual(rest, 'the `## ` section naming DS23 and `## Recorded Decisions` in 00-Guidelines/23-Sweep Ledgers/duplicates.md hold them')
+            self.assertEqual([l for l in lines if keep(l)], ['## DS23 Label', 'Recorded Decisions naming DS23:'])
+            self.assertEqual(BRIEF.items('DS24')[0], ['## GE05/DS24/GE44 Other', '', '- x', '', '| Item | Location |', '|---|---|', '| `a` | `005-x.hpp:3` |',
+                             '| `c` | row 7, for DS24 |', '', 'Recorded Decisions naming DS24:', 'none'],
+                             "a section shared before R2: only the rows of the package's targets or naming it")
+            self.assertEqual(BRIEF.items('DS25')[0], ['No package section for DS25.', '', 'Recorded Decisions naming DS25:', 'none'])
+        heads = re.findall(r'^## ([A-Z]+\d+)[/ ]', BRIEF.FILE.read_text(), re.M)
+        self.assertTrue(heads)
         for pid in heads[:3] if MODE == 'quick' else heads:
-            r = REAL_SUBPROCESS_RUN([sys.executable, str(ROOT / '.claude/skills/package/items.py'), pid], capture_output=True, text=True, timeout=60)
-            self.assertTrue(r.returncode == 0 and len(r.stdout) <= room and not r.stdout.startswith('No package section'),
-                            (pid, len(r.stdout), room, r.stderr))
+            self.assertRegex(BRIEF.items(pid)[0][0], rf'^## .*\b{pid}\b')
 
     def test_scope_outdir(self):
         """.claude/skills/omission-sweep/scope.py on a copy beside a synthetic inventory: an OUTDIR in the repository outside
@@ -1957,7 +2060,7 @@ class Synthetic(Base):
             with self.environ(role):
                 key, pkg, _ = GAPS.target(self.root, 'next')
                 self.assertEqual((PLAN.resolve(self.root, 'next'), pkg and key), (out.strip(), out.strip() or None),
-                                 '`next` resolves as plan.py next prints, in gaps.py (and so in items.py, resume.py and pause.py) too')
+                                 '`next` resolves as plan.py next prints, in gaps.py (and so in brief.py, resume.py and pause.py) too')
             if not code:  # gaps.py next looks the claims up once, its brief once more: at most four gh timeouts
                 self.calls()
                 r = self.run_py(GAPS_PY, 'next', cwd=self.root, role=role)
@@ -3315,7 +3418,7 @@ class Synthetic(Base):
         self.assertEqual(heads[heads.index('### Follow-ups of SUP18') + 1], '### Sources')
 
     def test_gaps_review_start(self):
-        """gaps.py --start (SUP34): once per key it records the files uncommitted when /package starts, and a package without
+        """gaps.py's start() (SUP34): once per key it records the files uncommitted when /package starts, and a package without
         targets leaves those out of its review while they keep that content; one changed since, and every file absent
         from the record, is covered. An unknown id records nothing; an unreadable record covers every file."""
         section = lambda out: out.split('### Review record (/package step 10)\n', 1)[1].split('\n\n### ', 1)[0].split('\n')
@@ -3325,17 +3428,20 @@ class Synthetic(Base):
         (self.root / 'tools').mkdir()
         for name in ('other', 'shared'):  # another package's uncommitted work in the main checkout
             (self.root / f'tools/{name}.py').write_text(f'{name}\n')
-        r = run('--start', 'nothing')
-        self.assertEqual((r.returncode, r.stdout, r.stderr, start.parent.exists()), (0, '', '', False), 'no package: no record')
-        r = run('--start', 'SUP18')
-        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
+
+        def begin(arg):
+            with self.environ('maintainer'):
+                GAPS.start(self.root, arg)
+        begin('nothing')
+        self.assertFalse(start.parent.exists(), 'no package: no record')
+        begin('SUP18')
         blob = lambda f: git(self.root, 'hash-object', f).strip()
         want = {f: blob(f) for f in ('notes/sup18.md', 'tools/other.py', 'tools/shared.py')}
         self.assertEqual(json.loads(start.read_text())['files'], want)
         first = start.read_bytes()
         (self.root / 'tools/shared.py').write_text('shared, edited by the package\n')
         (self.root / 'tools/a.py').write_text('a\n')
-        self.assertEqual(run('--start', 'SUP18').returncode, 0)
+        begin('SUP18')
         self.assertEqual(start.read_bytes(), first, 'a resumed /package keeps the first record')
         w = run('--reviewed', 'SUP18', stdin='1. finding\n')
         self.assertEqual((w.returncode, w.stdout), (0, 'review of SUP18 recorded: 3 files, .claude/finish/SUP18.review.json\n'), w.stderr)
@@ -3726,26 +3832,36 @@ class Real(Base):
             self.check_ready_text(ROOT, rng.choice(['contributor', 'maintainer']), rng.randint(1, 6), self.data, prs)
 
     def test_real_rooms(self):
-        """Every open package of the real plan (SUP34; quick: the first 12): gaps.py's printed facts within the room of
-        /finish's SKILL.md, and `plan.py show --skill <s>` within the room of each skill printing the brief, its first line
-        kept; gh faked, eight runs at a time, the facts files restored afterwards."""
+        """Every package of the real plan with work left (SUP34; quick: the first 12 and 4 verified with follow-ups): gaps.py's
+        printed facts within the room of /finish's SKILL.md, and /package's brief.py, run without its start record, within
+        the room of its SKILL.md in both roles, with the first line of plan.py's brief whole, its Focus line, the migration lines,
+        every follow-up, cut or whole, and a contributor's claim commands whole; gh faked, without claims, eight runs at a time, the
+        facts files restored afterwards."""
         import concurrent.futures
         import time
-        ids = [p['id'] for p in self.pl if p['status'] != 'verified']
-        ids = ids[:12] if MODE == 'quick' else ids
+        ids, done = ([p['id'] for p in self.pl if (p['status'] == 'verified') is v and (not v or p.get('followups'))] for v in (False, True))
+        ids = ids[:12] + done[:4] if MODE == 'quick' else ids + done
+        many = {p['id']: len(p.get('followups', [])) for p in self.pl}
         rooms = {s: max(o_room((ROOT / '.claude/skills' / s / 'SKILL.md').read_text()), FLOOR) for s in ('finish', 'package')}
-        jobs = [(GAPS_PY, (i,), 'finish') for i in ids] + [(PLAN_PY, ('show', '--skill', 'package', i), 'package') for i in ids]
+        probe = f'import sys; sys.path.insert(0, {str(BRIEF_PY.parent)!r}); import brief; print(brief.text(sys.argv[1]))'
+        jobs = [(GAPS_PY, (i,), 'finish', 'maintainer') for i in ids] + [('-c', (probe, i), 'package', r) for i in ids for r in ('maintainer', 'contributor')]
+        fable = {p['id'] for p in self.pl if p['model'] == 'fable'}
         t0 = time.monotonic()
         with real_facts(), concurrent.futures.ThreadPoolExecutor(8) as pool:
-            results = list(pool.map(lambda j: self.run_py(j[0], *j[1], cwd=ROOT, role='maintainer'), jobs))
+            results = list(pool.map(lambda j: self.run_py(j[0], *j[1], cwd=ROOT, role=j[3]), jobs))
         print(f'  {len(ids)} open packages, {len(jobs)} runs in {time.monotonic() - t0:.1f} s', file=sys.stderr, flush=True)
         worst = {}
-        for (script, args, skill), r in zip(jobs, results):
-            info = f'{script.name} {" ".join(args)}: {len(r.stdout)} characters, room {rooms[skill]}\n{r.stderr[-1500:]}'
+        for (script, args, skill, role), r in zip(jobs, results):
+            info = f'{skill} {args[-1]} {role}: {len(r.stdout)} characters, room {rooms[skill]}\n{r.stderr[-1500:]}'
             self.assertEqual(r.returncode, 0, info)
             self.assertLessEqual(len(r.stdout), rooms[skill], info)
             if skill != 'finish':
-                self.assertTrue(r.stdout.startswith(f'{args[-1]} — '), info)
+                self.assertRegex(r.stdout.split('\n')[0], rf'^{args[-1]} — .* \| launch: (none \(.*\)|claude --agent \S+ --effort \w+( \| this session: .*)?)$', info)
+                self.assertTrue( f'\nMigration work of {args[-1]} ' in r.stdout, info)
+                self.assertIn('\nFocus: ', r.stdout, info)
+                self.assertTrue(all(f'\n{n}. ' in r.stdout for n in range(1, many[args[-1]] + 1)), info)
+                if role == 'contributor':
+                    self.assertRegex(r.stdout, r'\nSTOP: ' if args[-1] in fable else r'\nUnclaimed: claim .* --repo \S+`\.\n', info)
             worst[skill] = max(worst.get(skill, 0), len(r.stdout))
         print(f'  largest printed: {worst}, rooms {rooms}', file=sys.stderr, flush=True)
 
